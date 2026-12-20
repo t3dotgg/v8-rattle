@@ -55,12 +55,10 @@ use crate::src::copies::lib::__optional::optional::optional_AtomicMemoryOrder;
 use crate::src::copies::lib::__utility::pair::{get_0_bool_bool, get_1_bool_bool, pair_bool_bool};
 use crate::src::copies::lib::initializer_list::{initializer_list_V_Any, initializer_list_const_OpIndex};
 use crate::src::copies::lib::tuple::{
-    get_0_bool_1102, get_0_bool_V_Object, get_0_bool_V_Object_4c9a, get_0_bool_V_Object_b542, get_0_bool_V_String_,
-    get_0_bool_V_WasmFuncRef, get_0_bool_V_Word32, get_1_bool_V_Object, get_1_bool_V_Object_37e0,
-    get_1_bool_V_Object_8bbc, get_1_bool_V_String_, get_1_bool_V_WasmFuncRef, get_1_bool_V_Word32,
-    get_2_bool_V_Object_1de4, get_2_bool_V_Object_757f, get_3_bool_V_Object_053e, get_3_bool_V_Object_143f,
-    tuple_ConstOrV_Word32_u32, tuple_V_Object, tuple_V_Object_0ee8, tuple_V_Object_7238, tuple_V_String_,
-    tuple_V_WasmFuncRef,
+    get_0_bool_V_Object_b542, get_1_bool_V_Object, get_1_bool_V_Object_37e0, get_1_bool_V_Object_8bbc,
+    get_1_bool_V_String_, get_1_bool_V_WasmFuncRef, get_1_bool_V_Word32, get_2_bool_V_Object_1de4,
+    get_2_bool_V_Object_757f, get_3_bool_V_Object_053e, get_3_bool_V_Object_143f, tuple_ConstOrV_Word32_u32,
+    tuple_V_Object, tuple_V_Object_0ee8, tuple_V_Object_7238, tuple_V_String_, tuple_V_WasmFuncRef,
 };
 use crate::src::execution::isolate_data::IsolateData;
 use crate::src::flags::flags::v8_flags;
@@ -970,12 +968,11 @@ impl WasmLoweringReducer_8b4a {
             &tuple_V_Object::new_V_Object_ref_0(object),
         );
         if is_nullable {
-            let mut parts = AssemblerOpInterface_8e3a::ControlFlowHelper_Bind_Label(
+            AssemblerOpInterface_8e3a::ControlFlowHelper_Bind_Label(
                 &raw mut (*Self::Asm(this)).base_GraphVisitor_f667.base.base.base.base.base.base.base.base,
                 null_label,
                 SourceLocation::CurrentIfDebug(),
             );
-            let is_bound_185: *mut bool = get_0_bool_1102(&raw mut parts);
             AssemblerOpInterface_8e3a::ControlFlowHelper_Goto_Label_Object(
                 &raw mut (*Self::Asm(this)).base_GraphVisitor_f667.base.base.base.base.base.base.base.base,
                 end_label,
@@ -985,23 +982,21 @@ impl WasmLoweringReducer_8b4a {
                 )),
             );
         }
-        let mut parts_2 = AssemblerOpInterface_8e3a::ControlFlowHelper_Bind_Label(
+        AssemblerOpInterface_8e3a::ControlFlowHelper_Bind_Label(
             &raw mut (*Self::Asm(this)).base_GraphVisitor_f667.base.base.base.base.base.base.base.base,
             smi_label,
             SourceLocation::CurrentIfDebug(),
         );
-        let is_bound_190: *mut bool = get_0_bool_1102(&raw mut parts_2);
         AssemblerOpInterface_8e3a::ControlFlowHelper_Goto_Label_Object(
             &raw mut (*Self::Asm(this)).base_GraphVisitor_f667.base.base.base.base.base.base.base.base,
             end_label,
             &tuple_V_Object::new_V_Object_ref_0(object),
         );
-        let mut parts_3 = AssemblerOpInterface_8e3a::ControlFlowHelper_Bind_Label(
+        AssemblerOpInterface_8e3a::ControlFlowHelper_Bind_Label(
             &raw mut (*Self::Asm(this)).base_GraphVisitor_f667.base.base.base.base.base.base.base.base,
             heap_number_label,
             SourceLocation::CurrentIfDebug(),
         );
-        let is_bound_215: *mut bool = get_0_bool_1102(&raw mut parts_3);
         let float_value = AssemblerOpInterface_8e3a::LoadHeapNumberValue(
             &raw mut (*Self::Asm(this)).base_GraphVisitor_f667.base.base.base.base.base.base.base.base,
             V_HeapNumber::Cast_Object(object),
@@ -1039,12 +1034,11 @@ impl WasmLoweringReducer_8b4a {
             &tuple_V_Object::new_V_Object_ref_0(object),
         );
         // Check if value is -0.
-        let mut is_minus_zero = V_Word32::new();
         let float_bits = AssemblerOpInterface_8e3a::BitcastFloat64ToWord64(
             &raw mut (*Self::Asm(this)).base_GraphVisitor_f667.base.base.base.base.base.base.base.base,
             ConstOrV_Float64_f64::new_Float64(float_value),
         );
-        is_minus_zero = AssemblerOpInterface_8e3a::Word64Equal(
+        let is_minus_zero: V_Word32 = AssemblerOpInterface_8e3a::Word64Equal(
             &raw mut (*Self::Asm(this)).base_GraphVisitor_f667.base.base.base.base.base.base.base.base,
             ConstOrV_Word64_usize::new_Word64(float_bits),
             ConstOrV_Word64_usize::new(kMinusZeroBits as usize),
@@ -1081,12 +1075,11 @@ impl WasmLoweringReducer_8b4a {
             end_label,
             &tuple_V_Object::new_V_Object_ref_0(object),
         );
-        let mut parts_4 = AssemblerOpInterface_8e3a::ControlFlowHelper_Bind_Label(
+        AssemblerOpInterface_8e3a::ControlFlowHelper_Bind_Label(
             &raw mut (*Self::Asm(this)).base_GraphVisitor_f667.base.base.base.base.base.base.base.base,
             int_to_smi_label,
             SourceLocation::CurrentIfDebug(),
         );
-        let is_bound_248: *mut bool = get_0_bool_1102(&raw mut parts_4);
         AssemblerOpInterface_8e3a::ControlFlowHelper_Goto_Label_Object(
             &raw mut (*Self::Asm(this)).base_GraphVisitor_f667.base.base.base.base.base.base.base.base,
             end_label,
@@ -1095,12 +1088,11 @@ impl WasmLoweringReducer_8b4a {
                 ConstOrV_Word32_u32::new_Word32(int_value),
             )),
         );
-        let mut parts_5 = AssemblerOpInterface_8e3a::ControlFlowHelper_Bind_Label(
+        AssemblerOpInterface_8e3a::ControlFlowHelper_Bind_Label(
             &raw mut (*Self::Asm(this)).base_GraphVisitor_f667.base.base.base.base.base.base.base.base,
             custom_map_wrapper_label,
             SourceLocation::CurrentIfDebug(),
         );
-        let is_bound_251: *mut bool = get_0_bool_1102(&raw mut parts_5);
         let custom_map = V_WasmCustomMap::new_OpIndex(AssemblerOpInterface_8e3a::Load(
             &raw mut (*Self::Asm(this)).base_GraphVisitor_f667.base.base.base.base.base.base.base.base,
             object.base,
@@ -1118,7 +1110,6 @@ impl WasmLoweringReducer_8b4a {
             end_label,
             SourceLocation::CurrentIfDebug(),
         );
-        let is_bound_277: *mut bool = get_0_bool_V_Object(&raw mut parts_6);
         let result: *mut V_Object = get_1_bool_V_Object(&raw mut parts_6);
         *result
     }
@@ -1383,7 +1374,7 @@ impl WasmLoweringReducer_3ac1 {
             &tuple_V_Object::new_V_Object_ref_0(object),
         );
         if is_nullable {
-            let mut parts = AssemblerOpInterface_3260::ControlFlowHelper_Bind_Label(
+            AssemblerOpInterface_3260::ControlFlowHelper_Bind_Label(
                 &raw mut (*Self::Asm(this))
                     .base_GraphVisitor_cc5f
                     .base
@@ -1406,7 +1397,6 @@ impl WasmLoweringReducer_3ac1 {
                 null_label,
                 SourceLocation::CurrentIfDebug(),
             );
-            let is_bound_185: *mut bool = get_0_bool_1102(&raw mut parts);
             AssemblerOpInterface_3260::ControlFlowHelper_Goto_Label_Object(
                 &raw mut (*Self::Asm(this))
                     .base_GraphVisitor_cc5f
@@ -1452,7 +1442,7 @@ impl WasmLoweringReducer_3ac1 {
                 )),
             );
         }
-        let mut parts_2 = AssemblerOpInterface_3260::ControlFlowHelper_Bind_Label(
+        AssemblerOpInterface_3260::ControlFlowHelper_Bind_Label(
             &raw mut (*Self::Asm(this))
                 .base_GraphVisitor_cc5f
                 .base
@@ -1475,7 +1465,6 @@ impl WasmLoweringReducer_3ac1 {
             smi_label,
             SourceLocation::CurrentIfDebug(),
         );
-        let is_bound_190: *mut bool = get_0_bool_1102(&raw mut parts_2);
         AssemblerOpInterface_3260::ControlFlowHelper_Goto_Label_Object(
             &raw mut (*Self::Asm(this))
                 .base_GraphVisitor_cc5f
@@ -1499,7 +1488,7 @@ impl WasmLoweringReducer_3ac1 {
             end_label,
             &tuple_V_Object::new_V_Object_ref_0(object),
         );
-        let mut parts_3 = AssemblerOpInterface_3260::ControlFlowHelper_Bind_Label(
+        AssemblerOpInterface_3260::ControlFlowHelper_Bind_Label(
             &raw mut (*Self::Asm(this))
                 .base_GraphVisitor_cc5f
                 .base
@@ -1522,7 +1511,6 @@ impl WasmLoweringReducer_3ac1 {
             heap_number_label,
             SourceLocation::CurrentIfDebug(),
         );
-        let is_bound_215: *mut bool = get_0_bool_1102(&raw mut parts_3);
         let float_value = AssemblerOpInterface_3260::LoadHeapNumberValue(
             &raw mut (*Self::Asm(this))
                 .base_GraphVisitor_cc5f
@@ -1686,7 +1674,6 @@ impl WasmLoweringReducer_3ac1 {
             &tuple_V_Object::new_V_Object_ref_0(object),
         );
         // Check if value is -0.
-        let mut is_minus_zero = V_Word32::new();
         let float_bits = AssemblerOpInterface_3260::BitcastFloat64ToWord64(
             &raw mut (*Self::Asm(this))
                 .base_GraphVisitor_cc5f
@@ -1709,7 +1696,7 @@ impl WasmLoweringReducer_3ac1 {
                 .base,
             ConstOrV_Float64_f64::new_Float64(float_value),
         );
-        is_minus_zero = AssemblerOpInterface_3260::Word64Equal(
+        let is_minus_zero: V_Word32 = AssemblerOpInterface_3260::Word64Equal(
             &raw mut (*Self::Asm(this))
                 .base_GraphVisitor_cc5f
                 .base
@@ -1872,7 +1859,7 @@ impl WasmLoweringReducer_3ac1 {
             end_label,
             &tuple_V_Object::new_V_Object_ref_0(object),
         );
-        let mut parts_4 = AssemblerOpInterface_3260::ControlFlowHelper_Bind_Label(
+        AssemblerOpInterface_3260::ControlFlowHelper_Bind_Label(
             &raw mut (*Self::Asm(this))
                 .base_GraphVisitor_cc5f
                 .base
@@ -1895,7 +1882,6 @@ impl WasmLoweringReducer_3ac1 {
             int_to_smi_label,
             SourceLocation::CurrentIfDebug(),
         );
-        let is_bound_248: *mut bool = get_0_bool_1102(&raw mut parts_4);
         AssemblerOpInterface_3260::ControlFlowHelper_Goto_Label_Object(
             &raw mut (*Self::Asm(this))
                 .base_GraphVisitor_cc5f
@@ -1940,7 +1926,7 @@ impl WasmLoweringReducer_3ac1 {
                 ConstOrV_Word32_u32::new_Word32(int_value),
             )),
         );
-        let mut parts_5 = AssemblerOpInterface_3260::ControlFlowHelper_Bind_Label(
+        AssemblerOpInterface_3260::ControlFlowHelper_Bind_Label(
             &raw mut (*Self::Asm(this))
                 .base_GraphVisitor_cc5f
                 .base
@@ -1963,7 +1949,6 @@ impl WasmLoweringReducer_3ac1 {
             custom_map_wrapper_label,
             SourceLocation::CurrentIfDebug(),
         );
-        let is_bound_251: *mut bool = get_0_bool_1102(&raw mut parts_5);
         let custom_map = V_WasmCustomMap::new_OpIndex(AssemblerOpInterface_3260::Load(
             &raw mut (*Self::Asm(this))
                 .base_GraphVisitor_cc5f
@@ -2035,7 +2020,6 @@ impl WasmLoweringReducer_3ac1 {
             end_label,
             SourceLocation::CurrentIfDebug(),
         );
-        let is_bound_277: *mut bool = get_0_bool_V_Object(&raw mut parts_6);
         let result: *mut V_Object = get_1_bool_V_Object(&raw mut parts_6);
         *result
     }
@@ -2160,11 +2144,10 @@ impl WasmLoweringReducer_8b4a {
             end,
             &tuple_V_Object::new_V_Object_ref_0(maybe_wrapper),
         );
-        let mut wrapper = V_JSObject::new();
-        if PipelineData::pipeline_kind(Assembler_GraphVisitor_c47c::data(Self::Asm(this)))
+        let wrapper: V_JSObject = if PipelineData::pipeline_kind(Assembler_GraphVisitor_c47c::data(Self::Asm(this)))
             == turboshaft_pipeline_kind::kWasm
         {
-            wrapper = V_JSObject::new_OpIndex(AssemblerOpInterface_8e3a::WasmCallRuntime(
+            V_JSObject::new_OpIndex(AssemblerOpInterface_8e3a::WasmCallRuntime(
                 &raw mut (*Self::Asm(this)).base_GraphVisitor_f667.base.base.base.base.base.base.base.base,
                 Assembler_GraphVisitor_c47c::phase_zone(Self::Asm(this)),
                 Runtime::kWasmExternConvertAny,
@@ -2176,16 +2159,16 @@ impl WasmLoweringReducer_8b4a {
                     &raw mut (*Self::Asm(this)).base_GraphVisitor_f667.base.base.base.base.base.base.base.base,
                 ),
                 CanThrow::new(true),
-            ));
+            ))
         } else {
-            wrapper = AssemblerOpInterface_8e3a::CallRuntime_WasmExternConvertAny(
+            AssemblerOpInterface_8e3a::CallRuntime_WasmExternConvertAny(
                 &raw mut (*Self::Asm(this)).base_GraphVisitor_f667.base.base.base.base.base.base.base.base,
                 AssemblerOpInterface_8e3a::NoContextConstant(
                     &raw mut (*Self::Asm(this)).base_GraphVisitor_f667.base.base.base.base.base.base.base.base,
                 ),
                 &runtime_WasmExternConvertAny_Arguments { object },
-            );
-        }
+            )
+        };
         AssemblerOpInterface_8e3a::ControlFlowHelper_Goto_Label_Object(
             &raw mut (*Self::Asm(this)).base_GraphVisitor_f667.base.base.base.base.base.base.base.base,
             end,
@@ -2196,7 +2179,6 @@ impl WasmLoweringReducer_8b4a {
             end,
             SourceLocation::CurrentIfDebug(),
         );
-        let is_bound_314: *mut bool = get_0_bool_V_Object(&raw mut parts);
         let result: *mut V_Object = get_1_bool_V_Object(&raw mut parts);
         *result
     }
@@ -2537,11 +2519,10 @@ impl WasmLoweringReducer_3ac1 {
             end,
             &tuple_V_Object::new_V_Object_ref_0(maybe_wrapper),
         );
-        let mut wrapper = V_JSObject::new();
-        if PipelineData::pipeline_kind(Assembler_GraphVisitor_bef9::data(Self::Asm(this)))
+        let wrapper: V_JSObject = if PipelineData::pipeline_kind(Assembler_GraphVisitor_bef9::data(Self::Asm(this)))
             == turboshaft_pipeline_kind::kWasm
         {
-            wrapper = V_JSObject::new_OpIndex(AssemblerOpInterface_3260::WasmCallRuntime(
+            V_JSObject::new_OpIndex(AssemblerOpInterface_3260::WasmCallRuntime(
                 &raw mut (*Self::Asm(this))
                     .base_GraphVisitor_cc5f
                     .base
@@ -2589,9 +2570,9 @@ impl WasmLoweringReducer_3ac1 {
                         .base,
                 ),
                 CanThrow::new(true),
-            ));
+            ))
         } else {
-            wrapper = AssemblerOpInterface_3260::CallRuntime_WasmExternConvertAny(
+            AssemblerOpInterface_3260::CallRuntime_WasmExternConvertAny(
                 &raw mut (*Self::Asm(this))
                     .base_GraphVisitor_cc5f
                     .base
@@ -2633,8 +2614,8 @@ impl WasmLoweringReducer_3ac1 {
                         .base,
                 ),
                 &runtime_WasmExternConvertAny_Arguments { object },
-            );
-        }
+            )
+        };
         AssemblerOpInterface_3260::ControlFlowHelper_Goto_Label_Object(
             &raw mut (*Self::Asm(this))
                 .base_GraphVisitor_cc5f
@@ -2681,7 +2662,6 @@ impl WasmLoweringReducer_3ac1 {
             end,
             SourceLocation::CurrentIfDebug(),
         );
-        let is_bound_314: *mut bool = get_0_bool_V_Object(&raw mut parts);
         let result: *mut V_Object = get_1_bool_V_Object(&raw mut parts);
         *result
     }
@@ -4602,7 +4582,6 @@ impl WasmLoweringReducer_8b4a {
             done,
             SourceLocation::CurrentIfDebug(),
         );
-        let is_bound_631: *mut bool = get_0_bool_V_WasmFuncRef(&raw mut parts);
         let result_value: *mut V_WasmFuncRef = get_1_bool_V_WasmFuncRef(&raw mut parts);
         *result_value
     }
@@ -4920,7 +4899,6 @@ impl WasmLoweringReducer_3ac1 {
             done,
             SourceLocation::CurrentIfDebug(),
         );
-        let is_bound_631: *mut bool = get_0_bool_V_WasmFuncRef(&raw mut parts);
         let result_value: *mut V_WasmFuncRef = get_1_bool_V_WasmFuncRef(&raw mut parts);
         *result_value
     }
@@ -4978,7 +4956,6 @@ impl WasmLoweringReducer_8b4a {
             done,
             SourceLocation::CurrentIfDebug(),
         );
-        let is_bound_645: *mut bool = get_0_bool_V_String_(&raw mut parts);
         let result: *mut V_String_ = get_1_bool_V_String_(&raw mut parts);
         *result
     }
@@ -5180,7 +5157,6 @@ impl WasmLoweringReducer_3ac1 {
             done,
             SourceLocation::CurrentIfDebug(),
         );
-        let is_bound_645: *mut bool = get_0_bool_V_String_(&raw mut parts);
         let result: *mut V_String_ = get_1_bool_V_String_(&raw mut parts);
         *result
     }
@@ -5339,12 +5315,11 @@ impl WasmLoweringReducer_8b4a {
                     dispatch,
                     &tuple_V_Object_0ee8::new_V_Object_ref_9998(parent, parent_type, new_offset),
                 );
-                let mut parts_2 = AssemblerOpInterface_8e3a::ControlFlowHelper_Bind_Label(
+                AssemblerOpInterface_8e3a::ControlFlowHelper_Bind_Label(
                     &raw mut (*Self::Asm(this)).base_GraphVisitor_f667.base.base.base.base.base.base.base.base,
                     thin_string,
                     SourceLocation::CurrentIfDebug(),
                 );
-                let is_bound_701: *mut bool = get_0_bool_1102(&raw mut parts_2);
                 let actual = AssemblerOpInterface_8e3a::LoadField_Object(
                     &raw mut (*Self::Asm(this)).base_GraphVisitor_f667.base.base.base.base.base.base.base.base,
                     *string,
@@ -5363,12 +5338,11 @@ impl WasmLoweringReducer_8b4a {
                     direct_string,
                     &tuple_V_Object_0ee8::new_V_Object_ref_9998(actual, actual_type, *offset),
                 );
-                let mut parts_3 = AssemblerOpInterface_8e3a::ControlFlowHelper_Bind_Label(
+                AssemblerOpInterface_8e3a::ControlFlowHelper_Bind_Label(
                     &raw mut (*Self::Asm(this)).base_GraphVisitor_f667.base.base.base.base.base.base.base.base,
                     cons_string,
                     SourceLocation::CurrentIfDebug(),
                 );
-                let is_bound_710: *mut bool = get_0_bool_1102(&raw mut parts_3);
                 let first = AssemblerOpInterface_8e3a::LoadField_Object(
                     &raw mut (*Self::Asm(this)).base_GraphVisitor_f667.base.base.base.base.base.base.base.base,
                     *string,
@@ -5400,7 +5374,6 @@ impl WasmLoweringReducer_8b4a {
                 direct_string,
                 SourceLocation::CurrentIfDebug(),
             );
-            let is_bound_717: *mut bool = get_0_bool_V_Object_b542(&raw mut parts_4);
             let string: *mut V_Object = get_1_bool_V_Object_8bbc(&raw mut parts_4);
             let instance_type: *mut V_Word32 = get_2_bool_V_Object_1de4(&raw mut parts_4);
             let offset: *mut V_Word32 = get_3_bool_V_Object_053e(&raw mut parts_4);
@@ -5461,12 +5434,11 @@ impl WasmLoweringReducer_8b4a {
                     tuple_V_Object_7238::new_V_Object_ref_68e5(*string, a_5, charwidth_shift)
                 },
             );
-            let mut parts_5 = AssemblerOpInterface_8e3a::ControlFlowHelper_Bind_Label(
+            AssemblerOpInterface_8e3a::ControlFlowHelper_Bind_Label(
                 &raw mut (*Self::Asm(this)).base_GraphVisitor_f667.base.base.base.base.base.base.base.base,
                 external,
                 SourceLocation::CurrentIfDebug(),
             );
-            let is_bound_743: *mut bool = get_0_bool_1102(&raw mut parts_5);
             AssemblerOpInterface_8e3a::ControlFlowHelper_GotoIf_Label_Object_Word64_Word32(
                 &raw mut (*Self::Asm(this)).base_GraphVisitor_f667.base.base.base.base.base.base.base.base,
                 ConditionWithHint::new(
@@ -5518,7 +5490,6 @@ impl WasmLoweringReducer_8b4a {
             done,
             SourceLocation::CurrentIfDebug(),
         );
-        let is_bound_756: *mut bool = get_0_bool_V_Object_4c9a(&raw mut parts_6);
         let base: *mut V_Object = get_1_bool_V_Object_37e0(&raw mut parts_6);
         let final_offset: *mut V_Word64 = get_2_bool_V_Object_757f(&raw mut parts_6);
         let charwidth_shift: *mut V_Word32 = get_3_bool_V_Object_143f(&raw mut parts_6);
@@ -6023,7 +5994,7 @@ impl WasmLoweringReducer_3ac1 {
                     dispatch,
                     &tuple_V_Object_0ee8::new_V_Object_ref_9998(parent, parent_type, new_offset),
                 );
-                let mut parts_2 = AssemblerOpInterface_3260::ControlFlowHelper_Bind_Label(
+                AssemblerOpInterface_3260::ControlFlowHelper_Bind_Label(
                     &raw mut (*Self::Asm(this))
                         .base_GraphVisitor_cc5f
                         .base
@@ -6046,7 +6017,6 @@ impl WasmLoweringReducer_3ac1 {
                     thin_string,
                     SourceLocation::CurrentIfDebug(),
                 );
-                let is_bound_701: *mut bool = get_0_bool_1102(&raw mut parts_2);
                 let actual = AssemblerOpInterface_3260::LoadField_Object(
                     &raw mut (*Self::Asm(this))
                         .base_GraphVisitor_cc5f
@@ -6137,7 +6107,7 @@ impl WasmLoweringReducer_3ac1 {
                     direct_string,
                     &tuple_V_Object_0ee8::new_V_Object_ref_9998(actual, actual_type, *offset),
                 );
-                let mut parts_3 = AssemblerOpInterface_3260::ControlFlowHelper_Bind_Label(
+                AssemblerOpInterface_3260::ControlFlowHelper_Bind_Label(
                     &raw mut (*Self::Asm(this))
                         .base_GraphVisitor_cc5f
                         .base
@@ -6160,7 +6130,6 @@ impl WasmLoweringReducer_3ac1 {
                     cons_string,
                     SourceLocation::CurrentIfDebug(),
                 );
-                let is_bound_710: *mut bool = get_0_bool_1102(&raw mut parts_3);
                 let first = AssemblerOpInterface_3260::LoadField_Object(
                     &raw mut (*Self::Asm(this))
                         .base_GraphVisitor_cc5f
@@ -6300,7 +6269,6 @@ impl WasmLoweringReducer_3ac1 {
                 direct_string,
                 SourceLocation::CurrentIfDebug(),
             );
-            let is_bound_717: *mut bool = get_0_bool_V_Object_b542(&raw mut parts_4);
             let string: *mut V_Object = get_1_bool_V_Object_8bbc(&raw mut parts_4);
             let instance_type: *mut V_Word32 = get_2_bool_V_Object_1de4(&raw mut parts_4);
             let offset: *mut V_Word32 = get_3_bool_V_Object_053e(&raw mut parts_4);
@@ -6541,7 +6509,7 @@ impl WasmLoweringReducer_3ac1 {
                     tuple_V_Object_7238::new_V_Object_ref_68e5(*string, a_5, charwidth_shift)
                 },
             );
-            let mut parts_5 = AssemblerOpInterface_3260::ControlFlowHelper_Bind_Label(
+            AssemblerOpInterface_3260::ControlFlowHelper_Bind_Label(
                 &raw mut (*Self::Asm(this))
                     .base_GraphVisitor_cc5f
                     .base
@@ -6564,7 +6532,6 @@ impl WasmLoweringReducer_3ac1 {
                 external,
                 SourceLocation::CurrentIfDebug(),
             );
-            let is_bound_743: *mut bool = get_0_bool_1102(&raw mut parts_5);
             AssemblerOpInterface_3260::ControlFlowHelper_GotoIf_Label_Object_Word64_Word32(
                 &raw mut (*Self::Asm(this))
                     .base_GraphVisitor_cc5f
@@ -6778,7 +6745,6 @@ impl WasmLoweringReducer_3ac1 {
             done,
             SourceLocation::CurrentIfDebug(),
         );
-        let is_bound_756: *mut bool = get_0_bool_V_Object_4c9a(&raw mut parts_6);
         let base: *mut V_Object = get_1_bool_V_Object_37e0(&raw mut parts_6);
         let final_offset: *mut V_Word64 = get_2_bool_V_Object_757f(&raw mut parts_6);
         let charwidth_shift: *mut V_Word32 = get_3_bool_V_Object_143f(&raw mut parts_6);
@@ -7256,7 +7222,6 @@ impl WasmLoweringReducer_8b4a {
             end_label,
             SourceLocation::CurrentIfDebug(),
         );
-        let is_bound_912: *mut bool = get_0_bool_V_Word32(&raw mut parts);
         let final_result: *mut V_Word32 = get_1_bool_V_Word32(&raw mut parts);
         *final_result
     }
@@ -7855,7 +7820,6 @@ impl WasmLoweringReducer_3ac1 {
             end_label,
             SourceLocation::CurrentIfDebug(),
         );
-        let is_bound_912: *mut bool = get_0_bool_V_Word32(&raw mut parts);
         let final_result: *mut V_Word32 = get_1_bool_V_Word32(&raw mut parts);
         *final_result
     }
@@ -8125,12 +8089,11 @@ impl WasmLoweringReducer_8b4a {
                     fallthrough,
                     rt::zeroed!(tuple),
                 );
-                let mut parts = AssemblerOpInterface_8e3a::ControlFlowHelper_Bind_Label(
+                AssemblerOpInterface_8e3a::ControlFlowHelper_Bind_Label(
                     &raw mut (*Self::Asm(this)).base_GraphVisitor_f667.base.base.base.base.base.base.base.base,
                     fallthrough,
                     SourceLocation::CurrentIfDebug(),
                 );
-                let is_bound_1017: *mut bool = get_0_bool_1102(&raw mut parts);
                 break 'once;
             }
             if to_kind == generic_kind::kString || to_kind == generic_kind::kExternString {
@@ -8162,12 +8125,11 @@ impl WasmLoweringReducer_8b4a {
             end_label,
             rt::zeroed!(tuple),
         );
-        let mut parts_2 = AssemblerOpInterface_8e3a::ControlFlowHelper_Bind_Label(
+        AssemblerOpInterface_8e3a::ControlFlowHelper_Bind_Label(
             &raw mut (*Self::Asm(this)).base_GraphVisitor_f667.base.base.base.base.base.base.base.base,
             end_label,
             SourceLocation::CurrentIfDebug(),
         );
-        let is_bound_1033: *mut bool = get_0_bool_1102(&raw mut parts_2);
         object
     }
 }
@@ -8757,7 +8719,7 @@ impl WasmLoweringReducer_3ac1 {
                     fallthrough,
                     rt::zeroed!(tuple),
                 );
-                let mut parts = AssemblerOpInterface_3260::ControlFlowHelper_Bind_Label(
+                AssemblerOpInterface_3260::ControlFlowHelper_Bind_Label(
                     &raw mut (*Self::Asm(this))
                         .base_GraphVisitor_cc5f
                         .base
@@ -8780,7 +8742,6 @@ impl WasmLoweringReducer_3ac1 {
                     fallthrough,
                     SourceLocation::CurrentIfDebug(),
                 );
-                let is_bound_1017: *mut bool = get_0_bool_1102(&raw mut parts);
                 break 'once;
             }
             if to_kind == generic_kind::kString || to_kind == generic_kind::kExternString {
@@ -8902,7 +8863,7 @@ impl WasmLoweringReducer_3ac1 {
             end_label,
             rt::zeroed!(tuple),
         );
-        let mut parts_2 = AssemblerOpInterface_3260::ControlFlowHelper_Bind_Label(
+        AssemblerOpInterface_3260::ControlFlowHelper_Bind_Label(
             &raw mut (*Self::Asm(this))
                 .base_GraphVisitor_cc5f
                 .base
@@ -8925,7 +8886,6 @@ impl WasmLoweringReducer_3ac1 {
             end_label,
             SourceLocation::CurrentIfDebug(),
         );
-        let is_bound_1033: *mut bool = get_0_bool_1102(&raw mut parts_2);
         object
     }
 }
@@ -8998,12 +8958,11 @@ impl WasmLoweringReducer_8b4a {
             WasmLoweringReducer_8b4a_ReduceWasmTypeCastRtt_Lambda_1053 { this_: this, frame_state, end_label },
             WasmLoweringReducer_8b4a_ReduceWasmTypeCastRtt_Lambda_1069 { this_: this, frame_state, end_label },
         );
-        let mut parts = AssemblerOpInterface_8e3a::ControlFlowHelper_Bind_Label(
+        AssemblerOpInterface_8e3a::ControlFlowHelper_Bind_Label(
             &raw mut (*Self::Asm(this)).base_GraphVisitor_f667.base.base.base.base.base.base.base.base,
             end_label,
             SourceLocation::CurrentIfDebug(),
         );
-        let is_bound_1073: *mut bool = get_0_bool_1102(&raw mut parts);
         object
     }
 }
@@ -9032,7 +8991,7 @@ impl WasmLoweringReducer_3ac1 {
             WasmLoweringReducer_3ac1_ReduceWasmTypeCastRtt_Lambda_1053 { this_: this, frame_state, end_label },
             WasmLoweringReducer_3ac1_ReduceWasmTypeCastRtt_Lambda_1069 { this_: this, frame_state, end_label },
         );
-        let mut parts = AssemblerOpInterface_3260::ControlFlowHelper_Bind_Label(
+        AssemblerOpInterface_3260::ControlFlowHelper_Bind_Label(
             &raw mut (*Self::Asm(this))
                 .base_GraphVisitor_cc5f
                 .base
@@ -9055,7 +9014,6 @@ impl WasmLoweringReducer_3ac1 {
             end_label,
             SourceLocation::CurrentIfDebug(),
         );
-        let is_bound_1073: *mut bool = get_0_bool_1102(&raw mut parts);
         object
     }
 }
@@ -9400,7 +9358,6 @@ impl WasmLoweringReducer_8b4a {
             end_label,
             SourceLocation::CurrentIfDebug(),
         );
-        let is_bound_1094: *mut bool = get_0_bool_V_Word32(&raw mut parts);
         let result: *mut V_Word32 = get_1_bool_V_Word32(&raw mut parts);
         *result
     }
@@ -9454,7 +9411,6 @@ impl WasmLoweringReducer_3ac1 {
             end_label,
             SourceLocation::CurrentIfDebug(),
         );
-        let is_bound_1094: *mut bool = get_0_bool_V_Word32(&raw mut parts);
         let result: *mut V_Word32 = get_1_bool_V_Word32(&raw mut parts);
         *result
     }

@@ -196,7 +196,7 @@ impl FeedbackVectorTest_VectorStructure_Test {
         rt::local!(zone, Zone);
         Zone::ctor(zone, Isolate::allocator(isolate), c"TestBody".as_ptr());
         let _zone = rt::guard(zone);
-        let mut vector = Handle_FeedbackVector::new();
+        let mut vector: Handle_FeedbackVector;
         {
             rt::local!(one_slot, FeedbackVectorSpec);
             FeedbackVectorSpec::ctor(one_slot, zone);

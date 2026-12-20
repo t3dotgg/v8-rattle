@@ -2211,41 +2211,39 @@ impl Object {
             // For values in Signed32 range, including -0 (which is considered equal
             // to 0 because collections use SameValueZero), hash the integer form to
             // match the Smi branch above.
-            let mut hash: u32 = 0;
             // Check range before conversion to avoid undefined behavior.
-            if num >= kMinInt as f64 && num <= kMaxInt as f64 && FastI2D(FastD2I(num)) == num {
-                hash = SmiHash32(FastD2I(num) as u32);
+            let hash: u32 = if num >= kMinInt as f64 && num <= kMaxInt as f64 && FastI2D(FastD2I(num)) == num {
+                SmiHash32(FastD2I(num) as u32)
             } else {
-                hash = SmiHash64(double_to_uint64(num));
-            }
+                SmiHash64(double_to_uint64(num))
+            };
             return Tagged_Object::new_TaggedImpl_1_usize(Smi::FromInt(hash as i32).base);
         } else if IsName_InstanceType(instance_type) {
-            let mut hash =
-                Name::EnsureHash(Cast_Name_Object_Tagged(object, SourceLocation::CurrentIfDebug()).op_arrow());
+            let hash = Name::EnsureHash(Cast_Name_Object_Tagged(object, SourceLocation::CurrentIfDebug()).op_arrow());
             return Tagged_Object::new_TaggedImpl_1_usize(Smi::FromInt(hash as i32).base);
         } else if IsOddball_InstanceType(instance_type) {
-            let mut hash = Name::EnsureHash(
+            let hash = Name::EnsureHash(
                 Oddball::to_string(Cast_Oddball_Object_Tagged(object, SourceLocation::CurrentIfDebug()).op_arrow())
                     .op_arrow() as *mut Name,
             );
             return Tagged_Object::new_TaggedImpl_1_usize(Smi::FromInt(hash as i32).base);
         } else if IsBigInt_InstanceType(instance_type) {
-            let mut hash = BigInt::Hash(Cast_BigInt_Object_Tagged(object, SourceLocation::CurrentIfDebug()).op_arrow());
+            let hash = BigInt::Hash(Cast_BigInt_Object_Tagged(object, SourceLocation::CurrentIfDebug()).op_arrow());
             return Tagged_Object::new_TaggedImpl_1_usize(Smi::FromInt((hash & Smi::kMaxValue as u32) as i32).base);
         } else if IsSharedFunctionInfo_InstanceType(instance_type) {
-            let mut hash = SharedFunctionInfo::Hash(
+            let hash = SharedFunctionInfo::Hash(
                 Cast_SharedFunctionInfo_Object_Tagged(object, SourceLocation::CurrentIfDebug()).op_arrow(),
             );
             return Tagged_Object::new_TaggedImpl_1_usize(Smi::FromInt((hash & Smi::kMaxValue as u32) as i32).base);
         } else if IsScopeInfo_InstanceType(instance_type) {
-            let mut hash =
+            let hash =
                 ScopeInfo::Hash(Cast_ScopeInfo_Object_Tagged(object, SourceLocation::CurrentIfDebug()).op_arrow());
             return Tagged_Object::new_TaggedImpl_1_usize(Smi::FromInt((hash & Smi::kMaxValue as u32) as i32).base);
         } else if IsScript_InstanceType(instance_type) {
             let id = Script::id(Cast_Script_Object_Tagged(object, SourceLocation::CurrentIfDebug()).op_arrow());
             return Tagged_Object::new_TaggedImpl_1_usize(Smi::FromInt(SmiHash32(id as u32) as i32).base);
         } else if IsTemplateInfo_InstanceType(instance_type) {
-            let mut hash = TemplateInfo::GetHash(
+            let hash = TemplateInfo::GetHash(
                 Cast_TemplateInfo_Object_Tagged(object, SourceLocation::CurrentIfDebug()).op_arrow(),
             );
             return Tagged_Object::new_TaggedImpl_1_usize(Smi::FromInt(hash as i32).base);
@@ -3868,12 +3866,8 @@ impl Object {
         method_name: *const i8,
     ) -> MaybeHandle_JSReceiver {
         let native_context = DirectHandle_Context::new_NativeContext(Isolate::native_context(isolate));
-        let mut constructor = DirectHandle_JSFunction::new();
-        if IsSmi_Tagged_Object(object.op_deref()) {
-            constructor = direct_handle_JSFunction(
-                Context::number_function(native_context.op_arrow().op_arrow().op_arrow()),
-                isolate,
-            );
+        let constructor: DirectHandle_JSFunction = if IsSmi_Tagged_Object(object.op_deref()) {
+            direct_handle_JSFunction(Context::number_function(native_context.op_arrow().op_arrow().op_arrow()), isolate)
         } else {
             let constructor_function_index = Map::GetConstructorFunctionIndex(
                 HeapObject::map(
@@ -3925,14 +3919,14 @@ impl Object {
                 );
                 return MaybeHandle_JSReceiver::new_NullMaybeType(kNullMaybe);
             }
-            constructor = direct_handle_JSFunction(
+            direct_handle_JSFunction(
                 Cast_JSFunction_Object_Tagged(
                     Context::GetNoCell(native_context.op_arrow().op_arrow().op_arrow(), constructor_function_index),
                     SourceLocation::CurrentIfDebug(),
                 ),
                 isolate,
-            );
-        }
+            )
+        };
         let result = Factory::NewJSObject(
             Isolate::factory(isolate),
             constructor,
@@ -4644,7 +4638,6 @@ impl Object {
         DisallowJavascriptExecution::ctor_Isolate_ptr(no_js, isolate);
         let _no_js = rt::guard(no_js);
         if IsAnyHole(input.op_deref()) {
-            let roots = ReadOnlyRoots::new_Isolate_ptr(isolate);
             if IsTheHole(input.op_deref()) {
                 return MaybeDirectHandle_String_::new_String_(FactoryBase_Factory::NewStringFromAsciiChecked(
                     Isolate::factory(isolate) as *mut FactoryBase_Factory,
@@ -4966,9 +4959,8 @@ impl Object {
         if maybe_string.ToHandle_String_(&raw mut string_handle) {
             return string_handle;
         }
-        let mut receiver = DirectHandle_JSReceiver::new();
-        if IsJSReceiver(input.op_deref()) {
-            receiver = Cast_JSReceiver_Object_DirectHandle(input, SourceLocation::CurrentIfDebug());
+        let receiver: DirectHandle_JSReceiver = if IsJSReceiver(input.op_deref()) {
+            Cast_JSReceiver_Object_DirectHandle(input, SourceLocation::CurrentIfDebug())
         } else {
             let constructor_function_index = Map::GetConstructorFunctionIndex(
                 HeapObject::map(
@@ -4986,10 +4978,10 @@ impl Object {
                     allocation_type::kYoung,
                 ));
             }
-            receiver = DirectHandle_JSReceiver::new_JSReceiver(
+            DirectHandle_JSReceiver::new_JSReceiver(
                 Self::ToObjectImpl(isolate, input, std::ptr::null::<i8>()).ToHandleChecked(),
-            );
-        }
+            )
+        };
         let builtin_tag =
             direct_handle_String_(JSReceiver::class_name(receiver.op_arrow().op_arrow().op_arrow()), isolate);
         let tag_obj = DirectHandle_Object::new_Object(JSReceiver::GetDataProperty_Isolate_ptr(
@@ -9026,7 +9018,7 @@ pub unsafe fn AppendUniqueCallbacks_FixedArrayAppender(
         *SafeHeapObjectSize::base_value_a903e(&mut ArrayList::ulength(callbacks.op_arrow().op_arrow().op_arrow()));
     let mut i: i32 = (nof_callbacks as i32).wrapping_sub(1);
     while i >= 0 {
-        let entry = DirectHandle_AccessorInfo::new_Tagged_AccessorInfo(
+        let entry = DirectHandle_AccessorInfo::new(
             Cast_AccessorInfo_Object_Tagged(
                 TaggedArrayBase_ArrayList_Object_HeapObject::get(
                     callbacks.op_arrow().op_arrow().op_arrow() as *const TaggedArrayBase_ArrayList_Object_HeapObject,
@@ -9730,7 +9722,7 @@ impl JSArray {
         if PropertyKeyToArrayIndex(name, &raw mut index) {
             // 3a. Let oldLenDesc be OrdinaryGetOwnProperty(A, "length").
             let mut old_len_desc = PropertyDescriptor::new();
-            let success = JSReceiver::GetOwnPropertyDescriptor_Isolate_ptr(
+            JSReceiver::GetOwnPropertyDescriptor_Isolate_ptr(
                 isolate,
                 DirectHandle_JSReceiver::new_JSArray_DirectHandle_JSArray(o),
                 DirectHandle_Object::new_InternalizedString(FactoryBase_Factory::length_string(
@@ -12333,13 +12325,12 @@ impl JSPromise {
             return MaybeHandle_Object::new_Object(Self::Fulfill(promise, resolution_obj));
         }
         // 9. Let then be Get(resolution, "then").
-        let mut then = MaybeDirectHandle_Object::new();
         // Make sure a lookup of "then" on any JSPromise whose [[Prototype]] is the
         // initial %PromisePrototype% yields the initial method. In addition this
         // protector also guards the negative lookup of "then" on the intrinsic
         // %ObjectPrototype%, meaning that such lookups are guaranteed to yield
         // undefined without triggering any side-effects.
-        if IsJSPromise_Tagged_HeapObject(resolution_recv.op_deref().base)
+        let then: MaybeDirectHandle_Object = if IsJSPromise_Tagged_HeapObject(resolution_recv.op_deref().base)
             && Map::instance_type(
                 HeapObject::map(
                     Map::prototype(
@@ -12369,7 +12360,7 @@ impl JSPromise {
                 isolate,
             )
             .ToHandleChecked();
-            then = MaybeDirectHandle_Object::new_Object_DirectHandle_Object(
+            MaybeDirectHandle_Object::new_Object_DirectHandle_Object(
                 DirectHandle_Object::new_Tagged_Object_Isolate_ptr(
                     Tagged_Object::new_TaggedImpl_1_usize(
                         Context::promise_then(
@@ -12380,16 +12371,16 @@ impl JSPromise {
                     ),
                     isolate,
                 ),
-            );
+            )
         } else {
-            then = MaybeDirectHandle_Object::new_Object_MaybeHandle_Object(JSReceiver::GetProperty_DirectHandle_Name(
+            MaybeDirectHandle_Object::new_Object_MaybeHandle_Object(JSReceiver::GetProperty_DirectHandle_Name(
                 isolate,
                 resolution_recv,
                 DirectHandle_Name::new_InternalizedString(FactoryBase_Factory::then_string(
                     Isolate::factory(isolate) as *mut FactoryBase_Factory
                 )),
-            ));
-        }
+            ))
+        };
         // 10. If then is an abrupt completion, then
         let mut then_action = DirectHandle_Object::new();
         if !then.ToHandle_Object(&raw mut then_action) {
@@ -12499,8 +12490,8 @@ impl JSPromise {
             // context of the microtask. See step 3 of HTML's EnqueueJob:
             // https://html.spec.whatwg.org/C/#enqueuejob(queuename,-job,-arguments)
             let mut handler_context = DirectHandle_NativeContext::new();
-            let mut primary_handler = DirectHandle_33d3::new();
-            let mut secondary_handler = DirectHandle_33d3::new();
+            let primary_handler: DirectHandle_33d3;
+            let secondary_handler: DirectHandle_33d3;
             if type_ == PromiseReaction::kFulfill {
                 primary_handler = DirectHandle_33d3::new_acd3(direct_handle_b57b(
                     PromiseReaction::fulfill_handler(reaction.op_arrow().op_arrow().op_arrow()),
@@ -12844,6 +12835,17 @@ impl HashTable_NameDictionary_bcd9 {
     }
 }
 
+impl HashTable_3975 {
+    pub unsafe fn IteratePrefix(this: *mut Self, v: *mut ObjectVisitor) {
+        BodyDescriptorBase::IteratePointers_ObjectVisitor(
+            Tagged_HeapObject::new_HeapObject_ptr(&raw const (*this).base.base.base.base.base),
+            0,
+            Self::kElementsStartOffset,
+            v,
+        );
+    }
+}
+
 impl HashTable_NumberDictionary_b611 {
     pub unsafe fn IteratePrefix(this: *mut Self, v: *mut ObjectVisitor) {
         BodyDescriptorBase::IteratePointers_ObjectVisitor(
@@ -12867,6 +12869,28 @@ impl HashTable_ObjectHashSet_ObjectHashSetShape {
 }
 
 impl HashTable_ObjectHashTable_132a {
+    pub unsafe fn IteratePrefix(this: *mut Self, v: *mut ObjectVisitor) {
+        BodyDescriptorBase::IteratePointers_ObjectVisitor(
+            Tagged_HeapObject::new_HeapObject_ptr(&raw const (*this).base.base.base.base.base),
+            0,
+            Self::kElementsStartOffset,
+            v,
+        );
+    }
+}
+
+impl HashTable_5234 {
+    pub unsafe fn IteratePrefix(this: *mut Self, v: *mut ObjectVisitor) {
+        BodyDescriptorBase::IteratePointers_ObjectVisitor(
+            Tagged_HeapObject::new_HeapObject_ptr(&raw const (*this).base.base.base.base.base),
+            0,
+            Self::kElementsStartOffset,
+            v,
+        );
+    }
+}
+
+impl HashTable_c424 {
     pub unsafe fn IteratePrefix(this: *mut Self, v: *mut ObjectVisitor) {
         BodyDescriptorBase::IteratePointers_ObjectVisitor(
             Tagged_HeapObject::new_HeapObject_ptr(&raw const (*this).base.base.base.base.base),
@@ -12962,6 +12986,19 @@ impl HashTable_NameDictionary_bcd9 {
     }
 }
 
+impl HashTable_3975 {
+    pub unsafe fn IterateElements(this: *mut Self, v: *mut ObjectVisitor) {
+        BodyDescriptorBase::IteratePointers_ObjectVisitor(
+            Tagged_HeapObject::new_HeapObject_ptr(&raw const (*this).base.base.base.base.base),
+            Self::kElementsStartOffset,
+            TaggedArrayBase_FixedArray_Object::SizeFor(*SafeHeapObjectSize::base_value_a903e(
+                &mut FixedArrayBase::ulength(&raw const (*this).base.base.base.base),
+            ) as i32),
+            v,
+        );
+    }
+}
+
 impl HashTable_NumberDictionary_b611 {
     pub unsafe fn IterateElements(this: *mut Self, v: *mut ObjectVisitor) {
         BodyDescriptorBase::IteratePointers_ObjectVisitor(
@@ -12989,6 +13026,32 @@ impl HashTable_ObjectHashSet_ObjectHashSetShape {
 }
 
 impl HashTable_ObjectHashTable_132a {
+    pub unsafe fn IterateElements(this: *mut Self, v: *mut ObjectVisitor) {
+        BodyDescriptorBase::IteratePointers_ObjectVisitor(
+            Tagged_HeapObject::new_HeapObject_ptr(&raw const (*this).base.base.base.base.base),
+            Self::kElementsStartOffset,
+            TaggedArrayBase_FixedArray_Object::SizeFor(*SafeHeapObjectSize::base_value_a903e(
+                &mut FixedArrayBase::ulength(&raw const (*this).base.base.base.base),
+            ) as i32),
+            v,
+        );
+    }
+}
+
+impl HashTable_5234 {
+    pub unsafe fn IterateElements(this: *mut Self, v: *mut ObjectVisitor) {
+        BodyDescriptorBase::IteratePointers_ObjectVisitor(
+            Tagged_HeapObject::new_HeapObject_ptr(&raw const (*this).base.base.base.base.base),
+            Self::kElementsStartOffset,
+            TaggedArrayBase_FixedArray_Object::SizeFor(*SafeHeapObjectSize::base_value_a903e(
+                &mut FixedArrayBase::ulength(&raw const (*this).base.base.base.base),
+            ) as i32),
+            v,
+        );
+    }
+}
+
+impl HashTable_c424 {
     pub unsafe fn IterateElements(this: *mut Self, v: *mut ObjectVisitor) {
         BodyDescriptorBase::IteratePointers_ObjectVisitor(
             Tagged_HeapObject::new_HeapObject_ptr(&raw const (*this).base.base.base.base.base),
@@ -13475,7 +13538,7 @@ impl HashTable_88c7 {
         allocation: AllocationType,
         capacity_option: MinimumCapacity,
     ) -> MaybeHandle_CompilationCacheTable {
-        let mut capacity: u32 = 0;
+        let capacity: u32;
         if capacity_option == USE_CUSTOM_MINIMUM_CAPACITY {
             capacity = at_least_space_for;
             if capacity > Self::kMaxCapacity {
@@ -13501,7 +13564,7 @@ impl HashTable_88c7 {
         allocation: AllocationType,
         capacity_option: MinimumCapacity,
     ) -> MaybeHandle_CompilationCacheTable {
-        let mut capacity: u32 = 0;
+        let capacity: u32;
         if capacity_option == USE_CUSTOM_MINIMUM_CAPACITY {
             capacity = at_least_space_for;
             if capacity > Self::kMaxCapacity {
@@ -13529,7 +13592,7 @@ impl HashTable_0777 {
         allocation: AllocationType,
         capacity_option: MinimumCapacity,
     ) -> MaybeHandle_EphemeronHashTable {
-        let mut capacity: u32 = 0;
+        let capacity: u32;
         if capacity_option == USE_CUSTOM_MINIMUM_CAPACITY {
             capacity = at_least_space_for;
             if capacity > Self::kMaxCapacity {
@@ -13553,7 +13616,7 @@ impl HashTable_0777 {
         allocation: AllocationType,
         capacity_option: MinimumCapacity,
     ) -> MaybeHandle_EphemeronHashTable {
-        let mut capacity: u32 = 0;
+        let capacity: u32;
         if capacity_option == USE_CUSTOM_MINIMUM_CAPACITY {
             capacity = at_least_space_for;
             if capacity > Self::kMaxCapacity {
@@ -13581,7 +13644,7 @@ impl HashTable_GlobalDictionary_a754 {
         allocation: AllocationType,
         capacity_option: MinimumCapacity,
     ) -> MaybeHandle_GlobalDictionary {
-        let mut capacity: u32 = 0;
+        let capacity: u32;
         if capacity_option == USE_CUSTOM_MINIMUM_CAPACITY {
             capacity = at_least_space_for;
             if capacity > Self::kMaxCapacity {
@@ -13605,7 +13668,7 @@ impl HashTable_GlobalDictionary_a754 {
         allocation: AllocationType,
         capacity_option: MinimumCapacity,
     ) -> MaybeHandle_GlobalDictionary {
-        let mut capacity: u32 = 0;
+        let capacity: u32;
         if capacity_option == USE_CUSTOM_MINIMUM_CAPACITY {
             capacity = at_least_space_for;
             if capacity > Self::kMaxCapacity {
@@ -13633,7 +13696,7 @@ impl HashTable_NameDictionary_bcd9 {
         allocation: AllocationType,
         capacity_option: MinimumCapacity,
     ) -> MaybeHandle_NameDictionary {
-        let mut capacity: u32 = 0;
+        let capacity: u32;
         if capacity_option == USE_CUSTOM_MINIMUM_CAPACITY {
             capacity = at_least_space_for;
             if capacity > Self::kMaxCapacity {
@@ -13657,7 +13720,7 @@ impl HashTable_NameDictionary_bcd9 {
         allocation: AllocationType,
         capacity_option: MinimumCapacity,
     ) -> MaybeHandle_NameDictionary {
-        let mut capacity: u32 = 0;
+        let capacity: u32;
         if capacity_option == USE_CUSTOM_MINIMUM_CAPACITY {
             capacity = at_least_space_for;
             if capacity > Self::kMaxCapacity {
@@ -13683,7 +13746,7 @@ impl HashTable_3975 {
         allocation: AllocationType,
         capacity_option: MinimumCapacity,
     ) -> MaybeHandle_NameToIndexHashTable {
-        let mut capacity: u32 = 0;
+        let capacity: u32;
         if capacity_option == USE_CUSTOM_MINIMUM_CAPACITY {
             capacity = at_least_space_for;
             if capacity > Self::kMaxCapacity {
@@ -13709,7 +13772,7 @@ impl HashTable_3975 {
         allocation: AllocationType,
         capacity_option: MinimumCapacity,
     ) -> MaybeHandle_NameToIndexHashTable {
-        let mut capacity: u32 = 0;
+        let capacity: u32;
         if capacity_option == USE_CUSTOM_MINIMUM_CAPACITY {
             capacity = at_least_space_for;
             if capacity > Self::kMaxCapacity {
@@ -13737,7 +13800,7 @@ impl HashTable_NumberDictionary_b611 {
         allocation: AllocationType,
         capacity_option: MinimumCapacity,
     ) -> MaybeHandle_NumberDictionary {
-        let mut capacity: u32 = 0;
+        let capacity: u32;
         if capacity_option == USE_CUSTOM_MINIMUM_CAPACITY {
             capacity = at_least_space_for;
             if capacity > Self::kMaxCapacity {
@@ -13761,7 +13824,7 @@ impl HashTable_NumberDictionary_b611 {
         allocation: AllocationType,
         capacity_option: MinimumCapacity,
     ) -> MaybeHandle_NumberDictionary {
-        let mut capacity: u32 = 0;
+        let capacity: u32;
         if capacity_option == USE_CUSTOM_MINIMUM_CAPACITY {
             capacity = at_least_space_for;
             if capacity > Self::kMaxCapacity {
@@ -13789,7 +13852,7 @@ impl HashTable_ObjectHashSet_ObjectHashSetShape {
         allocation: AllocationType,
         capacity_option: MinimumCapacity,
     ) -> MaybeHandle_ObjectHashSet {
-        let mut capacity: u32 = 0;
+        let capacity: u32;
         if capacity_option == USE_CUSTOM_MINIMUM_CAPACITY {
             capacity = at_least_space_for;
             if capacity > Self::kMaxCapacity {
@@ -13813,7 +13876,7 @@ impl HashTable_ObjectHashSet_ObjectHashSetShape {
         allocation: AllocationType,
         capacity_option: MinimumCapacity,
     ) -> MaybeHandle_ObjectHashSet {
-        let mut capacity: u32 = 0;
+        let capacity: u32;
         if capacity_option == USE_CUSTOM_MINIMUM_CAPACITY {
             capacity = at_least_space_for;
             if capacity > Self::kMaxCapacity {
@@ -13839,7 +13902,7 @@ impl HashTable_ObjectHashTable_132a {
         allocation: AllocationType,
         capacity_option: MinimumCapacity,
     ) -> MaybeHandle_ObjectHashTable {
-        let mut capacity: u32 = 0;
+        let capacity: u32;
         if capacity_option == USE_CUSTOM_MINIMUM_CAPACITY {
             capacity = at_least_space_for;
             if capacity > Self::kMaxCapacity {
@@ -13863,7 +13926,7 @@ impl HashTable_ObjectHashTable_132a {
         allocation: AllocationType,
         capacity_option: MinimumCapacity,
     ) -> MaybeHandle_ObjectHashTable {
-        let mut capacity: u32 = 0;
+        let capacity: u32;
         if capacity_option == USE_CUSTOM_MINIMUM_CAPACITY {
             capacity = at_least_space_for;
             if capacity > Self::kMaxCapacity {
@@ -13889,7 +13952,7 @@ impl HashTable_5234 {
         allocation: AllocationType,
         capacity_option: MinimumCapacity,
     ) -> MaybeHandle_ObjectTwoHashTable {
-        let mut capacity: u32 = 0;
+        let capacity: u32;
         if capacity_option == USE_CUSTOM_MINIMUM_CAPACITY {
             capacity = at_least_space_for;
             if capacity > Self::kMaxCapacity {
@@ -13913,7 +13976,7 @@ impl HashTable_5234 {
         allocation: AllocationType,
         capacity_option: MinimumCapacity,
     ) -> MaybeHandle_ObjectTwoHashTable {
-        let mut capacity: u32 = 0;
+        let capacity: u32;
         if capacity_option == USE_CUSTOM_MINIMUM_CAPACITY {
             capacity = at_least_space_for;
             if capacity > Self::kMaxCapacity {
@@ -13941,7 +14004,7 @@ impl HashTable_c424 {
         allocation: AllocationType,
         capacity_option: MinimumCapacity,
     ) -> MaybeHandle_RegisteredSymbolTable {
-        let mut capacity: u32 = 0;
+        let capacity: u32;
         if capacity_option == USE_CUSTOM_MINIMUM_CAPACITY {
             capacity = at_least_space_for;
             if capacity > Self::kMaxCapacity {
@@ -13967,7 +14030,7 @@ impl HashTable_c424 {
         allocation: AllocationType,
         capacity_option: MinimumCapacity,
     ) -> MaybeHandle_RegisteredSymbolTable {
-        let mut capacity: u32 = 0;
+        let capacity: u32;
         if capacity_option == USE_CUSTOM_MINIMUM_CAPACITY {
             capacity = at_least_space_for;
             if capacity > Self::kMaxCapacity {
@@ -13995,7 +14058,7 @@ impl HashTable_83f8 {
         allocation: AllocationType,
         capacity_option: MinimumCapacity,
     ) -> MaybeHandle_SimpleNameDictionary {
-        let mut capacity: u32 = 0;
+        let capacity: u32;
         if capacity_option == USE_CUSTOM_MINIMUM_CAPACITY {
             capacity = at_least_space_for;
             if capacity > Self::kMaxCapacity {
@@ -14021,7 +14084,7 @@ impl HashTable_83f8 {
         allocation: AllocationType,
         capacity_option: MinimumCapacity,
     ) -> MaybeHandle_SimpleNameDictionary {
-        let mut capacity: u32 = 0;
+        let capacity: u32;
         if capacity_option == USE_CUSTOM_MINIMUM_CAPACITY {
             capacity = at_least_space_for;
             if capacity > Self::kMaxCapacity {
@@ -14049,7 +14112,7 @@ impl HashTable_ae69 {
         allocation: AllocationType,
         capacity_option: MinimumCapacity,
     ) -> MaybeHandle_SimpleNumberDictionary {
-        let mut capacity: u32 = 0;
+        let capacity: u32;
         if capacity_option == USE_CUSTOM_MINIMUM_CAPACITY {
             capacity = at_least_space_for;
             if capacity > Self::kMaxCapacity {
@@ -14075,7 +14138,7 @@ impl HashTable_ae69 {
         allocation: AllocationType,
         capacity_option: MinimumCapacity,
     ) -> MaybeHandle_SimpleNumberDictionary {
-        let mut capacity: u32 = 0;
+        let capacity: u32;
         if capacity_option == USE_CUSTOM_MINIMUM_CAPACITY {
             capacity = at_least_space_for;
             if capacity > Self::kMaxCapacity {
@@ -14103,7 +14166,7 @@ impl HashTable_StringSet_StringSetShape {
         allocation: AllocationType,
         capacity_option: MinimumCapacity,
     ) -> MaybeHandle_StringSet {
-        let mut capacity: u32 = 0;
+        let capacity: u32;
         if capacity_option == USE_CUSTOM_MINIMUM_CAPACITY {
             capacity = at_least_space_for;
             if capacity > Self::kMaxCapacity {
@@ -14127,7 +14190,7 @@ impl HashTable_StringSet_StringSetShape {
         allocation: AllocationType,
         capacity_option: MinimumCapacity,
     ) -> MaybeHandle_StringSet {
-        let mut capacity: u32 = 0;
+        let capacity: u32;
         if capacity_option == USE_CUSTOM_MINIMUM_CAPACITY {
             capacity = at_least_space_for;
             if capacity > Self::kMaxCapacity {
@@ -15014,7 +15077,7 @@ impl HashTable_3975 {
                 let hash = NameToIndexShape::HashForObject(roots, k);
                 let insertion_index =
                     Self::EntryToIndex(Self::FindInsertionEntry(new_table.op_arrow() as *mut Self, roots, hash)) as u32;
-                Self::set_key(
+                Self::set_key_WriteBarrierMode(
                     new_table.op_arrow() as *mut Self,
                     insertion_index as i32,
                     TaggedArrayBase_FixedArray_Object::get(&raw const (*this).base.base.base, from_index),
@@ -15275,7 +15338,7 @@ impl HashTable_5234 {
                     roots,
                     hash,
                 )) as u32;
-                Self::set_key(
+                Self::set_key_WriteBarrierMode(
                     &raw mut (*new_table.op_arrow()).base.base,
                     insertion_index as i32,
                     TaggedArrayBase_FixedArray_Object::get(&raw const (*this).base.base.base, from_index),
@@ -15338,7 +15401,7 @@ impl HashTable_c424 {
                 let hash = RegisteredSymbolTableShape::HashForObject(roots, k);
                 let insertion_index =
                     Self::EntryToIndex(Self::FindInsertionEntry(new_table.op_arrow() as *mut Self, roots, hash)) as u32;
-                Self::set_key(
+                Self::set_key_WriteBarrierMode(
                     new_table.op_arrow() as *mut Self,
                     insertion_index as i32,
                     TaggedArrayBase_FixedArray_Object::get(&raw const (*this).base.base.base, from_index),
@@ -16030,7 +16093,7 @@ impl HashTable_3975 {
                 index1.wrapping_add(j) as u32,
             );
         }
-        Self::set_key(
+        Self::set_key_WriteBarrierMode(
             self_ as *mut Self,
             index1,
             TaggedArrayBase_FixedArray_Object::get(&raw const (*this).base.base.base, index2 as u32),
@@ -16047,7 +16110,7 @@ impl HashTable_3975 {
                 mode,
             );
         }
-        Self::set_key(self_ as *mut Self, index2, temp[0], mode);
+        Self::set_key_WriteBarrierMode(self_ as *mut Self, index2, temp[0], mode);
         for j in 1..NameToIndexShape::kEntrySize {
             TaggedArrayBase_FixedArray_Object::set(
                 &raw mut (*this).base.base.base,
@@ -16210,7 +16273,7 @@ impl HashTable_5234 {
                 index1.wrapping_add(j) as u32,
             );
         }
-        Self::set_key(
+        Self::set_key_WriteBarrierMode(
             &raw mut (*self_).base.base,
             index1,
             TaggedArrayBase_FixedArray_Object::get(&raw const (*this).base.base.base, index2 as u32),
@@ -16227,7 +16290,7 @@ impl HashTable_5234 {
                 mode,
             );
         }
-        Self::set_key(&raw mut (*self_).base.base, index2, temp[0], mode);
+        Self::set_key_WriteBarrierMode(&raw mut (*self_).base.base, index2, temp[0], mode);
         for j in 1..ObjectMultiHashTableShape_2::kEntrySize {
             TaggedArrayBase_FixedArray_Object::set(
                 &raw mut (*this).base.base.base,
@@ -16255,7 +16318,7 @@ impl HashTable_c424 {
                 index1.wrapping_add(j) as u32,
             );
         }
-        Self::set_key(
+        Self::set_key_WriteBarrierMode(
             self_ as *mut Self,
             index1,
             TaggedArrayBase_FixedArray_Object::get(&raw const (*this).base.base.base, index2 as u32),
@@ -16272,7 +16335,7 @@ impl HashTable_c424 {
                 mode,
             );
         }
-        Self::set_key(self_ as *mut Self, index2, temp[0], mode);
+        Self::set_key_WriteBarrierMode(self_ as *mut Self, index2, temp[0], mode);
         for j in 1..RegisteredSymbolTableShape::kEntrySize {
             TaggedArrayBase_FixedArray_Object::set(
                 &raw mut (*this).base.base.base,
@@ -16736,7 +16799,7 @@ impl HashTable_3975 {
         while begin_1.op_ne(end_1) {
             let mut current = InternalIndex::op_deref(&raw mut begin_1);
             if Self::KeyAt(this, current).base.op_eq_1_usize(the_hole.base.base) {
-                Self::set_key(
+                Self::set_key_WriteBarrierMode(
                     self_ as *mut Self,
                     Self::EntryToIndex(current).wrapping_add(Self::kEntryKeyIndex),
                     Tagged_Object::new_TaggedImpl_1_usize(undefined.base),
@@ -17000,7 +17063,7 @@ impl HashTable_5234 {
         while begin_1.op_ne(end_1) {
             let mut current = InternalIndex::op_deref(&raw mut begin_1);
             if Self::KeyAt(this, current).base.op_eq_1_usize(the_hole.base.base) {
-                Self::set_key(
+                Self::set_key_WriteBarrierMode(
                     &raw mut (*self_).base.base,
                     Self::EntryToIndex(current).wrapping_add(Self::kEntryKeyIndex),
                     Tagged_Object::new_TaggedImpl_1_usize(undefined.base),
@@ -17066,7 +17129,7 @@ impl HashTable_c424 {
         while begin_1.op_ne(end_1) {
             let mut current = InternalIndex::op_deref(&raw mut begin_1);
             if Self::KeyAt(this, current).base.op_eq_1_usize(the_hole.base.base) {
-                Self::set_key(
+                Self::set_key_WriteBarrierMode(
                     self_ as *mut Self,
                     Self::EntryToIndex(current).wrapping_add(Self::kEntryKeyIndex),
                     Tagged_Object::new_TaggedImpl_1_usize(undefined.base),
@@ -25377,9 +25440,6 @@ pub type AccessorComponent = u32;
 pub const ACCESSOR_GETTER: AccessorComponent = 0;
 pub const ACCESSOR_SETTER: AccessorComponent = 1;
 
-pub static Relocatable_TYPE_INFO: rt::Const<rt::TypeInfo> =
-    rt::Const::new(rt::TypeInfo::new(c"N2v88internal11RelocatableE"));
-
 // Utility superclass for stack-allocated objects that must be updated
 // on gc.  It provides two ways for the gc to update instances, either
 // iterating or updating after gc.
@@ -25402,7 +25462,7 @@ pub struct Relocatable {
 
 pub static Relocatable_VTABLE: rt::Const<(rt::VTable<Relocatable_vtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: Relocatable_TYPE_INFO.p(),
+    type_info: std::ptr::null(),
     slots: Relocatable_vtable {
         destroy: Relocatable::dtor,
         delete: |p0| unsafe {

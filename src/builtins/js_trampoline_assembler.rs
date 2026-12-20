@@ -156,7 +156,7 @@ impl CompileLazyAssembler {
         rt::local!(sfi_data_type, TypedCodeAssemblerVariable_Uint16T);
         TypedCodeAssemblerVariable_Uint16T::ctor(sfi_data_type, &raw mut (*this).base.base.base_CodeAssembler);
         let _sfi_data_type = rt::guard(sfi_data_type);
-        let sfi_code = CodeStubAssembler::GetSharedFunctionInfoCode(
+        CodeStubAssembler::GetSharedFunctionInfoCode(
             &raw mut (*this).base.base,
             shared,
             sfi_data_type,

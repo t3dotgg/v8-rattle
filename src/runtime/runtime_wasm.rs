@@ -1870,7 +1870,7 @@ pub unsafe fn __RT_impl_Runtime_WasmTableGrow(
         isolate,
     );
     let delta = RuntimeArguments::positive_smi_value_at(&raw const args.base, 3);
-    let table = DirectHandle_WasmTableObject::new_Tagged_WasmTableObject(
+    let table = DirectHandle_WasmTableObject::new(
         Cast_WasmTableObject_Object_Tagged(
             TaggedArrayBase_FixedArray_Object::get(
                 WasmTrustedInstanceData::tables(trusted_instance_data.op_arrow()).op_arrow()
@@ -1911,7 +1911,7 @@ pub unsafe fn __RT_impl_Runtime_WasmTableFill(
         isolate,
     );
     let count = RuntimeArguments::positive_smi_value_at(&raw const args.base, 4);
-    let table = DirectHandle_WasmTableObject::new_Tagged_WasmTableObject(
+    let table = DirectHandle_WasmTableObject::new(
         Cast_WasmTableObject_Object_Tagged(
             TaggedArrayBase_FixedArray_Object::get(
                 WasmTrustedInstanceData::tables(trusted_instance_data.op_arrow().op_arrow().op_arrow()).op_arrow()
@@ -4129,8 +4129,8 @@ pub unsafe fn __RT_impl_Runtime_WasmConfigureAllPrototypes(
                 WasmArray::ElementAddress(data.op_arrow().op_arrow().op_arrow(), 0) as *const u8,
                 length as usize,
             );
-            UniqueArray_u8::op_assign_u8(&raw mut immovable_data, t_1.live())
-        };
+            UniqueArray_u8::op_assign_u8(&raw mut immovable_data, t_1.live());
+        }
     }
     rt::local!(decoder, PrototypesSetup_Arrays);
     PrototypesSetup_Arrays::ctor(
@@ -4911,13 +4911,12 @@ pub unsafe fn local_EncodeWtf8_Lambda_Isolate_ptr_Utf8Variant_DirectHandle_Strin
 ) -> Tagged_Object {
     string = String_::Flatten_String__DirectHandle(isolate, string, allocation_type::kYoung);
     let mut message: MessageTemplate = 0;
-    let mut written: i32 = 0;
-    {
+    let written: i32 = {
         let no_gc = DisallowGarbageCollection::new();
         let mut content = rt::room!(String__FlatContent);
         String_::GetFlatContent(&raw mut content, string.op_arrow().op_arrow().op_arrow(), &raw const no_gc);
         let dst = __RT_impl_Runtime_WasmStringEncodeWtf8_Lambda::call(&raw const get_writable_bytes, no_gc);
-        written = if String__FlatContent::IsOneByte(&raw const content) {
+        if String__FlatContent::IsOneByte(&raw const content) {
             EncodeWtf8_u8(
                 dst,
                 offset,
@@ -4935,8 +4934,8 @@ pub unsafe fn local_EncodeWtf8_Lambda_Isolate_ptr_Utf8Variant_DirectHandle_Strin
                 &raw mut message,
                 out_of_bounds_message,
             )
-        };
-    }
+        }
+    };
     if written < 0 {
         return ThrowWasmError(isolate, message, initializer_list_DirectHandle_Object::new());
     }
@@ -4955,13 +4954,12 @@ pub unsafe fn local_EncodeWtf8_Lambda_Isolate_ptr_Utf8Variant_DirectHandle_Strin
 ) -> Tagged_Object {
     string = String_::Flatten_String__DirectHandle(isolate, string, allocation_type::kYoung);
     let mut message: MessageTemplate = 0;
-    let mut written: i32 = 0;
-    {
+    let written: i32 = {
         let no_gc = DisallowGarbageCollection::new();
         let mut content = rt::room!(String__FlatContent);
         String_::GetFlatContent(&raw mut content, string.op_arrow().op_arrow().op_arrow(), &raw const no_gc);
         let dst = WasmStringEncodeWtf8ArrayImpl_Lambda::call(&raw const get_writable_bytes, no_gc);
-        written = if String__FlatContent::IsOneByte(&raw const content) {
+        if String__FlatContent::IsOneByte(&raw const content) {
             EncodeWtf8_u8(
                 dst,
                 offset,
@@ -4979,8 +4977,8 @@ pub unsafe fn local_EncodeWtf8_Lambda_Isolate_ptr_Utf8Variant_DirectHandle_Strin
                 &raw mut message,
                 out_of_bounds_message,
             )
-        };
-    }
+        }
+    };
     if written < 0 {
         return ThrowWasmError(isolate, message, initializer_list_DirectHandle_Object::new());
     }
@@ -4999,13 +4997,12 @@ pub unsafe fn local_EncodeWtf8_Lambda_Isolate_ptr_Utf8Variant_DirectHandle_Strin
 ) -> Tagged_Object {
     string = String_::Flatten_String__DirectHandle(isolate, string, allocation_type::kYoung);
     let mut message: MessageTemplate = 0;
-    let mut written: i32 = 0;
-    {
+    let written: i32 = {
         let no_gc = DisallowGarbageCollection::new();
         let mut content = rt::room!(String__FlatContent);
         String_::GetFlatContent(&raw mut content, string.op_arrow().op_arrow().op_arrow(), &raw const no_gc);
         let dst = __RT_impl_Runtime_WasmStringToUtf8Array_Lambda::call(&raw const get_writable_bytes, no_gc);
-        written = if String__FlatContent::IsOneByte(&raw const content) {
+        if String__FlatContent::IsOneByte(&raw const content) {
             EncodeWtf8_u8(
                 dst,
                 offset,
@@ -5023,8 +5020,8 @@ pub unsafe fn local_EncodeWtf8_Lambda_Isolate_ptr_Utf8Variant_DirectHandle_Strin
                 &raw mut message,
                 out_of_bounds_message,
             )
-        };
-    }
+        }
+    };
     if written < 0 {
         return ThrowWasmError(isolate, message, initializer_list_DirectHandle_Object::new());
     }
@@ -5043,13 +5040,12 @@ pub unsafe fn local_EncodeWtf8_Lambda_Isolate_ptr_Utf8Variant_DirectHandle_Strin
 ) -> Tagged_Object {
     string = String_::Flatten_String__DirectHandle(isolate, string, allocation_type::kYoung);
     let mut message: MessageTemplate = 0;
-    let mut written: i32 = 0;
-    {
+    let written: i32 = {
         let no_gc = DisallowGarbageCollection::new();
         let mut content = rt::room!(String__FlatContent);
         String_::GetFlatContent(&raw mut content, string.op_arrow().op_arrow().op_arrow(), &raw const no_gc);
         let dst = __RT_impl_Runtime_WasmStringAsWtf8_Lambda::call(&raw const get_writable_bytes, no_gc);
-        written = if String__FlatContent::IsOneByte(&raw const content) {
+        if String__FlatContent::IsOneByte(&raw const content) {
             EncodeWtf8_u8(
                 dst,
                 offset,
@@ -5067,8 +5063,8 @@ pub unsafe fn local_EncodeWtf8_Lambda_Isolate_ptr_Utf8Variant_DirectHandle_Strin
                 &raw mut message,
                 out_of_bounds_message,
             )
-        };
-    }
+        }
+    };
     if written < 0 {
         return ThrowWasmError(isolate, message, initializer_list_DirectHandle_Object::new());
     }
@@ -5129,22 +5125,21 @@ pub unsafe fn __RT_impl_Runtime_WasmStringMeasureUtf8(
         isolate,
     );
     string = String_::Flatten_String__DirectHandle(isolate, string, allocation_type::kYoung);
-    let mut length: u32 = 0;
-    {
+    let length: u32 = {
         let no_gc = DisallowGarbageCollection::new();
         let mut content = rt::room!(String__FlatContent);
         String_::GetFlatContent(&raw mut content, string.op_arrow().op_arrow().op_arrow(), &raw const no_gc);
         if String__FlatContent::IsOneByte(&raw const content) {
-            length = MeasureWtf8_u8(String__FlatContent::ToOneByteVector(&raw const content));
+            MeasureWtf8_u8(String__FlatContent::ToOneByteVector(&raw const content))
         } else {
             let code_units = String__FlatContent::ToUC16Vector(&raw const content);
             if Utf16::HasUnpairedSurrogate(code_units.begin(), code_units.size()) {
                 return Tagged_Object::new_TaggedImpl_1_usize(Smi::FromInt(-1).base);
             } else {
-                length = MeasureWtf8_u16(code_units);
+                MeasureWtf8_u16(code_units)
             }
         }
-    }
+    };
     FactoryBase_Factory::NewNumberFromUint_0(Isolate::factory(isolate) as *mut FactoryBase_Factory, length)
         .op_deref()
         .base
@@ -5368,7 +5363,7 @@ pub unsafe fn __RT_impl_Runtime_WasmStringToUtf8Array(
     );
     let get_writable_bytes =
         __RT_impl_Runtime_WasmStringToUtf8Array_Lambda { array: &raw mut array, length: &raw mut length };
-    let write_result = local_EncodeWtf8_Lambda_Isolate_ptr_Utf8Variant_DirectHandle_String__La_f5f04(
+    local_EncodeWtf8_Lambda_Isolate_ptr_Utf8Variant_DirectHandle_String__La_f5f04(
         isolate,
         utf8_variant::kLossyUtf8,
         string,

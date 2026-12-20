@@ -1795,8 +1795,8 @@ impl Flag {
                                 c"Contradictory value for readonly flag ".as_ptr() as *const [i8; 39],
                             ),
                             FlagName::new(Self::name(this)),
-                        )
-                    };
+                        );
+                    }
                 } else {
                     {
                         rt::temp!(t_2, FlagError);
@@ -1814,8 +1814,8 @@ impl Flag {
                                 c" implied by ".as_ptr() as *const [i8; 13],
                             ),
                             implied_by,
-                        )
-                    };
+                        );
+                    }
                 }
             }
             // For bool flags, we only check for a conflict if the value actually
@@ -1854,8 +1854,8 @@ impl Flag {
                                     c" for flag ".as_ptr() as *const [i8; 11],
                                 ),
                                 FlagName::new(Self::name(this)),
-                            )
-                        };
+                            );
+                        }
                     }
                 }
                 flag_set_by::kImplication => {
@@ -1883,8 +1883,8 @@ impl Flag {
                                     c" for flag ".as_ptr() as *const [i8; 11],
                                 ),
                                 FlagName::new(Self::name(this)),
-                            )
-                        };
+                            );
+                        }
                     }
                 }
                 flag_set_by::kCommandLine => {
@@ -1909,8 +1909,8 @@ impl Flag {
                                         FlagName::new(implied_by),
                                     ),
                                     c" conflicts with explicit specification".as_ptr() as *const [i8; 39],
-                                )
-                            };
+                                );
+                            }
                         } else if FlagHelpers::EqualNameWithSuffix(Self::name(this), implied_by) {
                             // Self-implication from DEFINE_{MIN,MAX}_VALUE_IMPLICATION: print
                             // the normalized flag name followed by the " < min" / " > max"
@@ -1928,8 +1928,8 @@ impl Flag {
                                         FlagName::new(Self::name(this)),
                                     ),
                                     implied_by.add(rt::strlen(Self::name(this))),
-                                )
-                            };
+                                );
+                            }
                         } else {
                             {
                                 rt::temp!(t_7, FlagError);
@@ -1950,8 +1950,8 @@ impl Flag {
                                         FlagName::new(implied_by),
                                     ),
                                     c" but also specified explicitly".as_ptr() as *const [i8; 31],
-                                )
-                            };
+                                );
+                            }
                         }
                     } else if new_set_by == flag_set_by::kCommandLine && check_implications {
                         if is_bool_flag {
@@ -1968,8 +1968,8 @@ impl Flag {
                                         FlagName::new(Self::name(this)),
                                     ),
                                     c" specified as both true and false".as_ptr() as *const [i8; 34],
-                                )
-                            };
+                                );
+                            }
                         } else {
                             {
                                 rt::temp!(t_9, FlagError);
@@ -1984,8 +1984,8 @@ impl Flag {
                                         FlagName::new(Self::name(this)),
                                     ),
                                     c" specified multiple times".as_ptr() as *const [i8; 26],
-                                )
-                            };
+                                );
+                            }
                         }
                     }
                 }
@@ -11335,12 +11335,61 @@ impl FlagValue_const_i8_ptr {
     }
 }
 
-impl FlagValue_u64 {
-    pub unsafe fn Set(this: *mut Self, new_value: u64) {
+impl FlagValue_f64 {
+    pub unsafe fn Set(this: *mut Self, new_value: f64) {
         let flag = FindFlagByPointer(this as *const rt::c_void);
         // {size_t} may alias {unsigned int} or {uint64_t} depending on the platform,
         // so check the runtime {Flag::FlagType} first.
+        Flag::set_float_variable(flag, new_value, flag_set_by::kCommandLine);
+    }
+}
+
+impl FlagValue_i32 {
+    pub unsafe fn Set(this: *mut Self, new_value: i32) {
+        let flag = FindFlagByPointer(this as *const rt::c_void);
+        // {size_t} may alias {unsigned int} or {uint64_t} depending on the platform,
+        // so check the runtime {Flag::FlagType} first.
+        Flag::set_int_variable(flag, new_value, flag_set_by::kCommandLine);
+    }
+}
+
+impl FlagValue_optional_bool {
+    pub unsafe fn Set(this: *mut Self, new_value: optional_bool) {
+        let flag = FindFlagByPointer(this as *const rt::c_void);
+        // {size_t} may alias {unsigned int} or {uint64_t} depending on the platform,
+        // so check the runtime {Flag::FlagType} first.
+        Flag::set_maybe_bool_variable(flag, new_value, flag_set_by::kCommandLine);
+    }
+}
+
+impl FlagValue_u32 {
+    pub unsafe fn Set(this: *mut Self, new_value: u32) {
+        let flag = FindFlagByPointer(this as *const rt::c_void);
+        // {size_t} may alias {unsigned int} or {uint64_t} depending on the platform,
+        // so check the runtime {Flag::FlagType} first.
+        Flag::set_uint_variable(flag, new_value, flag_set_by::kCommandLine);
+    }
+}
+
+impl FlagValue_u64 {
+    pub unsafe fn Set(this: *mut Self, new_value: u64) {
+        FindFlagByPointer(this as *const rt::c_void);
+        // {size_t} may alias {unsigned int} or {uint64_t} depending on the platform,
+        // so check the runtime {Flag::FlagType} first.
         rt::fatal!(V8_Fatal, c"unreachable code")
+    }
+}
+
+impl FlagValue_usize {
+    pub unsafe fn Set(this: *mut Self, new_value: usize) {
+        let flag = FindFlagByPointer(this as *const rt::c_void);
+        // {size_t} may alias {unsigned int} or {uint64_t} depending on the platform,
+        // so check the runtime {Flag::FlagType} first.
+        if Flag::type_(flag) == Flag::TYPE_SIZE_T {
+            Flag::set_size_t_variable(flag, new_value, flag_set_by::kCommandLine);
+            return;
+        }
+        Flag::set_uint64_variable(flag, new_value, flag_set_by::kCommandLine);
     }
 }
 
@@ -11376,22 +11425,16 @@ pub unsafe fn op_shl_PrintFlagValue(os: *mut ostream, flag_value: PrintFlagValue
             );
         }
         Flag::TYPE_MAYBE_BOOL => {
-            {
-                let mut t_1 = rt::room!(optional_bool);
-                op_shl_char_traits_i8_i8_ptr(
-                    os,
-                    if Flag::maybe_bool_variable(flag).base.base.base.base.base.has_value() {
-                        t_1 = Flag::maybe_bool_variable(flag);
-                        if *optional_bool::__Cr_value_24c4f(&raw mut t_1) {
-                            c"true".as_ptr()
-                        } else {
-                            c"false".as_ptr()
-                        }
-                    } else {
-                        c"unset".as_ptr()
-                    },
-                )
-            };
+            let mut t_1 = rt::room!(optional_bool);
+            op_shl_char_traits_i8_i8_ptr(
+                os,
+                if Flag::maybe_bool_variable(flag).base.base.base.base.base.has_value() {
+                    t_1 = Flag::maybe_bool_variable(flag);
+                    if *optional_bool::__Cr_value_24c4f(&raw mut t_1) { c"true".as_ptr() } else { c"false".as_ptr() }
+                } else {
+                    c"unset".as_ptr()
+                },
+            );
         }
         Flag::TYPE_INT => {
             ostream::op_shl_i32(os, Flag::int_variable(flag));
@@ -11559,8 +11602,8 @@ pub unsafe fn SplitArgument(
                         c"Flag name is too long: ".as_ptr() as *const [i8; 24],
                     ),
                     orig_arg,
-                )
-            };
+                );
+            }
         }
         MemCopy(buffer as *mut rt::c_void, *name as *const rt::c_void, n);
         *buffer.add(n) = 0;
@@ -15794,8 +15837,8 @@ impl ImplicationProcessor {
                 __Cr_op_shl_FlagError_i8_array_0_FlagError_ref_i8_array_ref_570_5ba9d(
                     t_1.live(),
                     c"Internals::IsValidSmi(wasm_wrapper_tiering_budget.value())".as_ptr() as *const [i8; 59],
-                )
-            };
+                );
+            }
             rt::fatal!(V8_Fatal, c"unreachable code");
         }
         changed |= Self::TriggerImplication_i32(
@@ -16710,8 +16753,8 @@ impl ImplicationProcessor {
                 __Cr_op_shl_FlagError_i8_array_0_FlagError_ref_i8_array_ref_570_4ce59(
                     t_2.live(),
                     c"Internals::IsValidSmi(retain_maps_for_n_gc.value())".as_ptr() as *const [i8; 52],
-                )
-            };
+                );
+            }
             rt::fatal!(V8_Fatal, c"unreachable code");
         }
         changed |= Self::TriggerImplication_bool(
@@ -17614,8 +17657,8 @@ impl ImplicationProcessor {
                 __Cr_op_shl_FlagError_i8_array_0_FlagError_ref_i8_array_ref_570_5e982(
                     t_3.live(),
                     c"Internals::IsValidSmi(stack_trace_limit.value())".as_ptr() as *const [i8; 49],
-                )
-            };
+                );
+            }
             rt::fatal!(V8_Fatal, c"unreachable code");
         }
         changed |= Self::TriggerImplication_bool(
@@ -18020,8 +18063,8 @@ impl ImplicationProcessor {
                 __Cr_op_shl_FlagError_i8_array_0_FlagError_ref_i8_array_ref_570_003f3(
                     t_4.live(),
                     c"base::bits::IsPowerOfTwo(homomorphic_ic_count.value())".as_ptr() as *const [i8; 55],
-                )
-            };
+                );
+            }
             rt::fatal!(V8_Fatal, c"unreachable code");
         }
         changed |= Self::TriggerImplication_bool(
@@ -18264,8 +18307,8 @@ impl ImplicationProcessor {
                 __Cr_op_shl_FlagError_i8_array_0_FlagError_ref_i8_array_ref_570_4ce59(
                     t_5.live(),
                     c"Internals::IsValidSmi(regexp_tier_up_ticks.value())".as_ptr() as *const [i8; 52],
-                )
-            };
+                );
+            }
             rt::fatal!(V8_Fatal, c"unreachable code");
         }
         changed |= Self::TriggerImplication_i32(
@@ -18375,8 +18418,8 @@ impl ImplicationProcessor {
                 __Cr_op_shl_FlagError_i8_array_0_FlagError_ref_i8_array_ref_570_24cd6(
                     t_6.live(),
                     c"Internals::IsValidSmi(regexp_backtracks_before_fallback.value())".as_ptr() as *const [i8; 65],
-                )
-            };
+                );
+            }
             rt::fatal!(V8_Fatal, c"unreachable code");
         }
         changed |= Self::TriggerImplication_bool(
@@ -20501,8 +20544,8 @@ impl ImplicationProcessor {
         {
             rt::temp!(t_2, string);
             string::ctor_0(t_2.p(), implier_flag_name, rt::zeroed!(allocator_i8));
-            unordered_map_string_vector_Flag_ptr::erase(&raw mut (*this).implied_by_map_, t_2.live())
-        };
+            unordered_map_string_vector_Flag_ptr::erase(&raw mut (*this).implied_by_map_, t_2.live());
+        }
     }
 }
 

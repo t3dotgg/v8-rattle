@@ -913,9 +913,8 @@ impl __split_buffer_c302 {
         __new_last: *mut MachineRepresentation,
         p2: false_type,
     ) {
-        let mut end = __split_buffer_size_layout_651d::end(this as *mut __split_buffer_size_layout_651d);
         // Updating begin at every iteration is unnecessary because destruction can't throw.
-        end = __new_last;
+        let end: *mut MachineRepresentation = __new_last;
         __split_buffer_size_layout_651d::__set_sentinel(this as *mut __split_buffer_size_layout_651d, end);
     }
 }
@@ -927,9 +926,8 @@ impl __split_buffer_0a88 {
         __new_last: *mut *mut CodeAssemblerLabel,
         p2: false_type,
     ) {
-        let mut end = __split_buffer_size_layout_e0ff::end(this as *mut __split_buffer_size_layout_e0ff);
         // Updating begin at every iteration is unnecessary because destruction can't throw.
-        end = __new_last;
+        let end: *mut *mut CodeAssemblerLabel = __new_last;
         __split_buffer_size_layout_e0ff::__set_sentinel(this as *mut __split_buffer_size_layout_e0ff, end);
     }
 }

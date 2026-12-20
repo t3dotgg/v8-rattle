@@ -21,9 +21,9 @@ use crate::src::copies::lib::__vector::vector::vector_u32;
 // surrogates, nothing above U+10FFFF).
 pub unsafe fn Utf8SequenceLength(text: string_view, i: usize) -> usize {
     let lead = *text.__Cr_op_index_usize_const_fff00(i) as u8 as u32;
-    let mut length: usize = 0;
     let mut low: u32 = 0x80;
     let mut high: u32 = 0xbf;
+    let length: usize;
     if lead >= 0xc2 && lead <= 0xdf {
         length = 2;
     } else if lead >= 0xe0 && lead <= 0xef {
@@ -212,8 +212,8 @@ impl JsonObject {
         {
             rt::temp!(t_1, string);
             JsonQuote(t_1.p(), key);
-            string::op_add_assign_string_ref(&raw mut (*this).buffer_, t_1.live())
-        };
+            string::op_add_assign_string_ref(&raw mut (*this).buffer_, t_1.live());
+        }
         string::push_back(&raw mut (*this).buffer_, b':' as i8);
     }
 
@@ -222,8 +222,8 @@ impl JsonObject {
         {
             rt::temp!(t_1, string);
             JsonQuote(t_1.p(), value);
-            string::op_add_assign_string_ref(&raw mut (*this).buffer_, t_1.live())
-        };
+            string::op_add_assign_string_ref(&raw mut (*this).buffer_, t_1.live());
+        }
         this
     }
 
@@ -236,8 +236,8 @@ impl JsonObject {
         {
             rt::temp!(t_1, string);
             StringPrintf(t_1.p(), c"%ld".as_ptr(), rt::va!(value));
-            string::op_add_assign_string_ref(&raw mut (*this).buffer_, t_1.live())
-        };
+            string::op_add_assign_string_ref(&raw mut (*this).buffer_, t_1.live());
+        }
         this
     }
 
@@ -246,8 +246,8 @@ impl JsonObject {
         {
             rt::temp!(t_1, string);
             StringPrintf(t_1.p(), c"%lu".as_ptr(), rt::va!(value));
-            string::op_add_assign_string_ref(&raw mut (*this).buffer_, t_1.live())
-        };
+            string::op_add_assign_string_ref(&raw mut (*this).buffer_, t_1.live());
+        }
         this
     }
 
@@ -265,8 +265,8 @@ impl JsonObject {
             {
                 rt::temp!(t_1, string);
                 StringPrintf(t_1.p(), c"%.6g".as_ptr(), rt::va!(value));
-                string::op_add_assign_string_ref(&raw mut (*this).buffer_, t_1.live())
-            };
+                string::op_add_assign_string_ref(&raw mut (*this).buffer_, t_1.live());
+            }
         } else {
             string::op_add_assign_i8_ptr(&raw mut (*this).buffer_, c"null".as_ptr());
         }
@@ -299,8 +299,8 @@ impl JsonObject {
             {
                 rt::temp!(t_1, string);
                 StringPrintf(t_1.p(), c"%u".as_ptr(), rt::va!(*vector_u32::op_index_const(v, i)));
-                string::op_add_assign_string_ref(&raw mut (*this).buffer_, t_1.live())
-            };
+                string::op_add_assign_string_ref(&raw mut (*this).buffer_, t_1.live());
+            }
             i = i.wrapping_add(1);
         }
         string::push_back(&raw mut (*this).buffer_, b']' as i8);
@@ -318,8 +318,8 @@ impl JsonObject {
             {
                 rt::temp!(t_1, string);
                 JsonQuote(t_1.p(), string::to_string_view(vector_string::__Cr_op_index_usize_const_b1690(v, i)));
-                string::op_add_assign_string_ref(&raw mut (*this).buffer_, t_1.live())
-            };
+                string::op_add_assign_string_ref(&raw mut (*this).buffer_, t_1.live());
+            }
             i = i.wrapping_add(1);
         }
         string::push_back(&raw mut (*this).buffer_, b']' as i8);

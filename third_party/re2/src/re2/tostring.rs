@@ -313,8 +313,8 @@ impl ToStringWalker {
                                 },
                             );
                             t_2.live()
-                        })
-                    };
+                        });
+                    }
                 } else if Regexp::min(re) == Regexp::max(re) {
                     {
                         let mut t_6 = rt::room!(FormatSpecTemplate_655355);
@@ -333,8 +333,8 @@ impl ToStringWalker {
                                 },
                             );
                             t_5.live()
-                        })
-                    };
+                        });
+                    }
                 } else {
                     {
                         let mut t_9 = rt::room!(FormatSpecTemplate_655355_655355);
@@ -358,8 +358,8 @@ impl ToStringWalker {
                                 },
                             );
                             t_8.live()
-                        })
-                    };
+                        });
+                    }
                 }
                 if op_and(Regexp::parse_flags(re), Regexp::NonGreedy) != 0 {
                     string::append((*this).t_, c"?".as_ptr());
@@ -443,8 +443,8 @@ impl ToStringWalker {
                             },
                         );
                         t_12.live()
-                    })
-                };
+                    });
+                }
             }
             _ => {}
         }
@@ -500,8 +500,8 @@ pub unsafe fn AppendCCChar(t: *mut string, r: i32) {
                     &raw const t_3
                 },
             );
-            string::op_add_assign_string_ref(t, t_1.live())
-        };
+            string::op_add_assign_string_ref(t, t_1.live());
+        }
         return;
     }
     {
@@ -519,8 +519,8 @@ pub unsafe fn AppendCCChar(t: *mut string, r: i32) {
                 &raw const t_6
             },
         );
-        string::op_add_assign_string_ref(t, t_4.live())
-    };
+        string::op_add_assign_string_ref(t, t_4.live());
+    }
 }
 
 pub unsafe fn AppendCCRange(t: *mut string, lo: i32, hi: i32) {

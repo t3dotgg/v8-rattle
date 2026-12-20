@@ -454,7 +454,7 @@ impl Accessors {
     }
 
     pub unsafe fn StringLengthGetter(name: Local_Name, info: *const PropertyCallbackInfo_Value) {
-        let isolate = PropertyCallbackInfo_Value::GetIsolate(info) as *mut Isolate;
+        PropertyCallbackInfo_Value::GetIsolate(info);
         let value = JSPrimitiveWrapper::value(
             Cast_9ffb(
                 Utils::OpenDirectHandle_Object_ptr(
@@ -543,7 +543,7 @@ impl Accessors {
     }
 
     pub unsafe fn FunctionLengthGetter(name: Local_Name, info: *const PropertyCallbackInfo_Value) {
-        let isolate = PropertyCallbackInfo_Value::GetIsolate(info) as *mut Isolate;
+        PropertyCallbackInfo_Value::GetIsolate(info);
         let function = Cast_JSFunction_d281(
             Utils::OpenDirectHandle_Object_ptr(
                 Local_Object::op_deref(&PropertyCallbackInfo_Value::Holder(info)),
@@ -968,8 +968,8 @@ impl FrameFunctionIterator {
                 frame as *const CommonFrameWithJSLinkage,
                 rt::same_bytes(AllowAllocation::new(true)),
             );
-            FrameSummaries::op_assign(&raw mut (*this).summaries_, t_1.live())
-        };
+            FrameSummaries::op_assign(&raw mut (*this).summaries_, t_1.live());
+        }
         if FrameSummaries::size(&raw const (*this).summaries_) == 0 {
             return;
         }
@@ -1021,20 +1021,18 @@ impl Accessors {
         isolate: *mut Isolate,
         function: DirectHandle_JSFunction,
     ) -> DirectHandle_Object {
-        let mut result = DirectHandle_Object::new();
-        let mut maybe_caller = MaybeDirectHandle_JSFunction::new();
-        maybe_caller = FindCaller(isolate, function);
+        let maybe_caller: MaybeDirectHandle_JSFunction = FindCaller(isolate, function);
         let mut caller = DirectHandle_JSFunction::new();
         // We don't support caller access with correctness fuzzing.
-        if !(*v8_flags.p()).correctness_fuzzer_suppressions.to_bool()
+        let result: DirectHandle_Object = if !(*v8_flags.p()).correctness_fuzzer_suppressions.to_bool()
             && maybe_caller.ToHandle_JSFunction(&raw mut caller)
         {
-            result = DirectHandle_Object::new_JSFunction_DirectHandle_JSFunction(caller);
+            DirectHandle_Object::new_JSFunction_DirectHandle_JSFunction(caller)
         } else {
-            result = DirectHandle_Object::new_Null(FactoryBase_Factory::null_value(
+            DirectHandle_Object::new_Null(FactoryBase_Factory::null_value(
                 Isolate::factory(isolate) as *mut FactoryBase_Factory
-            ));
-        }
+            ))
+        };
         result
     }
 

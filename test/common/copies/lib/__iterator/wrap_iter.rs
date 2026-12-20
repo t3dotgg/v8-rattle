@@ -221,11 +221,6 @@ pub struct __wrap_iter_TypeDefinition_ptr {
     pub __i_: *mut TypeDefinition,
 }
 
-impl __wrap_iter_TestInfo_ptr_ptr {
-    #[inline]
-    pub unsafe fn new() -> Self { Self { __i_: std::ptr::null_mut::<*mut TestInfo>() } }
-}
-
 impl __wrap_iter_7f91 {
     #[inline]
     pub unsafe fn new_shared_ptr_ExpectationBase_ptr_0(__u: __wrap_iter_shared_ptr_ExpectationBase_ptr) -> Self {
@@ -826,7 +821,7 @@ impl __wrap_iter_const_TestEventListener_ptr_ptr {
 
 impl __wrap_iter_TestInfo_ptr_ptr {
     #[inline]
-    pub unsafe fn new_TestInfo_ptr_ptr(__x: *mut *mut TestInfo) -> Self { Self { __i_: __x } }
+    pub unsafe fn new(__x: *mut *mut TestInfo) -> Self { Self { __i_: __x } }
 }
 
 impl __wrap_iter_const_TestInfo_ptr_ptr {

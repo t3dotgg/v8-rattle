@@ -604,7 +604,7 @@ impl ToStringFormatter {
         }
         RightShift(right.base, right.base.base, (*level_).leading_zero_shift_);
         // Step 5: Recurse.
-        let end_of_right_part = Self::ProcessLevel(this, (*level_).next_, right.base.base, out, false);
+        Self::ProcessLevel(this, (*level_).next_, right.base.base, out, false);
         if ProcessorImpl::should_terminate((*this).processor_) {
             return out;
         }
@@ -680,10 +680,9 @@ impl Processor {
 
 pub unsafe fn ToStringResultLength(X: Digits, radix: i32, sign: bool) -> u32 {
     let bit_length = BitLength(X);
-    let mut result: u32 = 0;
-    if IsPowerOfTwo(radix) {
+    let mut result: u32 = if IsPowerOfTwo(radix) {
         let bits_per_char = CountTrailingZeros(radix as u32) as u32;
-        result = rt::div(bit_length.wrapping_sub(1), bits_per_char).wrapping_add(1).wrapping_add(sign as u32);
+        rt::div(bit_length.wrapping_sub(1), bits_per_char).wrapping_add(1).wrapping_add(sign as u32)
     } else {
         // Maximum number of bits we can represent with one character.
         let max_bits_per_char = *(kMaxBitsPerChar.p() as *const u8).offset(radix as isize);
@@ -694,8 +693,8 @@ pub unsafe fn ToStringResultLength(X: Digits, radix: i32, sign: bool) -> u32 {
         let mut chars_required = bit_length as usize;
         chars_required = chars_required.wrapping_mul(kBitsPerCharTableMultiplier);
         chars_required = rt::div(chars_required.wrapping_sub(1), min_bits_per_char as usize).wrapping_add(1);
-        result = chars_required as u32;
-    }
+        chars_required as u32
+    };
     result = result.wrapping_add(sign as u32);
     result
 }

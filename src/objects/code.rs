@@ -564,7 +564,7 @@ impl Code {
 
     #[inline]
     pub unsafe fn constant_pool_size(this: *const Self) -> i32 {
-        let size: i32 = Self::code_comments_offset(this).wrapping_sub(Self::constant_pool_offset(this));
+        Self::code_comments_offset(this).wrapping_sub(Self::constant_pool_offset(this));
         0
     }
 
@@ -688,12 +688,11 @@ impl Code {
         );
         let _offset_iterator = rt::guard(offset_iterator);
         BytecodeOffsetIterator::AdvanceToBytecodeOffset(offset_iterator, bytecode_offset);
-        let mut pc: usize = 0;
-        if position == Self::kPcAtStartOfBytecode {
-            pc = BytecodeOffsetIterator::current_pc_start_offset(offset_iterator);
+        let pc: usize = if position == Self::kPcAtStartOfBytecode {
+            BytecodeOffsetIterator::current_pc_start_offset(offset_iterator)
         } else {
-            pc = BytecodeOffsetIterator::current_pc_end_offset(offset_iterator);
-        }
+            BytecodeOffsetIterator::current_pc_end_offset(offset_iterator)
+        };
         pc
     }
 

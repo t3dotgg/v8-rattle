@@ -1,8 +1,9 @@
 # V8 in Rattle
 
-V8 15.9.128.73 for x64 Linux, with all of its C++ in the Rust dialect of [Rattle](https://github.com/anthropics/rattle): the parser, Ignition, Sparkplug, Maglev, TurboFan, the
+V8 15.9.128.73 for x64 Linux, with its C++ in the Rust dialect of [Rattle](https://github.com/anthropics/rattle): the parser, Ignition, Sparkplug, Maglev, TurboFan, the
 garbage collector, WebAssembly, regular expressions, Intl, the inspector, the snapshot, Torque, `d8`, V8's tests in C++ (cctest, unittests and the others), its fuzzers, samples
-and tools. The builtins are V8's own, in Torque's language (`.tq`), and are compiled by the Torque and the compilers in this tree.
+and tools. The builtins are V8's own, in Torque's language (`.tq`), and are compiled by the Torque and the compilers in this tree. Functions that none of these programs can reach
+aren't here: about a tenth of V8's, among them some of its API.
 
 No C++ of V8 is here, and none is needed to build it. What is in C and C++ are libraries of others in `third_party/` (ICU, abseil, zlib and so on, as V8 uses them), and a few
 files for what Linux wants from C (`rt/native/`, `natives.c`).
@@ -58,10 +59,23 @@ Rust wants it. All files are modules of one crate, whose root is `v8.rs`. A prog
 | `rt/` | what C++ has and Rust doesn't: vtables, exceptions, `memcpy` over anything, atomics on plain fields, signals, threads |
 | `third_party/` | libraries of others, and `libraries.json`: which files, with which options |
 | `build.py`, `build.json` | the build, and what it has to know |
-| `tools/profile/`, `tools/layout/` | which code runs often, for the compiler, and the tool that puts the machine code into the order in which it runs |
+| `tools/profile/`, `tools/layout/` | which code runs often, and the tool that works on the machine code after the compiler: it puts it into the order in which it runs, makes one of equal functions, shortens instructions, and takes out the compiler's tests for the end of the stack |
 
 The build runs programs of this tree to make more of its source, each time: `metagen` (where each field of a heap object is), `torque` (the builtins, from `.tq` to Rust),
 `gen-regexp-special-case`, and `mksnapshot` (the builtins' machine code and the first heap). What they write is in `out/work`.
+
+Four lists that such programs write are source all the same, since the programs themselves are made with them. The build writes each anew, and if it isn't what the source has, it
+stops and says so. `./build.py --renew` puts the new one into the source and builds again:
+
+| List | A program writes it | It changes with |
+|---|---|---|
+| `src/builtins/torque_builtins.rs` | `torque` | a new builtin in a `.tq` file, or other parameters |
+| `src/interpreter/bytecode_handlers.rs` | `bytecode_builtins_list_generator` | a new bytecode |
+| `src/objects/instance_types_of_classes.rs` | `metagen` | a new class of heap objects, which needs a line in the table of `src/objects/metagen.rs` |
+| `src/roots/static_roots.rs` | `mksnapshot` | a new read-only root, or one of another size |
+
+If code already uses what isn't in the list yet, add its line by hand first. `src/builtins/builtin_definitions.rs` has the builtins that aren't written in Torque, and no program writes
+that one.
 
 ## How the code reads
 
@@ -73,7 +87,8 @@ It is V8's code, statement by statement, with V8's names. A few things are writt
 - An overloaded function has the types that make the difference in its name: `Min_i32`, `Min_usize`.
 - What C++ made of a template for each set of arguments is a copy for each: `Vector_u8`, `Vector_u16`.
 
-Rattle can prove that a program has no undefined behavior. It has not proved anything about this one: `build.py` links with `--unproved`, and the code is as safe as V8's C++.
+Rattle can prove that a program has no undefined behavior. It has not proved anything about this one: `build.py` links with `--unproved`, so none of Rattle's guarantees hold here.
+In an optimized build `tools/layout` also changes what the compiler wrote, and a page behind each stack does what the compiler's tests for its end did. What speaks for this program is that it passes V8's tests.
 
 ## License
 

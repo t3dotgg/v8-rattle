@@ -209,7 +209,7 @@ impl ArrayBufferSweeperTest_ArrayBuffer_OnlyMC_Test {
             TestWithHeapInternals::heap(this as *const TestWithHeapInternals),
         );
         let _no_stack_scanning = rt::guard(no_stack_scanning);
-        let mut extension = std::ptr::null_mut::<ArrayBufferExtension>();
+        let extension: *mut ArrayBufferExtension;
         {
             let _handle_scope = rt::scoped(HandleScope::new(isolate));
             let ab = ArrayBuffer::New_usize(isolate, 100, backing_store_initialization_mode::kZeroInitialized);
@@ -369,7 +369,7 @@ impl ArrayBufferSweeperTest_ArrayBuffer_OnlyScavenge_Test {
             TestWithHeapInternals::heap(this as *const TestWithHeapInternals),
         );
         let _no_stack_scanning = rt::guard(no_stack_scanning);
-        let mut extension = std::ptr::null_mut::<ArrayBufferExtension>();
+        let extension: *mut ArrayBufferExtension;
         {
             let _handle_scope = rt::scoped(HandleScope::new(isolate));
             let ab = ArrayBuffer::New_usize(isolate, 100, backing_store_initialization_mode::kZeroInitialized);
@@ -527,7 +527,7 @@ impl ArrayBufferSweeperTest_ArrayBuffer_ScavengeAndMC_Test {
             TestWithHeapInternals::heap(this as *const TestWithHeapInternals),
         );
         let _no_stack_scanning = rt::guard(no_stack_scanning);
-        let mut extension = std::ptr::null_mut::<ArrayBufferExtension>();
+        let extension: *mut ArrayBufferExtension;
         {
             let _handle_scope = rt::scoped(HandleScope::new(isolate));
             let ab = ArrayBuffer::New_usize(isolate, 100, backing_store_initialization_mode::kZeroInitialized);
@@ -694,7 +694,7 @@ impl ArrayBufferSweeperTest_ArrayBuffer_Compaction_Test {
         );
         let mut ab1_global = Global_ArrayBuffer::new();
         let _ab1_global = rt::guard(&raw mut ab1_global);
-        let mut page_before_gc = std::ptr::null_mut::<NormalPage>();
+        let page_before_gc: *mut NormalPage;
         {
             let _handle_scope = rt::scoped(HandleScope::new(isolate));
             let ab1 = ArrayBuffer::New_usize(isolate, 100, backing_store_initialization_mode::kZeroInitialized);
@@ -1223,7 +1223,7 @@ impl ArrayBufferSweeperTest_ArrayBuffer_PagePromotion_Test {
                 allocation_type::kOld,
                 AllocationHint::new(),
             ));
-            let mut extension = std::ptr::null_mut::<ArrayBufferExtension>();
+            let extension: *mut ArrayBufferExtension;
             {
                 let _new_handle_scope = rt::scoped(HandleScope::new(isolate));
                 let ab = ArrayBuffer::New_usize(isolate, 100, backing_store_initialization_mode::kZeroInitialized);
@@ -1538,8 +1538,7 @@ impl ArrayBufferSweeperTest_ArrayBuffer_ExternalBackingStoreSizeIncreases_Test {
         {
             let kArraybufferSize: usize = 117;
             let _handle_scope = rt::scoped(HandleScope::new(isolate));
-            let ab =
-                ArrayBuffer::New_usize(isolate, kArraybufferSize, backing_store_initialization_mode::kZeroInitialized);
+            ArrayBuffer::New_usize(isolate, kArraybufferSize, backing_store_initialization_mode::kZeroInitialized);
             let backing_store_after = ArrayBufferSweeper::BytesForTesting(Heap::array_buffer_sweeper(
                 TestWithHeapInternals::heap(this as *const TestWithHeapInternals),
             ));
@@ -1664,8 +1663,7 @@ impl ArrayBufferSweeperTest_ArrayBuffer_ExternalBackingStoreSizeDecreases_Test {
         {
             let kArraybufferSize: usize = 117;
             let _handle_scope = rt::scoped(HandleScope::new(isolate));
-            let ab =
-                ArrayBuffer::New_usize(isolate, kArraybufferSize, backing_store_initialization_mode::kZeroInitialized);
+            ArrayBuffer::New_usize(isolate, kArraybufferSize, backing_store_initialization_mode::kZeroInitialized);
         }
         rt::local!(no_stack_scanning, DisableConservativeStackScanningScopeForTesting);
         DisableConservativeStackScanningScopeForTesting::ctor(

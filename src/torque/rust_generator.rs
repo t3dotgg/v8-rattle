@@ -616,8 +616,8 @@ pub unsafe fn WriteFunctionHead(
                 op_shl_i8_char_traits_i8_allocator_i8(op_shl_char_traits_i8_i8_ptr(out, c" -> ".as_ptr()), {
                     rt::ok!(RustBorder::TypeName(t_1.p(), return_type));
                     t_1.live()
-                })
-            };
+                });
+            }
         } else if count > 1 {
             op_shl_char_traits_i8_i8_ptr(
                 ostream::op_shl_usize(op_shl_char_traits_i8_i8_ptr(out, c" -> [Node; ".as_ptr()), count),
@@ -694,8 +694,8 @@ pub unsafe fn WriteResult(out: *mut ostream, result: *const VisitResult, values:
                     },
                 ),
                 c"]\n".as_ptr(),
-            )
-        };
+            );
+        }
     }
 }
 
@@ -714,8 +714,8 @@ pub unsafe fn NameOfConstant(ret: *mut string, cpp: *const string) {
             string::__Cr_op_assign_string_ref_7549b(text, {
                 string::substr(t_1.p(), text, string::size(kCast), usize::MAX);
                 t_1.live()
-            })
-        };
+            });
+        }
     }
     rt::local!(name, string);
     NameFor(name, text);
@@ -917,8 +917,8 @@ impl RustGenerator {
                     },
                 ),
                 c"));\n}\n\n".as_ptr(),
-            )
-        };
+            );
+        }
     }
 
     // static
@@ -1009,8 +1009,8 @@ impl RustGenerator {
                     position.start.line.wrapping_add(1),
                 ),
                 c");\n".as_ptr(),
-            )
-        };
+            );
+        }
         let mut parameters = Stack_string::new();
         let _parameters = rt::guard(&raw mut parameters);
         if Builtin::IsVarArgsJavaScript(builtin) {
@@ -1103,8 +1103,8 @@ impl RustGenerator {
                                 c")".as_ptr(),
                             );
                             t_12.live()
-                        })
-                    };
+                        });
+                    }
                 } else if Builtin::IsStub(builtin) {
                     let index: usize = if op_eq_i8_char_traits_i8_allocator_i8(parameter, c"context".as_ptr()) {
                         vector_Identifier_ptr::size(&raw const (*signature).parameter_names).wrapping_sub(1)
@@ -1130,8 +1130,8 @@ impl RustGenerator {
                                 c")".as_ptr(),
                             );
                             t_20.live()
-                        })
-                    };
+                        });
+                    }
                 } else if is_implicit && op_eq_i8_char_traits_i8_allocator_i8(parameter, c"context".as_ptr()) {
                     string::op_assign_i8_ptr(value, c"ca_.js_context()".as_ptr());
                 } else if is_implicit && op_eq_i8_char_traits_i8_allocator_i8(parameter, c"newTarget".as_ptr()) {
@@ -1165,8 +1165,8 @@ impl RustGenerator {
                                 c")".as_ptr(),
                             );
                             t_23.live()
-                        })
-                    };
+                        });
+                    }
                     next = next.wrapping_add(1);
                 }
                 {
@@ -1251,8 +1251,8 @@ impl RustGenerator {
                         },
                     ),
                     c")]);\n".as_ptr(),
-                )
-            };
+                );
+            }
         }
         {
             rt::temp!(t_34, Self);
@@ -1269,8 +1269,8 @@ impl RustGenerator {
                     t_35.live()
                 }
             ));
-            t_33.live()
-        };
+            t_33.live();
+        }
         op_shl_char_traits_i8_i8_ptr(out, c"} }\n\n".as_ptr());
     }
 
@@ -1372,8 +1372,8 @@ impl RustGenerator {
                     },
                 ),
                 c"]);\n".as_ptr(),
-            )
-        };
+            );
+        }
         Self::EmitInstruction(
             this,
             &rt::scoped(GotoInstruction::new(ControlFlowGraph::start((*this).base.cfg_))).0,
@@ -1429,14 +1429,14 @@ impl RustGenerator {
                 optional_Stack_string::op_assign_Stack_string_0(values, {
                     rt::ok!(Self::EmitBlock(t_1.p(), this, block, true));
                     t_1.live()
-                })
-            };
+                });
+            }
         } else {
             {
                 rt::temp!(t_2, Stack_string);
                 rt::ok!(Self::EmitBlock(t_2.p(), this, block, false));
-                t_2.live()
-            };
+                t_2.live();
+            }
             string::op_assign_i8_ptr(&raw mut (*this).indent_, *kIndent.p());
             op_shl_char_traits_i8_i8_ptr(Self::Line(this), c"}\n".as_ptr());
         }
@@ -1480,8 +1480,8 @@ impl RustGenerator {
                     stringstream::str__const(t_4.p(), code);
                     t_4.live()
                 },
-            )
-        };
+            );
+        }
         {
             rt::temp!(t_5, string);
             stringstream::str__string_ref(&raw mut (*this).declarations_, {
@@ -1586,8 +1586,8 @@ impl RustGenerator {
                     c"])".as_ptr(),
                 ),
                 if is_last { c";\n".as_ptr() } else { c" {\n".as_ptr() },
-            )
-        };
+            );
+        }
         if !is_last {
             string::op_add_assign_i8_ptr(&raw mut (*this).indent_, *kIndent.p());
         }
@@ -1631,8 +1631,8 @@ impl RustGenerator {
                         pos.start.line.wrapping_add(1),
                     ),
                     c");\n".as_ptr(),
-                )
-            };
+                );
+            }
             (*this).base.previous_position_ = pos;
         }
     }
@@ -1886,8 +1886,8 @@ impl RustGenerator {
                 string::op_add_assign_string_ref(&raw mut call, {
                     op_add_i8_char_traits_i8_allocator_i8(t_2.p(), c", ".as_ptr(), argument);
                     t_2.live()
-                })
-            };
+                });
+            }
         }
         op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3690(ret, &raw const call, c")".as_ptr());
     }
@@ -1903,8 +1903,8 @@ impl RustGenerator {
             op_shl_i8_char_traits_i8_allocator_i8(Self::Line(this), {
                 Self::Assignment(t_1.p(), results);
                 t_1.live()
-            })
-        };
+            });
+        }
         if vector_string::__Cr_size_const_63bba(results) > 1 && Declarable::IsExternMacro(macro_ as *const Declarable) {
             // C++ can't return an array.
             {
@@ -1928,8 +1928,8 @@ impl RustGenerator {
                         },
                     ),
                     c");\n".as_ptr(),
-                )
-            };
+                );
+            }
         } else {
             {
                 rt::temp!(t_4, string);
@@ -1942,8 +1942,8 @@ impl RustGenerator {
                         },
                     ),
                     c";\n".as_ptr(),
-                )
-            };
+                );
+            }
         }
     }
 
@@ -2011,8 +2011,8 @@ impl RustGenerator {
                     },
                 ),
                 c"]);\n".as_ptr(),
-            )
-        };
+            );
+        }
     }
 
     pub unsafe fn PreCallableExceptionPreparation(ret: *mut string, this: *mut Self, catch_block: optional_Block_ptr) {
@@ -2208,8 +2208,8 @@ impl RustGenerator {
                     NamespaceConstant::external_name((*instruction).constant),
                 ),
                 c"(state_);\n".as_ptr(),
-            )
-        };
+            );
+        }
     }
 
     pub unsafe fn EmitInstruction_CallIntrinsicInstruction_ref(
@@ -2252,8 +2252,8 @@ impl RustGenerator {
             op_shl_i8_char_traits_i8_allocator_i8(Self::Line(this), {
                 Self::Assignment(t_2.p(), &raw const results);
                 t_2.live()
-            })
-        };
+            });
+        }
         // CSAGenerator has checked the types.
         let name: *const string = Callable::ExternalName((*instruction).intrinsic as *const Callable);
         if op_eq_i8_char_traits_i8_allocator_i8(name, c"%RawDownCast".as_ptr()) {
@@ -2287,8 +2287,8 @@ impl RustGenerator {
                         },
                     ),
                     c";\n".as_ptr(),
-                )
-            };
+                );
+            }
         } else if op_eq_i8_char_traits_i8_allocator_i8(name, c"%GetClassMapConstant".as_ptr()) {
             let class_type = ClassType::cast(*vector_const_Type_ptr::op_index_const(
                 &raw const (*instruction).specialization_types,
@@ -2335,8 +2335,8 @@ impl RustGenerator {
                         },
                     ),
                     c"(state_);\n".as_ptr(),
-                )
-            };
+                );
+            }
         } else if op_eq_i8_char_traits_i8_allocator_i8(name, c"%FromConstexpr".as_ptr()) {
             let mut kinds: [RustGenerator_EmitInstruction_Struct; 11] = [
                 RustGenerator_EmitInstruction_Struct {
@@ -2431,8 +2431,8 @@ impl RustGenerator {
                             },
                         ),
                         c");\n".as_ptr(),
-                    )
-                };
+                    );
+                }
                 return;
             }
             {
@@ -2636,8 +2636,8 @@ impl RustGenerator {
                                 },
                             ),
                             c");\n".as_ptr(),
-                        )
-                    };
+                        );
+                    }
                     {
                         rt::temp!(t_5, string);
                         vector_string::__Cr_push_back_string_ref_dcb97(args, {
@@ -2772,8 +2772,8 @@ impl RustGenerator {
                     },
                 ),
                 c");\n".as_ptr(),
-            )
-        };
+            );
+        }
     }
 
     pub unsafe fn EmitInstruction_CallBuiltinInstruction_ref(
@@ -2796,8 +2796,8 @@ impl RustGenerator {
                         string::ctor_0(t_1.p(), c"NONE".as_ptr(), rt::zeroed!(allocator_i8));
                         t_1.live()
                     },
-                )
-            };
+                );
+            }
         }
         let mut call = rt::room!(string);
         {
@@ -2981,8 +2981,8 @@ impl RustGenerator {
                         string::ctor_0(t_1.p(), c"NONE".as_ptr(), rt::zeroed!(allocator_i8));
                         t_1.live()
                     },
-                )
-            };
+                );
+            }
         }
         rt::local!(result, string);
         Self::DefineNode(result, this, &CallBuiltinPointerInstruction::GetValueDefinition(instruction, 0));
@@ -3020,8 +3020,8 @@ impl RustGenerator {
                     },
                 ),
                 c"]);\n".as_ptr(),
-            )
-        };
+            );
+        }
     }
 
     pub unsafe fn EmitInstruction_CallRuntimeInstruction_ref(
@@ -3112,8 +3112,8 @@ impl RustGenerator {
                     c"ca_.call_runtime".as_ptr(),
                 ),
                 &raw const call,
-            )
-        };
+            );
+        }
         if Type::IsNever(return_type) {
             op_shl_char_traits_i8_i8_ptr(Self::Line(this), c"ca_.unreachable();\n".as_ptr());
         }
@@ -3209,8 +3209,8 @@ impl RustGenerator {
                     },
                 ),
                 c"]);\n".as_ptr(),
-            )
-        };
+            );
+        }
     }
 
     pub unsafe fn EmitInstruction_ConstexprBranchInstruction_ref(
@@ -3266,8 +3266,8 @@ impl RustGenerator {
                         },
                     ),
                     c");\n".as_ptr(),
-                )
-            };
+                );
+            }
             reverse_iterator___wrap_iter_const_string_ptr::op_inc(&raw mut begin_1);
         }
         op_shl_char_traits_i8_i8_ptr(
@@ -3332,8 +3332,8 @@ impl RustGenerator {
                     },
                 ),
                 c");\n".as_ptr(),
-            )
-        };
+            );
+        }
     }
 
     pub unsafe fn EmitInstruction_AbortInstruction_ref(
@@ -3349,49 +3349,44 @@ impl RustGenerator {
                 op_shl_char_traits_i8_i8_ptr(Self::Line(this), c"ca_.debug_break();\n".as_ptr());
             }
             abort_instruction_kind::kAssertionFailure => {
-                {
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_1, string);
-                    rt::temp!(t_4, string);
-                    rt::temp!(t_3, string);
-                    op_shl_char_traits_i8_i8_ptr(
-                        ostream::op_shl_i32(
-                            op_shl_char_traits_i8_i8_ptr(
-                                op_shl_i8_char_traits_i8_allocator_i8(
-                                    op_shl_char_traits_i8_i8_ptr(
-                                        op_shl_i8_char_traits_i8_allocator_i8(
-                                            op_shl_char_traits_i8_i8_ptr(
-                                                Self::Line(this),
-                                                c"ca_.fail_assert(".as_ptr(),
-                                            ),
-                                            {
-                                                RustBorder::StringLiteral(t_1.p(), {
-                                                    StringLiteralQuote(t_2.p(), &raw const (*instruction).message);
-                                                    t_2.live()
-                                                });
-                                                t_1.live()
-                                            },
-                                        ),
-                                        c", ".as_ptr(),
+                rt::temp!(t_2, string);
+                rt::temp!(t_1, string);
+                rt::temp!(t_4, string);
+                rt::temp!(t_3, string);
+                op_shl_char_traits_i8_i8_ptr(
+                    ostream::op_shl_i32(
+                        op_shl_char_traits_i8_i8_ptr(
+                            op_shl_i8_char_traits_i8_allocator_i8(
+                                op_shl_char_traits_i8_i8_ptr(
+                                    op_shl_i8_char_traits_i8_allocator_i8(
+                                        op_shl_char_traits_i8_i8_ptr(Self::Line(this), c"ca_.fail_assert(".as_ptr()),
+                                        {
+                                            RustBorder::StringLiteral(t_1.p(), {
+                                                StringLiteralQuote(t_2.p(), &raw const (*instruction).message);
+                                                t_2.live()
+                                            });
+                                            t_1.live()
+                                        },
                                     ),
-                                    {
-                                        RustBorder::StringLiteral(t_3.p(), {
-                                            StringLiteralQuote(
-                                                t_4.p(),
-                                                SourceFileMap::PathFromV8Root((*instruction).pos.source),
-                                            );
-                                            t_4.live()
-                                        });
-                                        t_3.live()
-                                    },
+                                    c", ".as_ptr(),
                                 ),
-                                c", ".as_ptr(),
+                                {
+                                    RustBorder::StringLiteral(t_3.p(), {
+                                        StringLiteralQuote(
+                                            t_4.p(),
+                                            SourceFileMap::PathFromV8Root((*instruction).pos.source),
+                                        );
+                                        t_4.live()
+                                    });
+                                    t_3.live()
+                                },
                             ),
-                            (*instruction).pos.start.line.wrapping_add(1),
+                            c", ".as_ptr(),
                         ),
-                        c");\n".as_ptr(),
-                    )
-                };
+                        (*instruction).pos.start.line.wrapping_add(1),
+                    ),
+                    c");\n".as_ptr(),
+                );
             }
             _ => {}
         }
@@ -3477,8 +3472,8 @@ impl RustGenerator {
                     &raw const offset,
                 ),
                 c");\n".as_ptr(),
-            )
-        };
+            );
+        }
     }
 
     pub unsafe fn EmitInstruction_StoreReferenceInstruction_ref(
@@ -3545,8 +3540,8 @@ impl RustGenerator {
                     &raw const value,
                 ),
                 c");\n".as_ptr(),
-            )
-        };
+            );
+        }
     }
 }
 
@@ -3654,8 +3649,8 @@ impl RustGenerator {
                         c")".as_ptr(),
                     );
                     t_2.live()
-                })
-            };
+                });
+            }
         }
         op_shl_char_traits_i8_i8_ptr(
             op_shl_i8_char_traits_i8_allocator_i8(
@@ -3733,8 +3728,8 @@ impl RustGenerator {
                         c")".as_ptr(),
                     );
                     t_2.live()
-                })
-            };
+                });
+            }
         }
         let mut update = rt::room!(string);
         {
@@ -3825,8 +3820,8 @@ impl RustGenerator {
                         c")".as_ptr(),
                     );
                     t_14.live()
-                })
-            };
+                });
+            }
         }
         op_shl_char_traits_i8_i8_ptr(
             op_shl_i8_char_traits_i8_allocator_i8(
@@ -4170,8 +4165,8 @@ impl BorderSignature {
                         t_2.live()
                     });
                     t_1.live()
-                })
-            };
+                });
+            }
         }
         {
             rt::temp!(t_5, string);
@@ -4587,8 +4582,8 @@ pub unsafe fn ExternMacroFunction(ret: *mut string, name: *const string, macro_:
                     &raw const call,
                 ),
                 c";\n}\n".as_ptr(),
-            )
-        };
+            );
+        }
     } else if ((**(type_ as *const *const Type_vtable)).IsConstexpr)(type_) {
         {
             rt::temp!(t_8, string);
@@ -4620,8 +4615,8 @@ pub unsafe fn ExternMacroFunction(ret: *mut string, name: *const string, macro_:
                     },
                 ),
                 c";\n}\n".as_ptr(),
-            )
-        };
+            );
+        }
     } else {
         let mut struct_type = Type::StructSupertype(type_);
         if struct_type.to_bool() {
@@ -4651,8 +4646,8 @@ pub unsafe fn ExternMacroFunction(ret: *mut string, name: *const string, macro_:
                             t_13.live()
                         },
                     );
-                    t_11.live()
-                };
+                    t_11.live();
+                }
             }
             {
                 rt::temp!(t_14, string);
@@ -4698,8 +4693,8 @@ pub unsafe fn ExternMacroFunction(ret: *mut string, name: *const string, macro_:
                         &raw const call,
                     ),
                     c";\n".as_ptr(),
-                )
-            };
+                );
+            }
             if vector_string::__Cr_size_const_63bba(nodes) == 1 {
                 op_shl_char_traits_i8_i8_ptr(
                     op_shl_i8_char_traits_i8_allocator_i8(
@@ -4768,8 +4763,8 @@ pub unsafe fn ExternMacroFunction(ret: *mut string, name: *const string, macro_:
                         &raw const call,
                     ),
                     c"};\n}\n".as_ptr(),
-                )
-            };
+                );
+            }
         }
     }
     stringstream::str__const(ret, cc);
@@ -5484,8 +5479,8 @@ pub unsafe fn WriteExportedMacro(cc: *mut ostream, macro_: *const TorqueMacro) {
                     c");\n".as_ptr(),
                 );
                 t_32.live()
-            })
-        };
+            });
+        }
     } else if ((**(type_ as *const *const Type_vtable)).IsConstexpr)(type_) {
         string::op_assign_i8_ptr(rust_type, rt::ok!(CType(type_)));
         {
@@ -5493,8 +5488,8 @@ pub unsafe fn WriteExportedMacro(cc: *mut ostream, macro_: *const TorqueMacro) {
             string::__Cr_op_assign_string_ref_7549b(return_type, {
                 rt::ok!(Type::TagglifiedCppTypeName(t_37.p(), type_));
                 t_37.live()
-            })
-        };
+            });
+        }
         {
             rt::temp!(t_44, string);
             rt::temp!(t_43, string);
@@ -5548,16 +5543,16 @@ pub unsafe fn WriteExportedMacro(cc: *mut ostream, macro_: *const TorqueMacro) {
                     c";\n".as_ptr(),
                 );
                 t_38.live()
-            })
-        };
+            });
+        }
     } else {
         {
             rt::temp!(t_46, string);
             string::__Cr_op_assign_string_ref_7549b(return_type, {
                 rt::ok!(Type::GetGeneratedTypeName(t_46.p(), type_));
                 t_46.live()
-            })
-        };
+            });
+        }
         rt::local!(lowered, vector_const_Type_ptr);
         rt::ok!(LowerType(lowered, type_));
         let _lowered = rt::guard(lowered);
@@ -5637,8 +5632,8 @@ pub unsafe fn WriteExportedMacro(cc: *mut ostream, macro_: *const TorqueMacro) {
                         c");\n".as_ptr(),
                     );
                     t_49.live()
-                })
-            };
+                });
+            }
             let mut next: usize = 0;
             {
                 rt::temp!(t_59, string);
@@ -5657,8 +5652,8 @@ pub unsafe fn WriteExportedMacro(cc: *mut ostream, macro_: *const TorqueMacro) {
                         c";\n".as_ptr(),
                     );
                     t_57.live()
-                })
-            };
+                });
+            }
         } else if Type::StructSupertype(type_).to_bool() {
             string::op_assign_i8_ptr(rust_type, *kNode.p());
             let mut next: usize = 0;
@@ -5719,8 +5714,8 @@ pub unsafe fn WriteExportedMacro(cc: *mut ostream, macro_: *const TorqueMacro) {
                         c";\n".as_ptr(),
                     );
                     t_60.live()
-                })
-            };
+                });
+            }
         } else {
             string::op_assign_i8_ptr(rust_type, *kNode.p());
             {
@@ -5776,8 +5771,8 @@ pub unsafe fn WriteExportedMacro(cc: *mut ostream, macro_: *const TorqueMacro) {
                         c";\n".as_ptr(),
                     );
                     t_68.live()
-                })
-            };
+                });
+            }
         }
     }
     {
@@ -5834,8 +5829,8 @@ pub unsafe fn WriteExportedMacro(cc: *mut ostream, macro_: *const TorqueMacro) {
                 body,
             ),
             c"}\n".as_ptr(),
-        )
-    };
+        );
+    }
 }
 
 impl RustBorder {
@@ -5956,8 +5951,8 @@ impl RustBorder {
                             },
                         );
                         t_2.live()
-                    })
-                };
+                    });
+                }
             }
             i = i.wrapping_add(1);
         }
@@ -6255,8 +6250,8 @@ pub unsafe fn NameOverloads(
                             *vector_const_Type_ptr::op_index_const(own, i)
                         ));
                         t_1.live()
-                    })
-                };
+                    });
+                }
             }
             {
                 rt::temp!(t_2, string);
@@ -6267,8 +6262,8 @@ pub unsafe fn NameOverloads(
                         *vector_const_Type_ptr::op_index_const(own, i)
                     ));
                     t_2.live()
-                })
-            };
+                });
+            }
             i = i.wrapping_add(1);
         }
         let is_only_one_of_its_size: bool = count_if_151f(
@@ -6328,8 +6323,8 @@ pub unsafe fn NameOverloads(
                     string::__Cr_op_assign_string_ref_7549b(full_name, {
                         op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3667(t_8.p(), name, what);
                         t_8.live()
-                    })
-                };
+                    });
+                }
                 if unordered_set_string::__Cr_insert_string_ref_1e412(&raw mut taken, full_name).second {
                     break;
                 }
@@ -6490,8 +6485,8 @@ impl RustBorder {
                 string::__Cr_op_assign_string_ref_7549b(
                     map_string_string::__Cr_op_index_string_ref_a1574(&raw mut (*border).functions_, name),
                     a_2,
-                )
-            };
+                );
+            }
         }
         string::__Cr_ctor_string_ref_366d5(ret, name);
     }
@@ -6525,8 +6520,8 @@ impl RustBorder {
                     &raw const full_name,
                 ),
                 a_4,
-            )
-        };
+            );
+        }
         op_add_i8_char_traits_i8_allocator_i8(ret, c"border::".as_ptr(), &raw const full_name);
     }
 }
@@ -6543,8 +6538,8 @@ pub unsafe fn ModulePath(ret: *mut vector_string, source: SourceId) {
             string::__Cr_op_assign_string_ref_7549b(path, {
                 string::substr(t_1.p(), path, 4, usize::MAX);
                 t_1.live()
-            })
-        };
+            });
+        }
     }
     replace___wrap_iter_i8_ptr_i8(string::begin(path), string::end(path), &(b'-' as i8), &(b'_' as i8));
     *ret = vector_string::__Cr_new_47bef();
@@ -6645,8 +6640,8 @@ pub unsafe fn Joined(ret: *mut string, parts: *const vector_string, count: usize
                     vector_string::__Cr_op_index_usize_const_2ca33(parts, i),
                 );
                 t_1.live()
-            })
-        };
+            });
+        }
     }
     _text.forget();
 }
@@ -6701,8 +6696,8 @@ impl RustBorder {
                     t_5.live()
                 }),
                 a_4,
-            )
-        };
+            );
+        }
         // Its place in the tree of modules.
         let mut i = vector_string::__Cr_size_const_63bba(path);
         while {
@@ -6779,8 +6774,8 @@ impl RustBorder {
                     t_18.live()
                 }),
                 a_17,
-            )
-        };
+            );
+        }
         rt::local!(kPrefix, string);
         string::ctor_0(kPrefix, c"border::".as_ptr(), rt::zeroed!(allocator_i8));
         let _kPrefix = rt::guard(kPrefix);
@@ -6798,8 +6793,8 @@ impl RustBorder {
                 set_string::__Cr_insert_string_ref_7deed(&raw mut (*border).used_, {
                     string::substr(t_19.p(), code, at, end.wrapping_sub(at));
                     t_19.live()
-                })
-            };
+                });
+            }
             at = string::find_string_ref(code, kPrefix, at);
         }
     }
@@ -7001,8 +6996,8 @@ pub unsafe fn BuiltinLists(ret: *mut string) {
                                 rt::ok!(MachineTypeName(t_2.p(), type_));
                                 t_2.live()
                             },
-                        )
-                    };
+                        );
+                    }
                 }
                 let parameters: *const vector_const_Type_ptr = &raw const (*signature).parameter_types.types;
                 let mut i = if has_context { 1i32 } else { 0i32 } as usize;
@@ -7021,8 +7016,8 @@ pub unsafe fn BuiltinLists(ret: *mut string) {
                                 ));
                                 t_3.live()
                             },
-                        )
-                    };
+                        );
+                    }
                     i = i.wrapping_add(1);
                 }
                 op_shl_char_traits_i8_i8_ptr((descriptors as *mut u8).add(16) as *mut ostream, c")".as_ptr());
@@ -7128,8 +7123,8 @@ impl RustBorder {
                                 },
                             ),
                             c"\n".as_ptr(),
-                        )
-                    };
+                        );
+                    }
                 }
                 __tree_const_iterator_CppInclude_d6fb::op_inc(&raw mut begin_1);
             }
@@ -7255,8 +7250,8 @@ impl RustBorder {
                     t_11.live()
                 }),
                 a_10,
-            )
-        };
+            );
+        }
         {
             rt::temp!(t_12, string);
             rt::temp!(t_14, string);
@@ -7268,8 +7263,8 @@ impl RustBorder {
                     t_14.live()
                 }),
                 a_13,
-            )
-        };
+            );
+        }
         {
             rt::temp!(t_15, string);
             rt::temp!(t_17, string);
@@ -7281,8 +7276,8 @@ impl RustBorder {
                     t_17.live()
                 }),
                 a_16,
-            )
-        };
+            );
+        }
         _files.forget();
     }
 }

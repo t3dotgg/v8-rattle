@@ -4369,8 +4369,8 @@ impl CodeAssemblerLabel {
                         __Cr_vector_Node_ptr_6063a::op_assign(
                             map_Impl_ptr_e5d5::op_index(&raw mut (*this).variable_merges_, &raw const var),
                             a_2,
-                        )
-                    };
+                        );
+                    }
                 }
             }
             // If the label is already bound, we already know the set of variables to
@@ -4388,7 +4388,7 @@ impl CodeAssemblerLabel {
                     );
                 } else {
                     let i = map_Impl_ptr_e5d5::find(&raw mut (*this).variable_merges_, &raw const var);
-                    if op_ne___map_iterator_9546_ref(i, map_Impl_ptr_e5d5::end(&raw mut (*this).variable_merges_)) {}
+                    op_ne___map_iterator_9546_ref(i, map_Impl_ptr_e5d5::end(&raw mut (*this).variable_merges_));
                 }
             }
             __tree_const_iterator_Impl_ptr_eb42::op_inc(&raw mut begin_1);
@@ -4650,9 +4650,6 @@ pub mod store_to_object_write_barrier {
     pub const kMap: i32 = 1;
     pub const kFull: i32 = 2;
 }
-
-pub static CodeAssembler_TYPE_INFO: rt::Const<rt::TypeInfo> =
-    rt::Const::new(rt::TypeInfo::new(c"N2v88internal8compiler13CodeAssemblerE"));
 
 // A "public" interface used by components outside of compiler directory to
 // create code objects with TurboFan's backend. This class is mostly a thin
@@ -5198,8 +5195,8 @@ impl CodeAssembler {
                     stringstream::str__const(t_2.p(), message);
                     t_2.live()
                 })),
-            )
-        };
+            );
+        }
         CodeAssembler_CheckedNode_Object_0::to_TNode_Context_Context(&mut Self::Cast(
             this,
             Self::UntypedParameter(this, value),

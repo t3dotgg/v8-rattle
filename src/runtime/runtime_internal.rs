@@ -850,31 +850,30 @@ pub unsafe fn __RT_impl_Runtime_ThrowTargetNonFunction(args: RuntimeArguments, i
     let object = RuntimeArguments::at_Object(&raw const args, 0);
     let target = RuntimeArguments::at_String_(&raw const args, 1);
     let type_ = Object::TypeOf(isolate, DirectHandle_Object::new_Object(object));
-    let mut msg = Handle_String_::new();
-    if IsNull(object.op_deref()) {
+    let msg: Handle_String_ = if IsNull(object.op_deref()) {
         // "which is null"
-        msg = Handle_String_::new_InternalizedString(FactoryBase_Factory::null_string(
+        Handle_String_::new_InternalizedString(FactoryBase_Factory::null_string(
             Isolate::factory(isolate) as *mut FactoryBase_Factory
-        ));
+        ))
     } else if IsUndefined(object.op_deref()) {
         // "which is undefined"
-        msg = Handle_String_::new_InternalizedString(FactoryBase_Factory::undefined_string(
+        Handle_String_::new_InternalizedString(FactoryBase_Factory::undefined_string(
             Isolate::factory(isolate) as *mut FactoryBase_Factory
-        ));
+        ))
     } else if String_::Equals(
         FactoryBase_Factory::object_string(Isolate::factory(isolate) as *mut FactoryBase_Factory).op_arrow().op_arrow()
             as *const String_,
         type_.op_deref(),
     ) {
         // "which is an object"
-        msg = FactoryBase_Factory::NewStringFromAsciiChecked(
+        FactoryBase_Factory::NewStringFromAsciiChecked(
             Isolate::factory(isolate) as *mut FactoryBase_Factory,
             c"an object".as_ptr(),
             allocation_type::kYoung,
-        );
+        )
     } else {
         // "which is a typeof arg"
-        msg = FactoryBase_Factory::NewConsString_Handle(
+        FactoryBase_Factory::NewConsString_Handle(
             Isolate::factory(isolate) as *mut FactoryBase_Factory,
             FactoryBase_Factory::NewStringFromAsciiChecked(
                 Isolate::factory(isolate) as *mut FactoryBase_Factory,
@@ -884,8 +883,8 @@ pub unsafe fn __RT_impl_Runtime_ThrowTargetNonFunction(args: RuntimeArguments, i
             type_,
             allocation_type::kYoung,
         )
-        .ToHandleChecked();
-    }
+        .ToHandleChecked()
+    };
     let isolate__ = isolate;
     Isolate::Throw(
         isolate__,
@@ -1146,13 +1145,12 @@ pub unsafe fn __RT_impl_Runtime_AllocateInYoungGeneration(
     // TODO(v8:13070): Align allocations in the builtins that call this.
     let size = RuntimeArguments::smi_value_at(&raw const args, 0);
     let flags = RuntimeArguments::smi_value_at(&raw const args, 1);
-    let mut alignment = flags as AllocationAlignment;
     rt::check!(IsAligned_i32_i32(size, kTaggedSize), V8_Fatal, c"IsAligned(size, kTaggedSize)");
     let _cmp = CmpGTImpl_i32_i32(size, 0);
     rt::check!(_cmp, V8_Fatal, c"size > 0");
     // TODO(v8:9472): Until double-aligned allocation is fixed for new-space
     // allocations, don't request it.
-    alignment = kTaggedAligned;
+    let alignment: AllocationAlignment = kTaggedAligned;
     Tagged_Object::new_TaggedImpl_1_usize(
         Factory::NewFillerObject(
             Isolate::factory(isolate),

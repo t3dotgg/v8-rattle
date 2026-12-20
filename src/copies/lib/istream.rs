@@ -27,12 +27,13 @@ pub unsafe fn op_shr_i8_char_traits_i8_allocator_i8(__is: *mut istream, __str: *
         string::clear(__str);
         let width = ios_base::width(rt::virtual_base_const::<istream, ios_base>(__is, -3));
         let max_size = string::max_size(__str);
-        let mut n: usize = 0;
-        if width <= 0 {
-            n = max_size;
+        let n: usize = if width <= 0 {
+            max_size
+        } else if __to_unsigned_like_isize(width) < max_size {
+            width as usize
         } else {
-            n = if __to_unsigned_like_isize(width) < max_size { width as usize } else { max_size };
-        }
+            max_size
+        };
         let mut c: usize = 0;
         let ct: *const ctype_i8 = {
             rt::temp!(t_1, locale);

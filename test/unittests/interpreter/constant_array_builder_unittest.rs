@@ -1993,7 +1993,7 @@ impl ConstantArrayBuilderTest_ReservationsAtAllScales_Test {
         rt::check!(_cmp, V8_Fatal, c"constant_array_len == 65537u");
         let mut count: i32 = 1;
         for i in 0..constant_array_len {
-            let mut expected = DirectHandle_Object::new();
+            let expected: DirectHandle_Object;
             if i == 0 || i == 256 || i == 65536 {
                 expected = DirectHandle_Object::new_Number(FactoryBase_Factory::NewNumber_0(
                     Isolate::factory(internal_TestWithIsolate::isolate(this as *const internal_TestWithIsolate))

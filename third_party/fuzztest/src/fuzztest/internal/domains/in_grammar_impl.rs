@@ -6908,8 +6908,8 @@ impl VectorDomain_101_00f5 {
             {
                 rt::temp!(t_1, ASTNode);
                 VariantDomain_30_0_31f2::InitWithBudget(t_1.p(), prng, rt::div(generation_budget, element_size));
-                vector_ASTNode::emplace_back_ASTNode(&raw mut children, t_1.live())
-            };
+                vector_ASTNode::emplace_back_ASTNode(&raw mut children, t_1.live());
+            }
         }
         (*ret).type_id = 101;
         variant_monostate_0335::ctor_849f(&raw mut (*ret).children, &raw mut children);
@@ -6928,8 +6928,8 @@ impl VectorDomain_112_DecimalDigitsNode_0_1 {
             {
                 rt::temp!(t_1, ASTNode);
                 TupleDomain_5_d4ec::InitWithBudget(t_1.p(), prng, rt::div(generation_budget, element_size));
-                vector_ASTNode::emplace_back_ASTNode(&raw mut children, t_1.live())
-            };
+                vector_ASTNode::emplace_back_ASTNode(&raw mut children, t_1.live());
+            }
         }
         (*ret).type_id = 112;
         variant_monostate_0335::ctor_849f(&raw mut (*ret).children, &raw mut children);
@@ -6953,8 +6953,8 @@ impl VectorDomain_115_6ea8 {
                     prng,
                     rt::div(generation_budget, element_size),
                 );
-                vector_ASTNode::emplace_back_ASTNode(&raw mut children, t_1.live())
-            };
+                vector_ASTNode::emplace_back_ASTNode(&raw mut children, t_1.live());
+            }
         }
         (*ret).type_id = 115;
         variant_monostate_0335::ctor_849f(&raw mut (*ret).children, &raw mut children);
@@ -6974,8 +6974,8 @@ impl VectorDomain_116_9071 {
             {
                 rt::temp!(t_1, ASTNode);
                 VariantDomain_46_1_1619::InitWithBudget(t_1.p(), prng, rt::div(generation_budget, element_size));
-                vector_ASTNode::emplace_back_ASTNode(&raw mut children, t_1.live())
-            };
+                vector_ASTNode::emplace_back_ASTNode(&raw mut children, t_1.live());
+            }
         }
         (*ret).type_id = 116;
         variant_monostate_0335::ctor_849f(&raw mut (*ret).children, &raw mut children);
@@ -6998,8 +6998,8 @@ impl VectorDomain_117_Literal49_0_1 {
                     prng,
                     rt::div(generation_budget, element_size),
                 );
-                vector_ASTNode::emplace_back_ASTNode(&raw mut children, t_1.live())
-            };
+                vector_ASTNode::emplace_back_ASTNode(&raw mut children, t_1.live());
+            }
         }
         (*ret).type_id = 117;
         variant_monostate_0335::ctor_849f(&raw mut (*ret).children, &raw mut children);
@@ -7018,8 +7018,8 @@ impl VectorDomain_118_NonemptyClassRangesNode_0_1 {
             {
                 rt::temp!(t_1, ASTNode);
                 VariantDomain_50_0_7e5a::InitWithBudget(t_1.p(), prng, rt::div(generation_budget, element_size));
-                vector_ASTNode::emplace_back_ASTNode(&raw mut children, t_1.live())
-            };
+                vector_ASTNode::emplace_back_ASTNode(&raw mut children, t_1.live());
+            }
         }
         (*ret).type_id = 118;
         variant_monostate_0335::ctor_849f(&raw mut (*ret).children, &raw mut children);
@@ -7038,8 +7038,8 @@ impl VectorDomain_119_ClassSetExpressionNode_0_1 {
             {
                 rt::temp!(t_1, ASTNode);
                 VariantDomain_55_0_cb66::InitWithBudget(t_1.p(), prng, rt::div(generation_budget, element_size));
-                vector_ASTNode::emplace_back_ASTNode(&raw mut children, t_1.live())
-            };
+                vector_ASTNode::emplace_back_ASTNode(&raw mut children, t_1.live());
+            }
         }
         (*ret).type_id = 119;
         variant_monostate_0335::ctor_849f(&raw mut (*ret).children, &raw mut children);
@@ -7058,8 +7058,8 @@ impl VectorDomain_125_ClassUnionNode_0_1 {
             {
                 rt::temp!(t_1, ASTNode);
                 VariantDomain_56_0_0da9::InitWithBudget(t_1.p(), prng, rt::div(generation_budget, element_size));
-                vector_ASTNode::emplace_back_ASTNode(&raw mut children, t_1.live())
-            };
+                vector_ASTNode::emplace_back_ASTNode(&raw mut children, t_1.live());
+            }
         }
         (*ret).type_id = 125;
         variant_monostate_0335::ctor_849f(&raw mut (*ret).children, &raw mut children);
@@ -7078,8 +7078,8 @@ impl VectorDomain_127_ClassUnionNode_0_1 {
             {
                 rt::temp!(t_1, ASTNode);
                 VariantDomain_56_0_0da9::InitWithBudget(t_1.p(), prng, rt::div(generation_budget, element_size));
-                vector_ASTNode::emplace_back_ASTNode(&raw mut children, t_1.live())
-            };
+                vector_ASTNode::emplace_back_ASTNode(&raw mut children, t_1.live());
+            }
         }
         (*ret).type_id = 127;
         variant_monostate_0335::ctor_849f(&raw mut (*ret).children, &raw mut children);
@@ -7099,8 +7099,8 @@ impl VectorDomain_129_479e {
             {
                 rt::temp!(t_1, ASTNode);
                 TupleDomain_130_Literal14_aafa::InitWithBudget(t_1.p(), prng, rt::div(generation_budget, element_size));
-                vector_ASTNode::emplace_back_ASTNode(&raw mut children, t_1.live())
-            };
+                vector_ASTNode::emplace_back_ASTNode(&raw mut children, t_1.live());
+            }
         }
         (*ret).type_id = 129;
         variant_monostate_0335::ctor_849f(&raw mut (*ret).children, &raw mut children);
@@ -7120,8 +7120,8 @@ impl VectorDomain_131_7be2 {
             {
                 rt::temp!(t_1, ASTNode);
                 TupleDomain_132_Literal50_405f::InitWithBudget(t_1.p(), prng, rt::div(generation_budget, element_size));
-                vector_ASTNode::emplace_back_ASTNode(&raw mut children, t_1.live())
-            };
+                vector_ASTNode::emplace_back_ASTNode(&raw mut children, t_1.live());
+            }
         }
         (*ret).type_id = 131;
         variant_monostate_0335::ctor_849f(&raw mut (*ret).children, &raw mut children);
@@ -7144,8 +7144,8 @@ impl VectorDomain_133_Literal49_0_1 {
                     prng,
                     rt::div(generation_budget, element_size),
                 );
-                vector_ASTNode::emplace_back_ASTNode(&raw mut children, t_1.live())
-            };
+                vector_ASTNode::emplace_back_ASTNode(&raw mut children, t_1.live());
+            }
         }
         (*ret).type_id = 133;
         variant_monostate_0335::ctor_849f(&raw mut (*ret).children, &raw mut children);
@@ -7169,8 +7169,8 @@ impl VectorDomain_136_ClassStringNode_1_1000 {
                     prng,
                     rt::div(generation_budget, element_size),
                 );
-                vector_ASTNode::emplace_back_ASTNode(&raw mut children, t_1.live())
-            };
+                vector_ASTNode::emplace_back_ASTNode(&raw mut children, t_1.live());
+            }
         }
         (*ret).type_id = 136;
         variant_monostate_0335::ctor_849f(&raw mut (*ret).children, &raw mut children);
@@ -7189,8 +7189,8 @@ impl VectorDomain_137_NonEmptyClassStringNode_0_1 {
             {
                 rt::temp!(t_1, ASTNode);
                 TupleDomain_65_5bb4::InitWithBudget(t_1.p(), prng, rt::div(generation_budget, element_size));
-                vector_ASTNode::emplace_back_ASTNode(&raw mut children, t_1.live())
-            };
+                vector_ASTNode::emplace_back_ASTNode(&raw mut children, t_1.live());
+            }
         }
         (*ret).type_id = 137;
         variant_monostate_0335::ctor_849f(&raw mut (*ret).children, &raw mut children);
@@ -7210,8 +7210,8 @@ impl VectorDomain_70_DecimalDigitNode_1_1000 {
             {
                 rt::temp!(t_1, ASTNode);
                 TupleDomain_6_CharSet5::InitWithBudget(t_1.p(), prng, rt::div(generation_budget, element_size));
-                vector_ASTNode::emplace_back_ASTNode(&raw mut children, t_1.live())
-            };
+                vector_ASTNode::emplace_back_ASTNode(&raw mut children, t_1.live());
+            }
         }
         (*ret).type_id = 70;
         variant_monostate_0335::ctor_849f(&raw mut (*ret).children, &raw mut children);
@@ -7230,8 +7230,8 @@ impl VectorDomain_71_DecimalDigitsSubNode2_0_1000 {
             {
                 rt::temp!(t_1, ASTNode);
                 TupleDomain_74_402b::InitWithBudget(t_1.p(), prng, rt::div(generation_budget, element_size));
-                vector_ASTNode::emplace_back_ASTNode(&raw mut children, t_1.live())
-            };
+                vector_ASTNode::emplace_back_ASTNode(&raw mut children, t_1.live());
+            }
         }
         (*ret).type_id = 71;
         variant_monostate_0335::ctor_849f(&raw mut (*ret).children, &raw mut children);
@@ -7250,8 +7250,8 @@ impl VectorDomain_72_4687 {
             {
                 rt::temp!(t_1, ASTNode);
                 TupleDomain_4_Literal1::InitWithBudget(t_1.p(), prng, rt::div(generation_budget, element_size));
-                vector_ASTNode::emplace_back_ASTNode(&raw mut children, t_1.live())
-            };
+                vector_ASTNode::emplace_back_ASTNode(&raw mut children, t_1.live());
+            }
         }
         (*ret).type_id = 72;
         variant_monostate_0335::ctor_849f(&raw mut (*ret).children, &raw mut children);
@@ -7271,8 +7271,8 @@ impl VectorDomain_73_DecimalDigitNode_1_1000 {
             {
                 rt::temp!(t_1, ASTNode);
                 TupleDomain_6_CharSet5::InitWithBudget(t_1.p(), prng, rt::div(generation_budget, element_size));
-                vector_ASTNode::emplace_back_ASTNode(&raw mut children, t_1.live())
-            };
+                vector_ASTNode::emplace_back_ASTNode(&raw mut children, t_1.live());
+            }
         }
         (*ret).type_id = 73;
         variant_monostate_0335::ctor_849f(&raw mut (*ret).children, &raw mut children);
@@ -7296,8 +7296,8 @@ impl VectorDomain_75_HexDigitsSubNode6_1_1000 {
                     prng,
                     rt::div(generation_budget, element_size),
                 );
-                vector_ASTNode::emplace_back_ASTNode(&raw mut children, t_1.live())
-            };
+                vector_ASTNode::emplace_back_ASTNode(&raw mut children, t_1.live());
+            }
         }
         (*ret).type_id = 75;
         variant_monostate_0335::ctor_849f(&raw mut (*ret).children, &raw mut children);
@@ -7316,8 +7316,8 @@ impl VectorDomain_76_HexDigitsSubNode8_0_1 {
             {
                 rt::temp!(t_1, ASTNode);
                 TupleDomain_77_5128::InitWithBudget(t_1.p(), prng, rt::div(generation_budget, element_size));
-                vector_ASTNode::emplace_back_ASTNode(&raw mut children, t_1.live())
-            };
+                vector_ASTNode::emplace_back_ASTNode(&raw mut children, t_1.live());
+            }
         }
         (*ret).type_id = 76;
         variant_monostate_0335::ctor_849f(&raw mut (*ret).children, &raw mut children);
@@ -7341,8 +7341,8 @@ impl VectorDomain_81_AlternativeNode_1_1000 {
                     prng,
                     rt::div(generation_budget, element_size),
                 );
-                vector_ASTNode::emplace_back_ASTNode(&raw mut children, t_1.live())
-            };
+                vector_ASTNode::emplace_back_ASTNode(&raw mut children, t_1.live());
+            }
         }
         (*ret).type_id = 81;
         variant_monostate_0335::ctor_849f(&raw mut (*ret).children, &raw mut children);
@@ -7366,8 +7366,8 @@ impl VectorDomain_82_TermNode_1_1000 {
                     prng,
                     rt::div(generation_budget, element_size),
                 );
-                vector_ASTNode::emplace_back_ASTNode(&raw mut children, t_1.live())
-            };
+                vector_ASTNode::emplace_back_ASTNode(&raw mut children, t_1.live());
+            }
         }
         (*ret).type_id = 82;
         variant_monostate_0335::ctor_849f(&raw mut (*ret).children, &raw mut children);
@@ -7386,8 +7386,8 @@ impl VectorDomain_83_QuantifierNode_0_1 {
             {
                 rt::temp!(t_1, ASTNode);
                 TupleDomain_18_80c8::InitWithBudget(t_1.p(), prng, rt::div(generation_budget, element_size));
-                vector_ASTNode::emplace_back_ASTNode(&raw mut children, t_1.live())
-            };
+                vector_ASTNode::emplace_back_ASTNode(&raw mut children, t_1.live());
+            }
         }
         (*ret).type_id = 83;
         variant_monostate_0335::ctor_849f(&raw mut (*ret).children, &raw mut children);
@@ -7410,8 +7410,8 @@ impl VectorDomain_91_Literal4_0_1 {
                     prng,
                     rt::div(generation_budget, element_size),
                 );
-                vector_ASTNode::emplace_back_ASTNode(&raw mut children, t_1.live())
-            };
+                vector_ASTNode::emplace_back_ASTNode(&raw mut children, t_1.live());
+            }
         }
         (*ret).type_id = 91;
         variant_monostate_0335::ctor_849f(&raw mut (*ret).children, &raw mut children);
@@ -7434,8 +7434,8 @@ impl VectorDomain_92_Literal41_0_1 {
                     prng,
                     rt::div(generation_budget, element_size),
                 );
-                vector_ASTNode::emplace_back_ASTNode(&raw mut children, t_1.live())
-            };
+                vector_ASTNode::emplace_back_ASTNode(&raw mut children, t_1.live());
+            }
         }
         (*ret).type_id = 92;
         variant_monostate_0335::ctor_849f(&raw mut (*ret).children, &raw mut children);
@@ -7454,8 +7454,8 @@ impl VectorDomain_93_DecimalDigitsNode_0_1 {
             {
                 rt::temp!(t_1, ASTNode);
                 TupleDomain_5_d4ec::InitWithBudget(t_1.p(), prng, rt::div(generation_budget, element_size));
-                vector_ASTNode::emplace_back_ASTNode(&raw mut children, t_1.live())
-            };
+                vector_ASTNode::emplace_back_ASTNode(&raw mut children, t_1.live());
+            }
         }
         (*ret).type_id = 93;
         variant_monostate_0335::ctor_849f(&raw mut (*ret).children, &raw mut children);
@@ -7478,8 +7478,8 @@ impl VectorDomain_96_GroupSpecifierNode_0_1 {
                     prng,
                     rt::div(generation_budget, element_size),
                 );
-                vector_ASTNode::emplace_back_ASTNode(&raw mut children, t_1.live())
-            };
+                vector_ASTNode::emplace_back_ASTNode(&raw mut children, t_1.live());
+            }
         }
         (*ret).type_id = 96;
         variant_monostate_0335::ctor_849f(&raw mut (*ret).children, &raw mut children);
@@ -14146,8 +14146,8 @@ impl VectorDomain_101_00f5 {
             {
                 rt::temp!(t_1, ASTNode);
                 VariantDomain_30_0_31f2::InitWithBudget(t_1.p(), prng, kMaxGenerationNum);
-                vector_ASTNode::emplace_back_ASTNode(elements, t_1.live())
-            };
+                vector_ASTNode::emplace_back_ASTNode(elements, t_1.live());
+            }
         } else if vector_ASTNode::size(elements) == 1000 {
             vector_ASTNode::erase(
                 elements,
@@ -14161,8 +14161,8 @@ impl VectorDomain_101_00f5 {
             {
                 rt::temp!(t_2, ASTNode);
                 VariantDomain_30_0_31f2::InitWithBudget(t_2.p(), prng, kMaxGenerationNum);
-                vector_ASTNode::emplace_back_ASTNode(elements, t_2.live())
-            };
+                vector_ASTNode::emplace_back_ASTNode(elements, t_2.live());
+            }
         } else {
             vector_ASTNode::erase(
                 elements,
@@ -14183,8 +14183,8 @@ impl VectorDomain_112_DecimalDigitsNode_0_1 {
             {
                 rt::temp!(t_1, ASTNode);
                 TupleDomain_5_d4ec::InitWithBudget(t_1.p(), prng, kMaxGenerationNum);
-                vector_ASTNode::emplace_back_ASTNode(elements, t_1.live())
-            };
+                vector_ASTNode::emplace_back_ASTNode(elements, t_1.live());
+            }
         } else if vector_ASTNode::size(elements) == 1 {
             vector_ASTNode::erase(
                 elements,
@@ -14198,8 +14198,8 @@ impl VectorDomain_112_DecimalDigitsNode_0_1 {
             {
                 rt::temp!(t_2, ASTNode);
                 TupleDomain_5_d4ec::InitWithBudget(t_2.p(), prng, kMaxGenerationNum);
-                vector_ASTNode::emplace_back_ASTNode(elements, t_2.live())
-            };
+                vector_ASTNode::emplace_back_ASTNode(elements, t_2.live());
+            }
         } else {
             vector_ASTNode::erase(
                 elements,
@@ -14220,8 +14220,8 @@ impl VectorDomain_115_6ea8 {
             {
                 rt::temp!(t_1, ASTNode);
                 VariantDomain_47_0_AsciiLetterNode_Literal8::InitWithBudget(t_1.p(), prng, kMaxGenerationNum);
-                vector_ASTNode::emplace_back_ASTNode(elements, t_1.live())
-            };
+                vector_ASTNode::emplace_back_ASTNode(elements, t_1.live());
+            }
         } else if vector_ASTNode::size(elements) == 1000 {
             vector_ASTNode::erase(
                 elements,
@@ -14235,8 +14235,8 @@ impl VectorDomain_115_6ea8 {
             {
                 rt::temp!(t_2, ASTNode);
                 VariantDomain_47_0_AsciiLetterNode_Literal8::InitWithBudget(t_2.p(), prng, kMaxGenerationNum);
-                vector_ASTNode::emplace_back_ASTNode(elements, t_2.live())
-            };
+                vector_ASTNode::emplace_back_ASTNode(elements, t_2.live());
+            }
         } else {
             vector_ASTNode::erase(
                 elements,
@@ -14257,8 +14257,8 @@ impl VectorDomain_116_9071 {
             {
                 rt::temp!(t_1, ASTNode);
                 VariantDomain_46_1_1619::InitWithBudget(t_1.p(), prng, kMaxGenerationNum);
-                vector_ASTNode::emplace_back_ASTNode(elements, t_1.live())
-            };
+                vector_ASTNode::emplace_back_ASTNode(elements, t_1.live());
+            }
         } else if vector_ASTNode::size(elements) == 1000 {
             vector_ASTNode::erase(
                 elements,
@@ -14272,8 +14272,8 @@ impl VectorDomain_116_9071 {
             {
                 rt::temp!(t_2, ASTNode);
                 VariantDomain_46_1_1619::InitWithBudget(t_2.p(), prng, kMaxGenerationNum);
-                vector_ASTNode::emplace_back_ASTNode(elements, t_2.live())
-            };
+                vector_ASTNode::emplace_back_ASTNode(elements, t_2.live());
+            }
         } else {
             vector_ASTNode::erase(
                 elements,
@@ -14294,8 +14294,8 @@ impl VectorDomain_117_Literal49_0_1 {
             {
                 rt::temp!(t_1, ASTNode);
                 StringLiteralDomain_179_kStrLiteral49::InitWithBudget(t_1.p(), prng, kMaxGenerationNum);
-                vector_ASTNode::emplace_back_ASTNode(elements, t_1.live())
-            };
+                vector_ASTNode::emplace_back_ASTNode(elements, t_1.live());
+            }
         } else if vector_ASTNode::size(elements) == 1 {
             vector_ASTNode::erase(
                 elements,
@@ -14309,8 +14309,8 @@ impl VectorDomain_117_Literal49_0_1 {
             {
                 rt::temp!(t_2, ASTNode);
                 StringLiteralDomain_179_kStrLiteral49::InitWithBudget(t_2.p(), prng, kMaxGenerationNum);
-                vector_ASTNode::emplace_back_ASTNode(elements, t_2.live())
-            };
+                vector_ASTNode::emplace_back_ASTNode(elements, t_2.live());
+            }
         } else {
             vector_ASTNode::erase(
                 elements,
@@ -14331,8 +14331,8 @@ impl VectorDomain_118_NonemptyClassRangesNode_0_1 {
             {
                 rt::temp!(t_1, ASTNode);
                 VariantDomain_50_0_7e5a::InitWithBudget(t_1.p(), prng, kMaxGenerationNum);
-                vector_ASTNode::emplace_back_ASTNode(elements, t_1.live())
-            };
+                vector_ASTNode::emplace_back_ASTNode(elements, t_1.live());
+            }
         } else if vector_ASTNode::size(elements) == 1 {
             vector_ASTNode::erase(
                 elements,
@@ -14346,8 +14346,8 @@ impl VectorDomain_118_NonemptyClassRangesNode_0_1 {
             {
                 rt::temp!(t_2, ASTNode);
                 VariantDomain_50_0_7e5a::InitWithBudget(t_2.p(), prng, kMaxGenerationNum);
-                vector_ASTNode::emplace_back_ASTNode(elements, t_2.live())
-            };
+                vector_ASTNode::emplace_back_ASTNode(elements, t_2.live());
+            }
         } else {
             vector_ASTNode::erase(
                 elements,
@@ -14368,8 +14368,8 @@ impl VectorDomain_119_ClassSetExpressionNode_0_1 {
             {
                 rt::temp!(t_1, ASTNode);
                 VariantDomain_55_0_cb66::InitWithBudget(t_1.p(), prng, kMaxGenerationNum);
-                vector_ASTNode::emplace_back_ASTNode(elements, t_1.live())
-            };
+                vector_ASTNode::emplace_back_ASTNode(elements, t_1.live());
+            }
         } else if vector_ASTNode::size(elements) == 1 {
             vector_ASTNode::erase(
                 elements,
@@ -14383,8 +14383,8 @@ impl VectorDomain_119_ClassSetExpressionNode_0_1 {
             {
                 rt::temp!(t_2, ASTNode);
                 VariantDomain_55_0_cb66::InitWithBudget(t_2.p(), prng, kMaxGenerationNum);
-                vector_ASTNode::emplace_back_ASTNode(elements, t_2.live())
-            };
+                vector_ASTNode::emplace_back_ASTNode(elements, t_2.live());
+            }
         } else {
             vector_ASTNode::erase(
                 elements,
@@ -14405,8 +14405,8 @@ impl VectorDomain_125_ClassUnionNode_0_1 {
             {
                 rt::temp!(t_1, ASTNode);
                 VariantDomain_56_0_0da9::InitWithBudget(t_1.p(), prng, kMaxGenerationNum);
-                vector_ASTNode::emplace_back_ASTNode(elements, t_1.live())
-            };
+                vector_ASTNode::emplace_back_ASTNode(elements, t_1.live());
+            }
         } else if vector_ASTNode::size(elements) == 1 {
             vector_ASTNode::erase(
                 elements,
@@ -14420,8 +14420,8 @@ impl VectorDomain_125_ClassUnionNode_0_1 {
             {
                 rt::temp!(t_2, ASTNode);
                 VariantDomain_56_0_0da9::InitWithBudget(t_2.p(), prng, kMaxGenerationNum);
-                vector_ASTNode::emplace_back_ASTNode(elements, t_2.live())
-            };
+                vector_ASTNode::emplace_back_ASTNode(elements, t_2.live());
+            }
         } else {
             vector_ASTNode::erase(
                 elements,
@@ -14442,8 +14442,8 @@ impl VectorDomain_127_ClassUnionNode_0_1 {
             {
                 rt::temp!(t_1, ASTNode);
                 VariantDomain_56_0_0da9::InitWithBudget(t_1.p(), prng, kMaxGenerationNum);
-                vector_ASTNode::emplace_back_ASTNode(elements, t_1.live())
-            };
+                vector_ASTNode::emplace_back_ASTNode(elements, t_1.live());
+            }
         } else if vector_ASTNode::size(elements) == 1 {
             vector_ASTNode::erase(
                 elements,
@@ -14457,8 +14457,8 @@ impl VectorDomain_127_ClassUnionNode_0_1 {
             {
                 rt::temp!(t_2, ASTNode);
                 VariantDomain_56_0_0da9::InitWithBudget(t_2.p(), prng, kMaxGenerationNum);
-                vector_ASTNode::emplace_back_ASTNode(elements, t_2.live())
-            };
+                vector_ASTNode::emplace_back_ASTNode(elements, t_2.live());
+            }
         } else {
             vector_ASTNode::erase(
                 elements,
@@ -14479,8 +14479,8 @@ impl VectorDomain_129_479e {
             {
                 rt::temp!(t_1, ASTNode);
                 TupleDomain_130_Literal14_aafa::InitWithBudget(t_1.p(), prng, kMaxGenerationNum);
-                vector_ASTNode::emplace_back_ASTNode(elements, t_1.live())
-            };
+                vector_ASTNode::emplace_back_ASTNode(elements, t_1.live());
+            }
         } else if vector_ASTNode::size(elements) == 1000 {
             vector_ASTNode::erase(
                 elements,
@@ -14494,8 +14494,8 @@ impl VectorDomain_129_479e {
             {
                 rt::temp!(t_2, ASTNode);
                 TupleDomain_130_Literal14_aafa::InitWithBudget(t_2.p(), prng, kMaxGenerationNum);
-                vector_ASTNode::emplace_back_ASTNode(elements, t_2.live())
-            };
+                vector_ASTNode::emplace_back_ASTNode(elements, t_2.live());
+            }
         } else {
             vector_ASTNode::erase(
                 elements,
@@ -14516,8 +14516,8 @@ impl VectorDomain_131_7be2 {
             {
                 rt::temp!(t_1, ASTNode);
                 TupleDomain_132_Literal50_405f::InitWithBudget(t_1.p(), prng, kMaxGenerationNum);
-                vector_ASTNode::emplace_back_ASTNode(elements, t_1.live())
-            };
+                vector_ASTNode::emplace_back_ASTNode(elements, t_1.live());
+            }
         } else if vector_ASTNode::size(elements) == 1000 {
             vector_ASTNode::erase(
                 elements,
@@ -14531,8 +14531,8 @@ impl VectorDomain_131_7be2 {
             {
                 rt::temp!(t_2, ASTNode);
                 TupleDomain_132_Literal50_405f::InitWithBudget(t_2.p(), prng, kMaxGenerationNum);
-                vector_ASTNode::emplace_back_ASTNode(elements, t_2.live())
-            };
+                vector_ASTNode::emplace_back_ASTNode(elements, t_2.live());
+            }
         } else {
             vector_ASTNode::erase(
                 elements,
@@ -14553,8 +14553,8 @@ impl VectorDomain_133_Literal49_0_1 {
             {
                 rt::temp!(t_1, ASTNode);
                 StringLiteralDomain_179_kStrLiteral49::InitWithBudget(t_1.p(), prng, kMaxGenerationNum);
-                vector_ASTNode::emplace_back_ASTNode(elements, t_1.live())
-            };
+                vector_ASTNode::emplace_back_ASTNode(elements, t_1.live());
+            }
         } else if vector_ASTNode::size(elements) == 1 {
             vector_ASTNode::erase(
                 elements,
@@ -14568,8 +14568,8 @@ impl VectorDomain_133_Literal49_0_1 {
             {
                 rt::temp!(t_2, ASTNode);
                 StringLiteralDomain_179_kStrLiteral49::InitWithBudget(t_2.p(), prng, kMaxGenerationNum);
-                vector_ASTNode::emplace_back_ASTNode(elements, t_2.live())
-            };
+                vector_ASTNode::emplace_back_ASTNode(elements, t_2.live());
+            }
         } else {
             vector_ASTNode::erase(
                 elements,
@@ -14590,8 +14590,8 @@ impl VectorDomain_136_ClassStringNode_1_1000 {
             {
                 rt::temp!(t_1, ASTNode);
                 TupleDomain_64_NonEmptyClassStringNode::InitWithBudget(t_1.p(), prng, kMaxGenerationNum);
-                vector_ASTNode::emplace_back_ASTNode(elements, t_1.live())
-            };
+                vector_ASTNode::emplace_back_ASTNode(elements, t_1.live());
+            }
         } else if vector_ASTNode::size(elements) == 1000 {
             vector_ASTNode::erase(
                 elements,
@@ -14605,8 +14605,8 @@ impl VectorDomain_136_ClassStringNode_1_1000 {
             {
                 rt::temp!(t_2, ASTNode);
                 TupleDomain_64_NonEmptyClassStringNode::InitWithBudget(t_2.p(), prng, kMaxGenerationNum);
-                vector_ASTNode::emplace_back_ASTNode(elements, t_2.live())
-            };
+                vector_ASTNode::emplace_back_ASTNode(elements, t_2.live());
+            }
         } else {
             vector_ASTNode::erase(
                 elements,
@@ -14627,8 +14627,8 @@ impl VectorDomain_137_NonEmptyClassStringNode_0_1 {
             {
                 rt::temp!(t_1, ASTNode);
                 TupleDomain_65_5bb4::InitWithBudget(t_1.p(), prng, kMaxGenerationNum);
-                vector_ASTNode::emplace_back_ASTNode(elements, t_1.live())
-            };
+                vector_ASTNode::emplace_back_ASTNode(elements, t_1.live());
+            }
         } else if vector_ASTNode::size(elements) == 1 {
             vector_ASTNode::erase(
                 elements,
@@ -14642,8 +14642,8 @@ impl VectorDomain_137_NonEmptyClassStringNode_0_1 {
             {
                 rt::temp!(t_2, ASTNode);
                 TupleDomain_65_5bb4::InitWithBudget(t_2.p(), prng, kMaxGenerationNum);
-                vector_ASTNode::emplace_back_ASTNode(elements, t_2.live())
-            };
+                vector_ASTNode::emplace_back_ASTNode(elements, t_2.live());
+            }
         } else {
             vector_ASTNode::erase(
                 elements,
@@ -14664,8 +14664,8 @@ impl VectorDomain_70_DecimalDigitNode_1_1000 {
             {
                 rt::temp!(t_1, ASTNode);
                 TupleDomain_6_CharSet5::InitWithBudget(t_1.p(), prng, kMaxGenerationNum);
-                vector_ASTNode::emplace_back_ASTNode(elements, t_1.live())
-            };
+                vector_ASTNode::emplace_back_ASTNode(elements, t_1.live());
+            }
         } else if vector_ASTNode::size(elements) == 1000 {
             vector_ASTNode::erase(
                 elements,
@@ -14679,8 +14679,8 @@ impl VectorDomain_70_DecimalDigitNode_1_1000 {
             {
                 rt::temp!(t_2, ASTNode);
                 TupleDomain_6_CharSet5::InitWithBudget(t_2.p(), prng, kMaxGenerationNum);
-                vector_ASTNode::emplace_back_ASTNode(elements, t_2.live())
-            };
+                vector_ASTNode::emplace_back_ASTNode(elements, t_2.live());
+            }
         } else {
             vector_ASTNode::erase(
                 elements,
@@ -14701,8 +14701,8 @@ impl VectorDomain_71_DecimalDigitsSubNode2_0_1000 {
             {
                 rt::temp!(t_1, ASTNode);
                 TupleDomain_74_402b::InitWithBudget(t_1.p(), prng, kMaxGenerationNum);
-                vector_ASTNode::emplace_back_ASTNode(elements, t_1.live())
-            };
+                vector_ASTNode::emplace_back_ASTNode(elements, t_1.live());
+            }
         } else if vector_ASTNode::size(elements) == 1000 {
             vector_ASTNode::erase(
                 elements,
@@ -14716,8 +14716,8 @@ impl VectorDomain_71_DecimalDigitsSubNode2_0_1000 {
             {
                 rt::temp!(t_2, ASTNode);
                 TupleDomain_74_402b::InitWithBudget(t_2.p(), prng, kMaxGenerationNum);
-                vector_ASTNode::emplace_back_ASTNode(elements, t_2.live())
-            };
+                vector_ASTNode::emplace_back_ASTNode(elements, t_2.live());
+            }
         } else {
             vector_ASTNode::erase(
                 elements,
@@ -14738,8 +14738,8 @@ impl VectorDomain_72_4687 {
             {
                 rt::temp!(t_1, ASTNode);
                 TupleDomain_4_Literal1::InitWithBudget(t_1.p(), prng, kMaxGenerationNum);
-                vector_ASTNode::emplace_back_ASTNode(elements, t_1.live())
-            };
+                vector_ASTNode::emplace_back_ASTNode(elements, t_1.live());
+            }
         } else if vector_ASTNode::size(elements) == 1 {
             vector_ASTNode::erase(
                 elements,
@@ -14753,8 +14753,8 @@ impl VectorDomain_72_4687 {
             {
                 rt::temp!(t_2, ASTNode);
                 TupleDomain_4_Literal1::InitWithBudget(t_2.p(), prng, kMaxGenerationNum);
-                vector_ASTNode::emplace_back_ASTNode(elements, t_2.live())
-            };
+                vector_ASTNode::emplace_back_ASTNode(elements, t_2.live());
+            }
         } else {
             vector_ASTNode::erase(
                 elements,
@@ -14775,8 +14775,8 @@ impl VectorDomain_73_DecimalDigitNode_1_1000 {
             {
                 rt::temp!(t_1, ASTNode);
                 TupleDomain_6_CharSet5::InitWithBudget(t_1.p(), prng, kMaxGenerationNum);
-                vector_ASTNode::emplace_back_ASTNode(elements, t_1.live())
-            };
+                vector_ASTNode::emplace_back_ASTNode(elements, t_1.live());
+            }
         } else if vector_ASTNode::size(elements) == 1000 {
             vector_ASTNode::erase(
                 elements,
@@ -14790,8 +14790,8 @@ impl VectorDomain_73_DecimalDigitNode_1_1000 {
             {
                 rt::temp!(t_2, ASTNode);
                 TupleDomain_6_CharSet5::InitWithBudget(t_2.p(), prng, kMaxGenerationNum);
-                vector_ASTNode::emplace_back_ASTNode(elements, t_2.live())
-            };
+                vector_ASTNode::emplace_back_ASTNode(elements, t_2.live());
+            }
         } else {
             vector_ASTNode::erase(
                 elements,
@@ -14812,8 +14812,8 @@ impl VectorDomain_75_HexDigitsSubNode6_1_1000 {
             {
                 rt::temp!(t_1, ASTNode);
                 TupleDomain_78_HexDigitNode_ab2e::InitWithBudget(t_1.p(), prng, kMaxGenerationNum);
-                vector_ASTNode::emplace_back_ASTNode(elements, t_1.live())
-            };
+                vector_ASTNode::emplace_back_ASTNode(elements, t_1.live());
+            }
         } else if vector_ASTNode::size(elements) == 1000 {
             vector_ASTNode::erase(
                 elements,
@@ -14827,8 +14827,8 @@ impl VectorDomain_75_HexDigitsSubNode6_1_1000 {
             {
                 rt::temp!(t_2, ASTNode);
                 TupleDomain_78_HexDigitNode_ab2e::InitWithBudget(t_2.p(), prng, kMaxGenerationNum);
-                vector_ASTNode::emplace_back_ASTNode(elements, t_2.live())
-            };
+                vector_ASTNode::emplace_back_ASTNode(elements, t_2.live());
+            }
         } else {
             vector_ASTNode::erase(
                 elements,
@@ -14849,8 +14849,8 @@ impl VectorDomain_76_HexDigitsSubNode8_0_1 {
             {
                 rt::temp!(t_1, ASTNode);
                 TupleDomain_77_5128::InitWithBudget(t_1.p(), prng, kMaxGenerationNum);
-                vector_ASTNode::emplace_back_ASTNode(elements, t_1.live())
-            };
+                vector_ASTNode::emplace_back_ASTNode(elements, t_1.live());
+            }
         } else if vector_ASTNode::size(elements) == 1 {
             vector_ASTNode::erase(
                 elements,
@@ -14864,8 +14864,8 @@ impl VectorDomain_76_HexDigitsSubNode8_0_1 {
             {
                 rt::temp!(t_2, ASTNode);
                 TupleDomain_77_5128::InitWithBudget(t_2.p(), prng, kMaxGenerationNum);
-                vector_ASTNode::emplace_back_ASTNode(elements, t_2.live())
-            };
+                vector_ASTNode::emplace_back_ASTNode(elements, t_2.live());
+            }
         } else {
             vector_ASTNode::erase(
                 elements,
@@ -14886,8 +14886,8 @@ impl VectorDomain_81_AlternativeNode_1_1000 {
             {
                 rt::temp!(t_1, ASTNode);
                 TupleDomain_15_AlternativeSubNode12::InitWithBudget(t_1.p(), prng, kMaxGenerationNum);
-                vector_ASTNode::emplace_back_ASTNode(elements, t_1.live())
-            };
+                vector_ASTNode::emplace_back_ASTNode(elements, t_1.live());
+            }
         } else if vector_ASTNode::size(elements) == 1000 {
             vector_ASTNode::erase(
                 elements,
@@ -14901,8 +14901,8 @@ impl VectorDomain_81_AlternativeNode_1_1000 {
             {
                 rt::temp!(t_2, ASTNode);
                 TupleDomain_15_AlternativeSubNode12::InitWithBudget(t_2.p(), prng, kMaxGenerationNum);
-                vector_ASTNode::emplace_back_ASTNode(elements, t_2.live())
-            };
+                vector_ASTNode::emplace_back_ASTNode(elements, t_2.live());
+            }
         } else {
             vector_ASTNode::erase(
                 elements,
@@ -14923,8 +14923,8 @@ impl VectorDomain_82_TermNode_1_1000 {
             {
                 rt::temp!(t_1, ASTNode);
                 VariantDomain_16_0_AssertionNode_TermSubNode14::InitWithBudget(t_1.p(), prng, kMaxGenerationNum);
-                vector_ASTNode::emplace_back_ASTNode(elements, t_1.live())
-            };
+                vector_ASTNode::emplace_back_ASTNode(elements, t_1.live());
+            }
         } else if vector_ASTNode::size(elements) == 1000 {
             vector_ASTNode::erase(
                 elements,
@@ -14938,8 +14938,8 @@ impl VectorDomain_82_TermNode_1_1000 {
             {
                 rt::temp!(t_2, ASTNode);
                 VariantDomain_16_0_AssertionNode_TermSubNode14::InitWithBudget(t_2.p(), prng, kMaxGenerationNum);
-                vector_ASTNode::emplace_back_ASTNode(elements, t_2.live())
-            };
+                vector_ASTNode::emplace_back_ASTNode(elements, t_2.live());
+            }
         } else {
             vector_ASTNode::erase(
                 elements,
@@ -14960,8 +14960,8 @@ impl VectorDomain_83_QuantifierNode_0_1 {
             {
                 rt::temp!(t_1, ASTNode);
                 TupleDomain_18_80c8::InitWithBudget(t_1.p(), prng, kMaxGenerationNum);
-                vector_ASTNode::emplace_back_ASTNode(elements, t_1.live())
-            };
+                vector_ASTNode::emplace_back_ASTNode(elements, t_1.live());
+            }
         } else if vector_ASTNode::size(elements) == 1 {
             vector_ASTNode::erase(
                 elements,
@@ -14975,8 +14975,8 @@ impl VectorDomain_83_QuantifierNode_0_1 {
             {
                 rt::temp!(t_2, ASTNode);
                 TupleDomain_18_80c8::InitWithBudget(t_2.p(), prng, kMaxGenerationNum);
-                vector_ASTNode::emplace_back_ASTNode(elements, t_2.live())
-            };
+                vector_ASTNode::emplace_back_ASTNode(elements, t_2.live());
+            }
         } else {
             vector_ASTNode::erase(
                 elements,
@@ -14997,8 +14997,8 @@ impl VectorDomain_91_Literal4_0_1 {
             {
                 rt::temp!(t_1, ASTNode);
                 StringLiteralDomain_172_kStrLiteral4::InitWithBudget(t_1.p(), prng, kMaxGenerationNum);
-                vector_ASTNode::emplace_back_ASTNode(elements, t_1.live())
-            };
+                vector_ASTNode::emplace_back_ASTNode(elements, t_1.live());
+            }
         } else if vector_ASTNode::size(elements) == 1 {
             vector_ASTNode::erase(
                 elements,
@@ -15012,8 +15012,8 @@ impl VectorDomain_91_Literal4_0_1 {
             {
                 rt::temp!(t_2, ASTNode);
                 StringLiteralDomain_172_kStrLiteral4::InitWithBudget(t_2.p(), prng, kMaxGenerationNum);
-                vector_ASTNode::emplace_back_ASTNode(elements, t_2.live())
-            };
+                vector_ASTNode::emplace_back_ASTNode(elements, t_2.live());
+            }
         } else {
             vector_ASTNode::erase(
                 elements,
@@ -15034,8 +15034,8 @@ impl VectorDomain_92_Literal41_0_1 {
             {
                 rt::temp!(t_1, ASTNode);
                 StringLiteralDomain_156_kStrLiteral41::InitWithBudget(t_1.p(), prng, kMaxGenerationNum);
-                vector_ASTNode::emplace_back_ASTNode(elements, t_1.live())
-            };
+                vector_ASTNode::emplace_back_ASTNode(elements, t_1.live());
+            }
         } else if vector_ASTNode::size(elements) == 1 {
             vector_ASTNode::erase(
                 elements,
@@ -15049,8 +15049,8 @@ impl VectorDomain_92_Literal41_0_1 {
             {
                 rt::temp!(t_2, ASTNode);
                 StringLiteralDomain_156_kStrLiteral41::InitWithBudget(t_2.p(), prng, kMaxGenerationNum);
-                vector_ASTNode::emplace_back_ASTNode(elements, t_2.live())
-            };
+                vector_ASTNode::emplace_back_ASTNode(elements, t_2.live());
+            }
         } else {
             vector_ASTNode::erase(
                 elements,
@@ -15071,8 +15071,8 @@ impl VectorDomain_93_DecimalDigitsNode_0_1 {
             {
                 rt::temp!(t_1, ASTNode);
                 TupleDomain_5_d4ec::InitWithBudget(t_1.p(), prng, kMaxGenerationNum);
-                vector_ASTNode::emplace_back_ASTNode(elements, t_1.live())
-            };
+                vector_ASTNode::emplace_back_ASTNode(elements, t_1.live());
+            }
         } else if vector_ASTNode::size(elements) == 1 {
             vector_ASTNode::erase(
                 elements,
@@ -15086,8 +15086,8 @@ impl VectorDomain_93_DecimalDigitsNode_0_1 {
             {
                 rt::temp!(t_2, ASTNode);
                 TupleDomain_5_d4ec::InitWithBudget(t_2.p(), prng, kMaxGenerationNum);
-                vector_ASTNode::emplace_back_ASTNode(elements, t_2.live())
-            };
+                vector_ASTNode::emplace_back_ASTNode(elements, t_2.live());
+            }
         } else {
             vector_ASTNode::erase(
                 elements,
@@ -15108,8 +15108,8 @@ impl VectorDomain_96_GroupSpecifierNode_0_1 {
             {
                 rt::temp!(t_1, ASTNode);
                 TupleDomain_26_Literal4_GroupNameNode::InitWithBudget(t_1.p(), prng, kMaxGenerationNum);
-                vector_ASTNode::emplace_back_ASTNode(elements, t_1.live())
-            };
+                vector_ASTNode::emplace_back_ASTNode(elements, t_1.live());
+            }
         } else if vector_ASTNode::size(elements) == 1 {
             vector_ASTNode::erase(
                 elements,
@@ -15123,8 +15123,8 @@ impl VectorDomain_96_GroupSpecifierNode_0_1 {
             {
                 rt::temp!(t_2, ASTNode);
                 TupleDomain_26_Literal4_GroupNameNode::InitWithBudget(t_2.p(), prng, kMaxGenerationNum);
-                vector_ASTNode::emplace_back_ASTNode(elements, t_2.live())
-            };
+                vector_ASTNode::emplace_back_ASTNode(elements, t_2.live());
+            }
         } else {
             vector_ASTNode::erase(
                 elements,
@@ -59099,8 +59099,8 @@ impl VariantDomain_1_0_CharSet1_Literal0_Literal1 {
             variant_monostate_0335::emplace_vector_ASTNode_ASTNode_2_0(
                 &raw mut result.children,
                 initializer_list_ASTNode { __begin_: t_4.live() as *const ASTNode, __size_: 1 },
-            )
-        };
+            );
+        }
         optional_ASTNode::ctor_ASTNode_0(ret, &raw mut result);
     }
 }
@@ -59155,8 +59155,8 @@ impl VariantDomain_11_0_0b4a {
             variant_monostate_0335::emplace_vector_ASTNode_ASTNode_2_0(
                 &raw mut result.children,
                 initializer_list_ASTNode { __begin_: t_3.live() as *const ASTNode, __size_: 1 },
-            )
-        };
+            );
+        }
         optional_ASTNode::ctor_ASTNode_0(ret, &raw mut result);
     }
 }
@@ -59211,8 +59211,8 @@ impl VariantDomain_16_0_AssertionNode_TermSubNode14 {
             variant_monostate_0335::emplace_vector_ASTNode_ASTNode_2_0(
                 &raw mut result.children,
                 initializer_list_ASTNode { __begin_: t_3.live() as *const ASTNode, __size_: 1 },
-            )
-        };
+            );
+        }
         optional_ASTNode::ctor_ASTNode_0(ret, &raw mut result);
     }
 }
@@ -59307,8 +59307,8 @@ impl VariantDomain_17_0_CharSet8_5edf {
             variant_monostate_0335::emplace_vector_ASTNode_ASTNode_2_0(
                 &raw mut result.children,
                 initializer_list_ASTNode { __begin_: t_8.live() as *const ASTNode, __size_: 1 },
-            )
-        };
+            );
+        }
         optional_ASTNode::ctor_ASTNode_0(ret, &raw mut result);
     }
 }
@@ -59363,8 +59363,8 @@ impl VariantDomain_19_0_CharSet9_8b3b {
             variant_monostate_0335::emplace_vector_ASTNode_ASTNode_2_0(
                 &raw mut result.children,
                 initializer_list_ASTNode { __begin_: t_3.live() as *const ASTNode, __size_: 1 },
-            )
-        };
+            );
+        }
         optional_ASTNode::ctor_ASTNode_0(ret, &raw mut result);
     }
 }
@@ -59427,8 +59427,8 @@ impl VariantDomain_2_0_CharSet2_Literal0_CharSet3 {
             variant_monostate_0335::emplace_vector_ASTNode_ASTNode_2_0(
                 &raw mut result.children,
                 initializer_list_ASTNode { __begin_: t_4.live() as *const ASTNode, __size_: 1 },
-            )
-        };
+            );
+        }
         optional_ASTNode::ctor_ASTNode_0(ret, &raw mut result);
     }
 }
@@ -59515,8 +59515,8 @@ impl VariantDomain_20_1_84bd {
             variant_monostate_0335::emplace_vector_ASTNode_ASTNode_2_0(
                 &raw mut result.children,
                 initializer_list_ASTNode { __begin_: t_7.live() as *const ASTNode, __size_: 1 },
-            )
-        };
+            );
+        }
         optional_ASTNode::ctor_ASTNode_0(ret, &raw mut result);
     }
 }
@@ -59587,8 +59587,8 @@ impl VariantDomain_23_1_aed7 {
             variant_monostate_0335::emplace_vector_ASTNode_ASTNode_2_0(
                 &raw mut result.children,
                 initializer_list_ASTNode { __begin_: t_5.live() as *const ASTNode, __size_: 1 },
-            )
-        };
+            );
+        }
         optional_ASTNode::ctor_ASTNode_0(ret, &raw mut result);
     }
 }
@@ -59675,8 +59675,8 @@ impl VariantDomain_24_2_ecca {
             variant_monostate_0335::emplace_vector_ASTNode_ASTNode_2_0(
                 &raw mut result.children,
                 initializer_list_ASTNode { __begin_: t_7.live() as *const ASTNode, __size_: 1 },
-            )
-        };
+            );
+        }
         optional_ASTNode::ctor_ASTNode_0(ret, &raw mut result);
     }
 }
@@ -59739,8 +59739,8 @@ impl VariantDomain_29_0_854d {
             variant_monostate_0335::emplace_vector_ASTNode_ASTNode_2_0(
                 &raw mut result.children,
                 initializer_list_ASTNode { __begin_: t_4.live() as *const ASTNode, __size_: 1 },
-            )
-        };
+            );
+        }
         optional_ASTNode::ctor_ASTNode_0(ret, &raw mut result);
     }
 }
@@ -59803,8 +59803,8 @@ impl VariantDomain_30_0_31f2 {
             variant_monostate_0335::emplace_vector_ASTNode_ASTNode_2_0(
                 &raw mut result.children,
                 initializer_list_ASTNode { __begin_: t_4.live() as *const ASTNode, __size_: 1 },
-            )
-        };
+            );
+        }
         optional_ASTNode::ctor_ASTNode_0(ret, &raw mut result);
     }
 }
@@ -59891,8 +59891,8 @@ impl VariantDomain_31_0_7ef9 {
             variant_monostate_0335::emplace_vector_ASTNode_ASTNode_2_0(
                 &raw mut result.children,
                 initializer_list_ASTNode { __begin_: t_7.live() as *const ASTNode, __size_: 1 },
-            )
-        };
+            );
+        }
         optional_ASTNode::ctor_ASTNode_0(ret, &raw mut result);
     }
 }
@@ -59955,8 +59955,8 @@ impl VariantDomain_37_0_103b {
             variant_monostate_0335::emplace_vector_ASTNode_ASTNode_2_0(
                 &raw mut result.children,
                 initializer_list_ASTNode { __begin_: t_4.live() as *const ASTNode, __size_: 1 },
-            )
-        };
+            );
+        }
         optional_ASTNode::ctor_ASTNode_0(ret, &raw mut result);
     }
 }
@@ -60011,8 +60011,8 @@ impl VariantDomain_39_0_CharSet14_cda5 {
             variant_monostate_0335::emplace_vector_ASTNode_ASTNode_2_0(
                 &raw mut result.children,
                 initializer_list_ASTNode { __begin_: t_3.live() as *const ASTNode, __size_: 1 },
-            )
-        };
+            );
+        }
         optional_ASTNode::ctor_ASTNode_0(ret, &raw mut result);
     }
 }
@@ -60067,8 +60067,8 @@ impl VariantDomain_40_0_82eb {
             variant_monostate_0335::emplace_vector_ASTNode_ASTNode_2_0(
                 &raw mut result.children,
                 initializer_list_ASTNode { __begin_: t_3.live() as *const ASTNode, __size_: 1 },
-            )
-        };
+            );
+        }
         optional_ASTNode::ctor_ASTNode_0(ret, &raw mut result);
     }
 }
@@ -60123,8 +60123,8 @@ impl VariantDomain_46_1_1619 {
             variant_monostate_0335::emplace_vector_ASTNode_ASTNode_2_0(
                 &raw mut result.children,
                 initializer_list_ASTNode { __begin_: t_3.live() as *const ASTNode, __size_: 1 },
-            )
-        };
+            );
+        }
         optional_ASTNode::ctor_ASTNode_0(ret, &raw mut result);
     }
 }
@@ -60179,8 +60179,8 @@ impl VariantDomain_47_0_AsciiLetterNode_Literal8 {
             variant_monostate_0335::emplace_vector_ASTNode_ASTNode_2_0(
                 &raw mut result.children,
                 initializer_list_ASTNode { __begin_: t_3.live() as *const ASTNode, __size_: 1 },
-            )
-        };
+            );
+        }
         optional_ASTNode::ctor_ASTNode_0(ret, &raw mut result);
     }
 }
@@ -60235,8 +60235,8 @@ impl VariantDomain_49_0_f078 {
             variant_monostate_0335::emplace_vector_ASTNode_ASTNode_2_0(
                 &raw mut result.children,
                 initializer_list_ASTNode { __begin_: t_3.live() as *const ASTNode, __size_: 1 },
-            )
-        };
+            );
+        }
         optional_ASTNode::ctor_ASTNode_0(ret, &raw mut result);
     }
 }
@@ -60299,8 +60299,8 @@ impl VariantDomain_50_0_7e5a {
             variant_monostate_0335::emplace_vector_ASTNode_ASTNode_2_0(
                 &raw mut result.children,
                 initializer_list_ASTNode { __begin_: t_4.live() as *const ASTNode, __size_: 1 },
-            )
-        };
+            );
+        }
         optional_ASTNode::ctor_ASTNode_0(ret, &raw mut result);
     }
 }
@@ -60363,8 +60363,8 @@ impl VariantDomain_51_0_d708 {
             variant_monostate_0335::emplace_vector_ASTNode_ASTNode_2_0(
                 &raw mut result.children,
                 initializer_list_ASTNode { __begin_: t_4.live() as *const ASTNode, __size_: 1 },
-            )
-        };
+            );
+        }
         optional_ASTNode::ctor_ASTNode_0(ret, &raw mut result);
     }
 }
@@ -60419,8 +60419,8 @@ impl VariantDomain_52_0_Literal8_716d {
             variant_monostate_0335::emplace_vector_ASTNode_ASTNode_2_0(
                 &raw mut result.children,
                 initializer_list_ASTNode { __begin_: t_3.live() as *const ASTNode, __size_: 1 },
-            )
-        };
+            );
+        }
         optional_ASTNode::ctor_ASTNode_0(ret, &raw mut result);
     }
 }
@@ -60475,8 +60475,8 @@ impl VariantDomain_53_0_e129 {
             variant_monostate_0335::emplace_vector_ASTNode_ASTNode_2_0(
                 &raw mut result.children,
                 initializer_list_ASTNode { __begin_: t_3.live() as *const ASTNode, __size_: 1 },
-            )
-        };
+            );
+        }
         optional_ASTNode::ctor_ASTNode_0(ret, &raw mut result);
     }
 }
@@ -60547,8 +60547,8 @@ impl VariantDomain_54_0_Literal11_081b {
             variant_monostate_0335::emplace_vector_ASTNode_ASTNode_2_0(
                 &raw mut result.children,
                 initializer_list_ASTNode { __begin_: t_5.live() as *const ASTNode, __size_: 1 },
-            )
-        };
+            );
+        }
         optional_ASTNode::ctor_ASTNode_0(ret, &raw mut result);
     }
 }
@@ -60611,8 +60611,8 @@ impl VariantDomain_55_0_cb66 {
             variant_monostate_0335::emplace_vector_ASTNode_ASTNode_2_0(
                 &raw mut result.children,
                 initializer_list_ASTNode { __begin_: t_4.live() as *const ASTNode, __size_: 1 },
-            )
-        };
+            );
+        }
         optional_ASTNode::ctor_ASTNode_0(ret, &raw mut result);
     }
 }
@@ -60667,8 +60667,8 @@ impl VariantDomain_56_0_0da9 {
             variant_monostate_0335::emplace_vector_ASTNode_ASTNode_2_0(
                 &raw mut result.children,
                 initializer_list_ASTNode { __begin_: t_3.live() as *const ASTNode, __size_: 1 },
-            )
-        };
+            );
+        }
         optional_ASTNode::ctor_ASTNode_0(ret, &raw mut result);
     }
 }
@@ -60731,8 +60731,8 @@ impl VariantDomain_60_2_3a50 {
             variant_monostate_0335::emplace_vector_ASTNode_ASTNode_2_0(
                 &raw mut result.children,
                 initializer_list_ASTNode { __begin_: t_4.live() as *const ASTNode, __size_: 1 },
-            )
-        };
+            );
+        }
         optional_ASTNode::ctor_ASTNode_0(ret, &raw mut result);
     }
 }
@@ -60787,8 +60787,8 @@ impl VariantDomain_61_1_69d8 {
             variant_monostate_0335::emplace_vector_ASTNode_ASTNode_2_0(
                 &raw mut result.children,
                 initializer_list_ASTNode { __begin_: t_3.live() as *const ASTNode, __size_: 1 },
-            )
-        };
+            );
+        }
         optional_ASTNode::ctor_ASTNode_0(ret, &raw mut result);
     }
 }
@@ -60859,8 +60859,8 @@ impl VariantDomain_66_0_41d5 {
             variant_monostate_0335::emplace_vector_ASTNode_ASTNode_2_0(
                 &raw mut result.children,
                 initializer_list_ASTNode { __begin_: t_5.live() as *const ASTNode, __size_: 1 },
-            )
-        };
+            );
+        }
         optional_ASTNode::ctor_ASTNode_0(ret, &raw mut result);
     }
 }

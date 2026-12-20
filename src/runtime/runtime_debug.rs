@@ -419,23 +419,16 @@ pub unsafe fn AddIteratorInternalProperties_JSMapIterator(
     mut result: DirectHandle_ArrayList,
     iterator: DirectHandle_JSMapIterator,
 ) -> DirectHandle_ArrayList {
-    let mut kind: *const i8 = std::ptr::null::<i8>();
-    match Map::instance_type(
+    let kind: *const i8 = match Map::instance_type(
         HeapObject::map(&raw const (*iterator.op_arrow().op_arrow().op_arrow()).base.base.base.base.base).op_arrow(),
     ) {
-        instance_types::JS_MAP_KEY_ITERATOR_TYPE => {
-            kind = c"keys".as_ptr();
-        }
+        instance_types::JS_MAP_KEY_ITERATOR_TYPE => c"keys".as_ptr(),
         instance_types::JS_MAP_KEY_VALUE_ITERATOR_TYPE | instance_types::JS_SET_KEY_VALUE_ITERATOR_TYPE => {
-            kind = c"entries".as_ptr();
+            c"entries".as_ptr()
         }
-        instance_types::JS_MAP_VALUE_ITERATOR_TYPE | instance_types::JS_SET_VALUE_ITERATOR_TYPE => {
-            kind = c"values".as_ptr();
-        }
-        _ => {
-            rt::fatal!(V8_Fatal, c"unreachable code");
-        }
-    }
+        instance_types::JS_MAP_VALUE_ITERATOR_TYPE | instance_types::JS_SET_VALUE_ITERATOR_TYPE => c"values".as_ptr(),
+        _ => rt::fatal!(V8_Fatal, c"unreachable code"),
+    };
     result = ArrayList::internal_Add_Isolate_ptr_DirectHandle_ArrayList_DirectHandle_c2a0b(
         isolate,
         result,
@@ -489,23 +482,16 @@ pub unsafe fn AddIteratorInternalProperties_JSSetIterator(
     mut result: DirectHandle_ArrayList,
     iterator: DirectHandle_JSSetIterator,
 ) -> DirectHandle_ArrayList {
-    let mut kind: *const i8 = std::ptr::null::<i8>();
-    match Map::instance_type(
+    let kind: *const i8 = match Map::instance_type(
         HeapObject::map(&raw const (*iterator.op_arrow().op_arrow().op_arrow()).base.base.base.base.base).op_arrow(),
     ) {
-        instance_types::JS_MAP_KEY_ITERATOR_TYPE => {
-            kind = c"keys".as_ptr();
-        }
+        instance_types::JS_MAP_KEY_ITERATOR_TYPE => c"keys".as_ptr(),
         instance_types::JS_MAP_KEY_VALUE_ITERATOR_TYPE | instance_types::JS_SET_KEY_VALUE_ITERATOR_TYPE => {
-            kind = c"entries".as_ptr();
+            c"entries".as_ptr()
         }
-        instance_types::JS_MAP_VALUE_ITERATOR_TYPE | instance_types::JS_SET_VALUE_ITERATOR_TYPE => {
-            kind = c"values".as_ptr();
-        }
-        _ => {
-            rt::fatal!(V8_Fatal, c"unreachable code");
-        }
-    }
+        instance_types::JS_MAP_VALUE_ITERATOR_TYPE | instance_types::JS_SET_VALUE_ITERATOR_TYPE => c"values".as_ptr(),
+        _ => rt::fatal!(V8_Fatal, c"unreachable code"),
+    };
     result = ArrayList::internal_Add_Isolate_ptr_DirectHandle_ArrayList_DirectHandle_c2a0b(
         isolate,
         result,
@@ -955,17 +941,16 @@ impl Runtime {
                 let mut backing_store =
                     JSArrayBuffer::GetBackingStore(js_array_buffer.op_arrow().op_arrow().op_arrow());
                 let _backing_store = rt::guard(&raw mut backing_store);
-                let mut array_buffer_data = DirectHandle_Object::new();
-                if backing_store.to_bool() {
-                    array_buffer_data = DirectHandle_Object::new_Number(FactoryBase_Factory::NewNumberFromUint_0(
+                let array_buffer_data: DirectHandle_Object = if backing_store.to_bool() {
+                    DirectHandle_Object::new_Number(FactoryBase_Factory::NewNumberFromUint_0(
                         Isolate::factory(isolate) as *mut FactoryBase_Factory,
                         BackingStore::id(backing_store.op_arrow()),
-                    ));
+                    ))
                 } else {
-                    array_buffer_data = DirectHandle_Object::new_Null(FactoryBase_Factory::null_value(
-                        Isolate::factory(isolate) as *mut FactoryBase_Factory,
-                    ));
-                }
+                    DirectHandle_Object::new_Null(FactoryBase_Factory::null_value(
+                        Isolate::factory(isolate) as *mut FactoryBase_Factory
+                    ))
+                };
                 result = ArrayList::internal_Add_Isolate_ptr_DirectHandle_ArrayList_DirectHandle_c2a0b(
                     isolate,
                     result,
@@ -1237,14 +1222,13 @@ pub unsafe fn __RT_impl_Runtime_DebugGetLoadedScriptIds(
     isolate: *mut Isolate,
 ) -> Tagged_Object {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    let mut instances = DirectHandle_FixedArray::new();
-    {
+    let instances: DirectHandle_FixedArray = {
         rt::local!(debug_scope, DebugScope);
         DebugScope::ctor(debug_scope, Isolate::debug(isolate));
         let _debug_scope = rt::guard(debug_scope);
         // Fill the script objects.
-        instances = Debug::GetLoadedScripts(Isolate::debug(isolate));
-    }
+        Debug::GetLoadedScripts(Isolate::debug(isolate))
+    };
     // Convert the script objects to proper JS objects.
     let instances_len = *SafeHeapObjectSize::base_value_a903e(&mut FixedArrayBase::ulength(
         &raw const (*instances.op_arrow().op_arrow().op_arrow()).base.base,

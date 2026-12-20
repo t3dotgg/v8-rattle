@@ -5031,8 +5031,8 @@ impl MergeDeserializedCodeTest_DISABLED_ConcurrentLazyCompileDuringBackgroundMer
                     },
                     c"] = function(){\n".as_ptr(),
                 );
-                string::op_add_assign_string_ref(src, t_1.live())
-            };
+                string::op_add_assign_string_ref(src, t_1.live());
+            }
             for j in 0..kPadInner {
                 {
                     rt::temp!(t_8, string);
@@ -5069,8 +5069,8 @@ impl MergeDeserializedCodeTest_DISABLED_ConcurrentLazyCompileDuringBackgroundMer
                         },
                         c";};\n".as_ptr(),
                     );
-                    string::op_add_assign_string_ref(src, t_4.live())
-                };
+                    string::op_add_assign_string_ref(src, t_4.live());
+                }
             }
             string::op_add_assign_i8_ptr(src, c"};\n".as_ptr());
         }
@@ -5091,8 +5091,8 @@ impl MergeDeserializedCodeTest_DISABLED_ConcurrentLazyCompileDuringBackgroundMer
                     },
                     c"] = function(){ let c=1; var i=function(){return c;}; };\n".as_ptr(),
                 );
-                string::op_add_assign_string_ref(src, t_10.live())
-            };
+                string::op_add_assign_string_ref(src, t_10.live());
+            }
         }
         let mut cached_data = unique_ptr_CachedData::new_default_delete_CachedData_0();
         let _cached_data = rt::guard(&raw mut cached_data);

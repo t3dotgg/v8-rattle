@@ -1235,7 +1235,7 @@ impl PromotedPageRecordMigratedSlotVisitor {
                 );
                 let key: Tagged_Object = key_slot.Acquire_Load();
                 let mut key_object = Tagged_HeapObject::new();
-                if !key.base.GetHeapObject_Tagged_HeapObject_ptr(&raw mut key_object) {
+                if !key.base.GetHeapObject_Tagged_HeapObject_ptr_const(&raw mut key_object) {
                     break 'next;
                 }
                 // With sticky mark-bits we don't need to update the remembered set for
@@ -1279,7 +1279,7 @@ impl PromotedPageRecordMigratedSlotVisitor {
         slot: usize,
     ) {
         let mut value_heap_object = Tagged_HeapObject::new();
-        if !object.base.base.GetHeapObject_Tagged_HeapObject_ptr(&raw mut value_heap_object) {
+        if !object.base.base.GetHeapObject_Tagged_HeapObject_ptr_const(&raw mut value_heap_object) {
             return;
         }
         let value_chunk = MemoryChunk::FromHeapObject_HeapObject(value_heap_object);
@@ -1300,7 +1300,7 @@ impl PromotedPageRecordMigratedSlotVisitor {
         slot: usize,
     ) {
         let mut value_heap_object = Tagged_HeapObject::new();
-        if !object.base.GetHeapObject_Tagged_HeapObject_ptr(&raw mut value_heap_object) {
+        if !object.base.GetHeapObject_Tagged_HeapObject_ptr_const(&raw mut value_heap_object) {
             return;
         }
         let value_chunk = MemoryChunk::FromHeapObject_HeapObject(value_heap_object);
@@ -2510,12 +2510,11 @@ impl Sweeper {
             page as *mut MutablePage,
             mutable_page_concurrent_sweeping_state::kPendingSweeping,
         );
-        let mut paged_space = std::ptr::null_mut::<PagedSpaceBase>();
-        if space == NEW_SPACE {
-            paged_space = PagedNewSpace::paged_space(Heap::paged_new_space((*this).heap_)) as *mut PagedSpaceBase;
+        let paged_space: *mut PagedSpaceBase = if space == NEW_SPACE {
+            PagedNewSpace::paged_space(Heap::paged_new_space((*this).heap_)) as *mut PagedSpaceBase
         } else {
-            paged_space = Heap::paged_space((*this).heap_, space as i32) as *mut PagedSpaceBase;
-        }
+            Heap::paged_space((*this).heap_, space as i32) as *mut PagedSpaceBase
+        };
         PagedSpaceBase::IncreaseAllocatedBytes(paged_space, MutablePage::live_bytes(page as *const MutablePage), page);
         // Set the allocated_bytes_ counter to area_size and clear the wasted_memory_
         // counter. The free operations during sweeping will decrease allocated_bytes_
@@ -2628,13 +2627,11 @@ impl Sweeper {
     }
 
     pub unsafe fn SweepEmptyNewSpacePage(this: *mut Self, page: *mut NormalPage) {
-        let mut paged_space: *mut PagedSpaceBase = std::ptr::null_mut::<PagedSpaceBase>();
-        if FlagValues::sticky_mark_bits.to_bool() {
-            paged_space = Heap::sticky_space((*this).heap_) as *mut PagedSpaceBase;
+        let paged_space: *mut PagedSpaceBase = if FlagValues::sticky_mark_bits.to_bool() {
+            Heap::sticky_space((*this).heap_) as *mut PagedSpaceBase
         } else {
-            paged_space =
-                PagedNewSpace::paged_space(PagedNewSpace::From(Heap::new_space((*this).heap_))) as *mut PagedSpaceBase;
-        }
+            PagedNewSpace::paged_space(PagedNewSpace::From(Heap::new_space((*this).heap_))) as *mut PagedSpaceBase
+        };
         let start = BasePage::area_start(page as *const BasePage);
         let size = BasePage::area_size(page as *const BasePage);
         if ShouldZapGarbage() {

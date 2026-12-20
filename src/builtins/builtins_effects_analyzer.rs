@@ -57,8 +57,8 @@ impl BuiltinsEffectsAnalyzer {
             BuiltinEffects::op_assign(
                 array_BuiltinEffects_2537::op_index(&raw mut (*this).builtins_effects_, builtin_id),
                 a_3,
-            )
-        };
+            );
+        }
     }
 }
 

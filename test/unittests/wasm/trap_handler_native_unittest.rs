@@ -1385,7 +1385,7 @@ pub unsafe fn gtest_TrapsTrapHandlerTest_EvalGenerateName_(
     ret: *mut string,
     info: *const TestParamInfo_TrapHandlerStyle,
 ) {
-    if AlwaysFalse() {}
+    AlwaysFalse();
     PrintTrapHandlerTestParam(ret, *info);
 }
 

@@ -137,9 +137,7 @@ impl HeapObject {
         order: RelaxedStoreTag,
         mode: HeapObject_VerificationMode,
     ) {
-        if FlagValues::verify_heap.to_bool() {
-            if mode == heap_object_verification_mode::kSafeMapTransition {}
-        }
+        FlagValues::verify_heap.to_bool();
         Self::set_map_word(this, value, order);
         Heap::NotifyObjectLayoutChangeDone(Tagged_HeapObject::new_HeapObject_ptr(this));
         if 1 == heap_object_emit_write_barrier::kYes {
@@ -160,9 +158,7 @@ impl HeapObject {
         order: RelaxedStoreTag,
         mode: HeapObject_VerificationMode,
     ) {
-        if FlagValues::verify_heap.to_bool() {
-            if mode == heap_object_verification_mode::kSafeMapTransition {}
-        }
+        FlagValues::verify_heap.to_bool();
         Self::set_map_word(this, value, order);
         Heap::NotifyObjectLayoutChangeDone(Tagged_HeapObject::new_HeapObject_ptr(this));
         if 0 == heap_object_emit_write_barrier::kYes {
@@ -183,9 +179,7 @@ impl HeapObject {
         order: ReleaseStoreTag,
         mode: HeapObject_VerificationMode,
     ) {
-        if FlagValues::verify_heap.to_bool() {
-            if mode == heap_object_verification_mode::kSafeMapTransition {}
-        }
+        FlagValues::verify_heap.to_bool();
         Self::set_map_word_ReleaseStoreTag(this, value, order);
         Heap::NotifyObjectLayoutChangeDone(Tagged_HeapObject::new_HeapObject_ptr(this));
         if 0 == heap_object_emit_write_barrier::kYes {
@@ -206,9 +200,7 @@ impl HeapObject {
         order: ReleaseStoreTag,
         mode: HeapObject_VerificationMode,
     ) {
-        if FlagValues::verify_heap.to_bool() {
-            if mode == heap_object_verification_mode::kSafeMapTransition {}
-        }
+        FlagValues::verify_heap.to_bool();
         Self::set_map_word_ReleaseStoreTag(this, value, order);
         Heap::NotifyObjectLayoutChangeDone(Tagged_HeapObject::new_HeapObject_ptr(this));
         if 0 == heap_object_emit_write_barrier::kYes {

@@ -3029,8 +3029,8 @@ impl Log {
                     },
                 ),
                 c"\n".as_ptr(),
-            )
-        };
+            );
+        }
     }
 
     #[inline]
@@ -3047,8 +3047,8 @@ impl Log {
                     },
                 ),
                 c"\n".as_ptr(),
-            )
-        };
+            );
+        }
     }
 
     #[inline]

@@ -458,10 +458,9 @@ impl LimitBasedMemoryReducer_TimerTask {
             // NotifyMarkCompact().
             return;
         }
-        let mut should_start_marking: bool = false;
         let mut reason: *const i8 = c"initial limit".as_ptr();
-        if HeapLimits::using_initial_limit(Heap::limits(heap)) {
-            should_start_marking = !IncrementalMarking::IsBelowActivationThresholds(Heap::incremental_marking(heap));
+        let should_start_marking: bool = if HeapLimits::using_initial_limit(Heap::limits(heap)) {
+            !IncrementalMarking::IsBelowActivationThresholds(Heap::incremental_marking(heap))
         } else {
             HeapLimits::UpdateAllocationLimits(
                 Heap::limits(heap),
@@ -472,8 +471,8 @@ impl LimitBasedMemoryReducer_TimerTask {
             let mut limit: Heap_IncrementalMarkingLimit = 0;
             let mut t_2: pair_6a47 = Heap::IncrementalMarkingLimitReached(heap);
             tuple_6dc3::op_assign_2082(&mut tie_e81a(&raw mut limit, &raw mut reason), &raw mut t_2);
-            should_start_marking = limit != heap_incremental_marking_limit::kNoLimit;
-        }
+            limit != heap_incremental_marking_limit::kNoLimit
+        };
         if should_start_marking {
             Heap::StartIncrementalMarking(
                 heap,

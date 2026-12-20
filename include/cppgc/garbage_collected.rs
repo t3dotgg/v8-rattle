@@ -64,12 +64,6 @@ pub struct GarbageCollected_ManagedChannel {
     pub _empty: u8,
 }
 
-pub static GarbageCollected_MicrotaskQueue_TYPE_INFO: rt::Const<rt::TypeInfo> =
-    rt::Const::new(rt::TypeInfo::new(c"N5cppgc16GarbageCollectedIN2v814MicrotaskQueueEEE"));
-
-pub static GarbageCollected_Wrappable_TYPE_INFO: rt::Const<rt::TypeInfo> =
-    rt::Const::new(rt::TypeInfo::new(c"N5cppgc16GarbageCollectedIN2v86Object9WrappableEEE"));
-
 impl GarbageCollected_MicrotaskQueue {
     // The garbage collector is taking care of reclaiming the object. Also,
     // virtual destructor requires an unambiguous, accessible 'operator delete'.

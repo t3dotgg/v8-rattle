@@ -86,7 +86,6 @@ pub unsafe fn __libcpp_deallocate_e58c(
     __n: __element_count,
     __align: usize,
 ) {
-    let size: usize = __n.wrapping_mul(size_of::<__shared_ptr_emplace_TestPlatform_38ed>());
     if __Cr___is_overaligned_for_new_usize_e19b5(__align) {
         rt::operator_delete_aligned(__ptr as *mut rt::c_void);
         return;
@@ -100,7 +99,6 @@ pub unsafe fn __libcpp_deallocate_unique_ptr_WasmFunctionCompiler(
     __n: __element_count,
     __align: usize,
 ) {
-    let size: usize = __n.wrapping_mul(size_of::<unique_ptr_WasmFunctionCompiler>());
     if __Cr___is_overaligned_for_new_usize_e19b5(__align) {
         rt::operator_delete_aligned(__ptr as *mut rt::c_void);
         return;
@@ -110,7 +108,6 @@ pub unsafe fn __libcpp_deallocate_unique_ptr_WasmFunctionCompiler(
 
 #[inline]
 pub unsafe fn __libcpp_deallocate_vector_i32(__ptr: *mut vector_i32, __n: __element_count, __align: usize) {
-    let size: usize = __n.wrapping_mul(size_of::<vector_i32>());
     if __Cr___is_overaligned_for_new_usize_e19b5(__align) {
         rt::operator_delete_aligned(__ptr as *mut rt::c_void);
         return;
@@ -120,7 +117,6 @@ pub unsafe fn __libcpp_deallocate_vector_i32(__ptr: *mut vector_i32, __n: __elem
 
 #[inline]
 pub unsafe fn __libcpp_deallocate_Chunk(__ptr: *mut Collector_i8_Chunk, __n: __element_count, __align: usize) {
-    let size: usize = __n.wrapping_mul(size_of::<Collector_i8_Chunk>());
     if __Cr___is_overaligned_for_new_usize_e19b5(__align) {
         rt::operator_delete_aligned(__ptr as *mut rt::c_void);
         return;
@@ -134,7 +130,6 @@ pub unsafe fn __libcpp_deallocate_DirectHandleUnchecked_JSFunction(
     __n: __element_count,
     __align: usize,
 ) {
-    let size: usize = __n.wrapping_mul(size_of::<DirectHandleUnchecked_JSFunction>());
     if __Cr___is_overaligned_for_new_usize_e19b5(__align) {
         rt::operator_delete_aligned(__ptr as *mut rt::c_void);
         return;
@@ -144,7 +139,6 @@ pub unsafe fn __libcpp_deallocate_DirectHandleUnchecked_JSFunction(
 
 #[inline]
 pub unsafe fn __libcpp_deallocate_Handle_Name(__ptr: *mut Handle_Name, __n: __element_count, __align: usize) {
-    let size: usize = __n.wrapping_mul(size_of::<Handle_Name>());
     if __Cr___is_overaligned_for_new_usize_e19b5(__align) {
         rt::operator_delete_aligned(__ptr as *mut rt::c_void);
         return;

@@ -2720,13 +2720,12 @@ impl ArrayBufferViewAccessBuilder {
             TNode_HeapObject::new_JSArrayBufferView(view),
         );
         // Compute the element size.
-        let mut element_size = TNode_Uint32T::new();
         let mut size_opt = Self::TryComputeStaticElementSize(this);
-        if size_opt.__Cr_to_bool_const_7d003() {
-            element_size = GraphAssembler::Uint32Constant(
+        let mut element_size: TNode_Uint32T = if size_opt.__Cr_to_bool_const_7d003() {
+            GraphAssembler::Uint32Constant(
                 a as *mut GraphAssembler,
                 *optional_i32::__Cr_op_deref_ddeea(&raw mut size_opt) as u32,
-            );
+            )
         } else {
             let typed_array_map = JSGraphAssembler::LoadField_Map(
                 a,
@@ -2734,8 +2733,8 @@ impl ArrayBufferViewAccessBuilder {
                 TNode_HeapObject::new_JSArrayBufferView(view),
             );
             let elements_kind = JSGraphAssembler::LoadElementsKind(a, typed_array_map);
-            element_size = JSGraphAssembler::LookupByteSizeForElementsKind(a, elements_kind);
-        }
+            JSGraphAssembler::LookupByteSizeForElementsKind(a, elements_kind)
+        };
         // 2) Fixed length backed by RAB (can go oob once constructed)
         let mut RabFixed = ArrayBufferViewAccessBuilder_BuildLength_Lambda_678 {
             this_: this,

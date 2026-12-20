@@ -535,7 +535,6 @@ impl DefaultConstructTrait_RecursiveMutex {
         let p_1 = allocated_ptr as *mut RecursiveMutex;
         *p_1 = rt::zeroed!(RecursiveMutex);
         RecursiveMutex::ctor(p_1);
-        p_1;
     }
 }
 
@@ -544,7 +543,6 @@ impl DefaultConstructTrait_ResourceAvailableCurrencies {
     pub unsafe fn Construct(allocated_ptr: *mut rt::c_void) {
         let p_1 = allocated_ptr as *mut ResourceAvailableCurrencies;
         ResourceAvailableCurrencies::ctor(p_1);
-        p_1;
     }
 }
 
@@ -554,7 +552,6 @@ impl DefaultConstructTrait_CalendarCache {
         let p_1 = allocated_ptr as *mut CalendarCache;
         *p_1 = rt::zeroed!(CalendarCache);
         CalendarCache::ctor(p_1);
-        p_1;
     }
 }
 
@@ -563,7 +560,6 @@ impl DefaultConstructTrait_CollatorAvailableLocales {
     pub unsafe fn Construct(allocated_ptr: *mut rt::c_void) {
         let p_1 = allocated_ptr as *mut CollatorAvailableLocales;
         CollatorAvailableLocales::ctor(p_1);
-        p_1;
     }
 }
 
@@ -573,7 +569,6 @@ impl DefaultConstructTrait_DateFormatCache {
         let p_1 = allocated_ptr as *mut DateFormatCache;
         *p_1 = rt::zeroed!(DateFormatCache);
         DateFormatCache::ctor(p_1);
-        p_1;
     }
 }
 
@@ -583,7 +578,6 @@ impl DefaultConstructTrait_DateTimePatternGeneratorCache {
         let p_1 = allocated_ptr as *mut DateTimePatternGeneratorCache;
         *p_1 = rt::zeroed!(DateTimePatternGeneratorCache);
         DateTimePatternGeneratorCache::ctor(p_1);
-        p_1;
     }
 }
 
@@ -592,7 +586,6 @@ impl DefaultConstructTrait_PatternItems {
     pub unsafe fn Construct(allocated_ptr: *mut rt::c_void) {
         let p_1 = allocated_ptr as *mut PatternItems;
         PatternItems::ctor(p_1);
-        p_1;
     }
 }
 
@@ -601,7 +594,6 @@ impl DefaultConstructTrait_PluralRulesAvailableLocales {
     pub unsafe fn Construct(allocated_ptr: *mut rt::c_void) {
         let p_1 = allocated_ptr as *mut PluralRulesAvailableLocales;
         PluralRulesAvailableLocales::ctor(p_1);
-        p_1;
     }
 }
 
@@ -610,7 +602,6 @@ impl DefaultConstructTrait_SpecialTimeZoneMap {
     pub unsafe fn Construct(allocated_ptr: *mut rt::c_void) {
         let p_1 = allocated_ptr as *mut SpecialTimeZoneMap;
         SpecialTimeZoneMap::ctor(p_1);
-        p_1;
     }
 }
 
@@ -619,7 +610,6 @@ impl DefaultConstructTrait_UnitFactory {
     pub unsafe fn Construct(allocated_ptr: *mut rt::c_void) {
         let p_1 = allocated_ptr as *mut UnitFactory;
         UnitFactory::ctor(p_1);
-        p_1;
     }
 }
 
@@ -628,7 +618,6 @@ impl DefaultConstructTrait_ICStats {
     pub unsafe fn Construct(allocated_ptr: *mut rt::c_void) {
         let p_1 = allocated_ptr as *mut ICStats;
         ICStats::ctor(p_1);
-        p_1;
     }
 }
 
@@ -637,7 +626,6 @@ impl base_DefaultConstructTrait_AvailableLocales_CheckCalendar_b58cb {
     pub unsafe fn Construct(allocated_ptr: *mut rt::c_void) {
         let p_1 = allocated_ptr as *mut internal_Intl_AvailableLocales_CheckCalendar_ac9fb;
         internal_Intl_AvailableLocales_CheckCalendar_ac9fb::ctor(p_1);
-        p_1;
     }
 }
 
@@ -646,7 +634,6 @@ impl base_DefaultConstructTrait_AvailableLocales_CheckCalendar_12d87 {
     pub unsafe fn Construct(allocated_ptr: *mut rt::c_void) {
         let p_1 = allocated_ptr as *mut internal_Intl_AvailableLocales_CheckCalendar_49476;
         internal_Intl_AvailableLocales_CheckCalendar_49476::ctor(p_1);
-        p_1;
     }
 }
 
@@ -655,7 +642,6 @@ impl DefaultConstructTrait_5268 {
     pub unsafe fn Construct(allocated_ptr: *mut rt::c_void) {
         let p_1 = allocated_ptr as *mut Intl_AvailableLocales_CheckListPattern;
         Intl_AvailableLocales_CheckListPattern::ctor(p_1);
-        p_1;
     }
 }
 
@@ -664,7 +650,6 @@ impl DefaultConstructTrait_1a26 {
     pub unsafe fn Construct(allocated_ptr: *mut rt::c_void) {
         let p_1 = allocated_ptr as *mut Intl_AvailableLocales_CheckNumberElements;
         Intl_AvailableLocales_CheckNumberElements::ctor(p_1);
-        p_1;
     }
 }
 
@@ -673,7 +658,6 @@ impl DefaultConstructTrait_AvailableLocales {
     pub unsafe fn Construct(allocated_ptr: *mut rt::c_void) {
         let p_1 = allocated_ptr as *mut Intl_AvailableLocales;
         Intl_AvailableLocales::ctor(p_1);
-        p_1;
     }
 }
 
@@ -1651,7 +1635,6 @@ impl LeakyObject_const_TypeCache {
     pub unsafe fn ctor(this: *mut Self) {
         let p_1 = &raw mut (*this).storage_ as *mut TypeCache;
         TypeCache::ctor(p_1);
-        p_1 as *const TypeCache;
     }
 }
 
@@ -1660,7 +1643,6 @@ impl LeakyObject_CagedHeap {
     pub unsafe fn ctor_PageAllocator_ref_usize_ref(this: *mut Self, args: *mut PageAllocator, args_2: usize) {
         let p_1 = &raw mut (*this).storage_ as *mut CagedHeap;
         CagedHeap::ctor(p_1, args, args_2);
-        p_1;
     }
 }
 
@@ -1670,7 +1652,6 @@ impl LeakyObject_YoungGenerationEnabler {
         let p_1 = &raw mut (*this).storage_ as *mut YoungGenerationEnabler;
         *p_1 = rt::zeroed!(YoungGenerationEnabler);
         YoungGenerationEnabler::ctor(p_1);
-        p_1;
     }
 }
 
@@ -1679,7 +1660,6 @@ impl LeakyObject_InstructionTable {
     pub unsafe fn ctor(this: *mut Self) {
         let p_1 = &raw mut (*this).storage_ as *mut InstructionTable;
         InstructionTable::ctor(p_1);
-        p_1;
     }
 }
 
@@ -1688,7 +1668,6 @@ impl LeakyObject_WasmCompileControlsMap {
     pub unsafe fn ctor(this: *mut Self) {
         let p_1 = &raw mut (*this).storage_ as *mut WasmCompileControlsMap;
         WasmCompileControlsMap::ctor(p_1);
-        p_1;
     }
 }
 
@@ -1697,7 +1676,6 @@ impl LeakyObject_set_string_view {
     pub unsafe fn ctor_initializer_list_string_view(this: *mut Self, args: initializer_list_string_view) {
         let p_1 = &raw mut (*this).storage_ as *mut set_string_view;
         set_string_view::ctor(p_1, args, rt::zeroed!(less_string_view));
-        p_1;
     }
 }
 
@@ -1733,7 +1711,6 @@ impl LeakyObject_PageAllocator {
     pub unsafe fn ctor(this: *mut Self) {
         let p_1 = &raw mut (*this).storage_ as *mut crate::src::base::page_allocator::PageAllocator;
         crate::src::base::page_allocator::PageAllocator::ctor(p_1);
-        p_1;
     }
 }
 
@@ -1743,7 +1720,6 @@ impl LeakyObject_RecursiveMutex {
         let p_1 = &raw mut (*this).storage_ as *mut RecursiveMutex;
         *p_1 = rt::zeroed!(RecursiveMutex);
         RecursiveMutex::ctor(p_1);
-        p_1;
     }
 }
 
@@ -1752,7 +1728,6 @@ impl LeakyObject_VirtualAddressSpace {
     pub unsafe fn ctor(this: *mut Self) {
         let p_1 = &raw mut (*this).storage_ as *mut VirtualAddressSpace;
         VirtualAddressSpace::ctor(p_1);
-        p_1;
     }
 }
 
@@ -1761,7 +1736,6 @@ impl LeakyObject_ArchDefaultRegisterConfiguration {
     pub unsafe fn ctor(this: *mut Self) {
         let p_1 = &raw mut (*this).storage_ as *mut ArchDefaultRegisterConfiguration;
         ArchDefaultRegisterConfiguration::ctor(p_1);
-        p_1;
     }
 }
 
@@ -1771,7 +1745,6 @@ impl LeakyObject_CpuProfilersManager {
         let p_1 = &raw mut (*this).storage_ as *mut CpuProfilersManager;
         *p_1 = rt::zeroed!(CpuProfilersManager);
         CpuProfilersManager::ctor(p_1);
-        p_1;
     }
 }
 
@@ -1781,7 +1754,6 @@ impl LeakyObject_GlobalBackingStoreRegistryImpl {
         let p_1 = &raw mut (*this).storage_ as *mut GlobalBackingStoreRegistryImpl;
         *p_1 = rt::zeroed!(GlobalBackingStoreRegistryImpl);
         GlobalBackingStoreRegistryImpl::ctor(p_1);
-        p_1;
     }
 }
 
@@ -1798,7 +1770,6 @@ impl LeakyObject_BasicBlockProfiler {
         let p_1 = &raw mut (*this).storage_ as *mut BasicBlockProfiler;
         *p_1 = rt::zeroed!(BasicBlockProfiler);
         BasicBlockProfiler::ctor(p_1);
-        p_1;
     }
 }
 
@@ -1807,7 +1778,6 @@ impl LeakyObject_BuiltinsCallGraph {
     pub unsafe fn ctor(this: *mut Self) {
         let p_1 = &raw mut (*this).storage_ as *mut BuiltinsCallGraph;
         BuiltinsCallGraph::ctor(p_1);
-        p_1;
     }
 }
 
@@ -1844,7 +1814,6 @@ impl LeakyObject_CodeRangeAddressHint {
         let p_1 = &raw mut (*this).storage_ as *mut CodeRangeAddressHint;
         *p_1 = rt::zeroed!(CodeRangeAddressHint);
         CodeRangeAddressHint::ctor(p_1);
-        p_1;
     }
 }
 
@@ -1854,7 +1823,6 @@ impl LeakyObject_FutexWaitList {
         let p_1 = &raw mut (*this).storage_ as *mut FutexWaitList;
         *p_1 = rt::zeroed!(FutexWaitList);
         FutexWaitList::ctor(p_1);
-        p_1;
     }
 }
 
@@ -1869,7 +1837,6 @@ impl LeakyObject_CommonOperatorGlobalCache {
         let p_1 = &raw mut (*this).storage_ as *mut CommonOperatorGlobalCache;
         *p_1 = rt::zeroed!(CommonOperatorGlobalCache);
         CommonOperatorGlobalCache::ctor(p_1);
-        p_1;
     }
 }
 
@@ -1879,7 +1846,6 @@ impl LeakyObject_JSOperatorGlobalCache {
         let p_1 = &raw mut (*this).storage_ as *mut JSOperatorGlobalCache;
         *p_1 = rt::zeroed!(JSOperatorGlobalCache);
         JSOperatorGlobalCache::ctor(p_1);
-        p_1;
     }
 }
 
@@ -1889,7 +1855,6 @@ impl LeakyObject_MachineOperatorGlobalCache {
         let p_1 = &raw mut (*this).storage_ as *mut MachineOperatorGlobalCache;
         *p_1 = rt::zeroed!(MachineOperatorGlobalCache);
         MachineOperatorGlobalCache::ctor(p_1);
-        p_1;
     }
 }
 
@@ -1899,7 +1864,6 @@ impl LeakyObject_SimplifiedOperatorGlobalCache {
         let p_1 = &raw mut (*this).storage_ as *mut SimplifiedOperatorGlobalCache;
         *p_1 = rt::zeroed!(SimplifiedOperatorGlobalCache);
         SimplifiedOperatorGlobalCache::ctor(p_1);
-        p_1;
     }
 }
 
@@ -1908,7 +1872,6 @@ impl LeakyObject_BytecodePeepholeSequences {
     pub unsafe fn ctor(this: *mut Self) {
         let p_1 = &raw mut (*this).storage_ as *mut BytecodePeepholeSequences;
         BytecodePeepholeSequences::ctor(p_1);
-        p_1;
     }
 }
 
@@ -1918,7 +1881,6 @@ impl LeakyObject_WasmCodePointerTable {
         let p_1 = &raw mut (*this).storage_ as *mut WasmCodePointerTable;
         *p_1 = rt::zeroed!(WasmCodePointerTable);
         WasmCodePointerTable::ctor(p_1);
-        p_1;
     }
 }
 

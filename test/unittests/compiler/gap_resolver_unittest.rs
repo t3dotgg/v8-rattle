@@ -70,8 +70,8 @@ pub unsafe fn GetCanonicalOperands(op: *const InstructionOperand, fragments: *mu
     rt::check!(_cmp, V8_Fatal, c"0 < aliases");
     let _cmp = CmpGEImpl_i32_i32(4, aliases);
     rt::check!(_cmp, V8_Fatal, c"4 >= aliases");
-    let mut index: i32 = -1;
     let mut step: i32 = 1;
+    let index: i32;
     if InstructionOperand::IsFPRegister(op) {
         index = loc.register_code().wrapping_mul(aliases);
     } else {
@@ -322,8 +322,8 @@ impl InterpreterState {
     pub unsafe fn KeyFor(op: *const InstructionOperand) -> InterpreterState_Key {
         let is_constant: bool = (*op).IsConstant();
         let mut rep = InstructionSequence::DefaultRepresentation();
-        let mut kind: LocationOperand_LocationKind = 0;
-        let mut index: i32 = 0;
+        let kind: LocationOperand_LocationKind;
+        let index: i32;
         if !is_constant {
             let loc_op = LocationOperand::cast_InstructionOperand_ref(op);
             // Preserve FP representation when FP register aliasing is complex.

@@ -386,7 +386,7 @@ impl ExternalEntityTable_787a {
         // Remove the RO segment from the space's segment list without freeing it.
         // The table itself manages the RO segment's lifecycle.
         let _guard = rt::scoped(MutexGuard::new(&raw mut (*space).mutex_));
-        let segments_used = SegmentedTableBase::ResetReadOnlySegments(&raw mut (*this).base.base);
+        SegmentedTableBase::ResetReadOnlySegments(&raw mut (*this).base.base);
         __Cr_set_Segment_6c00f::clear(&raw mut (*space).segments_);
     }
 }
@@ -399,7 +399,7 @@ impl ExternalEntityTable_JSDispatchEntry_536870912 {
         // Remove the RO segment from the space's segment list without freeing it.
         // The table itself manages the RO segment's lifecycle.
         let _guard = rt::scoped(MutexGuard::new(&raw mut (*space).mutex_));
-        let segments_used = SegmentedTableBase::ResetReadOnlySegments(&raw mut (*this).base.base);
+        SegmentedTableBase::ResetReadOnlySegments(&raw mut (*this).base.base);
         __Cr_set_Segment_8024b::clear(&raw mut (*space).segments_);
     }
 }
@@ -409,7 +409,7 @@ impl ExternalEntityTable_cae5 {
         // Remove the RO segment from the space's segment list without freeing it.
         // The table itself manages the RO segment's lifecycle.
         let _guard = rt::scoped(MutexGuard::new(&raw mut (*space).mutex_));
-        let segments_used = SegmentedTableBase::ResetReadOnlySegments(&raw mut (*this).base.base);
+        SegmentedTableBase::ResetReadOnlySegments(&raw mut (*this).base.base);
         __Cr_set_Segment_918ac::clear(&raw mut (*space).segments_);
     }
 }

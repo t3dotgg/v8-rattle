@@ -109,8 +109,7 @@ pub unsafe fn EvaluateConstantExpression(
             FixedSizeSignature_ValueType::Returns_ValueType(&raw mut sig, expected);
             let body = FunctionBody::new(&raw mut sig as *const FunctionSig, ref_.offset(), start, end);
             let mut detected = WasmDetectedFeatures::new();
-            let mut result = variant_WasmValue_MessageTemplate::new_WasmValue_0();
-            {
+            let result: variant_WasmValue_MessageTemplate = {
                 // We need a scope for the decoder because its destructor resets some
                 // Zone elements, which has to be done before we reset the Zone
                 // afterwards.
@@ -133,16 +132,16 @@ pub unsafe fn EvaluateConstantExpression(
                 WasmFullDecoder_a2bc::DecodeFunctionBody(decoder);
                 {
                     let mut t_4 = rt::room!(WasmValue);
-                    result = if ConstantExpressionInterface::has_error(WasmFullDecoder_a2bc::interface(decoder)) {
+                    if ConstantExpressionInterface::has_error(WasmFullDecoder_a2bc::interface(decoder)) {
                         variant_WasmValue_MessageTemplate::new_MessageTemplate_c7e9(ConstantExpressionInterface::error(
                             WasmFullDecoder_a2bc::interface(decoder),
                         ))
                     } else {
                         t_4 = ConstantExpressionInterface::computed_value(WasmFullDecoder_a2bc::interface(decoder));
                         variant_WasmValue_MessageTemplate::new_WasmValue_0_0_0_WasmValue_0_0(&raw mut t_4)
-                    };
+                    }
                 }
-            }
+            };
             Zone::Reset(zone);
             return result;
         }

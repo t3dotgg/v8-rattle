@@ -19,10 +19,7 @@ use crate::src::compiler::turboshaft::assembler::{
 use crate::src::compiler::turboshaft::index::{ConstOrV_Word32_u32, V_BigInt, V_Context, V_Object, V_Word32};
 use crate::src::compiler::turboshaft::phase::PipelineData;
 use crate::src::compiler::turboshaft::runtime_call_descriptors::runtime_BigIntUnaryOp_Arguments;
-use crate::src::copies::lib::tuple::{
-    get_0_bool_V_BigInt, get_0_bool_V_Object, get_0_bool_V_Word32, get_1_bool_V_BigInt, get_1_bool_V_Object,
-    get_1_bool_V_Word32, tuple_V_Object,
-};
+use crate::src::copies::lib::tuple::{get_1_bool_V_BigInt, get_1_bool_V_Object, get_1_bool_V_Word32, tuple_V_Object};
 use crate::src::execution::isolate::Isolate;
 use crate::src::interpreter::interpreter_generator_tsa::BytecodeHandlerReducer_57de;
 use crate::src::objects::smi::Smi;
@@ -73,7 +70,6 @@ impl NumberBuiltinsReducer_5626 {
             if_number,
             SourceLocation::CurrentIfDebug(),
         );
-        let is_bound_31: *mut bool = get_0_bool_V_Word32(&raw mut parts);
         let w32: *mut V_Word32 = get_1_bool_V_Word32(&raw mut parts);
         let temp = AssemblerOpInterface_4a7d::ConvertInt32ToNumber(
             &raw mut (*Self::Asm(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base,
@@ -190,9 +186,8 @@ impl NumberBuiltinsReducer_5626 {
             if_bigint,
             SourceLocation::CurrentIfDebug(),
         );
-        let is_bound_43: *mut bool = get_0_bool_V_BigInt(&raw mut parts_2);
         let bigint_value: *mut V_BigInt = get_1_bool_V_BigInt(&raw mut parts_2);
-        if FeedbackCollectorReducer_35d3::HasFeedbackCollector() {}
+        FeedbackCollectorReducer_35d3::HasFeedbackCollector();
         AssemblerOpInterface_4a7d::ControlFlowHelper_Goto_Label_Object(
             &raw mut (*Self::Asm(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base,
             done,
@@ -222,7 +217,6 @@ impl NumberBuiltinsReducer_5626 {
             done,
             SourceLocation::CurrentIfDebug(),
         );
-        let is_bound_54: *mut bool = get_0_bool_V_Object(&raw mut parts_3);
         let result: *mut V_Object = get_1_bool_V_Object(&raw mut parts_3);
         *result
     }

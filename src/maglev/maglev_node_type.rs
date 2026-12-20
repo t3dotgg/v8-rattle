@@ -393,7 +393,6 @@ pub unsafe fn UnionType(left: NodeType, right: NodeType) -> NodeType { left | ri
 // BranchResult/BuildBranchIfFoo can signal an Abort.
 #[inline]
 pub unsafe fn NodeTypeIs(type_: NodeType, to_check: NodeType, variant: NodeTypeIsVariant) -> bool {
-    if variant != node_type_is_variant::kAllowNone {}
     let right = to_check;
     (type_ & !right) == 0
 }

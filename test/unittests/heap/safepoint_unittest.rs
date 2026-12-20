@@ -81,13 +81,12 @@ impl SafepointTest_ReachSafepointWithoutLocalHeaps_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         let heap = Isolate::heap(v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate));
-        let mut run: bool = false;
-        {
+        let run: bool = {
             rt::local!(scope, IsolateSafepointScope);
             IsolateSafepointScope::ctor(scope, heap);
             let _scope = rt::guard(scope);
-            run = true;
-        }
+            true
+        };
         rt::check!(run, V8_Fatal, c"run");
     }
 }

@@ -2060,13 +2060,12 @@ impl DebugTest_BreakPointBuiltin_Test {
         let _scope = rt::scoped(HandleScope::new(LocalContext::isolate(env)));
         let mut delegate = DebugEventCounter::new();
         SetDebugDelegate(LocalContext::isolate(env), &raw mut delegate as *mut DebugDelegate);
-        let mut builtin = Local_Function::new();
-        let mut bp = DirectHandle_BreakPoint::new();
         // === Test simple builtin ===
         *break_point_hit_count.p() = 0;
-        builtin = CompileRun(c"String.prototype.repeat".as_ptr()).As_Function();
+        let builtin: Local_Function = CompileRun(c"String.prototype.repeat".as_ptr()).As_Function();
         // Run with breakpoint.
-        bp = DirectHandle_BreakPoint::new_BreakPoint(SetBreakPoint(builtin, 0, c"this != 1".as_ptr()));
+        let bp: DirectHandle_BreakPoint =
+            DirectHandle_BreakPoint::new_BreakPoint(SetBreakPoint(builtin, 0, c"this != 1".as_ptr()));
         v8_TestWithIsolate::ExpectString(
             this as *mut v8_TestWithIsolate,
             c"'b'.repeat(10)".as_ptr(),
@@ -2459,13 +2458,12 @@ impl DebugTest_BreakPointJSBuiltin_Test {
         let _scope = rt::scoped(HandleScope::new(LocalContext::isolate(env)));
         let mut delegate = DebugEventCounter::new();
         SetDebugDelegate(LocalContext::isolate(env), &raw mut delegate as *mut DebugDelegate);
-        let mut builtin = Local_Function::new();
-        let mut bp = DirectHandle_BreakPoint::new();
         // === Test JS builtin ===
         *break_point_hit_count.p() = 0;
-        builtin = CompileRun(c"Array.prototype.sort".as_ptr()).As_Function();
+        let builtin: Local_Function = CompileRun(c"Array.prototype.sort".as_ptr()).As_Function();
         // Run with breakpoint.
-        bp = DirectHandle_BreakPoint::new_BreakPoint(SetBreakPoint(builtin, 0, std::ptr::null::<i8>()));
+        let bp: DirectHandle_BreakPoint =
+            DirectHandle_BreakPoint::new_BreakPoint(SetBreakPoint(builtin, 0, std::ptr::null::<i8>()));
         CompileRun(c"[1,2,3].sort()".as_ptr());
         let _cmp = CmpEQImpl_i32_i32(1, *break_point_hit_count.p());
         rt::check!(_cmp, V8_Fatal, c"1 == break_point_hit_count");
@@ -2589,12 +2587,11 @@ impl DebugTest_BreakPointBoundBuiltin_Test {
         let _scope = rt::scoped(HandleScope::new(LocalContext::isolate(env)));
         let mut delegate = DebugEventCounter::new();
         SetDebugDelegate(LocalContext::isolate(env), &raw mut delegate as *mut DebugDelegate);
-        let mut builtin = Local_Function::new();
-        let mut bp = DirectHandle_BreakPoint::new();
         // === Test bound function from a builtin ===
         *break_point_hit_count.p() = 0;
-        builtin = CompileRun(c"var boundrepeat = String.prototype.repeat.bind('a');String.prototype.repeat".as_ptr())
-            .As_Function();
+        let builtin: Local_Function =
+            CompileRun(c"var boundrepeat = String.prototype.repeat.bind('a');String.prototype.repeat".as_ptr())
+                .As_Function();
         v8_TestWithIsolate::ExpectString(
             this as *mut v8_TestWithIsolate,
             c"boundrepeat(10)".as_ptr(),
@@ -2603,7 +2600,8 @@ impl DebugTest_BreakPointBoundBuiltin_Test {
         let _cmp = CmpEQImpl_i32_i32(0, *break_point_hit_count.p());
         rt::check!(_cmp, V8_Fatal, c"0 == break_point_hit_count");
         // Run with breakpoint.
-        bp = DirectHandle_BreakPoint::new_BreakPoint(SetBreakPoint(builtin, 0, std::ptr::null::<i8>()));
+        let bp: DirectHandle_BreakPoint =
+            DirectHandle_BreakPoint::new_BreakPoint(SetBreakPoint(builtin, 0, std::ptr::null::<i8>()));
         v8_TestWithIsolate::ExpectString(
             this as *mut v8_TestWithIsolate,
             c"boundrepeat(10)".as_ptr(),
@@ -2732,11 +2730,9 @@ impl DebugTest_BreakPointConstructorBuiltin_Test {
         let _scope = rt::scoped(HandleScope::new(LocalContext::isolate(env)));
         let mut delegate = DebugEventCounter::new();
         SetDebugDelegate(LocalContext::isolate(env), &raw mut delegate as *mut DebugDelegate);
-        let mut builtin = Local_Function::new();
-        let mut bp = DirectHandle_BreakPoint::new();
         // === Test Promise constructor ===
         *break_point_hit_count.p() = 0;
-        builtin = CompileRun(c"Promise".as_ptr()).As_Function();
+        let mut builtin: Local_Function = CompileRun(c"Promise".as_ptr()).As_Function();
         v8_TestWithIsolate::ExpectString(
             this as *mut v8_TestWithIsolate,
             c"(new Promise(()=>{})).toString()".as_ptr(),
@@ -2745,7 +2741,8 @@ impl DebugTest_BreakPointConstructorBuiltin_Test {
         let _cmp = CmpEQImpl_i32_i32(0, *break_point_hit_count.p());
         rt::check!(_cmp, V8_Fatal, c"0 == break_point_hit_count");
         // Run with breakpoint.
-        bp = DirectHandle_BreakPoint::new_BreakPoint(SetBreakPoint(builtin, 0, c"this != 1".as_ptr()));
+        let mut bp: DirectHandle_BreakPoint =
+            DirectHandle_BreakPoint::new_BreakPoint(SetBreakPoint(builtin, 0, c"this != 1".as_ptr()));
         v8_TestWithIsolate::ExpectString(
             this as *mut v8_TestWithIsolate,
             c"(new Promise(()=>{})).toString()".as_ptr(),
@@ -2907,11 +2904,9 @@ impl DebugTest_BreakPointInlinedBuiltin_Test {
         let _scope = rt::scoped(HandleScope::new(LocalContext::isolate(env)));
         let mut delegate = DebugEventCounter::new();
         SetDebugDelegate(LocalContext::isolate(env), &raw mut delegate as *mut DebugDelegate);
-        let mut builtin = Local_Function::new();
-        let mut bp = DirectHandle_BreakPoint::new();
         // === Test inlined builtin ===
         *break_point_hit_count.p() = 0;
-        builtin = CompileRun(c"Math.sin".as_ptr()).As_Function();
+        let builtin: Local_Function = CompileRun(c"Math.sin".as_ptr()).As_Function();
         CompileRun(c"function test(x) { return 1 + Math.sin(x) }".as_ptr());
         CompileRun(
             c"%PrepareFunctionForOptimization(test);test(0.5); test(0.6);%OptimizeFunctionOnNextCall(test); test(0.7);"
@@ -2920,7 +2915,8 @@ impl DebugTest_BreakPointInlinedBuiltin_Test {
         let _cmp = CmpEQImpl_i32_i32(0, *break_point_hit_count.p());
         rt::check!(_cmp, V8_Fatal, c"0 == break_point_hit_count");
         // Run with breakpoint.
-        bp = DirectHandle_BreakPoint::new_BreakPoint(SetBreakPoint(builtin, 0, c"this != 1".as_ptr()));
+        let bp: DirectHandle_BreakPoint =
+            DirectHandle_BreakPoint::new_BreakPoint(SetBreakPoint(builtin, 0, c"this != 1".as_ptr()));
         CompileRun(c"Math.sin(0.1);".as_ptr());
         let _cmp = CmpEQImpl_i32_i32(1, *break_point_hit_count.p());
         rt::check!(_cmp, V8_Fatal, c"1 == break_point_hit_count");
@@ -3050,12 +3046,11 @@ impl DebugTest_BreakPointInlineBoundBuiltin_Test {
         let _scope = rt::scoped(HandleScope::new(LocalContext::isolate(env)));
         let mut delegate = DebugEventCounter::new();
         SetDebugDelegate(LocalContext::isolate(env), &raw mut delegate as *mut DebugDelegate);
-        let mut builtin = Local_Function::new();
-        let mut bp = DirectHandle_BreakPoint::new();
         // === Test inlined bound builtin ===
         *break_point_hit_count.p() = 0;
-        builtin = CompileRun(c"var boundrepeat = String.prototype.repeat.bind('a');String.prototype.repeat".as_ptr())
-            .As_Function();
+        let builtin: Local_Function =
+            CompileRun(c"var boundrepeat = String.prototype.repeat.bind('a');String.prototype.repeat".as_ptr())
+                .As_Function();
         CompileRun(c"function test(x) { return 'a' + boundrepeat(x) }".as_ptr());
         CompileRun(
             c"%PrepareFunctionForOptimization(test);test(4); test(5);%OptimizeFunctionOnNextCall(test); test(6);"
@@ -3064,7 +3059,8 @@ impl DebugTest_BreakPointInlineBoundBuiltin_Test {
         let _cmp = CmpEQImpl_i32_i32(0, *break_point_hit_count.p());
         rt::check!(_cmp, V8_Fatal, c"0 == break_point_hit_count");
         // Run with breakpoint.
-        bp = DirectHandle_BreakPoint::new_BreakPoint(SetBreakPoint(builtin, 0, c"this != 1".as_ptr()));
+        let bp: DirectHandle_BreakPoint =
+            DirectHandle_BreakPoint::new_BreakPoint(SetBreakPoint(builtin, 0, c"this != 1".as_ptr()));
         CompileRun(c"'a'.repeat(2);".as_ptr());
         let _cmp = CmpEQImpl_i32_i32(1, *break_point_hit_count.p());
         rt::check!(_cmp, V8_Fatal, c"1 == break_point_hit_count");
@@ -3195,11 +3191,9 @@ impl DebugTest_BreakPointInlinedConstructorBuiltin_Test {
         let _scope = rt::scoped(HandleScope::new(LocalContext::isolate(env)));
         let mut delegate = DebugEventCounter::new();
         SetDebugDelegate(LocalContext::isolate(env), &raw mut delegate as *mut DebugDelegate);
-        let mut builtin = Local_Function::new();
-        let mut bp = DirectHandle_BreakPoint::new();
         // === Test inlined constructor builtin (regular construct builtin) ===
         *break_point_hit_count.p() = 0;
-        builtin = CompileRun(c"Promise".as_ptr()).As_Function();
+        let builtin: Local_Function = CompileRun(c"Promise".as_ptr()).As_Function();
         CompileRun(c"function test(x) { return new Promise(()=>x); }".as_ptr());
         CompileRun(
             c"%PrepareFunctionForOptimization(test);test(4); test(5);%OptimizeFunctionOnNextCall(test); test(6);"
@@ -3208,7 +3202,8 @@ impl DebugTest_BreakPointInlinedConstructorBuiltin_Test {
         let _cmp = CmpEQImpl_i32_i32(0, *break_point_hit_count.p());
         rt::check!(_cmp, V8_Fatal, c"0 == break_point_hit_count");
         // Run with breakpoint.
-        bp = DirectHandle_BreakPoint::new_BreakPoint(SetBreakPoint(builtin, 0, c"this != 1".as_ptr()));
+        let bp: DirectHandle_BreakPoint =
+            DirectHandle_BreakPoint::new_BreakPoint(SetBreakPoint(builtin, 0, c"this != 1".as_ptr()));
         CompileRun(c"new Promise(()=>{});".as_ptr());
         let _cmp = CmpEQImpl_i32_i32(1, *break_point_hit_count.p());
         rt::check!(_cmp, V8_Fatal, c"1 == break_point_hit_count");
@@ -3338,17 +3333,16 @@ impl DebugTest_BreakPointBuiltinConcurrentOpt_Test {
         let _scope = rt::scoped(HandleScope::new(LocalContext::isolate(env)));
         let mut delegate = DebugEventCounter::new();
         SetDebugDelegate(LocalContext::isolate(env), &raw mut delegate as *mut DebugDelegate);
-        let mut builtin = Local_Function::new();
-        let mut bp = DirectHandle_BreakPoint::new();
         // === Test concurrent optimization ===
         *break_point_hit_count.p() = 0;
-        builtin = CompileRun(c"Math.sin".as_ptr()).As_Function();
+        let builtin: Local_Function = CompileRun(c"Math.sin".as_ptr()).As_Function();
         CompileRun(c"function test(x) { return 1 + Math.sin(x) }".as_ptr());
         CompileRun(c"%PrepareFunctionForOptimization(test);test(0.5); test(0.6);%DisableOptimizationFinalization();%OptimizeFunctionOnNextCall(test, 'concurrent');test(0.7);".as_ptr());
         let _cmp = CmpEQImpl_i32_i32(0, *break_point_hit_count.p());
         rt::check!(_cmp, V8_Fatal, c"0 == break_point_hit_count");
         // Run with breakpoint.
-        bp = DirectHandle_BreakPoint::new_BreakPoint(SetBreakPoint(builtin, 0, std::ptr::null::<i8>()));
+        let bp: DirectHandle_BreakPoint =
+            DirectHandle_BreakPoint::new_BreakPoint(SetBreakPoint(builtin, 0, std::ptr::null::<i8>()));
         // Have the concurrent compile job finish now.
         CompileRun(c"%FinalizeOptimization();%GetOptimizationStatus(test);".as_ptr());
         CompileRun(c"test(0.2);".as_ptr());
@@ -3472,11 +3466,9 @@ impl DebugTest_BreakPointBuiltinTFOperator_Test {
         let _scope = rt::scoped(HandleScope::new(LocalContext::isolate(env)));
         let mut delegate = DebugEventCounter::new();
         SetDebugDelegate(LocalContext::isolate(env), &raw mut delegate as *mut DebugDelegate);
-        let mut builtin = Local_Function::new();
-        let mut bp = DirectHandle_BreakPoint::new();
         // === Test builtin represented as operator ===
         *break_point_hit_count.p() = 0;
-        builtin = CompileRun(c"String.prototype.indexOf".as_ptr()).As_Function();
+        let builtin: Local_Function = CompileRun(c"String.prototype.indexOf".as_ptr()).As_Function();
         CompileRun(c"function test(x) { return 1 + 'foo'.indexOf(x) }".as_ptr());
         CompileRun(
             c"%PrepareFunctionForOptimization(f);test('a'); test('b');%OptimizeFunctionOnNextCall(test); test('c');"
@@ -3485,7 +3477,8 @@ impl DebugTest_BreakPointBuiltinTFOperator_Test {
         let _cmp = CmpEQImpl_i32_i32(0, *break_point_hit_count.p());
         rt::check!(_cmp, V8_Fatal, c"0 == break_point_hit_count");
         // Run with breakpoint.
-        bp = DirectHandle_BreakPoint::new_BreakPoint(SetBreakPoint(builtin, 0, std::ptr::null::<i8>()));
+        let bp: DirectHandle_BreakPoint =
+            DirectHandle_BreakPoint::new_BreakPoint(SetBreakPoint(builtin, 0, std::ptr::null::<i8>()));
         CompileRun(c"'bar'.indexOf('x');".as_ptr());
         let _cmp = CmpEQImpl_i32_i32(1, *break_point_hit_count.p());
         rt::check!(_cmp, V8_Fatal, c"1 == break_point_hit_count");
@@ -3614,16 +3607,15 @@ impl DebugTest_BreakPointBuiltinNewContext_Test {
         let _scope = rt::scoped(HandleScope::new(LocalContext::isolate(env)));
         let mut delegate = DebugEventCounter::new();
         SetDebugDelegate(LocalContext::isolate(env), &raw mut delegate as *mut DebugDelegate);
-        let mut builtin = Local_Function::new();
-        let mut bp = DirectHandle_BreakPoint::new();
         // === Test builtin from a new context ===
         *break_point_hit_count.p() = 0;
-        builtin = CompileRun(c"String.prototype.repeat".as_ptr()).As_Function();
+        let builtin: Local_Function = CompileRun(c"String.prototype.repeat".as_ptr()).As_Function();
         CompileRun(c"'a'.repeat(10)".as_ptr());
         let _cmp = CmpEQImpl_i32_i32(0, *break_point_hit_count.p());
         rt::check!(_cmp, V8_Fatal, c"0 == break_point_hit_count");
         // Set breakpoint.
-        bp = DirectHandle_BreakPoint::new_BreakPoint(SetBreakPoint(builtin, 0, std::ptr::null::<i8>()));
+        let bp: DirectHandle_BreakPoint =
+            DirectHandle_BreakPoint::new_BreakPoint(SetBreakPoint(builtin, 0, std::ptr::null::<i8>()));
         {
             // Create and use new context after breakpoint has been set.
             let _handle_scope = rt::scoped(HandleScope::new(LocalContext::isolate(env)));
@@ -3769,7 +3761,6 @@ impl DebugTest_BreakPointApiFunction_Test {
         let _scope = rt::scoped(HandleScope::new(LocalContext::isolate(env)));
         let mut delegate = DebugEventCounter::new();
         SetDebugDelegate(LocalContext::isolate(env), &raw mut delegate as *mut DebugDelegate);
-        let mut bp = DirectHandle_BreakPoint::new();
         let function_template = FunctionTemplate::New(
             LocalContext::isolate(env),
             Some(NoOpFunctionCallback),
@@ -3796,7 +3787,8 @@ impl DebugTest_BreakPointApiFunction_Test {
         // === Test simple builtin ===
         *break_point_hit_count.p() = 0;
         // Run with breakpoint.
-        bp = DirectHandle_BreakPoint::new_BreakPoint(SetBreakPoint(function, 0, c"this != 1".as_ptr()));
+        let bp: DirectHandle_BreakPoint =
+            DirectHandle_BreakPoint::new_BreakPoint(SetBreakPoint(function, 0, c"this != 1".as_ptr()));
         ExpectInt32(c"f()".as_ptr(), 2);
         let _cmp = CmpEQImpl_i32_i32(1, *break_point_hit_count.p());
         rt::check!(_cmp, V8_Fatal, c"1 == break_point_hit_count");
@@ -3929,7 +3921,6 @@ impl DebugTest_BreakPointApiConstructor_Test {
         let _scope = rt::scoped(HandleScope::new(LocalContext::isolate(env)));
         let mut delegate = DebugEventCounter::new();
         SetDebugDelegate(LocalContext::isolate(env), &raw mut delegate as *mut DebugDelegate);
-        let mut bp = DirectHandle_BreakPoint::new();
         let function_template = FunctionTemplate::New(
             LocalContext::isolate(env),
             Some(NoOpFunctionCallback),
@@ -3956,7 +3947,8 @@ impl DebugTest_BreakPointApiConstructor_Test {
         // === Test simple builtin ===
         *break_point_hit_count.p() = 0;
         // Run with breakpoint.
-        bp = DirectHandle_BreakPoint::new_BreakPoint(SetBreakPoint(function, 0, c"this != 1".as_ptr()));
+        let bp: DirectHandle_BreakPoint =
+            DirectHandle_BreakPoint::new_BreakPoint(SetBreakPoint(function, 0, c"this != 1".as_ptr()));
         CompileRun(c"new f()".as_ptr());
         let _cmp = CmpEQImpl_i32_i32(1, *break_point_hit_count.p());
         rt::check!(_cmp, V8_Fatal, c"1 == break_point_hit_count");
@@ -4098,7 +4090,6 @@ impl DebugTest_BreakPointApiGetter_Test {
         let _scope = rt::scoped(HandleScope::new(LocalContext::isolate(env)));
         let mut delegate = DebugEventCounter::new();
         SetDebugDelegate(LocalContext::isolate(env), &raw mut delegate as *mut DebugDelegate);
-        let mut bp = DirectHandle_BreakPoint::new();
         let function_template = FunctionTemplate::New(
             LocalContext::isolate(env),
             Some(NoOpFunctionCallback),
@@ -4149,7 +4140,8 @@ impl DebugTest_BreakPointApiGetter_Test {
         // === Test API builtin as getter ===
         *break_point_hit_count.p() = 0;
         // Run with breakpoint.
-        bp = DirectHandle_BreakPoint::new_BreakPoint(SetBreakPoint(function, 0, std::ptr::null::<i8>()));
+        let bp: DirectHandle_BreakPoint =
+            DirectHandle_BreakPoint::new_BreakPoint(SetBreakPoint(function, 0, std::ptr::null::<i8>()));
         CompileRun(c"get_wrapper(o, 'f')".as_ptr());
         let _cmp = CmpEQImpl_i32_i32(0, *break_point_hit_count.p());
         rt::check!(_cmp, V8_Fatal, c"0 == break_point_hit_count");
@@ -4287,7 +4279,6 @@ impl DebugTest_BreakPointApiSetter_Test {
         let _scope = rt::scoped(HandleScope::new(LocalContext::isolate(env)));
         let mut delegate = DebugEventCounter::new();
         SetDebugDelegate(LocalContext::isolate(env), &raw mut delegate as *mut DebugDelegate);
-        let mut bp = DirectHandle_BreakPoint::new();
         let function_template = FunctionTemplate::New(
             LocalContext::isolate(env),
             Some(NoOpFunctionCallback),
@@ -4338,7 +4329,8 @@ impl DebugTest_BreakPointApiSetter_Test {
         // === Test API builtin as setter ===
         *break_point_hit_count.p() = 0;
         // Run with breakpoint.
-        bp = DirectHandle_BreakPoint::new_BreakPoint(SetBreakPoint(function, 0, std::ptr::null::<i8>()));
+        let mut bp: DirectHandle_BreakPoint =
+            DirectHandle_BreakPoint::new_BreakPoint(SetBreakPoint(function, 0, std::ptr::null::<i8>()));
         CompileRun(c"o.f = 3".as_ptr());
         let _cmp = CmpEQImpl_i32_i32(1, *break_point_hit_count.p());
         rt::check!(_cmp, V8_Fatal, c"1 == break_point_hit_count");
@@ -4480,7 +4472,6 @@ impl DebugTest_BreakPointApiAccessor_Test {
         let _scope = rt::scoped(HandleScope::new(LocalContext::isolate(env)));
         let mut delegate = DebugEventCounter::new();
         SetDebugDelegate(LocalContext::isolate(env), &raw mut delegate as *mut DebugDelegate);
-        let mut bp = DirectHandle_BreakPoint::new();
         // Create 'foo' class, with a hidden property.
         let obj_template = ObjectTemplate::New(LocalContext::isolate(env), Local_FunctionTemplate::new());
         let accessor_template = FunctionTemplate::New(
@@ -4521,7 +4512,8 @@ impl DebugTest_BreakPointApiAccessor_Test {
         CompileRun(c"function set_loop() { for (var i = 0; i < 10; i++) o.f = 2 }".as_ptr());
         CompileRun(c"get_loop(); set_loop();".as_ptr());
         // Run with breakpoint.
-        bp = DirectHandle_BreakPoint::new_BreakPoint(SetBreakPoint(function, 0, std::ptr::null::<i8>()));
+        let bp: DirectHandle_BreakPoint =
+            DirectHandle_BreakPoint::new_BreakPoint(SetBreakPoint(function, 0, std::ptr::null::<i8>()));
         CompileRun(c"o.f = 3".as_ptr());
         let _cmp = CmpEQImpl_i32_i32(1, *break_point_hit_count.p());
         rt::check!(_cmp, V8_Fatal, c"1 == break_point_hit_count");
@@ -4682,7 +4674,6 @@ impl DebugTest_Regress1163547_Test {
         let _scope = rt::scoped(HandleScope::new(LocalContext::isolate(env)));
         let mut delegate = DebugEventCounter::new();
         SetDebugDelegate(LocalContext::isolate(env), &raw mut delegate as *mut DebugDelegate);
-        let mut bp = DirectHandle_BreakPoint::new();
         let constructor_tmpl = FunctionTemplate::New(
             LocalContext::isolate(env),
             None,
@@ -4751,7 +4742,8 @@ impl DebugTest_Regress1163547_Test {
             c"!i::Cast<i::JSObject>(constructor_fun->prototype())->HasFastProperties()"
         );
         // Run with breakpoint.
-        bp = DirectHandle_BreakPoint::new_BreakPoint(SetBreakPoint(function, 0, std::ptr::null::<i8>()));
+        let bp: DirectHandle_BreakPoint =
+            DirectHandle_BreakPoint::new_BreakPoint(SetBreakPoint(function, 0, std::ptr::null::<i8>()));
         CompileRun(c"o.f".as_ptr());
         let _cmp = CmpEQImpl_i32_i32(1, *break_point_hit_count.p());
         rt::check!(_cmp, V8_Fatal, c"1 == break_point_hit_count");
@@ -5093,7 +5085,6 @@ impl DebugTest_BreakPointInlineApiFunction_Test {
         let _scope = rt::scoped(HandleScope::new(LocalContext::isolate(env)));
         let mut delegate = DebugEventCounter::new();
         SetDebugDelegate(LocalContext::isolate(env), &raw mut delegate as *mut DebugDelegate);
-        let mut bp = DirectHandle_BreakPoint::new();
         let function_template = FunctionTemplate::New(
             LocalContext::isolate(env),
             Some(NoOpFunctionCallback),
@@ -5121,7 +5112,8 @@ impl DebugTest_BreakPointInlineApiFunction_Test {
         // === Test simple builtin ===
         *break_point_hit_count.p() = 0;
         // Run with breakpoint.
-        bp = DirectHandle_BreakPoint::new_BreakPoint(SetBreakPoint(function, 0, std::ptr::null::<i8>()));
+        let bp: DirectHandle_BreakPoint =
+            DirectHandle_BreakPoint::new_BreakPoint(SetBreakPoint(function, 0, std::ptr::null::<i8>()));
         ExpectInt32(c"g()".as_ptr(), 3);
         let _cmp = CmpEQImpl_i32_i32(1, *break_point_hit_count.p());
         rt::check!(_cmp, V8_Fatal, c"1 == break_point_hit_count");
@@ -5250,17 +5242,16 @@ impl DebugTest_BreakPointConditionBuiltin_Test {
         let _scope = rt::scoped(HandleScope::new(LocalContext::isolate(env)));
         let mut delegate = DebugEventCounter::new();
         SetDebugDelegate(LocalContext::isolate(env), &raw mut delegate as *mut DebugDelegate);
-        let mut builtin = Local_Function::new();
-        let mut bp = DirectHandle_BreakPoint::new();
         // === Test global variable ===
         *break_point_hit_count.p() = 0;
-        builtin = CompileRun(c"String.prototype.repeat".as_ptr()).As_Function();
+        let mut builtin: Local_Function = CompileRun(c"String.prototype.repeat".as_ptr()).As_Function();
         CompileRun(c"var condition = false".as_ptr());
         CompileRun(c"'a'.repeat(10)".as_ptr());
         let _cmp = CmpEQImpl_i32_i32(0, *break_point_hit_count.p());
         rt::check!(_cmp, V8_Fatal, c"0 == break_point_hit_count");
         // Run with breakpoint.
-        bp = DirectHandle_BreakPoint::new_BreakPoint(SetBreakPoint(builtin, 0, c"condition == true".as_ptr()));
+        let mut bp: DirectHandle_BreakPoint =
+            DirectHandle_BreakPoint::new_BreakPoint(SetBreakPoint(builtin, 0, c"condition == true".as_ptr()));
         CompileRun(c"'b'.repeat(10)".as_ptr());
         let _cmp = CmpEQImpl_i32_i32(0, *break_point_hit_count.p());
         rt::check!(_cmp, V8_Fatal, c"0 == break_point_hit_count");
@@ -5668,9 +5659,9 @@ impl DebugTest_GCDuringBreakPointProcessing_Test {
         let context = LocalContext::local(env);
         let mut delegate = DebugEventBreakPointCollectGarbage::new();
         SetDebugDelegate(LocalContext::isolate(env), &raw mut delegate as *mut DebugDelegate);
-        let mut foo = Local_Function::new();
         // Test IC store break point with garbage collection.
-        foo = CompileFunction_LocalContext_ptr(env, c"function foo(){bar=0;}".as_ptr(), c"foo".as_ptr());
+        let mut foo: Local_Function =
+            CompileFunction_LocalContext_ptr(env, c"function foo(){bar=0;}".as_ptr(), c"foo".as_ptr());
         SetBreakPoint(foo, 0, std::ptr::null::<i8>());
         CallWithBreakPoints(context, Context::Global(LocalContext::op_arrow(env)), foo, 1, 10);
         // Test IC load break point with garbage collection.
@@ -5843,10 +5834,10 @@ impl DebugTest_BreakPointSurviveGC_Test {
         let context = LocalContext::local(env);
         let mut delegate = DebugEventCounter::new();
         SetDebugDelegate(LocalContext::isolate(env), &raw mut delegate as *mut DebugDelegate);
-        let mut foo = Local_Function::new();
         // Test IC store break point with garbage collection.
         CompileFunction_LocalContext_ptr(env, c"function foo(){}".as_ptr(), c"foo".as_ptr());
-        foo = CompileFunction_LocalContext_ptr(env, c"function foo(){bar=0;}".as_ptr(), c"foo".as_ptr());
+        let mut foo: Local_Function =
+            CompileFunction_LocalContext_ptr(env, c"function foo(){bar=0;}".as_ptr(), c"foo".as_ptr());
         SetBreakPoint(foo, 0, std::ptr::null::<i8>());
         CallAndGC(context, Context::Global(LocalContext::op_arrow(env)), foo);
         // Test IC load break point with garbage collection.
@@ -8573,13 +8564,12 @@ impl DebugTest_DebugStepForContinue_Test {
         let argc: i32 = 1;
         let src: *const i8 = c"function foo(x) {   var a = 0;  var b = 0;  var c = 0;  for (var i = 0; i < x; i++) {    a++;    if (a % 2 == 0) continue;    b++;    c++;  }  return b;}foo()".as_ptr();
         let foo = CompileFunction_LocalContext_ptr(env, src, c"foo".as_ptr());
-        let mut result = Local_Value::new();
         SetBreakPoint(foo, 8, std::ptr::null::<i8>());
         // Looping 10 times.
         DebugEventCounter::set_step_action(&raw mut run_step, StepInto);
         *break_point_hit_count.p() = 0;
         let mut argv_10: [Local_Value; 1] = [Local_Value::new_Number(Number::New_i32(isolate, 10))];
-        result = MaybeLocal_Value::ToLocalChecked(&mut Function::Call(
+        let mut result: Local_Value = MaybeLocal_Value::ToLocalChecked(&mut Function::Call(
             Local_Function::op_arrow(&raw const foo),
             context,
             Local_Value::new_Object(Context::Global(LocalContext::op_arrow(env))),
@@ -8730,13 +8720,12 @@ impl DebugTest_DebugStepForBreak_Test {
         let argc: i32 = 1;
         let src: *const i8 = c"function foo(x) {   var a = 0;  var b = 0;  var c = 0;  for (var i = 0; i < 1000; i++) {    a++;    if (a == x) break;    b++;    c++;  }  return b;}foo()".as_ptr();
         let foo = CompileFunction_LocalContext_ptr(env, src, c"foo".as_ptr());
-        let mut result = Local_Value::new();
         SetBreakPoint(foo, 8, std::ptr::null::<i8>());
         // Looping 10 times.
         DebugEventCounter::set_step_action(&raw mut run_step, StepInto);
         *break_point_hit_count.p() = 0;
         let mut argv_10: [Local_Value; 1] = [Local_Value::new_Number(Number::New_i32(isolate, 10))];
-        result = MaybeLocal_Value::ToLocalChecked(&mut Function::Call(
+        let mut result: Local_Value = MaybeLocal_Value::ToLocalChecked(&mut Function::Call(
             Local_Function::op_arrow(&raw const foo),
             context,
             Local_Value::new_Object(Context::Global(LocalContext::op_arrow(env))),
@@ -8883,9 +8872,8 @@ impl DebugTest_DebugStepForIn_Test {
         let context = LocalContext::local(env);
         // Create a function for testing stepping. Run it to allow it to get
         // optimized.
-        let mut foo = Local_Function::new();
         let src_1: *const i8 = c"function foo() {   var a = [1, 2];  for (x in a) {    b = 0;  }}foo()".as_ptr();
-        foo = CompileFunction_LocalContext_ptr(env, src_1, c"foo".as_ptr());
+        let mut foo: Local_Function = CompileFunction_LocalContext_ptr(env, src_1, c"foo".as_ptr());
         SetBreakPoint(foo, 0, std::ptr::null::<i8>());
         DebugEventCounter::set_step_action(&raw mut run_step, StepInto);
         *break_point_hit_count.p() = 0;
@@ -12277,16 +12265,15 @@ impl DebugTest_DebugScriptLineEndsAreAscending_Test {
             false,
             Local_Data::new(),
         );
-        let script = v8_MaybeLocal_Script_d6e5f::ToLocalChecked(&mut Script::Compile(
+        v8_MaybeLocal_Script_d6e5f::ToLocalChecked(&mut Script::Compile(
             LocalContext::local(env),
             script_source,
             &raw mut origin1,
         ));
-        let mut instances = DirectHandle_FixedArray::new();
         let debug = crate::src::execution::isolate::Isolate::debug(v8_TestWithIsolate::i_isolate(
             this as *const v8_TestWithIsolate,
         ));
-        instances = Debug::GetLoadedScripts(debug);
+        let instances: DirectHandle_FixedArray = Debug::GetLoadedScripts(debug);
         let instances_len = *SafeHeapObjectSize::base_value_a903e(&mut FixedArrayBase::length(
             &raw const (*instances.op_arrow().op_arrow().op_arrow()).base.base,
         ));
@@ -12572,11 +12559,9 @@ impl DebugTest_ContextData_Test {
         let isolate = WithIsolateMixin_TestWithPlatform::v8_isolate(this as *const WithIsolateMixin_TestWithPlatform);
         let _scope = rt::scoped(HandleScope::new(isolate));
         // Create two contexts.
-        let mut context_1 = Local_Context::new();
-        let mut context_2 = Local_Context::new();
         let global_template = Local_ObjectTemplate::new();
         let global_object = Local_Value::new();
-        context_1 = Context::New(
+        let context_1: Local_Context = Context::New(
             isolate,
             std::ptr::null_mut::<ExtensionConfiguration>(),
             MaybeLocal_ObjectTemplate::new_ObjectTemplate(global_template),
@@ -12586,7 +12571,7 @@ impl DebugTest_ContextData_Test {
             DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
             DeserializeAPIWrapperCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
         );
-        context_2 = Context::New(
+        let context_2: Local_Context = Context::New(
             isolate,
             std::ptr::null_mut::<ExtensionConfiguration>(),
             MaybeLocal_ObjectTemplate::new_ObjectTemplate(global_template),
@@ -12787,9 +12772,8 @@ impl DebugTest_EvalContextData_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         let isolate = WithIsolateMixin_TestWithPlatform::v8_isolate(this as *const WithIsolateMixin_TestWithPlatform);
         let _scope = rt::scoped(HandleScope::new(isolate));
-        let mut context_1 = Local_Context::new();
         let global_template = Local_ObjectTemplate::new();
-        context_1 = Context::New(
+        let context_1: Local_Context = Context::New(
             isolate,
             std::ptr::null_mut::<ExtensionConfiguration>(),
             MaybeLocal_ObjectTemplate::new_ObjectTemplate(global_template),
@@ -25683,15 +25667,14 @@ impl DebugTest_CreateMessageFromOldException_Test {
             10,
             StackTrace::kOverview,
         );
-        let mut error = Local_Value::new();
-        {
+        let error: Local_Value = {
             rt::local!(try_catch, TryCatch);
             TryCatch::ctor(try_catch, LocalContext::isolate(context));
             let _try_catch = rt::guard(try_catch);
             CompileRun(c"\n        function f1() {\n          throw new Error('error in f1');\n        };\n        f1();\n    ".as_ptr());
             rt::check!(TryCatch::HasCaught(try_catch), V8_Fatal, c"try_catch.HasCaught()");
-            error = TryCatch::Exception(try_catch);
-        }
+            TryCatch::Exception(try_catch)
+        };
         rt::check!(Value::IsObject(Local_Value::op_arrow(&raw const error)), V8_Fatal, c"error->IsObject()");
         let message = CreateMessageFromException(LocalContext::isolate(context), error);
         rt::check!(!message.base.base.IsEmpty(), V8_Fatal, c"!message.IsEmpty()");
@@ -25827,15 +25810,14 @@ impl DebugTest_CreateMessageDoesNotInspectStack_Test {
         );
         let _context = rt::guard(context);
         let _scope = rt::scoped(HandleScope::new(LocalContext::isolate(context)));
-        let mut error = Local_Value::new();
-        {
+        let error: Local_Value = {
             rt::local!(try_catch, TryCatch);
             TryCatch::ctor(try_catch, LocalContext::isolate(context));
             let _try_catch = rt::guard(try_catch);
             CompileRun(c"\n        function f1() {\n          throw new Error('error in f1');\n        };\n        f1();\n    ".as_ptr());
             rt::check!(TryCatch::HasCaught(try_catch), V8_Fatal, c"try_catch.HasCaught()");
-            error = TryCatch::Exception(try_catch);
-        }
+            TryCatch::Exception(try_catch)
+        };
         rt::check!(Value::IsObject(Local_Value::op_arrow(&raw const error)), V8_Fatal, c"error->IsObject()");
         rt::check!(
             Exception::GetStackTrace(error).base.base.IsEmpty(),
@@ -28780,8 +28762,8 @@ impl PromiseAllExceptionDelegate {
                     {
                         rt::temp!(t_1, string);
                         string::ctor_0(t_1.p(), String__Utf8Value::op_deref(utf8), rt::zeroed!(allocator_i8));
-                        string::__Cr_op_assign_string_ref_7549b(&raw mut (*this).last_exception_message, t_1.live())
-                    };
+                        string::__Cr_op_assign_string_ref_7549b(&raw mut (*this).last_exception_message, t_1.live());
+                    }
                 }
             }
         }
@@ -29279,8 +29261,8 @@ impl StepOverEnterFunctionsDelegate {
                 },
                 c" ".as_ptr(),
             );
-            string::op_add_assign_string_ref(&raw mut (*this).pauses_, t_3.live())
-        };
+            string::op_add_assign_string_ref(&raw mut (*this).pauses_, t_3.live());
+        }
         crate::src::debug::debug_interface::PrepareStep(
             (*this).isolate_,
             crate::src::debug::debug_interface::StepOver,

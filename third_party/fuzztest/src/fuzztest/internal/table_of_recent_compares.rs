@@ -1943,8 +1943,8 @@ impl IntegerDictionary_i8 {
                 min,
                 max,
             );
-            vector_i8::op_assign(&raw mut (*this).dictionary_, t_1.live())
-        };
+            vector_i8::op_assign(&raw mut (*this).dictionary_, t_1.live());
+        }
     }
 }
 
@@ -1966,8 +1966,8 @@ impl IntegerDictionary_i32 {
                 min,
                 max,
             );
-            vector_i32::__Cr_op_assign_vector_i32_ref_ff64a(&raw mut (*this).dictionary_, t_1.live())
-        };
+            vector_i32::__Cr_op_assign_vector_i32_ref_ff64a(&raw mut (*this).dictionary_, t_1.live());
+        }
     }
 }
 
@@ -1989,8 +1989,8 @@ impl IntegerDictionary_u8 {
                 min,
                 max,
             );
-            vector_u8::__Cr_op_assign_vector_u8_ref_1d503(&raw mut (*this).dictionary_, t_1.live())
-        };
+            vector_u8::__Cr_op_assign_vector_u8_ref_1d503(&raw mut (*this).dictionary_, t_1.live());
+        }
     }
 }
 
@@ -2012,8 +2012,8 @@ impl IntegerDictionary_u32 {
                 min,
                 max,
             );
-            vector_u32::__Cr_op_assign_vector_u32_ref_1d971(&raw mut (*this).dictionary_, t_1.live())
-        };
+            vector_u32::__Cr_op_assign_vector_u32_ref_1d971(&raw mut (*this).dictionary_, t_1.live());
+        }
     }
 }
 
@@ -2035,8 +2035,8 @@ impl IntegerDictionary_u16 {
                 min,
                 max,
             );
-            __Cr_vector_u16_afb8d::__Cr_op_assign_vector_u16_ref_f2823(&raw mut (*this).dictionary_, t_1.live())
-        };
+            __Cr_vector_u16_afb8d::__Cr_op_assign_vector_u16_ref_f2823(&raw mut (*this).dictionary_, t_1.live());
+        }
     }
 }
 
@@ -2401,8 +2401,8 @@ impl ContainerDictionary_string {
                 TablesOfRecentCompares::Get_0(torc),
                 val,
             );
-            vector_DictionaryEntry_string::op_assign(&raw mut (*this).dictionary_, t_1.live())
-        };
+            vector_DictionaryEntry_string::op_assign(&raw mut (*this).dictionary_, t_1.live());
+        }
         // we also try to find entries from TableOfRecentCompares.i32/i64.
         Self::AddMatchingIntegerDictionaryEntriesFromTORC(this, val, torc);
     }
@@ -2422,8 +2422,8 @@ impl ContainerDictionary_vector_i32 {
                 TablesOfRecentCompares::Get_0(torc),
                 val,
             );
-            vector_DictionaryEntry_vector_i32::op_assign(&raw mut (*this).dictionary_, t_1.live())
-        };
+            vector_DictionaryEntry_vector_i32::op_assign(&raw mut (*this).dictionary_, t_1.live());
+        }
         // we also try to find entries from TableOfRecentCompares.i32/i64.
         Self::AddMatchingIntegerDictionaryEntriesFromTORC(this, val, torc);
     }
@@ -2443,8 +2443,8 @@ impl ContainerDictionary_vector_u8 {
                 TablesOfRecentCompares::Get_0(torc),
                 val,
             );
-            vector_DictionaryEntry_vector_u8::op_assign(&raw mut (*this).dictionary_, t_1.live())
-        };
+            vector_DictionaryEntry_vector_u8::op_assign(&raw mut (*this).dictionary_, t_1.live());
+        }
         // we also try to find entries from TableOfRecentCompares.i32/i64.
         Self::AddMatchingIntegerDictionaryEntriesFromTORC(this, val, torc);
     }
@@ -2464,8 +2464,8 @@ impl ContainerDictionary_vector_u16 {
                 TablesOfRecentCompares::Get_0(torc),
                 val,
             );
-            vector_DictionaryEntry_vector_u16::op_assign(&raw mut (*this).dictionary_, t_1.live())
-        };
+            vector_DictionaryEntry_vector_u16::op_assign(&raw mut (*this).dictionary_, t_1.live());
+        }
         // we also try to find entries from TableOfRecentCompares.i32/i64.
         Self::AddMatchingIntegerDictionaryEntriesFromTORC(this, val, torc);
     }
@@ -2608,8 +2608,8 @@ impl ContainerDictionary_string {
                         array_u8_128::data(&raw const (*memcmp_entry).buf2),
                         (*memcmp_entry).buf_size,
                     );
-                    optional_DictionaryEntry_string::op_assign_optional_DictionaryEntry_string_ref(ret, t_1.live())
-                };
+                    optional_DictionaryEntry_string::op_assign_optional_DictionaryEntry_string_ref(ret, t_1.live());
+                }
             }
         } else {
             let swap_byte_order = RandomBool(prng);
@@ -2735,8 +2735,8 @@ impl ContainerDictionary_vector_i32 {
                     optional_DictionaryEntry_vector_i32::op_assign_optional_DictionaryEntry_vector_i32_ref(
                         ret,
                         t_1.live(),
-                    )
-                };
+                    );
+                }
             }
         } else {
             let swap_byte_order = RandomBool(prng);
@@ -2862,8 +2862,8 @@ impl ContainerDictionary_vector_u8 {
                     optional_DictionaryEntry_vector_u8::op_assign_optional_DictionaryEntry_vector_u8_ref(
                         ret,
                         t_1.live(),
-                    )
-                };
+                    );
+                }
             }
         } else {
             let swap_byte_order = RandomBool(prng);
@@ -2989,8 +2989,8 @@ impl ContainerDictionary_vector_u16 {
                     optional_DictionaryEntry_vector_u16::op_assign_optional_DictionaryEntry_vector_u16_ref(
                         ret,
                         t_1.live(),
-                    )
-                };
+                    );
+                }
             }
         } else {
             let swap_byte_order = RandomBool(prng);

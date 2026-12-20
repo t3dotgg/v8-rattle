@@ -98,7 +98,6 @@ pub unsafe fn PlacementNew_RemoteFile_ptr_687c(p: *mut rt::c_void, args: *mut Lo
 pub unsafe fn PlacementNew_optional_string_string(p: *mut rt::c_void, args: *mut string) {
     let p_1 = p as *mut optional_string;
     optional_string::__Cr_ctor_string_0_string_ref_389_4b8f5(p_1, args);
-    p_1;
 }
 
 // Helper base class to hold the data and all operations.

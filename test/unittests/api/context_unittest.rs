@@ -329,10 +329,10 @@ impl ContextTest_HasTemplateLiteralObject_Test {
             DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
             DeserializeAPIWrapperCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
         );
-        let mut templateLiteral1 = Local_Value::new();
-        let mut templateLiteral1_2 = Local_Value::new();
-        let mut otherObject1_ctx1 = Local_Value::new();
-        let mut otherObject2_ctx1 = Local_Value::new();
+        let templateLiteral1: Local_Value;
+        let templateLiteral1_2: Local_Value;
+        let otherObject1_ctx1: Local_Value;
+        let otherObject2_ctx1: Local_Value;
         {
             rt::local!(scope, Context_Scope);
             Context_Scope::ctor(scope, context1);
@@ -361,7 +361,6 @@ impl ContextTest_HasTemplateLiteralObject_Test {
                 otherObject2Source,
             );
         }
-        let mut templateLiteral2 = Local_Value::new();
         let context2 = Context::New(
             v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate),
             std::ptr::null_mut::<ExtensionConfiguration>(),
@@ -372,8 +371,9 @@ impl ContextTest_HasTemplateLiteralObject_Test {
             DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
             DeserializeAPIWrapperCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
         );
-        let mut otherObject1_ctx2 = Local_Value::new();
-        let mut otherObject2_ctx2 = Local_Value::new();
+        let templateLiteral2: Local_Value;
+        let otherObject1_ctx2: Local_Value;
+        let otherObject2_ctx2: Local_Value;
         {
             rt::local!(scope, Context_Scope);
             Context_Scope::ctor(scope, context2);

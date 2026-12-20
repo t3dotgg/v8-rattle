@@ -36,14 +36,13 @@ impl FreeSpace {
 
     #[inline]
     pub unsafe fn next(this: *const Self) -> Tagged_FreeSpace {
-        let mut next = Tagged_FreeSpace::new();
         let diff_to_next = TaggedMember_Smi::Relaxed_Load(&raw const (*this).next_).value() as isize;
         if diff_to_next == 0 {
             return Tagged_FreeSpace::new();
         }
         let next_ptr: usize = HeapObject::ptr(this as *const HeapObject)
             .wrapping_add(diff_to_next.wrapping_mul(kObjectAlignment) as usize);
-        next = UncheckedCast_FreeSpace_Object(Tagged_Object::new_usize(next_ptr));
+        let next: Tagged_FreeSpace = UncheckedCast_FreeSpace_Object(Tagged_Object::new_usize(next_ptr));
         let mut no_sandbox_access = optional_DisallowSandboxAccess::new();
         optional_DisallowSandboxAccess::__Cr_emplace_i8_array_ref_0_i8_array_ref_467_946bd(
             &raw mut no_sandbox_access,

@@ -169,7 +169,7 @@ impl TimeDelta {
 impl Time {
     pub unsafe fn Now() -> Self {
         let mut tv = rt::room!(timeval);
-        let result = gettimeofday(&raw mut tv, std::ptr::null_mut::<rt::c_void>());
+        gettimeofday(&raw mut tv, std::ptr::null_mut::<rt::c_void>());
         Self::FromTimeval(tv)
     }
 

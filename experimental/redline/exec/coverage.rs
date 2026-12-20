@@ -62,8 +62,8 @@ impl CoverageMap {
                     c"shm_open(%s) failed: %s".as_ptr(),
                     rt::va!(string::c_str(name), strerror(*__errno_location())),
                 );
-                string::__Cr_op_assign_string_ref_7549b(error, t_1.live())
-            };
+                string::__Cr_op_assign_string_ref_7549b(error, t_1.live());
+            }
             return unique_ptr_CoverageMap::new_default_delete_CoverageMap_0_mutrtcvoid(
                 std::ptr::null_mut::<rt::c_void>(),
             );
@@ -76,8 +76,8 @@ impl CoverageMap {
                     c"ftruncate(%s) failed: %s".as_ptr(),
                     rt::va!(string::c_str(name), strerror(*__errno_location())),
                 );
-                string::__Cr_op_assign_string_ref_7549b(error, t_2.live())
-            };
+                string::__Cr_op_assign_string_ref_7549b(error, t_2.live());
+            }
             close(fd);
             shm_unlink(string::c_str(name));
             return unique_ptr_CoverageMap::new_default_delete_CoverageMap_0_mutrtcvoid(
@@ -94,8 +94,8 @@ impl CoverageMap {
                     c"mmap(%s) failed: %s".as_ptr(),
                     rt::va!(string::c_str(name), strerror(*__errno_location())),
                 );
-                string::__Cr_op_assign_string_ref_7549b(error, t_3.live())
-            };
+                string::__Cr_op_assign_string_ref_7549b(error, t_3.live());
+            }
             shm_unlink(string::c_str(name));
             return unique_ptr_CoverageMap::new_default_delete_CoverageMap_0_mutrtcvoid(
                 std::ptr::null_mut::<rt::c_void>(),
@@ -263,8 +263,8 @@ impl CoverageMap {
                         c"The target changed its coverage header (%u -> %u edges); mixing binaries?".as_ptr(),
                         rt::va!((*this).real_edges_, (*header).num_edges),
                     );
-                    string::__Cr_op_assign_string_ref_7549b(error, t_1.live())
-                };
+                    string::__Cr_op_assign_string_ref_7549b(error, t_1.live());
+                }
                 return false;
             }
             return true;
@@ -431,8 +431,8 @@ impl CoverageMap {
                     c"%02x".as_ptr(),
                     rt::va!(*(&raw const (*this).header_.build_id as *const u8).offset(i as isize) as i32),
                 );
-                string::op_add_assign_string_ref(ret, t_1.live())
-            };
+                string::op_add_assign_string_ref(ret, t_1.live());
+            }
             i = i.wrapping_add(1);
         }
         _hex.forget();

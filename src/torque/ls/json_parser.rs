@@ -160,15 +160,15 @@ pub unsafe fn MakeMember(ret: *mut optional_ParseResult, child_results: *mut Par
         string::__Cr_op_assign_string_ref_7549b(&raw mut (*result).first, {
             StringLiteralUnquote(t_1.p(), &raw const key);
             t_1.live()
-        })
-    };
+        });
+    }
     {
         rt::temp!(t_2, JsonValue);
         JsonValue::op_assign(&raw mut (*result).second, {
             ParseResultIterator::NextAs_JsonValue(t_2.p(), child_results);
             t_2.live()
-        })
-    };
+        });
+    }
     *ret = {
         rt::temp!(t_3, pair_string_JsonValue);
         rt::temp!(t_4, ParseResult);
@@ -942,8 +942,8 @@ pub unsafe fn ParseJson(ret: *mut JsonParserResult, input: *const string) {
                         );
                         t_2.live()
                     })),
-                )
-            };
+                );
+            }
             break 'tried;
         }
         if let Some(caught) = rt::caught::<TorqueAbortCompilation>(c"N2v88internal6torque22TorqueAbortCompilationE") {

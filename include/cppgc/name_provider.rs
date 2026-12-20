@@ -33,7 +33,7 @@ pub struct NameProvider {
 
 pub static NameProvider_VTABLE: rt::Const<(rt::VTable<NameProvider_vtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: NameProvider_TYPE_INFO.p(),
+    type_info: std::ptr::null(),
     slots: NameProvider_vtable {
         destroy: NameProvider::dtor,
         delete: |p0| unsafe {
@@ -48,9 +48,6 @@ impl NameProvider {
     #[inline]
     pub unsafe fn new() -> Self { Self { vptr: &raw const NameProvider_VTABLE.0.0.slots as *const rt::Table } }
 }
-
-pub static NameProvider_TYPE_INFO: rt::Const<rt::TypeInfo> =
-    rt::Const::new(rt::TypeInfo::new(c"N5cppgc12NameProviderE"));
 
 // *
 // Name that is used when hiding internals.

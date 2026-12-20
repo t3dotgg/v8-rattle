@@ -162,8 +162,8 @@ pub unsafe fn __RT_impl_Runtime_RunMicrotaskCallback(args: RuntimeArguments, iso
     let _scope = rt::scoped(HandleScope::new(isolate));
     let microtask_callback = RuntimeArguments::op_index(&raw const args, 0);
     let microtask_data = RuntimeArguments::op_index(&raw const args, 1);
-    let mut raw_callback: *mut rt::c_void = std::ptr::null_mut::<rt::c_void>();
-    let mut raw_data: *mut rt::c_void = std::ptr::null_mut::<rt::c_void>();
+    let raw_callback: *mut rt::c_void;
+    let raw_data: *mut rt::c_void;
     if IsForeign(microtask_data) {
         let callback = v8_ToCData_fn_83_Isolate_ptr_Tagged_Object_25_7daf4(isolate, microtask_callback);
         let data = ToCData_void_ptr_84(isolate, microtask_data);

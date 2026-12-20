@@ -290,8 +290,8 @@ impl MachineOptimizationReducerTest_ReduceToWord32RorWithXorChain_Test_TestBody_
         {
             rt::temp!(t_1, string);
             string::ctor_0(t_1.p(), c"xor3".as_ptr(), rt::zeroed!(allocator_i8));
-            TestInstance::Capture_Word(t, xor3, t_1.live())
-        };
+            TestInstance::Capture_Word(t, xor3, t_1.live());
+        }
         AssemblerOpInterface_ad9f::Return(
             &raw mut (*TestInstance::Asm(t)).base_VariableReducer_c677.base.base.base.base,
             xor3.base,
@@ -531,8 +531,8 @@ impl MachineOptimizationReducerTest_ReduceToWord32RorWithOrChain_Test_TestBody_L
         {
             rt::temp!(t_1, string);
             string::ctor_0(t_1.p(), c"or3".as_ptr(), rt::zeroed!(allocator_i8));
-            TestInstance::Capture_Word(t, or3, t_1.live())
-        };
+            TestInstance::Capture_Word(t, or3, t_1.live());
+        }
         AssemblerOpInterface_ad9f::Return(
             &raw mut (*TestInstance::Asm(t)).base_VariableReducer_c677.base.base.base.base,
             or3.base,
@@ -772,8 +772,8 @@ impl MachineOptimizationReducerTest_ReduceToWord32RorWithXorTree_Test_TestBody_L
         {
             rt::temp!(t_1, string);
             string::ctor_0(t_1.p(), c"xor_root".as_ptr(), rt::zeroed!(allocator_i8));
-            TestInstance::Capture_Word(t, xor_root, t_1.live())
-        };
+            TestInstance::Capture_Word(t, xor_root, t_1.live());
+        }
         AssemblerOpInterface_ad9f::Return(
             &raw mut (*TestInstance::Asm(t)).base_VariableReducer_c677.base.base.base.base,
             xor_root.base,

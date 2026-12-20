@@ -222,8 +222,8 @@ pub unsafe fn jsonMLValueToProtocolValue(
             rt::temp!(t_4, unique_ptr_StringValue);
             toProtocolString(t_3.p(), isolate, string);
             *t_4.p() = StringValue::create_String16_ref(t_3.live());
-            unique_ptr_Value::op_assign_StringValue_719a(result, t_4.live())
-        };
+            unique_ptr_Value::op_assign_StringValue_719a(result, t_4.live());
+        }
         return true;
     }
     if Value::IsArray(Local_Value::op_arrow(&raw const value)) {
@@ -907,8 +907,8 @@ pub unsafe fn bodyCallback(info: *const FunctionCallbackInfo_Value) {
     {
         rt::temp!(t_14, vector_u8);
         Serializable::Serialize(t_14.p(), &raw const (*protocolJsonML.op_arrow()).base.base);
-        ConvertCBORToJSON_vector_u8_ptr(SpanFrom_vector_u8_void(t_14.live()), &raw mut json)
-    };
+        ConvertCBORToJSON_vector_u8_ptr(SpanFrom_vector_u8_void(t_14.live()), &raw mut json);
+    }
     let charged: u32 = budgetBefore.wrapping_sub(budget.characters);
     if vector_u8::size(&raw const json) > charged as usize
         && !CustomPreviewBudget::takeCharacters(
@@ -1126,8 +1126,8 @@ pub unsafe fn generateCustomPreview(
             {
                 rt::temp!(t_6, vector_u8);
                 Serializable::Serialize(t_6.p(), &raw const (*protocolJsonML.op_arrow()).base.base);
-                ConvertCBORToJSON_vector_u8_ptr(SpanFrom_vector_u8_void(t_6.live()), &raw mut json)
-            };
+                ConvertCBORToJSON_vector_u8_ptr(SpanFrom_vector_u8_void(t_6.live()), &raw mut json);
+            }
             let charged: u32 = budgetBefore.wrapping_sub((*budget).characters);
             if vector_u8::size(&raw const json) > charged as usize
                 && !CustomPreviewBudget::takeCharacters(

@@ -415,8 +415,8 @@ impl WasmSerializationTester {
                 {
                     rt::temp!(t_4, OwnedBuffer);
                     CompiledWasmModule::Serialize(t_4.p(), compiled_module);
-                    OwnedBuffer::op_assign(&raw mut (*this).data_, t_4.live())
-                };
+                    OwnedBuffer::op_assign(&raw mut (*this).data_, t_4.live());
+                }
             }
             rt::check!(!OwnedBuffer::empty(&raw const (*this).data_), V8_Fatal, c"!data_.empty()");
         }
@@ -1887,8 +1887,8 @@ impl WasmSerializationTest_SerializeTieringBudget_Test {
                     );
                     t_2.live()
                 });
-                OwnedBuffer::op_assign(&raw mut serialized_bytes, t_1.live())
-            };
+                OwnedBuffer::op_assign(&raw mut serialized_bytes, t_1.live());
+            }
             // Change one entry in the tiering budget after serialization to make sure
             // the module gets deserialized and not just loaded from the module cache.
             __atomic_base_u32_1::op_post_inc(
@@ -2540,7 +2540,7 @@ impl WasmSerializationTest_DeserializeIndirectCallWithDifferentCanonicalId_Test 
         let _weak_native_module = rt::guard(&raw mut weak_native_module);
         let mut serialized_module = OwnedBuffer::new();
         let _serialized_module = rt::guard(&raw mut serialized_module);
-        let mut canonical_sig_id_before_serialization = rt::room!(CanonicalTypeIndex);
+        let canonical_sig_id_before_serialization: CanonicalTypeIndex;
         {
             rt::local!(thrower, ErrorThrower);
             ErrorThrower::ctor(thrower, i_isolate, rt::EMPTY.as_ptr());
@@ -2645,8 +2645,8 @@ impl WasmSerializationTest_DeserializeIndirectCallWithDifferentCanonicalId_Test 
                         );
                         t_5.live()
                     });
-                    OwnedBuffer::op_assign(&raw mut serialized_module, t_4.live())
-                };
+                    OwnedBuffer::op_assign(&raw mut serialized_module, t_4.live());
+                }
             }
             rt::check!(!OwnedBuffer::empty(&raw const serialized_module), V8_Fatal, c"!serialized_module.empty()");
             // Run GC until the NativeModule died. Add a manual timeout of 60 seconds to
@@ -2710,8 +2710,8 @@ impl WasmSerializationTest_DeserializeIndirectCallWithDifferentCanonicalId_Test 
                     string_view::__Cr_new_41bb1(),
                     MaybeDirectHandle_Map::new(),
                 )
-                .ToHandleChecked()
-            };
+                .ToHandleChecked();
+            }
         }
         // Now deserialize the previous module.
         let canonical_sig_id_after_deserialization = CanonicalTypeIndex {
@@ -3087,8 +3087,8 @@ impl WasmSerializationTest_SerializeDetectedFeatures_Test {
                             );
                             t_5.live()
                         });
-                        OwnedBuffer::op_assign(&raw mut serialized_module, t_4.live())
-                    };
+                        OwnedBuffer::op_assign(&raw mut serialized_module, t_4.live());
+                    }
                     if !OwnedBuffer::empty(&raw const serialized_module) {
                         break;
                     }

@@ -37407,7 +37407,6 @@ impl DecoderTest_ReadI32v_extra_bits_negative_Test {
             Decoder::start(&raw const (*this).base.decoder),
             c"signed LEB32".as_ptr(),
         );
-        let result: *mut i32 = get_0_i32_u32(&raw mut parts);
         let length: *mut u32 = get_1_i32_u32(&raw mut parts);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
@@ -40680,7 +40679,6 @@ impl DecoderTest_ReadI64v_extra_bits_negative_Test {
             Decoder::start(&raw const (*this).base.decoder),
             c"signed LEB64".as_ptr(),
         );
-        let result: *mut isize = get_0_isize_u32(&raw mut parts);
         let length: *mut u32 = get_1_isize_u32(&raw mut parts);
         {
             let mut gtest_ar = rt::room!(AssertionResult);

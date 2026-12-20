@@ -10,9 +10,7 @@ use crate::builtin_definitions::builtin;
 use crate::gen_::torque_generated::csa_types::{
     TorqueStructArguments, TorqueStructInt64AsInt32Pair, TorqueStructXorShift128State,
 };
-use crate::gen_::torque_generated::exported_macros_assembler::{
-    TorqueGeneratedExportedMacrosAssembler, TorqueGeneratedExportedMacrosAssembler_TYPE_INFO,
-};
+use crate::gen_::torque_generated::exported_macros_assembler::TorqueGeneratedExportedMacrosAssembler;
 use crate::imports::{fileno, stderr, stdout, strncmp, strtol};
 use crate::include::v8_internal::{
     ExternalPointerTag, Internals, IsSharedExternalPointerType, SmiValuesAre31Bits, SmiValuesAre32Bits,
@@ -475,8 +473,8 @@ use crate::src::common::operation::{Operation, operation};
 use crate::src::compiler::code_assembler::{
     CheckBounds, CodeAssembler, CodeAssemblerExceptionHandlerLabel, CodeAssemblerLabel, CodeAssemblerState,
     CodeAssemblerVariable, CodeAssembler_CheckedNode_Object_0, CodeAssembler_MessageWithSourceLocation,
-    CodeAssembler_TYPE_INFO, NeedsBoundsCheck, ScopedExceptionHandler, StoreToObjectWriteBarrier,
-    TypedCodeAssemblerVariable_Object, TypedCodeAssemblerVariable_RawPtrT, check_bounds, store_to_object_write_barrier,
+    NeedsBoundsCheck, ScopedExceptionHandler, StoreToObjectWriteBarrier, TypedCodeAssemblerVariable_Object,
+    TypedCodeAssemblerVariable_RawPtrT, check_bounds, store_to_object_write_barrier,
 };
 use crate::src::copies::base::bits::IsPowerOfTwo_isize;
 use crate::src::copies::base::logging::{
@@ -9495,11 +9493,9 @@ impl CodeStubAssembler {
         // Fall back to divide-and-conquer popcount (see "Hacker's Delight" by Henry
         // S. Warren,  Jr.), chapter 5-1.
         // TNode<UintPtrT> value = Unsigned(value_word);
-        let mut lhs = TNode_UintPtrT::new();
-        let mut rhs = TNode_UintPtrT::new();
         // Start with 64 buckets of 1 bits, holding values from [0,1].
         // {value = ((value >> 1) & mask[0]) + (value & mask[0])}
-        lhs = CodeAssembler::WordAnd_TNode_UintPtrT(
+        let mut lhs: TNode_UintPtrT = CodeAssembler::WordAnd_TNode_UintPtrT(
             this as *mut CodeAssembler,
             CodeAssembler::WordShr_TNode_UintPtrT(
                 this as *mut CodeAssembler,
@@ -9511,7 +9507,7 @@ impl CodeStubAssembler {
                 (*CodeStubAssembler_PopulationCountFallback_mask.p())[0],
             ),
         );
-        rhs = CodeAssembler::WordAnd_TNode_UintPtrT(
+        let mut rhs: TNode_UintPtrT = CodeAssembler::WordAnd_TNode_UintPtrT(
             this as *mut CodeAssembler,
             value,
             CodeAssembler::UintPtrConstant(
@@ -11698,7 +11694,7 @@ impl CodeStubAssembler {
             // Check if {object} is a falsey root or the true value.
             // Undefined is the first root, so it's the smallest possible pointer
             // value, which means we don't have to subtract it for the range check.
-            let roots = ReadOnlyRoots::new_Isolate_ptr(CodeAssembler::isolate(this as *const CodeAssembler));
+            ReadOnlyRoots::new_Isolate_ptr(CodeAssembler::isolate(this as *const CodeAssembler));
             let object_as_word32 = TNode_Word32T::new_Int32T(Self::TruncateIntPtrToInt32(
                 this,
                 CodeAssembler::BitcastTaggedToWord(
@@ -12255,18 +12251,17 @@ impl CodeStubAssembler {
             table.to_Node_ptr(),
             TNode_WordT::new_UintPtrT(offset),
         );
-        let mut shifted_value = TNode_UintPtrT::new();
-        if JSDispatchEntry::kObjectPointerOffset == 0 {
-            shifted_value = CodeAssembler::WordShr_TNode_UintPtrT(
+        let shifted_value: TNode_UintPtrT = if JSDispatchEntry::kObjectPointerOffset == 0 {
+            CodeAssembler::WordShr_TNode_UintPtrT(
                 this as *mut CodeAssembler,
                 value,
                 TNode_IntegralT::new_UintPtrT(CodeAssembler::UniqueUintPtrConstant(
                     this as *mut CodeAssembler,
                     JSDispatchEntry::kObjectPointerShift as usize,
                 )),
-            );
+            )
         } else {
-            shifted_value = CodeAssembler::UintPtrAdd(
+            CodeAssembler::UintPtrAdd(
                 this as *mut CodeAssembler,
                 CodeAssembler::WordShr_TNode_UintPtrT(
                     this as *mut CodeAssembler,
@@ -12277,8 +12272,8 @@ impl CodeStubAssembler {
                     )),
                 ),
                 CodeAssembler::UniqueUintPtrConstant(this as *mut CodeAssembler, JSDispatchEntry::kObjectPointerOffset),
-            );
-        }
+            )
+        };
         value = CodeAssembler::UncheckedCast_UintPtrT_WordT(
             this as *mut CodeAssembler,
             CodeAssembler::WordOr(
@@ -12320,8 +12315,8 @@ impl CodeStubAssembler {
     }
 
     pub unsafe fn GetParameterCountFromDispatchHandle(this: *mut Self) -> TNode_Uint16T {
-        let mut dispatch_handle = TNode_JSDispatchHandleT::new();
-        dispatch_handle = CodeAssembler::GetJSDispatchHandleParameter(this as *mut CodeAssembler);
+        let dispatch_handle: TNode_JSDispatchHandleT =
+            CodeAssembler::GetJSDispatchHandleParameter(this as *mut CodeAssembler);
         Self::LoadParameterCountFromJSDispatchTable(this, dispatch_handle)
     }
 
@@ -12459,31 +12454,30 @@ impl CodeStubAssembler {
                     kTrustedPointerTableTagShift,
                 )),
             );
-            let mut is_valid = TNode_BoolT::new();
-            if tag_range.Size() == 1 {
-                is_valid = CodeAssembler::WordEqual(
+            let is_valid: TNode_BoolT = if tag_range.Size() == 1 {
+                CodeAssembler::WordEqual(
                     this as *mut CodeAssembler,
                     TNode_WordT::new_UintPtrT(tag),
                     TNode_WordT::new_UintPtrT(CodeAssembler::UintPtrConstant(
                         this as *mut CodeAssembler,
                         tag_range.first as usize,
                     )),
-                );
+                )
             } else {
                 let diff = CodeAssembler::UintPtrSub(
                     this as *mut CodeAssembler,
                     tag,
                     CodeAssembler::UintPtrConstant(this as *mut CodeAssembler, tag_range.first as usize),
                 );
-                is_valid = CodeAssembler::UintPtrLessThanOrEqual(
+                CodeAssembler::UintPtrLessThanOrEqual(
                     this as *mut CodeAssembler,
                     TNode_WordT::new_UintPtrT(diff),
                     TNode_WordT::new_UintPtrT(CodeAssembler::UintPtrConstant(
                         this as *mut CodeAssembler,
                         (tag_range.last as i32).wrapping_sub(tag_range.first as i32) as usize,
                     )),
-                );
-            }
+                )
+            };
             value = Self::SelectConstant_UintPtrT(
                 this,
                 is_valid,
@@ -14282,23 +14276,22 @@ impl CodeStubAssembler {
         if !FlagValues::fixed_array_bounds_checks.to_bool() {
             return;
         }
-        let mut effective_index = TNode_Smi::new();
         let mut constant_index = Tagged_Smi::new();
         let index_is_constant =
             CodeAssembler::TryToSmiConstant(this as *mut CodeAssembler, index, &raw mut constant_index);
-        if index_is_constant {
-            effective_index = CodeAssembler::SmiConstant(
+        let effective_index: TNode_Smi = if index_is_constant {
+            CodeAssembler::SmiConstant(
                 this as *mut CodeAssembler,
                 Smi::ToInt(Tagged_Object::new_TaggedImpl_1_usize(constant_index.base))
                     .wrapping_add(additional_offset / kTaggedSize),
-            );
+            )
         } else {
-            effective_index = Self::SmiAdd(
+            Self::SmiAdd(
                 this,
                 index,
                 CodeAssembler::SmiConstant(this as *mut CodeAssembler, additional_offset / kTaggedSize),
-            );
-        }
+            )
+        };
         Self::FastCheck(
             this,
             CodeAssembler::Uint32GreaterThan(
@@ -14399,7 +14392,6 @@ impl CodeStubAssembler {
     pub unsafe fn LoadJSTypedArrayDataPtr(this: *mut Self, typed_array: TNode_JSTypedArray) -> TNode_RawPtrT {
         // Data pointer = external_pointer + static_cast<Tagged_t>(base_pointer).
         let external_pointer = Self::LoadJSTypedArrayExternalPointerPtr(this, typed_array);
-        let mut base_pointer = TNode_IntPtrT::new();
         let compressed_base = Self::LoadObjectField_Int32T(
             this,
             TNode_HeapObject::new_JSTypedArray(typed_array),
@@ -14410,7 +14402,7 @@ impl CodeStubAssembler {
         // compensated offset value) below will decompress the tagged value.
         // See JSTypedArray::ExternalPointerCompensationForOnHeapArray() for
         // details.
-        base_pointer = CodeAssembler::Signed(
+        let base_pointer: TNode_IntPtrT = CodeAssembler::Signed(
             this as *mut CodeAssembler,
             TNode_WordT::new_UintPtrT(CodeAssembler::ChangeUint32ToWord(
                 this as *mut CodeAssembler,
@@ -18452,8 +18444,8 @@ impl CodeStubAssembler {
     }
 
     pub unsafe fn AllocatePropertyDictionary(this: *mut Self, at_least_space_for: i32) -> TNode_NameDictionary {
-        let mut dict = TNode_HeapObject::new();
-        dict = TNode_HeapObject::new_NameDictionary(Self::AllocateNameDictionary(this, at_least_space_for));
+        let dict: TNode_HeapObject =
+            TNode_HeapObject::new_NameDictionary(Self::AllocateNameDictionary(this, at_least_space_for));
         TNode_NameDictionary::UncheckedCast(dict.to_Node_ptr())
     }
 
@@ -18462,8 +18454,7 @@ impl CodeStubAssembler {
         at_least_space_for: TNode_IntPtrT,
         flags: Flags_AllocationFlag_u8,
     ) -> TNode_NameDictionary {
-        let mut dict = TNode_HeapObject::new();
-        dict = TNode_HeapObject::new_NameDictionary(Self::AllocateNameDictionary_TNode_IntPtrT(
+        let dict: TNode_HeapObject = TNode_HeapObject::new_NameDictionary(Self::AllocateNameDictionary_TNode_IntPtrT(
             this,
             at_least_space_for,
             flags,
@@ -18476,8 +18467,8 @@ impl CodeStubAssembler {
         capacity: TNode_IntPtrT,
         flags: Flags_AllocationFlag_u8,
     ) -> TNode_NameDictionary {
-        let mut dict = TNode_HeapObject::new();
-        dict = TNode_HeapObject::new_NameDictionary(Self::AllocateNameDictionaryWithCapacity(this, capacity, flags));
+        let dict: TNode_HeapObject =
+            TNode_HeapObject::new_NameDictionary(Self::AllocateNameDictionaryWithCapacity(this, capacity, flags));
         TNode_NameDictionary::UncheckedCast(dict.to_Node_ptr())
     }
 
@@ -20171,7 +20162,6 @@ impl CodeStubAssembler {
             &raw mut (*this).base_TorqueGeneratedExportedMacrosAssembler,
             array,
         );
-        let mut new_elements = TNode_FixedArrayBase::new();
         rt::local!(var_new_elements, TypedCodeAssemblerVariable_FixedArrayBase);
         TypedCodeAssemblerVariable_FixedArrayBase::ctor(var_new_elements, this as *mut CodeAssembler);
         let _var_new_elements = rt::guard(var_new_elements);
@@ -20205,7 +20195,7 @@ impl CodeStubAssembler {
             );
         }
         // Simple extraction that preserves holes.
-        new_elements = Self::ExtractFixedArray_IntPtrT(
+        let mut new_elements: TNode_FixedArrayBase = Self::ExtractFixedArray_IntPtrT(
             this,
             Self::LoadElements(this, TNode_JSObject::new_JSArray(array)),
             optional_TNode_IntPtrT::new_TNode_IntPtrT_0(Self::IntPtrOrSmiConstant_IntPtrT(this, 0)),
@@ -22889,7 +22879,7 @@ impl CodeStubAssembler {
                 )),
             );
             TypedCodeAssemblerVariable_IntPtrT::op_assign(var_from_offset, from_offset);
-            let mut to_offset = TNode_IntPtrT::new();
+            let to_offset: TNode_IntPtrT;
             if element_offset_matches {
                 to_offset = from_offset;
             } else {
@@ -22912,21 +22902,21 @@ impl CodeStubAssembler {
             rt::local!(signal_hole, CodeAssemblerLabel);
             CodeAssemblerLabel::ctor(signal_hole, this as *mut CodeAssembler, CodeAssemblerLabel::kNonDeferred);
             let _signal_hole = rt::guard(signal_hole);
-            let mut if_hole = std::ptr::null_mut::<CodeAssemblerLabel>();
-            if convert_holes == code_stub_assembler_hole_conversion_mode::kConvertToUndefined {
-                // The target elements array is already preinitialized with undefined
-                // so we only need to signal that a hole was found and continue the loop.
-                if_hole = signal_hole;
-            } else if doubles_to_objects_conversion {
-                // The target elements array is already preinitialized with holes, so we
-                // can just proceed with the next iteration.
-                if_hole = next_iter;
-            } else if Self::IsDoubleElementsKind(this, to_kind) {
-                if_hole = store_double_hole;
-            } else {
-                // In all the other cases don't check for holes and copy the data as is.
-                if_hole = std::ptr::null_mut::<CodeAssemblerLabel>();
-            }
+            let if_hole: *mut CodeAssemblerLabel =
+                if convert_holes == code_stub_assembler_hole_conversion_mode::kConvertToUndefined {
+                    // The target elements array is already preinitialized with undefined
+                    // so we only need to signal that a hole was found and continue the loop.
+                    signal_hole
+                } else if doubles_to_objects_conversion {
+                    // The target elements array is already preinitialized with holes, so we
+                    // can just proceed with the next iteration.
+                    next_iter
+                } else if Self::IsDoubleElementsKind(this, to_kind) {
+                    store_double_hole
+                } else {
+                    // In all the other cases don't check for holes and copy the data as is.
+                    std::ptr::null_mut::<CodeAssemblerLabel>()
+                };
             if to_double_elements {
                 let value = Self::LoadElementAndPrepareForStore_Float64T(
                     this,
@@ -23231,7 +23221,7 @@ impl CodeStubAssembler {
                 )),
             );
             TypedCodeAssemblerVariable_IntPtrT::op_assign(var_from_offset, from_offset);
-            let mut to_offset = TNode_IntPtrT::new();
+            let to_offset: TNode_IntPtrT;
             if element_offset_matches {
                 to_offset = from_offset;
             } else {
@@ -23254,21 +23244,21 @@ impl CodeStubAssembler {
             rt::local!(signal_hole, CodeAssemblerLabel);
             CodeAssemblerLabel::ctor(signal_hole, this as *mut CodeAssembler, CodeAssemblerLabel::kNonDeferred);
             let _signal_hole = rt::guard(signal_hole);
-            let mut if_hole = std::ptr::null_mut::<CodeAssemblerLabel>();
-            if convert_holes == code_stub_assembler_hole_conversion_mode::kConvertToUndefined {
-                // The target elements array is already preinitialized with undefined
-                // so we only need to signal that a hole was found and continue the loop.
-                if_hole = signal_hole;
-            } else if doubles_to_objects_conversion {
-                // The target elements array is already preinitialized with holes, so we
-                // can just proceed with the next iteration.
-                if_hole = next_iter;
-            } else if Self::IsDoubleElementsKind(this, to_kind) {
-                if_hole = store_double_hole;
-            } else {
-                // In all the other cases don't check for holes and copy the data as is.
-                if_hole = std::ptr::null_mut::<CodeAssemblerLabel>();
-            }
+            let if_hole: *mut CodeAssemblerLabel =
+                if convert_holes == code_stub_assembler_hole_conversion_mode::kConvertToUndefined {
+                    // The target elements array is already preinitialized with undefined
+                    // so we only need to signal that a hole was found and continue the loop.
+                    signal_hole
+                } else if doubles_to_objects_conversion {
+                    // The target elements array is already preinitialized with holes, so we
+                    // can just proceed with the next iteration.
+                    next_iter
+                } else if Self::IsDoubleElementsKind(this, to_kind) {
+                    store_double_hole
+                } else {
+                    // In all the other cases don't check for holes and copy the data as is.
+                    std::ptr::null_mut::<CodeAssemblerLabel>()
+                };
             if to_double_elements {
                 let value = Self::LoadElementAndPrepareForStore_Float64T(
                     this,
@@ -30911,7 +30901,6 @@ impl CodeStubAssembler {
             CodeAssembler::Goto(this as *mut CodeAssembler, end);
         }
         Self::Bind(this, end);
-        if mode == object_conversion::kToNumber {}
         TypedCodeAssemblerVariable_Numeric::value(var_result)
     }
 
@@ -32098,16 +32087,15 @@ impl CodeStubAssembler {
             TNode_Word32T::new_Uint32T(value),
             TNode_Word32T::new_Int32T(CodeAssembler::Int32Constant(this as *mut CodeAssembler, shift as i32)),
         );
-        let mut masked_word = TNode_Word32T::new();
-        if starts_as_zero {
-            masked_word = word;
+        let masked_word: TNode_Word32T = if starts_as_zero {
+            word
         } else {
-            masked_word = CodeAssembler::Word32And_TNode_Word32T(
+            CodeAssembler::Word32And_TNode_Word32T(
                 this as *mut CodeAssembler,
                 word,
                 TNode_Word32T::new_Int32T(CodeAssembler::Int32Constant(this as *mut CodeAssembler, !mask as i32)),
-            );
-        }
+            )
+        };
         CodeAssembler::Word32Or_TNode_Word32T(this as *mut CodeAssembler, masked_word, encoded_value)
     }
 
@@ -32121,16 +32109,15 @@ impl CodeStubAssembler {
     ) -> TNode_WordT {
         let encoded_value =
             CodeAssembler::WordShl(this as *mut CodeAssembler, TNode_WordT::new_UintPtrT(value), shift as i32);
-        let mut masked_word = TNode_WordT::new();
-        if starts_as_zero {
-            masked_word = word;
+        let masked_word: TNode_WordT = if starts_as_zero {
+            word
         } else {
-            masked_word = CodeAssembler::WordAnd(
+            CodeAssembler::WordAnd(
                 this as *mut CodeAssembler,
                 word,
                 TNode_WordT::new_UintPtrT(CodeAssembler::UintPtrConstant(this as *mut CodeAssembler, !mask)),
-            );
-        }
+            )
+        };
         CodeAssembler::WordOr(this as *mut CodeAssembler, masked_word, encoded_value)
     }
 
@@ -33164,18 +33151,11 @@ impl CodeStubAssembler {
             key_index,
             SwissNameDictionary::kDataTableValueEntryIndex as i32,
         );
-        let mut mode: StoreToObjectWriteBarrier = 0;
-        match write_barrier {
-            UNSAFE_SKIP_WRITE_BARRIER | SKIP_WRITE_BARRIER => {
-                mode = store_to_object_write_barrier::kNone;
-            }
-            UPDATE_WRITE_BARRIER => {
-                mode = store_to_object_write_barrier::kFull;
-            }
-            _ => {
-                rt::fatal!(V8_Fatal, c"unreachable code");
-            }
-        }
+        let mode: StoreToObjectWriteBarrier = match write_barrier {
+            UNSAFE_SKIP_WRITE_BARRIER | SKIP_WRITE_BARRIER => store_to_object_write_barrier::kNone,
+            UPDATE_WRITE_BARRIER => store_to_object_write_barrier::kFull,
+            _ => rt::fatal!(V8_Fatal, c"unreachable code"),
+        };
         CodeAssembler::StoreToObject(
             this as *mut CodeAssembler,
             machine_representation::kTagged,
@@ -39411,8 +39391,7 @@ impl CodeStubAssembler {
         let element_size_shift = ElementsKindToShiftSize(kind);
         let element_size: i32 = 1i32.wrapping_shl(element_size_shift as u32);
         let mut index: isize = 0;
-        let mut intptr_index_node = TNode_IntPtrT::new();
-        intptr_index_node =
+        let intptr_index_node: TNode_IntPtrT =
             CodeAssembler::ReinterpretCast_IntPtrT(this as *mut CodeAssembler, index_node.to_Node_ptr());
         let constant_index: bool = CodeAssembler::TryToIntPtrConstant_TNode_IntegralT(
             this as *mut CodeAssembler,
@@ -39463,7 +39442,6 @@ impl CodeStubAssembler {
         let mut element_size_shift = ElementsKindToShiftSize(kind);
         let element_size: i32 = 1i32.wrapping_shl(element_size_shift as u32);
         let mut index: isize = 0;
-        let mut intptr_index_node = TNode_IntPtrT::new();
         let mut smi_index_node =
             CodeAssembler::ReinterpretCast_Smi(this as *mut CodeAssembler, index_node.to_Node_ptr());
         let kSmiShiftBits: i32 = kSmiShiftSize + kSmiTagSize;
@@ -39476,7 +39454,7 @@ impl CodeStubAssembler {
         } else {
             smi_index_node = Self::NormalizeSmiIndex(this, smi_index_node);
         }
-        intptr_index_node = CodeAssembler::BitcastTaggedToWordForTagAndSmiBits(
+        let intptr_index_node: TNode_IntPtrT = CodeAssembler::BitcastTaggedToWordForTagAndSmiBits(
             this as *mut CodeAssembler,
             TNode_0ae0::new_Smi(smi_index_node),
         );
@@ -39524,11 +39502,10 @@ impl CodeStubAssembler {
         let mut element_size_shift = ElementsKindToShiftSize(kind);
         let element_size: i32 = 1i32.wrapping_shl(element_size_shift as u32);
         let mut index: isize = 0;
-        let mut intptr_index_node = TNode_IntPtrT::new();
         let tagged_index_node =
             CodeAssembler::ReinterpretCast_TaggedIndex(this as *mut CodeAssembler, index_node.to_Node_ptr());
         element_size_shift = element_size_shift.wrapping_sub(kSmiTagSize);
-        intptr_index_node = CodeAssembler::BitcastTaggedToWordForTagAndSmiBits(
+        let intptr_index_node: TNode_IntPtrT = CodeAssembler::BitcastTaggedToWordForTagAndSmiBits(
             this as *mut CodeAssembler,
             TNode_0ae0::new_TaggedIndex(tagged_index_node),
         );
@@ -39581,8 +39558,7 @@ impl CodeStubAssembler {
         let element_size_shift = ElementsKindToShiftSize(kind);
         let element_size: i32 = 1i32.wrapping_shl(element_size_shift as u32);
         let mut index: isize = 0;
-        let mut intptr_index_node = TNode_IntPtrT::new();
-        intptr_index_node =
+        let intptr_index_node: TNode_IntPtrT =
             CodeAssembler::ReinterpretCast_IntPtrT(this as *mut CodeAssembler, index_node.to_Node_ptr());
         let constant_index: bool = CodeAssembler::TryToIntPtrConstant_TNode_IntegralT(
             this as *mut CodeAssembler,
@@ -40644,7 +40620,6 @@ impl CodeStubAssembler {
         index: TNode_IntPtrT,
         value: TNode_Word32T,
     ) {
-        if kind == UINT8_CLAMPED_ELEMENTS {}
         let offset =
             Self::ComputeTypedArrayAccessOffset(this, Self::ElementOffsetFromIndex_IntPtrT(this, index, kind, 0), kind);
         // TODO(cbruni): Add OOB check once typed.
@@ -40665,7 +40640,6 @@ impl CodeStubAssembler {
         index: TNode_UintPtrT,
         value: TNode_Word32T,
     ) {
-        if kind == UINT8_CLAMPED_ELEMENTS {}
         let offset = Self::ComputeTypedArrayAccessOffset(
             this,
             Self::ElementOffsetFromIndex_UintPtrT(this, index, kind, 0),
@@ -42919,21 +42893,20 @@ impl CodeStubAssembler {
         rt::local!(grow_bailout, CodeAssemblerLabel);
         CodeAssemblerLabel::ctor(grow_bailout, this as *mut CodeAssembler, CodeAssemblerLabel::kDeferred);
         let _grow_bailout = rt::guard(grow_bailout);
-        let mut condition = TNode_BoolT::new();
-        if Self::IsHoleyElementsKind(this, kind) {
-            condition = CodeAssembler::UintPtrGreaterThanOrEqual(
+        let condition: TNode_BoolT = if Self::IsHoleyElementsKind(this, kind) {
+            CodeAssembler::UintPtrGreaterThanOrEqual(
                 this as *mut CodeAssembler,
                 TNode_WordT::new_IntPtrT(key),
                 TNode_WordT::new_UintPtrT(length),
-            );
+            )
         } else {
             // We don't support growing here unless the value is being appended.
-            condition = CodeAssembler::WordEqual(
+            CodeAssembler::WordEqual(
                 this as *mut CodeAssembler,
                 TNode_WordT::new_IntPtrT(key),
                 TNode_WordT::new_UintPtrT(length),
-            );
-        }
+            )
+        };
         CodeAssembler::Branch_TNode_IntegralT(
             this as *mut CodeAssembler,
             TNode_IntegralT::new_BoolT(condition),
@@ -44563,12 +44536,11 @@ impl CodeStubAssembler {
             end_offset,
             CodeAssembler::IntPtrConstant(this as *mut CodeAssembler, -kHeapObjectTag as isize),
         );
-        let mut root_value = TNode_0ae0::new();
-        if root_index == root_index::kOnePointerFillerMap {
-            root_value = Self::LoadRootMapWord(this, root_index);
+        let root_value: TNode_0ae0 = if root_index == root_index::kOnePointerFillerMap {
+            Self::LoadRootMapWord(this, root_index)
         } else {
-            root_value = TNode_0ae0::new_Object(Self::LoadRoot(this, root_index));
-        }
+            TNode_0ae0::new_Object(Self::LoadRoot(this, root_index))
+        };
         {
             rt::temp!(t_1, __Cr_function_fn_dc6de);
             Self::BuildFastLoop_IntPtrT(
@@ -45189,33 +45161,24 @@ impl CodeStubAssembler {
         );
         let left_raw_value = TNode_WordT::new_UintPtrT(TypedCodeAssemblerVariable_UintPtrT::value(left_raw));
         let right_raw_value = TNode_WordT::new_UintPtrT(TypedCodeAssemblerVariable_UintPtrT::value(right_raw));
-        let mut condition = TNode_BoolT::new();
-        match op {
+        let condition: TNode_BoolT = match op {
             operation::kEqual | operation::kStrictEqual => {
-                condition = CodeAssembler::WordEqual(this as *mut CodeAssembler, left_raw_value, right_raw_value);
+                CodeAssembler::WordEqual(this as *mut CodeAssembler, left_raw_value, right_raw_value)
             }
             operation::kLessThan => {
-                condition = CodeAssembler::IntPtrLessThan(this as *mut CodeAssembler, left_raw_value, right_raw_value);
+                CodeAssembler::IntPtrLessThan(this as *mut CodeAssembler, left_raw_value, right_raw_value)
             }
             operation::kLessThanOrEqual => {
-                condition =
-                    CodeAssembler::IntPtrLessThanOrEqual(this as *mut CodeAssembler, left_raw_value, right_raw_value);
+                CodeAssembler::IntPtrLessThanOrEqual(this as *mut CodeAssembler, left_raw_value, right_raw_value)
             }
             operation::kGreaterThan => {
-                condition =
-                    CodeAssembler::IntPtrGreaterThan(this as *mut CodeAssembler, left_raw_value, right_raw_value);
+                CodeAssembler::IntPtrGreaterThan(this as *mut CodeAssembler, left_raw_value, right_raw_value)
             }
             operation::kGreaterThanOrEqual => {
-                condition = CodeAssembler::IntPtrGreaterThanOrEqual(
-                    this as *mut CodeAssembler,
-                    left_raw_value,
-                    right_raw_value,
-                );
+                CodeAssembler::IntPtrGreaterThanOrEqual(this as *mut CodeAssembler, left_raw_value, right_raw_value)
             }
-            _ => {
-                rt::fatal!(V8_Fatal, c"unreachable code");
-            }
-        }
+            _ => rt::fatal!(V8_Fatal, c"unreachable code"),
+        };
         CodeAssembler::Branch_TNode_IntegralT(
             this as *mut CodeAssembler,
             TNode_IntegralT::new_BoolT(condition),
@@ -46019,24 +45982,13 @@ impl CodeStubAssembler {
                         );
                         // Both {left} and {right} are strings.
                         Self::CombineFeedback(this, var_type_feedback, CompareOperationFeedback::kString as i32);
-                        let mut builtin: Builtin = 0;
-                        match op {
-                            operation::kLessThan => {
-                                builtin = builtin::StringLessThan;
-                            }
-                            operation::kLessThanOrEqual => {
-                                builtin = builtin::StringLessThanOrEqual;
-                            }
-                            operation::kGreaterThan => {
-                                builtin = builtin::StringGreaterThan;
-                            }
-                            operation::kGreaterThanOrEqual => {
-                                builtin = builtin::StringGreaterThanOrEqual;
-                            }
-                            _ => {
-                                rt::fatal!(V8_Fatal, c"unreachable code");
-                            }
-                        }
+                        let builtin: Builtin = match op {
+                            operation::kLessThan => builtin::StringLessThan,
+                            operation::kLessThanOrEqual => builtin::StringLessThanOrEqual,
+                            operation::kGreaterThan => builtin::StringGreaterThan,
+                            operation::kGreaterThanOrEqual => builtin::StringGreaterThanOrEqual,
+                            _ => rt::fatal!(V8_Fatal, c"unreachable code"),
+                        };
                         TypedCodeAssemblerVariable_Boolean::op_assign(
                             var_result,
                             CodeAssembler_CheckedNode_Object_1::to_TNode_Boolean_Boolean(
@@ -46328,7 +46280,7 @@ impl CodeStubAssembler {
                         );
                         CodeAssembler::Goto(this as *mut CodeAssembler, loop_);
                         Self::Bind(this, if_left_receiver);
-                        let mut builtin = Builtins::NonPrimitiveToPrimitive(to_primitive_hint::kNumber);
+                        let builtin = Builtins::NonPrimitiveToPrimitive(to_primitive_hint::kNumber);
                         TypedCodeAssemblerVariable_Object::op_assign(
                             var_left,
                             CodeAssembler::CallBuiltin_Object_TNode_Object(
@@ -46498,8 +46450,7 @@ impl CodeStubAssembler {
         rt::local!(if_exception, CodeAssemblerLabel);
         CodeAssemblerLabel::ctor(if_exception, this as *mut CodeAssembler, CodeAssemblerLabel::kDeferred);
         let _if_exception = rt::guard(if_exception);
-        let mut result = TNode_Boolean::new();
-        {
+        let result: TNode_Boolean = {
             rt::local!(handler, ScopedExceptionHandler);
             ScopedExceptionHandler::ctor_CodeAssemblerLabel_ptr(
                 handler,
@@ -46514,9 +46465,9 @@ impl CodeStubAssembler {
                     t_1.p(),
                     CodeStubAssembler_GenerateEqualAndTryPatchCode_Lambda { this_: this },
                 );
-                result = Self::Equal_function_fn_ref(this, lhs, rhs, t_1.live(), var_type_feedback);
+                Self::Equal_function_fn_ref(this, lhs, rhs, t_1.live(), var_type_feedback)
             }
-        }
+        };
         TypedCodeAssemblerVariable_Int32T::op_assign(
             feedback_index,
             Self::EncodeEmbeddedFeedback_CompareOperationFeedback(
@@ -47141,8 +47092,7 @@ impl CodeStubAssembler {
         rt::local!(if_exception, CodeAssemblerLabel);
         CodeAssemblerLabel::ctor(if_exception, this as *mut CodeAssembler, CodeAssemblerLabel::kDeferred);
         let _if_exception = rt::guard(if_exception);
-        let mut result = TNode_Boolean::new();
-        {
+        let result: TNode_Boolean = {
             rt::local!(handler, ScopedExceptionHandler);
             ScopedExceptionHandler::ctor_CodeAssemblerLabel_ptr(
                 handler,
@@ -47157,16 +47107,16 @@ impl CodeStubAssembler {
                     t_1.p(),
                     CodeStubAssembler_GenerateLessThanAndTryPatchCode_Lambda { this_: this },
                 );
-                result = Self::RelationalComparison_function_fn_ref(
+                Self::RelationalComparison_function_fn_ref(
                     this,
                     operation::kLessThan,
                     lhs,
                     rhs,
                     t_1.live(),
                     var_type_feedback,
-                );
+                )
             }
-        }
+        };
         TypedCodeAssemblerVariable_Int32T::op_assign(
             feedback_index,
             Self::EncodeEmbeddedFeedback_CompareOperationFeedback(
@@ -47257,8 +47207,7 @@ impl CodeStubAssembler {
         rt::local!(if_exception, CodeAssemblerLabel);
         CodeAssemblerLabel::ctor(if_exception, this as *mut CodeAssembler, CodeAssemblerLabel::kDeferred);
         let _if_exception = rt::guard(if_exception);
-        let mut result = TNode_Boolean::new();
-        {
+        let result: TNode_Boolean = {
             rt::local!(handler, ScopedExceptionHandler);
             ScopedExceptionHandler::ctor_CodeAssemblerLabel_ptr(
                 handler,
@@ -47273,16 +47222,16 @@ impl CodeStubAssembler {
                     t_1.p(),
                     CodeStubAssembler_GenerateLessThanOrEqualAndTryPatchCode_Lambda { this_: this },
                 );
-                result = Self::RelationalComparison_function_fn_ref(
+                Self::RelationalComparison_function_fn_ref(
                     this,
                     operation::kLessThanOrEqual,
                     lhs,
                     rhs,
                     t_1.live(),
                     var_type_feedback,
-                );
+                )
             }
-        }
+        };
         TypedCodeAssemblerVariable_Int32T::op_assign(
             feedback_index,
             Self::EncodeEmbeddedFeedback_CompareOperationFeedback(
@@ -47373,8 +47322,7 @@ impl CodeStubAssembler {
         rt::local!(if_exception, CodeAssemblerLabel);
         CodeAssemblerLabel::ctor(if_exception, this as *mut CodeAssembler, CodeAssemblerLabel::kDeferred);
         let _if_exception = rt::guard(if_exception);
-        let mut result = TNode_Boolean::new();
-        {
+        let result: TNode_Boolean = {
             rt::local!(handler, ScopedExceptionHandler);
             ScopedExceptionHandler::ctor_CodeAssemblerLabel_ptr(
                 handler,
@@ -47389,16 +47337,16 @@ impl CodeStubAssembler {
                     t_1.p(),
                     CodeStubAssembler_GenerateGreaterThanAndTryPatchCode_Lambda { this_: this },
                 );
-                result = Self::RelationalComparison_function_fn_ref(
+                Self::RelationalComparison_function_fn_ref(
                     this,
                     operation::kGreaterThan,
                     lhs,
                     rhs,
                     t_1.live(),
                     var_type_feedback,
-                );
+                )
             }
-        }
+        };
         TypedCodeAssemblerVariable_Int32T::op_assign(
             feedback_index,
             Self::EncodeEmbeddedFeedback_CompareOperationFeedback(
@@ -47489,8 +47437,7 @@ impl CodeStubAssembler {
         rt::local!(if_exception, CodeAssemblerLabel);
         CodeAssemblerLabel::ctor(if_exception, this as *mut CodeAssembler, CodeAssemblerLabel::kDeferred);
         let _if_exception = rt::guard(if_exception);
-        let mut result = TNode_Boolean::new();
-        {
+        let result: TNode_Boolean = {
             rt::local!(handler, ScopedExceptionHandler);
             ScopedExceptionHandler::ctor_CodeAssemblerLabel_ptr(
                 handler,
@@ -47505,16 +47452,16 @@ impl CodeStubAssembler {
                     t_1.p(),
                     CodeStubAssembler_GenerateGreaterThanOrEqualAndTryPatchCode_Lambda { this_: this },
                 );
-                result = Self::RelationalComparison_function_fn_ref(
+                Self::RelationalComparison_function_fn_ref(
                     this,
                     operation::kGreaterThanOrEqual,
                     lhs,
                     rhs,
                     t_1.live(),
                     var_type_feedback,
-                );
+                )
             }
-        }
+        };
         TypedCodeAssemblerVariable_Int32T::op_assign(
             feedback_index,
             Self::EncodeEmbeddedFeedback_CompareOperationFeedback(
@@ -48000,18 +47947,11 @@ impl CodeStubAssembler {
         Self::Bind(this, smi_overflow);
         let lhs_f64 = Self::SmiToFloat64(this, lhs_smi);
         let rhs_f64 = Self::SmiToFloat64(this, rhs_smi);
-        let mut result_f64 = TNode_Float64T::new();
-        match op {
-            operation::kMultiply => {
-                result_f64 = CodeAssembler::Float64Mul(this as *mut CodeAssembler, lhs_f64, rhs_f64);
-            }
-            operation::kDivide => {
-                result_f64 = CodeAssembler::Float64Div(this as *mut CodeAssembler, lhs_f64, rhs_f64);
-            }
-            _ => {
-                rt::fatal!(V8_Fatal, c"unreachable code");
-            }
-        }
+        let result_f64: TNode_Float64T = match op {
+            operation::kMultiply => CodeAssembler::Float64Mul(this as *mut CodeAssembler, lhs_f64, rhs_f64),
+            operation::kDivide => CodeAssembler::Float64Div(this as *mut CodeAssembler, lhs_f64, rhs_f64),
+            _ => rt::fatal!(V8_Fatal, c"unreachable code"),
+        };
         Self::TailCallPatchBinopToNumberHandler(
             this,
             TNode_Number::new_HeapNumber(Self::AllocateHeapNumberWithValue(this, result_f64)),
@@ -48029,18 +47969,11 @@ impl CodeStubAssembler {
         rt::local!(widen, CodeAssemblerLabel);
         CodeAssemblerLabel::ctor(widen, this as *mut CodeAssembler, CodeAssemblerLabel::kDeferred);
         let _widen = rt::guard(widen);
-        let mut result = TNode_Number::new();
-        match op {
-            operation::kModulus => {
-                result = Self::SmiMod(this, lhs_smi, rhs_smi);
-            }
-            operation::kShiftLeft | operation::kShiftRightLogical => {
-                result = Self::BitwiseSmiOp(this, lhs_smi, rhs_smi, op);
-            }
-            _ => {
-                rt::fatal!(V8_Fatal, c"unreachable code");
-            }
-        }
+        let result: TNode_Number = match op {
+            operation::kModulus => Self::SmiMod(this, lhs_smi, rhs_smi),
+            operation::kShiftLeft | operation::kShiftRightLogical => Self::BitwiseSmiOp(this, lhs_smi, rhs_smi, op),
+            _ => rt::fatal!(V8_Fatal, c"unreachable code"),
+        };
         CodeAssembler::GotoIfNot(
             this as *mut CodeAssembler,
             TNode_IntegralT::new_BoolT(Self::TaggedIsSmi(this, TNode_MaybeObject::new_Number(result))),
@@ -48356,54 +48289,39 @@ impl CodeStubAssembler {
             CodeAssembler::Goto(this as *mut CodeAssembler, do_float);
         }
         Self::Bind(this, do_float);
-        let mut result_f64 = TNode_Float64T::new();
-        match op {
-            operation::kAdd => {
-                result_f64 = CodeAssembler::Float64Add(
-                    this as *mut CodeAssembler,
-                    TypedCodeAssemblerVariable_Float64T::value(var_lhs_f64),
-                    TypedCodeAssemblerVariable_Float64T::value(var_rhs_f64),
-                );
-            }
-            operation::kSubtract => {
-                result_f64 = CodeAssembler::Float64Sub(
-                    this as *mut CodeAssembler,
-                    TypedCodeAssemblerVariable_Float64T::value(var_lhs_f64),
-                    TypedCodeAssemblerVariable_Float64T::value(var_rhs_f64),
-                );
-            }
-            operation::kMultiply => {
-                result_f64 = CodeAssembler::Float64Mul(
-                    this as *mut CodeAssembler,
-                    TypedCodeAssemblerVariable_Float64T::value(var_lhs_f64),
-                    TypedCodeAssemblerVariable_Float64T::value(var_rhs_f64),
-                );
-            }
-            operation::kDivide => {
-                result_f64 = CodeAssembler::Float64Div(
-                    this as *mut CodeAssembler,
-                    TypedCodeAssemblerVariable_Float64T::value(var_lhs_f64),
-                    TypedCodeAssemblerVariable_Float64T::value(var_rhs_f64),
-                );
-            }
-            operation::kModulus => {
-                result_f64 = CodeAssembler::Float64Mod(
-                    this as *mut CodeAssembler,
-                    TypedCodeAssemblerVariable_Float64T::value(var_lhs_f64),
-                    TypedCodeAssemblerVariable_Float64T::value(var_rhs_f64),
-                );
-            }
-            operation::kExponentiate => {
-                result_f64 = CodeAssembler::Float64Pow(
-                    this as *mut CodeAssembler,
-                    TypedCodeAssemblerVariable_Float64T::value(var_lhs_f64),
-                    TypedCodeAssemblerVariable_Float64T::value(var_rhs_f64),
-                );
-            }
-            _ => {
-                rt::fatal!(V8_Fatal, c"unreachable code");
-            }
-        }
+        let result_f64: TNode_Float64T = match op {
+            operation::kAdd => CodeAssembler::Float64Add(
+                this as *mut CodeAssembler,
+                TypedCodeAssemblerVariable_Float64T::value(var_lhs_f64),
+                TypedCodeAssemblerVariable_Float64T::value(var_rhs_f64),
+            ),
+            operation::kSubtract => CodeAssembler::Float64Sub(
+                this as *mut CodeAssembler,
+                TypedCodeAssemblerVariable_Float64T::value(var_lhs_f64),
+                TypedCodeAssemblerVariable_Float64T::value(var_rhs_f64),
+            ),
+            operation::kMultiply => CodeAssembler::Float64Mul(
+                this as *mut CodeAssembler,
+                TypedCodeAssemblerVariable_Float64T::value(var_lhs_f64),
+                TypedCodeAssemblerVariable_Float64T::value(var_rhs_f64),
+            ),
+            operation::kDivide => CodeAssembler::Float64Div(
+                this as *mut CodeAssembler,
+                TypedCodeAssemblerVariable_Float64T::value(var_lhs_f64),
+                TypedCodeAssemblerVariable_Float64T::value(var_rhs_f64),
+            ),
+            operation::kModulus => CodeAssembler::Float64Mod(
+                this as *mut CodeAssembler,
+                TypedCodeAssemblerVariable_Float64T::value(var_lhs_f64),
+                TypedCodeAssemblerVariable_Float64T::value(var_rhs_f64),
+            ),
+            operation::kExponentiate => CodeAssembler::Float64Pow(
+                this as *mut CodeAssembler,
+                TypedCodeAssemblerVariable_Float64T::value(var_lhs_f64),
+                TypedCodeAssemblerVariable_Float64T::value(var_rhs_f64),
+            ),
+            _ => rt::fatal!(V8_Fatal, c"unreachable code"),
+        };
         TypedCodeAssemblerVariable_Object::op_assign(
             var_result,
             TNode_Object::new_HeapNumber(Self::AllocateHeapNumberWithValue(this, result_f64)),
@@ -56094,7 +56012,7 @@ impl CodeStubAssembler {
         context: TNode_Context,
         mut maybe_native_context: optional_TNode_NativeContext,
     ) -> TNode_JSFunction {
-        let sfi = Cast_d483(
+        Cast_d483(
             Isolate::root(CodeAssembler::isolate(this as *const CodeAssembler), function).base.GetHeapObject(),
             SourceLocation::CurrentIfDebug(),
         );
@@ -56326,9 +56244,8 @@ impl CodeStubAssembler {
             if_runtime,
             goto_hint::kNone,
         );
-        let mut length = TNode_Smi::new();
         let properties = Self::LoadSlowProperties(this, receiver);
-        length = Self::GetNumberOfElements_HashTableBase(
+        let length: TNode_Smi = Self::GetNumberOfElements_HashTableBase(
             this,
             CodeAssembler::UncheckedCast_HashTableBase_HeapObject(this as *mut CodeAssembler, properties),
         );
@@ -57506,31 +57423,30 @@ impl MetaTableAccessor {
     #[inline]
     pub unsafe fn OverallOffset(this: *mut Self, meta_table: TNode_ByteArray, index: TNode_IntPtrT) -> TNode_IntPtrT {
         let offset_to_data_minus_tag: i32 = ByteArray::OffsetOfDataStart_ByteArray().wrapping_sub(kHeapObjectTag);
-        let mut overall_offset = TNode_IntPtrT::new();
         let size = (*this).mt.MemSize() as i32;
         let mut constant: isize = 0;
-        if CodeAssembler::TryToIntPtrConstant_TNode_IntegralT(
+        let overall_offset: TNode_IntPtrT = if CodeAssembler::TryToIntPtrConstant_TNode_IntegralT(
             (*this).csa as *mut CodeAssembler,
             TNode_IntegralT::new_IntPtrT(index),
             &raw mut constant,
         ) {
             let index_offset: isize = constant.wrapping_mul(size as isize);
-            overall_offset = CodeAssembler::IntPtrConstant(
+            CodeAssembler::IntPtrConstant(
                 (*this).csa as *mut CodeAssembler,
                 (offset_to_data_minus_tag as isize).wrapping_add(index_offset),
-            );
+            )
         } else {
             let index_offset = CodeAssembler::IntPtrMul_TNode_IntPtrT(
                 (*this).csa as *mut CodeAssembler,
                 index,
                 CodeAssembler::IntPtrConstant((*this).csa as *mut CodeAssembler, size as isize),
             );
-            overall_offset = CodeAssembler::IntPtrAdd_TNode_IntPtrT(
+            CodeAssembler::IntPtrAdd_TNode_IntPtrT(
                 (*this).csa as *mut CodeAssembler,
                 CodeAssembler::IntPtrConstant((*this).csa as *mut CodeAssembler, offset_to_data_minus_tag as isize),
                 index_offset,
-            );
-        }
+            )
+        };
         overall_offset
     }
 }
@@ -59284,10 +59200,9 @@ impl CodeStubAssembler {
             CodeAssembler::IntPtrConstant(this as *mut CodeAssembler, MutablePage::MarkingBitmapOffset()),
         );
         // Temp variable to calculate cell offset in bitmap.
-        let mut r0 = TNode_WordT::new();
         let shift =
             (MarkingBitmap::kBitsPerCellLog2 + kTaggedSizeLog2 as u32 - MarkingBitmap::kBytesPerCellLog2) as i32;
-        r0 = CodeAssembler::WordShr_TNode_IntegralT(
+        let mut r0: TNode_WordT = CodeAssembler::WordShr_TNode_IntegralT(
             this as *mut CodeAssembler,
             TNode_WordT::new_IntPtrT(object),
             TNode_IntegralT::new_IntPtrT(CodeAssembler::IntPtrConstant(this as *mut CodeAssembler, shift as isize)),
@@ -59307,8 +59222,7 @@ impl CodeStubAssembler {
             CodeAssembler::Signed(this as *mut CodeAssembler, r0),
         );
         // Temp variable to calculate bit offset in cell.
-        let mut r1 = TNode_WordT::new();
-        r1 = CodeAssembler::WordShr_TNode_IntegralT(
+        let mut r1: TNode_WordT = CodeAssembler::WordShr_TNode_IntegralT(
             this as *mut CodeAssembler,
             TNode_WordT::new_IntPtrT(object),
             TNode_IntegralT::new_IntPtrT(CodeAssembler::IntPtrConstant(
@@ -59415,16 +59329,6 @@ impl CodeStubAssembler {
         Self::PositiveSmiToUint32(this, from)
     }
 }
-
-pub static CodeStubAssembler_TYPE_INFO: rt::Const<rt::TypeInfo<rt::Bases<2>>> =
-    rt::Const::new(rt::TypeInfo::with_bases(
-        c"N2v88internal17CodeStubAssemblerE",
-        0,
-        [
-            rt::BaseInfo::at(CodeAssembler_TYPE_INFO.p(), 0, true),
-            rt::BaseInfo::at(TorqueGeneratedExportedMacrosAssembler_TYPE_INFO.p(), 8, true),
-        ],
-    ));
 
 // Provides JavaScript-specific "macro-assembler" functionality on top of the
 // CodeAssembler. By factoring the JavaScript-isms out of the CodeAssembler,
@@ -60211,9 +60115,8 @@ impl CodeStubAssembler {
 
     #[inline]
     pub unsafe fn SmiShr(this: *mut Self, a: TNode_Smi, shift: i32) -> TNode_Smi {
-        let mut result = TNode_Smi::new();
-        if kTaggedSize == kInt64Size {
-            result = CodeAssembler::BitcastWordToTaggedSigned(
+        let result: TNode_Smi = if kTaggedSize == kInt64Size {
+            CodeAssembler::BitcastWordToTaggedSigned(
                 this as *mut CodeAssembler,
                 TNode_WordT::new_IntPtrT(CodeAssembler::WordAnd_TNode_IntPtrT(
                     this as *mut CodeAssembler,
@@ -60230,12 +60133,12 @@ impl CodeStubAssembler {
                         TNode_0ae0::new_Smi(CodeAssembler::SmiConstant(this as *mut CodeAssembler, -1)),
                     ),
                 )),
-            );
+            )
         } else {
             // For pointer compressed Smis, we want to make sure that we truncate to
             // int32 before shifting, to avoid the values of the top 32-bits from
             // leaking into the sign bit of the smi.
-            result = CodeAssembler::BitcastWordToTaggedSigned(
+            CodeAssembler::BitcastWordToTaggedSigned(
                 this as *mut CodeAssembler,
                 TNode_WordT::new_IntPtrT(CodeAssembler::WordAnd_TNode_IntPtrT(
                     this as *mut CodeAssembler,
@@ -60258,8 +60161,8 @@ impl CodeStubAssembler {
                         TNode_0ae0::new_Smi(CodeAssembler::SmiConstant(this as *mut CodeAssembler, -1)),
                     ),
                 )),
-            );
-        }
+            )
+        };
         result
     }
 
@@ -68720,8 +68623,7 @@ impl CodeStubAssembler {
             return;
         }
         let rep: MachineRepresentation = MachineRepresentationOf_Map::value;
-        let mut write_barrier: StoreToObjectWriteBarrier = store_to_object_write_barrier::kFull;
-        write_barrier = store_to_object_write_barrier::kMap;
+        let write_barrier: StoreToObjectWriteBarrier = store_to_object_write_barrier::kMap;
         let offset = CodeAssembler::IntPtrSub_TNode_IntPtrT(
             this as *mut CodeAssembler,
             reference.offset,
@@ -69121,8 +69023,7 @@ impl CodeStubAssembler {
             return;
         }
         let rep: MachineRepresentation = MachineRepresentationOf_Smi::value;
-        let mut write_barrier: StoreToObjectWriteBarrier = store_to_object_write_barrier::kFull;
-        write_barrier = store_to_object_write_barrier::kNone;
+        let write_barrier: StoreToObjectWriteBarrier = store_to_object_write_barrier::kNone;
         let offset = CodeAssembler::IntPtrSub_TNode_IntPtrT(
             this as *mut CodeAssembler,
             reference.offset,

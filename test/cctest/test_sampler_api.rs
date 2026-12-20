@@ -237,15 +237,15 @@ impl SamplingTestHelper {
                         (*(*event).name()).len,
                         rt::zeroed!(allocator_i8),
                     );
-                    string::__Cr_op_assign_string_ref_7549b(&raw mut (*entry).name, t_1.live())
-                };
+                    string::__Cr_op_assign_string_ref_7549b(&raw mut (*entry).name, t_1.live());
+                }
                 (*entry).code_start = (*event).code_start;
                 (*entry).code_len = (*event).code_len;
                 {
                     rt::temp!(t_2, __Cr_pair_const_void_ptr_CodeEventEntry_9dfc6);
                     make_pair_void_ptr_ref_CodeEventEntry_ref(t_2.p(), (*entry).code_start, entry);
-                    map_const_void_ptr_CodeEventEntry::insert_44dd(&raw mut (*this).code_entries_, t_2.live())
-                };
+                    map_const_void_ptr_CodeEventEntry::insert_44dd(&raw mut (*this).code_entries_, t_2.live());
+                }
             }
             JitCodeEvent::CODE_MOVED => {
                 let it = map_const_void_ptr_CodeEventEntry::find(
@@ -269,15 +269,15 @@ impl SamplingTestHelper {
                         (*(*event).name()).len,
                         rt::zeroed!(allocator_i8),
                     );
-                    string::__Cr_op_assign_string_ref_7549b(&raw mut (*entry).name, t_3.live())
-                };
+                    string::__Cr_op_assign_string_ref_7549b(&raw mut (*entry).name, t_3.live());
+                }
                 (*entry).code_start = *(*event).new_code_start();
                 (*entry).code_len = (*event).code_len;
                 {
                     rt::temp!(t_4, __Cr_pair_const_void_ptr_CodeEventEntry_9dfc6);
                     make_pair_void_ptr_ref_CodeEventEntry_ref(t_4.p(), (*entry).code_start, entry);
-                    map_const_void_ptr_CodeEventEntry::insert_44dd(&raw mut (*this).code_entries_, t_4.live())
-                };
+                    map_const_void_ptr_CodeEventEntry::insert_44dd(&raw mut (*this).code_entries_, t_4.live());
+                }
             }
             JitCodeEvent::CODE_REMOVED => {
                 map_const_void_ptr_CodeEventEntry::erase(

@@ -2044,14 +2044,14 @@ impl ArrayTest_IterateWithGC_Test_TestBody_Lambda {
                 {
                     rt::temp!(t_1, string);
                     to_string_isize(t_1.p(), rt::f64_to_isize(val));
-                    string::__Cr_op_assign_string_ref_7549b(val_str, t_1.live())
-                };
+                    string::__Cr_op_assign_string_ref_7549b(val_str, t_1.live());
+                }
             } else {
                 {
                     rt::temp!(t_2, string);
                     to_string_f64(t_2.p(), val);
-                    string::__Cr_op_assign_string_ref_7549b(val_str, t_2.live())
-                };
+                    string::__Cr_op_assign_string_ref_7549b(val_str, t_2.live());
+                }
                 // Strip trailing zeroes for clean comparison with "1.5", "2.5", "3.5"
                 string::erase_usize(
                     val_str,

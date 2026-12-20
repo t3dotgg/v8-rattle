@@ -1665,8 +1665,8 @@ impl Scheduler {
             i = i.wrapping_add(1);
             let id2 = *(new_cache_entries as *mut i32).offset(i as isize);
             i = i.wrapping_add(1);
-            let mut mapping = std::ptr::null_mut::<ZoneMap_i32_BasicBlock_ptr>();
             let entry = map_i32_324c::find(&raw mut (*this).common_dominator_cache_.base, &raw const id1);
+            let mapping: *mut ZoneMap_i32_BasicBlock_ptr;
             if op_eq___map_iterator_5e1c_ref(entry, map_i32_324c::end(&raw mut (*this).common_dominator_cache_.base)) {
                 mapping = Zone::New_ade4((*this).zone_, &raw mut (*this).zone_);
                 *map_i32_324c::op_index(&raw mut (*this).common_dominator_cache_.base, &raw const id1) = mapping;
@@ -2594,8 +2594,8 @@ impl Scheduler {
                         c"Schedule before control flow fusion:\n".as_ptr() as *const [i8; 38],
                     ),
                     (*this).schedule_,
-                )
-            };
+                );
+            }
         }
         // Iterate on phase 1: Build control-flow graph.
         CFGBuilder::Run_BasicBlock_ptr((*this).control_flow_builder_, block, node);
@@ -2673,8 +2673,8 @@ impl Scheduler {
                         c"Schedule after control flow fusion:\n".as_ptr() as *const [i8; 37],
                     ),
                     (*this).schedule_,
-                )
-            };
+                );
+            }
         }
     }
 

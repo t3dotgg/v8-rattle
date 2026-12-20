@@ -194,7 +194,7 @@ impl ProcessorImpl {
                 if Self::should_terminate(this) {
                     return;
                 }
-                let overflow = AddAndReturnOverflow(p_out, p_in2);
+                AddAndReturnOverflow(p_out, p_in2);
                 // m[j] = m[i] * m[i+1]
                 if i > 0 {
                     let mut copied: bool = false;

@@ -241,8 +241,8 @@ pub unsafe fn OpenFileForWriting(output_file: *const string) -> *mut _IO_FILE {
                     output_file,
                 ),
                 c"\"".as_ptr(),
-            )
-        };
+            );
+        }
     }
     fileout
 }
@@ -462,8 +462,8 @@ impl Random {
                         c"Condition range > 0 failed. ".as_ptr(),
                     ),
                     c"Cannot generate a number in the range [0, 0).".as_ptr(),
-                )
-            };
+                );
+            }
         }
         if !IsTrue(range <= Self::kMaxRange) {
             {
@@ -495,8 +495,8 @@ impl Random {
                         Self::kMaxRange,
                     ),
                     c").".as_ptr(),
-                )
-            };
+                );
+            }
         }
         // Converting via modulus introduces a bit of downward bias, but
         // it's simple, and a linear congruential generator isn't too good
@@ -717,8 +717,8 @@ impl MarkAsIgnored {
             set_string::__Cr_insert_string_ref_2a76d(GetIgnoredParameterizedTestSuites(), {
                 string::ctor_0(t_1.p(), test_suite, rt::zeroed!(allocator_i8));
                 t_1.live()
-            })
-        };
+            });
+        }
     }
 }
 
@@ -777,8 +777,8 @@ pub unsafe fn InsertSyntheticTestCase(name: *const string, location: *mut CodeLo
                 CodeLocation::internal_ctor_CodeLocation_ref_6ea72(&raw mut (*v_7).location, location);
                 t_6.live()
             },
-        )
-    };
+        );
+    }
 }
 
 pub static InsertSyntheticTestCase_kMissingInstantiation: rt::Const<[i8; 378]> = rt::Const::new(rt::chars(b" is defined via TEST_P, but never instantiated. None of the test cases will run. Either no INSTANTIATE_TEST_SUITE_P is provided or the only ones provided expand to nothing.\n\nIdeally, TEST_P definitions should only ever be included as part of binaries that intend to use them. (As opposed to, for example, being placed in a library that may be linked in to get other utilities.)"));
@@ -854,8 +854,8 @@ impl TypeParameterizedTestSuiteRegistry {
                     t_3.live()
                 });
                 t_2.live()
-            })
-        };
+            });
+        }
     }
 
     pub unsafe fn RegisterInstantiation(this: *mut Self, test_suite_name: *const i8) {
@@ -884,8 +884,8 @@ impl TypeParameterizedTestSuiteRegistry {
                         test_suite_name,
                     ),
                     c"'".as_ptr(),
-                )
-            };
+                );
+            }
         }
     }
 
@@ -958,8 +958,8 @@ impl TypeParameterizedTestSuiteRegistry {
                             pair_const_string_fc4f::ctor(&raw mut (*v_6).testcase, testcase);
                             t_5.live()
                         },
-                    )
-                };
+                    );
+                }
             }
             __map_iterator_87bd::op_inc(&raw mut begin_1);
         }
@@ -1141,8 +1141,8 @@ impl UnitTestOptions {
                         t_10.live()
                     },
                 );
-                FilePath::op_assign(output_name, t_7.live())
-            };
+                FilePath::op_assign(output_name, t_7.live());
+            }
         }
         if !FilePath::IsDirectory(output_name) {
             string::__Cr_ctor_string_ref_366d5(ret, FilePath::string(output_name));
@@ -1387,8 +1387,8 @@ impl PositiveAndNegativeUnitTestFilter {
                     }
                     t_2.live()
                 });
-                UnitTestFilter::op_assign(&raw mut (*this).positive_filter_, t_1.live())
-            };
+                UnitTestFilter::op_assign(&raw mut (*this).positive_filter_, t_1.live());
+            }
             // TODO(b/214626361): Fail on multiple '-' characters
             // For the moment to preserve old behavior we concatenate the rest of the
             // string parts with `-` as separator to generate the negative filter.
@@ -1415,15 +1415,15 @@ impl PositiveAndNegativeUnitTestFilter {
                         },
                         vector_string::__Cr_op_index_usize_63c67(&raw mut positive_and_negative_filters, i),
                     );
-                    string::__Cr_op_assign_string_ref_7549b(negative_filter_string, t_3.live())
-                };
+                    string::__Cr_op_assign_string_ref_7549b(negative_filter_string, t_3.live());
+                }
                 i = i.wrapping_add(1);
             }
             {
                 rt::temp!(t_5, UnitTestFilter);
                 UnitTestFilter::ctor(t_5.p(), negative_filter_string);
-                UnitTestFilter::op_assign(&raw mut (*this).negative_filter_, t_5.live())
-            };
+                UnitTestFilter::op_assign(&raw mut (*this).negative_filter_, t_5.live());
+            }
         } else {
             // In case we don't have a negative filter and positive filter is ""
             // we do not use kUniversalFilter by design as opposed to when we have a
@@ -1431,8 +1431,8 @@ impl PositiveAndNegativeUnitTestFilter {
             {
                 rt::temp!(t_6, UnitTestFilter);
                 UnitTestFilter::ctor(t_6.p(), positive_filter);
-                UnitTestFilter::op_assign(&raw mut (*this).positive_filter_, t_6.live())
-            };
+                UnitTestFilter::op_assign(&raw mut (*this).positive_filter_, t_6.live());
+            }
         }
     }
 
@@ -1965,8 +1965,8 @@ pub unsafe fn StreamWideCharsToMessage(wstr: *const i32, length: usize, msg: *mu
             {
                 rt::temp!(t_1, string);
                 WideStringToUtf8(t_1.p(), wstr.add(i), length.wrapping_sub(i) as i32);
-                Message::op_shl_string(msg, t_1.live())
-            };
+                Message::op_shl_string(msg, t_1.live());
+            }
             while i != length && *wstr.add(i) != 0 {
                 i = i.wrapping_add(1);
             }
@@ -2575,8 +2575,8 @@ pub unsafe fn EqFailure(
                         CreateUnifiedDiff(t_1.p(), lhs_lines, rhs_lines, 2);
                         t_1.live()
                     },
-                )
-            };
+                );
+            }
         }
     }
     {
@@ -3289,7 +3289,7 @@ pub unsafe fn WideStringToUtf8(ret: *mut string, str_: *const i32, mut num_chars
     let _stream = rt::guard(stream);
     let mut i: i32 = 0;
     while i < num_chars {
-        let mut unicode_code_point: u32 = 0;
+        let unicode_code_point: u32;
         if *str_.offset(i as isize) == 0 {
             break;
         } else if i.wrapping_add(1) < num_chars
@@ -3308,8 +3308,8 @@ pub unsafe fn WideStringToUtf8(ret: *mut string, str_: *const i32, mut num_chars
             op_shl_i8_char_traits_i8_allocator_i8((stream as *mut u8).add(16) as *mut ostream, {
                 CodePointToUtf8(t_1.p(), unicode_code_point);
                 t_1.live()
-            })
-        };
+            });
+        }
         i = i.wrapping_add(1);
     }
     StringStreamToString(ret, stream);
@@ -3759,8 +3759,8 @@ pub unsafe fn GetReservedAttributesForElement(ret: *mut vector_string, xml_eleme
                     c"Unrecognized xml_element provided: ".as_ptr(),
                 ),
                 xml_element,
-            )
-        };
+            );
+        }
     }
     // This code is unreachable but some compilers may not realizes that.
     *ret = vector_string::__Cr_new_5aa64();
@@ -3793,8 +3793,8 @@ pub unsafe fn GetReservedOutputAttributesForElement(ret: *mut vector_string, xml
                     c"Unrecognized xml_element provided: ".as_ptr(),
                 ),
                 xml_element,
-            )
-        };
+            );
+        }
     }
     // This code is unreachable but some compilers may not realizes that.
     *ret = vector_string::__Cr_new_5aa64();
@@ -4479,8 +4479,8 @@ pub unsafe fn ReportInvalidTestSuiteType(test_suite_name: *const i8, code_locati
                 Message::GetString(t_3.p(), errors);
                 t_3.live()
             },
-        )
-    };
+        );
+    }
 }
 
 impl UnitTestImpl {
@@ -5152,8 +5152,8 @@ impl PrettyUnitTestResultPrinter {
                         t_2.live()
                     })
                 ),
-            )
-        };
+            );
+        }
         fflush(*stdout.p());
     }
 
@@ -5232,8 +5232,8 @@ impl PrettyUnitTestResultPrinter {
                         });
                         t_1.live()
                     })),
-                )
-            };
+                );
+            }
         } else {
             rt::printf(c"\n".as_ptr(), rt::va!());
         }
@@ -5264,8 +5264,8 @@ impl PrettyUnitTestResultPrinter {
                         t_1.live()
                     })
                 ),
-            )
-        };
+            );
+        }
         fflush(*stdout.p());
     }
 
@@ -5287,8 +5287,8 @@ impl PrettyUnitTestResultPrinter {
                     FormatTestCount(t_1.p(), failed_test_count);
                     t_1.live()
                 })),
-            )
-        };
+            );
+        }
         let mut i: i32 = 0;
         while i < UnitTest::total_test_suite_count(unit_test) {
             'next: {
@@ -5400,8 +5400,8 @@ impl PrettyUnitTestResultPrinter {
                         t_2.live()
                     })
                 ),
-            )
-        };
+            );
+        }
         if *FLAGS_gtest_print_time.p() {
             {
                 let mut t_4 = rt::room!(isize);
@@ -5415,8 +5415,8 @@ impl PrettyUnitTestResultPrinter {
                         });
                         t_3.live()
                     })),
-                )
-            };
+                );
+            }
         }
         rt::printf(c"\n".as_ptr(), rt::va!());
         ColoredPrintf(g_test_color::kGreen, c"[  PASSED  ] ".as_ptr(), rt::va!());
@@ -5428,8 +5428,8 @@ impl PrettyUnitTestResultPrinter {
                     FormatTestCount(t_5.p(), UnitTest::successful_test_count(unit_test));
                     t_5.live()
                 })),
-            )
-        };
+            );
+        }
         let skipped_test_count = UnitTest::skipped_test_count(unit_test);
         if skipped_test_count > 0 {
             ColoredPrintf(g_test_color::kGreen, c"[  SKIPPED ] ".as_ptr(), rt::va!());
@@ -5441,8 +5441,8 @@ impl PrettyUnitTestResultPrinter {
                         FormatTestCount(t_6.p(), skipped_test_count);
                         t_6.live()
                     })),
-                )
-            };
+                );
+            }
             Self::PrintSkippedTests(unit_test);
         }
         if !UnitTest::Passed(unit_test) {
@@ -5607,8 +5607,8 @@ impl BriefUnitTestResultPrinter {
                             });
                             t_1.live()
                         })),
-                    )
-                };
+                    );
+                }
             } else {
                 rt::printf(c"\n".as_ptr(), rt::va!());
             }
@@ -5633,8 +5633,8 @@ impl BriefUnitTestResultPrinter {
                         t_2.live()
                     })
                 ),
-            )
-        };
+            );
+        }
         if *FLAGS_gtest_print_time.p() {
             {
                 let mut t_4 = rt::room!(isize);
@@ -5648,8 +5648,8 @@ impl BriefUnitTestResultPrinter {
                         });
                         t_3.live()
                     })),
-                )
-            };
+                );
+            }
         }
         rt::printf(c"\n".as_ptr(), rt::va!());
         ColoredPrintf(g_test_color::kGreen, c"[  PASSED  ] ".as_ptr(), rt::va!());
@@ -5661,8 +5661,8 @@ impl BriefUnitTestResultPrinter {
                     FormatTestCount(t_5.p(), UnitTest::successful_test_count(unit_test));
                     t_5.live()
                 })),
-            )
-        };
+            );
+        }
         let skipped_test_count = UnitTest::skipped_test_count(unit_test);
         if skipped_test_count > 0 {
             ColoredPrintf(g_test_color::kGreen, c"[  SKIPPED ] ".as_ptr(), rt::va!());
@@ -5674,8 +5674,8 @@ impl BriefUnitTestResultPrinter {
                         FormatTestCount(t_6.p(), skipped_test_count);
                         t_6.live()
                     })),
-                )
-            };
+                );
+            }
         }
         let num_disabled = UnitTest::reportable_disabled_test_count(unit_test);
         if num_disabled != 0 && !*FLAGS_gtest_also_run_disabled_tests.p() {
@@ -6119,8 +6119,8 @@ impl XmlUnitTestResultPrinter {
                 op_shl_char_traits_i8_i8_ptr(
                     GTestLog::GetStream(t_1.live()),
                     c"XML output file may not be null".as_ptr(),
-                )
-            };
+                );
+            }
         }
     }
 
@@ -6140,8 +6140,8 @@ impl XmlUnitTestResultPrinter {
                     StringStreamToString(t_1.p(), stream);
                     t_1.live()
                 })),
-            )
-        };
+            );
+        }
         fclose(xmlout);
     }
 
@@ -6160,8 +6160,8 @@ impl XmlUnitTestResultPrinter {
                     StringStreamToString(t_1.p(), stream);
                     t_1.live()
                 })),
-            )
-        };
+            );
+        }
         fclose(xmlout);
     }
 
@@ -6229,8 +6229,8 @@ impl XmlUnitTestResultPrinter {
                                         },
                                     ),
                                     c";".as_ptr() as *const [i8; 2],
-                                )
-                            };
+                                );
+                            }
                         } else {
                             Message::testing_op_shl_i8_i8_ref_132_fc2ee(m, ch);
                         }
@@ -6451,8 +6451,8 @@ impl XmlUnitTestResultPrinter {
                     c"../../third_party/googletest/src/googletest/src/gtest.cc".as_ptr(),
                     4264,
                 );
-                op_shl_char_traits_i8_i8_ptr(op_shl_i8_char_traits_i8_allocator_i8(op_shl_char_traits_i8_i8_ptr(op_shl_i8_char_traits_i8_allocator_i8(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(GTestLog::GetStream(t_1.live()), c"Condition std::find(allowed_names.begin(), allowed_names.end(), name) != allowed_names.end() failed. ".as_ptr()), c"Attribute ".as_ptr()), name), c" is not allowed for element <".as_ptr()), element_name), c">.".as_ptr())
-            };
+                op_shl_char_traits_i8_i8_ptr(op_shl_i8_char_traits_i8_allocator_i8(op_shl_char_traits_i8_i8_ptr(op_shl_i8_char_traits_i8_allocator_i8(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(GTestLog::GetStream(t_1.live()), c"Condition std::find(allowed_names.begin(), allowed_names.end(), name) != allowed_names.end() failed. ".as_ptr()), c"Attribute ".as_ptr()), name), c" is not allowed for element <".as_ptr()), element_name), c">.".as_ptr());
+            }
         }
         {
             rt::temp!(t_2, string);
@@ -6471,8 +6471,8 @@ impl XmlUnitTestResultPrinter {
                     },
                 ),
                 c"\"".as_ptr(),
-            )
-        };
+            );
+        }
     }
 
     // Streams a test suite XML stanza containing the given test result.
@@ -6912,8 +6912,8 @@ impl XmlUnitTestResultPrinter {
                             },
                         ),
                         c"\" type=\"\">".as_ptr(),
-                    )
-                };
+                    );
+                }
                 let mut detail = rt::room!(string);
                 {
                     rt::temp!(t_3, string);
@@ -6965,8 +6965,8 @@ impl XmlUnitTestResultPrinter {
                             },
                         ),
                         c"\">".as_ptr(),
-                    )
-                };
+                    );
+                }
                 let mut detail = rt::room!(string);
                 {
                     rt::temp!(t_7, string);
@@ -7328,8 +7328,8 @@ impl XmlUnitTestResultPrinter {
                         },
                     ),
                     c"\"".as_ptr(),
-                )
-            };
+                );
+            }
             {
                 rt::temp!(t_4, string);
                 rt::temp!(t_3, string);
@@ -7345,8 +7345,8 @@ impl XmlUnitTestResultPrinter {
                         },
                     ),
                     c"\"".as_ptr(),
-                )
-            };
+                );
+            }
             op_shl_char_traits_i8_i8_ptr(stream, c"/>\n".as_ptr());
             i = i.wrapping_add(1);
         }
@@ -7477,8 +7477,8 @@ impl JsonUnitTestResultPrinter {
                 op_shl_char_traits_i8_i8_ptr(
                     GTestLog::GetStream(t_1.live()),
                     c"JSON output file may not be null".as_ptr(),
-                )
-            };
+                );
+            }
         }
     }
 
@@ -7497,8 +7497,8 @@ impl JsonUnitTestResultPrinter {
                     StringStreamToString(t_1.p(), stream);
                     t_1.live()
                 })),
-            )
-        };
+            );
+        }
         fclose(jsonout);
     }
 
@@ -7542,8 +7542,8 @@ impl JsonUnitTestResultPrinter {
                                     String_::FormatByte(t_1.p(), ch as u8);
                                     t_1.live()
                                 },
-                            )
-                        };
+                            );
+                        }
                     } else {
                         Message::testing_op_shl_i8_i8_ref_132_fc2ee(m, ch);
                     }
@@ -7704,8 +7704,8 @@ impl JsonUnitTestResultPrinter {
                     c"../../third_party/googletest/src/googletest/src/gtest.cc".as_ptr(),
                     4702,
                 );
-                op_shl_char_traits_i8_i8_ptr(op_shl_i8_char_traits_i8_allocator_i8(op_shl_char_traits_i8_i8_ptr(op_shl_i8_char_traits_i8_allocator_i8(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(GTestLog::GetStream(t_1.live()), c"Condition std::find(allowed_names.begin(), allowed_names.end(), name) != allowed_names.end() failed. ".as_ptr()), c"Key \"".as_ptr()), name), c"\" is not allowed for value \"".as_ptr()), element_name), c"\".".as_ptr())
-            };
+                op_shl_char_traits_i8_i8_ptr(op_shl_i8_char_traits_i8_allocator_i8(op_shl_char_traits_i8_i8_ptr(op_shl_i8_char_traits_i8_allocator_i8(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(GTestLog::GetStream(t_1.live()), c"Condition std::find(allowed_names.begin(), allowed_names.end(), name) != allowed_names.end() failed. ".as_ptr()), c"Key \"".as_ptr()), name), c"\" is not allowed for value \"".as_ptr()), element_name), c"\".".as_ptr());
+            }
         }
         {
             rt::temp!(t_2, string);
@@ -7727,8 +7727,8 @@ impl JsonUnitTestResultPrinter {
                     },
                 ),
                 c"\"".as_ptr(),
-            )
-        };
+            );
+        }
         if comma {
             op_shl_char_traits_i8_i8_ptr(stream, c",\n".as_ptr());
         }
@@ -7761,8 +7761,8 @@ impl JsonUnitTestResultPrinter {
                     c"../../third_party/googletest/src/googletest/src/gtest.cc".as_ptr(),
                     4717,
                 );
-                op_shl_char_traits_i8_i8_ptr(op_shl_i8_char_traits_i8_allocator_i8(op_shl_char_traits_i8_i8_ptr(op_shl_i8_char_traits_i8_allocator_i8(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(GTestLog::GetStream(t_1.live()), c"Condition std::find(allowed_names.begin(), allowed_names.end(), name) != allowed_names.end() failed. ".as_ptr()), c"Key \"".as_ptr()), name), c"\" is not allowed for value \"".as_ptr()), element_name), c"\".".as_ptr())
-            };
+                op_shl_char_traits_i8_i8_ptr(op_shl_i8_char_traits_i8_allocator_i8(op_shl_char_traits_i8_i8_ptr(op_shl_i8_char_traits_i8_allocator_i8(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(GTestLog::GetStream(t_1.live()), c"Condition std::find(allowed_names.begin(), allowed_names.end(), name) != allowed_names.end() failed. ".as_ptr()), c"Key \"".as_ptr()), name), c"\" is not allowed for value \"".as_ptr()), element_name), c"\".".as_ptr());
+            }
         }
         {
             rt::temp!(t_2, string);
@@ -7781,8 +7781,8 @@ impl JsonUnitTestResultPrinter {
                     StreamableToString_i32(t_2.p(), &raw const value);
                     t_2.live()
                 },
-            )
-        };
+            );
+        }
         if comma {
             op_shl_char_traits_i8_i8_ptr(stream, c",\n".as_ptr());
         }
@@ -7794,8 +7794,8 @@ impl JsonUnitTestResultPrinter {
         {
             rt::temp!(t_1, string);
             Indent(t_1.p(), 4);
-            op_shl_char_traits_i8_i8_ptr(op_shl_i8_char_traits_i8_allocator_i8(stream, t_1.live()), c"{\n".as_ptr())
-        };
+            op_shl_char_traits_i8_i8_ptr(op_shl_i8_char_traits_i8_allocator_i8(stream, t_1.live()), c"{\n".as_ptr());
+        }
         {
             rt::temp!(t_2, string);
             rt::temp!(t_3, string);
@@ -7976,8 +7976,8 @@ impl JsonUnitTestResultPrinter {
             op_shl_char_traits_i8_i8_ptr(
                 op_shl_i8_char_traits_i8_allocator_i8(stream, t_29.live()),
                 c"\"testsuite\": [\n".as_ptr(),
-            )
-        };
+            );
+        }
         Self::OutputJsonTestCaseForTestResult(stream, result);
         // Finish the test suite.
         {
@@ -7998,8 +7998,8 @@ impl JsonUnitTestResultPrinter {
                     },
                 ),
                 c"}".as_ptr(),
-            )
-        };
+            );
+        }
     }
 
     // Streams a test case JSON stanza containing the given test result.
@@ -8008,8 +8008,8 @@ impl JsonUnitTestResultPrinter {
         {
             rt::temp!(t_1, string);
             Indent(t_1.p(), 8);
-            op_shl_char_traits_i8_i8_ptr(op_shl_i8_char_traits_i8_allocator_i8(stream, t_1.live()), c"{\n".as_ptr())
-        };
+            op_shl_char_traits_i8_i8_ptr(op_shl_i8_char_traits_i8_allocator_i8(stream, t_1.live()), c"{\n".as_ptr());
+        }
         {
             rt::temp!(t_2, string);
             rt::temp!(t_3, string);
@@ -8161,8 +8161,8 @@ impl JsonUnitTestResultPrinter {
                 Indent(t_27.p(), 10);
                 t_27.live()
             });
-            op_shl_i8_char_traits_i8_allocator_i8(stream, t_26.live())
-        };
+            op_shl_i8_char_traits_i8_allocator_i8(stream, t_26.live());
+        }
         // Output the actual test result.
         Self::OutputJsonTestResult(stream, result);
     }
@@ -8179,8 +8179,8 @@ impl JsonUnitTestResultPrinter {
         {
             rt::temp!(t_1, string);
             Indent(t_1.p(), 8);
-            op_shl_char_traits_i8_i8_ptr(op_shl_i8_char_traits_i8_allocator_i8(stream, t_1.live()), c"{\n".as_ptr())
-        };
+            op_shl_char_traits_i8_i8_ptr(op_shl_i8_char_traits_i8_allocator_i8(stream, t_1.live()), c"{\n".as_ptr());
+        }
         {
             rt::temp!(t_2, string);
             rt::temp!(t_3, string);
@@ -8263,8 +8263,8 @@ impl JsonUnitTestResultPrinter {
                         t_11.live()
                     }),
                     c"}".as_ptr(),
-                )
-            };
+                );
+            }
             return;
         } else {
             op_shl_char_traits_i8_i8_ptr(stream, c",\n".as_ptr());
@@ -8364,8 +8364,8 @@ impl JsonUnitTestResultPrinter {
         {
             rt::temp!(t_22, string);
             Self::TestPropertiesAsJson(t_22.p(), result, &raw const kIndent);
-            op_shl_i8_char_traits_i8_allocator_i8(stream, t_22.live())
-        };
+            op_shl_i8_char_traits_i8_allocator_i8(stream, t_22.live());
+        }
         Self::OutputJsonTestResult(stream, result);
     }
 
@@ -8545,8 +8545,8 @@ impl JsonUnitTestResultPrinter {
                     t_5.live()
                 }),
                 c"}".as_ptr(),
-            )
-        };
+            );
+        }
     }
 
     // Prints an JSON representation of a TestSuite object
@@ -8560,8 +8560,8 @@ impl JsonUnitTestResultPrinter {
         {
             rt::temp!(t_1, string);
             Indent(t_1.p(), 4);
-            op_shl_char_traits_i8_i8_ptr(op_shl_i8_char_traits_i8_allocator_i8(stream, t_1.live()), c"{\n".as_ptr())
-        };
+            op_shl_char_traits_i8_i8_ptr(op_shl_i8_char_traits_i8_allocator_i8(stream, t_1.live()), c"{\n".as_ptr());
+        }
         {
             rt::temp!(t_2, string);
             rt::temp!(t_3, string);
@@ -8658,8 +8658,8 @@ impl JsonUnitTestResultPrinter {
                 op_shl_char_traits_i8_i8_ptr(
                     op_shl_i8_char_traits_i8_allocator_i8(stream, t_12.live()),
                     c",\n".as_ptr(),
-                )
-            };
+                );
+            }
         }
         op_shl_char_traits_i8_i8_ptr(
             op_shl_i8_char_traits_i8_allocator_i8(
@@ -8709,8 +8709,8 @@ impl JsonUnitTestResultPrinter {
                     },
                 ),
                 c"}".as_ptr(),
-            )
-        };
+            );
+        }
     }
 
     // Prints a JSON summary of unit_test to output stream out.
@@ -8812,8 +8812,8 @@ impl JsonUnitTestResultPrinter {
         {
             rt::temp!(t_10, string);
             Self::TestPropertiesAsJson(t_10.p(), UnitTest::ad_hoc_test_result(unit_test), &raw const kIndent);
-            op_shl_char_traits_i8_i8_ptr(op_shl_i8_char_traits_i8_allocator_i8(stream, t_10.live()), c",\n".as_ptr())
-        };
+            op_shl_char_traits_i8_i8_ptr(op_shl_i8_char_traits_i8_allocator_i8(stream, t_10.live()), c",\n".as_ptr());
+        }
         {
             rt::temp!(t_11, string);
             rt::temp!(t_12, string);
@@ -8981,8 +8981,8 @@ impl JsonUnitTestResultPrinter {
                         },
                     ),
                     c"\"".as_ptr() as *const [i8; 2],
-                )
-            };
+                );
+            }
             i = i.wrapping_add(1);
         }
         Message::GetString(ret, attributes);
@@ -9007,8 +9007,8 @@ impl StreamingListener {
                     {
                         rt::temp!(t_1, string);
                         String_::FormatByte(t_1.p(), ch as u8);
-                        string::append_string_ref(ret, t_1.live())
-                    };
+                        string::append_string_ref(ret, t_1.live());
+                    }
                 }
                 _ => {
                     string::push_back(ret, ch);
@@ -9038,8 +9038,8 @@ impl StreamingListener_SocketWriter {
                         c"Condition sockfd_ == -1 failed. ".as_ptr(),
                     ),
                     c"MakeConnection() can't be called when there is already a connection.".as_ptr(),
-                )
-            };
+                );
+            }
         }
         let mut hints = rt::room!(addrinfo);
         rt::memset_inline(&raw mut hints as *mut rt::c_void, 0i32, size_of::<addrinfo>());
@@ -9069,8 +9069,8 @@ impl StreamingListener_SocketWriter {
                         c"stream_result_to: getaddrinfo() failed: ".as_ptr(),
                     ),
                     gai_strerror(error_num),
-                )
-            };
+                );
+            }
         }
         // Loop through all the results and connect to the first we can.
         let mut cur_addr = servinfo;
@@ -9107,8 +9107,8 @@ impl StreamingListener_SocketWriter {
                         c":".as_ptr(),
                     ),
                     &raw const (*this).port_num_,
-                )
-            };
+                );
+            }
         }
     }
 }
@@ -9185,8 +9185,8 @@ impl ScopedPrematureExitFile {
                             c"\" with error ".as_ptr(),
                         ),
                         retval,
-                    )
-                };
+                    );
+                }
             }
         }
         string::dtor(&raw mut (*this).premature_exit_filepath_);
@@ -9510,8 +9510,8 @@ impl UnitTest {
                             c" ".as_ptr() as *const [i8; 2],
                         ),
                         &raw const (*trace).message,
-                    )
-                };
+                    );
+                }
                 i = i.wrapping_sub(1);
             }
         }
@@ -9775,17 +9775,16 @@ impl UnitTestImpl {
         rt::local!(xml_element, string);
         string::ctor(xml_element);
         let _xml_element = rt::guard(xml_element);
-        let mut test_result = std::ptr::null_mut::<TestResult>();
-        if !(*this).current_test_info_.is_null() {
+        let test_result: *mut TestResult = if !(*this).current_test_info_.is_null() {
             string::op_assign_i8_ptr(xml_element, c"testcase".as_ptr());
-            test_result = &raw mut (*(*this).current_test_info_).result_;
+            &raw mut (*(*this).current_test_info_).result_
         } else if !(*this).current_test_suite_.is_null() {
             string::op_assign_i8_ptr(xml_element, c"testsuite".as_ptr());
-            test_result = &raw mut (*(*this).current_test_suite_).ad_hoc_test_result_;
+            &raw mut (*(*this).current_test_suite_).ad_hoc_test_result_
         } else {
             string::op_assign_i8_ptr(xml_element, c"testsuites".as_ptr());
-            test_result = &raw mut (*this).ad_hoc_test_result_;
-        }
+            &raw mut (*this).ad_hoc_test_result_
+        };
         TestResult::RecordProperty(test_result, xml_element, test_property);
     }
 
@@ -9853,8 +9852,8 @@ impl UnitTestImpl {
                         output_format,
                     ),
                     c"\" ignored.".as_ptr(),
-                )
-            };
+                );
+            }
         }
     }
 
@@ -9905,8 +9904,8 @@ impl UnitTestImpl {
                             target,
                         ),
                         c"\" ignored.".as_ptr(),
-                    )
-                };
+                    );
+                }
             }
         }
     }
@@ -10050,8 +10049,8 @@ pub unsafe fn AppendToTestWarningsOutputFile(str_: *const string) {
             op_shl_char_traits_i8_i8_ptr(
                 GTestLog::GetStream(t_1.live()),
                 c"Condition fwrite(str.data(), 1, str.size(), file) == str.size() failed. ".as_ptr(),
-            )
-        };
+            );
+        }
     }
     if !IsTrue(FClose(file) == 0) {
         {
@@ -10065,8 +10064,8 @@ pub unsafe fn AppendToTestWarningsOutputFile(str_: *const string) {
             op_shl_char_traits_i8_i8_ptr(
                 GTestLog::GetStream(t_2.live()),
                 c"Condition posix::FClose(file) == 0 failed. ".as_ptr(),
-            )
-        };
+            );
+        }
     }
 }
 
@@ -10803,8 +10802,8 @@ impl UnitTestImpl {
                         StringStreamToString(t_6.p(), stream);
                         t_6.live()
                     })),
-                )
-            };
+                );
+            }
             fclose(fileout);
         }
     }
@@ -11260,8 +11259,8 @@ pub unsafe fn LoadFlagsFromFile(path: *const string) {
                     FLAGS_gtest_flagfile.p(),
                 ),
                 c"\"".as_ptr(),
-            )
-        };
+            );
+        }
     }
     rt::local!(contents, string);
     ReadEntireFile(contents, flagfile);

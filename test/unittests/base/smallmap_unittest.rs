@@ -897,7 +897,7 @@ impl SmallMapTest_General_Test {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(!SmallMap_a279_const_iterator::op_eq(
                     &SmallMap_a279::find_const(ref_, &1234),
-                    &SmallMap_a279_const_iterator::new_iterator_ref(SmallMap_a279::end(&raw mut m)),
+                    &SmallMap_a279_const_iterator::new(SmallMap_a279::end(&raw mut m)),
                 )),
                 expected_result: true,
             };
@@ -936,7 +936,7 @@ impl SmallMapTest_General_Test {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(SmallMap_a279_const_iterator::op_eq(
                     &SmallMap_a279::find_const(ref_, &5678),
-                    &SmallMap_a279_const_iterator::new_iterator_ref(SmallMap_a279::end(&raw mut m)),
+                    &SmallMap_a279_const_iterator::new(SmallMap_a279::end(&raw mut m)),
                 )),
                 expected_result: true,
             };
@@ -1108,7 +1108,7 @@ impl SmallMapTest_PostFixIteratorIncrement_Test {
                 }
             }
         }
-        let mut iter = SmallMap_a279_const_iterator::new_iterator_ref(SmallMap_a279::begin(&raw mut m));
+        let mut iter = SmallMap_a279_const_iterator::new(SmallMap_a279::begin(&raw mut m));
         let mut last = SmallMap_a279_const_iterator::op_post_inc(&raw mut iter, 0);
         SmallMap_a279_const_iterator::op_inc(&raw mut last);
         {
@@ -1809,8 +1809,7 @@ impl SmallMapTest_CopyConstructor_Test {
 }
 
 pub unsafe fn SmallMapIsSubset_unordered_map_i32_i32(a: *const SmallMap_a279, b: *const SmallMap_a279) -> bool {
-    let mut it = SmallMap_a279_const_iterator::new();
-    it = SmallMap_a279::begin_const(a);
+    let mut it: SmallMap_a279_const_iterator = SmallMap_a279::begin_const(a);
     while !SmallMap_a279_const_iterator::op_eq(&raw const it, &SmallMap_a279::end_const(a)) {
         let it_in_b = SmallMap_a279::find_const(b, &raw const (*it.op_arrow()).first);
         if SmallMap_a279_const_iterator::op_eq(&raw const it_in_b, &SmallMap_a279::end_const(b))
@@ -3145,7 +3144,6 @@ impl SmallMapTest_Erase_Test {
         rt::local!(m, SmallMap_16a0);
         SmallMap_16a0::ctor(m);
         let _m = rt::guard(m);
-        let mut iter = SmallMap_16a0_iterator::new();
         {
             rt::temp!(t_1, string);
             string::ctor_0(t_1.p(), c"monday".as_ptr(), rt::zeroed!(allocator_i8));
@@ -3329,7 +3327,7 @@ impl SmallMapTest_Erase_Test {
                 }
             }
         }
-        iter = SmallMap_16a0::begin(m);
+        let mut iter: SmallMap_16a0_iterator = SmallMap_16a0::begin(m);
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(!SmallMap_16a0_iterator::op_eq(
@@ -6773,7 +6771,6 @@ impl unordered_map_add_item {
 pub unsafe fn InitMap(map_ctor: *mut unordered_map_add_item) {
     let t_2: pair_i32_i32 = make_pair_i32_i32(0, 0);
     unordered_map_add_item::ctor(map_ctor, &raw const t_2);
-    map_ctor;
 }
 
 #[repr(C)]
@@ -6790,7 +6787,6 @@ impl unordered_map_add_item_initializer {
     pub unsafe fn call(this: *const Self, map_ctor: *mut unordered_map_add_item) {
         let t_2: pair_i32_i32 = make_pair_i32_ref_i32_ref((*this).item_, (*this).item_);
         unordered_map_add_item::ctor(map_ctor, &raw const t_2);
-        map_ctor;
     }
 }
 

@@ -102,50 +102,32 @@ pub struct SmallMapDefaultInit_map_void_ptr_HeadAndTail {
 
 impl SmallMapDefaultInit_map_string_unique_ptr_Calendar {
     #[inline]
-    pub unsafe fn call(self, map: *mut map_string_unique_ptr_Calendar) {
-        map_string_unique_ptr_Calendar::ctor(map);
-        map;
-    }
+    pub unsafe fn call(self, map: *mut map_string_unique_ptr_Calendar) { map_string_unique_ptr_Calendar::ctor(map); }
 }
 
 impl SmallMapDefaultInit_32d1 {
     #[inline]
-    pub unsafe fn call(self, map: *mut map_string_41f4) {
-        map_string_41f4::ctor(map);
-        map;
-    }
+    pub unsafe fn call(self, map: *mut map_string_41f4) { map_string_41f4::ctor(map); }
 }
 
 impl SmallMapDefaultInit_b4e5 {
     #[inline]
-    pub unsafe fn call(self, map: *mut map_string_7210) {
-        map_string_7210::ctor(map);
-        map;
-    }
+    pub unsafe fn call(self, map: *mut map_string_7210) { map_string_7210::ctor(map); }
 }
 
 impl SmallMapDefaultInit_map_Isolate_ptr_HeadAndTail {
     #[inline]
-    pub unsafe fn call(self, map: *mut map_Isolate_ptr_HeadAndTail) {
-        map_Isolate_ptr_HeadAndTail::ctor(map);
-        map;
-    }
+    pub unsafe fn call(self, map: *mut map_Isolate_ptr_HeadAndTail) { map_Isolate_ptr_HeadAndTail::ctor(map); }
 }
 
 impl SmallMapDefaultInit_map_OpIndex_OpIndex {
     #[inline]
-    pub unsafe fn call(self, map: *mut map_OpIndex_OpIndex) {
-        map_OpIndex_OpIndex::ctor(map);
-        map;
-    }
+    pub unsafe fn call(self, map: *mut map_OpIndex_OpIndex) { map_OpIndex_OpIndex::ctor(map); }
 }
 
 impl SmallMapDefaultInit_map_void_ptr_HeadAndTail {
     #[inline]
-    pub unsafe fn call(self, map: *mut map_void_ptr_HeadAndTail) {
-        map_void_ptr_HeadAndTail::ctor(map);
-        map;
-    }
+    pub unsafe fn call(self, map: *mut map_void_ptr_HeadAndTail) { map_void_ptr_HeadAndTail::ctor(map); }
 }
 
 #[repr(C)]
@@ -1497,8 +1479,7 @@ impl SmallMap_bc8d {
             let p_1 = (&raw mut (*this).array_ as *mut pair_const_string_unique_ptr_Calendar).add((*this).size_);
             *t_2.p() = unique_ptr_Calendar::new_default_delete_Calendar_0();
             pair_const_string_unique_ptr_Calendar::ctor_string_ref_unique_ptr_Calendar_0(p_1, key, t_2.live());
-            p_1
-        };
+        }
         let v_3 = (*this).size_;
         (*this).size_ = v_3.wrapping_add(1);
         &raw mut (*(&raw mut (*this).array_ as *mut pair_const_string_unique_ptr_Calendar).add(v_3)).second
@@ -1533,8 +1514,7 @@ impl SmallMap_abde {
             let p_1 = (&raw mut (*this).array_ as *mut pair_const_string_d470).add((*this).size_);
             *t_2.p() = unique_ptr_DateTimePatternGenerator::new_fdb2();
             pair_const_string_d470::ctor_string_ref_9e7d(p_1, key, t_2.live());
-            p_1
-        };
+        }
         let v_3 = (*this).size_;
         (*this).size_ = v_3.wrapping_add(1);
         &raw mut (*(&raw mut (*this).array_ as *mut pair_const_string_d470).add(v_3)).second
@@ -1569,8 +1549,7 @@ impl SmallMap_6129 {
             let p_1 = (&raw mut (*this).array_ as *mut pair_const_string_efc8).add((*this).size_);
             *t_2.p() = unique_ptr_SimpleDateFormat::new_de28();
             pair_const_string_efc8::ctor_string_ref_2619(p_1, key, t_2.live());
-            p_1
-        };
+        }
         let v_3 = (*this).size_;
         (*this).size_ = v_3.wrapping_add(1);
         &raw mut (*(&raw mut (*this).array_ as *mut pair_const_string_efc8).add(v_3)).second
@@ -2064,7 +2043,6 @@ impl SmallMap_b8ea {
         }
         let p_1 = (&raw mut (*this).array_ as *mut pair_const_TopLevelLiveRange_ptr_Vote).add((*this).size_);
         pair_const_TopLevelLiveRange_ptr_Vote::ctor_TopLevelLiveRange_ptr_ref_i32_0(p_1, *key, *args);
-        p_1;
         let v_2 = (*this).size_;
         (*this).size_ = v_2.wrapping_add(1);
         __Cr_make_pair_iterator_bool_iterator_ref_bool_ref_525_f1871(
@@ -2790,7 +2768,6 @@ impl SmallMap_bc8d {
                 p_1,
                 (&raw mut (*this).array_ as *mut pair_const_string_unique_ptr_Calendar).add(i),
             );
-            p_1;
             pair_const_string_unique_ptr_Calendar::dtor(
                 (&raw mut (*this).array_ as *mut pair_const_string_unique_ptr_Calendar).add(i),
             );
@@ -2824,7 +2801,6 @@ impl SmallMap_abde {
         for i in 0..9usize {
             let p_1 = (&raw mut (*temp).array as *mut pair_const_string_d470).add(i);
             pair_const_string_d470::ctor(p_1, (&raw mut (*this).array_ as *mut pair_const_string_d470).add(i));
-            p_1;
             pair_const_string_d470::dtor((&raw mut (*this).array_ as *mut pair_const_string_d470).add(i));
         }
         // Initialize the map.
@@ -2851,7 +2827,6 @@ impl SmallMap_6129 {
         for i in 0..9usize {
             let p_1 = (&raw mut (*temp).array as *mut pair_const_string_efc8).add(i);
             pair_const_string_efc8::ctor(p_1, (&raw mut (*this).array_ as *mut pair_const_string_efc8).add(i));
-            p_1;
             pair_const_string_efc8::dtor((&raw mut (*this).array_ as *mut pair_const_string_efc8).add(i));
         }
         // Initialize the map.

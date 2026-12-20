@@ -760,8 +760,8 @@ impl DeadCodeEliminationReducer_0696 {
             tuple_98a2::op_assign_eca1(
                 &mut tie_a287(&raw mut (*this).liveness_, &raw mut (*this).branch_rewrite_targets_),
                 a_2,
-            )
-        };
+            );
+        }
     }
 }
 
@@ -776,8 +776,8 @@ impl DeadCodeEliminationReducer_ca24 {
             tuple_98a2::op_assign_eca1(
                 &mut tie_a287(&raw mut (*this).liveness_, &raw mut (*this).branch_rewrite_targets_),
                 a_2,
-            )
-        };
+            );
+        }
         StoreStoreEliminationReducer_28cc::Analyze(this as *mut StoreStoreEliminationReducer_28cc);
     }
 }

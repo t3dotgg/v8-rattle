@@ -5860,8 +5860,8 @@ impl CodeAssembler {
                     stringstream::str__const(t_2.p(), message);
                     t_2.live()
                 })),
-            )
-        };
+            );
+        }
         CodeAssembler_CheckedNode_Object_0::to_TNode_AllocationSite_AllocationSite(&mut Self::Cast(
             this,
             Self::UntypedParameter(this, value),
@@ -5910,8 +5910,8 @@ impl CodeAssembler {
                     stringstream::str__const(t_2.p(), message);
                     t_2.live()
                 })),
-            )
-        };
+            );
+        }
         CodeAssembler_CheckedNode_Object_0::to_TNode_ArrayBoilerplateDescription_ArrayBoilerplateDescription(
             &mut Self::Cast(this, Self::UntypedParameter(this, value), message_dup),
         )
@@ -5954,8 +5954,8 @@ impl CodeAssembler {
                     stringstream::str__const(t_2.p(), message);
                     t_2.live()
                 })),
-            )
-        };
+            );
+        }
         CodeAssembler_CheckedNode_Object_0::to_TNode_Boolean_Boolean(&mut Self::Cast(
             this,
             Self::UntypedParameter(this, value),
@@ -6000,8 +6000,8 @@ impl CodeAssembler {
                     stringstream::str__const(t_2.p(), message);
                     t_2.live()
                 })),
-            )
-        };
+            );
+        }
         Self::TrustedCast_BytecodeArray(
             this,
             Self::UntypedParameter(this, value),
@@ -6047,8 +6047,8 @@ impl CodeAssembler {
                     stringstream::str__const(t_2.p(), message);
                     t_2.live()
                 })),
-            )
-        };
+            );
+        }
         CodeAssembler_CheckedNode_Object_0::to_TNode_DataHandler_DataHandler(&mut Self::Cast(
             this,
             Self::UntypedParameter(this, value),
@@ -6097,8 +6097,8 @@ impl CodeAssembler {
                     stringstream::str__const(t_2.p(), message);
                     t_2.live()
                 })),
-            )
-        };
+            );
+        }
         CodeAssembler_CheckedNode_Object_0::to_TNode_EphemeronHashTable_EphemeronHashTable(&mut Self::Cast(
             this,
             Self::UntypedParameter(this, value),
@@ -6143,8 +6143,8 @@ impl CodeAssembler {
                     stringstream::str__const(t_2.p(), message);
                     t_2.live()
                 })),
-            )
-        };
+            );
+        }
         CodeAssembler_CheckedNode_Object_0::to_TNode_FeedbackCell_FeedbackCell(&mut Self::Cast(
             this,
             Self::UntypedParameter(this, value),
@@ -6189,8 +6189,8 @@ impl CodeAssembler {
                     stringstream::str__const(t_2.p(), message);
                     t_2.live()
                 })),
-            )
-        };
+            );
+        }
         CodeAssembler_CheckedNode_Object_0::to_TNode_FeedbackVector_FeedbackVector(&mut Self::Cast(
             this,
             Self::UntypedParameter(this, value),
@@ -6235,8 +6235,8 @@ impl CodeAssembler {
                     stringstream::str__const(t_2.p(), message);
                     t_2.live()
                 })),
-            )
-        };
+            );
+        }
         CodeAssembler_CheckedNode_Object_0::to_TNode_FixedArray_FixedArray(&mut Self::Cast(
             this,
             Self::UntypedParameter(this, value),
@@ -6281,8 +6281,8 @@ impl CodeAssembler {
                     stringstream::str__const(t_2.p(), message);
                     t_2.live()
                 })),
-            )
-        };
+            );
+        }
         CodeAssembler_CheckedNode_Object_0::to_TNode_FixedArrayBase_FixedArrayBase(&mut Self::Cast(
             this,
             Self::UntypedParameter(this, value),
@@ -6327,8 +6327,8 @@ impl CodeAssembler {
                     stringstream::str__const(t_2.p(), message);
                     t_2.live()
                 })),
-            )
-        };
+            );
+        }
         CodeAssembler_CheckedNode_Object_0::to_TNode_HeapObject_HeapObject(&mut Self::Cast(
             this,
             Self::UntypedParameter(this, value),
@@ -6373,8 +6373,8 @@ impl CodeAssembler {
                     stringstream::str__const(t_2.p(), message);
                     t_2.live()
                 })),
-            )
-        };
+            );
+        }
         CodeAssembler_CheckedNode_Object_0::to_TNode_JSArray_JSArray(&mut Self::Cast(
             this,
             Self::UntypedParameter(this, value),
@@ -6423,8 +6423,8 @@ impl CodeAssembler {
                     stringstream::str__const(t_2.p(), message);
                     t_2.live()
                 })),
-            )
-        };
+            );
+        }
         CodeAssembler_CheckedNode_Object_0::to_TNode_JSAsyncFunctionObject_JSAsyncFunctionObject(&mut Self::Cast(
             this,
             Self::UntypedParameter(this, value),
@@ -6473,8 +6473,8 @@ impl CodeAssembler {
                     stringstream::str__const(t_2.p(), message);
                     t_2.live()
                 })),
-            )
-        };
+            );
+        }
         CodeAssembler_CheckedNode_Object_0::to_TNode_JSAsyncGeneratorObject_JSAsyncGeneratorObject(&mut Self::Cast(
             this,
             Self::UntypedParameter(this, value),
@@ -6519,8 +6519,8 @@ impl CodeAssembler {
                     stringstream::str__const(t_2.p(), message);
                     t_2.live()
                 })),
-            )
-        };
+            );
+        }
         CodeAssembler_CheckedNode_Object_0::to_TNode_JSFunction_JSFunction(&mut Self::Cast(
             this,
             Self::UntypedParameter(this, value),
@@ -6569,8 +6569,8 @@ impl CodeAssembler {
                     stringstream::str__const(t_2.p(), message);
                     t_2.live()
                 })),
-            )
-        };
+            );
+        }
         CodeAssembler_CheckedNode_Object_0::to_TNode_JSGeneratorObject_JSGeneratorObject(&mut Self::Cast(
             this,
             Self::UntypedParameter(this, value),
@@ -6615,8 +6615,8 @@ impl CodeAssembler {
                     stringstream::str__const(t_2.p(), message);
                     t_2.live()
                 })),
-            )
-        };
+            );
+        }
         CodeAssembler_CheckedNode_Object_0::to_TNode_JSMapIterator_JSMapIterator(&mut Self::Cast(
             this,
             Self::UntypedParameter(this, value),
@@ -6661,8 +6661,8 @@ impl CodeAssembler {
                     stringstream::str__const(t_2.p(), message);
                     t_2.live()
                 })),
-            )
-        };
+            );
+        }
         CodeAssembler_CheckedNode_Object_0::to_TNode_JSObject_JSObject(&mut Self::Cast(
             this,
             Self::UntypedParameter(this, value),
@@ -6711,8 +6711,8 @@ impl CodeAssembler {
                     stringstream::str__const(t_2.p(), message);
                     t_2.live()
                 })),
-            )
-        };
+            );
+        }
         CodeAssembler_CheckedNode_Object_0::to_TNode_JSPrimitiveWrapper_JSPrimitiveWrapper(&mut Self::Cast(
             this,
             Self::UntypedParameter(this, value),
@@ -6757,8 +6757,8 @@ impl CodeAssembler {
                     stringstream::str__const(t_2.p(), message);
                     t_2.live()
                 })),
-            )
-        };
+            );
+        }
         CodeAssembler_CheckedNode_Object_0::to_TNode_JSPromise_JSPromise(&mut Self::Cast(
             this,
             Self::UntypedParameter(this, value),
@@ -6803,8 +6803,8 @@ impl CodeAssembler {
                     stringstream::str__const(t_2.p(), message);
                     t_2.live()
                 })),
-            )
-        };
+            );
+        }
         CodeAssembler_CheckedNode_Object_0::to_TNode_JSProxy_JSProxy(&mut Self::Cast(
             this,
             Self::UntypedParameter(this, value),
@@ -6849,8 +6849,8 @@ impl CodeAssembler {
                     stringstream::str__const(t_2.p(), message);
                     t_2.live()
                 })),
-            )
-        };
+            );
+        }
         CodeAssembler_CheckedNode_Object_0::to_TNode_JSReceiver_JSReceiver(&mut Self::Cast(
             this,
             Self::UntypedParameter(this, value),
@@ -6895,8 +6895,8 @@ impl CodeAssembler {
                     stringstream::str__const(t_2.p(), message);
                     t_2.live()
                 })),
-            )
-        };
+            );
+        }
         CodeAssembler_CheckedNode_Object_0::to_TNode_JSRegExp_JSRegExp(&mut Self::Cast(
             this,
             Self::UntypedParameter(this, value),
@@ -6945,8 +6945,8 @@ impl CodeAssembler {
                     stringstream::str__const(t_2.p(), message);
                     t_2.live()
                 })),
-            )
-        };
+            );
+        }
         CodeAssembler_CheckedNode_Object_0::to_TNode_JSWeakCollection_JSWeakCollection(&mut Self::Cast(
             this,
             Self::UntypedParameter(this, value),
@@ -6995,8 +6995,8 @@ impl CodeAssembler {
                     stringstream::str__const(t_2.p(), message);
                     t_2.live()
                 })),
-            )
-        };
+            );
+        }
         CodeAssembler_CheckedNode_Object_0::to_TNode_JSWrappedFunction_JSWrappedFunction(&mut Self::Cast(
             this,
             Self::UntypedParameter(this, value),
@@ -7041,8 +7041,8 @@ impl CodeAssembler {
                     stringstream::str__const(t_2.p(), message);
                     t_2.live()
                 })),
-            )
-        };
+            );
+        }
         CodeAssembler_CheckedNode_Object_0::to_TNode_Map_Map(&mut Self::Cast(
             this,
             Self::UntypedParameter(this, value),
@@ -7087,8 +7087,8 @@ impl CodeAssembler {
                     stringstream::str__const(t_2.p(), message);
                     t_2.live()
                 })),
-            )
-        };
+            );
+        }
         CodeAssembler_CheckedNode_Object_0::to_TNode_Microtask_Microtask(&mut Self::Cast(
             this,
             Self::UntypedParameter(this, value),
@@ -7133,8 +7133,8 @@ impl CodeAssembler {
                     stringstream::str__const(t_2.p(), message);
                     t_2.live()
                 })),
-            )
-        };
+            );
+        }
         CodeAssembler_CheckedNode_Object_0::to_TNode_Name_Name(&mut Self::Cast(
             this,
             Self::UntypedParameter(this, value),
@@ -7179,8 +7179,8 @@ impl CodeAssembler {
                     stringstream::str__const(t_2.p(), message);
                     t_2.live()
                 })),
-            )
-        };
+            );
+        }
         CodeAssembler_CheckedNode_Object_0::to_TNode_NativeContext_NativeContext(&mut Self::Cast(
             this,
             Self::UntypedParameter(this, value),
@@ -7225,8 +7225,8 @@ impl CodeAssembler {
                     stringstream::str__const(t_2.p(), message);
                     t_2.live()
                 })),
-            )
-        };
+            );
+        }
         CodeAssembler_CheckedNode_Object_0::to_TNode_Object_Object(&mut Self::Cast(
             this,
             Self::UntypedParameter(this, value),
@@ -7275,8 +7275,8 @@ impl CodeAssembler {
                     stringstream::str__const(t_2.p(), message);
                     t_2.live()
                 })),
-            )
-        };
+            );
+        }
         CodeAssembler_CheckedNode_Object_0::to_TNode_ObjectBoilerplateDescription_ObjectBoilerplateDescription(
             &mut Self::Cast(this, Self::UntypedParameter(this, value), message_dup),
         )
@@ -7319,8 +7319,8 @@ impl CodeAssembler {
                     stringstream::str__const(t_2.p(), message);
                     t_2.live()
                 })),
-            )
-        };
+            );
+        }
         CodeAssembler_CheckedNode_Object_0::to_TNode_OrderedHashMap_OrderedHashMap(&mut Self::Cast(
             this,
             Self::UntypedParameter(this, value),
@@ -7365,8 +7365,8 @@ impl CodeAssembler {
                     stringstream::str__const(t_2.p(), message);
                     t_2.live()
                 })),
-            )
-        };
+            );
+        }
         CodeAssembler_CheckedNode_Object_0::to_TNode_OrderedHashSet_OrderedHashSet(&mut Self::Cast(
             this,
             Self::UntypedParameter(this, value),
@@ -7411,8 +7411,8 @@ impl CodeAssembler {
                     stringstream::str__const(t_2.p(), message);
                     t_2.live()
                 })),
-            )
-        };
+            );
+        }
         CodeAssembler_CheckedNode_Object_0::to_TNode_RegExpMatchInfo_RegExpMatchInfo(&mut Self::Cast(
             this,
             Self::UntypedParameter(this, value),
@@ -7461,8 +7461,8 @@ impl CodeAssembler {
                     stringstream::str__const(t_2.p(), message);
                     t_2.live()
                 })),
-            )
-        };
+            );
+        }
         CodeAssembler_CheckedNode_Object_0::to_TNode_SharedFunctionInfo_SharedFunctionInfo(&mut Self::Cast(
             this,
             Self::UntypedParameter(this, value),
@@ -7507,8 +7507,8 @@ impl CodeAssembler {
                     stringstream::str__const(t_2.p(), message);
                     t_2.live()
                 })),
-            )
-        };
+            );
+        }
         Self::TrustedCast_Smi(
             this,
             Self::UntypedParameter(this, value),
@@ -7554,8 +7554,8 @@ impl CodeAssembler {
                     stringstream::str__const(t_2.p(), message);
                     t_2.live()
                 })),
-            )
-        };
+            );
+        }
         CodeAssembler_CheckedNode_Object_0::to_TNode_String__String_(&mut Self::Cast(
             this,
             Self::UntypedParameter(this, value),
@@ -7600,8 +7600,8 @@ impl CodeAssembler {
                     stringstream::str__const(t_2.p(), message);
                     t_2.live()
                 })),
-            )
-        };
+            );
+        }
         CodeAssembler_CheckedNode_Object_0::to_TNode_Symbol_Symbol(&mut Self::Cast(
             this,
             Self::UntypedParameter(this, value),
@@ -7646,8 +7646,8 @@ impl CodeAssembler {
                     stringstream::str__const(t_2.p(), message);
                     t_2.live()
                 })),
-            )
-        };
+            );
+        }
         CodeAssembler_CheckedNode_Object_0::to_TNode_TaggedIndex_TaggedIndex(&mut Self::Cast(
             this,
             Self::UntypedParameter(this, value),
@@ -7696,8 +7696,8 @@ impl CodeAssembler {
                     stringstream::str__const(t_2.p(), message);
                     t_2.live()
                 })),
-            )
-        };
+            );
+        }
         CodeAssembler_CheckedNode_Object_0::to_TNode_Union_FeedbackVector_Undefined_Union_FeedbackVector_Undefined(
             &mut Self::Cast(this, Self::UntypedParameter(this, value), message_dup),
         )
@@ -7740,8 +7740,8 @@ impl CodeAssembler {
                     stringstream::str__const(t_2.p(), message);
                     t_2.live()
                 })),
-            )
-        };
+            );
+        }
         CodeAssembler_CheckedNode_Object_0::to_TNode_JSAnyNotSmi_JSAnyNotSmi(&mut Self::Cast(
             this,
             Self::UntypedParameter(this, value),
@@ -7786,8 +7786,8 @@ impl CodeAssembler {
                     stringstream::str__const(t_2.p(), message);
                     t_2.live()
                 })),
-            )
-        };
+            );
+        }
         CodeAssembler_CheckedNode_Object_0::to_TNode_JSAny_JSAny(&mut Self::Cast(
             this,
             Self::UntypedParameter(this, value),
@@ -7832,8 +7832,8 @@ impl CodeAssembler {
                     stringstream::str__const(t_2.p(), message);
                     t_2.live()
                 })),
-            )
-        };
+            );
+        }
         CodeAssembler_CheckedNode_Object_0::to_TNode_Number_Number(&mut Self::Cast(
             this,
             Self::UntypedParameter(this, value),
@@ -7947,8 +7947,8 @@ impl CodeAssembler {
                         SourceLocation::ToString(t_1.p(), &raw const message.loc);
                         t_1.live()
                     },
-                )
-            };
+                );
+            }
         }
         {
             rt::temp!(t_2, string);
@@ -7988,8 +7988,8 @@ impl CodeAssembler {
                         SourceLocation::ToString(t_1.p(), &raw const message.loc);
                         t_1.live()
                     },
-                )
-            };
+                );
+            }
         }
         {
             rt::temp!(t_2, string);
@@ -8025,8 +8025,8 @@ impl CodeAssembler {
                         SourceLocation::ToString(t_1.p(), &raw const message.loc);
                         t_1.live()
                     },
-                )
-            };
+                );
+            }
         }
         {
             rt::temp!(t_2, string);
@@ -8062,8 +8062,8 @@ impl CodeAssembler {
                         SourceLocation::ToString(t_1.p(), &raw const message.loc);
                         t_1.live()
                     },
-                )
-            };
+                );
+            }
         }
         {
             rt::temp!(t_2, string);
@@ -8103,8 +8103,8 @@ impl CodeAssembler {
                         SourceLocation::ToString(t_1.p(), &raw const message.loc);
                         t_1.live()
                     },
-                )
-            };
+                );
+            }
         }
         {
             rt::temp!(t_2, string);
@@ -8140,8 +8140,8 @@ impl CodeAssembler {
                         SourceLocation::ToString(t_1.p(), &raw const message.loc);
                         t_1.live()
                     },
-                )
-            };
+                );
+            }
         }
         {
             rt::temp!(t_2, string);

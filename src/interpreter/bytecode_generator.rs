@@ -6765,30 +6765,29 @@ impl BytecodeGenerator {
             let accessors_reg = BytecodeRegisterAllocator::NewRegisterList(Self::register_allocator(this), 2);
             let getter = (*accessors.second).getter;
             let setter = (*accessors.second).setter;
-            let mut accessor_pair_var = std::ptr::null_mut::<Variable>();
-            if !getter.is_null() && ClassLiteralProperty::kind(getter) == ClassLiteralProperty::AUTO_ACCESSOR {
-                let auto_accessor_info = ClassLiteralProperty::auto_accessor_info(getter);
-                Self::VisitForRegisterValue_Register(
-                    this,
-                    AutoAccessorInfo::generated_getter(auto_accessor_info) as *mut Expression,
-                    accessors_reg.op_index(0),
-                );
-                Self::VisitForRegisterValue_Register(
-                    this,
-                    AutoAccessorInfo::generated_setter(auto_accessor_info) as *mut Expression,
-                    accessors_reg.op_index(1),
-                );
-                accessor_pair_var =
-                    VariableProxy::var(AutoAccessorInfo::property_private_name_proxy(auto_accessor_info));
-            } else {
-                Self::VisitLiteralAccessor(this, getter as *mut LiteralProperty, accessors_reg.op_index(0));
-                Self::VisitLiteralAccessor(this, setter as *mut LiteralProperty, accessors_reg.op_index(1));
-                accessor_pair_var = if !getter.is_null() {
-                    ClassLiteralProperty::private_name_var(getter)
+            let accessor_pair_var: *mut Variable =
+                if !getter.is_null() && ClassLiteralProperty::kind(getter) == ClassLiteralProperty::AUTO_ACCESSOR {
+                    let auto_accessor_info = ClassLiteralProperty::auto_accessor_info(getter);
+                    Self::VisitForRegisterValue_Register(
+                        this,
+                        AutoAccessorInfo::generated_getter(auto_accessor_info) as *mut Expression,
+                        accessors_reg.op_index(0),
+                    );
+                    Self::VisitForRegisterValue_Register(
+                        this,
+                        AutoAccessorInfo::generated_setter(auto_accessor_info) as *mut Expression,
+                        accessors_reg.op_index(1),
+                    );
+                    VariableProxy::var(AutoAccessorInfo::property_private_name_proxy(auto_accessor_info))
                 } else {
-                    ClassLiteralProperty::private_name_var(setter)
+                    Self::VisitLiteralAccessor(this, getter as *mut LiteralProperty, accessors_reg.op_index(0));
+                    Self::VisitLiteralAccessor(this, setter as *mut LiteralProperty, accessors_reg.op_index(1));
+                    if !getter.is_null() {
+                        ClassLiteralProperty::private_name_var(getter)
+                    } else {
+                        ClassLiteralProperty::private_name_var(setter)
+                    }
                 };
-            }
             BytecodeArrayBuilder::CallRuntime_RegisterList(
                 Self::builder(this),
                 Runtime::kCreatePrivateAccessors,
@@ -7517,9 +7516,9 @@ impl BytecodeGenerator {
             BytecodeArrayBuilder::StoreAccumulatorInRegister(Self::builder(this), literal);
             property_index = property_index.wrapping_add(1);
         } else {
-            let mut entry: usize = 0;
             // If constant properties is an empty fixed array, use a cached empty fixed
             // array to ensure it's only added to the constant pool once.
+            let entry: usize;
             if ObjectLiteralBoilerplateBuilder::properties_count(ObjectLiteral::builder(expr)) == 0 {
                 entry = BytecodeArrayBuilder::EmptyObjectBoilerplateDescriptionConstantPoolEntry(Self::builder(this));
             } else {
@@ -7554,9 +7553,7 @@ impl BytecodeGenerator {
                     ObjectLiteralProperty::CONSTANT
                     | ObjectLiteralProperty::MATERIALIZED_LITERAL
                     | ObjectLiteralProperty::COMPUTED => {
-                        if matches!(on_1, ObjectLiteralProperty::CONSTANT | ObjectLiteralProperty::MATERIALIZED_LITERAL)
-                        {
-                        }
+                        matches!(on_1, ObjectLiteralProperty::CONSTANT | ObjectLiteralProperty::MATERIALIZED_LITERAL);
                         // It is safe to use [[Put]] here because the boilerplate already
                         // contains computed properties with an uninitialized value.
                         let mut key_reg = Register::new(Register::kInvalidIndex);
@@ -7951,8 +7948,7 @@ impl BytecodeGenerator {
                 );
             }
         } else {
-            let mut array_literal_builder: *mut ArrayLiteralBoilerplateBuilder =
-                std::ptr::null_mut::<ArrayLiteralBoilerplateBuilder>();
+            let array_literal_builder: *mut ArrayLiteralBoilerplateBuilder;
             if !expr.is_null() {
                 array_literal_builder = ArrayLiteral::builder(expr);
             } else {
@@ -8151,7 +8147,7 @@ impl BytecodeGenerator {
     ) {
         match Variable::location(variable) {
             LOCAL => {
-                let mut source = BytecodeArrayBuilder::Local(Self::builder(this), Variable::index(variable));
+                let source = BytecodeArrayBuilder::Local(Self::builder(this), Variable::index(variable));
                 // We need to load the variable into the accumulator, even when in a
                 // VisitForRegisterScope, in order to avoid register aliasing if
                 // subsequent expressions assign to the same variable.
@@ -8161,12 +8157,11 @@ impl BytecodeGenerator {
                 }
             }
             PARAMETER => {
-                let mut source = Register::new(Register::kInvalidIndex);
-                if Variable::IsReceiver(variable) {
-                    source = BytecodeArrayBuilder::Receiver(Self::builder(this));
+                let source: Register = if Variable::IsReceiver(variable) {
+                    BytecodeArrayBuilder::Receiver(Self::builder(this))
                 } else {
-                    source = BytecodeArrayBuilder::Parameter(Self::builder(this), Variable::index(variable));
-                }
+                    BytecodeArrayBuilder::Parameter(Self::builder(this), Variable::index(variable))
+                };
                 // We need to load the variable into the accumulator, even when in a
                 // VisitForRegisterScope, in order to avoid register aliasing if
                 // subsequent expressions assign to the same variable.
@@ -8199,7 +8194,7 @@ impl BytecodeGenerator {
                     Variable::scope(variable),
                 );
                 let context = BytecodeGenerator_ContextScope::Previous(Self::execution_context(this), depth);
-                let mut context_reg = Register::new(Register::kInvalidIndex);
+                let context_reg: Register;
                 if !context.is_null() {
                     context_reg = BytecodeGenerator_ContextScope::reg(context);
                     depth = 0;
@@ -8467,16 +8462,15 @@ impl BytecodeGenerator {
         let _assignment_register_scope = rt::scoped(BytecodeGenerator_RegisterAllocationScope::new(this));
         match Variable::location(variable) {
             PARAMETER | LOCAL => {
-                let mut destination = Register::new(Register::kInvalidIndex);
-                if PARAMETER == Variable::location(variable) {
+                let destination: Register = if PARAMETER == Variable::location(variable) {
                     if Variable::IsReceiver(variable) {
-                        destination = BytecodeArrayBuilder::Receiver(Self::builder(this));
+                        BytecodeArrayBuilder::Receiver(Self::builder(this))
                     } else {
-                        destination = BytecodeArrayBuilder::Parameter(Self::builder(this), Variable::index(variable));
+                        BytecodeArrayBuilder::Parameter(Self::builder(this), Variable::index(variable))
                     }
                 } else {
-                    destination = BytecodeArrayBuilder::Local(Self::builder(this), Variable::index(variable));
-                }
+                    BytecodeArrayBuilder::Local(Self::builder(this), Variable::index(variable))
+                };
                 if Self::VariableNeedsHoleCheckInCurrentBlockForAssignment(this, variable, op, hole_check_mode) {
                     // Load destination to check for hole.
                     let value_temp = BytecodeRegisterAllocator::NewRegister(Self::register_allocator(this));
@@ -8524,7 +8518,7 @@ impl BytecodeGenerator {
                     Variable::scope(variable),
                 );
                 let context = BytecodeGenerator_ContextScope::Previous(Self::execution_context(this), depth);
-                let mut context_reg = Register::new(Register::kInvalidIndex);
+                let context_reg: Register;
                 if !context.is_null() {
                     context_reg = BytecodeGenerator_ContextScope::reg(context);
                     depth = 0;
@@ -9495,17 +9489,16 @@ impl BytecodeGenerator {
     ) {
         let _register_scope = rt::scoped(BytecodeGenerator_RegisterAllocationScope::new(this));
         // Store the assignment value in a register.
-        let mut value = Register::new(Register::kInvalidIndex);
         let mut rest_runtime_callargs = RegisterList::new();
-        if ObjectLiteralBoilerplateBuilder::has_rest_property(ObjectLiteral::builder(pattern)) {
+        let value: Register = if ObjectLiteralBoilerplateBuilder::has_rest_property(ObjectLiteral::builder(pattern)) {
             rest_runtime_callargs = BytecodeRegisterAllocator::NewRegisterList(
                 Self::register_allocator(this),
                 ZoneList_ObjectLiteralProperty_ptr::length(ObjectLiteral::properties(pattern)),
             );
-            value = rest_runtime_callargs.op_index(0);
+            rest_runtime_callargs.op_index(0)
         } else {
-            value = BytecodeRegisterAllocator::NewRegister(Self::register_allocator(this));
-        }
+            BytecodeRegisterAllocator::NewRegister(Self::register_allocator(this))
+        };
         BytecodeArrayBuilder::StoreAccumulatorInRegister(Self::builder(this), value);
         // if (value === null || value === undefined)
         //   throw new TypeError(kNonCoercible);
@@ -9701,7 +9694,7 @@ impl BytecodeGenerator {
                 {
                     let mut depth = BytecodeGenerator_AssignmentLhsData::depth(lhs_data);
                     let context = BytecodeGenerator_ContextScope::Previous(Self::execution_context(this), depth);
-                    let mut context_reg = Register::new(Register::kInvalidIndex);
+                    let context_reg: Register;
                     if !context.is_null() {
                         context_reg = BytecodeGenerator_ContextScope::reg(context);
                         depth = 0;
@@ -9844,7 +9837,7 @@ impl BytecodeGenerator {
                 {
                     let mut depth = BytecodeGenerator_AssignmentLhsData::depth(&raw const lhs_data);
                     let context = BytecodeGenerator_ContextScope::Previous(Self::execution_context(this), depth);
-                    let mut context_reg = Register::new(Register::kInvalidIndex);
+                    let context_reg: Register;
                     if !context.is_null() {
                         context_reg = BytecodeGenerator_ContextScope::reg(context);
                         depth = 0;
@@ -10463,12 +10456,11 @@ impl BytecodeGenerator {
         {
             // Await(operand) and suspend.
             let _register_scope = rt::scoped(BytecodeGenerator_RegisterAllocationScope::new(this));
-            let mut await_intrinsic_id: Runtime_FunctionId = 0;
-            if IsAsyncGeneratorFunction(Self::function_kind(this)) {
-                await_intrinsic_id = Runtime::kInlineAsyncGeneratorAwait;
+            let await_intrinsic_id: Runtime_FunctionId = if IsAsyncGeneratorFunction(Self::function_kind(this)) {
+                Runtime::kInlineAsyncGeneratorAwait
             } else {
-                await_intrinsic_id = Runtime::kInlineAsyncFunctionAwait;
-            }
+                Runtime::kInlineAsyncFunctionAwait
+            };
             let args = BytecodeRegisterAllocator::NewRegisterList(Self::register_allocator(this), 2);
             BytecodeArrayBuilder::CallRuntime_RegisterList(
                 BytecodeArrayBuilder::StoreAccumulatorInRegister(
@@ -10572,7 +10564,7 @@ impl BytecodeGenerator {
                         Variable::scope(var),
                     );
                     let context = BytecodeGenerator_ContextScope::Previous(Self::execution_context(this), depth);
-                    let mut context_reg = Register::new(Register::kInvalidIndex);
+                    let context_reg: Register;
                     if !context.is_null() {
                         context_reg = BytecodeGenerator_ContextScope::reg(context);
                         depth = 0;
@@ -11979,7 +11971,7 @@ impl BytecodeGenerator {
                         Variable::scope(var),
                     );
                     let context = BytecodeGenerator_ContextScope::Previous(Self::execution_context(this), depth);
-                    let mut context_reg = Register::new(Register::kInvalidIndex);
+                    let context_reg: Register;
                     if !context.is_null() {
                         context_reg = BytecodeGenerator_ContextScope::reg(context);
                         depth = 0;
@@ -12143,7 +12135,7 @@ impl BytecodeGenerator {
                         Variable::scope(var),
                     );
                     let context = BytecodeGenerator_ContextScope::Previous(Self::execution_context(this), depth);
-                    let mut context_reg = Register::new(Register::kInvalidIndex);
+                    let context_reg: Register;
                     if !context.is_null() {
                         context_reg = BytecodeGenerator_ContextScope::reg(context);
                         depth = 0;
@@ -13769,8 +13761,8 @@ impl BytecodeGenerator {
         mut else_labels: *mut BytecodeLabels,
         mut fallthrough: BytecodeGenerator_TestFallthrough,
     ) {
-        let mut result_consumed = false;
-        let mut type_hint: BytecodeGenerator_TypeHint = 0;
+        let result_consumed: bool;
+        let type_hint: BytecodeGenerator_TypeHint;
         {
             // To make sure that all temporary registers are returned before generating
             // jumps below, we ensure that the result scope is deleted before doing so.

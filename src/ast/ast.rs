@@ -313,21 +313,21 @@ impl FunctionLiteral {
     pub unsafe fn kind(this: *const Self) -> FunctionKind { DeclarationScope::function_kind(Self::scope(this)) }
 
     pub unsafe fn GetDebugName(this: *const Self) -> unique_ptr_i8_array {
-        let mut cons_string = std::ptr::null::<AstConsString>();
-        if !(*this).raw_name_.is_null() && !AstConsString::IsEmpty((*this).raw_name_) {
-            cons_string = (*this).raw_name_;
-        } else if !(*this).raw_inferred_name_.is_null() && !AstConsString::IsEmpty((*this).raw_inferred_name_) {
-            cons_string = (*this).raw_inferred_name_;
-        } else if !(*this).shared_function_info_.base.is_null() {
-            return String_::ToCString(
-                SharedFunctionInfo::inferred_name((*this).shared_function_info_.op_arrow().op_arrow()).op_arrow(),
-                std::ptr::null_mut::<usize>(),
-            );
-        } else {
-            let empty_str = rt::operator_new(size_of::<[i8; 1]>()) as *mut i8;
-            *empty_str.add(0) = 0;
-            return unique_ptr_i8_array::new_i8_ptr_496f(empty_str);
-        }
+        let cons_string: *const AstConsString =
+            if !(*this).raw_name_.is_null() && !AstConsString::IsEmpty((*this).raw_name_) {
+                (*this).raw_name_
+            } else if !(*this).raw_inferred_name_.is_null() && !AstConsString::IsEmpty((*this).raw_inferred_name_) {
+                (*this).raw_inferred_name_
+            } else if !(*this).shared_function_info_.base.is_null() {
+                return String_::ToCString(
+                    SharedFunctionInfo::inferred_name((*this).shared_function_info_.op_arrow().op_arrow()).op_arrow(),
+                    std::ptr::null_mut::<usize>(),
+                );
+            } else {
+                let empty_str = rt::operator_new(size_of::<[i8; 1]>()) as *mut i8;
+                *empty_str.add(0) = 0;
+                return unique_ptr_i8_array::new_i8_ptr_496f(empty_str);
+            };
         // TODO(rmcilroy): Deal with two-character strings.
         let mut result_vec = vector_i8::new();
         let _result_vec = rt::guard(&raw mut result_vec);
@@ -517,15 +517,14 @@ impl ObjectLiteral {
                     let previous_index = (*entry).value;
                     let previous_prop = *ZoneList_ObjectLiteralProperty_ptr::at(Self::properties(this), previous_index);
                     let last_index = ObjectLiteralProperty::last_instance_index(previous_prop);
-                    let mut is_candidate = false;
-                    if last_index == previous_index {
+                    let is_candidate: bool = if last_index == previous_index {
                         // This is the first duplicate we've found for this key. previous_prop
                         // is the absolute last instance in source order.
-                        is_candidate = ObjectLiteralProperty::kind(previous_prop) == GETTER
-                            || ObjectLiteralProperty::kind(previous_prop) == SETTER;
+                        ObjectLiteralProperty::kind(previous_prop) == GETTER
+                            || ObjectLiteralProperty::kind(previous_prop) == SETTER
                     } else {
-                        is_candidate = ObjectLiteralProperty::is_complementary_accessor_candidate(previous_prop);
-                    }
+                        ObjectLiteralProperty::is_complementary_accessor_candidate(previous_prop)
+                    };
                     if is_candidate {
                         let last_prop = *ZoneList_ObjectLiteralProperty_ptr::at(Self::properties(this), last_index);
                         let last_kind = ObjectLiteralProperty::kind(last_prop);
@@ -699,7 +698,7 @@ impl ObjectLiteralBoilerplateBuilder {
                     backing_store_size = backing_store_size.wrapping_add(1);
                     break 'next;
                 }
-                let mut key = AstNode::AsLiteral((*property).base.key() as *mut AstNode);
+                let key = AstNode::AsLiteral((*property).base.key() as *mut AstNode);
                 if saw_computed_name {
                     if Literal::IsPropertyName(key) {
                         backing_store_size = backing_store_size.wrapping_add(1);
@@ -757,17 +756,16 @@ impl ObjectLiteralBoilerplateBuilder {
                 // in at runtime. The enumeration order is maintained.
                 let key_literal = AstNode::AsLiteral((*property).base.key() as *mut AstNode);
                 let mut element_index: u32 = 0;
-                let mut key = DirectHandle_30d8::new();
-                if Literal::AsArrayIndex(key_literal, &raw mut element_index) {
-                    key = DirectHandle_30d8::new_Number(FactoryBase_Factory::NewNumberFromUint_1(
+                let key: DirectHandle_30d8 = if Literal::AsArrayIndex(key_literal, &raw mut element_index) {
+                    DirectHandle_30d8::new_Number(FactoryBase_Factory::NewNumberFromUint_1(
                         Isolate::factory(isolate) as *mut FactoryBase_Factory,
                         element_index,
-                    ));
+                    ))
                 } else {
-                    key = DirectHandle_30d8::new_InternalizedString(AstRawString::string(Literal::AsRawPropertyName(
+                    DirectHandle_30d8::new_InternalizedString(AstRawString::string(Literal::AsRawPropertyName(
                         key_literal,
-                    )));
-                }
+                    )))
+                };
                 let value = LiteralBoilerplateBuilder::GetBoilerplateValue_Isolate((*property).base.value(), isolate);
                 ObjectBoilerplateDescription::set_key_value(
                     boilerplate_description.op_arrow().op_arrow(),
@@ -805,7 +803,7 @@ impl ObjectLiteralBoilerplateBuilder {
                     backing_store_size = backing_store_size.wrapping_add(1);
                     break 'next;
                 }
-                let mut key = AstNode::AsLiteral((*property).base.key() as *mut AstNode);
+                let key = AstNode::AsLiteral((*property).base.key() as *mut AstNode);
                 if saw_computed_name {
                     if Literal::IsPropertyName(key) {
                         backing_store_size = backing_store_size.wrapping_add(1);
@@ -863,17 +861,16 @@ impl ObjectLiteralBoilerplateBuilder {
                 // in at runtime. The enumeration order is maintained.
                 let key_literal = AstNode::AsLiteral((*property).base.key() as *mut AstNode);
                 let mut element_index: u32 = 0;
-                let mut key = DirectHandle_30d8::new();
-                if Literal::AsArrayIndex(key_literal, &raw mut element_index) {
-                    key = DirectHandle_30d8::new_Number(FactoryBase_LocalFactory::NewNumberFromUint_1(
+                let key: DirectHandle_30d8 = if Literal::AsArrayIndex(key_literal, &raw mut element_index) {
+                    DirectHandle_30d8::new_Number(FactoryBase_LocalFactory::NewNumberFromUint_1(
                         LocalIsolate::factory(isolate) as *mut FactoryBase_LocalFactory,
                         element_index,
-                    ));
+                    ))
                 } else {
-                    key = DirectHandle_30d8::new_InternalizedString(AstRawString::string(Literal::AsRawPropertyName(
+                    DirectHandle_30d8::new_InternalizedString(AstRawString::string(Literal::AsRawPropertyName(
                         key_literal,
-                    )));
-                }
+                    )))
+                };
                 let value =
                     LiteralBoilerplateBuilder::GetBoilerplateValue_LocalIsolate((*property).base.value(), isolate);
                 ObjectBoilerplateDescription::set_key_value(
@@ -1032,20 +1029,19 @@ impl ArrayLiteralBoilerplateBuilder {
         };
         let kind: ElementsKind = (*this).base.boilerplate_descriptor_kind();
         let use_doubles = IsDoubleElementsKind(kind);
-        let mut elements = DirectHandle_FixedArrayBase::new();
-        if use_doubles {
-            elements = DirectHandle_FixedArrayBase::new_FixedArrayBase(FactoryBase_Factory::NewFixedDoubleArray(
+        let elements: DirectHandle_FixedArrayBase = if use_doubles {
+            DirectHandle_FixedArrayBase::new_FixedArrayBase(FactoryBase_Factory::NewFixedDoubleArray(
                 Isolate::factory(isolate) as *mut FactoryBase_Factory,
                 constants_length as u32,
                 allocation_type::kOld,
-            ));
+            ))
         } else {
-            elements = DirectHandle_FixedArrayBase::new_FixedArray(FactoryBase_Factory::NewFixedArrayWithHoles(
+            DirectHandle_FixedArrayBase::new_FixedArray(FactoryBase_Factory::NewFixedArrayWithHoles(
                 Isolate::factory(isolate) as *mut FactoryBase_Factory,
                 constants_length as u32,
                 allocation_type::kOld,
-            ));
-        }
+            ))
+        };
         // Fill in the literals.
         let mut array_index: i32 = 0;
         while array_index < constants_length {
@@ -1137,20 +1133,19 @@ impl ArrayLiteralBoilerplateBuilder {
         };
         let kind: ElementsKind = (*this).base.boilerplate_descriptor_kind();
         let use_doubles = IsDoubleElementsKind(kind);
-        let mut elements = DirectHandle_FixedArrayBase::new();
-        if use_doubles {
-            elements = DirectHandle_FixedArrayBase::new_FixedArrayBase(FactoryBase_LocalFactory::NewFixedDoubleArray(
+        let elements: DirectHandle_FixedArrayBase = if use_doubles {
+            DirectHandle_FixedArrayBase::new_FixedArrayBase(FactoryBase_LocalFactory::NewFixedDoubleArray(
                 LocalIsolate::factory(isolate) as *mut FactoryBase_LocalFactory,
                 constants_length as u32,
                 allocation_type::kOld,
-            ));
+            ))
         } else {
-            elements = DirectHandle_FixedArrayBase::new_FixedArray(FactoryBase_LocalFactory::NewFixedArrayWithHoles(
+            DirectHandle_FixedArrayBase::new_FixedArray(FactoryBase_LocalFactory::NewFixedArrayWithHoles(
                 LocalIsolate::factory(isolate) as *mut FactoryBase_LocalFactory,
                 constants_length as u32,
                 allocation_type::kOld,
-            ));
-        }
+            ))
+        };
         // Fill in the literals.
         let mut array_index: i32 = 0;
         while array_index < constants_length {
@@ -1636,12 +1631,11 @@ impl CallBase {
             }
             first_spread_index = first_spread_index.wrapping_add(1);
         }
-        let mut position: CallBase_SpreadPosition = 0;
-        if first_spread_index == arguments_length.wrapping_sub(1) {
-            position = Self::kHasFinalSpread;
+        let position: CallBase_SpreadPosition = if first_spread_index == arguments_length.wrapping_sub(1) {
+            Self::kHasFinalSpread
         } else {
-            position = Self::kHasNonFinalSpread;
-        }
+            Self::kHasNonFinalSpread
+        };
         (*this).base.base.bit_field_ |= BitField_SpreadPosition_7_2::encode(position);
     }
 }

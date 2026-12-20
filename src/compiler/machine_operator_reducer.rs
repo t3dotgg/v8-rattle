@@ -2582,12 +2582,11 @@ impl MachineOperatorReducer {
                     *ValueMatcher_isize_28::ResolvedValue(Int64BinopMatcher::right(m) as *const ValueMatcher_isize_28);
                 // Int64Constant can be casted from an Int32Constant
                 if right_value == right_value as i32 as isize {
-                    let mut new_op = std::ptr::null::<Operator>();
-                    if Node::opcode(node) == IrOpcode::kInt64LessThan {
-                        new_op = MachineOperatorBuilder::Int32LessThan(Self::machine(this));
+                    let new_op: *const Operator = if Node::opcode(node) == IrOpcode::kInt64LessThan {
+                        MachineOperatorBuilder::Int32LessThan(Self::machine(this))
                     } else {
-                        new_op = MachineOperatorBuilder::Int32LessThanOrEqual(Self::machine(this));
-                    }
+                        MachineOperatorBuilder::Int32LessThanOrEqual(Self::machine(this))
+                    };
                     NodeProperties::ChangeOp(node, new_op);
                     Node::ReplaceInput(node, 0, (*Int64BinopMatcher::left(m)).base.base.InputAt(0));
                     Node::ReplaceInput(node, 1, Self::Int32Constant(this, right_value as i32));
@@ -2612,12 +2611,11 @@ impl MachineOperatorReducer {
                     *ValueMatcher_isize_28::ResolvedValue(Int64BinopMatcher::left(m) as *const ValueMatcher_isize_28);
                 // Int64Constant can be casted from an Int32Constant
                 if left_value == left_value as i32 as isize {
-                    let mut new_op = std::ptr::null::<Operator>();
-                    if Node::opcode(node) == IrOpcode::kInt64LessThan {
-                        new_op = MachineOperatorBuilder::Int32LessThan(Self::machine(this));
+                    let new_op: *const Operator = if Node::opcode(node) == IrOpcode::kInt64LessThan {
+                        MachineOperatorBuilder::Int32LessThan(Self::machine(this))
                     } else {
-                        new_op = MachineOperatorBuilder::Int32LessThanOrEqual(Self::machine(this));
-                    }
+                        MachineOperatorBuilder::Int32LessThanOrEqual(Self::machine(this))
+                    };
                     NodeProperties::ChangeOp(node, new_op);
                     Node::ReplaceInput(node, 1, (*Int64BinopMatcher::right(m)).base.base.InputAt(0));
                     Node::ReplaceInput(node, 0, Self::Int32Constant(this, left_value as i32));
@@ -2651,12 +2649,11 @@ impl MachineOperatorReducer {
                         as usize;
                 // Uint64Constant can be casted from an Uint32Constant
                 if right_value == right_value as u32 as usize {
-                    let mut new_op = std::ptr::null::<Operator>();
-                    if Node::opcode(node) == IrOpcode::kUint64LessThan {
-                        new_op = MachineOperatorBuilder::Uint32LessThan(Self::machine(this));
+                    let new_op: *const Operator = if Node::opcode(node) == IrOpcode::kUint64LessThan {
+                        MachineOperatorBuilder::Uint32LessThan(Self::machine(this))
                     } else {
-                        new_op = MachineOperatorBuilder::Uint32LessThanOrEqual(Self::machine(this));
-                    }
+                        MachineOperatorBuilder::Uint32LessThanOrEqual(Self::machine(this))
+                    };
                     NodeProperties::ChangeOp(node, new_op);
                     Node::ReplaceInput(node, 0, (*Int64BinopMatcher::left(m)).base.base.InputAt(0));
                     Node::ReplaceInput(node, 1, Self::Uint32Constant(this, right_value as u32));
@@ -2677,12 +2674,11 @@ impl MachineOperatorReducer {
                         as usize;
                 // Uint64Constant can be casted from an Uint32Constant
                 if left_value == left_value as u32 as usize {
-                    let mut new_op = std::ptr::null::<Operator>();
-                    if Node::opcode(node) == IrOpcode::kUint64LessThan {
-                        new_op = MachineOperatorBuilder::Uint32LessThan(Self::machine(this));
+                    let new_op: *const Operator = if Node::opcode(node) == IrOpcode::kUint64LessThan {
+                        MachineOperatorBuilder::Uint32LessThan(Self::machine(this))
                     } else {
-                        new_op = MachineOperatorBuilder::Uint32LessThanOrEqual(Self::machine(this));
-                    }
+                        MachineOperatorBuilder::Uint32LessThanOrEqual(Self::machine(this))
+                    };
                     NodeProperties::ChangeOp(node, new_op);
                     Node::ReplaceInput(node, 1, (*Int64BinopMatcher::right(m)).base.base.InputAt(0));
                     Node::ReplaceInput(node, 0, Self::Uint32Constant(this, left_value as u32));
@@ -3676,8 +3672,8 @@ impl MachineOperatorReducer {
     pub unsafe fn TryMatchWord32Ror(this: *mut Self, node: *mut Node) -> Reduction {
         rt::local!(m, Int32BinopMatcher);
         Int32BinopMatcher::ctor(m, node);
-        let mut shl: *mut Node = std::ptr::null_mut::<Node>();
-        let mut shr: *mut Node = std::ptr::null_mut::<Node>();
+        let shl: *mut Node;
+        let shr: *mut Node;
         if (*Int32BinopMatcher::left(m)).base.base.IsWord32Shl()
             && (*Int32BinopMatcher::right(m)).base.base.IsWord32Shr()
         {
@@ -3718,8 +3714,8 @@ impl MachineOperatorReducer {
                 return Reducer::NoChange();
             }
         } else {
-            let mut sub: *mut Node = std::ptr::null_mut::<Node>();
-            let mut y: *mut Node = std::ptr::null_mut::<Node>();
+            let sub: *mut Node;
+            let y: *mut Node;
             if (*Int32BinopMatcher::right(mshl)).base.base.IsInt32Sub() {
                 sub = (*Int32BinopMatcher::right(mshl)).base.base.node();
                 y = (*Int32BinopMatcher::right(mshr)).base.base.node();

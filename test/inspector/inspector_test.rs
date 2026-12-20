@@ -725,8 +725,8 @@ impl UtilsExtension {
         {
             rt::temp!(t_1, string);
             ReadFile(t_1.p(), string::c_str(filename), &raw mut exists, true);
-            string::__Cr_op_assign_string_ref_7549b(chars, t_1.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(chars, t_1.live());
+        }
         if !exists {
             Isolate::ThrowError_19(isolate, c"Error reading file".as_ptr() as *const [i8; 19]);
             return false;
@@ -1599,8 +1599,8 @@ impl UtilsExtension_DisconnectSession_Lambda {
                     *(*this).context_task_runner,
                 );
                 t_1.live()
-            })
-        };
+            });
+        }
     }
 }
 
@@ -2383,8 +2383,7 @@ impl InspectorExtension {
             &raw const reason_view,
             &raw const details_view,
         );
-        let mut result = MaybeLocal_Value::new();
-        result = Function::Call(
+        let result: MaybeLocal_Value = Function::Call(
             Local_Function::op_arrow(&FunctionCallbackInfo_Value::op_index(info, 0).As_Function()),
             context,
             Local_Value::new_Object(Context::Global(Local_Context::op_arrow(&raw const context))),
@@ -2695,8 +2694,8 @@ impl InspectorExtension {
                 })),
                 InspectorIsolateData::task_runner(data),
             );
-            t_1.live()
-        };
+            t_1.live();
+        }
     }
 }
 
@@ -2865,8 +2864,8 @@ pub unsafe fn InspectorTestMain(mut argc: i32, argv: *mut *mut i8) -> i32 {
                 },
                 rt::zeroed!(allocator_TaskRunner_ptr),
             );
-            SmallVector_TaskRunner_ptr_2::op_assign(task_runners.p(), t_10.live())
-        };
+            SmallVector_TaskRunner_ptr_2::op_assign(task_runners.p(), t_10.live());
+        }
         let mut i: i32 = 1;
         while i < argc {
             'next: {

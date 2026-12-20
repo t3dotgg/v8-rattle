@@ -67,20 +67,18 @@ impl Int32BinopInputShapeTester {
                 let _m = rt::guard(m);
                 let p0 = RawMachineAssemblerTester_i32::Parameter(m, 0);
                 let p1 = RawMachineAssemblerTester_i32::Parameter(m, 1);
-                let mut n0 = OpIndex::new();
-                let mut n1 = OpIndex::new();
                 // left = Parameter | Load | Constant
-                if i == -2 {
-                    n0 = p0;
+                let n0: OpIndex = if i == -2 {
+                    p0
                 } else if i == -1 {
-                    n0 = RawMachineAssemblerTester_i32::LoadFromPointer(
+                    RawMachineAssemblerTester_i32::LoadFromPointer(
                         m,
                         &raw mut (*this).input_a as *mut rt::c_void,
                         MachineType::Int32(),
                         0,
-                    );
+                    )
                 } else {
-                    n0 = AssemblerOpInterface_2b4a::Word32Constant(
+                    AssemblerOpInterface_2b4a::Word32Constant(
                         &raw mut (*m)
                             .base_Assembler_LoadStoreSimplificationReducer
                             .base_LoadStoreSimplificationReducer_f9ee
@@ -89,20 +87,20 @@ impl Int32BinopInputShapeTester {
                             .base,
                         *inputs.op_index(i as usize),
                     )
-                    .base;
-                }
+                    .base
+                };
                 // right = Parameter | Load | Constant
-                if j == -2 {
-                    n1 = p1;
+                let n1: OpIndex = if j == -2 {
+                    p1
                 } else if j == -1 {
-                    n1 = RawMachineAssemblerTester_i32::LoadFromPointer(
+                    RawMachineAssemblerTester_i32::LoadFromPointer(
                         m,
                         &raw mut (*this).input_b as *mut rt::c_void,
                         MachineType::Int32(),
                         0,
-                    );
+                    )
                 } else {
-                    n1 = AssemblerOpInterface_2b4a::Word32Constant(
+                    AssemblerOpInterface_2b4a::Word32Constant(
                         &raw mut (*m)
                             .base_Assembler_LoadStoreSimplificationReducer
                             .base_LoadStoreSimplificationReducer_f9ee
@@ -111,8 +109,8 @@ impl Int32BinopInputShapeTester {
                             .base,
                         *inputs.op_index(j as usize),
                     )
-                    .base;
-                }
+                    .base
+                };
                 ((**((*this).gen_ as *const *const BinopGen_i32_vtable)).gen_)(
                     (*this).gen_,
                     m,

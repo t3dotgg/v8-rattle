@@ -68,8 +68,8 @@ use crate::test_::unittests::objects::swiss_name_dictionary_infra::CachedKey;
 
 impl __unordered_map_hasher_i32_59a3 {
     #[inline]
-    pub unsafe fn op_assign(this: *mut Self, mut p1: Self) -> *mut Self {
-        hash_i32::__Cr_op_assign_hash_i32_ref_ec1d8(this as *mut hash_i32, *(&raw mut p1 as *mut hash_i32));
+    pub unsafe fn op_assign(this: *mut Self, p1: *const Self) -> *mut Self {
+        hash_i32::__Cr_op_assign_hash_i32_ref_ec1d8(this as *mut hash_i32, *(p1 as *const hash_i32));
         this
     }
 }
@@ -173,11 +173,8 @@ impl __unordered_map_hasher_Type_ba31 {
 
 impl __unordered_map_equal_i32_7bb9 {
     #[inline]
-    pub unsafe fn op_assign(this: *mut Self, mut p1: Self) -> *mut Self {
-        equal_to_i32::__Cr_op_assign_equal_to_i32_ref_0fc24(
-            this as *mut equal_to_i32,
-            *(&raw mut p1 as *mut equal_to_i32),
-        );
+    pub unsafe fn op_assign(this: *mut Self, p1: *const Self) -> *mut Self {
+        equal_to_i32::__Cr_op_assign_equal_to_i32_ref_0fc24(this as *mut equal_to_i32, *(p1 as *const equal_to_i32));
         this
     }
 }

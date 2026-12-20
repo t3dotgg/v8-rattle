@@ -146,7 +146,6 @@ impl Parser {
         call_super: bool,
         pos: i32,
     ) -> *mut FunctionLiteral {
-        let mut expected_property_count: i32 = 0;
         let parameter_count: i32 = 0;
         let kind: FunctionKind =
             if call_super { function_kind::kDefaultDerivedConstructor } else { function_kind::kDefaultBaseConstructor };
@@ -159,7 +158,7 @@ impl Parser {
         let mut body =
             ScopedList_Statement_ptr_void_ptr::new(ParserBase_Parser::pointer_buffer(this as *mut ParserBase_Parser));
         let _body = rt::guard(&raw mut body);
-        {
+        let expected_property_count: i32 = {
             rt::local!(function_state, ParserBase_Parser_FunctionState);
             ParserBase_Parser_FunctionState::ctor(
                 function_state,
@@ -200,8 +199,8 @@ impl Parser {
                     .base,
                 );
             }
-            expected_property_count = ParserBase_Parser_FunctionState::expected_property_count(function_state);
-        }
+            ParserBase_Parser_FunctionState::expected_property_count(function_state)
+        };
         let function_literal = AstNodeFactory::NewFunctionLiteral(
             ParserBase_Parser::factory(this as *mut ParserBase_Parser),
             name,
@@ -709,7 +708,7 @@ impl Parser {
         }
         // Convert *x into an nary operation with the given op, returning false if
         // this is not possible.
-        let mut nary: *mut NaryOperation = std::ptr::null_mut::<NaryOperation>();
+        let nary: *mut NaryOperation;
         if (**x).base.IsBinaryOperation() {
             let binop = AstNode::AsBinaryOperation(*x as *mut AstNode);
             if BinaryOperation::op(binop) != op {
@@ -842,14 +841,13 @@ impl Parser {
     }
 
     pub unsafe fn NewSuperPropertyReference(this: *mut Self, pos: i32) -> *mut Expression {
-        let mut home_object_name = std::ptr::null::<AstRawString>();
-        if IsStatic(DeclarationScope::function_kind(Scope::GetReceiverScope(ParserBase_Parser::scope(
-            this as *const ParserBase_Parser,
-        )))) {
-            home_object_name = AstValueFactory::dot_static_home_object_string((*this).base.ast_value_factory_);
+        let home_object_name: *const AstRawString = if IsStatic(DeclarationScope::function_kind(
+            Scope::GetReceiverScope(ParserBase_Parser::scope(this as *const ParserBase_Parser)),
+        )) {
+            AstValueFactory::dot_static_home_object_string((*this).base.ast_value_factory_)
         } else {
-            home_object_name = AstValueFactory::dot_home_object_string((*this).base.ast_value_factory_);
-        }
+            AstValueFactory::dot_home_object_string((*this).base.ast_value_factory_)
+        };
         let proxy = ParserBase_Parser::NewUnresolved_i32(
             this as *mut ParserBase_Parser,
             home_object_name,
@@ -1380,7 +1378,7 @@ impl Parser {
             if (*this).allow_lazy_ { Self::PARSE_LAZILY } else { Self::PARSE_EAGERLY },
         ));
         ParserBase_Parser::ResetInfoId(this as *mut ParserBase_Parser, kFunctionLiteralIdTopLevel);
-        let mut result: *mut FunctionLiteral = std::ptr::null_mut::<FunctionLiteral>();
+        let result: *mut FunctionLiteral;
         {
             let mut outer = (*this).base.original_scope_;
             if (*ParserBase_Parser::flags(this as *const ParserBase_Parser)).is_eval() {
@@ -1711,19 +1709,18 @@ impl Parser {
             ParseInfo::language_mode(info),
         );
         Self::PrepareGeneratorVariables(this);
-        let mut block: *mut Block = std::ptr::null_mut::<Block>();
-        {
+        let block: *mut Block = {
             let mut statements = ScopedList_Statement_ptr_void_ptr::new(ParserBase_Parser::pointer_buffer(
                 this as *mut ParserBase_Parser,
             ));
             let _statements = rt::guard(&raw mut statements);
             ParserBase_Parser::ParseStatementList(this as *mut ParserBase_Parser, &raw mut statements, Token::kEos);
-            block = AstNodeFactory::NewBlock_bool_ScopedList_Statement_ptr_void_ptr_ref(
+            AstNodeFactory::NewBlock_bool_ScopedList_Statement_ptr_void_ptr_ref(
                 ParserBase_Parser::factory(this as *mut ParserBase_Parser),
                 true,
                 &raw const statements,
-            );
-        }
+            )
+        };
         if ParserBase_Parser::has_error(this as *const ParserBase_Parser) {
             return;
         }
@@ -1861,7 +1858,6 @@ impl Parser {
         );
         Scanner::Initialize(&raw mut (*this).scanner_);
         let function_kind: FunctionKind = (*ParserBase_Parser::flags(this as *const ParserBase_Parser)).function_kind();
-        let mut result = std::ptr::null_mut::<FunctionLiteral>();
         let mut heritage = optional_HeritageParsingScope::new();
         let _heritage = rt::guard(&raw mut heritage);
         if SharedFunctionInfo::private_name_lookup_skips_outer_class(shared_info.op_arrow().op_arrow().op_arrow())
@@ -1875,6 +1871,7 @@ impl Parser {
                 &mut Scope::AsClassScope((*this).base.original_scope_),
             );
         }
+        let result: *mut FunctionLiteral;
         if IsClassInitializerFunction(function_kind) {
             // Reparsing of class member initializer functions has to be handled
             // specially because they require reparsing of the whole class body,
@@ -2145,8 +2142,7 @@ impl Parser {
         );
         let _no_expression_scope = rt::guard(no_expression_scope);
         // Reparse the whole class body to build member initializer functions.
-        let mut initializer = std::ptr::null_mut::<FunctionLiteral>();
-        {
+        let initializer: *mut FunctionLiteral = {
             let is_anonymous = Self::IsEmptyIdentifier(this, class_name);
             let _block_state = rt::scoped(ParserBase_Parser_BlockState::new_Scope_ptr_ptr(
                 &raw mut (*this).base.scope_,
@@ -2202,11 +2198,11 @@ impl Parser {
                 Token::kEos,
             );
             if IsClassInstanceInitializerFunction(initializer_kind) {
-                initializer = Self::CreateInstanceMembersInitializer(this, class_name, &raw mut class_info);
+                Self::CreateInstanceMembersInitializer(this, class_name, &raw mut class_info)
             } else {
-                initializer = Self::CreateStaticElementsInitializer(this, class_name, &raw mut class_info);
+                Self::CreateStaticElementsInitializer(this, class_name, &raw mut class_info)
             }
-        }
+        };
         if ParserBase_Parser::has_error(this as *const ParserBase_Parser) {
             return std::ptr::null_mut::<FunctionLiteral>();
         }
@@ -2303,8 +2299,8 @@ impl Parser {
                 // caller needs to report an error.
                 *reserved_loc = *Scanner::location(ParserBase_Parser::scanner(this as *const ParserBase_Parser));
             }
-            let mut export_name = std::ptr::null::<AstRawString>();
             let mut location = *Scanner::location(ParserBase_Parser::scanner(this as *const ParserBase_Parser));
+            let export_name: *const AstRawString;
             if ParserBase_Parser::CheckContextualKeyword(
                 this as *mut ParserBase_Parser,
                 AstValueFactory::as_string(ParserBase_Parser::ast_value_factory(this as *const ParserBase_Parser)),
@@ -2618,7 +2614,7 @@ impl Parser {
         };
         ParserBase_Parser::ExpectSemicolon(this as *mut ParserBase_Parser);
         if !module_namespace_binding.is_null() {
-            let is_new = SourceTextModuleDescriptor::AddStarImport(
+            SourceTextModuleDescriptor::AddStarImport(
                 ParserBase_Parser::module(this as *const ParserBase_Parser),
                 module_namespace_binding,
                 module_specifier,
@@ -2630,7 +2626,7 @@ impl Parser {
             );
         }
         if !import_default_binding.is_null() {
-            let is_new = SourceTextModuleDescriptor::AddImport(
+            SourceTextModuleDescriptor::AddImport(
                 ParserBase_Parser::module(this as *const ParserBase_Parser),
                 AstValueFactory::default_string(ParserBase_Parser::ast_value_factory(this as *const ParserBase_Parser)),
                 import_default_binding,
@@ -2657,7 +2653,7 @@ impl Parser {
                     ZoneList_const_NamedImport_ptr::begin(range_1),
                     ZoneList_const_NamedImport_ptr::end(range_1),
                 ) {
-                    let is_new = SourceTextModuleDescriptor::AddImport(
+                    SourceTextModuleDescriptor::AddImport(
                         ParserBase_Parser::module(this as *const ParserBase_Parser),
                         (*import).import_name,
                         (*import).local_name,
@@ -2781,8 +2777,8 @@ impl Parser {
                 (*this).number_of_named_namespace_exports_ = v_2.wrapping_add(1);
                 v_2
             });
-            string::append_string_ref(s, t_1.live())
-        };
+            string::append_string_ref(s, t_1.live());
+        }
         AstValueFactory::GetOneByteString(
             ParserBase_Parser::ast_value_factory(this as *const ParserBase_Parser),
             string::c_str(s),
@@ -2839,7 +2835,7 @@ impl Parser {
         let module_specifier = Self::ParseModuleSpecifier(this);
         let import_attributes = Self::ParseImportWithOrAssertClause(this) as *const ImportAttributes;
         ParserBase_Parser::ExpectSemicolon(this as *mut ParserBase_Parser);
-        let is_new = SourceTextModuleDescriptor::AddStarImport(
+        SourceTextModuleDescriptor::AddStarImport(
             ParserBase_Parser::module(this as *const ParserBase_Parser),
             local_name,
             module_specifier,
@@ -3032,7 +3028,7 @@ impl Parser {
         pos: i32,
     ) {
         let mut was_added = false;
-        let var = Self::DeclareVariable(
+        Self::DeclareVariable(
             this,
             name,
             NORMAL_VARIABLE,
@@ -3109,21 +3105,18 @@ impl Parser {
         begin: i32,
         end: i32,
     ) -> *mut Variable {
-        let mut declaration = std::ptr::null_mut::<Declaration>();
-        if mode == variable_mode::kVar && !Scope::is_declaration_scope(scope) {
-            declaration = &raw mut (*AstNodeFactory::NewNestedVariableDeclaration(
+        let declaration: *mut Declaration = if mode == variable_mode::kVar && !Scope::is_declaration_scope(scope) {
+            &raw mut (*AstNodeFactory::NewNestedVariableDeclaration(
                 ParserBase_Parser::factory(this as *mut ParserBase_Parser),
                 scope,
                 begin,
             ))
             .base
-            .base;
+            .base
         } else {
-            declaration = AstNodeFactory::NewVariableDeclaration(
-                ParserBase_Parser::factory(this as *mut ParserBase_Parser),
-                begin,
-            ) as *mut Declaration;
-        }
+            AstNodeFactory::NewVariableDeclaration(ParserBase_Parser::factory(this as *mut ParserBase_Parser), begin)
+                as *mut Declaration
+        };
         Self::Declare(this, declaration, name, kind, mode, init, scope, was_added, begin, end);
         Declaration::var(declaration)
     }
@@ -5020,7 +5013,7 @@ impl Parser {
             property,
             ParserBase_Parser::zone(this as *const ParserBase_Parser),
         );
-        let mut proxy = std::ptr::null_mut::<VariableProxy>();
+        let proxy: *mut VariableProxy;
         if Scope::from_scope_info(scope as *const Scope) {
             rt::local!(private_name_scope_iter, PrivateNameScopeIterator);
             PrivateNameScopeIterator::ctor(private_name_scope_iter, scope as *mut Scope);
@@ -5703,14 +5696,13 @@ impl Parser {
     }
 
     pub unsafe fn SetLanguageMode(this: *mut Self, scope: *mut Scope, mode: LanguageMode) {
-        let mut feature: Isolate_UseCounterFeature = 0;
-        if is_sloppy(mode) {
-            feature = Isolate::kSloppyMode;
+        let feature: Isolate_UseCounterFeature = if is_sloppy(mode) {
+            Isolate::kSloppyMode
         } else if is_strict(mode) {
-            feature = Isolate::kStrictMode;
+            Isolate::kStrictMode
         } else {
-            rt::fatal!(V8_Fatal, c"unreachable code");
-        }
+            rt::fatal!(V8_Fatal, c"unreachable code")
+        };
         let p_1 = (&raw mut (*this).use_counts_ as *mut i32).offset(feature as isize);
         *p_1 = (*p_1).wrapping_add(1);
         Scope::SetLanguageMode(scope, mode);

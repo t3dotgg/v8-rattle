@@ -72,8 +72,8 @@ pub unsafe fn Run(flags: *const Flags) -> i32 {
                             t_1.live()
                         })
                     ),
-                )
-            };
+                );
+            }
         }
         return kExitOk;
     }
@@ -187,8 +187,8 @@ pub unsafe fn Run(flags: *const Flags) -> i32 {
         {
             rt::temp!(t_6, string);
             string::ctor_string_view_0(t_6.p(), DefaultPrelude(), rt::zeroed!(allocator_i8));
-            string::__Cr_op_assign_string_ref_7549b(prelude, t_6.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(prelude, t_6.live());
+        }
     } else if !op_eq_i8_char_traits_i8_allocator_i8(prelude_flag, c"none".as_ptr())
         && !ReadFileToString(prelude_flag, prelude, error)
     {
@@ -271,8 +271,8 @@ pub unsafe fn Run(flags: *const Flags) -> i32 {
         {
             rt::temp!(t_9, vector_u32);
             CoverageMap::CurrentEdges(t_9.p(), ScriptRunner::coverage(runner.op_arrow()));
-            vector_u32::__Cr_op_assign_vector_u32_ref_1d971(&raw mut edges, t_9.live())
-        };
+            vector_u32::__Cr_op_assign_vector_u32_ref_1d971(&raw mut edges, t_9.live());
+        }
         let reruns = Flags::GetInt(flags, string_view { __data_: c"reruns".as_ptr(), __size_: 6 }, 2) as i32;
         for i in 0..reruns {
             rt::local!(again, Execution);
@@ -437,8 +437,8 @@ pub unsafe fn Run(flags: *const Flags) -> i32 {
             string::__Cr_ctor_string_ref_366d5(&raw mut (*v_11).signature, signature);
             (*v_11).execute = &raw mut execute;
             (*v_11).probe_timeout_us = &raw mut probe_timeout_us;
-            __Cr_function_fn_59488::__Cr_op_assign_Lambda_void_Lambda_ref_675_68b21(&raw mut oracle, t_10.live())
-        };
+            __Cr_function_fn_59488::__Cr_op_assign_Lambda_void_Lambda_ref_675_68b21(&raw mut oracle, t_10.live());
+        }
     } else if op_eq_i8_char_traits_i8_allocator_i8(oracle_name, c"output".as_ptr()) {
         string::__Cr_op_assign_string_ref_d0e05(expected_output, &raw const (*first).stdout_output);
         __Cr_function_fn_59488::__Cr_op_assign_Lambda_void_Lambda_ref_675_1687d(
@@ -501,8 +501,8 @@ pub unsafe fn Run(flags: *const Flags) -> i32 {
     {
         rt::temp!(t_13, string);
         FormatStatsTable(t_13.p(), string_view { __data_: c"reducers".as_ptr(), __size_: 8 }, &raw const components);
-        fputs(string::c_str(t_13.live()), *stderr.p())
-    };
+        fputs(string::c_str(t_13.live()), *stderr.p());
+    }
     Log(
         log_level::kInfo,
         kLog.p() as *const i8,

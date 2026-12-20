@@ -332,8 +332,8 @@ impl DFA {
                 let p_4 = &raw const (*this).kind_;
                 Prog::DumpUnanchored(t_5.p(), (*this).prog_);
                 let a_6 = t_5.live() as *const string;
-                FPrintF_MatchKind_string(a_2, &raw const t_7, *p_4, a_6)
-            };
+                FPrintF_MatchKind_string(a_2, &raw const t_7, *p_4, a_6);
+            }
         }
         let mut nmark: i32 = 0;
         if (*this).kind_ == Prog::kLongestMatch {
@@ -422,8 +422,8 @@ impl DFA {
                         sep,
                         it,
                     );
-                    string::op_add_assign_string_ref(ret, t_1.live())
-                };
+                    string::op_add_assign_string_ref(ret, t_1.live());
+                }
                 sep = c",".as_ptr();
             }
             it = it.add(1);
@@ -459,8 +459,8 @@ impl DFA {
                 },
                 state,
             );
-            string::op_add_assign_string_ref(ret, t_1.live())
-        };
+            string::op_add_assign_string_ref(ret, t_1.live());
+        }
         let mut i: i32 = 0;
         while i < (*state).ninst_ {
             if *(*state).inst_.offset(i as isize) == -1 {
@@ -482,8 +482,8 @@ impl DFA {
                         sep,
                         (*state).inst_.offset(i as isize),
                     );
-                    string::op_add_assign_string_ref(ret, t_3.live())
-                };
+                    string::op_add_assign_string_ref(ret, t_3.live());
+                }
                 sep = c",".as_ptr();
             }
             i = i.wrapping_add(1);
@@ -499,8 +499,8 @@ impl DFA {
                 },
                 &raw const (*state).flag_,
             );
-            string::op_add_assign_string_ref(ret, t_5.live())
-        };
+            string::op_add_assign_string_ref(ret, t_5.live());
+        }
         _s.forget();
     }
 
@@ -555,8 +555,8 @@ impl DFA {
                         t_1.live()
                     },
                     &raw const flag,
-                )
-            };
+                );
+            }
         }
         let mut it = SparseSet::begin(q as *mut SparseSet);
         'outer: while it != SparseSet::end(q as *mut SparseSet) {
@@ -708,8 +708,8 @@ impl DFA {
                     FPrintF_string(*stderr.p(), &FormatSpecTemplate_524292::new(c" -cached-> %s\n".as_ptr()), {
                         Self::DumpState(t_1.p(), *raw_hash_set_3b56_iterator::op_deref(&raw const it));
                         t_1.live()
-                    })
-                };
+                    });
+                }
             }
             return *raw_hash_set_3b56_iterator::op_deref(&raw const it);
         }
@@ -737,7 +737,6 @@ impl DFA {
         let s: *mut DFA_State = rt::new_at(space as *mut DFA_State, DFA_State::new());
         let p_3 = &raw mut (*s).next_ as *mut atomic_State_ptr;
         rt::construct_array(p_3, nnext as usize, |e_4| *e_4 = atomic_State_ptr::new());
-        p_3;
         // Work around a unfortunate bug in older versions of libstdc++.
         // (https://gcc.gnu.org/bugzilla/show_bug.cgi?id=64658)
         for i in 0..nnext {
@@ -757,8 +756,8 @@ impl DFA {
                 FPrintF_string(*stderr.p(), &FormatSpecTemplate_524292::new(c" -> %s\n".as_ptr()), {
                     Self::DumpState(t_7.p(), s);
                     t_7.live()
-                })
-            };
+                });
+            }
         }
         // Put state in cache and return it.
         raw_hash_set_3b56::insert(&raw mut (*this).state_cache_.base, s);
@@ -1034,8 +1033,8 @@ impl DFA {
                         t_3.live()
                     },
                     ismatch,
-                )
-            };
+                );
+            }
         }
     }
 
@@ -1340,8 +1339,8 @@ impl DFA {
                 FPrintF_string(*stderr.p(), &FormatSpecTemplate_524292::new(c"@stx: %s\n".as_ptr()), {
                     Self::DumpState(t_1.p(), s);
                     t_1.live()
-                })
-            };
+                });
+            }
         }
         if DFA_State::IsMatch(s) {
             matched = true;
@@ -1352,8 +1351,8 @@ impl DFA {
                     FPrintF_string(*stderr.p(), &FormatSpecTemplate_524292::new(c"match @stx! [%s]\n".as_ptr()), {
                         Self::DumpState(t_2.p(), s);
                         t_2.live()
-                    })
-                };
+                    });
+                }
             }
             if !(*params).matches.is_null() {
                 let mut i: i32 = (*s).ninst_.wrapping_sub(1);
@@ -1379,8 +1378,8 @@ impl DFA {
                             Self::DumpState(t_3.p(), s);
                             t_3.live()
                         },
-                    )
-                };
+                    );
+                }
             }
             p = p.sub(1);
             let c: i32 = *p as i32;
@@ -1479,8 +1478,8 @@ impl DFA {
                                 Self::DumpState(t_5.p(), s);
                                 t_5.live()
                             },
-                        )
-                    };
+                        );
+                    }
                 }
                 if !(*params).matches.is_null() {
                     let mut i: i32 = (*s).ninst_.wrapping_sub(1);
@@ -1503,15 +1502,14 @@ impl DFA {
                 FPrintF_string(*stderr.p(), &FormatSpecTemplate_524292::new(c"@etx: %s\n".as_ptr()), {
                     Self::DumpState(t_6.p(), s);
                     t_6.live()
-                })
-            };
+                });
+            }
         }
-        let mut lastbyte: i32 = 0;
-        if BeginPtr((*params).text) == BeginPtr((*params).context) {
-            lastbyte = Self::kByteEndText as i32;
+        let lastbyte: i32 = if BeginPtr((*params).text) == BeginPtr((*params).context) {
+            Self::kByteEndText as i32
         } else {
-            lastbyte = *BeginPtr((*params).text).offset(-1) as i32 & 0xFF;
-        }
+            *BeginPtr((*params).text).offset(-1) as i32 & 0xFF
+        };
         let mut ns = __atomic_base_State_ptr_0::load(
             (&raw mut (*s).next_ as *mut atomic_State_ptr).offset(Self::ByteMap(this, lastbyte) as isize)
                 as *const __atomic_base_State_ptr_0,
@@ -1568,8 +1566,8 @@ impl DFA {
                     FPrintF_string(*stderr.p(), &FormatSpecTemplate_524292::new(c"match @etx! [%s]\n".as_ptr()), {
                         Self::DumpState(t_8.p(), s);
                         t_8.live()
-                    })
-                };
+                    });
+                }
             }
             if !(*params).matches.is_null() {
                 let mut i: i32 = (*s).ninst_.wrapping_sub(1);
@@ -1606,8 +1604,8 @@ impl DFA {
                 FPrintF_string(*stderr.p(), &FormatSpecTemplate_524292::new(c"@stx: %s\n".as_ptr()), {
                     Self::DumpState(t_1.p(), s);
                     t_1.live()
-                })
-            };
+                });
+            }
         }
         if DFA_State::IsMatch(s) {
             matched = true;
@@ -1618,8 +1616,8 @@ impl DFA {
                     FPrintF_string(*stderr.p(), &FormatSpecTemplate_524292::new(c"match @stx! [%s]\n".as_ptr()), {
                         Self::DumpState(t_2.p(), s);
                         t_2.live()
-                    })
-                };
+                    });
+                }
             }
             if !(*params).matches.is_null() {
                 let mut i: i32 = (*s).ninst_.wrapping_sub(1);
@@ -1645,8 +1643,8 @@ impl DFA {
                             Self::DumpState(t_3.p(), s);
                             t_3.live()
                         },
-                    )
-                };
+                    );
+                }
             }
             let v_4 = p;
             p = v_4.add(1);
@@ -1746,8 +1744,8 @@ impl DFA {
                                 Self::DumpState(t_6.p(), s);
                                 t_6.live()
                             },
-                        )
-                    };
+                        );
+                    }
                 }
                 if !(*params).matches.is_null() {
                     let mut i: i32 = (*s).ninst_.wrapping_sub(1);
@@ -1770,15 +1768,14 @@ impl DFA {
                 FPrintF_string(*stderr.p(), &FormatSpecTemplate_524292::new(c"@etx: %s\n".as_ptr()), {
                     Self::DumpState(t_7.p(), s);
                     t_7.live()
-                })
-            };
+                });
+            }
         }
-        let mut lastbyte: i32 = 0;
-        if EndPtr((*params).text) == EndPtr((*params).context) {
-            lastbyte = Self::kByteEndText as i32;
+        let lastbyte: i32 = if EndPtr((*params).text) == EndPtr((*params).context) {
+            Self::kByteEndText as i32
         } else {
-            lastbyte = *EndPtr((*params).text).add(0) as i32 & 0xFF;
-        }
+            *EndPtr((*params).text).add(0) as i32 & 0xFF
+        };
         let mut ns = __atomic_base_State_ptr_0::load(
             (&raw mut (*s).next_ as *mut atomic_State_ptr).offset(Self::ByteMap(this, lastbyte) as isize)
                 as *const __atomic_base_State_ptr_0,
@@ -1835,8 +1832,8 @@ impl DFA {
                     FPrintF_string(*stderr.p(), &FormatSpecTemplate_524292::new(c"match @etx! [%s]\n".as_ptr()), {
                         Self::DumpState(t_9.p(), s);
                         t_9.live()
-                    })
-                };
+                    });
+                }
             }
             if !(*params).matches.is_null() {
                 let mut i: i32 = (*s).ninst_.wrapping_sub(1);
@@ -1874,8 +1871,8 @@ impl DFA {
                 FPrintF_string(*stderr.p(), &FormatSpecTemplate_524292::new(c"@stx: %s\n".as_ptr()), {
                     Self::DumpState(t_1.p(), s);
                     t_1.live()
-                })
-            };
+                });
+            }
         }
         if DFA_State::IsMatch(s) {
             matched = true;
@@ -1886,8 +1883,8 @@ impl DFA {
                     FPrintF_string(*stderr.p(), &FormatSpecTemplate_524292::new(c"match @stx! [%s]\n".as_ptr()), {
                         Self::DumpState(t_2.p(), s);
                         t_2.live()
-                    })
-                };
+                    });
+                }
             }
             if !(*params).matches.is_null() {
                 let mut i: i32 = (*s).ninst_.wrapping_sub(1);
@@ -1915,8 +1912,8 @@ impl DFA {
                             Self::DumpState(t_3.p(), s);
                             t_3.live()
                         },
-                    )
-                };
+                    );
+                }
             }
             p = p.sub(1);
             let c: i32 = *p as i32;
@@ -2015,8 +2012,8 @@ impl DFA {
                                 Self::DumpState(t_5.p(), s);
                                 t_5.live()
                             },
-                        )
-                    };
+                        );
+                    }
                 }
                 if !(*params).matches.is_null() {
                     let mut i: i32 = (*s).ninst_.wrapping_sub(1);
@@ -2041,15 +2038,14 @@ impl DFA {
                 FPrintF_string(*stderr.p(), &FormatSpecTemplate_524292::new(c"@etx: %s\n".as_ptr()), {
                     Self::DumpState(t_6.p(), s);
                     t_6.live()
-                })
-            };
+                });
+            }
         }
-        let mut lastbyte: i32 = 0;
-        if BeginPtr((*params).text) == BeginPtr((*params).context) {
-            lastbyte = Self::kByteEndText as i32;
+        let lastbyte: i32 = if BeginPtr((*params).text) == BeginPtr((*params).context) {
+            Self::kByteEndText as i32
         } else {
-            lastbyte = *BeginPtr((*params).text).offset(-1) as i32 & 0xFF;
-        }
+            *BeginPtr((*params).text).offset(-1) as i32 & 0xFF
+        };
         let mut ns = __atomic_base_State_ptr_0::load(
             (&raw mut (*s).next_ as *mut atomic_State_ptr).offset(Self::ByteMap(this, lastbyte) as isize)
                 as *const __atomic_base_State_ptr_0,
@@ -2106,8 +2102,8 @@ impl DFA {
                     FPrintF_string(*stderr.p(), &FormatSpecTemplate_524292::new(c"match @etx! [%s]\n".as_ptr()), {
                         Self::DumpState(t_8.p(), s);
                         t_8.live()
-                    })
-                };
+                    });
+                }
             }
             if !(*params).matches.is_null() {
                 let mut i: i32 = (*s).ninst_.wrapping_sub(1);
@@ -2144,8 +2140,8 @@ impl DFA {
                 FPrintF_string(*stderr.p(), &FormatSpecTemplate_524292::new(c"@stx: %s\n".as_ptr()), {
                     Self::DumpState(t_1.p(), s);
                     t_1.live()
-                })
-            };
+                });
+            }
         }
         if DFA_State::IsMatch(s) {
             matched = true;
@@ -2156,8 +2152,8 @@ impl DFA {
                     FPrintF_string(*stderr.p(), &FormatSpecTemplate_524292::new(c"match @stx! [%s]\n".as_ptr()), {
                         Self::DumpState(t_2.p(), s);
                         t_2.live()
-                    })
-                };
+                    });
+                }
             }
             if !(*params).matches.is_null() {
                 let mut i: i32 = (*s).ninst_.wrapping_sub(1);
@@ -2185,8 +2181,8 @@ impl DFA {
                             Self::DumpState(t_3.p(), s);
                             t_3.live()
                         },
-                    )
-                };
+                    );
+                }
             }
             let v_4 = p;
             p = v_4.add(1);
@@ -2286,8 +2282,8 @@ impl DFA {
                                 Self::DumpState(t_6.p(), s);
                                 t_6.live()
                             },
-                        )
-                    };
+                        );
+                    }
                 }
                 if !(*params).matches.is_null() {
                     let mut i: i32 = (*s).ninst_.wrapping_sub(1);
@@ -2312,15 +2308,14 @@ impl DFA {
                 FPrintF_string(*stderr.p(), &FormatSpecTemplate_524292::new(c"@etx: %s\n".as_ptr()), {
                     Self::DumpState(t_7.p(), s);
                     t_7.live()
-                })
-            };
+                });
+            }
         }
-        let mut lastbyte: i32 = 0;
-        if EndPtr((*params).text) == EndPtr((*params).context) {
-            lastbyte = Self::kByteEndText as i32;
+        let lastbyte: i32 = if EndPtr((*params).text) == EndPtr((*params).context) {
+            Self::kByteEndText as i32
         } else {
-            lastbyte = *EndPtr((*params).text).add(0) as i32 & 0xFF;
-        }
+            *EndPtr((*params).text).add(0) as i32 & 0xFF
+        };
         let mut ns = __atomic_base_State_ptr_0::load(
             (&raw mut (*s).next_ as *mut atomic_State_ptr).offset(Self::ByteMap(this, lastbyte) as isize)
                 as *const __atomic_base_State_ptr_0,
@@ -2377,8 +2372,8 @@ impl DFA {
                     FPrintF_string(*stderr.p(), &FormatSpecTemplate_524292::new(c"match @etx! [%s]\n".as_ptr()), {
                         Self::DumpState(t_9.p(), s);
                         t_9.live()
-                    })
-                };
+                    });
+                }
             }
             if !(*params).matches.is_null() {
                 let mut i: i32 = (*s).ninst_.wrapping_sub(1);
@@ -2416,8 +2411,8 @@ impl DFA {
                 FPrintF_string(*stderr.p(), &FormatSpecTemplate_524292::new(c"@stx: %s\n".as_ptr()), {
                     Self::DumpState(t_1.p(), s);
                     t_1.live()
-                })
-            };
+                });
+            }
         }
         if DFA_State::IsMatch(s) {
             matched = true;
@@ -2428,8 +2423,8 @@ impl DFA {
                     FPrintF_string(*stderr.p(), &FormatSpecTemplate_524292::new(c"match @stx! [%s]\n".as_ptr()), {
                         Self::DumpState(t_2.p(), s);
                         t_2.live()
-                    })
-                };
+                    });
+                }
             }
             if !(*params).matches.is_null() {
                 let mut i: i32 = (*s).ninst_.wrapping_sub(1);
@@ -2455,8 +2450,8 @@ impl DFA {
                             Self::DumpState(t_3.p(), s);
                             t_3.live()
                         },
-                    )
-                };
+                    );
+                }
             }
             if s == start {
                 // In start state, only way out is to find the prefix,
@@ -2565,8 +2560,8 @@ impl DFA {
                                 Self::DumpState(t_5.p(), s);
                                 t_5.live()
                             },
-                        )
-                    };
+                        );
+                    }
                 }
                 if !(*params).matches.is_null() {
                     let mut i: i32 = (*s).ninst_.wrapping_sub(1);
@@ -2589,15 +2584,14 @@ impl DFA {
                 FPrintF_string(*stderr.p(), &FormatSpecTemplate_524292::new(c"@etx: %s\n".as_ptr()), {
                     Self::DumpState(t_6.p(), s);
                     t_6.live()
-                })
-            };
+                });
+            }
         }
-        let mut lastbyte: i32 = 0;
-        if BeginPtr((*params).text) == BeginPtr((*params).context) {
-            lastbyte = Self::kByteEndText as i32;
+        let lastbyte: i32 = if BeginPtr((*params).text) == BeginPtr((*params).context) {
+            Self::kByteEndText as i32
         } else {
-            lastbyte = *BeginPtr((*params).text).offset(-1) as i32 & 0xFF;
-        }
+            *BeginPtr((*params).text).offset(-1) as i32 & 0xFF
+        };
         let mut ns = __atomic_base_State_ptr_0::load(
             (&raw mut (*s).next_ as *mut atomic_State_ptr).offset(Self::ByteMap(this, lastbyte) as isize)
                 as *const __atomic_base_State_ptr_0,
@@ -2654,8 +2648,8 @@ impl DFA {
                     FPrintF_string(*stderr.p(), &FormatSpecTemplate_524292::new(c"match @etx! [%s]\n".as_ptr()), {
                         Self::DumpState(t_8.p(), s);
                         t_8.live()
-                    })
-                };
+                    });
+                }
             }
             if !(*params).matches.is_null() {
                 let mut i: i32 = (*s).ninst_.wrapping_sub(1);
@@ -2692,8 +2686,8 @@ impl DFA {
                 FPrintF_string(*stderr.p(), &FormatSpecTemplate_524292::new(c"@stx: %s\n".as_ptr()), {
                     Self::DumpState(t_1.p(), s);
                     t_1.live()
-                })
-            };
+                });
+            }
         }
         if DFA_State::IsMatch(s) {
             matched = true;
@@ -2704,8 +2698,8 @@ impl DFA {
                     FPrintF_string(*stderr.p(), &FormatSpecTemplate_524292::new(c"match @stx! [%s]\n".as_ptr()), {
                         Self::DumpState(t_2.p(), s);
                         t_2.live()
-                    })
-                };
+                    });
+                }
             }
             if !(*params).matches.is_null() {
                 let mut i: i32 = (*s).ninst_.wrapping_sub(1);
@@ -2731,8 +2725,8 @@ impl DFA {
                             Self::DumpState(t_3.p(), s);
                             t_3.live()
                         },
-                    )
-                };
+                    );
+                }
             }
             if s == start {
                 // In start state, only way out is to find the prefix,
@@ -2842,8 +2836,8 @@ impl DFA {
                                 Self::DumpState(t_6.p(), s);
                                 t_6.live()
                             },
-                        )
-                    };
+                        );
+                    }
                 }
                 if !(*params).matches.is_null() {
                     let mut i: i32 = (*s).ninst_.wrapping_sub(1);
@@ -2866,15 +2860,14 @@ impl DFA {
                 FPrintF_string(*stderr.p(), &FormatSpecTemplate_524292::new(c"@etx: %s\n".as_ptr()), {
                     Self::DumpState(t_7.p(), s);
                     t_7.live()
-                })
-            };
+                });
+            }
         }
-        let mut lastbyte: i32 = 0;
-        if EndPtr((*params).text) == EndPtr((*params).context) {
-            lastbyte = Self::kByteEndText as i32;
+        let lastbyte: i32 = if EndPtr((*params).text) == EndPtr((*params).context) {
+            Self::kByteEndText as i32
         } else {
-            lastbyte = *EndPtr((*params).text).add(0) as i32 & 0xFF;
-        }
+            *EndPtr((*params).text).add(0) as i32 & 0xFF
+        };
         let mut ns = __atomic_base_State_ptr_0::load(
             (&raw mut (*s).next_ as *mut atomic_State_ptr).offset(Self::ByteMap(this, lastbyte) as isize)
                 as *const __atomic_base_State_ptr_0,
@@ -2931,8 +2924,8 @@ impl DFA {
                     FPrintF_string(*stderr.p(), &FormatSpecTemplate_524292::new(c"match @etx! [%s]\n".as_ptr()), {
                         Self::DumpState(t_9.p(), s);
                         t_9.live()
-                    })
-                };
+                    });
+                }
             }
             if !(*params).matches.is_null() {
                 let mut i: i32 = (*s).ninst_.wrapping_sub(1);
@@ -2970,8 +2963,8 @@ impl DFA {
                 FPrintF_string(*stderr.p(), &FormatSpecTemplate_524292::new(c"@stx: %s\n".as_ptr()), {
                     Self::DumpState(t_1.p(), s);
                     t_1.live()
-                })
-            };
+                });
+            }
         }
         if DFA_State::IsMatch(s) {
             matched = true;
@@ -2982,8 +2975,8 @@ impl DFA {
                     FPrintF_string(*stderr.p(), &FormatSpecTemplate_524292::new(c"match @stx! [%s]\n".as_ptr()), {
                         Self::DumpState(t_2.p(), s);
                         t_2.live()
-                    })
-                };
+                    });
+                }
             }
             if !(*params).matches.is_null() {
                 let mut i: i32 = (*s).ninst_.wrapping_sub(1);
@@ -3011,8 +3004,8 @@ impl DFA {
                             Self::DumpState(t_3.p(), s);
                             t_3.live()
                         },
-                    )
-                };
+                    );
+                }
             }
             if s == start {
                 // In start state, only way out is to find the prefix,
@@ -3121,8 +3114,8 @@ impl DFA {
                                 Self::DumpState(t_5.p(), s);
                                 t_5.live()
                             },
-                        )
-                    };
+                        );
+                    }
                 }
                 if !(*params).matches.is_null() {
                     let mut i: i32 = (*s).ninst_.wrapping_sub(1);
@@ -3147,15 +3140,14 @@ impl DFA {
                 FPrintF_string(*stderr.p(), &FormatSpecTemplate_524292::new(c"@etx: %s\n".as_ptr()), {
                     Self::DumpState(t_6.p(), s);
                     t_6.live()
-                })
-            };
+                });
+            }
         }
-        let mut lastbyte: i32 = 0;
-        if BeginPtr((*params).text) == BeginPtr((*params).context) {
-            lastbyte = Self::kByteEndText as i32;
+        let lastbyte: i32 = if BeginPtr((*params).text) == BeginPtr((*params).context) {
+            Self::kByteEndText as i32
         } else {
-            lastbyte = *BeginPtr((*params).text).offset(-1) as i32 & 0xFF;
-        }
+            *BeginPtr((*params).text).offset(-1) as i32 & 0xFF
+        };
         let mut ns = __atomic_base_State_ptr_0::load(
             (&raw mut (*s).next_ as *mut atomic_State_ptr).offset(Self::ByteMap(this, lastbyte) as isize)
                 as *const __atomic_base_State_ptr_0,
@@ -3212,8 +3204,8 @@ impl DFA {
                     FPrintF_string(*stderr.p(), &FormatSpecTemplate_524292::new(c"match @etx! [%s]\n".as_ptr()), {
                         Self::DumpState(t_8.p(), s);
                         t_8.live()
-                    })
-                };
+                    });
+                }
             }
             if !(*params).matches.is_null() {
                 let mut i: i32 = (*s).ninst_.wrapping_sub(1);
@@ -3250,8 +3242,8 @@ impl DFA {
                 FPrintF_string(*stderr.p(), &FormatSpecTemplate_524292::new(c"@stx: %s\n".as_ptr()), {
                     Self::DumpState(t_1.p(), s);
                     t_1.live()
-                })
-            };
+                });
+            }
         }
         if DFA_State::IsMatch(s) {
             matched = true;
@@ -3262,8 +3254,8 @@ impl DFA {
                     FPrintF_string(*stderr.p(), &FormatSpecTemplate_524292::new(c"match @stx! [%s]\n".as_ptr()), {
                         Self::DumpState(t_2.p(), s);
                         t_2.live()
-                    })
-                };
+                    });
+                }
             }
             if !(*params).matches.is_null() {
                 let mut i: i32 = (*s).ninst_.wrapping_sub(1);
@@ -3291,8 +3283,8 @@ impl DFA {
                             Self::DumpState(t_3.p(), s);
                             t_3.live()
                         },
-                    )
-                };
+                    );
+                }
             }
             if s == start {
                 // In start state, only way out is to find the prefix,
@@ -3402,8 +3394,8 @@ impl DFA {
                                 Self::DumpState(t_6.p(), s);
                                 t_6.live()
                             },
-                        )
-                    };
+                        );
+                    }
                 }
                 if !(*params).matches.is_null() {
                     let mut i: i32 = (*s).ninst_.wrapping_sub(1);
@@ -3428,15 +3420,14 @@ impl DFA {
                 FPrintF_string(*stderr.p(), &FormatSpecTemplate_524292::new(c"@etx: %s\n".as_ptr()), {
                     Self::DumpState(t_7.p(), s);
                     t_7.live()
-                })
-            };
+                });
+            }
         }
-        let mut lastbyte: i32 = 0;
-        if EndPtr((*params).text) == EndPtr((*params).context) {
-            lastbyte = Self::kByteEndText as i32;
+        let lastbyte: i32 = if EndPtr((*params).text) == EndPtr((*params).context) {
+            Self::kByteEndText as i32
         } else {
-            lastbyte = *EndPtr((*params).text).add(0) as i32 & 0xFF;
-        }
+            *EndPtr((*params).text).add(0) as i32 & 0xFF
+        };
         let mut ns = __atomic_base_State_ptr_0::load(
             (&raw mut (*s).next_ as *mut atomic_State_ptr).offset(Self::ByteMap(this, lastbyte) as isize)
                 as *const __atomic_base_State_ptr_0,
@@ -3493,8 +3484,8 @@ impl DFA {
                     FPrintF_string(*stderr.p(), &FormatSpecTemplate_524292::new(c"match @etx! [%s]\n".as_ptr()), {
                         Self::DumpState(t_9.p(), s);
                         t_9.live()
-                    })
-                };
+                    });
+                }
             }
             if !(*params).matches.is_null() {
                 let mut i: i32 = (*s).ninst_.wrapping_sub(1);
@@ -3600,8 +3591,8 @@ impl DFA {
             return true;
         }
         // Determine correct search type.
-        let mut start: i32 = 0;
-        let mut flags: u32 = 0;
+        let mut start: i32;
+        let flags: u32;
         if (*params).run_forward {
             if BeginPtr(text) == BeginPtr(context) {
                 start = Self::kStartBeginText as i32;
@@ -3684,8 +3675,8 @@ impl DFA {
                         t_3.live()
                     },
                     &raw const (*params).can_prefix_accel,
-                )
-            };
+                );
+            }
         }
         true
     }
@@ -3749,8 +3740,8 @@ impl DFA {
                 FPrintF_string(*stderr.p(), &FormatSpecTemplate_524292::new(c"\nprogram:\n%s\n".as_ptr()), {
                     Prog::DumpUnanchored(t_1.p(), (*this).prog_);
                     t_1.live()
-                })
-            };
+                });
+            }
             FPrintF_string_view_bool_e38c(
                 *stderr.p(),
                 &FormatSpecTemplate_524292_655355_374b::new(
@@ -3792,8 +3783,8 @@ impl DFA {
                 FPrintF_string(*stderr.p(), &FormatSpecTemplate_524292::new(c"start %s\n".as_ptr()), {
                     Self::DumpState(t_2.p(), params.start);
                     t_2.live()
-                })
-            };
+                });
+            }
         }
         let ret_ = Self::FastSearchLoop(this, &raw mut params);
         if params.failed {

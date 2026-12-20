@@ -4246,7 +4246,7 @@ impl InterpreterTest_InterpreterUnaryOpFeedback_Test {
             let _tester = rt::guard(tester);
             let mut callable = rt::room!(InterpreterCallableUndefinedReceiver_Handle_Object_e599);
             InterpreterTester::GetCallable_Handle_Object_7c4f(&raw mut callable, tester);
-            let return_val: Handle_Object = InterpreterCallableUndefinedReceiver_Handle_Object_e599::call(
+            InterpreterCallableUndefinedReceiver_Handle_Object_e599::call(
                 &raw mut callable,
                 Handle_Object::new_Smi((*test_case).smi_feedback_value),
                 Handle_Object::new_Smi((*test_case).smi_to_number_feedback_value),
@@ -4495,7 +4495,7 @@ impl InterpreterTest_InterpreterBitwiseTypeFeedback_Test {
                 c"2".as_ptr(),
                 allocation_type::kYoung,
             );
-            let return_val: Handle_Object = InterpreterCallableUndefinedReceiver_Handle_Object_7bc5::call(
+            InterpreterCallableUndefinedReceiver_Handle_Object_7bc5::call(
                 &raw mut callable,
                 Handle_Object::new_Smi(arg1),
                 Handle_Object::new_Smi(arg2),
@@ -12658,8 +12658,8 @@ impl InterpreterTest_InterpreterTryFinally_Test {
                 {
                     rt::temp!(t_1, InterpreterCallableUndefinedReceiver);
                     InterpreterTester::GetCallable(t_1.p(), tester);
-                    t_1.live()
-                };
+                    t_1.live();
+                }
                 let wrapped = Utils::OpenDirectHandle_Data_ptr(
                     Local_Value::op_deref(&CompileRun(try_wrapper)) as *const Data,
                     false,
@@ -12845,8 +12845,8 @@ impl InterpreterTest_InterpreterThrow_Test {
                 {
                     rt::temp!(t_1, InterpreterCallableUndefinedReceiver);
                     InterpreterTester::GetCallable(t_1.p(), tester);
-                    t_1.live()
-                };
+                    t_1.live();
+                }
                 let thrown_obj = Utils::OpenDirectHandle_Data_ptr(
                     Local_Value::op_deref(&CompileRun(try_wrapper)) as *const Data,
                     false,
@@ -14866,8 +14866,8 @@ impl InterpreterTest_InterpreterForIn_Test {
                         op_shl_char_traits_i8_i8_ptr(
                             op_shl_i8_char_traits_i8_allocator_i8(body_os as *mut ostream, t_1.live()),
                             (*(&raw mut for_in_samples as *mut pair_const_i8_ptr_i32).add(i)).first,
-                        )
-                    };
+                        );
+                    }
                     let mut body = rt::room!(string);
                     ostringstream::str__const(&raw mut body, body_os);
                     let _body = rt::guard(&raw mut body);
@@ -17277,8 +17277,8 @@ impl InterpreterTest_JumpWithConstantsAndWideConstants_Test {
                             },
                         ),
                         c"(a) {\n".as_ptr(),
-                    )
-                };
+                    );
+                }
                 op_shl_i8_char_traits_i8_allocator_i8(
                     op_shl_char_traits_i8_i8_ptr(script_os as *mut ostream, c"  ".as_ptr()),
                     &raw const filler,
@@ -18154,8 +18154,8 @@ impl InterpreterTest_InterpreterWideRegisterArithmetic_Test {
                     },
                 ),
                 c"(arg) {\n".as_ptr(),
-            )
-        };
+            );
+        }
         op_shl_char_traits_i8_i8_ptr(os as *mut ostream, c"  var retval = -77;\n".as_ptr());
         for i in 0..InterpreterTest_InterpreterWideRegisterArithmetic_Test_TestBody_kMaxRegisterForTest {
             op_shl_char_traits_i8_i8_ptr(
@@ -18564,8 +18564,8 @@ impl InterpreterTest_InterpreterWideParametersPickOne_Test {
                         },
                     ),
                     c"(arg) {\n".as_ptr(),
-                )
-            };
+                );
+            }
             op_shl_char_traits_i8_i8_ptr(os as *mut ostream, c"  function selector(i".as_ptr());
             for i in 0..InterpreterTest_InterpreterWideParametersPickOne_Test_TestBody_kParameterCount {
                 ostream::op_shl_i32(
@@ -18732,8 +18732,8 @@ impl InterpreterTest_InterpreterWideParametersSummation_Test {
                     },
                 ),
                 c"(arg) {\n".as_ptr(),
-            )
-        };
+            );
+        }
         op_shl_char_traits_i8_i8_ptr(os as *mut ostream, c"  function summation(i".as_ptr());
         let mut i: i32 = 0;
         while i < *InterpreterTest_InterpreterWideParametersSummation_Test_TestBody_kParameterCount.p() {

@@ -176,9 +176,9 @@ use crate::third_party::abseil_cpp::absl::container::internal::raw_hash_set::{
     AllocPolicy, AssertIsFull_void, AssertIsValidForComparison_void, AssertSameContainer_void, CommonFields,
     CommonFieldsGenerationInfoDisabled, Destruct_1, DtorPolicy, FitsInSooSlot,
     GrowSooTableToNextCapacityAndPrepareInsert_8_1, H2, HashSetIteratorGenerationInfoDisabled, HashtableCapacity,
-    InsertIteratorControl, IsValidCapacity, NextCapacity, PolicyFunctions, PrepareInsertLarge,
-    PrepareInsertLargeGenerationsEnabled, ProbeCapacity, SooControl, SwisstableGenerationsEnabled,
-    TransferNRelocatable_8, TryFindNewIndexWithoutProbing_void, kProbedElementIndexSentinel, probe, probe_seq_16,
+    InsertIteratorControl, NextCapacity, PolicyFunctions, PrepareInsertLarge, PrepareInsertLargeGenerationsEnabled,
+    ProbeCapacity, SooControl, SwisstableGenerationsEnabled, TransferNRelocatable_8,
+    TryFindNewIndexWithoutProbing_void, kProbedElementIndexSentinel, probe, probe_seq_16,
 };
 
 #[repr(C)]
@@ -496,7 +496,6 @@ impl raw_hash_set_e039 {
     pub unsafe fn capacity(this: *const Self) -> usize {
         let cap: usize = (*Self::common_const(this)).capacity();
         // Compiler complains when using functions in ASSUME so use local variables.
-        let kIsValid = IsValidCapacity(cap);
         cap
     }
 }
@@ -506,7 +505,6 @@ impl raw_hash_set_NodeHashSetPolicy_Item_hash_Item {
     pub unsafe fn capacity(this: *const Self) -> usize {
         let cap: usize = (*Self::common_const(this)).capacity();
         // Compiler complains when using functions in ASSUME so use local variables.
-        let kIsValid = IsValidCapacity(cap);
         cap
     }
 
@@ -826,19 +824,18 @@ impl raw_hash_set_e039 {
         this: *mut Self,
         key: *const pair_usize_Symbol_ptr,
     ) -> pair_a8b9 {
-        let mut force_sampling = false;
         let mut slot = Self::single_slot(this);
-        if Self::empty_when_small(this) {
+        let force_sampling: bool = if Self::empty_when_small(this) {
             if !Self::should_sample_soo(this) {
                 CommonFields::set_full_soo(Self::common(this));
                 return pair_a8b9::new_93df(slot, true);
             }
-            force_sampling = true;
+            true
         } else if Self::equal_to_pair_usize_Symbol_ptr(this, *key, slot) {
             return pair_a8b9::new_93df(slot, false);
         } else {
-            force_sampling = false;
-        }
+            false
+        };
         let mut hash_key: HashKey_b7f8 = {
             let mut v_1 = rt::room!(HashKey_b7f8);
             _ = *Self::hash_ref(this);
@@ -859,19 +856,18 @@ impl raw_hash_set_e039 {
 impl raw_hash_set_NodeHashSetPolicy_Item_hash_Item {
     #[inline(always)]
     pub unsafe fn find_or_prepare_insert_soo_Item(this: *mut Self, key: *const Item) -> pair_Item_ptr_ptr_bool {
-        let mut force_sampling = false;
         let mut slot = Self::single_slot(this);
-        if Self::empty_when_small(this) {
+        let force_sampling: bool = if Self::empty_when_small(this) {
             if !Self::should_sample_soo(this) {
                 CommonFields::set_full_soo(Self::common(this));
                 return pair_Item_ptr_ptr_bool::new_Item_ptr_ptr_ref_bool_0(slot, true);
             }
-            force_sampling = true;
+            true
         } else if Self::equal_to_Item(this, key, slot) {
             return pair_Item_ptr_ptr_bool::new_Item_ptr_ptr_ref_bool_0(slot, false);
         } else {
-            force_sampling = false;
-        }
+            false
+        };
         let mut hash_key: HashKey_hash_Item_Item_0_8 = {
             let mut v_1 = rt::room!(HashKey_hash_Item_Item_0_8);
             _ = *Self::hash_ref(this);
@@ -1139,12 +1135,12 @@ impl raw_hash_set_e039 {
     // cache misses. This is intended to overlap with execution of calculating the
     // hash for a key.
     #[inline]
-    pub unsafe fn prefetch_heap_block(this: *const Self) { Self::control(this) as *const rt::c_void; }
+    pub unsafe fn prefetch_heap_block(this: *const Self) { Self::control(this); }
 }
 
 impl raw_hash_set_NodeHashSetPolicy_Item_hash_Item {
     #[inline]
-    pub unsafe fn prefetch_heap_block(this: *const Self) { Self::control(this) as *const rt::c_void; }
+    pub unsafe fn prefetch_heap_block(this: *const Self) { Self::control(this); }
 }
 
 impl raw_hash_set_e039 {

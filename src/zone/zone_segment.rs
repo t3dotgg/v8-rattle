@@ -35,11 +35,6 @@ impl Segment {
     #[inline]
     pub unsafe fn total_size(this: *const Self) -> usize { (*this).size_ }
 
-    // {capacity} returns the number of storage bytes in this {Segment}, i.e.
-    // {end() - start()}.
-    #[inline]
-    pub unsafe fn capacity(this: *const Self) -> usize { (*this).size_.wrapping_sub(size_of::<Self>()) }
-
     #[inline]
     pub unsafe fn start(this: *const Self) -> usize { Self::address(this, size_of::<Self>()) }
 

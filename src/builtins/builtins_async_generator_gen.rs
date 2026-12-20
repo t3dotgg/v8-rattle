@@ -2329,8 +2329,8 @@ impl AsyncGeneratorReturnAssembler {
                         t_1.live()
                     },
                     async_builtins_assembler_await_behavior::kNormal,
-                )
-            };
+                );
+            }
         }
         CodeAssembler::Goto(&raw mut (*this).base.base.base.base.base_CodeAssembler, done);
         CodeStubAssembler::Bind(&raw mut (*this).base.base.base.base, await_exception);

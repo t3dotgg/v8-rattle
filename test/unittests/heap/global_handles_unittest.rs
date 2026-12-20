@@ -278,8 +278,8 @@ pub unsafe fn ConstructJSObject_TracedReference_Object_ptr(isolate: *mut Isolate
     {
         rt::local!(t_1, TracedReference_Object);
         TracedReference_Object::ctor_Object(t_1, isolate, object);
-        TracedReference_Object::v8_op_assign_TracedReference_Object_ref_21268(handle, t_1)
-    };
+        TracedReference_Object::v8_op_assign_TracedReference_Object_ref_21268(handle, t_1);
+    }
     rt::check!(!(*handle).base.base.base.IsEmpty(), V8_Fatal, c"!handle->IsEmpty()");
 }
 
@@ -1043,18 +1043,16 @@ impl GlobalHandlesTest_EternalHandles_Test {
         for i in 0..kArrayLength {
             for j in 0..2i32 {
                 let _scope_2 = rt::scoped(crate::src::handles::handles::HandleScope::new(isolate));
-                let mut local = Local_Value::new();
-                if j == 0 {
+                let local: Local_Value = if j == 0 {
                     // Test internal api
-                    local = Utils::ToLocal_Handle_Object(EternalHandles::Get(
+                    Utils::ToLocal_Handle_Object(EternalHandles::Get(
                         eternal_handles,
                         *(indices as *mut i32).offset(i as isize),
-                    ));
+                    ))
                 } else {
                     // Test external api
-                    local =
-                        Eternal_Value::Get((&raw mut eternals as *mut Eternal_Value).offset(i as isize), v8_isolate);
-                }
+                    Eternal_Value::Get((&raw mut eternals as *mut Eternal_Value).offset(i as isize), v8_isolate)
+                };
                 let object = Local_Object::Cast_Value(local);
                 let value = MaybeLocal_Value::ToLocalChecked(&mut Object::Get(
                     Local_Object::op_arrow(&raw const object),
@@ -1193,10 +1191,10 @@ impl GlobalHandlesTest_StrongGlobalHandles_Test {
         let isolate = v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate);
         let factory = crate::src::execution::isolate::Isolate::factory(isolate);
         let global_handles = crate::src::execution::isolate::Isolate::global_handles(isolate);
-        let mut h1 = Handle_Object::new();
-        let mut h2 = Handle_Object::new();
-        let mut h3 = Handle_Object::new();
-        let mut h4 = Handle_Object::new();
+        let h1: Handle_Object;
+        let h2: Handle_Object;
+        let h3: Handle_Object;
+        let h4: Handle_Object;
         {
             let _scope = rt::scoped(crate::src::handles::handles::HandleScope::new(isolate));
             let i = DirectHandle_Object::new_String_(Factory::NewStringFromStaticChars_5(

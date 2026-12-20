@@ -6888,8 +6888,7 @@ impl ReadStringVisitor {
             // of this field is provided by the debugger (from PDB symbols). If the
             // offset is not available (zero), fall back to using Isolate::FromHeap()
             // which may fail if the offset differs between builds.
-            let mut isolate = std::ptr::null_mut::<Isolate>();
-            if (*(*this).heap_addresses_).isolate_heap_member_offset != 0 {
+            let isolate: *mut Isolate = if (*(*this).heap_addresses_).isolate_heap_member_offset != 0 {
                 // Read the Isolate* pointer from Heap::isolate_ field.
                 let isolate_address = Self::GetOrFinish_usize(
                     this,
@@ -6899,10 +6898,10 @@ impl ReadStringVisitor {
                         0,
                     ),
                 );
-                isolate = isolate_address as *mut Isolate;
+                isolate_address as *mut Isolate
             } else {
-                isolate = Isolate::FromHeap(heap as *mut Heap);
-            }
+                Isolate::FromHeap(heap as *mut Heap)
+            };
             let external_pointer_table_address_address =
                 Isolate::shared_external_pointer_table_address_address(isolate);
             let external_pointer_table_address =
@@ -6957,8 +6956,7 @@ impl ReadStringVisitor {
             // of this field is provided by the debugger (from PDB symbols). If the
             // offset is not available (zero), fall back to using Isolate::FromHeap()
             // which may fail if the offset differs between builds.
-            let mut isolate = std::ptr::null_mut::<Isolate>();
-            if (*(*this).heap_addresses_).isolate_heap_member_offset != 0 {
+            let isolate: *mut Isolate = if (*(*this).heap_addresses_).isolate_heap_member_offset != 0 {
                 // Read the Isolate* pointer from Heap::isolate_ field.
                 let isolate_address = Self::GetOrFinish_usize(
                     this,
@@ -6968,10 +6966,10 @@ impl ReadStringVisitor {
                         0,
                     ),
                 );
-                isolate = isolate_address as *mut Isolate;
+                isolate_address as *mut Isolate
             } else {
-                isolate = Isolate::FromHeap(heap as *mut Heap);
-            }
+                Isolate::FromHeap(heap as *mut Heap)
+            };
             let external_pointer_table_address_address =
                 Isolate::shared_external_pointer_table_address_address(isolate);
             let external_pointer_table_address =
@@ -8076,8 +8074,8 @@ impl AddInfoVisitor {
                     },
                     c"\"".as_ptr(),
                 );
-                string::__Cr_op_assign_string_ref_7549b(&raw mut (*this).brief_, t_1.live())
-            };
+                string::__Cr_op_assign_string_ref_7549b(&raw mut (*this).brief_, t_1.live());
+            }
         }
         // Sequential strings already have a "chars" property based on the Torque
         // type definition, so there's no need to duplicate it. Otherwise, it is
@@ -8178,8 +8176,8 @@ pub unsafe fn GetHeapObjectPropertiesNotCompressed(
     {
         rt::temp!(t_2, string);
         JoinWithSpace(t_2.p(), brief, &raw const extra_info.first);
-        string::__Cr_op_assign_string_ref_7549b(brief, t_2.live())
-    };
+        string::__Cr_op_assign_string_ref_7549b(brief, t_2.live());
+    }
     // Overwrite existing properties if they have the same name.
     let mut i: usize = 0;
     while i < vector_unique_ptr_ObjectProperty::size(&raw const extra_info.second) {
@@ -8225,8 +8223,8 @@ pub unsafe fn GetHeapObjectPropertiesNotCompressed(
             let this_4 = (*typed).object.op_arrow() as *const TqObject;
             ((**(this_4 as *const *const TqObject_vtable)).GetName)(this_4)
         });
-        string::__Cr_op_assign_string_ref_7549b(brief, t_3.live())
-    };
+        string::__Cr_op_assign_string_ref_7549b(brief, t_3.live());
+    }
     // Convert the low-confidence guessed types to a list of strings as expected
     // for the response.
     let mut guessed_types = vector_string::__Cr_new_5aa64();
@@ -8451,8 +8449,8 @@ pub unsafe fn GetHeapObjectPropertiesMaybeCompressed(
         {
             rt::temp!(t_1, string);
             AppendAddressAndType(t_1.p(), brief, address, kTaggedValue.p() as *const i8);
-            string::__Cr_op_assign_string_ref_7549b(brief, t_1.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(brief, t_1.live());
+        }
         return make_unique_d8d8(type_check_result::kUnableToDecompress, brief, kTaggedValue.p());
     }
     address = EnsureDecompressed(address, any_uncompressed_ptr);

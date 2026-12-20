@@ -5700,7 +5700,6 @@ impl GCedWithInlinedArray_Large {
                 (&raw mut (*this).objects as *mut InlinedObject_Large).add(from) as *mut rt::c_void,
             ) as *mut InlinedObject_Large;
             InlinedObject_Large::ctor(p_1, (*this).alloc_handle_);
-            p_1;
             from = from.wrapping_add(1);
         }
         Self::GenerationalBarrierForSourceObject(
@@ -5719,7 +5718,6 @@ impl GCedWithInlinedArray_Small {
                 (&raw mut (*this).objects as *mut InlinedObject_Small).add(from) as *mut rt::c_void,
             ) as *mut InlinedObject_Small;
             InlinedObject_Small::ctor(p_1, (*this).alloc_handle_);
-            p_1;
             from = from.wrapping_add(1);
         }
         Self::GenerationalBarrierForSourceObject(

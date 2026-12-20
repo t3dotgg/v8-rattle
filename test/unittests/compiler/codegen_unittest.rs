@@ -1700,7 +1700,7 @@ impl CodeGenTest_RunParam2_1_Test {
         );
         let _m = rt::guard(m);
         let p0 = RawMachineAssembler::Parameter(&raw mut (*m).base_RawMachineAssembler, 0);
-        let p1 = RawMachineAssembler::Parameter(&raw mut (*m).base_RawMachineAssembler, 1);
+        RawMachineAssembler::Parameter(&raw mut (*m).base_RawMachineAssembler, 1);
         RawMachineAssembler::Return(&raw mut (*m).base_RawMachineAssembler, p0);
         let range_1 = ValueHelper::int32_vector();
         for i in rt::values(range_1.begin(), range_1.end()) {
@@ -1813,7 +1813,7 @@ impl CodeGenTest_RunParam2_2_Test {
             MachineType::Int32(),
         );
         let _m = rt::guard(m);
-        let p0 = RawMachineAssembler::Parameter(&raw mut (*m).base_RawMachineAssembler, 0);
+        RawMachineAssembler::Parameter(&raw mut (*m).base_RawMachineAssembler, 0);
         let p1 = RawMachineAssembler::Parameter(&raw mut (*m).base_RawMachineAssembler, 1);
         RawMachineAssembler::Return(&raw mut (*m).base_RawMachineAssembler, p1);
         let range_1 = ValueHelper::int32_vector();

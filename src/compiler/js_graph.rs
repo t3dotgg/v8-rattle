@@ -31,7 +31,6 @@ use crate::src::handles::handles::Handle_HeapObject;
 use crate::src::heap::factory::Factory;
 use crate::src::heap::factory_base::FactoryBase_Factory;
 use crate::src::objects::oddball_predicates::{IsAnyHole_Tagged_HeapObject, IsTrue};
-use crate::src::roots::roots::ReadOnlyRoots;
 use crate::src::utils::boxed_float::Float64;
 use crate::src::zone::zone::Zone;
 use crate::src::zone::zone_containers::internal_ZoneVector_Node_ptr_45226;
@@ -45,14 +44,13 @@ impl JSGraph {
     ) -> *mut Node {
         if argv_mode == argv_mode::kStack {
             if !builtin_exit_frame {
-                let mut ptr: *mut *mut Node = std::ptr::null_mut::<*mut Node>();
-                if result_size == 1 {
-                    ptr = &raw mut (*this).CEntryStub1Constant_;
+                let ptr: *mut *mut Node = if result_size == 1 {
+                    &raw mut (*this).CEntryStub1Constant_
                 } else if result_size == 2 {
-                    ptr = &raw mut (*this).CEntryStub2Constant_;
+                    &raw mut (*this).CEntryStub2Constant_
                 } else {
-                    ptr = &raw mut (*this).CEntryStub3Constant_;
-                }
+                    &raw mut (*this).CEntryStub3Constant_
+                };
                 return if !(*ptr).is_null() {
                     *ptr
                 } else {
@@ -69,7 +67,7 @@ impl JSGraph {
                     *ptr
                 };
             }
-            let mut ptr: *mut *mut Node = if builtin_exit_frame {
+            let ptr: *mut *mut Node = if builtin_exit_frame {
                 &raw mut (*this).CEntryStub1WithBuiltinExitFrameConstant_
             } else {
                 &raw mut (*this).CEntryStub1Constant_
@@ -152,7 +150,6 @@ impl JSGraph {
         }
         let oddball_type: OddballType =
             HeapObjectRef::GetHeapObjectType(&ObjectRef::AsHeapObject(&raw const ref_), broker).oddball_type();
-        let roots = ReadOnlyRoots::new_Isolate_ptr(Self::isolate(this));
         if oddball_type == oddball_type::kUndefined {
             Self::UndefinedConstant(this).to_Node_ptr()
         } else if oddball_type == oddball_type::kNull {

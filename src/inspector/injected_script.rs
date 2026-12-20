@@ -243,11 +243,10 @@ impl InjectedScript_ProtocolPromiseHandler {
         if !DispatchResponse::IsSuccess(response) {
             return;
         }
-        let mut promise = Local_Promise::new();
         let mut resolver = Local_Resolver::new();
-        if Value::IsPromise(Local_Value::op_arrow(&raw const value)) {
+        let mut promise: Local_Promise = if Value::IsPromise(Local_Value::op_arrow(&raw const value)) {
             // If value is a promise, we can chain the handlers directly onto `value`.
-            promise = value.As_Promise();
+            value.As_Promise()
         } else {
             rt::check!(!replMode, V8_Fatal, c"!replMode");
             if !MaybeLocal_Resolver::ToLocal_Resolver(&Promise_Resolver::New(context), &raw mut resolver) {
@@ -280,8 +279,8 @@ impl InjectedScript_ProtocolPromiseHandler {
                 }
                 return;
             }
-            promise = Promise_Resolver::GetPromise(Local_Resolver::op_arrow(&raw const resolver));
-        }
+            Promise_Resolver::GetPromise(Local_Resolver::op_arrow(&raw const resolver))
+        };
         let inspector = V8InspectorSessionImpl::inspector(session);
         let handlerId = PromiseHandlerTracker::create_afaa(
             V8InspectorImpl::promiseHandlerTracker(inspector),
@@ -526,8 +525,8 @@ impl InjectedScript_ProtocolPromiseHandler {
                 &raw mut wrappedValue,
                 &raw mut exceptionDetails,
             );
-            DispatchResponse::op_assign(response, t_1.live())
-        };
+            DispatchResponse::op_assign(response, t_1.live());
+        }
         if !DispatchResponse::IsSuccess(response) {
             EvaluateCallback::sendFailure(
                 weak_ptr_EvaluateCallback::__Cr_new_weak_ptr_EvaluateCallback_ref_6fba8((*this).m_callback),
@@ -578,8 +577,8 @@ impl InjectedScript_ProtocolPromiseHandler {
                 (*this).m_wrapOptions.op_deref_WrapOptions_ptr_0(),
                 &raw mut wrappedValue,
             );
-            DispatchResponse::op_assign(response, t_1.live())
-        };
+            DispatchResponse::op_assign(response, t_1.live());
+        }
         if !DispatchResponse::IsSuccess(response) {
             EvaluateCallback::sendFailure(
                 weak_ptr_EvaluateCallback::__Cr_new_weak_ptr_EvaluateCallback_ref_6fba8((*this).m_callback),
@@ -619,8 +618,8 @@ impl InjectedScript_ProtocolPromiseHandler {
                     &raw const (*this).m_objectGroup,
                     &raw mut exceptionDetails,
                 );
-                DispatchResponse::op_assign(response, t_3.live())
-            };
+                DispatchResponse::op_assign(response, t_3.live());
+            }
             if !DispatchResponse::IsSuccess(response) {
                 EvaluateCallback::sendFailure(
                     weak_ptr_EvaluateCallback::__Cr_new_weak_ptr_EvaluateCallback_ref_6fba8((*this).m_callback),
@@ -655,8 +654,8 @@ impl InjectedScript_ProtocolPromiseHandler {
                         toProtocolString(t_5.p(), isolate, detail);
                         t_5.live()
                     });
-                    String16::v8_inspector_op_assign_String16_ref_3cee2(messageString, t_4.live())
-                };
+                    String16::v8_inspector_op_assign_String16_ref_3cee2(messageString, t_4.live());
+                }
             }
             let stackTrace = Exception::GetStackTrace(result);
             if !stackTrace.base.base.IsEmpty() {
@@ -733,8 +732,8 @@ impl InjectedScript_ProtocolPromiseHandler {
                 exceptionDetails.get(),
                 &raw const (*this).m_objectGroup,
             );
-            DispatchResponse::op_assign(response, t_10.live())
-        };
+            DispatchResponse::op_assign(response, t_10.live());
+        }
         if !DispatchResponse::IsSuccess(response) {
             EvaluateCallback::sendFailure(
                 weak_ptr_EvaluateCallback::__Cr_new_weak_ptr_EvaluateCallback_ref_6fba8((*this).m_callback),
@@ -985,8 +984,8 @@ impl InjectedScript {
                         groupName,
                         remoteObject.get(),
                     );
-                    DispatchResponse::op_assign(response, t_5.live())
-                };
+                    DispatchResponse::op_assign(response, t_5.live());
+                }
                 if Isolate::IsExecutionTerminating(isolate) {
                     {
                         rt::temp!(t_7, string);
@@ -1040,8 +1039,8 @@ impl InjectedScript {
                         groupName,
                         remoteObject.get(),
                     );
-                    DispatchResponse::op_assign(response, t_10.live())
-                };
+                    DispatchResponse::op_assign(response, t_10.live());
+                }
                 if Isolate::IsExecutionTerminating(isolate) {
                     {
                         rt::temp!(t_12, string);
@@ -1095,8 +1094,8 @@ impl InjectedScript {
                         groupName,
                         remoteObject.get(),
                     );
-                    DispatchResponse::op_assign(response, t_15.live())
-                };
+                    DispatchResponse::op_assign(response, t_15.live());
+                }
                 if Isolate::IsExecutionTerminating(isolate) {
                     {
                         rt::temp!(t_17, string);
@@ -1150,8 +1149,8 @@ impl InjectedScript {
                         groupName,
                         remoteObject.get(),
                     );
-                    DispatchResponse::op_assign(response, t_20.live())
-                };
+                    DispatchResponse::op_assign(response, t_20.live());
+                }
                 if Isolate::IsExecutionTerminating(isolate) {
                     {
                         rt::temp!(t_22, string);
@@ -1277,8 +1276,8 @@ impl InjectedScript {
                         groupName,
                         remoteObject.get(),
                     );
-                    DispatchResponse::op_assign(response, t_7.live())
-                };
+                    DispatchResponse::op_assign(response, t_7.live());
+                }
                 if Isolate::IsExecutionTerminating(InspectedContext::isolate((*this).m_context)) {
                     {
                         rt::temp!(t_9, string);
@@ -1390,8 +1389,8 @@ impl InjectedScript {
                         groupName,
                         remoteObject.get(),
                     );
-                    DispatchResponse::op_assign(response, t_16.live())
-                };
+                    DispatchResponse::op_assign(response, t_16.live());
+                }
                 if Isolate::IsExecutionTerminating(InspectedContext::isolate((*this).m_context)) {
                     {
                         rt::temp!(t_18, string);
@@ -1461,8 +1460,8 @@ impl InjectedScript {
                         groupName,
                         remoteObject.get(),
                     );
-                    DispatchResponse::op_assign(response, t_23.live())
-                };
+                    DispatchResponse::op_assign(response, t_23.live());
+                }
                 if Isolate::IsExecutionTerminating(InspectedContext::isolate((*this).m_context)) {
                     {
                         rt::temp!(t_25, string);
@@ -1532,8 +1531,8 @@ impl InjectedScript {
                         groupName,
                         remoteObject.get(),
                     );
-                    DispatchResponse::op_assign(response, t_30.live())
-                };
+                    DispatchResponse::op_assign(response, t_30.live());
+                }
                 if Isolate::IsExecutionTerminating(InspectedContext::isolate((*this).m_context)) {
                     {
                         rt::temp!(t_32, string);
@@ -1604,10 +1603,9 @@ impl InjectedScript {
         Context_Scope::ctor(contextScope, context);
         let _contextScope = rt::guard(contextScope);
         let isolate = InspectedContext::isolate((*this).m_context);
-        let mut terminated: bool = false;
         DispatchResponse::InternalError(ret);
         let _response = rt::guard(ret);
-        {
+        let terminated: bool = {
             rt::local!(tryCatch, TryCatch);
             TryCatch::ctor(tryCatch, isolate);
             let _tryCatch = rt::guard(tryCatch);
@@ -1627,11 +1625,11 @@ impl InjectedScript {
                         budget,
                         result,
                     );
-                    DispatchResponse::op_assign(ret, t_1.live())
-                };
+                    DispatchResponse::op_assign(ret, t_1.live());
+                }
             }
-            terminated = TryCatch::HasTerminated(tryCatch);
-        }
+            TryCatch::HasTerminated(tryCatch)
+        };
         if terminated && !Isolate::IsExecutionTerminating(isolate) {
             V8Debugger::reportTermination(V8InspectorImpl::debugger(InspectedContext::inspector((*this).m_context)));
         }
@@ -1679,8 +1677,8 @@ impl InjectedScript {
         {
             rt::temp!(t_1, DispatchResponse);
             Self::bindRemoteObjectIfNeeded(t_1.p(), sessionId, context, value, groupName, (*result).get());
-            DispatchResponse::op_assign(response, t_1.live())
-        };
+            DispatchResponse::op_assign(response, t_1.live());
+        }
         if !DispatchResponse::IsSuccess(response) {
             DispatchResponse::v8_crdtp_ctor_DispatchResponse_ref_c1dd8(ret, response);
             return;
@@ -1772,8 +1770,8 @@ impl InjectedScript {
                     duplicateTracker,
                     &raw mut deepSerializedValueDict,
                 );
-                DispatchResponse::op_assign(response, t_8.live())
-            };
+                DispatchResponse::op_assign(response, t_8.live());
+            }
             if !DispatchResponse::IsSuccess(response) {
                 DispatchResponse::v8_crdtp_ctor_DispatchResponse_ref_c1dd8(ret, response);
                 return;
@@ -1790,8 +1788,8 @@ impl InjectedScript {
                         t_9.live()
                     },
                     type_,
-                )
-            };
+                );
+            }
             let mut deepSerializedValue = DeepSerializedValue_DeepSerializedValueBuilder_2::build(
                 DeepSerializedValue_DeepSerializedValueBuilder_0::setType(
                     &mut rt::scoped(DeepSerializedValue::create()).0,
@@ -2249,8 +2247,8 @@ impl InjectedScript {
                             std::ptr::null_mut::<crate::gen_::src::inspector::protocol::Protocol::Value>(),
                         ) as *const Serializable,
                     );
-                    ConvertCBORToJSON_vector_u8_ptr(SpanFrom_vector_u8_void(t_4.live()), &raw mut json)
-                };
+                    ConvertCBORToJSON_vector_u8_ptr(SpanFrom_vector_u8_void(t_4.live()), &raw mut json);
+                }
                 {
                     rt::temp!(t_7, String16);
                     rt::temp!(t_6, String16);
@@ -2274,8 +2272,8 @@ impl InjectedScript {
                             t_8.live()
                         },
                     );
-                    String16::v8_inspector_op_assign_String16_ref_3cee2(value, t_5.live())
-                };
+                    String16::v8_inspector_op_assign_String16_ref_3cee2(value, t_5.live());
+                }
             } else {
                 let mut unserializableValue = rt::room!(String16);
                 {
@@ -2305,8 +2303,8 @@ impl InjectedScript {
                                 t_13.live()
                             },
                         );
-                        String16::v8_inspector_op_assign_String16_ref_3cee2(value, t_11.live())
-                    };
+                        String16::v8_inspector_op_assign_String16_ref_3cee2(value, t_11.live());
+                    }
                 } else {
                     String16::v8_inspector_op_assign_String16_ref_1bcf5(value, &raw const unserializableValue);
                 }
@@ -2555,8 +2553,8 @@ impl InjectedScript {
                 {
                     rt::temp!(t_2, DispatchResponse);
                     Self::wrapObject(t_2.p(), this, resultValue, objectGroup, wrapOptions, result);
-                    DispatchResponse::op_assign(response, t_2.live())
-                };
+                    DispatchResponse::op_assign(response, t_2.live());
+                }
             }
             if DispatchResponse::IsSuccess(response) {
                 if {
@@ -2649,8 +2647,8 @@ impl InjectedScript {
                         },
                         result,
                     );
-                    DispatchResponse::op_assign(response, t_6.live())
-                };
+                    DispatchResponse::op_assign(response, t_6.live());
+                }
             }
             if !DispatchResponse::IsSuccess(response) {
                 if TryCatch::HasCaught(sideEffectTryCatch) {
@@ -2681,8 +2679,8 @@ impl InjectedScript {
                             },
                             result,
                         );
-                        DispatchResponse::op_assign(response, t_10.live())
-                    };
+                        DispatchResponse::op_assign(response, t_10.live());
+                    }
                     if !DispatchResponse::IsSuccess(response) {
                         DispatchResponse::v8_crdtp_ctor_DispatchResponse_ref_c1dd8(ret, response);
                         return;
@@ -2740,8 +2738,8 @@ impl InjectedScript {
                     },
                     result,
                 );
-                DispatchResponse::op_assign(response, t_14.live())
-            };
+                DispatchResponse::op_assign(response, t_14.live());
+            }
             if !DispatchResponse::IsSuccess(response) {
                 DispatchResponse::v8_crdtp_ctor_DispatchResponse_ref_c1dd8(ret, response);
                 return;
@@ -2750,8 +2748,8 @@ impl InjectedScript {
         {
             rt::temp!(t_18, DispatchResponse);
             Self::createExceptionDetails(t_18.p(), this, tryCatch, objectGroup, exceptionDetails);
-            DispatchResponse::op_assign(response, t_18.live())
-        };
+            DispatchResponse::op_assign(response, t_18.live());
+        }
         if !DispatchResponse::IsSuccess(response) {
             DispatchResponse::v8_crdtp_ctor_DispatchResponse_ref_c1dd8(ret, response);
             return;
@@ -2981,8 +2979,8 @@ impl InjectedScript_ObjectScope {
                 &raw mut injectedScript,
                 &raw mut (*this).base.m_inspectedContext,
             );
-            DispatchResponse::op_assign(response, t_1.live())
-        };
+            DispatchResponse::op_assign(response, t_1.live());
+        }
         if !DispatchResponse::IsSuccess(response) {
             DispatchResponse::v8_crdtp_ctor_DispatchResponse_ref_c1dd8(ret, response);
             return;
@@ -2994,8 +2992,8 @@ impl InjectedScript_ObjectScope {
                 injectedScript.op_arrow(),
                 remoteId.op_deref_RemoteObjectId_ptr_0(),
             );
-            String16::v8_inspector_op_assign_String16_ref_3cee2(&raw mut (*this).m_objectGroupName, t_2.live())
-        };
+            String16::v8_inspector_op_assign_String16_ref_3cee2(&raw mut (*this).m_objectGroupName, t_2.live());
+        }
         {
             rt::temp!(t_3, DispatchResponse);
             InjectedScript::findObject(
@@ -3004,8 +3002,8 @@ impl InjectedScript_ObjectScope {
                 remoteId.op_deref_RemoteObjectId_ptr_0(),
                 &raw mut (*this).m_object,
             );
-            DispatchResponse::op_assign(response, t_3.live())
-        };
+            DispatchResponse::op_assign(response, t_3.live());
+        }
         if !DispatchResponse::IsSuccess(response) {
             DispatchResponse::v8_crdtp_ctor_DispatchResponse_ref_c1dd8(ret, response);
             return;

@@ -69,8 +69,8 @@ pub unsafe fn JoinAsKeyValueTuple(ret: *mut string, names: *const vector_const_i
             op_shl_char_traits_i8_i8_ptr(
                 GTestLog::GetStream(t_1.live()),
                 c"Condition names.size() == values.size() failed. ".as_ptr(),
-            )
-        };
+            );
+        }
     }
     if vector_string::__Cr_empty_const_18faa(values) {
         string::ctor_0(ret, rt::EMPTY.as_ptr(), rt::zeroed!(allocator_i8));
@@ -91,8 +91,8 @@ pub unsafe fn JoinAsKeyValueTuple(ret: *mut string, names: *const vector_const_i
         {
             rt::temp!(t_3, string);
             JoinAsKeyValueTuple_Lambda::call(t_3.p(), &raw const build_one, i);
-            string::op_add_assign_string_ref(ret, t_3.live())
-        };
+            string::op_add_assign_string_ref(ret, t_3.live());
+        }
         i = i.wrapping_add(1);
     }
     string::op_add_assign_i8_ptr(ret, c")".as_ptr());
@@ -298,11 +298,14 @@ pub unsafe fn Log(severity: LogSeverity, message: *const string, stack_frames_to
         }
         {
             rt::temp!(t_1, string);
-            op_shl_i8_char_traits_i8_allocator_i8(op_shl_char_traits_i8_i8_ptr(cout.p(), c"Stack trace:\n".as_ptr()), {
-                GetCurrentOsStackTraceExceptTop(t_1.p(), actual_to_skip);
-                t_1.live()
-            })
-        };
+            op_shl_i8_char_traits_i8_allocator_i8(
+                op_shl_char_traits_i8_i8_ptr(cout.p(), c"Stack trace:\n".as_ptr()),
+                {
+                    GetCurrentOsStackTraceExceptTop(t_1.p(), actual_to_skip);
+                    t_1.live()
+                },
+            );
+        }
     }
     ostream::__Cr_op_shl_fn_54236(cout.p(), Some(flush_i8_char_traits_i8));
 }

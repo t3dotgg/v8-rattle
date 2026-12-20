@@ -30,7 +30,6 @@ pub unsafe fn __libcpp_deallocate_c011(
     __n: __element_count,
     __align: usize,
 ) {
-    let size: usize = __n.wrapping_mul(size_of::<__shared_ptr_emplace_DefaultPlatform_7fc4>());
     if __Cr___is_overaligned_for_new_usize_e19b5(__align) {
         rt::operator_delete_aligned(__ptr as *mut rt::c_void);
         return;

@@ -3441,7 +3441,6 @@ pub unsafe fn __uninitialized_value_construct_n_3266(
     while __n > 0 {
         let p_1 = idx;
         ThreadedListBase_LessEqualConstraint_EmptyBase::ctor(p_1);
-        p_1;
         idx = idx.add(1);
         __n = __n.wrapping_sub(1);
     }
@@ -5652,7 +5651,6 @@ pub unsafe fn __uninitialized_move_TranslatedFrame_4cb4(
             p_1,
             uninitialized_move_0aff_Lambda::call_TranslatedFrame_ptr_ref(&raw const __iter_move, __ifirst),
         );
-        p_1;
         idx = idx.add(1);
         __ifirst = __ifirst.add(1);
     }

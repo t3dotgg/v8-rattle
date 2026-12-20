@@ -671,7 +671,7 @@ impl PerfJitLogger {
     }
 
     pub unsafe fn LogWriteBytes(this: *mut Self, bytes: *const i8, size: usize) {
-        let rv = fwrite(bytes as *const rt::c_void, 1, size, *PerfJitLogger_perf_output_handle_.p());
+        fwrite(bytes as *const rt::c_void, 1, size, *PerfJitLogger_perf_output_handle_.p());
     }
 
     pub unsafe fn LogWriteHeader(this: *mut Self) {

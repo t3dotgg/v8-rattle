@@ -1593,11 +1593,11 @@ pub unsafe fn __inplace_merge_d984(
         //         [__middle, __m2) <  [__m1, __middle)
         //         [__m1, __middle) <= [__m2, __last)
         //     and __m1 or __m2 is in the middle of its range
-        let mut m1 = __wrap_iter_CaseInfo_ptr::new();
-        let mut m2 = __wrap_iter_CaseInfo_ptr::new();
-        let mut len11: isize = 0;
-        let mut len21: isize = 0;
         // binary search smaller range
+        let mut m1: __wrap_iter_CaseInfo_ptr;
+        let mut m2: __wrap_iter_CaseInfo_ptr;
+        let len11: isize;
+        let len21: isize;
         if __len1 < __len2 {
             len21 = __len2 / 2;
             m2 = __middle;
@@ -1678,11 +1678,11 @@ pub unsafe fn __inplace_merge_46db(
         //         [__middle, __m2) <  [__m1, __middle)
         //         [__m1, __middle) <= [__m2, __last)
         //     and __m1 or __m2 is in the middle of its range
-        let mut m1 = std::ptr::null_mut::<SwitchOp_Case>();
-        let mut m2 = std::ptr::null_mut::<SwitchOp_Case>();
-        let mut len11: isize = 0;
-        let mut len21: isize = 0;
         // binary search smaller range
+        let mut m1: *mut SwitchOp_Case;
+        let mut m2: *mut SwitchOp_Case;
+        let len11: isize;
+        let len21: isize;
         if __len1 < __len2 {
             len21 = __len2 / 2;
             m2 = __middle;
@@ -1763,11 +1763,11 @@ pub unsafe fn __inplace_merge_b56f(
         //         [__middle, __m2) <  [__m1, __middle)
         //         [__m1, __middle) <= [__m2, __last)
         //     and __m1 or __m2 is in the middle of its range
-        let mut m1 = std::ptr::null_mut::<pair_i32_Node_ptr>();
-        let mut m2 = std::ptr::null_mut::<pair_i32_Node_ptr>();
-        let mut len11: isize = 0;
-        let mut len21: isize = 0;
         // binary search smaller range
+        let mut m1: *mut pair_i32_Node_ptr;
+        let mut m2: *mut pair_i32_Node_ptr;
+        let len11: isize;
+        let len21: isize;
         if __len1 < __len2 {
             len21 = __len2 / 2;
             m2 = __middle;
@@ -1850,11 +1850,11 @@ pub unsafe fn __inplace_merge_bf20(
         //         [__middle, __m2) <  [__m1, __middle)
         //         [__m1, __middle) <= [__m2, __last)
         //     and __m1 or __m2 is in the middle of its range
-        let mut m1 = std::ptr::null_mut::<pair_i32_Node_ptr>();
-        let mut m2 = std::ptr::null_mut::<pair_i32_Node_ptr>();
-        let mut len11: isize = 0;
-        let mut len21: isize = 0;
         // binary search smaller range
+        let mut m1: *mut pair_i32_Node_ptr;
+        let mut m2: *mut pair_i32_Node_ptr;
+        let len11: isize;
+        let len21: isize;
         if __len1 < __len2 {
             len21 = __len2 / 2;
             m2 = __middle;
@@ -1935,11 +1935,11 @@ pub unsafe fn __inplace_merge_3584(
         //         [__middle, __m2) <  [__m1, __middle)
         //         [__m1, __middle) <= [__m2, __last)
         //     and __m1 or __m2 is in the middle of its range
-        let mut m1 = std::ptr::null_mut::<pair_i32_Node_ptr>();
-        let mut m2 = std::ptr::null_mut::<pair_i32_Node_ptr>();
-        let mut len11: isize = 0;
-        let mut len21: isize = 0;
         // binary search smaller range
+        let mut m1: *mut pair_i32_Node_ptr;
+        let mut m2: *mut pair_i32_Node_ptr;
+        let len11: isize;
+        let len21: isize;
         if __len1 < __len2 {
             len21 = __len2 / 2;
             m2 = __middle;
@@ -2022,11 +2022,11 @@ pub unsafe fn __inplace_merge_0fd9(
         //         [__middle, __m2) <  [__m1, __middle)
         //         [__m1, __middle) <= [__m2, __last)
         //     and __m1 or __m2 is in the middle of its range
-        let mut m1 = std::ptr::null_mut::<pair_i32_Node_ptr>();
-        let mut m2 = std::ptr::null_mut::<pair_i32_Node_ptr>();
-        let mut len11: isize = 0;
-        let mut len21: isize = 0;
         // binary search smaller range
+        let mut m1: *mut pair_i32_Node_ptr;
+        let mut m2: *mut pair_i32_Node_ptr;
+        let len11: isize;
+        let len21: isize;
         if __len1 < __len2 {
             len21 = __len2 / 2;
             m2 = __middle;
@@ -2107,11 +2107,11 @@ pub unsafe fn __inplace_merge_53e7(
         //         [__middle, __m2) <  [__m1, __middle)
         //         [__m1, __middle) <= [__m2, __last)
         //     and __m1 or __m2 is in the middle of its range
-        let mut m1 = std::ptr::null_mut::<pair_i32_Node_ptr>();
-        let mut m2 = std::ptr::null_mut::<pair_i32_Node_ptr>();
-        let mut len11: isize = 0;
-        let mut len21: isize = 0;
         // binary search smaller range
+        let mut m1: *mut pair_i32_Node_ptr;
+        let mut m2: *mut pair_i32_Node_ptr;
+        let len11: isize;
+        let len21: isize;
         if __len1 < __len2 {
             len21 = __len2 / 2;
             m2 = __middle;
@@ -2192,11 +2192,11 @@ pub unsafe fn __inplace_merge_959f(
         //         [__middle, __m2) <  [__m1, __middle)
         //         [__m1, __middle) <= [__m2, __last)
         //     and __m1 or __m2 is in the middle of its range
-        let mut m1 = std::ptr::null_mut::<pair_i32_Node_ptr>();
-        let mut m2 = std::ptr::null_mut::<pair_i32_Node_ptr>();
-        let mut len11: isize = 0;
-        let mut len21: isize = 0;
         // binary search smaller range
+        let mut m1: *mut pair_i32_Node_ptr;
+        let mut m2: *mut pair_i32_Node_ptr;
+        let len11: isize;
+        let len21: isize;
         if __len1 < __len2 {
             len21 = __len2 / 2;
             m2 = __middle;
@@ -2277,11 +2277,11 @@ pub unsafe fn __inplace_merge_1658(
         //         [__middle, __m2) <  [__m1, __middle)
         //         [__m1, __middle) <= [__m2, __last)
         //     and __m1 or __m2 is in the middle of its range
-        let mut m1 = __wrap_iter_WasmExport_ptr::new();
-        let mut m2 = __wrap_iter_WasmExport_ptr::new();
-        let mut len11: isize = 0;
-        let mut len21: isize = 0;
         // binary search smaller range
+        let mut m1: __wrap_iter_WasmExport_ptr;
+        let mut m2: __wrap_iter_WasmExport_ptr;
+        let len11: isize;
+        let len21: isize;
         if __len1 < __len2 {
             len21 = __len2 / 2;
             m2 = __middle;
@@ -2362,11 +2362,11 @@ pub unsafe fn __inplace_merge_8b7e(
         //         [__middle, __m2) <  [__m1, __middle)
         //         [__m1, __middle) <= [__m2, __last)
         //     and __m1 or __m2 is in the middle of its range
-        let mut m1 = std::ptr::null_mut::<*mut Tree>();
-        let mut m2 = std::ptr::null_mut::<*mut Tree>();
-        let mut len11: isize = 0;
-        let mut len21: isize = 0;
         // binary search smaller range
+        let mut m1: *mut *mut Tree;
+        let mut m2: *mut *mut Tree;
+        let len11: isize;
+        let len21: isize;
         if __len1 < __len2 {
             len21 = __len2 / 2;
             m2 = __middle;
@@ -2449,11 +2449,11 @@ pub unsafe fn __inplace_merge_74d3(
         //         [__middle, __m2) <  [__m1, __middle)
         //         [__m1, __middle) <= [__m2, __last)
         //     and __m1 or __m2 is in the middle of its range
-        let mut m1 = std::ptr::null_mut::<*mut Tree>();
-        let mut m2 = std::ptr::null_mut::<*mut Tree>();
-        let mut len11: isize = 0;
-        let mut len21: isize = 0;
         // binary search smaller range
+        let mut m1: *mut *mut Tree;
+        let mut m2: *mut *mut Tree;
+        let len11: isize;
+        let len21: isize;
         if __len1 < __len2 {
             len21 = __len2 / 2;
             m2 = __middle;
@@ -2536,11 +2536,11 @@ pub unsafe fn __inplace_merge_39eb(
         //         [__middle, __m2) <  [__m1, __middle)
         //         [__m1, __middle) <= [__m2, __last)
         //     and __m1 or __m2 is in the middle of its range
-        let mut m1 = __wrap_iter_0d59::new();
-        let mut m2 = __wrap_iter_0d59::new();
-        let mut len11: isize = 0;
-        let mut len21: isize = 0;
         // binary search smaller range
+        let mut m1: __wrap_iter_0d59;
+        let mut m2: __wrap_iter_0d59;
+        let len11: isize;
+        let len21: isize;
         if __len1 < __len2 {
             len21 = __len2 / 2;
             m2 = __middle;
@@ -2621,11 +2621,11 @@ pub unsafe fn __inplace_merge_9bec(
         //         [__middle, __m2) <  [__m1, __middle)
         //         [__m1, __middle) <= [__m2, __last)
         //     and __m1 or __m2 is in the middle of its range
-        let mut m1 = __wrap_iter_ed40::new();
-        let mut m2 = __wrap_iter_ed40::new();
-        let mut len11: isize = 0;
-        let mut len21: isize = 0;
         // binary search smaller range
+        let mut m1: __wrap_iter_ed40;
+        let mut m2: __wrap_iter_ed40;
+        let len11: isize;
+        let len21: isize;
         if __len1 < __len2 {
             len21 = __len2 / 2;
             m2 = __middle;

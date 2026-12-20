@@ -19,7 +19,7 @@ use crate::src::bigint::bigint::{
 use crate::src::bigint::bigint_internal::{ProcessorImpl, ScratchDigits, Storage};
 use crate::src::bigint::div_helpers::{InvertNewtonScratchSpace, LeftShift};
 use crate::src::bigint::tostring::ToStringResultLength;
-use crate::src::copies::lib::__utility::pair::{get_0_bool_usize, get_1_bool_usize};
+use crate::src::copies::lib::__utility::pair::get_0_bool_usize;
 use crate::test_::common::copies::lib::__math::logarithms::log2_i32_0;
 use crate::test_::common::copies::lib::__memory::unique_ptr::unique_ptr_Processor_Destroyer;
 use crate::third_party::libc__::src::src::string::to_string_usize;
@@ -842,8 +842,8 @@ impl Runner {
                     },
                 ),
                 c"\n".as_ptr(),
-            )
-        };
+            );
+        }
         {
             rt::temp!(t_2, string);
             op_shl_char_traits_i8_i8_ptr(
@@ -855,8 +855,8 @@ impl Runner {
                     },
                 ),
                 c"\n".as_ptr(),
-            )
-        };
+            );
+        }
         {
             rt::temp!(t_3, string);
             op_shl_char_traits_i8_i8_ptr(
@@ -868,8 +868,8 @@ impl Runner {
                     },
                 ),
                 c"\n".as_ptr(),
-            )
-        };
+            );
+        }
         {
             rt::temp!(t_4, string);
             op_shl_char_traits_i8_i8_ptr(
@@ -881,8 +881,8 @@ impl Runner {
                     },
                 ),
                 c"\n".as_ptr(),
-            )
-        };
+            );
+        }
         (*this).error_ = true;
     }
 
@@ -912,8 +912,8 @@ impl Runner {
                     },
                 ),
                 c"\n".as_ptr(),
-            )
-        };
+            );
+        }
         op_shl_char_traits_i8_i8_ptr(
             ostream::op_shl_i32(op_shl_char_traits_i8_i8_ptr(cerr.p(), c"Radix:    ".as_ptr()), radix),
             c"\n".as_ptr(),
@@ -929,8 +929,8 @@ impl Runner {
                     },
                 ),
                 c"\n".as_ptr(),
-            )
-        };
+            );
+        }
         {
             rt::temp!(t_3, string);
             op_shl_char_traits_i8_i8_ptr(
@@ -942,8 +942,8 @@ impl Runner {
                     },
                 ),
                 c"\n".as_ptr(),
-            )
-        };
+            );
+        }
         (*this).error_ = true;
     }
 
@@ -970,8 +970,8 @@ impl Runner {
                     },
                 ),
                 c"\n".as_ptr(),
-            )
-        };
+            );
+        }
         op_shl_char_traits_i8_i8_ptr(
             ostream::op_shl_i32(op_shl_char_traits_i8_i8_ptr(cerr.p(), c"Radix:    ".as_ptr()), radix),
             c"\n".as_ptr(),
@@ -987,8 +987,8 @@ impl Runner {
                     },
                 ),
                 c"\n".as_ptr(),
-            )
-        };
+            );
+        }
         {
             rt::temp!(t_3, string);
             op_shl_char_traits_i8_i8_ptr(
@@ -1000,8 +1000,8 @@ impl Runner {
                     },
                 ),
                 c"\n".as_ptr(),
-            )
-        };
+            );
+        }
         (*this).error_ = true;
     }
 
@@ -1308,7 +1308,6 @@ impl Runner {
                             let mut parts =
                                 ModuloSmall(&raw mut R_exp.base, &raw mut A.base.base, &raw mut B.base.base);
                             let done: *mut bool = get_0_bool_usize(&raw mut parts);
-                            let top: *mut usize = get_1_bool_usize(&raw mut parts);
                             if !*done {
                                 Processor::ModuloLarge(
                                     Self::processor(this) as *mut Processor,

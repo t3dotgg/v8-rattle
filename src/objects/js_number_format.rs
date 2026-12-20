@@ -28,7 +28,7 @@ use crate::include::v8_maybe::{
     Maybe_LocalizedNumberRangeFormatter, Maybe_MatcherOption, Maybe_Notation, Maybe_NumberFormatDigitOptions,
     Maybe_ResolvedLocale, Maybe_SignDisplay, Maybe_UnitDisplay, Maybe_UseGrouping, Maybe_bool, Maybe_i32,
     Maybe_pair_MeasureUnit_MeasureUnit, Maybe_string, Maybe_vector_string, Nothing_IntlMathematicalValue,
-    Nothing_SignDisplay, Nothing_pair_MeasureUnit_MeasureUnit, kNullMaybe, v8_Maybe_Style_09df2,
+    Nothing_pair_MeasureUnit_MeasureUnit, kNullMaybe, v8_Maybe_Style_09df2,
 };
 use crate::include::v8_source_location::SourceLocation;
 use crate::lib::__algorithm::sort::sort_0f14;
@@ -406,8 +406,8 @@ pub unsafe fn CreateUnitMap(ret: *mut map_const_string_MeasureUnit_less) {
                 icu_78_op_assign_MeasureUnit_ref_2ac2e(
                     map_const_string_MeasureUnit_less::op_index(ret, t_3.live()),
                     a_2,
-                )
-            };
+                );
+            }
         }
         __wrap_iter_MeasureUnit_ptr::op_inc(&raw mut it);
     }
@@ -518,8 +518,8 @@ pub unsafe fn IsWellFormedUnitIdentifier(
     {
         rt::temp!(t_1, MeasureUnit);
         IsSanctionedUnitIdentifier(t_1.p(), numerator);
-        icu_78_op_assign_MeasureUnit_ref_d0cda(result, t_1.live())
-    };
+        icu_78_op_assign_MeasureUnit_ref_d0cda(result, t_1.live());
+    }
     if op_eq_UObject_ref(result, none as *const UObject) {
         // a. Return false.
         Nothing_pair_MeasureUnit_MeasureUnit(ret);
@@ -1414,8 +1414,8 @@ impl JSNumberFormat {
                         &raw const t_2
                     },
                 );
-                op_assign_UnlocalizedNumberFormatter_ref(result, t_1.live())
-            };
+                op_assign_UnlocalizedNumberFormatter_ref(result, t_1.live());
+            }
         }
         let mut precision: Precision = rt::same_bytes(unlimited());
         let mut relaxed: bool = false;
@@ -1809,8 +1809,8 @@ impl JSNumberFormat {
                     settings as *const NumberFormatterSettings_UnlocalizedNumberFormatter,
                     createInstanceByName(string::c_str(numbering_system), &raw mut status),
                 );
-                op_assign_UnlocalizedNumberFormatter_ref(settings, t_9.live())
-            };
+                op_assign_UnlocalizedNumberFormatter_ref(settings, t_9.live());
+            }
         }
         let maybe_style = internal_GetStringOption_Style_Isolate_ptr_DirectHandle_JSReceiver_DirectHandl_8039b(
             isolate,
@@ -1857,8 +1857,8 @@ impl JSNumberFormat {
             {
                 rt::temp!(t_10, string);
                 String_::ToStdString(t_10.p(), currency_str.op_arrow().op_arrow().op_arrow());
-                string::__Cr_op_assign_string_ref_7549b(currency, t_10.live())
-            };
+                string::__Cr_op_assign_string_ref_7549b(currency, t_10.live());
+            }
             // 6. a. If the result of IsWellFormedCurrencyCode(currency) is false,
             // throw a RangeError exception.
             if !IsWellFormedCurrencyCode(currency) {
@@ -1933,7 +1933,6 @@ impl JSNumberFormat {
             return MaybeDirectHandle_JSNumberFormat::new();
         }
         let currency_display = Maybe_CurrencyDisplay::FromJust(&raw const maybe_currency_display);
-        let mut currency_sign: CurrencySign = currency_sign::STANDARD;
         // 9. Let currencySign be ? GetOption(options, "currencySign", "string", «
         // "standard",  "accounting" », "standard").
         let maybe_currency_sign = GetStringOption_CurrencySign(
@@ -1956,7 +1955,7 @@ impl JSNumberFormat {
         if maybe_currency_sign.IsEmpty() {
             return MaybeDirectHandle_JSNumberFormat::new();
         }
-        currency_sign = Maybe_CurrencySign::FromJust(&raw const maybe_currency_sign);
+        let currency_sign: CurrencySign = Maybe_CurrencySign::FromJust(&raw const maybe_currency_sign);
         // 10. Let unit be ? GetOption(options, "unit", "string", undefined,
         // undefined).
         let mut unit_str = DirectHandle_String_::new();
@@ -2012,8 +2011,8 @@ impl JSNumberFormat {
             {
                 rt::temp!(t_11, pair_MeasureUnit_MeasureUnit);
                 Maybe_pair_MeasureUnit_MeasureUnit::FromJust(t_11.p(), maybe_wellformed_unit);
-                pair_MeasureUnit_MeasureUnit::op_assign(unit_pair, t_11.live())
-            };
+                pair_MeasureUnit_MeasureUnit::op_assign(unit_pair, t_11.live());
+            }
         } else {
             // 12. If style is "unit" and unit is undefined, throw a TypeError
             // exception.
@@ -2093,8 +2092,8 @@ impl JSNumberFormat {
             {
                 rt::temp!(t_12, UnicodeString);
                 icu_78_ctor_i8_ptr_e511e(t_12.p(), string::c_str(currency));
-                icu_78_op_assign_UnicodeString_ref_c40d1(currency_ustr, t_12.live())
-            };
+                icu_78_op_assign_UnicodeString_ref_c40d1(currency_ustr, t_12.live());
+            }
             // 14.b. Set numberFormat.[[Currency]] to currency.
             if UnicodeString::isEmpty(currency_ustr) == 0 {
                 let mut currency_string = DirectHandle_String_::new();
@@ -2121,8 +2120,8 @@ impl JSNumberFormat {
                             t_14.live()
                         } as *const MeasureUnit,
                     );
-                    op_assign_UnlocalizedNumberFormatter_ref(settings, t_13.live())
-                };
+                    op_assign_UnlocalizedNumberFormatter_ref(settings, t_13.live());
+                }
                 // 14.c Set intlObj.[[CurrencyDisplay]] to currencyDisplay.
                 // The default unitWidth is SHORT in ICU and that mapped from
                 // Symbol so we can skip the setting for optimization.
@@ -2134,8 +2133,8 @@ impl JSNumberFormat {
                             settings as *const NumberFormatterSettings_UnlocalizedNumberFormatter,
                             ToUNumberUnitWidth_CurrencyDisplay(currency_display),
                         );
-                        op_assign_UnlocalizedNumberFormatter_ref(settings, t_16.live())
-                    };
+                        op_assign_UnlocalizedNumberFormatter_ref(settings, t_16.live());
+                    }
                 }
             }
         }
@@ -2155,8 +2154,8 @@ impl JSNumberFormat {
                         settings as *const NumberFormatterSettings_UnlocalizedNumberFormatter,
                         &raw const (*unit_pair).first,
                     );
-                    op_assign_UnlocalizedNumberFormatter_ref(settings, t_17.live())
-                };
+                    op_assign_UnlocalizedNumberFormatter_ref(settings, t_17.live());
+                }
             }
             if MeasureUnit::op_ne(&raw const (*unit_pair).second, none as *const UObject) {
                 {
@@ -2166,8 +2165,8 @@ impl JSNumberFormat {
                         settings as *const NumberFormatterSettings_UnlocalizedNumberFormatter,
                         &raw const (*unit_pair).second,
                     );
-                    op_assign_UnlocalizedNumberFormatter_ref(settings, t_18.live())
-                };
+                    op_assign_UnlocalizedNumberFormatter_ref(settings, t_18.live());
+                }
             }
             // The default unitWidth is SHORT in ICU and that mapped from
             // Symbol so we can skip the setting for optimization.
@@ -2179,8 +2178,8 @@ impl JSNumberFormat {
                         settings as *const NumberFormatterSettings_UnlocalizedNumberFormatter,
                         ToUNumberUnitWidth(unit_display),
                     );
-                    op_assign_UnlocalizedNumberFormatter_ref(settings, t_19.live())
-                };
+                    op_assign_UnlocalizedNumberFormatter_ref(settings, t_19.live());
+                }
             }
         }
         if style == style::PERCENT {
@@ -2207,8 +2206,8 @@ impl JSNumberFormat {
                         t_23.live()
                     },
                 );
-                op_assign_UnlocalizedNumberFormatter_ref(settings, t_20.live())
-            };
+                op_assign_UnlocalizedNumberFormatter_ref(settings, t_20.live());
+            }
         }
         let mut notation: Intl_Notation = intl_notation::STANDARD;
         if !Maybe_Notation::To(
@@ -2241,8 +2240,8 @@ impl JSNumberFormat {
             return MaybeDirectHandle_JSNumberFormat::new_NullMaybeType(kNullMaybe);
         }
         // xx. If style is *"currency"* and *"notation"* is *"standard"*, then
-        let mut mnfd_default: i32 = 0;
-        let mut mxfd_default: i32 = 0;
+        let mnfd_default: i32;
+        let mut mxfd_default: i32;
         if style == style::CURRENCY && notation == intl_notation::STANDARD {
             // b. Let cDigits be CurrencyDigits(currency).
             let c_digits = CurrencyDigits(currency_ustr);
@@ -2285,8 +2284,8 @@ impl JSNumberFormat {
         {
             rt::temp!(t_24, UnlocalizedNumberFormatter);
             Self::SetDigitOptionsToFormatter(t_24.p(), settings, &raw const digit_options);
-            op_assign_UnlocalizedNumberFormatter_ref(settings, t_24.live())
-        };
+            op_assign_UnlocalizedNumberFormatter_ref(settings, t_24.live());
+        }
         // 28. Let compactDisplay be ? GetOption(options, "compactDisplay",
         // "string", « "short", "long" »,  "short").
         let maybe_compact_display = GetStringOption_CompactDisplay(
@@ -2324,8 +2323,8 @@ impl JSNumberFormat {
                         &raw const t_26
                     },
                 );
-                op_assign_UnlocalizedNumberFormatter_ref(settings, t_25.live())
-            };
+                op_assign_UnlocalizedNumberFormatter_ref(settings, t_25.live());
+            }
         }
         // 28. Let defaultUseGrouping be "auto".
         let mut default_use_grouping: UseGrouping = use_grouping::AUTO;
@@ -2368,13 +2367,12 @@ impl JSNumberFormat {
                     settings as *const NumberFormatterSettings_UnlocalizedNumberFormatter,
                     ToUNumberGroupingStrategy(use_grouping),
                 );
-                op_assign_UnlocalizedNumberFormatter_ref(settings, t_27.live())
-            };
+                op_assign_UnlocalizedNumberFormatter_ref(settings, t_27.live());
+            }
         }
         // 32. Let signDisplay be ? GetOption(options, "signDisplay", "string", «
         // "auto", "never", "always",  "exceptZero", "negative" », "auto").
-        let mut maybe_sign_display = Nothing_SignDisplay();
-        maybe_sign_display = GetStringOption_SignDisplay(
+        let maybe_sign_display: Maybe_SignDisplay = GetStringOption_SignDisplay(
             isolate,
             options,
             DirectHandle_String_::new_InternalizedString(FactoryBase_Factory::signDisplay_string(Isolate::factory(
@@ -2416,8 +2414,8 @@ impl JSNumberFormat {
                     settings as *const NumberFormatterSettings_UnlocalizedNumberFormatter,
                     ToUNumberSignDisplay(sign_display, currency_sign),
                 );
-                op_assign_UnlocalizedNumberFormatter_ref(settings, t_28.live())
-            };
+                op_assign_UnlocalizedNumberFormatter_ref(settings, t_28.live());
+            }
         }
         // 25. Let dataLocaleData be localeData.[[<dataLocale>]].
         //
@@ -2590,8 +2588,8 @@ pub unsafe fn IcuFormatNumber(
         {
             rt::temp!(t_1, FormattedNumber);
             formatDecimal(t_1.p(), lfmt, StringPiece::new_i8_ptr(char_buffer, length), &raw mut status);
-            op_assign_FormattedNumber_ref(&raw mut formatted, t_1.live())
-        };
+            op_assign_FormattedNumber_ref(&raw mut formatted, t_1.live());
+        }
     } else if IsString(numeric_obj.op_deref()) {
         // TODO(ftang) Correct the handling of string after the resolution of
         // https://github.com/tc39/proposal-intl-numberformat-v3/pull/82
@@ -2625,8 +2623,8 @@ pub unsafe fn IcuFormatNumber(
             {
                 rt::temp!(t_2, FormattedNumber);
                 formatDecimal(t_2.p(), lfmt, StringPiece::new_i8_ptr(char_buffer, length), &raw mut status);
-                op_assign_FormattedNumber_ref(&raw mut formatted, t_2.live())
-            };
+                op_assign_FormattedNumber_ref(&raw mut formatted, t_2.live());
+            }
         } else {
             // We may have two bytes string such as "漢 123456789".substring(2)
             // The value will be "123456789" only in ASCII range, but encoded
@@ -2639,8 +2637,8 @@ pub unsafe fn IcuFormatNumber(
             {
                 rt::temp!(t_3, FormattedNumber);
                 formatDecimal(t_3.p(), lfmt, StringPiece::new_string_ref(std_string), &raw mut status);
-                op_assign_FormattedNumber_ref(&raw mut formatted, t_3.live())
-            };
+                op_assign_FormattedNumber_ref(&raw mut formatted, t_3.live());
+            }
         }
     } else {
         let number: f64 = if IsNaN(numeric_obj.op_deref()) {
@@ -2651,8 +2649,8 @@ pub unsafe fn IcuFormatNumber(
         {
             rt::temp!(t_4, FormattedNumber);
             formatDouble(t_4.p(), lfmt, number, &raw mut status);
-            op_assign_FormattedNumber_ref(&raw mut formatted, t_4.live())
-        };
+            op_assign_FormattedNumber_ref(&raw mut formatted, t_4.live());
+        }
     }
     if U_FAILURE(status) != 0 {
         let isolate___3 = isolate;
@@ -3096,13 +3094,12 @@ pub unsafe fn FlattenRegionsToParts(ret: *mut vector_NumberFormatSpan, regions: 
     // represents an item of output.
     let mut climber: i32 = 0;
     while climber < entire_size {
-        let mut next_region_begin_pos: i32 = 0;
-        if region_iterator < vector_NumberFormatSpan::size(regions) {
-            next_region_begin_pos = (*vector_NumberFormatSpan::at(regions, region_iterator)).begin_pos;
+        let next_region_begin_pos: i32 = if region_iterator < vector_NumberFormatSpan::size(regions) {
+            (*vector_NumberFormatSpan::at(regions, region_iterator)).begin_pos
         } else {
             // finish off the rest of the input by proceeding to the end.
-            next_region_begin_pos = entire_size;
-        }
+            entire_size
+        };
         if climber < next_region_begin_pos {
             while top_region.end_pos < next_region_begin_pos {
                 if climber < top_region.end_pos {

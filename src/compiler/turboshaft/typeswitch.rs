@@ -420,11 +420,7 @@ impl TypeswitchBuilder_Assembler_VariableReducer_ref {
                 // this CASE's type and emit the conditional jump to the CASE's block
                 // allocated in 1. We use the respective MatchCase specialization for
                 // that.
-                let Asm = AssemblerWrapper_Assembler_VariableReducer_ref::new(
-                    (*this).assembler_,
-                    Isolate::factory(PipelineData::isolate((*this).data_)),
-                );
-                let it = SmallMap_map_i32_Block_ptr_8_equal_key::find(&raw mut (*this).cases_, &raw const case_ref);
+                SmallMap_map_i32_Block_ptr_8_equal_key::find(&raw mut (*this).cases_, &raw const case_ref);
                 return pair_bool_V_Smi::new_bool_V_Smi_0(false, V_Smi::Invalid());
             }
             Self::kEmitCases => {

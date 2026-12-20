@@ -79,8 +79,7 @@ impl DefaultJobState {
             return;
         }
         let mut num_tasks_to_post: usize = 0;
-        let mut priority: TaskPriority = 0;
-        {
+        let priority: TaskPriority = {
             let _guard = rt::scoped(MutexGuard::new(&raw mut (*this).mutex_));
             let max_concurrency = Self::CappedMaxConcurrency(this, (*this).active_workers_);
             // Consider |pending_tasks_| to avoid posting too many tasks.
@@ -89,8 +88,8 @@ impl DefaultJobState {
                     max_concurrency.wrapping_sub((*this).active_workers_).wrapping_sub((*this).pending_tasks_);
                 (*this).pending_tasks_ = (*this).pending_tasks_.wrapping_add(num_tasks_to_post);
             }
-            priority = (*this).priority_;
-        }
+            (*this).priority_
+        };
         // Post additional worker tasks to reach |max_concurrency|.
         for _ in 0..num_tasks_to_post {
             Self::CallOnWorkerThread(
@@ -135,7 +134,7 @@ impl DefaultJobState {
 
     pub unsafe fn ReleaseTaskId(this: *mut Self, task_id: u8) {
         // memory_order_release to match AcquireTaskId().
-        let previous_task_ids = __atomic_base_u32_1::fetch_and(
+        __atomic_base_u32_1::fetch_and(
             &raw mut (*this).assigned_task_ids_.base,
             !1u32.wrapping_shl(task_id as u32),
             memory_order_release,
@@ -261,8 +260,7 @@ impl DefaultJobState {
 
     pub unsafe fn DidRunTask(this: *mut Self) -> bool {
         let mut num_tasks_to_post: usize = 0;
-        let mut priority: TaskPriority = 0;
-        {
+        let priority: TaskPriority = {
             let _guard = rt::scoped(MutexGuard::new(&raw mut (*this).mutex_));
             let max_concurrency = Self::CappedMaxConcurrency(this, (*this).active_workers_.wrapping_sub(1));
             if __atomic_base_bool_0::load(&raw const (*this).is_canceled_.base, memory_order_relaxed)
@@ -279,8 +277,8 @@ impl DefaultJobState {
                     max_concurrency.wrapping_sub((*this).active_workers_).wrapping_sub((*this).pending_tasks_);
                 (*this).pending_tasks_ = (*this).pending_tasks_.wrapping_add(num_tasks_to_post);
             }
-            priority = (*this).priority_;
-        }
+            (*this).priority_
+        };
         // Post additional worker tasks to reach |max_concurrency| in the case that
         // max concurrency increased. This is not strictly necessary, since
         // NotifyConcurrencyIncrease() should eventually be invoked. However, some

@@ -28004,11 +28004,6 @@ impl __Cr___vector_layout_Chunk_allocator_Chunk_b9287 {
     pub unsafe fn __size(this: *const Self) -> usize { (*this).__size_ }
 }
 
-impl __vector_layout_GenerationLimit_ae11 {
-    #[inline]
-    pub unsafe fn __size(this: *const Self) -> usize { (*this).__size_ }
-}
-
 impl __Cr___vector_layout_Value_allocator_Value_6e8a4 {
     #[inline]
     pub unsafe fn __size(this: *const Self) -> usize { (*this).__size_ }
@@ -28024,26 +28019,6 @@ impl __vector_layout_OldLimit_allocator_OldLimit {
     pub unsafe fn __size(this: *const Self) -> usize { (*this).__size_ }
 }
 
-impl __Cr___vector_layout_TestCase_allocator_TestCase_4c2ca {
-    #[inline]
-    pub unsafe fn __size(this: *const Self) -> usize { (*this).__size_ }
-}
-
-impl __Cr___vector_layout_TestCase_allocator_TestCase_5cd98 {
-    #[inline]
-    pub unsafe fn __size(this: *const Self) -> usize { (*this).__size_ }
-}
-
-impl __Cr___vector_layout_TestCase_allocator_TestCase_64e17 {
-    #[inline]
-    pub unsafe fn __size(this: *const Self) -> usize { (*this).__size_ }
-}
-
-impl __Cr___vector_layout_TestCase_allocator_TestCase_69eda {
-    #[inline]
-    pub unsafe fn __size(this: *const Self) -> usize { (*this).__size_ }
-}
-
 impl __vector_layout_Wrapped_b0e8 {
     #[inline]
     pub unsafe fn __size(this: *const Self) -> usize { (*this).__size_ }
@@ -28055,11 +28030,6 @@ impl __vector_layout_YoungLimit_allocator_YoungLimit {
 }
 
 impl __vector_layout_AnyInvocable_fn_92e9 {
-    #[inline]
-    pub unsafe fn __size(this: *const Self) -> usize { (*this).__size_ }
-}
-
-impl __vector_layout_UnrecognizedFlag_d747 {
     #[inline]
     pub unsafe fn __size(this: *const Self) -> usize { (*this).__size_ }
 }
@@ -28125,11 +28095,6 @@ impl __vector_layout_5ac8 {
 }
 
 impl __vector_layout_5516 {
-    #[inline]
-    pub unsafe fn __size(this: *const Self) -> usize { (*this).__size_ }
-}
-
-impl __vector_layout_efc6 {
     #[inline]
     pub unsafe fn __size(this: *const Self) -> usize { (*this).__size_ }
 }
@@ -28279,27 +28244,7 @@ impl __vector_layout_i8_allocator_i8 {
     pub unsafe fn __size(this: *const Self) -> usize { (*this).__size_ }
 }
 
-impl __vector_layout_array_f64_8_5439 {
-    #[inline]
-    pub unsafe fn __size(this: *const Self) -> usize { (*this).__size_ }
-}
-
-impl __vector_layout_array_f32_16_998c {
-    #[inline]
-    pub unsafe fn __size(this: *const Self) -> usize { (*this).__size_ }
-}
-
-impl __vector_layout_array_f32_8_1dbd {
-    #[inline]
-    pub unsafe fn __size(this: *const Self) -> usize { (*this).__size_ }
-}
-
 impl __vector_layout_array_i32_4_30f4 {
-    #[inline]
-    pub unsafe fn __size(this: *const Self) -> usize { (*this).__size_ }
-}
-
-impl __vector_layout_array_i16_16_eadc {
     #[inline]
     pub unsafe fn __size(this: *const Self) -> usize { (*this).__size_ }
 }
@@ -28309,37 +28254,7 @@ impl __vector_layout_array_i8_16_c74b {
     pub unsafe fn __size(this: *const Self) -> usize { (*this).__size_ }
 }
 
-impl __vector_layout_array_i8_32_48bf {
-    #[inline]
-    pub unsafe fn __size(this: *const Self) -> usize { (*this).__size_ }
-}
-
 impl __vector_layout_array_u8_16_d3ce {
-    #[inline]
-    pub unsafe fn __size(this: *const Self) -> usize { (*this).__size_ }
-}
-
-impl __vector_layout_array_u8_32_653a {
-    #[inline]
-    pub unsafe fn __size(this: *const Self) -> usize { (*this).__size_ }
-}
-
-impl __vector_layout_array_usize_12_d49d {
-    #[inline]
-    pub unsafe fn __size(this: *const Self) -> usize { (*this).__size_ }
-}
-
-impl __vector_layout_array_usize_4_5fd2 {
-    #[inline]
-    pub unsafe fn __size(this: *const Self) -> usize { (*this).__size_ }
-}
-
-impl __vector_layout_array_usize_8_7b37 {
-    #[inline]
-    pub unsafe fn __size(this: *const Self) -> usize { (*this).__size_ }
-}
-
-impl __vector_layout_array_u16_16_df8f {
     #[inline]
     pub unsafe fn __size(this: *const Self) -> usize { (*this).__size_ }
 }
@@ -28449,16 +28364,6 @@ impl __vector_layout_optional_i32_0a83 {
     pub unsafe fn __size(this: *const Self) -> usize { (*this).__size_ }
 }
 
-impl __vector_layout_166c {
-    #[inline]
-    pub unsafe fn __size(this: *const Self) -> usize { (*this).__size_ }
-}
-
-impl __vector_layout_be4e {
-    #[inline]
-    pub unsafe fn __size(this: *const Self) -> usize { (*this).__size_ }
-}
-
 impl __vector_layout_c105 {
     #[inline]
     pub unsafe fn __size(this: *const Self) -> usize { (*this).__size_ }
@@ -28480,21 +28385,6 @@ impl __vector_layout_ab17 {
 }
 
 impl __vector_layout_fa06 {
-    #[inline]
-    pub unsafe fn __size(this: *const Self) -> usize { (*this).__size_ }
-}
-
-impl __vector_layout_6c69 {
-    #[inline]
-    pub unsafe fn __size(this: *const Self) -> usize { (*this).__size_ }
-}
-
-impl __vector_layout_96e0 {
-    #[inline]
-    pub unsafe fn __size(this: *const Self) -> usize { (*this).__size_ }
-}
-
-impl __vector_layout_f6aa {
     #[inline]
     pub unsafe fn __size(this: *const Self) -> usize { (*this).__size_ }
 }
@@ -28525,6 +28415,11 @@ impl __vector_layout_05c6 {
 }
 
 impl __vector_layout_set_i32_allocator_set_i32 {
+    #[inline]
+    pub unsafe fn __size(this: *const Self) -> usize { (*this).__size_ }
+}
+
+impl __vector_layout_71b6 {
     #[inline]
     pub unsafe fn __size(this: *const Self) -> usize { (*this).__size_ }
 }
@@ -28700,11 +28595,6 @@ impl __vector_layout_tuple_bool_allocator_tuple_bool {
 }
 
 impl __vector_layout_tuple_i8_allocator_tuple_i8 {
-    #[inline]
-    pub unsafe fn __size(this: *const Self) -> usize { (*this).__size_ }
-}
-
-impl __vector_layout_b9ba {
     #[inline]
     pub unsafe fn __size(this: *const Self) -> usize { (*this).__size_ }
 }
@@ -29009,11 +28899,6 @@ impl __vector_layout_8041 {
     pub unsafe fn __size(this: *const Self) -> usize { (*this).__size_ }
 }
 
-impl __vector_layout_b95a {
-    #[inline]
-    pub unsafe fn __size(this: *const Self) -> usize { (*this).__size_ }
-}
-
 impl __vector_layout_dd29 {
     #[inline]
     pub unsafe fn __size(this: *const Self) -> usize { (*this).__size_ }
@@ -29095,11 +28980,6 @@ impl __vector_layout_bf37 {
 }
 
 impl __vector_layout_de2b {
-    #[inline]
-    pub unsafe fn __size(this: *const Self) -> usize { (*this).__size_ }
-}
-
-impl __vector_layout_12f9 {
     #[inline]
     pub unsafe fn __size(this: *const Self) -> usize { (*this).__size_ }
 }
@@ -29479,6 +29359,11 @@ impl __vector_layout_47ed {
     pub unsafe fn __size(this: *const Self) -> usize { (*this).__size_ }
 }
 
+impl __vector_layout_db6b {
+    #[inline]
+    pub unsafe fn __size(this: *const Self) -> usize { (*this).__size_ }
+}
+
 impl __vector_layout_8dc9 {
     #[inline]
     pub unsafe fn __size(this: *const Self) -> usize { (*this).__size_ }
@@ -29649,11 +29534,6 @@ impl __vector_layout_FeedbackSlot_23a9 {
     pub unsafe fn __size(this: *const Self) -> usize { (*this).__size_ }
 }
 
-impl __vector_layout_FlagAndName_f2ff {
-    #[inline]
-    pub unsafe fn __size(this: *const Self) -> usize { (*this).__size_ }
-}
-
 impl __vector_layout_Float32_allocator_Float32 {
     #[inline]
     pub unsafe fn __size(this: *const Self) -> usize { (*this).__size_ }
@@ -29694,11 +29574,6 @@ impl __vector_layout_c974 {
     pub unsafe fn __size(this: *const Self) -> usize { (*this).__size_ }
 }
 
-impl __vector_layout_5b66 {
-    #[inline]
-    pub unsafe fn __size(this: *const Self) -> usize { (*this).__size_ }
-}
-
 impl __vector_layout_ParkedThread_ptr_0003 {
     #[inline]
     pub unsafe fn __size(this: *const Self) -> usize { (*this).__size_ }
@@ -29720,11 +29595,6 @@ impl __vector_layout_Register_allocator_Register {
 }
 
 impl __vector_layout_790f {
-    #[inline]
-    pub unsafe fn __size(this: *const Self) -> usize { (*this).__size_ }
-}
-
-impl __vector_layout_FunctionId_allocator_FunctionId {
     #[inline]
     pub unsafe fn __size(this: *const Self) -> usize { (*this).__size_ }
 }
@@ -29764,22 +29634,12 @@ impl __vector_layout_XMMRegister_82af {
     pub unsafe fn __size(this: *const Self) -> usize { (*this).__size_ }
 }
 
-impl __vector_layout_ParameterType_1065 {
-    #[inline]
-    pub unsafe fn __size(this: *const Self) -> usize { (*this).__size_ }
-}
-
 impl __vector_layout_AllocatedOperand_c250 {
     #[inline]
     pub unsafe fn __size(this: *const Self) -> usize { (*this).__size_ }
 }
 
 impl __vector_layout_ConstantOperand_adf6 {
-    #[inline]
-    pub unsafe fn __size(this: *const Self) -> usize { (*this).__size_ }
-}
-
-impl __vector_layout_ElementAccess_a1e6 {
     #[inline]
     pub unsafe fn __size(this: *const Self) -> usize { (*this).__size_ }
 }
@@ -29809,102 +29669,7 @@ impl __vector_layout_e5cb {
     pub unsafe fn __size(this: *const Self) -> usize { (*this).__size_ }
 }
 
-impl __vector_layout_WriteBarrierKind_a8ae {
-    #[inline]
-    pub unsafe fn __size(this: *const Self) -> usize { (*this).__size_ }
-}
-
-impl __vector_layout_SharedOperator_c0fc {
-    #[inline]
-    pub unsafe fn __size(this: *const Self) -> usize { (*this).__size_ }
-}
-
-impl __vector_layout_SharedOperator_cad2 {
-    #[inline]
-    pub unsafe fn __size(this: *const Self) -> usize { (*this).__size_ }
-}
-
-impl __vector_layout_PureOperator_cc6d {
-    #[inline]
-    pub unsafe fn __size(this: *const Self) -> usize { (*this).__size_ }
-}
-
-impl __vector_layout_BinaryOperation_cc4a {
-    #[inline]
-    pub unsafe fn __size(this: *const Self) -> usize { (*this).__size_ }
-}
-
-impl __vector_layout_a4d5 {
-    #[inline]
-    pub unsafe fn __size(this: *const Self) -> usize { (*this).__size_ }
-}
-
-impl __vector_layout_MachInst2_allocator_MachInst2 {
-    #[inline]
-    pub unsafe fn __size(this: *const Self) -> usize { (*this).__size_ }
-}
-
-impl __vector_layout_MemoryAccess_b273 {
-    #[inline]
-    pub unsafe fn __size(this: *const Self) -> usize { (*this).__size_ }
-}
-
-impl __vector_layout_AddOrSub128_95d7 {
-    #[inline]
-    pub unsafe fn __size(this: *const Self) -> usize { (*this).__size_ }
-}
-
-impl __vector_layout_ArchShuffle_4de7 {
-    #[inline]
-    pub unsafe fn __size(this: *const Self) -> usize { (*this).__size_ }
-}
-
 impl __vector_layout_Block_ptr_allocator_Block_ptr {
-    #[inline]
-    pub unsafe fn __size(this: *const Self) -> usize { (*this).__size_ }
-}
-
-impl __vector_layout_BoundedLoop_a9eb {
-    #[inline]
-    pub unsafe fn __size(this: *const Self) -> usize { (*this).__size_ }
-}
-
-impl __vector_layout_50de {
-    #[inline]
-    pub unsafe fn __size(this: *const Self) -> usize { (*this).__size_ }
-}
-
-impl __vector_layout_Float32Type_b10c {
-    #[inline]
-    pub unsafe fn __size(this: *const Self) -> usize { (*this).__size_ }
-}
-
-impl __vector_layout_Float64Type_6e1d {
-    #[inline]
-    pub unsafe fn __size(this: *const Self) -> usize { (*this).__size_ }
-}
-
-impl __vector_layout_OverflowBinopOp_789e {
-    #[inline]
-    pub unsafe fn __size(this: *const Self) -> usize { (*this).__size_ }
-}
-
-impl __vector_layout_faa3 {
-    #[inline]
-    pub unsafe fn __size(this: *const Self) -> usize { (*this).__size_ }
-}
-
-impl __vector_layout_SwizzleConstants_09b2 {
-    #[inline]
-    pub unsafe fn __size(this: *const Self) -> usize { (*this).__size_ }
-}
-
-impl __vector_layout_Word32Type_allocator_Word32Type {
-    #[inline]
-    pub unsafe fn __size(this: *const Self) -> usize { (*this).__size_ }
-}
-
-impl __vector_layout_Word64Type_allocator_Word64Type {
     #[inline]
     pub unsafe fn __size(this: *const Self) -> usize { (*this).__size_ }
 }
@@ -29915,11 +29680,6 @@ impl __vector_layout_RegisterTransfer_65aa {
 }
 
 impl __vector_layout_GoldenCase_allocator_GoldenCase {
-    #[inline]
-    pub unsafe fn __size(this: *const Self) -> usize { (*this).__size_ }
-}
-
-impl __vector_layout_TestCaseData_9b6d {
     #[inline]
     pub unsafe fn __size(this: *const Self) -> usize { (*this).__size_ }
 }
@@ -29979,16 +29739,6 @@ impl __vector_layout_2a6d {
     pub unsafe fn __size(this: *const Self) -> usize { (*this).__size_ }
 }
 
-impl __vector_layout_AddressType_cef4 {
-    #[inline]
-    pub unsafe fn __size(this: *const Self) -> usize { (*this).__size_ }
-}
-
-impl __vector_layout_CompileType_d500 {
-    #[inline]
-    pub unsafe fn __size(this: *const Self) -> usize { (*this).__size_ }
-}
-
 impl __vector_layout_FuzzBinopOp_c644 {
     #[inline]
     pub unsafe fn __size(this: *const Self) -> usize { (*this).__size_ }
@@ -30005,11 +29755,6 @@ impl __vector_layout_GenericKind_404d {
 }
 
 impl __vector_layout_Nullability_7c7c {
-    #[inline]
-    pub unsafe fn __size(this: *const Self) -> usize { (*this).__size_ }
-}
-
-impl __vector_layout_TrapHandlerStyle_2de3 {
     #[inline]
     pub unsafe fn __size(this: *const Self) -> usize { (*this).__size_ }
 }
@@ -33824,6 +33569,11 @@ impl __vector_layout_a890 {
     pub unsafe fn __end_ptr(this: *mut Self) -> *mut *const SubType { (*this).__begin_.add((*this).__size_) }
 }
 
+impl __vector_layout_const_void_ptr_6d95 {
+    #[inline]
+    pub unsafe fn __end_ptr(this: *mut Self) -> *mut *const rt::c_void { (*this).__begin_.add((*this).__size_) }
+}
+
 impl __vector_layout_Block_allocator_Block {
     #[inline]
     pub unsafe fn __end_ptr(this: *mut Self) -> *mut Block { (*this).__begin_.add((*this).__size_) }
@@ -34091,21 +33841,6 @@ impl __vector_layout_array_usize_8_7b37 {
 impl __vector_layout_array_u16_16_df8f {
     #[inline]
     pub unsafe fn __end_ptr(this: *mut Self) -> *mut array_u16_16 { (*this).__begin_.add((*this).__size_) }
-}
-
-impl __vector_layout_array_Simd128_2_ff4b {
-    #[inline]
-    pub unsafe fn __end_ptr(this: *mut Self) -> *mut array_Simd128_2 { (*this).__begin_.add((*this).__size_) }
-}
-
-impl __vector_layout_array_Simd128_3_3b4a {
-    #[inline]
-    pub unsafe fn __end_ptr(this: *mut Self) -> *mut array_Simd128_3 { (*this).__begin_.add((*this).__size_) }
-}
-
-impl __vector_layout_array_Simd128_4_2133 {
-    #[inline]
-    pub unsafe fn __end_ptr(this: *mut Self) -> *mut array_Simd128_4 { (*this).__begin_.add((*this).__size_) }
 }
 
 impl __vector_layout_list_CopyableAny_fc8e {
@@ -34662,13 +34397,6 @@ impl __vector_layout_ef8f {
     pub unsafe fn __end_ptr(this: *mut Self) -> *mut tuple_array_i32_4 { (*this).__begin_.add((*this).__size_) }
 }
 
-impl __vector_layout_e266 {
-    #[inline]
-    pub unsafe fn __end_ptr(this: *mut Self) -> *mut tuple_array_Simd128_4_a123 {
-        (*this).__begin_.add((*this).__size_)
-    }
-}
-
 impl __vector_layout_c39f {
     #[inline]
     pub unsafe fn __end_ptr(this: *mut Self) -> *mut tuple_list_CopyableAny { (*this).__begin_.add((*this).__size_) }
@@ -34834,36 +34562,9 @@ impl __vector_layout_1455 {
     pub unsafe fn __end_ptr(this: *mut Self) -> *mut tuple_ModuleGraphSpec { (*this).__begin_.add((*this).__size_) }
 }
 
-impl __vector_layout_8aea {
-    #[inline]
-    pub unsafe fn __end_ptr(this: *mut Self) -> *mut tuple_WasmOpcode_7741 { (*this).__begin_.add((*this).__size_) }
-}
-
-impl __vector_layout_f939 {
-    #[inline]
-    pub unsafe fn __end_ptr(this: *mut Self) -> *mut tuple_WasmOpcode_Float32_Float32 {
-        (*this).__begin_.add((*this).__size_)
-    }
-}
-
-impl __vector_layout_99bd {
-    #[inline]
-    pub unsafe fn __end_ptr(this: *mut Self) -> *mut tuple_WasmOpcode_Float32 { (*this).__begin_.add((*this).__size_) }
-}
-
 impl __vector_layout_644d {
     #[inline]
     pub unsafe fn __end_ptr(this: *mut Self) -> *mut tuple_WasmOpcode_ca5a { (*this).__begin_.add((*this).__size_) }
-}
-
-impl __vector_layout_7c29 {
-    #[inline]
-    pub unsafe fn __end_ptr(this: *mut Self) -> *mut tuple_WasmOpcode_913c { (*this).__begin_.add((*this).__size_) }
-}
-
-impl __vector_layout_8041 {
-    #[inline]
-    pub unsafe fn __end_ptr(this: *mut Self) -> *mut tuple_WasmOpcode_25df { (*this).__begin_.add((*this).__size_) }
 }
 
 impl __vector_layout_b95a {
@@ -35059,19 +34760,9 @@ impl __vector_layout_cd85 {
     pub unsafe fn __end_ptr(this: *mut Self) -> *mut variant_Flag_Flag { (*this).__begin_.add((*this).__size_) }
 }
 
-impl __vector_layout_7aa7 {
-    #[inline]
-    pub unsafe fn __end_ptr(this: *mut Self) -> *mut variant_GenericKind_u32 { (*this).__begin_.add((*this).__size_) }
-}
-
 impl __vector_layout_6355 {
     #[inline]
     pub unsafe fn __end_ptr(this: *mut Self) -> *mut variant_FunctionType_a37b { (*this).__begin_.add((*this).__size_) }
-}
-
-impl __vector_layout_37e7 {
-    #[inline]
-    pub unsafe fn __end_ptr(this: *mut Self) -> *mut variant_NumType_RefType { (*this).__begin_.add((*this).__size_) }
 }
 
 impl __vector_layout_vector_Value_3c1e {
@@ -35507,11 +35198,6 @@ impl __vector_layout_0e46 {
     pub unsafe fn __end_ptr(this: *mut Self) -> *mut SyntheticModuleKind { (*this).__begin_.add((*this).__size_) }
 }
 
-impl __vector_layout_ThenExportSpec_092e {
-    #[inline]
-    pub unsafe fn __end_ptr(this: *mut Self) -> *mut ThenExportSpec { (*this).__begin_.add((*this).__size_) }
-}
-
 impl __vector_layout_ThenSettleKind_899a {
     #[inline]
     pub unsafe fn __end_ptr(this: *mut Self) -> *mut ThenSettleKind { (*this).__begin_.add((*this).__size_) }
@@ -35545,11 +35231,6 @@ impl __vector_layout_Local_String__b7a8 {
 impl __vector_layout_6824 {
     #[inline]
     pub unsafe fn __end_ptr(this: *mut Self) -> *mut TracedReference_Object { (*this).__begin_.add((*this).__size_) }
-}
-
-impl __vector_layout_Flags_allocator_Flags {
-    #[inline]
-    pub unsafe fn __end_ptr(this: *mut Self) -> *mut Flags { (*this).__begin_.add((*this).__size_) }
 }
 
 impl __vector_layout_SharedFlag_allocator_SharedFlag {
@@ -35642,11 +35323,6 @@ impl __vector_layout_FlagAndName_f2ff {
     pub unsafe fn __end_ptr(this: *mut Self) -> *mut FlagAndName { (*this).__begin_.add((*this).__size_) }
 }
 
-impl __vector_layout_Float32_allocator_Float32 {
-    #[inline]
-    pub unsafe fn __end_ptr(this: *mut Self) -> *mut Float32 { (*this).__begin_.add((*this).__size_) }
-}
-
 impl __vector_layout_1de2 {
     #[inline]
     pub unsafe fn __end_ptr(this: *mut Self) -> *mut Handle_FixedArray { (*this).__begin_.add((*this).__size_) }
@@ -35729,11 +35405,6 @@ impl __vector_layout_SegmentBase_6766 {
     pub unsafe fn __end_ptr(this: *mut Self) -> *mut SegmentedTableBase_SegmentBase {
         (*this).__begin_.add((*this).__size_)
     }
-}
-
-impl __vector_layout_Simd128_allocator_Simd128 {
-    #[inline]
-    pub unsafe fn __end_ptr(this: *mut Self) -> *mut Simd128 { (*this).__begin_.add((*this).__size_) }
 }
 
 impl __vector_layout_3f38 {
@@ -36037,11 +35708,6 @@ impl __vector_layout_WasmValue_allocator_WasmValue {
     pub unsafe fn __end_ptr(this: *mut Self) -> *mut WasmValue { (*this).__begin_.add((*this).__size_) }
 }
 
-impl __vector_layout_ArrayType_allocator_ArrayType {
-    #[inline]
-    pub unsafe fn __end_ptr(this: *mut Self) -> *mut ArrayType { (*this).__begin_.add((*this).__size_) }
-}
-
 impl __vector_layout_FieldType_allocator_FieldType {
     #[inline]
     pub unsafe fn __end_ptr(this: *mut Self) -> *mut FieldType { (*this).__begin_.add((*this).__size_) }
@@ -36057,19 +35723,9 @@ impl __vector_layout_Module_allocator_Module {
     pub unsafe fn __end_ptr(this: *mut Self) -> *mut Module { (*this).__begin_.add((*this).__size_) }
 }
 
-impl __vector_layout_NumType_allocator_NumType {
-    #[inline]
-    pub unsafe fn __end_ptr(this: *mut Self) -> *mut NumType { (*this).__begin_.add((*this).__size_) }
-}
-
 impl __vector_layout_RecursionGroup_f360 {
     #[inline]
     pub unsafe fn __end_ptr(this: *mut Self) -> *mut RecursionGroup { (*this).__begin_.add((*this).__size_) }
-}
-
-impl __vector_layout_RefType_allocator_RefType {
-    #[inline]
-    pub unsafe fn __end_ptr(this: *mut Self) -> *mut RefType { (*this).__begin_.add((*this).__size_) }
 }
 
 impl __vector_layout_StructType_allocator_StructType {
@@ -36246,17 +35902,17 @@ impl __vector_layout_array_u8_16_d3ce {
 
 impl __vector_layout_array_Simd128_2_ff4b {
     #[inline]
-    pub unsafe fn __end_ptr_const(this: *const Self) -> *const array_Simd128_2 { (*this).__begin_.add((*this).__size_) }
+    pub unsafe fn __end_ptr(this: *const Self) -> *const array_Simd128_2 { (*this).__begin_.add((*this).__size_) }
 }
 
 impl __vector_layout_array_Simd128_3_3b4a {
     #[inline]
-    pub unsafe fn __end_ptr_const(this: *const Self) -> *const array_Simd128_3 { (*this).__begin_.add((*this).__size_) }
+    pub unsafe fn __end_ptr(this: *const Self) -> *const array_Simd128_3 { (*this).__begin_.add((*this).__size_) }
 }
 
 impl __vector_layout_array_Simd128_4_2133 {
     #[inline]
-    pub unsafe fn __end_ptr_const(this: *const Self) -> *const array_Simd128_4 { (*this).__begin_.add((*this).__size_) }
+    pub unsafe fn __end_ptr(this: *const Self) -> *const array_Simd128_4 { (*this).__begin_.add((*this).__size_) }
 }
 
 impl __vector_layout_list_CopyableAny_fc8e {
@@ -36556,7 +36212,7 @@ impl __vector_layout_ef8f {
 
 impl __vector_layout_e266 {
     #[inline]
-    pub unsafe fn __end_ptr_const(this: *const Self) -> *const tuple_array_Simd128_4_a123 {
+    pub unsafe fn __end_ptr(this: *const Self) -> *const tuple_array_Simd128_4_a123 {
         (*this).__begin_.add((*this).__size_)
     }
 }
@@ -36748,21 +36404,19 @@ impl __vector_layout_1455 {
 
 impl __vector_layout_8aea {
     #[inline]
-    pub unsafe fn __end_ptr_const(this: *const Self) -> *const tuple_WasmOpcode_7741 {
-        (*this).__begin_.add((*this).__size_)
-    }
+    pub unsafe fn __end_ptr(this: *const Self) -> *const tuple_WasmOpcode_7741 { (*this).__begin_.add((*this).__size_) }
 }
 
 impl __vector_layout_f939 {
     #[inline]
-    pub unsafe fn __end_ptr_const(this: *const Self) -> *const tuple_WasmOpcode_Float32_Float32 {
+    pub unsafe fn __end_ptr(this: *const Self) -> *const tuple_WasmOpcode_Float32_Float32 {
         (*this).__begin_.add((*this).__size_)
     }
 }
 
 impl __vector_layout_99bd {
     #[inline]
-    pub unsafe fn __end_ptr_const(this: *const Self) -> *const tuple_WasmOpcode_Float32 {
+    pub unsafe fn __end_ptr(this: *const Self) -> *const tuple_WasmOpcode_Float32 {
         (*this).__begin_.add((*this).__size_)
     }
 }
@@ -36776,16 +36430,12 @@ impl __vector_layout_644d {
 
 impl __vector_layout_7c29 {
     #[inline]
-    pub unsafe fn __end_ptr_const(this: *const Self) -> *const tuple_WasmOpcode_913c {
-        (*this).__begin_.add((*this).__size_)
-    }
+    pub unsafe fn __end_ptr(this: *const Self) -> *const tuple_WasmOpcode_913c { (*this).__begin_.add((*this).__size_) }
 }
 
 impl __vector_layout_8041 {
     #[inline]
-    pub unsafe fn __end_ptr_const(this: *const Self) -> *const tuple_WasmOpcode_25df {
-        (*this).__begin_.add((*this).__size_)
-    }
+    pub unsafe fn __end_ptr(this: *const Self) -> *const tuple_WasmOpcode_25df { (*this).__begin_.add((*this).__size_) }
 }
 
 impl __vector_layout_unique_ptr_u32_9a8c {
@@ -36927,7 +36577,7 @@ impl __vector_layout_cd85 {
 
 impl __vector_layout_7aa7 {
     #[inline]
-    pub unsafe fn __end_ptr_const(this: *const Self) -> *const variant_GenericKind_u32 {
+    pub unsafe fn __end_ptr(this: *const Self) -> *const variant_GenericKind_u32 {
         (*this).__begin_.add((*this).__size_)
     }
 }
@@ -36941,7 +36591,7 @@ impl __vector_layout_6355 {
 
 impl __vector_layout_37e7 {
     #[inline]
-    pub unsafe fn __end_ptr_const(this: *const Self) -> *const variant_NumType_RefType {
+    pub unsafe fn __end_ptr(this: *const Self) -> *const variant_NumType_RefType {
         (*this).__begin_.add((*this).__size_)
     }
 }
@@ -37137,7 +36787,7 @@ impl __vector_layout_0e46 {
 
 impl __vector_layout_ThenExportSpec_092e {
     #[inline]
-    pub unsafe fn __end_ptr_const(this: *const Self) -> *const ThenExportSpec { (*this).__begin_.add((*this).__size_) }
+    pub unsafe fn __end_ptr(this: *const Self) -> *const ThenExportSpec { (*this).__begin_.add((*this).__size_) }
 }
 
 impl __vector_layout_ThenSettleKind_899a {
@@ -37166,7 +36816,7 @@ impl __vector_layout_6824 {
 
 impl __vector_layout_Flags_allocator_Flags {
     #[inline]
-    pub unsafe fn __end_ptr_const(this: *const Self) -> *const Flags { (*this).__begin_.add((*this).__size_) }
+    pub unsafe fn __end_ptr(this: *const Self) -> *const Flags { (*this).__begin_.add((*this).__size_) }
 }
 
 impl __vector_layout_SharedFlag_allocator_SharedFlag {
@@ -37219,7 +36869,7 @@ impl __vector_layout_FlagAndName_f2ff {
 
 impl __vector_layout_Float32_allocator_Float32 {
     #[inline]
-    pub unsafe fn __end_ptr_const(this: *const Self) -> *const Float32 { (*this).__begin_.add((*this).__size_) }
+    pub unsafe fn __end_ptr(this: *const Self) -> *const Float32 { (*this).__begin_.add((*this).__size_) }
 }
 
 impl __vector_layout_1de2 {
@@ -37281,7 +36931,7 @@ impl __vector_layout_FunctionId_allocator_FunctionId {
 
 impl __vector_layout_Simd128_allocator_Simd128 {
     #[inline]
-    pub unsafe fn __end_ptr_const(this: *const Self) -> *const Simd128 { (*this).__begin_.add((*this).__size_) }
+    pub unsafe fn __end_ptr(this: *const Self) -> *const Simd128 { (*this).__begin_.add((*this).__size_) }
 }
 
 impl __vector_layout_SourceScopeInfo_e623 {
@@ -37483,7 +37133,7 @@ impl __vector_layout_WasmValue_allocator_WasmValue {
 
 impl __vector_layout_ArrayType_allocator_ArrayType {
     #[inline]
-    pub unsafe fn __end_ptr_const(this: *const Self) -> *const ArrayType { (*this).__begin_.add((*this).__size_) }
+    pub unsafe fn __end_ptr(this: *const Self) -> *const ArrayType { (*this).__begin_.add((*this).__size_) }
 }
 
 impl __vector_layout_FieldType_allocator_FieldType {
@@ -37503,7 +37153,7 @@ impl __vector_layout_Module_allocator_Module {
 
 impl __vector_layout_NumType_allocator_NumType {
     #[inline]
-    pub unsafe fn __end_ptr_const(this: *const Self) -> *const NumType { (*this).__begin_.add((*this).__size_) }
+    pub unsafe fn __end_ptr(this: *const Self) -> *const NumType { (*this).__begin_.add((*this).__size_) }
 }
 
 impl __vector_layout_RecursionGroup_f360 {
@@ -37513,7 +37163,7 @@ impl __vector_layout_RecursionGroup_f360 {
 
 impl __vector_layout_RefType_allocator_RefType {
     #[inline]
-    pub unsafe fn __end_ptr_const(this: *const Self) -> *const RefType { (*this).__begin_.add((*this).__size_) }
+    pub unsafe fn __end_ptr(this: *const Self) -> *const RefType { (*this).__begin_.add((*this).__size_) }
 }
 
 impl __vector_layout_StructType_allocator_StructType {

@@ -376,8 +376,8 @@ pub unsafe fn main_(mut argc: i32, mut argv: *mut *mut i8) -> i32 {
     {
         rt::temp!(t_2, vector_i8_ptr);
         ParseCommandLine(t_2.p(), argc, argv);
-        t_2.live()
-    };
+        t_2.live();
+    }
     InitFuzzTest(&raw mut argc, &raw mut argv, string_view::__Cr_new_41bb1());
     if use_fork_server {
         return RunForkServer();

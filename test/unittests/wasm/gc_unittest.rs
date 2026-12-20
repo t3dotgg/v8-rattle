@@ -1062,9 +1062,8 @@ pub unsafe fn RunWasm_WasmRefAsNonNull(execution_tier: TestExecutionTier) {
         false,
     );
     let type_index: ModuleTypeIndex = type_.ref_index();
-    let mut kRefTypes: [ValueType; 1] = [ref_(type_)];
+    let kRefTypes: [ValueType; 1] = [ref_(type_)];
     let kRefNullType = refNull(type_);
-    let sig_q_v = FunctionSig::new(1, 0, &raw mut kRefTypes as *const ValueType);
     let global_index = WasmGCTester::AddGlobal(tester, kRefNullType, true, WasmInitExpr::RefNullConst(type_));
     let field_index: u8 = 0;
     let kNonNull = WasmGCTester::DefineFunction(
@@ -1588,9 +1587,8 @@ pub unsafe fn RunWasm_WasmBrOnNull(execution_tier: TestExecutionTier) {
         false,
     );
     let type_index: ModuleTypeIndex = type_.ref_index();
-    let mut kRefTypes: [ValueType; 1] = [ref_(type_)];
+    let kRefTypes: [ValueType; 1] = [ref_(type_)];
     let kRefNullType = refNull(type_);
-    let sig_q_v = FunctionSig::new(1, 0, &raw mut kRefTypes as *const ValueType);
     let local_index: u8 = 0;
     let kTaken = WasmGCTester::DefineFunction(
         tester,
@@ -1887,9 +1885,8 @@ pub unsafe fn RunWasm_WasmBrOnNonNull(execution_tier: TestExecutionTier) {
         false,
     );
     let type_index: ModuleTypeIndex = type_.ref_index();
-    let kRefType = ref_(type_);
+    ref_(type_);
     let kRefNullType = refNull(type_);
-    let sig_q_v = FunctionSig::new(1, 0, &raw const kRefType);
     let field_index: u8 = 0;
     let kTaken = WasmGCTester::DefineFunction(
         tester,
@@ -4326,9 +4323,8 @@ pub unsafe fn RunWasm_WasmRefEq(execution_tier: TestExecutionTier) {
         false,
     );
     let type_index: ModuleTypeIndex = type_.ref_index();
-    let mut kRefTypes: [ValueType; 1] = [ref_(type_)];
+    let kRefTypes: [ValueType; 1] = [ref_(type_)];
     let kRefNullType = refNull(type_);
-    let sig_q_v = FunctionSig::new(1, 0, &raw mut kRefTypes as *const ValueType);
     let local_index: u8 = 0;
     let kFunc = WasmGCTester::DefineFunction(
         tester,
@@ -8543,8 +8539,6 @@ pub unsafe fn RunWasm_TrivialAbstractCasts(execution_tier: TestExecutionTier) {
         false,
     );
     let struct_type_index: ModuleTypeIndex = struct_type.ref_index();
-    let mut sig_types: [ValueType; 3] = [kWasmS128.to_ValueType(), kWasmI32.to_ValueType(), kWasmF64.to_ValueType()];
-    let sig = FunctionSig::new(1, 2, &raw mut sig_types as *const ValueType);
     let kIsArrayNull = WasmGCTester::DefineFunction(
         tester,
         TestSignatures::i_v(),

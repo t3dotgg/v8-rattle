@@ -988,7 +988,7 @@ pub unsafe fn RunCompile_TestEventMetrics(
         )
         .0,
     );
-    if ThreadTicks::IsSupported() {}
+    ThreadTicks::IsSupported();
     let sigs = rt::room!(TestSignatures);
     rt::local!(allocator, AccountingAllocator);
     AccountingAllocator::ctor(allocator);

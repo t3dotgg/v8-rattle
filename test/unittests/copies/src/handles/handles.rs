@@ -16,32 +16,32 @@ use crate::src::handles::handles::{
     DirectHandle_DebugInfo, DirectHandle_DescriptorArray, DirectHandle_EnumCache, DirectHandle_ExtendedMap,
     DirectHandle_ExternalOneByteString, DirectHandle_ExternalString, DirectHandle_ExternalTwoByteString,
     DirectHandle_FixedArray, DirectHandle_FixedArrayBase, DirectHandle_HeapNumber, DirectHandle_HeapObject,
-    DirectHandle_InstructionStream, DirectHandle_JSAny, DirectHandle_JSArray, DirectHandle_JSArrayBuffer,
-    DirectHandle_JSBoundFunction, DirectHandle_JSFinalizationRegistry, DirectHandle_JSInterceptorMap,
-    DirectHandle_JSObject, DirectHandle_JSPromise, DirectHandle_JSProxy, DirectHandle_JSReceiver,
-    DirectHandle_JSWeakCollection, DirectHandle_LoadHandler, DirectHandle_Map, DirectHandle_Microtask,
-    DirectHandle_Object, DirectHandle_PreparseData, DirectHandle_PromiseFulfillReactionJobTask,
-    DirectHandle_PromiseRejectReactionJobTask, DirectHandle_PropertyArray, DirectHandle_ReadOnly_Undefined,
-    DirectHandle_StringSet, DirectHandle_String_, DirectHandle_SwissNameDictionary, DirectHandle_TrustedByteArray,
-    DirectHandle_TrustedObject, DirectHandle_WasmExportedFunction, DirectHandle_WasmInstanceObject,
-    DirectHandle_WasmModuleObject, DirectHandle_WasmTableObject, DirectHandle_WeakCell, HandleBase, HandleScope,
-    Handle_Boolean, Handle_BytecodeArray, Handle_CallbackTask, Handle_Code, Handle_ConsString, Handle_Context,
-    Handle_DescriptorArray, Handle_DoubleStringCache, Handle_EnumCache, Handle_ExternalOneByteString,
-    Handle_ExternalString, Handle_ExternalTwoByteString, Handle_FeedbackMetadata, Handle_FeedbackVector,
-    Handle_FixedArray, Handle_FixedArrayBase, Handle_Foreign, Handle_HeapNumber, Handle_HeapObject, Handle_Hole,
-    Handle_InstructionStream, Handle_JSAny, Handle_JSArrayBuffer, Handle_JSBoundFunction,
-    Handle_JSFinalizationRegistry, Handle_JSFunction, Handle_JSGlobalProxy, Handle_JSInterceptorMap, Handle_JSObject,
-    Handle_JSPromise, Handle_JSReceiver, Handle_JSWeakCollection, Handle_JSWeakMap, Handle_JSWeakRef, Handle_Map,
-    Handle_Microtask, Handle_Object, Handle_Oddball, Handle_OrderedHashMap, Handle_OrderedHashSet,
-    Handle_OrderedNameDictionary, Handle_PreparseData, Handle_PromiseFulfillReactionJobTask,
-    Handle_PromiseRejectReactionJobTask, Handle_ProtectedFixedArray, Handle_ProtectedWeakFixedArray,
-    Handle_ReadOnly_FixedArray, Handle_ReadOnly_InternalizedString, Handle_ReadOnly_Undefined, Handle_Script,
-    Handle_ScriptContextTable, Handle_SmallOrderedHashMap, Handle_SmallOrderedHashSet, Handle_Smi,
-    Handle_SmiStringCache, Handle_StringSet, Handle_String_, Handle_TheHole, Handle_TransitionArray, Handle_True,
-    Handle_TrustedByteArray, Handle_TrustedFixedArray, Handle_TrustedForeign, Handle_TrustedObject,
-    Handle_TrustedWeakFixedArray, Handle_Undefined, Handle_UninitializedHole, Handle_WasmCustomMap,
-    Handle_WasmDispatchTable, Handle_WasmExportedFunction, Handle_WasmInstanceObject, Handle_WasmModuleObject,
-    Handle_WasmTableObject, Handle_WeakArrayList, Handle_WeakFixedArray, Handle_fe3d, MapHandles,
+    DirectHandle_JSAny, DirectHandle_JSArray, DirectHandle_JSArrayBuffer, DirectHandle_JSBoundFunction,
+    DirectHandle_JSFinalizationRegistry, DirectHandle_JSInterceptorMap, DirectHandle_JSObject, DirectHandle_JSPromise,
+    DirectHandle_JSProxy, DirectHandle_JSReceiver, DirectHandle_JSWeakCollection, DirectHandle_LoadHandler,
+    DirectHandle_Map, DirectHandle_Microtask, DirectHandle_Object, DirectHandle_PreparseData,
+    DirectHandle_PromiseFulfillReactionJobTask, DirectHandle_PromiseRejectReactionJobTask, DirectHandle_PropertyArray,
+    DirectHandle_ReadOnly_Undefined, DirectHandle_StringSet, DirectHandle_String_, DirectHandle_SwissNameDictionary,
+    DirectHandle_TrustedByteArray, DirectHandle_TrustedObject, DirectHandle_WasmExportedFunction,
+    DirectHandle_WasmInstanceObject, DirectHandle_WasmModuleObject, DirectHandle_WasmTableObject,
+    DirectHandle_WeakCell, HandleBase, HandleScope, Handle_Boolean, Handle_BytecodeArray, Handle_CallbackTask,
+    Handle_Code, Handle_ConsString, Handle_Context, Handle_DescriptorArray, Handle_DoubleStringCache, Handle_EnumCache,
+    Handle_ExternalOneByteString, Handle_ExternalString, Handle_ExternalTwoByteString, Handle_FeedbackMetadata,
+    Handle_FeedbackVector, Handle_FixedArray, Handle_FixedArrayBase, Handle_Foreign, Handle_HeapNumber,
+    Handle_HeapObject, Handle_Hole, Handle_InstructionStream, Handle_JSAny, Handle_JSArrayBuffer,
+    Handle_JSBoundFunction, Handle_JSFinalizationRegistry, Handle_JSFunction, Handle_JSGlobalProxy,
+    Handle_JSInterceptorMap, Handle_JSObject, Handle_JSPromise, Handle_JSReceiver, Handle_JSWeakCollection,
+    Handle_JSWeakMap, Handle_JSWeakRef, Handle_Map, Handle_Microtask, Handle_Object, Handle_Oddball,
+    Handle_OrderedHashMap, Handle_OrderedHashSet, Handle_OrderedNameDictionary, Handle_PreparseData,
+    Handle_PromiseFulfillReactionJobTask, Handle_PromiseRejectReactionJobTask, Handle_ProtectedFixedArray,
+    Handle_ProtectedWeakFixedArray, Handle_ReadOnly_FixedArray, Handle_ReadOnly_InternalizedString,
+    Handle_ReadOnly_Undefined, Handle_Script, Handle_ScriptContextTable, Handle_SmallOrderedHashMap,
+    Handle_SmallOrderedHashSet, Handle_Smi, Handle_SmiStringCache, Handle_StringSet, Handle_String_,
+    Handle_SwissNameDictionary, Handle_TheHole, Handle_TransitionArray, Handle_True, Handle_TrustedByteArray,
+    Handle_TrustedFixedArray, Handle_TrustedForeign, Handle_TrustedObject, Handle_TrustedWeakFixedArray,
+    Handle_Undefined, Handle_UninitializedHole, Handle_WasmCustomMap, Handle_WasmDispatchTable,
+    Handle_WasmExportedFunction, Handle_WasmInstanceObject, Handle_WasmModuleObject, Handle_WasmTableObject,
+    Handle_WeakArrayList, Handle_WeakFixedArray, Handle_fe3d, MapHandles,
 };
 use crate::src::heap::local_heap::LocalHeap;
 use crate::src::objects::tagged::{
@@ -129,17 +129,17 @@ pub unsafe fn UncheckedCast_JSReceiver_JSPromise(value: Handle_JSPromise) -> Han
 
 #[inline]
 pub unsafe fn UncheckedCast_JSWeakRef_JSObject(value: Handle_JSObject) -> Handle_JSWeakRef {
-    Handle_JSWeakRef::new_usize_ptr(value.base.location())
+    Handle_JSWeakRef::new(value.base.location())
 }
 
 #[inline]
 pub unsafe fn UncheckedCast_2912(value: Handle_Foreign) -> Handle_Managed_WithSharedManagedTag {
-    Handle_Managed_WithSharedManagedTag::new_usize_ptr(value.base.location())
+    Handle_Managed_WithSharedManagedTag::new(value.base.location())
 }
 
 #[inline]
 pub unsafe fn UncheckedCast_3618(value: Handle_Object) -> Handle_Managed_WithSharedManagedTag {
-    Handle_Managed_WithSharedManagedTag::new_usize_ptr(value.base.location())
+    Handle_Managed_WithSharedManagedTag::new(value.base.location())
 }
 
 #[inline]
@@ -701,16 +701,6 @@ impl Handle_JSInterceptorMap {
     pub unsafe fn new() -> Self { Self { base: HandleBase::new(std::ptr::null_mut::<usize>()) } }
 }
 
-impl Handle_JSWeakRef {
-    #[inline(always)]
-    pub unsafe fn new() -> Self { Self { base: HandleBase::new(std::ptr::null_mut::<usize>()) } }
-}
-
-impl Handle_Managed_WithSharedManagedTag {
-    #[inline(always)]
-    pub unsafe fn new() -> Self { Self { base: HandleBase::new(std::ptr::null_mut::<usize>()) } }
-}
-
 impl Handle_FeedbackMetadata {
     #[inline(always)]
     pub unsafe fn new_usize_ptr(location: *mut usize) -> Self { Self { base: HandleBase::new(location) } }
@@ -718,7 +708,7 @@ impl Handle_FeedbackMetadata {
 
 impl Handle_Managed_WithSharedManagedTag {
     #[inline(always)]
-    pub unsafe fn new_usize_ptr(location: *mut usize) -> Self { Self { base: HandleBase::new(location) } }
+    pub unsafe fn new(location: *mut usize) -> Self { Self { base: HandleBase::new(location) } }
 }
 
 impl Handle_TrustedManaged_DeleteCounter {
@@ -987,19 +977,14 @@ impl DirectHandle_TrustedObject {
     pub unsafe fn null() -> Self { Self::new_TrustedObject(Handle_TrustedObject::null()) }
 }
 
-impl DirectHandle_InstructionStream {
-    #[inline(always)]
-    pub unsafe fn new() -> Self { Self { handle_: Handle_InstructionStream::new() } }
-}
-
 impl DirectHandle_JSInterceptorMap {
     #[inline(always)]
     pub unsafe fn new() -> Self { Self { handle_: Handle_JSInterceptorMap::new() } }
 }
 
-impl DirectHandle_Managed_WithSharedManagedTag {
+impl DirectHandle_SwissNameDictionary {
     #[inline(always)]
-    pub unsafe fn new() -> Self { Self { handle_: Handle_Managed_WithSharedManagedTag::new() } }
+    pub unsafe fn new() -> Self { Self { handle_: Handle_SwissNameDictionary::new() } }
 }
 
 impl DirectHandle_ExternalTwoByteString {
@@ -1018,10 +1003,7 @@ impl DirectHandle_JSWeakCollection {
 
 impl DirectHandle_Managed_WithSharedManagedTag {
     #[inline(always)]
-    pub unsafe fn new_Tagged_Managed_WithSharedManagedTag(
-        object: Tagged_Managed_WithSharedManagedTag,
-        isolate: *mut Isolate,
-    ) -> Self {
+    pub unsafe fn new(object: Tagged_Managed_WithSharedManagedTag, isolate: *mut Isolate) -> Self {
         Self { handle_: Handle_Managed_WithSharedManagedTag::new_Tagged_Managed_WithSharedManagedTag(object, isolate) }
     }
 }

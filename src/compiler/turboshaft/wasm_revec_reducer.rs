@@ -1119,8 +1119,8 @@ impl SLPTree {
         if (*node_group).op_index(0).op_eq((*node_group).op_index(1)) {
             return false;
         }
-        let mut start = OpIndex::new();
-        let mut end = OpIndex::new();
+        let start: OpIndex;
+        let end: OpIndex;
         if (*node_group).op_index(0).op_lt((*node_group).op_index(1)) {
             start = (*node_group).op_index(0);
             end = (*node_group).op_index(1);
@@ -1734,18 +1734,11 @@ impl SLPTree {
             }
             let mut arch_shuffle = std::ptr::null::<ShuffleEntry_32_void>();
             if SimdShuffle::TryMatchArchShuffle_32(shuffle8x32 as *const u8, false, &raw mut arch_shuffle) {
-                let mut kind: ShufflePackNode_SpecificInfo_Kind = 0;
-                match (*arch_shuffle).opcode {
-                    kX64S32x8UnpackHigh => {
-                        kind = shuffle_pack_node_specific_info_kind::kS32x8UnpackHigh;
-                    }
-                    kX64S32x8UnpackLow => {
-                        kind = shuffle_pack_node_specific_info_kind::kS32x8UnpackLow;
-                    }
-                    _ => {
-                        rt::fatal!(V8_Fatal, c"unreachable code");
-                    }
-                }
+                let kind: ShufflePackNode_SpecificInfo_Kind = match (*arch_shuffle).opcode {
+                    kX64S32x8UnpackHigh => shuffle_pack_node_specific_info_kind::kS32x8UnpackHigh,
+                    kX64S32x8UnpackLow => shuffle_pack_node_specific_info_kind::kS32x8UnpackLow,
+                    _ => rt::fatal!(V8_Fatal, c"unreachable code"),
+                };
                 let pnode = Self::NewShufflePackNode(this, node_group, kind);
                 return pnode;
             } else {
@@ -5122,8 +5115,7 @@ impl WasmRevecReducer_77c2 {
                 -1,
             ));
             let mut i16x8_index = base_index;
-            let mut i32x8_index = V_Simd256::new();
-            if BundlePackNode::is_sign_extract(bundle_pnode) {
+            let i32x8_index: V_Simd256 = if BundlePackNode::is_sign_extract(bundle_pnode) {
                 if BundlePackNode::lane_size(bundle_pnode) == 1 {
                     if BundlePackNode::offset(bundle_pnode) == 0 {
                         i16x8_index = AssemblerOpInterface_a9ac::Simd128Unary(
@@ -5139,11 +5131,11 @@ impl WasmRevecReducer_77c2 {
                         );
                     }
                 }
-                i32x8_index = AssemblerOpInterface_a9ac::Simd256Unary(
+                AssemblerOpInterface_a9ac::Simd256Unary(
                     &raw mut (*Self::Asm(this)).base_GraphVisitor_17cd.base.base.base.base.base.base.base.base,
                     i16x8_index,
                     simd256_unary_op_kind::kI32x8SConvertI16x8,
-                );
+                )
             } else {
                 if BundlePackNode::lane_size(bundle_pnode) == 1 {
                     if BundlePackNode::offset(bundle_pnode) == 0 {
@@ -5160,12 +5152,12 @@ impl WasmRevecReducer_77c2 {
                         );
                     }
                 }
-                i32x8_index = AssemblerOpInterface_a9ac::Simd256Unary(
+                AssemblerOpInterface_a9ac::Simd256Unary(
                     &raw mut (*Self::Asm(this)).base_GraphVisitor_17cd.base.base.base.base.base.base.base.base,
                     i16x8_index,
                     simd256_unary_op_kind::kI32x8UConvertI16x8,
-                );
-            }
+                )
+            };
             if BundlePackNode::is_sign_convert(bundle_pnode) {
                 og_index = AssemblerOpInterface_a9ac::Simd256Unary_V_Simd256(
                     &raw mut (*Self::Asm(this)).base_GraphVisitor_17cd.base.base.base.base.base.base.base.base,
@@ -8980,7 +8972,7 @@ impl WasmRevecReducer_77c2 {
                 if cur_index.op_ne(ig_index) {
                     Self::ReduceInputsOfOp(this, ig_index, cur_index);
                 }
-                let op: *const GenericBinopOp = Operation::Cast_GenericBinopOp_const(Graph::Get_const(
+                let op: *const GenericBinopOp = Operation::Cast_GenericBinopOp(Graph::Get_const(
                     Assembler_GraphVisitor_WasmRevecReducer::input_graph(Self::Asm(this)),
                     cur_index,
                 ));
@@ -9049,7 +9041,7 @@ impl WasmRevecReducer_77c2 {
                 if cur_index.op_ne(ig_index) {
                     Self::ReduceInputsOfOp(this, ig_index, cur_index);
                 }
-                let op: *const GenericUnopOp = Operation::Cast_GenericUnopOp_const(Graph::Get_const(
+                let op: *const GenericUnopOp = Operation::Cast_GenericUnopOp(Graph::Get_const(
                     Assembler_GraphVisitor_WasmRevecReducer::input_graph(Self::Asm(this)),
                     cur_index,
                 ));
@@ -9663,7 +9655,7 @@ impl WasmRevecReducer_77c2 {
                 if cur_index.op_ne(ig_index) {
                     Self::ReduceInputsOfOp(this, ig_index, cur_index);
                 }
-                let op: *const LoadDictionaryFieldOp = Operation::Cast_LoadDictionaryFieldOp_const(Graph::Get_const(
+                let op: *const LoadDictionaryFieldOp = Operation::Cast_LoadDictionaryFieldOp(Graph::Get_const(
                     Assembler_GraphVisitor_WasmRevecReducer::input_graph(Self::Asm(this)),
                     cur_index,
                 ));
@@ -15286,9 +15278,10 @@ impl WasmRevecReducer_77c2 {
                 if cur_index.op_ne(ig_index) {
                     Self::ReduceInputsOfOp(this, ig_index, cur_index);
                 }
-                let op: *const StringLocaleCompareIntlOp = Operation::Cast_StringLocaleCompareIntlOp_const(
-                    Graph::Get_const(Assembler_GraphVisitor_WasmRevecReducer::input_graph(Self::Asm(this)), cur_index),
-                );
+                let op: *const StringLocaleCompareIntlOp = Operation::Cast_StringLocaleCompareIntlOp(Graph::Get_const(
+                    Assembler_GraphVisitor_WasmRevecReducer::input_graph(Self::Asm(this)),
+                    cur_index,
+                ));
                 *array_OpIndex_2::op_index(&raw mut og_inputs, i) = UniformReducerAdapter_WasmRevecReducer_b5ae_ReduceStringLocaleCompareIntlContinuation::ReduceInputGraph(&mut UniformReducerAdapter_WasmRevecReducer_b5ae_ReduceStringLocaleCompareIntlContinuation::new(this as *mut EmitProjectionReducer_aeb9), cur_index, op);
                 if cur_index.op_eq(ig_index) {
                     *og_index = *array_OpIndex_2::op_index(&raw mut og_inputs, i);
@@ -15607,7 +15600,7 @@ impl WasmRevecReducer_77c2 {
                 if cur_index.op_ne(ig_index) {
                     Self::ReduceInputsOfOp(this, ig_index, cur_index);
                 }
-                let op: *const StringToCaseIntlOp = Operation::Cast_StringToCaseIntlOp_const(Graph::Get_const(
+                let op: *const StringToCaseIntlOp = Operation::Cast_StringToCaseIntlOp(Graph::Get_const(
                     Assembler_GraphVisitor_WasmRevecReducer::input_graph(Self::Asm(this)),
                     cur_index,
                 ));
@@ -16090,7 +16083,7 @@ impl WasmRevecReducer_77c2 {
                 if cur_index.op_ne(ig_index) {
                     Self::ReduceInputsOfOp(this, ig_index, cur_index);
                 }
-                let op: *const ToNumberOrNumericOp = Operation::Cast_ToNumberOrNumericOp_const(Graph::Get_const(
+                let op: *const ToNumberOrNumericOp = Operation::Cast_ToNumberOrNumericOp(Graph::Get_const(
                     Assembler_GraphVisitor_WasmRevecReducer::input_graph(Self::Asm(this)),
                     cur_index,
                 ));

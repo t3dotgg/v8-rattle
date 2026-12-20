@@ -723,8 +723,8 @@ impl Prog {
                                 &raw const id,
                                 &raw const (*node).matchcond,
                             );
-                            string::op_add_assign_string_ref(dump, t_24.live())
-                        };
+                            string::op_add_assign_string_ref(dump, t_24.live());
+                        }
                         let mut i: i32 = 0;
                         while i < (*this).bytemap_range_ {
                             'next2: {
@@ -764,8 +764,8 @@ impl Prog {
                                             &raw mut t_30
                                         }),
                                     );
-                                    string::op_add_assign_string_ref(dump, t_26.live())
-                                };
+                                    string::op_add_assign_string_ref(dump, t_26.live());
+                                }
                             }
                             i = i.wrapping_add(1);
                         }

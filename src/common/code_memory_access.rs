@@ -511,7 +511,6 @@ impl ThreadIsolation {
             }
             let p_2 = *ptr;
             map_usize_83d6::ctor(p_2);
-            p_2;
         } else {
             let p_3 = rt::operator_new(size_of::<map_usize_83d6>()) as *mut map_usize_83d6;
             map_usize_83d6::ctor(p_3);
@@ -531,7 +530,6 @@ impl ThreadIsolation {
             }
             let p_2 = *ptr;
             Mutex::ctor(p_2);
-            p_2;
         } else {
             let p_3 = rt::operator_new(size_of::<Mutex>()) as *mut Mutex;
             Mutex::ctor(p_3);
@@ -551,7 +549,6 @@ impl ThreadIsolation {
             }
             let p_2 = *ptr;
             ThreadIsolation_JitPage::ctor(p_2, *args);
-            p_2;
         } else {
             let p_3 = rt::operator_new(size_of::<ThreadIsolation_JitPage>()) as *mut ThreadIsolation_JitPage;
             ThreadIsolation_JitPage::ctor(p_3, *args);
@@ -1145,7 +1142,7 @@ impl ThreadIsolation {
     pub unsafe fn UnregisterJitPage(address: usize, mut size: usize) {
         // TODO(sroettger): merge the write scopes higher up.
         let _write_scope = rt::scoped(RwxMemoryWriteScope::new(c"Removing executable memory.".as_ptr()));
-        let mut to_delete = std::ptr::null_mut::<ThreadIsolation_JitPage>();
+        let to_delete: *mut ThreadIsolation_JitPage;
         {
             let _guard = rt::scoped(MutexGuard::new((*ThreadIsolation_trusted_data_.p()).jit_pages_mutex_));
             rt::local!(jit_page, ThreadIsolation_JitPageReference);
@@ -1271,8 +1268,8 @@ impl ThreadIsolation {
         {
             rt::temp!(t_1, WritableJitAllocation);
             Self::RegisterJitAllocation(t_1.p(), obj, size, type_, false);
-            t_1.live()
-        };
+            t_1.live();
+        }
     }
 
     // static

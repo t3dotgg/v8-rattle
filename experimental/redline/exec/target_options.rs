@@ -73,8 +73,8 @@ impl TargetOptions {
                 string::ctor_0(t_2.p(), rt::EMPTY.as_ptr(), rt::zeroed!(allocator_i8));
                 t_2.live()
             });
-            string::__Cr_op_assign_string_ref_7549b(&raw mut (*out).executable, t_1.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(&raw mut (*out).executable, t_1.live());
+        }
         if string::empty(&raw const (*out).executable) {
             let from_env = getenv(c"REDLINE_D8".as_ptr()) as *const i8;
             if !from_env.is_null() {
@@ -93,8 +93,8 @@ impl TargetOptions {
                     c"--d8=%s is not an executable file: %s".as_ptr(),
                     rt::va!(string::c_str(&raw const (*out).executable), strerror(*__errno_location())),
                 );
-                string::__Cr_op_assign_string_ref_7549b(error, t_3.live())
-            };
+                string::__Cr_op_assign_string_ref_7549b(error, t_3.live());
+            }
             return false;
         }
         if Flags::Has(flags, string_view { __data_: c"d8-args".as_ptr(), __size_: 7 }) {
@@ -109,14 +109,14 @@ impl TargetOptions {
                     });
                     t_5.live()
                 });
-                vector_string::__Cr_op_assign_vector_string_ref_03688(&raw mut (*out).args, t_4.live())
-            };
+                vector_string::__Cr_op_assign_vector_string_ref_03688(&raw mut (*out).args, t_4.live());
+            }
         } else {
             {
                 rt::temp!(t_7, vector_string);
                 Self::DefaultArgs(t_7.p());
-                vector_string::__Cr_op_assign_vector_string_ref_03688(&raw mut (*out).args, t_7.live())
-            };
+                vector_string::__Cr_op_assign_vector_string_ref_03688(&raw mut (*out).args, t_7.live());
+            }
         }
         {
             rt::local!(range_1, vector_string);
@@ -152,8 +152,8 @@ impl TargetOptions {
                             c"--d8-env entry '%s' is not of the form KEY=VALUE".as_ptr(),
                             rt::va!(string::c_str(entry)),
                         );
-                        string::__Cr_op_assign_string_ref_7549b(error, t_10.live())
-                    };
+                        string::__Cr_op_assign_string_ref_7549b(error, t_10.live());
+                    }
                     return false;
                 }
                 {
@@ -163,8 +163,8 @@ impl TargetOptions {
                     vector_pair_string_string::emplace_back_string_string(&raw mut (*out).extra_env, t_11.live(), {
                         string::substr(t_12.p(), entry, eq.wrapping_add(1), usize::MAX);
                         t_12.live()
-                    })
-                };
+                    });
+                }
             }
         }
         let timeout_ms = Flags::GetInt(flags, string_view { __data_: c"timeout-ms".as_ptr(), __size_: 10 }, 1000);
@@ -199,8 +199,8 @@ impl TargetOptions {
             vector_pair_string_string::__Cr_op_assign_vector_pair_string_string_ref_781a2(
                 &raw mut (*ret).env,
                 t_1.live(),
-            )
-        };
+            );
+        }
         vector_pair_string_string::__Cr_emplace_back_i8_array_ref_string_ref_i8_array_ref_string_ref_1084_d28a5(
             &raw mut (*ret).env,
             c"SHM_ID".as_ptr() as *const [i8; 7],

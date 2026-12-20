@@ -33,8 +33,8 @@ pub unsafe fn __input_arithmetic_usize_i8_char_traits_i8(__is: *mut istream, __n
                 rt::virtual_base::<istream, ios_base>(__is, -3),
                 &raw mut state,
                 __n,
-            )
-        };
+            );
+        }
         ios::setstate(rt::virtual_base::<istream, ios>(__is, -3), state);
     }
     __is

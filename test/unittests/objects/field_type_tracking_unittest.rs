@@ -1749,26 +1749,24 @@ pub unsafe fn TestGeneralizeField_i32(
     );
     rt::check!(!Map::is_deprecated(new_map.op_arrow().op_arrow().op_arrow()), V8_Fatal, c"!new_map->is_deprecated()");
     rt::check!(Expectations::Check(expectations, new_map.op_deref()), V8_Fatal, c"expectations.Check(*new_map)");
-    let mut should_deopt: bool = false;
-    if is_detached_map {
+    let should_deopt: bool = if is_detached_map {
         rt::check!(!Map::is_stable(map.op_arrow().op_arrow().op_arrow()), V8_Fatal, c"!map->is_stable()");
         rt::check!(Map::is_deprecated(map.op_arrow().op_arrow().op_arrow()), V8_Fatal, c"map->is_deprecated()");
         let _cmp = CmpNEImpl_Tagged_Map_ref_Tagged_Map_ref(map.op_deref(), new_map.op_deref());
         rt::check!(_cmp, V8_Fatal, c"*map != *new_map");
-        should_deopt =
-            expected_alert == kFieldOwnerDependency && !Map::is_deprecated(field_owner.op_arrow().op_arrow());
+        expected_alert == kFieldOwnerDependency && !Map::is_deprecated(field_owner.op_arrow().op_arrow())
     } else if expected_alert == kDeprecation {
         rt::check!(!Map::is_stable(map.op_arrow().op_arrow().op_arrow()), V8_Fatal, c"!map->is_stable()");
         rt::check!(Map::is_deprecated(map.op_arrow().op_arrow().op_arrow()), V8_Fatal, c"map->is_deprecated()");
         rt::check!(Map::is_deprecated(field_owner.op_arrow().op_arrow()), V8_Fatal, c"field_owner->is_deprecated()");
-        should_deopt = false;
+        false
     } else {
         rt::check!(!Map::is_deprecated(field_owner.op_arrow().op_arrow()), V8_Fatal, c"!field_owner->is_deprecated()");
         rt::check!(Map::is_stable(map.op_arrow().op_arrow().op_arrow()), V8_Fatal, c"map->is_stable()");
         let _cmp = CmpEQImpl_Tagged_Map_ref_Tagged_Map_ref(map.op_deref(), new_map.op_deref());
         rt::check!(_cmp, V8_Fatal, c"*map == *new_map");
-        should_deopt = expected_alert == kFieldOwnerDependency;
-    }
+        expected_alert == kFieldOwnerDependency
+    };
     CheckCodeObjectForDeopt(
         from,
         expected,

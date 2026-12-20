@@ -430,9 +430,9 @@ impl InRegexpImpl {
                 Uniform_void_BitGenRef_ref_u32_usize(&raw mut prng, 0, vector_Edge::size(path).wrapping_sub(1));
             let from_state_id = (*vector_Edge::op_index(path, from_index)).from_state_id;
             // Pick a state after the "from state" as the end of the subpath.
-            let mut to_index: usize = 0;
-            let mut length: usize = 0;
-            let mut to_state_id: i32 = 0;
+            let to_index: usize;
+            let length: usize;
+            let to_state_id: i32;
             if i <= n_trial / 2 {
                 // Pick any state in `path` after the "from state" as the end of the
                 // subpath; this excludes the "end state".

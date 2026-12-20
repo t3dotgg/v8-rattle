@@ -9,6 +9,7 @@
 //! *START.start() = now();
 //! ```
 
+use crate::{Made, MadeConst, made, made_const};
 use core::cell::UnsafeCell;
 
 /// A variable that lives as long as the program. One whose bytes are all zero takes no room in the file.
@@ -28,8 +29,8 @@ impl<T> Global<T> {
     }
 
     #[inline(always)]
-    pub const fn p(&self) -> *mut T {
-        self.0.get()
+    pub const fn p(&self) -> Made<T> {
+        made(self.0.get())
     }
 }
 
@@ -47,8 +48,8 @@ impl<T> Const<T> {
     }
 
     #[inline(always)]
-    pub const fn p(&self) -> *const T {
-        &raw const self.0
+    pub const fn p(&self) -> MadeConst<T> {
+        made_const(&raw const self.0)
     }
 }
 
@@ -68,14 +69,14 @@ impl<T> Late<T> {
     }
 
     #[inline(always)]
-    pub const fn p(&self) -> *const T {
-        self.0.get().cast_const()
+    pub const fn p(&self) -> MadeConst<T> {
+        made_const(self.0.get())
     }
 
     /// Where the one that computes the value puts it.
     #[inline(always)]
-    pub const fn start(&self) -> *mut T {
-        self.0.get()
+    pub const fn start(&self) -> Made<T> {
+        made(self.0.get())
     }
 }
 
@@ -100,8 +101,8 @@ impl<T, const N: usize> ConstWords<T, N> {
     }
 
     #[inline(always)]
-    pub const fn p(&self) -> *const T {
-        (&raw const self.words).cast::<T>()
+    pub const fn p(&self) -> MadeConst<T> {
+        made_const((&raw const self.words).cast::<T>())
     }
 }
 
@@ -121,8 +122,8 @@ impl<T, const N: usize> GlobalWords<T, N> {
     }
 
     #[inline(always)]
-    pub const fn p(&self) -> *mut T {
-        self.words.get().cast::<T>()
+    pub const fn p(&self) -> Made<T> {
+        made(self.words.get().cast::<T>())
     }
 }
 
@@ -147,26 +148,26 @@ impl<As, Place> Aligned<As, Place> {
 
 impl<As, T> Aligned<As, Global<T>> {
     #[inline(always)]
-    pub const fn p(&self) -> *mut T {
+    pub const fn p(&self) -> Made<T> {
         self.place.p()
     }
 }
 
 impl<As, T> Aligned<As, Const<T>> {
     #[inline(always)]
-    pub const fn p(&self) -> *const T {
+    pub const fn p(&self) -> MadeConst<T> {
         self.place.p()
     }
 }
 
 impl<As, T> Aligned<As, Late<T>> {
     #[inline(always)]
-    pub const fn p(&self) -> *const T {
+    pub const fn p(&self) -> MadeConst<T> {
         self.place.p()
     }
 
     #[inline(always)]
-    pub const fn start(&self) -> *mut T {
+    pub const fn start(&self) -> Made<T> {
         self.place.start()
     }
 }

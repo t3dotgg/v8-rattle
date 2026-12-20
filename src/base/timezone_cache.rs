@@ -4,9 +4,6 @@
 //
 // From src/base/timezone-cache.h
 
-pub static TimezoneCache_TYPE_INFO: rt::Const<rt::TypeInfo> =
-    rt::Const::new(rt::TypeInfo::new(c"N2v84base13TimezoneCacheE"));
-
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct TimezoneCache_vtable {
@@ -26,7 +23,7 @@ pub struct TimezoneCache {
 
 pub static TimezoneCache_VTABLE: rt::Const<(rt::VTable<TimezoneCache_vtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: TimezoneCache_TYPE_INFO.p(),
+    type_info: std::ptr::null(),
     slots: TimezoneCache_vtable {
         LocalTimezone: |p0, p1| rt::pure_virtual(),
         DaylightSavingsOffset: |p0, p1| rt::pure_virtual(),

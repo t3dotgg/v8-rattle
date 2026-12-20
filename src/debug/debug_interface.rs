@@ -176,7 +176,6 @@ pub unsafe fn SetContextId(context: Local_Context, id: i32) {
 
 pub unsafe fn GetContextId(context: Local_Context) -> i32 {
     let v8_context = Utils::OpenDirectHandle_Context_ptr(Local_Context::op_deref(&raw const context), false);
-    let i_isolate = Isolate::Current();
     let value = Context::debug_context_id(v8_context.op_arrow().op_arrow().op_arrow() as *const Context).base;
     if IsSmi_Tagged_Object(value) { Smi::ToInt(value) } else { 0 }
 }
@@ -2241,7 +2240,6 @@ impl DisallowGarbageCollectionScope {
     pub unsafe fn ctor(this: *mut Self) {
         let p_1 = &raw mut (*this).internal_ as *mut DisallowGarbageCollectionInRelease;
         DisallowGarbageCollectionInRelease::ctor(p_1);
-        p_1;
     }
 
     pub unsafe fn dtor(this: *mut Self) {

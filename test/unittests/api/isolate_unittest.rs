@@ -906,8 +906,8 @@ pub unsafe fn CrashKeyCallback(id: CrashKeyId, value: *const string) {
         multimap_CrashKeyId_string::insert(crash_keys.p(), {
             pair_const_CrashKeyId_string::ctor_CrashKeyId_ref_string_ref_0(t_1.p(), id, value);
             t_1.live()
-        })
-    };
+        });
+    }
 }
 
 #[repr(C)]
@@ -2142,15 +2142,15 @@ impl IsolateTest_DebugTraceMaxLength_Test {
                     },
                     c"(); }\n".as_ptr(),
                 );
-                string::op_add_assign_string_ref(script_src, t_4.live())
-            };
+                string::op_add_assign_string_ref(script_src, t_4.live());
+            }
             string::__Cr_op_assign_string_ref_d0e05(callee, &raw const name);
         }
         {
             rt::temp!(t_8, string);
             op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3690(t_8.p(), callee, c"();".as_ptr());
-            string::op_add_assign_string_ref(script_src, t_8.live())
-        };
+            string::op_add_assign_string_ref(script_src, t_8.live());
+        }
         let source = MaybeLocal_String_::ToLocalChecked(&mut String_::NewFromUtf8(
             v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate),
             string::c_str(script_src),
@@ -3459,8 +3459,8 @@ impl IsolateTest_DeprecatedIsolateCrashKeyStringCallbacks_Test_TestBody_Lambda_3
             string::__Cr_op_assign_string_ref_7549b((*this).last_value, {
                 string::ctor_string_view_0(t_4.p(), value, rt::zeroed!(allocator_i8));
                 t_4.live()
-            })
-        };
+            });
+        }
     }
 }
 

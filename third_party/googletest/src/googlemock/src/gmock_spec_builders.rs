@@ -91,8 +91,8 @@ pub unsafe fn LogWithLocation(severity: LogSeverity, file: *const i8, line: i32,
                 message,
             ),
             Some(endl_i8_char_traits_i8),
-        )
-    };
+        );
+    }
     {
         rt::temp!(t_2, string);
         ostringstream::str__const(t_2.p(), s);
@@ -291,15 +291,15 @@ impl ExpectationBase {
             let action_count = vector_const_void_ptr::size(&raw const (*this).untyped_actions_) as i32;
             let upper_bound: i32 = (*Self::cardinality(this)).ConservativeUpperBound();
             let lower_bound: i32 = (*Self::cardinality(this)).ConservativeLowerBound();
-            let mut too_many = false;
             // if there are too few.
-            if action_count > upper_bound || (action_count == upper_bound && (*this).repeated_action_specified_) {
-                too_many = true;
-            } else if 0 < action_count && action_count < lower_bound && !(*this).repeated_action_specified_ {
-                too_many = false;
-            } else {
-                return;
-            }
+            let too_many: bool =
+                if action_count > upper_bound || (action_count == upper_bound && (*this).repeated_action_specified_) {
+                    true
+                } else if 0 < action_count && action_count < lower_bound && !(*this).repeated_action_specified_ {
+                    false
+                } else {
+                    return;
+                };
             rt::local!(ss, stringstream);
             stringstream::ctor(ss);
             let _ss = rt::guard(ss);
@@ -455,8 +455,7 @@ impl UntypedFunctionMockerBase {
     // Returns the name of the function being mocked.  Must be called
     // after RegisterOwner() or SetOwnerAndName() has been called.
     pub unsafe fn MockObject(this: *const Self) -> *const rt::c_void {
-        let mut mock_obj = std::ptr::null::<rt::c_void>();
-        {
+        let mock_obj: *const rt::c_void = {
             // We protect mock_obj_ under g_gmock_mutex in case this mock
             // function is called from two threads concurrently.
             rt::local!(l, GTestMutexLock);
@@ -474,16 +473,15 @@ impl UntypedFunctionMockerBase {
                     },
                 );
             }
-            mock_obj = (*this).mock_obj_;
-        }
+            (*this).mock_obj_
+        };
         mock_obj
     }
 
     // Returns the name of this mock method.  Must be called after
     // SetOwnerAndName() has been called.
     pub unsafe fn Name(this: *const Self) -> *const i8 {
-        let mut name = std::ptr::null::<i8>();
-        {
+        let name: *const i8 = {
             // We protect name_ under g_gmock_mutex in case this mock
             // function is called from two threads concurrently.
             rt::local!(l, GTestMutexLock);
@@ -505,8 +503,8 @@ impl UntypedFunctionMockerBase {
                     },
                 );
             }
-            name = (*this).name_;
-        }
+            (*this).name_
+        };
         name
     }
 
@@ -719,8 +717,8 @@ impl MockObjectRegistry {
                     {
                         rt::temp!(t_1, string);
                         FormatFileLocation(t_1.p(), (*state).first_used_file, (*state).first_used_line);
-                        op_shl_i8_char_traits_i8_allocator_i8(cout.p(), t_1.live())
-                    };
+                        op_shl_i8_char_traits_i8_allocator_i8(cout.p(), t_1.live());
+                    }
                     op_shl_char_traits_i8_i8_ptr(cout.p(), c" ERROR: this mock object".as_ptr());
                     if !string::empty(&raw const (*state).first_used_test) {
                         op_shl_char_traits_i8_i8_ptr(

@@ -520,8 +520,8 @@ pub unsafe fn RegExpEscapeImpl_const_u8(
     // 2. Let escaped be the empty String.
     rt::local!(escaped_builder, IncrementalStringBuilder);
     IncrementalStringBuilder::ctor(escaped_builder, isolate);
-    let mut start: usize = 0;
     let first_c = *UniqueArray_const_u8::op_index(source, 0);
+    let start: usize;
     if IsAlphaNumeric(first_c as u32) {
         // a. If escaped is the empty String and c is matched by either
         //    DecimalDigit or AsciiLetter, then
@@ -596,8 +596,8 @@ pub unsafe fn RegExpEscapeImpl_const_u16(
     rt::local!(escaped_builder, IncrementalStringBuilder);
     IncrementalStringBuilder::ctor(escaped_builder, isolate);
     IncrementalStringBuilder::ChangeEncoding(escaped_builder);
-    let mut start: usize = 0;
     let first_c = *UniqueArray_const_u16::op_index(source, 0);
+    let start: usize;
     if IsAlphaNumeric(first_c as u32) {
         // a. If escaped is the empty String and c is matched by either
         //    DecimalDigit or AsciiLetter, then
@@ -727,8 +727,8 @@ pub unsafe fn Builtin_Impl_RegExpEscape(args: BuiltinArguments, isolate: *mut Is
                     &raw mut t_2
                 }),
             );
-            UniqueArray_const_u8::op_assign_u8(&raw mut copy, t_1.live())
-        };
+            UniqueArray_const_u8::op_assign_u8(&raw mut copy, t_1.live());
+        }
         let isolate___2 = isolate;
         if {
             rt::temp!(t_3, UniqueArray_const_u8);
@@ -753,8 +753,8 @@ pub unsafe fn Builtin_Impl_RegExpEscape(args: BuiltinArguments, isolate: *mut Is
                     &raw mut t_5
                 }),
             );
-            UniqueArray_const_u16::op_assign_u16(&raw mut copy, t_4.live())
-        };
+            UniqueArray_const_u16::op_assign_u16(&raw mut copy, t_4.live());
+        }
         let isolate___3 = isolate;
         if {
             rt::temp!(t_6, UniqueArray_const_u16);

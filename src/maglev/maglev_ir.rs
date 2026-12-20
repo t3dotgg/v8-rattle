@@ -1880,7 +1880,6 @@ pub unsafe fn PrintImpl_Abort(os: *mut ostream, node: *const Abort, has_regalloc
     if IsStoreToNonEscapedObject(&raw const (*node).base.base.base.base.base.base) {
         op_shl_char_traits_i8_i8_ptr(os, c" 🪦".as_ptr());
     }
-    if !skip_targets {}
 }
 
 pub unsafe fn PrintImpl_AllocateElementsArray(
@@ -1899,7 +1898,6 @@ pub unsafe fn PrintImpl_AllocateElementsArray(
     if IsStoreToNonEscapedObject(&raw const (*node).base.base) {
         op_shl_char_traits_i8_i8_ptr(os, c" 🪦".as_ptr());
     }
-    if !skip_targets {}
 }
 
 pub unsafe fn PrintImpl_AllocationBlock(
@@ -1918,7 +1916,6 @@ pub unsafe fn PrintImpl_AllocationBlock(
     if IsStoreToNonEscapedObject(&raw const (*node).base.base) {
         op_shl_char_traits_i8_i8_ptr(os, c" 🪦".as_ptr());
     }
-    if !skip_targets {}
 }
 
 pub unsafe fn PrintImpl_ArgumentsElements(
@@ -1937,7 +1934,6 @@ pub unsafe fn PrintImpl_ArgumentsElements(
     if IsStoreToNonEscapedObject(&raw const (*node).base.base) {
         op_shl_char_traits_i8_i8_ptr(os, c" 🪦".as_ptr());
     }
-    if !skip_targets {}
 }
 
 pub unsafe fn PrintImpl_ArgumentsLength(
@@ -1956,7 +1952,6 @@ pub unsafe fn PrintImpl_ArgumentsLength(
     if IsStoreToNonEscapedObject(&raw const (*node).base.base.base.base.base.base) {
         op_shl_char_traits_i8_i8_ptr(os, c" 🪦".as_ptr());
     }
-    if !skip_targets {}
 }
 
 pub unsafe fn PrintImpl_AssertEscapeAnalysisElided(
@@ -1974,7 +1969,6 @@ pub unsafe fn PrintImpl_AssertEscapeAnalysisElided(
     if IsStoreToNonEscapedObject(&raw const (*node).base.base.base.base.base) {
         op_shl_char_traits_i8_i8_ptr(os, c" 🪦".as_ptr());
     }
-    if !skip_targets {}
 }
 
 pub unsafe fn PrintImpl_AssertInt32(
@@ -1992,7 +1986,6 @@ pub unsafe fn PrintImpl_AssertInt32(
     if IsStoreToNonEscapedObject(&raw const (*node).base.base.base.base.base) {
         op_shl_char_traits_i8_i8_ptr(os, c" 🪦".as_ptr());
     }
-    if !skip_targets {}
 }
 
 pub unsafe fn PrintImpl_AssertPeeled(
@@ -2010,7 +2003,6 @@ pub unsafe fn PrintImpl_AssertPeeled(
     if IsStoreToNonEscapedObject(&raw const (*node).base.base.base.base.base) {
         op_shl_char_traits_i8_i8_ptr(os, c" 🪦".as_ptr());
     }
-    if !skip_targets {}
 }
 
 pub unsafe fn PrintImpl_AssertRangeFloat64(
@@ -2028,7 +2020,6 @@ pub unsafe fn PrintImpl_AssertRangeFloat64(
     if IsStoreToNonEscapedObject(&raw const (*node).base.base.base.base.base) {
         op_shl_char_traits_i8_i8_ptr(os, c" 🪦".as_ptr());
     }
-    if !skip_targets {}
 }
 
 pub unsafe fn PrintImpl_AssertRangeInt32(
@@ -2046,7 +2037,6 @@ pub unsafe fn PrintImpl_AssertRangeInt32(
     if IsStoreToNonEscapedObject(&raw const (*node).base.base.base.base.base) {
         op_shl_char_traits_i8_i8_ptr(os, c" 🪦".as_ptr());
     }
-    if !skip_targets {}
 }
 
 pub unsafe fn PrintImpl_AssumeMap(
@@ -2064,7 +2054,6 @@ pub unsafe fn PrintImpl_AssumeMap(
     if IsStoreToNonEscapedObject(&raw const (*node).base.base.base.base.base) {
         op_shl_char_traits_i8_i8_ptr(os, c" 🪦".as_ptr());
     }
-    if !skip_targets {}
 }
 
 pub unsafe fn PrintImpl_AssumeType(
@@ -2082,7 +2071,6 @@ pub unsafe fn PrintImpl_AssumeType(
     if IsStoreToNonEscapedObject(&raw const (*node).base.base.base) {
         op_shl_char_traits_i8_i8_ptr(os, c" 🪦".as_ptr());
     }
-    if !skip_targets {}
 }
 
 pub unsafe fn PrintImpl_BigIntBinaryOperation(
@@ -2101,7 +2089,6 @@ pub unsafe fn PrintImpl_BigIntBinaryOperation(
     if IsStoreToNonEscapedObject(&raw const (*node).base.base.base.base.base.base) {
         op_shl_char_traits_i8_i8_ptr(os, c" 🪦".as_ptr());
     }
-    if !skip_targets {}
 }
 
 pub unsafe fn PrintImpl_BigIntCompare(
@@ -2120,7 +2107,6 @@ pub unsafe fn PrintImpl_BigIntCompare(
     if IsStoreToNonEscapedObject(&raw const (*node).base.base.base.base.base.base) {
         op_shl_char_traits_i8_i8_ptr(os, c" 🪦".as_ptr());
     }
-    if !skip_targets {}
 }
 
 pub unsafe fn PrintImpl_BigIntNegate(
@@ -2139,7 +2125,6 @@ pub unsafe fn PrintImpl_BigIntNegate(
     if IsStoreToNonEscapedObject(&raw const (*node).base.base.base.base.base.base) {
         op_shl_char_traits_i8_i8_ptr(os, c" 🪦".as_ptr());
     }
-    if !skip_targets {}
 }
 
 pub unsafe fn PrintImpl_BranchIfFloat64Compare(
@@ -2518,7 +2503,6 @@ pub unsafe fn PrintImpl_BuiltinStringFromCharCode(
     if IsStoreToNonEscapedObject(&raw const (*node).base.base.base.base.base.base) {
         op_shl_char_traits_i8_i8_ptr(os, c" 🪦".as_ptr());
     }
-    if !skip_targets {}
 }
 
 pub unsafe fn PrintImpl_8b07(
@@ -2537,7 +2521,6 @@ pub unsafe fn PrintImpl_8b07(
     if IsStoreToNonEscapedObject(&raw const (*node).base.base.base.base.base.base) {
         op_shl_char_traits_i8_i8_ptr(os, c" 🪦".as_ptr());
     }
-    if !skip_targets {}
 }
 
 pub unsafe fn PrintImpl_Call(os: *mut ostream, node: *const Call, has_regalloc_data: bool, skip_targets: bool) {
@@ -2554,7 +2537,6 @@ pub unsafe fn PrintImpl_Call(os: *mut ostream, node: *const Call, has_regalloc_d
     if IsStoreToNonEscapedObject(&raw const (*node).base.base) {
         op_shl_char_traits_i8_i8_ptr(os, c" 🪦".as_ptr());
     }
-    if !skip_targets {}
 }
 
 pub unsafe fn PrintImpl_CallBuiltin(
@@ -2573,7 +2555,6 @@ pub unsafe fn PrintImpl_CallBuiltin(
     if IsStoreToNonEscapedObject(&raw const (*node).base.base) {
         op_shl_char_traits_i8_i8_ptr(os, c" 🪦".as_ptr());
     }
-    if !skip_targets {}
 }
 
 pub unsafe fn PrintImpl_CallForwardVarargs(
@@ -2592,7 +2573,6 @@ pub unsafe fn PrintImpl_CallForwardVarargs(
     if IsStoreToNonEscapedObject(&raw const (*node).base.base) {
         op_shl_char_traits_i8_i8_ptr(os, c" 🪦".as_ptr());
     }
-    if !skip_targets {}
 }
 
 pub unsafe fn PrintImpl_CallKnownApiFunction(
@@ -2611,7 +2591,6 @@ pub unsafe fn PrintImpl_CallKnownApiFunction(
     if IsStoreToNonEscapedObject(&raw const (*node).base.base.base.base.base.base) {
         op_shl_char_traits_i8_i8_ptr(os, c" 🪦".as_ptr());
     }
-    if !skip_targets {}
 }
 
 pub unsafe fn PrintImpl_CallKnownBuiltin(
@@ -2630,7 +2609,6 @@ pub unsafe fn PrintImpl_CallKnownBuiltin(
     if IsStoreToNonEscapedObject(&raw const (*node).base.base) {
         op_shl_char_traits_i8_i8_ptr(os, c" 🪦".as_ptr());
     }
-    if !skip_targets {}
 }
 
 pub unsafe fn PrintImpl_CallKnownJSFunction(
@@ -2649,7 +2627,6 @@ pub unsafe fn PrintImpl_CallKnownJSFunction(
     if IsStoreToNonEscapedObject(&raw const (*node).base.base) {
         op_shl_char_traits_i8_i8_ptr(os, c" 🪦".as_ptr());
     }
-    if !skip_targets {}
 }
 
 pub unsafe fn PrintImpl_CallRuntime(
@@ -2668,7 +2645,6 @@ pub unsafe fn PrintImpl_CallRuntime(
     if IsStoreToNonEscapedObject(&raw const (*node).base.base) {
         op_shl_char_traits_i8_i8_ptr(os, c" 🪦".as_ptr());
     }
-    if !skip_targets {}
 }
 
 pub unsafe fn PrintImpl_CallSelf(os: *mut ostream, node: *const CallSelf, has_regalloc_data: bool, skip_targets: bool) {
@@ -2682,7 +2658,6 @@ pub unsafe fn PrintImpl_CallSelf(os: *mut ostream, node: *const CallSelf, has_re
     if IsStoreToNonEscapedObject(&raw const (*node).base.base) {
         op_shl_char_traits_i8_i8_ptr(os, c" 🪦".as_ptr());
     }
-    if !skip_targets {}
 }
 
 pub unsafe fn PrintImpl_CallWithArrayLike(
@@ -2701,7 +2676,6 @@ pub unsafe fn PrintImpl_CallWithArrayLike(
     if IsStoreToNonEscapedObject(&raw const (*node).base.base.base.base.base.base) {
         op_shl_char_traits_i8_i8_ptr(os, c" 🪦".as_ptr());
     }
-    if !skip_targets {}
 }
 
 pub unsafe fn PrintImpl_CallWithSpread(
@@ -2720,7 +2694,6 @@ pub unsafe fn PrintImpl_CallWithSpread(
     if IsStoreToNonEscapedObject(&raw const (*node).base.base.base.base.base.base) {
         op_shl_char_traits_i8_i8_ptr(os, c" 🪦".as_ptr());
     }
-    if !skip_targets {}
 }
 
 pub unsafe fn PrintImpl_ChangeFloat64ToHoleyFloat64(
@@ -2739,7 +2712,6 @@ pub unsafe fn PrintImpl_ChangeFloat64ToHoleyFloat64(
     if IsStoreToNonEscapedObject(&raw const (*node).base.base.base.base.base.base) {
         op_shl_char_traits_i8_i8_ptr(os, c" 🪦".as_ptr());
     }
-    if !skip_targets {}
 }
 
 pub unsafe fn PrintImpl_ChangeInt32ToFloat64(
@@ -2758,7 +2730,6 @@ pub unsafe fn PrintImpl_ChangeInt32ToFloat64(
     if IsStoreToNonEscapedObject(&raw const (*node).base.base.base.base.base.base) {
         op_shl_char_traits_i8_i8_ptr(os, c" 🪦".as_ptr());
     }
-    if !skip_targets {}
 }
 
 pub unsafe fn PrintImpl_ChangeInt32ToHoleyFloat64(
@@ -2777,7 +2748,6 @@ pub unsafe fn PrintImpl_ChangeInt32ToHoleyFloat64(
     if IsStoreToNonEscapedObject(&raw const (*node).base.base.base.base.base.base) {
         op_shl_char_traits_i8_i8_ptr(os, c" 🪦".as_ptr());
     }
-    if !skip_targets {}
 }
 
 pub unsafe fn PrintImpl_ChangeIntPtrToFloat64(
@@ -2796,7 +2766,6 @@ pub unsafe fn PrintImpl_ChangeIntPtrToFloat64(
     if IsStoreToNonEscapedObject(&raw const (*node).base.base.base.base.base.base) {
         op_shl_char_traits_i8_i8_ptr(os, c" 🪦".as_ptr());
     }
-    if !skip_targets {}
 }
 
 pub unsafe fn PrintImpl_ChangeUint32ToFloat64(
@@ -2815,7 +2784,6 @@ pub unsafe fn PrintImpl_ChangeUint32ToFloat64(
     if IsStoreToNonEscapedObject(&raw const (*node).base.base.base.base.base.base) {
         op_shl_char_traits_i8_i8_ptr(os, c" 🪦".as_ptr());
     }
-    if !skip_targets {}
 }
 
 pub unsafe fn PrintImpl_ChangeUint32ToHoleyFloat64(
@@ -2834,7 +2802,6 @@ pub unsafe fn PrintImpl_ChangeUint32ToHoleyFloat64(
     if IsStoreToNonEscapedObject(&raw const (*node).base.base.base.base.base.base) {
         op_shl_char_traits_i8_i8_ptr(os, c" 🪦".as_ptr());
     }
-    if !skip_targets {}
 }
 
 pub unsafe fn PrintImpl_CheckCacheIndicesNotCleared(
@@ -2852,7 +2819,6 @@ pub unsafe fn PrintImpl_CheckCacheIndicesNotCleared(
     if IsStoreToNonEscapedObject(&raw const (*node).base.base.base.base.base) {
         op_shl_char_traits_i8_i8_ptr(os, c" 🪦".as_ptr());
     }
-    if !skip_targets {}
 }
 
 pub unsafe fn PrintImpl_CheckConstructResult(
@@ -2871,7 +2837,6 @@ pub unsafe fn PrintImpl_CheckConstructResult(
     if IsStoreToNonEscapedObject(&raw const (*node).base.base.base.base.base.base) {
         op_shl_char_traits_i8_i8_ptr(os, c" 🪦".as_ptr());
     }
-    if !skip_targets {}
 }
 
 pub unsafe fn PrintImpl_CheckDerivedConstructResult(
@@ -2890,7 +2855,6 @@ pub unsafe fn PrintImpl_CheckDerivedConstructResult(
     if IsStoreToNonEscapedObject(&raw const (*node).base.base.base.base.base.base) {
         op_shl_char_traits_i8_i8_ptr(os, c" 🪦".as_ptr());
     }
-    if !skip_targets {}
 }
 
 pub unsafe fn PrintImpl_CheckDetectableCallable(
@@ -2908,7 +2872,6 @@ pub unsafe fn PrintImpl_CheckDetectableCallable(
     if IsStoreToNonEscapedObject(&raw const (*node).base.base.base.base.base) {
         op_shl_char_traits_i8_i8_ptr(os, c" 🪦".as_ptr());
     }
-    if !skip_targets {}
 }
 
 pub unsafe fn PrintImpl_CheckDynamicValue(
@@ -2926,7 +2889,6 @@ pub unsafe fn PrintImpl_CheckDynamicValue(
     if IsStoreToNonEscapedObject(&raw const (*node).base.base.base.base.base) {
         op_shl_char_traits_i8_i8_ptr(os, c" 🪦".as_ptr());
     }
-    if !skip_targets {}
 }
 
 pub unsafe fn PrintImpl_CheckFloat64IsSmi(
@@ -2944,7 +2906,6 @@ pub unsafe fn PrintImpl_CheckFloat64IsSmi(
     if IsStoreToNonEscapedObject(&raw const (*node).base.base.base.base.base) {
         op_shl_char_traits_i8_i8_ptr(os, c" 🪦".as_ptr());
     }
-    if !skip_targets {}
 }
 
 pub unsafe fn PrintImpl_CheckFloat64SameValue(
@@ -2962,7 +2923,6 @@ pub unsafe fn PrintImpl_CheckFloat64SameValue(
     if IsStoreToNonEscapedObject(&raw const (*node).base.base.base.base.base) {
         op_shl_char_traits_i8_i8_ptr(os, c" 🪦".as_ptr());
     }
-    if !skip_targets {}
 }
 
 pub unsafe fn PrintImpl_CheckHeapObject(
@@ -2980,7 +2940,6 @@ pub unsafe fn PrintImpl_CheckHeapObject(
     if IsStoreToNonEscapedObject(&raw const (*node).base.base.base.base.base) {
         op_shl_char_traits_i8_i8_ptr(os, c" 🪦".as_ptr());
     }
-    if !skip_targets {}
 }
 
 pub unsafe fn PrintImpl_CheckHoleyFloat64IsSmi(
@@ -2998,7 +2957,6 @@ pub unsafe fn PrintImpl_CheckHoleyFloat64IsSmi(
     if IsStoreToNonEscapedObject(&raw const (*node).base.base.base.base.base) {
         op_shl_char_traits_i8_i8_ptr(os, c" 🪦".as_ptr());
     }
-    if !skip_targets {}
 }
 
 pub unsafe fn PrintImpl_12d7(
@@ -3016,7 +2974,6 @@ pub unsafe fn PrintImpl_12d7(
     if IsStoreToNonEscapedObject(&raw const (*node).base.base.base.base.base) {
         op_shl_char_traits_i8_i8_ptr(os, c" 🪦".as_ptr());
     }
-    if !skip_targets {}
 }
 
 pub unsafe fn PrintImpl_CheckHomomorphicMap(
@@ -3034,7 +2991,6 @@ pub unsafe fn PrintImpl_CheckHomomorphicMap(
     if IsStoreToNonEscapedObject(&raw const (*node).base.base.base.base.base) {
         op_shl_char_traits_i8_i8_ptr(os, c" 🪦".as_ptr());
     }
-    if !skip_targets {}
 }
 
 pub unsafe fn PrintImpl_CheckInstanceType(
@@ -3052,7 +3008,6 @@ pub unsafe fn PrintImpl_CheckInstanceType(
     if IsStoreToNonEscapedObject(&raw const (*node).base.base.base.base.base) {
         op_shl_char_traits_i8_i8_ptr(os, c" 🪦".as_ptr());
     }
-    if !skip_targets {}
 }
 
 pub unsafe fn PrintImpl_CheckInt32Condition(
@@ -3070,7 +3025,6 @@ pub unsafe fn PrintImpl_CheckInt32Condition(
     if IsStoreToNonEscapedObject(&raw const (*node).base.base.base.base.base) {
         op_shl_char_traits_i8_i8_ptr(os, c" 🪦".as_ptr());
     }
-    if !skip_targets {}
 }
 
 pub unsafe fn PrintImpl_CheckInt32IsSmi(
@@ -3088,7 +3042,6 @@ pub unsafe fn PrintImpl_CheckInt32IsSmi(
     if IsStoreToNonEscapedObject(&raw const (*node).base.base.base.base.base) {
         op_shl_char_traits_i8_i8_ptr(os, c" 🪦".as_ptr());
     }
-    if !skip_targets {}
 }
 
 pub unsafe fn PrintImpl_CheckIntPtrIsSmi(
@@ -3106,7 +3059,6 @@ pub unsafe fn PrintImpl_CheckIntPtrIsSmi(
     if IsStoreToNonEscapedObject(&raw const (*node).base.base.base.base.base) {
         op_shl_char_traits_i8_i8_ptr(os, c" 🪦".as_ptr());
     }
-    if !skip_targets {}
 }
 
 pub unsafe fn PrintImpl_CheckJSDataViewBounds(
@@ -3124,7 +3076,6 @@ pub unsafe fn PrintImpl_CheckJSDataViewBounds(
     if IsStoreToNonEscapedObject(&raw const (*node).base.base.base.base.base) {
         op_shl_char_traits_i8_i8_ptr(os, c" 🪦".as_ptr());
     }
-    if !skip_targets {}
 }
 
 pub unsafe fn PrintImpl_CheckJSReceiverOrNullOrUndefined(
@@ -3142,7 +3093,6 @@ pub unsafe fn PrintImpl_CheckJSReceiverOrNullOrUndefined(
     if IsStoreToNonEscapedObject(&raw const (*node).base.base.base.base.base) {
         op_shl_char_traits_i8_i8_ptr(os, c" 🪦".as_ptr());
     }
-    if !skip_targets {}
 }
 
 pub unsafe fn PrintImpl_CheckMaglevType(
@@ -3160,7 +3110,6 @@ pub unsafe fn PrintImpl_CheckMaglevType(
     if IsStoreToNonEscapedObject(&raw const (*node).base.base.base.base.base) {
         op_shl_char_traits_i8_i8_ptr(os, c" 🪦".as_ptr());
     }
-    if !skip_targets {}
 }
 
 pub unsafe fn PrintImpl_CheckMaps(
@@ -3178,7 +3127,6 @@ pub unsafe fn PrintImpl_CheckMaps(
     if IsStoreToNonEscapedObject(&raw const (*node).base.base.base.base.base) {
         op_shl_char_traits_i8_i8_ptr(os, c" 🪦".as_ptr());
     }
-    if !skip_targets {}
 }
 
 pub unsafe fn PrintImpl_CheckMapsWithAlreadyLoadedMap(
@@ -3196,7 +3144,6 @@ pub unsafe fn PrintImpl_CheckMapsWithAlreadyLoadedMap(
     if IsStoreToNonEscapedObject(&raw const (*node).base.base.base.base.base) {
         op_shl_char_traits_i8_i8_ptr(os, c" 🪦".as_ptr());
     }
-    if !skip_targets {}
 }
 
 pub unsafe fn PrintImpl_CheckMapsWithMigration(
@@ -3214,7 +3161,6 @@ pub unsafe fn PrintImpl_CheckMapsWithMigration(
     if IsStoreToNonEscapedObject(&raw const (*node).base.base.base.base.base) {
         op_shl_char_traits_i8_i8_ptr(os, c" 🪦".as_ptr());
     }
-    if !skip_targets {}
 }
 
 pub unsafe fn PrintImpl_CheckMapsWithMigrationAndDeopt(
@@ -3232,7 +3178,6 @@ pub unsafe fn PrintImpl_CheckMapsWithMigrationAndDeopt(
     if IsStoreToNonEscapedObject(&raw const (*node).base.base.base.base.base) {
         op_shl_char_traits_i8_i8_ptr(os, c" 🪦".as_ptr());
     }
-    if !skip_targets {}
 }
 
 pub unsafe fn PrintImpl_CheckNotHole(
@@ -3250,7 +3195,6 @@ pub unsafe fn PrintImpl_CheckNotHole(
     if IsStoreToNonEscapedObject(&raw const (*node).base.base.base.base.base) {
         op_shl_char_traits_i8_i8_ptr(os, c" 🪦".as_ptr());
     }
-    if !skip_targets {}
 }
 
 pub unsafe fn PrintImpl_CheckNotUndefined(
@@ -3268,7 +3212,6 @@ pub unsafe fn PrintImpl_CheckNotUndefined(
     if IsStoreToNonEscapedObject(&raw const (*node).base.base.base.base.base) {
         op_shl_char_traits_i8_i8_ptr(os, c" 🪦".as_ptr());
     }
-    if !skip_targets {}
 }
 
 pub unsafe fn PrintImpl_CheckNumber(
@@ -3286,7 +3229,6 @@ pub unsafe fn PrintImpl_CheckNumber(
     if IsStoreToNonEscapedObject(&raw const (*node).base.base.base.base.base) {
         op_shl_char_traits_i8_i8_ptr(os, c" 🪦".as_ptr());
     }
-    if !skip_targets {}
 }
 
 pub unsafe fn PrintImpl_CheckSmi(os: *mut ostream, node: *const CheckSmi, has_regalloc_data: bool, skip_targets: bool) {
@@ -3299,7 +3241,6 @@ pub unsafe fn PrintImpl_CheckSmi(os: *mut ostream, node: *const CheckSmi, has_re
     if IsStoreToNonEscapedObject(&raw const (*node).base.base.base.base.base) {
         op_shl_char_traits_i8_i8_ptr(os, c" 🪦".as_ptr());
     }
-    if !skip_targets {}
 }
 
 pub unsafe fn PrintImpl_CheckString(
@@ -3317,7 +3258,6 @@ pub unsafe fn PrintImpl_CheckString(
     if IsStoreToNonEscapedObject(&raw const (*node).base.base.base.base.base) {
         op_shl_char_traits_i8_i8_ptr(os, c" 🪦".as_ptr());
     }
-    if !skip_targets {}
 }
 
 pub unsafe fn PrintImpl_CheckStringOrOddball(
@@ -3335,7 +3275,6 @@ pub unsafe fn PrintImpl_CheckStringOrOddball(
     if IsStoreToNonEscapedObject(&raw const (*node).base.base.base.base.base) {
         op_shl_char_traits_i8_i8_ptr(os, c" 🪦".as_ptr());
     }
-    if !skip_targets {}
 }
 
 pub unsafe fn PrintImpl_CheckStringOrStringWrapper(
@@ -3353,7 +3292,6 @@ pub unsafe fn PrintImpl_CheckStringOrStringWrapper(
     if IsStoreToNonEscapedObject(&raw const (*node).base.base.base.base.base) {
         op_shl_char_traits_i8_i8_ptr(os, c" 🪦".as_ptr());
     }
-    if !skip_targets {}
 }
 
 pub unsafe fn PrintImpl_CheckSymbol(
@@ -3371,7 +3309,6 @@ pub unsafe fn PrintImpl_CheckSymbol(
     if IsStoreToNonEscapedObject(&raw const (*node).base.base.base.base.base) {
         op_shl_char_traits_i8_i8_ptr(os, c" 🪦".as_ptr());
     }
-    if !skip_targets {}
 }
 
 pub unsafe fn PrintImpl_CheckTypedArrayBounds(
@@ -3389,7 +3326,6 @@ pub unsafe fn PrintImpl_CheckTypedArrayBounds(
     if IsStoreToNonEscapedObject(&raw const (*node).base.base.base.base.base) {
         op_shl_char_traits_i8_i8_ptr(os, c" 🪦".as_ptr());
     }
-    if !skip_targets {}
 }
 
 pub unsafe fn PrintImpl_CheckTypedArrayValid(
@@ -3407,7 +3343,6 @@ pub unsafe fn PrintImpl_CheckTypedArrayValid(
     if IsStoreToNonEscapedObject(&raw const (*node).base.base.base.base.base) {
         op_shl_char_traits_i8_i8_ptr(os, c" 🪦".as_ptr());
     }
-    if !skip_targets {}
 }
 
 pub unsafe fn PrintImpl_CheckUint32IsSmi(
@@ -3425,7 +3360,6 @@ pub unsafe fn PrintImpl_CheckUint32IsSmi(
     if IsStoreToNonEscapedObject(&raw const (*node).base.base.base.base.base) {
         op_shl_char_traits_i8_i8_ptr(os, c" 🪦".as_ptr());
     }
-    if !skip_targets {}
 }
 
 pub unsafe fn PrintImpl_CheckValue(
@@ -3443,7 +3377,6 @@ pub unsafe fn PrintImpl_CheckValue(
     if IsStoreToNonEscapedObject(&raw const (*node).base.base.base.base.base) {
         op_shl_char_traits_i8_i8_ptr(os, c" 🪦".as_ptr());
     }
-    if !skip_targets {}
 }
 
 pub unsafe fn PrintImpl_CheckValueEqualsInt32(
@@ -3461,7 +3394,6 @@ pub unsafe fn PrintImpl_CheckValueEqualsInt32(
     if IsStoreToNonEscapedObject(&raw const (*node).base.base.base.base.base) {
         op_shl_char_traits_i8_i8_ptr(os, c" 🪦".as_ptr());
     }
-    if !skip_targets {}
 }
 
 pub unsafe fn PrintImpl_CheckValueEqualsString(
@@ -3479,7 +3411,6 @@ pub unsafe fn PrintImpl_CheckValueEqualsString(
     if IsStoreToNonEscapedObject(&raw const (*node).base.base.base.base.base) {
         op_shl_char_traits_i8_i8_ptr(os, c" 🪦".as_ptr());
     }
-    if !skip_targets {}
 }
 
 pub unsafe fn PrintImpl_CheckedFloat64ToInt32(
@@ -3498,7 +3429,6 @@ pub unsafe fn PrintImpl_CheckedFloat64ToInt32(
     if IsStoreToNonEscapedObject(&raw const (*node).base.base.base.base.base.base) {
         op_shl_char_traits_i8_i8_ptr(os, c" 🪦".as_ptr());
     }
-    if !skip_targets {}
 }
 
 pub unsafe fn PrintImpl_CheckedFloat64ToSmiSizedInt32(
@@ -3517,7 +3447,6 @@ pub unsafe fn PrintImpl_CheckedFloat64ToSmiSizedInt32(
     if IsStoreToNonEscapedObject(&raw const (*node).base.base.base.base.base.base) {
         op_shl_char_traits_i8_i8_ptr(os, c" 🪦".as_ptr());
     }
-    if !skip_targets {}
 }
 
 pub unsafe fn PrintImpl_CheckedFloat64ToUint32(
@@ -3536,7 +3465,6 @@ pub unsafe fn PrintImpl_CheckedFloat64ToUint32(
     if IsStoreToNonEscapedObject(&raw const (*node).base.base.base.base.base.base) {
         op_shl_char_traits_i8_i8_ptr(os, c" 🪦".as_ptr());
     }
-    if !skip_targets {}
 }
 
 pub unsafe fn PrintImpl_CheckedHoleyFloat64ToFloat64(
@@ -3555,7 +3483,6 @@ pub unsafe fn PrintImpl_CheckedHoleyFloat64ToFloat64(
     if IsStoreToNonEscapedObject(&raw const (*node).base.base.base.base.base.base) {
         op_shl_char_traits_i8_i8_ptr(os, c" 🪦".as_ptr());
     }
-    if !skip_targets {}
 }
 
 pub unsafe fn PrintImpl_CheckedHoleyFloat64ToInt32(
@@ -3574,7 +3501,6 @@ pub unsafe fn PrintImpl_CheckedHoleyFloat64ToInt32(
     if IsStoreToNonEscapedObject(&raw const (*node).base.base.base.base.base.base) {
         op_shl_char_traits_i8_i8_ptr(os, c" 🪦".as_ptr());
     }
-    if !skip_targets {}
 }
 
 pub unsafe fn PrintImpl_8305(
@@ -3593,7 +3519,6 @@ pub unsafe fn PrintImpl_8305(
     if IsStoreToNonEscapedObject(&raw const (*node).base.base.base.base.base.base) {
         op_shl_char_traits_i8_i8_ptr(os, c" 🪦".as_ptr());
     }
-    if !skip_targets {}
 }
 
 pub unsafe fn PrintImpl_CheckedHoleyFloat64ToUint32(
@@ -3612,7 +3537,6 @@ pub unsafe fn PrintImpl_CheckedHoleyFloat64ToUint32(
     if IsStoreToNonEscapedObject(&raw const (*node).base.base.base.base.base.base) {
         op_shl_char_traits_i8_i8_ptr(os, c" 🪦".as_ptr());
     }
-    if !skip_targets {}
 }
 
 pub unsafe fn PrintImpl_CheckedInt32ToUint32(
@@ -3631,7 +3555,6 @@ pub unsafe fn PrintImpl_CheckedInt32ToUint32(
     if IsStoreToNonEscapedObject(&raw const (*node).base.base.base.base.base.base) {
         op_shl_char_traits_i8_i8_ptr(os, c" 🪦".as_ptr());
     }
-    if !skip_targets {}
 }
 
 pub unsafe fn PrintImpl_CheckedIntPtrToInt32(
@@ -3650,7 +3573,6 @@ pub unsafe fn PrintImpl_CheckedIntPtrToInt32(
     if IsStoreToNonEscapedObject(&raw const (*node).base.base.base.base.base.base) {
         op_shl_char_traits_i8_i8_ptr(os, c" 🪦".as_ptr());
     }
-    if !skip_targets {}
 }
 
 pub unsafe fn PrintImpl_CheckedIntPtrToUint32(
@@ -3669,7 +3591,6 @@ pub unsafe fn PrintImpl_CheckedIntPtrToUint32(
     if IsStoreToNonEscapedObject(&raw const (*node).base.base.base.base.base.base) {
         op_shl_char_traits_i8_i8_ptr(os, c" 🪦".as_ptr());
     }
-    if !skip_targets {}
 }
 
 pub unsafe fn PrintImpl_CheckedInternalizedString(
@@ -3688,7 +3609,6 @@ pub unsafe fn PrintImpl_CheckedInternalizedString(
     if IsStoreToNonEscapedObject(&raw const (*node).base.base.base.base.base.base) {
         op_shl_char_traits_i8_i8_ptr(os, c" 🪦".as_ptr());
     }
-    if !skip_targets {}
 }
 
 pub unsafe fn PrintImpl_CheckedNumberOrOddballToFloat64(
@@ -3707,7 +3627,6 @@ pub unsafe fn PrintImpl_CheckedNumberOrOddballToFloat64(
     if IsStoreToNonEscapedObject(&raw const (*node).base.base) {
         op_shl_char_traits_i8_i8_ptr(os, c" 🪦".as_ptr());
     }
-    if !skip_targets {}
 }
 
 pub unsafe fn PrintImpl_9477(
@@ -3726,7 +3645,6 @@ pub unsafe fn PrintImpl_9477(
     if IsStoreToNonEscapedObject(&raw const (*node).base.base) {
         op_shl_char_traits_i8_i8_ptr(os, c" 🪦".as_ptr());
     }
-    if !skip_targets {}
 }
 
 pub unsafe fn PrintImpl_51c7(
@@ -3745,7 +3663,6 @@ pub unsafe fn PrintImpl_51c7(
     if IsStoreToNonEscapedObject(&raw const (*node).base.base.base.base.base.base) {
         op_shl_char_traits_i8_i8_ptr(os, c" 🪦".as_ptr());
     }
-    if !skip_targets {}
 }
 
 pub unsafe fn PrintImpl_CheckedNumberToFloat64(
@@ -3764,7 +3681,6 @@ pub unsafe fn PrintImpl_CheckedNumberToFloat64(
     if IsStoreToNonEscapedObject(&raw const (*node).base.base.base.base.base.base) {
         op_shl_char_traits_i8_i8_ptr(os, c" 🪦".as_ptr());
     }
-    if !skip_targets {}
 }
 
 pub unsafe fn PrintImpl_CheckedNumberToInt32(
@@ -3783,7 +3699,6 @@ pub unsafe fn PrintImpl_CheckedNumberToInt32(
     if IsStoreToNonEscapedObject(&raw const (*node).base.base.base.base.base.base) {
         op_shl_char_traits_i8_i8_ptr(os, c" 🪦".as_ptr());
     }
-    if !skip_targets {}
 }
 
 pub unsafe fn PrintImpl_CheckedObjectToIndex(
@@ -3802,7 +3717,6 @@ pub unsafe fn PrintImpl_CheckedObjectToIndex(
     if IsStoreToNonEscapedObject(&raw const (*node).base.base.base.base.base.base) {
         op_shl_char_traits_i8_i8_ptr(os, c" 🪦".as_ptr());
     }
-    if !skip_targets {}
 }
 
 pub unsafe fn PrintImpl_CheckedSmiDecrement(
@@ -3821,7 +3735,6 @@ pub unsafe fn PrintImpl_CheckedSmiDecrement(
     if IsStoreToNonEscapedObject(&raw const (*node).base.base.base.base.base.base) {
         op_shl_char_traits_i8_i8_ptr(os, c" 🪦".as_ptr());
     }
-    if !skip_targets {}
 }
 
 pub unsafe fn PrintImpl_CheckedSmiIncrement(
@@ -3840,7 +3753,6 @@ pub unsafe fn PrintImpl_CheckedSmiIncrement(
     if IsStoreToNonEscapedObject(&raw const (*node).base.base.base.base.base.base) {
         op_shl_char_traits_i8_i8_ptr(os, c" 🪦".as_ptr());
     }
-    if !skip_targets {}
 }
 
 pub unsafe fn PrintImpl_CheckedSmiSizedInt32(
@@ -3859,7 +3771,6 @@ pub unsafe fn PrintImpl_CheckedSmiSizedInt32(
     if IsStoreToNonEscapedObject(&raw const (*node).base.base.base.base.base.base) {
         op_shl_char_traits_i8_i8_ptr(os, c" 🪦".as_ptr());
     }
-    if !skip_targets {}
 }
 
 pub unsafe fn PrintImpl_CheckedSmiTagFloat64(
@@ -3878,7 +3789,6 @@ pub unsafe fn PrintImpl_CheckedSmiTagFloat64(
     if IsStoreToNonEscapedObject(&raw const (*node).base.base.base.base.base.base) {
         op_shl_char_traits_i8_i8_ptr(os, c" 🪦".as_ptr());
     }
-    if !skip_targets {}
 }
 
 pub unsafe fn PrintImpl_CheckedSmiTagHoleyFloat64(
@@ -3897,7 +3807,6 @@ pub unsafe fn PrintImpl_CheckedSmiTagHoleyFloat64(
     if IsStoreToNonEscapedObject(&raw const (*node).base.base.base.base.base.base) {
         op_shl_char_traits_i8_i8_ptr(os, c" 🪦".as_ptr());
     }
-    if !skip_targets {}
 }
 
 pub unsafe fn PrintImpl_CheckedSmiTagInt32(
@@ -3916,7 +3825,6 @@ pub unsafe fn PrintImpl_CheckedSmiTagInt32(
     if IsStoreToNonEscapedObject(&raw const (*node).base.base.base.base.base.base) {
         op_shl_char_traits_i8_i8_ptr(os, c" 🪦".as_ptr());
     }
-    if !skip_targets {}
 }
 
 pub unsafe fn PrintImpl_CheckedSmiTagIntPtr(
@@ -3935,7 +3843,6 @@ pub unsafe fn PrintImpl_CheckedSmiTagIntPtr(
     if IsStoreToNonEscapedObject(&raw const (*node).base.base.base.base.base.base) {
         op_shl_char_traits_i8_i8_ptr(os, c" 🪦".as_ptr());
     }
-    if !skip_targets {}
 }
 
 pub unsafe fn PrintImpl_CheckedSmiTagUint32(
@@ -3954,7 +3861,6 @@ pub unsafe fn PrintImpl_CheckedSmiTagUint32(
     if IsStoreToNonEscapedObject(&raw const (*node).base.base.base.base.base.base) {
         op_shl_char_traits_i8_i8_ptr(os, c" 🪦".as_ptr());
     }
-    if !skip_targets {}
 }
 
 pub unsafe fn PrintImpl_CheckedSmiUntag(
@@ -3973,7 +3879,6 @@ pub unsafe fn PrintImpl_CheckedSmiUntag(
     if IsStoreToNonEscapedObject(&raw const (*node).base.base.base.base.base.base) {
         op_shl_char_traits_i8_i8_ptr(os, c" 🪦".as_ptr());
     }
-    if !skip_targets {}
 }
 
 pub unsafe fn PrintImpl_CheckedUint32ToInt32(
@@ -3992,7 +3897,6 @@ pub unsafe fn PrintImpl_CheckedUint32ToInt32(
     if IsStoreToNonEscapedObject(&raw const (*node).base.base.base.base.base.base) {
         op_shl_char_traits_i8_i8_ptr(os, c" 🪦".as_ptr());
     }
-    if !skip_targets {}
 }
 
 pub unsafe fn PrintImpl_CheckpointedJump(
@@ -4031,7 +3935,6 @@ pub unsafe fn PrintImpl_ConsStringMap(
     if IsStoreToNonEscapedObject(&raw const (*node).base.base.base.base.base.base) {
         op_shl_char_traits_i8_i8_ptr(os, c" 🪦".as_ptr());
     }
-    if !skip_targets {}
 }
 
 pub unsafe fn PrintImpl_ConstantGapMove(
@@ -4049,7 +3952,6 @@ pub unsafe fn PrintImpl_ConstantGapMove(
     if IsStoreToNonEscapedObject(&raw const (*node).base.base.base.base.base) {
         op_shl_char_traits_i8_i8_ptr(os, c" 🪦".as_ptr());
     }
-    if !skip_targets {}
 }
 
 pub unsafe fn PrintImpl_Construct(
@@ -4068,7 +3970,6 @@ pub unsafe fn PrintImpl_Construct(
     if IsStoreToNonEscapedObject(&raw const (*node).base.base.base.base.base.base) {
         op_shl_char_traits_i8_i8_ptr(os, c" 🪦".as_ptr());
     }
-    if !skip_targets {}
 }
 
 pub unsafe fn PrintImpl_ConstructForwardVarargs(
@@ -4087,7 +3988,6 @@ pub unsafe fn PrintImpl_ConstructForwardVarargs(
     if IsStoreToNonEscapedObject(&raw const (*node).base.base) {
         op_shl_char_traits_i8_i8_ptr(os, c" 🪦".as_ptr());
     }
-    if !skip_targets {}
 }
 
 pub unsafe fn PrintImpl_ConstructWithSpread(
@@ -4106,7 +4006,6 @@ pub unsafe fn PrintImpl_ConstructWithSpread(
     if IsStoreToNonEscapedObject(&raw const (*node).base.base.base.base.base.base) {
         op_shl_char_traits_i8_i8_ptr(os, c" 🪦".as_ptr());
     }
-    if !skip_targets {}
 }
 
 pub unsafe fn PrintImpl_ConvertHoleToUndefined(
@@ -4125,7 +4024,6 @@ pub unsafe fn PrintImpl_ConvertHoleToUndefined(
     if IsStoreToNonEscapedObject(&raw const (*node).base.base.base.base.base.base) {
         op_shl_char_traits_i8_i8_ptr(os, c" 🪦".as_ptr());
     }
-    if !skip_targets {}
 }
 
 pub unsafe fn PrintImpl_ConvertReceiver(
@@ -4144,7 +4042,6 @@ pub unsafe fn PrintImpl_ConvertReceiver(
     if IsStoreToNonEscapedObject(&raw const (*node).base.base.base.base.base.base) {
         op_shl_char_traits_i8_i8_ptr(os, c" 🪦".as_ptr());
     }
-    if !skip_targets {}
 }
 
 pub unsafe fn PrintImpl_CreateArrayLiteral(
@@ -4163,7 +4060,6 @@ pub unsafe fn PrintImpl_CreateArrayLiteral(
     if IsStoreToNonEscapedObject(&raw const (*node).base.base.base.base.base.base) {
         op_shl_char_traits_i8_i8_ptr(os, c" 🪦".as_ptr());
     }
-    if !skip_targets {}
 }
 
 pub unsafe fn PrintImpl_CreateClosure(
@@ -4182,7 +4078,6 @@ pub unsafe fn PrintImpl_CreateClosure(
     if IsStoreToNonEscapedObject(&raw const (*node).base.base.base.base.base.base) {
         op_shl_char_traits_i8_i8_ptr(os, c" 🪦".as_ptr());
     }
-    if !skip_targets {}
 }
 
 pub unsafe fn PrintImpl_CreateFastArrayElements(
@@ -4201,7 +4096,6 @@ pub unsafe fn PrintImpl_CreateFastArrayElements(
     if IsStoreToNonEscapedObject(&raw const (*node).base.base.base.base.base.base) {
         op_shl_char_traits_i8_i8_ptr(os, c" 🪦".as_ptr());
     }
-    if !skip_targets {}
 }
 
 pub unsafe fn PrintImpl_CreateFunctionContext(
@@ -4220,7 +4114,6 @@ pub unsafe fn PrintImpl_CreateFunctionContext(
     if IsStoreToNonEscapedObject(&raw const (*node).base.base.base.base.base.base) {
         op_shl_char_traits_i8_i8_ptr(os, c" 🪦".as_ptr());
     }
-    if !skip_targets {}
 }
 
 pub unsafe fn PrintImpl_CreateObjectLiteral(
@@ -4239,7 +4132,6 @@ pub unsafe fn PrintImpl_CreateObjectLiteral(
     if IsStoreToNonEscapedObject(&raw const (*node).base.base.base.base.base.base) {
         op_shl_char_traits_i8_i8_ptr(os, c" 🪦".as_ptr());
     }
-    if !skip_targets {}
 }
 
 pub unsafe fn PrintImpl_CreateRegExpLiteral(
@@ -4258,7 +4150,6 @@ pub unsafe fn PrintImpl_CreateRegExpLiteral(
     if IsStoreToNonEscapedObject(&raw const (*node).base.base.base.base.base.base) {
         op_shl_char_traits_i8_i8_ptr(os, c" 🪦".as_ptr());
     }
-    if !skip_targets {}
 }
 
 pub unsafe fn PrintImpl_CreateShallowArrayLiteral(
@@ -4277,7 +4168,6 @@ pub unsafe fn PrintImpl_CreateShallowArrayLiteral(
     if IsStoreToNonEscapedObject(&raw const (*node).base.base.base.base.base.base) {
         op_shl_char_traits_i8_i8_ptr(os, c" 🪦".as_ptr());
     }
-    if !skip_targets {}
 }
 
 pub unsafe fn PrintImpl_CreateShallowObjectLiteral(
@@ -4296,7 +4186,6 @@ pub unsafe fn PrintImpl_CreateShallowObjectLiteral(
     if IsStoreToNonEscapedObject(&raw const (*node).base.base.base.base.base.base) {
         op_shl_char_traits_i8_i8_ptr(os, c" 🪦".as_ptr());
     }
-    if !skip_targets {}
 }
 
 pub unsafe fn PrintImpl_Dead(os: *mut ostream, node: *const Dead, has_regalloc_data: bool, skip_targets: bool) {
@@ -4309,7 +4198,6 @@ pub unsafe fn PrintImpl_Dead(os: *mut ostream, node: *const Dead, has_regalloc_d
     if IsStoreToNonEscapedObject(&raw const (*node).base.base.base.base.base) {
         op_shl_char_traits_i8_i8_ptr(os, c" 🪦".as_ptr());
     }
-    if !skip_targets {}
 }
 
 pub unsafe fn PrintImpl_DeadValue(
@@ -4328,7 +4216,6 @@ pub unsafe fn PrintImpl_DeadValue(
     if IsStoreToNonEscapedObject(&raw const (*node).base.base.base.base.base.base) {
         op_shl_char_traits_i8_i8_ptr(os, c" 🪦".as_ptr());
     }
-    if !skip_targets {}
 }
 
 pub unsafe fn PrintImpl_DebugBreak(
@@ -4346,7 +4233,6 @@ pub unsafe fn PrintImpl_DebugBreak(
     if IsStoreToNonEscapedObject(&raw const (*node).base.base.base.base.base) {
         op_shl_char_traits_i8_i8_ptr(os, c" 🪦".as_ptr());
     }
-    if !skip_targets {}
 }
 
 pub unsafe fn PrintImpl_DefineKeyedOwnGeneric(
@@ -4365,7 +4251,6 @@ pub unsafe fn PrintImpl_DefineKeyedOwnGeneric(
     if IsStoreToNonEscapedObject(&raw const (*node).base.base.base.base.base.base) {
         op_shl_char_traits_i8_i8_ptr(os, c" 🪦".as_ptr());
     }
-    if !skip_targets {}
 }
 
 pub unsafe fn PrintImpl_DefineNamedOwnGeneric(
@@ -4384,7 +4269,6 @@ pub unsafe fn PrintImpl_DefineNamedOwnGeneric(
     if IsStoreToNonEscapedObject(&raw const (*node).base.base.base.base.base.base) {
         op_shl_char_traits_i8_i8_ptr(os, c" 🪦".as_ptr());
     }
-    if !skip_targets {}
 }
 
 pub unsafe fn PrintImpl_DeleteProperty(
@@ -4403,7 +4287,6 @@ pub unsafe fn PrintImpl_DeleteProperty(
     if IsStoreToNonEscapedObject(&raw const (*node).base.base) {
         op_shl_char_traits_i8_i8_ptr(os, c" 🪦".as_ptr());
     }
-    if !skip_targets {}
 }
 
 pub unsafe fn PrintImpl_Deopt(os: *mut ostream, node: *const Deopt, has_regalloc_data: bool, skip_targets: bool) {
@@ -4416,7 +4299,6 @@ pub unsafe fn PrintImpl_Deopt(os: *mut ostream, node: *const Deopt, has_regalloc
     if IsStoreToNonEscapedObject(&raw const (*node).base.base.base.base.base.base) {
         op_shl_char_traits_i8_i8_ptr(os, c" 🪦".as_ptr());
     }
-    if !skip_targets {}
 }
 
 pub unsafe fn PrintImpl_EnsureWritableFastElements(
@@ -4435,7 +4317,6 @@ pub unsafe fn PrintImpl_EnsureWritableFastElements(
     if IsStoreToNonEscapedObject(&raw const (*node).base.base.base.base.base.base) {
         op_shl_char_traits_i8_i8_ptr(os, c" 🪦".as_ptr());
     }
-    if !skip_targets {}
 }
 
 pub unsafe fn PrintImpl_ExtendPropertiesBackingStore(
@@ -4454,7 +4335,6 @@ pub unsafe fn PrintImpl_ExtendPropertiesBackingStore(
     if IsStoreToNonEscapedObject(&raw const (*node).base.base.base.base.base.base) {
         op_shl_char_traits_i8_i8_ptr(os, c" 🪦".as_ptr());
     }
-    if !skip_targets {}
 }
 
 pub unsafe fn PrintImpl_FastCreateClosure(
@@ -4473,7 +4353,6 @@ pub unsafe fn PrintImpl_FastCreateClosure(
     if IsStoreToNonEscapedObject(&raw const (*node).base.base.base.base.base.base) {
         op_shl_char_traits_i8_i8_ptr(os, c" 🪦".as_ptr());
     }
-    if !skip_targets {}
 }
 
 pub unsafe fn PrintImpl_Float64Abs(
@@ -4492,7 +4371,6 @@ pub unsafe fn PrintImpl_Float64Abs(
     if IsStoreToNonEscapedObject(&raw const (*node).base.base.base.base.base.base) {
         op_shl_char_traits_i8_i8_ptr(os, c" 🪦".as_ptr());
     }
-    if !skip_targets {}
 }
 
 pub unsafe fn PrintImpl_Float64Add(
@@ -4511,7 +4389,6 @@ pub unsafe fn PrintImpl_Float64Add(
     if IsStoreToNonEscapedObject(&raw const (*node).base.base.base.base.base.base.base) {
         op_shl_char_traits_i8_i8_ptr(os, c" 🪦".as_ptr());
     }
-    if !skip_targets {}
 }
 
 pub unsafe fn PrintImpl_Float64Compare(
@@ -4530,7 +4407,6 @@ pub unsafe fn PrintImpl_Float64Compare(
     if IsStoreToNonEscapedObject(&raw const (*node).base.base.base.base.base.base) {
         op_shl_char_traits_i8_i8_ptr(os, c" 🪦".as_ptr());
     }
-    if !skip_targets {}
 }
 
 pub unsafe fn PrintImpl_Float64Constant(
@@ -4549,7 +4425,6 @@ pub unsafe fn PrintImpl_Float64Constant(
     if IsStoreToNonEscapedObject(&raw const (*node).base.base.base.base.base.base) {
         op_shl_char_traits_i8_i8_ptr(os, c" 🪦".as_ptr());
     }
-    if !skip_targets {}
 }
 
 pub unsafe fn PrintImpl_Float64CountLeadingZeros(
@@ -4568,7 +4443,6 @@ pub unsafe fn PrintImpl_Float64CountLeadingZeros(
     if IsStoreToNonEscapedObject(&raw const (*node).base.base.base.base.base.base) {
         op_shl_char_traits_i8_i8_ptr(os, c" 🪦".as_ptr());
     }
-    if !skip_targets {}
 }
 
 pub unsafe fn PrintImpl_Float64Divide(
@@ -4587,7 +4461,6 @@ pub unsafe fn PrintImpl_Float64Divide(
     if IsStoreToNonEscapedObject(&raw const (*node).base.base.base.base.base.base.base) {
         op_shl_char_traits_i8_i8_ptr(os, c" 🪦".as_ptr());
     }
-    if !skip_targets {}
 }
 
 pub unsafe fn PrintImpl_Float64Exponentiate(
@@ -4606,7 +4479,6 @@ pub unsafe fn PrintImpl_Float64Exponentiate(
     if IsStoreToNonEscapedObject(&raw const (*node).base.base.base.base.base.base.base) {
         op_shl_char_traits_i8_i8_ptr(os, c" 🪦".as_ptr());
     }
-    if !skip_targets {}
 }
 
 pub unsafe fn PrintImpl_Float64Ieee754Binary(
@@ -4625,7 +4497,6 @@ pub unsafe fn PrintImpl_Float64Ieee754Binary(
     if IsStoreToNonEscapedObject(&raw const (*node).base.base) {
         op_shl_char_traits_i8_i8_ptr(os, c" 🪦".as_ptr());
     }
-    if !skip_targets {}
 }
 
 pub unsafe fn PrintImpl_Float64Ieee754Unary(
@@ -4644,7 +4515,6 @@ pub unsafe fn PrintImpl_Float64Ieee754Unary(
     if IsStoreToNonEscapedObject(&raw const (*node).base.base) {
         op_shl_char_traits_i8_i8_ptr(os, c" 🪦".as_ptr());
     }
-    if !skip_targets {}
 }
 
 pub unsafe fn PrintImpl_Float64Max(
@@ -4663,7 +4533,6 @@ pub unsafe fn PrintImpl_Float64Max(
     if IsStoreToNonEscapedObject(&raw const (*node).base.base.base.base.base.base) {
         op_shl_char_traits_i8_i8_ptr(os, c" 🪦".as_ptr());
     }
-    if !skip_targets {}
 }
 
 pub unsafe fn PrintImpl_Float64Min(
@@ -4682,7 +4551,6 @@ pub unsafe fn PrintImpl_Float64Min(
     if IsStoreToNonEscapedObject(&raw const (*node).base.base.base.base.base.base) {
         op_shl_char_traits_i8_i8_ptr(os, c" 🪦".as_ptr());
     }
-    if !skip_targets {}
 }
 
 pub unsafe fn PrintImpl_Float64Modulus(
@@ -4701,7 +4569,6 @@ pub unsafe fn PrintImpl_Float64Modulus(
     if IsStoreToNonEscapedObject(&raw const (*node).base.base.base.base.base.base.base) {
         op_shl_char_traits_i8_i8_ptr(os, c" 🪦".as_ptr());
     }
-    if !skip_targets {}
 }
 
 pub unsafe fn PrintImpl_Float64Multiply(
@@ -4720,7 +4587,6 @@ pub unsafe fn PrintImpl_Float64Multiply(
     if IsStoreToNonEscapedObject(&raw const (*node).base.base.base.base.base.base.base) {
         op_shl_char_traits_i8_i8_ptr(os, c" 🪦".as_ptr());
     }
-    if !skip_targets {}
 }
 
 pub unsafe fn PrintImpl_Float64Negate(
@@ -4739,7 +4605,6 @@ pub unsafe fn PrintImpl_Float64Negate(
     if IsStoreToNonEscapedObject(&raw const (*node).base.base.base.base.base.base) {
         op_shl_char_traits_i8_i8_ptr(os, c" 🪦".as_ptr());
     }
-    if !skip_targets {}
 }
 
 pub unsafe fn PrintImpl_Float64Round(
@@ -4758,7 +4623,6 @@ pub unsafe fn PrintImpl_Float64Round(
     if IsStoreToNonEscapedObject(&raw const (*node).base.base) {
         op_shl_char_traits_i8_i8_ptr(os, c" 🪦".as_ptr());
     }
-    if !skip_targets {}
 }
 
 pub unsafe fn PrintImpl_Float64RoundToFloat32(
@@ -4776,7 +4640,6 @@ pub unsafe fn PrintImpl_Float64RoundToFloat32(
     if IsStoreToNonEscapedObject(&raw const (*node).base.base.base.base.base.base) {
         op_shl_char_traits_i8_i8_ptr(os, c" 🪦".as_ptr());
     }
-    if !skip_targets {}
 }
 
 pub unsafe fn PrintImpl_Float64SameValue(
@@ -4795,7 +4658,6 @@ pub unsafe fn PrintImpl_Float64SameValue(
     if IsStoreToNonEscapedObject(&raw const (*node).base.base.base.base.base.base) {
         op_shl_char_traits_i8_i8_ptr(os, c" 🪦".as_ptr());
     }
-    if !skip_targets {}
 }
 
 pub unsafe fn PrintImpl_Float64SpeculateSafeAdd(
@@ -4814,7 +4676,6 @@ pub unsafe fn PrintImpl_Float64SpeculateSafeAdd(
     if IsStoreToNonEscapedObject(&raw const (*node).base.base.base.base.base.base.base) {
         op_shl_char_traits_i8_i8_ptr(os, c" 🪦".as_ptr());
     }
-    if !skip_targets {}
 }
 
 pub unsafe fn PrintImpl_Float64Sqrt(
@@ -4833,7 +4694,6 @@ pub unsafe fn PrintImpl_Float64Sqrt(
     if IsStoreToNonEscapedObject(&raw const (*node).base.base.base.base.base.base) {
         op_shl_char_traits_i8_i8_ptr(os, c" 🪦".as_ptr());
     }
-    if !skip_targets {}
 }
 
 pub unsafe fn PrintImpl_Float64Subtract(
@@ -4852,7 +4712,6 @@ pub unsafe fn PrintImpl_Float64Subtract(
     if IsStoreToNonEscapedObject(&raw const (*node).base.base.base.base.base.base.base) {
         op_shl_char_traits_i8_i8_ptr(os, c" 🪦".as_ptr());
     }
-    if !skip_targets {}
 }
 
 pub unsafe fn PrintImpl_Float64ToBoolean(
@@ -4871,7 +4730,6 @@ pub unsafe fn PrintImpl_Float64ToBoolean(
     if IsStoreToNonEscapedObject(&raw const (*node).base.base.base.base.base.base) {
         op_shl_char_traits_i8_i8_ptr(os, c" 🪦".as_ptr());
     }
-    if !skip_targets {}
 }
 
 pub unsafe fn PrintImpl_Float64ToSilencedFloat64(
@@ -4890,7 +4748,6 @@ pub unsafe fn PrintImpl_Float64ToSilencedFloat64(
     if IsStoreToNonEscapedObject(&raw const (*node).base.base.base.base.base.base) {
         op_shl_char_traits_i8_i8_ptr(os, c" 🪦".as_ptr());
     }
-    if !skip_targets {}
 }
 
 pub unsafe fn PrintImpl_Float64ToString(
@@ -4909,7 +4766,6 @@ pub unsafe fn PrintImpl_Float64ToString(
     if IsStoreToNonEscapedObject(&raw const (*node).base.base.base.base.base.base) {
         op_shl_char_traits_i8_i8_ptr(os, c" 🪦".as_ptr());
     }
-    if !skip_targets {}
 }
 
 pub unsafe fn PrintImpl_Float64ToTagged(
@@ -4928,7 +4784,6 @@ pub unsafe fn PrintImpl_Float64ToTagged(
     if IsStoreToNonEscapedObject(&raw const (*node).base.base.base.base.base.base) {
         op_shl_char_traits_i8_i8_ptr(os, c" 🪦".as_ptr());
     }
-    if !skip_targets {}
 }
 
 pub unsafe fn PrintImpl_Float64ToUint8Clamped(
@@ -4947,7 +4802,6 @@ pub unsafe fn PrintImpl_Float64ToUint8Clamped(
     if IsStoreToNonEscapedObject(&raw const (*node).base.base.base.base.base.base) {
         op_shl_char_traits_i8_i8_ptr(os, c" 🪦".as_ptr());
     }
-    if !skip_targets {}
 }
 
 pub unsafe fn PrintImpl_ForInNext(
@@ -4966,7 +4820,6 @@ pub unsafe fn PrintImpl_ForInNext(
     if IsStoreToNonEscapedObject(&raw const (*node).base.base.base.base.base.base) {
         op_shl_char_traits_i8_i8_ptr(os, c" 🪦".as_ptr());
     }
-    if !skip_targets {}
 }
 
 pub unsafe fn PrintImpl_ForInPrepare(
@@ -4985,7 +4838,6 @@ pub unsafe fn PrintImpl_ForInPrepare(
     if IsStoreToNonEscapedObject(&raw const (*node).base.base.base.base.base.base) {
         op_shl_char_traits_i8_i8_ptr(os, c" 🪦".as_ptr());
     }
-    if !skip_targets {}
 }
 
 pub unsafe fn PrintImpl_FulfillPromise(
@@ -5003,7 +4855,6 @@ pub unsafe fn PrintImpl_FulfillPromise(
     if IsStoreToNonEscapedObject(&raw const (*node).base.base.base.base.base) {
         op_shl_char_traits_i8_i8_ptr(os, c" 🪦".as_ptr());
     }
-    if !skip_targets {}
 }
 
 pub unsafe fn PrintImpl_FunctionEntryStackCheck(
@@ -5021,7 +4872,6 @@ pub unsafe fn PrintImpl_FunctionEntryStackCheck(
     if IsStoreToNonEscapedObject(&raw const (*node).base.base.base.base.base) {
         op_shl_char_traits_i8_i8_ptr(os, c" 🪦".as_ptr());
     }
-    if !skip_targets {}
 }
 
 pub unsafe fn PrintImpl_GapMove(os: *mut ostream, node: *const GapMove, has_regalloc_data: bool, skip_targets: bool) {
@@ -5034,7 +4884,6 @@ pub unsafe fn PrintImpl_GapMove(os: *mut ostream, node: *const GapMove, has_rega
     if IsStoreToNonEscapedObject(&raw const (*node).base.base.base.base.base) {
         op_shl_char_traits_i8_i8_ptr(os, c" 🪦".as_ptr());
     }
-    if !skip_targets {}
 }
 
 pub unsafe fn PrintImpl_GeneratorRestoreRegister(
@@ -5053,7 +4902,6 @@ pub unsafe fn PrintImpl_GeneratorRestoreRegister(
     if IsStoreToNonEscapedObject(&raw const (*node).base.base) {
         op_shl_char_traits_i8_i8_ptr(os, c" 🪦".as_ptr());
     }
-    if !skip_targets {}
 }
 
 pub unsafe fn PrintImpl_GeneratorStore(
@@ -5071,7 +4919,6 @@ pub unsafe fn PrintImpl_GeneratorStore(
     if IsStoreToNonEscapedObject(&raw const (*node).base.base.base.base.base) {
         op_shl_char_traits_i8_i8_ptr(os, c" 🪦".as_ptr());
     }
-    if !skip_targets {}
 }
 
 pub unsafe fn PrintImpl_GenericAdd(
@@ -5090,7 +4937,6 @@ pub unsafe fn PrintImpl_GenericAdd(
     if IsStoreToNonEscapedObject(&raw const (*node).base.base.base.base.base.base.base) {
         op_shl_char_traits_i8_i8_ptr(os, c" 🪦".as_ptr());
     }
-    if !skip_targets {}
 }
 
 pub unsafe fn PrintImpl_GenericBitwiseAnd(
@@ -5109,7 +4955,6 @@ pub unsafe fn PrintImpl_GenericBitwiseAnd(
     if IsStoreToNonEscapedObject(&raw const (*node).base.base.base.base.base.base.base) {
         op_shl_char_traits_i8_i8_ptr(os, c" 🪦".as_ptr());
     }
-    if !skip_targets {}
 }
 
 pub unsafe fn PrintImpl_GenericBitwiseNot(
@@ -5128,7 +4973,6 @@ pub unsafe fn PrintImpl_GenericBitwiseNot(
     if IsStoreToNonEscapedObject(&raw const (*node).base.base.base.base.base.base.base) {
         op_shl_char_traits_i8_i8_ptr(os, c" 🪦".as_ptr());
     }
-    if !skip_targets {}
 }
 
 pub unsafe fn PrintImpl_GenericBitwiseOr(
@@ -5147,7 +4991,6 @@ pub unsafe fn PrintImpl_GenericBitwiseOr(
     if IsStoreToNonEscapedObject(&raw const (*node).base.base.base.base.base.base.base) {
         op_shl_char_traits_i8_i8_ptr(os, c" 🪦".as_ptr());
     }
-    if !skip_targets {}
 }
 
 pub unsafe fn PrintImpl_GenericBitwiseXor(
@@ -5166,7 +5009,6 @@ pub unsafe fn PrintImpl_GenericBitwiseXor(
     if IsStoreToNonEscapedObject(&raw const (*node).base.base.base.base.base.base.base) {
         op_shl_char_traits_i8_i8_ptr(os, c" 🪦".as_ptr());
     }
-    if !skip_targets {}
 }
 
 pub unsafe fn PrintImpl_GenericDecrement(
@@ -5185,7 +5027,6 @@ pub unsafe fn PrintImpl_GenericDecrement(
     if IsStoreToNonEscapedObject(&raw const (*node).base.base.base.base.base.base.base) {
         op_shl_char_traits_i8_i8_ptr(os, c" 🪦".as_ptr());
     }
-    if !skip_targets {}
 }
 
 pub unsafe fn PrintImpl_GenericDivide(
@@ -5204,7 +5045,6 @@ pub unsafe fn PrintImpl_GenericDivide(
     if IsStoreToNonEscapedObject(&raw const (*node).base.base.base.base.base.base.base) {
         op_shl_char_traits_i8_i8_ptr(os, c" 🪦".as_ptr());
     }
-    if !skip_targets {}
 }
 
 pub unsafe fn PrintImpl_GenericEqual(
@@ -5223,7 +5063,6 @@ pub unsafe fn PrintImpl_GenericEqual(
     if IsStoreToNonEscapedObject(&raw const (*node).base.base.base.base.base.base.base) {
         op_shl_char_traits_i8_i8_ptr(os, c" 🪦".as_ptr());
     }
-    if !skip_targets {}
 }
 
 pub unsafe fn PrintImpl_GenericExponentiate(
@@ -5242,7 +5081,6 @@ pub unsafe fn PrintImpl_GenericExponentiate(
     if IsStoreToNonEscapedObject(&raw const (*node).base.base.base.base.base.base.base) {
         op_shl_char_traits_i8_i8_ptr(os, c" 🪦".as_ptr());
     }
-    if !skip_targets {}
 }
 
 pub unsafe fn PrintImpl_GenericGreaterThan(
@@ -5261,7 +5099,6 @@ pub unsafe fn PrintImpl_GenericGreaterThan(
     if IsStoreToNonEscapedObject(&raw const (*node).base.base.base.base.base.base.base) {
         op_shl_char_traits_i8_i8_ptr(os, c" 🪦".as_ptr());
     }
-    if !skip_targets {}
 }
 
 pub unsafe fn PrintImpl_GenericGreaterThanOrEqual(
@@ -5280,7 +5117,6 @@ pub unsafe fn PrintImpl_GenericGreaterThanOrEqual(
     if IsStoreToNonEscapedObject(&raw const (*node).base.base.base.base.base.base.base) {
         op_shl_char_traits_i8_i8_ptr(os, c" 🪦".as_ptr());
     }
-    if !skip_targets {}
 }
 
 pub unsafe fn PrintImpl_GenericIncrement(
@@ -5299,7 +5135,6 @@ pub unsafe fn PrintImpl_GenericIncrement(
     if IsStoreToNonEscapedObject(&raw const (*node).base.base.base.base.base.base.base) {
         op_shl_char_traits_i8_i8_ptr(os, c" 🪦".as_ptr());
     }
-    if !skip_targets {}
 }
 
 pub unsafe fn PrintImpl_GenericLessThan(
@@ -5318,7 +5153,6 @@ pub unsafe fn PrintImpl_GenericLessThan(
     if IsStoreToNonEscapedObject(&raw const (*node).base.base.base.base.base.base.base) {
         op_shl_char_traits_i8_i8_ptr(os, c" 🪦".as_ptr());
     }
-    if !skip_targets {}
 }
 
 pub unsafe fn PrintImpl_GenericLessThanOrEqual(
@@ -5337,7 +5171,6 @@ pub unsafe fn PrintImpl_GenericLessThanOrEqual(
     if IsStoreToNonEscapedObject(&raw const (*node).base.base.base.base.base.base.base) {
         op_shl_char_traits_i8_i8_ptr(os, c" 🪦".as_ptr());
     }
-    if !skip_targets {}
 }
 
 pub unsafe fn PrintImpl_GenericModulus(
@@ -5356,7 +5189,6 @@ pub unsafe fn PrintImpl_GenericModulus(
     if IsStoreToNonEscapedObject(&raw const (*node).base.base.base.base.base.base.base) {
         op_shl_char_traits_i8_i8_ptr(os, c" 🪦".as_ptr());
     }
-    if !skip_targets {}
 }
 
 pub unsafe fn PrintImpl_GenericMultiply(
@@ -5375,7 +5207,6 @@ pub unsafe fn PrintImpl_GenericMultiply(
     if IsStoreToNonEscapedObject(&raw const (*node).base.base.base.base.base.base.base) {
         op_shl_char_traits_i8_i8_ptr(os, c" 🪦".as_ptr());
     }
-    if !skip_targets {}
 }
 
 pub unsafe fn PrintImpl_GenericNegate(
@@ -5394,7 +5225,6 @@ pub unsafe fn PrintImpl_GenericNegate(
     if IsStoreToNonEscapedObject(&raw const (*node).base.base.base.base.base.base.base) {
         op_shl_char_traits_i8_i8_ptr(os, c" 🪦".as_ptr());
     }
-    if !skip_targets {}
 }
 
 pub unsafe fn PrintImpl_GenericShiftLeft(
@@ -5413,7 +5243,6 @@ pub unsafe fn PrintImpl_GenericShiftLeft(
     if IsStoreToNonEscapedObject(&raw const (*node).base.base.base.base.base.base.base) {
         op_shl_char_traits_i8_i8_ptr(os, c" 🪦".as_ptr());
     }
-    if !skip_targets {}
 }
 
 pub unsafe fn PrintImpl_GenericShiftRight(
@@ -5432,7 +5261,6 @@ pub unsafe fn PrintImpl_GenericShiftRight(
     if IsStoreToNonEscapedObject(&raw const (*node).base.base.base.base.base.base.base) {
         op_shl_char_traits_i8_i8_ptr(os, c" 🪦".as_ptr());
     }
-    if !skip_targets {}
 }
 
 pub unsafe fn PrintImpl_GenericShiftRightLogical(
@@ -5451,7 +5279,6 @@ pub unsafe fn PrintImpl_GenericShiftRightLogical(
     if IsStoreToNonEscapedObject(&raw const (*node).base.base.base.base.base.base.base) {
         op_shl_char_traits_i8_i8_ptr(os, c" 🪦".as_ptr());
     }
-    if !skip_targets {}
 }
 
 pub unsafe fn PrintImpl_GenericStrictEqual(
@@ -5470,7 +5297,6 @@ pub unsafe fn PrintImpl_GenericStrictEqual(
     if IsStoreToNonEscapedObject(&raw const (*node).base.base.base.base.base.base.base) {
         op_shl_char_traits_i8_i8_ptr(os, c" 🪦".as_ptr());
     }
-    if !skip_targets {}
 }
 
 pub unsafe fn PrintImpl_GenericSubtract(
@@ -5489,7 +5315,6 @@ pub unsafe fn PrintImpl_GenericSubtract(
     if IsStoreToNonEscapedObject(&raw const (*node).base.base.base.base.base.base.base) {
         op_shl_char_traits_i8_i8_ptr(os, c" 🪦".as_ptr());
     }
-    if !skip_targets {}
 }
 
 pub unsafe fn PrintImpl_b7e8(
@@ -5508,7 +5333,6 @@ pub unsafe fn PrintImpl_b7e8(
     if IsStoreToNonEscapedObject(&raw const (*node).base.base.base.base.base.base) {
         op_shl_char_traits_i8_i8_ptr(os, c" 🪦".as_ptr());
     }
-    if !skip_targets {}
 }
 
 pub unsafe fn PrintImpl_GetIterator(
@@ -5527,7 +5351,6 @@ pub unsafe fn PrintImpl_GetIterator(
     if IsStoreToNonEscapedObject(&raw const (*node).base.base) {
         op_shl_char_traits_i8_i8_ptr(os, c" 🪦".as_ptr());
     }
-    if !skip_targets {}
 }
 
 pub unsafe fn PrintImpl_GetKeyedGeneric(
@@ -5546,7 +5369,6 @@ pub unsafe fn PrintImpl_GetKeyedGeneric(
     if IsStoreToNonEscapedObject(&raw const (*node).base.base.base.base.base.base) {
         op_shl_char_traits_i8_i8_ptr(os, c" 🪦".as_ptr());
     }
-    if !skip_targets {}
 }
 
 pub unsafe fn PrintImpl_GetSecondReturnedValue(
@@ -5565,7 +5387,6 @@ pub unsafe fn PrintImpl_GetSecondReturnedValue(
     if IsStoreToNonEscapedObject(&raw const (*node).base.base.base.base.base.base) {
         op_shl_char_traits_i8_i8_ptr(os, c" 🪦".as_ptr());
     }
-    if !skip_targets {}
 }
 
 pub unsafe fn PrintImpl_GetTemplateObject(
@@ -5584,7 +5405,6 @@ pub unsafe fn PrintImpl_GetTemplateObject(
     if IsStoreToNonEscapedObject(&raw const (*node).base.base.base.base.base.base) {
         op_shl_char_traits_i8_i8_ptr(os, c" 🪦".as_ptr());
     }
-    if !skip_targets {}
 }
 
 pub unsafe fn PrintImpl_HandleNoHeapWritesInterrupt(
@@ -5602,7 +5422,6 @@ pub unsafe fn PrintImpl_HandleNoHeapWritesInterrupt(
     if IsStoreToNonEscapedObject(&raw const (*node).base.base.base.base.base) {
         op_shl_char_traits_i8_i8_ptr(os, c" 🪦".as_ptr());
     }
-    if !skip_targets {}
 }
 
 pub unsafe fn PrintImpl_HasInPrototypeChain(
@@ -5621,7 +5440,6 @@ pub unsafe fn PrintImpl_HasInPrototypeChain(
     if IsStoreToNonEscapedObject(&raw const (*node).base.base.base.base.base.base) {
         op_shl_char_traits_i8_i8_ptr(os, c" 🪦".as_ptr());
     }
-    if !skip_targets {}
 }
 
 pub unsafe fn PrintImpl_HeapConstant(
@@ -5640,7 +5458,6 @@ pub unsafe fn PrintImpl_HeapConstant(
     if IsStoreToNonEscapedObject(&raw const (*node).base.base.base.base.base.base) {
         op_shl_char_traits_i8_i8_ptr(os, c" 🪦".as_ptr());
     }
-    if !skip_targets {}
 }
 
 pub unsafe fn PrintImpl_HoleyFloat64Constant(
@@ -5659,7 +5476,6 @@ pub unsafe fn PrintImpl_HoleyFloat64Constant(
     if IsStoreToNonEscapedObject(&raw const (*node).base.base.base.base.base.base) {
         op_shl_char_traits_i8_i8_ptr(os, c" 🪦".as_ptr());
     }
-    if !skip_targets {}
 }
 
 pub unsafe fn PrintImpl_HoleyFloat64IsUndefinedOrHole(
@@ -5678,7 +5494,6 @@ pub unsafe fn PrintImpl_HoleyFloat64IsUndefinedOrHole(
     if IsStoreToNonEscapedObject(&raw const (*node).base.base.base.base.base.base) {
         op_shl_char_traits_i8_i8_ptr(os, c" 🪦".as_ptr());
     }
-    if !skip_targets {}
 }
 
 pub unsafe fn PrintImpl_HoleyFloat64ToTagged(
@@ -5697,7 +5512,6 @@ pub unsafe fn PrintImpl_HoleyFloat64ToTagged(
     if IsStoreToNonEscapedObject(&raw const (*node).base.base.base.base.base.base) {
         op_shl_char_traits_i8_i8_ptr(os, c" 🪦".as_ptr());
     }
-    if !skip_targets {}
 }
 
 pub unsafe fn PrintImpl_Identity(os: *mut ostream, node: *const Identity, has_regalloc_data: bool, skip_targets: bool) {
@@ -5711,7 +5525,6 @@ pub unsafe fn PrintImpl_Identity(os: *mut ostream, node: *const Identity, has_re
     if IsStoreToNonEscapedObject(&raw const (*node).base.base.base.base.base.base) {
         op_shl_char_traits_i8_i8_ptr(os, c" 🪦".as_ptr());
     }
-    if !skip_targets {}
 }
 
 pub unsafe fn PrintImpl_InitialValue(
@@ -5730,7 +5543,6 @@ pub unsafe fn PrintImpl_InitialValue(
     if IsStoreToNonEscapedObject(&raw const (*node).base.base) {
         op_shl_char_traits_i8_i8_ptr(os, c" 🪦".as_ptr());
     }
-    if !skip_targets {}
 }
 
 pub unsafe fn PrintImpl_InlinedAllocation(
@@ -5749,7 +5561,6 @@ pub unsafe fn PrintImpl_InlinedAllocation(
     if IsStoreToNonEscapedObject(&raw const (*node).base.base.base.base.base.base) {
         op_shl_char_traits_i8_i8_ptr(os, c" 🪦".as_ptr());
     }
-    if !skip_targets {}
 }
 
 pub unsafe fn PrintImpl_Int32AbsWithOverflow(
@@ -5768,7 +5579,6 @@ pub unsafe fn PrintImpl_Int32AbsWithOverflow(
     if IsStoreToNonEscapedObject(&raw const (*node).base.base.base.base.base.base) {
         op_shl_char_traits_i8_i8_ptr(os, c" 🪦".as_ptr());
     }
-    if !skip_targets {}
 }
 
 pub unsafe fn PrintImpl_Int32Add(os: *mut ostream, node: *const Int32Add, has_regalloc_data: bool, skip_targets: bool) {
@@ -5782,7 +5592,6 @@ pub unsafe fn PrintImpl_Int32Add(os: *mut ostream, node: *const Int32Add, has_re
     if IsStoreToNonEscapedObject(&raw const (*node).base.base.base.base.base.base.base) {
         op_shl_char_traits_i8_i8_ptr(os, c" 🪦".as_ptr());
     }
-    if !skip_targets {}
 }
 
 pub unsafe fn PrintImpl_Int32AddWithOverflow(
@@ -5801,7 +5610,6 @@ pub unsafe fn PrintImpl_Int32AddWithOverflow(
     if IsStoreToNonEscapedObject(&raw const (*node).base.base.base.base.base.base.base) {
         op_shl_char_traits_i8_i8_ptr(os, c" 🪦".as_ptr());
     }
-    if !skip_targets {}
 }
 
 pub unsafe fn PrintImpl_Int32BitwiseAnd(
@@ -5820,7 +5628,6 @@ pub unsafe fn PrintImpl_Int32BitwiseAnd(
     if IsStoreToNonEscapedObject(&raw const (*node).base.base.base.base.base.base.base) {
         op_shl_char_traits_i8_i8_ptr(os, c" 🪦".as_ptr());
     }
-    if !skip_targets {}
 }
 
 pub unsafe fn PrintImpl_Int32BitwiseNot(
@@ -5839,7 +5646,6 @@ pub unsafe fn PrintImpl_Int32BitwiseNot(
     if IsStoreToNonEscapedObject(&raw const (*node).base.base.base.base.base.base) {
         op_shl_char_traits_i8_i8_ptr(os, c" 🪦".as_ptr());
     }
-    if !skip_targets {}
 }
 
 pub unsafe fn PrintImpl_Int32BitwiseOr(
@@ -5858,7 +5664,6 @@ pub unsafe fn PrintImpl_Int32BitwiseOr(
     if IsStoreToNonEscapedObject(&raw const (*node).base.base.base.base.base.base.base) {
         op_shl_char_traits_i8_i8_ptr(os, c" 🪦".as_ptr());
     }
-    if !skip_targets {}
 }
 
 pub unsafe fn PrintImpl_Int32BitwiseXor(
@@ -5877,7 +5682,6 @@ pub unsafe fn PrintImpl_Int32BitwiseXor(
     if IsStoreToNonEscapedObject(&raw const (*node).base.base.base.base.base.base.base) {
         op_shl_char_traits_i8_i8_ptr(os, c" 🪦".as_ptr());
     }
-    if !skip_targets {}
 }
 
 pub unsafe fn PrintImpl_Int32Compare(
@@ -5896,7 +5700,6 @@ pub unsafe fn PrintImpl_Int32Compare(
     if IsStoreToNonEscapedObject(&raw const (*node).base.base.base.base.base.base) {
         op_shl_char_traits_i8_i8_ptr(os, c" 🪦".as_ptr());
     }
-    if !skip_targets {}
 }
 
 pub unsafe fn PrintImpl_Int32Constant(
@@ -5915,7 +5718,6 @@ pub unsafe fn PrintImpl_Int32Constant(
     if IsStoreToNonEscapedObject(&raw const (*node).base.base) {
         op_shl_char_traits_i8_i8_ptr(os, c" 🪦".as_ptr());
     }
-    if !skip_targets {}
 }
 
 pub unsafe fn PrintImpl_Int32CountLeadingZeros(
@@ -5934,7 +5736,6 @@ pub unsafe fn PrintImpl_Int32CountLeadingZeros(
     if IsStoreToNonEscapedObject(&raw const (*node).base.base.base.base.base.base) {
         op_shl_char_traits_i8_i8_ptr(os, c" 🪦".as_ptr());
     }
-    if !skip_targets {}
 }
 
 pub unsafe fn PrintImpl_Int32Decrement(
@@ -5953,7 +5754,6 @@ pub unsafe fn PrintImpl_Int32Decrement(
     if IsStoreToNonEscapedObject(&raw const (*node).base.base.base.base.base.base.base) {
         op_shl_char_traits_i8_i8_ptr(os, c" 🪦".as_ptr());
     }
-    if !skip_targets {}
 }
 
 pub unsafe fn PrintImpl_Int32DecrementWithOverflow(
@@ -5972,7 +5772,6 @@ pub unsafe fn PrintImpl_Int32DecrementWithOverflow(
     if IsStoreToNonEscapedObject(&raw const (*node).base.base.base.base.base.base.base) {
         op_shl_char_traits_i8_i8_ptr(os, c" 🪦".as_ptr());
     }
-    if !skip_targets {}
 }
 
 pub unsafe fn PrintImpl_Int32Divide(
@@ -5991,7 +5790,6 @@ pub unsafe fn PrintImpl_Int32Divide(
     if IsStoreToNonEscapedObject(&raw const (*node).base.base.base.base.base.base.base) {
         op_shl_char_traits_i8_i8_ptr(os, c" 🪦".as_ptr());
     }
-    if !skip_targets {}
 }
 
 pub unsafe fn PrintImpl_Int32DivideWithOverflow(
@@ -6010,7 +5808,6 @@ pub unsafe fn PrintImpl_Int32DivideWithOverflow(
     if IsStoreToNonEscapedObject(&raw const (*node).base.base.base.base.base.base.base) {
         op_shl_char_traits_i8_i8_ptr(os, c" 🪦".as_ptr());
     }
-    if !skip_targets {}
 }
 
 pub unsafe fn PrintImpl_Int32Increment(
@@ -6029,7 +5826,6 @@ pub unsafe fn PrintImpl_Int32Increment(
     if IsStoreToNonEscapedObject(&raw const (*node).base.base.base.base.base.base.base) {
         op_shl_char_traits_i8_i8_ptr(os, c" 🪦".as_ptr());
     }
-    if !skip_targets {}
 }
 
 pub unsafe fn PrintImpl_Int32IncrementWithOverflow(
@@ -6048,7 +5844,6 @@ pub unsafe fn PrintImpl_Int32IncrementWithOverflow(
     if IsStoreToNonEscapedObject(&raw const (*node).base.base.base.base.base.base.base) {
         op_shl_char_traits_i8_i8_ptr(os, c" 🪦".as_ptr());
     }
-    if !skip_targets {}
 }
 
 pub unsafe fn PrintImpl_Int32ModulusWithOverflow(
@@ -6067,7 +5862,6 @@ pub unsafe fn PrintImpl_Int32ModulusWithOverflow(
     if IsStoreToNonEscapedObject(&raw const (*node).base.base.base.base.base.base.base) {
         op_shl_char_traits_i8_i8_ptr(os, c" 🪦".as_ptr());
     }
-    if !skip_targets {}
 }
 
 pub unsafe fn PrintImpl_Int32Multiply(
@@ -6086,7 +5880,6 @@ pub unsafe fn PrintImpl_Int32Multiply(
     if IsStoreToNonEscapedObject(&raw const (*node).base.base.base.base.base.base.base) {
         op_shl_char_traits_i8_i8_ptr(os, c" 🪦".as_ptr());
     }
-    if !skip_targets {}
 }
 
 pub unsafe fn PrintImpl_Int32MultiplyOverflownBits(
@@ -6105,7 +5898,6 @@ pub unsafe fn PrintImpl_Int32MultiplyOverflownBits(
     if IsStoreToNonEscapedObject(&raw const (*node).base.base.base.base.base.base) {
         op_shl_char_traits_i8_i8_ptr(os, c" 🪦".as_ptr());
     }
-    if !skip_targets {}
 }
 
 pub unsafe fn PrintImpl_Int32MultiplyWithOverflow(
@@ -6124,7 +5916,6 @@ pub unsafe fn PrintImpl_Int32MultiplyWithOverflow(
     if IsStoreToNonEscapedObject(&raw const (*node).base.base.base.base.base.base.base) {
         op_shl_char_traits_i8_i8_ptr(os, c" 🪦".as_ptr());
     }
-    if !skip_targets {}
 }
 
 pub unsafe fn PrintImpl_Int32NegateWithOverflow(
@@ -6143,7 +5934,6 @@ pub unsafe fn PrintImpl_Int32NegateWithOverflow(
     if IsStoreToNonEscapedObject(&raw const (*node).base.base.base.base.base.base.base) {
         op_shl_char_traits_i8_i8_ptr(os, c" 🪦".as_ptr());
     }
-    if !skip_targets {}
 }
 
 pub unsafe fn PrintImpl_Int32ShiftLeft(
@@ -6162,7 +5952,6 @@ pub unsafe fn PrintImpl_Int32ShiftLeft(
     if IsStoreToNonEscapedObject(&raw const (*node).base.base.base.base.base.base.base) {
         op_shl_char_traits_i8_i8_ptr(os, c" 🪦".as_ptr());
     }
-    if !skip_targets {}
 }
 
 pub unsafe fn PrintImpl_Int32ShiftRight(
@@ -6181,7 +5970,6 @@ pub unsafe fn PrintImpl_Int32ShiftRight(
     if IsStoreToNonEscapedObject(&raw const (*node).base.base.base.base.base.base.base) {
         op_shl_char_traits_i8_i8_ptr(os, c" 🪦".as_ptr());
     }
-    if !skip_targets {}
 }
 
 pub unsafe fn PrintImpl_Int32ShiftRightLogical(
@@ -6200,7 +5988,6 @@ pub unsafe fn PrintImpl_Int32ShiftRightLogical(
     if IsStoreToNonEscapedObject(&raw const (*node).base.base.base.base.base.base) {
         op_shl_char_traits_i8_i8_ptr(os, c" 🪦".as_ptr());
     }
-    if !skip_targets {}
 }
 
 pub unsafe fn PrintImpl_Int32Subtract(
@@ -6219,7 +6006,6 @@ pub unsafe fn PrintImpl_Int32Subtract(
     if IsStoreToNonEscapedObject(&raw const (*node).base.base.base.base.base.base.base) {
         op_shl_char_traits_i8_i8_ptr(os, c" 🪦".as_ptr());
     }
-    if !skip_targets {}
 }
 
 pub unsafe fn PrintImpl_Int32SubtractWithOverflow(
@@ -6238,7 +6024,6 @@ pub unsafe fn PrintImpl_Int32SubtractWithOverflow(
     if IsStoreToNonEscapedObject(&raw const (*node).base.base.base.base.base.base.base) {
         op_shl_char_traits_i8_i8_ptr(os, c" 🪦".as_ptr());
     }
-    if !skip_targets {}
 }
 
 pub unsafe fn PrintImpl_Int32ToBoolean(
@@ -6257,7 +6042,6 @@ pub unsafe fn PrintImpl_Int32ToBoolean(
     if IsStoreToNonEscapedObject(&raw const (*node).base.base.base.base.base.base) {
         op_shl_char_traits_i8_i8_ptr(os, c" 🪦".as_ptr());
     }
-    if !skip_targets {}
 }
 
 pub unsafe fn PrintImpl_Int32ToNumber(
@@ -6276,7 +6060,6 @@ pub unsafe fn PrintImpl_Int32ToNumber(
     if IsStoreToNonEscapedObject(&raw const (*node).base.base.base.base.base.base) {
         op_shl_char_traits_i8_i8_ptr(os, c" 🪦".as_ptr());
     }
-    if !skip_targets {}
 }
 
 pub unsafe fn PrintImpl_Int32ToString(
@@ -6295,7 +6078,6 @@ pub unsafe fn PrintImpl_Int32ToString(
     if IsStoreToNonEscapedObject(&raw const (*node).base.base.base.base.base.base) {
         op_shl_char_traits_i8_i8_ptr(os, c" 🪦".as_ptr());
     }
-    if !skip_targets {}
 }
 
 pub unsafe fn PrintImpl_Int32ToUint8Clamped(
@@ -6314,7 +6096,6 @@ pub unsafe fn PrintImpl_Int32ToUint8Clamped(
     if IsStoreToNonEscapedObject(&raw const (*node).base.base.base.base.base.base) {
         op_shl_char_traits_i8_i8_ptr(os, c" 🪦".as_ptr());
     }
-    if !skip_targets {}
 }
 
 pub unsafe fn PrintImpl_IntPtrConstant(
@@ -6333,7 +6114,6 @@ pub unsafe fn PrintImpl_IntPtrConstant(
     if IsStoreToNonEscapedObject(&raw const (*node).base.base.base.base.base.base) {
         op_shl_char_traits_i8_i8_ptr(os, c" 🪦".as_ptr());
     }
-    if !skip_targets {}
 }
 
 pub unsafe fn PrintImpl_IntPtrToBoolean(
@@ -6352,7 +6132,6 @@ pub unsafe fn PrintImpl_IntPtrToBoolean(
     if IsStoreToNonEscapedObject(&raw const (*node).base.base.base.base.base.base) {
         op_shl_char_traits_i8_i8_ptr(os, c" 🪦".as_ptr());
     }
-    if !skip_targets {}
 }
 
 pub unsafe fn PrintImpl_IntPtrToNumber(
@@ -6371,7 +6150,6 @@ pub unsafe fn PrintImpl_IntPtrToNumber(
     if IsStoreToNonEscapedObject(&raw const (*node).base.base.base.base.base.base) {
         op_shl_char_traits_i8_i8_ptr(os, c" 🪦".as_ptr());
     }
-    if !skip_targets {}
 }
 
 pub unsafe fn PrintImpl_Jump(os: *mut ostream, node: *const Jump, has_regalloc_data: bool, skip_targets: bool) {
@@ -6420,7 +6198,6 @@ pub unsafe fn PrintImpl_LoadContextSlot(
     if IsStoreToNonEscapedObject(&raw const (*node).base.base) {
         op_shl_char_traits_i8_i8_ptr(os, c" 🪦".as_ptr());
     }
-    if !skip_targets {}
 }
 
 pub unsafe fn PrintImpl_LoadContextSlotNoCells(
@@ -6439,7 +6216,6 @@ pub unsafe fn PrintImpl_LoadContextSlotNoCells(
     if IsStoreToNonEscapedObject(&raw const (*node).base.base) {
         op_shl_char_traits_i8_i8_ptr(os, c" 🪦".as_ptr());
     }
-    if !skip_targets {}
 }
 
 pub unsafe fn PrintImpl_LoadDataViewByteLength(
@@ -6458,7 +6234,6 @@ pub unsafe fn PrintImpl_LoadDataViewByteLength(
     if IsStoreToNonEscapedObject(&raw const (*node).base.base.base.base.base.base) {
         op_shl_char_traits_i8_i8_ptr(os, c" 🪦".as_ptr());
     }
-    if !skip_targets {}
 }
 
 pub unsafe fn PrintImpl_LoadDataViewDataPointer(
@@ -6477,7 +6252,6 @@ pub unsafe fn PrintImpl_LoadDataViewDataPointer(
     if IsStoreToNonEscapedObject(&raw const (*node).base.base.base.base.base.base) {
         op_shl_char_traits_i8_i8_ptr(os, c" 🪦".as_ptr());
     }
-    if !skip_targets {}
 }
 
 pub unsafe fn PrintImpl_LoadDictionaryField(
@@ -6496,7 +6270,6 @@ pub unsafe fn PrintImpl_LoadDictionaryField(
     if IsStoreToNonEscapedObject(&raw const (*node).base.base.base.base.base.base) {
         op_shl_char_traits_i8_i8_ptr(os, c" 🪦".as_ptr());
     }
-    if !skip_targets {}
 }
 
 pub unsafe fn PrintImpl_c918(
@@ -6515,7 +6288,6 @@ pub unsafe fn PrintImpl_c918(
     if IsStoreToNonEscapedObject(&raw const (*node).base.base.base.base.base.base) {
         op_shl_char_traits_i8_i8_ptr(os, c" 🪦".as_ptr());
     }
-    if !skip_targets {}
 }
 
 pub unsafe fn PrintImpl_LoadDoubleDataViewElement(
@@ -6534,7 +6306,6 @@ pub unsafe fn PrintImpl_LoadDoubleDataViewElement(
     if IsStoreToNonEscapedObject(&raw const (*node).base.base.base.base.base.base) {
         op_shl_char_traits_i8_i8_ptr(os, c" 🪦".as_ptr());
     }
-    if !skip_targets {}
 }
 
 pub unsafe fn PrintImpl_LoadDoubleTypedArrayElement(
@@ -6553,7 +6324,6 @@ pub unsafe fn PrintImpl_LoadDoubleTypedArrayElement(
     if IsStoreToNonEscapedObject(&raw const (*node).base.base) {
         op_shl_char_traits_i8_i8_ptr(os, c" 🪦".as_ptr());
     }
-    if !skip_targets {}
 }
 
 pub unsafe fn PrintImpl_LoadEnumCacheLength(
@@ -6572,7 +6342,6 @@ pub unsafe fn PrintImpl_LoadEnumCacheLength(
     if IsStoreToNonEscapedObject(&raw const (*node).base.base.base.base.base.base) {
         op_shl_char_traits_i8_i8_ptr(os, c" 🪦".as_ptr());
     }
-    if !skip_targets {}
 }
 
 pub unsafe fn PrintImpl_LoadFixedArrayElement(
@@ -6591,7 +6360,6 @@ pub unsafe fn PrintImpl_LoadFixedArrayElement(
     if IsStoreToNonEscapedObject(&raw const (*node).base.base.base.base.base.base) {
         op_shl_char_traits_i8_i8_ptr(os, c" 🪦".as_ptr());
     }
-    if !skip_targets {}
 }
 
 pub unsafe fn PrintImpl_LoadFixedDoubleArrayElement(
@@ -6610,7 +6378,6 @@ pub unsafe fn PrintImpl_LoadFixedDoubleArrayElement(
     if IsStoreToNonEscapedObject(&raw const (*node).base.base.base.base.base.base) {
         op_shl_char_traits_i8_i8_ptr(os, c" 🪦".as_ptr());
     }
-    if !skip_targets {}
 }
 
 pub unsafe fn PrintImpl_LoadFloat64(
@@ -6629,7 +6396,6 @@ pub unsafe fn PrintImpl_LoadFloat64(
     if IsStoreToNonEscapedObject(&raw const (*node).base.base) {
         op_shl_char_traits_i8_i8_ptr(os, c" 🪦".as_ptr());
     }
-    if !skip_targets {}
 }
 
 pub unsafe fn PrintImpl_LoadGlobal(
@@ -6648,7 +6414,6 @@ pub unsafe fn PrintImpl_LoadGlobal(
     if IsStoreToNonEscapedObject(&raw const (*node).base.base.base.base.base.base) {
         op_shl_char_traits_i8_i8_ptr(os, c" 🪦".as_ptr());
     }
-    if !skip_targets {}
 }
 
 pub unsafe fn PrintImpl_LoadHoleyFixedDoubleArrayElement(
@@ -6667,7 +6432,6 @@ pub unsafe fn PrintImpl_LoadHoleyFixedDoubleArrayElement(
     if IsStoreToNonEscapedObject(&raw const (*node).base.base.base.base.base.base) {
         op_shl_char_traits_i8_i8_ptr(os, c" 🪦".as_ptr());
     }
-    if !skip_targets {}
 }
 
 pub unsafe fn PrintImpl_LoadInt32(
@@ -6686,7 +6450,6 @@ pub unsafe fn PrintImpl_LoadInt32(
     if IsStoreToNonEscapedObject(&raw const (*node).base.base) {
         op_shl_char_traits_i8_i8_ptr(os, c" 🪦".as_ptr());
     }
-    if !skip_targets {}
 }
 
 pub unsafe fn PrintImpl_LoadInt32DataViewElement(
@@ -6705,7 +6468,6 @@ pub unsafe fn PrintImpl_LoadInt32DataViewElement(
     if IsStoreToNonEscapedObject(&raw const (*node).base.base.base.base.base.base) {
         op_shl_char_traits_i8_i8_ptr(os, c" 🪦".as_ptr());
     }
-    if !skip_targets {}
 }
 
 pub unsafe fn PrintImpl_LoadNamedFromSuperGeneric(
@@ -6724,7 +6486,6 @@ pub unsafe fn PrintImpl_LoadNamedFromSuperGeneric(
     if IsStoreToNonEscapedObject(&raw const (*node).base.base.base.base.base.base) {
         op_shl_char_traits_i8_i8_ptr(os, c" 🪦".as_ptr());
     }
-    if !skip_targets {}
 }
 
 pub unsafe fn PrintImpl_LoadNamedGeneric(
@@ -6743,7 +6504,6 @@ pub unsafe fn PrintImpl_LoadNamedGeneric(
     if IsStoreToNonEscapedObject(&raw const (*node).base.base.base.base.base.base) {
         op_shl_char_traits_i8_i8_ptr(os, c" 🪦".as_ptr());
     }
-    if !skip_targets {}
 }
 
 pub unsafe fn PrintImpl_52ae(
@@ -6762,7 +6522,6 @@ pub unsafe fn PrintImpl_52ae(
     if IsStoreToNonEscapedObject(&raw const (*node).base.base.base.base.base.base) {
         op_shl_char_traits_i8_i8_ptr(os, c" 🪦".as_ptr());
     }
-    if !skip_targets {}
 }
 
 pub unsafe fn PrintImpl_LoadSignedIntTypedArrayElement(
@@ -6781,7 +6540,6 @@ pub unsafe fn PrintImpl_LoadSignedIntTypedArrayElement(
     if IsStoreToNonEscapedObject(&raw const (*node).base.base) {
         op_shl_char_traits_i8_i8_ptr(os, c" 🪦".as_ptr());
     }
-    if !skip_targets {}
 }
 
 pub unsafe fn PrintImpl_LoadTaggedField(
@@ -6800,7 +6558,6 @@ pub unsafe fn PrintImpl_LoadTaggedField(
     if IsStoreToNonEscapedObject(&raw const (*node).base.base) {
         op_shl_char_traits_i8_i8_ptr(os, c" 🪦".as_ptr());
     }
-    if !skip_targets {}
 }
 
 pub unsafe fn PrintImpl_LoadTaggedFieldByFieldIndex(
@@ -6819,7 +6576,6 @@ pub unsafe fn PrintImpl_LoadTaggedFieldByFieldIndex(
     if IsStoreToNonEscapedObject(&raw const (*node).base.base.base.base.base.base) {
         op_shl_char_traits_i8_i8_ptr(os, c" 🪦".as_ptr());
     }
-    if !skip_targets {}
 }
 
 pub unsafe fn PrintImpl_LoadTypedArrayLength(
@@ -6838,7 +6594,6 @@ pub unsafe fn PrintImpl_LoadTypedArrayLength(
     if IsStoreToNonEscapedObject(&raw const (*node).base.base) {
         op_shl_char_traits_i8_i8_ptr(os, c" 🪦".as_ptr());
     }
-    if !skip_targets {}
 }
 
 pub unsafe fn PrintImpl_LoadUint32DataViewElement(
@@ -6857,7 +6612,6 @@ pub unsafe fn PrintImpl_LoadUint32DataViewElement(
     if IsStoreToNonEscapedObject(&raw const (*node).base.base.base.base.base.base) {
         op_shl_char_traits_i8_i8_ptr(os, c" 🪦".as_ptr());
     }
-    if !skip_targets {}
 }
 
 pub unsafe fn PrintImpl_4f32(
@@ -6876,7 +6630,6 @@ pub unsafe fn PrintImpl_4f32(
     if IsStoreToNonEscapedObject(&raw const (*node).base.base.base.base.base.base) {
         op_shl_char_traits_i8_i8_ptr(os, c" 🪦".as_ptr());
     }
-    if !skip_targets {}
 }
 
 pub unsafe fn PrintImpl_LoadUnsignedIntTypedArrayElement(
@@ -6895,7 +6648,6 @@ pub unsafe fn PrintImpl_LoadUnsignedIntTypedArrayElement(
     if IsStoreToNonEscapedObject(&raw const (*node).base.base) {
         op_shl_char_traits_i8_i8_ptr(os, c" 🪦".as_ptr());
     }
-    if !skip_targets {}
 }
 
 pub unsafe fn PrintImpl_LogicalNot(
@@ -6914,7 +6666,6 @@ pub unsafe fn PrintImpl_LogicalNot(
     if IsStoreToNonEscapedObject(&raw const (*node).base.base.base.base.base.base) {
         op_shl_char_traits_i8_i8_ptr(os, c" 🪦".as_ptr());
     }
-    if !skip_targets {}
 }
 
 pub unsafe fn PrintImpl_MajorGCForCompilerTesting(
@@ -6932,7 +6683,6 @@ pub unsafe fn PrintImpl_MajorGCForCompilerTesting(
     if IsStoreToNonEscapedObject(&raw const (*node).base.base.base.base.base) {
         op_shl_char_traits_i8_i8_ptr(os, c" 🪦".as_ptr());
     }
-    if !skip_targets {}
 }
 
 pub unsafe fn PrintImpl_MapPrototypeGet(
@@ -6951,7 +6701,6 @@ pub unsafe fn PrintImpl_MapPrototypeGet(
     if IsStoreToNonEscapedObject(&raw const (*node).base.base.base.base.base.base) {
         op_shl_char_traits_i8_i8_ptr(os, c" 🪦".as_ptr());
     }
-    if !skip_targets {}
 }
 
 pub unsafe fn PrintImpl_MapPrototypeGetInt32Key(
@@ -6970,7 +6719,6 @@ pub unsafe fn PrintImpl_MapPrototypeGetInt32Key(
     if IsStoreToNonEscapedObject(&raw const (*node).base.base.base.base.base.base) {
         op_shl_char_traits_i8_i8_ptr(os, c" 🪦".as_ptr());
     }
-    if !skip_targets {}
 }
 
 pub unsafe fn PrintImpl_MaybeGrowFastElements(
@@ -6989,7 +6737,6 @@ pub unsafe fn PrintImpl_MaybeGrowFastElements(
     if IsStoreToNonEscapedObject(&raw const (*node).base.base) {
         op_shl_char_traits_i8_i8_ptr(os, c" 🪦".as_ptr());
     }
-    if !skip_targets {}
 }
 
 pub unsafe fn PrintImpl_MigrateMapIfNeeded(
@@ -7008,7 +6755,6 @@ pub unsafe fn PrintImpl_MigrateMapIfNeeded(
     if IsStoreToNonEscapedObject(&raw const (*node).base.base.base.base.base.base) {
         op_shl_char_traits_i8_i8_ptr(os, c" 🪦".as_ptr());
     }
-    if !skip_targets {}
 }
 
 pub unsafe fn PrintImpl_NewConsString(
@@ -7027,7 +6773,6 @@ pub unsafe fn PrintImpl_NewConsString(
     if IsStoreToNonEscapedObject(&raw const (*node).base.base.base.base.base.base) {
         op_shl_char_traits_i8_i8_ptr(os, c" 🪦".as_ptr());
     }
-    if !skip_targets {}
 }
 
 pub unsafe fn PrintImpl_NumberToString(
@@ -7046,7 +6791,6 @@ pub unsafe fn PrintImpl_NumberToString(
     if IsStoreToNonEscapedObject(&raw const (*node).base.base.base.base.base.base) {
         op_shl_char_traits_i8_i8_ptr(os, c" 🪦".as_ptr());
     }
-    if !skip_targets {}
 }
 
 pub unsafe fn PrintImpl_ObjectIsArray(
@@ -7065,7 +6809,6 @@ pub unsafe fn PrintImpl_ObjectIsArray(
     if IsStoreToNonEscapedObject(&raw const (*node).base.base.base.base.base.base) {
         op_shl_char_traits_i8_i8_ptr(os, c" 🪦".as_ptr());
     }
-    if !skip_targets {}
 }
 
 pub unsafe fn PrintImpl_Phi(os: *mut ostream, node: *const Phi, has_regalloc_data: bool, skip_targets: bool) {
@@ -7079,7 +6822,6 @@ pub unsafe fn PrintImpl_Phi(os: *mut ostream, node: *const Phi, has_regalloc_dat
     if IsStoreToNonEscapedObject(&raw const (*node).base.base) {
         op_shl_char_traits_i8_i8_ptr(os, c" 🪦".as_ptr());
     }
-    if !skip_targets {}
 }
 
 pub unsafe fn PrintImpl_ProcessWasmArgument(
@@ -7098,7 +6840,6 @@ pub unsafe fn PrintImpl_ProcessWasmArgument(
     if IsStoreToNonEscapedObject(&raw const (*node).base.base.base.base.base.base) {
         op_shl_char_traits_i8_i8_ptr(os, c" 🪦".as_ptr());
     }
-    if !skip_targets {}
 }
 
 pub unsafe fn PrintImpl_ReduceInterruptBudgetForLoop(
@@ -7116,7 +6857,6 @@ pub unsafe fn PrintImpl_ReduceInterruptBudgetForLoop(
     if IsStoreToNonEscapedObject(&raw const (*node).base.base.base.base.base) {
         op_shl_char_traits_i8_i8_ptr(os, c" 🪦".as_ptr());
     }
-    if !skip_targets {}
 }
 
 pub unsafe fn PrintImpl_ReduceInterruptBudgetForReturn(
@@ -7134,7 +6874,6 @@ pub unsafe fn PrintImpl_ReduceInterruptBudgetForReturn(
     if IsStoreToNonEscapedObject(&raw const (*node).base.base.base.base.base) {
         op_shl_char_traits_i8_i8_ptr(os, c" 🪦".as_ptr());
     }
-    if !skip_targets {}
 }
 
 pub unsafe fn PrintImpl_RegisterInput(
@@ -7153,7 +6892,6 @@ pub unsafe fn PrintImpl_RegisterInput(
     if IsStoreToNonEscapedObject(&raw const (*node).base.base) {
         op_shl_char_traits_i8_i8_ptr(os, c" 🪦".as_ptr());
     }
-    if !skip_targets {}
 }
 
 pub unsafe fn PrintImpl_RestLength(
@@ -7172,7 +6910,6 @@ pub unsafe fn PrintImpl_RestLength(
     if IsStoreToNonEscapedObject(&raw const (*node).base.base) {
         op_shl_char_traits_i8_i8_ptr(os, c" 🪦".as_ptr());
     }
-    if !skip_targets {}
 }
 
 pub unsafe fn PrintImpl_Retain(os: *mut ostream, node: *const Retain, has_regalloc_data: bool, skip_targets: bool) {
@@ -7185,7 +6922,6 @@ pub unsafe fn PrintImpl_Retain(os: *mut ostream, node: *const Retain, has_regall
     if IsStoreToNonEscapedObject(&raw const (*node).base.base.base.base.base) {
         op_shl_char_traits_i8_i8_ptr(os, c" 🪦".as_ptr());
     }
-    if !skip_targets {}
 }
 
 pub unsafe fn PrintImpl_Return(os: *mut ostream, node: *const Return, has_regalloc_data: bool, skip_targets: bool) {
@@ -7198,7 +6934,6 @@ pub unsafe fn PrintImpl_Return(os: *mut ostream, node: *const Return, has_regall
     if IsStoreToNonEscapedObject(&raw const (*node).base.base.base.base.base.base) {
         op_shl_char_traits_i8_i8_ptr(os, c" 🪦".as_ptr());
     }
-    if !skip_targets {}
 }
 
 pub unsafe fn PrintImpl_ReturnedValue(
@@ -7217,7 +6952,6 @@ pub unsafe fn PrintImpl_ReturnedValue(
     if IsStoreToNonEscapedObject(&raw const (*node).base.base.base.base) {
         op_shl_char_traits_i8_i8_ptr(os, c" 🪦".as_ptr());
     }
-    if !skip_targets {}
 }
 
 pub unsafe fn PrintImpl_RootConstant(
@@ -7236,7 +6970,6 @@ pub unsafe fn PrintImpl_RootConstant(
     if IsStoreToNonEscapedObject(&raw const (*node).base.base) {
         op_shl_char_traits_i8_i8_ptr(os, c" 🪦".as_ptr());
     }
-    if !skip_targets {}
 }
 
 pub unsafe fn PrintImpl_da91(
@@ -7254,7 +6987,6 @@ pub unsafe fn PrintImpl_da91(
     if IsStoreToNonEscapedObject(&raw const (*node).base.base.base.base.base) {
         op_shl_char_traits_i8_i8_ptr(os, c" 🪦".as_ptr());
     }
-    if !skip_targets {}
 }
 
 pub unsafe fn PrintImpl_SetKeyedGeneric(
@@ -7273,7 +7005,6 @@ pub unsafe fn PrintImpl_SetKeyedGeneric(
     if IsStoreToNonEscapedObject(&raw const (*node).base.base.base.base.base.base) {
         op_shl_char_traits_i8_i8_ptr(os, c" 🪦".as_ptr());
     }
-    if !skip_targets {}
 }
 
 pub unsafe fn PrintImpl_SetNamedGeneric(
@@ -7292,7 +7023,6 @@ pub unsafe fn PrintImpl_SetNamedGeneric(
     if IsStoreToNonEscapedObject(&raw const (*node).base.base.base.base.base.base) {
         op_shl_char_traits_i8_i8_ptr(os, c" 🪦".as_ptr());
     }
-    if !skip_targets {}
 }
 
 pub unsafe fn PrintImpl_SetPendingMessage(
@@ -7311,7 +7041,6 @@ pub unsafe fn PrintImpl_SetPendingMessage(
     if IsStoreToNonEscapedObject(&raw const (*node).base.base.base.base.base.base) {
         op_shl_char_traits_i8_i8_ptr(os, c" 🪦".as_ptr());
     }
-    if !skip_targets {}
 }
 
 pub unsafe fn PrintImpl_SetPrototypeHas(
@@ -7330,7 +7059,6 @@ pub unsafe fn PrintImpl_SetPrototypeHas(
     if IsStoreToNonEscapedObject(&raw const (*node).base.base.base.base.base.base) {
         op_shl_char_traits_i8_i8_ptr(os, c" 🪦".as_ptr());
     }
-    if !skip_targets {}
 }
 
 pub unsafe fn PrintImpl_SmiConstant(
@@ -7349,7 +7077,6 @@ pub unsafe fn PrintImpl_SmiConstant(
     if IsStoreToNonEscapedObject(&raw const (*node).base.base.base.base.base.base) {
         op_shl_char_traits_i8_i8_ptr(os, c" 🪦".as_ptr());
     }
-    if !skip_targets {}
 }
 
 pub unsafe fn PrintImpl_SmiToString(
@@ -7368,7 +7095,6 @@ pub unsafe fn PrintImpl_SmiToString(
     if IsStoreToNonEscapedObject(&raw const (*node).base.base.base.base.base.base) {
         op_shl_char_traits_i8_i8_ptr(os, c" 🪦".as_ptr());
     }
-    if !skip_targets {}
 }
 
 pub unsafe fn PrintImpl_StoreContextSlotWithWriteBarrier(
@@ -7386,7 +7112,6 @@ pub unsafe fn PrintImpl_StoreContextSlotWithWriteBarrier(
     if IsStoreToNonEscapedObject(&raw const (*node).base.base.base.base.base) {
         op_shl_char_traits_i8_i8_ptr(os, c" 🪦".as_ptr());
     }
-    if !skip_targets {}
 }
 
 pub unsafe fn PrintImpl_bff4(
@@ -7403,7 +7128,6 @@ pub unsafe fn PrintImpl_bff4(
     if IsStoreToNonEscapedObject(&raw const (*node).base.base.base.base.base) {
         op_shl_char_traits_i8_i8_ptr(os, c" 🪦".as_ptr());
     }
-    if !skip_targets {}
 }
 
 pub unsafe fn PrintImpl_StoreDoubleDataViewElement(
@@ -7421,7 +7145,6 @@ pub unsafe fn PrintImpl_StoreDoubleDataViewElement(
     if IsStoreToNonEscapedObject(&raw const (*node).base.base.base.base.base) {
         op_shl_char_traits_i8_i8_ptr(os, c" 🪦".as_ptr());
     }
-    if !skip_targets {}
 }
 
 pub unsafe fn PrintImpl_StoreDoubleTypedArrayElement(
@@ -7438,7 +7161,6 @@ pub unsafe fn PrintImpl_StoreDoubleTypedArrayElement(
     if IsStoreToNonEscapedObject(&raw const (*node).base.base.base.base.base) {
         op_shl_char_traits_i8_i8_ptr(os, c" 🪦".as_ptr());
     }
-    if !skip_targets {}
 }
 
 pub unsafe fn PrintImpl_3be2(
@@ -7456,7 +7178,6 @@ pub unsafe fn PrintImpl_3be2(
     if IsStoreToNonEscapedObject(&raw const (*node).base.base.base.base.base) {
         op_shl_char_traits_i8_i8_ptr(os, c" 🪦".as_ptr());
     }
-    if !skip_targets {}
 }
 
 pub unsafe fn PrintImpl_b105(
@@ -7474,7 +7195,6 @@ pub unsafe fn PrintImpl_b105(
     if IsStoreToNonEscapedObject(&raw const (*node).base.base.base.base.base) {
         op_shl_char_traits_i8_i8_ptr(os, c" 🪦".as_ptr());
     }
-    if !skip_targets {}
 }
 
 pub unsafe fn PrintImpl_StoreFixedDoubleArrayElement(
@@ -7492,7 +7212,6 @@ pub unsafe fn PrintImpl_StoreFixedDoubleArrayElement(
     if IsStoreToNonEscapedObject(&raw const (*node).base.base.base.base.base.base) {
         op_shl_char_traits_i8_i8_ptr(os, c" 🪦".as_ptr());
     }
-    if !skip_targets {}
 }
 
 pub unsafe fn PrintImpl_StoreFixedDoubleArrayHole(
@@ -7510,7 +7229,6 @@ pub unsafe fn PrintImpl_StoreFixedDoubleArrayHole(
     if IsStoreToNonEscapedObject(&raw const (*node).base.base.base.base.base) {
         op_shl_char_traits_i8_i8_ptr(os, c" 🪦".as_ptr());
     }
-    if !skip_targets {}
 }
 
 pub unsafe fn PrintImpl_44df(
@@ -7528,7 +7246,6 @@ pub unsafe fn PrintImpl_44df(
     if IsStoreToNonEscapedObject(&raw const (*node).base.base.base.base.base.base) {
         op_shl_char_traits_i8_i8_ptr(os, c" 🪦".as_ptr());
     }
-    if !skip_targets {}
 }
 
 pub unsafe fn PrintImpl_StoreFloat64(
@@ -7546,7 +7263,6 @@ pub unsafe fn PrintImpl_StoreFloat64(
     if IsStoreToNonEscapedObject(&raw const (*node).base.base.base.base.base) {
         op_shl_char_traits_i8_i8_ptr(os, c" 🪦".as_ptr());
     }
-    if !skip_targets {}
 }
 
 pub unsafe fn PrintImpl_StoreFloat64ContextCell(
@@ -7564,7 +7280,6 @@ pub unsafe fn PrintImpl_StoreFloat64ContextCell(
     if IsStoreToNonEscapedObject(&raw const (*node).base.base.base.base.base) {
         op_shl_char_traits_i8_i8_ptr(os, c" 🪦".as_ptr());
     }
-    if !skip_targets {}
 }
 
 pub unsafe fn PrintImpl_StoreGlobal(
@@ -7583,7 +7298,6 @@ pub unsafe fn PrintImpl_StoreGlobal(
     if IsStoreToNonEscapedObject(&raw const (*node).base.base.base.base.base.base) {
         op_shl_char_traits_i8_i8_ptr(os, c" 🪦".as_ptr());
     }
-    if !skip_targets {}
 }
 
 pub unsafe fn PrintImpl_StoreInArrayLiteralGeneric(
@@ -7602,7 +7316,6 @@ pub unsafe fn PrintImpl_StoreInArrayLiteralGeneric(
     if IsStoreToNonEscapedObject(&raw const (*node).base.base.base.base.base.base) {
         op_shl_char_traits_i8_i8_ptr(os, c" 🪦".as_ptr());
     }
-    if !skip_targets {}
 }
 
 pub unsafe fn PrintImpl_StoreInt32(
@@ -7620,7 +7333,6 @@ pub unsafe fn PrintImpl_StoreInt32(
     if IsStoreToNonEscapedObject(&raw const (*node).base.base.base.base.base) {
         op_shl_char_traits_i8_i8_ptr(os, c" 🪦".as_ptr());
     }
-    if !skip_targets {}
 }
 
 pub unsafe fn PrintImpl_StoreInt32ContextCell(
@@ -7638,7 +7350,6 @@ pub unsafe fn PrintImpl_StoreInt32ContextCell(
     if IsStoreToNonEscapedObject(&raw const (*node).base.base.base.base.base) {
         op_shl_char_traits_i8_i8_ptr(os, c" 🪦".as_ptr());
     }
-    if !skip_targets {}
 }
 
 pub unsafe fn PrintImpl_StoreInt32DataViewElement(
@@ -7656,7 +7367,6 @@ pub unsafe fn PrintImpl_StoreInt32DataViewElement(
     if IsStoreToNonEscapedObject(&raw const (*node).base.base.base.base.base) {
         op_shl_char_traits_i8_i8_ptr(os, c" 🪦".as_ptr());
     }
-    if !skip_targets {}
 }
 
 pub unsafe fn PrintImpl_3c42(
@@ -7673,7 +7383,6 @@ pub unsafe fn PrintImpl_3c42(
     if IsStoreToNonEscapedObject(&raw const (*node).base.base.base.base.base) {
         op_shl_char_traits_i8_i8_ptr(os, c" 🪦".as_ptr());
     }
-    if !skip_targets {}
 }
 
 pub unsafe fn PrintImpl_StoreIntTypedArrayElement(
@@ -7690,7 +7399,6 @@ pub unsafe fn PrintImpl_StoreIntTypedArrayElement(
     if IsStoreToNonEscapedObject(&raw const (*node).base.base.base.base.base) {
         op_shl_char_traits_i8_i8_ptr(os, c" 🪦".as_ptr());
     }
-    if !skip_targets {}
 }
 
 pub unsafe fn PrintImpl_StoreMap(os: *mut ostream, node: *const StoreMap, has_regalloc_data: bool, skip_targets: bool) {
@@ -7703,7 +7411,6 @@ pub unsafe fn PrintImpl_StoreMap(os: *mut ostream, node: *const StoreMap, has_re
     if IsStoreToNonEscapedObject(&raw const (*node).base.base.base.base.base) {
         op_shl_char_traits_i8_i8_ptr(os, c" 🪦".as_ptr());
     }
-    if !skip_targets {}
 }
 
 pub unsafe fn PrintImpl_StoreSmiContextCell(
@@ -7721,7 +7428,6 @@ pub unsafe fn PrintImpl_StoreSmiContextCell(
     if IsStoreToNonEscapedObject(&raw const (*node).base.base.base.base.base) {
         op_shl_char_traits_i8_i8_ptr(os, c" 🪦".as_ptr());
     }
-    if !skip_targets {}
 }
 
 pub unsafe fn PrintImpl_StoreTaggedFieldNoWriteBarrier(
@@ -7739,7 +7445,6 @@ pub unsafe fn PrintImpl_StoreTaggedFieldNoWriteBarrier(
     if IsStoreToNonEscapedObject(&raw const (*node).base.base.base.base.base) {
         op_shl_char_traits_i8_i8_ptr(os, c" 🪦".as_ptr());
     }
-    if !skip_targets {}
 }
 
 pub unsafe fn PrintImpl_StoreTaggedFieldWithWriteBarrier(
@@ -7757,7 +7462,6 @@ pub unsafe fn PrintImpl_StoreTaggedFieldWithWriteBarrier(
     if IsStoreToNonEscapedObject(&raw const (*node).base.base.base.base.base) {
         op_shl_char_traits_i8_i8_ptr(os, c" 🪦".as_ptr());
     }
-    if !skip_targets {}
 }
 
 pub unsafe fn PrintImpl_0663(
@@ -7775,7 +7479,6 @@ pub unsafe fn PrintImpl_0663(
     if IsStoreToNonEscapedObject(&raw const (*node).base.base.base.base.base) {
         op_shl_char_traits_i8_i8_ptr(os, c" 🪦".as_ptr());
     }
-    if !skip_targets {}
 }
 
 pub unsafe fn PrintImpl_StringAt(os: *mut ostream, node: *const StringAt, has_regalloc_data: bool, skip_targets: bool) {
@@ -7789,7 +7492,6 @@ pub unsafe fn PrintImpl_StringAt(os: *mut ostream, node: *const StringAt, has_re
     if IsStoreToNonEscapedObject(&raw const (*node).base.base.base.base.base.base) {
         op_shl_char_traits_i8_i8_ptr(os, c" 🪦".as_ptr());
     }
-    if !skip_targets {}
 }
 
 pub unsafe fn PrintImpl_StringConcat(
@@ -7808,7 +7510,6 @@ pub unsafe fn PrintImpl_StringConcat(
     if IsStoreToNonEscapedObject(&raw const (*node).base.base.base.base.base.base) {
         op_shl_char_traits_i8_i8_ptr(os, c" 🪦".as_ptr());
     }
-    if !skip_targets {}
 }
 
 pub unsafe fn PrintImpl_StringEqual(
@@ -7827,7 +7528,6 @@ pub unsafe fn PrintImpl_StringEqual(
     if IsStoreToNonEscapedObject(&raw const (*node).base.base) {
         op_shl_char_traits_i8_i8_ptr(os, c" 🪦".as_ptr());
     }
-    if !skip_targets {}
 }
 
 pub unsafe fn PrintImpl_StringIndexOf(
@@ -7846,7 +7546,6 @@ pub unsafe fn PrintImpl_StringIndexOf(
     if IsStoreToNonEscapedObject(&raw const (*node).base.base.base.base.base.base) {
         op_shl_char_traits_i8_i8_ptr(os, c" 🪦".as_ptr());
     }
-    if !skip_targets {}
 }
 
 pub unsafe fn PrintImpl_StringLength(
@@ -7865,7 +7564,6 @@ pub unsafe fn PrintImpl_StringLength(
     if IsStoreToNonEscapedObject(&raw const (*node).base.base.base.base.base.base) {
         op_shl_char_traits_i8_i8_ptr(os, c" 🪦".as_ptr());
     }
-    if !skip_targets {}
 }
 
 pub unsafe fn PrintImpl_StringLocaleCompareIntl(
@@ -7884,7 +7582,6 @@ pub unsafe fn PrintImpl_StringLocaleCompareIntl(
     if IsStoreToNonEscapedObject(&raw const (*node).base.base.base.base.base.base) {
         op_shl_char_traits_i8_i8_ptr(os, c" 🪦".as_ptr());
     }
-    if !skip_targets {}
 }
 
 pub unsafe fn PrintImpl_StringSlice(
@@ -7903,7 +7600,6 @@ pub unsafe fn PrintImpl_StringSlice(
     if IsStoreToNonEscapedObject(&raw const (*node).base.base.base.base.base.base) {
         op_shl_char_traits_i8_i8_ptr(os, c" 🪦".as_ptr());
     }
-    if !skip_targets {}
 }
 
 pub unsafe fn PrintImpl_StringSubstring(
@@ -7922,7 +7618,6 @@ pub unsafe fn PrintImpl_StringSubstring(
     if IsStoreToNonEscapedObject(&raw const (*node).base.base.base.base.base.base) {
         op_shl_char_traits_i8_i8_ptr(os, c" 🪦".as_ptr());
     }
-    if !skip_targets {}
 }
 
 pub unsafe fn PrintImpl_Switch(os: *mut ostream, node: *const Switch, has_regalloc_data: bool, skip_targets: bool) {
@@ -7956,7 +7651,6 @@ pub unsafe fn PrintImpl_TaggedCountLeadingZeros(
     if IsStoreToNonEscapedObject(&raw const (*node).base.base.base.base.base.base) {
         op_shl_char_traits_i8_i8_ptr(os, c" 🪦".as_ptr());
     }
-    if !skip_targets {}
 }
 
 pub unsafe fn PrintImpl_TaggedEqual(
@@ -7975,7 +7669,6 @@ pub unsafe fn PrintImpl_TaggedEqual(
     if IsStoreToNonEscapedObject(&raw const (*node).base.base.base.base.base.base) {
         op_shl_char_traits_i8_i8_ptr(os, c" 🪦".as_ptr());
     }
-    if !skip_targets {}
 }
 
 pub unsafe fn PrintImpl_TaggedIndexConstant(
@@ -7994,7 +7687,6 @@ pub unsafe fn PrintImpl_TaggedIndexConstant(
     if IsStoreToNonEscapedObject(&raw const (*node).base.base.base.base.base.base) {
         op_shl_char_traits_i8_i8_ptr(os, c" 🪦".as_ptr());
     }
-    if !skip_targets {}
 }
 
 pub unsafe fn PrintImpl_TaggedNotEqual(
@@ -8013,7 +7705,6 @@ pub unsafe fn PrintImpl_TaggedNotEqual(
     if IsStoreToNonEscapedObject(&raw const (*node).base.base.base.base.base.base) {
         op_shl_char_traits_i8_i8_ptr(os, c" 🪦".as_ptr());
     }
-    if !skip_targets {}
 }
 
 pub unsafe fn PrintImpl_TestInstanceOf(
@@ -8032,7 +7723,6 @@ pub unsafe fn PrintImpl_TestInstanceOf(
     if IsStoreToNonEscapedObject(&raw const (*node).base.base.base.base.base.base) {
         op_shl_char_traits_i8_i8_ptr(os, c" 🪦".as_ptr());
     }
-    if !skip_targets {}
 }
 
 pub unsafe fn PrintImpl_TestTypeOf(
@@ -8051,7 +7741,6 @@ pub unsafe fn PrintImpl_TestTypeOf(
     if IsStoreToNonEscapedObject(&raw const (*node).base.base) {
         op_shl_char_traits_i8_i8_ptr(os, c" 🪦".as_ptr());
     }
-    if !skip_targets {}
 }
 
 pub unsafe fn PrintImpl_TestUndetectable(
@@ -8070,7 +7759,6 @@ pub unsafe fn PrintImpl_TestUndetectable(
     if IsStoreToNonEscapedObject(&raw const (*node).base.base.base.base.base.base) {
         op_shl_char_traits_i8_i8_ptr(os, c" 🪦".as_ptr());
     }
-    if !skip_targets {}
 }
 
 pub unsafe fn PrintImpl_Throw(os: *mut ostream, node: *const Throw, has_regalloc_data: bool, skip_targets: bool) {
@@ -8083,7 +7771,6 @@ pub unsafe fn PrintImpl_Throw(os: *mut ostream, node: *const Throw, has_regalloc
     if IsStoreToNonEscapedObject(&raw const (*node).base.base.base.base.base.base) {
         op_shl_char_traits_i8_i8_ptr(os, c" 🪦".as_ptr());
     }
-    if !skip_targets {}
 }
 
 pub unsafe fn PrintImpl_ThrowIfNotCallable(
@@ -8101,7 +7788,6 @@ pub unsafe fn PrintImpl_ThrowIfNotCallable(
     if IsStoreToNonEscapedObject(&raw const (*node).base.base.base.base.base) {
         op_shl_char_traits_i8_i8_ptr(os, c" 🪦".as_ptr());
     }
-    if !skip_targets {}
 }
 
 pub unsafe fn PrintImpl_ThrowIfNotSuperConstructor(
@@ -8119,7 +7805,6 @@ pub unsafe fn PrintImpl_ThrowIfNotSuperConstructor(
     if IsStoreToNonEscapedObject(&raw const (*node).base.base.base.base.base) {
         op_shl_char_traits_i8_i8_ptr(os, c" 🪦".as_ptr());
     }
-    if !skip_targets {}
 }
 
 pub unsafe fn PrintImpl_ThrowReferenceErrorIfTdzHole(
@@ -8137,7 +7822,6 @@ pub unsafe fn PrintImpl_ThrowReferenceErrorIfTdzHole(
     if IsStoreToNonEscapedObject(&raw const (*node).base.base.base.base.base) {
         op_shl_char_traits_i8_i8_ptr(os, c" 🪦".as_ptr());
     }
-    if !skip_targets {}
 }
 
 pub unsafe fn PrintImpl_c330(
@@ -8155,7 +7839,6 @@ pub unsafe fn PrintImpl_c330(
     if IsStoreToNonEscapedObject(&raw const (*node).base.base.base.base.base) {
         op_shl_char_traits_i8_i8_ptr(os, c" 🪦".as_ptr());
     }
-    if !skip_targets {}
 }
 
 pub unsafe fn PrintImpl_ThrowSuperNotCalledIfTdzHole(
@@ -8173,7 +7856,6 @@ pub unsafe fn PrintImpl_ThrowSuperNotCalledIfTdzHole(
     if IsStoreToNonEscapedObject(&raw const (*node).base.base.base.base.base) {
         op_shl_char_traits_i8_i8_ptr(os, c" 🪦".as_ptr());
     }
-    if !skip_targets {}
 }
 
 pub unsafe fn PrintImpl_ToBoolean(
@@ -8192,7 +7874,6 @@ pub unsafe fn PrintImpl_ToBoolean(
     if IsStoreToNonEscapedObject(&raw const (*node).base.base.base.base.base.base) {
         op_shl_char_traits_i8_i8_ptr(os, c" 🪦".as_ptr());
     }
-    if !skip_targets {}
 }
 
 pub unsafe fn PrintImpl_ToBooleanLogicalNot(
@@ -8211,7 +7892,6 @@ pub unsafe fn PrintImpl_ToBooleanLogicalNot(
     if IsStoreToNonEscapedObject(&raw const (*node).base.base.base.base.base.base) {
         op_shl_char_traits_i8_i8_ptr(os, c" 🪦".as_ptr());
     }
-    if !skip_targets {}
 }
 
 pub unsafe fn PrintImpl_ToName(os: *mut ostream, node: *const ToName, has_regalloc_data: bool, skip_targets: bool) {
@@ -8225,7 +7905,6 @@ pub unsafe fn PrintImpl_ToName(os: *mut ostream, node: *const ToName, has_regall
     if IsStoreToNonEscapedObject(&raw const (*node).base.base.base.base.base.base) {
         op_shl_char_traits_i8_i8_ptr(os, c" 🪦".as_ptr());
     }
-    if !skip_targets {}
 }
 
 pub unsafe fn PrintImpl_ToNumberOrNumeric(
@@ -8244,7 +7923,6 @@ pub unsafe fn PrintImpl_ToNumberOrNumeric(
     if IsStoreToNonEscapedObject(&raw const (*node).base.base) {
         op_shl_char_traits_i8_i8_ptr(os, c" 🪦".as_ptr());
     }
-    if !skip_targets {}
 }
 
 pub unsafe fn PrintImpl_ToObject(os: *mut ostream, node: *const ToObject, has_regalloc_data: bool, skip_targets: bool) {
@@ -8258,7 +7936,6 @@ pub unsafe fn PrintImpl_ToObject(os: *mut ostream, node: *const ToObject, has_re
     if IsStoreToNonEscapedObject(&raw const (*node).base.base.base.base.base.base) {
         op_shl_char_traits_i8_i8_ptr(os, c" 🪦".as_ptr());
     }
-    if !skip_targets {}
 }
 
 pub unsafe fn PrintImpl_ToString(os: *mut ostream, node: *const ToString, has_regalloc_data: bool, skip_targets: bool) {
@@ -8272,7 +7949,6 @@ pub unsafe fn PrintImpl_ToString(os: *mut ostream, node: *const ToString, has_re
     if IsStoreToNonEscapedObject(&raw const (*node).base.base.base.base.base.base) {
         op_shl_char_traits_i8_i8_ptr(os, c" 🪦".as_ptr());
     }
-    if !skip_targets {}
 }
 
 pub unsafe fn PrintImpl_TransitionAndStoreArrayElement(
@@ -8290,7 +7966,6 @@ pub unsafe fn PrintImpl_TransitionAndStoreArrayElement(
     if IsStoreToNonEscapedObject(&raw const (*node).base.base.base.base.base) {
         op_shl_char_traits_i8_i8_ptr(os, c" 🪦".as_ptr());
     }
-    if !skip_targets {}
 }
 
 pub unsafe fn PrintImpl_TransitionElementsKind(
@@ -8309,7 +7984,6 @@ pub unsafe fn PrintImpl_TransitionElementsKind(
     if IsStoreToNonEscapedObject(&raw const (*node).base.base.base.base.base.base) {
         op_shl_char_traits_i8_i8_ptr(os, c" 🪦".as_ptr());
     }
-    if !skip_targets {}
 }
 
 pub unsafe fn PrintImpl_TransitionElementsKindOrCheckMap(
@@ -8327,7 +8001,6 @@ pub unsafe fn PrintImpl_TransitionElementsKindOrCheckMap(
     if IsStoreToNonEscapedObject(&raw const (*node).base.base.base.base.base) {
         op_shl_char_traits_i8_i8_ptr(os, c" 🪦".as_ptr());
     }
-    if !skip_targets {}
 }
 
 pub unsafe fn PrintImpl_Trap(os: *mut ostream, node: *const Trap, has_regalloc_data: bool, skip_targets: bool) {
@@ -8340,7 +8013,6 @@ pub unsafe fn PrintImpl_Trap(os: *mut ostream, node: *const Trap, has_regalloc_d
     if IsStoreToNonEscapedObject(&raw const (*node).base.base.base.base.base) {
         op_shl_char_traits_i8_i8_ptr(os, c" 🪦".as_ptr());
     }
-    if !skip_targets {}
 }
 
 pub unsafe fn PrintImpl_9881(
@@ -8358,7 +8030,6 @@ pub unsafe fn PrintImpl_9881(
     if IsStoreToNonEscapedObject(&raw const (*node).base.base.base.base.base.base) {
         op_shl_char_traits_i8_i8_ptr(os, c" 🪦".as_ptr());
     }
-    if !skip_targets {}
 }
 
 pub unsafe fn PrintImpl_ceb1(
@@ -8377,7 +8048,6 @@ pub unsafe fn PrintImpl_ceb1(
     if IsStoreToNonEscapedObject(&raw const (*node).base.base) {
         op_shl_char_traits_i8_i8_ptr(os, c" 🪦".as_ptr());
     }
-    if !skip_targets {}
 }
 
 pub unsafe fn PrintImpl_TruncateFloat64AsSafeIntToInt32(
@@ -8395,7 +8065,6 @@ pub unsafe fn PrintImpl_TruncateFloat64AsSafeIntToInt32(
     if IsStoreToNonEscapedObject(&raw const (*node).base.base.base.base.base.base) {
         op_shl_char_traits_i8_i8_ptr(os, c" 🪦".as_ptr());
     }
-    if !skip_targets {}
 }
 
 pub unsafe fn PrintImpl_TruncateFloat64ToInt32(
@@ -8414,7 +8083,6 @@ pub unsafe fn PrintImpl_TruncateFloat64ToInt32(
     if IsStoreToNonEscapedObject(&raw const (*node).base.base.base.base.base.base) {
         op_shl_char_traits_i8_i8_ptr(os, c" 🪦".as_ptr());
     }
-    if !skip_targets {}
 }
 
 pub unsafe fn PrintImpl_5ac7(
@@ -8432,7 +8100,6 @@ pub unsafe fn PrintImpl_5ac7(
     if IsStoreToNonEscapedObject(&raw const (*node).base.base.base.base.base.base) {
         op_shl_char_traits_i8_i8_ptr(os, c" 🪦".as_ptr());
     }
-    if !skip_targets {}
 }
 
 pub unsafe fn PrintImpl_TruncateHoleyFloat64ToInt32(
@@ -8451,7 +8118,6 @@ pub unsafe fn PrintImpl_TruncateHoleyFloat64ToInt32(
     if IsStoreToNonEscapedObject(&raw const (*node).base.base.base.base.base.base) {
         op_shl_char_traits_i8_i8_ptr(os, c" 🪦".as_ptr());
     }
-    if !skip_targets {}
 }
 
 pub unsafe fn PrintImpl_TruncateUint32ToInt32(
@@ -8470,7 +8136,6 @@ pub unsafe fn PrintImpl_TruncateUint32ToInt32(
     if IsStoreToNonEscapedObject(&raw const (*node).base.base.base.base.base.base) {
         op_shl_char_traits_i8_i8_ptr(os, c" 🪦".as_ptr());
     }
-    if !skip_targets {}
 }
 
 pub unsafe fn PrintImpl_1928(
@@ -8488,7 +8153,6 @@ pub unsafe fn PrintImpl_1928(
     if IsStoreToNonEscapedObject(&raw const (*node).base.base.base.base.base.base) {
         op_shl_char_traits_i8_i8_ptr(os, c" 🪦".as_ptr());
     }
-    if !skip_targets {}
 }
 
 pub unsafe fn PrintImpl_1dc9(
@@ -8507,7 +8171,6 @@ pub unsafe fn PrintImpl_1dc9(
     if IsStoreToNonEscapedObject(&raw const (*node).base.base) {
         op_shl_char_traits_i8_i8_ptr(os, c" 🪦".as_ptr());
     }
-    if !skip_targets {}
 }
 
 pub unsafe fn PrintImpl_TrustedConstant(
@@ -8526,7 +8189,6 @@ pub unsafe fn PrintImpl_TrustedConstant(
     if IsStoreToNonEscapedObject(&raw const (*node).base.base.base.base.base.base) {
         op_shl_char_traits_i8_i8_ptr(os, c" 🪦".as_ptr());
     }
-    if !skip_targets {}
 }
 
 pub unsafe fn PrintImpl_TurbofanStaticAssert(
@@ -8544,7 +8206,6 @@ pub unsafe fn PrintImpl_TurbofanStaticAssert(
     if IsStoreToNonEscapedObject(&raw const (*node).base.base.base.base.base) {
         op_shl_char_traits_i8_i8_ptr(os, c" 🪦".as_ptr());
     }
-    if !skip_targets {}
 }
 
 pub unsafe fn PrintImpl_Uint32Constant(
@@ -8563,7 +8224,6 @@ pub unsafe fn PrintImpl_Uint32Constant(
     if IsStoreToNonEscapedObject(&raw const (*node).base.base) {
         op_shl_char_traits_i8_i8_ptr(os, c" 🪦".as_ptr());
     }
-    if !skip_targets {}
 }
 
 pub unsafe fn PrintImpl_Uint32ToNumber(
@@ -8582,7 +8242,6 @@ pub unsafe fn PrintImpl_Uint32ToNumber(
     if IsStoreToNonEscapedObject(&raw const (*node).base.base.base.base.base.base) {
         op_shl_char_traits_i8_i8_ptr(os, c" 🪦".as_ptr());
     }
-    if !skip_targets {}
 }
 
 pub unsafe fn PrintImpl_Uint32ToUint8Clamped(
@@ -8601,7 +8260,6 @@ pub unsafe fn PrintImpl_Uint32ToUint8Clamped(
     if IsStoreToNonEscapedObject(&raw const (*node).base.base.base.base.base.base) {
         op_shl_char_traits_i8_i8_ptr(os, c" 🪦".as_ptr());
     }
-    if !skip_targets {}
 }
 
 pub unsafe fn PrintImpl_UnsafeFloat64ToHoleyFloat64(
@@ -8620,7 +8278,6 @@ pub unsafe fn PrintImpl_UnsafeFloat64ToHoleyFloat64(
     if IsStoreToNonEscapedObject(&raw const (*node).base.base.base.base.base.base) {
         op_shl_char_traits_i8_i8_ptr(os, c" 🪦".as_ptr());
     }
-    if !skip_targets {}
 }
 
 pub unsafe fn PrintImpl_UnsafeFloat64ToInt32(
@@ -8639,7 +8296,6 @@ pub unsafe fn PrintImpl_UnsafeFloat64ToInt32(
     if IsStoreToNonEscapedObject(&raw const (*node).base.base.base.base.base.base) {
         op_shl_char_traits_i8_i8_ptr(os, c" 🪦".as_ptr());
     }
-    if !skip_targets {}
 }
 
 pub unsafe fn PrintImpl_UnsafeHoleyFloat64ToFloat64(
@@ -8658,7 +8314,6 @@ pub unsafe fn PrintImpl_UnsafeHoleyFloat64ToFloat64(
     if IsStoreToNonEscapedObject(&raw const (*node).base.base.base.base.base.base) {
         op_shl_char_traits_i8_i8_ptr(os, c" 🪦".as_ptr());
     }
-    if !skip_targets {}
 }
 
 pub unsafe fn PrintImpl_UnsafeHoleyFloat64ToInt32(
@@ -8677,7 +8332,6 @@ pub unsafe fn PrintImpl_UnsafeHoleyFloat64ToInt32(
     if IsStoreToNonEscapedObject(&raw const (*node).base.base.base.base.base.base) {
         op_shl_char_traits_i8_i8_ptr(os, c" 🪦".as_ptr());
     }
-    if !skip_targets {}
 }
 
 pub unsafe fn PrintImpl_UnsafeInt32ToUint32(
@@ -8696,7 +8350,6 @@ pub unsafe fn PrintImpl_UnsafeInt32ToUint32(
     if IsStoreToNonEscapedObject(&raw const (*node).base.base.base.base.base.base) {
         op_shl_char_traits_i8_i8_ptr(os, c" 🪦".as_ptr());
     }
-    if !skip_targets {}
 }
 
 pub unsafe fn PrintImpl_UnsafeNumberOrOddballToFloat64(
@@ -8715,7 +8368,6 @@ pub unsafe fn PrintImpl_UnsafeNumberOrOddballToFloat64(
     if IsStoreToNonEscapedObject(&raw const (*node).base.base) {
         op_shl_char_traits_i8_i8_ptr(os, c" 🪦".as_ptr());
     }
-    if !skip_targets {}
 }
 
 pub unsafe fn PrintImpl_6376(
@@ -8734,7 +8386,6 @@ pub unsafe fn PrintImpl_6376(
     if IsStoreToNonEscapedObject(&raw const (*node).base.base) {
         op_shl_char_traits_i8_i8_ptr(os, c" 🪦".as_ptr());
     }
-    if !skip_targets {}
 }
 
 pub unsafe fn PrintImpl_UnsafeNumberToFloat64(
@@ -8753,7 +8404,6 @@ pub unsafe fn PrintImpl_UnsafeNumberToFloat64(
     if IsStoreToNonEscapedObject(&raw const (*node).base.base.base.base.base.base) {
         op_shl_char_traits_i8_i8_ptr(os, c" 🪦".as_ptr());
     }
-    if !skip_targets {}
 }
 
 pub unsafe fn PrintImpl_UnsafeSmiTagFloat64(
@@ -8772,7 +8422,6 @@ pub unsafe fn PrintImpl_UnsafeSmiTagFloat64(
     if IsStoreToNonEscapedObject(&raw const (*node).base.base.base.base.base.base) {
         op_shl_char_traits_i8_i8_ptr(os, c" 🪦".as_ptr());
     }
-    if !skip_targets {}
 }
 
 pub unsafe fn PrintImpl_UnsafeSmiTagHoleyFloat64(
@@ -8791,7 +8440,6 @@ pub unsafe fn PrintImpl_UnsafeSmiTagHoleyFloat64(
     if IsStoreToNonEscapedObject(&raw const (*node).base.base.base.base.base.base) {
         op_shl_char_traits_i8_i8_ptr(os, c" 🪦".as_ptr());
     }
-    if !skip_targets {}
 }
 
 pub unsafe fn PrintImpl_UnsafeSmiTagInt32(
@@ -8810,7 +8458,6 @@ pub unsafe fn PrintImpl_UnsafeSmiTagInt32(
     if IsStoreToNonEscapedObject(&raw const (*node).base.base.base.base.base.base) {
         op_shl_char_traits_i8_i8_ptr(os, c" 🪦".as_ptr());
     }
-    if !skip_targets {}
 }
 
 pub unsafe fn PrintImpl_UnsafeSmiTagIntPtr(
@@ -8829,7 +8476,6 @@ pub unsafe fn PrintImpl_UnsafeSmiTagIntPtr(
     if IsStoreToNonEscapedObject(&raw const (*node).base.base.base.base.base.base) {
         op_shl_char_traits_i8_i8_ptr(os, c" 🪦".as_ptr());
     }
-    if !skip_targets {}
 }
 
 pub unsafe fn PrintImpl_UnsafeSmiTagUint32(
@@ -8848,7 +8494,6 @@ pub unsafe fn PrintImpl_UnsafeSmiTagUint32(
     if IsStoreToNonEscapedObject(&raw const (*node).base.base.base.base.base.base) {
         op_shl_char_traits_i8_i8_ptr(os, c" 🪦".as_ptr());
     }
-    if !skip_targets {}
 }
 
 pub unsafe fn PrintImpl_UnsafeSmiUntag(
@@ -8867,7 +8512,6 @@ pub unsafe fn PrintImpl_UnsafeSmiUntag(
     if IsStoreToNonEscapedObject(&raw const (*node).base.base.base.base.base.base) {
         op_shl_char_traits_i8_i8_ptr(os, c" 🪦".as_ptr());
     }
-    if !skip_targets {}
 }
 
 pub unsafe fn PrintImpl_UnwrapStringWrapper(
@@ -8886,7 +8530,6 @@ pub unsafe fn PrintImpl_UnwrapStringWrapper(
     if IsStoreToNonEscapedObject(&raw const (*node).base.base.base.base.base.base) {
         op_shl_char_traits_i8_i8_ptr(os, c" 🪦".as_ptr());
     }
-    if !skip_targets {}
 }
 
 pub unsafe fn PrintImpl_UpdateJSArrayLength(
@@ -8905,7 +8548,6 @@ pub unsafe fn PrintImpl_UpdateJSArrayLength(
     if IsStoreToNonEscapedObject(&raw const (*node).base.base.base.base.base.base) {
         op_shl_char_traits_i8_i8_ptr(os, c" 🪦".as_ptr());
     }
-    if !skip_targets {}
 }
 
 pub unsafe fn PrintImpl_VirtualObject(
@@ -8924,7 +8566,6 @@ pub unsafe fn PrintImpl_VirtualObject(
     if IsStoreToNonEscapedObject(node as *const NodeBase) {
         op_shl_char_traits_i8_i8_ptr(os, c" 🪦".as_ptr());
     }
-    if !skip_targets {}
 }
 
 pub unsafe fn PrintImpl_WeakMapPrototypeGet(
@@ -8943,7 +8584,6 @@ pub unsafe fn PrintImpl_WeakMapPrototypeGet(
     if IsStoreToNonEscapedObject(&raw const (*node).base.base.base.base.base.base) {
         op_shl_char_traits_i8_i8_ptr(os, c" 🪦".as_ptr());
     }
-    if !skip_targets {}
 }
 
 pub unsafe fn RootToBoolean(index: RootIndex) -> bool {
@@ -29203,8 +28843,8 @@ impl AllocateElementsArray {
             ),
             Label::kFar,
         );
-        let mut element_size_log2: i32 = 0;
-        let mut map_index: RootIndex = 0;
+        let element_size_log2: i32;
+        let map_index: RootIndex;
         if IsDoubleElementsKind((*this).elements_kind_) {
             element_size_log2 = kDoubleSizeLog2;
             map_index = root_index::kFixedDoubleArrayMap;
@@ -30735,7 +30375,7 @@ impl UnsafeInt32ToUint32 {
     }
 
     pub unsafe fn GenerateCode(this: *mut Self, masm: *mut MaglevAssembler, state: *const ProcessingState) {
-        let value = ToRegister(Self::ValueInput(this));
+        ToRegister(Self::ValueInput(this));
     }
 }
 
@@ -33937,8 +33577,8 @@ impl CheckTypedArrayBounds {
         MaglevAssembler_TemporaryRegisterScope::ctor(temps, masm);
         let _temps = rt::guard(temps);
         let index = ToRegister(Self::IndexInput(this));
-        let mut length = RegisterBase_Register_16::no_reg();
         let length_constant = NodeBase::TryCast_IntPtrConstant(&raw mut (*Self::LengthInput(this).node()).base.base);
+        let length: Register;
         if !length_constant.is_null() {
             length = MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::Acquire(
                 temps as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
@@ -36631,7 +36271,7 @@ impl StringAt {
         let string = ToRegister(Self::StringInput(this));
         let index = ToRegister(Self::IndexInput(this));
         let char_code = string;
-        let done = ZoneLabelRef::new_MaglevAssembler_ptr(masm);
+        ZoneLabelRef::new_MaglevAssembler_ptr(masm);
         let mut cached_one_byte_string = Label::new();
         let mut save_registers = *NodeBase::register_snapshot(&raw const (*this).base.base.base.base.base.base);
         MaglevAssembler::StringCharCodeOrCodePointAt(
@@ -37962,7 +37602,7 @@ impl TruncateUint32ToInt32 {
     }
 
     pub unsafe fn GenerateCode(this: *mut Self, masm: *mut MaglevAssembler, state: *const ProcessingState) {
-        let value = ToRegister(Self::ValueInput(this));
+        ToRegister(Self::ValueInput(this));
     }
 }
 
@@ -41324,8 +40964,8 @@ impl InitialValue {
                     t_1.live()
                 }),
                 c")".as_ptr(),
-            )
-        };
+            );
+        }
     }
 }
 
@@ -42449,8 +42089,8 @@ impl Phi {
                     t_1.live()
                 }),
                 c")".as_ptr(),
-            )
-        };
+            );
+        }
     }
 }
 
@@ -43775,7 +43415,7 @@ impl BasicBlockRef {
     #[inline]
     pub unsafe fn ctor(this: *mut Self, ref_list_head: *mut Self) {
         *this = Self::new();
-        let old_next_ptr = Self::MoveToRefList(this, ref_list_head);
+        Self::MoveToRefList(this, ref_list_head);
     }
 
     // Change this ref to a direct basic block pointer, returning the old "next"
@@ -69464,7 +69104,6 @@ impl NodeBase {
     ) {
         let p_1 = Self::eager_deopt_info(this);
         EagerDeoptInfo::ctor(p_1, zone, deopt_frame, feedback_to_update);
-        p_1;
     }
 
     #[inline]
@@ -69478,7 +69117,6 @@ impl NodeBase {
     ) {
         let p_1 = Self::lazy_deopt_info(this);
         LazyDeoptInfo::ctor(p_1, zone, deopt_frame, result_location, result_size, feedback_to_update);
-        p_1;
     }
 
     #[inline]
@@ -149249,12 +148887,43 @@ pub static StoreFixedDoubleArrayElementT_8af5_kProperties_: rt::Const<OpProperti
 
 impl StoreFixedDoubleArrayElementT_StoreFixedDoubleArrayElement_3 {
     #[inline]
+    pub unsafe fn ElementsInput_const(this: *const Self) -> ConstInput {
+        NodeBase::input_const(&raw const (*this).base.base.base.base.base, 0)
+    }
+
+    #[inline]
     pub unsafe fn ElementsInput(this: *mut Self) -> Input {
         NodeBase::input(&raw mut (*this).base.base.base.base.base, 0)
     }
 
     #[inline]
+    pub unsafe fn IndexInput_const(this: *const Self) -> ConstInput {
+        NodeBase::input_const(&raw const (*this).base.base.base.base.base, 1)
+    }
+
+    #[inline]
     pub unsafe fn IndexInput(this: *mut Self) -> Input { NodeBase::input(&raw mut (*this).base.base.base.base.base, 1) }
+
+    #[inline]
+    pub unsafe fn IsElementsInputConstant(this: *const Self) -> bool {
+        IsConstantNode(NodeBase::opcode(
+            &raw const (*NodeBase::input_const(&raw const (*this).base.base.base.base.base, 0).node()).base.base,
+        ))
+    }
+
+    #[inline]
+    pub unsafe fn IsIndexInputConstant(this: *const Self) -> bool {
+        IsConstantNode(NodeBase::opcode(
+            &raw const (*NodeBase::input_const(&raw const (*this).base.base.base.base.base, 1).node()).base.base,
+        ))
+    }
+
+    #[inline]
+    pub unsafe fn IsValueInputConstant(this: *const Self) -> bool {
+        IsConstantNode(NodeBase::opcode(
+            &raw const (*NodeBase::input_const(&raw const (*this).base.base.base.base.base, 2).node()).base.base,
+        ))
+    }
 
     #[inline]
     pub unsafe fn ValueInput_const(this: *const Self) -> ConstInput {
@@ -149273,12 +148942,48 @@ impl StoreFixedDoubleArrayElementT_StoreFixedDoubleArrayElement_3 {
 
 impl StoreFixedDoubleArrayElementT_8af5 {
     #[inline]
+    pub unsafe fn ElementsInput_const(this: *const Self) -> ConstInput {
+        NodeBase::input_const(&raw const (*this).base.base.base.base.base, 0)
+    }
+
+    #[inline]
     pub unsafe fn ElementsInput(this: *mut Self) -> Input {
         NodeBase::input(&raw mut (*this).base.base.base.base.base, 0)
     }
 
     #[inline]
+    pub unsafe fn IndexInput_const(this: *const Self) -> ConstInput {
+        NodeBase::input_const(&raw const (*this).base.base.base.base.base, 1)
+    }
+
+    #[inline]
     pub unsafe fn IndexInput(this: *mut Self) -> Input { NodeBase::input(&raw mut (*this).base.base.base.base.base, 1) }
+
+    #[inline]
+    pub unsafe fn IsElementsInputConstant(this: *const Self) -> bool {
+        IsConstantNode(NodeBase::opcode(
+            &raw const (*NodeBase::input_const(&raw const (*this).base.base.base.base.base, 0).node()).base.base,
+        ))
+    }
+
+    #[inline]
+    pub unsafe fn IsIndexInputConstant(this: *const Self) -> bool {
+        IsConstantNode(NodeBase::opcode(
+            &raw const (*NodeBase::input_const(&raw const (*this).base.base.base.base.base, 1).node()).base.base,
+        ))
+    }
+
+    #[inline]
+    pub unsafe fn IsValueInputConstant(this: *const Self) -> bool {
+        IsConstantNode(NodeBase::opcode(
+            &raw const (*NodeBase::input_const(&raw const (*this).base.base.base.base.base, 2).node()).base.base,
+        ))
+    }
+
+    #[inline]
+    pub unsafe fn ValueInput_const(this: *const Self) -> ConstInput {
+        NodeBase::input_const(&raw const (*this).base.base.base.base.base, 2)
+    }
 
     #[inline]
     pub unsafe fn ValueInput(this: *mut Self) -> Input { NodeBase::input(&raw mut (*this).base.base.base.base.base, 2) }

@@ -71,7 +71,7 @@ pub unsafe fn UncheckedCast_WasmInstanceObject_JSReceiver(value: Handle_JSReceiv
 
 #[inline]
 pub unsafe fn UncheckedCast_WasmTableObject_JSReceiver(value: Handle_JSReceiver) -> Handle_WasmTableObject {
-    Handle_WasmTableObject::new_usize_ptr(value.base.location())
+    Handle_WasmTableObject::new(value.base.location())
 }
 
 impl Handle_CppGCManaged_FuncData {

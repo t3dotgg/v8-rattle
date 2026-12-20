@@ -246,7 +246,7 @@ impl MaglevCompilationJob {
             SynchronizationPointSupport::Get(),
             string_view { __data_: c"MaglevExecuteJob".as_ptr(), __size_: 16 },
         );
-        let mut success = false;
+        let success: bool;
         {
             let _scope = rt::scoped(LocalIsolateScope::new(Self::info(this), local_isolate));
             success = MaglevCompiler::Compile(local_isolate, Self::info(this));

@@ -2654,7 +2654,7 @@ impl Pipeline {
         rt::local!(unparked_scope, UnparkedScopeIfNeeded);
         UnparkedScopeIfNeeded::ctor(unparked_scope, PipelineData::broker(Self::data(this)), true);
         let _unparked_scope = rt::guard(unparked_scope);
-        let mut success = false;
+        let success: bool;
         {
             let _scope_kind = rt::scoped(PhaseScopeKind::new(
                 PipelineData::pipeline_statistics((*this).data_),
@@ -2795,8 +2795,8 @@ impl Pipeline {
                 op_shl_char_traits_i8_i8_ptr(
                     op_shl_i8_char_traits_i8_allocator_i8(json_of as *mut ostream, t_1.live()),
                     c",\n".as_ptr(),
-                )
-            };
+                );
+            }
             JsonPrintAllSourceWithPositions(
                 json_of as *mut ostream,
                 PipelineData::info((*this).data_),

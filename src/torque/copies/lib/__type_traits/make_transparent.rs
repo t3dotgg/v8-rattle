@@ -8,14 +8,12 @@
 //
 // From third_party/libc++/src/include/__type_traits/make_transparent.h
 
-use crate::lib::__functional::operations::{less, less_string};
+use crate::lib::__functional::operations::less;
 use crate::lib::map::{
     __map_value_compare_string_2888, __map_value_compare_string_5332, __map_value_compare_string_a718,
     __map_value_compare_string_d2b3,
 };
-use crate::src::torque::copies::lib::__functional::operations::{
-    less_CppInclude, less_SourceId, less_const_Item_ptr, less_pair_TorqueMacro_ptr_SourceId,
-};
+use crate::src::torque::copies::lib::__functional::operations::{less_CppInclude, less_SourceId, less_const_Item_ptr};
 use crate::src::torque::copies::lib::map::{
     __map_value_compare_060f, __map_value_compare_73dc, __map_value_compare_9683, __map_value_compare_9c07,
     __map_value_compare_SourceId_11ea, __map_value_compare_SourceId_2240, __map_value_compare_SourceId_621f,
@@ -45,8 +43,6 @@ pub unsafe fn __as_transparent_c9bf(p1: __map_value_compare_060f) -> __map_value
 }
 
 pub unsafe fn __as_transparent_const_Item_ptr_bde2(p1: less_const_Item_ptr) -> less { rt::zeroed!(less) }
-
-pub unsafe fn __as_transparent_9c97(p1: less_pair_TorqueMacro_ptr_SourceId) -> less { rt::zeroed!(less) }
 
 pub unsafe fn __as_transparent_string_96a3(p1: __map_value_compare_string_b5f7) -> __map_value_compare_string_cc81 {
     __map_value_compare_string_cc81::new()
@@ -107,8 +103,6 @@ pub unsafe fn __as_transparent_string_d9b5(p1: __map_value_compare_string_2702) 
 pub unsafe fn __as_transparent_string_cf54(p1: __map_value_compare_string_ece2) -> __map_value_compare_string_5280 {
     __map_value_compare_string_5280::__Cr_new_672dd()
 }
-
-pub unsafe fn __as_transparent_string_less_string_0(p1: less_string) -> less { rt::zeroed!(less) }
 
 pub unsafe fn __as_transparent_CppInclude_less_CppInclude_0(p1: less_CppInclude) -> less { rt::zeroed!(less) }
 

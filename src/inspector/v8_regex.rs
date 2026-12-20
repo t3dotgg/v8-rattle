@@ -42,8 +42,8 @@ impl V8Regex {
             {
                 rt::temp!(t_1, String16);
                 String16::ctor_i8_ptr(t_1.p(), c"terminated".as_ptr());
-                String16::v8_inspector_op_assign_String16_ref_3cee2(&raw mut (*this).m_errorMessage, t_1.live())
-            };
+                String16::v8_inspector_op_assign_String16_ref_3cee2(&raw mut (*this).m_errorMessage, t_1.live());
+            }
             return;
         }
         rt::local!(contextScope, Context_Scope);
@@ -82,14 +82,14 @@ impl V8Regex {
                         &raw const t_3
                     })),
                 );
-                String16::v8_inspector_op_assign_String16_ref_3cee2(&raw mut (*this).m_errorMessage, t_2.live())
-            };
+                String16::v8_inspector_op_assign_String16_ref_3cee2(&raw mut (*this).m_errorMessage, t_2.live());
+            }
         } else {
             {
                 rt::temp!(t_4, String16);
                 String16::ctor_i8_ptr(t_4.p(), c"Internal error".as_ptr());
-                String16::v8_inspector_op_assign_String16_ref_3cee2(&raw mut (*this).m_errorMessage, t_4.live())
-            };
+                String16::v8_inspector_op_assign_String16_ref_3cee2(&raw mut (*this).m_errorMessage, t_4.live());
+            }
         }
     }
 

@@ -445,8 +445,8 @@ impl V8ConsoleMessage {
             {
                 rt::temp!(t_3, String16);
                 String16::ctor(t_3.p());
-                String16::v8_inspector_op_assign_String16_ref_3cee2(&raw mut (*this).m_url, t_3.live())
-            };
+                String16::v8_inspector_op_assign_String16_ref_3cee2(&raw mut (*this).m_url, t_3.live());
+            }
         } else {
             String16::v8_inspector_op_assign_String16_ref_1bcf5(&raw mut (*this).m_url, url);
         }
@@ -487,26 +487,26 @@ impl V8ConsoleMessage {
             {
                 rt::temp!(t_1, String16);
                 String16::ctor_i8_ptr(t_1.p(), *ConsoleMessage_LevelEnum_Debug.p());
-                String16::v8_inspector_op_assign_String16_ref_3cee2(level_, t_1.live())
-            };
+                String16::v8_inspector_op_assign_String16_ref_3cee2(level_, t_1.live());
+            }
         } else if (*this).m_type == console_api_type::kError || (*this).m_type == console_api_type::kAssert {
             {
                 rt::temp!(t_2, String16);
                 String16::ctor_i8_ptr(t_2.p(), *ConsoleMessage_LevelEnum_Error.p());
-                String16::v8_inspector_op_assign_String16_ref_3cee2(level_, t_2.live())
-            };
+                String16::v8_inspector_op_assign_String16_ref_3cee2(level_, t_2.live());
+            }
         } else if (*this).m_type == console_api_type::kWarning {
             {
                 rt::temp!(t_3, String16);
                 String16::ctor_i8_ptr(t_3.p(), *ConsoleMessage_LevelEnum_Warning.p());
-                String16::v8_inspector_op_assign_String16_ref_3cee2(level_, t_3.live())
-            };
+                String16::v8_inspector_op_assign_String16_ref_3cee2(level_, t_3.live());
+            }
         } else if (*this).m_type == console_api_type::kInfo {
             {
                 rt::temp!(t_4, String16);
                 String16::ctor_i8_ptr(t_4.p(), *ConsoleMessage_LevelEnum_Info.p());
-                String16::v8_inspector_op_assign_String16_ref_3cee2(level_, t_4.live())
-            };
+                String16::v8_inspector_op_assign_String16_ref_3cee2(level_, t_4.live());
+            }
         }
         let mut result: unique_ptr_ConsoleMessage = {
             rt::temp!(t_6, ConsoleMessage_ConsoleMessageBuilder_0);
@@ -975,8 +975,8 @@ impl V8ConsoleMessage {
                     &raw const t_7
                 });
                 let a_6 = t_4.live();
-                String16::v8_inspector_op_assign_String16_ref_3cee2(&raw mut (*message.op_arrow()).m_url, a_6)
-            };
+                String16::v8_inspector_op_assign_String16_ref_3cee2(&raw mut (*message.op_arrow()).m_url, a_6);
+            }
             let this_8 = stackTrace.op_arrow() as *const V8StackTraceImpl;
             (*message.op_arrow()).m_lineNumber = V8StackTraceImpl::topLineNumber(this_8) as u32;
             let this_9 = stackTrace.op_arrow() as *const V8StackTraceImpl;
@@ -1017,8 +1017,8 @@ impl V8ConsoleMessage {
                     rt::temp!(t_12, String16);
                     String16::ctor_i8_ptr(t_12.p(), c" ".as_ptr());
                     let a_13 = t_12.live() as *const String16;
-                    String16::op_add_assign(&raw mut (*message.op_arrow()).m_message, a_13)
-                };
+                    String16::op_add_assign(&raw mut (*message.op_arrow()).m_message, a_13);
+                }
             } else {
                 sep = true;
             }
@@ -1026,8 +1026,8 @@ impl V8ConsoleMessage {
                 rt::temp!(t_14, String16);
                 V8ValueStringBuilder::toString_Local_Value(t_14.p(), arg, v8Context);
                 let a_15 = t_14.live() as *const String16;
-                String16::op_add_assign(&raw mut (*message.op_arrow()).m_message, a_15)
-            };
+                String16::op_add_assign(&raw mut (*message.op_arrow()).m_message, a_15);
+            }
         }
         let mut clientLevel: Isolate_MessageErrorLevel = Isolate::kMessageInfo;
         if type_ == console_api_type::kDebug || type_ == console_api_type::kCount || type_ == console_api_type::kTimeEnd
@@ -1131,8 +1131,8 @@ impl V8ConsoleMessage {
             {
                 rt::temp!(t_1, String16);
                 String16::ctor_i8_ptr(t_1.p(), c"<message collected>".as_ptr());
-                String16::v8_inspector_op_assign_String16_ref_3cee2(&raw mut (*this).m_message, t_1.live())
-            };
+                String16::v8_inspector_op_assign_String16_ref_3cee2(&raw mut (*this).m_message, t_1.live());
+            }
         }
         vector_shared_ptr_Global_Value::clear(&raw mut (*this).m_arguments);
         (*this).m_v8Size = 0;
@@ -1160,11 +1160,6 @@ pub unsafe fn TraceV8ConsoleMessageEvent(origin: V8MessageOrigin, type_: Console
     // Change in this function requires adjustment of Catapult/Telemetry metric
     // tracing/tracing/metrics/console_error_metric.html.
     // See https://crbug.com/880432
-    if origin != v8_message_origin::kException {
-        if type_ != console_api_type::kError {
-            if type_ == console_api_type::kAssert {}
-        }
-    }
 }
 
 impl V8ConsoleMessageStorage {

@@ -36,7 +36,7 @@ use crate::test_::cctest::copies::lib::__algorithm::find_if::find_if_d616;
 use crate::test_::cctest::copies::lib::__functional::function::__Cr_function_fn_3a4ab;
 use crate::test_::cctest::copies::lib::__iterator::access::{end_map_string_SymbolInfo, end_vector_SymbolVectorElem};
 use crate::test_::cctest::copies::lib::__iterator::wrap_iter::{__wrap_iter_SymbolVectorElem_ptr, op_eq};
-use crate::test_::cctest::copies::lib::__utility::pair::{pair_7df4, pair_const_string_SymbolInfo};
+use crate::test_::cctest::copies::lib::__utility::pair::pair_const_string_SymbolInfo;
 use crate::test_::cctest::copies::lib::__vector::vector::vector_SymbolVectorElem;
 use crate::test_::cctest::copies::lib::map::{
     __map_const_iterator_84d7, map_string_SymbolInfo, op_eq___map_const_iterator_84d7_ref,
@@ -1612,8 +1612,8 @@ impl RegexParser {
             {
                 rt::temp!(t_3, string);
                 ssub_match::to_string(t_3.p(), smatch::op_index(match_, Self::kDefRegex as usize));
-                string::append_string_ref(new_pattern, t_3.live())
-            };
+                string::append_string_ref(new_pattern, t_3.live());
+            }
             string::append(new_pattern, c")".as_ptr());
         } else {
             let symbol_map_iter = map_string_SymbolInfo::find(&raw const (*this).map_, &raw const symbol_name);
@@ -1688,8 +1688,8 @@ impl RegexParser {
             {
                 rt::temp!(t_1, string);
                 ssub_match::to_string(t_1.p(), smatch::prefix(&raw const match_));
-                string::append_string_ref(raw_pattern, t_1.live())
-            };
+                string::append_string_ref(raw_pattern, t_1.live());
+            }
             let status = Self::ProcessSymbol(this, &raw const match_, symbols_refs, raw_pattern);
             if status != regex_parser_status::kSuccess {
                 return status;
@@ -1754,7 +1754,7 @@ impl RegexParser {
                 );
                 let _elem = rt::guard(elem);
                 if RegexParser_SymbolVectorElem::is_def(elem) {
-                    let emplace_res: pair_7df4 = {
+                    {
                         rt::temp!(t_2, string);
                         rt::temp!(t_1, RegexParser_SymbolInfo);
                         map_string_SymbolInfo::emplace_string_ref_SymbolInfo(
@@ -1767,8 +1767,8 @@ impl RegexParser {
                                 });
                                 t_1.live()
                             },
-                        )
-                    };
+                        );
+                    }
                 }
             }
             vec_pos = vec_pos.wrapping_add(1);

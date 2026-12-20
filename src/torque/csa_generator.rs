@@ -106,8 +106,8 @@ impl CSAGenerator {
                                 ));
                                 t_1.live()
                             },
-                        )
-                    };
+                        );
+                    }
                     first = false;
                 }
                 BottomOffset::op_inc(&raw mut i);
@@ -132,8 +132,8 @@ impl CSAGenerator {
                         if Block::IsDeferred(block) { c"kDeferred".as_ptr() } else { c"kNonDeferred".as_ptr() },
                     ),
                     c");\n".as_ptr(),
-                )
-            };
+                );
+            }
         }
         Self::EmitInstruction(
             this,
@@ -173,13 +173,13 @@ impl CSAGenerator {
                         },
                     ),
                     c".is_used()) {\n".as_ptr(),
-                )
-            };
+                );
+            }
             {
                 rt::temp!(t_4, Stack_string);
                 rt::ok!(Self::EmitBlock(t_4.p(), this, block));
-                t_4.live()
-            };
+                t_4.live();
+            }
             op_shl_char_traits_i8_i8_ptr(TorqueCodeGenerator::out(this as *mut TorqueCodeGenerator), c"  }\n".as_ptr());
             // All declarations have been printed now, so we can append the buffered
             // output and redirect back to the original output stream.
@@ -189,8 +189,8 @@ impl CSAGenerator {
                 op_shl_i8_char_traits_i8_allocator_i8(TorqueCodeGenerator::out(this as *mut TorqueCodeGenerator), {
                     stringstream::str__const(t_5.p(), out_buffer);
                     t_5.live()
-                })
-            };
+                });
+            }
         }
         if ControlFlowGraph::end((*this).base.cfg_).to_bool() {
             op_shl_char_traits_i8_i8_ptr(TorqueCodeGenerator::out(this as *mut TorqueCodeGenerator), c"\n".as_ptr());
@@ -254,8 +254,8 @@ impl CSAGenerator {
                             Stack_string::Top(ret),
                         ),
                         c";\n".as_ptr(),
-                    )
-                };
+                    );
+                }
                 op_shl_i8_char_traits_i8_allocator_i8(
                     op_shl_char_traits_i8_i8_ptr((phi_names as *mut u8).add(16) as *mut ostream, c", &".as_ptr()),
                     Stack_string::Top(ret),
@@ -284,8 +284,8 @@ impl CSAGenerator {
                     },
                 ),
                 c");\n".as_ptr(),
-            )
-        };
+            );
+        }
         let range_1: *const vector_Instruction = Block::instructions_const(block);
         for instruction in
             rt::each(vector_Instruction::begin_const(range_1).__i_, vector_Instruction::end_const(range_1).__i_)
@@ -453,8 +453,8 @@ impl CSAGenerator {
                         Stack_string::Top(stack),
                     ),
                     c";\n".as_ptr(),
-                )
-            };
+                );
+            }
             i = i.wrapping_add(1);
         }
         op_shl_char_traits_i8_i8_ptr(TorqueCodeGenerator::out(this as *mut TorqueCodeGenerator), c"    ".as_ptr());
@@ -543,8 +543,8 @@ impl CSAGenerator {
                 {
                     rt::temp!(t_3, vector_string);
                     Stack_string::PopMany(t_3.p(), stack, slot_count);
-                    t_3.live()
-                };
+                    t_3.live();
+                }
             }
             reverse_iterator___wrap_iter_const_Type_ptr_ptr::op_inc(&raw mut begin_1);
         }
@@ -633,8 +633,8 @@ impl CSAGenerator {
                         Stack_string::Top(stack),
                     ),
                     c";\n".as_ptr(),
-                )
-            };
+                );
+            }
             i = i.wrapping_add(1);
         }
         op_shl_char_traits_i8_i8_ptr(TorqueCodeGenerator::out(this as *mut TorqueCodeGenerator), c"    ".as_ptr());
@@ -726,8 +726,8 @@ impl CSAGenerator {
                                 },
                             ),
                             c">".as_ptr(),
-                        )
-                    };
+                        );
+                    }
                 }
             }
         } else if op_eq_i8_char_traits_i8_allocator_i8(
@@ -811,8 +811,8 @@ impl CSAGenerator {
                         c">".as_ptr(),
                     );
                     t_10.live()
-                })
-            };
+                });
+            }
         } else if op_eq_i8_char_traits_i8_allocator_i8(
             Callable::ExternalName((*instruction).intrinsic as *const Callable),
             c"%FromConstexpr".as_ptr(),
@@ -1086,8 +1086,8 @@ impl CSAGenerator {
                         Stack_string::Top(stack),
                     ),
                     c";\n".as_ptr(),
-                )
-            };
+                );
+            }
             i = i.wrapping_add(1);
         }
         rt::local!(catch_name, string);
@@ -1136,8 +1136,8 @@ impl CSAGenerator {
                         string::ctor_0(t_6.p(), c"state_".as_ptr(), rt::zeroed!(allocator_i8));
                         t_6.live()
                     },
-                )
-            };
+                );
+            }
         }
         op_shl_char_traits_i8_i8_ptr(
             op_shl_i8_char_traits_i8_allocator_i8(
@@ -1240,8 +1240,8 @@ impl CSAGenerator {
                             vector_string::__Cr_back_1f0c5(&raw mut results),
                         ),
                         c";\n".as_ptr(),
-                    )
-                };
+                    );
+                }
                 i = i.wrapping_add(1);
             }
         }
@@ -1318,8 +1318,8 @@ impl CSAGenerator {
                                 ),
                             ),
                             c"(&ca_);\n".as_ptr(),
-                        )
-                    };
+                        );
+                    }
                     j = j.wrapping_add(1);
                 }
                 op_shl_char_traits_i8_i8_ptr(
@@ -1380,8 +1380,8 @@ impl CSAGenerator {
                         string::ctor_0(t_9.p(), c"state_".as_ptr(), rt::zeroed!(allocator_i8));
                         t_9.live()
                     },
-                )
-            };
+                );
+            }
         }
         op_shl_char_traits_i8_i8_ptr(
             op_shl_i8_char_traits_i8_allocator_i8(
@@ -1450,8 +1450,8 @@ impl CSAGenerator {
                         );
                         t_10.live()
                     },
-                )
-            };
+                );
+            }
             let input_definitions: *const Stack_DefinitionLocation = Block::InputDefinitions(
                 *optional_Block_ptr::op_deref_const(&raw const (*instruction).return_continuation),
             );
@@ -1514,8 +1514,8 @@ impl CSAGenerator {
                         );
                         t_11.live()
                     },
-                )
-            };
+                );
+            }
             let label_definitions: *const Stack_DefinitionLocation =
                 Block::InputDefinitions(*vector_Block_ptr::op_index_const(&raw const (*instruction).label_blocks, l));
             let mut i = BottomOffset { offset: 0 };
@@ -1629,8 +1629,8 @@ impl CSAGenerator {
                     &raw const result_name,
                 ),
                 c";\n".as_ptr(),
-            )
-        };
+            );
+        }
         // We assume here that the CodeAssemblerState will outlive any usage of
         // the generated std::function that binds it. Likewise, copies of TNode values
         // are only valid during generation of the current builtin.
@@ -1751,8 +1751,8 @@ impl CSAGenerator {
                     string::__Cr_op_assign_string_ref_7549b(
                         vector_string::__Cr_op_index_usize_17402(result_names, i),
                         a_2,
-                    )
-                };
+                    );
+                }
                 {
                     rt::temp!(t_4, string);
                     op_shl_char_traits_i8_i8_ptr(
@@ -1776,8 +1776,8 @@ impl CSAGenerator {
                             vector_string::__Cr_op_index_usize_17402(result_names, i),
                         ),
                         c";\n".as_ptr(),
-                    )
-                };
+                    );
+                }
                 i = i.wrapping_add(1);
             }
             rt::local!(lhs_name, string);
@@ -1804,8 +1804,8 @@ impl CSAGenerator {
                                 *vector_const_Type_ptr::op_index(result_types, 0)
                             ));
                             t_5.live()
-                        })
-                    };
+                        });
+                    }
                 }
                 2 => {
                     // If a builtin returns two values, the return type is represented as a
@@ -1828,8 +1828,8 @@ impl CSAGenerator {
                                 vector_string::__Cr_op_index_usize_17402(result_names, 1),
                             );
                             t_6.live()
-                        })
-                    };
+                        });
+                    }
                     {
                         rt::temp!(t_12, string);
                         rt::temp!(t_11, string);
@@ -1877,8 +1877,8 @@ impl CSAGenerator {
                                 c">".as_ptr(),
                             );
                             t_8.live()
-                        })
-                    };
+                        });
+                    }
                     op_shl_char_traits_i8_i8_ptr(
                         op_shl_i8_char_traits_i8_allocator_i8(
                             op_shl_char_traits_i8_i8_ptr(
@@ -2131,8 +2131,8 @@ impl CSAGenerator {
                 string::__Cr_op_assign_string_ref_7549b(ret, {
                     TorqueCodeGenerator::FreshCatchName(t_1.p(), this as *mut TorqueCodeGenerator);
                     t_1.live()
-                })
-            };
+                });
+            }
             op_shl_char_traits_i8_i8_ptr(
                 op_shl_i8_char_traits_i8_allocator_i8(
                     op_shl_char_traits_i8_i8_ptr(
@@ -2227,8 +2227,8 @@ impl CSAGenerator {
                         },
                     ),
                     c";\n".as_ptr(),
-                )
-            };
+                );
+            }
             {
                 rt::temp!(t_2, string);
                 op_shl_char_traits_i8_i8_ptr(
@@ -2253,8 +2253,8 @@ impl CSAGenerator {
                         },
                     ),
                     c");\n".as_ptr(),
-                )
-            };
+                );
+            }
             op_shl_i8_char_traits_i8_allocator_i8(
                 op_shl_char_traits_i8_i8_ptr(
                     TorqueCodeGenerator::out(this as *mut TorqueCodeGenerator),
@@ -2294,8 +2294,8 @@ impl CSAGenerator {
                                     );
                                     t_3.live()
                                 },
-                            )
-                        };
+                            );
+                        }
                     }
                 }
                 BottomOffset::op_inc(&raw mut i);
@@ -2337,8 +2337,8 @@ impl CSAGenerator {
                 vector_const_Type_ptr::__Cr_op_assign_vector_const_Type_ptr_ref_72ad9(&raw mut result_types, {
                     rt::ok!(LowerType(t_1.p(), return_type));
                     t_1.live()
-                })
-            };
+                });
+            }
         }
         if vector_const_Type_ptr::size(&raw const result_types) > 1 {
             {
@@ -2378,8 +2378,8 @@ impl CSAGenerator {
                             &raw const t_3
                         });
                         t_2.live()
-                    })
-                };
+                    });
+                }
                 {
                     rt::temp!(t_4, string);
                     op_shl_char_traits_i8_i8_ptr(
@@ -2403,8 +2403,8 @@ impl CSAGenerator {
                             result_name,
                         ),
                         c";\n".as_ptr(),
-                    )
-                };
+                    );
+                }
             }
             rt::local!(catch_name, string);
             Self::PreCallableExceptionPreparation(catch_name, this, (*instruction).catch_block);
@@ -2537,8 +2537,8 @@ impl CSAGenerator {
                     },
                 ),
                 c", std::vector<compiler::Node*>{".as_ptr(),
-            )
-        };
+            );
+        }
         let true_definitions: *const Stack_DefinitionLocation = Block::InputDefinitions((*instruction).if_true);
         let mut first: bool = true;
         let mut i = BottomOffset { offset: 0 };
@@ -2579,8 +2579,8 @@ impl CSAGenerator {
                     },
                 ),
                 c", std::vector<compiler::Node*>{".as_ptr(),
-            )
-        };
+            );
+        }
         let false_definitions: *const Stack_DefinitionLocation = Block::InputDefinitions((*instruction).if_false);
         first = true;
         let mut i = BottomOffset { offset: 0 };
@@ -2632,8 +2632,8 @@ impl CSAGenerator {
                     TorqueCodeGenerator::BlockName(t_1.p(), this as *mut TorqueCodeGenerator, (*instruction).if_true);
                     t_1.live()
                 },
-            )
-        };
+            );
+        }
         let true_definitions: *const Stack_DefinitionLocation = Block::InputDefinitions((*instruction).if_true);
         let mut i = BottomOffset { offset: 0 };
         while i.op_lt(Stack_string::AboveTop(stack)) {
@@ -2667,8 +2667,8 @@ impl CSAGenerator {
                     TorqueCodeGenerator::BlockName(t_2.p(), this as *mut TorqueCodeGenerator, (*instruction).if_false);
                     t_2.live()
                 },
-            )
-        };
+            );
+        }
         let false_definitions: *const Stack_DefinitionLocation = Block::InputDefinitions((*instruction).if_false);
         let mut i = BottomOffset { offset: 0 };
         while i.op_lt(Stack_string::AboveTop(stack)) {
@@ -2706,8 +2706,8 @@ impl CSAGenerator {
                     );
                     t_1.live()
                 },
-            )
-        };
+            );
+        }
         let destination_definitions: *const Stack_DefinitionLocation =
             Block::InputDefinitions((*instruction).destination);
         let mut i = BottomOffset { offset: 0 };
@@ -2756,8 +2756,8 @@ impl CSAGenerator {
                         },
                     ),
                     c";\n".as_ptr(),
-                )
-            };
+                );
+            }
             reverse_iterator___wrap_iter_const_string_ptr::op_inc(&raw mut it);
         }
         op_shl_char_traits_i8_i8_ptr(
@@ -2823,8 +2823,8 @@ impl CSAGenerator {
                     },
                 ),
                 c");\n".as_ptr(),
-            )
-        };
+            );
+        }
     }
 
     pub unsafe fn EmitInstruction_AbortInstruction_ref(
@@ -2887,8 +2887,8 @@ impl CSAGenerator {
                             },
                         ),
                         c", pos_stack);\n".as_ptr(),
-                    )
-                };
+                    );
+                }
                 op_shl_char_traits_i8_i8_ptr(
                     TorqueCodeGenerator::out(this as *mut TorqueCodeGenerator),
                     c"    }\n".as_ptr(),
@@ -3007,8 +3007,8 @@ impl CSAGenerator {
                     &raw const result_name,
                 ),
                 c";\n".as_ptr(),
-            )
-        };
+            );
+        }
         {
             rt::temp!(t_3, string);
             op_shl_char_traits_i8_i8_ptr(
@@ -3041,8 +3041,8 @@ impl CSAGenerator {
                     &raw const offset,
                 ),
                 c"});\n".as_ptr(),
-            )
-        };
+            );
+        }
     }
 
     pub unsafe fn EmitInstruction_StoreReferenceInstruction_ref(
@@ -3096,8 +3096,8 @@ impl CSAGenerator {
                     &raw const value,
                 ),
                 c");\n".as_ptr(),
-            )
-        };
+            );
+        }
     }
 }
 
@@ -3156,8 +3156,8 @@ pub unsafe fn GetBitFieldSpecialization(ret: *mut string, container: *const Type
                 &raw const container_type,
             ),
             c">".as_ptr(),
-        )
-    };
+        );
+    }
     stringstream::str__const(ret, stream);
 }
 
@@ -3229,8 +3229,8 @@ impl CSAGenerator {
                     &raw const result_name,
                 ),
                 c";\n".as_ptr(),
-            )
-        };
+            );
+        }
         if smi_tagged_type.to_bool() {
             // If the container is a SMI, then UncheckedCast is insufficient and we must
             // use a bit cast.
@@ -3251,8 +3251,8 @@ impl CSAGenerator {
                         c")".as_ptr(),
                     );
                     t_3.live()
-                })
-            };
+                });
+            }
         }
         {
             rt::temp!(t_5, string);
@@ -3308,8 +3308,8 @@ impl CSAGenerator {
                     &raw const bit_field_struct,
                 ),
                 c")));\n".as_ptr(),
-            )
-        };
+            );
+        }
     }
 
     pub unsafe fn EmitInstruction_StoreBitFieldInstruction_ref(
@@ -3389,8 +3389,8 @@ impl CSAGenerator {
                     &raw const result_name,
                 ),
                 c";\n".as_ptr(),
-            )
-        };
+            );
+        }
         if smi_tagged_type.to_bool() {
             // If the container is a SMI, then UncheckedCast is insufficient and we must
             // use a bit cast.
@@ -3411,8 +3411,8 @@ impl CSAGenerator {
                         c")".as_ptr(),
                     );
                     t_3.live()
-                })
-            };
+                });
+            }
         }
         let mut result_expression = rt::room!(string);
         {
@@ -3517,8 +3517,8 @@ impl CSAGenerator {
                         c")".as_ptr(),
                     );
                     t_19.live()
-                })
-            };
+                });
+            }
         }
         {
             rt::temp!(t_21, string);
@@ -3546,8 +3546,8 @@ impl CSAGenerator {
                     &raw const result_expression,
                 ),
                 c");\n".as_ptr(),
-            )
-        };
+            );
+        }
     }
 
     // static
@@ -3569,8 +3569,8 @@ impl CSAGenerator {
                             t_1.live()
                         }),
                         c"{".as_ptr(),
-                    )
-                };
+                    );
+                }
                 let mut first: bool = true;
                 let range_1: *const vector_Field = rt::ok!(AggregateType::fields(
                     *optional_const_StructType_ptr::__Cr_op_deref_6ef23(&raw mut struct_type) as *const AggregateType
@@ -3616,8 +3616,8 @@ impl CSAGenerator {
                             Stack_string::Peek(values, (*VisitResult::stack_range(result)).begin()),
                         ),
                         c"}".as_ptr(),
-                    )
-                };
+                    );
+                }
             }
         }
     }

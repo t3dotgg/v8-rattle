@@ -2963,8 +2963,8 @@ impl Registration_236f {
                     Status::ToString(t_1.p(), status, status_to_string_mode::kDefault);
                     t_1.live()
                 },
-            )
-        };
+            );
+        }
         // We use a direct call to PrintUserValue because we don't have a
         // corpus_type object to pass to PrintValue.
         let mut print_one_arg = Registration_236f_ReportBadSeed_Lambda_185 { seed, first: true };
@@ -2993,8 +2993,8 @@ impl Registration_93e9 {
                     Status::ToString(t_1.p(), status, status_to_string_mode::kDefault);
                     t_1.live()
                 },
-            )
-        };
+            );
+        }
         // We use a direct call to PrintUserValue because we don't have a
         // corpus_type object to pass to PrintValue.
         let mut print_one_arg = Registration_93e9_ReportBadSeed_Lambda_185 { seed, first: true };
@@ -3023,8 +3023,8 @@ impl Registration_230c {
                     Status::ToString(t_1.p(), status, status_to_string_mode::kDefault);
                     t_1.live()
                 },
-            )
-        };
+            );
+        }
         // We use a direct call to PrintUserValue because we don't have a
         // corpus_type object to pass to PrintValue.
         let mut print_one_arg = Registration_230c_ReportBadSeed_Lambda_185 { seed, first: true };
@@ -3053,8 +3053,8 @@ impl Registration_c06f {
                     Status::ToString(t_1.p(), status, status_to_string_mode::kDefault);
                     t_1.live()
                 },
-            )
-        };
+            );
+        }
         // We use a direct call to PrintUserValue because we don't have a
         // corpus_type object to pass to PrintValue.
         let mut print_one_arg = Registration_c06f_ReportBadSeed_Lambda_185 { seed, first: true };
@@ -3083,8 +3083,8 @@ impl Registration_06c6 {
                     Status::ToString(t_1.p(), status, status_to_string_mode::kDefault);
                     t_1.live()
                 },
-            )
-        };
+            );
+        }
         // We use a direct call to PrintUserValue because we don't have a
         // corpus_type object to pass to PrintValue.
         let mut print_one_arg = Registration_06c6_ReportBadSeed_Lambda_185 { seed, first: true };

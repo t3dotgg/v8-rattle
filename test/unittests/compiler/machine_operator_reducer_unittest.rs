@@ -302,14 +302,14 @@ impl MachineOperatorReducerTest {
             {
                 rt::temp!(t_3, Matcher_Node_ptr);
                 IsInt32Add(t_3.p(), quotient_matcher, dividend_matcher);
-                Matcher_Node_ptr::op_assign(quotient_matcher, t_3.live())
-            };
+                Matcher_Node_ptr::op_assign(quotient_matcher, t_3.live());
+            }
         } else if divisor < 0 && multiplier > 0 {
             {
                 rt::temp!(t_4, Matcher_Node_ptr);
                 IsInt32Sub(t_4.p(), quotient_matcher, dividend_matcher);
-                Matcher_Node_ptr::op_assign(quotient_matcher, t_4.live())
-            };
+                Matcher_Node_ptr::op_assign(quotient_matcher, t_4.live());
+            }
         }
         if shift != 0 {
             {
@@ -323,8 +323,8 @@ impl MachineOperatorReducerTest {
                     });
                     t_6.live()
                 });
-                Matcher_Node_ptr::op_assign(quotient_matcher, t_5.live())
-            };
+                Matcher_Node_ptr::op_assign(quotient_matcher, t_5.live());
+            }
         }
         {
             rt::temp!(t_10, Matcher_i32);
@@ -366,14 +366,14 @@ impl MachineOperatorReducerTest {
             {
                 rt::temp!(t_3, Matcher_Node_ptr);
                 IsInt64Add(t_3.p(), quotient_matcher, dividend_matcher);
-                Matcher_Node_ptr::op_assign(quotient_matcher, t_3.live())
-            };
+                Matcher_Node_ptr::op_assign(quotient_matcher, t_3.live());
+            }
         } else if divisor < 0 && multiplier > 0 {
             {
                 rt::temp!(t_4, Matcher_Node_ptr);
                 IsInt64Sub(t_4.p(), quotient_matcher, dividend_matcher);
-                Matcher_Node_ptr::op_assign(quotient_matcher, t_4.live())
-            };
+                Matcher_Node_ptr::op_assign(quotient_matcher, t_4.live());
+            }
         }
         if shift != 0 {
             {
@@ -387,8 +387,8 @@ impl MachineOperatorReducerTest {
                     });
                     t_6.live()
                 });
-                Matcher_Node_ptr::op_assign(quotient_matcher, t_5.live())
-            };
+                Matcher_Node_ptr::op_assign(quotient_matcher, t_5.live());
+            }
         }
         {
             rt::temp!(t_10, Matcher_isize);

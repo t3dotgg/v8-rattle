@@ -4071,8 +4071,8 @@ impl SuiteApiResolver_IncrementalMarkingScheduleTest {
                     c"../../third_party/googletest/src/googletest/include/gtest/internal/gtest-internal.h".as_ptr(),
                     512,
                 );
-                ostream::op_shl_i32(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(GTestLog::GetStream(t_1.live()), c"Condition !test_case_fp || !test_suite_fp failed. ".as_ptr()), c"Test can not provide both SetUpTestSuite and SetUpTestCase, please make sure there is only one present at ".as_ptr()), filename), c":".as_ptr()), line_num)
-            };
+                ostream::op_shl_i32(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(GTestLog::GetStream(t_1.live()), c"Condition !test_case_fp || !test_suite_fp failed. ".as_ptr()), c"Test can not provide both SetUpTestSuite and SetUpTestCase, please make sure there is only one present at ".as_ptr()), filename), c":".as_ptr()), line_num);
+            }
         }
         if !test_case_fp.is_none() { test_case_fp } else { test_suite_fp }
     }
@@ -4092,8 +4092,8 @@ impl SuiteApiResolver_Test {
                     c"../../third_party/googletest/src/googletest/include/gtest/internal/gtest-internal.h".as_ptr(),
                     512,
                 );
-                ostream::op_shl_i32(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(GTestLog::GetStream(t_1.live()), c"Condition !test_case_fp || !test_suite_fp failed. ".as_ptr()), c"Test can not provide both SetUpTestSuite and SetUpTestCase, please make sure there is only one present at ".as_ptr()), filename), c":".as_ptr()), line_num)
-            };
+                ostream::op_shl_i32(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(GTestLog::GetStream(t_1.live()), c"Condition !test_case_fp || !test_suite_fp failed. ".as_ptr()), c"Test can not provide both SetUpTestSuite and SetUpTestCase, please make sure there is only one present at ".as_ptr()), filename), c":".as_ptr()), line_num);
+            }
         }
         if !test_case_fp.is_none() { test_case_fp } else { test_suite_fp }
     }
@@ -4113,8 +4113,8 @@ impl SuiteApiResolver_FailureTest {
                     c"../../third_party/googletest/src/googletest/include/gtest/internal/gtest-internal.h".as_ptr(),
                     512,
                 );
-                ostream::op_shl_i32(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(GTestLog::GetStream(t_1.live()), c"Condition !test_case_fp || !test_suite_fp failed. ".as_ptr()), c"Test can not provide both SetUpTestSuite and SetUpTestCase, please make sure there is only one present at ".as_ptr()), filename), c":".as_ptr()), line_num)
-            };
+                ostream::op_shl_i32(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(GTestLog::GetStream(t_1.live()), c"Condition !test_case_fp || !test_suite_fp failed. ".as_ptr()), c"Test can not provide both SetUpTestSuite and SetUpTestCase, please make sure there is only one present at ".as_ptr()), filename), c":".as_ptr()), line_num);
+            }
         }
         if !test_case_fp.is_none() { test_case_fp } else { test_suite_fp }
     }
@@ -4134,8 +4134,8 @@ impl SuiteApiResolver_WasmCapiCallbacksTest {
                     c"../../third_party/googletest/src/googletest/include/gtest/internal/gtest-internal.h".as_ptr(),
                     512,
                 );
-                ostream::op_shl_i32(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(GTestLog::GetStream(t_1.live()), c"Condition !test_case_fp || !test_suite_fp failed. ".as_ptr()), c"Test can not provide both SetUpTestSuite and SetUpTestCase, please make sure there is only one present at ".as_ptr()), filename), c":".as_ptr()), line_num)
-            };
+                ostream::op_shl_i32(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(GTestLog::GetStream(t_1.live()), c"Condition !test_case_fp || !test_suite_fp failed. ".as_ptr()), c"Test can not provide both SetUpTestSuite and SetUpTestCase, please make sure there is only one present at ".as_ptr()), filename), c":".as_ptr()), line_num);
+            }
         }
         if !test_case_fp.is_none() { test_case_fp } else { test_suite_fp }
     }
@@ -4155,8 +4155,8 @@ impl SuiteApiResolver_WasmCapiTest {
                     c"../../third_party/googletest/src/googletest/include/gtest/internal/gtest-internal.h".as_ptr(),
                     512,
                 );
-                ostream::op_shl_i32(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(GTestLog::GetStream(t_1.live()), c"Condition !test_case_fp || !test_suite_fp failed. ".as_ptr()), c"Test can not provide both SetUpTestSuite and SetUpTestCase, please make sure there is only one present at ".as_ptr()), filename), c":".as_ptr()), line_num)
-            };
+                ostream::op_shl_i32(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(GTestLog::GetStream(t_1.live()), c"Condition !test_case_fp || !test_suite_fp failed. ".as_ptr()), c"Test can not provide both SetUpTestSuite and SetUpTestCase, please make sure there is only one present at ".as_ptr()), filename), c":".as_ptr()), line_num);
+            }
         }
         if !test_case_fp.is_none() { test_case_fp } else { test_suite_fp }
     }
@@ -4176,8 +4176,8 @@ impl SuiteApiResolver_IncrementalMarkingScheduleTest {
                     c"../../third_party/googletest/src/googletest/include/gtest/internal/gtest-internal.h".as_ptr(),
                     533,
                 );
-                ostream::op_shl_i32(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(GTestLog::GetStream(t_1.live()), c"Condition !test_case_fp || !test_suite_fp failed. ".as_ptr()), c"Test can not provide both TearDownTestSuite and TearDownTestCase, please make sure there is only one present at".as_ptr()), filename), c":".as_ptr()), line_num)
-            };
+                ostream::op_shl_i32(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(GTestLog::GetStream(t_1.live()), c"Condition !test_case_fp || !test_suite_fp failed. ".as_ptr()), c"Test can not provide both TearDownTestSuite and TearDownTestCase, please make sure there is only one present at".as_ptr()), filename), c":".as_ptr()), line_num);
+            }
         }
         if !test_case_fp.is_none() { test_case_fp } else { test_suite_fp }
     }
@@ -4197,8 +4197,8 @@ impl SuiteApiResolver_Test {
                     c"../../third_party/googletest/src/googletest/include/gtest/internal/gtest-internal.h".as_ptr(),
                     533,
                 );
-                ostream::op_shl_i32(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(GTestLog::GetStream(t_1.live()), c"Condition !test_case_fp || !test_suite_fp failed. ".as_ptr()), c"Test can not provide both TearDownTestSuite and TearDownTestCase, please make sure there is only one present at".as_ptr()), filename), c":".as_ptr()), line_num)
-            };
+                ostream::op_shl_i32(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(GTestLog::GetStream(t_1.live()), c"Condition !test_case_fp || !test_suite_fp failed. ".as_ptr()), c"Test can not provide both TearDownTestSuite and TearDownTestCase, please make sure there is only one present at".as_ptr()), filename), c":".as_ptr()), line_num);
+            }
         }
         if !test_case_fp.is_none() { test_case_fp } else { test_suite_fp }
     }
@@ -4218,8 +4218,8 @@ impl SuiteApiResolver_FailureTest {
                     c"../../third_party/googletest/src/googletest/include/gtest/internal/gtest-internal.h".as_ptr(),
                     533,
                 );
-                ostream::op_shl_i32(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(GTestLog::GetStream(t_1.live()), c"Condition !test_case_fp || !test_suite_fp failed. ".as_ptr()), c"Test can not provide both TearDownTestSuite and TearDownTestCase, please make sure there is only one present at".as_ptr()), filename), c":".as_ptr()), line_num)
-            };
+                ostream::op_shl_i32(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(GTestLog::GetStream(t_1.live()), c"Condition !test_case_fp || !test_suite_fp failed. ".as_ptr()), c"Test can not provide both TearDownTestSuite and TearDownTestCase, please make sure there is only one present at".as_ptr()), filename), c":".as_ptr()), line_num);
+            }
         }
         if !test_case_fp.is_none() { test_case_fp } else { test_suite_fp }
     }
@@ -4239,8 +4239,8 @@ impl SuiteApiResolver_WasmCapiCallbacksTest {
                     c"../../third_party/googletest/src/googletest/include/gtest/internal/gtest-internal.h".as_ptr(),
                     533,
                 );
-                ostream::op_shl_i32(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(GTestLog::GetStream(t_1.live()), c"Condition !test_case_fp || !test_suite_fp failed. ".as_ptr()), c"Test can not provide both TearDownTestSuite and TearDownTestCase, please make sure there is only one present at".as_ptr()), filename), c":".as_ptr()), line_num)
-            };
+                ostream::op_shl_i32(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(GTestLog::GetStream(t_1.live()), c"Condition !test_case_fp || !test_suite_fp failed. ".as_ptr()), c"Test can not provide both TearDownTestSuite and TearDownTestCase, please make sure there is only one present at".as_ptr()), filename), c":".as_ptr()), line_num);
+            }
         }
         if !test_case_fp.is_none() { test_case_fp } else { test_suite_fp }
     }
@@ -4260,8 +4260,8 @@ impl SuiteApiResolver_WasmCapiTest {
                     c"../../third_party/googletest/src/googletest/include/gtest/internal/gtest-internal.h".as_ptr(),
                     533,
                 );
-                ostream::op_shl_i32(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(GTestLog::GetStream(t_1.live()), c"Condition !test_case_fp || !test_suite_fp failed. ".as_ptr()), c"Test can not provide both TearDownTestSuite and TearDownTestCase, please make sure there is only one present at".as_ptr()), filename), c":".as_ptr()), line_num)
-            };
+                ostream::op_shl_i32(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(GTestLog::GetStream(t_1.live()), c"Condition !test_case_fp || !test_suite_fp failed. ".as_ptr()), c"Test can not provide both TearDownTestSuite and TearDownTestCase, please make sure there is only one present at".as_ptr()), filename), c":".as_ptr()), line_num);
+            }
         }
         if !test_case_fp.is_none() { test_case_fp } else { test_suite_fp }
     }

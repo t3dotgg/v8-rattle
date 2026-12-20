@@ -233,8 +233,8 @@ impl NodeRanges {
                             &raw const range,
                         ) as *mut ostream,
                         Some(endl_i8_char_traits_i8),
-                    )
-                };
+                    );
+                }
             }
         }
     }
@@ -270,8 +270,8 @@ impl NodeRanges {
                             &raw const range,
                         ) as *mut ostream,
                         Some(endl_i8_char_traits_i8),
-                    )
-                };
+                    );
+                }
             }
         } else {
             let new_range = Range::Union(*current_range, range);
@@ -280,8 +280,8 @@ impl NodeRanges {
                 {
                     rt::temp!(t_2, StdoutStream);
                     StdoutStream::ctor(t_2.p());
-                    ostream::__Cr_op_shl_fn_54236(op_shl_StdoutStream_Range_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_db6b9(op_shl_StdoutStream_Range_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_704e4(op_shl_StdoutStream_PrintNodeBrief_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_90ec3(op_shl_StdoutStream_u32_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_66d92(t_2.live(), c"[ranges] Union update in Block b".as_ptr() as *const [i8; 33]), BasicBlock::id(block)), c": ".as_ptr() as *const [i8; 3]), &PrintNodeBrief::new(&raw const (*node).base.base)), c", from: ".as_ptr() as *const [i8; 9]), current_range), c" to: ".as_ptr() as *const [i8; 6]), &raw const new_range) as *mut ostream, Some(endl_i8_char_traits_i8))
-                };
+                    ostream::__Cr_op_shl_fn_54236(op_shl_StdoutStream_Range_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_db6b9(op_shl_StdoutStream_Range_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_704e4(op_shl_StdoutStream_PrintNodeBrief_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_90ec3(op_shl_StdoutStream_u32_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_66d92(t_2.live(), c"[ranges] Union update in Block b".as_ptr() as *const [i8; 33]), BasicBlock::id(block)), c": ".as_ptr() as *const [i8; 3]), &PrintNodeBrief::new(&raw const (*node).base.base)), c", from: ".as_ptr() as *const [i8; 9]), current_range), c" to: ".as_ptr() as *const [i8; 6]), &raw const new_range) as *mut ostream, Some(endl_i8_char_traits_i8));
+                }
             }
         }
     }
@@ -377,8 +377,8 @@ impl NodeRanges {
                                     BasicBlock::id(pred),
                                 ) as *mut ostream,
                                 Some(endl_i8_char_traits_i8),
-                            )
-                        };
+                            );
+                        }
                     }
                     Self::PrintRangesForBlock(this, BasicBlock::id(block) as i32);
                 }
@@ -425,8 +425,8 @@ impl NodeRanges {
                             BasicBlock::id(block),
                         ) as *mut ostream,
                         Some(endl_i8_char_traits_i8),
-                    )
-                };
+                    );
+                }
             }
             Self::PrintRangesForBlock(this, BasicBlock::id(block) as i32);
         }
@@ -479,8 +479,8 @@ impl NodeRanges {
                             &raw const narrowed_range,
                         ) as *mut ostream,
                         Some(endl_i8_char_traits_i8),
-                    )
-                };
+                    );
+                }
             }
             *map = HAMT_ValueNode_ptr_Range::insert(map, Self::zone(this), node, narrowed_range);
         } else if !narrowed_range.is_empty() {
@@ -488,8 +488,8 @@ impl NodeRanges {
                 {
                     rt::temp!(t_2, StdoutStream);
                     StdoutStream::ctor(t_2.p());
-                    ostream::__Cr_op_shl_fn_54236(op_shl_StdoutStream_Range_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_87c52(op_shl_StdoutStream_Range_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_704e4(op_shl_StdoutStream_PrintNodeBrief_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_90ec3(op_shl_StdoutStream_u32_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_d17ec(t_2.live(), c"[ranges] Narrow update in Block b".as_ptr() as *const [i8; 34]), BasicBlock::id(block)), c": ".as_ptr() as *const [i8; 3]), &PrintNodeBrief::new(&raw const (*node).base.base)), c", from: ".as_ptr() as *const [i8; 9]), current_range), c", to: ".as_ptr() as *const [i8; 7]), &raw const narrowed_range) as *mut ostream, Some(endl_i8_char_traits_i8))
-                };
+                    ostream::__Cr_op_shl_fn_54236(op_shl_StdoutStream_Range_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_87c52(op_shl_StdoutStream_Range_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_704e4(op_shl_StdoutStream_PrintNodeBrief_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_90ec3(op_shl_StdoutStream_u32_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_d17ec(t_2.live(), c"[ranges] Narrow update in Block b".as_ptr() as *const [i8; 34]), BasicBlock::id(block)), c": ".as_ptr() as *const [i8; 3]), &PrintNodeBrief::new(&raw const (*node).base.base)), c", from: ".as_ptr() as *const [i8; 9]), current_range), c", to: ".as_ptr() as *const [i8; 7]), &raw const narrowed_range) as *mut ostream, Some(endl_i8_char_traits_i8));
+                }
             }
             *map = HAMT_ValueNode_ptr_Range::insert(map, Self::zone(this), node, narrowed_range);
         } else if (*v8_flags.p()).trace_maglev_range_analysis.to_bool() {
@@ -521,8 +521,8 @@ impl NodeRanges {
                         &raw const narrowed_range,
                     ) as *mut ostream,
                     Some(endl_i8_char_traits_i8),
-                )
-            };
+                );
+            }
         }
     }
 
@@ -5092,8 +5092,8 @@ impl RangeProcessor {
                         BasicBlock::id(block),
                     ) as *mut ostream,
                     Some(endl_i8_char_traits_i8),
-                )
-            };
+                );
+            }
         }
         let mut is_done: bool = true;
         let range_1: *mut ThreadedListBase_Phi_EmptyBase = BasicBlock::phis(block);
@@ -5125,8 +5125,8 @@ impl RangeProcessor {
                             c":".as_ptr() as *const [i8; 2],
                         ) as *mut ostream,
                         Some(endl_i8_char_traits_i8),
-                    )
-                };
+                    );
+                }
             }
             if (*v8_flags.p()).trace_maglev_range_analysis.to_bool() {
                 {
@@ -5141,8 +5141,8 @@ impl RangeProcessor {
                             &raw const range,
                         ) as *mut ostream,
                         Some(endl_i8_char_traits_i8),
-                    )
-                };
+                    );
+                }
             }
             if (*v8_flags.p()).trace_maglev_range_analysis.to_bool() {
                 {
@@ -5157,8 +5157,8 @@ impl RangeProcessor {
                             &raw const backedge,
                         ) as *mut ostream,
                         Some(endl_i8_char_traits_i8),
-                    )
-                };
+                    );
+                }
             }
             if (*v8_flags.p()).trace_maglev_range_analysis.to_bool() {
                 {
@@ -5173,8 +5173,8 @@ impl RangeProcessor {
                             &raw const widened,
                         ) as *mut ostream,
                         Some(endl_i8_char_traits_i8),
-                    )
-                };
+                    );
+                }
             }
             if !range.op_eq(widened) {
                 if (*v8_flags.p()).trace_maglev_range_analysis.to_bool() {
@@ -5187,8 +5187,8 @@ impl RangeProcessor {
                                 c"[ranges] FIXPOINT NOT REACHED".as_ptr() as *const [i8; 30],
                             ) as *mut ostream,
                             Some(endl_i8_char_traits_i8),
-                        )
-                    };
+                        );
+                    }
                 }
                 is_done = false;
                 NodeRanges::UnionUpdate((*this).ranges_, block, phi as *mut ValueNode, widened);
@@ -5206,8 +5206,8 @@ impl RangeProcessor {
                             BasicBlock::id(block),
                         ) as *mut ostream,
                         Some(endl_i8_char_traits_i8),
-                    )
-                };
+                    );
+                }
             }
             ThreadedListBase_Phi_EmptyBase_Iterator_::op_inc(&raw mut begin_1);
         }

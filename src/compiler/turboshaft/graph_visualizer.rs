@@ -183,8 +183,8 @@ impl JSONTurboshaftGraphWriter {
                                     SmallVector_OpIndex_32::base_op_assign_SmallVector_OpIndex_32_ref_43038(
                                         inputs,
                                         t_1.live(),
-                                    )
-                                };
+                                    );
+                                }
                             }
                         }
                         for input in
@@ -317,8 +317,8 @@ pub unsafe fn PrintTurboshaftCustomDataPerOperation(
                             },
                         ),
                         c"\"}".as_ptr(),
-                    )
-                };
+                    );
+                }
                 first = false;
             }
         }
@@ -375,8 +375,8 @@ pub unsafe fn PrintTurboshaftCustomDataPerBlock(
                             },
                         ),
                         c"\"}".as_ptr(),
-                    )
-                };
+                    );
+                }
                 first = false;
             }
         }

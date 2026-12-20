@@ -58,8 +58,8 @@ pub unsafe fn WrappedMain(argc: i32, argv: *mut *const i8) -> i32 {
                     string::__Cr_op_assign_string_ref_7549b(&raw mut (*options).v8_root, {
                         string::ctor_0(t_1.p(), *argv.offset(i as isize), rt::zeroed!(allocator_i8));
                         t_1.live()
-                    })
-                };
+                    });
+                }
             } else if op_eq_i8_char_traits_i8_allocator_i8(argument, c"-m32".as_ptr()) {
                 op_shl_char_traits_i8_i8_ptr(cerr.p(), c"Pointer compression is incompatible with -m32.\n".as_ptr());
                 OS::Abort();
@@ -90,8 +90,8 @@ pub unsafe fn WrappedMain(argc: i32, argv: *mut *const i8) -> i32 {
                     string::__Cr_op_assign_string_ref_7549b(&raw mut (*options).kythe_default_corpus, {
                         string::ctor_0(t_2.p(), *argv.offset(i as isize), rt::zeroed!(allocator_i8));
                         t_2.live()
-                    })
-                };
+                    });
+                }
             } else {
                 // Strip the v8-root in case it is a prefix of the file path itself.
                 // This is used when building in Google3.
@@ -116,8 +116,8 @@ pub unsafe fn WrappedMain(argc: i32, argv: *mut *const i8) -> i32 {
                                 usize::MAX,
                             );
                             t_4.live()
-                        })
-                    };
+                        });
+                    }
                 }
                 // Otherwise it's a .tq file. Remember it for compilation.
                 vector_string::__Cr_emplace_back_string_string_ref_1084_b6829(&raw mut files, argument);
@@ -174,8 +174,8 @@ pub unsafe fn WrappedMain(argc: i32, argv: *mut *const i8) -> i32 {
                         t_7.live()
                     }),
                     c": ".as_ptr(),
-                )
-            };
+                );
+            }
         }
         {
             rt::temp!(t_8, string);
@@ -191,8 +191,8 @@ pub unsafe fn WrappedMain(argc: i32, argv: *mut *const i8) -> i32 {
                     &raw const (*message).message,
                 ),
                 c"\n".as_ptr(),
-            )
-        };
+            );
+        }
     }
     if !vector_TorqueMessage::__Cr_empty_const_be3f5(&raw const (*result).messages) {
         OS::Abort();

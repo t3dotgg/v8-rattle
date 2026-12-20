@@ -843,8 +843,7 @@ impl ThreadIsolation_FreeRange_Test {
             {
                 let mut t_5 = rt::room!(WritableFreeSpace);
                 WritableJitPage::FreeRange(&raw mut t_5, jit_page, address2, 0);
-                &raw mut t_5
-            };
+            }
             {
                 let mut gtest_are_ = AssertionResultExpectation {
                     assertion_result: AssertionResult::new_bool_0(WritableJitPage::Empty(jit_page)),
@@ -884,8 +883,7 @@ impl ThreadIsolation_FreeRange_Test {
             {
                 let mut t_10 = rt::room!(WritableFreeSpace);
                 WritableJitPage::FreeRange(&raw mut t_10, jit_page, address2, size);
-                &raw mut t_10
-            };
+            }
             {
                 let mut gtest_are_ = AssertionResultExpectation {
                     assertion_result: AssertionResult::new_bool_0(WritableJitPage::Empty(jit_page)),
@@ -926,8 +924,7 @@ impl ThreadIsolation_FreeRange_Test {
             {
                 let mut t_15 = rt::room!(WritableFreeSpace);
                 WritableJitPage::FreeRange(&raw mut t_15, jit_page, address2, size);
-                &raw mut t_15
-            };
+            }
         }
         {
             rt::local!(jit_page, WritableJitPage);
@@ -972,8 +969,7 @@ impl ThreadIsolation_FreeRange_Test {
             {
                 let mut t_20 = rt::room!(WritableFreeSpace);
                 WritableJitPage::FreeRange(&raw mut t_20, jit_page, address1, size);
-                &raw mut t_20
-            };
+            }
             {
                 let mut gtest_are_ = AssertionResultExpectation {
                     assertion_result: AssertionResult::new_bool_0(WritableJitPage::Empty(jit_page)),
@@ -1054,8 +1050,7 @@ impl ThreadIsolation_FreeRange_Test {
             {
                 let mut t_29 = rt::room!(WritableFreeSpace);
                 WritableJitPage::FreeRange(&raw mut t_29, jit_page, address3, size);
-                &raw mut t_29
-            };
+            }
             {
                 let mut gtest_are_ = AssertionResultExpectation {
                     assertion_result: AssertionResult::new_bool_0(WritableJitPage::Empty(jit_page)),
@@ -1280,8 +1275,7 @@ impl ThreadIsolation_InvalidFreeRange_Test {
                                     {
                                         let mut t_6 = rt::room!(WritableFreeSpace);
                                         WritableJitPage::FreeRange(&raw mut t_6, jit_page, address1, 1);
-                                        &raw mut t_6
-                                    };
+                                    }
                                 }
                                 DeathTestImpl::Abort(gtest_dt as *mut DeathTestImpl, DeathTest::TEST_DID_NOT_DIE);
                             }
@@ -1310,8 +1304,7 @@ impl ThreadIsolation_InvalidFreeRange_Test {
             {
                 let mut t_10 = rt::room!(WritableFreeSpace);
                 WritableJitPage::FreeRange(&raw mut t_10, jit_page, address1, 2);
-                &raw mut t_10
-            };
+            }
         }
         ThreadIsolation::UnregisterJitPage(address1, size);
     }

@@ -277,8 +277,8 @@ pub unsafe fn PrintInliningTree_JSHeapBroker_ptr(
                 string::ctor_0(t_1.p(), c"  ".as_ptr(), rt::zeroed!(allocator_i8));
             }
             t_1.live()
-        }), loop_details), if (*v8_flags.p()).log_colour.to_bool() { c"\x1b[0m".as_ptr() } else { rt::EMPTY.as_ptr() })
-    };
+        }), loop_details), if (*v8_flags.p()).log_colour.to_bool() { c"\x1b[0m".as_ptr() } else { rt::EMPTY.as_ptr() });
+    }
     op_shl_char_traits_i8_i8_ptr(
         op_shl_char_traits_i8_i8_ptr(
             os,

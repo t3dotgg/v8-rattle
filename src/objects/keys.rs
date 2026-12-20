@@ -709,10 +709,9 @@ pub unsafe fn GetOwnKeysWithElements_0(
     skip_indices: bool,
     is_from_enum_cache: *mut bool,
 ) -> MaybeHandle_FixedArray {
-    let mut keys = Handle_FixedArray::new();
     // TODO(cbruni): preallocate big enough array to also hold elements.
-    keys = KeyAccumulator::GetOwnEnumPropertyKeys(isolate, object, is_from_enum_cache);
-    let mut result = MaybeHandle_FixedArray::new();
+    let keys: Handle_FixedArray = KeyAccumulator::GetOwnEnumPropertyKeys(isolate, object, is_from_enum_cache);
+    let result: MaybeHandle_FixedArray;
     if skip_indices {
         result = MaybeHandle_FixedArray::new_FixedArray(keys);
     } else {
@@ -755,9 +754,8 @@ pub unsafe fn GetOwnKeysWithElements_1(
     skip_indices: bool,
     is_from_enum_cache: *mut bool,
 ) -> MaybeHandle_FixedArray {
-    let mut keys = Handle_FixedArray::new();
-    keys = GetFastEnumPropertyKeys(isolate, object, is_from_enum_cache);
-    let mut result = MaybeHandle_FixedArray::new();
+    let keys: Handle_FixedArray = GetFastEnumPropertyKeys(isolate, object, is_from_enum_cache);
+    let result: MaybeHandle_FixedArray;
     if skip_indices {
         result = MaybeHandle_FixedArray::new_FixedArray(keys);
     } else {
@@ -1061,26 +1059,25 @@ impl FastKeyAccumulator {
         let mut own_keys = Handle_FixedArray::new();
         let mut own_keys_is_from_enum_cache: bool = false;
         if (*this).may_have_elements_ {
-            let mut maybe_own_keys = MaybeHandle_FixedArray::new();
-            if Map::is_dictionary_map(
+            let maybe_own_keys: MaybeHandle_FixedArray = if Map::is_dictionary_map(
                 HeapObject::map((*this).receiver_.op_arrow().op_arrow().op_arrow() as *const HeapObject).op_arrow(),
             ) {
-                maybe_own_keys = GetOwnKeysWithElements_0(
+                GetOwnKeysWithElements_0(
                     (*this).isolate_,
                     Cast_JSObject_JSReceiver_DirectHandle((*this).receiver_, SourceLocation::CurrentIfDebug()),
                     keys_conversion,
                     (*this).skip_indices_,
                     &raw mut own_keys_is_from_enum_cache,
-                );
+                )
             } else {
-                maybe_own_keys = GetOwnKeysWithElements_1(
+                GetOwnKeysWithElements_1(
                     (*this).isolate_,
                     Cast_JSObject_JSReceiver_DirectHandle((*this).receiver_, SourceLocation::CurrentIfDebug()),
                     keys_conversion,
                     (*this).skip_indices_,
                     &raw mut own_keys_is_from_enum_cache,
-                );
-            }
+                )
+            };
             if !maybe_own_keys.To_FixedArray(&raw mut own_keys) {
                 return MaybeHandle_FixedArray::new_NullMaybeType(kNullMaybe);
             }
@@ -1091,9 +1088,8 @@ impl FastKeyAccumulator {
                 &raw mut own_keys_is_from_enum_cache,
             );
         }
-        let mut prototype_chain_keys = Handle_FixedArray::new();
-        if (*this).has_prototype_info_cache_ {
-            prototype_chain_keys = handle_FixedArray(
+        let prototype_chain_keys: Handle_FixedArray = if (*this).has_prototype_info_cache_ {
+            handle_FixedArray(
                 Cast_FixedArray_7e3f(
                     PrototypeInfo::prototype_chain_enum_cache(
                         Cast_PrototypeInfo_7e68(
@@ -1105,7 +1101,7 @@ impl FastKeyAccumulator {
                     SourceLocation::CurrentIfDebug(),
                 ),
                 (*this).isolate_,
-            );
+            )
         } else {
             let mut accumulator = KeyAccumulator::new((*this).isolate_, (*this).mode_, (*this).filter_);
             KeyAccumulator::set_is_for_in(&raw mut accumulator, (*this).is_for_in_);
@@ -1120,8 +1116,8 @@ impl FastKeyAccumulator {
             {
                 return MaybeHandle_FixedArray::new();
             }
-            prototype_chain_keys = KeyAccumulator::GetKeys(&raw mut accumulator, keys_conversion);
-        }
+            KeyAccumulator::GetKeys(&raw mut accumulator, keys_conversion)
+        };
         let result = CombineKeys(
             (*this).isolate_,
             own_keys,
@@ -1234,25 +1230,23 @@ impl KeyAccumulator {
                         rt::same_bytes(DirectHandle_JSObject::new_JSArray_DirectHandle_JSArray(result)),
                         rt::same_bytes(entry),
                     ));
-                let mut attributes = DirectHandle_Object::new();
-                if type_ == Self::kIndexed {
+                let attributes: DirectHandle_Object = if type_ == Self::kIndexed {
                     let mut number: u32 = 0;
                     rt::check!(
                         Object::ToUint32(element.op_deref(), &raw mut number),
                         V8_Fatal,
                         c"Object::ToUint32(*element, &number)"
                     );
-                    attributes =
-                        PropertyCallbackArguments::CallIndexedQuery(args, (*this).isolate_, interceptor, number);
+                    PropertyCallbackArguments::CallIndexedQuery(args, (*this).isolate_, interceptor, number)
                 } else {
                     rt::check!(IsName(element.op_deref()), V8_Fatal, c"IsName(*element)");
-                    attributes = PropertyCallbackArguments::CallNamedQuery(
+                    PropertyCallbackArguments::CallNamedQuery(
                         args,
                         (*this).isolate_,
                         interceptor,
                         Cast_Name_Object_DirectHandle(element, SourceLocation::CurrentIfDebug()),
-                    );
-                }
+                    )
+                };
                 let isolate__ = (*this).isolate_;
                 if Isolate::has_exception(isolate__) {
                     return exception_status::kException;
@@ -1290,13 +1284,11 @@ impl KeyAccumulator {
         if !InterceptorInfo::has_enumerator(interceptor.op_arrow().op_arrow().op_arrow()) {
             return Just_bool_148(true);
         }
-        let mut result = DirectHandle_JSArray::new();
-        let mut maybe_result = DirectHandle_JSObjectOrUndefined::new();
-        if type_ == Self::kIndexed {
-            maybe_result = PropertyCallbackArguments::CallIndexedEnumerator(args, (*this).isolate_, interceptor);
+        let maybe_result: DirectHandle_JSObjectOrUndefined = if type_ == Self::kIndexed {
+            PropertyCallbackArguments::CallIndexedEnumerator(args, (*this).isolate_, interceptor)
         } else {
-            maybe_result = PropertyCallbackArguments::CallNamedEnumerator(args, (*this).isolate_, interceptor);
-        }
+            PropertyCallbackArguments::CallNamedEnumerator(args, (*this).isolate_, interceptor)
+        };
         let isolate__ = (*this).isolate_;
         if Isolate::has_exception(isolate__) {
             return Nothing_bool();
@@ -1304,7 +1296,7 @@ impl KeyAccumulator {
         if IsUndefined_Tagged_HeapObject(maybe_result.op_deref().base) {
             return Just_bool_148(true);
         }
-        result = Cast_JSArray_e928(maybe_result, SourceLocation::CurrentIfDebug());
+        let mut result: DirectHandle_JSArray = Cast_JSArray_e928(maybe_result, SourceLocation::CurrentIfDebug());
         // Request was successfully intercepted, so accept potential side effects
         // happened up to this point.
         if ((*this).filter_ as i32 & ONLY_ENUMERABLE as i32) != 0
@@ -1971,8 +1963,8 @@ pub unsafe fn CollectKeysFromDictionary_NameDictionary(
 impl KeyAccumulator {
     pub unsafe fn CollectOwnPropertyNames(this: *mut Self, object: DirectHandle_JSObject) -> Maybe_bool {
         if (*this).filter_ == ENUMERABLE_STRINGS {
-            let mut enum_keys = DirectHandle_FixedArray::new();
             let mut is_from_enum_cache: bool = false;
+            let enum_keys: DirectHandle_FixedArray;
             if JSReceiver::HasFastProperties(object.op_arrow().op_arrow().op_arrow() as *const JSReceiver) {
                 enum_keys = DirectHandle_FixedArray::new_FixedArray(Self::GetOwnEnumPropertyKeys(
                     (*this).isolate_,

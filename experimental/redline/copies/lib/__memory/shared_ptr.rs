@@ -530,7 +530,6 @@ pub unsafe fn __allocate_shared_impl_b5d5(
     let ___guard = rt::guard(guard);
     let p_1 = __allocation_guard_cfb1::__get(guard);
     __shared_ptr_emplace_RarityState_a663::ctor_Params_ref(p_1, __alloc, __args);
-    p_1;
     let control_block = __allocation_guard_cfb1::__release_ptr(guard);
     shared_ptr_RarityState::__create_with_control_block_RarityState_5346(
         __shared_ptr_emplace_RarityState_a663::__get_elem(control_block),

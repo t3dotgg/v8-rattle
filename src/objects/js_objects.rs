@@ -70,13 +70,12 @@ use crate::src::handles::handles::{
     DirectHandle_NameDictionary, DirectHandle_NativeContext, DirectHandle_Number, DirectHandle_NumberDictionary,
     DirectHandle_Object, DirectHandle_PropertyArray, DirectHandle_PropertyCell, DirectHandle_PrototypeInfo,
     DirectHandle_PrototypeSharedClosureInfo, DirectHandle_Script, DirectHandle_SharedFunctionInfo,
-    DirectHandle_String_, DirectHandle_SwissNameDictionary, DirectHandle_Symbol,
-    DirectHandle_Union_FunctionTemplateInfo_Null, DirectHandle_WeakArrayList, DirectHandle_e0a8, HandleScope,
-    Handle_FixedArray, Handle_JSAny, Handle_JSReceiver, Handle_Map, Handle_Object, Handle_SharedFunctionInfo,
-    Handle_String_, Handle_WeakArrayList, Handle_fe3d, direct_handle_AllocationSite, direct_handle_GlobalDictionary,
-    direct_handle_JSAny, direct_handle_JSCallable, direct_handle_Map, direct_handle_NameDictionary,
-    direct_handle_NativeContext, direct_handle_NumberDictionary, direct_handle_Object,
-    direct_handle_PrototypeSharedClosureInfo_Tagged_PrototypeSharedClosureInfo,
+    DirectHandle_String_, DirectHandle_Symbol, DirectHandle_Union_FunctionTemplateInfo_Null,
+    DirectHandle_WeakArrayList, DirectHandle_e0a8, HandleScope, Handle_FixedArray, Handle_JSAny, Handle_JSReceiver,
+    Handle_Map, Handle_Object, Handle_SharedFunctionInfo, Handle_String_, Handle_WeakArrayList, Handle_fe3d,
+    direct_handle_AllocationSite, direct_handle_GlobalDictionary, direct_handle_JSAny, direct_handle_JSCallable,
+    direct_handle_Map, direct_handle_NameDictionary, direct_handle_NativeContext, direct_handle_NumberDictionary,
+    direct_handle_Object, direct_handle_PrototypeSharedClosureInfo_Tagged_PrototypeSharedClosureInfo,
     direct_handle_Script_Tagged_Script_Isolate_ptr_140,
     direct_handle_SharedFunctionInfo_Tagged_SharedFunctionInfo_Isolate_ptr_140, handle_JSAny, handle_NativeContext,
     handle_Object, handle_ReadOnly_WeakArrayList, handle_String_, indirect_handle_JSFunction_Isolate_ptr,
@@ -925,14 +924,13 @@ impl JSObject {
             // value()/set_value(), will change its value on ia32 (the x87 stack is used
             // to return values and stores to the stack silently clear the signalling
             // bit).
-            let mut bits: usize = 0;
-            if HeapObject::IsSmi_Object(value) {
-                bits = bit_cast_usize_f64(&(Smi::ToInt(value) as f64));
+            let bits: usize = if HeapObject::IsSmi_Object(value) {
+                bit_cast_usize_f64(&(Smi::ToInt(value) as f64))
             } else {
-                bits = HeapNumber::value_as_bits(
+                HeapNumber::value_as_bits(
                     Cast_HeapNumber_Object_Tagged(value, SourceLocation::CurrentIfDebug()).op_arrow(),
-                );
-            }
+                )
+            };
             if IsUninitializedHeapNumber_Tagged_HeapObject(box_.base) {
                 UninitializedHeapNumber::set_value_as_bits(
                     Cast_e94f(box_, SourceLocation::CurrentIfDebug()).op_arrow(),
@@ -1655,7 +1653,7 @@ impl JSReceiver {
 
     #[inline]
     pub unsafe fn HasFastProperties(this: *const Self) -> bool {
-        let properties_or_hash_obj = Self::raw_properties_or_hash_RelaxedLoadTag(this, kRelaxedLoad);
+        Self::raw_properties_or_hash_RelaxedLoadTag(this, kRelaxedLoad);
         !Map::is_dictionary_map(HeapObject::map(this as *const HeapObject).op_arrow())
     }
 
@@ -2800,9 +2798,8 @@ impl JSReceiver {
             {
                 // Convert to slow properties if we're guaranteed to overflow the number
                 // of descriptors.
-                let mut source_length: i32 = 0;
-                if IsJSGlobalObject_Tagged_HeapObject(from.op_deref().base) {
-                    source_length = Dictionary_GlobalDictionary_84a6::NumberOfEnumerableProperties(
+                let source_length: i32 = if IsJSGlobalObject_Tagged_HeapObject(from.op_deref().base) {
+                    Dictionary_GlobalDictionary_84a6::NumberOfEnumerableProperties(
                         &raw mut (*JSGlobalObject::global_dictionary(
                             Cast_JSGlobalObject_JSReceiver_Tagged(from.op_deref(), SourceLocation::CurrentIfDebug())
                                 .op_arrow(),
@@ -2811,14 +2808,14 @@ impl JSReceiver {
                         .op_arrow())
                         .base
                         .base,
-                    );
+                    )
                 } else {
-                    source_length = Dictionary_NameDictionary_67b6::NumberOfEnumerableProperties(
+                    Dictionary_NameDictionary_67b6::NumberOfEnumerableProperties(
                         &raw mut (*Self::property_dictionary(from.op_arrow().op_arrow().op_arrow()).op_arrow())
                             .base
                             .base,
-                    );
-                }
+                    )
+                };
                 if source_length > kMaxNumberOfDescriptors {
                     JSObject::NormalizeProperties(
                         isolate,
@@ -4106,13 +4103,12 @@ pub unsafe fn GetPropertyWithInterceptorInternal(
     rt::local!(args, PropertyCallbackArguments);
     PropertyCallbackArguments::ctor(args, isolate, LookupIterator::GetHolderForApi(it));
     let _args = rt::guard(args);
-    let mut result = DirectHandle_JSAny::new();
-    if LookupIterator::IsElement_Tagged_JSReceiver(it, Tagged_JSReceiver::new_JSObject(holder.op_deref())) {
-        result =
-            PropertyCallbackArguments::CallIndexedGetter(args, isolate, interceptor, LookupIterator::array_index(it));
-    } else {
-        result = PropertyCallbackArguments::CallNamedGetter(args, isolate, interceptor, LookupIterator::name(it));
-    }
+    let result: DirectHandle_JSAny =
+        if LookupIterator::IsElement_Tagged_JSReceiver(it, Tagged_JSReceiver::new_JSObject(holder.op_deref())) {
+            PropertyCallbackArguments::CallIndexedGetter(args, isolate, interceptor, LookupIterator::array_index(it))
+        } else {
+            PropertyCallbackArguments::CallNamedGetter(args, isolate, interceptor, LookupIterator::name(it))
+        };
     let isolate__ = isolate;
     if Isolate::has_exception(isolate__) {
         return MaybeHandle_JSAny::new_NullMaybeHandleType(*kNullMaybeHandle_.p());
@@ -4140,17 +4136,12 @@ pub unsafe fn GetPropertyAttributesWithInterceptorInternal(
     PropertyCallbackArguments::ctor(args, isolate, LookupIterator::GetHolderForApi(it));
     let _args = rt::guard(args);
     if InterceptorInfo::has_query(interceptor.op_arrow().op_arrow().op_arrow()) {
-        let mut result = DirectHandle_Object::new();
-        if LookupIterator::IsElement_Tagged_JSReceiver(it, Tagged_JSReceiver::new_JSObject(holder.op_deref())) {
-            result = PropertyCallbackArguments::CallIndexedQuery(
-                args,
-                isolate,
-                interceptor,
-                LookupIterator::array_index(it),
-            );
-        } else {
-            result = PropertyCallbackArguments::CallNamedQuery(args, isolate, interceptor, LookupIterator::name(it));
-        }
+        let result: DirectHandle_Object =
+            if LookupIterator::IsElement_Tagged_JSReceiver(it, Tagged_JSReceiver::new_JSObject(holder.op_deref())) {
+                PropertyCallbackArguments::CallIndexedQuery(args, isolate, interceptor, LookupIterator::array_index(it))
+            } else {
+                PropertyCallbackArguments::CallNamedQuery(args, isolate, interceptor, LookupIterator::name(it))
+            };
         let isolate__ = isolate;
         if Isolate::has_exception(isolate__) {
             return Nothing_PropertyAttributes();
@@ -4165,27 +4156,26 @@ pub unsafe fn GetPropertyAttributesWithInterceptorInternal(
             // In case of absent property side effects are not allowed.
             // TODO(ishell): PropertyAttributes::ABSENT is not exposed in the Api,
             // so it can't be officially returned. We should fix the tests instead.
-            if value != ABSENT as i32 {}
             return Just_PropertyAttributes(value as PropertyAttributes);
         }
     } else if InterceptorInfo::has_getter(interceptor.op_arrow().op_arrow().op_arrow()) {
         // TODO(verwaest): Use GetPropertyWithInterceptor?
-        let mut result = DirectHandle_Object::new();
-        if LookupIterator::IsElement_Tagged_JSReceiver(it, Tagged_JSReceiver::new_JSObject(holder.op_deref())) {
-            result = DirectHandle_Object::new_JSAny_DirectHandle_JSAny(PropertyCallbackArguments::CallIndexedGetter(
-                args,
-                isolate,
-                interceptor,
-                LookupIterator::array_index(it),
-            ));
-        } else {
-            result = DirectHandle_Object::new_JSAny_DirectHandle_JSAny(PropertyCallbackArguments::CallNamedGetter(
-                args,
-                isolate,
-                interceptor,
-                LookupIterator::name(it),
-            ));
-        }
+        let result: DirectHandle_Object =
+            if LookupIterator::IsElement_Tagged_JSReceiver(it, Tagged_JSReceiver::new_JSObject(holder.op_deref())) {
+                DirectHandle_Object::new_JSAny_DirectHandle_JSAny(PropertyCallbackArguments::CallIndexedGetter(
+                    args,
+                    isolate,
+                    interceptor,
+                    LookupIterator::array_index(it),
+                ))
+            } else {
+                DirectHandle_Object::new_JSAny_DirectHandle_JSAny(PropertyCallbackArguments::CallNamedGetter(
+                    args,
+                    isolate,
+                    interceptor,
+                    LookupIterator::name(it),
+                ))
+            };
         let isolate___2 = isolate;
         if Isolate::has_exception(isolate___2) {
             return Nothing_PropertyAttributes();
@@ -4681,7 +4671,6 @@ impl JSReceiver {
                     }
                 }
                 // 6b. If IsDataDescriptor(current) is true, then:
-                if current_is_data_descriptor {}
             } else if current_is_data_descriptor && desc_is_data_descriptor {
                 // 7a. If current.[[Configurable]] is false and current.[[Writable]] is
                 // false, then
@@ -5091,21 +5080,21 @@ pub unsafe fn GetPropertyDescriptorWithInterceptor(
     if !InterceptorInfo::has_descriptor(interceptor.op_arrow().op_arrow().op_arrow()) {
         return Just_bool_148(false);
     }
-    let mut result = Handle_JSAny::new();
     let holder = LookupIterator::GetHolder_JSObject(it);
     rt::local!(args, PropertyCallbackArguments);
     PropertyCallbackArguments::ctor(args, isolate, LookupIterator::GetHolderForApi(it));
     let _args = rt::guard(args);
-    if LookupIterator::IsElement_Tagged_JSReceiver(it, Tagged_JSReceiver::new_JSObject(holder.op_deref())) {
-        result = PropertyCallbackArguments::CallIndexedDescriptor(
-            args,
-            isolate,
-            interceptor,
-            LookupIterator::array_index(it),
-        );
-    } else {
-        result = PropertyCallbackArguments::CallNamedDescriptor(args, isolate, interceptor, LookupIterator::name(it));
-    }
+    let result: Handle_JSAny =
+        if LookupIterator::IsElement_Tagged_JSReceiver(it, Tagged_JSReceiver::new_JSObject(holder.op_deref())) {
+            PropertyCallbackArguments::CallIndexedDescriptor(
+                args,
+                isolate,
+                interceptor,
+                LookupIterator::array_index(it),
+            )
+        } else {
+            PropertyCallbackArguments::CallNamedDescriptor(args, isolate, interceptor, LookupIterator::name(it))
+        };
     let isolate__ = isolate;
     if Isolate::has_exception(isolate__) {
         return Nothing_bool();
@@ -7460,16 +7449,16 @@ pub unsafe fn MigrateFastToFast(isolate: *mut Isolate, object: DirectHandle_JSOb
         );
         let new_storage = Factory::CopyPropertyArrayAndGrow(Isolate::factory(isolate), old_storage, grow_by as u32);
         // Properly initialize newly added property.
-        let mut value = DirectHandle_Object::new();
-        if details.representation().IsDouble() {
-            value = DirectHandle_Object::new_UninitializedHeapNumber(
-                FactoryBase_Factory::NewUninitializedHeapNumber_0(Isolate::factory(isolate) as *mut FactoryBase_Factory),
-            );
-        } else {
-            value = DirectHandle_Object::new_UninitializedHole(FactoryBase_Factory::uninitialized_value(
+        let mut value: DirectHandle_Object = if details.representation().IsDouble() {
+            DirectHandle_Object::new_UninitializedHeapNumber(FactoryBase_Factory::NewUninitializedHeapNumber_0(
                 Isolate::factory(isolate) as *mut FactoryBase_Factory,
-            ));
-        }
+            ))
+        } else {
+            DirectHandle_Object::new_UninitializedHole(FactoryBase_Factory::uninitialized_value(Isolate::factory(
+                isolate,
+            )
+                as *mut FactoryBase_Factory))
+        };
         PropertyArray::set(
             new_storage.op_arrow().op_arrow().op_arrow(),
             index.outobject_array_index(),
@@ -7541,7 +7530,7 @@ pub unsafe fn MigrateFastToFast(isolate: *mut Isolate, object: DirectHandle_JSOb
             let old_details = DescriptorArray::GetDetails(old_descriptors.op_arrow().op_arrow().op_arrow(), i);
             let old_representation: Representation = old_details.representation();
             let representation: Representation = details.representation();
-            let mut value = Handle_fe3d::new();
+            let mut value: Handle_fe3d;
             if old_details.location() == property_location::kDescriptor {
                 if old_details.kind() == property_kind::kAccessor {
                     if details.representation().IsDouble() {
@@ -7614,18 +7603,16 @@ pub unsafe fn MigrateFastToFast(isolate: *mut Isolate, object: DirectHandle_JSOb
             if details.location() != property_location::kField {
                 break 'next;
             }
-            let mut value = DirectHandle_Object::new();
-            if details.representation().IsDouble() {
-                value = DirectHandle_Object::new_UninitializedHeapNumber(
-                    FactoryBase_Factory::NewUninitializedHeapNumber_0(
-                        Isolate::factory(isolate) as *mut FactoryBase_Factory
-                    ),
-                );
-            } else {
-                value = DirectHandle_Object::new_UninitializedHole(FactoryBase_Factory::uninitialized_value(
+            let mut value: DirectHandle_Object = if details.representation().IsDouble() {
+                DirectHandle_Object::new_UninitializedHeapNumber(FactoryBase_Factory::NewUninitializedHeapNumber_0(
                     Isolate::factory(isolate) as *mut FactoryBase_Factory,
-                ));
-            }
+                ))
+            } else {
+                DirectHandle_Object::new_UninitializedHole(FactoryBase_Factory::uninitialized_value(Isolate::factory(
+                    isolate,
+                )
+                    as *mut FactoryBase_Factory))
+            };
             let target_offset = DescriptorArray::GetOffsetInWords(new_descriptors.op_arrow().op_arrow().op_arrow(), i);
             if details.is_in_object() {
                 let target_index: i32 = target_offset.wrapping_sub(Map::GetInObjectPropertiesStartInWords(
@@ -7705,9 +7692,8 @@ pub unsafe fn MigrateFastToSlow(
         let initial_capacity: i32 = NameDictionary::kInitialCapacity;
         property_count = property_count.wrapping_add(initial_capacity);
     }
-    let mut dictionary = DirectHandle_NameDictionary::new();
-    let ord_dictionary = DirectHandle_SwissNameDictionary::new();
-    dictionary = Factory::NewNameDictionary(Isolate::factory(isolate), property_count);
+    let mut dictionary: DirectHandle_NameDictionary =
+        Factory::NewNameDictionary(Isolate::factory(isolate), property_count);
     let descs =
         DirectHandle_DescriptorArray::new(Map::instance_descriptors(map.op_arrow().op_arrow().op_arrow()), isolate);
     let mut range_1 = InternalIndex_Range::new(real_size as usize);
@@ -7720,7 +7706,7 @@ pub unsafe fn MigrateFastToSlow(
             DescriptorArray::GetKey(descs.op_arrow().op_arrow().op_arrow(), i),
             isolate,
         );
-        let mut value = DirectHandle_Object::new();
+        let mut value: DirectHandle_Object;
         if details.location() == property_location::kField {
             let index = FieldIndex::ForDetails(map.op_deref(), details);
             if details.kind() == property_kind::kData {
@@ -8487,9 +8473,7 @@ impl JSObject {
             return;
         }
         let factory = Isolate::factory(isolate);
-        let mut dictionary = DirectHandle_NameDictionary::new();
-        let swiss_dictionary = DirectHandle_SwissNameDictionary::new();
-        dictionary = direct_handle_NameDictionary(
+        let dictionary: DirectHandle_NameDictionary = direct_handle_NameDictionary(
             JSReceiver::property_dictionary(object.op_arrow().op_arrow().op_arrow() as *const JSReceiver),
             isolate,
         );
@@ -8501,14 +8485,13 @@ impl JSObject {
         if number_of_elements > kMaxNumberOfDescriptors {
             return;
         }
-        let mut iteration_order = DirectHandle_FixedArray::new();
-        iteration_order = BaseNameDictionary_NameDictionary_b017::IterationIndices(isolate, dictionary);
+        let iteration_order: DirectHandle_FixedArray =
+            BaseNameDictionary_NameDictionary_b017::IterationIndices(isolate, dictionary);
         let iteration_length: i32 = HashTableBase::NumberOfElements(
             &raw const (*dictionary.op_arrow().op_arrow().op_arrow()).base.base.base.base,
         ) as i32;
         let mut number_of_fields: i32 = 0;
         // Compute the length of the instance descriptor.
-        let roots = ReadOnlyRoots::new_Isolate_ptr(isolate);
         for i in 0..iteration_length {
             let index = InternalIndex::new(Smi::ToInt(TaggedArrayBase_FixedArray_Object::get(
                 iteration_order.op_arrow().op_arrow().op_arrow() as *const TaggedArrayBase_FixedArray_Object,
@@ -8592,15 +8575,13 @@ impl JSObject {
         );
         let mut descriptor_index: i32 = 0;
         for i in 0..iteration_length {
-            let mut k = Tagged_Name::new();
-            let mut value = Tagged_Object::new();
             let mut details = PropertyDetails::Empty(property_cell_type::kNoCell);
             let index = InternalIndex::new(Smi::ToInt(TaggedArrayBase_FixedArray_Object::get(
                 iteration_order.op_arrow().op_arrow().op_arrow() as *const TaggedArrayBase_FixedArray_Object,
                 i as u32,
             )) as usize);
-            k = NameDictionary::NameAt(dictionary.op_arrow().op_arrow().op_arrow(), index);
-            value = Dictionary_NameDictionary_67b6::ValueAt(
+            let k: Tagged_Name = NameDictionary::NameAt(dictionary.op_arrow().op_arrow().op_arrow(), index);
+            let value: Tagged_Object = Dictionary_NameDictionary_67b6::ValueAt(
                 &raw mut (*dictionary.op_arrow().op_arrow().op_arrow()).base.base,
                 index,
             );
@@ -9447,22 +9428,19 @@ impl JSObject {
                 return Nothing_bool();
             }
         }
-        let mut transition_marker = DirectHandle_Symbol::new();
-        if 4 == NONE {
-            transition_marker = DirectHandle_Symbol::new_Symbol(FactoryBase_Factory::nonextensible_symbol(
-                Isolate::factory(isolate) as *mut FactoryBase_Factory,
-            ));
+        let transition_marker: DirectHandle_Symbol = if 4 == NONE {
+            DirectHandle_Symbol::new_Symbol(FactoryBase_Factory::nonextensible_symbol(
+                Isolate::factory(isolate) as *mut FactoryBase_Factory
+            ))
         } else if 4 == SEALED {
-            transition_marker = DirectHandle_Symbol::new_Symbol(FactoryBase_Factory::sealed_symbol(Isolate::factory(
-                isolate,
-            )
-                as *mut FactoryBase_Factory));
+            DirectHandle_Symbol::new_Symbol(FactoryBase_Factory::sealed_symbol(
+                Isolate::factory(isolate) as *mut FactoryBase_Factory
+            ))
         } else {
-            transition_marker = DirectHandle_Symbol::new_Symbol(FactoryBase_Factory::frozen_symbol(Isolate::factory(
-                isolate,
-            )
-                as *mut FactoryBase_Factory));
-        }
+            DirectHandle_Symbol::new_Symbol(FactoryBase_Factory::frozen_symbol(
+                Isolate::factory(isolate) as *mut FactoryBase_Factory
+            ))
+        };
         // Currently, there are only have sealed/frozen Object element kinds and
         // Map::MigrateToMap doesn't handle properties' attributes reconfiguring and
         // elements kind change in one go. If seal or freeze with Smi or Double
@@ -9714,22 +9692,19 @@ impl JSObject {
                 return Nothing_bool();
             }
         }
-        let mut transition_marker = DirectHandle_Symbol::new();
-        if 5 == NONE {
-            transition_marker = DirectHandle_Symbol::new_Symbol(FactoryBase_Factory::nonextensible_symbol(
-                Isolate::factory(isolate) as *mut FactoryBase_Factory,
-            ));
+        let transition_marker: DirectHandle_Symbol = if 5 == NONE {
+            DirectHandle_Symbol::new_Symbol(FactoryBase_Factory::nonextensible_symbol(
+                Isolate::factory(isolate) as *mut FactoryBase_Factory
+            ))
         } else if 5 == SEALED {
-            transition_marker = DirectHandle_Symbol::new_Symbol(FactoryBase_Factory::sealed_symbol(Isolate::factory(
-                isolate,
-            )
-                as *mut FactoryBase_Factory));
+            DirectHandle_Symbol::new_Symbol(FactoryBase_Factory::sealed_symbol(
+                Isolate::factory(isolate) as *mut FactoryBase_Factory
+            ))
         } else {
-            transition_marker = DirectHandle_Symbol::new_Symbol(FactoryBase_Factory::frozen_symbol(Isolate::factory(
-                isolate,
-            )
-                as *mut FactoryBase_Factory));
-        }
+            DirectHandle_Symbol::new_Symbol(FactoryBase_Factory::frozen_symbol(
+                Isolate::factory(isolate) as *mut FactoryBase_Factory
+            ))
+        };
         // Currently, there are only have sealed/frozen Object element kinds and
         // Map::MigrateToMap doesn't handle properties' attributes reconfiguring and
         // elements kind change in one go. If seal or freeze with Smi or Double
@@ -9981,22 +9956,19 @@ impl JSObject {
                 return Nothing_bool();
             }
         }
-        let mut transition_marker = DirectHandle_Symbol::new();
-        if 0 == NONE {
-            transition_marker = DirectHandle_Symbol::new_Symbol(FactoryBase_Factory::nonextensible_symbol(
-                Isolate::factory(isolate) as *mut FactoryBase_Factory,
-            ));
+        let transition_marker: DirectHandle_Symbol = if 0 == NONE {
+            DirectHandle_Symbol::new_Symbol(FactoryBase_Factory::nonextensible_symbol(
+                Isolate::factory(isolate) as *mut FactoryBase_Factory
+            ))
         } else if 0 == SEALED {
-            transition_marker = DirectHandle_Symbol::new_Symbol(FactoryBase_Factory::sealed_symbol(Isolate::factory(
-                isolate,
-            )
-                as *mut FactoryBase_Factory));
+            DirectHandle_Symbol::new_Symbol(FactoryBase_Factory::sealed_symbol(
+                Isolate::factory(isolate) as *mut FactoryBase_Factory
+            ))
         } else {
-            transition_marker = DirectHandle_Symbol::new_Symbol(FactoryBase_Factory::frozen_symbol(Isolate::factory(
-                isolate,
-            )
-                as *mut FactoryBase_Factory));
-        }
+            DirectHandle_Symbol::new_Symbol(FactoryBase_Factory::frozen_symbol(
+                Isolate::factory(isolate) as *mut FactoryBase_Factory
+            ))
+        };
         // Currently, there are only have sealed/frozen Object element kinds and
         // Map::MigrateToMap doesn't handle properties' attributes reconfiguring and
         // elements kind change in one go. If seal or freeze with Smi or Double
@@ -10711,35 +10683,35 @@ impl JSObject {
                 Self::MigrateSlowToFast(object, 0, c"OptimizeAsPrototype".as_ptr());
             }
         } else {
-            let mut new_map = DirectHandle_Map::new();
-            if enable_setup_mode && PrototypeBenefitsFromNormalization(object.op_deref()) {
-                // First normalize to ensure all JSFunctions are DATA_CONSTANT. Don't use
-                // the cache, since we're going to use the normalized version directly,
-                // without making a copy.
-                let kUseCache: bool = false;
-                Self::NormalizeProperties_bool(
-                    isolate,
-                    object,
-                    KEEP_INOBJECT_PROPERTIES,
-                    0,
-                    kUseCache,
-                    c"NormalizeAndCopyAsPrototype".as_ptr(),
-                );
-                new_map = direct_handle_Map(
-                    HeapObject::map(&raw const (*object.op_arrow().op_arrow().op_arrow()).base.base),
-                    isolate,
-                );
-            } else {
-                new_map = DirectHandle_Map::new_Map(Map::Copy_(
-                    isolate,
+            let new_map: DirectHandle_Map =
+                if enable_setup_mode && PrototypeBenefitsFromNormalization(object.op_deref()) {
+                    // First normalize to ensure all JSFunctions are DATA_CONSTANT. Don't use
+                    // the cache, since we're going to use the normalized version directly,
+                    // without making a copy.
+                    let kUseCache: bool = false;
+                    Self::NormalizeProperties_bool(
+                        isolate,
+                        object,
+                        KEEP_INOBJECT_PROPERTIES,
+                        0,
+                        kUseCache,
+                        c"NormalizeAndCopyAsPrototype".as_ptr(),
+                    );
                     direct_handle_Map(
                         HeapObject::map(&raw const (*object.op_arrow().op_arrow().op_arrow()).base.base),
                         isolate,
-                    ),
-                    c"CopyAsPrototype".as_ptr(),
-                    SPECIAL_TRANSITION,
-                ));
-            }
+                    )
+                } else {
+                    DirectHandle_Map::new_Map(Map::Copy_(
+                        isolate,
+                        direct_handle_Map(
+                            HeapObject::map(&raw const (*object.op_arrow().op_arrow().op_arrow()).base.base),
+                            isolate,
+                        ),
+                        c"CopyAsPrototype".as_ptr(),
+                        SPECIAL_TRANSITION,
+                    ))
+                };
             Map::set_is_prototype_map(new_map.op_arrow().op_arrow().op_arrow(), true);
             // Replace the pointer to the exact constructor with the Object function
             // from the same context if undetectable from JS. This is to avoid keeping
@@ -11108,14 +11080,13 @@ impl JSObject {
         }
         let immutable_proto = Map::is_immutable_proto(map.op_arrow().op_arrow().op_arrow());
         if immutable_proto {
-            let mut msg = DirectHandle_Object::new();
-            if IsJSObjectPrototype(object.op_deref().base) {
-                msg = DirectHandle_Object::new_InternalizedString(FactoryBase_Factory::Object_prototype_string(
+            let msg: DirectHandle_Object = if IsJSObjectPrototype(object.op_deref().base) {
+                DirectHandle_Object::new_InternalizedString(FactoryBase_Factory::Object_prototype_string(
                     Isolate::factory(isolate) as *mut FactoryBase_Factory,
-                ));
+                ))
             } else {
-                msg = DirectHandle_Object::new_JSObject_DirectHandle_JSObject(object);
-            }
+                DirectHandle_Object::new_JSObject_DirectHandle_JSObject(object)
+            };
             if should_throw == kDontThrow {
                 return Just_bool_148(false);
             } else {
@@ -11457,7 +11428,6 @@ impl JSObject {
         if !IsJSArray_Tagged_HeapObject(object.op_deref().base) {
             return false;
         }
-        let mut site = DirectHandle_AllocationSite::new();
         let mut raw_site = Tagged_AllocationSite::new();
         if !AllocationSiteCache::Lookup(
             Isolate::allocation_site_cache(isolate),
@@ -11466,7 +11436,7 @@ impl JSObject {
         ) {
             return false;
         }
-        site = direct_handle_AllocationSite(raw_site, isolate);
+        let site: DirectHandle_AllocationSite = direct_handle_AllocationSite(raw_site, isolate);
         AllocationSite::DigestTransitionFeedback_1(isolate, site, to_kind)
     }
 
@@ -11478,7 +11448,6 @@ impl JSObject {
         if !IsJSArray_Tagged_HeapObject(object.op_deref().base) {
             return false;
         }
-        let mut site = DirectHandle_AllocationSite::new();
         let mut raw_site = Tagged_AllocationSite::new();
         if !AllocationSiteCache::Lookup(
             Isolate::allocation_site_cache(isolate),
@@ -11487,7 +11456,7 @@ impl JSObject {
         ) {
             return false;
         }
-        site = direct_handle_AllocationSite(raw_site, isolate);
+        let site: DirectHandle_AllocationSite = direct_handle_AllocationSite(raw_site, isolate);
         AllocationSite::DigestTransitionFeedback_0(isolate, site, to_kind)
     }
 
@@ -12065,7 +12034,7 @@ impl JSMessageObject {
         if Self::start_position(this) == -1 {
             return Message::kNoLineNumberInfo;
         }
-        let the_script = DirectHandle_Script::new_Tagged_Script_Isolate_ptr(Self::script(this), Isolate::Current());
+        DirectHandle_Script::new_Tagged_Script_Isolate_ptr(Self::script(this), Isolate::Current());
         let mut info = Script_PositionInfo::new();
         if !Script::GetPositionInfo(
             Self::script(this).op_arrow(),
@@ -12082,7 +12051,7 @@ impl JSMessageObject {
         if Self::start_position(this) == -1 {
             return -1;
         }
-        let the_script = DirectHandle_Script::new_Tagged_Script_Isolate_ptr(Self::script(this), Isolate::Current());
+        DirectHandle_Script::new_Tagged_Script_Isolate_ptr(Self::script(this), Isolate::Current());
         let mut info = Script_PositionInfo::new();
         if !Script::GetPositionInfo(
             Self::script(this).op_arrow(),

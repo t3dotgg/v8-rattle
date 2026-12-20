@@ -991,7 +991,6 @@ pub unsafe fn __allocate_shared_impl_d551(
     let ___guard = rt::guard(guard);
     let p_1 = __allocation_guard_5d59::__get(guard);
     __shared_ptr_emplace_53f5::ctor_Isolate_ptr(p_1, __alloc, __args);
-    p_1;
     let control_block = __allocation_guard_5d59::__release_ptr(guard);
     shared_ptr_ModuleEmbedderData::__create_with_control_block_1d46(
         __shared_ptr_emplace_53f5::__get_elem(control_block),
@@ -1008,7 +1007,6 @@ pub unsafe fn __allocate_shared_impl_e44d(
     let ___guard = rt::guard(guard);
     let p_1 = __allocation_guard_b117::__get(guard);
     __shared_ptr_emplace_AsyncHooksWrap_2d72::ctor_Isolate_ptr_ref(p_1, __alloc, __args);
-    p_1;
     let control_block = __allocation_guard_b117::__release_ptr(guard);
     shared_ptr_AsyncHooksWrap::__create_with_control_block_AsyncHooksWrap_70f2(
         __shared_ptr_emplace_AsyncHooksWrap_2d72::__get_elem(control_block),
@@ -1026,7 +1024,6 @@ pub unsafe fn __allocate_shared_impl_9b54(
     let ___guard = rt::guard(guard);
     let p_1 = __allocation_guard_7c30::__get(guard);
     __shared_ptr_emplace_9352::ctor_49b0(p_1, __alloc, __args, __args_3);
-    p_1;
     let control_block = __allocation_guard_7c30::__release_ptr(guard);
     shared_ptr_DelayedTaskRunner::__create_with_control_block_1d94(
         __shared_ptr_emplace_9352::__get_elem(control_block),
@@ -1043,7 +1040,6 @@ pub unsafe fn __allocate_shared_impl_214c(
     let ___guard = rt::guard(guard);
     let p_1 = __allocation_guard_0420::__get(guard);
     __shared_ptr_emplace_1142::ctor_Sandbox_ptr(p_1, __alloc, __args);
-    p_1;
     let control_block = __allocation_guard_0420::__release_ptr(guard);
     shared_ptr_PAInSandboxAllocator::__create_with_control_block_f757(
         __shared_ptr_emplace_1142::__get_elem(control_block),
@@ -1061,7 +1057,6 @@ pub unsafe fn __allocate_shared_impl_0429(
     let ___guard = rt::guard(guard);
     let p_1 = __allocation_guard_3527::__get(guard);
     __shared_ptr_emplace_Worker_allocator_Worker::ctor_Isolate_ptr_ref_i8_ptr(p_1, __alloc, __args, __args_3);
-    p_1;
     let control_block = __allocation_guard_3527::__release_ptr(guard);
     shared_ptr_Worker::__create_with_control_block_Worker_9327(
         __shared_ptr_emplace_Worker_allocator_Worker::__get_elem(control_block),

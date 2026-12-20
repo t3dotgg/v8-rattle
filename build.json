@@ -644,6 +644,7 @@
   "-Wl,-z,noexecstack",
   "-Wl,-z,relro",
   "-Wl,-z,now",
+  "-Wl,-z,separate-loadable-segments",
   "-Wl,--gc-sections",
   "-Wl,--error-limit=0",
   "-Wl,--no-demangle",

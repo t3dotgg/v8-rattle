@@ -284,20 +284,19 @@ impl ArrayBuiltinsAssembler {
         // 2. If arrayTypeName is "BigUint64Array" or "BigInt64Array", let
         // numValue be ? ToBigInt(v).
         // 3. Otherwise, let numValue be ? ToNumber(value).
-        let mut num_value = TNode_Object::new();
-        if IsBigIntTypedArrayElementsKind((*this).source_elements_kind_) {
-            num_value = TNode_Object::new_BigInt(CodeStubAssembler::ToBigInt(
+        let num_value: TNode_Object = if IsBigIntTypedArrayElementsKind((*this).source_elements_kind_) {
+            TNode_Object::new_BigInt(CodeStubAssembler::ToBigInt(
                 this as *mut CodeStubAssembler,
                 Self::context(this),
                 TNode_Object::new_JSAny(mapped_value),
-            ));
+            ))
         } else {
-            num_value = TNode_Object::new_Number(CodeStubAssembler::ToNumber_Inline(
+            TNode_Object::new_Number(CodeStubAssembler::ToNumber_Inline(
                 this as *mut CodeStubAssembler,
                 Self::context(this),
                 TNode_Object::new_JSAny(mapped_value),
-            ));
-        }
+            ))
+        };
         // This can bailout if ValidateArray with kWrite fails (i.e., on a detached,
         // out of bounds, or immutable buffer).
         CodeStubAssembler::EmitElementStore(
@@ -1117,8 +1116,6 @@ impl ArrayPrototypePushAssembler {
         rt::local!(args, CodeStubArguments);
         CodeStubArguments::ctor(args, this as *mut CodeStubAssembler, argc);
         let receiver = TNode_Object::new_JSAny(CodeStubArguments::GetReceiver(args));
-        let mut array_receiver = TNode_JSArray::new();
-        let mut kind = TNode_Int32T::new();
         rt::local!(fast, CodeAssemblerLabel);
         CodeAssemblerLabel::ctor(fast, &raw mut (*this).base.base_CodeAssembler, CodeAssemblerLabel::kNonDeferred);
         let _fast = rt::guard(fast);
@@ -1130,16 +1127,14 @@ impl ArrayPrototypePushAssembler {
             runtime,
         );
         CodeStubAssembler::Bind(this as *mut CodeStubAssembler, fast);
-        array_receiver = CodeAssembler_CheckedNode_Object_1::to_TNode_JSArray_JSArray(&mut CodeAssembler::Cast_Object(
-            &raw mut (*this).base.base_CodeAssembler,
-            receiver,
-            rt::EMPTY.as_ptr(),
-        ));
+        let array_receiver: TNode_JSArray = CodeAssembler_CheckedNode_Object_1::to_TNode_JSArray_JSArray(
+            &mut CodeAssembler::Cast_Object(&raw mut (*this).base.base_CodeAssembler, receiver, rt::EMPTY.as_ptr()),
+        );
         TypedCodeAssemblerVariable_IntPtrT::op_assign(
             arg_index,
             CodeAssembler::IntPtrConstant(&raw mut (*this).base.base_CodeAssembler, 0),
         );
-        kind = CodeStubAssembler::EnsureArrayPushable(
+        let kind: TNode_Int32T = CodeStubAssembler::EnsureArrayPushable(
             this as *mut CodeStubAssembler,
             context,
             CodeStubAssembler::LoadMap(this as *mut CodeStubAssembler, TNode_HeapObject::new_JSArray(array_receiver)),
@@ -8369,8 +8364,7 @@ impl CreateArrayFromSlowBoilerplateHelperAssembler {
             goto_hint::kNone,
         );
         // First clone the array as if was a simple, shallow array:
-        let mut array = TNode_JSArray::new();
-        array = CodeStubAssembler::CloneFastJSArray(
+        let array: TNode_JSArray = CodeStubAssembler::CloneFastJSArray(
             &raw mut (*this).base.base,
             context,
             boilerplate,

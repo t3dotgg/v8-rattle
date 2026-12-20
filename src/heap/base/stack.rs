@@ -33,7 +33,7 @@ use crate::src::copies::lib::__utility::pair::{
     __Cr_pair_i32_Lambda_ptr_1ad34, __Cr_pair_i32_Lambda_ptr_54506, __Cr_pair_i32_Lambda_ptr_5e741,
     __Cr_pair_i32_Lambda_ptr_92a7f, __Cr_pair_i32_Lambda_ptr_b09d8, __Cr_pair_i32_Lambda_ptr_b3656,
     __Cr_pair_i32_Lambda_ptr_b7016, __Cr_pair_i32_Lambda_ptr_be2ca, __Cr_pair_i32_Lambda_ptr_da098,
-    __Cr_pair_i32_Lambda_ptr_ef97e, get_0_const_i32_Segment, get_1_const_i32_Segment, pair_const_i32_Segment,
+    __Cr_pair_i32_Lambda_ptr_ef97e, get_1_const_i32_Segment, pair_const_i32_Segment,
 };
 use crate::src::copies::lib::map::{
     __map_const_iterator_e44f, __map_iterator_cf98, map_i32_Segment, op_ne___map_const_iterator_e44f_ref,
@@ -164,7 +164,6 @@ impl Stack {
         let end_1 = map_i32_Segment::end_const(&raw const (*this).background_stacks_);
         while op_ne___map_const_iterator_e44f_ref(begin_1, end_1) {
             let parts: *const pair_const_i32_Segment = __map_const_iterator_e44f::op_deref(&raw const begin_1);
-            let unused_: *const i32 = get_0_const_i32_Segment(parts);
             let segment: *const Stack_Segment = get_1_const_i32_Segment(parts);
             // All supported platforms should have their stack aligned to at least
             // sizeof(void*).

@@ -157,8 +157,8 @@ impl BaselineCompilerTask {
             {
                 rt::temp!(t_1, string);
                 stringstream::str__const(t_1.p(), ss);
-                op_shl_i8_char_traits_i8_allocator_i8(os as *mut ostream, t_1.live())
-            };
+                op_shl_i8_char_traits_i8_allocator_i8(os as *mut ostream, t_1.live());
+            }
         }
         if IsScript_Tagged_HeapObject(SharedFunctionInfo::script((*this).shared_function_info_.op_arrow().op_arrow())) {
             Compiler::LogFunctionCompilation(

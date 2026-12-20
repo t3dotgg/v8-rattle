@@ -544,10 +544,7 @@ pub mod memory_representation_enum {
 
 impl MemoryRepresentation {
     #[inline]
-    pub unsafe fn new_Enum(value: MemoryRepresentation_Enum) -> Self { Self { value_: value } }
-
-    #[inline]
-    pub unsafe fn new() -> Self { Self { value_: Self::kInvalid } }
+    pub unsafe fn new(value: MemoryRepresentation_Enum) -> Self { Self { value_: value } }
 
     #[inline]
     pub unsafe fn value(self) -> MemoryRepresentation_Enum { self.value_ }
@@ -556,72 +553,72 @@ impl MemoryRepresentation {
     pub unsafe fn to_Enum(self) -> MemoryRepresentation_Enum { self.value() }
 
     #[inline]
-    pub unsafe fn Int8() -> Self { Self::new_Enum(memory_representation_enum::kInt8) }
+    pub unsafe fn Int8() -> Self { Self::new(memory_representation_enum::kInt8) }
 
     #[inline]
-    pub unsafe fn Uint8() -> Self { Self::new_Enum(memory_representation_enum::kUint8) }
+    pub unsafe fn Uint8() -> Self { Self::new(memory_representation_enum::kUint8) }
 
     #[inline]
-    pub unsafe fn Int16() -> Self { Self::new_Enum(memory_representation_enum::kInt16) }
+    pub unsafe fn Int16() -> Self { Self::new(memory_representation_enum::kInt16) }
 
     #[inline]
-    pub unsafe fn Uint16() -> Self { Self::new_Enum(memory_representation_enum::kUint16) }
+    pub unsafe fn Uint16() -> Self { Self::new(memory_representation_enum::kUint16) }
 
     #[inline]
-    pub unsafe fn Int32() -> Self { Self::new_Enum(memory_representation_enum::kInt32) }
+    pub unsafe fn Int32() -> Self { Self::new(memory_representation_enum::kInt32) }
 
     #[inline]
-    pub unsafe fn Uint32() -> Self { Self::new_Enum(memory_representation_enum::kUint32) }
+    pub unsafe fn Uint32() -> Self { Self::new(memory_representation_enum::kUint32) }
 
     #[inline]
-    pub unsafe fn Int64() -> Self { Self::new_Enum(memory_representation_enum::kInt64) }
+    pub unsafe fn Int64() -> Self { Self::new(memory_representation_enum::kInt64) }
 
     #[inline]
-    pub unsafe fn Uint64() -> Self { Self::new_Enum(memory_representation_enum::kUint64) }
+    pub unsafe fn Uint64() -> Self { Self::new(memory_representation_enum::kUint64) }
 
     #[inline]
     pub unsafe fn UintPtr() -> Self { Self::Uint64() }
 
     #[inline]
-    pub unsafe fn Float16() -> Self { Self::new_Enum(memory_representation_enum::kFloat16) }
+    pub unsafe fn Float16() -> Self { Self::new(memory_representation_enum::kFloat16) }
 
     #[inline]
-    pub unsafe fn Float32() -> Self { Self::new_Enum(memory_representation_enum::kFloat32) }
+    pub unsafe fn Float32() -> Self { Self::new(memory_representation_enum::kFloat32) }
 
     #[inline]
-    pub unsafe fn Float64() -> Self { Self::new_Enum(memory_representation_enum::kFloat64) }
+    pub unsafe fn Float64() -> Self { Self::new(memory_representation_enum::kFloat64) }
 
     #[inline]
-    pub unsafe fn AnyTagged() -> Self { Self::new_Enum(memory_representation_enum::kAnyTagged) }
+    pub unsafe fn AnyTagged() -> Self { Self::new(memory_representation_enum::kAnyTagged) }
 
     #[inline]
-    pub unsafe fn TaggedPointer() -> Self { Self::new_Enum(memory_representation_enum::kTaggedPointer) }
+    pub unsafe fn TaggedPointer() -> Self { Self::new(memory_representation_enum::kTaggedPointer) }
 
     #[inline]
-    pub unsafe fn TaggedSigned() -> Self { Self::new_Enum(memory_representation_enum::kTaggedSigned) }
+    pub unsafe fn TaggedSigned() -> Self { Self::new(memory_representation_enum::kTaggedSigned) }
 
     #[inline]
-    pub unsafe fn AnyUncompressedTagged() -> Self { Self::new_Enum(memory_representation_enum::kAnyUncompressedTagged) }
+    pub unsafe fn AnyUncompressedTagged() -> Self { Self::new(memory_representation_enum::kAnyUncompressedTagged) }
 
     #[inline]
     pub unsafe fn UncompressedTaggedPointer() -> Self {
-        Self::new_Enum(memory_representation_enum::kUncompressedTaggedPointer)
+        Self::new(memory_representation_enum::kUncompressedTaggedPointer)
     }
 
     #[inline]
-    pub unsafe fn ProtectedPointer() -> Self { Self::new_Enum(memory_representation_enum::kProtectedPointer) }
+    pub unsafe fn ProtectedPointer() -> Self { Self::new(memory_representation_enum::kProtectedPointer) }
 
     #[inline]
-    pub unsafe fn TrustedPointer() -> Self { Self::new_Enum(memory_representation_enum::kTrustedPointer) }
+    pub unsafe fn TrustedPointer() -> Self { Self::new(memory_representation_enum::kTrustedPointer) }
 
     #[inline]
-    pub unsafe fn SandboxedPointer() -> Self { Self::new_Enum(memory_representation_enum::kSandboxedPointer) }
+    pub unsafe fn SandboxedPointer() -> Self { Self::new(memory_representation_enum::kSandboxedPointer) }
 
     #[inline]
-    pub unsafe fn Simd128() -> Self { Self::new_Enum(memory_representation_enum::kSimd128) }
+    pub unsafe fn Simd128() -> Self { Self::new(memory_representation_enum::kSimd128) }
 
     #[inline]
-    pub unsafe fn Simd256() -> Self { Self::new_Enum(memory_representation_enum::kSimd256) }
+    pub unsafe fn Simd256() -> Self { Self::new(memory_representation_enum::kSimd256) }
 
     #[inline]
     pub unsafe fn IsSigned(self) -> bool {
@@ -806,8 +803,6 @@ impl MemoryRepresentation {
         }
         rt::fatal!(V8_Fatal, c"unreachable code")
     }
-
-    pub const kInvalid: MemoryRepresentation_Enum = 255;
 }
 
 #[inline(always)]

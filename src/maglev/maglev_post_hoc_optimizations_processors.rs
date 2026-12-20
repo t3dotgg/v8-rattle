@@ -534,8 +534,8 @@ impl RecomputePhiUseHintsProcessor_PostProcessGraph_Lambda {
                         Phi::use_repr_hints(phi),
                     ) as *mut ostream,
                     Some(endl_i8_char_traits_i8),
-                )
-            };
+                );
+            }
         }
     }
 }
@@ -562,8 +562,8 @@ impl RecomputePhiUseHintsProcessor {
                 {
                     rt::temp!(t_2, StdoutStream);
                     StdoutStream::ctor(t_2.p());
-                    ostream::__Cr_op_shl_fn_54236(op_shl_StdoutStream_e02d(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_403a9(op_shl_StdoutStream_e02d(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_9addd(op_shl_StdoutStream_PrintNodeLabel_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_b1801(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_1b923(t_2.live(), c"[phi use hints] ".as_ptr() as *const [i8; 17]), c"cleaning use hints for ".as_ptr() as *const [i8; 24]), &PrintNodeLabel::new(&raw const (**ThreadedListBase_Phi_EmptyBase_Iterator_::op_deref(&raw mut it)).base.base)), c" previous values:  use_reprs=".as_ptr() as *const [i8; 30]), Phi::use_repr_hints(*ThreadedListBase_Phi_EmptyBase_Iterator_::op_deref(&raw mut it))), c" and same_loop_use_reprs=".as_ptr() as *const [i8; 26]), Phi::same_loop_use_repr_hints(*ThreadedListBase_Phi_EmptyBase_Iterator_::op_deref(&raw mut it))) as *mut ostream, Some(endl_i8_char_traits_i8))
-                };
+                    ostream::__Cr_op_shl_fn_54236(op_shl_StdoutStream_e02d(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_403a9(op_shl_StdoutStream_e02d(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_9addd(op_shl_StdoutStream_PrintNodeLabel_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_b1801(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_1b923(t_2.live(), c"[phi use hints] ".as_ptr() as *const [i8; 17]), c"cleaning use hints for ".as_ptr() as *const [i8; 24]), &PrintNodeLabel::new(&raw const (**ThreadedListBase_Phi_EmptyBase_Iterator_::op_deref(&raw mut it)).base.base)), c" previous values:  use_reprs=".as_ptr() as *const [i8; 30]), Phi::use_repr_hints(*ThreadedListBase_Phi_EmptyBase_Iterator_::op_deref(&raw mut it))), c" and same_loop_use_reprs=".as_ptr() as *const [i8; 26]), Phi::same_loop_use_repr_hints(*ThreadedListBase_Phi_EmptyBase_Iterator_::op_deref(&raw mut it))) as *mut ostream, Some(endl_i8_char_traits_i8));
+                }
             }
             Phi::ClearUseHints(ThreadedListBase_Phi_EmptyBase_Iterator_::op_arrow(&raw mut it));
             if is_loop_header {
@@ -614,8 +614,8 @@ impl RecomputePhiUseHintsProcessor {
                             {
                                 rt::temp!(t_2, StdoutStream);
                                 StdoutStream::ctor(t_2.p());
-                                ostream::__Cr_op_shl_fn_54236(op_shl_StdoutStream_e02d(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_403a9(op_shl_StdoutStream_e02d(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_d349c(op_shl_StdoutStream_PrintNodeLabel_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_b1801(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_1b923(t_2.live(), c"[phi use hints] ".as_ptr() as *const [i8; 17]), c"updating use hints for ".as_ptr() as *const [i8; 24]), &PrintNodeLabel::new(&raw const (*input_phi).base.base)), c": use_reprs=".as_ptr() as *const [i8; 13]), Phi::use_repr_hints(input_phi)), c" and same_loop_use_reprs=".as_ptr() as *const [i8; 26]), Phi::same_loop_use_repr_hints(input_phi)) as *mut ostream, Some(endl_i8_char_traits_i8))
-                            };
+                                ostream::__Cr_op_shl_fn_54236(op_shl_StdoutStream_e02d(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_403a9(op_shl_StdoutStream_e02d(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_d349c(op_shl_StdoutStream_PrintNodeLabel_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_b1801(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_1b923(t_2.live(), c"[phi use hints] ".as_ptr() as *const [i8; 17]), c"updating use hints for ".as_ptr() as *const [i8; 24]), &PrintNodeLabel::new(&raw const (*input_phi).base.base)), c": use_reprs=".as_ptr() as *const [i8; 13]), Phi::use_repr_hints(input_phi)), c" and same_loop_use_reprs=".as_ptr() as *const [i8; 26]), Phi::same_loop_use_repr_hints(input_phi)) as *mut ostream, Some(endl_i8_char_traits_i8));
+                            }
                         }
                     }
                 }
@@ -718,8 +718,8 @@ impl RecomputePhiUseHintsProcessor {
                         {
                             rt::temp!(t_1, StdoutStream);
                             StdoutStream::ctor(t_1.p());
-                            ostream::__Cr_op_shl_fn_54236(op_shl_StdoutStream_PrintNode_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_2eb80(op_shl_StdoutStream_e02d(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_403a9(op_shl_StdoutStream_e02d(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_d349c(op_shl_StdoutStream_PrintNodeLabel_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_b1801(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_1b923(t_1.live(), c"[phi use hints] ".as_ptr() as *const [i8; 17]), c"updating use hints for ".as_ptr() as *const [i8; 24]), &PrintNodeLabel::new(&raw const (*phi).base.base)), c": use_reprs=".as_ptr() as *const [i8; 13]), Phi::use_repr_hints(phi)), c" and same_loop_use_reprs=".as_ptr() as *const [i8; 26]), Phi::same_loop_use_repr_hints(phi)), c" after visiting input ".as_ptr() as *const [i8; 23]), &PrintNode::new(node, false, false)) as *mut ostream, Some(endl_i8_char_traits_i8))
-                        };
+                            ostream::__Cr_op_shl_fn_54236(op_shl_StdoutStream_PrintNode_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_2eb80(op_shl_StdoutStream_e02d(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_403a9(op_shl_StdoutStream_e02d(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_d349c(op_shl_StdoutStream_PrintNodeLabel_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_b1801(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_1b923(t_1.live(), c"[phi use hints] ".as_ptr() as *const [i8; 17]), c"updating use hints for ".as_ptr() as *const [i8; 24]), &PrintNodeLabel::new(&raw const (*phi).base.base)), c": use_reprs=".as_ptr() as *const [i8; 13]), Phi::use_repr_hints(phi)), c" and same_loop_use_reprs=".as_ptr() as *const [i8; 26]), Phi::same_loop_use_repr_hints(phi)), c" after visiting input ".as_ptr() as *const [i8; 23]), &PrintNode::new(node, false, false)) as *mut ostream, Some(endl_i8_char_traits_i8));
+                        }
                     }
                 }
             }
@@ -34360,8 +34360,8 @@ impl BoundsCheckEliminationProcessor {
         index_val: *mut i32,
         length: *mut *mut ValueNode,
     ) -> bool {
-        let mut index: *mut ValueNode = std::ptr::null_mut::<ValueNode>();
         let typed_bounds_check = NodeBase::TryCast_CheckTypedArrayBounds(node as *mut NodeBase);
+        let index: *mut ValueNode;
         if !typed_bounds_check.is_null() {
             index = CheckTypedArrayBounds::IndexInput(typed_bounds_check).node();
             *length = CheckTypedArrayBounds::LengthInput(typed_bounds_check).node();

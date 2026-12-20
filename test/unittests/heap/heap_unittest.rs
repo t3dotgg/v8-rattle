@@ -9097,20 +9097,19 @@ pub unsafe fn local_ConservativePinningScopeScavengeRetainsObjectReachableFromSt
     let _conservative_pinning_scope = rt::guard(conservative_pinning_scope);
     // The conservative stack visitor will find this on the stack, so `object`
     // will not move during GCs with stack.
-    let mut object = Tagged_String_::new();
     // Use a `Global` to check whether `object` is actually retained. There should
     // be no other references to it.
     let mut global = Global_String_::new();
     let _global = rt::guard(&raw mut global);
-    {
+    let object: Tagged_String_ = {
         let _handle_scope = rt::scoped(HandleScope::new(iso));
         let str_ = Factory::NewStringFromStaticChars_5(factory, c"test".as_ptr() as *const [i8; 5], allocation_type);
         // Set a weak Global reference to `str` to check that it isn't reclaimed.
         // Scavenger should not strongify weak Globals.
         PersistentBase_String_::Reset_String_(&raw mut global.base, iso, &Utils::ToLocal_Handle_String_(str_));
         PersistentBase_String_::SetWeak(&raw mut global.base);
-        object = str_.op_deref();
-    }
+        str_.op_deref()
+    };
     {
         let mut gtest_are_ = AssertionResultExpectation {
             assertion_result: AssertionResult::new_bool_0(global.base.base.IsEmpty()),
@@ -9307,20 +9306,19 @@ pub unsafe fn local_ConservativePinningScopeScavengeRetainsObjectReachableFromSt
     let _conservative_pinning_scope = rt::guard(conservative_pinning_scope);
     // The conservative stack visitor will find this on the stack, so `object`
     // will not move during GCs with stack.
-    let mut object = Tagged_String_::new();
     // Use a `Global` to check whether `object` is actually retained. There should
     // be no other references to it.
     let mut global = Global_String_::new();
     let _global = rt::guard(&raw mut global);
-    {
+    let object: Tagged_String_ = {
         let _handle_scope = rt::scoped(HandleScope::new(iso));
         let str_ = Factory::NewStringFromStaticChars_5(factory, c"test".as_ptr() as *const [i8; 5], allocation_type);
         // Set a weak Global reference to `str` to check that it isn't reclaimed.
         // Scavenger should not strongify weak Globals.
         PersistentBase_String_::Reset_String_(&raw mut global.base, iso, &Utils::ToLocal_Handle_String_(str_));
         PersistentBase_String_::SetWeak(&raw mut global.base);
-        object = str_.op_deref();
-    }
+        str_.op_deref()
+    };
     {
         let mut gtest_are_ = AssertionResultExpectation {
             assertion_result: AssertionResult::new_bool_0(global.base.base.IsEmpty()),
@@ -11061,7 +11059,7 @@ impl HeapTest_FindCodeForInnerPointer_Test {
                 &raw const desc,
                 code_kind::FOR_TESTING,
             );
-            DirectHandle_InstructionStream::new_Tagged_InstructionStream(
+            DirectHandle_InstructionStream::new(
                 Code::instruction_stream(Factory_CodeBuilder::Build(t_1).op_arrow().op_arrow()),
                 WithIsolateScopeMixin_0583::i_isolate(this as *const WithIsolateScopeMixin_0583),
             )
@@ -11144,7 +11142,7 @@ impl HeapTest_FindCodeForInnerPointer_Test {
                 &raw const desc,
                 code_kind::FOR_TESTING,
             );
-            DirectHandle_InstructionStream::new_Tagged_InstructionStream(
+            DirectHandle_InstructionStream::new(
                 Code::instruction_stream(Factory_CodeBuilder::Build(t_9).op_arrow().op_arrow()),
                 WithIsolateScopeMixin_0583::i_isolate(this as *const WithIsolateScopeMixin_0583),
             )
@@ -12890,8 +12888,7 @@ impl HeapTest_JSInterceptorMap_Test {
             interceptor_kind::kIndexed,
             allocation_type::kOld,
         );
-        let mut last_map = DirectHandle_Map::new();
-        {
+        let last_map: DirectHandle_Map = {
             let mut sc1 = crate::src::handles::handles::HandleScope::new(WithInternalIsolateMixin_091f::isolate(
                 this as *const WithInternalIsolateMixin_091f,
             ));
@@ -13007,13 +13004,13 @@ impl HeapTest_JSInterceptorMap_Test {
             }
             TestWithHeapInternals::InvokeMajorGC(this as *mut TestWithHeapInternals);
             TestWithHeapInternals::InvokeMajorGC(this as *mut TestWithHeapInternals);
-            last_map = DirectHandle_Map::new_JSInterceptorMap(
+            DirectHandle_Map::new_JSInterceptorMap(
                 crate::src::handles::handles::HandleScope::CloseAndEscape_JSInterceptorMap_DirectHandle(
                     &raw mut sc1,
                     map,
                 ),
-            );
-        }
+            )
+        };
         TestWithHeapInternals::InvokeMajorGC(this as *mut TestWithHeapInternals);
         TestWithHeapInternals::InvokeMajorGC(this as *mut TestWithHeapInternals);
         {
@@ -22694,7 +22691,7 @@ impl HeapTest_RememberedSet_OldToOld_Test {
         TestWithHeapInternals::SealCurrentObjects(this as *mut TestWithHeapInternals);
         let mut arr_global = Global_FixedArray::new();
         let _arr_global = rt::guard(&raw mut arr_global);
-        let mut prev_location = Tagged_FixedArray::new();
+        let prev_location: Tagged_FixedArray;
         {
             let _scope = rt::scoped(crate::src::handles::handles::HandleScope::new(
                 WithInternalIsolateMixin_091f::isolate(this as *const WithInternalIsolateMixin_091f),
@@ -23607,20 +23604,19 @@ impl HeapTest_RegressMissingWriteBarrierInAllocate_Test {
         let iso = WithInternalIsolateMixin_091f::isolate(this as *const WithInternalIsolateMixin_091f);
         TestWithHeapInternals::InvokeMajorGC(this as *mut TestWithHeapInternals);
         TestWithHeapInternals::SimulateIncrementalMarking(this as *mut TestWithHeapInternals, false);
-        let mut map = DirectHandle_Map::new();
-        {
+        let map: DirectHandle_Map = {
             let _always_allocate = rt::scoped(AlwaysAllocateScopeForTesting::new(TestWithHeapInternals::heap(
                 this as *const TestWithHeapInternals,
             )));
-            map = DirectHandle_Map::new_Map(Factory::NewContextfulMapForCurrentContext(
+            DirectHandle_Map::new_Map(Factory::NewContextfulMapForCurrentContext(
                 WithInternalIsolateMixin_091f::factory(this as *const WithInternalIsolateMixin_091f),
                 instance_types::JS_OBJECT_TYPE,
                 JSObject::kHeaderSize,
                 TERMINAL_FAST_ELEMENTS_KIND,
                 0,
                 allocation_type::kMap,
-            ));
-        }
+            ))
+        };
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(IncrementalMarking::black_allocation(
@@ -23656,12 +23652,11 @@ impl HeapTest_RegressMissingWriteBarrierInAllocate_Test {
                 }
             }
         }
-        let mut object = DirectHandle_JSObject::new();
-        {
+        let object: DirectHandle_JSObject = {
             let _always_allocate_2 = rt::scoped(AlwaysAllocateScopeForTesting::new(TestWithHeapInternals::heap(
                 this as *const TestWithHeapInternals,
             )));
-            object = direct_handle_JSObject(
+            direct_handle_JSObject(
                 Cast_JSObject_HeapObject_Tagged(
                     Factory::NewForTest(
                         WithInternalIsolateMixin_091f::factory(this as *const WithInternalIsolateMixin_091f),
@@ -23671,8 +23666,8 @@ impl HeapTest_RegressMissingWriteBarrierInAllocate_Test {
                     SourceLocation::CurrentIfDebug(),
                 ),
                 iso,
-            );
-        }
+            )
+        };
         // Initialize backing stores to ensure object is valid.
         let roots = ReadOnlyRoots::new_Isolate_ptr(iso);
         JSReceiver::set_raw_properties_or_hash(
@@ -24251,7 +24246,7 @@ impl HeapTest_LargeObjectSlotRecording_Test {
         let _lit_global = rt::guard(&raw mut lit_global);
         let mut lo_global = Global_FixedArray::new();
         let _lo_global = rt::guard(&raw mut lo_global);
-        let mut old_location = Tagged_FixedArray::new();
+        let old_location: Tagged_FixedArray;
         {
             let _scope = rt::scoped(crate::src::handles::handles::HandleScope::new(
                 WithInternalIsolateMixin_091f::isolate(this as *const WithInternalIsolateMixin_091f),
@@ -24617,12 +24612,12 @@ impl HeapTest_PersistentHandles_Test {
             this as *const WithIsolateMixin_WithCppHeap_TestWithPlatform,
         )));
         let data = Isolate::handle_scope_data(isolate);
-        let init = Handle_Object::new_Tagged_Object_Isolate_ptr(
+        Handle_Object::new_Tagged_Object_Isolate_ptr(
             Tagged_Object::new_TaggedImpl_1_usize(ReadOnlyRoots::new(heap).empty_string().base.base.base),
             isolate,
         );
         while (*data).next < (*data).limit {
-            let obj = Handle_Object::new_Tagged_Object_Isolate_ptr(
+            Handle_Object::new_Tagged_Object_Isolate_ptr(
                 Tagged_Object::new_TaggedImpl_1_usize(ReadOnlyRoots::new(heap).empty_string().base.base.base),
                 isolate,
             );
@@ -27904,13 +27899,11 @@ impl HeapTest_IncrementalMarkingPreservesMonomorphicCallIC_Test {
         let _scope = rt::scoped(HandleScope::new(WithIsolateMixin_WithCppHeap_TestWithPlatform::v8_isolate(
             this as *const WithIsolateMixin_WithCppHeap_TestWithPlatform,
         )));
-        let mut fun1 = Local_Value::new();
-        let mut fun2 = Local_Value::new();
         WithInternalIsolateMixin_091f::RunJS_Object(
             this as *mut WithInternalIsolateMixin_091f,
             c"function fun() {};".as_ptr(),
         );
-        fun1 = MaybeLocal_Value::ToLocalChecked(&mut Object::Get_Local_Context_Local_Value(
+        let fun1: Local_Value = MaybeLocal_Value::ToLocalChecked(&mut Object::Get_Local_Context_Local_Value(
             Local_Object::op_arrow(&Context::Global(Local_Context::op_arrow(
                 &TestWithHeapInternalsAndContext::context(this as *const TestWithHeapInternalsAndContext),
             ))),
@@ -27924,7 +27917,7 @@ impl HeapTest_IncrementalMarkingPreservesMonomorphicCallIC_Test {
             this as *mut WithInternalIsolateMixin_091f,
             c"function fun() {};".as_ptr(),
         );
-        fun2 = MaybeLocal_Value::ToLocalChecked(&mut Object::Get_Local_Context_Local_Value(
+        let fun2: Local_Value = MaybeLocal_Value::ToLocalChecked(&mut Object::Get_Local_Context_Local_Value(
             Local_Object::op_arrow(&Context::Global(Local_Context::op_arrow(
                 &TestWithHeapInternalsAndContext::context(this as *const TestWithHeapInternalsAndContext),
             ))),
@@ -28558,9 +28551,7 @@ impl HeapTest_IncrementalMarkingPreservesPolymorphicIC_Test {
         let _scope = rt::scoped(HandleScope::new(WithIsolateMixin_WithCppHeap_TestWithPlatform::v8_isolate(
             this as *const WithIsolateMixin_WithCppHeap_TestWithPlatform,
         )));
-        let mut obj1 = Local_Value::new();
-        let mut obj2 = Local_Value::new();
-        {
+        let obj1: Local_Value = {
             rt::local!(inner_scope, EscapableHandleScope);
             EscapableHandleScope::ctor(
                 inner_scope,
@@ -28588,7 +28579,7 @@ impl HeapTest_IncrementalMarkingPreservesPolymorphicIC_Test {
                 this as *mut WithInternalIsolateMixin_091f,
                 c"function fun() { this.x = 1; }; var obj = new fun();".as_ptr(),
             );
-            obj1 = EscapableHandleScope::Escape_Value(
+            EscapableHandleScope::Escape_Value(
                 inner_scope,
                 MaybeLocal_Value::ToLocalChecked(&mut Object::Get_Local_Context_Local_Value(
                     Local_Object::op_arrow(&Context::Global(Local_Context::op_arrow(&raw const env))),
@@ -28598,9 +28589,9 @@ impl HeapTest_IncrementalMarkingPreservesPolymorphicIC_Test {
                         c"obj".as_ptr(),
                     )),
                 )),
-            );
-        }
-        {
+            )
+        };
+        let obj2: Local_Value = {
             rt::local!(inner_scope, EscapableHandleScope);
             EscapableHandleScope::ctor(
                 inner_scope,
@@ -28628,7 +28619,7 @@ impl HeapTest_IncrementalMarkingPreservesPolymorphicIC_Test {
                 this as *mut WithInternalIsolateMixin_091f,
                 c"function fun() { this.x = 2; }; var obj = new fun();".as_ptr(),
             );
-            obj2 = EscapableHandleScope::Escape_Value(
+            EscapableHandleScope::Escape_Value(
                 inner_scope,
                 MaybeLocal_Value::ToLocalChecked(&mut Object::Get_Local_Context_Local_Value(
                     Local_Object::op_arrow(&Context::Global(Local_Context::op_arrow(&raw const env))),
@@ -28638,8 +28629,8 @@ impl HeapTest_IncrementalMarkingPreservesPolymorphicIC_Test {
                         c"obj".as_ptr(),
                     )),
                 )),
-            );
-        }
+            )
+        };
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(Maybe_bool::FromJust(
@@ -28879,9 +28870,7 @@ impl HeapTest_ContextDisposeDoesntClearPolymorphicIC_Test {
         let _scope = rt::scoped(HandleScope::new(WithIsolateMixin_WithCppHeap_TestWithPlatform::v8_isolate(
             this as *const WithIsolateMixin_WithCppHeap_TestWithPlatform,
         )));
-        let mut obj1 = Local_Value::new();
-        let mut obj2 = Local_Value::new();
-        {
+        let obj1: Local_Value = {
             rt::local!(inner_scope, EscapableHandleScope);
             EscapableHandleScope::ctor(
                 inner_scope,
@@ -28909,7 +28898,7 @@ impl HeapTest_ContextDisposeDoesntClearPolymorphicIC_Test {
                 this as *mut WithInternalIsolateMixin_091f,
                 c"function fun() { this.x = 1; }; var obj = new fun();".as_ptr(),
             );
-            obj1 = EscapableHandleScope::Escape_Value(
+            EscapableHandleScope::Escape_Value(
                 inner_scope,
                 MaybeLocal_Value::ToLocalChecked(&mut Object::Get_Local_Context_Local_Value(
                     Local_Object::op_arrow(&Context::Global(Local_Context::op_arrow(&raw const env))),
@@ -28919,9 +28908,9 @@ impl HeapTest_ContextDisposeDoesntClearPolymorphicIC_Test {
                         c"obj".as_ptr(),
                     )),
                 )),
-            );
-        }
-        {
+            )
+        };
+        let obj2: Local_Value = {
             rt::local!(inner_scope, EscapableHandleScope);
             EscapableHandleScope::ctor(
                 inner_scope,
@@ -28949,7 +28938,7 @@ impl HeapTest_ContextDisposeDoesntClearPolymorphicIC_Test {
                 this as *mut WithInternalIsolateMixin_091f,
                 c"function fun() { this.x = 2; }; var obj = new fun();".as_ptr(),
             );
-            obj2 = EscapableHandleScope::Escape_Value(
+            EscapableHandleScope::Escape_Value(
                 inner_scope,
                 MaybeLocal_Value::ToLocalChecked(&mut Object::Get_Local_Context_Local_Value(
                     Local_Object::op_arrow(&Context::Global(Local_Context::op_arrow(&raw const env))),
@@ -28959,8 +28948,8 @@ impl HeapTest_ContextDisposeDoesntClearPolymorphicIC_Test {
                         c"obj".as_ptr(),
                     )),
                 )),
-            );
-        }
+            )
+        };
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(Maybe_bool::FromJust(
@@ -29776,7 +29765,7 @@ impl HeapTest_CellsInOptimizedCodeAreWeak_Test {
         let _outer_scope = rt::scoped(crate::src::handles::handles::HandleScope::new(
             WithIsolateScopeMixin_0583::i_isolate(this as *const WithIsolateScopeMixin_0583),
         ));
-        let mut code = Handle_Code::new();
+        let mut code: Handle_Code;
         {
             let mut scope = crate::src::handles::handles::HandleScope::new(WithIsolateScopeMixin_0583::i_isolate(
                 this as *const WithIsolateScopeMixin_0583,
@@ -30018,7 +30007,7 @@ impl HeapTest_ObjectsInOptimizedCodeAreWeak_Test {
         let _outer_scope = rt::scoped(crate::src::handles::handles::HandleScope::new(
             WithIsolateScopeMixin_0583::i_isolate(this as *const WithIsolateScopeMixin_0583),
         ));
-        let mut code = Handle_Code::new();
+        let mut code: Handle_Code;
         {
             let mut scope = crate::src::handles::handles::HandleScope::new(WithIsolateScopeMixin_0583::i_isolate(
                 this as *const WithIsolateScopeMixin_0583,
@@ -30269,7 +30258,7 @@ impl HeapTest_NewSpaceObjectsInOptimizedCode_Test {
         let _outer_scope = rt::scoped(crate::src::handles::handles::HandleScope::new(
             WithIsolateScopeMixin_0583::i_isolate(this as *const WithIsolateScopeMixin_0583),
         ));
-        let mut code = Handle_Code::new();
+        let mut code: Handle_Code;
         {
             let mut scope = crate::src::handles::handles::HandleScope::new(WithIsolateScopeMixin_0583::i_isolate(
                 this as *const WithIsolateScopeMixin_0583,
@@ -30651,7 +30640,7 @@ impl HeapTest_ObjectsInEagerlyDeoptimizedCodeAreWeak_Test {
         let _outer_scope = rt::scoped(crate::src::handles::handles::HandleScope::new(
             WithIsolateScopeMixin_0583::i_isolate(this as *const WithIsolateScopeMixin_0583),
         ));
-        let mut code = Handle_Code::new();
+        let mut code: Handle_Code;
         {
             let mut scope = crate::src::handles::handles::HandleScope::new(WithIsolateScopeMixin_0583::i_isolate(
                 this as *const WithIsolateScopeMixin_0583,
@@ -31965,8 +31954,8 @@ impl HeapTest_Regress388880_Test {
                 allocation_type::kOld,
                 kMaxRegularHeapObjectSize,
             );
-            t_1.live()
-        };
+            t_1.live();
+        }
         Heap::FreeMainThreadLinearAllocationAreas(TestWithHeapInternals::heap(this as *const TestWithHeapInternals));
         let o = DirectHandle_JSObject::new_JSObject(Factory::NewJSObjectFromMap(
             WithInternalIsolateMixin_091f::factory(this as *const WithInternalIsolateMixin_091f),
@@ -32200,7 +32189,7 @@ impl HeapTest_Regress3631_Test {
         );
         TestWithHeapInternals::SimulateIncrementalMarking(this as *mut TestWithHeapInternals, true);
         // Stash the backing store in a handle.
-        let save = DirectHandle_Object::new_Tagged_Object_Isolate_ptr(
+        DirectHandle_Object::new_Tagged_Object_Isolate_ptr(
             JSWeakCollection::table(weak_map.op_arrow().op_arrow().op_arrow()),
             WithIsolateScopeMixin_0583::i_isolate(this as *const WithIsolateScopeMixin_0583),
         );
@@ -32885,7 +32874,6 @@ pub unsafe fn AddRetainedMap(isolate: *mut Isolate, context: DirectHandle_Native
 
 pub unsafe fn CheckMapRetainingFor(test: *mut TestWithHeapInternalsAndContext, n: i32) {
     FlagValue_i32::Set(&raw mut (*v8_flags.p()).retain_maps_for_n_gc, n);
-    let mut native_context = Handle_NativeContext::new();
     // This global is used to visit the object's constructor alive when starting
     // incremental marking. The native context keeps the constructor alive. The
     // constructor needs to be alive to retain the map.
@@ -32940,7 +32928,8 @@ pub unsafe fn CheckMapRetainingFor(test: *mut TestWithHeapInternalsAndContext, n
             }
         }
     }
-    native_context = Cast_NativeContext_Context_Handle(context, SourceLocation::CurrentIfDebug());
+    let native_context: Handle_NativeContext =
+        Cast_NativeContext_Context_Handle(context, SourceLocation::CurrentIfDebug());
     PersistentBase_Context::Reset_Context(
         &raw mut global_ctxt.base,
         WithIsolateMixin_WithCppHeap_TestWithPlatform::v8_isolate(
@@ -41593,7 +41582,7 @@ impl HeapTest_Regress8014_Test {
         {
             let _scope = rt::scoped(crate::src::handles::handles::HandleScope::new(isolate));
             for _ in 0..10000i32 {
-                let handle = CppGCManaged_DeleteNative::Create(
+                CppGCManaged_DeleteNative::Create(
                     isolate,
                     1000000,
                     make_shared_DeleteNative_0(),
@@ -42282,7 +42271,7 @@ pub unsafe fn DummyOptimizedCode(isolate: *mut Isolate, kind: CodeKind) -> Direc
     if CodeKindUsesDeoptimizationData(kind) {
         Factory_CodeBuilder::set_deoptimization_data(builder, DeoptimizationData::Empty(isolate));
     }
-    let code = DirectHandle_InstructionStream::new_Tagged_InstructionStream(
+    let code = DirectHandle_InstructionStream::new(
         Code::instruction_stream(Factory_CodeBuilder::Build(builder).op_arrow().op_arrow()),
         isolate,
     );
@@ -42368,7 +42357,6 @@ impl HeapTest_CodeObjectRegistry_Test {
         // We turn off compaction to ensure that code is not moving.
         FlagValue_bool::Set(&raw mut (*v8_flags.p()).compact, false);
         let isolate = WithIsolateScopeMixin_0583::i_isolate(this as *const WithIsolateScopeMixin_0583);
-        let mut code1 = DirectHandle_InstructionStream::new();
         let _outer_scope = rt::scoped(crate::src::handles::handles::HandleScope::new(isolate));
         {
             let mut gtest_are_ = AssertionResultExpectation {
@@ -42404,7 +42392,7 @@ impl HeapTest_CodeObjectRegistry_Test {
                 }
             }
         }
-        code1 = DummyOptimizedCode(isolate, code_kind::TURBOFAN_JS);
+        let code1: DirectHandle_InstructionStream = DummyOptimizedCode(isolate, code_kind::TURBOFAN_JS);
         let code2 = DummyOptimizedCode(isolate, code_kind::TURBOFAN_JS);
         let code2_address: usize = HeapObject::address(&raw const (*code2.op_arrow().op_arrow().op_arrow()).base.base);
         {
@@ -43727,8 +43715,8 @@ impl HeapTest_CodeLargeObjectSpace_Test {
         {
             rt::temp!(t_8, WritableJitAllocation);
             ThreadIsolation::RegisterInstructionStreamAllocation(t_8.p(), obj.address(), size_in_bytes as usize, false);
-            t_8.live()
-        };
+            t_8.live();
+        }
         Heap::CreateFillerObjectAt(
             heap,
             obj.address(),
@@ -43966,8 +43954,8 @@ impl TestWithPlatform_CodeLargeObjectSpace64k_Test {
                     size_in_bytes as usize,
                     false,
                 );
-                t_8.live()
-            };
+                t_8.live();
+            }
             Heap::CreateFillerObjectAt(
                 heap,
                 obj.address(),
@@ -44103,8 +44091,8 @@ impl TestWithPlatform_CodeLargeObjectSpace64k_Test {
                     size_in_bytes as usize,
                     false,
                 );
-                t_20.live()
-            };
+                t_20.live();
+            }
             Heap::CreateFillerObjectAt(
                 heap,
                 obj.address(),
@@ -46274,7 +46262,7 @@ impl HeapTest_ClearLeftTrimmedSlotPreservesCageBase_Test {
             allocation_type::kYoung,
             AllocationHint::new(),
         );
-        let trimmed_handle = Handle_FixedArrayBase::new_Tagged_FixedArrayBase(
+        Handle_FixedArrayBase::new_Tagged_FixedArrayBase(
             Heap::LeftTrimFixedArray(
                 TestWithHeapInternals::heap(this as *const TestWithHeapInternals),
                 Tagged_FixedArrayBase::new_FixedArray(stale_handle.op_deref()),

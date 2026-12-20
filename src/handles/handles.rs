@@ -334,12 +334,12 @@ pub unsafe fn UncheckedCast_AbstractCode_Object(value: Handle_Object) -> Handle_
 
 #[inline]
 pub unsafe fn UncheckedCast_AccessorInfo_HeapObject(value: Handle_HeapObject) -> Handle_AccessorInfo {
-    Handle_AccessorInfo::new_usize_ptr(value.base.location())
+    Handle_AccessorInfo::new(value.base.location())
 }
 
 #[inline]
 pub unsafe fn UncheckedCast_AccessorInfo_Object(value: Handle_Object) -> Handle_AccessorInfo {
-    Handle_AccessorInfo::new_usize_ptr(value.base.location())
+    Handle_AccessorInfo::new(value.base.location())
 }
 
 #[inline]
@@ -1369,22 +1369,22 @@ pub unsafe fn UncheckedCast_JSPluralRules_JSAny(value: Handle_JSAny) -> Handle_J
 
 #[inline]
 pub unsafe fn UncheckedCast_JSPrimitiveWrapper_JSObject(value: Handle_JSObject) -> Handle_JSPrimitiveWrapper {
-    Handle_JSPrimitiveWrapper::new_usize_ptr(value.base.location())
+    Handle_JSPrimitiveWrapper::new(value.base.location())
 }
 
 #[inline]
 pub unsafe fn UncheckedCast_JSPrimitiveWrapper_JSReceiver(value: Handle_JSReceiver) -> Handle_JSPrimitiveWrapper {
-    Handle_JSPrimitiveWrapper::new_usize_ptr(value.base.location())
+    Handle_JSPrimitiveWrapper::new(value.base.location())
 }
 
 #[inline]
 pub unsafe fn UncheckedCast_JSPrimitiveWrapper_Object(value: Handle_Object) -> Handle_JSPrimitiveWrapper {
-    Handle_JSPrimitiveWrapper::new_usize_ptr(value.base.location())
+    Handle_JSPrimitiveWrapper::new(value.base.location())
 }
 
 #[inline]
 pub unsafe fn UncheckedCast_JSPrimitiveWrapper_JSAny(value: Handle_JSAny) -> Handle_JSPrimitiveWrapper {
-    Handle_JSPrimitiveWrapper::new_usize_ptr(value.base.location())
+    Handle_JSPrimitiveWrapper::new(value.base.location())
 }
 
 #[inline]
@@ -1804,7 +1804,7 @@ pub unsafe fn UncheckedCast_JSWeakCollection_Object(value: Handle_Object) -> Han
 
 #[inline]
 pub unsafe fn UncheckedCast_JSWeakRef_Object(value: Handle_Object) -> Handle_JSWeakRef {
-    Handle_JSWeakRef::new_usize_ptr(value.base.location())
+    Handle_JSWeakRef::new(value.base.location())
 }
 
 #[inline]
@@ -2944,12 +2944,12 @@ pub unsafe fn UncheckedCast_WasmCustomMapWrapper_Object(value: Handle_Object) ->
 
 #[inline]
 pub unsafe fn UncheckedCast_WasmExceptionPackage_JSObject(value: Handle_JSObject) -> Handle_WasmExceptionPackage {
-    Handle_WasmExceptionPackage::new_usize_ptr(value.base.location())
+    Handle_WasmExceptionPackage::new(value.base.location())
 }
 
 #[inline]
 pub unsafe fn UncheckedCast_WasmExceptionPackage_Object(value: Handle_Object) -> Handle_WasmExceptionPackage {
-    Handle_WasmExceptionPackage::new_usize_ptr(value.base.location())
+    Handle_WasmExceptionPackage::new(value.base.location())
 }
 
 #[inline]
@@ -3039,12 +3039,12 @@ pub unsafe fn UncheckedCast_WasmSuspendingObject_JSObject(value: Handle_JSObject
 
 #[inline]
 pub unsafe fn UncheckedCast_WasmTableObject_JSObject(value: Handle_JSObject) -> Handle_WasmTableObject {
-    Handle_WasmTableObject::new_usize_ptr(value.base.location())
+    Handle_WasmTableObject::new(value.base.location())
 }
 
 #[inline]
 pub unsafe fn UncheckedCast_WasmTableObject_Object(value: Handle_Object) -> Handle_WasmTableObject {
-    Handle_WasmTableObject::new_usize_ptr(value.base.location())
+    Handle_WasmTableObject::new(value.base.location())
 }
 
 #[inline]
@@ -4762,7 +4762,7 @@ impl Handle_Number {
 
 impl Handle_e429 {
     #[inline(always)]
-    pub unsafe fn new_Tagged_a697(object: Tagged_a697, isolate: *mut Isolate) -> Self {
+    pub unsafe fn new(object: Tagged_a697, isolate: *mut Isolate) -> Self {
         Self { base: HandleBase::new_usize_Isolate_ptr(object.base.base.ptr(), isolate) }
     }
 }
@@ -8763,7 +8763,7 @@ pub unsafe fn direct_handle_AbstractCode(
     object: Tagged_AbstractCode,
     isolate: *mut Isolate,
 ) -> DirectHandle_AbstractCode {
-    DirectHandle_AbstractCode::new_Tagged_AbstractCode(object, isolate)
+    DirectHandle_AbstractCode::new(object, isolate)
 }
 
 #[inline(always)]
@@ -8779,7 +8779,7 @@ pub unsafe fn direct_handle_AccessorInfo(
     object: Tagged_AccessorInfo,
     isolate: *mut Isolate,
 ) -> DirectHandle_AccessorInfo {
-    DirectHandle_AccessorInfo::new_Tagged_AccessorInfo(object, isolate)
+    DirectHandle_AccessorInfo::new(object, isolate)
 }
 
 #[inline(always)]
@@ -9727,7 +9727,7 @@ pub unsafe fn direct_handle_WasmTableObject(
     object: Tagged_WasmTableObject,
     isolate: *mut Isolate,
 ) -> DirectHandle_WasmTableObject {
-    DirectHandle_WasmTableObject::new_Tagged_WasmTableObject(object, isolate)
+    DirectHandle_WasmTableObject::new(object, isolate)
 }
 
 #[inline(always)]
@@ -14179,11 +14179,6 @@ impl Handle_JSPluralRules {
     pub unsafe fn new() -> Self { Self { base: HandleBase::new(std::ptr::null_mut::<usize>()) } }
 }
 
-impl Handle_JSPrimitiveWrapper {
-    #[inline(always)]
-    pub unsafe fn new() -> Self { Self { base: HandleBase::new(std::ptr::null_mut::<usize>()) } }
-}
-
 impl Handle_JSPromise {
     #[inline(always)]
     pub unsafe fn new() -> Self { Self { base: HandleBase::new(std::ptr::null_mut::<usize>()) } }
@@ -14569,22 +14564,7 @@ impl Handle_1815 {
     pub unsafe fn new() -> Self { Self { base: HandleBase::new(std::ptr::null_mut::<usize>()) } }
 }
 
-impl Handle_UncompiledData {
-    #[inline(always)]
-    pub unsafe fn new() -> Self { Self { base: HandleBase::new(std::ptr::null_mut::<usize>()) } }
-}
-
 impl Handle_Union_ByteArray_FixedArray {
-    #[inline(always)]
-    pub unsafe fn new() -> Self { Self { base: HandleBase::new(std::ptr::null_mut::<usize>()) } }
-}
-
-impl Handle_7834 {
-    #[inline(always)]
-    pub unsafe fn new() -> Self { Self { base: HandleBase::new(std::ptr::null_mut::<usize>()) } }
-}
-
-impl Handle_d16d {
     #[inline(always)]
     pub unsafe fn new() -> Self { Self { base: HandleBase::new(std::ptr::null_mut::<usize>()) } }
 }
@@ -14624,27 +14604,12 @@ impl Handle_f729 {
     pub unsafe fn new() -> Self { Self { base: HandleBase::new(std::ptr::null_mut::<usize>()) } }
 }
 
-impl Handle_fe3d {
-    #[inline(always)]
-    pub unsafe fn new() -> Self { Self { base: HandleBase::new(std::ptr::null_mut::<usize>()) } }
-}
-
 impl Handle_JSAny {
     #[inline(always)]
     pub unsafe fn new() -> Self { Self { base: HandleBase::new(std::ptr::null_mut::<usize>()) } }
 }
 
-impl Handle_Numeric {
-    #[inline(always)]
-    pub unsafe fn new() -> Self { Self { base: HandleBase::new(std::ptr::null_mut::<usize>()) } }
-}
-
 impl Handle_Number {
-    #[inline(always)]
-    pub unsafe fn new() -> Self { Self { base: HandleBase::new(std::ptr::null_mut::<usize>()) } }
-}
-
-impl Handle_e429 {
     #[inline(always)]
     pub unsafe fn new() -> Self { Self { base: HandleBase::new(std::ptr::null_mut::<usize>()) } }
 }
@@ -14659,17 +14624,7 @@ impl Handle_ed83 {
     pub unsafe fn new() -> Self { Self { base: HandleBase::new(std::ptr::null_mut::<usize>()) } }
 }
 
-impl Handle_e957 {
-    #[inline(always)]
-    pub unsafe fn new() -> Self { Self { base: HandleBase::new(std::ptr::null_mut::<usize>()) } }
-}
-
 impl Handle_WasmDispatchTable {
-    #[inline(always)]
-    pub unsafe fn new() -> Self { Self { base: HandleBase::new(std::ptr::null_mut::<usize>()) } }
-}
-
-impl Handle_WasmExceptionPackage {
     #[inline(always)]
     pub unsafe fn new() -> Self { Self { base: HandleBase::new(std::ptr::null_mut::<usize>()) } }
 }
@@ -14709,11 +14664,6 @@ impl Handle_WasmSuspenderObject {
     pub unsafe fn new() -> Self { Self { base: HandleBase::new(std::ptr::null_mut::<usize>()) } }
 }
 
-impl Handle_WasmTableObject {
-    #[inline(always)]
-    pub unsafe fn new() -> Self { Self { base: HandleBase::new(std::ptr::null_mut::<usize>()) } }
-}
-
 impl Handle_WasmTagObject {
     #[inline(always)]
     pub unsafe fn new() -> Self { Self { base: HandleBase::new(std::ptr::null_mut::<usize>()) } }
@@ -14741,7 +14691,7 @@ impl Handle_AbstractCode {
 
 impl Handle_AccessorInfo {
     #[inline(always)]
-    pub unsafe fn new_usize_ptr(location: *mut usize) -> Self { Self { base: HandleBase::new(location) } }
+    pub unsafe fn new(location: *mut usize) -> Self { Self { base: HandleBase::new(location) } }
 }
 
 impl Handle_AccessorPair {
@@ -15251,7 +15201,7 @@ impl Handle_JSPluralRules {
 
 impl Handle_JSPrimitiveWrapper {
     #[inline(always)]
-    pub unsafe fn new_usize_ptr(location: *mut usize) -> Self { Self { base: HandleBase::new(location) } }
+    pub unsafe fn new(location: *mut usize) -> Self { Self { base: HandleBase::new(location) } }
 }
 
 impl Handle_JSPromise {
@@ -15396,7 +15346,7 @@ impl Handle_JSWeakCollection {
 
 impl Handle_JSWeakRef {
     #[inline(always)]
-    pub unsafe fn new_usize_ptr(location: *mut usize) -> Self { Self { base: HandleBase::new(location) } }
+    pub unsafe fn new(location: *mut usize) -> Self { Self { base: HandleBase::new(location) } }
 }
 
 impl Handle_JSWrappedFunction {
@@ -16241,7 +16191,7 @@ impl Handle_Uint8JSTypedArray {
 
 impl Handle_UncompiledData {
     #[inline(always)]
-    pub unsafe fn new_usize_ptr(location: *mut usize) -> Self { Self { base: HandleBase::new(location) } }
+    pub unsafe fn new(location: *mut usize) -> Self { Self { base: HandleBase::new(location) } }
 }
 
 impl Handle_82b7 {
@@ -16406,7 +16356,7 @@ impl Handle_WasmDispatchTable {
 
 impl Handle_WasmExceptionPackage {
     #[inline(always)]
-    pub unsafe fn new_usize_ptr(location: *mut usize) -> Self { Self { base: HandleBase::new(location) } }
+    pub unsafe fn new(location: *mut usize) -> Self { Self { base: HandleBase::new(location) } }
 }
 
 impl Handle_WasmExportedFunction {
@@ -16476,7 +16426,7 @@ impl Handle_WasmSuspendingObject {
 
 impl Handle_WasmTableObject {
     #[inline(always)]
-    pub unsafe fn new_usize_ptr(location: *mut usize) -> Self { Self { base: HandleBase::new(location) } }
+    pub unsafe fn new(location: *mut usize) -> Self { Self { base: HandleBase::new(location) } }
 }
 
 impl Handle_WasmTagObject {
@@ -24356,7 +24306,7 @@ impl Handle_PropertyArray {
         // This static type check also fails for forward class declarations. We
         // check on access instead of on construction to allow Handles to forward
         // declared types.
-        Tagged_PropertyArray::new_usize(*self.base.location())
+        Tagged_PropertyArray::new(*self.base.location())
     }
 }
 
@@ -24446,7 +24396,7 @@ impl Handle_RegExpData {
         // This static type check also fails for forward class declarations. We
         // check on access instead of on construction to allow Handles to forward
         // declared types.
-        Tagged_RegExpData::new_usize(*self.base.location())
+        Tagged_RegExpData::new(*self.base.location())
     }
 }
 
@@ -29377,11 +29327,6 @@ impl DirectHandle_String_ {
     }
 }
 
-impl DirectHandle_AbstractCode {
-    #[inline(always)]
-    pub unsafe fn new() -> Self { Self { handle_: Handle_AbstractCode::new() } }
-}
-
 impl DirectHandle_AccessCheckInfo {
     #[inline(always)]
     pub unsafe fn new() -> Self { Self { handle_: Handle_AccessCheckInfo::new() } }
@@ -29625,11 +29570,6 @@ impl DirectHandle_JSObject {
 impl DirectHandle_JSPluralRules {
     #[inline(always)]
     pub unsafe fn new() -> Self { Self { handle_: Handle_JSPluralRules::new() } }
-}
-
-impl DirectHandle_JSPrimitiveWrapper {
-    #[inline(always)]
-    pub unsafe fn new() -> Self { Self { handle_: Handle_JSPrimitiveWrapper::new() } }
 }
 
 impl DirectHandle_JSPromise {
@@ -29947,11 +29887,6 @@ impl DirectHandle_StringSet {
     pub unsafe fn new() -> Self { Self { handle_: Handle_StringSet::new() } }
 }
 
-impl DirectHandle_SwissNameDictionary {
-    #[inline(always)]
-    pub unsafe fn new() -> Self { Self { handle_: Handle_SwissNameDictionary::new() } }
-}
-
 impl DirectHandle_Symbol {
     #[inline(always)]
     pub unsafe fn new() -> Self { Self { handle_: Handle_Symbol::new() } }
@@ -29977,19 +29912,9 @@ impl DirectHandle_0426 {
     pub unsafe fn new() -> Self { Self { handle_: Handle_1815::new() } }
 }
 
-impl DirectHandle_UncompiledData {
-    #[inline(always)]
-    pub unsafe fn new() -> Self { Self { handle_: Handle_UncompiledData::new() } }
-}
-
 impl DirectHandle_Union_ByteArray_FixedArray {
     #[inline(always)]
     pub unsafe fn new() -> Self { Self { handle_: Handle_Union_ByteArray_FixedArray::new() } }
-}
-
-impl DirectHandle_1ba2 {
-    #[inline(always)]
-    pub unsafe fn new() -> Self { Self { handle_: Handle_7834::new() } }
 }
 
 impl DirectHandle_JSObjectOrUndefined {
@@ -30027,34 +29952,14 @@ impl DirectHandle_JSAny {
     pub unsafe fn new() -> Self { Self { handle_: Handle_JSAny::new() } }
 }
 
-impl DirectHandle_Numeric {
-    #[inline(always)]
-    pub unsafe fn new() -> Self { Self { handle_: Handle_Numeric::new() } }
-}
-
 impl DirectHandle_Number {
     #[inline(always)]
     pub unsafe fn new() -> Self { Self { handle_: Handle_Number::new() } }
 }
 
-impl DirectHandle_30d8 {
-    #[inline(always)]
-    pub unsafe fn new() -> Self { Self { handle_: Handle_e429::new() } }
-}
-
-impl DirectHandle_33d3 {
-    #[inline(always)]
-    pub unsafe fn new() -> Self { Self { handle_: Handle_e957::new() } }
-}
-
 impl DirectHandle_WasmDispatchTable {
     #[inline(always)]
     pub unsafe fn new() -> Self { Self { handle_: Handle_WasmDispatchTable::new() } }
-}
-
-impl DirectHandle_WasmExceptionPackage {
-    #[inline(always)]
-    pub unsafe fn new() -> Self { Self { handle_: Handle_WasmExceptionPackage::new() } }
 }
 
 impl DirectHandle_WasmFunctionData {
@@ -30087,11 +29992,6 @@ impl DirectHandle_WasmSuspenderObject {
     pub unsafe fn new() -> Self { Self { handle_: Handle_WasmSuspenderObject::new() } }
 }
 
-impl DirectHandle_WasmTableObject {
-    #[inline(always)]
-    pub unsafe fn new() -> Self { Self { handle_: Handle_WasmTableObject::new() } }
-}
-
 impl DirectHandle_WasmTagObject {
     #[inline(always)]
     pub unsafe fn new() -> Self { Self { handle_: Handle_WasmTagObject::new() } }
@@ -30114,7 +30014,7 @@ impl DirectHandle_WeakFixedArray {
 
 impl DirectHandle_AbstractCode {
     #[inline(always)]
-    pub unsafe fn new_Tagged_AbstractCode(object: Tagged_AbstractCode, isolate: *mut Isolate) -> Self {
+    pub unsafe fn new(object: Tagged_AbstractCode, isolate: *mut Isolate) -> Self {
         Self { handle_: Handle_AbstractCode::new_Tagged_AbstractCode(object, isolate) }
     }
 }
@@ -30128,7 +30028,7 @@ impl DirectHandle_AccessCheckInfo {
 
 impl DirectHandle_AccessorInfo {
     #[inline(always)]
-    pub unsafe fn new_Tagged_AccessorInfo(object: Tagged_AccessorInfo, isolate: *mut Isolate) -> Self {
+    pub unsafe fn new(object: Tagged_AccessorInfo, isolate: *mut Isolate) -> Self {
         Self { handle_: Handle_AccessorInfo::new_Tagged_AccessorInfo_Isolate_ptr(object, isolate) }
     }
 }
@@ -30477,7 +30377,7 @@ impl DirectHandle_HeapObject {
 
 impl DirectHandle_InstructionStream {
     #[inline(always)]
-    pub unsafe fn new_Tagged_InstructionStream(object: Tagged_InstructionStream, isolate: *mut Isolate) -> Self {
+    pub unsafe fn new(object: Tagged_InstructionStream, isolate: *mut Isolate) -> Self {
         Self { handle_: Handle_InstructionStream::new_Tagged_InstructionStream_Isolate_ptr(object, isolate) }
     }
 }
@@ -31112,7 +31012,7 @@ impl DirectHandle_Tuple2 {
 
 impl DirectHandle_UncompiledData {
     #[inline(always)]
-    pub unsafe fn new_Tagged_UncompiledData_Isolate_ptr(object: Tagged_UncompiledData, isolate: *mut Isolate) -> Self {
+    pub unsafe fn new(object: Tagged_UncompiledData, isolate: *mut Isolate) -> Self {
         Self { handle_: Handle_UncompiledData::new_Tagged_UncompiledData_Isolate_ptr(object, isolate) }
     }
 }
@@ -31227,8 +31127,8 @@ impl DirectHandle_Number {
 
 impl DirectHandle_30d8 {
     #[inline(always)]
-    pub unsafe fn new_Tagged_a697(object: Tagged_a697, isolate: *mut Isolate) -> Self {
-        Self { handle_: Handle_e429::new_Tagged_a697(object, isolate) }
+    pub unsafe fn new(object: Tagged_a697, isolate: *mut Isolate) -> Self {
+        Self { handle_: Handle_e429::new(object, isolate) }
     }
 }
 
@@ -31409,7 +31309,7 @@ impl DirectHandle_WasmSuspenderObject {
 
 impl DirectHandle_WasmTableObject {
     #[inline(always)]
-    pub unsafe fn new_Tagged_WasmTableObject(object: Tagged_WasmTableObject, isolate: *mut Isolate) -> Self {
+    pub unsafe fn new(object: Tagged_WasmTableObject, isolate: *mut Isolate) -> Self {
         Self { handle_: Handle_WasmTableObject::new_Tagged_WasmTableObject(object, isolate) }
     }
 }
@@ -31684,10 +31584,7 @@ impl DirectHandle_TemplateObjectDescription {
 
 impl DirectHandle_UncompiledData {
     #[inline(always)]
-    pub unsafe fn new_Tagged_UncompiledData_LocalIsolate_ptr(
-        object: Tagged_UncompiledData,
-        isolate: *mut LocalIsolate,
-    ) -> Self {
+    pub unsafe fn new_LocalIsolate_ptr(object: Tagged_UncompiledData, isolate: *mut LocalIsolate) -> Self {
         Self { handle_: Handle_UncompiledData::new_Tagged_UncompiledData_LocalIsolate_ptr(object, isolate) }
     }
 }

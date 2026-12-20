@@ -154,8 +154,8 @@ impl Worklist_SomeObject_ptr_64 {
     }
 
     pub unsafe fn Merge(this: *mut Self, other: *mut Self) {
-        let mut other_top = std::ptr::null_mut::<Worklist_SomeObject_ptr_64_Segment>();
-        let mut other_size: usize = 0;
+        let other_top: *mut Worklist_SomeObject_ptr_64_Segment;
+        let other_size: usize;
         {
             let _guard = rt::scoped(MutexGuard::new(&raw mut (*other).lock_));
             if (*other).top_.is_null() {

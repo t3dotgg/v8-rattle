@@ -451,7 +451,7 @@ pub unsafe fn ConfigureInstance_FunctionTemplateInfo(
         }
         // Install accumulated accessors.
         for i in 0..valid_descriptors {
-            let accessor = DirectHandle_AccessorInfo::new_Tagged_AccessorInfo(
+            let accessor = DirectHandle_AccessorInfo::new(
                 Cast_AccessorInfo_Object_Tagged(
                     TaggedArrayBase_FixedArray_Object::get(
                         array.op_arrow().op_arrow().op_arrow() as *const TaggedArrayBase_FixedArray_Object,
@@ -681,7 +681,7 @@ pub unsafe fn ConfigureInstance_ObjectTemplateInfo(
         }
         // Install accumulated accessors.
         for i in 0..valid_descriptors {
-            let accessor = DirectHandle_AccessorInfo::new_Tagged_AccessorInfo(
+            let accessor = DirectHandle_AccessorInfo::new(
                 Cast_AccessorInfo_Object_Tagged(
                     TaggedArrayBase_FixedArray_Object::get(
                         array.op_arrow().op_arrow().op_arrow() as *const TaggedArrayBase_FixedArray_Object,
@@ -1144,15 +1144,11 @@ pub unsafe fn AddPropertyToPropertyList(
     let maybe_list = Tagged_Object::new_TaggedImpl_1_usize(
         TemplateInfoWithProperties::property_list(info.op_arrow().op_arrow().op_arrow()).base.base,
     );
-    let mut list = DirectHandle_ArrayList::new();
-    if IsUndefined(maybe_list) {
-        list = ArrayList::New_Isolate(isolate, data.size() as u32, allocation_type::kOld);
+    let mut list: DirectHandle_ArrayList = if IsUndefined(maybe_list) {
+        ArrayList::New_Isolate(isolate, data.size() as u32, allocation_type::kOld)
     } else {
-        list = direct_handle_ArrayList(
-            Cast_ArrayList_Object_Tagged(maybe_list, SourceLocation::CurrentIfDebug()),
-            isolate,
-        );
-    }
+        direct_handle_ArrayList(Cast_ArrayList_Object_Tagged(maybe_list, SourceLocation::CurrentIfDebug()), isolate)
+    };
     TemplateInfoWithProperties::set_number_of_properties(
         info.op_arrow().op_arrow().op_arrow(),
         TemplateInfoWithProperties::number_of_properties(info.op_arrow().op_arrow().op_arrow()).wrapping_add(1),
@@ -1403,15 +1399,11 @@ impl ApiNatives {
         let maybe_list = Tagged_Object::new_TaggedImpl_1_usize(
             TemplateInfoWithProperties::property_accessors(info.op_arrow().op_arrow().op_arrow()).base.base,
         );
-        let mut list = DirectHandle_ArrayList::new();
-        if IsUndefined(maybe_list) {
-            list = ArrayList::New_Isolate(isolate, 1, allocation_type::kOld);
+        let mut list: DirectHandle_ArrayList = if IsUndefined(maybe_list) {
+            ArrayList::New_Isolate(isolate, 1, allocation_type::kOld)
         } else {
-            list = direct_handle_ArrayList(
-                Cast_ArrayList_Object_Tagged(maybe_list, SourceLocation::CurrentIfDebug()),
-                isolate,
-            );
-        }
+            direct_handle_ArrayList(Cast_ArrayList_Object_Tagged(maybe_list, SourceLocation::CurrentIfDebug()), isolate)
+        };
         list = ArrayList::internal_Add_Isolate_ptr_DirectHandle_ArrayList_DirectHandle_ae33a(
             isolate,
             list,

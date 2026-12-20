@@ -408,29 +408,28 @@ impl WasmGraphAssembler {
                 GraphAssembler::Int32Constant(this as *mut GraphAssembler, kExternalPointerTableEntrySizeLog2),
             ),
         );
-        let mut table = std::ptr::null_mut::<Node>();
-        if IsSharedExternalPointerType(tag_range) {
+        let table: *mut Node = if IsSharedExternalPointerType(tag_range) {
             let table_address = GraphAssembler::Load(
                 this as *mut GraphAssembler,
                 MachineType::Pointer(),
                 isolate_root,
                 IsolateData::shared_external_pointer_table_offset(),
             );
-            table = GraphAssembler::Load(
+            GraphAssembler::Load(
                 this as *mut GraphAssembler,
                 MachineType::Pointer(),
                 table_address,
                 Internals::kExternalEntityTableBasePointerOffset,
-            );
+            )
         } else {
-            table = GraphAssembler::Load(
+            GraphAssembler::Load(
                 this as *mut GraphAssembler,
                 MachineType::Pointer(),
                 isolate_root,
                 IsolateData::external_pointer_table_offset()
                     .wrapping_add(Internals::kExternalEntityTableBasePointerOffset),
-            );
-        }
+            )
+        };
         let entry = GraphAssembler::Load_Node_ptr(this as *mut GraphAssembler, MachineType::Pointer(), table, offset);
         if tag_range.Size() == 1 {
             // The common and simple case: we expect exactly one tag.

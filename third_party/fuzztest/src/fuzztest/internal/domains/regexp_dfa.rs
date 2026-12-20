@@ -637,8 +637,8 @@ impl RegexpDFA {
             {
                 rt::temp!(t_1, string);
                 op_add_i8_char_traits_i8_allocator_i8(t_1.p(), c"^".as_ptr(), full_text_regexp);
-                string::__Cr_op_assign_string_ref_7549b(full_text_regexp, t_1.live())
-            };
+                string::__Cr_op_assign_string_ref_7549b(full_text_regexp, t_1.live());
+            }
         }
         if *string::back(full_text_regexp) as u8 != b'$' {
             string::op_add_assign_i8_ptr(full_text_regexp, c"$".as_ptr());
@@ -957,8 +957,8 @@ impl RegexpDFA {
                         vector_f64::begin(edge_weights),
                         vector_f64::end(edge_weights),
                     );
-                    discrete_distribution::op_assign(&raw mut (*state).edge_weight_distribution, t_4.live())
-                };
+                    discrete_distribution::op_assign(&raw mut (*state).edge_weight_distribution, t_4.live());
+                }
             }
             if queue_i32::empty(&raw const q) {
                 break;

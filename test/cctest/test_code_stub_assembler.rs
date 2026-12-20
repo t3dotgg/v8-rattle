@@ -970,20 +970,19 @@ pub unsafe fn TestToUint32() {
             factory as *mut FactoryBase_Factory,
             *(&raw mut inputs as *mut f64).offset(i as isize),
         ));
-        let mut input_num = Handle_HeapNumber::new();
         // Check with Smi input.
-        if IsSmi_Tagged_Object(input_obj.op_deref()) {
+        let input_num: Handle_HeapNumber = if IsSmi_Tagged_Object(input_obj.op_deref()) {
             let input_smi = Cast_Smi_Object_Handle(input_obj, SourceLocation::CurrentIfDebug());
             let result =
                 DirectHandle_Object::new_Object(FunctionTester::Call_Handle_Smi(ft, input_smi).ToHandleChecked());
             CheckToUint32Result(*(&raw mut expectations as *mut u32).offset(i as isize), result);
-            input_num = FactoryBase_Factory::NewHeapNumber_0(
+            FactoryBase_Factory::NewHeapNumber_0(
                 factory as *mut FactoryBase_Factory,
                 *(&raw mut inputs as *mut f64).offset(i as isize),
-            );
+            )
         } else {
-            input_num = Cast_HeapNumber_Object_Handle(input_obj, SourceLocation::CurrentIfDebug());
-        }
+            Cast_HeapNumber_Object_Handle(input_obj, SourceLocation::CurrentIfDebug())
+        };
         // Check with HeapNumber input.
         rt::check!(IsHeapNumber_Tagged_HeapObject(input_num.op_deref().base), V8_Fatal, c"IsHeapNumber(*input_num)");
         let result =
@@ -3352,15 +3351,14 @@ pub unsafe fn TestTransitionLookup() {
     let factory = Isolate::factory(isolate);
     let any = FieldType::Any_Isolate_ptr(isolate);
     for i in 0..kKeysCount {
-        let mut name = Handle_Name::new();
-        if i % 30 == 0 {
-            name = Handle_Name::new_Symbol(Factory::NewPrivateSymbol(factory, allocation_type::kOld));
+        let name: Handle_Name = if i % 30 == 0 {
+            Handle_Name::new_Symbol(Factory::NewPrivateSymbol(factory, allocation_type::kOld))
         } else if i % 10 == 0 {
-            name = Handle_Name::new_Symbol(Factory::NewSymbol(factory, allocation_type::kOld));
+            Handle_Name::new_Symbol(Factory::NewSymbol(factory, allocation_type::kOld))
         } else {
             let random_key = RandomNumberGenerator::NextInt_i32(rand_gen, Smi::kMaxValue);
-            name = Handle_Name::new_String_(CcTest::MakeName(c"p".as_ptr(), random_key));
-        }
+            Handle_Name::new_String_(CcTest::MakeName(c"p".as_ptr(), random_key))
+        };
         *(&raw mut keys as *mut Handle_Name).offset(i as isize) = name;
         let is_private = Name::IsAnyPrivate(name.op_arrow().op_arrow());
         let base_attributes: PropertyAttributes = if is_private { DONT_ENUM } else { NONE };
@@ -3407,7 +3405,7 @@ pub unsafe fn TestTransitionLookup() {
     let mut positive_lookup_tested: bool = false;
     let mut negative_lookup_tested: bool = false;
     for i in 0..kKeysCount {
-        let mut name = *(&raw mut keys as *mut Handle_Name).offset(i as isize);
+        let name = *(&raw mut keys as *mut Handle_Name).offset(i as isize);
         let transition_number = TransitionArray::SearchNameForTesting(
             transitions.op_arrow().op_arrow(),
             name.op_deref(),
@@ -6427,7 +6425,6 @@ pub unsafe fn TestPopAndReturnFromTFCBuiltinWithStackParameters() {
     // Setup CSA for creating TFC-style builtin with stack arguments.
     // For the testing purposes we need any interface descriptor that has at
     // least one argument passed on stack.
-    let descriptor = FlattenIntoArrayWithMapFnDescriptor::new();
     let _cmp = CmpLTImpl_i32_i32(0, StaticCallInterfaceDescriptor_a8c4::GetStackParameterCount());
     rt::check!(_cmp, V8_Fatal, c"0 < Descriptor::GetStackParameterCount()");
     rt::local!(asm_tester, CodeAssemblerTester);
@@ -7484,8 +7481,7 @@ pub unsafe fn TestArguments() {
         0,
     );
     let _ft = rt::guard(ft);
-    let mut result = DirectHandle_Object::new();
-    result = DirectHandle_Object::new_Object(
+    let mut result: DirectHandle_Object = DirectHandle_Object::new_Object(
         FunctionTester::Call_Handle_Smi_Handle_Smi_Handle_Smi(
             ft,
             Handle_Smi::new_Tagged_Smi_Isolate_ptr(Smi::FromInt(12), isolate),
@@ -7598,8 +7594,7 @@ pub unsafe fn TestArgumentsForEach() {
         0,
     );
     let _ft = rt::guard(ft);
-    let mut result = DirectHandle_Object::new();
-    result = DirectHandle_Object::new_Object(
+    let mut result: DirectHandle_Object = DirectHandle_Object::new_Object(
         FunctionTester::Call_Handle_Smi_Handle_Smi_Handle_Smi(
             ft,
             Handle_Smi::new_Tagged_Smi_Isolate_ptr(Smi::FromInt(12), isolate),

@@ -156,8 +156,8 @@ impl DataChannel {
             {
                 rt::temp!(t_1, string);
                 Errno(t_1.p(), c"memfd_create".as_ptr());
-                string::__Cr_op_assign_string_ref_7549b(error, t_1.live())
-            };
+                string::__Cr_op_assign_string_ref_7549b(error, t_1.live());
+            }
             return unique_ptr_DataChannel::new_default_delete_DataChannel_0_mutrtcvoid(
                 std::ptr::null_mut::<rt::c_void>(),
             );
@@ -166,8 +166,8 @@ impl DataChannel {
             {
                 rt::temp!(t_2, string);
                 Errno(t_2.p(), c"ftruncate".as_ptr());
-                string::__Cr_op_assign_string_ref_7549b(error, t_2.live())
-            };
+                string::__Cr_op_assign_string_ref_7549b(error, t_2.live());
+            }
             close(fd);
             return unique_ptr_DataChannel::new_default_delete_DataChannel_0_mutrtcvoid(
                 std::ptr::null_mut::<rt::c_void>(),
@@ -181,8 +181,8 @@ impl DataChannel {
             {
                 rt::temp!(t_3, string);
                 Errno(t_3.p(), c"fcntl(F_ADD_SEALS)".as_ptr());
-                string::__Cr_op_assign_string_ref_7549b(error, t_3.live())
-            };
+                string::__Cr_op_assign_string_ref_7549b(error, t_3.live());
+            }
             close(fd);
             return unique_ptr_DataChannel::new_default_delete_DataChannel_0_mutrtcvoid(
                 std::ptr::null_mut::<rt::c_void>(),
@@ -193,8 +193,8 @@ impl DataChannel {
             {
                 rt::temp!(t_4, string);
                 Errno(t_4.p(), c"mmap".as_ptr());
-                string::__Cr_op_assign_string_ref_7549b(error, t_4.live())
-            };
+                string::__Cr_op_assign_string_ref_7549b(error, t_4.live());
+            }
             close(fd);
             return unique_ptr_DataChannel::new_default_delete_DataChannel_0_mutrtcvoid(
                 std::ptr::null_mut::<rt::c_void>(),
@@ -303,8 +303,8 @@ impl ReprlChild {
                     c"Target executable %s is not executable: %s".as_ptr(),
                     rt::va!(string::c_str(&raw const (*this).options_.executable), strerror(*__errno_location())),
                 );
-                string::__Cr_op_assign_string_ref_7549b(error, t_1.live())
-            };
+                string::__Cr_op_assign_string_ref_7549b(error, t_1.live());
+            }
             return false;
         }
         Self::BuildArgv(this);
@@ -450,8 +450,8 @@ impl ReprlChild {
             {
                 rt::temp!(t_1, vector_string);
                 __Cr_function_fn_53e4b::call(t_1.p(), &raw const (*this).options_.random_args);
-                vector_string::__Cr_op_assign_vector_string_ref_03688(&raw mut (*this).random_args_, t_1.live())
-            };
+                vector_string::__Cr_op_assign_vector_string_ref_03688(&raw mut (*this).random_args_, t_1.live());
+            }
             (*this).execs_since_draw_ = 0;
             Self::BuildArgv(this);
         }
@@ -461,16 +461,16 @@ impl ReprlChild {
             {
                 rt::temp!(t_2, string);
                 Errno(t_2.p(), c"pipe2".as_ptr());
-                string::__Cr_op_assign_string_ref_7549b(error, t_2.live())
-            };
+                string::__Cr_op_assign_string_ref_7549b(error, t_2.live());
+            }
             return false;
         }
         if pipe2(&raw mut parent_to_child as *mut i32, 0o2000000) != 0 {
             {
                 rt::temp!(t_3, string);
                 Errno(t_3.p(), c"pipe2".as_ptr());
-                string::__Cr_op_assign_string_ref_7549b(error, t_3.live())
-            };
+                string::__Cr_op_assign_string_ref_7549b(error, t_3.live());
+            }
             close(child_to_parent[0]);
             close(child_to_parent[1]);
             return false;
@@ -531,8 +531,8 @@ impl ReprlChild {
                     c"posix_spawn(%s) failed: %s".as_ptr(),
                     rt::va!(*vector_i8_ptr::op_index(&raw mut (*this).argv_, 0), strerror(rc)),
                 );
-                string::__Cr_op_assign_string_ref_7549b(error, t_4.live())
-            };
+                string::__Cr_op_assign_string_ref_7549b(error, t_4.live());
+            }
             return false;
         }
         (*this).pid_ = pid;
@@ -582,8 +582,8 @@ impl ReprlChild {
                         DataChannel::Content((*this).stderr_channel_.op_arrow()),
                         rt::zeroed!(allocator_i8),
                     );
-                    string::__Cr_op_assign_string_ref_7549b(output, t_5.live())
-                };
+                    string::__Cr_op_assign_string_ref_7549b(output, t_5.live());
+                }
             }
             Self::Kill(this);
             {
@@ -597,8 +597,8 @@ impl ReprlChild {
                         string::c_str(output)
                     ),
                 );
-                string::__Cr_op_assign_string_ref_7549b(error, t_6.live())
-            };
+                string::__Cr_op_assign_string_ref_7549b(error, t_6.live());
+            }
             return false;
         }
         if rt::memcmp(&raw mut helo as *const rt::c_void, c"HELO".as_ptr() as *const rt::c_void, 4usize) != 0 {
@@ -611,8 +611,8 @@ impl ReprlChild {
             {
                 rt::temp!(t_7, string);
                 Errno(t_7.p(), c"Failed to send HELO reply".as_ptr());
-                string::__Cr_op_assign_string_ref_7549b(error, t_7.live())
-            };
+                string::__Cr_op_assign_string_ref_7549b(error, t_7.live());
+            }
             return false;
         }
         // Detect targets that re-enable core dumps themselves.
@@ -635,8 +635,8 @@ impl ReprlChild {
                 DataChannel::Content((*this).fuzzout_channel_.op_arrow()),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(&raw mut (*result).fuzzout, t_1.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(&raw mut (*result).fuzzout, t_1.live());
+        }
         if (*this).stdout_channel_.to_bool() {
             {
                 rt::temp!(t_2, string);
@@ -645,8 +645,8 @@ impl ReprlChild {
                     DataChannel::Content((*this).stdout_channel_.op_arrow()),
                     rt::zeroed!(allocator_i8),
                 );
-                string::__Cr_op_assign_string_ref_7549b(&raw mut (*result).stdout_output, t_2.live())
-            };
+                string::__Cr_op_assign_string_ref_7549b(&raw mut (*result).stdout_output, t_2.live());
+            }
         }
         if (*this).stderr_channel_.to_bool() {
             {
@@ -656,8 +656,8 @@ impl ReprlChild {
                     DataChannel::Content((*this).stderr_channel_.op_arrow()),
                     rt::zeroed!(allocator_i8),
                 );
-                string::__Cr_op_assign_string_ref_7549b(&raw mut (*result).stderr_output, t_3.live())
-            };
+                string::__Cr_op_assign_string_ref_7549b(&raw mut (*result).stderr_output, t_3.live());
+            }
         }
     }
 
@@ -671,8 +671,8 @@ impl ReprlChild {
         {
             rt::temp!(t_1, Execution);
             Execution::ctor(t_1.p());
-            Execution::op_assign(result, t_1.live())
-        };
+            Execution::op_assign(result, t_1.live());
+        }
         if script.__Cr_size_const_ed89c() > kMaxDataSize {
             {
                 rt::temp!(t_2, string);
@@ -681,8 +681,8 @@ impl ReprlChild {
                     c"Script too large (%zu bytes)".as_ptr(),
                     rt::va!(script.__Cr_size_const_ed89c()),
                 );
-                string::__Cr_op_assign_string_ref_7549b(error, t_2.live())
-            };
+                string::__Cr_op_assign_string_ref_7549b(error, t_2.live());
+            }
             return false;
         }
         if timeout_us > kMaxTimeoutUs {
@@ -728,8 +728,8 @@ impl ReprlChild {
                             c"Child unexpectedly exited with status %d between executions".as_ptr(),
                             rt::va!((status & 0xff00) >> 8),
                         );
-                        string::__Cr_op_assign_string_ref_7549b(error, t_3.live())
-                    };
+                        string::__Cr_op_assign_string_ref_7549b(error, t_3.live());
+                    }
                 } else {
                     {
                         rt::temp!(t_4, string);
@@ -738,8 +738,8 @@ impl ReprlChild {
                             c"Child unexpectedly terminated with signal %d between executions".as_ptr(),
                             rt::va!(status & 0x7f),
                         );
-                        string::__Cr_op_assign_string_ref_7549b(error, t_4.live())
-                    };
+                        string::__Cr_op_assign_string_ref_7549b(error, t_4.live());
+                    }
                 }
                 return false;
             }
@@ -833,8 +833,8 @@ impl ReprlChild {
                 {
                     rt::temp!(t_5, string);
                     StringPrintf(t_5.p(), c"waitpid returned unexpected child state %d".as_ptr(), rt::va!(wait_status));
-                    string::__Cr_op_assign_string_ref_7549b(error, t_5.live())
-                };
+                    string::__Cr_op_assign_string_ref_7549b(error, t_5.live());
+                }
                 return false;
             }
         }
@@ -843,8 +843,8 @@ impl ReprlChild {
             {
                 rt::temp!(t_6, string);
                 StringPrintf(t_6.p(), c"Child reported invalid status %d".as_ptr(), rt::va!(status));
-                string::__Cr_op_assign_string_ref_7549b(error, t_6.live())
-            };
+                string::__Cr_op_assign_string_ref_7549b(error, t_6.live());
+            }
             return false;
         }
         status &= 0xffff;

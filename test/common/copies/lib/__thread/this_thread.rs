@@ -26,7 +26,7 @@ pub unsafe fn sleep_for_i64_micro(__d: microseconds) {
         _CmpUnspecifiedParam { _empty: 0 },
     ) {
         let max = duration_rtf80 { __rep_: rt::f80_from_bits(0x89705f4100000000, 0x4020) };
-        let mut ns = rt::room!(nanoseconds);
+        let mut ns: nanoseconds;
         if op_lt_partial_ordering(op_cmp_i64_micro_rtf80_ratio_1(__d, max), _CmpUnspecifiedParam { _empty: 0 }) {
             ns = duration_cast_nanoseconds_i64_micro_0(__d);
             if __Cr_op_lt_strong_ordering__CmpUnspecifiedParam_a8185(

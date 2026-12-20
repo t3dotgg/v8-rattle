@@ -148,8 +148,8 @@ impl GraphReducer {
                             {
                                 rt::temp!(t_1, StdoutStream);
                                 StdoutStream::ctor(t_1.p());
-                                ostream::__Cr_op_shl_fn_54236(op_shl_StdoutStream_const_i8_ptr_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_d349c(op_shl_StdoutStream_Node_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_2eb80(t_1.live(), c"- In-place update of #".as_ptr() as *const [i8; 23]), node), c" by reducer ".as_ptr() as *const [i8; 13]), ((**(*i as *const *const Reducer_vtable)).reducer_name)(*i)) as *mut ostream, Some(endl_i8_char_traits_i8))
-                            };
+                                ostream::__Cr_op_shl_fn_54236(op_shl_StdoutStream_const_i8_ptr_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_d349c(op_shl_StdoutStream_Node_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_2eb80(t_1.live(), c"- In-place update of #".as_ptr() as *const [i8; 23]), node), c" by reducer ".as_ptr() as *const [i8; 13]), ((**(*i as *const *const Reducer_vtable)).reducer_name)(*i)) as *mut ostream, Some(endl_i8_char_traits_i8));
+                            }
                         }
                         skip = i;
                         i = ZoneVector_Reducer_ptr::begin(&raw mut (*this).reducers_);
@@ -165,8 +165,8 @@ impl GraphReducer {
                             {
                                 rt::temp!(t_2, StdoutStream);
                                 StdoutStream::ctor(t_2.p());
-                                ostream::__Cr_op_shl_fn_54236(op_shl_StdoutStream_const_i8_ptr_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_d349c(op_shl_StdoutStream_Node_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_6a92d(op_shl_StdoutStream_Node_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_c80f4(t_2.live(), c"- Replacement of #".as_ptr() as *const [i8; 19]), node), c" with #".as_ptr() as *const [i8; 8]), reduction.replacement()), c" by reducer ".as_ptr() as *const [i8; 13]), ((**(*i as *const *const Reducer_vtable)).reducer_name)(*i)) as *mut ostream, Some(endl_i8_char_traits_i8))
-                            };
+                                ostream::__Cr_op_shl_fn_54236(op_shl_StdoutStream_const_i8_ptr_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_d349c(op_shl_StdoutStream_Node_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_6a92d(op_shl_StdoutStream_Node_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_c80f4(t_2.live(), c"- Replacement of #".as_ptr() as *const [i8; 19]), node), c" with #".as_ptr() as *const [i8; 8]), reduction.replacement()), c" by reducer ".as_ptr() as *const [i8; 13]), ((**(*i as *const *const Reducer_vtable)).reducer_name)(*i)) as *mut ostream, Some(endl_i8_char_traits_i8));
+                            }
                         }
                         return reduction;
                     }

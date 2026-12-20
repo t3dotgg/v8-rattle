@@ -42,8 +42,8 @@ pub unsafe fn IdentityCallback(args: *const vec_Val, results: *mut vec_Val) -> u
         rt::temp!(t_1, Val);
         Val::copy(t_1.p(), vec_Val::op_index_const(args, 0));
         let a_2 = t_1.live();
-        Val::op_assign(vec_Val::op_index(results, 0), a_2)
-    };
+        Val::op_assign(vec_Val::op_index(results, 0), a_2);
+    }
     unique_ptr_Trap_destroyer::new_destroyer_0_mutrtcvoid(std::ptr::null_mut::<rt::c_void>())
 }
 
@@ -459,8 +459,8 @@ impl WasmCapiTest_HostRef_Test {
                 t_33.live()
             });
             let a_31 = t_30.live();
-            Val::op_assign(vec_Val::op_index(&raw mut args, 0), a_31)
-        };
+            Val::op_assign(vec_Val::op_index(&raw mut args, 0), a_31);
+        }
         unique_ptr_Trap_destroyer::op_assign_unique_ptr_Trap_destroyer_ref(
             &raw mut trap,
             &mut rt::scoped(Func::call(global_set, &raw const args, &raw mut empty_rets)).0,
@@ -569,8 +569,8 @@ impl WasmCapiTest_HostRef_Test {
                 t_47.live()
             });
             let a_45 = t_44.live();
-            Val::op_assign(vec_Val::op_index(&raw mut args, 0), a_45)
-        };
+            Val::op_assign(vec_Val::op_index(&raw mut args, 0), a_45);
+        }
         unique_ptr_Trap_destroyer::op_assign_unique_ptr_Trap_destroyer_ref(
             &raw mut trap,
             &mut rt::scoped(Func::call(global_set, &raw const args, &raw mut empty_rets)).0,
@@ -677,8 +677,8 @@ impl WasmCapiTest_HostRef_Test {
                 t_60.live()
             });
             let a_59 = t_58.live();
-            Val::op_assign(vec_Val::op_index(&raw mut args, 0), a_59)
-        };
+            Val::op_assign(vec_Val::op_index(&raw mut args, 0), a_59);
+        }
         unique_ptr_Trap_destroyer::op_assign_unique_ptr_Trap_destroyer_ref(
             &raw mut trap,
             &mut rt::scoped(Func::call(global_set, &raw const args, &raw mut empty_rets)).0,
@@ -927,8 +927,8 @@ impl WasmCapiTest_HostRef_Test {
             rt::temp!(t_88, Val);
             Val::i32_(t_88.p(), 0);
             let a_89 = t_88.live();
-            Val::op_assign(vec_Val::op_index(&raw mut args, 0), a_89)
-        };
+            Val::op_assign(vec_Val::op_index(&raw mut args, 0), a_89);
+        }
         unique_ptr_Trap_destroyer::op_assign_unique_ptr_Trap_destroyer_ref(
             &raw mut trap,
             &mut rt::scoped(Func::call(table_get, &raw const args, &raw mut results)).0,
@@ -991,8 +991,8 @@ impl WasmCapiTest_HostRef_Test {
             rt::temp!(t_96, Val);
             Val::i32_(t_96.p(), 1);
             let a_97 = t_96.live();
-            Val::op_assign(vec_Val::op_index(&raw mut args, 0), a_97)
-        };
+            Val::op_assign(vec_Val::op_index(&raw mut args, 0), a_97);
+        }
         unique_ptr_Trap_destroyer::op_assign_unique_ptr_Trap_destroyer_ref(
             &raw mut trap,
             &mut rt::scoped(Func::call(table_get, &raw const args, &raw mut results)).0,
@@ -1055,8 +1055,8 @@ impl WasmCapiTest_HostRef_Test {
             rt::temp!(t_104, Val);
             Val::i32_(t_104.p(), 0);
             let a_105 = t_104.live();
-            Val::op_assign(vec_Val::op_index(&raw mut args, 0), a_105)
-        };
+            Val::op_assign(vec_Val::op_index(&raw mut args, 0), a_105);
+        }
         {
             rt::temp!(t_108, unique_ptr_Foreign_destroyer);
             rt::temp!(t_109, unique_ptr_Ref_destroyer);
@@ -1067,8 +1067,8 @@ impl WasmCapiTest_HostRef_Test {
                 t_109.live()
             });
             let a_107 = t_106.live();
-            Val::op_assign(vec_Val::op_index(&raw mut args, 1), a_107)
-        };
+            Val::op_assign(vec_Val::op_index(&raw mut args, 1), a_107);
+        }
         unique_ptr_Trap_destroyer::op_assign_unique_ptr_Trap_destroyer_ref(
             &raw mut trap,
             &mut rt::scoped(Func::call(table_set, &raw const args, &raw mut empty_rets)).0,
@@ -1104,8 +1104,8 @@ impl WasmCapiTest_HostRef_Test {
             rt::temp!(t_113, Val);
             Val::i32_(t_113.p(), 1);
             let a_114 = t_113.live();
-            Val::op_assign(vec_Val::op_index(&raw mut args, 0), a_114)
-        };
+            Val::op_assign(vec_Val::op_index(&raw mut args, 0), a_114);
+        }
         {
             rt::temp!(t_117, unique_ptr_Foreign_destroyer);
             rt::temp!(t_118, unique_ptr_Ref_destroyer);
@@ -1116,8 +1116,8 @@ impl WasmCapiTest_HostRef_Test {
                 t_118.live()
             });
             let a_116 = t_115.live();
-            Val::op_assign(vec_Val::op_index(&raw mut args, 1), a_116)
-        };
+            Val::op_assign(vec_Val::op_index(&raw mut args, 1), a_116);
+        }
         unique_ptr_Trap_destroyer::op_assign_unique_ptr_Trap_destroyer_ref(
             &raw mut trap,
             &mut rt::scoped(Func::call(table_set, &raw const args, &raw mut empty_rets)).0,
@@ -1153,8 +1153,8 @@ impl WasmCapiTest_HostRef_Test {
             rt::temp!(t_122, Val);
             Val::i32_(t_122.p(), 0);
             let a_123 = t_122.live();
-            Val::op_assign(vec_Val::op_index(&raw mut args, 0), a_123)
-        };
+            Val::op_assign(vec_Val::op_index(&raw mut args, 0), a_123);
+        }
         unique_ptr_Trap_destroyer::op_assign_unique_ptr_Trap_destroyer_ref(
             &raw mut trap,
             &mut rt::scoped(Func::call(table_get, &raw const args, &raw mut results)).0,
@@ -1226,8 +1226,8 @@ impl WasmCapiTest_HostRef_Test {
             rt::temp!(t_131, Val);
             Val::i32_(t_131.p(), 1);
             let a_132 = t_131.live();
-            Val::op_assign(vec_Val::op_index(&raw mut args, 0), a_132)
-        };
+            Val::op_assign(vec_Val::op_index(&raw mut args, 0), a_132);
+        }
         unique_ptr_Trap_destroyer::op_assign_unique_ptr_Trap_destroyer_ref(
             &raw mut trap,
             &mut rt::scoped(Func::call(table_get, &raw const args, &raw mut results)).0,
@@ -1299,8 +1299,8 @@ impl WasmCapiTest_HostRef_Test {
             rt::temp!(t_140, Val);
             Val::i32_(t_140.p(), 0);
             let a_141 = t_140.live();
-            Val::op_assign(vec_Val::op_index(&raw mut args, 0), a_141)
-        };
+            Val::op_assign(vec_Val::op_index(&raw mut args, 0), a_141);
+        }
         {
             rt::temp!(t_144, unique_ptr_Ref_destroyer);
             rt::temp!(t_142, Val);
@@ -1309,8 +1309,8 @@ impl WasmCapiTest_HostRef_Test {
                 t_144.live()
             });
             let a_143 = t_142.live();
-            Val::op_assign(vec_Val::op_index(&raw mut args, 1), a_143)
-        };
+            Val::op_assign(vec_Val::op_index(&raw mut args, 1), a_143);
+        }
         unique_ptr_Trap_destroyer::op_assign_unique_ptr_Trap_destroyer_ref(
             &raw mut trap,
             &mut rt::scoped(Func::call(table_set, &raw const args, &raw mut empty_rets)).0,
@@ -1432,8 +1432,8 @@ impl WasmCapiTest_HostRef_Test {
             rt::temp!(t_157, Val);
             Val::i32_(t_157.p(), 2);
             let a_158 = t_157.live();
-            Val::op_assign(vec_Val::op_index(&raw mut args, 0), a_158)
-        };
+            Val::op_assign(vec_Val::op_index(&raw mut args, 0), a_158);
+        }
         unique_ptr_Trap_destroyer::op_assign_unique_ptr_Trap_destroyer_ref(
             &raw mut trap,
             &mut rt::scoped(Func::call(table_get, &raw const args, &raw mut results)).0,
@@ -1546,8 +1546,8 @@ impl WasmCapiTest_HostRef_Test {
                 t_172.live()
             });
             let a_171 = t_170.live();
-            Val::op_assign(vec_Val::op_index(&raw mut args, 0), a_171)
-        };
+            Val::op_assign(vec_Val::op_index(&raw mut args, 0), a_171);
+        }
         unique_ptr_Trap_destroyer::op_assign_unique_ptr_Trap_destroyer_ref(
             &raw mut trap,
             &mut rt::scoped(Func::call(func_call, &raw const args, &raw mut results)).0,
@@ -1616,8 +1616,8 @@ impl WasmCapiTest_HostRef_Test {
                 t_182.live()
             });
             let a_180 = t_179.live();
-            Val::op_assign(vec_Val::op_index(&raw mut args, 0), a_180)
-        };
+            Val::op_assign(vec_Val::op_index(&raw mut args, 0), a_180);
+        }
         unique_ptr_Trap_destroyer::op_assign_unique_ptr_Trap_destroyer_ref(
             &raw mut trap,
             &mut rt::scoped(Func::call(func_call, &raw const args, &raw mut results)).0,
@@ -1695,8 +1695,8 @@ impl WasmCapiTest_HostRef_Test {
                 t_193.live()
             });
             let a_191 = t_190.live();
-            Val::op_assign(vec_Val::op_index(&raw mut args, 0), a_191)
-        };
+            Val::op_assign(vec_Val::op_index(&raw mut args, 0), a_191);
+        }
         unique_ptr_Trap_destroyer::op_assign_unique_ptr_Trap_destroyer_ref(
             &raw mut trap,
             &mut rt::scoped(Func::call(func_call, &raw const args, &raw mut results)).0,

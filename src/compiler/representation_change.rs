@@ -350,8 +350,7 @@ impl RepresentationChanger {
             _ => {}
         }
         // Select the correct X -> Tagged operator.
-        let mut op = std::ptr::null::<Operator>();
-        if Type::Is(&raw const output_type, Type::None_()) {
+        let op: *const Operator = if Type::Is(&raw const output_type, Type::None_()) {
             // This is an impossible value; it should not be used at runtime.
             return TFGraph::NewNode_Node_ptr(
                 MachineGraph::graph(Self::jsgraph(this) as *const MachineGraph),
@@ -364,25 +363,25 @@ impl RepresentationChanger {
             );
         } else if IsWord(output_rep) {
             if Type::Is(&raw const output_type, Type::Signed31()) {
-                op = SimplifiedOperatorBuilder::ChangeInt31ToTaggedSigned(Self::simplified(this));
+                SimplifiedOperatorBuilder::ChangeInt31ToTaggedSigned(Self::simplified(this))
             } else if Type::Is(&raw const output_type, Type::Signed32()) {
                 if SmiValuesAre32Bits() {
-                    op = SimplifiedOperatorBuilder::ChangeInt32ToTagged(Self::simplified(this));
+                    SimplifiedOperatorBuilder::ChangeInt32ToTagged(Self::simplified(this))
                 } else if UseInfo::type_check(&raw const use_info) == type_check_kind::kSignedSmall {
-                    op = SimplifiedOperatorBuilder::CheckedInt32ToTaggedSigned(
+                    SimplifiedOperatorBuilder::CheckedInt32ToTaggedSigned(
                         Self::simplified(this),
                         UseInfo::feedback(&raw const use_info),
-                    );
+                    )
                 } else {
                     return Self::TypeError(this, node, output_rep, output_type, machine_representation::kTaggedSigned);
                 }
             } else if Type::Is(&raw const output_type, Type::Unsigned32())
                 && UseInfo::type_check(&raw const use_info) == type_check_kind::kSignedSmall
             {
-                op = SimplifiedOperatorBuilder::CheckedUint32ToTaggedSigned(
+                SimplifiedOperatorBuilder::CheckedUint32ToTaggedSigned(
                     Self::simplified(this),
                     UseInfo::feedback(&raw const use_info),
-                );
+                )
             } else {
                 return Self::TypeError(this, node, output_rep, output_type, machine_representation::kTaggedSigned);
             }
@@ -390,22 +389,22 @@ impl RepresentationChanger {
             if Type::Is(&raw const output_type, Type::Signed31()) {
                 // int64 -> int32 -> tagged signed
                 node = Self::InsertTruncateInt64ToInt32(this, node);
-                op = SimplifiedOperatorBuilder::ChangeInt31ToTaggedSigned(Self::simplified(this));
+                SimplifiedOperatorBuilder::ChangeInt31ToTaggedSigned(Self::simplified(this))
             } else if Type::Is(&raw const output_type, Type::Signed32()) && SmiValuesAre32Bits() {
                 // int64 -> int32 -> tagged signed
                 node = Self::InsertTruncateInt64ToInt32(this, node);
-                op = SimplifiedOperatorBuilder::ChangeInt32ToTagged(Self::simplified(this));
+                SimplifiedOperatorBuilder::ChangeInt32ToTagged(Self::simplified(this))
             } else if UseInfo::type_check(&raw const use_info) == type_check_kind::kSignedSmall {
                 if Type::Is(&raw const output_type, (*(*this).cache_).kPositiveSafeInteger) {
-                    op = SimplifiedOperatorBuilder::CheckedUint64ToTaggedSigned(
+                    SimplifiedOperatorBuilder::CheckedUint64ToTaggedSigned(
                         Self::simplified(this),
                         UseInfo::feedback(&raw const use_info),
-                    );
+                    )
                 } else if Type::Is(&raw const output_type, (*(*this).cache_).kSafeInteger) {
-                    op = SimplifiedOperatorBuilder::CheckedInt64ToTaggedSigned(
+                    SimplifiedOperatorBuilder::CheckedInt64ToTaggedSigned(
                         Self::simplified(this),
                         UseInfo::feedback(&raw const use_info),
-                    );
+                    )
                 } else {
                     return Self::TypeError(this, node, output_rep, output_type, machine_representation::kTaggedSigned);
                 }
@@ -416,17 +415,17 @@ impl RepresentationChanger {
             if Type::Is(&raw const output_type, Type::Signed31()) {
                 // float64 -> int32 -> tagged signed
                 node = Self::InsertChangeFloat64ToInt32(this, node);
-                op = SimplifiedOperatorBuilder::ChangeInt31ToTaggedSigned(Self::simplified(this));
+                SimplifiedOperatorBuilder::ChangeInt31ToTaggedSigned(Self::simplified(this))
             } else if Type::Is(&raw const output_type, Type::Signed32()) {
                 // float64 -> int32 -> tagged signed
                 node = Self::InsertChangeFloat64ToInt32(this, node);
                 if SmiValuesAre32Bits() {
-                    op = SimplifiedOperatorBuilder::ChangeInt32ToTagged(Self::simplified(this));
+                    SimplifiedOperatorBuilder::ChangeInt32ToTagged(Self::simplified(this))
                 } else if UseInfo::type_check(&raw const use_info) == type_check_kind::kSignedSmall {
-                    op = SimplifiedOperatorBuilder::CheckedInt32ToTaggedSigned(
+                    SimplifiedOperatorBuilder::CheckedInt32ToTaggedSigned(
                         Self::simplified(this),
                         UseInfo::feedback(&raw const use_info),
-                    );
+                    )
                 } else {
                     return Self::TypeError(this, node, output_rep, output_type, machine_representation::kTaggedSigned);
                 }
@@ -435,10 +434,10 @@ impl RepresentationChanger {
             {
                 // float64 -> uint32 -> tagged signed
                 node = Self::InsertChangeFloat64ToUint32(this, node);
-                op = SimplifiedOperatorBuilder::CheckedUint32ToTaggedSigned(
+                SimplifiedOperatorBuilder::CheckedUint32ToTaggedSigned(
                     Self::simplified(this),
                     UseInfo::feedback(&raw const use_info),
-                );
+                )
             } else if UseInfo::type_check(&raw const use_info) == type_check_kind::kSignedSmall {
                 node = Self::InsertCheckedFloat64ToInt32(
                     this,
@@ -452,12 +451,12 @@ impl RepresentationChanger {
                     use_node,
                 );
                 if SmiValuesAre32Bits() {
-                    op = SimplifiedOperatorBuilder::ChangeInt32ToTagged(Self::simplified(this));
+                    SimplifiedOperatorBuilder::ChangeInt32ToTagged(Self::simplified(this))
                 } else {
-                    op = SimplifiedOperatorBuilder::CheckedInt32ToTaggedSigned(
+                    SimplifiedOperatorBuilder::CheckedInt32ToTaggedSigned(
                         Self::simplified(this),
                         UseInfo::feedback(&raw const use_info),
-                    );
+                    )
                 }
             } else {
                 return Self::TypeError(this, node, output_rep, output_type, machine_representation::kTaggedSigned);
@@ -477,24 +476,24 @@ impl RepresentationChanger {
                     use_node,
                 );
                 if SmiValuesAre32Bits() {
-                    op = SimplifiedOperatorBuilder::ChangeInt32ToTagged(Self::simplified(this));
+                    SimplifiedOperatorBuilder::ChangeInt32ToTagged(Self::simplified(this))
                 } else {
-                    op = SimplifiedOperatorBuilder::CheckedInt32ToTaggedSigned(
+                    SimplifiedOperatorBuilder::CheckedInt32ToTaggedSigned(
                         Self::simplified(this),
                         UseInfo::feedback(&raw const use_info),
-                    );
+                    )
                 }
             } else {
                 return Self::TypeError(this, node, output_rep, output_type, machine_representation::kTaggedSigned);
             }
         } else if CanBeTaggedPointer(output_rep) {
             if UseInfo::type_check(&raw const use_info) == type_check_kind::kSignedSmall {
-                op = SimplifiedOperatorBuilder::CheckedTaggedToTaggedSigned(
+                SimplifiedOperatorBuilder::CheckedTaggedToTaggedSigned(
                     Self::simplified(this),
                     UseInfo::feedback(&raw const use_info),
-                );
+                )
             } else if Type::Is(&raw const output_type, Type::SignedSmall()) {
-                op = SimplifiedOperatorBuilder::ChangeTaggedToTaggedSigned(Self::simplified(this));
+                SimplifiedOperatorBuilder::ChangeTaggedToTaggedSigned(Self::simplified(this))
             } else {
                 return Self::TypeError(this, node, output_rep, output_type, machine_representation::kTaggedSigned);
             }
@@ -503,16 +502,16 @@ impl RepresentationChanger {
                 // TODO(turbofan): Consider adding a Bailout operator that just deopts.
                 // Also use that for MachineRepresentation::kPointer case above.
                 node = Self::InsertChangeBitToTagged(this, node);
-                op = SimplifiedOperatorBuilder::CheckedTaggedToTaggedSigned(
+                SimplifiedOperatorBuilder::CheckedTaggedToTaggedSigned(
                     Self::simplified(this),
                     UseInfo::feedback(&raw const use_info),
-                );
+                )
             } else {
                 return Self::TypeError(this, node, output_rep, output_type, machine_representation::kTaggedSigned);
             }
         } else {
             return Self::TypeError(this, node, output_rep, output_type, machine_representation::kTaggedSigned);
-        }
+        };
         Self::InsertConversion(this, node, op, use_node)
     }
 
@@ -538,7 +537,6 @@ impl RepresentationChanger {
             _ => {}
         }
         // Select the correct X -> TaggedPointer operator.
-        let mut op = std::ptr::null::<Operator>();
         if Type::Is(&raw const output_type, Type::None_()) {
             // This is an impossible value; it should not be used at runtime.
             return TFGraph::NewNode_Node_ptr(
@@ -574,6 +572,7 @@ impl RepresentationChanger {
                 );
             }
         }
+        let mut op: *const Operator;
         if output_rep == machine_representation::kBit {
             if Type::Is(&raw const output_type, Type::Boolean()) {
                 op = SimplifiedOperatorBuilder::ChangeBitToTagged(Self::simplified(this));
@@ -711,8 +710,7 @@ impl RepresentationChanger {
             return node;
         }
         // Select the correct X -> Tagged operator.
-        let mut op = std::ptr::null::<Operator>();
-        if Type::Is(&raw const output_type, Type::None_()) {
+        let op: *const Operator = if Type::Is(&raw const output_type, Type::None_()) {
             // This is an impossible value; it should not be used at runtime.
             return TFGraph::NewNode_Node_ptr(
                 MachineGraph::graph(Self::jsgraph(this) as *const MachineGraph),
@@ -725,18 +723,18 @@ impl RepresentationChanger {
             );
         } else if output_rep == machine_representation::kBit {
             if Type::Is(&raw const output_type, Type::Boolean()) {
-                op = SimplifiedOperatorBuilder::ChangeBitToTagged(Self::simplified(this));
+                SimplifiedOperatorBuilder::ChangeBitToTagged(Self::simplified(this))
             } else {
                 return Self::TypeError(this, node, output_rep, output_type, machine_representation::kTagged);
             }
         } else if IsWord(output_rep) {
             if Type::Is(&raw const output_type, Type::Signed31()) {
-                op = SimplifiedOperatorBuilder::ChangeInt31ToTaggedSigned(Self::simplified(this));
+                SimplifiedOperatorBuilder::ChangeInt31ToTaggedSigned(Self::simplified(this))
             } else if Type::Is(&raw const output_type, Type::Signed32())
                 || (Type::Is(&raw const output_type, Type::Signed32OrMinusZero())
                     && truncation.IdentifiesZeroAndMinusZero())
             {
-                op = SimplifiedOperatorBuilder::ChangeInt32ToTagged(Self::simplified(this));
+                SimplifiedOperatorBuilder::ChangeInt32ToTagged(Self::simplified(this))
             } else if Type::Is(&raw const output_type, Type::Unsigned32())
                 || (Type::Is(&raw const output_type, Type::Unsigned32OrMinusZero())
                     && truncation.IdentifiesZeroAndMinusZero())
@@ -744,7 +742,7 @@ impl RepresentationChanger {
             {
                 // Either the output is uint32 or the uses only care about the
                 // low 32 bits (so we can pick uint32 safely).
-                op = SimplifiedOperatorBuilder::ChangeUint32ToTagged(Self::simplified(this));
+                SimplifiedOperatorBuilder::ChangeUint32ToTagged(Self::simplified(this))
             } else {
                 return Self::TypeError(this, node, output_rep, output_type, machine_representation::kTagged);
             }
@@ -752,77 +750,77 @@ impl RepresentationChanger {
             if Type::Is(&raw const output_type, Type::Signed31()) {
                 // int64 -> int32 -> tagged signed
                 node = Self::InsertTruncateInt64ToInt32(this, node);
-                op = SimplifiedOperatorBuilder::ChangeInt31ToTaggedSigned(Self::simplified(this));
+                SimplifiedOperatorBuilder::ChangeInt31ToTaggedSigned(Self::simplified(this))
             } else if Type::Is(&raw const output_type, Type::Signed32()) {
                 // int64 -> int32 -> tagged
                 node = Self::InsertTruncateInt64ToInt32(this, node);
-                op = SimplifiedOperatorBuilder::ChangeInt32ToTagged(Self::simplified(this));
+                SimplifiedOperatorBuilder::ChangeInt32ToTagged(Self::simplified(this))
             } else if Type::Is(&raw const output_type, Type::Unsigned32()) {
                 // int64 -> uint32 -> tagged
                 node = Self::InsertTruncateInt64ToInt32(this, node);
-                op = SimplifiedOperatorBuilder::ChangeUint32ToTagged(Self::simplified(this));
+                SimplifiedOperatorBuilder::ChangeUint32ToTagged(Self::simplified(this))
             } else if Type::Is(&raw const output_type, (*(*this).cache_).kPositiveSafeInteger) {
                 // uint64 -> tagged
-                op = SimplifiedOperatorBuilder::ChangeUint64ToTagged(Self::simplified(this));
+                SimplifiedOperatorBuilder::ChangeUint64ToTagged(Self::simplified(this))
             } else if Type::Is(&raw const output_type, (*(*this).cache_).kSafeInteger) {
                 // int64 -> tagged
-                op = SimplifiedOperatorBuilder::ChangeInt64ToTagged(Self::simplified(this));
+                SimplifiedOperatorBuilder::ChangeInt64ToTagged(Self::simplified(this))
             } else if Type::Is(&raw const output_type, Type::SignedBigInt64()) {
                 // int64 -> BigInt
-                op = SimplifiedOperatorBuilder::ChangeInt64ToBigInt(Self::simplified(this));
+                SimplifiedOperatorBuilder::ChangeInt64ToBigInt(Self::simplified(this))
             } else if Type::Is(&raw const output_type, Type::UnsignedBigInt64()) {
                 // uint64 -> BigInt
-                op = SimplifiedOperatorBuilder::ChangeUint64ToBigInt(Self::simplified(this));
+                SimplifiedOperatorBuilder::ChangeUint64ToBigInt(Self::simplified(this))
             } else {
                 return Self::TypeError(this, node, output_rep, output_type, machine_representation::kTagged);
             }
         } else if output_rep == machine_representation::kFloat32 {
             node = Self::InsertChangeFloat32ToFloat64(this, node);
-            op = SimplifiedOperatorBuilder::ChangeFloat64ToTagged(
+            SimplifiedOperatorBuilder::ChangeFloat64ToTagged(
                 Self::simplified(this),
                 if Type::Maybe(&raw const output_type, Type::MinusZero()) {
                     check_for_minus_zero_mode::kCheckForMinusZero
                 } else {
                     check_for_minus_zero_mode::kDontCheckForMinusZero
                 },
-            );
+            )
         } else if output_rep == machine_representation::kFloat64 {
             if Type::Is(&raw const output_type, Type::Signed31()) {
                 node = Self::InsertChangeFloat64ToInt32(this, node);
-                op = SimplifiedOperatorBuilder::ChangeInt31ToTaggedSigned(Self::simplified(this));
+                SimplifiedOperatorBuilder::ChangeInt31ToTaggedSigned(Self::simplified(this))
             } else if Type::Is(&raw const output_type, Type::Signed32()) {
                 node = Self::InsertChangeFloat64ToInt32(this, node);
-                op = SimplifiedOperatorBuilder::ChangeInt32ToTagged(Self::simplified(this));
+                SimplifiedOperatorBuilder::ChangeInt32ToTagged(Self::simplified(this))
             } else if Type::Is(&raw const output_type, Type::Unsigned32()) {
                 node = Self::InsertChangeFloat64ToUint32(this, node);
-                op = SimplifiedOperatorBuilder::ChangeUint32ToTagged(Self::simplified(this));
+                SimplifiedOperatorBuilder::ChangeUint32ToTagged(Self::simplified(this))
             } else if Type::Is(&raw const output_type, Type::Number())
                 || (Type::Is(&raw const output_type, Type::NumberOrOddball())
                     && truncation.TruncatesOddballAndBigIntToNumber())
             {
-                op = SimplifiedOperatorBuilder::ChangeFloat64ToTagged(
+                SimplifiedOperatorBuilder::ChangeFloat64ToTagged(
                     Self::simplified(this),
                     if Type::Maybe(&raw const output_type, Type::MinusZero()) {
                         check_for_minus_zero_mode::kCheckForMinusZero
                     } else {
                         check_for_minus_zero_mode::kDontCheckForMinusZero
                     },
-                );
+                )
             } else if Type::Is(&raw const output_type, Type::NumberOrUndefined()) {
-                op = SimplifiedOperatorBuilder::ChangeFloat64OrUndefinedToTagged(
+                SimplifiedOperatorBuilder::ChangeFloat64OrUndefinedToTagged(
                     Self::simplified(this),
                     if Type::Maybe(&raw const output_type, Type::MinusZero()) {
                         check_for_minus_zero_mode::kCheckForMinusZero
                     } else {
                         check_for_minus_zero_mode::kDontCheckForMinusZero
                     },
-                );
+                )
             } else {
                 return Self::TypeError(this, node, output_rep, output_type, machine_representation::kTagged);
             }
         } else {
             return Self::TypeError(this, node, output_rep, output_type, machine_representation::kTagged);
-        }
+        };
         TFGraph::NewNode_Node_ptr(MachineGraph::graph(Self::jsgraph(this) as *const MachineGraph), op, node)
     }
 
@@ -1572,8 +1570,7 @@ impl RepresentationChanger {
             _ => {}
         }
         // Select the correct X -> Bit operator.
-        let mut op = std::ptr::null::<Operator>();
-        if Type::Is(&raw const output_type, Type::None_()) {
+        let op: *const Operator = if Type::Is(&raw const output_type, Type::None_()) {
             // This is an impossible value; it should not be used at runtime.
             return TFGraph::NewNode_Node_ptr(
                 MachineGraph::graph(Self::jsgraph(this) as *const MachineGraph),
@@ -1588,15 +1585,15 @@ impl RepresentationChanger {
         {
             if Type::Is(&raw const output_type, Type::BooleanOrNullOrUndefined()) {
                 // true is the only trueish Oddball.
-                op = SimplifiedOperatorBuilder::ChangeTaggedToBit(Self::simplified(this));
+                SimplifiedOperatorBuilder::ChangeTaggedToBit(Self::simplified(this))
             } else if output_rep == machine_representation::kTagged
                 && Type::Maybe(&raw const output_type, Type::SignedSmall())
             {
-                op = SimplifiedOperatorBuilder::TruncateTaggedToBit(Self::simplified(this));
+                SimplifiedOperatorBuilder::TruncateTaggedToBit(Self::simplified(this))
             } else {
                 // The {output_type} either doesn't include the Smi range,
                 // or the {output_rep} is known to be TaggedPointer.
-                op = SimplifiedOperatorBuilder::TruncateTaggedPointerToBit(Self::simplified(this));
+                SimplifiedOperatorBuilder::TruncateTaggedPointerToBit(Self::simplified(this))
             }
         } else if output_rep == machine_representation::kTaggedSigned {
             node = TFGraph::NewNode_Node_ptr_Node_ptr(
@@ -1663,7 +1660,7 @@ impl RepresentationChanger {
             );
         } else {
             return Self::TypeError(this, node, output_rep, output_type, machine_representation::kBit);
-        }
+        };
         TFGraph::NewNode_Node_ptr(MachineGraph::graph(Self::jsgraph(this) as *const MachineGraph), op, node)
     }
 
@@ -1780,8 +1777,7 @@ impl RepresentationChanger {
             }
         }
         // Select the correct X -> Word64 operator.
-        let mut op = std::ptr::null::<Operator>();
-        if Type::Is(&raw const output_type, Type::None_()) {
+        let op: *const Operator = if Type::Is(&raw const output_type, Type::None_()) {
             // This is an impossible value; it should not be used at runtime.
             return TFGraph::NewNode_Node_ptr(
                 MachineGraph::graph(Self::jsgraph(this) as *const MachineGraph),
@@ -1831,7 +1827,7 @@ impl RepresentationChanger {
                     V8_Fatal,
                     c"output_type.Maybe(Type::MinusZero()) implies use_info.truncation().IdentifiesZeroAndMinusZero()"
                 );
-                op = MachineOperatorBuilder::ChangeUint32ToUint64(Self::machine(this));
+                MachineOperatorBuilder::ChangeUint32ToUint64(Self::machine(this))
             } else if Type::Is(&raw const output_type, Type::Signed32OrMinusZero()) {
                 rt::check!(
                     !Type::Maybe(&raw const output_type, Type::MinusZero())
@@ -1840,12 +1836,12 @@ impl RepresentationChanger {
                     c"output_type.Maybe(Type::MinusZero()) implies use_info.truncation().IdentifiesZeroAndMinusZero()"
                 );
                 if UseInfo::type_check(&raw const use_info) == type_check_kind::kUnsigned64 {
-                    op = SimplifiedOperatorBuilder::CheckedInt32ToUint64(
+                    SimplifiedOperatorBuilder::CheckedInt32ToUint64(
                         Self::simplified(this),
                         UseInfo::feedback(&raw const use_info),
-                    );
+                    )
                 } else {
-                    op = MachineOperatorBuilder::ChangeInt32ToInt64(Self::machine(this));
+                    MachineOperatorBuilder::ChangeInt32ToInt64(Self::machine(this))
                 }
             } else if UseInfo::type_check(&raw const use_info) == type_check_kind::kAdditiveSafeInteger {
                 // If it is a word representation, but not word32 type, then it is not an
@@ -1872,9 +1868,9 @@ impl RepresentationChanger {
             node = Self::InsertChangeFloat32ToFloat64(this, node);
             if UseInfo::type_check(&raw const use_info) == type_check_kind::kAdditiveSafeInteger {
                 if Type::Is(&raw const output_type, (*(*this).cache_).kAdditiveSafeIntegerFeedback) {
-                    op = MachineOperatorBuilder::ChangeFloat64ToInt64(Self::machine(this));
+                    MachineOperatorBuilder::ChangeFloat64ToInt64(Self::machine(this))
                 } else {
-                    op = SimplifiedOperatorBuilder::CheckedFloat64ToAdditiveSafeInteger(
+                    SimplifiedOperatorBuilder::CheckedFloat64ToAdditiveSafeInteger(
                         Self::simplified(this),
                         if Type::Maybe(&raw const output_type, Type::MinusZero()) {
                             UseInfo::minus_zero_check(&raw const use_info)
@@ -1882,22 +1878,22 @@ impl RepresentationChanger {
                             check_for_minus_zero_mode::kDontCheckForMinusZero
                         },
                         UseInfo::feedback(&raw const use_info),
-                    );
+                    )
                 }
             } else if UseInfo::type_check(&raw const use_info) == type_check_kind::kSigned64
                 || UseInfo::type_check(&raw const use_info) == type_check_kind::kArrayIndex
             {
                 if Type::Is(&raw const output_type, (*(*this).cache_).kDoubleRepresentableInt64) {
-                    op = MachineOperatorBuilder::ChangeFloat64ToInt64(Self::machine(this));
+                    MachineOperatorBuilder::ChangeFloat64ToInt64(Self::machine(this))
                 } else if Type::Is(&raw const output_type, (*(*this).cache_).kDoubleRepresentableInt64OrMinusZero)
                     && UseInfo::truncation(&raw const use_info).IdentifiesZeroAndMinusZero()
                 {
-                    op = MachineOperatorBuilder::TruncateFloat64ToInt64(
+                    MachineOperatorBuilder::TruncateFloat64ToInt64(
                         Self::machine(this),
                         truncate_kind::kArchitectureDefault,
-                    );
+                    )
                 } else {
-                    op = SimplifiedOperatorBuilder::CheckedFloat64ToInt64(
+                    SimplifiedOperatorBuilder::CheckedFloat64ToInt64(
                         Self::simplified(this),
                         if Type::Maybe(&raw const output_type, Type::MinusZero()) {
                             UseInfo::minus_zero_check(&raw const use_info)
@@ -1905,13 +1901,13 @@ impl RepresentationChanger {
                             check_for_minus_zero_mode::kDontCheckForMinusZero
                         },
                         UseInfo::feedback(&raw const use_info),
-                    );
+                    )
                 }
             } else if UseInfo::type_check(&raw const use_info) == type_check_kind::kUnsigned64 {
                 if Type::Is(&raw const output_type, (*(*this).cache_).kDoubleRepresentableUint64) {
-                    op = MachineOperatorBuilder::ChangeFloat64ToUint64(Self::machine(this));
+                    MachineOperatorBuilder::ChangeFloat64ToUint64(Self::machine(this))
                 } else {
-                    op = SimplifiedOperatorBuilder::CheckedFloat64ToUint64(
+                    SimplifiedOperatorBuilder::CheckedFloat64ToUint64(
                         Self::simplified(this),
                         if Type::Maybe(&raw const output_type, Type::MinusZero()) {
                             UseInfo::minus_zero_check(&raw const use_info)
@@ -1919,28 +1915,25 @@ impl RepresentationChanger {
                             check_for_minus_zero_mode::kDontCheckForMinusZero
                         },
                         UseInfo::feedback(&raw const use_info),
-                    );
+                    )
                 }
             } else if Type::Is(&raw const output_type, (*(*this).cache_).kDoubleRepresentableInt64) {
-                op = MachineOperatorBuilder::ChangeFloat64ToInt64(Self::machine(this));
+                MachineOperatorBuilder::ChangeFloat64ToInt64(Self::machine(this))
             } else if Type::Is(&raw const output_type, (*(*this).cache_).kDoubleRepresentableInt64OrMinusZero)
                 && UseInfo::truncation(&raw const use_info).IdentifiesZeroAndMinusZero()
             {
-                op = MachineOperatorBuilder::TruncateFloat64ToInt64(
-                    Self::machine(this),
-                    truncate_kind::kArchitectureDefault,
-                );
+                MachineOperatorBuilder::TruncateFloat64ToInt64(Self::machine(this), truncate_kind::kArchitectureDefault)
             } else if Type::Is(&raw const output_type, (*(*this).cache_).kDoubleRepresentableUint64) {
-                op = MachineOperatorBuilder::ChangeFloat64ToUint64(Self::machine(this));
+                MachineOperatorBuilder::ChangeFloat64ToUint64(Self::machine(this))
             } else {
                 return Self::TypeError(this, node, output_rep, output_type, machine_representation::kWord64);
             }
         } else if output_rep == machine_representation::kFloat64 {
             if UseInfo::type_check(&raw const use_info) == type_check_kind::kAdditiveSafeInteger {
                 if Type::Is(&raw const output_type, (*(*this).cache_).kAdditiveSafeIntegerFeedback) {
-                    op = MachineOperatorBuilder::ChangeFloat64ToInt64(Self::machine(this));
+                    MachineOperatorBuilder::ChangeFloat64ToInt64(Self::machine(this))
                 } else {
-                    op = SimplifiedOperatorBuilder::CheckedFloat64ToAdditiveSafeInteger(
+                    SimplifiedOperatorBuilder::CheckedFloat64ToAdditiveSafeInteger(
                         Self::simplified(this),
                         if Type::Maybe(&raw const output_type, Type::MinusZero()) {
                             UseInfo::minus_zero_check(&raw const use_info)
@@ -1948,22 +1941,22 @@ impl RepresentationChanger {
                             check_for_minus_zero_mode::kDontCheckForMinusZero
                         },
                         UseInfo::feedback(&raw const use_info),
-                    );
+                    )
                 }
             } else if UseInfo::type_check(&raw const use_info) == type_check_kind::kSigned64
                 || UseInfo::type_check(&raw const use_info) == type_check_kind::kArrayIndex
             {
                 if Type::Is(&raw const output_type, (*(*this).cache_).kDoubleRepresentableInt64) {
-                    op = MachineOperatorBuilder::ChangeFloat64ToInt64(Self::machine(this));
+                    MachineOperatorBuilder::ChangeFloat64ToInt64(Self::machine(this))
                 } else if Type::Is(&raw const output_type, (*(*this).cache_).kDoubleRepresentableInt64OrMinusZero)
                     && UseInfo::truncation(&raw const use_info).IdentifiesZeroAndMinusZero()
                 {
-                    op = MachineOperatorBuilder::TruncateFloat64ToInt64(
+                    MachineOperatorBuilder::TruncateFloat64ToInt64(
                         Self::machine(this),
                         truncate_kind::kArchitectureDefault,
-                    );
+                    )
                 } else {
-                    op = SimplifiedOperatorBuilder::CheckedFloat64ToInt64(
+                    SimplifiedOperatorBuilder::CheckedFloat64ToInt64(
                         Self::simplified(this),
                         if Type::Maybe(&raw const output_type, Type::MinusZero()) {
                             UseInfo::minus_zero_check(&raw const use_info)
@@ -1971,13 +1964,13 @@ impl RepresentationChanger {
                             check_for_minus_zero_mode::kDontCheckForMinusZero
                         },
                         UseInfo::feedback(&raw const use_info),
-                    );
+                    )
                 }
             } else if UseInfo::type_check(&raw const use_info) == type_check_kind::kUnsigned64 {
                 if Type::Is(&raw const output_type, (*(*this).cache_).kDoubleRepresentableUint64) {
-                    op = MachineOperatorBuilder::ChangeFloat64ToUint64(Self::machine(this));
+                    MachineOperatorBuilder::ChangeFloat64ToUint64(Self::machine(this))
                 } else {
-                    op = SimplifiedOperatorBuilder::CheckedFloat64ToUint64(
+                    SimplifiedOperatorBuilder::CheckedFloat64ToUint64(
                         Self::simplified(this),
                         if Type::Maybe(&raw const output_type, Type::MinusZero()) {
                             UseInfo::minus_zero_check(&raw const use_info)
@@ -1985,19 +1978,16 @@ impl RepresentationChanger {
                             check_for_minus_zero_mode::kDontCheckForMinusZero
                         },
                         UseInfo::feedback(&raw const use_info),
-                    );
+                    )
                 }
             } else if Type::Is(&raw const output_type, (*(*this).cache_).kDoubleRepresentableInt64) {
-                op = MachineOperatorBuilder::ChangeFloat64ToInt64(Self::machine(this));
+                MachineOperatorBuilder::ChangeFloat64ToInt64(Self::machine(this))
             } else if Type::Is(&raw const output_type, (*(*this).cache_).kDoubleRepresentableInt64OrMinusZero)
                 && UseInfo::truncation(&raw const use_info).IdentifiesZeroAndMinusZero()
             {
-                op = MachineOperatorBuilder::TruncateFloat64ToInt64(
-                    Self::machine(this),
-                    truncate_kind::kArchitectureDefault,
-                );
+                MachineOperatorBuilder::TruncateFloat64ToInt64(Self::machine(this), truncate_kind::kArchitectureDefault)
             } else if Type::Is(&raw const output_type, (*(*this).cache_).kDoubleRepresentableUint64) {
-                op = MachineOperatorBuilder::ChangeFloat64ToUint64(Self::machine(this));
+                MachineOperatorBuilder::ChangeFloat64ToUint64(Self::machine(this))
             } else {
                 return Self::TypeError(this, node, output_rep, output_type, machine_representation::kWord64);
             }
@@ -2005,15 +1995,15 @@ impl RepresentationChanger {
             if Type::Is(&raw const output_type, Type::SignedSmall()) {
                 if output_type.IsRange() && RangeType::Min(Type::AsRange(&raw const output_type)) >= 0.0 {
                     node = Self::InsertChangeTaggedSignedToInt32(this, node);
-                    op = MachineOperatorBuilder::ChangeUint32ToUint64(Self::machine(this));
+                    MachineOperatorBuilder::ChangeUint32ToUint64(Self::machine(this))
                 } else if UseInfo::type_check(&raw const use_info) == type_check_kind::kUnsigned64 {
                     node = Self::InsertChangeTaggedSignedToInt32(this, node);
-                    op = SimplifiedOperatorBuilder::CheckedInt32ToUint64(
+                    SimplifiedOperatorBuilder::CheckedInt32ToUint64(
                         Self::simplified(this),
                         UseInfo::feedback(&raw const use_info),
-                    );
+                    )
                 } else {
-                    op = SimplifiedOperatorBuilder::ChangeTaggedSignedToInt64(Self::simplified(this));
+                    SimplifiedOperatorBuilder::ChangeTaggedSignedToInt64(Self::simplified(this))
                 }
             } else {
                 return Self::TypeError(this, node, output_rep, output_type, machine_representation::kWord64);
@@ -2026,13 +2016,13 @@ impl RepresentationChanger {
                 || UseInfo::type_check(&raw const use_info) == type_check_kind::kBigInt64)
         {
             node = Self::GetTaggedPointerRepresentationFor(this, node, output_rep, output_type, use_node, use_info);
-            op = SimplifiedOperatorBuilder::TruncateBigIntToWord64(Self::simplified(this));
+            SimplifiedOperatorBuilder::TruncateBigIntToWord64(Self::simplified(this))
         } else if CanBeTaggedPointer(output_rep) {
             if UseInfo::type_check(&raw const use_info) == type_check_kind::kAdditiveSafeInteger {
                 if Type::Is(&raw const output_type, (*(*this).cache_).kAdditiveSafeIntegerFeedback) {
-                    op = SimplifiedOperatorBuilder::ChangeTaggedToInt64(Self::simplified(this));
+                    SimplifiedOperatorBuilder::ChangeTaggedToInt64(Self::simplified(this))
                 } else {
-                    op = SimplifiedOperatorBuilder::CheckedTaggedToAdditiveSafeInteger(
+                    SimplifiedOperatorBuilder::CheckedTaggedToAdditiveSafeInteger(
                         Self::simplified(this),
                         if Type::Maybe(&raw const output_type, Type::MinusZero()) {
                             UseInfo::minus_zero_check(&raw const use_info)
@@ -2040,21 +2030,21 @@ impl RepresentationChanger {
                             check_for_minus_zero_mode::kDontCheckForMinusZero
                         },
                         UseInfo::feedback(&raw const use_info),
-                    );
+                    )
                 }
             } else if UseInfo::type_check(&raw const use_info) == type_check_kind::kSigned64 {
                 if Type::Is(&raw const output_type, (*(*this).cache_).kDoubleRepresentableInt64) {
-                    op = SimplifiedOperatorBuilder::ChangeTaggedToInt64(Self::simplified(this));
+                    SimplifiedOperatorBuilder::ChangeTaggedToInt64(Self::simplified(this))
                 } else if Type::Is(&raw const output_type, (*(*this).cache_).kDoubleRepresentableInt64OrMinusZero)
                     && UseInfo::truncation(&raw const use_info).IdentifiesZeroAndMinusZero()
                 {
                     node = Self::InsertChangeTaggedToFloat64(this, node);
-                    op = MachineOperatorBuilder::TruncateFloat64ToInt64(
+                    MachineOperatorBuilder::TruncateFloat64ToInt64(
                         Self::machine(this),
                         truncate_kind::kArchitectureDefault,
-                    );
+                    )
                 } else {
-                    op = SimplifiedOperatorBuilder::CheckedTaggedToInt64(
+                    SimplifiedOperatorBuilder::CheckedTaggedToInt64(
                         Self::simplified(this),
                         if Type::Maybe(&raw const output_type, Type::MinusZero()) {
                             UseInfo::minus_zero_check(&raw const use_info)
@@ -2062,10 +2052,10 @@ impl RepresentationChanger {
                             check_for_minus_zero_mode::kDontCheckForMinusZero
                         },
                         UseInfo::feedback(&raw const use_info),
-                    );
+                    )
                 }
             } else if UseInfo::type_check(&raw const use_info) == type_check_kind::kUnsigned64 {
-                op = SimplifiedOperatorBuilder::CheckedTaggedToUint64(
+                SimplifiedOperatorBuilder::CheckedTaggedToUint64(
                     Self::simplified(this),
                     if Type::Maybe(&raw const output_type, Type::MinusZero()) {
                         UseInfo::minus_zero_check(&raw const use_info)
@@ -2073,22 +2063,19 @@ impl RepresentationChanger {
                         check_for_minus_zero_mode::kDontCheckForMinusZero
                     },
                     UseInfo::feedback(&raw const use_info),
-                );
+                )
             } else if UseInfo::type_check(&raw const use_info) == type_check_kind::kArrayIndex {
-                op = SimplifiedOperatorBuilder::CheckedTaggedToArrayIndex(
+                SimplifiedOperatorBuilder::CheckedTaggedToArrayIndex(
                     Self::simplified(this),
                     UseInfo::feedback(&raw const use_info),
-                );
+                )
             } else if Type::Is(&raw const output_type, (*(*this).cache_).kDoubleRepresentableInt64) {
-                op = SimplifiedOperatorBuilder::ChangeTaggedToInt64(Self::simplified(this));
+                SimplifiedOperatorBuilder::ChangeTaggedToInt64(Self::simplified(this))
             } else if Type::Is(&raw const output_type, (*(*this).cache_).kDoubleRepresentableInt64OrMinusZero)
                 && UseInfo::truncation(&raw const use_info).IdentifiesZeroAndMinusZero()
             {
                 node = Self::InsertChangeTaggedToFloat64(this, node);
-                op = MachineOperatorBuilder::TruncateFloat64ToInt64(
-                    Self::machine(this),
-                    truncate_kind::kArchitectureDefault,
-                );
+                MachineOperatorBuilder::TruncateFloat64ToInt64(Self::machine(this), truncate_kind::kArchitectureDefault)
             } else {
                 return Self::TypeError(this, node, output_rep, output_type, machine_representation::kWord64);
             }
@@ -2097,24 +2084,24 @@ impl RepresentationChanger {
                 if Type::Is(&raw const output_type, (*(*this).cache_).kAdditiveSafeIntegerFeedback) {
                     return node;
                 } else {
-                    op = SimplifiedOperatorBuilder::CheckedInt64ToAdditiveSafeInteger(
+                    SimplifiedOperatorBuilder::CheckedInt64ToAdditiveSafeInteger(
                         Self::simplified(this),
                         UseInfo::feedback(&raw const use_info),
-                    );
+                    )
                 }
             } else if UseInfo::type_check(&raw const use_info) == type_check_kind::kUnsigned64 {
-                op = SimplifiedOperatorBuilder::CheckedInt64ToUint64(
+                SimplifiedOperatorBuilder::CheckedInt64ToUint64(
                     Self::simplified(this),
                     UseInfo::feedback(&raw const use_info),
-                );
+                )
             } else if TypeCheckIsBigInt(UseInfo::type_check(&raw const use_info)) {
                 if Type::Is(&raw const output_type, Type::UnsignedBigInt64())
                     && UseInfo::type_check(&raw const use_info) == type_check_kind::kBigInt64
                 {
-                    op = SimplifiedOperatorBuilder::CheckedUint64ToInt64(
+                    SimplifiedOperatorBuilder::CheckedUint64ToInt64(
                         Self::simplified(this),
                         UseInfo::feedback(&raw const use_info),
-                    );
+                    )
                 } else if (Type::Is(&raw const output_type, Type::BigInt())
                     && UseInfo::type_check(&raw const use_info) == type_check_kind::kBigInt)
                     || (Type::Is(&raw const output_type, Type::SignedBigInt64())
@@ -2149,7 +2136,7 @@ impl RepresentationChanger {
             }
         } else {
             return Self::TypeError(this, node, output_rep, output_type, machine_representation::kWord64);
-        }
+        };
         Self::InsertConversion(this, node, op, use_node)
     }
 

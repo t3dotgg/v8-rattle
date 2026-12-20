@@ -273,8 +273,8 @@ use crate::third_party::abseil_cpp::absl::container::internal::raw_hash_set::{
     Destruct_1_CommonFields_ref_DtorPolicy_ref_fn_1022, Destruct_1_CommonFields_ref_DtorPolicy_ref_fn_void_ptr_101,
     DtorPolicy, EraseMetaOnlyLarge, EraseMetaOnlySmall, FitsInSooSlot, GrowSooTableToNextCapacityAndPrepareInsert_1_1,
     GrowSooTableToNextCapacityAndPrepareInsert_4_1, GrowSooTableToNextCapacityAndPrepareInsert_8_1, H2,
-    HashSetIteratorGenerationInfoDisabled, HashtableCapacity, InsertIteratorControl, IsValidCapacity, NextCapacity,
-    PolicyFunctions, PrepareInsertLarge, PrepareInsertLargeGenerationsEnabled, PrepareInsertSmallNonSoo, ProbeCapacity,
+    HashSetIteratorGenerationInfoDisabled, HashtableCapacity, InsertIteratorControl, NextCapacity, PolicyFunctions,
+    PrepareInsertLarge, PrepareInsertLargeGenerationsEnabled, PrepareInsertSmallNonSoo, ProbeCapacity,
     ReserveTableToFitNewSize, SooCapacity, SooControl, SwisstableGenerationsEnabled, TransferNRelocatable_8,
     TryFindNewIndexWithoutProbing_void, full_soo_tag_t, kProbedElementIndexSentinel, probe, probe_seq_16,
 };
@@ -4284,7 +4284,6 @@ impl raw_hash_set_2414 {
     pub unsafe fn capacity(this: *const Self) -> usize {
         let cap: usize = (*Self::common_const(this)).capacity();
         // Compiler complains when using functions in ASSUME so use local variables.
-        let kIsValid = IsValidCapacity(cap);
         cap
     }
 }
@@ -4294,7 +4293,6 @@ impl raw_hash_set_FlatHashMapPolicy_i32_i32 {
     pub unsafe fn capacity(this: *const Self) -> usize {
         let cap: usize = (*Self::common_const(this)).capacity();
         // Compiler complains when using functions in ASSUME so use local variables.
-        let kIsValid = IsValidCapacity(cap);
         cap
     }
 }
@@ -4304,7 +4302,6 @@ impl raw_hash_set_4579 {
     pub unsafe fn capacity(this: *const Self) -> usize {
         let cap: usize = (*Self::common_const(this)).capacity();
         // Compiler complains when using functions in ASSUME so use local variables.
-        let kIsValid = IsValidCapacity(cap);
         cap
     }
 }
@@ -4314,7 +4311,6 @@ impl raw_hash_set_FlatHashMapPolicy_State_ptr_i32 {
     pub unsafe fn capacity(this: *const Self) -> usize {
         let cap: usize = (*Self::common_const(this)).capacity();
         // Compiler complains when using functions in ASSUME so use local variables.
-        let kIsValid = IsValidCapacity(cap);
         cap
     }
 }
@@ -4324,7 +4320,6 @@ impl raw_hash_set_FlatHashMapPolicy_Regexp_ptr_i32 {
     pub unsafe fn capacity(this: *const Self) -> usize {
         let cap: usize = (*Self::common_const(this)).capacity();
         // Compiler complains when using functions in ASSUME so use local variables.
-        let kIsValid = IsValidCapacity(cap);
         cap
     }
 }
@@ -4334,7 +4329,6 @@ impl raw_hash_set_e872 {
     pub unsafe fn capacity(this: *const Self) -> usize {
         let cap: usize = (*Self::common_const(this)).capacity();
         // Compiler complains when using functions in ASSUME so use local variables.
-        let kIsValid = IsValidCapacity(cap);
         cap
     }
 }
@@ -4344,7 +4338,6 @@ impl raw_hash_set_FlatHashMapPolicy_string_string {
     pub unsafe fn capacity(this: *const Self) -> usize {
         let cap: usize = (*Self::common_const(this)).capacity();
         // Compiler complains when using functions in ASSUME so use local variables.
-        let kIsValid = IsValidCapacity(cap);
         cap
     }
 }
@@ -4354,7 +4347,6 @@ impl raw_hash_set_79d1 {
     pub unsafe fn capacity(this: *const Self) -> usize {
         let cap: usize = (*Self::common_const(this)).capacity();
         // Compiler complains when using functions in ASSUME so use local variables.
-        let kIsValid = IsValidCapacity(cap);
         cap
     }
 }
@@ -4364,7 +4356,6 @@ impl raw_hash_set_FlatHashMapPolicy_usize_i32 {
     pub unsafe fn capacity(this: *const Self) -> usize {
         let cap: usize = (*Self::common_const(this)).capacity();
         // Compiler complains when using functions in ASSUME so use local variables.
-        let kIsValid = IsValidCapacity(cap);
         cap
     }
 }
@@ -4374,7 +4365,6 @@ impl raw_hash_set_5a1e {
     pub unsafe fn capacity(this: *const Self) -> usize {
         let cap: usize = (*Self::common_const(this)).capacity();
         // Compiler complains when using functions in ASSUME so use local variables.
-        let kIsValid = IsValidCapacity(cap);
         cap
     }
 }
@@ -4384,7 +4374,6 @@ impl raw_hash_set_2a54 {
     pub unsafe fn capacity(this: *const Self) -> usize {
         let cap: usize = (*Self::common_const(this)).capacity();
         // Compiler complains when using functions in ASSUME so use local variables.
-        let kIsValid = IsValidCapacity(cap);
         cap
     }
 }
@@ -4394,7 +4383,6 @@ impl raw_hash_set_9456 {
     pub unsafe fn capacity(this: *const Self) -> usize {
         let cap: usize = (*Self::common_const(this)).capacity();
         // Compiler complains when using functions in ASSUME so use local variables.
-        let kIsValid = IsValidCapacity(cap);
         cap
     }
 }
@@ -4404,7 +4392,6 @@ impl raw_hash_set_939e {
     pub unsafe fn capacity(this: *const Self) -> usize {
         let cap: usize = (*Self::common_const(this)).capacity();
         // Compiler complains when using functions in ASSUME so use local variables.
-        let kIsValid = IsValidCapacity(cap);
         cap
     }
 }
@@ -4414,7 +4401,6 @@ impl raw_hash_set_ea0c {
     pub unsafe fn capacity(this: *const Self) -> usize {
         let cap: usize = (*Self::common_const(this)).capacity();
         // Compiler complains when using functions in ASSUME so use local variables.
-        let kIsValid = IsValidCapacity(cap);
         cap
     }
 }
@@ -4424,7 +4410,6 @@ impl raw_hash_set_3b56 {
     pub unsafe fn capacity(this: *const Self) -> usize {
         let cap: usize = (*Self::common_const(this)).capacity();
         // Compiler complains when using functions in ASSUME so use local variables.
-        let kIsValid = IsValidCapacity(cap);
         cap
     }
 }
@@ -4434,7 +4419,6 @@ impl raw_hash_set_dc7d {
     pub unsafe fn capacity(this: *const Self) -> usize {
         let cap: usize = (*Self::common_const(this)).capacity();
         // Compiler complains when using functions in ASSUME so use local variables.
-        let kIsValid = IsValidCapacity(cap);
         cap
     }
 }
@@ -4444,7 +4428,6 @@ impl raw_hash_set_FlatHashSetPolicy_string {
     pub unsafe fn capacity(this: *const Self) -> usize {
         let cap: usize = (*Self::common_const(this)).capacity();
         // Compiler complains when using functions in ASSUME so use local variables.
-        let kIsValid = IsValidCapacity(cap);
         cap
     }
 }
@@ -4454,7 +4437,6 @@ impl raw_hash_set_FlatHashSetPolicy_u8 {
     pub unsafe fn capacity(this: *const Self) -> usize {
         let cap: usize = (*Self::common_const(this)).capacity();
         // Compiler complains when using functions in ASSUME so use local variables.
-        let kIsValid = IsValidCapacity(cap);
         cap
     }
 }
@@ -4464,7 +4446,6 @@ impl raw_hash_set_FlatHashSetPolicy_u32 {
     pub unsafe fn capacity(this: *const Self) -> usize {
         let cap: usize = (*Self::common_const(this)).capacity();
         // Compiler complains when using functions in ASSUME so use local variables.
-        let kIsValid = IsValidCapacity(cap);
         cap
     }
 }
@@ -4474,7 +4455,6 @@ impl raw_hash_set_FlatHashSetPolicy_u16 {
     pub unsafe fn capacity(this: *const Self) -> usize {
         let cap: usize = (*Self::common_const(this)).capacity();
         // Compiler complains when using functions in ASSUME so use local variables.
-        let kIsValid = IsValidCapacity(cap);
         cap
     }
 }
@@ -7521,19 +7501,18 @@ impl raw_hash_set_FlatHashMapPolicy_i32_i32 {
         this: *mut Self,
         key: *const i32,
     ) -> pair_map_slot_type_i32_i32_ptr_bool {
-        let mut force_sampling = false;
         let mut slot = Self::single_slot(this);
-        if Self::empty_when_small(this) {
+        let force_sampling: bool = if Self::empty_when_small(this) {
             if !Self::should_sample_soo(this) {
                 CommonFields::set_full_soo(Self::common(this));
                 return pair_map_slot_type_i32_i32_ptr_bool::new_f61a(slot, true);
             }
-            force_sampling = true;
+            true
         } else if Self::equal_to_i32(this, *key, slot) {
             return pair_map_slot_type_i32_i32_ptr_bool::new_f61a(slot, false);
         } else {
-            force_sampling = false;
-        }
+            false
+        };
         let mut hash_key: HashKey_Hash_i32_i32_1_0 = {
             let mut v_1 = rt::room!(HashKey_Hash_i32_i32_1_0);
             _ = *Self::hash_ref(this);
@@ -7557,19 +7536,18 @@ impl raw_hash_set_3b56 {
         this: *mut Self,
         key: *const *mut DFA_State,
     ) -> pair_State_ptr_ptr_bool {
-        let mut force_sampling = false;
         let mut slot = Self::single_slot(this);
-        if Self::empty_when_small(this) {
+        let force_sampling: bool = if Self::empty_when_small(this) {
             if !Self::should_sample_soo(this) {
                 CommonFields::set_full_soo(Self::common(this));
                 return pair_State_ptr_ptr_bool::new_State_ptr_ptr_ref_bool_0(slot, true);
             }
-            force_sampling = true;
+            true
         } else if Self::equal_to_State_ptr(this, *key, slot) {
             return pair_State_ptr_ptr_bool::new_State_ptr_ptr_ref_bool_0(slot, false);
         } else {
-            force_sampling = false;
-        }
+            false
+        };
         let mut hash_key: HashKey_StateHash_State_ptr_0_8 = {
             let mut v_1 = rt::room!(HashKey_StateHash_State_ptr_0_8);
             _ = *Self::hash_ref(this);
@@ -7593,19 +7571,18 @@ impl raw_hash_set_dc7d {
         this: *mut Self,
         key: *const *mut Prefilter,
     ) -> pair_Prefilter_ptr_ptr_bool {
-        let mut force_sampling = false;
         let mut slot = Self::single_slot(this);
-        if Self::empty_when_small(this) {
+        let force_sampling: bool = if Self::empty_when_small(this) {
             if !Self::should_sample_soo(this) {
                 CommonFields::set_full_soo(Self::common(this));
                 return pair_Prefilter_ptr_ptr_bool::new_Prefilter_ptr_ptr_ref_bool_0(slot, true);
             }
-            force_sampling = true;
+            true
         } else if Self::equal_to_Prefilter_ptr(this, *key, slot) {
             return pair_Prefilter_ptr_ptr_bool::new_Prefilter_ptr_ptr_ref_bool_0(slot, false);
         } else {
-            force_sampling = false;
-        }
+            false
+        };
         let mut hash_key: HashKey_PrefilterHash_Prefilter_ptr_0_8 = {
             let mut v_1 = rt::room!(HashKey_PrefilterHash_Prefilter_ptr_0_8);
             _ = *Self::hash_ref(this);
@@ -7626,19 +7603,18 @@ impl raw_hash_set_dc7d {
 impl raw_hash_set_FlatHashSetPolicy_u8 {
     #[inline(always)]
     pub unsafe fn find_or_prepare_insert_soo_i8(this: *mut Self, key: *const i8) -> pair_u8_ptr_bool {
-        let mut force_sampling = false;
         let mut slot = Self::single_slot(this);
-        if Self::empty_when_small(this) {
+        let force_sampling: bool = if Self::empty_when_small(this) {
             if !Self::should_sample_soo(this) {
                 CommonFields::set_full_soo(Self::common(this));
                 return pair_u8_ptr_bool::new_u8_ptr_ref_bool_0(slot, true);
             }
-            force_sampling = true;
+            true
         } else if Self::equal_to_i8(this, *key, slot) {
             return pair_u8_ptr_bool::new_u8_ptr_ref_bool_0(slot, false);
         } else {
-            force_sampling = false;
-        }
+            false
+        };
         let mut hash_key: HashKey_Hash_u8_i8_1_0 = {
             let mut v_1 = rt::room!(HashKey_Hash_u8_i8_1_0);
             _ = *Self::hash_ref(this);
@@ -7657,19 +7633,18 @@ impl raw_hash_set_FlatHashSetPolicy_u8 {
 
     #[inline(always)]
     pub unsafe fn find_or_prepare_insert_soo_u8(this: *mut Self, key: *const u8) -> pair_u8_ptr_bool {
-        let mut force_sampling = false;
         let mut slot = Self::single_slot(this);
-        if Self::empty_when_small(this) {
+        let force_sampling: bool = if Self::empty_when_small(this) {
             if !Self::should_sample_soo(this) {
                 CommonFields::set_full_soo(Self::common(this));
                 return pair_u8_ptr_bool::new_u8_ptr_ref_bool_0(slot, true);
             }
-            force_sampling = true;
+            true
         } else if Self::equal_to_u8(this, *key, slot) {
             return pair_u8_ptr_bool::new_u8_ptr_ref_bool_0(slot, false);
         } else {
-            force_sampling = false;
-        }
+            false
+        };
         let mut hash_key: HashKey_Hash_u8_u8_1_0 = {
             let mut v_1 = rt::room!(HashKey_Hash_u8_u8_1_0);
             _ = *Self::hash_ref(this);
@@ -7690,19 +7665,18 @@ impl raw_hash_set_FlatHashSetPolicy_u8 {
 impl raw_hash_set_FlatHashSetPolicy_u32 {
     #[inline(always)]
     pub unsafe fn find_or_prepare_insert_soo_i32(this: *mut Self, key: *const i32) -> pair_u32_ptr_bool {
-        let mut force_sampling = false;
         let mut slot = Self::single_slot(this);
-        if Self::empty_when_small(this) {
+        let force_sampling: bool = if Self::empty_when_small(this) {
             if !Self::should_sample_soo(this) {
                 CommonFields::set_full_soo(Self::common(this));
                 return pair_u32_ptr_bool::new_u32_ptr_ref_bool_0(slot, true);
             }
-            force_sampling = true;
+            true
         } else if Self::equal_to_i32(this, *key, slot) {
             return pair_u32_ptr_bool::new_u32_ptr_ref_bool_0(slot, false);
         } else {
-            force_sampling = false;
-        }
+            false
+        };
         let mut hash_key: HashKey_Hash_u32_i32_1_0 = {
             let mut v_1 = rt::room!(HashKey_Hash_u32_i32_1_0);
             _ = *Self::hash_ref(this);
@@ -7721,19 +7695,18 @@ impl raw_hash_set_FlatHashSetPolicy_u32 {
 
     #[inline(always)]
     pub unsafe fn find_or_prepare_insert_soo_u32(this: *mut Self, key: *const u32) -> pair_u32_ptr_bool {
-        let mut force_sampling = false;
         let mut slot = Self::single_slot(this);
-        if Self::empty_when_small(this) {
+        let force_sampling: bool = if Self::empty_when_small(this) {
             if !Self::should_sample_soo(this) {
                 CommonFields::set_full_soo(Self::common(this));
                 return pair_u32_ptr_bool::new_u32_ptr_ref_bool_0(slot, true);
             }
-            force_sampling = true;
+            true
         } else if Self::equal_to_u32(this, *key, slot) {
             return pair_u32_ptr_bool::new_u32_ptr_ref_bool_0(slot, false);
         } else {
-            force_sampling = false;
-        }
+            false
+        };
         let mut hash_key: HashKey_Hash_u32_u32_1_0 = {
             let mut v_1 = rt::room!(HashKey_Hash_u32_u32_1_0);
             _ = *Self::hash_ref(this);
@@ -7754,19 +7727,18 @@ impl raw_hash_set_FlatHashSetPolicy_u32 {
 impl raw_hash_set_FlatHashSetPolicy_u16 {
     #[inline(always)]
     pub unsafe fn find_or_prepare_insert_soo_u16(this: *mut Self, key: *const u16) -> pair_u16_ptr_bool {
-        let mut force_sampling = false;
         let mut slot = Self::single_slot(this);
-        if Self::empty_when_small(this) {
+        let force_sampling: bool = if Self::empty_when_small(this) {
             if !Self::should_sample_soo(this) {
                 CommonFields::set_full_soo(Self::common(this));
                 return pair_u16_ptr_bool::new_u16_ptr_ref_bool_0(slot, true);
             }
-            force_sampling = true;
+            true
         } else if Self::equal_to_u16(this, *key, slot) {
             return pair_u16_ptr_bool::new_u16_ptr_ref_bool_0(slot, false);
         } else {
-            force_sampling = false;
-        }
+            false
+        };
         let mut hash_key: HashKey_Hash_u16_u16_1_0 = {
             let mut v_1 = rt::room!(HashKey_Hash_u16_u16_1_0);
             _ = *Self::hash_ref(this);
@@ -10511,97 +10483,97 @@ impl raw_hash_set_2414 {
     // cache misses. This is intended to overlap with execution of calculating the
     // hash for a key.
     #[inline]
-    pub unsafe fn prefetch_heap_block(this: *const Self) { Self::control(this) as *const rt::c_void; }
+    pub unsafe fn prefetch_heap_block(this: *const Self) { Self::control(this); }
 }
 
 impl raw_hash_set_FlatHashMapPolicy_i32_i32 {
     #[inline]
-    pub unsafe fn prefetch_heap_block(this: *const Self) { Self::control(this) as *const rt::c_void; }
+    pub unsafe fn prefetch_heap_block(this: *const Self) { Self::control(this); }
 }
 
 impl raw_hash_set_4579 {
     #[inline]
-    pub unsafe fn prefetch_heap_block(this: *const Self) { Self::control(this) as *const rt::c_void; }
+    pub unsafe fn prefetch_heap_block(this: *const Self) { Self::control(this); }
 }
 
 impl raw_hash_set_FlatHashMapPolicy_State_ptr_i32 {
     #[inline]
-    pub unsafe fn prefetch_heap_block(this: *const Self) { Self::control(this) as *const rt::c_void; }
+    pub unsafe fn prefetch_heap_block(this: *const Self) { Self::control(this); }
 }
 
 impl raw_hash_set_FlatHashMapPolicy_Regexp_ptr_i32 {
     #[inline]
-    pub unsafe fn prefetch_heap_block(this: *const Self) { Self::control(this) as *const rt::c_void; }
+    pub unsafe fn prefetch_heap_block(this: *const Self) { Self::control(this); }
 }
 
 impl raw_hash_set_e872 {
     #[inline]
-    pub unsafe fn prefetch_heap_block(this: *const Self) { Self::control(this) as *const rt::c_void; }
+    pub unsafe fn prefetch_heap_block(this: *const Self) { Self::control(this); }
 }
 
 impl raw_hash_set_79d1 {
     #[inline]
-    pub unsafe fn prefetch_heap_block(this: *const Self) { Self::control(this) as *const rt::c_void; }
+    pub unsafe fn prefetch_heap_block(this: *const Self) { Self::control(this); }
 }
 
 impl raw_hash_set_FlatHashMapPolicy_usize_i32 {
     #[inline]
-    pub unsafe fn prefetch_heap_block(this: *const Self) { Self::control(this) as *const rt::c_void; }
+    pub unsafe fn prefetch_heap_block(this: *const Self) { Self::control(this); }
 }
 
 impl raw_hash_set_5a1e {
     #[inline]
-    pub unsafe fn prefetch_heap_block(this: *const Self) { Self::control(this) as *const rt::c_void; }
+    pub unsafe fn prefetch_heap_block(this: *const Self) { Self::control(this); }
 }
 
 impl raw_hash_set_2a54 {
     #[inline]
-    pub unsafe fn prefetch_heap_block(this: *const Self) { Self::control(this) as *const rt::c_void; }
+    pub unsafe fn prefetch_heap_block(this: *const Self) { Self::control(this); }
 }
 
 impl raw_hash_set_9456 {
     #[inline]
-    pub unsafe fn prefetch_heap_block(this: *const Self) { Self::control(this) as *const rt::c_void; }
+    pub unsafe fn prefetch_heap_block(this: *const Self) { Self::control(this); }
 }
 
 impl raw_hash_set_939e {
     #[inline]
-    pub unsafe fn prefetch_heap_block(this: *const Self) { Self::control(this) as *const rt::c_void; }
+    pub unsafe fn prefetch_heap_block(this: *const Self) { Self::control(this); }
 }
 
 impl raw_hash_set_ea0c {
     #[inline]
-    pub unsafe fn prefetch_heap_block(this: *const Self) { Self::control(this) as *const rt::c_void; }
+    pub unsafe fn prefetch_heap_block(this: *const Self) { Self::control(this); }
 }
 
 impl raw_hash_set_3b56 {
     #[inline]
-    pub unsafe fn prefetch_heap_block(this: *const Self) { Self::control(this) as *const rt::c_void; }
+    pub unsafe fn prefetch_heap_block(this: *const Self) { Self::control(this); }
 }
 
 impl raw_hash_set_dc7d {
     #[inline]
-    pub unsafe fn prefetch_heap_block(this: *const Self) { Self::control(this) as *const rt::c_void; }
+    pub unsafe fn prefetch_heap_block(this: *const Self) { Self::control(this); }
 }
 
 impl raw_hash_set_FlatHashSetPolicy_string {
     #[inline]
-    pub unsafe fn prefetch_heap_block(this: *const Self) { Self::control(this) as *const rt::c_void; }
+    pub unsafe fn prefetch_heap_block(this: *const Self) { Self::control(this); }
 }
 
 impl raw_hash_set_FlatHashSetPolicy_u8 {
     #[inline]
-    pub unsafe fn prefetch_heap_block(this: *const Self) { Self::control(this) as *const rt::c_void; }
+    pub unsafe fn prefetch_heap_block(this: *const Self) { Self::control(this); }
 }
 
 impl raw_hash_set_FlatHashSetPolicy_u32 {
     #[inline]
-    pub unsafe fn prefetch_heap_block(this: *const Self) { Self::control(this) as *const rt::c_void; }
+    pub unsafe fn prefetch_heap_block(this: *const Self) { Self::control(this); }
 }
 
 impl raw_hash_set_FlatHashSetPolicy_u16 {
     #[inline]
-    pub unsafe fn prefetch_heap_block(this: *const Self) { Self::control(this) as *const rt::c_void; }
+    pub unsafe fn prefetch_heap_block(this: *const Self) { Self::control(this); }
 }
 
 impl raw_hash_set_2414 {

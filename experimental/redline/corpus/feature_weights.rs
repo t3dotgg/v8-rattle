@@ -271,8 +271,8 @@ pub unsafe fn ReadTargetsFile(
                 },
                 error,
             );
-            string::__Cr_op_assign_string_ref_7549b(error, t_1.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(error, t_1.live());
+        }
         return false;
     }
     if JsonValue::GetInt(json, string_view { __data_: c"version".as_ptr(), __size_: 7 }, 0) != 1
@@ -285,8 +285,8 @@ pub unsafe fn ReadTargetsFile(
                 path,
                 c": not a targets file (version 1) of tools/change_targets.py".as_ptr(),
             );
-            string::__Cr_op_assign_string_ref_7549b(error, t_3.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(error, t_3.live());
+        }
         return false;
     }
     let file_edges = JsonValue::GetInt(json, string_view { __data_: c"code_edges".as_ptr(), __size_: 10 }, 0);
@@ -316,8 +316,8 @@ pub unsafe fn ReadTargetsFile(
                         t_6.live()
                     },
                 );
-                string::__Cr_op_assign_string_ref_7549b(error, t_4.live())
-            };
+                string::__Cr_op_assign_string_ref_7549b(error, t_4.live());
+            }
             return false;
         }
         vector_pair_u32_f64::emplace_back_u32_f64_ref(targets, &mut (edge as u32), &raw const weight);
@@ -349,8 +349,8 @@ pub unsafe fn ReadTargetsFile(
                             t_9.live()
                         },
                     );
-                    string::__Cr_op_assign_string_ref_7549b(error, t_7.live())
-                };
+                    string::__Cr_op_assign_string_ref_7549b(error, t_7.live());
+                }
                 return false;
             }
             let first = JsonValue::as_int(vector_JsonValue::op_index(JsonValue::as_array(range), 0));
@@ -375,8 +375,8 @@ pub unsafe fn ReadTargetsFile(
                             t_12.live()
                         },
                     );
-                    string::__Cr_op_assign_string_ref_7549b(error, t_10.live())
-                };
+                    string::__Cr_op_assign_string_ref_7549b(error, t_10.live());
+                }
                 return false;
             }
             vector_pair_u32_u32::emplace_back_u32_u32(focus, &mut (first as u32), &mut (last as u32));

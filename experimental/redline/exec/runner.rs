@@ -34,8 +34,8 @@ impl ScriptRunner {
             rt::temp!(t_4, unique_ptr_CoverageMap);
             *t_4.p() = CoverageMap::Create(id, error);
             let a_3 = t_4.live();
-            unique_ptr_CoverageMap::op_assign(&raw mut (*runner.op_arrow()).coverage_, a_3)
-        };
+            unique_ptr_CoverageMap::op_assign(&raw mut (*runner.op_arrow()).coverage_, a_3);
+        }
         if !(*runner.op_arrow()).coverage_.to_bool() {
             return unique_ptr_ScriptRunner::new_default_delete_ScriptRunner_0_mutrtcvoid(std::ptr::null_mut::<
                 rt::c_void,
@@ -59,8 +59,8 @@ impl ScriptRunner {
             );
             *t_7.p() = ReprlChild::Create(t_5.live(), error);
             let a_6 = t_7.live();
-            unique_ptr_ReprlChild::op_assign(&raw mut (*runner.op_arrow()).child_, a_6)
-        };
+            unique_ptr_ReprlChild::op_assign(&raw mut (*runner.op_arrow()).child_, a_6);
+        }
         if !(*runner.op_arrow()).child_.to_bool() {
             return unique_ptr_ScriptRunner::new_default_delete_ScriptRunner_0_mutrtcvoid(std::ptr::null_mut::<
                 rt::c_void,
@@ -114,8 +114,8 @@ impl ScriptRunner {
                         string::c_str(&raw const (*execution).stderr_output)
                     ),
                 );
-                string::__Cr_op_assign_string_ref_7549b(error, t_1.live())
-            };
+                string::__Cr_op_assign_string_ref_7549b(error, t_1.live());
+            }
             return false;
         }
         if !CoverageMap::FinishInitialization((*this).coverage_.op_arrow(), error) {
@@ -211,8 +211,8 @@ impl ScriptRunner {
         {
             rt::temp!(t_1, ScriptRunner_Result_);
             ScriptRunner_Result_::ctor(t_1.p());
-            ScriptRunner_Result_::op_assign(result, t_1.live())
-        };
+            ScriptRunner_Result_::op_assign(result, t_1.live());
+        }
         CoverageMap::ClearBitmap((*this).coverage_.op_arrow());
         if !Self::ExecuteWithRetry(this, script, timeout_us, &raw mut (*result).execution, error) {
             return false;
@@ -221,11 +221,9 @@ impl ScriptRunner {
         (*result).edges_hit = CoverageMap::CountCurrentEdges((*this).coverage_.op_arrow());
         match (*result).execution.outcome {
             outcome::kSucceeded => {
-                {
-                    rt::temp!(t_2, vector_u32);
-                    CoverageMap::EvaluateNewEdges(t_2.p(), (*this).coverage_.op_arrow());
-                    vector_u32::__Cr_op_assign_vector_u32_ref_1d971(&raw mut (*result).new_edges, t_2.live())
-                };
+                rt::temp!(t_2, vector_u32);
+                CoverageMap::EvaluateNewEdges(t_2.p(), (*this).coverage_.op_arrow());
+                vector_u32::__Cr_op_assign_vector_u32_ref_1d971(&raw mut (*result).new_edges, t_2.live());
             }
             outcome::kCrashed => {
                 (*result).new_crash_edges = CoverageMap::EvaluateCrash((*this).coverage_.op_arrow());

@@ -14,7 +14,7 @@ use crate::lib::__optional::nullopt_t::nullopt;
 use crate::lib::__optional::optional::{optional_string, optional_usize};
 use crate::lib::__ostream::basic_ostream::{
     op_shl_char_traits_i8, op_shl_char_traits_i8_i8_ptr, op_shl_char_traits_i8_u8,
-    op_shl_i8_char_traits_i8_allocator_i8, ostream, ostream_TYPE_INFO, ostream_vtable,
+    op_shl_i8_char_traits_i8_allocator_i8, ostream, ostream_vtable,
 };
 use crate::lib::__string::char_traits::char_traits_i8;
 use crate::lib::__vector::vector::{vector_pair_string_string, vector_string};
@@ -24,7 +24,7 @@ use crate::lib::initializer_list::initializer_list_string;
 use crate::lib::ios::{ios, ios_base, ios_base_seekdir, ios_vtable};
 use crate::lib::istream::istream;
 use crate::lib::sstream::{ostringstream, stringstream};
-use crate::lib::streambuf::{streambuf, streambuf_TYPE_INFO};
+use crate::lib::streambuf::streambuf;
 use crate::lib::string::{
     op_add_i8_char_traits_i8_allocator_i8, op_add_i8_char_traits_i8_allocator_i8_3740,
     op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753, op_eq_i8_char_traits_i8_allocator_i8_string_ref,
@@ -52,7 +52,7 @@ use crate::src::torque::copies::lib::__iterator::wrap_iter::{
     op_eq___wrap_iter_Type_ptr_ptr_ref, op_eq___wrap_iter_const_i8_ptr_ref, op_eq___wrap_iter_string_ptr_ref,
 };
 use crate::src::torque::copies::lib::__optional::optional::{optional_SourcePosition, optional_const_Type_ptr};
-use crate::src::torque::copies::lib::__ostream::basic_ostream::op_shl_i8_char_traits_i8;
+use crate::src::torque::copies::lib::__ostream::basic_ostream::{op_shl_i8_char_traits_i8, ostream_TYPE_INFO};
 use crate::src::torque::copies::lib::__tree::{
     __tree_const_iterator_const_Type_ptr_01d5, op_ne___tree_const_iterator_const_Type_ptr_01d5_ref,
 };
@@ -63,6 +63,7 @@ use crate::src::torque::copies::lib::__vector::vector::{
 };
 use crate::src::torque::copies::lib::queue::queue_Block_ptr;
 use crate::src::torque::copies::lib::set::set_const_Type_ptr_TypeLess;
+use crate::src::torque::copies::lib::streambuf::streambuf_TYPE_INFO;
 use crate::src::torque::copies::lib::unordered_set::{
     unordered_set_2d68, unordered_set_Block_ptr, unordered_set_UnionType_hash_UnionType,
 };
@@ -233,8 +234,8 @@ impl MessageBuilder {
                 (*v_2).position = position;
                 (*v_2).kind = kind;
                 t_1.live()
-            })
-        };
+            });
+        }
         if ContextualVariable_CurrentScope_Scope_ptr::HasScope() {
             // Traverse the parent scopes to find one that was created to represent a
             // specialization of something generic. If we find one, then log it and
@@ -547,8 +548,8 @@ pub unsafe fn ReplaceFileContentsIfDifferent(file_path: *const string, contents:
                     rt::zeroed!(allocator_i8),
                 );
                 t_1.live()
-            })
-        };
+            });
+        }
         ifstream::close(old_contents_stream);
     }
     if !file_exists || !op_eq_i8_char_traits_i8_allocator_i8_string_ref(old_contents, contents) {
@@ -18698,8 +18699,8 @@ pub unsafe fn op_shl_ListPrintAdaptor_GenericParameters_Lambda_ref_ref(
             op_shl_i8_char_traits_i8_allocator_i8(os, {
                 op_shl_Lambda::call(t_1.p(), (*l).transformer, e);
                 t_1.live()
-            })
-        };
+            });
+        }
     }
     os
 }
@@ -18723,8 +18724,8 @@ pub unsafe fn op_shl_ListPrintAdaptor_vector_const_Type_ptr_fn_ref_ref(
             op_shl_i8_char_traits_i8_allocator_i8(os, {
                 rt::ok!(rt::known((*l).transformer)(t_1.p(), *e));
                 t_1.live()
-            })
-        };
+            });
+        }
     }
     os
 }
@@ -18786,8 +18787,8 @@ pub unsafe fn op_shl_ListPrintAdaptor_vector_string_Lambda_ref(
             op_shl_i8_char_traits_i8_allocator_i8(os, {
                 PrintList_vector_string_Lambda_151::call(t_1.p(), &raw const (*l).transformer, e);
                 t_1.live()
-            })
-        };
+            });
+        }
     }
     os
 }
@@ -18812,8 +18813,8 @@ pub unsafe fn op_shl_ListPrintAdaptor_vector_string_Lambda_ref_ref(
             op_shl_i8_char_traits_i8_allocator_i8(os, {
                 RustGenerator_EmitBlockWithDeclarations_Lambda::call(t_1.p(), (*l).transformer, e);
                 t_1.live()
-            })
-        };
+            });
+        }
     }
     os
 }
@@ -18836,8 +18837,8 @@ pub unsafe fn op_shl_ListPrintAdaptor_fa98_ref(os: *mut ostream, l: *const ListP
             op_shl_i8_char_traits_i8_allocator_i8(os, {
                 WriteFunctionHead_Lambda::call_pair_string_string(t_1.p(), (*l).transformer, e);
                 t_1.live()
-            })
-        };
+            });
+        }
     }
     os
 }
@@ -18947,8 +18948,8 @@ pub unsafe fn PrintCommaSeparatedList_Lambda_GenericParameters(
                 },
                 transform,
             ),
-        )
-    };
+        );
+    }
 }
 
 pub unsafe fn PrintCommaSeparatedList_Lambda_vector_const_Type_ptr(
@@ -18968,8 +18969,8 @@ pub unsafe fn PrintCommaSeparatedList_Lambda_vector_const_Type_ptr(
                 },
                 transform
             )
-        ))
-    };
+        ));
+    }
 }
 
 pub unsafe fn PrintCommaSeparatedList_Lambda_vector_Block_ptr(
@@ -18989,8 +18990,8 @@ pub unsafe fn PrintCommaSeparatedList_Lambda_vector_Block_ptr(
                 },
                 transform,
             ),
-        )
-    };
+        );
+    }
 }
 
 pub unsafe fn PrintCommaSeparatedList_Lambda_vector_pair_string_string(
@@ -19010,8 +19011,8 @@ pub unsafe fn PrintCommaSeparatedList_Lambda_vector_pair_string_string(
                 },
                 transform,
             ),
-        )
-    };
+        );
+    }
 }
 
 pub unsafe fn PrintCommaSeparatedList_Lambda_vector_string(
@@ -19031,8 +19032,8 @@ pub unsafe fn PrintCommaSeparatedList_Lambda_vector_string(
                 },
                 transform,
             ),
-        )
-    };
+        );
+    }
 }
 
 pub unsafe fn PrintCommaSeparatedList_fn_ref_vector_const_Type_ptr(
@@ -19052,8 +19053,8 @@ pub unsafe fn PrintCommaSeparatedList_fn_ref_vector_const_Type_ptr(
                 },
                 transform
             )
-        ))
-    };
+        ));
+    }
 }
 
 pub unsafe fn PrintCommaSeparatedList_vector_const_Type_ptr(os: *mut ostream, list: *const vector_const_Type_ptr) {
@@ -19065,8 +19066,8 @@ pub unsafe fn PrintCommaSeparatedList_vector_const_Type_ptr(os: *mut ostream, li
                 string::ctor_0(t_1.p(), c", ".as_ptr(), rt::zeroed!(allocator_i8));
                 t_1.live()
             })
-        ))
-    };
+        ));
+    }
 }
 
 pub unsafe fn PrintCommaSeparatedList_vector_string(os: *mut ostream, list: *const vector_string) {
@@ -19078,8 +19079,8 @@ pub unsafe fn PrintCommaSeparatedList_vector_string(os: *mut ostream, list: *con
                 string::ctor_0(t_1.p(), c", ".as_ptr(), rt::zeroed!(allocator_i8));
                 t_1.live()
             }),
-        )
-    };
+        );
+    }
 }
 
 #[repr(C)]

@@ -112,19 +112,18 @@ impl SourceRangeAstVisitor {
     }
 
     pub unsafe fn MaybeRemoveContinuationRange(this: *mut Self, last_statement: *mut Statement) {
-        let mut last_range: *mut AstNodeSourceRanges = std::ptr::null_mut::<AstNodeSourceRanges>();
-        if (*last_statement).base.IsExpressionStatement()
+        let last_range: *mut AstNodeSourceRanges = if (*last_statement).base.IsExpressionStatement()
             && (*(*AstNode::AsExpressionStatement(last_statement as *mut AstNode)).expression()).base.IsThrow()
         {
             // For ThrowStatement, source range is tied to Throw expression not
             // ExpressionStatement.
-            last_range = SourceRangeMap::Find(
+            SourceRangeMap::Find(
                 (*this).source_range_map_,
                 (*AstNode::AsExpressionStatement(last_statement as *mut AstNode)).expression() as *mut ZoneObject,
-            );
+            )
         } else {
-            last_range = SourceRangeMap::Find((*this).source_range_map_, last_statement as *mut ZoneObject);
-        }
+            SourceRangeMap::Find((*this).source_range_map_, last_statement as *mut ZoneObject)
+        };
         if last_range.is_null() {
             return;
         }

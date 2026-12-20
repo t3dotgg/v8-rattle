@@ -205,8 +205,8 @@ impl BitEqMatcherP_f64_gmock_Impl_f64_ref {
         {
             rt::temp!(t_1, string);
             Self::FormatDescription(t_1.p(), this, true);
-            op_shl_i8_char_traits_i8_allocator_i8(gmock_os, t_1.live())
-        };
+            op_shl_i8_char_traits_i8_allocator_i8(gmock_os, t_1.live());
+        }
     }
 
     #[inline]
@@ -214,8 +214,8 @@ impl BitEqMatcherP_f64_gmock_Impl_f64_ref {
         {
             rt::temp!(t_1, string);
             Self::FormatDescription(t_1.p(), this, false);
-            op_shl_i8_char_traits_i8_allocator_i8(gmock_os, t_1.live())
-        };
+            op_shl_i8_char_traits_i8_allocator_i8(gmock_os, t_1.live());
+        }
     }
 
     #[inline]
@@ -250,8 +250,8 @@ impl BitEqMatcherP_f64_gmock_Impl_f64_ref {
                     t_4.live()
                 },
             );
-            string::__Cr_op_assign_string_ref_7549b(gmock_description, t_1.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(gmock_description, t_1.live());
+        }
         if !string::empty(gmock_description) {
             string::__Cr_ctor_string_ref_c350e(ret, gmock_description);
             return;
@@ -348,8 +348,8 @@ impl BitEqMatcherP_f64_gmock_Impl_f64 {
         {
             rt::temp!(t_1, string);
             Self::FormatDescription(t_1.p(), this, true);
-            op_shl_i8_char_traits_i8_allocator_i8(gmock_os, t_1.live())
-        };
+            op_shl_i8_char_traits_i8_allocator_i8(gmock_os, t_1.live());
+        }
     }
 
     #[inline]
@@ -357,8 +357,8 @@ impl BitEqMatcherP_f64_gmock_Impl_f64 {
         {
             rt::temp!(t_1, string);
             Self::FormatDescription(t_1.p(), this, false);
-            op_shl_i8_char_traits_i8_allocator_i8(gmock_os, t_1.live())
-        };
+            op_shl_i8_char_traits_i8_allocator_i8(gmock_os, t_1.live());
+        }
     }
 
     #[inline]
@@ -393,8 +393,8 @@ impl BitEqMatcherP_f64_gmock_Impl_f64 {
                     t_4.live()
                 },
             );
-            string::__Cr_op_assign_string_ref_7549b(gmock_description, t_1.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(gmock_description, t_1.live());
+        }
         if !string::empty(gmock_description) {
             string::__Cr_ctor_string_ref_c350e(ret, gmock_description);
             return;
@@ -502,8 +502,8 @@ impl BitEqMatcherP_f32_gmock_Impl_f32 {
         {
             rt::temp!(t_1, string);
             Self::FormatDescription(t_1.p(), this, true);
-            op_shl_i8_char_traits_i8_allocator_i8(gmock_os, t_1.live())
-        };
+            op_shl_i8_char_traits_i8_allocator_i8(gmock_os, t_1.live());
+        }
     }
 
     #[inline]
@@ -511,8 +511,8 @@ impl BitEqMatcherP_f32_gmock_Impl_f32 {
         {
             rt::temp!(t_1, string);
             Self::FormatDescription(t_1.p(), this, false);
-            op_shl_i8_char_traits_i8_allocator_i8(gmock_os, t_1.live())
-        };
+            op_shl_i8_char_traits_i8_allocator_i8(gmock_os, t_1.live());
+        }
     }
 
     #[inline]
@@ -547,8 +547,8 @@ impl BitEqMatcherP_f32_gmock_Impl_f32 {
                     t_4.live()
                 },
             );
-            string::__Cr_op_assign_string_ref_7549b(gmock_description, t_1.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(gmock_description, t_1.live());
+        }
         if !string::empty(gmock_description) {
             string::__Cr_ctor_string_ref_c350e(ret, gmock_description);
             return;
@@ -663,8 +663,8 @@ impl IsInt32MatcherP_i32_gmock_Impl_Local_Value_ref {
         {
             rt::temp!(t_1, string);
             Self::FormatDescription(t_1.p(), this, true);
-            op_shl_i8_char_traits_i8_allocator_i8(gmock_os, t_1.live())
-        };
+            op_shl_i8_char_traits_i8_allocator_i8(gmock_os, t_1.live());
+        }
     }
 
     #[inline]
@@ -672,8 +672,8 @@ impl IsInt32MatcherP_i32_gmock_Impl_Local_Value_ref {
         {
             rt::temp!(t_1, string);
             Self::FormatDescription(t_1.p(), this, false);
-            op_shl_i8_char_traits_i8_allocator_i8(gmock_os, t_1.live())
-        };
+            op_shl_i8_char_traits_i8_allocator_i8(gmock_os, t_1.live());
+        }
     }
 
     #[inline]
@@ -708,8 +708,8 @@ impl IsInt32MatcherP_i32_gmock_Impl_Local_Value_ref {
                     t_4.live()
                 },
             );
-            string::__Cr_op_assign_string_ref_7549b(gmock_description, t_1.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(gmock_description, t_1.live());
+        }
         if !string::empty(gmock_description) {
             string::__Cr_ctor_string_ref_c350e(ret, gmock_description);
             return;
@@ -835,8 +835,8 @@ impl IsStringMatcherP_const_i8_ptr_gmock_Impl_Local_Value_ref {
         {
             rt::temp!(t_1, string);
             Self::FormatDescription(t_1.p(), this, true);
-            op_shl_i8_char_traits_i8_allocator_i8(gmock_os, t_1.live())
-        };
+            op_shl_i8_char_traits_i8_allocator_i8(gmock_os, t_1.live());
+        }
     }
 
     #[inline]
@@ -844,8 +844,8 @@ impl IsStringMatcherP_const_i8_ptr_gmock_Impl_Local_Value_ref {
         {
             rt::temp!(t_1, string);
             Self::FormatDescription(t_1.p(), this, false);
-            op_shl_i8_char_traits_i8_allocator_i8(gmock_os, t_1.live())
-        };
+            op_shl_i8_char_traits_i8_allocator_i8(gmock_os, t_1.live());
+        }
     }
 
     #[inline]
@@ -880,8 +880,8 @@ impl IsStringMatcherP_const_i8_ptr_gmock_Impl_Local_Value_ref {
                     t_4.live()
                 },
             );
-            string::__Cr_op_assign_string_ref_7549b(gmock_description, t_1.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(gmock_description, t_1.live());
+        }
         if !string::empty(gmock_description) {
             string::__Cr_ctor_string_ref_c350e(ret, gmock_description);
             return;
@@ -999,8 +999,8 @@ impl IsUndefinedMatcher_gmock_Impl_Local_Value_ref {
         {
             rt::temp!(t_1, string);
             Self::FormatDescription(t_1.p(), this, true);
-            op_shl_i8_char_traits_i8_allocator_i8(gmock_os, t_1.live())
-        };
+            op_shl_i8_char_traits_i8_allocator_i8(gmock_os, t_1.live());
+        }
     }
 
     #[inline]
@@ -1008,8 +1008,8 @@ impl IsUndefinedMatcher_gmock_Impl_Local_Value_ref {
         {
             rt::temp!(t_1, string);
             Self::FormatDescription(t_1.p(), this, false);
-            op_shl_i8_char_traits_i8_allocator_i8(gmock_os, t_1.live())
-        };
+            op_shl_i8_char_traits_i8_allocator_i8(gmock_os, t_1.live());
+        }
     }
 
     #[inline]
@@ -1125,8 +1125,8 @@ impl IsNaNMatcher_gmock_Impl_f64_ref {
         {
             rt::temp!(t_1, string);
             Self::FormatDescription(t_1.p(), this, true);
-            op_shl_i8_char_traits_i8_allocator_i8(gmock_os, t_1.live())
-        };
+            op_shl_i8_char_traits_i8_allocator_i8(gmock_os, t_1.live());
+        }
     }
 
     #[inline]
@@ -1134,8 +1134,8 @@ impl IsNaNMatcher_gmock_Impl_f64_ref {
         {
             rt::temp!(t_1, string);
             Self::FormatDescription(t_1.p(), this, false);
-            op_shl_i8_char_traits_i8_allocator_i8(gmock_os, t_1.live())
-        };
+            op_shl_i8_char_traits_i8_allocator_i8(gmock_os, t_1.live());
+        }
     }
 
     #[inline]
@@ -1225,8 +1225,8 @@ impl IsNaNMatcher_gmock_Impl_f64 {
         {
             rt::temp!(t_1, string);
             Self::FormatDescription(t_1.p(), this, true);
-            op_shl_i8_char_traits_i8_allocator_i8(gmock_os, t_1.live())
-        };
+            op_shl_i8_char_traits_i8_allocator_i8(gmock_os, t_1.live());
+        }
     }
 
     #[inline]
@@ -1234,8 +1234,8 @@ impl IsNaNMatcher_gmock_Impl_f64 {
         {
             rt::temp!(t_1, string);
             Self::FormatDescription(t_1.p(), this, false);
-            op_shl_i8_char_traits_i8_allocator_i8(gmock_os, t_1.live())
-        };
+            op_shl_i8_char_traits_i8_allocator_i8(gmock_os, t_1.live());
+        }
     }
 
     #[inline]

@@ -132,7 +132,6 @@ pub static WasmSignatureHashingTest_SignatureHashing_Test_VTABLE: rt::Const<(
 impl WasmSignatureHashingTest_SignatureHashing_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         let i: ValueType = kWasmI32.to_ValueType();
-        let l: ValueType = kWasmI64.to_ValueType();
         let d: ValueType = kWasmF64.to_ValueType();
         let s: ValueType = kWasmS128.to_ValueType();
         let r: ValueType = kWasmExternRef.base.to_ValueType();

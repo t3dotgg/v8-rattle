@@ -644,8 +644,8 @@ impl GCInvokerTest_PrecideGCIsInvokedSynchronously_Test {
                 89,
                 c"gc".as_ptr(),
                 c"CollectGarbage(::testing::Field( &GCConfig::stack_state, StackState::kNoHeapPointers))".as_ptr(),
-            )
-        };
+            );
+        }
         GCInvoker::CollectGarbage(invoker, GCConfig::PreciseAtomicConfig());
     }
 }
@@ -783,8 +783,8 @@ impl GCInvokerTest_ConservativeGCIsInvokedSynchronouslyWhenSupported_Test {
                 c"gc".as_ptr(),
                 c"CollectGarbage(::testing::Field( &GCConfig::stack_state, StackState::kMayContainHeapPointers))"
                     .as_ptr(),
-            )
-        };
+            );
+        }
         GCInvoker::CollectGarbage(invoker, GCConfig::ConservativeAtomicConfig());
     }
 }
@@ -928,8 +928,8 @@ impl GCInvokerTest_ConservativeGCIsScheduledAsPreciseGCViaPlatform_Test {
                     });
                     t_2.live()
                 },
-            )
-        };
+            );
+        }
         {
             rt::temp!(t_5, Matcher_unique_ptr_Task);
             rt::temp!(t_6, Matcher_SourceLocation_ref);
@@ -956,8 +956,8 @@ impl GCInvokerTest_ConservativeGCIsScheduledAsPreciseGCViaPlatform_Test {
                 113,
                 c"*static_cast<MockTaskRunner*>(runner.get())".as_ptr(),
                 c"PostNonNestableTaskImpl(::testing::_, ::testing::_)".as_ptr(),
-            )
-        };
+            );
+        }
         GCInvoker::CollectGarbage(invoker, GCConfig::ConservativeAtomicConfig());
     }
 }
@@ -1099,8 +1099,8 @@ impl GCInvokerTest_ConservativeGCIsInvokedAsPreciseGCViaPlatform_Test {
                     });
                     t_1.live()
                 },
-            )
-        };
+            );
+        }
         {
             rt::temp!(t_3, internal_MockSpec_fn_a2b42);
             MockGarbageCollector::gmock_CollectGarbage_WithoutMatchers_ref(
@@ -1115,8 +1115,8 @@ impl GCInvokerTest_ConservativeGCIsInvokedAsPreciseGCViaPlatform_Test {
                 123,
                 c"gc".as_ptr(),
                 c"CollectGarbage".as_ptr(),
-            )
-        };
+            );
+        }
         GCInvoker::CollectGarbage(invoker, GCConfig::ConservativeAtomicConfig());
         TestPlatform::RunAllForegroundTasks(platform);
     }
@@ -1244,8 +1244,8 @@ impl GCInvokerTest_IncrementalGCIsStarted_Test {
                 });
                 t_2.live()
             });
-            internal_MockSpec_fn_a2b42::InternalExpectedAt(internal_MockSpec_fn_a2b42::call(t_1.live(), WithoutMatchers::Get(), std::ptr::null_mut::<rt::c_void>()), c"../../test/unittests/heap/cppgc/gc-invoker-unittest.cc".as_ptr(), 139, c"gc".as_ptr(), c"StartIncrementalGarbageCollection(::testing::Field( &GCConfig::stack_state, StackState::kMayContainHeapPointers))".as_ptr())
-        };
+            internal_MockSpec_fn_a2b42::InternalExpectedAt(internal_MockSpec_fn_a2b42::call(t_1.live(), WithoutMatchers::Get(), std::ptr::null_mut::<rt::c_void>()), c"../../test/unittests/heap/cppgc/gc-invoker-unittest.cc".as_ptr(), 139, c"gc".as_ptr(), c"StartIncrementalGarbageCollection(::testing::Field( &GCConfig::stack_state, StackState::kMayContainHeapPointers))".as_ptr());
+        }
         GCInvoker::StartIncrementalGarbageCollection(invoker_with_support, GCConfig::ConservativeIncrementalConfig());
         // Conservative stack scanning *not* supported.
         rt::local!(invoker_without_support, GCInvoker);
@@ -1267,8 +1267,8 @@ impl GCInvokerTest_IncrementalGCIsStarted_Test {
                 });
                 t_6.live()
             });
-            internal_TypedExpectation_fn_a107c::Times(internal_MockSpec_fn_a2b42::InternalExpectedAt(internal_MockSpec_fn_a2b42::call(t_5.live(), WithoutMatchers::Get(), std::ptr::null_mut::<rt::c_void>()), c"../../test/unittests/heap/cppgc/gc-invoker-unittest.cc".as_ptr(), 147, c"gc".as_ptr(), c"StartIncrementalGarbageCollection(::testing::Field( &GCConfig::stack_state, StackState::kMayContainHeapPointers))".as_ptr()), 0)
-        };
+            internal_TypedExpectation_fn_a107c::Times(internal_MockSpec_fn_a2b42::InternalExpectedAt(internal_MockSpec_fn_a2b42::call(t_5.live(), WithoutMatchers::Get(), std::ptr::null_mut::<rt::c_void>()), c"../../test/unittests/heap/cppgc/gc-invoker-unittest.cc".as_ptr(), 147, c"gc".as_ptr(), c"StartIncrementalGarbageCollection(::testing::Field( &GCConfig::stack_state, StackState::kMayContainHeapPointers))".as_ptr()), 0);
+        }
         GCInvoker::StartIncrementalGarbageCollection(
             invoker_without_support,
             GCConfig::ConservativeIncrementalConfig(),

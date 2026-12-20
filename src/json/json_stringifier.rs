@@ -1807,38 +1807,38 @@ impl JsonStringifier {
                     object,
                     SourceLocation::CurrentIfDebug(),
                 ));
-                let mut raw_json = Handle_String_::new();
-                if JSRawJson::HasInitialLayout(raw_json_obj.op_arrow().op_arrow().op_arrow(), (*this).isolate_) {
-                    // Fast path: the object returned by JSON.rawJSON has its initial map
-                    // intact.
-                    raw_json = Cast_String__Object_Handle(
-                        handle_Object(
-                            JSObject::InObjectPropertyAtOffset(
-                                raw_json_obj.op_arrow().op_arrow().op_arrow() as *mut JSObject,
-                                size_of::<JSRawJson>() as i32,
+                let raw_json: Handle_String_ =
+                    if JSRawJson::HasInitialLayout(raw_json_obj.op_arrow().op_arrow().op_arrow(), (*this).isolate_) {
+                        // Fast path: the object returned by JSON.rawJSON has its initial map
+                        // intact.
+                        Cast_String__Object_Handle(
+                            handle_Object(
+                                JSObject::InObjectPropertyAtOffset(
+                                    raw_json_obj.op_arrow().op_arrow().op_arrow() as *mut JSObject,
+                                    size_of::<JSRawJson>() as i32,
+                                ),
+                                (*this).isolate_,
                             ),
-                            (*this).isolate_,
-                        ),
-                        SourceLocation::CurrentIfDebug(),
-                    );
-                } else {
-                    // Slow path: perform a property get for "rawJSON". Because raw JSON
-                    // objects are created frozen, it is still guaranteed that there will
-                    // be a property named "rawJSON" that is a String. Their initial maps
-                    // only change due to VM-internal operations like being optimized for
-                    // being used as a prototype.
-                    raw_json = Cast_String__Object_Handle(
-                        JSReceiver::GetProperty_DirectHandle_Name(
-                            (*this).isolate_,
-                            DirectHandle_JSReceiver::new_JSRawJson(raw_json_obj),
-                            DirectHandle_Name::new_InternalizedString(FactoryBase_Factory::raw_json_string(
-                                Isolate::factory((*this).isolate_) as *mut FactoryBase_Factory,
-                            )),
+                            SourceLocation::CurrentIfDebug(),
                         )
-                        .ToHandleChecked(),
-                        SourceLocation::CurrentIfDebug(),
-                    );
-                }
+                    } else {
+                        // Slow path: perform a property get for "rawJSON". Because raw JSON
+                        // objects are created frozen, it is still guaranteed that there will
+                        // be a property named "rawJSON" that is a String. Their initial maps
+                        // only change due to VM-internal operations like being optimized for
+                        // being used as a prototype.
+                        Cast_String__Object_Handle(
+                            JSReceiver::GetProperty_DirectHandle_Name(
+                                (*this).isolate_,
+                                DirectHandle_JSReceiver::new_JSRawJson(raw_json_obj),
+                                DirectHandle_Name::new_InternalizedString(FactoryBase_Factory::raw_json_string(
+                                    Isolate::factory((*this).isolate_) as *mut FactoryBase_Factory,
+                                )),
+                            )
+                            .ToHandleChecked(),
+                            SourceLocation::CurrentIfDebug(),
+                        )
+                    };
                 Self::AppendString(this, raw_json);
                 Self::SUCCESS
             }
@@ -2012,38 +2012,38 @@ impl JsonStringifier {
                     object,
                     SourceLocation::CurrentIfDebug(),
                 ));
-                let mut raw_json = Handle_String_::new();
-                if JSRawJson::HasInitialLayout(raw_json_obj.op_arrow().op_arrow().op_arrow(), (*this).isolate_) {
-                    // Fast path: the object returned by JSON.rawJSON has its initial map
-                    // intact.
-                    raw_json = Cast_String__Object_Handle(
-                        handle_Object(
-                            JSObject::InObjectPropertyAtOffset(
-                                raw_json_obj.op_arrow().op_arrow().op_arrow() as *mut JSObject,
-                                size_of::<JSRawJson>() as i32,
+                let raw_json: Handle_String_ =
+                    if JSRawJson::HasInitialLayout(raw_json_obj.op_arrow().op_arrow().op_arrow(), (*this).isolate_) {
+                        // Fast path: the object returned by JSON.rawJSON has its initial map
+                        // intact.
+                        Cast_String__Object_Handle(
+                            handle_Object(
+                                JSObject::InObjectPropertyAtOffset(
+                                    raw_json_obj.op_arrow().op_arrow().op_arrow() as *mut JSObject,
+                                    size_of::<JSRawJson>() as i32,
+                                ),
+                                (*this).isolate_,
                             ),
-                            (*this).isolate_,
-                        ),
-                        SourceLocation::CurrentIfDebug(),
-                    );
-                } else {
-                    // Slow path: perform a property get for "rawJSON". Because raw JSON
-                    // objects are created frozen, it is still guaranteed that there will
-                    // be a property named "rawJSON" that is a String. Their initial maps
-                    // only change due to VM-internal operations like being optimized for
-                    // being used as a prototype.
-                    raw_json = Cast_String__Object_Handle(
-                        JSReceiver::GetProperty_DirectHandle_Name(
-                            (*this).isolate_,
-                            DirectHandle_JSReceiver::new_JSRawJson(raw_json_obj),
-                            DirectHandle_Name::new_InternalizedString(FactoryBase_Factory::raw_json_string(
-                                Isolate::factory((*this).isolate_) as *mut FactoryBase_Factory,
-                            )),
+                            SourceLocation::CurrentIfDebug(),
                         )
-                        .ToHandleChecked(),
-                        SourceLocation::CurrentIfDebug(),
-                    );
-                }
+                    } else {
+                        // Slow path: perform a property get for "rawJSON". Because raw JSON
+                        // objects are created frozen, it is still guaranteed that there will
+                        // be a property named "rawJSON" that is a String. Their initial maps
+                        // only change due to VM-internal operations like being optimized for
+                        // being used as a prototype.
+                        Cast_String__Object_Handle(
+                            JSReceiver::GetProperty_DirectHandle_Name(
+                                (*this).isolate_,
+                                DirectHandle_JSReceiver::new_JSRawJson(raw_json_obj),
+                                DirectHandle_Name::new_InternalizedString(FactoryBase_Factory::raw_json_string(
+                                    Isolate::factory((*this).isolate_) as *mut FactoryBase_Factory,
+                                )),
+                            )
+                            .ToHandleChecked(),
+                            SourceLocation::CurrentIfDebug(),
+                        )
+                    };
                 Self::AppendString(this, raw_json);
                 Self::SUCCESS
             }
@@ -2373,7 +2373,7 @@ impl JsonStringifier {
         let mut i: u32 = 0;
         loop {
             while i < limit {
-                let result = Self::SerializeFixedArrayElement_4_FixedDoubleArray(
+                Self::SerializeFixedArrayElement_4_FixedDoubleArray(
                     this,
                     Cast_FixedDoubleArray_e8c4(
                         JSObject::elements(array.op_arrow().op_arrow().op_arrow() as *const JSObject),
@@ -2416,7 +2416,7 @@ impl JsonStringifier {
         let mut i: u32 = 0;
         loop {
             while i < limit {
-                let result = Self::SerializeFixedArrayElement_0_FixedArray(
+                Self::SerializeFixedArrayElement_0_FixedArray(
                     this,
                     Cast_FixedArray_FixedArrayBase_Tagged(
                         JSObject::elements(array.op_arrow().op_arrow().op_arrow() as *const JSObject),
@@ -2762,7 +2762,6 @@ impl JsonStringifier {
         while begin_1.op_ne(end_1) {
             'next: {
                 let i = InternalIndex::op_deref(&raw mut begin_1);
-                let mut key_name = Handle_String_::new();
                 let mut details = PropertyDetails::Empty(property_cell_type::kNoCell);
                 let descriptors = Map::instance_descriptors(map.op_arrow().op_arrow().op_arrow());
                 let name = DescriptorArray::GetKey(descriptors.op_arrow(), i);
@@ -2770,7 +2769,7 @@ impl JsonStringifier {
                 if !IsString_Tagged_HeapObject(name.base) {
                     break 'next;
                 }
-                key_name =
+                let key_name: Handle_String_ =
                     handle_String_(Cast_String__Name_Tagged(name, SourceLocation::CurrentIfDebug()), (*this).isolate_);
                 details = DescriptorArray::GetDetails(descriptors.op_arrow(), i);
                 if details.IsDontEnum() {
@@ -3080,7 +3079,7 @@ impl JsonStringifier {
         let uncopied_src_index: usize = 0;
         let mut i: usize = 0;
         while i < src.size() {
-            let c = *src.op_index(i);
+            src.op_index(i);
             i = i.wrapping_add(1);
         }
         JsonStringifier_NoExtendBuilder_u8::AppendSubstring_u8(dest, src.data(), uncopied_src_index, src.size());
@@ -3164,7 +3163,7 @@ impl JsonStringifier {
         let uncopied_src_index: usize = 0;
         let mut i: usize = 0;
         while i < src.size() {
-            let c = *src.op_index(i);
+            src.op_index(i);
             i = i.wrapping_add(1);
         }
         JsonStringifier_NoExtendBuilder_u16::AppendSubstring_u8(dest, src.data(), uncopied_src_index, src.size());
@@ -3248,7 +3247,7 @@ impl JsonStringifier {
         let uncopied_src_index: usize = 0;
         let mut i: usize = 0;
         while i < src.size() {
-            let c = *src.op_index(i);
+            src.op_index(i);
             i = i.wrapping_add(1);
         }
         JsonStringifier_NoExtendBuilder_u16::AppendSubstring_u16(dest, src.data(), uncopied_src_index, src.size());
@@ -3359,7 +3358,7 @@ impl JsonStringifier {
             let uncopied_src_index: usize = 0;
             let mut i: usize = 0;
             while i < vector.size() {
-                let c = *vector.at(i);
+                vector.at(i);
                 i = i.wrapping_add(1);
             }
             Self::AppendSubstring_u8(this, vector.data(), uncopied_src_index, vector.size());
@@ -3471,7 +3470,7 @@ impl JsonStringifier {
             let uncopied_src_index: usize = 0;
             let mut i: usize = 0;
             while i < vector.size() {
-                let c = *vector.at(i);
+                vector.at(i);
                 i = i.wrapping_add(1);
             }
             Self::AppendSubstring_u8(this, vector.data(), uncopied_src_index, vector.size());
@@ -3583,7 +3582,7 @@ impl JsonStringifier {
             let uncopied_src_index: usize = 0;
             let mut i: usize = 0;
             while i < vector.size() {
-                let c = *vector.at(i);
+                vector.at(i);
                 i = i.wrapping_add(1);
             }
             Self::AppendSubstring_u16(this, vector.data(), uncopied_src_index, vector.size());
@@ -3608,13 +3607,12 @@ impl JsonStringifier {
             return false;
         }
         let length = String_::length(key.op_arrow()) as usize;
-        let mut copy_length = length;
         // CopyChars has fast paths for small integer lengths, and is generally a
         // little faster if we round the length up to the nearest 4. This is still
         // within the bounds of the object on the heap, because object alignment is
         // never less than 4 for any build configuration.
         let kRounding: i32 = 4;
-        copy_length = RoundUp_usize(length, kRounding as isize);
+        let copy_length: usize = RoundUp_usize(length, kRounding as isize);
         // Add three for the quote marks and colon, to determine how much output space
         // is needed. We might actually require a little less output space than this,
         // depending on how much rounding happened above, but it's more important to
@@ -4746,7 +4744,7 @@ impl FastJsonStringifier_u16 {
 impl FastJsonStringifier_u8 {
     #[inline(always)]
     pub unsafe fn AppendCharacter_i8(this: *mut Self, c: i8) {
-        let ok = Self::EnsureCapacity(this, 1);
+        Self::EnsureCapacity(this, 1);
         Self::AppendCharacterUnchecked_i8(this, c);
     }
 }
@@ -4754,7 +4752,7 @@ impl FastJsonStringifier_u8 {
 impl FastJsonStringifier_u16 {
     #[inline(always)]
     pub unsafe fn AppendCharacter_i8(this: *mut Self, c: i8) {
-        let ok = Self::EnsureCapacity(this, 1);
+        Self::EnsureCapacity(this, 1);
         Self::AppendCharacterUnchecked_i8(this, c);
     }
 }
@@ -4816,7 +4814,7 @@ impl FastJsonStringifier_u8 {
     pub unsafe fn AppendCStringLiteral_3(this: *mut Self, literal: *const [i8; 3]) {
         // Note that the literal contains the zero char.
         let length: usize = 3 - 1;
-        let ok = Self::EnsureCapacity(this, length);
+        Self::EnsureCapacity(this, length);
         Self::AppendCStringLiteralUnchecked_3(this, literal);
     }
 
@@ -4824,7 +4822,7 @@ impl FastJsonStringifier_u8 {
     pub unsafe fn AppendCStringLiteral_5(this: *mut Self, literal: *const [i8; 5]) {
         // Note that the literal contains the zero char.
         let length: usize = 5 - 1;
-        let ok = Self::EnsureCapacity(this, length);
+        Self::EnsureCapacity(this, length);
         Self::AppendCStringLiteralUnchecked_5(this, literal);
     }
 
@@ -4832,7 +4830,7 @@ impl FastJsonStringifier_u8 {
     pub unsafe fn AppendCStringLiteral_6(this: *mut Self, literal: *const [i8; 6]) {
         // Note that the literal contains the zero char.
         let length: usize = 6 - 1;
-        let ok = Self::EnsureCapacity(this, length);
+        Self::EnsureCapacity(this, length);
         Self::AppendCStringLiteralUnchecked_6(this, literal);
     }
 }
@@ -4842,7 +4840,7 @@ impl FastJsonStringifier_u16 {
     pub unsafe fn AppendCStringLiteral_3(this: *mut Self, literal: *const [i8; 3]) {
         // Note that the literal contains the zero char.
         let length: usize = 3 - 1;
-        let ok = Self::EnsureCapacity(this, length);
+        Self::EnsureCapacity(this, length);
         Self::AppendCStringLiteralUnchecked_3(this, literal);
     }
 
@@ -4850,7 +4848,7 @@ impl FastJsonStringifier_u16 {
     pub unsafe fn AppendCStringLiteral_5(this: *mut Self, literal: *const [i8; 5]) {
         // Note that the literal contains the zero char.
         let length: usize = 5 - 1;
-        let ok = Self::EnsureCapacity(this, length);
+        Self::EnsureCapacity(this, length);
         Self::AppendCStringLiteralUnchecked_5(this, literal);
     }
 
@@ -4858,7 +4856,7 @@ impl FastJsonStringifier_u16 {
     pub unsafe fn AppendCStringLiteral_6(this: *mut Self, literal: *const [i8; 6]) {
         // Note that the literal contains the zero char.
         let length: usize = 6 - 1;
-        let ok = Self::EnsureCapacity(this, length);
+        Self::EnsureCapacity(this, length);
         Self::AppendCStringLiteralUnchecked_6(this, literal);
     }
 }
@@ -5022,7 +5020,7 @@ impl FastJsonStringifier_u8 {
         rt::local!(chars, [i8; 11]);
         let buffer = Vector_i8::new_i8_ptr(chars as *mut i8, FastJsonStringifier_u8_SerializeSmi_kBufferSize as usize);
         let str_ = IntToStringView(object.value(), buffer);
-        let result = Self::AppendString(this, str_);
+        Self::AppendString(this, str_);
     }
 }
 
@@ -5033,7 +5031,7 @@ impl FastJsonStringifier_u16 {
         rt::local!(chars, [i8; 11]);
         let buffer = Vector_i8::new_i8_ptr(chars as *mut i8, FastJsonStringifier_u16_SerializeSmi_kBufferSize as usize);
         let str_ = IntToStringView(object.value(), buffer);
-        let result = Self::AppendString(this, str_);
+        Self::AppendString(this, str_);
     }
 }
 
@@ -5052,7 +5050,7 @@ impl FastJsonStringifier_u8 {
         let buffer =
             Vector_i8::new_i8_ptr(chars as *mut i8, FastJsonStringifier_u8_SerializeDouble_kBufferSize as usize);
         let str_ = DoubleToStringView(number, buffer);
-        let result = Self::AppendString(this, str_);
+        Self::AppendString(this, str_);
     }
 }
 
@@ -5066,7 +5064,7 @@ impl FastJsonStringifier_u16 {
         let buffer =
             Vector_i8::new_i8_ptr(chars as *mut i8, FastJsonStringifier_u16_SerializeDouble_kBufferSize as usize);
         let str_ = DoubleToStringView(number, buffer);
-        let result = Self::AppendString(this, str_);
+        Self::AppendString(this, str_);
     }
 }
 
@@ -6365,25 +6363,24 @@ impl FastJsonStringifier_u8 {
                 // is guaranteed to be less than uint16_t::max.
                 let descriptor_idx = i.as_uint32() as u16;
                 let name = DescriptorArray::GetKey(descriptors.op_arrow(), i);
-                let mut property = Tagged_JSAny::new();
                 // Load the property using the descriptor index as the property index,
                 // avoiding the need to read the property details.
                 let mut property_index = descriptor_idx as i32;
                 let is_inobject: bool = property_index < in_object_properties as i32;
-                if is_inobject {
+                let property: Tagged_JSAny = if is_inobject {
                     let offset: i32 =
                         (in_object_properties_start as i32).wrapping_add(property_index).wrapping_mul(kTaggedSize);
-                    property = TaggedField_JSAny::Relaxed_Load(obj.base, offset);
+                    TaggedField_JSAny::Relaxed_Load(obj.base, offset)
                 } else {
                     property_index = property_index.wrapping_sub(in_object_properties as i32);
-                    property = Cast_JSAny_Object_Tagged(
+                    Cast_JSAny_Object_Tagged(
                         PropertyArray::get(
                             JSReceiver::property_array(obj.op_arrow() as *const JSReceiver).op_arrow(),
                             property_index,
                         ),
                         SourceLocation::CurrentIfDebug(),
-                    );
-                }
+                    )
+                };
                 let key_name = Cast_String__Name_Tagged(name, SourceLocation::CurrentIfDebug());
                 if IsUndefined(property.base) || IsSymbol(property.base) {
                     break 'next;
@@ -6466,7 +6463,6 @@ impl FastJsonStringifier_u8 {
                 // is guaranteed to be less than uint16_t::max.
                 let descriptor_idx = i.as_uint32() as u16;
                 let name = DescriptorArray::GetKey(descriptors.op_arrow(), i);
-                let mut property = Tagged_JSAny::new();
                 if IsSymbol_Tagged_HeapObject(name.base) {
                     break 'next;
                 }
@@ -6487,7 +6483,7 @@ impl FastJsonStringifier_u8 {
                     storage = JSReceiver::property_array(obj.op_arrow() as *const JSReceiver).base;
                 }
                 let offset: i32 = (details.field_offset() as i32).wrapping_mul(kTaggedSize);
-                property = TaggedField_JSAny::Relaxed_Load(storage, offset);
+                let property: Tagged_JSAny = TaggedField_JSAny::Relaxed_Load(storage, offset);
                 let key_name = Cast_String__Name_Tagged(name, SourceLocation::CurrentIfDebug());
                 if IsUndefined(property.base) || IsSymbol(property.base) {
                     break 'next;
@@ -6613,7 +6609,6 @@ impl FastJsonStringifier_u8 {
                 // is guaranteed to be less than uint16_t::max.
                 let descriptor_idx = i.as_uint32() as u16;
                 let name = DescriptorArray::GetKey(descriptors.op_arrow(), i);
-                let mut property = Tagged_JSAny::new();
                 if IsSymbol_Tagged_HeapObject(name.base) {
                     DescriptorArray::set_fast_iterable(
                         descriptors.op_arrow(),
@@ -6642,7 +6637,7 @@ impl FastJsonStringifier_u8 {
                     storage = JSReceiver::property_array(obj.op_arrow() as *const JSReceiver).base;
                 }
                 let offset: i32 = (details.field_offset() as i32).wrapping_mul(kTaggedSize);
-                property = TaggedField_JSAny::Relaxed_Load(storage, offset);
+                let property: Tagged_JSAny = TaggedField_JSAny::Relaxed_Load(storage, offset);
                 let key_name = Cast_String__Name_Tagged(name, SourceLocation::CurrentIfDebug());
                 if IsUndefined(property.base) || IsSymbol(property.base) {
                     // Even if we don't serialize the key, check if it is fast iterable to
@@ -6785,25 +6780,24 @@ impl FastJsonStringifier_u16 {
                 // is guaranteed to be less than uint16_t::max.
                 let descriptor_idx = i.as_uint32() as u16;
                 let name = DescriptorArray::GetKey(descriptors.op_arrow(), i);
-                let mut property = Tagged_JSAny::new();
                 // Load the property using the descriptor index as the property index,
                 // avoiding the need to read the property details.
                 let mut property_index = descriptor_idx as i32;
                 let is_inobject: bool = property_index < in_object_properties as i32;
-                if is_inobject {
+                let property: Tagged_JSAny = if is_inobject {
                     let offset: i32 =
                         (in_object_properties_start as i32).wrapping_add(property_index).wrapping_mul(kTaggedSize);
-                    property = TaggedField_JSAny::Relaxed_Load(obj.base, offset);
+                    TaggedField_JSAny::Relaxed_Load(obj.base, offset)
                 } else {
                     property_index = property_index.wrapping_sub(in_object_properties as i32);
-                    property = Cast_JSAny_Object_Tagged(
+                    Cast_JSAny_Object_Tagged(
                         PropertyArray::get(
                             JSReceiver::property_array(obj.op_arrow() as *const JSReceiver).op_arrow(),
                             property_index,
                         ),
                         SourceLocation::CurrentIfDebug(),
-                    );
-                }
+                    )
+                };
                 let key_name = Cast_String__Name_Tagged(name, SourceLocation::CurrentIfDebug());
                 if IsUndefined(property.base) || IsSymbol(property.base) {
                     break 'next;
@@ -6871,7 +6865,6 @@ impl FastJsonStringifier_u16 {
                 // is guaranteed to be less than uint16_t::max.
                 let descriptor_idx = i.as_uint32() as u16;
                 let name = DescriptorArray::GetKey(descriptors.op_arrow(), i);
-                let mut property = Tagged_JSAny::new();
                 if IsSymbol_Tagged_HeapObject(name.base) {
                     break 'next;
                 }
@@ -6892,7 +6885,7 @@ impl FastJsonStringifier_u16 {
                     storage = JSReceiver::property_array(obj.op_arrow() as *const JSReceiver).base;
                 }
                 let offset: i32 = (details.field_offset() as i32).wrapping_mul(kTaggedSize);
-                property = TaggedField_JSAny::Relaxed_Load(storage, offset);
+                let property: Tagged_JSAny = TaggedField_JSAny::Relaxed_Load(storage, offset);
                 let key_name = Cast_String__Name_Tagged(name, SourceLocation::CurrentIfDebug());
                 if IsUndefined(property.base) || IsSymbol(property.base) {
                     break 'next;
@@ -6969,7 +6962,6 @@ impl FastJsonStringifier_u16 {
                 // is guaranteed to be less than uint16_t::max.
                 let descriptor_idx = i.as_uint32() as u16;
                 let name = DescriptorArray::GetKey(descriptors.op_arrow(), i);
-                let mut property = Tagged_JSAny::new();
                 if IsSymbol_Tagged_HeapObject(name.base) {
                     DescriptorArray::set_fast_iterable(
                         descriptors.op_arrow(),
@@ -6998,7 +6990,7 @@ impl FastJsonStringifier_u16 {
                     storage = JSReceiver::property_array(obj.op_arrow() as *const JSReceiver).base;
                 }
                 let offset: i32 = (details.field_offset() as i32).wrapping_mul(kTaggedSize);
-                property = TaggedField_JSAny::Relaxed_Load(storage, offset);
+                let property: Tagged_JSAny = TaggedField_JSAny::Relaxed_Load(storage, offset);
                 let key_name = Cast_String__Name_Tagged(name, SourceLocation::CurrentIfDebug());
                 if IsUndefined(property.base) || IsSymbol(property.base) {
                     // Even if we don't serialize the key, check if it is fast iterable to

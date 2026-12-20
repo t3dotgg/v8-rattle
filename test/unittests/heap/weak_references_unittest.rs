@@ -1773,8 +1773,7 @@ impl WeakReferencesTest_WeakArraysBasic_Test {
             );
             rt::check!(_cmp, V8_Fatal, c"heap_object == ReadOnlyRoots(heap()).undefined_value()");
         }
-        let mut saved = Handle_HeapObject::new();
-        {
+        let saved: Handle_HeapObject = {
             let mut inner_scope =
                 HandleScope::new(WithIsolateScopeMixin_0583::i_isolate(this as *const WithIsolateScopeMixin_0583));
             let _inner_scope = rt::guard(&raw mut inner_scope);
@@ -1850,11 +1849,11 @@ impl WeakReferencesTest_WeakArraysBasic_Test {
                 Tagged_MaybeObject::new_Weak_FixedArray(MakeWeak_FixedArray(index3.op_deref())),
                 TaggedArrayBase_WeakFixedArray_MaybeObject::kDefaultMode,
             );
-            saved = Handle_HeapObject::new_FixedArray(HandleScope::CloseAndEscape_FixedArray_Handle(
+            Handle_HeapObject::new_FixedArray(HandleScope::CloseAndEscape_FixedArray_Handle(
                 &raw mut inner_scope,
                 index1,
-            ));
-        }
+            ))
+        };
         // TODO(marja): update this when/if we do handle weak references in the new
         // space.
         TestWithHeapInternals::InvokeMinorGC(this as *mut TestWithHeapInternals);

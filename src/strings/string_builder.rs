@@ -899,8 +899,8 @@ pub unsafe fn StringBuilderConcatHelper_u8(
         if IsSmi_Tagged_Object(element) {
             // Smi encoding of position and length.
             let encoded_slice = Smi::ToInt(element);
-            let mut pos: i32 = 0;
-            let mut len: i32 = 0;
+            let pos: i32;
+            let len: i32;
             if encoded_slice > 0 {
                 // Position and length encoded in one smi.
                 pos = BitField_i32_11_19::decode(encoded_slice as u32);
@@ -943,8 +943,8 @@ pub unsafe fn StringBuilderConcatHelper_u16(
         if IsSmi_Tagged_Object(element) {
             // Smi encoding of position and length.
             let encoded_slice = Smi::ToInt(element);
-            let mut pos: i32 = 0;
-            let mut len: i32 = 0;
+            let pos: i32;
+            let len: i32;
             if encoded_slice > 0 {
                 // Position and length encoded in one smi.
                 pos = BitField_i32_11_19::decode(encoded_slice as u32);
@@ -980,16 +980,16 @@ pub unsafe fn StringBuilderConcatLength(
     let mut position: i32 = 0;
     let mut i: i32 = 0;
     while i < array_length {
-        let mut increment: u32 = 0;
         let elt = TaggedArrayBase_FixedArray_Object::get(
             fixed_array.op_arrow() as *const TaggedArrayBase_FixedArray_Object,
             i as u32,
         );
+        let increment: u32;
         if IsSmi_Tagged_Object(elt) {
             // Smi encoding of position and length.
             let smi_value = Smi::ToInt(elt);
-            let mut pos: i32 = 0;
-            let mut len: i32 = 0;
+            let pos: i32;
+            let len: i32;
             if smi_value > 0 {
                 // Position and length encoded in one smi.
                 pos = BitField_i32_11_19::decode(smi_value as u32);
@@ -1173,8 +1173,7 @@ impl ReplacementStringBuilder {
                 Isolate::factory(isolate) as *mut FactoryBase_Factory,
             ));
         }
-        let mut joined_string = DirectHandle_String_::new();
-        if (*this).is_one_byte_ {
+        let joined_string: DirectHandle_String_ = if (*this).is_one_byte_ {
             let mut seq = DirectHandle_SeqOneByteString::new();
             if !FactoryBase_Factory::NewRawOneByteString(
                 Isolate::factory(isolate) as *mut FactoryBase_Factory,
@@ -1194,7 +1193,7 @@ impl ReplacementStringBuilder {
                 FixedArrayBuilder::array(&raw mut (*this).array_builder_).op_deref(),
                 array_builder_len,
             );
-            joined_string = Cast_String__c411(seq, SourceLocation::CurrentIfDebug());
+            Cast_String__c411(seq, SourceLocation::CurrentIfDebug())
         } else {
             // Two-byte.
             let mut seq = DirectHandle_SeqTwoByteString::new();
@@ -1216,8 +1215,8 @@ impl ReplacementStringBuilder {
                 FixedArrayBuilder::array(&raw mut (*this).array_builder_).op_deref(),
                 array_builder_len,
             );
-            joined_string = Cast_String__6423(seq, SourceLocation::CurrentIfDebug());
-        }
+            Cast_String__6423(seq, SourceLocation::CurrentIfDebug())
+        };
         MaybeDirectHandle_String_::new_String__DirectHandle_String_(joined_string)
     }
 
@@ -1260,7 +1259,7 @@ impl IncrementalStringBuilder {
     pub unsafe fn HasValidCurrentIndex(this: *const Self) -> bool { (*this).current_index_ < (*this).part_length_ }
 
     pub unsafe fn Accumulate(this: *mut Self, new_part: DirectHandle_String_) {
-        let mut new_accumulator = DirectHandle_String_::new();
+        let new_accumulator: DirectHandle_String_;
         if String_::length(Self::accumulator(this).op_arrow().op_arrow().op_arrow())
             .wrapping_add(String_::length(new_part.op_arrow().op_arrow().op_arrow()))
             > String_::kMaxLength
@@ -1289,9 +1288,8 @@ impl IncrementalStringBuilder {
         if (*this).part_length_ <= Self::kMaxPartLength / Self::kPartLengthGrowthFactor {
             (*this).part_length_ = (*this).part_length_.wrapping_mul(Self::kPartLengthGrowthFactor);
         }
-        let mut new_part = DirectHandle_String_::new();
-        if (*this).encoding_ == String_::ONE_BYTE_ENCODING {
-            new_part = DirectHandle_String_::new_SeqOneByteString(
+        let new_part: DirectHandle_String_ = if (*this).encoding_ == String_::ONE_BYTE_ENCODING {
+            DirectHandle_String_::new_SeqOneByteString(
                 FactoryBase_Factory::NewRawOneByteString(
                     Self::factory(this) as *mut FactoryBase_Factory,
                     (*this).part_length_ as u32,
@@ -1299,9 +1297,9 @@ impl IncrementalStringBuilder {
                     AllocationHint::new(),
                 )
                 .ToHandleChecked(),
-            );
+            )
         } else {
-            new_part = DirectHandle_String_::new_SeqTwoByteString(
+            DirectHandle_String_::new_SeqTwoByteString(
                 FactoryBase_Factory::NewRawTwoByteString(
                     Self::factory(this) as *mut FactoryBase_Factory,
                     (*this).part_length_ as u32,
@@ -1309,8 +1307,8 @@ impl IncrementalStringBuilder {
                     AllocationHint::new(),
                 )
                 .ToHandleChecked(),
-            );
-        }
+            )
+        };
         // Reuse the same handle to avoid being invalidated when exiting handle scope.
         Self::set_current_part(this, new_part);
         (*this).current_index_ = 0;

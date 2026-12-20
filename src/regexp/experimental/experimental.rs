@@ -45,7 +45,6 @@ use crate::src::regexp::experimental::experimental_interpreter::ExperimentalRegE
 use crate::src::regexp::regexp::{CompileData, RegExp, RegExp_CallOrigin};
 use crate::src::regexp::regexp_ast::Tree;
 use crate::src::regexp::regexp_parser::Parser;
-use crate::src::sandbox::hardware_support::ExitSandboxScope;
 use crate::src::utils::memcopy::MemCopy;
 use crate::src::utils::ostreams::StdoutStream;
 use crate::src::zone::zone::Zone;
@@ -73,8 +72,8 @@ impl ExperimentalRegExp {
                         original_source,
                     ) as *mut ostream,
                     Some(endl_i8_char_traits_i8),
-                )
-            };
+                );
+            }
         }
         can_be_handled
     }
@@ -101,8 +100,8 @@ impl ExperimentalRegExp {
                         original_source.op_deref(),
                     ) as *mut ostream,
                     Some(endl_i8_char_traits_i8),
-                )
-            };
+                );
+            }
         }
         let capture_name_map = RegExp::CreateCaptureNameMap(isolate, named_captures);
         Factory::SetRegExpExperimentalData(
@@ -205,8 +204,8 @@ impl ExperimentalRegExp {
                         original_source.op_deref(),
                     ) as *mut ostream,
                     Some(endl_i8_char_traits_i8),
-                )
-            };
+                );
+            }
         }
         let mut bytecode = DirectHandle_TrustedByteArray::new();
         if !CompileImpl(isolate, re_data).ToHandle_TrustedByteArray(&raw mut bytecode) {
@@ -290,8 +289,8 @@ impl ExperimentalRegExp {
                         RegExpData::original_source(regexp_data.op_arrow() as *const RegExpData),
                     ) as *mut ostream,
                     Some(endl_i8_char_traits_i8),
-                )
-            };
+                );
+            }
         }
         let bytecode = IrRegExpData::bytecode(regexp_data.op_arrow(), ExperimentalRegExp_ExecRaw_kIsLatin1);
         ExecRawImpl(
@@ -322,7 +321,6 @@ impl ExperimentalRegExp {
         regexp_data: usize,
     ) -> i32 {
         // TODO(422992937): investigate running the interpreter in sandboxed mode.
-        let unsandboxed = ExitSandboxScope::new();
         rt::local!(no_js, DisallowJavascriptExecution);
         DisallowJavascriptExecution::ctor_Isolate_ptr(no_js, isolate);
         let _no_js = rt::guard(no_js);
@@ -411,8 +409,8 @@ impl ExperimentalRegExp {
                         RegExpData::original_source(regexp_data.op_arrow().op_arrow().op_arrow() as *const RegExpData),
                     ) as *mut ostream,
                     Some(endl_i8_char_traits_i8),
-                )
-            };
+                );
+            }
         }
         let mut bytecode = DirectHandle_TrustedByteArray::new();
         if !CompileImpl(isolate, regexp_data).ToHandle_TrustedByteArray(&raw mut bytecode) {

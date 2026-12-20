@@ -56,9 +56,9 @@ use crate::src::base::platform::platform::OS;
 use crate::src::base::strong_alias::JSDispatchHandle;
 use crate::src::builtins::builtins::Builtin;
 use crate::src::codegen::assembler::{
-    AssemblerBase, AssemblerBase_TYPE_INFO, AssemblerBuffer, AssemblerBuffer_vtable, AssemblerOptions,
-    CpuFeatures_supported_, CpuFeatures_supports_cetss_, CpuFeatures_supports_simd_128_, HeapNumberRequest,
-    JumpOptimizationInfo, JumpOptimizationInfo_JumpInfo, assembler_base_buffer_growth_strategy,
+    AssemblerBase, AssemblerBuffer, AssemblerBuffer_vtable, AssemblerOptions, CpuFeatures_supported_,
+    CpuFeatures_supports_cetss_, CpuFeatures_supports_simd_128_, HeapNumberRequest, JumpOptimizationInfo,
+    JumpOptimizationInfo_JumpInfo, assembler_base_buffer_growth_strategy,
 };
 use crate::src::codegen::code_desc::CodeDesc;
 use crate::src::codegen::cpu_features::{
@@ -1504,21 +1504,21 @@ impl Assembler {
     }
 
     pub unsafe fn arithmetic_op(this: *mut Self, opcode: u8, reg: Register, op: Operand, size: i32) {
-        let ensure_space = EnsureSpace::new(this);
+        EnsureSpace::new(this);
         Self::emit_rex2_or_rex_Register_Operand(this, reg, op, size, Self::kRex2Map0);
         Self::emit(this, opcode);
         Self::emit_operand_Register(this, reg, op);
     }
 
     pub unsafe fn arithmetic_op_Register(this: *mut Self, opcode: u8, reg: Register, rm_reg: Register, size: i32) {
-        let ensure_space = EnsureSpace::new(this);
+        EnsureSpace::new(this);
         Self::emit_rex2_or_rex_Register_Register(this, reg, rm_reg, size, Self::kRex2Map0);
         Self::emit(this, opcode);
         Self::emit_modrm_Register(this, reg, rm_reg);
     }
 
     pub unsafe fn arithmetic_op_16_Register(this: *mut Self, opcode: u8, reg: Register, rm_reg: Register) {
-        let ensure_space = EnsureSpace::new(this);
+        EnsureSpace::new(this);
         Self::emit(this, 0x66);
         Self::emit_optional_rex2_or_rex_32_Register_Register(this, reg, rm_reg, Self::kRex2Map0);
         Self::emit(this, opcode);
@@ -1526,7 +1526,7 @@ impl Assembler {
     }
 
     pub unsafe fn arithmetic_op_16(this: *mut Self, opcode: u8, reg: Register, rm_reg: Operand) {
-        let ensure_space = EnsureSpace::new(this);
+        EnsureSpace::new(this);
         Self::emit(this, 0x66);
         Self::emit_optional_rex2_or_rex_32_Register_Operand(this, reg, rm_reg, Self::kRex2Map0);
         Self::emit(this, opcode);
@@ -1534,14 +1534,14 @@ impl Assembler {
     }
 
     pub unsafe fn arithmetic_op_8(this: *mut Self, opcode: u8, reg: Register, op: Operand) {
-        let ensure_space = EnsureSpace::new(this);
+        EnsureSpace::new(this);
         Self::emit_rex2_or_optional_rex_8_Operand(this, reg, op, Self::kRex2Map0);
         Self::emit(this, opcode);
         Self::emit_operand_Register(this, reg, op);
     }
 
     pub unsafe fn arithmetic_op_8_Register(this: *mut Self, opcode: u8, reg: Register, rm_reg: Register) {
-        let ensure_space = EnsureSpace::new(this);
+        EnsureSpace::new(this);
         Self::emit_rex2_or_optional_rex_8_Register(this, reg, rm_reg, Self::kRex2Map0);
         Self::emit(this, opcode);
         Self::emit_modrm_Register(this, reg, rm_reg);
@@ -1554,7 +1554,7 @@ impl Assembler {
         src: Immediate,
         size: i32,
     ) {
-        let ensure_space = EnsureSpace::new(this);
+        EnsureSpace::new(this);
         Self::emit_rex2_or_rex_Register(this, dst, size, Self::kRex2Map0);
         if is_int8(src.value_ as isize) && RelocInfo::IsNoInfo(src.rmode_) {
             Self::emit(this, 0x83);
@@ -1571,7 +1571,7 @@ impl Assembler {
     }
 
     pub unsafe fn immediate_arithmetic_op(this: *mut Self, subcode: u8, dst: Operand, src: Immediate, size: i32) {
-        let ensure_space = EnsureSpace::new(this);
+        EnsureSpace::new(this);
         Self::emit_rex2_or_rex_Operand(this, dst, size, Self::kRex2Map0);
         if is_int8(src.value_ as isize) && RelocInfo::IsNoInfo(src.rmode_) {
             Self::emit(this, 0x83);
@@ -1585,7 +1585,7 @@ impl Assembler {
     }
 
     pub unsafe fn immediate_arithmetic_op_16_Register(this: *mut Self, subcode: u8, dst: Register, src: Immediate) {
-        let ensure_space = EnsureSpace::new(this);
+        EnsureSpace::new(this);
         Self::emit(this, 0x66);
         Self::emit_optional_rex2_or_rex_32_Register(this, dst, Self::kRex2Map0);
         if is_int8(src.value_ as isize) {
@@ -1603,7 +1603,7 @@ impl Assembler {
     }
 
     pub unsafe fn immediate_arithmetic_op_16(this: *mut Self, subcode: u8, dst: Operand, src: Immediate) {
-        let ensure_space = EnsureSpace::new(this);
+        EnsureSpace::new(this);
         Self::emit(this, 0x66);
         Self::emit_optional_rex2_or_rex_32_Operand(this, dst, Self::kRex2Map0);
         if is_int8(src.value_ as isize) {
@@ -1618,7 +1618,7 @@ impl Assembler {
     }
 
     pub unsafe fn immediate_arithmetic_op_8(this: *mut Self, subcode: u8, dst: Operand, src: Immediate) {
-        let ensure_space = EnsureSpace::new(this);
+        EnsureSpace::new(this);
         Self::emit_optional_rex2_or_rex_32_Operand(this, dst, Self::kRex2Map0);
         Self::emit(this, 0x80);
         Self::emit_operand(this, subcode as i32, dst);
@@ -1626,7 +1626,7 @@ impl Assembler {
     }
 
     pub unsafe fn immediate_arithmetic_op_8_Register(this: *mut Self, subcode: u8, dst: Register, src: Immediate) {
-        let ensure_space = EnsureSpace::new(this);
+        EnsureSpace::new(this);
         Self::emit_rex2_or_optional_rex_8(this, dst, Self::kRex2Map0);
         if dst.base.op_eq(rax.base) {
             Self::emit(this, 4 | (subcode << 3));
@@ -1645,7 +1645,7 @@ impl Assembler {
         subcode: i32,
         size: i32,
     ) {
-        let ensure_space = EnsureSpace::new(this);
+        EnsureSpace::new(this);
         if shift_amount.value_ == 1 {
             Self::emit_rex2_or_rex_Register(this, dst, size, Self::kRex2Map0);
             Self::emit(this, 0xD1);
@@ -1659,7 +1659,7 @@ impl Assembler {
     }
 
     pub unsafe fn shift_Immediate(this: *mut Self, dst: Operand, shift_amount: Immediate, subcode: i32, size: i32) {
-        let ensure_space = EnsureSpace::new(this);
+        EnsureSpace::new(this);
         if shift_amount.value_ == 1 {
             Self::emit_rex2_or_rex_Operand(this, dst, size, Self::kRex2Map0);
             Self::emit(this, 0xD1);
@@ -1673,61 +1673,61 @@ impl Assembler {
     }
 
     pub unsafe fn shift_Register_i32_i32(this: *mut Self, dst: Register, subcode: i32, size: i32) {
-        let ensure_space = EnsureSpace::new(this);
+        EnsureSpace::new(this);
         Self::emit_rex2_or_rex_Register(this, dst, size, Self::kRex2Map0);
         Self::emit(this, 0xD3);
         Self::emit_modrm(this, subcode, dst);
     }
 
     pub unsafe fn shift(this: *mut Self, dst: Operand, subcode: i32, size: i32) {
-        let ensure_space = EnsureSpace::new(this);
+        EnsureSpace::new(this);
         Self::emit_rex2_or_rex_Operand(this, dst, size, Self::kRex2Map0);
         Self::emit(this, 0xD3);
         Self::emit_operand(this, subcode, dst);
     }
 
     pub unsafe fn bswapl(this: *mut Self, dst: Register) {
-        let ensure_space = EnsureSpace::new(this);
+        EnsureSpace::new(this);
         Self::emit_optional_rex2_or_rex_32_Register(this, dst, Self::kRex2Map1);
         Self::emit(this, 0xC8i32.wrapping_add(dst.low_bits()) as u8);
     }
 
     pub unsafe fn bswapq(this: *mut Self, dst: Register) {
-        let ensure_space = EnsureSpace::new(this);
+        EnsureSpace::new(this);
         Self::emit_rex2_or_rex_64_Register(this, dst, Self::kRex2Map1);
         Self::emit(this, 0xC8i32.wrapping_add(dst.low_bits()) as u8);
     }
 
     pub unsafe fn btq(this: *mut Self, dst: Operand, src: Register) {
-        let ensure_space = EnsureSpace::new(this);
+        EnsureSpace::new(this);
         Self::emit_rex2_or_rex_64_Register_Operand(this, src, dst, Self::kRex2Map1);
         Self::emit(this, 0xA3);
         Self::emit_operand_Register(this, src, dst);
     }
 
     pub unsafe fn btq_Register(this: *mut Self, dst: Register, src: Register) {
-        let ensure_space = EnsureSpace::new(this);
+        EnsureSpace::new(this);
         Self::emit_rex2_or_rex_64_Register_Register(this, src, dst, Self::kRex2Map1);
         Self::emit(this, 0xA3);
         Self::emit_modrm_Register(this, src, dst);
     }
 
     pub unsafe fn btl(this: *mut Self, dst: Register, src: Register) {
-        let ensure_space = EnsureSpace::new(this);
+        EnsureSpace::new(this);
         Self::emit_optional_rex2_or_rex_32_Register_Register(this, src, dst, Self::kRex2Map1);
         Self::emit(this, 0xA3);
         Self::emit_modrm_Register(this, src, dst);
     }
 
     pub unsafe fn btsq(this: *mut Self, dst: Operand, src: Register) {
-        let ensure_space = EnsureSpace::new(this);
+        EnsureSpace::new(this);
         Self::emit_rex2_or_rex_64_Register_Operand(this, src, dst, Self::kRex2Map1);
         Self::emit(this, 0xAB);
         Self::emit_operand_Register(this, src, dst);
     }
 
     pub unsafe fn btsq_Register(this: *mut Self, dst: Register, imm8: Immediate) {
-        let ensure_space = EnsureSpace::new(this);
+        EnsureSpace::new(this);
         Self::emit_rex2_or_rex_64_Register(this, dst, Self::kRex2Map1);
         Self::emit(this, 0xBA);
         Self::emit_modrm(this, 5, dst);
@@ -1735,7 +1735,7 @@ impl Assembler {
     }
 
     pub unsafe fn btrq(this: *mut Self, dst: Register, imm8: Immediate) {
-        let ensure_space = EnsureSpace::new(this);
+        EnsureSpace::new(this);
         Self::emit_rex2_or_rex_64_Register(this, dst, Self::kRex2Map1);
         Self::emit(this, 0xBA);
         Self::emit_modrm(this, 6, dst);
@@ -1743,56 +1743,56 @@ impl Assembler {
     }
 
     pub unsafe fn bsrl_Register(this: *mut Self, dst: Register, src: Register) {
-        let ensure_space = EnsureSpace::new(this);
+        EnsureSpace::new(this);
         Self::emit_optional_rex2_or_rex_32_Register_Register(this, dst, src, Self::kRex2Map1);
         Self::emit(this, 0xBD);
         Self::emit_modrm_Register(this, dst, src);
     }
 
     pub unsafe fn bsrl(this: *mut Self, dst: Register, src: Operand) {
-        let ensure_space = EnsureSpace::new(this);
+        EnsureSpace::new(this);
         Self::emit_optional_rex2_or_rex_32_Register_Operand(this, dst, src, Self::kRex2Map1);
         Self::emit(this, 0xBD);
         Self::emit_operand_Register(this, dst, src);
     }
 
     pub unsafe fn bsrq_Register(this: *mut Self, dst: Register, src: Register) {
-        let ensure_space = EnsureSpace::new(this);
+        EnsureSpace::new(this);
         Self::emit_rex2_or_rex_64_Register_Register(this, dst, src, Self::kRex2Map1);
         Self::emit(this, 0xBD);
         Self::emit_modrm_Register(this, dst, src);
     }
 
     pub unsafe fn bsrq(this: *mut Self, dst: Register, src: Operand) {
-        let ensure_space = EnsureSpace::new(this);
+        EnsureSpace::new(this);
         Self::emit_rex2_or_rex_64_Register_Operand(this, dst, src, Self::kRex2Map1);
         Self::emit(this, 0xBD);
         Self::emit_operand_Register(this, dst, src);
     }
 
     pub unsafe fn bsfl_Register(this: *mut Self, dst: Register, src: Register) {
-        let ensure_space = EnsureSpace::new(this);
+        EnsureSpace::new(this);
         Self::emit_optional_rex2_or_rex_32_Register_Register(this, dst, src, Self::kRex2Map1);
         Self::emit(this, 0xBC);
         Self::emit_modrm_Register(this, dst, src);
     }
 
     pub unsafe fn bsfl(this: *mut Self, dst: Register, src: Operand) {
-        let ensure_space = EnsureSpace::new(this);
+        EnsureSpace::new(this);
         Self::emit_optional_rex2_or_rex_32_Register_Operand(this, dst, src, Self::kRex2Map1);
         Self::emit(this, 0xBC);
         Self::emit_operand_Register(this, dst, src);
     }
 
     pub unsafe fn bsfq_Register(this: *mut Self, dst: Register, src: Register) {
-        let ensure_space = EnsureSpace::new(this);
+        EnsureSpace::new(this);
         Self::emit_rex2_or_rex_64_Register_Register(this, dst, src, Self::kRex2Map1);
         Self::emit(this, 0xBC);
         Self::emit_modrm_Register(this, dst, src);
     }
 
     pub unsafe fn bsfq(this: *mut Self, dst: Register, src: Operand) {
-        let ensure_space = EnsureSpace::new(this);
+        EnsureSpace::new(this);
         Self::emit_rex2_or_rex_64_Register_Operand(this, dst, src, Self::kRex2Map1);
         Self::emit(this, 0xBC);
         Self::emit_operand_Register(this, dst, src);
@@ -1819,7 +1819,7 @@ impl Assembler {
     }
 
     pub unsafe fn call_Label_ptr(this: *mut Self, L: *mut Label) {
-        let ensure_space = EnsureSpace::new(this);
+        EnsureSpace::new(this);
         // 1110 1000 #32-bit disp.
         Self::emit(this, 0xE8);
         if (*L).is_bound() {
@@ -1843,7 +1843,7 @@ impl Assembler {
     }
 
     pub unsafe fn call_Handle_Code(this: *mut Self, target: Handle_Code, rmode: RelocInfo_Mode) {
-        let ensure_space = EnsureSpace::new(this);
+        EnsureSpace::new(this);
         // 1110 1000 #32-bit disp.
         Self::emit(this, 0xE8);
         Self::RecordRelocInfo(this, rmode, 0);
@@ -1852,7 +1852,7 @@ impl Assembler {
     }
 
     pub unsafe fn near_call(this: *mut Self, disp: isize, rmode: RelocInfo_Mode) {
-        let ensure_space = EnsureSpace::new(this);
+        EnsureSpace::new(this);
         // 1110 1000 #32-bit disp.
         Self::emit(this, 0xE8);
         Self::RecordRelocInfo(this, rmode, 0);
@@ -1860,7 +1860,7 @@ impl Assembler {
     }
 
     pub unsafe fn near_jmp(this: *mut Self, disp: isize, rmode: RelocInfo_Mode) {
-        let ensure_space = EnsureSpace::new(this);
+        EnsureSpace::new(this);
         // 1110 1001 #32-bit disp.
         Self::emit(this, 0xE9);
         if !RelocInfo::IsNoInfo(rmode) {
@@ -1870,7 +1870,7 @@ impl Assembler {
     }
 
     pub unsafe fn near_j(this: *mut Self, cc: Condition, disp: isize, rmode: RelocInfo_Mode) {
-        let ensure_space = EnsureSpace::new(this);
+        EnsureSpace::new(this);
         // 0000 1111 1000 tttn #32-bit disp.
         Self::emit(this, 0x0F);
         Self::emit(this, (0x80 | cc) as u8);
@@ -1881,7 +1881,7 @@ impl Assembler {
     }
 
     pub unsafe fn call_Register(this: *mut Self, adr: Register) {
-        let ensure_space = EnsureSpace::new(this);
+        EnsureSpace::new(this);
         // Opcode: FF /2 r64.
         Self::emit_optional_rex2_or_rex_32_Register(this, adr, Self::kRex2Map0);
         Self::emit(this, 0xFF);
@@ -1889,7 +1889,7 @@ impl Assembler {
     }
 
     pub unsafe fn call(this: *mut Self, op: Operand) {
-        let ensure_space = EnsureSpace::new(this);
+        EnsureSpace::new(this);
         // Opcode: FF /2 m64.
         Self::emit_optional_rex2_or_rex_32_Operand(this, op, Self::kRex2Map0);
         Self::emit(this, 0xFF);
@@ -1897,22 +1897,22 @@ impl Assembler {
     }
 
     pub unsafe fn clc(this: *mut Self) {
-        let ensure_space = EnsureSpace::new(this);
+        EnsureSpace::new(this);
         Self::emit(this, 0xF8);
     }
 
     pub unsafe fn cld(this: *mut Self) {
-        let ensure_space = EnsureSpace::new(this);
+        EnsureSpace::new(this);
         Self::emit(this, 0xFC);
     }
 
     pub unsafe fn cdq(this: *mut Self) {
-        let ensure_space = EnsureSpace::new(this);
+        EnsureSpace::new(this);
         Self::emit(this, 0x99);
     }
 
     pub unsafe fn cmovq_Register(this: *mut Self, cc: Condition, dst: Register, src: Register) {
-        let ensure_space = EnsureSpace::new(this);
+        EnsureSpace::new(this);
         // Opcode: REX.W 0f 40 + cc /r.
         Self::emit_rex2_or_rex_64_Register_Register(this, dst, src, Self::kRex2Map1);
         Self::emit(this, 0x40i32.wrapping_add(cc) as u8);
@@ -1920,7 +1920,7 @@ impl Assembler {
     }
 
     pub unsafe fn cmovq(this: *mut Self, cc: Condition, dst: Register, src: Operand) {
-        let ensure_space = EnsureSpace::new(this);
+        EnsureSpace::new(this);
         // Opcode: REX.W 0f 40 + cc /r.
         Self::emit_rex2_or_rex_64_Register_Operand(this, dst, src, Self::kRex2Map1);
         Self::emit(this, 0x40i32.wrapping_add(cc) as u8);
@@ -1928,7 +1928,7 @@ impl Assembler {
     }
 
     pub unsafe fn cmovl_Register(this: *mut Self, cc: Condition, dst: Register, src: Register) {
-        let ensure_space = EnsureSpace::new(this);
+        EnsureSpace::new(this);
         // Opcode: 0f 40 + cc /r.
         Self::emit_optional_rex2_or_rex_32_Register_Register(this, dst, src, Self::kRex2Map1);
         Self::emit(this, 0x40i32.wrapping_add(cc) as u8);
@@ -1936,7 +1936,7 @@ impl Assembler {
     }
 
     pub unsafe fn cmovl(this: *mut Self, cc: Condition, dst: Register, src: Operand) {
-        let ensure_space = EnsureSpace::new(this);
+        EnsureSpace::new(this);
         // Opcode: 0f 40 + cc /r.
         Self::emit_optional_rex2_or_rex_32_Register_Operand(this, dst, src, Self::kRex2Map1);
         Self::emit(this, 0x40i32.wrapping_add(cc) as u8);
@@ -1944,25 +1944,25 @@ impl Assembler {
     }
 
     pub unsafe fn cmpb_al(this: *mut Self, imm8: Immediate) {
-        let ensure_space = EnsureSpace::new(this);
+        EnsureSpace::new(this);
         Self::emit(this, 0x3C);
         Self::emit(this, imm8.value_ as u8);
     }
 
     pub unsafe fn lock(this: *mut Self) {
-        let ensure_space = EnsureSpace::new(this);
+        EnsureSpace::new(this);
         Self::emit(this, 0xF0);
     }
 
     pub unsafe fn xaddb(this: *mut Self, dst: Operand, src: Register) {
-        let ensure_space = EnsureSpace::new(this);
+        EnsureSpace::new(this);
         Self::emit_rex2_or_optional_rex_8_Operand(this, src, dst, Self::kRex2Map1);
         Self::emit(this, 0xC0);
         Self::emit_operand_Register(this, src, dst);
     }
 
     pub unsafe fn xaddw(this: *mut Self, dst: Operand, src: Register) {
-        let ensure_space = EnsureSpace::new(this);
+        EnsureSpace::new(this);
         Self::emit(this, 0x66);
         Self::emit_optional_rex2_or_rex_32_Register_Operand(this, src, dst, Self::kRex2Map1);
         Self::emit(this, 0xC1);
@@ -1970,28 +1970,28 @@ impl Assembler {
     }
 
     pub unsafe fn xaddl(this: *mut Self, dst: Operand, src: Register) {
-        let ensure_space = EnsureSpace::new(this);
+        EnsureSpace::new(this);
         Self::emit_optional_rex2_or_rex_32_Register_Operand(this, src, dst, Self::kRex2Map1);
         Self::emit(this, 0xC1);
         Self::emit_operand_Register(this, src, dst);
     }
 
     pub unsafe fn xaddq(this: *mut Self, dst: Operand, src: Register) {
-        let ensure_space = EnsureSpace::new(this);
+        EnsureSpace::new(this);
         Self::emit_rex2_or_rex_Register_Operand(this, src, dst, kInt64Size, Self::kRex2Map1);
         Self::emit(this, 0xC1);
         Self::emit_operand_Register(this, src, dst);
     }
 
     pub unsafe fn cmpxchgb(this: *mut Self, dst: Operand, src: Register) {
-        let ensure_space = EnsureSpace::new(this);
+        EnsureSpace::new(this);
         Self::emit_rex2_or_optional_rex_8_Operand(this, src, dst, Self::kRex2Map1);
         Self::emit(this, 0xB0);
         Self::emit_operand_Register(this, src, dst);
     }
 
     pub unsafe fn cmpxchgw(this: *mut Self, dst: Operand, src: Register) {
-        let ensure_space = EnsureSpace::new(this);
+        EnsureSpace::new(this);
         Self::emit(this, 0x66);
         Self::emit_optional_rex2_or_rex_32_Register_Operand(this, src, dst, Self::kRex2Map1);
         Self::emit(this, 0xB1);
@@ -1999,28 +1999,28 @@ impl Assembler {
     }
 
     pub unsafe fn emit_cmpxchg(this: *mut Self, dst: Operand, src: Register, size: i32) {
-        let ensure_space = EnsureSpace::new(this);
+        EnsureSpace::new(this);
         Self::emit_rex2_or_rex_Register_Operand(this, src, dst, size, Self::kRex2Map1);
         Self::emit(this, 0xB1);
         Self::emit_operand_Register(this, src, dst);
     }
 
     pub unsafe fn mfence(this: *mut Self) {
-        let ensure_space = EnsureSpace::new(this);
+        EnsureSpace::new(this);
         Self::emit(this, 0x0F);
         Self::emit(this, 0xAE);
         Self::emit(this, 0xF0);
     }
 
     pub unsafe fn lfence(this: *mut Self) {
-        let ensure_space = EnsureSpace::new(this);
+        EnsureSpace::new(this);
         Self::emit(this, 0x0F);
         Self::emit(this, 0xAE);
         Self::emit(this, 0xE8);
     }
 
     pub unsafe fn stmxcsr(this: *mut Self, dst: Operand) {
-        let ensure_space = EnsureSpace::new(this);
+        EnsureSpace::new(this);
         Self::emit_optional_rex_32(this, dst);
         Self::emit(this, 0x0F);
         Self::emit(this, 0xAE);
@@ -2028,103 +2028,103 @@ impl Assembler {
     }
 
     pub unsafe fn rdpkru(this: *mut Self) {
-        let ensure_space = EnsureSpace::new(this);
+        EnsureSpace::new(this);
         Self::emit(this, 0x0F);
         Self::emit(this, 1);
         Self::emit(this, 0xEE);
     }
 
     pub unsafe fn wrpkru(this: *mut Self) {
-        let ensure_space = EnsureSpace::new(this);
+        EnsureSpace::new(this);
         Self::emit(this, 0x0F);
         Self::emit(this, 1);
         Self::emit(this, 0xEF);
     }
 
     pub unsafe fn cpuid(this: *mut Self) {
-        let ensure_space = EnsureSpace::new(this);
+        EnsureSpace::new(this);
         Self::emit(this, 0x0F);
         Self::emit(this, 0xA2);
     }
 
     pub unsafe fn cqo(this: *mut Self) {
-        let ensure_space = EnsureSpace::new(this);
+        EnsureSpace::new(this);
         Self::emit_rex2_or_rex_64(this, Self::kRex2Map0);
         Self::emit(this, 0x99);
     }
 
     pub unsafe fn emit_dec_Register(this: *mut Self, dst: Register, size: i32) {
-        let ensure_space = EnsureSpace::new(this);
+        EnsureSpace::new(this);
         Self::emit_rex2_or_rex_Register(this, dst, size, Self::kRex2Map0);
         Self::emit(this, 0xFF);
         Self::emit_modrm(this, 1, dst);
     }
 
     pub unsafe fn emit_dec(this: *mut Self, dst: Operand, size: i32) {
-        let ensure_space = EnsureSpace::new(this);
+        EnsureSpace::new(this);
         Self::emit_rex2_or_rex_Operand(this, dst, size, Self::kRex2Map0);
         Self::emit(this, 0xFF);
         Self::emit_operand(this, 1, dst);
     }
 
     pub unsafe fn decb_Register(this: *mut Self, dst: Register) {
-        let ensure_space = EnsureSpace::new(this);
+        EnsureSpace::new(this);
         Self::emit_rex2_or_optional_rex_8(this, dst, Self::kRex2Map0);
         Self::emit(this, 0xFE);
         Self::emit_modrm(this, 1, dst);
     }
 
     pub unsafe fn decb(this: *mut Self, dst: Operand) {
-        let ensure_space = EnsureSpace::new(this);
+        EnsureSpace::new(this);
         Self::emit_optional_rex2_or_rex_32_Operand(this, dst, Self::kRex2Map0);
         Self::emit(this, 0xFE);
         Self::emit_operand(this, 1, dst);
     }
 
     pub unsafe fn hlt(this: *mut Self) {
-        let ensure_space = EnsureSpace::new(this);
+        EnsureSpace::new(this);
         Self::emit(this, 0xF4);
     }
 
     pub unsafe fn endbr64(this: *mut Self) {}
 
     pub unsafe fn emit_idiv(this: *mut Self, src: Register, size: i32) {
-        let ensure_space = EnsureSpace::new(this);
+        EnsureSpace::new(this);
         Self::emit_rex2_or_rex_Register(this, src, size, Self::kRex2Map0);
         Self::emit(this, 0xF7);
         Self::emit_modrm(this, 7, src);
     }
 
     pub unsafe fn emit_div(this: *mut Self, src: Register, size: i32) {
-        let ensure_space = EnsureSpace::new(this);
+        EnsureSpace::new(this);
         Self::emit_rex2_or_rex_Register(this, src, size, Self::kRex2Map0);
         Self::emit(this, 0xF7);
         Self::emit_modrm(this, 6, src);
     }
 
     pub unsafe fn emit_imul_Register_i32(this: *mut Self, src: Register, size: i32) {
-        let ensure_space = EnsureSpace::new(this);
+        EnsureSpace::new(this);
         Self::emit_rex2_or_rex_Register(this, src, size, Self::kRex2Map0);
         Self::emit(this, 0xF7);
         Self::emit_modrm(this, 5, src);
     }
 
     pub unsafe fn emit_imul(this: *mut Self, src: Operand, size: i32) {
-        let ensure_space = EnsureSpace::new(this);
+        EnsureSpace::new(this);
         Self::emit_rex2_or_rex_Operand(this, src, size, Self::kRex2Map0);
         Self::emit(this, 0xF7);
         Self::emit_operand(this, 5, src);
     }
 
     pub unsafe fn emit_imul_Register_Register_i32(this: *mut Self, dst: Register, src: Register, size: i32) {
-        let ensure_space = EnsureSpace::new(this);
+        EnsureSpace::new(this);
         Self::emit_rex2_or_rex_Register_Register(this, dst, src, size, Self::kRex2Map1);
         Self::emit(this, 0xAF);
         Self::emit_modrm_Register(this, dst, src);
     }
 
     pub unsafe fn emit_imul_Register_Operand_i32(this: *mut Self, dst: Register, src: Operand, size: i32) {
-        let ensure_space = EnsureSpace::new(this);
+        EnsureSpace::new(this);
         Self::emit_rex2_or_rex_Register_Operand(this, dst, src, size, Self::kRex2Map1);
         Self::emit(this, 0xAF);
         Self::emit_operand_Register(this, dst, src);
@@ -2137,7 +2137,7 @@ impl Assembler {
         imm: Immediate,
         size: i32,
     ) {
-        let ensure_space = EnsureSpace::new(this);
+        EnsureSpace::new(this);
         Self::emit_rex2_or_rex_Register_Register(this, dst, src, size, Self::kRex2Map0);
         if is_int8(imm.value_ as isize) {
             Self::emit(this, 0x6B);
@@ -2157,7 +2157,7 @@ impl Assembler {
         imm: Immediate,
         size: i32,
     ) {
-        let ensure_space = EnsureSpace::new(this);
+        EnsureSpace::new(this);
         Self::emit_rex2_or_rex_Register_Operand(this, dst, src, size, Self::kRex2Map0);
         if is_int8(imm.value_ as isize) {
             Self::emit(this, 0x6B);
@@ -2171,26 +2171,26 @@ impl Assembler {
     }
 
     pub unsafe fn emit_inc_Register(this: *mut Self, dst: Register, size: i32) {
-        let ensure_space = EnsureSpace::new(this);
+        EnsureSpace::new(this);
         Self::emit_rex2_or_rex_Register(this, dst, size, Self::kRex2Map0);
         Self::emit(this, 0xFF);
         Self::emit_modrm(this, 0, dst);
     }
 
     pub unsafe fn emit_inc(this: *mut Self, dst: Operand, size: i32) {
-        let ensure_space = EnsureSpace::new(this);
+        EnsureSpace::new(this);
         Self::emit_rex2_or_rex_Operand(this, dst, size, Self::kRex2Map0);
         Self::emit(this, 0xFF);
         Self::emit_operand(this, 0, dst);
     }
 
     pub unsafe fn int3(this: *mut Self) {
-        let ensure_space = EnsureSpace::new(this);
+        EnsureSpace::new(this);
         Self::emit(this, 0xCC);
     }
 
     pub unsafe fn j_Label_ptr(this: *mut Self, cc: Condition, L: *mut Label, distance: Label_Distance) {
-        let ensure_space = EnsureSpace::new(this);
+        EnsureSpace::new(this);
         if (*L).is_bound() {
             let short_size: i32 = 2;
             let long_size: i32 = 6;
@@ -2272,7 +2272,7 @@ impl Assembler {
     }
 
     pub unsafe fn j(this: *mut Self, cc: Condition, entry: usize, rmode: RelocInfo_Mode) {
-        let ensure_space = EnsureSpace::new(this);
+        EnsureSpace::new(this);
         Self::emit(this, 0x0F);
         Self::emit(this, (0x80 | cc) as u8);
         Self::RecordRelocInfo(this, rmode, 0);
@@ -2280,7 +2280,7 @@ impl Assembler {
     }
 
     pub unsafe fn j_Handle_Code(this: *mut Self, cc: Condition, target: Handle_Code, rmode: RelocInfo_Mode) {
-        let ensure_space = EnsureSpace::new(this);
+        EnsureSpace::new(this);
         // 0000 1111 1000 tttn #32-bit disp.
         Self::emit(this, 0x0F);
         Self::emit(this, (0x80 | cc) as u8);
@@ -2290,7 +2290,7 @@ impl Assembler {
     }
 
     pub unsafe fn jmp_rel(this: *mut Self, offset: i32) {
-        let ensure_space = EnsureSpace::new(this);
+        EnsureSpace::new(this);
         // The offset is encoded relative to the next instruction.
         let kShortJmpDisplacement = (1 + size_of::<i8>()) as i32;
         let kNearJmpDisplacement = (1 + size_of::<i32>()) as i32;
@@ -2314,7 +2314,7 @@ impl Assembler {
             Self::jmp_rel(this, offset);
             return;
         }
-        let ensure_space = EnsureSpace::new(this);
+        EnsureSpace::new(this);
         if distance == Label::kNear {
             Self::emit(this, 0xEB);
             let mut disp: u8 = 0;
@@ -2370,7 +2370,7 @@ impl Assembler {
     }
 
     pub unsafe fn jmp_Handle_Code(this: *mut Self, target: Handle_Code, rmode: RelocInfo_Mode) {
-        let ensure_space = EnsureSpace::new(this);
+        EnsureSpace::new(this);
         // 1110 1001 #32-bit disp.
         Self::emit(this, 0xE9);
         Self::RecordRelocInfo(this, rmode, 0);
@@ -2379,7 +2379,7 @@ impl Assembler {
     }
 
     pub unsafe fn jmp_Register(this: *mut Self, target: Register, notrack: bool) {
-        let ensure_space = EnsureSpace::new(this);
+        EnsureSpace::new(this);
         // Opcode FF/4 r64.
         Self::emit_optional_rex2_or_rex_32_Register(this, target, Self::kRex2Map0);
         Self::emit(this, 0xFF);
@@ -2387,7 +2387,7 @@ impl Assembler {
     }
 
     pub unsafe fn jmp(this: *mut Self, src: Operand, notrack: bool) {
-        let ensure_space = EnsureSpace::new(this);
+        EnsureSpace::new(this);
         // Opcode FF/4 m64.
         Self::emit_optional_rex2_or_rex_32_Operand(this, src, Self::kRex2Map0);
         Self::emit(this, 0xFF);
@@ -2395,14 +2395,14 @@ impl Assembler {
     }
 
     pub unsafe fn emit_lea(this: *mut Self, dst: Register, src: Operand, size: i32) {
-        let ensure_space = EnsureSpace::new(this);
+        EnsureSpace::new(this);
         Self::emit_rex2_or_rex_Register_Operand(this, dst, src, size, Self::kRex2Map0);
         Self::emit(this, 0x8D);
         Self::emit_operand_Register(this, dst, src);
     }
 
     pub unsafe fn load_rax_usize(this: *mut Self, value: usize, mode: RelocInfo_Mode) {
-        let ensure_space = EnsureSpace::new(this);
+        EnsureSpace::new(this);
         Self::emit(this, 0x48);
         Self::emit(this, 0xA1);
         Self::emit_Immediate64(this, Immediate64::new_usize(value, mode));
@@ -2413,33 +2413,33 @@ impl Assembler {
     }
 
     pub unsafe fn leave(this: *mut Self) {
-        let ensure_space = EnsureSpace::new(this);
+        EnsureSpace::new(this);
         Self::emit(this, 0xC9);
     }
 
     pub unsafe fn movb_Register_Operand(this: *mut Self, dst: Register, src: Operand) {
-        let ensure_space = EnsureSpace::new(this);
+        EnsureSpace::new(this);
         Self::emit_rex2_or_optional_rex_8_Operand(this, dst, src, Self::kRex2Map0);
         Self::emit(this, 0x8A);
         Self::emit_operand_Register(this, dst, src);
     }
 
     pub unsafe fn movb_Register_Immediate(this: *mut Self, dst: Register, imm: Immediate) {
-        let ensure_space = EnsureSpace::new(this);
+        EnsureSpace::new(this);
         Self::emit_rex2_or_optional_rex_8(this, dst, Self::kRex2Map0);
         Self::emit(this, 0xB0i32.wrapping_add(dst.low_bits()) as u8);
         Self::emit(this, imm.value_ as u8);
     }
 
     pub unsafe fn movb(this: *mut Self, dst: Operand, src: Register) {
-        let ensure_space = EnsureSpace::new(this);
+        EnsureSpace::new(this);
         Self::emit_rex2_or_optional_rex_8_Operand(this, src, dst, Self::kRex2Map0);
         Self::emit(this, 0x88);
         Self::emit_operand_Register(this, src, dst);
     }
 
     pub unsafe fn movb_Immediate(this: *mut Self, dst: Operand, imm: Immediate) {
-        let ensure_space = EnsureSpace::new(this);
+        EnsureSpace::new(this);
         Self::emit_optional_rex2_or_rex_32_Operand(this, dst, Self::kRex2Map0);
         Self::emit(this, 0xC6);
         Self::emit_operand(this, 0, dst);
@@ -2447,7 +2447,7 @@ impl Assembler {
     }
 
     pub unsafe fn movw_Register(this: *mut Self, dst: Register, src: Operand) {
-        let ensure_space = EnsureSpace::new(this);
+        EnsureSpace::new(this);
         Self::emit(this, 0x66);
         Self::emit_optional_rex2_or_rex_32_Register_Operand(this, dst, src, Self::kRex2Map0);
         Self::emit(this, 0x8B);
@@ -2455,7 +2455,7 @@ impl Assembler {
     }
 
     pub unsafe fn movw(this: *mut Self, dst: Operand, src: Register) {
-        let ensure_space = EnsureSpace::new(this);
+        EnsureSpace::new(this);
         Self::emit(this, 0x66);
         Self::emit_optional_rex2_or_rex_32_Register_Operand(this, src, dst, Self::kRex2Map0);
         Self::emit(this, 0x89);
@@ -2463,7 +2463,7 @@ impl Assembler {
     }
 
     pub unsafe fn movw_Immediate(this: *mut Self, dst: Operand, imm: Immediate) {
-        let ensure_space = EnsureSpace::new(this);
+        EnsureSpace::new(this);
         Self::emit(this, 0x66);
         Self::emit_optional_rex2_or_rex_32_Operand(this, dst, Self::kRex2Map0);
         Self::emit(this, 0xC7);
@@ -2473,28 +2473,28 @@ impl Assembler {
     }
 
     pub unsafe fn emit_mov_Register_Operand_i32(this: *mut Self, dst: Register, src: Operand, size: i32) {
-        let ensure_space = EnsureSpace::new(this);
+        EnsureSpace::new(this);
         Self::emit_rex2_or_rex_Register_Operand(this, dst, src, size, Self::kRex2Map0);
         Self::emit(this, 0x8B);
         Self::emit_operand_Register(this, dst, src);
     }
 
     pub unsafe fn emit_mov_Register_Register_i32(this: *mut Self, dst: Register, src: Register, size: i32) {
-        let ensure_space = EnsureSpace::new(this);
+        EnsureSpace::new(this);
         Self::emit_rex2_or_rex_Register_Register(this, dst, src, size, Self::kRex2Map0);
         Self::emit(this, 0x8B);
         Self::emit_modrm_Register(this, dst, src);
     }
 
     pub unsafe fn emit_mov(this: *mut Self, dst: Operand, src: Register, size: i32) {
-        let ensure_space = EnsureSpace::new(this);
+        EnsureSpace::new(this);
         Self::emit_rex2_or_rex_Register_Operand(this, src, dst, size, Self::kRex2Map0);
         Self::emit(this, 0x89);
         Self::emit_operand_Register(this, src, dst);
     }
 
     pub unsafe fn emit_mov_Register_Immediate_i32(this: *mut Self, dst: Register, value: Immediate, size: i32) {
-        let ensure_space = EnsureSpace::new(this);
+        EnsureSpace::new(this);
         Self::emit_rex2_or_rex_Register(this, dst, size, Self::kRex2Map0);
         if size == kInt64Size {
             Self::emit(this, 0xC7);
@@ -2506,7 +2506,7 @@ impl Assembler {
     }
 
     pub unsafe fn emit_mov_Immediate(this: *mut Self, dst: Operand, value: Immediate, size: i32) {
-        let ensure_space = EnsureSpace::new(this);
+        EnsureSpace::new(this);
         Self::emit_rex2_or_rex_Operand(this, dst, size, Self::kRex2Map0);
         Self::emit(this, 0xC7);
         Self::emit_operand(this, 0, dst);
@@ -2520,7 +2520,7 @@ impl Assembler {
             Self::emit_mov_Register_Operand_i32(this, dst, Operand::new(&raw mut label, 0), size);
             Self::bind(this, &raw mut label);
         } else {
-            let ensure_space = EnsureSpace::new(this);
+            EnsureSpace::new(this);
             Self::emit_rex2_or_rex_Register(this, dst, size, Self::kRex2Map0);
             Self::emit(this, (0xB8 | dst.low_bits()) as u8);
             Self::emit_Immediate64(this, value);
@@ -2528,14 +2528,14 @@ impl Assembler {
     }
 
     pub unsafe fn movq_imm64(this: *mut Self, dst: Register, value: isize) {
-        let ensure_space = EnsureSpace::new(this);
+        EnsureSpace::new(this);
         Self::emit_rex2_or_rex_Register(this, dst, kInt64Size, Self::kRex2Map0);
         Self::emit(this, (0xB8 | dst.low_bits()) as u8);
         Self::emitq(this, value as usize);
     }
 
     pub unsafe fn movq_heap_number(this: *mut Self, dst: Register, value: f64) {
-        let ensure_space = EnsureSpace::new(this);
+        EnsureSpace::new(this);
         Self::emit_rex2_or_rex_Register(this, dst, kInt64Size, Self::kRex2Map0);
         Self::emit(this, (0xB8 | dst.low_bits()) as u8);
         AssemblerBase::RequestHeapNumber(this as *mut AssemblerBase, {
@@ -2549,7 +2549,7 @@ impl Assembler {
     // Loads the ip-relative location of the src label into the target location
     // (as a 32-bit offset sign extended to 64-bit).
     pub unsafe fn movl(this: *mut Self, dst: Operand, src: *mut Label) {
-        let ensure_space = EnsureSpace::new(this);
+        EnsureSpace::new(this);
         Self::emit_optional_rex2_or_rex_32_Operand(this, dst, Self::kRex2Map0);
         Self::emit(this, 0xC7);
         Self::emit_operand(this, 0, dst);
@@ -2574,77 +2574,77 @@ impl Assembler {
     }
 
     pub unsafe fn movsxbl_Register(this: *mut Self, dst: Register, src: Register) {
-        let ensure_space = EnsureSpace::new(this);
+        EnsureSpace::new(this);
         Self::emit_rex2_or_optional_rex_8_rm(this, dst, src, Self::kRex2Map1);
         Self::emit(this, 0xBE);
         Self::emit_modrm_Register(this, dst, src);
     }
 
     pub unsafe fn movsxbl(this: *mut Self, dst: Register, src: Operand) {
-        let ensure_space = EnsureSpace::new(this);
+        EnsureSpace::new(this);
         Self::emit_optional_rex2_or_rex_32_Register_Operand(this, dst, src, Self::kRex2Map1);
         Self::emit(this, 0xBE);
         Self::emit_operand_Register(this, dst, src);
     }
 
     pub unsafe fn movsxbq(this: *mut Self, dst: Register, src: Operand) {
-        let ensure_space = EnsureSpace::new(this);
+        EnsureSpace::new(this);
         Self::emit_rex2_or_rex_64_Register_Operand(this, dst, src, Self::kRex2Map1);
         Self::emit(this, 0xBE);
         Self::emit_operand_Register(this, dst, src);
     }
 
     pub unsafe fn movsxbq_Register(this: *mut Self, dst: Register, src: Register) {
-        let ensure_space = EnsureSpace::new(this);
+        EnsureSpace::new(this);
         Self::emit_rex2_or_rex_64_Register_Register(this, dst, src, Self::kRex2Map1);
         Self::emit(this, 0xBE);
         Self::emit_modrm_Register(this, dst, src);
     }
 
     pub unsafe fn movsxwl_Register(this: *mut Self, dst: Register, src: Register) {
-        let ensure_space = EnsureSpace::new(this);
+        EnsureSpace::new(this);
         Self::emit_optional_rex2_or_rex_32_Register_Register(this, dst, src, Self::kRex2Map1);
         Self::emit(this, 0xBF);
         Self::emit_modrm_Register(this, dst, src);
     }
 
     pub unsafe fn movsxwl(this: *mut Self, dst: Register, src: Operand) {
-        let ensure_space = EnsureSpace::new(this);
+        EnsureSpace::new(this);
         Self::emit_optional_rex2_or_rex_32_Register_Operand(this, dst, src, Self::kRex2Map1);
         Self::emit(this, 0xBF);
         Self::emit_operand_Register(this, dst, src);
     }
 
     pub unsafe fn movsxwq(this: *mut Self, dst: Register, src: Operand) {
-        let ensure_space = EnsureSpace::new(this);
+        EnsureSpace::new(this);
         Self::emit_rex2_or_rex_64_Register_Operand(this, dst, src, Self::kRex2Map1);
         Self::emit(this, 0xBF);
         Self::emit_operand_Register(this, dst, src);
     }
 
     pub unsafe fn movsxwq_Register(this: *mut Self, dst: Register, src: Register) {
-        let ensure_space = EnsureSpace::new(this);
+        EnsureSpace::new(this);
         Self::emit_rex2_or_rex_64_Register_Register(this, dst, src, Self::kRex2Map1);
         Self::emit(this, 0xBF);
         Self::emit_modrm_Register(this, dst, src);
     }
 
     pub unsafe fn movsxlq_Register(this: *mut Self, dst: Register, src: Register) {
-        let ensure_space = EnsureSpace::new(this);
+        EnsureSpace::new(this);
         Self::emit_rex2_or_rex_64_Register_Register(this, dst, src, Self::kRex2Map0);
         Self::emit(this, 0x63);
         Self::emit_modrm_Register(this, dst, src);
     }
 
     pub unsafe fn movsxlq(this: *mut Self, dst: Register, src: Operand) {
-        let ensure_space = EnsureSpace::new(this);
+        EnsureSpace::new(this);
         Self::emit_rex2_or_rex_64_Register_Operand(this, dst, src, Self::kRex2Map0);
         Self::emit(this, 0x63);
         Self::emit_operand_Register(this, dst, src);
     }
 
     pub unsafe fn emit_movzxb(this: *mut Self, dst: Register, src: Operand, size: i32) {
-        let ensure_space = EnsureSpace::new(this);
+        EnsureSpace::new(this);
         // 32 bit operations zero the top 32 bits of 64 bit registers.  Therefore
         // there is no need to make this a 64 bit operation.
         Self::emit_optional_rex2_or_rex_32_Register_Operand(this, dst, src, Self::kRex2Map1);
@@ -2653,7 +2653,7 @@ impl Assembler {
     }
 
     pub unsafe fn emit_movzxb_Register(this: *mut Self, dst: Register, src: Register, size: i32) {
-        let ensure_space = EnsureSpace::new(this);
+        EnsureSpace::new(this);
         // 32 bit operations zero the top 32 bits of 64 bit registers.  Therefore
         // there is no need to make this a 64 bit operation.
         Self::emit_rex2_or_optional_rex_8_rm(this, dst, src, Self::kRex2Map1);
@@ -2662,7 +2662,7 @@ impl Assembler {
     }
 
     pub unsafe fn emit_movzxw(this: *mut Self, dst: Register, src: Operand, size: i32) {
-        let ensure_space = EnsureSpace::new(this);
+        EnsureSpace::new(this);
         // 32 bit operations zero the top 32 bits of 64 bit registers.  Therefore
         // there is no need to make this a 64 bit operation.
         Self::emit_optional_rex2_or_rex_32_Register_Operand(this, dst, src, Self::kRex2Map1);
@@ -2671,7 +2671,7 @@ impl Assembler {
     }
 
     pub unsafe fn emit_movzxw_Register(this: *mut Self, dst: Register, src: Register, size: i32) {
-        let ensure_space = EnsureSpace::new(this);
+        EnsureSpace::new(this);
         // 32 bit operations zero the top 32 bits of 64 bit registers.  Therefore
         // there is no need to make this a 64 bit operation.
         Self::emit_optional_rex2_or_rex_32_Register_Register(this, dst, src, Self::kRex2Map1);
@@ -2680,75 +2680,75 @@ impl Assembler {
     }
 
     pub unsafe fn repmovsb(this: *mut Self) {
-        let ensure_space = EnsureSpace::new(this);
+        EnsureSpace::new(this);
         Self::emit(this, 0xF3);
         Self::emit(this, 0xA4);
     }
 
     pub unsafe fn repmovsw(this: *mut Self) {
-        let ensure_space = EnsureSpace::new(this);
+        EnsureSpace::new(this);
         Self::emit(this, 0x66);
         Self::emit(this, 0xF3);
         Self::emit(this, 0xA4);
     }
 
     pub unsafe fn emit_repmovs(this: *mut Self, size: i32) {
-        let ensure_space = EnsureSpace::new(this);
+        EnsureSpace::new(this);
         Self::emit(this, 0xF3);
         Self::emit_rex2_or_rex(this, size, Self::kRex2Map0);
         Self::emit(this, 0xA5);
     }
 
     pub unsafe fn repstosl(this: *mut Self) {
-        let ensure_space = EnsureSpace::new(this);
+        EnsureSpace::new(this);
         Self::emit(this, 0xF3);
         Self::emit(this, 0xAB);
     }
 
     pub unsafe fn repstosq(this: *mut Self) {
-        let ensure_space = EnsureSpace::new(this);
+        EnsureSpace::new(this);
         Self::emit(this, 0xF3);
         Self::emit_rex2_or_rex_64(this, Self::kRex2Map0);
         Self::emit(this, 0xAB);
     }
 
     pub unsafe fn mull_Register(this: *mut Self, src: Register) {
-        let ensure_space = EnsureSpace::new(this);
+        EnsureSpace::new(this);
         Self::emit_optional_rex2_or_rex_32_Register(this, src, Self::kRex2Map0);
         Self::emit(this, 0xF7);
         Self::emit_modrm(this, 4, src);
     }
 
     pub unsafe fn mull(this: *mut Self, src: Operand) {
-        let ensure_space = EnsureSpace::new(this);
+        EnsureSpace::new(this);
         Self::emit_optional_rex2_or_rex_32_Operand(this, src, Self::kRex2Map0);
         Self::emit(this, 0xF7);
         Self::emit_operand(this, 4, src);
     }
 
     pub unsafe fn mulq_Register(this: *mut Self, src: Register) {
-        let ensure_space = EnsureSpace::new(this);
+        EnsureSpace::new(this);
         Self::emit_rex2_or_rex_64_Register(this, src, Self::kRex2Map0);
         Self::emit(this, 0xF7);
         Self::emit_modrm(this, 4, src);
     }
 
     pub unsafe fn mulq(this: *mut Self, src: Operand) {
-        let ensure_space = EnsureSpace::new(this);
+        EnsureSpace::new(this);
         Self::emit_rex2_or_rex_64_Operand(this, src, Self::kRex2Map0);
         Self::emit(this, 0xF7);
         Self::emit_operand(this, 4, src);
     }
 
     pub unsafe fn negb_Register(this: *mut Self, reg: Register) {
-        let ensure_space = EnsureSpace::new(this);
+        EnsureSpace::new(this);
         Self::emit_rex2_or_optional_rex_8(this, reg, Self::kRex2Map0);
         Self::emit(this, 0xF6);
         Self::emit_modrm(this, 3, reg);
     }
 
     pub unsafe fn negw_Register(this: *mut Self, reg: Register) {
-        let ensure_space = EnsureSpace::new(this);
+        EnsureSpace::new(this);
         Self::emit(this, 0x66);
         Self::emit_optional_rex2_or_rex_32_Register(this, reg, Self::kRex2Map0);
         Self::emit(this, 0xF7);
@@ -2756,28 +2756,28 @@ impl Assembler {
     }
 
     pub unsafe fn negl_Register(this: *mut Self, reg: Register) {
-        let ensure_space = EnsureSpace::new(this);
+        EnsureSpace::new(this);
         Self::emit_optional_rex2_or_rex_32_Register(this, reg, Self::kRex2Map0);
         Self::emit(this, 0xF7);
         Self::emit_modrm(this, 3, reg);
     }
 
     pub unsafe fn negq_Register(this: *mut Self, reg: Register) {
-        let ensure_space = EnsureSpace::new(this);
+        EnsureSpace::new(this);
         Self::emit_rex2_or_rex_64_Register(this, reg, Self::kRex2Map0);
         Self::emit(this, 0xF7);
         Self::emit_modrm(this, 3, reg);
     }
 
     pub unsafe fn negb(this: *mut Self, op: Operand) {
-        let ensure_space = EnsureSpace::new(this);
+        EnsureSpace::new(this);
         Self::emit_optional_rex2_or_rex_32_Operand(this, op, Self::kRex2Map0);
         Self::emit(this, 0xF6);
         Self::emit_operand(this, 3, op);
     }
 
     pub unsafe fn negw(this: *mut Self, op: Operand) {
-        let ensure_space = EnsureSpace::new(this);
+        EnsureSpace::new(this);
         Self::emit(this, 0x66);
         Self::emit_optional_rex2_or_rex_32_Operand(this, op, Self::kRex2Map0);
         Self::emit(this, 0xF7);
@@ -2785,33 +2785,33 @@ impl Assembler {
     }
 
     pub unsafe fn negl(this: *mut Self, op: Operand) {
-        let ensure_space = EnsureSpace::new(this);
+        EnsureSpace::new(this);
         Self::emit_optional_rex2_or_rex_32_Operand(this, op, Self::kRex2Map0);
         Self::emit(this, 0xF7);
         Self::emit_operand(this, 3, op);
     }
 
     pub unsafe fn negq(this: *mut Self, op: Operand) {
-        let ensure_space = EnsureSpace::new(this);
+        EnsureSpace::new(this);
         Self::emit_rex2_or_rex_64_Operand(this, op, Self::kRex2Map0);
         Self::emit(this, 0xF7);
         Self::emit_operand(this, 3, op);
     }
 
     pub unsafe fn nop(this: *mut Self) {
-        let ensure_space = EnsureSpace::new(this);
+        EnsureSpace::new(this);
         Self::emit(this, 0x90);
     }
 
     pub unsafe fn emit_not_Register_i32(this: *mut Self, dst: Register, size: i32) {
-        let ensure_space = EnsureSpace::new(this);
+        EnsureSpace::new(this);
         Self::emit_rex2_or_rex_Register(this, dst, size, Self::kRex2Map0);
         Self::emit(this, 0xF7);
         Self::emit_modrm(this, 2, dst);
     }
 
     pub unsafe fn emit_not(this: *mut Self, dst: Operand, size: i32) {
-        let ensure_space = EnsureSpace::new(this);
+        EnsureSpace::new(this);
         Self::emit_rex2_or_rex_Operand(this, dst, size, Self::kRex2Map0);
         Self::emit(this, 0xF7);
         Self::emit_operand(this, 2, dst);
@@ -2821,7 +2821,7 @@ impl Assembler {
         let kNopSequences = b"f\x90\x0f\x1f\0\x0f\x1f@\0f\x0f\x1fD\0\0\x0f\x1f\x80\0\0\0\0f\x0f\x1f\x84\0\0\0\0\0\0"
             .as_ptr() as *const i8;
         loop {
-            let ensure_space = EnsureSpace::new(this);
+            EnsureSpace::new(this);
             let nop_bytes: i32 = n.min(9);
             let sequence: *const i8 =
                 kNopSequences.offset(*(Assembler_Nop_kNopOffsets.p() as *const i8).offset(nop_bytes as isize) as isize);
@@ -2839,7 +2839,7 @@ pub static Assembler_Nop_kNopOffsets: rt::Const<[i8; 10]> = rt::Const::new([0, 1
 
 impl Assembler {
     pub unsafe fn emit_trace_instruction(this: *mut Self, markid: Immediate) {
-        let ensure_space = EnsureSpace::new(this);
+        EnsureSpace::new(this);
         if !(*v8_flags.p()).wasm_trace_native.to_i8_ptr().is_null()
             && strcmp((*v8_flags.p()).wasm_trace_native.to_i8_ptr(), c"cpuid".as_ptr()) == 0
         {
@@ -2875,38 +2875,38 @@ impl Assembler {
     }
 
     pub unsafe fn popq_Register(this: *mut Self, dst: Register) {
-        let ensure_space = EnsureSpace::new(this);
+        EnsureSpace::new(this);
         Self::emit_optional_rex2_or_rex_32_Register(this, dst, Self::kRex2Map0);
         Self::emit(this, (0x58 | dst.low_bits()) as u8);
     }
 
     pub unsafe fn popq(this: *mut Self, dst: Operand) {
-        let ensure_space = EnsureSpace::new(this);
+        EnsureSpace::new(this);
         Self::emit_optional_rex2_or_rex_32_Operand(this, dst, Self::kRex2Map0);
         Self::emit(this, 0x8F);
         Self::emit_operand(this, 0, dst);
     }
 
     pub unsafe fn popfq(this: *mut Self) {
-        let ensure_space = EnsureSpace::new(this);
+        EnsureSpace::new(this);
         Self::emit(this, 0x9D);
     }
 
     pub unsafe fn pushq_Register(this: *mut Self, src: Register) {
-        let ensure_space = EnsureSpace::new(this);
+        EnsureSpace::new(this);
         Self::emit_optional_rex2_or_rex_32_Register(this, src, Self::kRex2Map0);
         Self::emit(this, (0x50 | src.low_bits()) as u8);
     }
 
     pub unsafe fn pushq(this: *mut Self, src: Operand) {
-        let ensure_space = EnsureSpace::new(this);
+        EnsureSpace::new(this);
         Self::emit_optional_rex2_or_rex_32_Operand(this, src, Self::kRex2Map0);
         Self::emit(this, 0xFF);
         Self::emit_operand(this, 6, src);
     }
 
     pub unsafe fn pushq_Immediate(this: *mut Self, value: Immediate) {
-        let ensure_space = EnsureSpace::new(this);
+        EnsureSpace::new(this);
         if is_int8(value.value_ as isize) {
             Self::emit(this, 0x6A);
             Self::emit(this, value.value_ as u8);
@@ -2917,18 +2917,18 @@ impl Assembler {
     }
 
     pub unsafe fn pushq_imm32(this: *mut Self, imm32: i32) {
-        let ensure_space = EnsureSpace::new(this);
+        EnsureSpace::new(this);
         Self::emit(this, 0x68);
         Self::emitl(this, imm32 as u32);
     }
 
     pub unsafe fn pushfq(this: *mut Self) {
-        let ensure_space = EnsureSpace::new(this);
+        EnsureSpace::new(this);
         Self::emit(this, 0x9C);
     }
 
     pub unsafe fn incsspq(this: *mut Self, number_of_words: Register) {
-        let ensure_space = EnsureSpace::new(this);
+        EnsureSpace::new(this);
         Self::emit(this, 0xF3);
         Self::emit_rex2_or_rex_64_Register(this, number_of_words, Self::kRex2Map1);
         Self::emit(this, 0xAE);
@@ -2936,7 +2936,7 @@ impl Assembler {
     }
 
     pub unsafe fn ret_(this: *mut Self, imm16: i32) {
-        let ensure_space = EnsureSpace::new(this);
+        EnsureSpace::new(this);
         if imm16 == 0 {
             Self::emit(this, 0xC3);
         } else {
@@ -2947,41 +2947,41 @@ impl Assembler {
     }
 
     pub unsafe fn ud2(this: *mut Self) {
-        let ensure_space = EnsureSpace::new(this);
+        EnsureSpace::new(this);
         Self::emit(this, 0x0F);
         Self::emit(this, 0x0B);
     }
 
     pub unsafe fn setcc(this: *mut Self, cc: Condition, reg: Register) {
-        let ensure_space = EnsureSpace::new(this);
+        EnsureSpace::new(this);
         Self::emit_rex2_or_optional_rex_8(this, reg, Self::kRex2Map1);
         Self::emit(this, (0x90 | cc) as u8);
         Self::emit_modrm(this, 0, reg);
     }
 
     pub unsafe fn shld(this: *mut Self, dst: Register, src: Register) {
-        let ensure_space = EnsureSpace::new(this);
+        EnsureSpace::new(this);
         Self::emit_rex2_or_rex_64_Register_Register(this, src, dst, Self::kRex2Map1);
         Self::emit(this, 0xA5);
         Self::emit_modrm_Register(this, src, dst);
     }
 
     pub unsafe fn shrd(this: *mut Self, dst: Register, src: Register) {
-        let ensure_space = EnsureSpace::new(this);
+        EnsureSpace::new(this);
         Self::emit_rex2_or_rex_64_Register_Register(this, src, dst, Self::kRex2Map1);
         Self::emit(this, 0xAD);
         Self::emit_modrm_Register(this, src, dst);
     }
 
     pub unsafe fn xchgb(this: *mut Self, reg: Register, op: Operand) {
-        let ensure_space = EnsureSpace::new(this);
+        EnsureSpace::new(this);
         Self::emit_rex2_or_optional_rex_8_Operand(this, reg, op, Self::kRex2Map0);
         Self::emit(this, 0x86);
         Self::emit_operand_Register(this, reg, op);
     }
 
     pub unsafe fn xchgw(this: *mut Self, reg: Register, op: Operand) {
-        let ensure_space = EnsureSpace::new(this);
+        EnsureSpace::new(this);
         Self::emit(this, 0x66);
         Self::emit_optional_rex2_or_rex_32_Register_Operand(this, reg, op, Self::kRex2Map0);
         Self::emit(this, 0x87);
@@ -2989,7 +2989,7 @@ impl Assembler {
     }
 
     pub unsafe fn emit_xchg_Register(this: *mut Self, mut dst: Register, mut src: Register, size: i32) {
-        let ensure_space = EnsureSpace::new(this);
+        EnsureSpace::new(this);
         if src.base.op_eq(rax.base) || dst.base.op_eq(rax.base) {
             let other = *if src.base.op_eq(rax.base) { &raw mut dst } else { &raw mut src };
             Self::emit_rex2_or_rex_Register(this, other, size, Self::kRex2Map0);
@@ -3002,14 +3002,14 @@ impl Assembler {
     }
 
     pub unsafe fn emit_xchg(this: *mut Self, dst: Register, src: Operand, size: i32) {
-        let ensure_space = EnsureSpace::new(this);
+        EnsureSpace::new(this);
         Self::emit_rex2_or_rex_Register_Operand(this, dst, src, size, Self::kRex2Map0);
         Self::emit(this, 0x87);
         Self::emit_operand_Register(this, dst, src);
     }
 
     pub unsafe fn store_rax_usize(this: *mut Self, dst: usize, mode: RelocInfo_Mode) {
-        let ensure_space = EnsureSpace::new(this);
+        EnsureSpace::new(this);
         Self::emit(this, 0x48);
         Self::emit(this, 0xA3);
         Self::emit_Immediate64(this, Immediate64::new_usize(dst, mode));
@@ -3027,7 +3027,7 @@ impl Assembler {
     }
 
     pub unsafe fn testb_Register_Register(this: *mut Self, dst: Register, src: Register) {
-        let ensure_space = EnsureSpace::new(this);
+        EnsureSpace::new(this);
         Self::emit_test_Register_Register_i32(this, dst, src, size_of::<i8>() as i32);
     }
 
@@ -3060,7 +3060,7 @@ impl Assembler {
     }
 
     pub unsafe fn emit_test_Register_Register_i32(this: *mut Self, dst: Register, src: Register, mut size: i32) {
-        let ensure_space = EnsureSpace::new(this);
+        EnsureSpace::new(this);
         if size as usize == size_of::<i16>() {
             Self::emit(this, 0x66);
             size = size_of::<i32>() as i32;
@@ -3082,7 +3082,7 @@ impl Assembler {
         } else if is_uint16_i32(mask.value_) {
             size = size_of::<i16>() as i32;
         }
-        let ensure_space = EnsureSpace::new(this);
+        EnsureSpace::new(this);
         let half_word: bool = size as usize == size_of::<i16>();
         if half_word {
             Self::emit(this, 0x66);
@@ -3116,7 +3116,7 @@ impl Assembler {
         } else if is_uint16_i32(mask.value_) {
             size = size_of::<i16>() as i32;
         }
-        let ensure_space = EnsureSpace::new(this);
+        EnsureSpace::new(this);
         let half_word: bool = size as usize == size_of::<i16>();
         if half_word {
             Self::emit(this, 0x66);
@@ -3139,7 +3139,7 @@ impl Assembler {
     }
 
     pub unsafe fn emit_test(this: *mut Self, op: Operand, reg: Register, mut size: i32) {
-        let ensure_space = EnsureSpace::new(this);
+        EnsureSpace::new(this);
         if size as usize == size_of::<i16>() {
             Self::emit(this, 0x66);
             size = size_of::<i32>() as i32;
@@ -3156,310 +3156,310 @@ impl Assembler {
     }
 
     pub unsafe fn fld(this: *mut Self, i: i32) {
-        let ensure_space = EnsureSpace::new(this);
+        EnsureSpace::new(this);
         Self::emit_farith(this, 0xD9, 0xC0, i);
     }
 
     pub unsafe fn fld1(this: *mut Self) {
-        let ensure_space = EnsureSpace::new(this);
+        EnsureSpace::new(this);
         Self::emit(this, 0xD9);
         Self::emit(this, 0xE8);
     }
 
     pub unsafe fn fldz(this: *mut Self) {
-        let ensure_space = EnsureSpace::new(this);
+        EnsureSpace::new(this);
         Self::emit(this, 0xD9);
         Self::emit(this, 0xEE);
     }
 
     pub unsafe fn fldpi(this: *mut Self) {
-        let ensure_space = EnsureSpace::new(this);
+        EnsureSpace::new(this);
         Self::emit(this, 0xD9);
         Self::emit(this, 0xEB);
     }
 
     pub unsafe fn fldln2(this: *mut Self) {
-        let ensure_space = EnsureSpace::new(this);
+        EnsureSpace::new(this);
         Self::emit(this, 0xD9);
         Self::emit(this, 0xED);
     }
 
     pub unsafe fn fld_s(this: *mut Self, adr: Operand) {
-        let ensure_space = EnsureSpace::new(this);
+        EnsureSpace::new(this);
         Self::emit_optional_rex2_or_rex_32_Operand(this, adr, Self::kRex2Map0);
         Self::emit(this, 0xD9);
         Self::emit_operand(this, 0, adr);
     }
 
     pub unsafe fn fld_d(this: *mut Self, adr: Operand) {
-        let ensure_space = EnsureSpace::new(this);
+        EnsureSpace::new(this);
         Self::emit_optional_rex2_or_rex_32_Operand(this, adr, Self::kRex2Map0);
         Self::emit(this, 0xDD);
         Self::emit_operand(this, 0, adr);
     }
 
     pub unsafe fn fstp_s(this: *mut Self, adr: Operand) {
-        let ensure_space = EnsureSpace::new(this);
+        EnsureSpace::new(this);
         Self::emit_optional_rex2_or_rex_32_Operand(this, adr, Self::kRex2Map0);
         Self::emit(this, 0xD9);
         Self::emit_operand(this, 3, adr);
     }
 
     pub unsafe fn fstp_d(this: *mut Self, adr: Operand) {
-        let ensure_space = EnsureSpace::new(this);
+        EnsureSpace::new(this);
         Self::emit_optional_rex2_or_rex_32_Operand(this, adr, Self::kRex2Map0);
         Self::emit(this, 0xDD);
         Self::emit_operand(this, 3, adr);
     }
 
     pub unsafe fn fstp(this: *mut Self, index: i32) {
-        let ensure_space = EnsureSpace::new(this);
+        EnsureSpace::new(this);
         Self::emit_farith(this, 0xDD, 0xD8, index);
     }
 
     pub unsafe fn fild_s(this: *mut Self, adr: Operand) {
-        let ensure_space = EnsureSpace::new(this);
+        EnsureSpace::new(this);
         Self::emit_optional_rex2_or_rex_32_Operand(this, adr, Self::kRex2Map0);
         Self::emit(this, 0xDB);
         Self::emit_operand(this, 0, adr);
     }
 
     pub unsafe fn fild_d(this: *mut Self, adr: Operand) {
-        let ensure_space = EnsureSpace::new(this);
+        EnsureSpace::new(this);
         Self::emit_optional_rex2_or_rex_32_Operand(this, adr, Self::kRex2Map0);
         Self::emit(this, 0xDF);
         Self::emit_operand(this, 5, adr);
     }
 
     pub unsafe fn fistp_s(this: *mut Self, adr: Operand) {
-        let ensure_space = EnsureSpace::new(this);
+        EnsureSpace::new(this);
         Self::emit_optional_rex2_or_rex_32_Operand(this, adr, Self::kRex2Map0);
         Self::emit(this, 0xDB);
         Self::emit_operand(this, 3, adr);
     }
 
     pub unsafe fn fisttp_s(this: *mut Self, adr: Operand) {
-        let ensure_space = EnsureSpace::new(this);
+        EnsureSpace::new(this);
         Self::emit_optional_rex2_or_rex_32_Operand(this, adr, Self::kRex2Map0);
         Self::emit(this, 0xDB);
         Self::emit_operand(this, 1, adr);
     }
 
     pub unsafe fn fisttp_d(this: *mut Self, adr: Operand) {
-        let ensure_space = EnsureSpace::new(this);
+        EnsureSpace::new(this);
         Self::emit_optional_rex2_or_rex_32_Operand(this, adr, Self::kRex2Map0);
         Self::emit(this, 0xDD);
         Self::emit_operand(this, 1, adr);
     }
 
     pub unsafe fn fist_s(this: *mut Self, adr: Operand) {
-        let ensure_space = EnsureSpace::new(this);
+        EnsureSpace::new(this);
         Self::emit_optional_rex2_or_rex_32_Operand(this, adr, Self::kRex2Map0);
         Self::emit(this, 0xDB);
         Self::emit_operand(this, 2, adr);
     }
 
     pub unsafe fn fistp_d(this: *mut Self, adr: Operand) {
-        let ensure_space = EnsureSpace::new(this);
+        EnsureSpace::new(this);
         Self::emit_optional_rex2_or_rex_32_Operand(this, adr, Self::kRex2Map0);
         Self::emit(this, 0xDF);
         Self::emit_operand(this, 7, adr);
     }
 
     pub unsafe fn fabs(this: *mut Self) {
-        let ensure_space = EnsureSpace::new(this);
+        EnsureSpace::new(this);
         Self::emit(this, 0xD9);
         Self::emit(this, 0xE1);
     }
 
     pub unsafe fn fchs(this: *mut Self) {
-        let ensure_space = EnsureSpace::new(this);
+        EnsureSpace::new(this);
         Self::emit(this, 0xD9);
         Self::emit(this, 0xE0);
     }
 
     pub unsafe fn fcos(this: *mut Self) {
-        let ensure_space = EnsureSpace::new(this);
+        EnsureSpace::new(this);
         Self::emit(this, 0xD9);
         Self::emit(this, 0xFF);
     }
 
     pub unsafe fn fsin(this: *mut Self) {
-        let ensure_space = EnsureSpace::new(this);
+        EnsureSpace::new(this);
         Self::emit(this, 0xD9);
         Self::emit(this, 0xFE);
     }
 
     pub unsafe fn fptan(this: *mut Self) {
-        let ensure_space = EnsureSpace::new(this);
+        EnsureSpace::new(this);
         Self::emit(this, 0xD9);
         Self::emit(this, 0xF2);
     }
 
     pub unsafe fn fyl2x(this: *mut Self) {
-        let ensure_space = EnsureSpace::new(this);
+        EnsureSpace::new(this);
         Self::emit(this, 0xD9);
         Self::emit(this, 0xF1);
     }
 
     pub unsafe fn f2xm1(this: *mut Self) {
-        let ensure_space = EnsureSpace::new(this);
+        EnsureSpace::new(this);
         Self::emit(this, 0xD9);
         Self::emit(this, 0xF0);
     }
 
     pub unsafe fn fscale(this: *mut Self) {
-        let ensure_space = EnsureSpace::new(this);
+        EnsureSpace::new(this);
         Self::emit(this, 0xD9);
         Self::emit(this, 0xFD);
     }
 
     pub unsafe fn fninit(this: *mut Self) {
-        let ensure_space = EnsureSpace::new(this);
+        EnsureSpace::new(this);
         Self::emit(this, 0xDB);
         Self::emit(this, 0xE3);
     }
 
     pub unsafe fn fadd(this: *mut Self, i: i32) {
-        let ensure_space = EnsureSpace::new(this);
+        EnsureSpace::new(this);
         Self::emit_farith(this, 0xDC, 0xC0, i);
     }
 
     pub unsafe fn fsub(this: *mut Self, i: i32) {
-        let ensure_space = EnsureSpace::new(this);
+        EnsureSpace::new(this);
         Self::emit_farith(this, 0xDC, 0xE8, i);
     }
 
     pub unsafe fn fisub_s(this: *mut Self, adr: Operand) {
-        let ensure_space = EnsureSpace::new(this);
+        EnsureSpace::new(this);
         Self::emit_optional_rex2_or_rex_32_Operand(this, adr, Self::kRex2Map0);
         Self::emit(this, 0xDA);
         Self::emit_operand(this, 4, adr);
     }
 
     pub unsafe fn fmul(this: *mut Self, i: i32) {
-        let ensure_space = EnsureSpace::new(this);
+        EnsureSpace::new(this);
         Self::emit_farith(this, 0xDC, 0xC8, i);
     }
 
     pub unsafe fn fdiv(this: *mut Self, i: i32) {
-        let ensure_space = EnsureSpace::new(this);
+        EnsureSpace::new(this);
         Self::emit_farith(this, 0xDC, 0xF8, i);
     }
 
     pub unsafe fn faddp(this: *mut Self, i: i32) {
-        let ensure_space = EnsureSpace::new(this);
+        EnsureSpace::new(this);
         Self::emit_farith(this, 0xDE, 0xC0, i);
     }
 
     pub unsafe fn fsubp(this: *mut Self, i: i32) {
-        let ensure_space = EnsureSpace::new(this);
+        EnsureSpace::new(this);
         Self::emit_farith(this, 0xDE, 0xE8, i);
     }
 
     pub unsafe fn fsubrp(this: *mut Self, i: i32) {
-        let ensure_space = EnsureSpace::new(this);
+        EnsureSpace::new(this);
         Self::emit_farith(this, 0xDE, 0xE0, i);
     }
 
     pub unsafe fn fmulp(this: *mut Self, i: i32) {
-        let ensure_space = EnsureSpace::new(this);
+        EnsureSpace::new(this);
         Self::emit_farith(this, 0xDE, 0xC8, i);
     }
 
     pub unsafe fn fdivp(this: *mut Self, i: i32) {
-        let ensure_space = EnsureSpace::new(this);
+        EnsureSpace::new(this);
         Self::emit_farith(this, 0xDE, 0xF8, i);
     }
 
     pub unsafe fn fprem(this: *mut Self) {
-        let ensure_space = EnsureSpace::new(this);
+        EnsureSpace::new(this);
         Self::emit(this, 0xD9);
         Self::emit(this, 0xF8);
     }
 
     pub unsafe fn fprem1(this: *mut Self) {
-        let ensure_space = EnsureSpace::new(this);
+        EnsureSpace::new(this);
         Self::emit(this, 0xD9);
         Self::emit(this, 0xF5);
     }
 
     pub unsafe fn fxch(this: *mut Self, i: i32) {
-        let ensure_space = EnsureSpace::new(this);
+        EnsureSpace::new(this);
         Self::emit_farith(this, 0xD9, 0xC8, i);
     }
 
     pub unsafe fn fincstp(this: *mut Self) {
-        let ensure_space = EnsureSpace::new(this);
+        EnsureSpace::new(this);
         Self::emit(this, 0xD9);
         Self::emit(this, 0xF7);
     }
 
     pub unsafe fn ffree(this: *mut Self, i: i32) {
-        let ensure_space = EnsureSpace::new(this);
+        EnsureSpace::new(this);
         Self::emit_farith(this, 0xDD, 0xC0, i);
     }
 
     pub unsafe fn ftst(this: *mut Self) {
-        let ensure_space = EnsureSpace::new(this);
+        EnsureSpace::new(this);
         Self::emit(this, 0xD9);
         Self::emit(this, 0xE4);
     }
 
     pub unsafe fn fucomp(this: *mut Self, i: i32) {
-        let ensure_space = EnsureSpace::new(this);
+        EnsureSpace::new(this);
         Self::emit_farith(this, 0xDD, 0xE8, i);
     }
 
     pub unsafe fn fucompp(this: *mut Self) {
-        let ensure_space = EnsureSpace::new(this);
+        EnsureSpace::new(this);
         Self::emit(this, 0xDA);
         Self::emit(this, 0xE9);
     }
 
     pub unsafe fn fucomi(this: *mut Self, i: i32) {
-        let ensure_space = EnsureSpace::new(this);
+        EnsureSpace::new(this);
         Self::emit(this, 0xDB);
         Self::emit(this, 0xE8i32.wrapping_add(i) as u8);
     }
 
     pub unsafe fn fucomip(this: *mut Self) {
-        let ensure_space = EnsureSpace::new(this);
+        EnsureSpace::new(this);
         Self::emit(this, 0xDF);
         Self::emit(this, 0xE9);
     }
 
     pub unsafe fn fcompp(this: *mut Self) {
-        let ensure_space = EnsureSpace::new(this);
+        EnsureSpace::new(this);
         Self::emit(this, 0xDE);
         Self::emit(this, 0xD9);
     }
 
     pub unsafe fn fnstsw_ax(this: *mut Self) {
-        let ensure_space = EnsureSpace::new(this);
+        EnsureSpace::new(this);
         Self::emit(this, 0xDF);
         Self::emit(this, 0xE0);
     }
 
     pub unsafe fn fwait(this: *mut Self) {
-        let ensure_space = EnsureSpace::new(this);
+        EnsureSpace::new(this);
         Self::emit(this, 0x9B);
     }
 
     pub unsafe fn frndint(this: *mut Self) {
-        let ensure_space = EnsureSpace::new(this);
+        EnsureSpace::new(this);
         Self::emit(this, 0xD9);
         Self::emit(this, 0xFC);
     }
 
     pub unsafe fn fnclex(this: *mut Self) {
-        let ensure_space = EnsureSpace::new(this);
+        EnsureSpace::new(this);
         Self::emit(this, 0xDB);
         Self::emit(this, 0xE2);
     }
 
     pub unsafe fn sahf(this: *mut Self) {
-        let ensure_space = EnsureSpace::new(this);
+        EnsureSpace::new(this);
         Self::emit(this, 0x9E);
     }
 
@@ -3469,7 +3469,7 @@ impl Assembler {
     }
 
     pub unsafe fn movd_XMMRegister_Register(this: *mut Self, dst: XMMRegister, src: Register) {
-        let ensure_space = EnsureSpace::new(this);
+        EnsureSpace::new(this);
         Self::emit(this, 0x66);
         Self::emit_optional_rex_32_XMMRegister_Register(this, dst, src);
         Self::emit(this, 0x0F);
@@ -3478,7 +3478,7 @@ impl Assembler {
     }
 
     pub unsafe fn movd(this: *mut Self, dst: XMMRegister, src: Operand) {
-        let ensure_space = EnsureSpace::new(this);
+        EnsureSpace::new(this);
         Self::emit(this, 0x66);
         Self::emit_optional_rex_32_XMMRegister_Operand(this, dst, src);
         Self::emit(this, 0x0F);
@@ -3487,7 +3487,7 @@ impl Assembler {
     }
 
     pub unsafe fn movd_Register_XMMRegister(this: *mut Self, dst: Register, src: XMMRegister) {
-        let ensure_space = EnsureSpace::new(this);
+        EnsureSpace::new(this);
         Self::emit(this, 0x66);
         Self::emit_optional_rex_32_XMMRegister_Register(this, src, dst);
         Self::emit(this, 0x0F);
@@ -3496,7 +3496,7 @@ impl Assembler {
     }
 
     pub unsafe fn movq_XMMRegister_Register(this: *mut Self, dst: XMMRegister, src: Register) {
-        let ensure_space = EnsureSpace::new(this);
+        EnsureSpace::new(this);
         Self::emit(this, 0x66);
         Self::emit_rex_64_XMMRegister_Register(this, dst, src);
         Self::emit(this, 0x0F);
@@ -3505,7 +3505,7 @@ impl Assembler {
     }
 
     pub unsafe fn movq_XMMRegister_Operand(this: *mut Self, dst: XMMRegister, src: Operand) {
-        let ensure_space = EnsureSpace::new(this);
+        EnsureSpace::new(this);
         Self::emit(this, 0x66);
         Self::emit_rex_64_XMMRegister_Operand(this, dst, src);
         Self::emit(this, 0x0F);
@@ -3514,7 +3514,7 @@ impl Assembler {
     }
 
     pub unsafe fn movq_Register_XMMRegister(this: *mut Self, dst: Register, src: XMMRegister) {
-        let ensure_space = EnsureSpace::new(this);
+        EnsureSpace::new(this);
         Self::emit(this, 0x66);
         Self::emit_rex_64_XMMRegister_Register(this, src, dst);
         Self::emit(this, 0x0F);
@@ -3523,7 +3523,7 @@ impl Assembler {
     }
 
     pub unsafe fn movq_XMMRegister_XMMRegister(this: *mut Self, dst: XMMRegister, src: XMMRegister) {
-        let ensure_space = EnsureSpace::new(this);
+        EnsureSpace::new(this);
         Self::emit(this, 0xF3);
         Self::emit_optional_rex_32_XMMRegister_XMMRegister(this, dst, src);
         Self::emit(this, 0x0F);
@@ -3532,7 +3532,7 @@ impl Assembler {
     }
 
     pub unsafe fn movdqa(this: *mut Self, dst: Operand, src: XMMRegister) {
-        let ensure_space = EnsureSpace::new(this);
+        EnsureSpace::new(this);
         Self::emit(this, 0x66);
         Self::emit_rex_64_XMMRegister_Operand(this, src, dst);
         Self::emit(this, 0x0F);
@@ -3541,7 +3541,7 @@ impl Assembler {
     }
 
     pub unsafe fn movdqa_XMMRegister_Operand(this: *mut Self, dst: XMMRegister, src: Operand) {
-        let ensure_space = EnsureSpace::new(this);
+        EnsureSpace::new(this);
         Self::emit(this, 0x66);
         Self::emit_rex_64_XMMRegister_Operand(this, dst, src);
         Self::emit(this, 0x0F);
@@ -3550,7 +3550,7 @@ impl Assembler {
     }
 
     pub unsafe fn movdqa_XMMRegister_XMMRegister(this: *mut Self, dst: XMMRegister, src: XMMRegister) {
-        let ensure_space = EnsureSpace::new(this);
+        EnsureSpace::new(this);
         Self::emit(this, 0x66);
         Self::emit_rex_64_XMMRegister_XMMRegister(this, src, dst);
         Self::emit(this, 0x0F);
@@ -3559,7 +3559,7 @@ impl Assembler {
     }
 
     pub unsafe fn movdqu(this: *mut Self, dst: Operand, src: XMMRegister) {
-        let ensure_space = EnsureSpace::new(this);
+        EnsureSpace::new(this);
         Self::emit(this, 0xF3);
         Self::emit_rex_64_XMMRegister_Operand(this, src, dst);
         Self::emit(this, 0x0F);
@@ -3568,7 +3568,7 @@ impl Assembler {
     }
 
     pub unsafe fn movdqu_XMMRegister_Operand(this: *mut Self, dst: XMMRegister, src: Operand) {
-        let ensure_space = EnsureSpace::new(this);
+        EnsureSpace::new(this);
         Self::emit(this, 0xF3);
         Self::emit_rex_64_XMMRegister_Operand(this, dst, src);
         Self::emit(this, 0x0F);
@@ -3577,7 +3577,7 @@ impl Assembler {
     }
 
     pub unsafe fn movdqu_XMMRegister_XMMRegister(this: *mut Self, dst: XMMRegister, src: XMMRegister) {
-        let ensure_space = EnsureSpace::new(this);
+        EnsureSpace::new(this);
         Self::emit(this, 0xF3);
         Self::emit_rex_64_XMMRegister_XMMRegister(this, dst, src);
         Self::emit(this, 0x0F);
@@ -3586,7 +3586,7 @@ impl Assembler {
     }
 
     pub unsafe fn pinsrw_Register(this: *mut Self, dst: XMMRegister, src: Register, imm8: u8) {
-        let ensure_space = EnsureSpace::new(this);
+        EnsureSpace::new(this);
         Self::emit(this, 0x66);
         Self::emit_optional_rex_32_XMMRegister_Register(this, dst, src);
         Self::emit(this, 0x0F);
@@ -3596,7 +3596,7 @@ impl Assembler {
     }
 
     pub unsafe fn pinsrw(this: *mut Self, dst: XMMRegister, src: Operand, imm8: u8) {
-        let ensure_space = EnsureSpace::new(this);
+        EnsureSpace::new(this);
         Self::emit(this, 0x66);
         Self::emit_optional_rex_32_XMMRegister_Operand(this, dst, src);
         Self::emit(this, 0x0F);
@@ -3606,7 +3606,7 @@ impl Assembler {
     }
 
     pub unsafe fn pextrq(this: *mut Self, dst: Register, src: XMMRegister, imm8: i8) {
-        let ensure_space = EnsureSpace::new(this);
+        EnsureSpace::new(this);
         Self::emit(this, 0x66);
         Self::emit_rex_64_XMMRegister_Register(this, src, dst);
         Self::emit(this, 0x0F);
@@ -3617,7 +3617,7 @@ impl Assembler {
     }
 
     pub unsafe fn pinsrq_Register(this: *mut Self, dst: XMMRegister, src: Register, imm8: u8) {
-        let ensure_space = EnsureSpace::new(this);
+        EnsureSpace::new(this);
         Self::emit(this, 0x66);
         Self::emit_rex_64_XMMRegister_Register(this, dst, src);
         Self::emit(this, 0x0F);
@@ -3628,7 +3628,7 @@ impl Assembler {
     }
 
     pub unsafe fn pinsrq(this: *mut Self, dst: XMMRegister, src: Operand, imm8: u8) {
-        let ensure_space = EnsureSpace::new(this);
+        EnsureSpace::new(this);
         Self::emit(this, 0x66);
         Self::emit_rex_64_XMMRegister_Operand(this, dst, src);
         Self::emit(this, 0x0F);
@@ -3667,7 +3667,7 @@ impl Assembler {
     }
 
     pub unsafe fn movsd(this: *mut Self, dst: Operand, src: XMMRegister) {
-        let ensure_space = EnsureSpace::new(this);
+        EnsureSpace::new(this);
         Self::emit(this, 0xF2);
         Self::emit_optional_rex_32_XMMRegister_Operand(this, src, dst);
         Self::emit(this, 0x0F);
@@ -3676,7 +3676,7 @@ impl Assembler {
     }
 
     pub unsafe fn movsd_XMMRegister_XMMRegister(this: *mut Self, dst: XMMRegister, src: XMMRegister) {
-        let ensure_space = EnsureSpace::new(this);
+        EnsureSpace::new(this);
         Self::emit(this, 0xF2);
         Self::emit_optional_rex_32_XMMRegister_XMMRegister(this, dst, src);
         Self::emit(this, 0x0F);
@@ -3685,7 +3685,7 @@ impl Assembler {
     }
 
     pub unsafe fn movsd_XMMRegister_Operand(this: *mut Self, dst: XMMRegister, src: Operand) {
-        let ensure_space = EnsureSpace::new(this);
+        EnsureSpace::new(this);
         Self::emit(this, 0xF2);
         Self::emit_optional_rex_32_XMMRegister_Operand(this, dst, src);
         Self::emit(this, 0x0F);
@@ -3694,7 +3694,7 @@ impl Assembler {
     }
 
     pub unsafe fn movaps_XMMRegister(this: *mut Self, dst: XMMRegister, src: XMMRegister) {
-        let ensure_space = EnsureSpace::new(this);
+        EnsureSpace::new(this);
         Self::emit_optional_rex_32_XMMRegister_XMMRegister(this, dst, src);
         Self::emit(this, 0x0F);
         Self::emit(this, 0x28);
@@ -3702,7 +3702,7 @@ impl Assembler {
     }
 
     pub unsafe fn movaps(this: *mut Self, dst: XMMRegister, src: Operand) {
-        let ensure_space = EnsureSpace::new(this);
+        EnsureSpace::new(this);
         Self::emit_optional_rex_32_XMMRegister_Operand(this, dst, src);
         Self::emit(this, 0x0F);
         Self::emit(this, 0x28);
@@ -3710,7 +3710,7 @@ impl Assembler {
     }
 
     pub unsafe fn shufps(this: *mut Self, dst: XMMRegister, src: XMMRegister, imm8: u8) {
-        let ensure_space = EnsureSpace::new(this);
+        EnsureSpace::new(this);
         Self::emit_optional_rex_32_XMMRegister_XMMRegister(this, dst, src);
         Self::emit(this, 0x0F);
         Self::emit(this, 0xC6);
@@ -3719,7 +3719,7 @@ impl Assembler {
     }
 
     pub unsafe fn shufpd(this: *mut Self, dst: XMMRegister, src: XMMRegister, imm8: u8) {
-        let ensure_space = EnsureSpace::new(this);
+        EnsureSpace::new(this);
         Self::emit(this, 0x66);
         Self::emit_optional_rex_32_XMMRegister_XMMRegister(this, dst, src);
         Self::emit(this, 0x0F);
@@ -3729,7 +3729,7 @@ impl Assembler {
     }
 
     pub unsafe fn movapd(this: *mut Self, dst: XMMRegister, src: XMMRegister) {
-        let ensure_space = EnsureSpace::new(this);
+        EnsureSpace::new(this);
         Self::emit(this, 0x66);
         Self::emit_optional_rex_32_XMMRegister_XMMRegister(this, dst, src);
         Self::emit(this, 0x0F);
@@ -3738,7 +3738,7 @@ impl Assembler {
     }
 
     pub unsafe fn movupd_XMMRegister(this: *mut Self, dst: XMMRegister, src: Operand) {
-        let ensure_space = EnsureSpace::new(this);
+        EnsureSpace::new(this);
         Self::emit(this, 0x66);
         Self::emit_optional_rex_32_XMMRegister_Operand(this, dst, src);
         Self::emit(this, 0x0F);
@@ -3747,7 +3747,7 @@ impl Assembler {
     }
 
     pub unsafe fn movupd(this: *mut Self, dst: Operand, src: XMMRegister) {
-        let ensure_space = EnsureSpace::new(this);
+        EnsureSpace::new(this);
         Self::emit(this, 0x66);
         Self::emit_optional_rex_32_XMMRegister_Operand(this, src, dst);
         Self::emit(this, 0x0F);
@@ -3756,7 +3756,7 @@ impl Assembler {
     }
 
     pub unsafe fn ucomiss_XMMRegister(this: *mut Self, dst: XMMRegister, src: XMMRegister) {
-        let ensure_space = EnsureSpace::new(this);
+        EnsureSpace::new(this);
         Self::emit_optional_rex_32_XMMRegister_XMMRegister(this, dst, src);
         Self::emit(this, 0x0F);
         Self::emit(this, 0x2E);
@@ -3764,7 +3764,7 @@ impl Assembler {
     }
 
     pub unsafe fn ucomiss(this: *mut Self, dst: XMMRegister, src: Operand) {
-        let ensure_space = EnsureSpace::new(this);
+        EnsureSpace::new(this);
         Self::emit_optional_rex_32_XMMRegister_Operand(this, dst, src);
         Self::emit(this, 0x0F);
         Self::emit(this, 0x2E);
@@ -3772,7 +3772,7 @@ impl Assembler {
     }
 
     pub unsafe fn movss_XMMRegister_XMMRegister(this: *mut Self, dst: XMMRegister, src: XMMRegister) {
-        let ensure_space = EnsureSpace::new(this);
+        EnsureSpace::new(this);
         Self::emit(this, 0xF3);
         Self::emit_optional_rex_32_XMMRegister_XMMRegister(this, dst, src);
         Self::emit(this, 0x0F);
@@ -3781,7 +3781,7 @@ impl Assembler {
     }
 
     pub unsafe fn movss_XMMRegister_Operand(this: *mut Self, dst: XMMRegister, src: Operand) {
-        let ensure_space = EnsureSpace::new(this);
+        EnsureSpace::new(this);
         Self::emit(this, 0xF3);
         Self::emit_optional_rex_32_XMMRegister_Operand(this, dst, src);
         Self::emit(this, 0x0F);
@@ -3790,7 +3790,7 @@ impl Assembler {
     }
 
     pub unsafe fn movss(this: *mut Self, src: Operand, dst: XMMRegister) {
-        let ensure_space = EnsureSpace::new(this);
+        EnsureSpace::new(this);
         Self::emit(this, 0xF3);
         Self::emit_optional_rex_32_XMMRegister_Operand(this, dst, src);
         Self::emit(this, 0x0F);
@@ -3799,7 +3799,7 @@ impl Assembler {
     }
 
     pub unsafe fn movlps_XMMRegister(this: *mut Self, dst: XMMRegister, src: Operand) {
-        let ensure_space = EnsureSpace::new(this);
+        EnsureSpace::new(this);
         Self::emit_optional_rex_32_XMMRegister_Operand(this, dst, src);
         Self::emit(this, 0x0F);
         Self::emit(this, 0x12);
@@ -3807,7 +3807,7 @@ impl Assembler {
     }
 
     pub unsafe fn movlps(this: *mut Self, src: Operand, dst: XMMRegister) {
-        let ensure_space = EnsureSpace::new(this);
+        EnsureSpace::new(this);
         Self::emit_optional_rex_32_XMMRegister_Operand(this, dst, src);
         Self::emit(this, 0x0F);
         Self::emit(this, 0x13);
@@ -3815,7 +3815,7 @@ impl Assembler {
     }
 
     pub unsafe fn movhps_XMMRegister(this: *mut Self, dst: XMMRegister, src: Operand) {
-        let ensure_space = EnsureSpace::new(this);
+        EnsureSpace::new(this);
         Self::emit_optional_rex_32_XMMRegister_Operand(this, dst, src);
         Self::emit(this, 0x0F);
         Self::emit(this, 0x16);
@@ -3823,7 +3823,7 @@ impl Assembler {
     }
 
     pub unsafe fn movhps(this: *mut Self, src: Operand, dst: XMMRegister) {
-        let ensure_space = EnsureSpace::new(this);
+        EnsureSpace::new(this);
         Self::emit_optional_rex_32_XMMRegister_Operand(this, dst, src);
         Self::emit(this, 0x0F);
         Self::emit(this, 0x17);
@@ -3831,7 +3831,7 @@ impl Assembler {
     }
 
     pub unsafe fn cmpps_XMMRegister(this: *mut Self, dst: XMMRegister, src: XMMRegister, cmp: i8) {
-        let ensure_space = EnsureSpace::new(this);
+        EnsureSpace::new(this);
         Self::emit_optional_rex_32_XMMRegister_XMMRegister(this, dst, src);
         Self::emit(this, 0x0F);
         Self::emit(this, 0xC2);
@@ -3840,7 +3840,7 @@ impl Assembler {
     }
 
     pub unsafe fn cmpps(this: *mut Self, dst: XMMRegister, src: Operand, cmp: i8) {
-        let ensure_space = EnsureSpace::new(this);
+        EnsureSpace::new(this);
         Self::emit_optional_rex_32_XMMRegister_Operand(this, dst, src);
         Self::emit(this, 0x0F);
         Self::emit(this, 0xC2);
@@ -3849,7 +3849,7 @@ impl Assembler {
     }
 
     pub unsafe fn cmppd_XMMRegister(this: *mut Self, dst: XMMRegister, src: XMMRegister, cmp: i8) {
-        let ensure_space = EnsureSpace::new(this);
+        EnsureSpace::new(this);
         Self::emit(this, 0x66);
         Self::emit_optional_rex_32_XMMRegister_XMMRegister(this, dst, src);
         Self::emit(this, 0x0F);
@@ -3859,7 +3859,7 @@ impl Assembler {
     }
 
     pub unsafe fn cmppd(this: *mut Self, dst: XMMRegister, src: Operand, cmp: i8) {
-        let ensure_space = EnsureSpace::new(this);
+        EnsureSpace::new(this);
         Self::emit(this, 0x66);
         Self::emit_optional_rex_32_XMMRegister_Operand(this, dst, src);
         Self::emit(this, 0x0F);
@@ -3873,7 +3873,7 @@ impl Assembler {
     }
 
     pub unsafe fn cvttss2si(this: *mut Self, dst: Register, src: Operand) {
-        let ensure_space = EnsureSpace::new(this);
+        EnsureSpace::new(this);
         Self::emit(this, 0xF3);
         Self::emit_optional_rex_32_Register_Operand(this, dst, src);
         Self::emit(this, 0x0F);
@@ -3882,7 +3882,7 @@ impl Assembler {
     }
 
     pub unsafe fn cvttss2si_XMMRegister(this: *mut Self, dst: Register, src: XMMRegister) {
-        let ensure_space = EnsureSpace::new(this);
+        EnsureSpace::new(this);
         Self::emit(this, 0xF3);
         Self::emit_optional_rex_32_Register_XMMRegister(this, dst, src);
         Self::emit(this, 0x0F);
@@ -3891,7 +3891,7 @@ impl Assembler {
     }
 
     pub unsafe fn cvttsd2si(this: *mut Self, dst: Register, src: Operand) {
-        let ensure_space = EnsureSpace::new(this);
+        EnsureSpace::new(this);
         Self::emit(this, 0xF2);
         Self::emit_optional_rex_32_Register_Operand(this, dst, src);
         Self::emit(this, 0x0F);
@@ -3900,7 +3900,7 @@ impl Assembler {
     }
 
     pub unsafe fn cvttsd2si_XMMRegister(this: *mut Self, dst: Register, src: XMMRegister) {
-        let ensure_space = EnsureSpace::new(this);
+        EnsureSpace::new(this);
         Self::emit(this, 0xF2);
         Self::emit_optional_rex_32_Register_XMMRegister(this, dst, src);
         Self::emit(this, 0x0F);
@@ -3909,7 +3909,7 @@ impl Assembler {
     }
 
     pub unsafe fn cvttss2siq_XMMRegister(this: *mut Self, dst: Register, src: XMMRegister) {
-        let ensure_space = EnsureSpace::new(this);
+        EnsureSpace::new(this);
         Self::emit(this, 0xF3);
         Self::emit_rex_64_Register_XMMRegister(this, dst, src);
         Self::emit(this, 0x0F);
@@ -3918,7 +3918,7 @@ impl Assembler {
     }
 
     pub unsafe fn cvttss2siq(this: *mut Self, dst: Register, src: Operand) {
-        let ensure_space = EnsureSpace::new(this);
+        EnsureSpace::new(this);
         Self::emit(this, 0xF3);
         Self::emit_rex_64_Register_Operand(this, dst, src);
         Self::emit(this, 0x0F);
@@ -3927,7 +3927,7 @@ impl Assembler {
     }
 
     pub unsafe fn cvttsd2siq_XMMRegister(this: *mut Self, dst: Register, src: XMMRegister) {
-        let ensure_space = EnsureSpace::new(this);
+        EnsureSpace::new(this);
         Self::emit(this, 0xF2);
         Self::emit_rex_64_Register_XMMRegister(this, dst, src);
         Self::emit(this, 0x0F);
@@ -3936,7 +3936,7 @@ impl Assembler {
     }
 
     pub unsafe fn cvttsd2siq(this: *mut Self, dst: Register, src: Operand) {
-        let ensure_space = EnsureSpace::new(this);
+        EnsureSpace::new(this);
         Self::emit(this, 0xF2);
         Self::emit_rex_64_Register_Operand(this, dst, src);
         Self::emit(this, 0x0F);
@@ -3945,7 +3945,7 @@ impl Assembler {
     }
 
     pub unsafe fn cvttps2dq(this: *mut Self, dst: XMMRegister, src: Operand) {
-        let ensure_space = EnsureSpace::new(this);
+        EnsureSpace::new(this);
         Self::emit(this, 0xF3);
         Self::emit_rex_64_XMMRegister_Operand(this, dst, src);
         Self::emit(this, 0x0F);
@@ -3954,7 +3954,7 @@ impl Assembler {
     }
 
     pub unsafe fn cvttps2dq_XMMRegister(this: *mut Self, dst: XMMRegister, src: XMMRegister) {
-        let ensure_space = EnsureSpace::new(this);
+        EnsureSpace::new(this);
         Self::emit(this, 0xF3);
         Self::emit_rex_64_XMMRegister_XMMRegister(this, dst, src);
         Self::emit(this, 0x0F);
@@ -3963,7 +3963,7 @@ impl Assembler {
     }
 
     pub unsafe fn cvtlsi2sd(this: *mut Self, dst: XMMRegister, src: Operand) {
-        let ensure_space = EnsureSpace::new(this);
+        EnsureSpace::new(this);
         Self::emit(this, 0xF2);
         Self::emit_optional_rex_32_XMMRegister_Operand(this, dst, src);
         Self::emit(this, 0x0F);
@@ -3972,7 +3972,7 @@ impl Assembler {
     }
 
     pub unsafe fn cvtlsi2sd_Register(this: *mut Self, dst: XMMRegister, src: Register) {
-        let ensure_space = EnsureSpace::new(this);
+        EnsureSpace::new(this);
         Self::emit(this, 0xF2);
         Self::emit_optional_rex_32_XMMRegister_Register(this, dst, src);
         Self::emit(this, 0x0F);
@@ -3981,7 +3981,7 @@ impl Assembler {
     }
 
     pub unsafe fn cvtlsi2ss(this: *mut Self, dst: XMMRegister, src: Operand) {
-        let ensure_space = EnsureSpace::new(this);
+        EnsureSpace::new(this);
         Self::emit(this, 0xF3);
         Self::emit_optional_rex_32_XMMRegister_Operand(this, dst, src);
         Self::emit(this, 0x0F);
@@ -3990,7 +3990,7 @@ impl Assembler {
     }
 
     pub unsafe fn cvtlsi2ss_Register(this: *mut Self, dst: XMMRegister, src: Register) {
-        let ensure_space = EnsureSpace::new(this);
+        EnsureSpace::new(this);
         Self::emit(this, 0xF3);
         Self::emit_optional_rex_32_XMMRegister_Register(this, dst, src);
         Self::emit(this, 0x0F);
@@ -3999,7 +3999,7 @@ impl Assembler {
     }
 
     pub unsafe fn cvtqsi2ss(this: *mut Self, dst: XMMRegister, src: Operand) {
-        let ensure_space = EnsureSpace::new(this);
+        EnsureSpace::new(this);
         Self::emit(this, 0xF3);
         Self::emit_rex_64_XMMRegister_Operand(this, dst, src);
         Self::emit(this, 0x0F);
@@ -4008,7 +4008,7 @@ impl Assembler {
     }
 
     pub unsafe fn cvtqsi2ss_Register(this: *mut Self, dst: XMMRegister, src: Register) {
-        let ensure_space = EnsureSpace::new(this);
+        EnsureSpace::new(this);
         Self::emit(this, 0xF3);
         Self::emit_rex_64_XMMRegister_Register(this, dst, src);
         Self::emit(this, 0x0F);
@@ -4017,7 +4017,7 @@ impl Assembler {
     }
 
     pub unsafe fn cvtqsi2sd(this: *mut Self, dst: XMMRegister, src: Operand) {
-        let ensure_space = EnsureSpace::new(this);
+        EnsureSpace::new(this);
         Self::emit(this, 0xF2);
         Self::emit_rex_64_XMMRegister_Operand(this, dst, src);
         Self::emit(this, 0x0F);
@@ -4026,7 +4026,7 @@ impl Assembler {
     }
 
     pub unsafe fn cvtqsi2sd_Register(this: *mut Self, dst: XMMRegister, src: Register) {
-        let ensure_space = EnsureSpace::new(this);
+        EnsureSpace::new(this);
         Self::emit(this, 0xF2);
         Self::emit_rex_64_XMMRegister_Register(this, dst, src);
         Self::emit(this, 0x0F);
@@ -4035,7 +4035,7 @@ impl Assembler {
     }
 
     pub unsafe fn cvtsd2si(this: *mut Self, dst: Register, src: XMMRegister) {
-        let ensure_space = EnsureSpace::new(this);
+        EnsureSpace::new(this);
         Self::emit(this, 0xF2);
         Self::emit_optional_rex_32_Register_XMMRegister(this, dst, src);
         Self::emit(this, 0x0F);
@@ -4044,7 +4044,7 @@ impl Assembler {
     }
 
     pub unsafe fn cvtsd2siq(this: *mut Self, dst: Register, src: XMMRegister) {
-        let ensure_space = EnsureSpace::new(this);
+        EnsureSpace::new(this);
         Self::emit(this, 0xF2);
         Self::emit_rex_64_Register_XMMRegister(this, dst, src);
         Self::emit(this, 0x0F);
@@ -4053,7 +4053,7 @@ impl Assembler {
     }
 
     pub unsafe fn haddps_XMMRegister(this: *mut Self, dst: XMMRegister, src: XMMRegister) {
-        let ensure_space = EnsureSpace::new(this);
+        EnsureSpace::new(this);
         Self::emit(this, 0xF2);
         Self::emit_optional_rex_32_XMMRegister_XMMRegister(this, dst, src);
         Self::emit(this, 0x0F);
@@ -4062,7 +4062,7 @@ impl Assembler {
     }
 
     pub unsafe fn haddps(this: *mut Self, dst: XMMRegister, src: Operand) {
-        let ensure_space = EnsureSpace::new(this);
+        EnsureSpace::new(this);
         Self::emit(this, 0xF2);
         Self::emit_optional_rex_32_XMMRegister_Operand(this, dst, src);
         Self::emit(this, 0x0F);
@@ -4071,7 +4071,7 @@ impl Assembler {
     }
 
     pub unsafe fn cmpeqss(this: *mut Self, dst: XMMRegister, src: XMMRegister) {
-        let ensure_space = EnsureSpace::new(this);
+        EnsureSpace::new(this);
         Self::emit(this, 0xF3);
         Self::emit_optional_rex_32_XMMRegister_XMMRegister(this, dst, src);
         Self::emit(this, 0x0F);
@@ -4081,7 +4081,7 @@ impl Assembler {
     }
 
     pub unsafe fn cmpeqsd(this: *mut Self, dst: XMMRegister, src: XMMRegister) {
-        let ensure_space = EnsureSpace::new(this);
+        EnsureSpace::new(this);
         Self::emit(this, 0xF2);
         Self::emit_optional_rex_32_XMMRegister_XMMRegister(this, dst, src);
         Self::emit(this, 0x0F);
@@ -4091,7 +4091,7 @@ impl Assembler {
     }
 
     pub unsafe fn cmpltsd(this: *mut Self, dst: XMMRegister, src: XMMRegister) {
-        let ensure_space = EnsureSpace::new(this);
+        EnsureSpace::new(this);
         Self::emit(this, 0xF2);
         Self::emit_optional_rex_32_XMMRegister_XMMRegister(this, dst, src);
         Self::emit(this, 0x0F);
@@ -4137,7 +4137,7 @@ impl Assembler {
     }
 
     pub unsafe fn movmskpd(this: *mut Self, dst: Register, src: XMMRegister) {
-        let ensure_space = EnsureSpace::new(this);
+        EnsureSpace::new(this);
         Self::emit(this, 0x66);
         Self::emit_optional_rex_32_Register_XMMRegister(this, dst, src);
         Self::emit(this, 0x0F);
@@ -4146,7 +4146,7 @@ impl Assembler {
     }
 
     pub unsafe fn movmskps(this: *mut Self, dst: Register, src: XMMRegister) {
-        let ensure_space = EnsureSpace::new(this);
+        EnsureSpace::new(this);
         Self::emit_optional_rex_32_Register_XMMRegister(this, dst, src);
         Self::emit(this, 0x0F);
         Self::emit(this, 0x50);
@@ -4154,7 +4154,7 @@ impl Assembler {
     }
 
     pub unsafe fn pmovmskb(this: *mut Self, dst: Register, src: XMMRegister) {
-        let ensure_space = EnsureSpace::new(this);
+        EnsureSpace::new(this);
         Self::emit(this, 0x66);
         Self::emit_optional_rex_32_Register_XMMRegister(this, dst, src);
         Self::emit(this, 0x0F);
@@ -4163,7 +4163,7 @@ impl Assembler {
     }
 
     pub unsafe fn vmovddup(this: *mut Self, dst: XMMRegister, src: Operand) {
-        let ensure_space = EnsureSpace::new(this);
+        EnsureSpace::new(this);
         Self::emit_vex_prefix_XMMRegister_XMMRegister_Operand_VectorLength_SI(
             this,
             dst,
@@ -4179,7 +4179,7 @@ impl Assembler {
     }
 
     pub unsafe fn vmovddup_XMMRegister(this: *mut Self, dst: XMMRegister, src: XMMRegister) {
-        let ensure_space = EnsureSpace::new(this);
+        EnsureSpace::new(this);
         Self::emit_vex_prefix_XMMRegister_XMMRegister_XMMRegister_VectorLengt(
             this,
             dst,
@@ -4195,7 +4195,7 @@ impl Assembler {
     }
 
     pub unsafe fn vmovshdup(this: *mut Self, dst: XMMRegister, src: XMMRegister) {
-        let ensure_space = EnsureSpace::new(this);
+        EnsureSpace::new(this);
         Self::emit_vex_prefix_XMMRegister_XMMRegister_XMMRegister_VectorLengt(
             this,
             dst,
@@ -4211,7 +4211,7 @@ impl Assembler {
     }
 
     pub unsafe fn vmovddup_YMMRegister_Operand(this: *mut Self, dst: YMMRegister, src: Operand) {
-        let ensure_space = EnsureSpace::new(this);
+        EnsureSpace::new(this);
         Self::emit_vex_prefix_XMMRegister_XMMRegister_Operand_VectorLength_SI(
             this,
             dst.base,
@@ -4227,7 +4227,7 @@ impl Assembler {
     }
 
     pub unsafe fn vmovddup_YMMRegister_YMMRegister(this: *mut Self, dst: YMMRegister, src: YMMRegister) {
-        let ensure_space = EnsureSpace::new(this);
+        EnsureSpace::new(this);
         Self::emit_vex_prefix_XMMRegister_XMMRegister_XMMRegister_VectorLengt(
             this,
             dst.base,
@@ -4243,7 +4243,7 @@ impl Assembler {
     }
 
     pub unsafe fn vmovshdup_YMMRegister(this: *mut Self, dst: YMMRegister, src: YMMRegister) {
-        let ensure_space = EnsureSpace::new(this);
+        EnsureSpace::new(this);
         Self::emit_vex_prefix_XMMRegister_XMMRegister_XMMRegister_VectorLengt(
             this,
             dst.base,
@@ -4259,7 +4259,7 @@ impl Assembler {
     }
 
     pub unsafe fn vbroadcastss(this: *mut Self, dst: XMMRegister, src: Operand) {
-        let ensure_space = EnsureSpace::new(this);
+        EnsureSpace::new(this);
         Self::emit_vex_prefix_XMMRegister_XMMRegister_Operand_VectorLength_SI(
             this,
             dst,
@@ -4275,7 +4275,7 @@ impl Assembler {
     }
 
     pub unsafe fn vbroadcastss_XMMRegister(this: *mut Self, dst: XMMRegister, src: XMMRegister) {
-        let ensure_space = EnsureSpace::new(this);
+        EnsureSpace::new(this);
         Self::emit_vex_prefix_XMMRegister_XMMRegister_XMMRegister_VectorLengt(
             this,
             dst,
@@ -4291,7 +4291,7 @@ impl Assembler {
     }
 
     pub unsafe fn vbroadcastss_YMMRegister_Operand(this: *mut Self, dst: YMMRegister, src: Operand) {
-        let ensure_space = EnsureSpace::new(this);
+        EnsureSpace::new(this);
         Self::emit_vex_prefix_XMMRegister_XMMRegister_Operand_VectorLength_SI(
             this,
             dst.base,
@@ -4307,7 +4307,7 @@ impl Assembler {
     }
 
     pub unsafe fn vbroadcastss_YMMRegister_XMMRegister(this: *mut Self, dst: YMMRegister, src: XMMRegister) {
-        let ensure_space = EnsureSpace::new(this);
+        EnsureSpace::new(this);
         Self::emit_vex_prefix_XMMRegister_XMMRegister_XMMRegister_VectorLengt(
             this,
             dst.base,
@@ -4323,7 +4323,7 @@ impl Assembler {
     }
 
     pub unsafe fn vbroadcastsd(this: *mut Self, dst: YMMRegister, src: Operand) {
-        let ensure_space = EnsureSpace::new(this);
+        EnsureSpace::new(this);
         Self::emit_vex_prefix_XMMRegister_XMMRegister_Operand_VectorLength_SI(
             this,
             dst.base,
@@ -4339,7 +4339,7 @@ impl Assembler {
     }
 
     pub unsafe fn vbroadcastsd_XMMRegister(this: *mut Self, dst: YMMRegister, src: XMMRegister) {
-        let ensure_space = EnsureSpace::new(this);
+        EnsureSpace::new(this);
         Self::emit_vex_prefix_XMMRegister_XMMRegister_XMMRegister_VectorLengt(
             this,
             dst.base,
@@ -4355,7 +4355,7 @@ impl Assembler {
     }
 
     pub unsafe fn vinserti128(this: *mut Self, dst: YMMRegister, src1: YMMRegister, src2: XMMRegister, imm8: u8) {
-        let ensure_space = EnsureSpace::new(this);
+        EnsureSpace::new(this);
         Self::emit_vex_prefix_XMMRegister_XMMRegister_XMMRegister_VectorLengt(
             this,
             dst.base,
@@ -4372,7 +4372,7 @@ impl Assembler {
     }
 
     pub unsafe fn vperm2f128(this: *mut Self, dst: YMMRegister, src1: YMMRegister, src2: YMMRegister, imm8: u8) {
-        let ensure_space = EnsureSpace::new(this);
+        EnsureSpace::new(this);
         Self::emit_vex_prefix_XMMRegister_XMMRegister_XMMRegister_VectorLengt(
             this,
             dst.base,
@@ -4389,7 +4389,7 @@ impl Assembler {
     }
 
     pub unsafe fn vextractf128(this: *mut Self, dst: XMMRegister, src: YMMRegister, imm8: u8) {
-        let ensure_space = EnsureSpace::new(this);
+        EnsureSpace::new(this);
         Self::emit_vex_prefix_XMMRegister_XMMRegister_XMMRegister_VectorLengt(
             this,
             src.base,
@@ -4416,7 +4416,7 @@ impl Assembler {
         m: Assembler_LeadingOpcode,
         w: Assembler_VexW,
     ) {
-        let ensure_space = EnsureSpace::new(this);
+        EnsureSpace::new(this);
         Self::emit_vex_prefix_XMMRegister_XMMRegister_Operand_VectorLength_SI(this, dst, src1, src2, l, pp, m, w);
         Self::emit(this, op);
         Self::emit_sse_operand_XMMRegister_Operand(this, dst, src2);
@@ -4433,7 +4433,7 @@ impl Assembler {
         m: Assembler_LeadingOpcode,
         w: Assembler_VexW,
     ) {
-        let ensure_space = EnsureSpace::new(this);
+        EnsureSpace::new(this);
         Self::emit_vex_prefix_XMMRegister_XMMRegister_XMMRegister_VectorLengt(this, dst, src1, src2, l, pp, m, w);
         Self::emit(this, op);
         Self::emit_sse_operand_XMMRegister(this, dst, src2);
@@ -4450,7 +4450,7 @@ impl Assembler {
         m: Assembler_LeadingOpcode,
         w: Assembler_VexW,
     ) {
-        let ensure_space = EnsureSpace::new(this);
+        EnsureSpace::new(this);
         Self::emit_vex_prefix_XMMRegister_XMMRegister_Operand_VectorLength_SI(
             this, dst.base, src1.base, src2, l, pp, m, w,
         );
@@ -4469,7 +4469,7 @@ impl Assembler {
         m: Assembler_LeadingOpcode,
         w: Assembler_VexW,
     ) {
-        let ensure_space = EnsureSpace::new(this);
+        EnsureSpace::new(this);
         Self::emit_vex_prefix_XMMRegister_XMMRegister_XMMRegister_VectorLengt(
             this, dst.base, src1.base, src2.base, l, pp, m, w,
         );
@@ -4478,7 +4478,7 @@ impl Assembler {
     }
 
     pub unsafe fn vmovd_XMMRegister_Register(this: *mut Self, dst: XMMRegister, src: Register) {
-        let ensure_space = EnsureSpace::new(this);
+        EnsureSpace::new(this);
         let isrc = RegisterBase_XMMRegister_16::from_code(src.base.code());
         Self::emit_vex_prefix_XMMRegister_XMMRegister_XMMRegister_VectorLengt(
             this,
@@ -4495,7 +4495,7 @@ impl Assembler {
     }
 
     pub unsafe fn vmovd(this: *mut Self, dst: XMMRegister, src: Operand) {
-        let ensure_space = EnsureSpace::new(this);
+        EnsureSpace::new(this);
         Self::emit_vex_prefix_XMMRegister_XMMRegister_Operand_VectorLength_SI(
             this,
             dst,
@@ -4511,7 +4511,7 @@ impl Assembler {
     }
 
     pub unsafe fn vmovd_Register_XMMRegister(this: *mut Self, dst: Register, src: XMMRegister) {
-        let ensure_space = EnsureSpace::new(this);
+        EnsureSpace::new(this);
         let idst = RegisterBase_XMMRegister_16::from_code(dst.base.code());
         Self::emit_vex_prefix_XMMRegister_XMMRegister_XMMRegister_VectorLengt(
             this,
@@ -4528,7 +4528,7 @@ impl Assembler {
     }
 
     pub unsafe fn vmovq_XMMRegister_Register(this: *mut Self, dst: XMMRegister, src: Register) {
-        let ensure_space = EnsureSpace::new(this);
+        EnsureSpace::new(this);
         let isrc = RegisterBase_XMMRegister_16::from_code(src.base.code());
         Self::emit_vex_prefix_XMMRegister_XMMRegister_XMMRegister_VectorLengt(
             this,
@@ -4545,7 +4545,7 @@ impl Assembler {
     }
 
     pub unsafe fn vmovq(this: *mut Self, dst: XMMRegister, src: Operand) {
-        let ensure_space = EnsureSpace::new(this);
+        EnsureSpace::new(this);
         Self::emit_vex_prefix_XMMRegister_XMMRegister_Operand_VectorLength_SI(
             this,
             dst,
@@ -4561,7 +4561,7 @@ impl Assembler {
     }
 
     pub unsafe fn vmovq_Register_XMMRegister(this: *mut Self, dst: Register, src: XMMRegister) {
-        let ensure_space = EnsureSpace::new(this);
+        EnsureSpace::new(this);
         let idst = RegisterBase_XMMRegister_16::from_code(dst.base.code());
         Self::emit_vex_prefix_XMMRegister_XMMRegister_XMMRegister_VectorLengt(
             this,
@@ -4578,7 +4578,7 @@ impl Assembler {
     }
 
     pub unsafe fn vmovdqa(this: *mut Self, dst: XMMRegister, src: Operand) {
-        let ensure_space = EnsureSpace::new(this);
+        EnsureSpace::new(this);
         Self::emit_vex_prefix_XMMRegister_XMMRegister_Operand_VectorLength_SI(
             this,
             dst,
@@ -4594,7 +4594,7 @@ impl Assembler {
     }
 
     pub unsafe fn vmovdqa_XMMRegister(this: *mut Self, dst: XMMRegister, src: XMMRegister) {
-        let ensure_space = EnsureSpace::new(this);
+        EnsureSpace::new(this);
         Self::emit_vex_prefix_XMMRegister_XMMRegister_XMMRegister_VectorLengt(
             this,
             dst,
@@ -4610,7 +4610,7 @@ impl Assembler {
     }
 
     pub unsafe fn vmovdqa_YMMRegister_Operand(this: *mut Self, dst: YMMRegister, src: Operand) {
-        let ensure_space = EnsureSpace::new(this);
+        EnsureSpace::new(this);
         Self::emit_vex_prefix_XMMRegister_XMMRegister_Operand_VectorLength_SI(
             this,
             dst.base,
@@ -4626,7 +4626,7 @@ impl Assembler {
     }
 
     pub unsafe fn vmovdqa_YMMRegister_YMMRegister(this: *mut Self, dst: YMMRegister, src: YMMRegister) {
-        let ensure_space = EnsureSpace::new(this);
+        EnsureSpace::new(this);
         Self::emit_vex_prefix_XMMRegister_XMMRegister_XMMRegister_VectorLengt(
             this,
             dst.base,
@@ -4642,7 +4642,7 @@ impl Assembler {
     }
 
     pub unsafe fn vmovdqu_XMMRegister_Operand(this: *mut Self, dst: XMMRegister, src: Operand) {
-        let ensure_space = EnsureSpace::new(this);
+        EnsureSpace::new(this);
         Self::emit_vex_prefix_XMMRegister_XMMRegister_Operand_VectorLength_SI(
             this,
             dst,
@@ -4658,7 +4658,7 @@ impl Assembler {
     }
 
     pub unsafe fn vmovdqu(this: *mut Self, dst: Operand, src: XMMRegister) {
-        let ensure_space = EnsureSpace::new(this);
+        EnsureSpace::new(this);
         Self::emit_vex_prefix_XMMRegister_XMMRegister_Operand_VectorLength_SI(
             this,
             src,
@@ -4674,7 +4674,7 @@ impl Assembler {
     }
 
     pub unsafe fn vmovdqu_XMMRegister_XMMRegister(this: *mut Self, dst: XMMRegister, src: XMMRegister) {
-        let ensure_space = EnsureSpace::new(this);
+        EnsureSpace::new(this);
         Self::emit_vex_prefix_XMMRegister_XMMRegister_XMMRegister_VectorLengt(
             this,
             src,
@@ -4690,7 +4690,7 @@ impl Assembler {
     }
 
     pub unsafe fn vmovdqu_YMMRegister_Operand(this: *mut Self, dst: YMMRegister, src: Operand) {
-        let ensure_space = EnsureSpace::new(this);
+        EnsureSpace::new(this);
         Self::emit_vex_prefix_XMMRegister_XMMRegister_Operand_VectorLength_SI(
             this,
             dst.base,
@@ -4706,7 +4706,7 @@ impl Assembler {
     }
 
     pub unsafe fn vmovdqu_Operand_YMMRegister(this: *mut Self, dst: Operand, src: YMMRegister) {
-        let ensure_space = EnsureSpace::new(this);
+        EnsureSpace::new(this);
         Self::emit_vex_prefix_XMMRegister_XMMRegister_Operand_VectorLength_SI(
             this,
             src.base,
@@ -4722,7 +4722,7 @@ impl Assembler {
     }
 
     pub unsafe fn vmovdqu_YMMRegister_YMMRegister(this: *mut Self, dst: YMMRegister, src: YMMRegister) {
-        let ensure_space = EnsureSpace::new(this);
+        EnsureSpace::new(this);
         Self::emit_vex_prefix_XMMRegister_XMMRegister_XMMRegister_VectorLengt(
             this,
             src.base,
@@ -4738,7 +4738,7 @@ impl Assembler {
     }
 
     pub unsafe fn vmovlps_XMMRegister(this: *mut Self, dst: XMMRegister, src1: XMMRegister, src2: Operand) {
-        let ensure_space = EnsureSpace::new(this);
+        EnsureSpace::new(this);
         Self::emit_vex_prefix_XMMRegister_XMMRegister_Operand_VectorLength_SI(
             this,
             dst,
@@ -4754,7 +4754,7 @@ impl Assembler {
     }
 
     pub unsafe fn vmovlps(this: *mut Self, dst: Operand, src: XMMRegister) {
-        let ensure_space = EnsureSpace::new(this);
+        EnsureSpace::new(this);
         Self::emit_vex_prefix_XMMRegister_XMMRegister_Operand_VectorLength_SI(
             this,
             src,
@@ -4770,7 +4770,7 @@ impl Assembler {
     }
 
     pub unsafe fn vmovhps_XMMRegister(this: *mut Self, dst: XMMRegister, src1: XMMRegister, src2: Operand) {
-        let ensure_space = EnsureSpace::new(this);
+        EnsureSpace::new(this);
         Self::emit_vex_prefix_XMMRegister_XMMRegister_Operand_VectorLength_SI(
             this,
             dst,
@@ -4786,7 +4786,7 @@ impl Assembler {
     }
 
     pub unsafe fn vmovhps(this: *mut Self, dst: Operand, src: XMMRegister) {
-        let ensure_space = EnsureSpace::new(this);
+        EnsureSpace::new(this);
         Self::emit_vex_prefix_XMMRegister_XMMRegister_Operand_VectorLength_SI(
             this,
             src,
@@ -4812,7 +4812,7 @@ impl Assembler {
         w: Assembler_VexW,
         feature: CpuFeature,
     ) {
-        let ensure_space = EnsureSpace::new(this);
+        EnsureSpace::new(this);
         Self::emit_vex_prefix_XMMRegister_XMMRegister_XMMRegister_VectorLengt(
             this,
             dst,
@@ -4838,7 +4838,7 @@ impl Assembler {
         w: Assembler_VexW,
         feature: CpuFeature,
     ) {
-        let ensure_space = EnsureSpace::new(this);
+        EnsureSpace::new(this);
         Self::emit_vex_prefix_XMMRegister_XMMRegister_Operand_VectorLength_SI(
             this,
             dst,
@@ -4864,7 +4864,7 @@ impl Assembler {
         w: Assembler_VexW,
         feature: CpuFeature,
     ) {
-        let ensure_space = EnsureSpace::new(this);
+        EnsureSpace::new(this);
         Self::emit_vex_prefix_XMMRegister_XMMRegister_Operand_VectorLength_SI(
             this,
             dst.base,
@@ -4890,7 +4890,7 @@ impl Assembler {
         w: Assembler_VexW,
         feature: CpuFeature,
     ) {
-        let ensure_space = EnsureSpace::new(this);
+        EnsureSpace::new(this);
         Self::emit_vex_prefix_XMMRegister_XMMRegister_XMMRegister_VectorLengt(
             this,
             dst.base,
@@ -4916,7 +4916,7 @@ impl Assembler {
         w: Assembler_VexW,
         feature: CpuFeature,
     ) {
-        let ensure_space = EnsureSpace::new(this);
+        EnsureSpace::new(this);
         Self::emit_vex_prefix_XMMRegister_XMMRegister_XMMRegister_VectorLengt(
             this,
             dst.base,
@@ -4942,7 +4942,7 @@ impl Assembler {
         w: Assembler_VexW,
         feature: CpuFeature,
     ) {
-        let ensure_space = EnsureSpace::new(this);
+        EnsureSpace::new(this);
         Self::emit_vex_prefix_XMMRegister_XMMRegister_Operand_VectorLength_SI(
             this,
             dst.base,
@@ -4968,7 +4968,7 @@ impl Assembler {
         w: Assembler_VexW,
         feature: CpuFeature,
     ) {
-        let ensure_space = EnsureSpace::new(this);
+        EnsureSpace::new(this);
         Self::emit_vex_prefix_XMMRegister_XMMRegister_XMMRegister_VectorLengt(
             this,
             dst.base,
@@ -4994,7 +4994,7 @@ impl Assembler {
         w: Assembler_VexW,
         feature: CpuFeature,
     ) {
-        let ensure_space = EnsureSpace::new(this);
+        EnsureSpace::new(this);
         Self::emit_vex_prefix_XMMRegister_XMMRegister_XMMRegister_VectorLengt(
             this,
             dst.base,
@@ -5016,7 +5016,7 @@ impl Assembler {
         src1: XMMRegister,
         src2: XMMRegister,
     ) {
-        let ensure_space = EnsureSpace::new(this);
+        EnsureSpace::new(this);
         Self::emit_vex_prefix_XMMRegister_XMMRegister_XMMRegister_VectorLengt(
             this,
             dst,
@@ -5038,7 +5038,7 @@ impl Assembler {
         src1: YMMRegister,
         src2: YMMRegister,
     ) {
-        let ensure_space = EnsureSpace::new(this);
+        EnsureSpace::new(this);
         Self::emit_vex_prefix_XMMRegister_XMMRegister_XMMRegister_VectorLengt(
             this,
             dst.base,
@@ -5054,7 +5054,7 @@ impl Assembler {
     }
 
     pub unsafe fn vps(this: *mut Self, op: u8, dst: XMMRegister, src1: XMMRegister, src2: Operand) {
-        let ensure_space = EnsureSpace::new(this);
+        EnsureSpace::new(this);
         Self::emit_vex_prefix_XMMRegister_XMMRegister_Operand_VectorLength_SI(
             this,
             dst,
@@ -5076,7 +5076,7 @@ impl Assembler {
         src1: YMMRegister,
         src2: Operand,
     ) {
-        let ensure_space = EnsureSpace::new(this);
+        EnsureSpace::new(this);
         Self::emit_vex_prefix_XMMRegister_XMMRegister_Operand_VectorLength_SI(
             this,
             dst.base,
@@ -5099,7 +5099,7 @@ impl Assembler {
         src2: XMMRegister,
         imm8: u8,
     ) {
-        let ensure_space = EnsureSpace::new(this);
+        EnsureSpace::new(this);
         Self::emit_vex_prefix_XMMRegister_XMMRegister_XMMRegister_VectorLengt(
             this,
             dst,
@@ -5123,7 +5123,7 @@ impl Assembler {
         src2: YMMRegister,
         imm8: u8,
     ) {
-        let ensure_space = EnsureSpace::new(this);
+        EnsureSpace::new(this);
         Self::emit_vex_prefix_XMMRegister_XMMRegister_XMMRegister_VectorLengt(
             this,
             dst.base,
@@ -5140,7 +5140,7 @@ impl Assembler {
     }
 
     pub unsafe fn vpd(this: *mut Self, op: u8, dst: XMMRegister, src1: XMMRegister, src2: Operand) {
-        let ensure_space = EnsureSpace::new(this);
+        EnsureSpace::new(this);
         Self::emit_vex_prefix_XMMRegister_XMMRegister_Operand_VectorLength_SI(
             this,
             dst,
@@ -5156,7 +5156,7 @@ impl Assembler {
     }
 
     pub unsafe fn vpd_XMMRegister(this: *mut Self, op: u8, dst: XMMRegister, src1: XMMRegister, src2: XMMRegister) {
-        let ensure_space = EnsureSpace::new(this);
+        EnsureSpace::new(this);
         Self::emit_vex_prefix_XMMRegister_XMMRegister_XMMRegister_VectorLengt(
             this,
             dst,
@@ -5178,7 +5178,7 @@ impl Assembler {
         src1: YMMRegister,
         src2: Operand,
     ) {
-        let ensure_space = EnsureSpace::new(this);
+        EnsureSpace::new(this);
         Self::emit_vex_prefix_XMMRegister_XMMRegister_Operand_VectorLength_SI(
             this,
             dst,
@@ -5200,7 +5200,7 @@ impl Assembler {
         src1: YMMRegister,
         src2: YMMRegister,
     ) {
-        let ensure_space = EnsureSpace::new(this);
+        EnsureSpace::new(this);
         Self::emit_vex_prefix_XMMRegister_XMMRegister_XMMRegister_VectorLengt(
             this,
             dst,
@@ -5222,7 +5222,7 @@ impl Assembler {
         src1: YMMRegister,
         src2: Operand,
     ) {
-        let ensure_space = EnsureSpace::new(this);
+        EnsureSpace::new(this);
         Self::emit_vex_prefix_XMMRegister_XMMRegister_Operand_VectorLength_SI(
             this,
             dst.base,
@@ -5244,7 +5244,7 @@ impl Assembler {
         src1: YMMRegister,
         src2: YMMRegister,
     ) {
-        let ensure_space = EnsureSpace::new(this);
+        EnsureSpace::new(this);
         Self::emit_vex_prefix_XMMRegister_XMMRegister_XMMRegister_VectorLengt(
             this,
             dst.base,
@@ -5260,7 +5260,7 @@ impl Assembler {
     }
 
     pub unsafe fn vcvtph2ps(this: *mut Self, dst: XMMRegister, src: XMMRegister) {
-        let ensure_space = EnsureSpace::new(this);
+        EnsureSpace::new(this);
         Self::emit_vex_prefix_XMMRegister_XMMRegister_XMMRegister_VectorLengt(
             this,
             dst,
@@ -5276,7 +5276,7 @@ impl Assembler {
     }
 
     pub unsafe fn vcvtph2ps_YMMRegister(this: *mut Self, dst: YMMRegister, src: XMMRegister) {
-        let ensure_space = EnsureSpace::new(this);
+        EnsureSpace::new(this);
         Self::emit_vex_prefix_XMMRegister_XMMRegister_XMMRegister_VectorLengt(
             this,
             dst.base,
@@ -5292,7 +5292,7 @@ impl Assembler {
     }
 
     pub unsafe fn vcvtps2ph_YMMRegister(this: *mut Self, dst: XMMRegister, src: YMMRegister, imm8: u8) {
-        let ensure_space = EnsureSpace::new(this);
+        EnsureSpace::new(this);
         Self::emit_vex_prefix_XMMRegister_XMMRegister_XMMRegister_VectorLengt(
             this,
             src.base,
@@ -5309,7 +5309,7 @@ impl Assembler {
     }
 
     pub unsafe fn vcvtps2ph(this: *mut Self, dst: XMMRegister, src: XMMRegister, imm8: u8) {
-        let ensure_space = EnsureSpace::new(this);
+        EnsureSpace::new(this);
         Self::emit_vex_prefix_XMMRegister_XMMRegister_XMMRegister_VectorLengt(
             this,
             src,
@@ -5326,7 +5326,7 @@ impl Assembler {
     }
 
     pub unsafe fn vucomiss_XMMRegister(this: *mut Self, dst: XMMRegister, src: XMMRegister) {
-        let ensure_space = EnsureSpace::new(this);
+        EnsureSpace::new(this);
         Self::emit_vex_prefix_XMMRegister_XMMRegister_XMMRegister_VectorLengt(
             this,
             dst,
@@ -5342,7 +5342,7 @@ impl Assembler {
     }
 
     pub unsafe fn vucomiss(this: *mut Self, dst: XMMRegister, src: Operand) {
-        let ensure_space = EnsureSpace::new(this);
+        EnsureSpace::new(this);
         Self::emit_vex_prefix_XMMRegister_XMMRegister_Operand_VectorLength_SI(
             this,
             dst,
@@ -5359,7 +5359,7 @@ impl Assembler {
 
     pub unsafe fn vpmovmskb(this: *mut Self, dst: Register, src: XMMRegister) {
         let idst = RegisterBase_XMMRegister_16::from_code(dst.base.code());
-        let ensure_space = EnsureSpace::new(this);
+        EnsureSpace::new(this);
         Self::emit_vex_prefix_XMMRegister_XMMRegister_XMMRegister_VectorLengt(
             this,
             idst,
@@ -5375,7 +5375,7 @@ impl Assembler {
     }
 
     pub unsafe fn vss_XMMRegister(this: *mut Self, op: u8, dst: XMMRegister, src1: XMMRegister, src2: XMMRegister) {
-        let ensure_space = EnsureSpace::new(this);
+        EnsureSpace::new(this);
         Self::emit_vex_prefix_XMMRegister_XMMRegister_XMMRegister_VectorLengt(
             this,
             dst,
@@ -5391,7 +5391,7 @@ impl Assembler {
     }
 
     pub unsafe fn vss(this: *mut Self, op: u8, dst: XMMRegister, src1: XMMRegister, src2: Operand) {
-        let ensure_space = EnsureSpace::new(this);
+        EnsureSpace::new(this);
         Self::emit_vex_prefix_XMMRegister_XMMRegister_Operand_VectorLength_SI(
             this,
             dst,
@@ -5407,35 +5407,35 @@ impl Assembler {
     }
 
     pub unsafe fn bmi1q_Register(this: *mut Self, op: u8, reg: Register, vreg: Register, rm: Register) {
-        let ensure_space = EnsureSpace::new(this);
+        EnsureSpace::new(this);
         Self::emit_vex_prefix_Register(this, reg, vreg, rm, Self::kLZ, Self::kNoPrefix, Self::k0F38, Self::kW1);
         Self::emit(this, op);
         Self::emit_modrm_Register(this, reg, rm);
     }
 
     pub unsafe fn bmi1q(this: *mut Self, op: u8, reg: Register, vreg: Register, rm: Operand) {
-        let ensure_space = EnsureSpace::new(this);
+        EnsureSpace::new(this);
         Self::emit_vex_prefix(this, reg, vreg, rm, Self::kLZ, Self::kNoPrefix, Self::k0F38, Self::kW1);
         Self::emit(this, op);
         Self::emit_operand_Register(this, reg, rm);
     }
 
     pub unsafe fn bmi1l_Register(this: *mut Self, op: u8, reg: Register, vreg: Register, rm: Register) {
-        let ensure_space = EnsureSpace::new(this);
+        EnsureSpace::new(this);
         Self::emit_vex_prefix_Register(this, reg, vreg, rm, Self::kLZ, Self::kNoPrefix, Self::k0F38, Self::kW0);
         Self::emit(this, op);
         Self::emit_modrm_Register(this, reg, rm);
     }
 
     pub unsafe fn bmi1l(this: *mut Self, op: u8, reg: Register, vreg: Register, rm: Operand) {
-        let ensure_space = EnsureSpace::new(this);
+        EnsureSpace::new(this);
         Self::emit_vex_prefix(this, reg, vreg, rm, Self::kLZ, Self::kNoPrefix, Self::k0F38, Self::kW0);
         Self::emit(this, op);
         Self::emit_operand_Register(this, reg, rm);
     }
 
     pub unsafe fn tzcntq_Register(this: *mut Self, dst: Register, src: Register) {
-        let ensure_space = EnsureSpace::new(this);
+        EnsureSpace::new(this);
         Self::emit(this, 0xF3);
         Self::emit_rex2_or_rex_64_Register_Register(this, dst, src, Self::kRex2Map1);
         Self::emit(this, 0xBC);
@@ -5443,7 +5443,7 @@ impl Assembler {
     }
 
     pub unsafe fn tzcntq(this: *mut Self, dst: Register, src: Operand) {
-        let ensure_space = EnsureSpace::new(this);
+        EnsureSpace::new(this);
         Self::emit(this, 0xF3);
         Self::emit_rex2_or_rex_64_Register_Operand(this, dst, src, Self::kRex2Map1);
         Self::emit(this, 0xBC);
@@ -5451,7 +5451,7 @@ impl Assembler {
     }
 
     pub unsafe fn tzcntl_Register(this: *mut Self, dst: Register, src: Register) {
-        let ensure_space = EnsureSpace::new(this);
+        EnsureSpace::new(this);
         Self::emit(this, 0xF3);
         Self::emit_optional_rex2_or_rex_32_Register_Register(this, dst, src, Self::kRex2Map1);
         Self::emit(this, 0xBC);
@@ -5459,7 +5459,7 @@ impl Assembler {
     }
 
     pub unsafe fn tzcntl(this: *mut Self, dst: Register, src: Operand) {
-        let ensure_space = EnsureSpace::new(this);
+        EnsureSpace::new(this);
         Self::emit(this, 0xF3);
         Self::emit_optional_rex2_or_rex_32_Register_Operand(this, dst, src, Self::kRex2Map1);
         Self::emit(this, 0xBC);
@@ -5467,7 +5467,7 @@ impl Assembler {
     }
 
     pub unsafe fn lzcntq_Register(this: *mut Self, dst: Register, src: Register) {
-        let ensure_space = EnsureSpace::new(this);
+        EnsureSpace::new(this);
         Self::emit(this, 0xF3);
         Self::emit_rex2_or_rex_64_Register_Register(this, dst, src, Self::kRex2Map1);
         Self::emit(this, 0xBD);
@@ -5475,7 +5475,7 @@ impl Assembler {
     }
 
     pub unsafe fn lzcntq(this: *mut Self, dst: Register, src: Operand) {
-        let ensure_space = EnsureSpace::new(this);
+        EnsureSpace::new(this);
         Self::emit(this, 0xF3);
         Self::emit_rex2_or_rex_64_Register_Operand(this, dst, src, Self::kRex2Map1);
         Self::emit(this, 0xBD);
@@ -5483,7 +5483,7 @@ impl Assembler {
     }
 
     pub unsafe fn lzcntl_Register(this: *mut Self, dst: Register, src: Register) {
-        let ensure_space = EnsureSpace::new(this);
+        EnsureSpace::new(this);
         Self::emit(this, 0xF3);
         Self::emit_optional_rex2_or_rex_32_Register_Register(this, dst, src, Self::kRex2Map1);
         Self::emit(this, 0xBD);
@@ -5491,7 +5491,7 @@ impl Assembler {
     }
 
     pub unsafe fn lzcntl(this: *mut Self, dst: Register, src: Operand) {
-        let ensure_space = EnsureSpace::new(this);
+        EnsureSpace::new(this);
         Self::emit(this, 0xF3);
         Self::emit_optional_rex2_or_rex_32_Register_Operand(this, dst, src, Self::kRex2Map1);
         Self::emit(this, 0xBD);
@@ -5499,7 +5499,7 @@ impl Assembler {
     }
 
     pub unsafe fn popcntq_Register(this: *mut Self, dst: Register, src: Register) {
-        let ensure_space = EnsureSpace::new(this);
+        EnsureSpace::new(this);
         Self::emit(this, 0xF3);
         Self::emit_rex2_or_rex_64_Register_Register(this, dst, src, Self::kRex2Map1);
         Self::emit(this, 0xB8);
@@ -5507,7 +5507,7 @@ impl Assembler {
     }
 
     pub unsafe fn popcntq(this: *mut Self, dst: Register, src: Operand) {
-        let ensure_space = EnsureSpace::new(this);
+        EnsureSpace::new(this);
         Self::emit(this, 0xF3);
         Self::emit_rex2_or_rex_64_Register_Operand(this, dst, src, Self::kRex2Map1);
         Self::emit(this, 0xB8);
@@ -5515,7 +5515,7 @@ impl Assembler {
     }
 
     pub unsafe fn popcntl_Register(this: *mut Self, dst: Register, src: Register) {
-        let ensure_space = EnsureSpace::new(this);
+        EnsureSpace::new(this);
         Self::emit(this, 0xF3);
         Self::emit_optional_rex2_or_rex_32_Register_Register(this, dst, src, Self::kRex2Map1);
         Self::emit(this, 0xB8);
@@ -5523,7 +5523,7 @@ impl Assembler {
     }
 
     pub unsafe fn popcntl(this: *mut Self, dst: Register, src: Operand) {
-        let ensure_space = EnsureSpace::new(this);
+        EnsureSpace::new(this);
         Self::emit(this, 0xF3);
         Self::emit_optional_rex2_or_rex_32_Register_Operand(this, dst, src, Self::kRex2Map1);
         Self::emit(this, 0xB8);
@@ -5538,14 +5538,14 @@ impl Assembler {
         vreg: Register,
         rm: Register,
     ) {
-        let ensure_space = EnsureSpace::new(this);
+        EnsureSpace::new(this);
         Self::emit_vex_prefix_Register(this, reg, vreg, rm, Self::kLZ, pp, Self::k0F38, Self::kW1);
         Self::emit(this, op);
         Self::emit_modrm_Register(this, reg, rm);
     }
 
     pub unsafe fn bmi2q(this: *mut Self, pp: Assembler_SIMDPrefix, op: u8, reg: Register, vreg: Register, rm: Operand) {
-        let ensure_space = EnsureSpace::new(this);
+        EnsureSpace::new(this);
         Self::emit_vex_prefix(this, reg, vreg, rm, Self::kLZ, pp, Self::k0F38, Self::kW1);
         Self::emit(this, op);
         Self::emit_operand_Register(this, reg, rm);
@@ -5559,14 +5559,14 @@ impl Assembler {
         vreg: Register,
         rm: Register,
     ) {
-        let ensure_space = EnsureSpace::new(this);
+        EnsureSpace::new(this);
         Self::emit_vex_prefix_Register(this, reg, vreg, rm, Self::kLZ, pp, Self::k0F38, Self::kW0);
         Self::emit(this, op);
         Self::emit_modrm_Register(this, reg, rm);
     }
 
     pub unsafe fn bmi2l(this: *mut Self, pp: Assembler_SIMDPrefix, op: u8, reg: Register, vreg: Register, rm: Operand) {
-        let ensure_space = EnsureSpace::new(this);
+        EnsureSpace::new(this);
         Self::emit_vex_prefix(this, reg, vreg, rm, Self::kLZ, pp, Self::k0F38, Self::kW0);
         Self::emit(this, op);
         Self::emit_operand_Register(this, reg, rm);
@@ -5574,7 +5574,7 @@ impl Assembler {
 
     pub unsafe fn rorxq_Register(this: *mut Self, dst: Register, src: Register, imm8: u8) {
         let vreg = RegisterBase_Register_16::from_code(0);
-        let ensure_space = EnsureSpace::new(this);
+        EnsureSpace::new(this);
         Self::emit_vex_prefix_Register(this, dst, vreg, src, Self::kLZ, Self::kF2, Self::k0F3A, Self::kW1);
         Self::emit(this, 0xF0);
         Self::emit_modrm_Register(this, dst, src);
@@ -5583,7 +5583,7 @@ impl Assembler {
 
     pub unsafe fn rorxq(this: *mut Self, dst: Register, src: Operand, imm8: u8) {
         let vreg = RegisterBase_Register_16::from_code(0);
-        let ensure_space = EnsureSpace::new(this);
+        EnsureSpace::new(this);
         Self::emit_vex_prefix(this, dst, vreg, src, Self::kLZ, Self::kF2, Self::k0F3A, Self::kW1);
         Self::emit(this, 0xF0);
         Self::emit_operand_Register(this, dst, src);
@@ -5592,7 +5592,7 @@ impl Assembler {
 
     pub unsafe fn rorxl_Register(this: *mut Self, dst: Register, src: Register, imm8: u8) {
         let vreg = RegisterBase_Register_16::from_code(0);
-        let ensure_space = EnsureSpace::new(this);
+        EnsureSpace::new(this);
         Self::emit_vex_prefix_Register(this, dst, vreg, src, Self::kLZ, Self::kF2, Self::k0F3A, Self::kW0);
         Self::emit(this, 0xF0);
         Self::emit_modrm_Register(this, dst, src);
@@ -5601,7 +5601,7 @@ impl Assembler {
 
     pub unsafe fn rorxl(this: *mut Self, dst: Register, src: Operand, imm8: u8) {
         let vreg = RegisterBase_Register_16::from_code(0);
-        let ensure_space = EnsureSpace::new(this);
+        EnsureSpace::new(this);
         Self::emit_vex_prefix(this, dst, vreg, src, Self::kLZ, Self::kF2, Self::k0F3A, Self::kW0);
         Self::emit(this, 0xF0);
         Self::emit_operand_Register(this, dst, src);
@@ -5609,13 +5609,13 @@ impl Assembler {
     }
 
     pub unsafe fn pause(this: *mut Self) {
-        let ensure_space = EnsureSpace::new(this);
+        EnsureSpace::new(this);
         Self::emit(this, 0xF3);
         Self::emit(this, 0x90);
     }
 
     pub unsafe fn movups_XMMRegister_XMMRegister(this: *mut Self, dst: XMMRegister, src: XMMRegister) {
-        let ensure_space = EnsureSpace::new(this);
+        EnsureSpace::new(this);
         Self::emit_optional_rex_32_XMMRegister_XMMRegister(this, dst, src);
         Self::emit(this, 0x0F);
         Self::emit(this, 0x10);
@@ -5623,7 +5623,7 @@ impl Assembler {
     }
 
     pub unsafe fn movups_XMMRegister_Operand(this: *mut Self, dst: XMMRegister, src: Operand) {
-        let ensure_space = EnsureSpace::new(this);
+        EnsureSpace::new(this);
         Self::emit_optional_rex_32_XMMRegister_Operand(this, dst, src);
         Self::emit(this, 0x0F);
         Self::emit(this, 0x10);
@@ -5631,7 +5631,7 @@ impl Assembler {
     }
 
     pub unsafe fn movups(this: *mut Self, dst: Operand, src: XMMRegister) {
-        let ensure_space = EnsureSpace::new(this);
+        EnsureSpace::new(this);
         Self::emit_optional_rex_32_XMMRegister_Operand(this, src, dst);
         Self::emit(this, 0x0F);
         Self::emit(this, 0x11);
@@ -5639,7 +5639,7 @@ impl Assembler {
     }
 
     pub unsafe fn sse_instr_XMMRegister(this: *mut Self, dst: XMMRegister, src: XMMRegister, escape: u8, opcode: u8) {
-        let ensure_space = EnsureSpace::new(this);
+        EnsureSpace::new(this);
         Self::emit_optional_rex_32_XMMRegister_XMMRegister(this, dst, src);
         Self::emit(this, escape);
         Self::emit(this, opcode);
@@ -5647,7 +5647,7 @@ impl Assembler {
     }
 
     pub unsafe fn sse_instr(this: *mut Self, dst: XMMRegister, src: Operand, escape: u8, opcode: u8) {
-        let ensure_space = EnsureSpace::new(this);
+        EnsureSpace::new(this);
         Self::emit_optional_rex_32_XMMRegister_Operand(this, dst, src);
         Self::emit(this, escape);
         Self::emit(this, opcode);
@@ -5662,7 +5662,7 @@ impl Assembler {
         escape: u8,
         opcode: u8,
     ) {
-        let ensure_space = EnsureSpace::new(this);
+        EnsureSpace::new(this);
         Self::emit(this, prefix);
         Self::emit_optional_rex_32_XMMRegister_XMMRegister(this, dst, src);
         Self::emit(this, escape);
@@ -5671,7 +5671,7 @@ impl Assembler {
     }
 
     pub unsafe fn sse2_instr(this: *mut Self, dst: XMMRegister, src: Operand, prefix: u8, escape: u8, opcode: u8) {
-        let ensure_space = EnsureSpace::new(this);
+        EnsureSpace::new(this);
         Self::emit(this, prefix);
         Self::emit_optional_rex_32_XMMRegister_Operand(this, dst, src);
         Self::emit(this, escape);
@@ -5688,7 +5688,7 @@ impl Assembler {
         escape2: u8,
         opcode: u8,
     ) {
-        let ensure_space = EnsureSpace::new(this);
+        EnsureSpace::new(this);
         Self::emit(this, prefix);
         Self::emit_optional_rex_32_XMMRegister_XMMRegister(this, dst, src);
         Self::emit(this, escape1);
@@ -5706,7 +5706,7 @@ impl Assembler {
         escape2: u8,
         opcode: u8,
     ) {
-        let ensure_space = EnsureSpace::new(this);
+        EnsureSpace::new(this);
         Self::emit(this, prefix);
         Self::emit_optional_rex_32_XMMRegister_Operand(this, dst, src);
         Self::emit(this, escape1);
@@ -5725,7 +5725,7 @@ impl Assembler {
         opcode: u8,
         imm8: i8,
     ) {
-        let ensure_space = EnsureSpace::new(this);
+        EnsureSpace::new(this);
         Self::emit(this, prefix);
         Self::emit_optional_rex_32_XMMRegister_Register(this, dst, src);
         Self::emit(this, escape1);
@@ -5744,7 +5744,7 @@ impl Assembler {
         escape2: u8,
         opcode: u8,
     ) {
-        let ensure_space = EnsureSpace::new(this);
+        EnsureSpace::new(this);
         Self::emit(this, prefix);
         Self::emit_optional_rex_32_XMMRegister_XMMRegister(this, dst, src);
         Self::emit(this, escape1);
@@ -5762,7 +5762,7 @@ impl Assembler {
         escape2: u8,
         opcode: u8,
     ) {
-        let ensure_space = EnsureSpace::new(this);
+        EnsureSpace::new(this);
         Self::emit(this, prefix);
         Self::emit_optional_rex_32_XMMRegister_Operand(this, dst, src);
         Self::emit(this, escape1);
@@ -5781,7 +5781,7 @@ impl Assembler {
         opcode: u8,
         imm8: i8,
     ) {
-        let ensure_space = EnsureSpace::new(this);
+        EnsureSpace::new(this);
         Self::emit(this, prefix);
         Self::emit_optional_rex_32_XMMRegister_Register(this, src, dst);
         Self::emit(this, escape1);
@@ -5801,7 +5801,7 @@ impl Assembler {
         opcode: u8,
         imm8: i8,
     ) {
-        let ensure_space = EnsureSpace::new(this);
+        EnsureSpace::new(this);
         Self::emit(this, prefix);
         Self::emit_optional_rex_32_XMMRegister_Operand(this, src, dst);
         Self::emit(this, escape1);
@@ -5820,7 +5820,7 @@ impl Assembler {
         escape2: u8,
         opcode: u8,
     ) {
-        let ensure_space = EnsureSpace::new(this);
+        EnsureSpace::new(this);
         Self::emit(this, prefix);
         Self::emit_optional_rex_32_XMMRegister_XMMRegister(this, dst, src);
         Self::emit(this, escape1);
@@ -5838,7 +5838,7 @@ impl Assembler {
         escape2: u8,
         opcode: u8,
     ) {
-        let ensure_space = EnsureSpace::new(this);
+        EnsureSpace::new(this);
         Self::emit(this, prefix);
         Self::emit_optional_rex_32_XMMRegister_Operand(this, dst, src);
         Self::emit(this, escape1);
@@ -5848,7 +5848,7 @@ impl Assembler {
     }
 
     pub unsafe fn lddqu(this: *mut Self, dst: XMMRegister, src: Operand) {
-        let ensure_space = EnsureSpace::new(this);
+        EnsureSpace::new(this);
         Self::emit(this, 0xF2);
         Self::emit_optional_rex_32_XMMRegister_Operand(this, dst, src);
         Self::emit(this, 0x0F);
@@ -5857,7 +5857,7 @@ impl Assembler {
     }
 
     pub unsafe fn movddup_XMMRegister(this: *mut Self, dst: XMMRegister, src: XMMRegister) {
-        let ensure_space = EnsureSpace::new(this);
+        EnsureSpace::new(this);
         Self::emit(this, 0xF2);
         Self::emit_optional_rex_32_XMMRegister_XMMRegister(this, dst, src);
         Self::emit(this, 0x0F);
@@ -5866,7 +5866,7 @@ impl Assembler {
     }
 
     pub unsafe fn movddup(this: *mut Self, dst: XMMRegister, src: Operand) {
-        let ensure_space = EnsureSpace::new(this);
+        EnsureSpace::new(this);
         Self::emit(this, 0xF2);
         Self::emit_optional_rex_32_XMMRegister_Operand(this, dst, src);
         Self::emit(this, 0x0F);
@@ -5875,7 +5875,7 @@ impl Assembler {
     }
 
     pub unsafe fn movshdup(this: *mut Self, dst: XMMRegister, src: XMMRegister) {
-        let ensure_space = EnsureSpace::new(this);
+        EnsureSpace::new(this);
         Self::emit(this, 0xF3);
         Self::emit_optional_rex_32_XMMRegister_XMMRegister(this, dst, src);
         Self::emit(this, 0x0F);
@@ -5884,7 +5884,7 @@ impl Assembler {
     }
 
     pub unsafe fn psrldq(this: *mut Self, dst: XMMRegister, shift: u8) {
-        let ensure_space = EnsureSpace::new(this);
+        EnsureSpace::new(this);
         Self::emit(this, 0x66);
         Self::emit_optional_rex_32_XMMRegister(this, dst);
         Self::emit(this, 0x0F);
@@ -5894,7 +5894,7 @@ impl Assembler {
     }
 
     pub unsafe fn pshufhw_XMMRegister(this: *mut Self, dst: XMMRegister, src: XMMRegister, shuffle: u8) {
-        let ensure_space = EnsureSpace::new(this);
+        EnsureSpace::new(this);
         Self::emit(this, 0xF3);
         Self::emit_optional_rex_32_XMMRegister_XMMRegister(this, dst, src);
         Self::emit(this, 0x0F);
@@ -5904,7 +5904,7 @@ impl Assembler {
     }
 
     pub unsafe fn pshufhw(this: *mut Self, dst: XMMRegister, src: Operand, shuffle: u8) {
-        let ensure_space = EnsureSpace::new(this);
+        EnsureSpace::new(this);
         Self::emit(this, 0xF3);
         Self::emit_optional_rex_32_XMMRegister_Operand(this, dst, src);
         Self::emit(this, 0x0F);
@@ -5914,7 +5914,7 @@ impl Assembler {
     }
 
     pub unsafe fn pshuflw_XMMRegister(this: *mut Self, dst: XMMRegister, src: XMMRegister, shuffle: u8) {
-        let ensure_space = EnsureSpace::new(this);
+        EnsureSpace::new(this);
         Self::emit(this, 0xF2);
         Self::emit_optional_rex_32_XMMRegister_XMMRegister(this, dst, src);
         Self::emit(this, 0x0F);
@@ -5924,7 +5924,7 @@ impl Assembler {
     }
 
     pub unsafe fn pshuflw(this: *mut Self, dst: XMMRegister, src: Operand, shuffle: u8) {
-        let ensure_space = EnsureSpace::new(this);
+        EnsureSpace::new(this);
         Self::emit(this, 0xF2);
         Self::emit_optional_rex_32_XMMRegister_Operand(this, dst, src);
         Self::emit(this, 0x0F);
@@ -5934,7 +5934,7 @@ impl Assembler {
     }
 
     pub unsafe fn pshufd_XMMRegister(this: *mut Self, dst: XMMRegister, src: XMMRegister, shuffle: u8) {
-        let ensure_space = EnsureSpace::new(this);
+        EnsureSpace::new(this);
         Self::emit(this, 0x66);
         Self::emit_optional_rex_32_XMMRegister_XMMRegister(this, dst, src);
         Self::emit(this, 0x0F);
@@ -5944,7 +5944,7 @@ impl Assembler {
     }
 
     pub unsafe fn pshufd(this: *mut Self, dst: XMMRegister, src: Operand, shuffle: u8) {
-        let ensure_space = EnsureSpace::new(this);
+        EnsureSpace::new(this);
         Self::emit(this, 0x66);
         Self::emit_optional_rex_32_XMMRegister_Operand(this, dst, src);
         Self::emit(this, 0x0F);
@@ -6005,7 +6005,7 @@ impl Assembler {
         z: Assembler_MaskingType,
         feature: CpuFeature,
     ) {
-        let ensure_space = EnsureSpace::new(this);
+        EnsureSpace::new(this);
         Self::emit_evex_prefix_XMMRegister(this, dst, src1, src2, Self::kL128, pp, m, w, mask, z);
         Self::emit(this, op);
         Self::emit_sse_operand_XMMRegister(this, dst, src2);
@@ -6025,7 +6025,7 @@ impl Assembler {
         z: Assembler_MaskingType,
         feature: CpuFeature,
     ) {
-        let ensure_space = EnsureSpace::new(this);
+        EnsureSpace::new(this);
         Self::emit_evex_prefix(this, dst, src1, src2, Self::kL128, pp, m, w, mask, z);
         Self::emit(this, op);
         let cd8_scale = Self::TupleTypeToN(tuple_type, w, 16);
@@ -6045,7 +6045,7 @@ impl Assembler {
         z: Assembler_MaskingType,
         feature: CpuFeature,
     ) {
-        let ensure_space = EnsureSpace::new(this);
+        EnsureSpace::new(this);
         Self::emit_evex_prefix_XMMRegister(this, dst.base, src1.base, src2.base, Self::kL256, pp, m, w, mask, z);
         Self::emit(this, op);
         Self::emit_sse_operand_XMMRegister(this, dst.base, src2.base);
@@ -6065,7 +6065,7 @@ impl Assembler {
         z: Assembler_MaskingType,
         feature: CpuFeature,
     ) {
-        let ensure_space = EnsureSpace::new(this);
+        EnsureSpace::new(this);
         Self::emit_evex_prefix(this, dst.base, src1.base, src2, Self::kL256, pp, m, w, mask, z);
         Self::emit(this, op);
         let cd8_scale = Self::TupleTypeToN(tuple_type, w, 32);
@@ -6127,22 +6127,22 @@ impl Assembler {
     }
 
     pub unsafe fn db(this: *mut Self, data: u8) {
-        let ensure_space = EnsureSpace::new(this);
+        EnsureSpace::new(this);
         Self::emit(this, data);
     }
 
     pub unsafe fn dd(this: *mut Self, data: u32) {
-        let ensure_space = EnsureSpace::new(this);
+        EnsureSpace::new(this);
         Self::emitl(this, data);
     }
 
     pub unsafe fn dq(this: *mut Self, data: usize) {
-        let ensure_space = EnsureSpace::new(this);
+        EnsureSpace::new(this);
         Self::emitq(this, data);
     }
 
     pub unsafe fn dq_Label_ptr(this: *mut Self, label: *mut Label) {
-        let ensure_space = EnsureSpace::new(this);
+        EnsureSpace::new(this);
         if (*label).is_bound() {
             deque_i32::__Cr_push_back_i32_ref_5695d(
                 &raw mut (*this).internal_reference_positions_,
@@ -6174,7 +6174,7 @@ impl Assembler {
     }
 
     pub unsafe fn WriteBuiltinJumpTableEntry(this: *mut Self, label: *mut Label, table_pos: i32) {
-        let ensure_space = EnsureSpace::new(this);
+        EnsureSpace::new(this);
         rt::check!((*label).is_bound(), V8_Fatal, c"label->is_bound()");
         let value: i32 = (*label).pos().wrapping_sub(table_pos);
         Self::emitl(this, value as u32);
@@ -6741,17 +6741,16 @@ impl Operand {
         }
         // Read the current (unscaled) displacement. mod==01 stores a raw disp8 in
         // the last byte; mod==10 stores a disp32 in the last four bytes.
-        let mut disp: i32 = 0;
         let is_disp8: bool = mod_ == 1;
-        if is_disp8 {
+        let disp: i32 = if is_disp8 {
             let disp8: i8 = ((&raw const (*this).memory_.buf as *const u8).add((*this).memory_.len).sub(1)
                 as *const i8)
                 .read_unaligned();
-            disp = disp8 as i32;
+            disp8 as i32
         } else {
-            disp = ((&raw const (*this).memory_.buf as *const u8).add((*this).memory_.len).sub(4) as *const i32)
-                .read_unaligned();
-        }
+            ((&raw const (*this).memory_.buf as *const u8).add((*this).memory_.len).sub(4) as *const i32)
+                .read_unaligned()
+        };
         // disp is not a multiple of N, so it cannot be represented as disp8*N.
         if (disp & (cd8_scale as i32).wrapping_sub(1)) != 0 {
             if is_disp8 {
@@ -6867,11 +6866,6 @@ impl ConstPool {
     pub const kMoveRipRelativeInstr: u32 = 0x00058B48;
 }
 
-pub static Assembler_TYPE_INFO: rt::Const<rt::TypeInfo<*const rt::TypeInfo>> = rt::Const::new(rt::TypeInfo::with_base(
-    c"N2v88internal9AssemblerE",
-    AssemblerBase_TYPE_INFO.p() as *const rt::TypeInfo,
-));
-
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Assembler {
@@ -6902,7 +6896,7 @@ impl rt::Destroy for Assembler {
 
 pub static Assembler_VTABLE: rt::Const<(rt::VTable<Assembler_vtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: Assembler_TYPE_INFO.p() as *const rt::TypeInfo,
+    type_info: std::ptr::null(),
     slots: Assembler_vtable {
         destroy: Assembler::dtor,
         delete: |p0| unsafe {

@@ -125,7 +125,7 @@ impl SnapshotTable_OpIndex_VariableData {
         predecessors: base_Vector_const_Snapshot_d349a,
         change_callback: *const ChangeTrackingSnapshotTable_VariableTable_54a4_StartNewSnapshot_Lambda_Lambda,
     ) -> *mut SnapshotTable_OpIndex_VariableData_SnapshotData {
-        let mut common_ancestor = std::ptr::null_mut::<SnapshotTable_OpIndex_VariableData_SnapshotData>();
+        let mut common_ancestor: *mut SnapshotTable_OpIndex_VariableData_SnapshotData;
         if predecessors.empty() {
             common_ancestor = (*this).root_snapshot_;
         } else {

@@ -355,8 +355,8 @@ impl ValueTypeBase {
             {
                 rt::temp!(t_1, string);
                 Self::generic_heaptype_name(t_1.p(), this);
-                op_shl_i8_char_traits_i8_allocator_i8(buf as *mut ostream, t_1.live())
-            };
+                op_shl_i8_char_traits_i8_allocator_i8(buf as *mut ostream, t_1.live());
+            }
             if append_ref {
                 op_shl_char_traits_i8_i8_ptr(buf as *mut ostream, c"ref".as_ptr());
             }
@@ -1189,9 +1189,6 @@ pub struct HeapType {
 
 impl HeapType {
     #[inline]
-    pub unsafe fn new() -> Self { Self { base: ValueTypeBase::new() } }
-
-    #[inline]
     pub unsafe fn Generic(kind: GenericKind, shared: SharedFlag) -> Self {
         Self { base: ValueTypeBase::new_GenericKind(kind, kNullable, shared) }
     }
@@ -1471,9 +1468,6 @@ pub struct CanonicalValueType {
 }
 
 impl CanonicalValueType {
-    #[inline]
-    pub unsafe fn new() -> Self { Self { base: ValueTypeBase::new() } }
-
     #[inline]
     pub unsafe fn Ref(index: CanonicalTypeIndex, shared: SharedFlag, kind: RefTypeKind) -> Self {
         Self { base: ValueTypeBase::new_TypeIndex(index.base, kNonNullable, kAnySubtype, shared, kind) }

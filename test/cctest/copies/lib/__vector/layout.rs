@@ -925,11 +925,6 @@ impl __Cr___vector_layout_Node_ptr_allocator_Node_ptr_71166 {
     }
 }
 
-impl __vector_layout_1010 {
-    #[inline]
-    pub unsafe fn __size(this: *const Self) -> usize { (*this).__size_ }
-}
-
 impl __vector_layout_f4aa {
     #[inline]
     pub unsafe fn __size(this: *const Self) -> usize { (*this).__size_ }
@@ -945,11 +940,6 @@ impl __vector_layout_8646 {
     pub unsafe fn __size(this: *const Self) -> usize { (*this).__size_ }
 }
 
-impl __vector_layout_pair_u32_i32_3cb9 {
-    #[inline]
-    pub unsafe fn __size(this: *const Self) -> usize { (*this).__size_ }
-}
-
 impl __vector_layout_4b69 {
     #[inline]
     pub unsafe fn __size(this: *const Self) -> usize { (*this).__size_ }
@@ -960,17 +950,17 @@ impl __vector_layout_28da {
     pub unsafe fn __size(this: *const Self) -> usize { (*this).__size_ }
 }
 
-impl __vector_layout_ScriptData_allocator_ScriptData {
-    #[inline]
-    pub unsafe fn __size(this: *const Self) -> usize { (*this).__size_ }
-}
-
 impl __vector_layout_4c18 {
     #[inline]
     pub unsafe fn __size(this: *const Self) -> usize { (*this).__size_ }
 }
 
 impl __vector_layout_e3ad {
+    #[inline]
+    pub unsafe fn __size(this: *const Self) -> usize { (*this).__size_ }
+}
+
+impl __vector_layout_13d1 {
     #[inline]
     pub unsafe fn __size(this: *const Self) -> usize { (*this).__size_ }
 }

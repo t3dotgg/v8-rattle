@@ -215,7 +215,7 @@ impl Storage_FormatArgImpl_4_d87f_Data {
 
 impl Storage_FormatArgImpl_4_d87f {
     pub unsafe fn Initialize_e110(this: *mut Self, mut values: IteratorValueAdapter_7d5f, new_size: usize) {
-        let mut construct_data = std::ptr::null_mut::<FormatArgImpl>();
+        let construct_data: *mut FormatArgImpl;
         if new_size > Self::GetInlinedCapacity(this) {
             // Because this is only called from the `InlinedVector` constructors, it's
             // safe to take on the allocation with size `0`. If `ConstructElements(...)`

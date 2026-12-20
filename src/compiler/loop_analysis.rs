@@ -1091,18 +1091,13 @@ impl LoopFinder {
             while begin_2.op_ne(end_2) {
                 let use_: *mut Node = begin_2.op_deref();
                 if !LoopTree::Contains(loop_tree, loop_, use_) {
-                    let mut unmarked_exit = false;
-                    match Node::opcode(node) {
-                        IrOpcode::kLoopExit => {
-                            unmarked_exit = Node::InputAt(node, 1) != loop_node;
-                        }
+                    let unmarked_exit: bool = match Node::opcode(node) {
+                        IrOpcode::kLoopExit => Node::InputAt(node, 1) != loop_node,
                         IrOpcode::kLoopExitValue | IrOpcode::kLoopExitEffect => {
-                            unmarked_exit = Node::InputAt(Node::InputAt(node, 1), 1) != loop_node;
+                            Node::InputAt(Node::InputAt(node, 1), 1) != loop_node
                         }
-                        _ => {
-                            unmarked_exit = Node::opcode(use_) != IrOpcode::kTerminate;
-                        }
-                    }
+                        _ => Node::opcode(use_) != IrOpcode::kTerminate,
+                    };
                     if unmarked_exit {
                         if FlagValues::trace_turbo_loop.to_bool() {
                             PrintF(c"Cannot peel loop %i. Loop exit without explicit mark: Node %i (%s) is inside loop, but its use %i (%s) is outside.\n".as_ptr(), rt::va!(Node::id(loop_node), Node::id(node), Operator::mnemonic(Node::op(node)), Node::id(use_), Operator::mnemonic(Node::op(use_))));

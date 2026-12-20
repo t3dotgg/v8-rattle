@@ -1705,8 +1705,8 @@ impl Type {
                         &raw const t_2.type_.base
                     });
                     t_1.live()
-                })
-            };
+                });
+            }
         } else {
             rt::fatal!(V8_Fatal, c"unreachable code");
         }

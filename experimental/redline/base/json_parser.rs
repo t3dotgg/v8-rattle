@@ -43,7 +43,6 @@ impl JsonValue {
         while !op_eq___wrap_iter_const_pair_string_JsonValue_ptr_ref(begin_1, end_1) {
             let parts: *const pair_string_JsonValue = begin_1.op_deref();
             let k: *const string = get_0_string_JsonValue(parts);
-            let v: *const Self = get_1_string_JsonValue(parts);
             if op_eq_i8_char_traits_i8_1(key, string::to_string_view(k)) {
                 return true;
             }
@@ -114,8 +113,8 @@ impl JsonParser {
                     c"%d:%d: %s".as_ptr(),
                     rt::va!((*this).line_, Self::Column(this), string::c_str(&raw const (*this).error_)),
                 );
-                string::__Cr_op_assign_string_ref_7549b(error, t_1.live())
-            };
+                string::__Cr_op_assign_string_ref_7549b(error, t_1.live());
+            }
             return false;
         }
         Self::SkipWhitespace(this);
@@ -127,8 +126,8 @@ impl JsonParser {
                     c"%d:%d: trailing characters".as_ptr(),
                     rt::va!((*this).line_, Self::Column(this)),
                 );
-                string::__Cr_op_assign_string_ref_7549b(error, t_2.live())
-            };
+                string::__Cr_op_assign_string_ref_7549b(error, t_2.live());
+            }
             return false;
         }
         true
@@ -477,8 +476,8 @@ impl JsonParser {
             {
                 rt::temp!(t_1, JsonValue);
                 JsonValue::ctor(t_1.p());
-                vector_pair_string_JsonValue::emplace_back_string_JsonValue(&raw mut (*out).object_, key, t_1.live())
-            };
+                vector_pair_string_JsonValue::emplace_back_string_JsonValue(&raw mut (*out).object_, key, t_1.live());
+            }
             if !Self::ParseValue(
                 this,
                 &raw mut (*vector_pair_string_JsonValue::back(&raw mut (*out).object_)).second,
@@ -509,8 +508,8 @@ impl JsonValue {
         {
             rt::temp!(t_1, Self);
             Self::ctor(t_1.p());
-            Self::redline_op_assign_JsonValue_ref_7f82a(out, t_1.live())
-        };
+            Self::redline_op_assign_JsonValue_ref_7f82a(out, t_1.live());
+        }
         rt::local!(parser, JsonParser);
         JsonParser::ctor(parser, text);
         let _parser = rt::guard(parser);
@@ -558,8 +557,8 @@ impl JsonValue {
                     {
                         rt::temp!(t_1, string);
                         Self::ToString(t_1.p(), vector_JsonValue::op_index(&raw const (*this).array_, i));
-                        string::op_add_assign_string_ref(out, t_1.live())
-                    };
+                        string::op_add_assign_string_ref(out, t_1.live());
+                    }
                     i = i.wrapping_add(1);
                 }
                 op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3690(ret, out, c"]".as_ptr());
@@ -583,8 +582,8 @@ impl JsonValue {
                                     .first,
                             ),
                         );
-                        string::op_add_assign_string_ref(out, t_2.live())
-                    };
+                        string::op_add_assign_string_ref(out, t_2.live());
+                    }
                     string::op_add_assign(out, b':' as i8);
                     {
                         rt::temp!(t_3, string);
@@ -592,8 +591,8 @@ impl JsonValue {
                             t_3.p(),
                             &raw const (*vector_pair_string_JsonValue::op_index(&raw const (*this).object_, i)).second,
                         );
-                        string::op_add_assign_string_ref(out, t_3.live())
-                    };
+                        string::op_add_assign_string_ref(out, t_3.live());
+                    }
                     i = i.wrapping_add(1);
                 }
                 op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3690(ret, out, c"}".as_ptr());

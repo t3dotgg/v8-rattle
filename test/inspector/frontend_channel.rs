@@ -195,8 +195,7 @@ impl FrontendChannelImpl_SendMessageTask {
             let this_1 = (*this).message_.op_arrow() as *const StringBuffer;
             ((**(this_1 as *const *const StringBuffer_vtable)).string)(this_1)
         }));
-        let mut result = MaybeLocal_Value::new();
-        result = Function::Call(
+        let result: MaybeLocal_Value = Function::Call(
             Local_Function::op_arrow(&Eternal_Function::Get(
                 &raw const (*(*this).channel_.op_arrow()).function_,
                 InspectorIsolateData::isolate(data),

@@ -152,8 +152,8 @@ pub unsafe fn ParseOptions(flags: *const Flags, o: *mut Options, audit: bool) ->
             string::ctor_0(t_2.p(), rt::EMPTY.as_ptr(), rt::zeroed!(allocator_i8));
             t_2.live()
         });
-        string::__Cr_op_assign_string_ref_7549b(&raw mut (*o).source, t_1.live())
-    };
+        string::__Cr_op_assign_string_ref_7549b(&raw mut (*o).source, t_1.live());
+    }
     (*o).generate = Flags::GetBool(flags, string_view { __data_: c"generate".as_ptr(), __size_: 8 }, false);
     if Flags::Has(flags, string_view { __data_: c"generator".as_ptr(), __size_: 9 }) {
         (*o).generator_mode = true;
@@ -170,8 +170,8 @@ pub unsafe fn ParseOptions(flags: *const Flags, o: *mut Options, audit: bool) ->
             {
                 rt::temp!(t_4, vector_string);
                 Flags::GetList(t_4.p(), flags, string_view { __data_: c"generator".as_ptr(), __size_: 9 }, b',' as i8);
-                vector_string::__Cr_op_assign_vector_string_ref_03688(&raw mut (*o).generators, t_4.live())
-            };
+                vector_string::__Cr_op_assign_vector_string_ref_03688(&raw mut (*o).generators, t_4.live());
+            }
         }
     }
     rt::local!(m, string);
@@ -187,8 +187,8 @@ pub unsafe fn ParseOptions(flags: *const Flags, o: *mut Options, audit: bool) ->
         {
             rt::temp!(t_6, vector_string);
             Flags::GetList(t_6.p(), flags, string_view { __data_: c"mutator".as_ptr(), __size_: 7 }, b',' as i8);
-            vector_string::__Cr_op_assign_vector_string_ref_03688(&raw mut (*o).mutators, t_6.live())
-        };
+            vector_string::__Cr_op_assign_vector_string_ref_03688(&raw mut (*o).mutators, t_6.live());
+        }
     }
     (*o).n = Flags::GetInt(
         flags,
@@ -204,8 +204,8 @@ pub unsafe fn ParseOptions(flags: *const Flags, o: *mut Options, audit: bool) ->
             string::ctor_0(t_8.p(), rt::EMPTY.as_ptr(), rt::zeroed!(allocator_i8));
             t_8.live()
         });
-        string::__Cr_op_assign_string_ref_7549b(&raw mut (*o).partner, t_7.live())
-    };
+        string::__Cr_op_assign_string_ref_7549b(&raw mut (*o).partner, t_7.live());
+    }
     (*o).print = Flags::GetBool(flags, string_view { __data_: c"print".as_ptr(), __size_: 5 }, false);
     (*o).print_invalid = Flags::GetBool(flags, string_view { __data_: c"print-invalid".as_ptr(), __size_: 13 }, false);
     (*o).print_failed = Flags::GetBool(flags, string_view { __data_: c"print-failed".as_ptr(), __size_: 12 }, false);
@@ -216,8 +216,8 @@ pub unsafe fn ParseOptions(flags: *const Flags, o: *mut Options, audit: bool) ->
             string::ctor_0(t_10.p(), rt::EMPTY.as_ptr(), rt::zeroed!(allocator_i8));
             t_10.live()
         });
-        string::__Cr_op_assign_string_ref_7549b(&raw mut (*o).out_dir, t_9.live())
-    };
+        string::__Cr_op_assign_string_ref_7549b(&raw mut (*o).out_dir, t_9.live());
+    }
     (*o).run = Flags::GetBool(flags, string_view { __data_: c"run".as_ptr(), __size_: 3 }, false);
     (*o).list = Flags::GetBool(flags, string_view { __data_: c"list".as_ptr(), __size_: 4 }, false);
     (*o).quiet = Flags::GetBool(flags, string_view { __data_: c"quiet".as_ptr(), __size_: 5 }, false);
@@ -233,8 +233,8 @@ pub unsafe fn ParseOptions(flags: *const Flags, o: *mut Options, audit: bool) ->
             );
             t_12.live()
         });
-        string::__Cr_op_assign_string_ref_7549b(&raw mut (*o).v8_flags, t_11.live())
-    };
+        string::__Cr_op_assign_string_ref_7549b(&raw mut (*o).v8_flags, t_11.live());
+    }
     rt::local!(prelude, string);
     {
         rt::temp!(t_13, string);
@@ -248,8 +248,8 @@ pub unsafe fn ParseOptions(flags: *const Flags, o: *mut Options, audit: bool) ->
         {
             rt::temp!(t_14, string);
             string::ctor_string_view_0(t_14.p(), DefaultPrelude(), rt::zeroed!(allocator_i8));
-            string::__Cr_op_assign_string_ref_7549b(&raw mut (*o).prelude, t_14.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(&raw mut (*o).prelude, t_14.live());
+        }
     } else if !op_eq_i8_char_traits_i8_allocator_i8(prelude, c"none".as_ptr()) {
         rt::local!(error, string);
         string::ctor(error);
@@ -321,8 +321,8 @@ pub unsafe fn FirstLine(ret: *mut string, s: *const string) {
                 },
                 c"...".as_ptr(),
             );
-            string::__Cr_op_assign_string_ref_7549b(ret, t_1.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(ret, t_1.live());
+        }
     }
     _line.forget();
 }
@@ -496,8 +496,8 @@ impl Evaluator {
                                     t_3.live()
                                 })
                             ),
-                        )
-                    };
+                        );
+                    }
                 }
             }
             outcome::kTimedOut => {
@@ -670,8 +670,8 @@ pub unsafe fn RunBench(flags: *const Flags, audit: bool) -> i32 {
                             rt::EMPTY.as_ptr()
                         }
                     ),
-                )
-            };
+                );
+            }
         }
         rt::printf(c"generators:\n".as_ptr(), rt::va!());
         let range_2: *const vector_unique_ptr_Generator = GeneratorSet::all(generators.op_arrow());
@@ -698,8 +698,8 @@ pub unsafe fn RunBench(flags: *const Flags, audit: bool) -> i32 {
                             t_3.live()
                         })
                     ),
-                )
-            };
+                );
+            }
         }
         return kExitOk;
     }
@@ -813,8 +813,8 @@ pub unsafe fn RunBench(flags: *const Flags, audit: bool) -> i32 {
                 },
                 error,
             );
-            ProgramPtr::op_assign_Program_0_477(&raw mut explicit_partner, t_8.live())
-        };
+            ProgramPtr::op_assign_Program_0_477(&raw mut explicit_partner, t_8.live());
+        }
         if op_eq_const_Program(explicit_partner, std::ptr::null_mut::<rt::c_void>()) {
             Log(
                 log_level::kError,
@@ -1063,16 +1063,16 @@ pub unsafe fn RunBench(flags: *const Flags, audit: bool) -> i32 {
                                         Builder_Context::redline_op_assign_Context_ref_bc580(
                                             &raw mut (*ctx).syntax,
                                             t_10.live(),
-                                        )
-                                    };
+                                        );
+                                    }
                                     {
                                         rt::temp!(t_11, vector_Variable);
                                         Builder::VisibleAt(t_11.p(), builder, member_slot.owner);
                                         vector_Variable::__Cr_op_assign_vector_Variable_ref_9842c(
                                             &raw mut (*ctx).visible,
                                             t_11.live(),
-                                        )
-                                    };
+                                        );
+                                    }
                                     (*ctx).member_owner = member_slot.owner;
                                     (*ctx).member_out = &raw mut members;
                                     __atomic_base_usize_1::op_post_inc(

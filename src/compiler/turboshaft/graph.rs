@@ -1092,22 +1092,21 @@ impl Graph {
 
     #[inline]
     pub unsafe fn BlockOf(this: *const Self, index: OpIndex) -> BlockIndex {
-        let mut it = std::ptr::null::<*mut Block>();
-        if ZoneVector_Block_ptr::empty(&raw const (*this).block_permutation_) {
-            it = upper_bound_7b3b(
+        let mut it: *const *mut Block = if ZoneVector_Block_ptr::empty(&raw const (*this).block_permutation_) {
+            upper_bound_7b3b(
                 ZoneVector_Block_ptr::begin_const(&raw const (*this).bound_blocks_),
                 ZoneVector_Block_ptr::end_const(&raw const (*this).bound_blocks_),
                 &raw const index,
                 Graph_BlockOf_Lambda_686 { _empty: 0 },
-            );
+            )
         } else {
-            it = upper_bound_1321(
+            upper_bound_1321(
                 ZoneVector_Block_ptr::begin_const(&raw const (*this).block_permutation_),
                 ZoneVector_Block_ptr::end_const(&raw const (*this).block_permutation_),
                 &raw const index,
                 Graph_BlockOf_Lambda_691 { _empty: 0 },
-            );
-        }
+            )
+        };
         it = prev_const_Block_ptr_ptr_0(it);
         Block::index(*it)
     }
@@ -4194,11 +4193,10 @@ impl Graph {
     pub unsafe fn Replace_DeadOp(this: *mut Self, replaced: OpIndex) {
         let old_op: *const Operation = Self::Get(this, replaced);
         Self::DecrementInputUses(this, old_op);
-        let mut new_op = std::ptr::null_mut::<DeadOp>();
-        {
+        let new_op: *mut DeadOp = {
             let _replace_scope = rt::scoped(OperationBuffer_ReplaceScope::new(&raw mut (*this).operations_, replaced));
-            new_op = FixedArityOperationT_0_DeadOp::New(this);
-        }
+            FixedArityOperationT_0_DeadOp::New(this)
+        };
         Self::IncrementInputUses_DeadOp(this, new_op);
     }
 
@@ -4207,11 +4205,10 @@ impl Graph {
         let old_op: *const Operation = Self::Get(this, replaced);
         Self::DecrementInputUses(this, old_op);
         let old_uses = (*old_op).saturated_use_count;
-        let mut new_op = std::ptr::null_mut::<GotoOp>();
-        {
+        let new_op: *mut GotoOp = {
             let _replace_scope = rt::scoped(OperationBuffer_ReplaceScope::new(&raw mut (*this).operations_, replaced));
-            new_op = FixedArityOperationT_0_GotoOp::New_Block_ptr_bool(this, args, args_3);
-        }
+            FixedArityOperationT_0_GotoOp::New_Block_ptr_bool(this, args, args_3)
+        };
         (*new_op).base.base.base.saturated_use_count = old_uses;
         Self::IncrementInputUses_GotoOp(this, new_op);
     }
@@ -4226,15 +4223,14 @@ impl Graph {
         let old_op: *const Operation = Self::Get(this, replaced);
         Self::DecrementInputUses(this, old_op);
         let old_uses = (*old_op).saturated_use_count;
-        let mut new_op = std::ptr::null_mut::<PhiOp>();
-        {
+        let new_op: *mut PhiOp = {
             let _replace_scope = rt::scoped(OperationBuffer_ReplaceScope::new(&raw mut (*this).operations_, replaced));
-            new_op = OperationT_PhiOp::New_RegisterRepresentation(
+            OperationT_PhiOp::New_RegisterRepresentation(
                 this,
                 ShadowyOpIndexVectorWrapper::new_Vector_const_OpIndex(args),
                 args_3,
-            );
-        }
+            )
+        };
         (*new_op).base.base.saturated_use_count = old_uses;
         Self::IncrementInputUses_PhiOp(this, new_op);
     }

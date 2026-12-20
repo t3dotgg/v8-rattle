@@ -30,6 +30,7 @@ pub mod machine_code;
 pub mod math;
 pub mod mem;
 pub mod object;
+pub mod pointer;
 pub mod ptr;
 pub mod signal;
 #[cfg(feature = "swap")]
@@ -66,6 +67,7 @@ pub use long_double::*;
 pub use machine_code::*;
 pub use mem::*;
 pub use object::*;
+pub use pointer::{Made, MadeConst, Place, Pointer, Ptr, Text, made, made_const};
 pub use ptr::*;
 pub use signal::*;
 pub use text::*;
@@ -80,6 +82,18 @@ pub use va::*;
 pub use vector::Vector;
 
 pub use libc::{environ, errno, stderr, stdin, stdout};
+
+#[cfg(feature = "pointers")]
+pub use pointer::ours::{
+    add_overflow, addc, array_count, array_room, at_exit, at_thread_exit, atomic_add_fetch, atomic_and_fetch, atomic_compare_exchange_strong,
+    atomic_compare_exchange_weak, atomic_exchange, atomic_fetch_add, atomic_fetch_add_bytes, atomic_fetch_add_pointer, atomic_fetch_and, atomic_fetch_nand,
+    atomic_fetch_or, atomic_fetch_sub, atomic_fetch_sub_bytes, atomic_fetch_sub_pointer, atomic_fetch_xor, atomic_init, atomic_load, atomic_nand_fetch,
+    atomic_or_fetch, atomic_set_bits, atomic_store, atomic_sub_fetch, atomic_xor_fetch, calloc, construct_array, construct_array_of_parts, construct_array_until_thrown,
+    copy_bytes, destroy_array, div_wide, exception, exchange, fprintf, free, fscanf, guard, load_volatile, malloc, member_at, memchr, memcmp, memcpy, memcpy_inline, memmove,
+    memmove_inline, memset, memset_inline, mul_overflow, new_at, operator_delete, operator_delete_aligned, operator_new, operator_new_aligned,
+    operator_new_aligned_nothrow, operator_new_nothrow, part, parts, printf, ptr_diff, realloc, scanf, snprintf, sprintf, sscanf, start_array, store_volatile, strlen,
+    sub_overflow, subc, sync_bool_compare_and_swap, sync_val_compare_and_swap, throw, throw_plain, va_arg, va_copy, va_end, va_start, virtual_base,
+};
 
 /// C's `void`, only ever behind a pointer. It has one byte, so `p.add(n)` moves by bytes.
 // Rattle's own `core::ffi::c_void` can't stand for a type parameter in its Rust dialect ("`c_void` doesn't implement `Drop`").

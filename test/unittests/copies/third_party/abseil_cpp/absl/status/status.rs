@@ -77,7 +77,6 @@ pub unsafe fn MakeErrorFromStringView_9(ret: *mut Status, message: string_view, 
     let _out = rt::guard(ret);
     // -Wassume warning complains about potential side effects of `ok()`, so use a
     // local to avoid that.
-    let ok = Status::ok(ret);
     _out.forget();
 }
 
@@ -86,7 +85,6 @@ pub unsafe fn MakeErrorFromStringView_3(ret: *mut Status, message: string_view, 
     let _out = rt::guard(ret);
     // -Wassume warning complains about potential side effects of `ok()`, so use a
     // local to avoid that.
-    let ok = Status::ok(ret);
     _out.forget();
 }
 
@@ -95,7 +93,6 @@ pub unsafe fn MakeErrorFromStringView_11(ret: *mut Status, message: string_view,
     let _out = rt::guard(ret);
     // -Wassume warning complains about potential side effects of `ok()`, so use a
     // local to avoid that.
-    let ok = Status::ok(ret);
     _out.forget();
 }
 
@@ -104,7 +101,6 @@ pub unsafe fn MakeErrorFromStringView_8(ret: *mut Status, message: string_view, 
     let _out = rt::guard(ret);
     // -Wassume warning complains about potential side effects of `ok()`, so use a
     // local to avoid that.
-    let ok = Status::ok(ret);
     _out.forget();
 }
 
@@ -113,7 +109,6 @@ pub unsafe fn MakeErrorFromStringView_2(ret: *mut Status, message: string_view, 
     let _out = rt::guard(ret);
     // -Wassume warning complains about potential side effects of `ok()`, so use a
     // local to avoid that.
-    let ok = Status::ok(ret);
     _out.forget();
 }
 
@@ -122,7 +117,6 @@ pub unsafe fn MakeErrorFromStringRvalue_9_string(ret: *mut Status, message: *mut
     let _out = rt::guard(ret);
     // -Wassume warning complains about potential side effects of `ok()`, so use a
     // local to avoid that.
-    let ok = Status::ok(ret);
     _out.forget();
 }
 
@@ -131,7 +125,6 @@ pub unsafe fn MakeErrorFromStringRvalue_13_string(ret: *mut Status, message: *mu
     let _out = rt::guard(ret);
     // -Wassume warning complains about potential side effects of `ok()`, so use a
     // local to avoid that.
-    let ok = Status::ok(ret);
     _out.forget();
 }
 
@@ -140,7 +133,6 @@ pub unsafe fn MakeErrorFromStringRvalue_3_string(ret: *mut Status, message: *mut
     let _out = rt::guard(ret);
     // -Wassume warning complains about potential side effects of `ok()`, so use a
     // local to avoid that.
-    let ok = Status::ok(ret);
     _out.forget();
 }
 
@@ -149,7 +141,6 @@ pub unsafe fn MakeErrorFromStringRvalue_5_string(ret: *mut Status, message: *mut
     let _out = rt::guard(ret);
     // -Wassume warning complains about potential side effects of `ok()`, so use a
     // local to avoid that.
-    let ok = Status::ok(ret);
     _out.forget();
 }
 
@@ -158,7 +149,6 @@ pub unsafe fn MakeErrorFromStringRvalue_8_string(ret: *mut Status, message: *mut
     let _out = rt::guard(ret);
     // -Wassume warning complains about potential side effects of `ok()`, so use a
     // local to avoid that.
-    let ok = Status::ok(ret);
     _out.forget();
 }
 
@@ -167,7 +157,6 @@ pub unsafe fn MakeErrorFromStringRvalue_2_string(ret: *mut Status, message: *mut
     let _out = rt::guard(ret);
     // -Wassume warning complains about potential side effects of `ok()`, so use a
     // local to avoid that.
-    let ok = Status::ok(ret);
     _out.forget();
 }
 

@@ -309,8 +309,8 @@ impl InObjectSlackTrackingTest {
         {
             rt::temp!(t_1, string);
             ostringstream::str__const(t_1.p(), os);
-            TestWithNativeContext::RunJS_Object(this as *mut TestWithNativeContext, string::c_str(t_1.live()))
-        };
+            TestWithNativeContext::RunJS_Object(this as *mut TestWithNativeContext, string::c_str(t_1.live()));
+        }
     }
 
     #[inline]
@@ -464,8 +464,8 @@ impl InObjectSlackTrackingTest {
             {
                 rt::temp!(t_1, string);
                 ostringstream::str__const(t_1.p(), os);
-                TestWithNativeContext::RunJS_Object(this as *mut TestWithNativeContext, string::c_str(t_1.live()))
-            };
+                TestWithNativeContext::RunJS_Object(this as *mut TestWithNativeContext, string::c_str(t_1.live()));
+            }
         }
         let func = Self::GetLexical_JSFunction(this, subclass_name);
         rt::check!(
@@ -473,8 +473,7 @@ impl InObjectSlackTrackingTest {
             V8_Fatal,
             c"!func->has_initial_map()"
         );
-        let mut new_script = v8_Local_Script_c65f6::new();
-        {
+        let new_script: v8_Local_Script_c65f6 = {
             rt::local!(os, ostringstream);
             ostringstream::ctor(os);
             let _os_2 = rt::guard(os);
@@ -494,9 +493,9 @@ impl InObjectSlackTrackingTest {
             {
                 rt::temp!(t_2, string);
                 ostringstream::str__const(t_2.p(), os);
-                new_script = Self::v8_compile(this, string::c_str(t_2.live()));
+                Self::v8_compile(this, string::c_str(t_2.live()))
             }
-        }
+        };
         Self::RunI_JSObject(this, new_script);
         rt::check!(
             JSFunction::has_initial_map(func.op_arrow().op_arrow().op_arrow()),
@@ -6651,8 +6650,8 @@ impl InObjectSlackTrackingTest_Regress8853_ClassHierarchy_Test {
                     },
                     c" {})".as_ptr(),
                 );
-                string::__Cr_op_assign_string_ref_7549b(base, t_2.live())
-            };
+                string::__Cr_op_assign_string_ref_7549b(base, t_2.live());
+            }
         }
     }
 }

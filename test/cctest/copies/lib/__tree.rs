@@ -249,7 +249,6 @@ impl __tree_node_destructor_b7f3 {
 impl __tree_node_destructor_ed2d {
     #[inline]
     pub unsafe fn call(this: *mut Self, __p: *mut __tree_node___value_type_i32_usize_void_ptr) {
-        if (*this).__value_constructed {}
         if !__p.is_null() {
             allocator_traits_33f8::deallocate((*this).__na_, __p, 1);
         }
@@ -1170,7 +1169,6 @@ impl __tree_4bb4 {
     #[inline]
     pub unsafe fn find_const_void_ptr(this: *mut Self, __key: *const *const rt::c_void) -> __tree_iterator_72c6 {
         let mut parts = Self::__find_equal_const_void_ptr(this, __key);
-        let dummy: *mut *mut __tree_end_node___tree_node_base_void_ptr_ptr = get_0_8344(&raw mut parts);
         let match_: *mut *mut __tree_node_base_void_ptr = get_1_a892(&raw mut parts);
         if (*match_).is_null() {
             return Self::end(this);
@@ -1183,7 +1181,6 @@ impl __tree_5b03 {
     #[inline]
     pub unsafe fn find_i32(this: *mut Self, __key: *const i32) -> __tree_iterator_a890 {
         let mut parts = Self::__find_equal_i32(this, __key);
-        let dummy: *mut *mut __tree_end_node___tree_node_base_void_ptr_ptr = get_0_8344(&raw mut parts);
         let match_: *mut *mut __tree_node_base_void_ptr = get_1_a892(&raw mut parts);
         if (*match_).is_null() {
             return Self::end(this);
@@ -1196,7 +1193,6 @@ impl __tree_0e0f {
     #[inline]
     pub unsafe fn find_const_i8_ptr(this: *const Self, __key: *const *const i8) -> __tree_const_iterator_4338 {
         let mut parts = Self::__find_equal_const_i8_ptr_const(this, __key);
-        let dummy: *mut *mut __tree_end_node___tree_node_base_void_ptr_ptr = get_0_8344(&raw mut parts);
         let match_: *mut *mut __tree_node_base_void_ptr = get_1_a892(&raw mut parts);
         if (*match_).is_null() {
             return Self::end(this);
@@ -1209,7 +1205,6 @@ impl __tree_70e7 {
     #[inline]
     pub unsafe fn find_string(this: *const Self, __key: *const string) -> __tree_const_iterator_b076 {
         let mut parts = Self::__find_equal_string_const(this, __key);
-        let dummy: *mut *mut __tree_end_node___tree_node_base_void_ptr_ptr = get_0_8344(&raw mut parts);
         let match_: *mut *mut __tree_node_base_void_ptr = get_1_a892(&raw mut parts);
         if (*match_).is_null() {
             return Self::end(this);

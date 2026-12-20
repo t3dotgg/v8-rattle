@@ -5665,20 +5665,6 @@ pub unsafe fn get_0_ValueBase_FullValidationTag_3(
 }
 
 #[inline]
-pub unsafe fn get_0_ValueBase_FullValidationTag_4(
-    __a: *mut array_ValueBase_FullValidationTag_4,
-) -> *mut ValueBase_FullValidationTag {
-    &raw mut (*__a).__elems_[0]
-}
-
-#[inline]
-pub unsafe fn get_0_ValueBase_FullValidationTag_5(
-    __a: *mut array_ValueBase_FullValidationTag_5,
-) -> *mut ValueBase_FullValidationTag {
-    &raw mut (*__a).__elems_[0]
-}
-
-#[inline]
 pub unsafe fn get_0_ValueBase_NoValidationTag_2(
     __a: *mut array_ValueBase_NoValidationTag_2,
 ) -> *mut ValueBase_NoValidationTag {
@@ -5782,20 +5768,6 @@ pub unsafe fn get_1_ValueBase_FullValidationTag_3(
 }
 
 #[inline]
-pub unsafe fn get_1_ValueBase_FullValidationTag_4(
-    __a: *mut array_ValueBase_FullValidationTag_4,
-) -> *mut ValueBase_FullValidationTag {
-    &raw mut (*__a).__elems_[1]
-}
-
-#[inline]
-pub unsafe fn get_1_ValueBase_FullValidationTag_5(
-    __a: *mut array_ValueBase_FullValidationTag_5,
-) -> *mut ValueBase_FullValidationTag {
-    &raw mut (*__a).__elems_[1]
-}
-
-#[inline]
 pub unsafe fn get_1_ValueBase_NoValidationTag_2(
     __a: *mut array_ValueBase_NoValidationTag_2,
 ) -> *mut ValueBase_NoValidationTag {
@@ -5866,27 +5838,6 @@ pub unsafe fn __Cr_get_2_Value_5_array_Value_5_ref_548_6b76c(
 }
 
 #[inline]
-pub unsafe fn get_2_ValueBase_FullValidationTag_3(
-    __a: *mut array_ValueBase_FullValidationTag_3,
-) -> *mut ValueBase_FullValidationTag {
-    &raw mut (*__a).__elems_[2]
-}
-
-#[inline]
-pub unsafe fn get_2_ValueBase_FullValidationTag_4(
-    __a: *mut array_ValueBase_FullValidationTag_4,
-) -> *mut ValueBase_FullValidationTag {
-    &raw mut (*__a).__elems_[2]
-}
-
-#[inline]
-pub unsafe fn get_2_ValueBase_FullValidationTag_5(
-    __a: *mut array_ValueBase_FullValidationTag_5,
-) -> *mut ValueBase_FullValidationTag {
-    &raw mut (*__a).__elems_[2]
-}
-
-#[inline]
 pub unsafe fn get_2_ValueBase_NoValidationTag_3(
     __a: *mut array_ValueBase_NoValidationTag_3,
 ) -> *mut ValueBase_NoValidationTag {
@@ -5932,20 +5883,6 @@ pub unsafe fn __Cr_get_3_Value_5_array_Value_5_ref_548_322ee(
 }
 
 #[inline]
-pub unsafe fn get_3_ValueBase_FullValidationTag_4(
-    __a: *mut array_ValueBase_FullValidationTag_4,
-) -> *mut ValueBase_FullValidationTag {
-    &raw mut (*__a).__elems_[3]
-}
-
-#[inline]
-pub unsafe fn get_3_ValueBase_FullValidationTag_5(
-    __a: *mut array_ValueBase_FullValidationTag_5,
-) -> *mut ValueBase_FullValidationTag {
-    &raw mut (*__a).__elems_[3]
-}
-
-#[inline]
 pub unsafe fn get_3_ValueBase_NoValidationTag_4(
     __a: *mut array_ValueBase_NoValidationTag_4,
 ) -> *mut ValueBase_NoValidationTag {
@@ -5968,13 +5905,6 @@ pub unsafe fn __Cr_get_4_Value_5_array_Value_5_ref_548_6b414(__a: *mut __Cr_arra
 pub unsafe fn __Cr_get_4_Value_5_array_Value_5_ref_548_7fde1(
     __a: *mut __Cr_array_Value_5_73f44,
 ) -> *mut crate::src::wasm::turboshaft_graph_interface::Value {
-    &raw mut (*__a).__elems_[4]
-}
-
-#[inline]
-pub unsafe fn get_4_ValueBase_FullValidationTag_5(
-    __a: *mut array_ValueBase_FullValidationTag_5,
-) -> *mut ValueBase_FullValidationTag {
     &raw mut (*__a).__elems_[4]
 }
 

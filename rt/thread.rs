@@ -34,7 +34,7 @@ crate::thread_local! {
 /// see what the runtime does, and then does the same for each new thread, but cheaper.
 pub extern "C" fn begin_thread() -> usize {
     prepare_thread();
-    SOME_LOCAL.p() as usize
+    crate::Pointer::address(SOME_LOCAL.p()) as usize
 }
 
 /// glibc's `__libc_stack_end`: where the main thread's stack began.

@@ -410,7 +410,6 @@ impl RE2_Init_Lambda {
     pub unsafe fn call(this: *const Self) {
         let p_1 = empty_storage.p() as *mut EmptyStorage;
         EmptyStorage::ctor(p_1);
-        p_1;
     }
 }
 
@@ -876,13 +875,13 @@ impl RE2 {
         {
             rt::temp!(t_1, string);
             string::substr(t_1.p(), &raw const (*this).prefix_, 0, n as usize);
-            string::__Cr_op_assign_string_ref_7549b(min, t_1.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(min, t_1.live());
+        }
         {
             rt::temp!(t_2, string);
             string::substr(t_2.p(), &raw const (*this).prefix_, 0, n as usize);
-            string::__Cr_op_assign_string_ref_7549b(max, t_2.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(max, t_2.live());
+        }
         if (*this).prefix_foldcase_() {
             // prefix is ASCII lowercase; change *min to uppercase.
             for i in 0..n {
@@ -1429,7 +1428,7 @@ impl RE2 {
                 *submatch.add(0) = match_;
             }
         } else {
-            let mut subtext1 = string_view::__Cr_new_41bb1();
+            let subtext1: string_view;
             if skipped_test {
                 // DFA ran out of memory or was skipped:
                 // need to search in entire original text.
@@ -1528,12 +1527,7 @@ impl RE2 {
             return false;
         }
         // Count number of capture groups needed.
-        let mut nvec: i32 = 0;
-        if n == 0 && consumed.is_null() {
-            nvec = 0;
-        } else {
-            nvec = n.wrapping_add(1);
-        }
+        let nvec: i32 = if n == 0 && consumed.is_null() { 0 } else { n.wrapping_add(1) };
         rt::local!(vec_storage, FixedArray_string_view_17);
         FixedArray_string_view_17::ctor(vec_storage, nvec as usize, rt::zeroed!(allocator_string_view));
         let _vec_storage = rt::guard(vec_storage);
@@ -1611,8 +1605,8 @@ impl RE2 {
                         &raw const t_3
                     },
                 );
-                string::__Cr_op_assign_string_ref_7549b(error, t_1.live())
-            };
+                string::__Cr_op_assign_string_ref_7549b(error, t_1.live());
+            }
             return false;
         }
         true

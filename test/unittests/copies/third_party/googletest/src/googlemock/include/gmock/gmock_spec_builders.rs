@@ -15853,8 +15853,8 @@ impl internal_FunctionMocker_fn_a438d {
                         },
                     ),
                     c"\n".as_ptr(),
-                )
-            };
+                );
+            }
         }
     }
 }
@@ -15877,8 +15877,8 @@ impl internal_FunctionMocker_fn_68340 {
                         },
                     ),
                     c"\n".as_ptr(),
-                )
-            };
+                );
+            }
         }
     }
 }
@@ -15901,8 +15901,8 @@ impl internal_FunctionMocker_fn_dad0e {
                         },
                     ),
                     c"\n".as_ptr(),
-                )
-            };
+                );
+            }
         }
     }
 }
@@ -15925,8 +15925,8 @@ impl internal_FunctionMocker_fn_491d5 {
                         },
                     ),
                     c"\n".as_ptr(),
-                )
-            };
+                );
+            }
         }
     }
 }
@@ -15949,8 +15949,8 @@ impl internal_FunctionMocker_fn_be2e8 {
                         },
                     ),
                     c"\n".as_ptr(),
-                )
-            };
+                );
+            }
         }
     }
 }
@@ -15973,8 +15973,8 @@ impl internal_FunctionMocker_fn_8cdf7 {
                         },
                     ),
                     c"\n".as_ptr(),
-                )
-            };
+                );
+            }
         }
     }
 }
@@ -16001,8 +16001,8 @@ impl internal_FunctionMocker_fn_ea801 {
                         },
                     ),
                     c"\n".as_ptr(),
-                )
-            };
+                );
+            }
         }
     }
 }
@@ -16025,8 +16025,8 @@ impl internal_FunctionMocker_fn_d82d7 {
                         },
                     ),
                     c"\n".as_ptr(),
-                )
-            };
+                );
+            }
         }
     }
 }
@@ -16049,8 +16049,8 @@ impl internal_FunctionMocker_fn_a5607 {
                         },
                     ),
                     c"\n".as_ptr(),
-                )
-            };
+                );
+            }
         }
     }
 }
@@ -16073,8 +16073,8 @@ impl internal_FunctionMocker_fn_9ae63 {
                         },
                     ),
                     c"\n".as_ptr(),
-                )
-            };
+                );
+            }
         }
     }
 }
@@ -16097,8 +16097,8 @@ impl internal_FunctionMocker_fn_ca478 {
                         },
                     ),
                     c"\n".as_ptr(),
-                )
-            };
+                );
+            }
         }
     }
 }
@@ -16121,8 +16121,8 @@ impl internal_FunctionMocker_fn_0e7dd {
                         },
                     ),
                     c"\n".as_ptr(),
-                )
-            };
+                );
+            }
         }
     }
 }
@@ -16145,8 +16145,8 @@ impl internal_FunctionMocker_fn_539a5 {
                         },
                     ),
                     c"\n".as_ptr(),
-                )
-            };
+                );
+            }
         }
     }
 }
@@ -16169,8 +16169,8 @@ impl internal_FunctionMocker_fn_b7364 {
                         },
                     ),
                     c"\n".as_ptr(),
-                )
-            };
+                );
+            }
         }
     }
 }
@@ -16193,8 +16193,8 @@ impl internal_FunctionMocker_fn_311ec {
                         },
                     ),
                     c"\n".as_ptr(),
-                )
-            };
+                );
+            }
         }
     }
 }
@@ -16217,8 +16217,8 @@ impl internal_FunctionMocker_fn_de577 {
                         },
                     ),
                     c"\n".as_ptr(),
-                )
-            };
+                );
+            }
         }
     }
 }
@@ -16245,8 +16245,8 @@ impl internal_FunctionMocker_fn_1a817 {
                         },
                     ),
                     c"\n".as_ptr(),
-                )
-            };
+                );
+            }
         }
     }
 }
@@ -16273,8 +16273,8 @@ impl internal_FunctionMocker_fn_e71e1 {
                         },
                     ),
                     c"\n".as_ptr(),
-                )
-            };
+                );
+            }
         }
     }
 }
@@ -16297,8 +16297,8 @@ impl internal_FunctionMocker_fn_9a531 {
                         },
                     ),
                     c"\n".as_ptr(),
-                )
-            };
+                );
+            }
         }
     }
 }
@@ -16321,8 +16321,8 @@ impl internal_FunctionMocker_fn_a79f7 {
                         },
                     ),
                     c"\n".as_ptr(),
-                )
-            };
+                );
+            }
         }
     }
 }
@@ -16345,8 +16345,8 @@ impl internal_FunctionMocker_fn_8182f {
                         },
                     ),
                     c"\n".as_ptr(),
-                )
-            };
+                );
+            }
         }
     }
 }
@@ -16373,8 +16373,8 @@ impl internal_FunctionMocker_fn_75714 {
                         },
                     ),
                     c"\n".as_ptr(),
-                )
-            };
+                );
+            }
         }
     }
 }
@@ -16397,8 +16397,8 @@ impl internal_FunctionMocker_fn_bd149 {
                         },
                     ),
                     c"\n".as_ptr(),
-                )
-            };
+                );
+            }
         }
     }
 }

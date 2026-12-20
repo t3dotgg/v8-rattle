@@ -58,7 +58,14 @@ use crate::lib::third_party::icu::source::i18n::unicode::gregocal::GregorianCale
 use crate::lib::third_party::icu::source::i18n::unicode::smpdtfmt::{SimpleDateFormat, SimpleDateFormat_vtable};
 use crate::lib::third_party::icu::source::i18n::unicode::timezone::{TimeZone, TimeZone_vtable};
 use crate::lib::third_party::icu::source::i18n::unicode::udat::{
-    UDAT_HOUR_CYCLE_11, UDAT_HOUR_CYCLE_12, UDAT_HOUR_CYCLE_23, UDAT_HOUR_CYCLE_24, UDateFormatHourCycle,
+    UDAT_AM_PM_FIELD, UDAT_AM_PM_MIDNIGHT_NOON_FIELD, UDAT_DATE_FIELD, UDAT_DAY_OF_WEEK_FIELD, UDAT_DOW_LOCAL_FIELD,
+    UDAT_ERA_FIELD, UDAT_EXTENDED_YEAR_FIELD, UDAT_FLEXIBLE_DAY_PERIOD_FIELD, UDAT_FRACTIONAL_SECOND_FIELD,
+    UDAT_HOUR0_FIELD, UDAT_HOUR1_FIELD, UDAT_HOUR_CYCLE_11, UDAT_HOUR_CYCLE_12, UDAT_HOUR_CYCLE_23, UDAT_HOUR_CYCLE_24,
+    UDAT_HOUR_OF_DAY0_FIELD, UDAT_HOUR_OF_DAY1_FIELD, UDAT_MINUTE_FIELD, UDAT_MONTH_FIELD, UDAT_RELATED_YEAR_FIELD,
+    UDAT_SECOND_FIELD, UDAT_STANDALONE_DAY_FIELD, UDAT_STANDALONE_MONTH_FIELD, UDAT_TIMEZONE_FIELD,
+    UDAT_TIMEZONE_GENERIC_FIELD, UDAT_TIMEZONE_ISO_FIELD, UDAT_TIMEZONE_ISO_LOCAL_FIELD,
+    UDAT_TIMEZONE_LOCALIZED_GMT_OFFSET_FIELD, UDAT_TIMEZONE_RFC_FIELD, UDAT_TIMEZONE_SPECIAL_FIELD, UDAT_YEAR_FIELD,
+    UDAT_YEAR_NAME_FIELD, UDAT_YEAR_WOY_FIELD, UDateFormatField, UDateFormatHourCycle,
 };
 use crate::lib::third_party::icu::source::i18n::unicode::udatpg::UDATPG_MATCH_HOUR_FIELD_LENGTH;
 use crate::lib::third_party::icu::source::i18n::unicode::uformattedvalue::UFIELD_CATEGORY_DATE_INTERVAL_SPAN;
@@ -1294,7 +1301,6 @@ impl H11Trait {
     pub unsafe fn Construct(allocated_ptr: *mut rt::c_void) {
         let p_1 = allocated_ptr as *mut Pattern;
         Pattern::ctor_3_2(p_1, c"KK".as_ptr() as *const [i8; 3], c"K".as_ptr() as *const [i8; 2]);
-        p_1;
     }
 }
 
@@ -1309,7 +1315,6 @@ impl H12Trait {
     pub unsafe fn Construct(allocated_ptr: *mut rt::c_void) {
         let p_1 = allocated_ptr as *mut Pattern;
         Pattern::ctor_3_2(p_1, c"hh".as_ptr() as *const [i8; 3], c"h".as_ptr() as *const [i8; 2]);
-        p_1;
     }
 }
 
@@ -1324,7 +1329,6 @@ impl H23Trait {
     pub unsafe fn Construct(allocated_ptr: *mut rt::c_void) {
         let p_1 = allocated_ptr as *mut Pattern;
         Pattern::ctor_3_2(p_1, c"HH".as_ptr() as *const [i8; 3], c"H".as_ptr() as *const [i8; 2]);
-        p_1;
     }
 }
 
@@ -1339,7 +1343,6 @@ impl H24Trait {
     pub unsafe fn Construct(allocated_ptr: *mut rt::c_void) {
         let p_1 = allocated_ptr as *mut Pattern;
         Pattern::ctor_3_2(p_1, c"kk".as_ptr() as *const [i8; 3], c"k".as_ptr() as *const [i8; 2]);
-        p_1;
     }
 }
 
@@ -1354,7 +1357,6 @@ impl HDefaultTrait {
     pub unsafe fn Construct(allocated_ptr: *mut rt::c_void) {
         let p_1 = allocated_ptr as *mut Pattern;
         Pattern::ctor_3_2(p_1, c"jj".as_ptr() as *const [i8; 3], c"j".as_ptr() as *const [i8; 2]);
-        p_1;
     }
 }
 
@@ -1566,8 +1568,8 @@ impl SpecialTimeZoneMap {
         {
             rt::temp!(t_1, pair_const_string_string);
             pair_const_string_string::ctor_string_ref_i8_ptr_ref_0(t_1.p(), upper, &raw mut id);
-            map_string_string::__Cr_insert_pair_const_string_string_ref_87da0(&raw mut (*this).map_, t_1.live())
-        };
+            map_string_string::__Cr_insert_pair_const_string_string_ref_87da0(&raw mut (*this).map_, t_1.live());
+        }
     }
 }
 
@@ -1882,7 +1884,7 @@ impl JSDateTimeFormat {
         //    [[Second]]           "second"
         //    [[FractionalSecondDigits]]     "fractionalSecondDigits"
         //    [[TimeZoneName]]     "timeZoneName"
-        let maybe_create_locale = JSReceiver::CreateDataProperty_Isolate_ptr_DirectHandle_JSReceiver_DirectHandl(
+        JSReceiver::CreateDataProperty_Isolate_ptr_DirectHandle_JSReceiver_DirectHandl(
             isolate,
             DirectHandle_JSReceiver::new_JSObject_DirectHandle_JSObject(options),
             DirectHandle_Name::new_InternalizedString(FactoryBase_Factory::locale_string(
@@ -1892,7 +1894,7 @@ impl JSDateTimeFormat {
             Just_ShouldThrow_148(kDontThrow),
         );
         let calendar = Self::Calendar(isolate, date_time_format);
-        let maybe_create_calendar = JSReceiver::CreateDataProperty_Isolate_ptr_DirectHandle_JSReceiver_DirectHandl(
+        JSReceiver::CreateDataProperty_Isolate_ptr_DirectHandle_JSReceiver_DirectHandl(
             isolate,
             DirectHandle_JSReceiver::new_JSObject_DirectHandle_JSObject(options),
             DirectHandle_Name::new_InternalizedString(FactoryBase_Factory::calendar_string(
@@ -1902,22 +1904,21 @@ impl JSDateTimeFormat {
             Just_ShouldThrow_148(kDontThrow),
         );
         if !string::empty(numbering_system) {
-            let maybe_create_numbering_system =
-                JSReceiver::CreateDataProperty_Isolate_ptr_DirectHandle_JSReceiver_DirectHandl(
-                    isolate,
-                    DirectHandle_JSReceiver::new_JSObject_DirectHandle_JSObject(options),
-                    DirectHandle_Name::new_InternalizedString(FactoryBase_Factory::numberingSystem_string(
-                        factory as *mut FactoryBase_Factory,
-                    )),
-                    DirectHandle_Object::new_String_(FactoryBase_Factory::NewStringFromAsciiChecked(
-                        factory as *mut FactoryBase_Factory,
-                        string::c_str(numbering_system),
-                        allocation_type::kYoung,
-                    )),
-                    Just_ShouldThrow_148(kDontThrow),
-                );
+            JSReceiver::CreateDataProperty_Isolate_ptr_DirectHandle_JSReceiver_DirectHandl(
+                isolate,
+                DirectHandle_JSReceiver::new_JSObject_DirectHandle_JSObject(options),
+                DirectHandle_Name::new_InternalizedString(FactoryBase_Factory::numberingSystem_string(
+                    factory as *mut FactoryBase_Factory,
+                )),
+                DirectHandle_Object::new_String_(FactoryBase_Factory::NewStringFromAsciiChecked(
+                    factory as *mut FactoryBase_Factory,
+                    string::c_str(numbering_system),
+                    allocation_type::kYoung,
+                )),
+                Just_ShouldThrow_148(kDontThrow),
+            );
         }
-        let maybe_create_time_zone = JSReceiver::CreateDataProperty_Isolate_ptr_DirectHandle_JSReceiver_DirectHandl(
+        JSReceiver::CreateDataProperty_Isolate_ptr_DirectHandle_JSReceiver_DirectHandl(
             isolate,
             DirectHandle_JSReceiver::new_JSObject_DirectHandle_JSObject(options),
             DirectHandle_Name::new_InternalizedString(FactoryBase_Factory::timeZone_string(
@@ -1929,47 +1930,44 @@ impl JSDateTimeFormat {
         // 5.b.i. Let hc be dtf.[[HourCycle]].
         let hc = Self::hour_cycle(date_time_format.op_arrow().op_arrow().op_arrow());
         if hc != js_date_time_format_hour_cycle::kUndefined {
-            let maybe_create_hour_cycle =
-                JSReceiver::CreateDataProperty_Isolate_ptr_DirectHandle_JSReceiver_DirectHandl(
+            JSReceiver::CreateDataProperty_Isolate_ptr_DirectHandle_JSReceiver_DirectHandl(
+                isolate,
+                DirectHandle_JSReceiver::new_JSObject_DirectHandle_JSObject(options),
+                DirectHandle_Name::new_InternalizedString(FactoryBase_Factory::hourCycle_string(
+                    factory as *mut FactoryBase_Factory,
+                )),
+                DirectHandle_Object::new_String_(Self::HourCycleAsString(
+                    date_time_format.op_arrow().op_arrow().op_arrow(),
                     isolate,
-                    DirectHandle_JSReceiver::new_JSObject_DirectHandle_JSObject(options),
-                    DirectHandle_Name::new_InternalizedString(FactoryBase_Factory::hourCycle_string(
-                        factory as *mut FactoryBase_Factory,
-                    )),
-                    DirectHandle_Object::new_String_(Self::HourCycleAsString(
-                        date_time_format.op_arrow().op_arrow().op_arrow(),
-                        isolate,
-                    )),
-                    Just_ShouldThrow_148(kDontThrow),
-                );
+                )),
+                Just_ShouldThrow_148(kDontThrow),
+            );
             match hc {
                 js_date_time_format_hour_cycle::kH11 | js_date_time_format_hour_cycle::kH12 => {
-                    let maybe_create_hour12 =
-                        JSReceiver::CreateDataProperty_Isolate_ptr_DirectHandle_JSReceiver_DirectHandl(
-                            isolate,
-                            DirectHandle_JSReceiver::new_JSObject_DirectHandle_JSObject(options),
-                            DirectHandle_Name::new_InternalizedString(FactoryBase_Factory::hour12_string(
-                                factory as *mut FactoryBase_Factory,
-                            )),
-                            DirectHandle_Object::new_True(FactoryBase_Factory::true_value(
-                                factory as *mut FactoryBase_Factory,
-                            )),
-                            Just_ShouldThrow_148(kDontThrow),
-                        );
+                    JSReceiver::CreateDataProperty_Isolate_ptr_DirectHandle_JSReceiver_DirectHandl(
+                        isolate,
+                        DirectHandle_JSReceiver::new_JSObject_DirectHandle_JSObject(options),
+                        DirectHandle_Name::new_InternalizedString(FactoryBase_Factory::hour12_string(
+                            factory as *mut FactoryBase_Factory,
+                        )),
+                        DirectHandle_Object::new_True(FactoryBase_Factory::true_value(
+                            factory as *mut FactoryBase_Factory,
+                        )),
+                        Just_ShouldThrow_148(kDontThrow),
+                    );
                 }
                 js_date_time_format_hour_cycle::kH23 | js_date_time_format_hour_cycle::kH24 => {
-                    let maybe_create_hour12 =
-                        JSReceiver::CreateDataProperty_Isolate_ptr_DirectHandle_JSReceiver_DirectHandl(
-                            isolate,
-                            DirectHandle_JSReceiver::new_JSObject_DirectHandle_JSObject(options),
-                            DirectHandle_Name::new_InternalizedString(FactoryBase_Factory::hour12_string(
-                                factory as *mut FactoryBase_Factory,
-                            )),
-                            DirectHandle_Object::new_False(FactoryBase_Factory::false_value(
-                                factory as *mut FactoryBase_Factory,
-                            )),
-                            Just_ShouldThrow_148(kDontThrow),
-                        );
+                    JSReceiver::CreateDataProperty_Isolate_ptr_DirectHandle_JSReceiver_DirectHandl(
+                        isolate,
+                        DirectHandle_JSReceiver::new_JSObject_DirectHandle_JSObject(options),
+                        DirectHandle_Name::new_InternalizedString(FactoryBase_Factory::hour12_string(
+                            factory as *mut FactoryBase_Factory,
+                        )),
+                        DirectHandle_Object::new_False(FactoryBase_Factory::false_value(
+                            factory as *mut FactoryBase_Factory,
+                        )),
+                        Just_ShouldThrow_148(kDontThrow),
+                    );
                 }
                 js_date_time_format_hour_cycle::kUndefined => {}
                 _ => {}
@@ -1989,21 +1987,18 @@ impl JSDateTimeFormat {
                 if (*item).property == date_time_property::kTimeZoneName {
                     let fsd = FractionalSecondDigitsFromPattern(pattern);
                     if fsd > 0 {
-                        let maybe_create_fractional_seconds_digits =
-                            JSReceiver::CreateDataProperty_Isolate_ptr_DirectHandle_JSReceiver_DirectHandl(
-                                isolate,
-                                DirectHandle_JSReceiver::new_JSObject_DirectHandle_JSObject(options),
-                                DirectHandle_Name::new_InternalizedString(
-                                    FactoryBase_Factory::fractionalSecondDigits_string(
-                                        factory as *mut FactoryBase_Factory,
-                                    ),
-                                ),
-                                DirectHandle_Object::new_Number(FactoryBase_Factory::NewNumberFromInt_0(
-                                    factory as *mut FactoryBase_Factory,
-                                    fsd,
-                                )),
-                                Just_ShouldThrow_148(kDontThrow),
-                            );
+                        JSReceiver::CreateDataProperty_Isolate_ptr_DirectHandle_JSReceiver_DirectHandl(
+                            isolate,
+                            DirectHandle_JSReceiver::new_JSObject_DirectHandle_JSObject(options),
+                            DirectHandle_Name::new_InternalizedString(
+                                FactoryBase_Factory::fractionalSecondDigits_string(factory as *mut FactoryBase_Factory),
+                            ),
+                            DirectHandle_Object::new_Number(FactoryBase_Factory::NewNumberFromInt_0(
+                                factory as *mut FactoryBase_Factory,
+                                fsd,
+                            )),
+                            Just_ShouldThrow_148(kDontThrow),
+                        );
                     }
                 }
                 for pair in rt::each(
@@ -2011,18 +2006,17 @@ impl JSDateTimeFormat {
                     vector_PatternMap::end_const(&raw const (*item).pairs).__i_,
                 ) {
                     if string::find_i8_ptr_usize_const(pattern, (*pair).pattern, 0) != usize::MAX {
-                        let maybe_create_property =
-                            JSReceiver::CreateDataProperty_Isolate_ptr_DirectHandle_JSReceiver_DirectHandl(
-                                isolate,
-                                DirectHandle_JSReceiver::new_JSObject_DirectHandle_JSObject(options),
-                                DirectHandle_Name::new_String_(GetPropertyString(factory, (*item).property)),
-                                DirectHandle_Object::new_String_(FactoryBase_Factory::NewStringFromAsciiChecked(
-                                    factory as *mut FactoryBase_Factory,
-                                    (*pair).value,
-                                    allocation_type::kYoung,
-                                )),
-                                Just_ShouldThrow_148(kDontThrow),
-                            );
+                        JSReceiver::CreateDataProperty_Isolate_ptr_DirectHandle_JSReceiver_DirectHandl(
+                            isolate,
+                            DirectHandle_JSReceiver::new_JSObject_DirectHandle_JSObject(options),
+                            DirectHandle_Name::new_String_(GetPropertyString(factory, (*item).property)),
+                            DirectHandle_Object::new_String_(FactoryBase_Factory::NewStringFromAsciiChecked(
+                                factory as *mut FactoryBase_Factory,
+                                (*pair).value,
+                                allocation_type::kYoung,
+                            )),
+                            Just_ShouldThrow_148(kDontThrow),
+                        );
                         break;
                     }
                 }
@@ -2032,37 +2026,35 @@ impl JSDateTimeFormat {
         if Self::date_style(date_time_format.op_arrow().op_arrow().op_arrow())
             != js_date_time_format_date_time_style::kUndefined
         {
-            let maybe_create_date_style =
-                JSReceiver::CreateDataProperty_Isolate_ptr_DirectHandle_JSReceiver_DirectHandl(
+            JSReceiver::CreateDataProperty_Isolate_ptr_DirectHandle_JSReceiver_DirectHandl(
+                isolate,
+                DirectHandle_JSReceiver::new_JSObject_DirectHandle_JSObject(options),
+                DirectHandle_Name::new_InternalizedString(FactoryBase_Factory::dateStyle_string(
+                    factory as *mut FactoryBase_Factory,
+                )),
+                DirectHandle_Object::new_String__DirectHandle_String_(DateTimeStyleAsString(
                     isolate,
-                    DirectHandle_JSReceiver::new_JSObject_DirectHandle_JSObject(options),
-                    DirectHandle_Name::new_InternalizedString(FactoryBase_Factory::dateStyle_string(
-                        factory as *mut FactoryBase_Factory,
-                    )),
-                    DirectHandle_Object::new_String__DirectHandle_String_(DateTimeStyleAsString(
-                        isolate,
-                        Self::date_style(date_time_format.op_arrow().op_arrow().op_arrow()),
-                    )),
-                    Just_ShouldThrow_148(kDontThrow),
-                );
+                    Self::date_style(date_time_format.op_arrow().op_arrow().op_arrow()),
+                )),
+                Just_ShouldThrow_148(kDontThrow),
+            );
         }
         // timeStyle
         if Self::time_style(date_time_format.op_arrow().op_arrow().op_arrow())
             != js_date_time_format_date_time_style::kUndefined
         {
-            let maybe_create_time_style =
-                JSReceiver::CreateDataProperty_Isolate_ptr_DirectHandle_JSReceiver_DirectHandl(
+            JSReceiver::CreateDataProperty_Isolate_ptr_DirectHandle_JSReceiver_DirectHandl(
+                isolate,
+                DirectHandle_JSReceiver::new_JSObject_DirectHandle_JSObject(options),
+                DirectHandle_Name::new_InternalizedString(FactoryBase_Factory::timeStyle_string(
+                    factory as *mut FactoryBase_Factory,
+                )),
+                DirectHandle_Object::new_String__DirectHandle_String_(DateTimeStyleAsString(
                     isolate,
-                    DirectHandle_JSReceiver::new_JSObject_DirectHandle_JSObject(options),
-                    DirectHandle_Name::new_InternalizedString(FactoryBase_Factory::timeStyle_string(
-                        factory as *mut FactoryBase_Factory,
-                    )),
-                    DirectHandle_Object::new_String__DirectHandle_String_(DateTimeStyleAsString(
-                        isolate,
-                        Self::time_style(date_time_format.op_arrow().op_arrow().op_arrow()),
-                    )),
-                    Just_ShouldThrow_148(kDontThrow),
-                );
+                    Self::time_style(date_time_format.op_arrow().op_arrow().op_arrow()),
+                )),
+                Just_ShouldThrow_148(kDontThrow),
+            );
         }
         MaybeDirectHandle_JSObject::new_JSObject_DirectHandle_JSObject(options)
     }
@@ -2710,16 +2702,15 @@ pub unsafe fn HandleDateTimeOthers(
     method_name: *const i8,
 ) -> Maybe_DateTimeValueRecord {
     // 4. If x is undefined, then
-    let mut x = 0.0f64;
-    if IsUndefined(x_obj.op_deref()) {
+    let mut x: f64 = if IsUndefined(x_obj.op_deref()) {
         // a. Set x to ! Call(%Date.now%, undefined).
-        x = JSDate::CurrentTimeValue(isolate) as f64;
+        JSDate::CurrentTimeValue(isolate) as f64
     } else {
         if !Object::ToNumber_Object_DirectHandle(isolate, x_obj).To_Object(&raw mut x_obj) {
             return Maybe_DateTimeValueRecord::new(kNullMaybe);
         }
-        x = Object::NumberValue_Tagged_Object(x_obj.op_deref());
-    }
+        Object::NumberValue_Tagged_Object(x_obj.op_deref())
+    };
     // 6. Set x to TimeClip(x).
     // 7. If x is NaN, throw a RangeError exception.
     if !DateCache::TryTimeClip(&raw mut x) {
@@ -3809,8 +3800,8 @@ pub unsafe fn CallICUFormat(
         {
             rt::temp!(t_1, UnicodeString);
             ReplaceUnicodeSpaces(t_1.p(), result);
-            icu_78_op_assign_UnicodeString_ref_c40d1(result, t_1.live())
-        };
+            icu_78_op_assign_UnicodeString_ref_c40d1(result, t_1.live());
+        }
         optional_UnicodeString::ctor_UnicodeString_0(ret, result);
         return;
     }
@@ -3856,8 +3847,8 @@ pub unsafe fn CallICUFormat(
     {
         rt::temp!(t_4, UnicodeString);
         ReplaceUnicodeSpaces(t_4.p(), result);
-        icu_78_op_assign_UnicodeString_ref_c40d1(result, t_4.live())
-    };
+        icu_78_op_assign_UnicodeString_ref_c40d1(result, t_4.live());
+    }
     optional_UnicodeString::ctor_UnicodeString_0(ret, result);
 }
 
@@ -3895,8 +3886,8 @@ pub unsafe fn FormatDateTime(
         {
             rt::temp!(t_1, UnicodeString);
             ReplaceUnicodeSpaces(t_1.p(), result);
-            icu_78_op_assign_UnicodeString_ref_c40d1(result, t_1.live())
-        };
+            icu_78_op_assign_UnicodeString_ref_c40d1(result, t_1.live());
+        }
     }
     MaybeDirectHandle_String_::new_String__MaybeHandle_String_(Intl::ToString(isolate, result))
 }
@@ -3992,16 +3983,15 @@ impl JSDateTimeFormat {
             return FormatDateTimeWithTemporalSupport(isolate, date_time_format, date, method_name);
         }
         // 3. If date is not provided or is undefined, then
-        let mut x = 0.0f64;
-        if IsUndefined(date.op_deref()) {
+        let x: f64 = if IsUndefined(date.op_deref()) {
             // 3.a Let x be Call(%Date_now%, undefined).
-            x = JSDate::CurrentTimeValue(isolate) as f64;
+            JSDate::CurrentTimeValue(isolate) as f64
         } else {
             if !Object::ToNumber_Object_DirectHandle(isolate, date).To_Object(&raw mut date) {
                 return MaybeDirectHandle_String_::new_NullMaybeType(kNullMaybe);
             }
-            x = Object::NumberValue_Tagged_Object(date.op_deref());
-        }
+            Object::NumberValue_Tagged_Object(date.op_deref())
+        };
         // 5. Return FormatDateTime(dtf, x).
         let mut format = Managed_SimpleDateFormat::ptr(
             Self::icu_simple_date_format(date_time_format.op_arrow().op_arrow().op_arrow()).op_arrow(),
@@ -4634,8 +4624,8 @@ pub unsafe fn CreateICUDateFormat(
     {
         rt::temp!(t_1, UnicodeString);
         getBestPattern(t_1.p(), generator, skeleton, UDATPG_MATCH_HOUR_FIELD_LENGTH, &raw mut status);
-        icu_78_op_assign_UnicodeString_ref_c40d1(pattern, t_1.live())
-    };
+        icu_78_op_assign_UnicodeString_ref_c40d1(pattern, t_1.live());
+    }
     {
         rt::temp!(t_3, UnicodeString);
         rt::temp!(t_2, UnicodeString);
@@ -4647,8 +4637,8 @@ pub unsafe fn CreateICUDateFormat(
             },
             hc,
         );
-        icu_78_op_assign_UnicodeString_ref_c40d1(pattern, t_2.live())
-    };
+        icu_78_op_assign_UnicodeString_ref_c40d1(pattern, t_2.live());
+    }
     // Make formatter from skeleton. Calendar and numbering system are added
     // to the locale as Unicode extension (if they were specified at all).
     status = U_ZERO_ERROR;
@@ -5106,7 +5096,7 @@ impl DateTimePatternGeneratorCache {
         let _key = rt::guard(key);
         let _guard = rt::scoped(MutexGuard::new(&raw mut (*this).mutex_));
         let it = SmallMap_abde::find(&raw mut (*this).map_, key);
-        let mut orig = std::ptr::null_mut::<DateTimePatternGenerator>();
+        let mut orig: *mut DateTimePatternGenerator;
         if !SmallMap_abde_iterator::op_eq(&raw const it, SmallMap_abde::end(&raw mut (*this).map_)) {
             orig = (*SmallMap_abde_iterator::op_arrow(&raw const it)).second.get();
         } else {
@@ -5242,8 +5232,8 @@ impl JSDateTimeFormat {
             {
                 rt::temp!(t_1, string);
                 String_::ToStdString(t_1.p(), calendar_str.op_arrow().op_arrow().op_arrow());
-                string::__Cr_op_assign_string_ref_7549b(calendar_stdstr, t_1.live())
-            };
+                string::__Cr_op_assign_string_ref_7549b(calendar_stdstr, t_1.live());
+            }
             rt::local!(default_locale, Locale);
             icu_78_ctor_d8abf(default_locale);
             let _default_locale = rt::guard(default_locale);
@@ -5586,8 +5576,6 @@ impl JSDateTimeFormat {
             );
             return MaybeDirectHandle_JSDateTimeFormat::new_NullMaybeType(kNullMaybe);
         }
-        let mut date_style: JSDateTimeFormat_DateTimeStyle = js_date_time_format_date_time_style::kUndefined;
-        let mut time_style: JSDateTimeFormat_DateTimeStyle = js_date_time_format_date_time_style::kUndefined;
         let mut icu_date_format = unique_ptr_SimpleDateFormat::new_de28();
         let _icu_date_format = rt::guard(&raw mut icu_date_format);
         // 35. Let hasExplicitFormatComponents be false.
@@ -5727,7 +5715,7 @@ impl JSDateTimeFormat {
             return MaybeDirectHandle_JSDateTimeFormat::new();
         }
         // 33. Set dateTimeFormat.[[DateStyle]] to dateStyle.
-        date_style = Maybe_DateTimeStyle::FromJust(&raw const maybe_date_style);
+        let date_style: JSDateTimeFormat_DateTimeStyle = Maybe_DateTimeStyle::FromJust(&raw const maybe_date_style);
         // 34. Let timeStyle be ? GetOption(options, "timeStyle", "string", «
         // "full", "long", "medium", "short" »).
         let maybe_time_style = GetStringOption_DateTimeStyle(
@@ -5757,7 +5745,7 @@ impl JSDateTimeFormat {
             return MaybeDirectHandle_JSDateTimeFormat::new();
         }
         // 35. Set dateTimeFormat.[[TimeStyle]] to timeStyle.
-        time_style = Maybe_DateTimeStyle::FromJust(&raw const maybe_time_style);
+        let time_style: JSDateTimeFormat_DateTimeStyle = Maybe_DateTimeStyle::FromJust(&raw const maybe_time_style);
         // 36. If timeStyle is not undefined, then
         let mut dateTimeFormatHourCycle: JSDateTimeFormat_HourCycle = js_date_time_format_hour_cycle::kUndefined;
         if time_style != js_date_time_format_date_time_style::kUndefined {
@@ -5976,8 +5964,8 @@ impl JSDateTimeFormat {
                         std::ptr::null::<i8>(),
                         std::ptr::null::<i8>(),
                     );
-                    icu_78_op_assign_Locale_ref_b9a73(icu_locale, t_10.live())
-                };
+                    icu_78_op_assign_Locale_ref_b9a73(icu_locale, t_10.live());
+                }
                 unique_ptr_SimpleDateFormat::op_assign(
                     &raw mut icu_date_format,
                     &mut rt::scoped(CreateICUDateFormatFromCache(
@@ -6157,21 +6145,63 @@ pub static JSDateTimeFormat_CreateDateTimeFormat_generator_cache: rt::Global<Laz
 // They're mapped to DateTimeFormat components listed at
 // https://tc39.es/ecma402/#sec-datetimeformat-abstracts .
 pub unsafe fn IcuDateFieldIdToDateType(field_id: i32, isolate: *mut Isolate) -> DirectHandle_String_ {
-    match field_id {
-        -1 => DirectHandle_String_::new_InternalizedString(FactoryBase_Factory::literal_string(Isolate::factory(isolate) as *mut FactoryBase_Factory)),
-        1 /* UDAT_YEAR_FIELD */ | 20 /* UDAT_EXTENDED_YEAR_FIELD */ | 18 /* UDAT_YEAR_WOY_FIELD */ => DirectHandle_String_::new_InternalizedString(FactoryBase_Factory::year_string(Isolate::factory(isolate) as *mut FactoryBase_Factory)),
-        30 /* UDAT_YEAR_NAME_FIELD */ => DirectHandle_String_::new_InternalizedString(FactoryBase_Factory::yearName_string(Isolate::factory(isolate) as *mut FactoryBase_Factory)),
-        2 /* UDAT_MONTH_FIELD */ | 26 /* UDAT_STANDALONE_MONTH_FIELD */ => DirectHandle_String_::new_InternalizedString(FactoryBase_Factory::month_string(Isolate::factory(isolate) as *mut FactoryBase_Factory)),
-        3 /* UDAT_DATE_FIELD */ => DirectHandle_String_::new_InternalizedString(FactoryBase_Factory::day_string(Isolate::factory(isolate) as *mut FactoryBase_Factory)),
-        4 /* UDAT_HOUR_OF_DAY1_FIELD */ | 5 /* UDAT_HOUR_OF_DAY0_FIELD */ | 15 /* UDAT_HOUR1_FIELD */ | 16 /* UDAT_HOUR0_FIELD */ => DirectHandle_String_::new_InternalizedString(FactoryBase_Factory::hour_string(Isolate::factory(isolate) as *mut FactoryBase_Factory)),
-        6 /* UDAT_MINUTE_FIELD */ => DirectHandle_String_::new_InternalizedString(FactoryBase_Factory::minute_string(Isolate::factory(isolate) as *mut FactoryBase_Factory)),
-        7 /* UDAT_SECOND_FIELD */ => DirectHandle_String_::new_InternalizedString(FactoryBase_Factory::second_string(Isolate::factory(isolate) as *mut FactoryBase_Factory)),
-        9 /* UDAT_DAY_OF_WEEK_FIELD */ | 19 /* UDAT_DOW_LOCAL_FIELD */ | 25 /* UDAT_STANDALONE_DAY_FIELD */ => DirectHandle_String_::new_InternalizedString(FactoryBase_Factory::weekday_string(Isolate::factory(isolate) as *mut FactoryBase_Factory)),
-        14 /* UDAT_AM_PM_FIELD */ | 35 /* UDAT_AM_PM_MIDNIGHT_NOON_FIELD */ | 36 /* UDAT_FLEXIBLE_DAY_PERIOD_FIELD */ => DirectHandle_String_::new_InternalizedString(FactoryBase_Factory::dayPeriod_string(Isolate::factory(isolate) as *mut FactoryBase_Factory)),
-        17 /* UDAT_TIMEZONE_FIELD */ | 23 /* UDAT_TIMEZONE_RFC_FIELD */ | 24 /* UDAT_TIMEZONE_GENERIC_FIELD */ | 29 /* UDAT_TIMEZONE_SPECIAL_FIELD */ | 31 /* UDAT_TIMEZONE_LOCALIZED_GMT_OFFSET_FIELD */ | 32 /* UDAT_TIMEZONE_ISO_FIELD */ | 33 /* UDAT_TIMEZONE_ISO_LOCAL_FIELD */ => DirectHandle_String_::new_InternalizedString(FactoryBase_Factory::timeZoneName_string(Isolate::factory(isolate) as *mut FactoryBase_Factory)),
-        0 /* UDAT_ERA_FIELD */ => DirectHandle_String_::new_InternalizedString(FactoryBase_Factory::era_string(Isolate::factory(isolate) as *mut FactoryBase_Factory)),
-        8 /* UDAT_FRACTIONAL_SECOND_FIELD */ => DirectHandle_String_::new_InternalizedString(FactoryBase_Factory::fractionalSecond_string(Isolate::factory(isolate) as *mut FactoryBase_Factory)),
-        34 /* UDAT_RELATED_YEAR_FIELD */ => DirectHandle_String_::new_InternalizedString(FactoryBase_Factory::relatedYear_string(Isolate::factory(isolate) as *mut FactoryBase_Factory)),
+    match field_id as UDateFormatField {
+        4294967295 => DirectHandle_String_::new_InternalizedString(FactoryBase_Factory::literal_string(
+            Isolate::factory(isolate) as *mut FactoryBase_Factory,
+        )),
+        UDAT_YEAR_FIELD | UDAT_EXTENDED_YEAR_FIELD | UDAT_YEAR_WOY_FIELD => {
+            DirectHandle_String_::new_InternalizedString(FactoryBase_Factory::year_string(
+                Isolate::factory(isolate) as *mut FactoryBase_Factory
+            ))
+        }
+        UDAT_YEAR_NAME_FIELD => DirectHandle_String_::new_InternalizedString(FactoryBase_Factory::yearName_string(
+            Isolate::factory(isolate) as *mut FactoryBase_Factory,
+        )),
+        UDAT_MONTH_FIELD | UDAT_STANDALONE_MONTH_FIELD => DirectHandle_String_::new_InternalizedString(
+            FactoryBase_Factory::month_string(Isolate::factory(isolate) as *mut FactoryBase_Factory),
+        ),
+        UDAT_DATE_FIELD => DirectHandle_String_::new_InternalizedString(FactoryBase_Factory::day_string(
+            Isolate::factory(isolate) as *mut FactoryBase_Factory,
+        )),
+        UDAT_HOUR_OF_DAY1_FIELD | UDAT_HOUR_OF_DAY0_FIELD | UDAT_HOUR1_FIELD | UDAT_HOUR0_FIELD => {
+            DirectHandle_String_::new_InternalizedString(FactoryBase_Factory::hour_string(
+                Isolate::factory(isolate) as *mut FactoryBase_Factory
+            ))
+        }
+        UDAT_MINUTE_FIELD => DirectHandle_String_::new_InternalizedString(FactoryBase_Factory::minute_string(
+            Isolate::factory(isolate) as *mut FactoryBase_Factory,
+        )),
+        UDAT_SECOND_FIELD => DirectHandle_String_::new_InternalizedString(FactoryBase_Factory::second_string(
+            Isolate::factory(isolate) as *mut FactoryBase_Factory,
+        )),
+        UDAT_DAY_OF_WEEK_FIELD | UDAT_DOW_LOCAL_FIELD | UDAT_STANDALONE_DAY_FIELD => {
+            DirectHandle_String_::new_InternalizedString(FactoryBase_Factory::weekday_string(
+                Isolate::factory(isolate) as *mut FactoryBase_Factory
+            ))
+        }
+        UDAT_AM_PM_FIELD | UDAT_AM_PM_MIDNIGHT_NOON_FIELD | UDAT_FLEXIBLE_DAY_PERIOD_FIELD => {
+            DirectHandle_String_::new_InternalizedString(FactoryBase_Factory::dayPeriod_string(
+                Isolate::factory(isolate) as *mut FactoryBase_Factory,
+            ))
+        }
+        UDAT_TIMEZONE_FIELD
+        | UDAT_TIMEZONE_RFC_FIELD
+        | UDAT_TIMEZONE_GENERIC_FIELD
+        | UDAT_TIMEZONE_SPECIAL_FIELD
+        | UDAT_TIMEZONE_LOCALIZED_GMT_OFFSET_FIELD
+        | UDAT_TIMEZONE_ISO_FIELD
+        | UDAT_TIMEZONE_ISO_LOCAL_FIELD => DirectHandle_String_::new_InternalizedString(
+            FactoryBase_Factory::timeZoneName_string(Isolate::factory(isolate) as *mut FactoryBase_Factory),
+        ),
+        UDAT_ERA_FIELD => DirectHandle_String_::new_InternalizedString(FactoryBase_Factory::era_string(
+            Isolate::factory(isolate) as *mut FactoryBase_Factory,
+        )),
+        UDAT_FRACTIONAL_SECOND_FIELD => DirectHandle_String_::new_InternalizedString(
+            FactoryBase_Factory::fractionalSecond_string(Isolate::factory(isolate) as *mut FactoryBase_Factory),
+        ),
+        UDAT_RELATED_YEAR_FIELD => DirectHandle_String_::new_InternalizedString(
+            FactoryBase_Factory::relatedYear_string(Isolate::factory(isolate) as *mut FactoryBase_Factory),
+        ),
         _ => rt::fatal!(V8_Fatal, c"unreachable code"),
     }
 }
@@ -6598,8 +6628,8 @@ pub unsafe fn FormattedDateIntervalToJSArray(
     {
         rt::temp!(t_1, UnicodeString);
         ReplaceUnicodeSpaces(t_1.p(), result);
-        icu_78_op_assign_UnicodeString_ref_c40d1(result, t_1.live())
-    };
+        icu_78_op_assign_UnicodeString_ref_c40d1(result, t_1.live());
+    }
     let factory = Isolate::factory(isolate);
     let array = DirectHandle_JSArray::new_JSArray(Factory::NewJSArray(
         factory,

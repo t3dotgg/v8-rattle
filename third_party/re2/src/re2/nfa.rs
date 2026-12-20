@@ -221,8 +221,8 @@ impl NFA {
                                     Self::FormatCapture(t_1.p(), this, (*t0).capture);
                                     t_1.live()
                                 },
-                            )
-                        };
+                            );
+                        }
                     }
                     continue 'outer;
                 }
@@ -373,8 +373,8 @@ impl NFA {
                                                 Self::FormatCapture(t_3.p(), this, (*t0).capture);
                                                 t_3.live()
                                             },
-                                        )
-                                    };
+                                        );
+                                    }
                                 }
                                 if Prog_Inst::hint(ip) == 0 {
                                     break 'switch;
@@ -398,8 +398,8 @@ impl NFA {
                                             Self::FormatCapture(t_4.p(), this, (*t0).capture);
                                             t_4.live()
                                         },
-                                    )
-                                };
+                                    );
+                                }
                             }
                         }
                         if Prog_Inst::last(ip) != 0 {
@@ -581,8 +581,8 @@ impl NFA {
                             &raw const t_3
                         },
                     );
-                    string::op_add_assign_string_ref(ret, t_1.live())
-                };
+                    string::op_add_assign_string_ref(ret, t_1.live());
+                }
             } else {
                 {
                     let mut t_5 = rt::room!(FormatSpecTemplate_655355_655355);
@@ -604,8 +604,8 @@ impl NFA {
                             &raw const t_7
                         },
                     );
-                    string::op_add_assign_string_ref(ret, t_4.live())
-                };
+                    string::op_add_assign_string_ref(ret, t_4.live());
+                }
             }
             i = i.wrapping_add(2);
         }
@@ -741,8 +741,8 @@ impl NFA {
                                     Self::FormatCapture(t_4.p(), this, (*t).capture);
                                     t_4.live()
                                 },
-                            )
-                        };
+                            );
+                        }
                     }
                     i = i.add(1);
                 }
@@ -903,8 +903,8 @@ impl Prog {
             {
                 rt::temp!(t_1, string);
                 Self::Dump(t_1.p(), this);
-                t_1.live()
-            };
+                t_1.live();
+            }
         }
         rt::local!(nfa, NFA);
         NFA::ctor(nfa, this);

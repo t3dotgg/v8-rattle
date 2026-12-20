@@ -38,7 +38,6 @@ impl DefaultConstructTrait_map_string_CcTest_ptr {
     pub unsafe fn Construct(allocated_ptr: *mut rt::c_void) {
         let p_1 = allocated_ptr as *mut map_string_CcTest_ptr;
         map_string_CcTest_ptr::ctor(p_1);
-        p_1;
     }
 }
 

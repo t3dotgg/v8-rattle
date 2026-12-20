@@ -722,8 +722,8 @@ impl WasmModuleBuilder {
         {
             rt::local!(t_1, WasmModuleBuilder_WasmElemSegment);
             WasmModuleBuilder_WasmElemSegment::ctor(t_1, segment);
-            Self::AddElementSegment(this, t_1)
-        };
+            Self::AddElementSegment(this, t_1);
+        }
     }
 
     pub unsafe fn AddImport_FunctionSig_ptr(

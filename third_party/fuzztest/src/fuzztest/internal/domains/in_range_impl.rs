@@ -725,14 +725,13 @@ impl InRangeImpl_i8 {
         }
         if only_shrink {
             // Shrink towards zero, limiting to the range.
-            let mut limit: i8 = 0;
-            if (*this).max_ <= 0 {
-                limit = (*this).max_;
+            let limit: i8 = if (*this).max_ <= 0 {
+                (*this).max_
             } else if (*this).min_ >= 0 {
-                limit = (*this).min_;
+                (*this).min_
             } else {
-                limit = 0;
-            }
+                0
+            };
             if *val == limit {
                 return;
             }
@@ -791,14 +790,13 @@ impl InRangeImpl_i32 {
         }
         if only_shrink {
             // Shrink towards zero, limiting to the range.
-            let mut limit: i32 = 0;
-            if (*this).max_ <= 0 {
-                limit = (*this).max_;
+            let limit: i32 = if (*this).max_ <= 0 {
+                (*this).max_
             } else if (*this).min_ >= 0 {
-                limit = (*this).min_;
+                (*this).min_
             } else {
-                limit = 0;
-            }
+                0
+            };
             if *val == limit {
                 return;
             }
@@ -857,14 +855,13 @@ impl InRangeImpl_u8 {
         }
         if only_shrink {
             // Shrink towards zero, limiting to the range.
-            let mut limit: u8 = 0;
-            if (*this).max_ <= 0 {
-                limit = (*this).max_;
+            let limit: u8 = if (*this).max_ <= 0 {
+                (*this).max_
             } else if (*this).min_ >= 0 {
-                limit = (*this).min_;
+                (*this).min_
             } else {
-                limit = 0;
-            }
+                0
+            };
             if *val == limit {
                 return;
             }
@@ -919,14 +916,13 @@ impl InRangeImpl_u32 {
         }
         if only_shrink {
             // Shrink towards zero, limiting to the range.
-            let mut limit: u32 = 0;
-            if (*this).max_ <= 0 {
-                limit = (*this).max_;
+            let limit: u32 = if (*this).max_ <= 0 {
+                (*this).max_
             } else if (*this).min_ >= 0 {
-                limit = (*this).min_;
+                (*this).min_
             } else {
-                limit = 0;
-            }
+                0
+            };
             if *val == limit {
                 return;
             }

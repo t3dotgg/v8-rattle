@@ -305,8 +305,8 @@ impl InstructionOperand {
             ostream::__Cr_op_shl_fn_54236(
                 op_shl_StdoutStream_a34a(t_1.live(), this) as *mut ostream,
                 Some(endl_i8_char_traits_i8),
-            )
-        };
+            );
+        }
     }
 }
 
@@ -557,8 +557,8 @@ impl MoveOperands {
                     Self::source_const(this),
                 ) as *mut ostream,
                 Some(endl_i8_char_traits_i8),
-            )
-        };
+            );
+        }
     }
 }
 
@@ -734,8 +734,8 @@ impl Instruction {
             ostream::__Cr_op_shl_fn_54236(
                 op_shl_StdoutStream_Instruction_0(t_1.live(), this) as *mut ostream,
                 Some(endl_i8_char_traits_i8),
-            )
-        };
+            );
+        }
     }
 }
 
@@ -2282,8 +2282,8 @@ impl InstructionSequence {
             ostream::__Cr_op_shl_fn_54236(
                 op_shl_StdoutStream_04b7(t_1.live(), this) as *mut ostream,
                 Some(endl_i8_char_traits_i8),
-            )
-        };
+            );
+        }
     }
 
     pub unsafe fn PrintBlock(this: *const Self, block_id: i32) {
@@ -2297,8 +2297,8 @@ impl InstructionSequence {
                 op_shl_StdoutStream_f437(t_1.live(), &PrintableInstructionBlock { block_: block, code_: this })
                     as *mut ostream,
                 Some(endl_i8_char_traits_i8),
-            )
-        };
+            );
+        }
     }
 }
 

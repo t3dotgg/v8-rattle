@@ -170,8 +170,8 @@ impl WasmCapiTest_Serialize_Test {
         {
             rt::temp!(t_5, Name);
             Module::serialize(t_5.p(), deserialized.op_arrow());
-            t_5.live()
-        };
+            t_5.live();
+        }
         let mut callback_type: unique_ptr_FuncType_destroyer = {
             rt::temp!(t_6, vec_unique_ptr_ValType_destroyer);
             rt::temp!(t_7, vec_unique_ptr_ValType_destroyer);
@@ -208,8 +208,8 @@ impl WasmCapiTest_Serialize_Test {
             rt::temp!(t_9, unique_ptr_Trap_destroyer);
             vec_Val::make_uninitialized(t_8.p(), 0);
             *t_9.p() = Func::call(run, t_8.live(), &raw mut rets);
-            t_9.live()
-        };
+            t_9.live();
+        }
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(*g_callback_called.p()),

@@ -604,7 +604,6 @@ impl RepresentationSelector {
         }
         let info = Self::GetInfo(this, node);
         let type_ = RepresentationSelector_NodeInfo::feedback_type(info);
-        let mut new_type = NodeProperties::GetType(node);
         // We preload these values here to avoid increasing the binary size too
         // much, which happens if we inline the calls into the macros below.
         let mut input0_type = Type::new();
@@ -615,6 +614,7 @@ impl RepresentationSelector {
         if Node::InputCount(node) > 1 {
             input1_type = Self::FeedbackTypeOf(this, Node::InputAt(node, 1));
         }
+        let mut new_type: Type;
         match Node::opcode(node) {
             IrOpcode::kNumberAdd => {
                 new_type = OperationTyper::NumberAdd(&raw mut (*this).op_typer_, input0_type, input1_type);
@@ -3049,7 +3049,7 @@ impl RepresentationSelector {
         let mut accumulator: *mut Node = node.stack();
         if Self::propagate_2() {
             if !IsLargeBigInt(Self::TypeOf(this, accumulator)) {
-                if IsLoadFloat16ArrayElement(accumulator) {}
+                IsLoadFloat16ArrayElement(accumulator);
             }
         } else if Self::lower_2() {
             let mut accumulator_rep = RepresentationSelector_NodeInfo::representation(Self::GetInfo(this, accumulator));
@@ -3244,7 +3244,7 @@ impl RepresentationSelector {
         let mut accumulator: *mut Node = node.stack();
         if Self::propagate_1() {
             if !IsLargeBigInt(Self::TypeOf(this, accumulator)) {
-                if IsLoadFloat16ArrayElement(accumulator) {}
+                IsLoadFloat16ArrayElement(accumulator);
             }
         } else if Self::lower_1() {
             let mut accumulator_rep = RepresentationSelector_NodeInfo::representation(Self::GetInfo(this, accumulator));
@@ -3318,7 +3318,7 @@ impl RepresentationSelector {
             let mut i: i32 = 0;
             while i < Node::InputCount(node) {
                 if !IsLargeBigInt(Self::TypeOf(this, Node::InputAt(node, i))) {
-                    if IsLoadFloat16ArrayElement(Node::InputAt(node, i)) {}
+                    IsLoadFloat16ArrayElement(Node::InputAt(node, i));
                 }
                 i = i.wrapping_add(1);
             }
@@ -3394,7 +3394,7 @@ impl RepresentationSelector {
             let mut i: i32 = 0;
             while i < Node::InputCount(node) {
                 if !IsLargeBigInt(Self::TypeOf(this, Node::InputAt(node, i))) {
-                    if IsLoadFloat16ArrayElement(Node::InputAt(node, i)) {}
+                    IsLoadFloat16ArrayElement(Node::InputAt(node, i));
                 }
                 i = i.wrapping_add(1);
             }
@@ -3581,8 +3581,8 @@ impl RepresentationSelector {
         input1_type: Type,
         input_use: UseInfo,
     ) {
-        let mut mz_mode: CheckForMinusZeroMode = 0;
-        let mut restriction = Type::new();
+        let mz_mode: CheckForMinusZeroMode;
+        let restriction: Type;
         if IsSomePositiveOrderedNumber(input0_type) || IsSomePositiveOrderedNumber(input1_type) {
             mz_mode = check_for_minus_zero_mode::kDontCheckForMinusZero;
             restriction = Type::Signed32();
@@ -3608,8 +3608,8 @@ impl RepresentationSelector {
         input1_type: Type,
         input_use: UseInfo,
     ) {
-        let mut mz_mode: CheckForMinusZeroMode = 0;
-        let mut restriction = Type::new();
+        let mz_mode: CheckForMinusZeroMode;
+        let restriction: Type;
         if IsSomePositiveOrderedNumber(input0_type) || IsSomePositiveOrderedNumber(input1_type) {
             mz_mode = check_for_minus_zero_mode::kDontCheckForMinusZero;
             restriction = Type::Signed32();
@@ -3635,8 +3635,8 @@ impl RepresentationSelector {
         input1_type: Type,
         input_use: UseInfo,
     ) {
-        let mut mz_mode: CheckForMinusZeroMode = 0;
-        let mut restriction = Type::new();
+        let mz_mode: CheckForMinusZeroMode;
+        let restriction: Type;
         if IsSomePositiveOrderedNumber(input0_type) || IsSomePositiveOrderedNumber(input1_type) {
             mz_mode = check_for_minus_zero_mode::kDontCheckForMinusZero;
             restriction = Type::Signed32();
@@ -5442,7 +5442,7 @@ impl RepresentationSelector {
         let value_input_count = Operator::ValueInputCount(Node::op(node));
         let _cmp = CmpEQImpl_i32_i32(FastApiCallNode::ArityForArgc(c_arg_count, slow_arg_count), value_input_count);
         rt::check!(_cmp, V8_Fatal, c"FastApiCallNode::ArityForArgc(c_arg_count, slow_arg_count) == value_input_count");
-        let n = FastApiCallNode::new(node);
+        FastApiCallNode::new(node);
         // Propagate representation information from TypeInfo.
         let mut cursor: i32 = 0;
         for i in 0..c_arg_count {
@@ -5539,7 +5539,7 @@ impl RepresentationSelector {
         let value_input_count = Operator::ValueInputCount(Node::op(node));
         let _cmp = CmpEQImpl_i32_i32(FastApiCallNode::ArityForArgc(c_arg_count, slow_arg_count), value_input_count);
         rt::check!(_cmp, V8_Fatal, c"FastApiCallNode::ArityForArgc(c_arg_count, slow_arg_count) == value_input_count");
-        let n = FastApiCallNode::new(node);
+        FastApiCallNode::new(node);
         // Propagate representation information from TypeInfo.
         let mut cursor: i32 = 0;
         for i in 0..c_arg_count {
@@ -5637,7 +5637,7 @@ impl RepresentationSelector {
         let value_input_count = Operator::ValueInputCount(Node::op(node));
         let _cmp = CmpEQImpl_i32_i32(FastApiCallNode::ArityForArgc(c_arg_count, slow_arg_count), value_input_count);
         rt::check!(_cmp, V8_Fatal, c"FastApiCallNode::ArityForArgc(c_arg_count, slow_arg_count) == value_input_count");
-        let n = FastApiCallNode::new(node);
+        FastApiCallNode::new(node);
         // Propagate representation information from TypeInfo.
         let mut cursor: i32 = 0;
         for i in 0..c_arg_count {
@@ -6936,7 +6936,6 @@ impl RepresentationSelector {
                     number_operation_hint::kNumberOrOddball
                     | number_operation_hint::kNumberOrBoolean
                     | number_operation_hint::kNumber => {
-                        if hint == number_operation_hint::kNumberOrOddball {}
                         Self::VisitBinop_2(
                             this,
                             node,
@@ -10709,7 +10708,6 @@ impl RepresentationSelector {
                     number_operation_hint::kNumberOrOddball
                     | number_operation_hint::kNumberOrBoolean
                     | number_operation_hint::kNumber => {
-                        if hint == number_operation_hint::kNumberOrOddball {}
                         Self::VisitBinop_0(
                             this,
                             node,
@@ -14497,7 +14495,6 @@ impl RepresentationSelector {
                     number_operation_hint::kNumberOrOddball
                     | number_operation_hint::kNumberOrBoolean
                     | number_operation_hint::kNumber => {
-                        if hint == number_operation_hint::kNumberOrOddball {}
                         Self::VisitBinop_1(
                             this,
                             node,
@@ -17708,12 +17705,11 @@ impl RepresentationSelector {
     #[inline]
     pub unsafe fn DisconnectFromEffectAndControl(this: *mut Self, node: *mut Node) {
         if Operator::EffectInputCount(Node::op(node)) == 1 {
-            let mut control = std::ptr::null_mut::<Node>();
-            if Operator::ControlInputCount(Node::op(node)) == 1 {
-                control = NodeProperties::GetControlInput(node, 0);
+            let control: *mut Node = if Operator::ControlInputCount(Node::op(node)) == 1 {
+                NodeProperties::GetControlInput(node, 0)
             } else {
-                control = std::ptr::null_mut::<Node>();
-            }
+                std::ptr::null_mut::<Node>()
+            };
             let effect = NodeProperties::GetEffectInput(node, 0);
             ReplaceEffectControlUses(node, effect, control);
         }
@@ -17926,7 +17922,7 @@ impl RepresentationSelector {
         restriction_type: Type,
     ) {
         let info = Self::GetInfo(this, node);
-        let node_static_type = NodeProperties::GetTypeOrAny(node);
+        NodeProperties::GetTypeOrAny(node);
         RepresentationSelector_NodeInfo::set_output(info, representation);
     }
 
@@ -17936,8 +17932,7 @@ impl RepresentationSelector {
         representation: MachineRepresentation,
         restriction_type: Type,
     ) {
-        let info = Self::GetInfo(this, node);
-        let node_static_type = NodeProperties::GetTypeOrAny(node);
+        NodeProperties::GetTypeOrAny(node);
     }
 
     pub unsafe fn ProcessInput_0(this: *mut Self, node: *mut Node, index: i32, use_: UseInfo) {
@@ -17986,15 +17981,14 @@ impl RepresentationSelector {
     }
 
     pub unsafe fn InsertUnreachableIfNecessary_2(this: *mut Self, node: *mut Node) {
-        let mut control: *mut Node = std::ptr::null_mut::<Node>();
-        if Operator::ControlOutputCount(Node::op(node)) > 0 {
-            control = NodeProperties::FindSuccessfulControlProjection(node);
+        let control: *mut Node = if Operator::ControlOutputCount(Node::op(node)) > 0 {
+            NodeProperties::FindSuccessfulControlProjection(node)
         } else if Operator::ControlInputCount(Node::op(node)) > 0 {
-            control = NodeProperties::GetControlInput(node, 0);
+            NodeProperties::GetControlInput(node, 0)
         } else {
             // Without a control edge, we cannot insert an unreachable node.
             return;
-        }
+        };
         // If the node is effectful and it produces an impossible value, then we
         // insert Unreachable node after it.
         if Operator::ValueOutputCount(Node::op(node)) > 0
@@ -18196,8 +18190,7 @@ impl SimplifiedLowering {
         let if_false1 =
             TFGraph::NewNode_Node_ptr(Self::graph(this), CommonOperatorBuilder::IfFalse(Self::common(this)), branch1);
         let mut efalse1 = efalse0;
-        let mut vfalse1 = std::ptr::null_mut::<Node>();
-        {
+        let vfalse1: *mut Node = {
             let mut t_1 = rt::room!(FieldAccess);
             efalse1 = TFGraph::NewNode_Node_ptr_Node_ptr_Node_ptr(
                 Self::graph(this),
@@ -18209,8 +18202,8 @@ impl SimplifiedLowering {
                 efalse1,
                 if_false1,
             );
-            vfalse1 = efalse1;
-        }
+            efalse1
+        };
         if_false0 = TFGraph::NewNode_Node_ptr_Node_ptr(
             Self::graph(this),
             CommonOperatorBuilder::Merge(Self::common(this), 2),
@@ -18366,8 +18359,7 @@ impl SimplifiedLowering {
         let if_false1 =
             TFGraph::NewNode_Node_ptr(Self::graph(this), CommonOperatorBuilder::IfFalse(Self::common(this)), branch1);
         let mut efalse1 = efalse0;
-        let mut vfalse1 = std::ptr::null_mut::<Node>();
-        {
+        let mut vfalse1: *mut Node = {
             let mut t_1 = rt::room!(FieldAccess);
             efalse1 = TFGraph::NewNode_Node_ptr_Node_ptr_Node_ptr(
                 Self::graph(this),
@@ -18379,8 +18371,8 @@ impl SimplifiedLowering {
                 efalse1,
                 if_false1,
             );
-            vfalse1 = efalse1;
-        }
+            efalse1
+        };
         vfalse1 = TFGraph::NewNode_Node_ptr(
             Self::graph(this),
             MachineOperatorBuilder::TruncateFloat64ToWord32(Self::machine(this)),

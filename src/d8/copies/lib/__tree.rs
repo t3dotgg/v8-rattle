@@ -65,8 +65,8 @@ use crate::src::d8::copies::lib::__memory::unique_ptr::{
     unique_ptr_996c,
 };
 use crate::src::d8::copies::lib::__type_traits::make_transparent::{
-    __as_transparent_0eea, __as_transparent_3b35, __as_transparent_Isolate_ptr_1e2b, __as_transparent_c9a9,
-    __as_transparent_e7a2, __as_transparent_f7df, __as_transparent_string_4f56,
+    __as_transparent_3b35, __as_transparent_Isolate_ptr_1e2b, __as_transparent_c9a9, __as_transparent_e7a2,
+    __as_transparent_f7df, __as_transparent_string_4f56,
 };
 use crate::src::d8::copies::lib::__utility::lazy_synth_three_way_comparator::__lazy_synth_three_way_comparator_less_9a70;
 use crate::src::d8::copies::lib::__utility::pair::{
@@ -1205,11 +1205,6 @@ impl __tree_daff {
     }
 }
 
-impl __tree_1433 {
-    #[inline]
-    pub unsafe fn value_comp(this: *mut Self) -> *mut less_shared_ptr_Worker { this as *mut less_shared_ptr_Worker }
-}
-
 impl __tree_d522 {
     #[inline]
     pub unsafe fn value_comp_const(this: *const Self) -> *const __map_value_compare_9f9d {
@@ -1932,7 +1927,6 @@ impl __tree_d522 {
         __key: *const pair_string_ModuleType,
     ) -> __tree_iterator_c53f {
         let mut parts = Self::__find_equal_pair_string_ModuleType(this, __key);
-        let dummy: *mut *mut __tree_end_node___tree_node_base_void_ptr_ptr = get_0_8344(&raw mut parts);
         let match_: *mut *mut __tree_node_base_void_ptr = get_1_a892(&raw mut parts);
         if (*match_).is_null() {
             return Self::end(this);
@@ -1948,7 +1942,6 @@ impl __tree_4bc3 {
         __key: *const pair_string_ModuleType,
     ) -> __tree_iterator_3784 {
         let mut parts = Self::__find_equal_pair_string_ModuleType(this, __key);
-        let dummy: *mut *mut __tree_end_node___tree_node_base_void_ptr_ptr = get_0_8344(&raw mut parts);
         let match_: *mut *mut __tree_node_base_void_ptr = get_1_a892(&raw mut parts);
         if (*match_).is_null() {
             return Self::end(this);
@@ -1964,7 +1957,6 @@ impl __tree_2746 {
         __key: *const pair_string_ScriptType,
     ) -> __tree_iterator_9024 {
         let mut parts = Self::__find_equal_pair_string_ScriptType(this, __key);
-        let dummy: *mut *mut __tree_end_node___tree_node_base_void_ptr_ptr = get_0_8344(&raw mut parts);
         let match_: *mut *mut __tree_node_base_void_ptr = get_1_a892(&raw mut parts);
         if (*match_).is_null() {
             return Self::end(this);
@@ -1977,7 +1969,6 @@ impl __tree_f33f {
     #[inline]
     pub unsafe fn find_shared_ptr_Worker(this: *mut Self, __key: *const shared_ptr_Worker) -> __tree_iterator_a665 {
         let mut parts = Self::__find_equal_shared_ptr_Worker(this, __key);
-        let dummy: *mut *mut __tree_end_node___tree_node_base_void_ptr_ptr = get_0_8344(&raw mut parts);
         let match_: *mut *mut __tree_node_base_void_ptr = get_1_a892(&raw mut parts);
         if (*match_).is_null() {
             return Self::end(this);
@@ -1990,7 +1981,6 @@ impl __tree_bcbe {
     #[inline]
     pub unsafe fn find_string(this: *mut Self, __key: *const string) -> __tree_iterator_a414 {
         let mut parts = Self::__find_equal_string(this, __key);
-        let dummy: *mut *mut __tree_end_node___tree_node_base_void_ptr_ptr = get_0_8344(&raw mut parts);
         let match_: *mut *mut __tree_node_base_void_ptr = get_1_a892(&raw mut parts);
         if (*match_).is_null() {
             return Self::end(this);
@@ -2003,7 +1993,6 @@ impl __tree_daff {
     #[inline]
     pub unsafe fn find_Isolate_ptr(this: *mut Self, __key: *const *mut Isolate) -> __tree_iterator_538c {
         let mut parts = Self::__find_equal_Isolate_ptr(this, __key);
-        let dummy: *mut *mut __tree_end_node___tree_node_base_void_ptr_ptr = get_0_8344(&raw mut parts);
         let match_: *mut *mut __tree_node_base_void_ptr = get_1_a892(&raw mut parts);
         if (*match_).is_null() {
             return Self::end(this);
@@ -2016,7 +2005,6 @@ impl __tree_1433 {
     #[inline]
     pub unsafe fn find_shared_ptr_Worker(this: *mut Self, __key: *const shared_ptr_Worker) -> __tree_iterator_8861 {
         let mut parts = Self::__find_equal_shared_ptr_Worker(this, __key);
-        let dummy: *mut *mut __tree_end_node___tree_node_base_void_ptr_ptr = get_0_8344(&raw mut parts);
         let match_: *mut *mut __tree_node_base_void_ptr = get_1_a892(&raw mut parts);
         if (*match_).is_null() {
             return Self::end(this);
@@ -2032,7 +2020,6 @@ impl __tree_f33f {
         __key: *const shared_ptr_Worker,
     ) -> __tree_const_iterator_05fa {
         let mut parts = Self::__find_equal_shared_ptr_Worker_const(this, __key);
-        let dummy: *mut *mut __tree_end_node___tree_node_base_void_ptr_ptr = get_0_8344(&raw mut parts);
         let match_: *mut *mut __tree_node_base_void_ptr = get_1_a892(&raw mut parts);
         if (*match_).is_null() {
             return Self::end_const(this);
@@ -2048,7 +2035,6 @@ impl __tree_1433 {
         __key: *const shared_ptr_Worker,
     ) -> __tree_const_iterator_33fb {
         let mut parts = Self::__find_equal_shared_ptr_Worker_const(this, __key);
-        let dummy: *mut *mut __tree_end_node___tree_node_base_void_ptr_ptr = get_0_8344(&raw mut parts);
         let match_: *mut *mut __tree_node_base_void_ptr = get_1_a892(&raw mut parts);
         if (*match_).is_null() {
             return Self::end_const(this);
@@ -2530,8 +2516,6 @@ impl __tree_1433 {
             return pair_552f::new_3fdd(end, &raw mut (*end).__left_);
         }
         let mut node_ptr = Self::__root_ptr(this);
-        let transparent = __as_transparent_0eea(*Self::value_comp(this));
-        let comp = __lazy_synth_three_way_comparator_less_9a70::new(transparent);
         loop {
             let comp_res = __lazy_synth_three_way_comparator_less_9a70::call(
                 *__v,

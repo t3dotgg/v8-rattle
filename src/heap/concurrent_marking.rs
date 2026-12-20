@@ -753,14 +753,13 @@ impl ConcurrentMarking {
         (*this).current_job_trace_id_ = optional_usize::new();
         (*this).minor_marking_state_ = unique_ptr_MinorMarkingState::new_005c();
         (*this).estimate_concurrency_ = atomic_usize::new_usize(0);
-        let mut max_tasks: u32 = 0;
-        if (*v8_flags.p()).concurrent_marking_max_worker_num.to_u32() == 0 {
+        let max_tasks: u32 = if (*v8_flags.p()).concurrent_marking_max_worker_num.to_u32() == 0 {
             let this_1 = V8::GetCurrentPlatform();
             let num_threads: i32 = ((**(this_1 as *const *const Platform_vtable)).NumberOfWorkerThreads)(this_1);
-            max_tasks = num_threads as u32;
+            num_threads as u32
         } else {
-            max_tasks = (*v8_flags.p()).concurrent_marking_max_worker_num.to_u32();
-        }
+            (*v8_flags.p()).concurrent_marking_max_worker_num.to_u32()
+        };
         vector_unique_ptr_TaskState::reserve(&raw mut (*this).task_state_, max_tasks.wrapping_add(1) as usize);
         let mut i: u32 = 0;
         while i <= max_tasks {
@@ -928,7 +927,6 @@ impl ConcurrentMarking {
                     break;
                 }
             }
-            if done {}
             rt::check!(
                 Worklist_Ephemeron_64_Local::IsLocalEmpty(&raw const (*local_weak_objects).current_ephemerons_local),
                 V8_Fatal,
@@ -1158,7 +1156,6 @@ impl ConcurrentMarking {
     pub unsafe fn RunMinor(this: *mut Self, delegate: *mut JobDelegate) {
         let task_id: u8 = ((**(delegate as *const *const JobDelegate_vtable)).GetTaskId)(delegate).wrapping_add(1);
         let mut time_ms = 0.0f64;
-        let mut marked_bytes: usize = 0;
         let isolate = Heap::isolate((*this).heap_);
         if (*v8_flags.p()).trace_concurrent_marking.to_bool() {
             Isolate::PrintWithTimestamp(
@@ -1167,18 +1164,18 @@ impl ConcurrentMarking {
                 rt::va!(task_id as i32),
             );
         }
-        {
+        let marked_bytes: usize = {
             let _scope = rt::scoped(TimedScope::new(&raw mut time_ms));
             if MinorMarkSweepCollector::is_in_atomic_pause(Heap::minor_mark_sweep_collector((*this).heap_)) {
                 // This gets a lower bound for estimated concurrency as we may have marked
                 // most of the graph concurrently already and may not be using parallism
                 // as much.
                 __atomic_base_usize_1::fetch_add(&raw mut (*this).estimate_concurrency_.base, 1, memory_order_relaxed);
-                marked_bytes = Self::RunMinorImpl_0(this, delegate);
+                Self::RunMinorImpl_0(this, delegate)
             } else {
-                marked_bytes = Self::RunMinorImpl_1(this, delegate);
+                Self::RunMinorImpl_1(this, delegate)
             }
-        }
+        };
         if (*v8_flags.p()).trace_concurrent_marking.to_bool() {
             Isolate::PrintWithTimestamp(
                 Heap::isolate((*this).heap_),

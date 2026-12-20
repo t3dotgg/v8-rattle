@@ -1143,9 +1143,7 @@ impl LocalBase_String_ {
 
 impl LocalBase_Symbol {
     #[inline(always)]
-    pub unsafe fn new_usize_ptr(location: *mut usize) -> Self {
-        Self { base: IndirectHandleBase::new_usize_ptr(location) }
-    }
+    pub unsafe fn new(location: *mut usize) -> Self { Self { base: IndirectHandleBase::new_usize_ptr(location) } }
 }
 
 impl LocalBase_Uint16Array {
@@ -2259,7 +2257,7 @@ impl LocalBase_String_ {
 
 impl LocalBase_Symbol {
     #[inline(always)]
-    pub unsafe fn FromSlot(slot: *mut usize) -> Self { Self::new_usize_ptr(slot) }
+    pub unsafe fn FromSlot(slot: *mut usize) -> Self { Self::new(slot) }
 }
 
 impl LocalBase_Uint16Array {
@@ -4147,14 +4145,10 @@ impl Local_StringObject {
 
 impl Local_Symbol {
     #[inline(always)]
-    pub unsafe fn Cast_Name(that: Local_Name) -> Self {
-        Self::new_LocalBase_Symbol_ref(LocalBase_Symbol::new_Name(that.base))
-    }
+    pub unsafe fn Cast_Name(that: Local_Name) -> Self { Self::new(LocalBase_Symbol::new_Name(that.base)) }
 
     #[inline(always)]
-    pub unsafe fn Cast_Value(that: Local_Value) -> Self {
-        Self::new_LocalBase_Symbol_ref(LocalBase_Symbol::new_Value(that.base))
-    }
+    pub unsafe fn Cast_Value(that: Local_Value) -> Self { Self::new(LocalBase_Symbol::new_Value(that.base)) }
 }
 
 impl Local_SymbolObject {
@@ -4965,7 +4959,7 @@ impl Local_StringObject {
 
 impl Local_Symbol {
     #[inline(always)]
-    pub unsafe fn new_LocalBase_Symbol_ref(other: LocalBase_Symbol) -> Self { Self { base: other } }
+    pub unsafe fn new(other: LocalBase_Symbol) -> Self { Self { base: other } }
 }
 
 impl Local_SymbolObject {
@@ -5357,9 +5351,7 @@ impl Local_String_ {
 
 impl Local_Symbol {
     #[inline(always)]
-    pub unsafe fn FromSlot(slot: *mut usize) -> Self {
-        Self::new_LocalBase_Symbol_ref(LocalBase_Symbol::FromSlot(slot))
-    }
+    pub unsafe fn FromSlot(slot: *mut usize) -> Self { Self::new(LocalBase_Symbol::FromSlot(slot)) }
 }
 
 impl Local_Uint16Array {

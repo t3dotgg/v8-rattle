@@ -6092,6 +6092,11 @@ impl __vector_layout_af7d {
     pub unsafe fn __size(this: *const Self) -> usize { (*this).__size_ }
 }
 
+impl __vector_layout_3c0c {
+    #[inline]
+    pub unsafe fn __Cr___size_const_96b1b(this: *const Self) -> usize { (*this).__size_ }
+}
+
 impl __vector_layout_e20e {
     #[inline]
     pub unsafe fn __size(this: *const Self) -> usize { (*this).__size_ }
@@ -6110,6 +6115,11 @@ impl __vector_layout_3114 {
 impl __vector_layout_0be7 {
     #[inline]
     pub unsafe fn __size(this: *const Self) -> usize { (*this).__size_ }
+}
+
+impl __vector_layout_string_allocator_string {
+    #[inline]
+    pub unsafe fn __Cr___size_const_7225a(this: *const Self) -> usize { (*this).__size_ }
 }
 
 impl __vector_layout_cefe {
@@ -6175,6 +6185,11 @@ impl __vector_layout_vector_string_789a {
 impl __vector_layout_a7c9 {
     #[inline]
     pub unsafe fn __size(this: *const Self) -> usize { (*this).__size_ }
+}
+
+impl __vector_layout_usize_allocator_usize {
+    #[inline]
+    pub unsafe fn __Cr___size_const_31e9e(this: *const Self) -> usize { (*this).__size_ }
 }
 
 impl __vector_layout_Annotation_allocator_Annotation {
@@ -7359,6 +7374,11 @@ impl __vector_layout_vector_string_789a {
 impl __vector_layout_a7c9 {
     #[inline]
     pub unsafe fn __end_ptr(this: *mut Self) -> *mut vector_Declaration_ptr { (*this).__begin_.add((*this).__size_) }
+}
+
+impl __vector_layout_usize_allocator_usize {
+    #[inline]
+    pub unsafe fn __Cr___end_ptr_7917f(this: *mut Self) -> *mut usize { (*this).__begin_.add((*this).__size_) }
 }
 
 impl __vector_layout_Annotation_allocator_Annotation {

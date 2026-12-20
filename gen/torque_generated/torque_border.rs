@@ -11570,9 +11570,6 @@ pub struct RunLazy_Lambda {
 
 impl RunLazy_Lambda {
     #[inline]
-    pub unsafe fn new(p1: *mut Self) -> Self { Self { p_0: (*p1).p_0 } }
-
-    #[inline]
     pub unsafe fn call(this: *const Self) -> TNode_Smi {
         TNode_Smi::UncheckedCast(rt::known((*(*this).p_0).run)((*this).p_0))
     }
@@ -11596,9 +11593,6 @@ pub struct RunLazy_Lazy_JSAny_Lambda {
 }
 
 impl RunLazy_Lazy_JSAny_Lambda {
-    #[inline]
-    pub unsafe fn new(p1: *mut Self) -> Self { Self { p_0: (*p1).p_0 } }
-
     #[inline]
     pub unsafe fn call(this: *const Self) -> TNode_JSAny {
         TNode_JSAny::UncheckedCast(rt::known((*(*this).p_0).run)((*this).p_0))

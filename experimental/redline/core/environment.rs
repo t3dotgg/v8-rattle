@@ -1463,8 +1463,8 @@ impl Environment {
             vector_BuiltinType::op_assign(
                 &raw mut (*this).types_,
                 initializer_list_BuiltinType { __begin_: t_1.live() as *const BuiltinType, __size_: 16 },
-            )
-        };
+            );
+        }
         // A store to a getter of a prototype does nothing (or throws in strict
         // code). These properties are data properties that a store changes.
         for type_ in rt::each(
@@ -3000,8 +3000,8 @@ impl Environment {
             vector_BuiltinGlobal::op_assign(
                 &raw mut (*this).globals_,
                 initializer_list_BuiltinGlobal { __begin_: t_46.live() as *const BuiltinGlobal, __size_: 50 },
-            )
-        };
+            );
+        }
         // --- natives (all safe with --fuzzing)
         // --------------------------------------
         vector_NativeFunction::op_assign(

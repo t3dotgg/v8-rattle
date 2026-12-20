@@ -105,8 +105,7 @@ pub unsafe fn exp2_df128(z: *const DyadicFloat_128, lo: usize) -> DyadicFloat_12
     // [-181, -117], so shift is in [-49, 15].
     let shift: i32 = (*z).exponent.wrapping_add(132);
     let mut k: i32 = 0;
-    let mut frac = rt::room!(BigInt_128_0);
-    if shift > 0 {
+    let mut frac: BigInt_128_0 = if shift > 0 {
         // |z| >= 2^-5 (all |z| >= 2^-4, plus 2^-5 <= |z| < 2^-4 with k = 0 when
         // bit 127 of z.mantissa is 0): split
         //   |z| = k * 2^-4 + frac * 2^-132.
@@ -125,12 +124,12 @@ pub unsafe fn exp2_df128(z: *const DyadicFloat_128, lo: usize) -> DyadicFloat_12
                     | (*array_usize_2::op_index_const(&raw const (*z).mantissa.val, 0)).wrapping_shr(shr as u32),
             ];
             BigInt_128_0::ctor_2(&raw mut t_1, &raw const t_2);
-            frac = t_1;
+            t_1
         }
     } else {
         // |z| < 2^-4: k = 0 and frac = |z| * 2^132, with -shift in [0, 49].
-        frac = (*z).mantissa.op_shr(shift.wrapping_neg() as usize);
-    }
+        (*z).mantissa.op_shr(shift.wrapping_neg() as usize)
+    };
     if (*z).sign.is_neg() {
         if BigInt_128_0::is_zero(&raw const frac) {
             k = k.wrapping_neg();
@@ -165,8 +164,8 @@ pub unsafe fn exp2_df128(z: *const DyadicFloat_128, lo: usize) -> DyadicFloat_12
         {
             let mut t_3 = rt::room!(Frac128);
             Frac128::ctor(&raw mut t_3, 5);
-            Frac128::op_add_assign(&raw mut m_final, t_3)
-        };
+            Frac128::op_add_assign(&raw mut m_final, t_3);
+        }
     }
     // Since m_final is in [1, 2) with lsb = 2^-127, its leading bit is already
     // at bit 127, so r is normalized with exponent = hi - 127:

@@ -3056,11 +3056,6 @@ impl MaybeHandle_SeqOneByteString {
     pub unsafe fn new() -> Self { Self { base: HandleBase::new(std::ptr::null_mut::<usize>()) } }
 }
 
-impl MaybeHandle_SeqString {
-    #[inline(always)]
-    pub unsafe fn new() -> Self { Self { base: HandleBase::new(std::ptr::null_mut::<usize>()) } }
-}
-
 impl MaybeHandle_SeqTwoByteString {
     #[inline(always)]
     pub unsafe fn new() -> Self { Self { base: HandleBase::new(std::ptr::null_mut::<usize>()) } }
@@ -4907,7 +4902,7 @@ impl MaybeHandle_UncompiledData {
     #[inline(always)]
     pub unsafe fn ToHandleChecked(self) -> Handle_UncompiledData {
         self.Check();
-        Handle_UncompiledData::new_usize_ptr(self.base.location_)
+        Handle_UncompiledData::new(self.base.location_)
     }
 }
 
@@ -6970,11 +6965,6 @@ impl MaybeDirectHandle_ScopeInfo {
 impl MaybeDirectHandle_Script {
     #[inline(always)]
     pub unsafe fn new() -> Self { Self { handle_: MaybeHandle_Script::new() } }
-}
-
-impl MaybeDirectHandle_SeqString {
-    #[inline(always)]
-    pub unsafe fn new() -> Self { Self { handle_: MaybeHandle_SeqString::new() } }
 }
 
 impl MaybeDirectHandle_SharedFunctionInfo {

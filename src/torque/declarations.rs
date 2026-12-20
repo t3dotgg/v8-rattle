@@ -681,8 +681,8 @@ impl Declarations {
             string::__Cr_op_assign_string_ref_7549b(external_name, {
                 GlobalContext::MakeUniqueName(t_1.p(), external_name);
                 t_1.live()
-            })
-        };
+            });
+        }
         {
             rt::temp!(t_3, string);
             rt::temp!(t_4, string);
@@ -765,13 +765,12 @@ impl Declarations {
                 };
             }
         }
-        let mut macro_ = std::ptr::null_mut::<Macro>();
-        if optional_string::__Cr_to_bool_const_cd2ea(external_assembler_name) {
+        let macro_: *mut Macro = if optional_string::__Cr_to_bool_const_cd2ea(external_assembler_name) {
             {
                 rt::temp!(t_2, string);
                 rt::temp!(t_3, string);
                 rt::temp!(t_4, Signature);
-                macro_ = rt::ok!(Self::CreateExternMacro(
+                rt::ok!(Self::CreateExternMacro(
                     {
                         string::__Cr_ctor_string_ref_366d5(t_2.p(), name);
                         t_2.live()
@@ -787,14 +786,14 @@ impl Declarations {
                         Signature::torque_ctor_Signature_ref_a3ed6(t_4.p(), signature);
                         t_4.live()
                     }
-                )) as *mut Macro;
+                )) as *mut Macro
             }
         } else {
             {
                 rt::temp!(t_5, string);
                 rt::temp!(t_6, string);
                 rt::temp!(t_7, Signature);
-                macro_ = rt::ok!(Self::CreateTorqueMacro(
+                rt::ok!(Self::CreateTorqueMacro(
                     {
                         string::__Cr_ctor_string_ref_366d5(t_5.p(), name);
                         t_5.live()
@@ -810,9 +809,9 @@ impl Declarations {
                     },
                     body,
                     is_user_defined
-                )) as *mut Macro;
+                )) as *mut Macro
             }
-        }
+        };
         Self::Declare_Macro(name, macro_);
         if optional_string::__Cr_to_bool_const_cd2ea(op) {
             if {
@@ -1076,8 +1075,8 @@ impl Declarations {
                         t_2.live()
                     });
                     t_1.live()
-                })
-            };
+                });
+            }
         }
         _result.forget();
     }

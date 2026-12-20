@@ -1000,28 +1000,27 @@ impl FunctionTemplateInfo {
             );
         }
         let mut name = DirectHandle_Name::new();
-        let mut name_string = DirectHandle_String_::new();
-        if maybe_name.ToHandle_Name(&raw mut name) && IsString_Tagged_HeapObject(name.op_deref().base) {
-            name_string = Cast_String__Name_DirectHandle(name, SourceLocation::CurrentIfDebug());
-        } else if IsString_Tagged_HeapObject(Self::class_name(info.op_arrow().op_arrow().op_arrow()).base) {
-            name_string = direct_handle_String_(
-                Cast_String__c240(
-                    Self::class_name(info.op_arrow().op_arrow().op_arrow()),
-                    SourceLocation::CurrentIfDebug(),
-                ),
-                isolate,
-            );
+        let name_string: DirectHandle_String_ =
+            if maybe_name.ToHandle_Name(&raw mut name) && IsString_Tagged_HeapObject(name.op_deref().base) {
+                Cast_String__Name_DirectHandle(name, SourceLocation::CurrentIfDebug())
+            } else if IsString_Tagged_HeapObject(Self::class_name(info.op_arrow().op_arrow().op_arrow()).base) {
+                direct_handle_String_(
+                    Cast_String__c240(
+                        Self::class_name(info.op_arrow().op_arrow().op_arrow()),
+                        SourceLocation::CurrentIfDebug(),
+                    ),
+                    isolate,
+                )
+            } else {
+                DirectHandle_String_::new_InternalizedString(FactoryBase_Factory::empty_string(
+                    Isolate::factory(isolate) as *mut FactoryBase_Factory,
+                ))
+            };
+        let function_kind: FunctionKind = if Self::remove_prototype(info.op_arrow().op_arrow().op_arrow()) {
+            function_kind::kConciseMethod
         } else {
-            name_string = DirectHandle_String_::new_InternalizedString(FactoryBase_Factory::empty_string(
-                Isolate::factory(isolate) as *mut FactoryBase_Factory,
-            ));
-        }
-        let mut function_kind: FunctionKind = 0;
-        if Self::remove_prototype(info.op_arrow().op_arrow().op_arrow()) {
-            function_kind = function_kind::kConciseMethod;
-        } else {
-            function_kind = function_kind::kNormalFunction;
-        }
+            function_kind::kNormalFunction
+        };
         let sfi = Factory::NewSharedFunctionInfoForApiFunction(
             Isolate::factory(isolate),
             MaybeDirectHandle_String_::new_String__DirectHandle_String_(name_string),
@@ -1608,7 +1607,6 @@ impl TemplateInfo {
             || HashTableBase::NumberOfElements(&raw const (*cache.op_arrow().op_arrow()).base.base.base)
                 < Self::kMaxTemplateInstantiationsCacheSize as u32
         {
-            let roots = ReadOnlyRoots::new_Isolate_ptr(isolate);
             // Instead of detouring via Object::GetHash() load the hash directly.
             let hash = Self::GetHash(info.op_arrow().op_arrow().op_arrow());
             let new_cache = ObjectHashTableBase_9f5f::Put_i32(

@@ -6173,7 +6173,7 @@ impl CommonWasmRunner_void {
     pub unsafe fn Call(this: *mut Self) {
         rt::check!((*this).base.compiled_, V8_Fatal, c"compiled_");
         let mut param_objs = array_DirectHandle_Object_0 { __elems_: [__empty { _empty: 0 }; 8] };
-        let retval = WasmRunnerBase::CallViaJS(
+        WasmRunnerBase::CallViaJS(
             this as *mut WasmRunnerBase,
             (*WasmRunnerBase::function(this as *mut WasmRunnerBase)).func_index,
             VectorOf_array_DirectHandle_Object_0_ref(&raw mut param_objs)

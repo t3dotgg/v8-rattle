@@ -182,7 +182,7 @@ impl MarkingVerifierBase {
             return true;
         }
         if (*this).collection_type_ == collection_type::kMinor {
-            let caged_heap: *mut CagedHeap = CagedHeap::Instance();
+            CagedHeap::Instance();
             let age = AgeTable::GetAge(
                 &raw const (*CagedHeapLocalData::Get()).age_table,
                 CagedHeap::OffsetFromAddress_usize(HeapObjectHeader::ObjectStart(header) as *const rt::c_void),

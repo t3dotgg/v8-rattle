@@ -15,17 +15,14 @@ use crate::lib::__functional::operations::{less, less_i32, less_string};
 use crate::lib::__memory::pointer_traits::pointer_traits_pair_const_string_string_ptr;
 use crate::lib::__memory::shared_ptr::shared_ptr_DefaultForegroundTaskRunner;
 use crate::lib::__optional::nullopt_t::nullopt_t;
-use crate::lib::__tree::{
-    __tree_2d39, __tree_6eee, __tree_end_node___tree_node_base_void_ptr_ptr, __tree_iterator_846b,
-    __tree_iterator_98de, __tree_node_base_void_ptr,
-};
+use crate::lib::__tree::{__tree_2d39, __tree_6eee, __tree_iterator_846b, __tree_iterator_98de, __tree_node_base_void_ptr};
 use crate::lib::__utility::lazy_synth_three_way_comparator::{
     __eager_compare_result, __lazy_synth_three_way_comparator_less_i8_array_string,
     __lazy_synth_three_way_comparator_less_string_string,
 };
 use crate::lib::__utility::pair::{
-    get_0_8344, get_1_a892, pair_36a0, pair_const_i8_ptr_const_i8_ptr, pair_const_string_string,
-    pair_const_string_usize, pair_const_usize_usize, pair_string_string, pair_usize_usize,
+    get_1_a892, pair_36a0, pair_const_i8_ptr_const_i8_ptr, pair_const_string_string, pair_const_string_usize,
+    pair_const_usize_usize, pair_string_string, pair_usize_usize,
 };
 use crate::lib::__utility::piecewise_construct::{piecewise_construct, piecewise_construct_};
 use crate::lib::map::{
@@ -652,8 +649,8 @@ pub struct __map_value_compare_i32_0ead {
 
 impl __map_value_compare_i32_0ead {
     #[inline]
-    pub unsafe fn op_assign(this: *mut Self, mut p1: Self) -> *mut Self {
-        less_i32::__Cr_op_assign_less_i32_ref_843cc(this as *mut less_i32, *(&raw mut p1 as *mut less_i32));
+    pub unsafe fn op_assign(this: *mut Self, p1: *const Self) -> *mut Self {
+        less_i32::__Cr_op_assign_less_i32_ref_843cc(this as *mut less_i32, *(p1 as *const less_i32));
         this
     }
 }
@@ -840,10 +837,10 @@ pub struct __map_value_compare_aca3 {
 
 impl __map_value_compare_aca3 {
     #[inline]
-    pub unsafe fn op_assign(this: *mut Self, mut p1: Self) -> *mut Self {
+    pub unsafe fn op_assign(this: *mut Self, p1: *const Self) -> *mut Self {
         less_pair_Node_ptr_usize::op_assign(
             this as *mut less_pair_Node_ptr_usize,
-            *(&raw mut p1 as *mut less_pair_Node_ptr_usize),
+            *(p1 as *const less_pair_Node_ptr_usize),
         );
         this
     }
@@ -863,10 +860,10 @@ pub struct __map_value_compare_4dad {
 
 impl __map_value_compare_4dad {
     #[inline]
-    pub unsafe fn op_assign(this: *mut Self, mut p1: Self) -> *mut Self {
+    pub unsafe fn op_assign(this: *mut Self, p1: *const Self) -> *mut Self {
         less_pair_Node_ptr_usize::op_assign(
             this as *mut less_pair_Node_ptr_usize,
-            *(&raw mut p1 as *mut less_pair_Node_ptr_usize),
+            *(p1 as *const less_pair_Node_ptr_usize),
         );
         this
     }
@@ -898,8 +895,8 @@ pub struct __map_value_compare_string_b18e {
 
 impl __map_value_compare_string_a718 {
     #[inline]
-    pub unsafe fn op_assign(this: *mut Self, mut p1: Self) -> *mut Self {
-        less_string::__Cr_op_assign_less_string_ref_42fd2(this as *mut less_string, *(&raw mut p1 as *mut less_string));
+    pub unsafe fn op_assign(this: *mut Self, p1: *const Self) -> *mut Self {
+        less_string::__Cr_op_assign_less_string_ref_42fd2(this as *mut less_string, *(p1 as *const less_string));
         this
     }
 }
@@ -984,8 +981,8 @@ pub struct __map_value_compare_u8_pair_const_u8_u8_less_u8 {
 
 impl __map_value_compare_u8_pair_const_u8_u8_less_u8 {
     #[inline]
-    pub unsafe fn op_assign(this: *mut Self, mut p1: Self) -> *mut Self {
-        less_u8::op_assign(this as *mut less_u8, *(&raw mut p1 as *mut less_u8));
+    pub unsafe fn op_assign(this: *mut Self, p1: *mut Self) -> *mut Self {
+        less_u8::op_assign(this as *mut less_u8, *(p1 as *mut less_u8));
         this
     }
 }
@@ -1040,8 +1037,8 @@ pub struct __map_value_compare_u32_731c {
 
 impl __map_value_compare_u32_731c {
     #[inline]
-    pub unsafe fn op_assign(this: *mut Self, mut p1: Self) -> *mut Self {
-        less_u32::__Cr_op_assign_less_u32_ref_b3975(this as *mut less_u32, *(&raw mut p1 as *mut less_u32));
+    pub unsafe fn op_assign(this: *mut Self, p1: *mut Self) -> *mut Self {
+        less_u32::__Cr_op_assign_less_u32_ref_b3975(this as *mut less_u32, *(p1 as *mut less_u32));
         this
     }
 }
@@ -1060,8 +1057,8 @@ pub struct __map_value_compare_u32_88bb {
 
 impl __map_value_compare_u32_88bb {
     #[inline]
-    pub unsafe fn op_assign(this: *mut Self, mut p1: Self) -> *mut Self {
-        less_u32::__Cr_op_assign_less_u32_ref_b3975(this as *mut less_u32, *(&raw mut p1 as *mut less_u32));
+    pub unsafe fn op_assign(this: *mut Self, p1: *mut Self) -> *mut Self {
+        less_u32::__Cr_op_assign_less_u32_ref_b3975(this as *mut less_u32, *(p1 as *mut less_u32));
         this
     }
 }
@@ -1128,8 +1125,8 @@ pub struct __map_value_compare_u32_3056 {
 
 impl __map_value_compare_u32_3056 {
     #[inline]
-    pub unsafe fn op_assign(this: *mut Self, mut p1: Self) -> *mut Self {
-        less_u32::__Cr_op_assign_less_u32_ref_a6405(this as *mut less_u32, *(&raw mut p1 as *mut less_u32));
+    pub unsafe fn op_assign(this: *mut Self, p1: *const Self) -> *mut Self {
+        less_u32::__Cr_op_assign_less_u32_ref_a6405(this as *mut less_u32, *(p1 as *const less_u32));
         this
     }
 }
@@ -1184,8 +1181,8 @@ pub struct __map_value_compare_u32_8540 {
 
 impl __map_value_compare_u32_8540 {
     #[inline]
-    pub unsafe fn op_assign(this: *mut Self, mut p1: Self) -> *mut Self {
-        less_u32::__Cr_op_assign_less_u32_ref_b3975(this as *mut less_u32, *(&raw mut p1 as *mut less_u32));
+    pub unsafe fn op_assign(this: *mut Self, p1: *mut Self) -> *mut Self {
+        less_u32::__Cr_op_assign_less_u32_ref_b3975(this as *mut less_u32, *(p1 as *mut less_u32));
         this
     }
 }
@@ -1624,8 +1621,8 @@ pub struct __map_value_compare_Node_ptr_5407 {
 
 impl __map_value_compare_Node_ptr_5407 {
     #[inline]
-    pub unsafe fn op_assign(this: *mut Self, mut p1: Self) -> *mut Self {
-        less_Node_ptr::op_assign(this as *mut less_Node_ptr, *(&raw mut p1 as *mut less_Node_ptr));
+    pub unsafe fn op_assign(this: *mut Self, p1: *const Self) -> *mut Self {
+        less_Node_ptr::op_assign(this as *mut less_Node_ptr, *(p1 as *const less_Node_ptr));
         this
     }
 }
@@ -1656,8 +1653,8 @@ pub struct __map_value_compare_Node_ptr_fd35 {
 
 impl __map_value_compare_Node_ptr_fd35 {
     #[inline]
-    pub unsafe fn op_assign(this: *mut Self, mut p1: Self) -> *mut Self {
-        less_Node_ptr::op_assign(this as *mut less_Node_ptr, *(&raw mut p1 as *mut less_Node_ptr));
+    pub unsafe fn op_assign(this: *mut Self, p1: *const Self) -> *mut Self {
+        less_Node_ptr::op_assign(this as *mut less_Node_ptr, *(p1 as *const less_Node_ptr));
         this
     }
 }
@@ -1676,8 +1673,8 @@ pub struct __map_value_compare_Node_ptr_68d1 {
 
 impl __map_value_compare_Node_ptr_68d1 {
     #[inline]
-    pub unsafe fn op_assign(this: *mut Self, mut p1: Self) -> *mut Self {
-        less_Node_ptr::op_assign(this as *mut less_Node_ptr, *(&raw mut p1 as *mut less_Node_ptr));
+    pub unsafe fn op_assign(this: *mut Self, p1: *const Self) -> *mut Self {
+        less_Node_ptr::op_assign(this as *mut less_Node_ptr, *(p1 as *const less_Node_ptr));
         this
     }
 }
@@ -1762,8 +1759,8 @@ pub struct __map_value_compare_Variable_b6d2 {
 
 impl __map_value_compare_Variable_b6d2 {
     #[inline]
-    pub unsafe fn op_assign(this: *mut Self, mut p1: Self) -> *mut Self {
-        less_Variable::op_assign(this as *mut less_Variable, *(&raw mut p1 as *mut less_Variable));
+    pub unsafe fn op_assign(this: *mut Self, p1: *const Self) -> *mut Self {
+        less_Variable::op_assign(this as *mut less_Variable, *(p1 as *const less_Variable));
         this
     }
 }
@@ -21382,7 +21379,6 @@ impl map_RpoNumber_b94b {
 impl WasmCompileControlsMap {
     pub unsafe fn at(this: *mut Self, __k: *const *mut Isolate) -> *mut WasmCompileControls {
         let mut parts = __tree_a276::__find_equal_Isolate_ptr(&raw mut (*this).__tree_, __k);
-        let dummy: *mut *mut __tree_end_node___tree_node_base_void_ptr_ptr = get_0_8344(&raw mut parts);
         let child: *mut *mut __tree_node_base_void_ptr = get_1_a892(&raw mut parts);
         if (*child).is_null() {
             __Cr___throw_out_of_range_i8_ptr_e8486(c"map::at:  key not found".as_ptr());
@@ -21394,7 +21390,6 @@ impl WasmCompileControlsMap {
 impl map_i32_i32_less_i32_9142 {
     pub unsafe fn at(this: *const Self, __k: *const i32) -> *const i32 {
         let mut parts = __tree_6390::__find_equal_i32_const(&raw const (*this).__tree_, __k);
-        let dummy: *mut *mut __tree_end_node___tree_node_base_void_ptr_ptr = get_0_8344(&raw mut parts);
         let child: *mut *mut __tree_node_base_void_ptr = get_1_a892(&raw mut parts);
         if (*child).is_null() {
             __Cr___throw_out_of_range_i8_ptr_e8486(c"map::at:  key not found".as_ptr());

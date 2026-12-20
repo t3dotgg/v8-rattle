@@ -666,11 +666,6 @@ impl __vector_layout_Run_allocator_Run {
     pub unsafe fn __size(this: *const Self) -> usize { (*this).__size_ }
 }
 
-impl __vector_layout_BigO_allocator_BigO {
-    #[inline]
-    pub unsafe fn __size(this: *const Self) -> usize { (*this).__size_ }
-}
-
 impl __vector_layout_CacheInfo_allocator_CacheInfo {
     #[inline]
     pub unsafe fn __size(this: *const Self) -> usize { (*this).__size_ }

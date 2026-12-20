@@ -151,8 +151,8 @@ pub unsafe fn TraceMutatorPicks(ret: *mut string, mutators: *const MutatorSet) {
                     if !m.is_null() { string::c_str(Component::name(m as *const Component)) } else { c"-".as_ptr() }
                 ),
             );
-            string::op_add_assign_string_ref(ret, t_1.live())
-        };
+            string::op_add_assign_string_ref(ret, t_1.live());
+        }
     }
     _trace.forget();
 }
@@ -186,8 +186,8 @@ pub unsafe fn TraceGeneratorPicks(ret: *mut string, generators: *const Generator
             {
                 rt::temp!(t_4, string);
                 StringPrintf(t_4.p(), c"%d\t(no slot)\n".as_ptr(), rt::va!(i));
-                string::op_add_assign_string_ref(ret, t_4.live())
-            };
+                string::op_add_assign_string_ref(ret, t_4.live());
+            }
             continue;
         }
         rt::local!(ctx, GenContext);
@@ -204,8 +204,8 @@ pub unsafe fn TraceGeneratorPicks(ret: *mut string, generators: *const Generator
                     if !g.is_null() { string::c_str(Component::name(g as *const Component)) } else { c"-".as_ptr() }
                 ),
             );
-            string::op_add_assign_string_ref(ret, t_5.live())
-        };
+            string::op_add_assign_string_ref(ret, t_5.live());
+        }
     }
     _trace.forget();
 }
@@ -268,8 +268,8 @@ pub unsafe fn TraceCodeGen(
                     }
                 ),
             );
-            string::op_add_assign_string_ref(ret, t_4.live())
-        };
+            string::op_add_assign_string_ref(ret, t_4.live());
+        }
     }
     _trace.forget();
 }
@@ -334,8 +334,8 @@ pub unsafe fn TraceScheduler(ret: *mut string, name: *const string) {
                     t_8.live()
                 }),
             );
-            t_9.live()
-        };
+            t_9.live();
+        }
     }
     let mut rng = Random::new(kSeed);
     string::ctor(ret);
@@ -347,8 +347,8 @@ pub unsafe fn TraceScheduler(ret: *mut string, name: *const string) {
             {
                 rt::temp!(t_10, string);
                 StringPrintf(t_10.p(), c"%d\t-\t-\n".as_ptr(), rt::va!(i));
-                string::op_add_assign_string_ref(ret, t_10.live())
-            };
+                string::op_add_assign_string_ref(ret, t_10.live());
+            }
             continue;
         }
         let mut partner = Corpus::PickPartner(corpus, parent.op_deref(), &raw mut rng);
@@ -369,8 +369,8 @@ pub unsafe fn TraceScheduler(ret: *mut string, name: *const string) {
                     }
                 ),
             );
-            string::op_add_assign_string_ref(ret, t_11.live())
-        };
+            string::op_add_assign_string_ref(ret, t_11.live());
+        }
     }
     _trace.forget();
 }
@@ -475,8 +475,8 @@ pub unsafe fn TraceGeneratorOutputs(ret: *mut string, generators: *const Generat
                         })
                     ),
                 );
-                string::op_add_assign_string_ref(ret, t_3.live())
-            };
+                string::op_add_assign_string_ref(ret, t_3.live());
+            }
         }
     }
     _trace.forget();
@@ -561,8 +561,8 @@ pub unsafe fn TraceMutatorOutputs(
                         })
                     ),
                 );
-                string::op_add_assign_string_ref(ret, t_5.live())
-            };
+                string::op_add_assign_string_ref(ret, t_5.live());
+            }
         }
     }
     _trace.forget();
@@ -670,8 +670,8 @@ pub unsafe fn CompareOrWrite(
                     string::__Cr_ctor_string_ref_366d5(t_1.p(), error);
                 }
                 t_1.live()
-            })
-        };
+            });
+        }
         return;
     }
     rt::local!(golden, string);
@@ -707,8 +707,8 @@ pub unsafe fn CompareOrWrite(
                     c"); --write-golden creates it".as_ptr(),
                 );
                 t_2.live()
-            })
-        };
+            });
+        }
         return;
     }
     if op_eq_i8_char_traits_i8_allocator_i8_string_ref(golden, trace) {
@@ -731,8 +731,8 @@ pub unsafe fn CompareOrWrite(
                     ),
                 );
                 t_6.live()
-            })
-        };
+            });
+        }
         return;
     }
     {
@@ -740,8 +740,8 @@ pub unsafe fn CompareOrWrite(
         Checker::Check(checker, string::c_str(check_name), false, {
             FirstDifference(t_8.p(), golden, trace);
             t_8.live()
-        })
-    };
+        });
+    }
 }
 
 // Parses a JSON `selection` block the way FuzzConfig::Load does and runs the
@@ -803,8 +803,8 @@ pub unsafe fn CheckConfigErrors(checker: *mut Checker) {
                     string::__Cr_ctor_string_ref_366d5(t_2.p(), error);
                 }
                 t_2.live()
-            })
-        };
+            });
+        }
     }
 }
 
@@ -885,8 +885,8 @@ pub unsafe fn CheckStageConfig(checker: *mut Checker) {
                     string::__Cr_ctor_string_ref_366d5(t_5.p(), &raw const error);
                 }
                 t_5.live()
-            })
-        };
+            });
+        }
         // The block round-trips through ToJson (what the start event records).
         rt::local!(again, JsonValue);
         JsonValue::ctor(again);
@@ -1190,8 +1190,8 @@ pub unsafe fn CheckAdaptiveWindow(checker: *mut Checker) {
                 CheckAdaptiveWindow_Lambda_556 { _empty: 0 },
             );
             t_7.live()
-        })
-    };
+        });
+    }
     Checker::Check(
         checker,
         c"adaptive: no weight update before window_sec".as_ptr(),
@@ -1221,8 +1221,8 @@ pub unsafe fn CheckAdaptiveWindow(checker: *mut Checker) {
                 CheckAdaptiveWindow_Lambda_563 { _empty: 0 },
             );
             t_10.live()
-        })
-    };
+        });
+    }
     {
         rt::temp!(t_12, string);
         Checker::Check(
@@ -1242,8 +1242,8 @@ pub unsafe fn CheckAdaptiveWindow(checker: *mut Checker) {
                 );
                 t_12.live()
             },
-        )
-    };
+        );
+    }
 }
 
 #[repr(C)]
@@ -1306,8 +1306,8 @@ pub unsafe fn CheckAmplifyConfig(checker: *mut Checker) {
                     string::__Cr_ctor_string_ref_366d5(t_1.p(), error);
                 }
                 t_1.live()
-            })
-        };
+            });
+        }
     }
     {
         rt::temp!(t_2, string);
@@ -1329,8 +1329,8 @@ pub unsafe fn CheckAmplifyConfig(checker: *mut Checker) {
                 );
                 t_2.live()
             },
-        )
-    };
+        );
+    }
 }
 
 #[repr(C)]
@@ -1404,8 +1404,8 @@ pub unsafe fn CheckWrapInTry(checker: *mut Checker) {
                 }
                 t_2.live()
             },
-        )
-    };
+        );
+    }
     {
         rt::temp!(t_4, string);
         rt::temp!(t_3, string);
@@ -1424,8 +1424,8 @@ pub unsafe fn CheckWrapInTry(checker: *mut Checker) {
                 string::ctor_0(t_5.p(), rt::EMPTY.as_ptr(), rt::zeroed!(allocator_i8));
                 t_5.live()
             },
-        )
-    };
+        );
+    }
 }
 
 pub unsafe fn CheckTunables(checker: *mut Checker) {
@@ -1444,8 +1444,8 @@ pub unsafe fn CheckTunables(checker: *mut Checker) {
                 StringPrintf(t_1.p(), c"%zu tunables declared".as_ptr(), rt::va!(vector_const_Tunable_ptr::size(all)));
                 t_1.live()
             },
-        )
-    };
+        );
+    }
     if vector_const_Tunable_ptr::empty(all) {
         return;
     }
@@ -1467,8 +1467,8 @@ pub unsafe fn CheckTunables(checker: *mut Checker) {
                 string::__Cr_ctor_string_ref_366d5(t_2.p(), error);
             }
             t_2.live()
-        })
-    };
+        });
+    }
     rt::local!(json, string);
     TunableRegistry::NonDefaultsJson(json, registry);
     let _json = rt::guard(json);
@@ -1487,8 +1487,8 @@ pub unsafe fn CheckTunables(checker: *mut Checker) {
                     0,
                 ) != usize::MAX,
             json,
-        )
-    };
+        );
+    }
     TunableRegistry::Reset(registry);
     {
         rt::temp!(t_4, string);
@@ -1500,8 +1500,8 @@ pub unsafe fn CheckTunables(checker: *mut Checker) {
                 string::ctor_0(t_4.p(), rt::EMPTY.as_ptr(), rt::zeroed!(allocator_i8));
                 t_4.live()
             },
-        )
-    };
+        );
+    }
     ok = !TunableRegistry::Set(registry, Tunable::name(t), Tunable::max(t) + 1.0, error)
         && string::find_i8_ptr_usize_const(error, c"outside its range".as_ptr(), 0) != usize::MAX;
     Checker::Check(checker, c"tunables: a value outside the range is an error".as_ptr(), ok, error);
@@ -1610,8 +1610,8 @@ pub unsafe fn CheckConfigDump(checker: *mut Checker) {
         {
             rt::temp!(t_1, Flags);
             Flags::Parse(t_1.p(), 3, &raw mut bad as *const *const i8, 2);
-            Flags::op_assign(flags, t_1.live())
-        };
+            Flags::op_assign(flags, t_1.live());
+        }
         ok = !FuzzConfig::Load(flags, config, error, false)
             && string::find_i8_ptr_usize_const(error, c"--config:".as_ptr(), 0) != usize::MAX;
         Checker::Check(checker, c"config: malformed inline JSON is an error naming --config".as_ptr(), ok, error);
@@ -1682,8 +1682,8 @@ pub unsafe fn CheckConfigDump(checker: *mut Checker) {
                     StringPrintf(t_3.p(), c"%zu tunables, %zu weights".as_ptr(), rt::va!(tunables, weights));
                     t_3.live()
                 },
-            )
-        };
+            );
+        }
         rt::local!(again, FuzzConfig);
         FuzzConfig::ctor(again);
         let _again = rt::guard(again);
@@ -1806,8 +1806,8 @@ pub unsafe fn LoadedD8Args(ret: *mut string, args: initializer_list_string) {
                 if string::empty(ret) { rt::EMPTY.as_ptr() } else { c" ".as_ptr() },
                 arg,
             );
-            string::op_add_assign_string_ref(ret, t_1.live())
-        };
+            string::op_add_assign_string_ref(ret, t_1.live());
+        }
     }
     _joined.forget();
 }
@@ -1905,8 +1905,8 @@ pub unsafe fn CheckStrategyBlocks(checker: *mut Checker) {
                 },
                 config,
             );
-            string::__Cr_op_assign_string_ref_7549b(&raw mut error, t_8.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(&raw mut error, t_8.live());
+        }
         ok = string::empty(&raw const error)
             && vector_string::__Cr_empty_const_18faa(&raw const (*config).imports)
             && (*config).initial_programs == 5;
@@ -2257,7 +2257,7 @@ pub unsafe fn CheckEdgeCases(checker: *mut Checker) {
             err,
         );
         let mut rng = Random::new(42);
-        let r = Random::Range(&raw mut rng, (-isize::MAX).wrapping_sub(1), isize::MAX);
+        Random::Range(&raw mut rng, (-isize::MAX).wrapping_sub(1), isize::MAX);
         rt::local!(weights, vector_f64);
         vector_f64::ctor_initializer_list_f64(
             weights,
@@ -2280,8 +2280,8 @@ pub unsafe fn CheckEdgeCases(checker: *mut Checker) {
                     string::ctor_0(t_8.p(), rt::EMPTY.as_ptr(), rt::zeroed!(allocator_i8));
                     t_8.live()
                 },
-            )
-        };
+            );
+        }
     }
     // CodeGen recursion cap under adversarial tunable settings.
     {
@@ -2633,8 +2633,8 @@ pub unsafe fn RunNodeKindChecks(checker: *mut Checker) {
                 }
                 t_1.live()
             },
-        )
-    };
+        );
+    }
     {
         rt::temp!(t_6, string);
         rt::temp!(t_5, string);
@@ -2661,8 +2661,8 @@ pub unsafe fn RunNodeKindChecks(checker: *mut Checker) {
                 }
                 t_4.live()
             },
-        )
-    };
+        );
+    }
 }
 
 #[repr(C)]
@@ -2701,8 +2701,8 @@ impl RunNodeKindChecks_Lambda_1152 {
                     if string::empty(ret) { rt::EMPTY.as_ptr() } else { c", ".as_ptr() },
                     name,
                 );
-                string::op_add_assign_string_ref(ret, t_1.live())
-            };
+                string::op_add_assign_string_ref(ret, t_1.live());
+            }
         }
         _out.forget();
     }
@@ -2765,8 +2765,8 @@ pub unsafe fn RunPresetChecks(checker: *mut Checker) {
                 },
                 c" loads".as_ptr(),
             );
-            Checker::Check(checker, string::c_str(t_3.live()), ok, error)
-        };
+            Checker::Check(checker, string::c_str(t_3.live()), ok, error);
+        }
         // The flag --d8-args keeps the d8_extra_args of the preset. A d8_args
         // key in --config removes them.
         rt::local!(text, string);
@@ -2799,8 +2799,8 @@ pub unsafe fn RunPresetChecks(checker: *mut Checker) {
                 {
                     rt::temp!(t_6, string);
                     op_add_i8_char_traits_i8_allocator_i8(t_6.p(), c" ".as_ptr(), JsonValue::as_string(flag));
-                    string::op_add_assign_string_ref(preset_flags, t_6.live())
-                };
+                    string::op_add_assign_string_ref(preset_flags, t_6.live());
+                }
             }
         }
         rt::local!(got, string);
@@ -2841,8 +2841,8 @@ pub unsafe fn RunPresetChecks(checker: *mut Checker) {
                     t_11.live()
                 }),
                 got,
-            )
-        };
+            );
+        }
         {
             rt::temp!(t_14, [string; 4]);
             rt::temp!(t_13, string);
@@ -2860,8 +2860,8 @@ pub unsafe fn RunPresetChecks(checker: *mut Checker) {
                     __size_: 4,
                 },
             );
-            string::__Cr_op_assign_string_ref_7549b(got, t_13.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(got, t_13.live());
+        }
         {
             rt::temp!(t_17, string);
             rt::temp!(t_16, string);
@@ -2878,8 +2878,8 @@ pub unsafe fn RunPresetChecks(checker: *mut Checker) {
                 string::c_str(t_16.live()),
                 op_eq_i8_char_traits_i8_allocator_i8(got, c"--base-a --extra-a --extra-b".as_ptr()),
                 got,
-            )
-        };
+            );
+        }
     }
     TunableRegistry::Reset(TunableRegistry::Instance());
 }

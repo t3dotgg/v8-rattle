@@ -27519,22 +27519,12 @@ impl __vector_layout_0532 {
     pub unsafe fn __size(this: *const Self) -> usize { (*this).__size_ }
 }
 
-impl __vector_layout_eddb {
-    #[inline]
-    pub unsafe fn __size(this: *const Self) -> usize { (*this).__size_ }
-}
-
 impl __vector_layout_2190 {
     #[inline]
     pub unsafe fn __size(this: *const Self) -> usize { (*this).__size_ }
 }
 
 impl __vector_layout_9b44 {
-    #[inline]
-    pub unsafe fn __size(this: *const Self) -> usize { (*this).__size_ }
-}
-
-impl __vector_layout_CustomSpaceIndex_af8f {
     #[inline]
     pub unsafe fn __size(this: *const Self) -> usize { (*this).__size_ }
 }
@@ -27635,11 +27625,6 @@ impl __vector_layout_Local_allocator_Local {
 }
 
 impl __vector_layout_Locale_allocator_Locale {
-    #[inline]
-    pub unsafe fn __size(this: *const Self) -> usize { (*this).__size_ }
-}
-
-impl __vector_layout_MeasureUnit_399a {
     #[inline]
     pub unsafe fn __size(this: *const Self) -> usize { (*this).__size_ }
 }
@@ -27945,16 +27930,6 @@ impl __vector_layout_string_view_eb05 {
 }
 
 impl __vector_layout_thread_allocator_thread {
-    #[inline]
-    pub unsafe fn __size(this: *const Self) -> usize { (*this).__size_ }
-}
-
-impl __vector_layout_d451 {
-    #[inline]
-    pub unsafe fn __size(this: *const Self) -> usize { (*this).__size_ }
-}
-
-impl __vector_layout_cfb4 {
     #[inline]
     pub unsafe fn __size(this: *const Self) -> usize { (*this).__size_ }
 }
@@ -28904,11 +28879,6 @@ impl __vector_layout_8e62 {
     pub unsafe fn __size(this: *const Self) -> usize { (*this).__size_ }
 }
 
-impl __vector_layout_13d1 {
-    #[inline]
-    pub unsafe fn __size(this: *const Self) -> usize { (*this).__size_ }
-}
-
 impl __vector_layout_855b {
     #[inline]
     pub unsafe fn __size(this: *const Self) -> usize { (*this).__size_ }
@@ -29269,11 +29239,6 @@ impl __vector_layout_LoopUsedNodes_b945 {
     pub unsafe fn __size(this: *const Self) -> usize { (*this).__size_ }
 }
 
-impl __vector_layout_43b4 {
-    #[inline]
-    pub unsafe fn __size(this: *const Self) -> usize { (*this).__size_ }
-}
-
 impl __Cr___vector_layout_Node_ptr_allocator_Node_ptr_6ad3d {
     #[inline]
     pub unsafe fn __size(this: *const Self) -> usize { (*this).__size_ }
@@ -29285,11 +29250,6 @@ impl __vector_layout_NodeBase_ptr_dd46 {
 }
 
 impl __vector_layout_SpillSlotInfo_b428 {
-    #[inline]
-    pub unsafe fn __size(this: *const Self) -> usize { (*this).__size_ }
-}
-
-impl __vector_layout_Variable_ptr_4ee0 {
     #[inline]
     pub unsafe fn __size(this: *const Self) -> usize { (*this).__size_ }
 }
@@ -29605,11 +29565,6 @@ impl __vector_layout_V8StackFrame_ef1f {
 }
 
 impl __vector_layout_V8StackTraceId_c064 {
-    #[inline]
-    pub unsafe fn __size(this: *const Self) -> usize { (*this).__size_ }
-}
-
-impl __vector_layout_V8URLBreakpoint_7452 {
     #[inline]
     pub unsafe fn __size(this: *const Self) -> usize { (*this).__size_ }
 }
@@ -35850,11 +35805,6 @@ impl __vector_layout_LoopUsedNodes_b945 {
     pub unsafe fn __end_ptr(this: *mut Self) -> *mut LiveRangeAndNextUseProcessor_LoopUsedNodes {
         (*this).__begin_.add((*this).__size_)
     }
-}
-
-impl __vector_layout_43b4 {
-    #[inline]
-    pub unsafe fn __end_ptr(this: *mut Self) -> *mut MaglevVariableInfo { (*this).__begin_.add((*this).__size_) }
 }
 
 impl __Cr___vector_layout_Node_ptr_allocator_Node_ptr_6ad3d {

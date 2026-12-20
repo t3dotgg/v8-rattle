@@ -765,11 +765,6 @@ impl __vector_layout_77d9 {
     pub unsafe fn __size(this: *const Self) -> usize { (*this).__size_ }
 }
 
-impl __vector_layout_f39e {
-    #[inline]
-    pub unsafe fn __size(this: *const Self) -> usize { (*this).__size_ }
-}
-
 impl __vector_layout_fd03 {
     #[inline]
     pub unsafe fn __size(this: *const Self) -> usize { (*this).__size_ }

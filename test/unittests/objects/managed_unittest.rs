@@ -775,11 +775,10 @@ impl TestWithZone_DisposeAcrossIsolatesShared_Test {
         crate::include::v8_isolate::Isolate::Enter(isolate1);
         {
             let _scope1 = rt::scoped(HandleScope::new(i_isolate1));
-            let mut managed1 = DirectHandle_Managed_WithSharedManagedTag::new();
             let isolate2 = crate::include::v8_isolate::Isolate::New(create_params);
             let i_isolate2 = isolate2 as *mut Isolate;
             crate::include::v8_isolate::Isolate::Enter(isolate2);
-            {
+            let managed1: DirectHandle_Managed_WithSharedManagedTag = {
                 let _scope2 = rt::scoped(HandleScope::new(i_isolate2));
                 let mut shared = make_shared_WithSharedManagedTag_i32_0(42);
                 let _shared = rt::guard(&raw mut shared);
@@ -804,11 +803,8 @@ impl TestWithZone_DisposeAcrossIsolatesShared_Test {
                     42,
                 );
                 rt::check!(_cmp, V8_Fatal, c"managed2->ptr()->dummy() == 42");
-                managed1 = DirectHandle_Managed_WithSharedManagedTag::new_Tagged_Managed_WithSharedManagedTag(
-                    managed2.op_deref(),
-                    i_isolate1,
-                );
-            }
+                DirectHandle_Managed_WithSharedManagedTag::new(managed2.op_deref(), i_isolate1)
+            };
             crate::include::v8_isolate::Isolate::Dispose(isolate2);
             let _cmp = CmpEQImpl_i32_i32(
                 WithSharedManagedTag::dummy(Managed_WithSharedManagedTag_Ptr::op_arrow(

@@ -8145,7 +8145,7 @@ impl BackgroundMergeTest_GCDuringMerge_Test {
                 (*streamed_source).task.op_arrow(),
                 TestWithNativeContext::isolate(this as *const TestWithNativeContext),
             );
-            let mut top_level_sfi = DirectHandle_SharedFunctionInfo::new();
+            let top_level_sfi: DirectHandle_SharedFunctionInfo;
             {
                 // Use a manual GC scope, because we want to test a GC in a very precise
                 // spot in the merge.

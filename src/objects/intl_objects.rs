@@ -495,23 +495,23 @@ impl Intl {
         // temporary buffer.
         let kShortStringSize: u32 = 80;
         rt::local!(short_string_buffer, [u16; 80]);
-        let mut uchar_buffer: *const u16 = std::ptr::null::<u16>();
         let mut flat = rt::room!(String__FlatContent);
         String_::GetFlatContent(&raw mut flat, string.op_arrow().op_arrow().op_arrow(), &raw const no_gc);
         // We read the length from the heap, so it may be untrusted (in the sandbox
         // attacker model) and we therefore need to use an unsigned int here when
         // comparing it against the kShortStringSize.
         let length = String_::length(string.op_arrow().op_arrow().op_arrow());
-        if String__FlatContent::IsOneByte(&raw const flat) && length <= kShortStringSize {
+        let uchar_buffer: *const u16 = if String__FlatContent::IsOneByte(&raw const flat) && length <= kShortStringSize
+        {
             internal_CopyChars_u8_u16_u16_ptr_u8_ptr_usize_92_aef68(
                 short_string_buffer as *mut u16,
                 String__FlatContent::ToOneByteVector(&raw const flat).begin(),
                 length as usize,
             );
-            uchar_buffer = short_string_buffer as *const u16;
+            short_string_buffer as *const u16
         } else {
-            uchar_buffer = GetUCharBufferFromFlat(&raw const flat, &raw mut sap, length);
-        }
+            GetUCharBufferFromFlat(&raw const flat, &raw mut sap, length)
+        };
         let mut no_sandbox_access = optional_DisallowSandboxAccess::new();
         optional_DisallowSandboxAccess::__Cr_emplace_i8_array_ref_0_i8_array_ref_467_946bd(
             &raw mut no_sandbox_access,
@@ -701,8 +701,7 @@ impl Intl {
             )
             .ToHandleChecked();
             let mut sharp_s_count: u32 = 0;
-            let mut is_result_single_byte = false;
-            {
+            let is_result_single_byte: bool = {
                 let no_gc = DisallowGarbageCollection::new();
                 let mut flat = rt::room!(String__FlatContent);
                 String_::GetFlatContent(&raw mut flat, s.op_arrow().op_arrow().op_arrow(), &raw const no_gc);
@@ -726,19 +725,19 @@ impl Intl {
                     }
                     // If not ASCII, we keep the result up to index_to_first_unprocessed and
                     // process the rest.
-                    is_result_single_byte = ToUpperOneByte_u8(
+                    ToUpperOneByte_u8(
                         src.SubVector(ascii_prefix_length as usize, length as usize),
                         dest.offset(ascii_prefix_length as isize),
                         &raw mut sharp_s_count,
-                    );
+                    )
                 } else {
                     let src = String__FlatContent::ToUC16Vector(&raw const flat);
                     if ToUpperFastASCII(src, DirectHandle_SeqOneByteString::new_SeqOneByteString(result)) {
                         return MaybeDirectHandle_String_::new_SeqOneByteString(result);
                     }
-                    is_result_single_byte = ToUpperOneByte_u16(src, dest, &raw mut sharp_s_count);
+                    ToUpperOneByte_u16(src, dest, &raw mut sharp_s_count)
                 }
-            }
+            };
             // Go to the full Unicode path if there are characters whose uppercase
             // is beyond the Latin-1 range (cannot be represented in OneByteString).
             if !is_result_single_byte {
@@ -943,8 +942,8 @@ pub unsafe fn RemoveLocaleScriptTag(icu_locale: *const string, locale_less_scrip
         {
             rt::temp!(t_1, string);
             string::ctor(t_1.p());
-            string::__Cr_op_assign_string_ref_7549b(locale_less_script, t_1.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(locale_less_script, t_1.live());
+        }
         return false;
     }
     let icu_language = getLanguage(new_locale);
@@ -1282,8 +1281,8 @@ impl Intl {
                 ),
                 &raw mut error,
             );
-            icu_78_op_assign_Locale_ref_b9a73(icu_locale, t_1.live())
-        };
+            icu_78_op_assign_Locale_ref_b9a73(icu_locale, t_1.live());
+        }
         canonicalize(icu_locale, &raw mut error);
         if U_FAILURE(error) != 0 || Locale::isBogus(icu_locale) != 0 {
             let isolate___3 = isolate;
@@ -1454,8 +1453,8 @@ impl Intl {
                         t_3.p(),
                         Cast_JSLocale_Object_DirectHandle(k_value, SourceLocation::CurrentIfDebug()),
                     );
-                    string::__Cr_op_assign_string_ref_7549b(canonicalized_tag, t_3.live())
-                };
+                    string::__Cr_op_assign_string_ref_7549b(canonicalized_tag, t_3.live());
+                }
             } else {
                 // 7c iv 1. Let tag be ? ToString(kValue).
                 // 7c v. If IsStructurallyValidLanguageTag(tag) is false, throw a
@@ -3186,8 +3185,8 @@ pub unsafe fn SupportedLocales(
         {
             rt::temp!(t_1, vector_string);
             BestFitSupportedLocales(t_1.p(), isolate, available_locales, requested_locales);
-            vector_string::__Cr_op_assign_vector_string_ref_03688(&raw mut supported_locales, t_1.live())
-        };
+            vector_string::__Cr_op_assign_vector_string_ref_03688(&raw mut supported_locales, t_1.live());
+        }
     } else {
         // 4. Else,
         //    a. Let supportedLocales be LookupSupportedLocales(availableLocales,
@@ -3195,8 +3194,8 @@ pub unsafe fn SupportedLocales(
         {
             rt::temp!(t_2, vector_string);
             LookupSupportedLocales(t_2.p(), available_locales, requested_locales);
-            vector_string::__Cr_op_assign_vector_string_ref_03688(&raw mut supported_locales, t_2.live())
-        };
+            vector_string::__Cr_op_assign_vector_string_ref_03688(&raw mut supported_locales, t_2.live());
+        }
     }
     // 5. Return CreateArrayFromList(supportedLocales).
     {
@@ -3952,8 +3951,8 @@ pub unsafe fn LookupAndValidateUnicodeExtensions(
                     {
                         rt::temp!(t_13, pair_string_string);
                         pair_string_string::ctor_i8_ptr_ref_i8_ptr_ref_0(t_13.p(), bcp47_key, &raw mut bcp47_value);
-                        map_string_string::insert_pair_string_string_0(ret, t_13.live())
-                    };
+                        map_string_string::insert_pair_string_string_0(ret, t_13.live());
+                    }
                     setUnicodeLocaleKeyword(
                         builder,
                         {
@@ -3978,8 +3977,8 @@ pub unsafe fn LookupAndValidateUnicodeExtensions(
     {
         rt::temp!(t_17, Locale);
         build(t_17.p(), builder, &raw mut status);
-        icu_78_op_assign_Locale_ref_b9a73(icu_locale, t_17.live())
-    };
+        icu_78_op_assign_Locale_ref_b9a73(icu_locale, t_17.live());
+    }
     _extensions.forget();
 }
 
@@ -4068,14 +4067,14 @@ impl Intl {
             {
                 rt::temp!(t_1, string);
                 BestFitMatcher(t_1.p(), isolate, available_locales, requested_locales);
-                string::__Cr_op_assign_string_ref_7549b(locale, t_1.live())
-            };
+                string::__Cr_op_assign_string_ref_7549b(locale, t_1.live());
+            }
         } else {
             {
                 rt::temp!(t_2, string);
                 LookupMatcher(t_2.p(), isolate, available_locales, requested_locales);
-                string::__Cr_op_assign_string_ref_7549b(locale, t_2.live())
-            };
+                string::__Cr_op_assign_string_ref_7549b(locale, t_2.live());
+            }
         }
         rt::local!(maybe_icu_locale, Maybe_Locale);
         CreateICULocale(maybe_icu_locale, locale);
@@ -4113,8 +4112,8 @@ impl Intl {
         mut string: DirectHandle_String_,
         form_input: DirectHandle_Object,
     ) -> MaybeDirectHandle_String_ {
-        let mut form_name = std::ptr::null::<i8>();
-        let mut form_mode: UNormalization2Mode = 0;
+        let form_name: *const i8;
+        let form_mode: UNormalization2Mode;
         if IsUndefined(form_input.op_deref()) {
             // default is FNC
             form_name = c"nfc".as_ptr();
@@ -4449,8 +4448,8 @@ impl Intl {
             {
                 rt::temp!(t_1, string);
                 String_::ToStdString(t_1.p(), output.op_arrow().op_arrow().op_arrow());
-                string::__Cr_op_assign_string_ref_7549b(result, t_1.live())
-            };
+                string::__Cr_op_assign_string_ref_7549b(result, t_1.live());
+            }
             if !IsWellFormedNumberingSystem(result) {
                 let isolate__ = isolate;
                 Isolate::Throw(
@@ -4650,8 +4649,8 @@ impl Intl {
                     {
                         rt::temp!(t_1, string);
                         __Cr_function_fn_2cd9a::call(t_1.p(), transforms, item);
-                        string::__Cr_op_assign_string_ref_7549b(current, t_1.live())
-                    };
+                        string::__Cr_op_assign_string_ref_7549b(current, t_1.live());
+                    }
                 }
                 if op_eq_bool_const_i8_ptr(removes, std::ptr::null_mut::<rt::c_void>())
                     || !__Cr_function_fn_42813::call(removes, string::c_str(current))
@@ -5531,8 +5530,8 @@ impl internal_Intl_AvailableLocales_CheckCalendar_ac9fb {
         {
             rt::temp!(t_1, set_string);
             Intl::BuildLocaleSet(t_1.p(), &raw const all_locales, CheckCalendar::path(), CheckCalendar::key());
-            set_string::__Cr_op_assign_set_string_ref_a9546(&raw mut (*this).set_, t_1.live())
-        };
+            set_string::__Cr_op_assign_set_string_ref_a9546(&raw mut (*this).set_, t_1.live());
+        }
     }
 }
 
@@ -5570,8 +5569,8 @@ impl internal_Intl_AvailableLocales_CheckCalendar_49476 {
                 crate::src::objects::js_display_names::CheckCalendar::path(),
                 crate::src::objects::js_display_names::CheckCalendar::key(),
             );
-            set_string::__Cr_op_assign_set_string_ref_a9546(&raw mut (*this).set_, t_1.live())
-        };
+            set_string::__Cr_op_assign_set_string_ref_a9546(&raw mut (*this).set_, t_1.live());
+        }
     }
 }
 
@@ -5604,8 +5603,8 @@ impl Intl_AvailableLocales_CheckListPattern {
         {
             rt::temp!(t_1, set_string);
             Intl::BuildLocaleSet(t_1.p(), &raw const all_locales, CheckListPattern::path(), CheckListPattern::key());
-            set_string::__Cr_op_assign_set_string_ref_a9546(&raw mut (*this).set_, t_1.live())
-        };
+            set_string::__Cr_op_assign_set_string_ref_a9546(&raw mut (*this).set_, t_1.live());
+        }
     }
 }
 
@@ -5643,8 +5642,8 @@ impl Intl_AvailableLocales_CheckNumberElements {
                 CheckNumberElements::path(),
                 CheckNumberElements::key(),
             );
-            set_string::__Cr_op_assign_set_string_ref_a9546(&raw mut (*this).set_, t_1.live())
-        };
+            set_string::__Cr_op_assign_set_string_ref_a9546(&raw mut (*this).set_, t_1.live());
+        }
     }
 }
 
@@ -5682,8 +5681,8 @@ impl Intl_AvailableLocales {
                 Intl_SkipResourceCheck::path(),
                 Intl_SkipResourceCheck::key(),
             );
-            set_string::__Cr_op_assign_set_string_ref_a9546(&raw mut (*this).set_, t_1.live())
-        };
+            set_string::__Cr_op_assign_set_string_ref_a9546(&raw mut (*this).set_, t_1.live());
+        }
     }
 }
 

@@ -70877,8 +70877,8 @@ pub unsafe fn TestAccessorsNonTrivial_0_7() {
             (*NonTrivial_i32::value(SmallVector_NonTrivial_i32_0::front(v))).wrapping_add(1000),
         );
         let a_7 = t_8.live();
-        NonTrivial_i32::local_op_assign_NonTrivial_i32_ref_1919a(SmallVector_NonTrivial_i32_0::front(v), a_7)
-    };
+        NonTrivial_i32::local_op_assign_NonTrivial_i32_ref_1919a(SmallVector_NonTrivial_i32_0::front(v), a_7);
+    }
     {
         let mut gtest_ar = rt::room!(AssertionResult);
         EqHelper::Compare_NonTrivial_i32_NonTrivial_i32(
@@ -70939,8 +70939,8 @@ pub unsafe fn TestAccessorsNonTrivial_0_7() {
             (*NonTrivial_i32::value(SmallVector_NonTrivial_i32_0::front(v))).wrapping_sub(1000),
         );
         let a_15 = t_16.live();
-        NonTrivial_i32::local_op_assign_NonTrivial_i32_ref_1919a(SmallVector_NonTrivial_i32_0::front(v), a_15)
-    };
+        NonTrivial_i32::local_op_assign_NonTrivial_i32_ref_1919a(SmallVector_NonTrivial_i32_0::front(v), a_15);
+    }
     {
         let mut gtest_ar = rt::room!(AssertionResult);
         EqHelper::Compare_NonTrivial_i32_NonTrivial_i32(
@@ -71165,8 +71165,8 @@ pub unsafe fn TestAccessorsNonTrivial_0_7() {
             (*NonTrivial_i32::value(SmallVector_NonTrivial_i32_0::back(v))).wrapping_add(1000),
         );
         let a_41 = t_42.live();
-        NonTrivial_i32::local_op_assign_NonTrivial_i32_ref_1919a(SmallVector_NonTrivial_i32_0::back(v), a_41)
-    };
+        NonTrivial_i32::local_op_assign_NonTrivial_i32_ref_1919a(SmallVector_NonTrivial_i32_0::back(v), a_41);
+    }
     {
         let mut gtest_ar = rt::room!(AssertionResult);
         EqHelper::Compare_NonTrivial_i32_NonTrivial_i32(
@@ -71227,8 +71227,8 @@ pub unsafe fn TestAccessorsNonTrivial_0_7() {
             (*NonTrivial_i32::value(SmallVector_NonTrivial_i32_0::back(v))).wrapping_sub(1000),
         );
         let a_49 = t_50.live();
-        NonTrivial_i32::local_op_assign_NonTrivial_i32_ref_1919a(SmallVector_NonTrivial_i32_0::back(v), a_49)
-    };
+        NonTrivial_i32::local_op_assign_NonTrivial_i32_ref_1919a(SmallVector_NonTrivial_i32_0::back(v), a_49);
+    }
     {
         let mut gtest_ar = rt::room!(AssertionResult);
         EqHelper::Compare_NonTrivial_i32_NonTrivial_i32(
@@ -71457,8 +71457,8 @@ pub unsafe fn TestAccessorsNonTrivial_0_7() {
             NonTrivial_i32::local_op_assign_NonTrivial_i32_ref_1919a(
                 SmallVector_NonTrivial_i32_0::at(v, i as usize),
                 a_75,
-            )
-        };
+            );
+        }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_NonTrivial_i32_NonTrivial_i32(
@@ -71522,8 +71522,8 @@ pub unsafe fn TestAccessorsNonTrivial_0_7() {
             NonTrivial_i32::local_op_assign_NonTrivial_i32_ref_1919a(
                 SmallVector_NonTrivial_i32_0::at(v, i as usize),
                 a_83,
-            )
-        };
+            );
+        }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_NonTrivial_i32_NonTrivial_i32(
@@ -71764,8 +71764,8 @@ pub unsafe fn TestAccessorsNonTrivial_10_17() {
             (*NonTrivial_i32::value(SmallVector_NonTrivial_i32_10::front(v))).wrapping_add(1000),
         );
         let a_7 = t_8.live();
-        NonTrivial_i32::local_op_assign_NonTrivial_i32_ref_1919a(SmallVector_NonTrivial_i32_10::front(v), a_7)
-    };
+        NonTrivial_i32::local_op_assign_NonTrivial_i32_ref_1919a(SmallVector_NonTrivial_i32_10::front(v), a_7);
+    }
     {
         let mut gtest_ar = rt::room!(AssertionResult);
         EqHelper::Compare_NonTrivial_i32_NonTrivial_i32(
@@ -71826,8 +71826,8 @@ pub unsafe fn TestAccessorsNonTrivial_10_17() {
             (*NonTrivial_i32::value(SmallVector_NonTrivial_i32_10::front(v))).wrapping_sub(1000),
         );
         let a_15 = t_16.live();
-        NonTrivial_i32::local_op_assign_NonTrivial_i32_ref_1919a(SmallVector_NonTrivial_i32_10::front(v), a_15)
-    };
+        NonTrivial_i32::local_op_assign_NonTrivial_i32_ref_1919a(SmallVector_NonTrivial_i32_10::front(v), a_15);
+    }
     {
         let mut gtest_ar = rt::room!(AssertionResult);
         EqHelper::Compare_NonTrivial_i32_NonTrivial_i32(
@@ -72052,8 +72052,8 @@ pub unsafe fn TestAccessorsNonTrivial_10_17() {
             (*NonTrivial_i32::value(SmallVector_NonTrivial_i32_10::back(v))).wrapping_add(1000),
         );
         let a_41 = t_42.live();
-        NonTrivial_i32::local_op_assign_NonTrivial_i32_ref_1919a(SmallVector_NonTrivial_i32_10::back(v), a_41)
-    };
+        NonTrivial_i32::local_op_assign_NonTrivial_i32_ref_1919a(SmallVector_NonTrivial_i32_10::back(v), a_41);
+    }
     {
         let mut gtest_ar = rt::room!(AssertionResult);
         EqHelper::Compare_NonTrivial_i32_NonTrivial_i32(
@@ -72114,8 +72114,8 @@ pub unsafe fn TestAccessorsNonTrivial_10_17() {
             (*NonTrivial_i32::value(SmallVector_NonTrivial_i32_10::back(v))).wrapping_sub(1000),
         );
         let a_49 = t_50.live();
-        NonTrivial_i32::local_op_assign_NonTrivial_i32_ref_1919a(SmallVector_NonTrivial_i32_10::back(v), a_49)
-    };
+        NonTrivial_i32::local_op_assign_NonTrivial_i32_ref_1919a(SmallVector_NonTrivial_i32_10::back(v), a_49);
+    }
     {
         let mut gtest_ar = rt::room!(AssertionResult);
         EqHelper::Compare_NonTrivial_i32_NonTrivial_i32(
@@ -72344,8 +72344,8 @@ pub unsafe fn TestAccessorsNonTrivial_10_17() {
             NonTrivial_i32::local_op_assign_NonTrivial_i32_ref_1919a(
                 SmallVector_NonTrivial_i32_10::at(v, i as usize),
                 a_75,
-            )
-        };
+            );
+        }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_NonTrivial_i32_NonTrivial_i32(
@@ -72409,8 +72409,8 @@ pub unsafe fn TestAccessorsNonTrivial_10_17() {
             NonTrivial_i32::local_op_assign_NonTrivial_i32_ref_1919a(
                 SmallVector_NonTrivial_i32_10::at(v, i as usize),
                 a_83,
-            )
-        };
+            );
+        }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_NonTrivial_i32_NonTrivial_i32(
@@ -72651,8 +72651,8 @@ pub unsafe fn TestAccessorsNonTrivial_10_2() {
             (*NonTrivial_i32::value(SmallVector_NonTrivial_i32_10::front(v))).wrapping_add(1000),
         );
         let a_7 = t_8.live();
-        NonTrivial_i32::local_op_assign_NonTrivial_i32_ref_1919a(SmallVector_NonTrivial_i32_10::front(v), a_7)
-    };
+        NonTrivial_i32::local_op_assign_NonTrivial_i32_ref_1919a(SmallVector_NonTrivial_i32_10::front(v), a_7);
+    }
     {
         let mut gtest_ar = rt::room!(AssertionResult);
         EqHelper::Compare_NonTrivial_i32_NonTrivial_i32(
@@ -72713,8 +72713,8 @@ pub unsafe fn TestAccessorsNonTrivial_10_2() {
             (*NonTrivial_i32::value(SmallVector_NonTrivial_i32_10::front(v))).wrapping_sub(1000),
         );
         let a_15 = t_16.live();
-        NonTrivial_i32::local_op_assign_NonTrivial_i32_ref_1919a(SmallVector_NonTrivial_i32_10::front(v), a_15)
-    };
+        NonTrivial_i32::local_op_assign_NonTrivial_i32_ref_1919a(SmallVector_NonTrivial_i32_10::front(v), a_15);
+    }
     {
         let mut gtest_ar = rt::room!(AssertionResult);
         EqHelper::Compare_NonTrivial_i32_NonTrivial_i32(
@@ -72939,8 +72939,8 @@ pub unsafe fn TestAccessorsNonTrivial_10_2() {
             (*NonTrivial_i32::value(SmallVector_NonTrivial_i32_10::back(v))).wrapping_add(1000),
         );
         let a_41 = t_42.live();
-        NonTrivial_i32::local_op_assign_NonTrivial_i32_ref_1919a(SmallVector_NonTrivial_i32_10::back(v), a_41)
-    };
+        NonTrivial_i32::local_op_assign_NonTrivial_i32_ref_1919a(SmallVector_NonTrivial_i32_10::back(v), a_41);
+    }
     {
         let mut gtest_ar = rt::room!(AssertionResult);
         EqHelper::Compare_NonTrivial_i32_NonTrivial_i32(
@@ -73001,8 +73001,8 @@ pub unsafe fn TestAccessorsNonTrivial_10_2() {
             (*NonTrivial_i32::value(SmallVector_NonTrivial_i32_10::back(v))).wrapping_sub(1000),
         );
         let a_49 = t_50.live();
-        NonTrivial_i32::local_op_assign_NonTrivial_i32_ref_1919a(SmallVector_NonTrivial_i32_10::back(v), a_49)
-    };
+        NonTrivial_i32::local_op_assign_NonTrivial_i32_ref_1919a(SmallVector_NonTrivial_i32_10::back(v), a_49);
+    }
     {
         let mut gtest_ar = rt::room!(AssertionResult);
         EqHelper::Compare_NonTrivial_i32_NonTrivial_i32(
@@ -73231,8 +73231,8 @@ pub unsafe fn TestAccessorsNonTrivial_10_2() {
             NonTrivial_i32::local_op_assign_NonTrivial_i32_ref_1919a(
                 SmallVector_NonTrivial_i32_10::at(v, i as usize),
                 a_75,
-            )
-        };
+            );
+        }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_NonTrivial_i32_NonTrivial_i32(
@@ -73296,8 +73296,8 @@ pub unsafe fn TestAccessorsNonTrivial_10_2() {
             NonTrivial_i32::local_op_assign_NonTrivial_i32_ref_1919a(
                 SmallVector_NonTrivial_i32_10::at(v, i as usize),
                 a_83,
-            )
-        };
+            );
+        }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_NonTrivial_i32_NonTrivial_i32(
@@ -73538,8 +73538,8 @@ pub unsafe fn TestAccessorsNonTrivial_10_7() {
             (*NonTrivial_i32::value(SmallVector_NonTrivial_i32_10::front(v))).wrapping_add(1000),
         );
         let a_7 = t_8.live();
-        NonTrivial_i32::local_op_assign_NonTrivial_i32_ref_1919a(SmallVector_NonTrivial_i32_10::front(v), a_7)
-    };
+        NonTrivial_i32::local_op_assign_NonTrivial_i32_ref_1919a(SmallVector_NonTrivial_i32_10::front(v), a_7);
+    }
     {
         let mut gtest_ar = rt::room!(AssertionResult);
         EqHelper::Compare_NonTrivial_i32_NonTrivial_i32(
@@ -73600,8 +73600,8 @@ pub unsafe fn TestAccessorsNonTrivial_10_7() {
             (*NonTrivial_i32::value(SmallVector_NonTrivial_i32_10::front(v))).wrapping_sub(1000),
         );
         let a_15 = t_16.live();
-        NonTrivial_i32::local_op_assign_NonTrivial_i32_ref_1919a(SmallVector_NonTrivial_i32_10::front(v), a_15)
-    };
+        NonTrivial_i32::local_op_assign_NonTrivial_i32_ref_1919a(SmallVector_NonTrivial_i32_10::front(v), a_15);
+    }
     {
         let mut gtest_ar = rt::room!(AssertionResult);
         EqHelper::Compare_NonTrivial_i32_NonTrivial_i32(
@@ -73826,8 +73826,8 @@ pub unsafe fn TestAccessorsNonTrivial_10_7() {
             (*NonTrivial_i32::value(SmallVector_NonTrivial_i32_10::back(v))).wrapping_add(1000),
         );
         let a_41 = t_42.live();
-        NonTrivial_i32::local_op_assign_NonTrivial_i32_ref_1919a(SmallVector_NonTrivial_i32_10::back(v), a_41)
-    };
+        NonTrivial_i32::local_op_assign_NonTrivial_i32_ref_1919a(SmallVector_NonTrivial_i32_10::back(v), a_41);
+    }
     {
         let mut gtest_ar = rt::room!(AssertionResult);
         EqHelper::Compare_NonTrivial_i32_NonTrivial_i32(
@@ -73888,8 +73888,8 @@ pub unsafe fn TestAccessorsNonTrivial_10_7() {
             (*NonTrivial_i32::value(SmallVector_NonTrivial_i32_10::back(v))).wrapping_sub(1000),
         );
         let a_49 = t_50.live();
-        NonTrivial_i32::local_op_assign_NonTrivial_i32_ref_1919a(SmallVector_NonTrivial_i32_10::back(v), a_49)
-    };
+        NonTrivial_i32::local_op_assign_NonTrivial_i32_ref_1919a(SmallVector_NonTrivial_i32_10::back(v), a_49);
+    }
     {
         let mut gtest_ar = rt::room!(AssertionResult);
         EqHelper::Compare_NonTrivial_i32_NonTrivial_i32(
@@ -74118,8 +74118,8 @@ pub unsafe fn TestAccessorsNonTrivial_10_7() {
             NonTrivial_i32::local_op_assign_NonTrivial_i32_ref_1919a(
                 SmallVector_NonTrivial_i32_10::at(v, i as usize),
                 a_75,
-            )
-        };
+            );
+        }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_NonTrivial_i32_NonTrivial_i32(
@@ -74183,8 +74183,8 @@ pub unsafe fn TestAccessorsNonTrivial_10_7() {
             NonTrivial_i32::local_op_assign_NonTrivial_i32_ref_1919a(
                 SmallVector_NonTrivial_i32_10::at(v, i as usize),
                 a_83,
-            )
-        };
+            );
+        }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_NonTrivial_i32_NonTrivial_i32(

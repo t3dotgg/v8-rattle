@@ -74,8 +74,8 @@ pub unsafe fn WriteFile(path: string_view, contents: string_view) -> bool {
             path::parent_path(t_2.p(), fs_path);
             t_2.live()
         });
-        CreateDirectory(string::to_string_view(t_1.live()))
-    };
+        CreateDirectory(string::to_string_view(t_1.live()));
+    }
     rt::local!(file, ofstream);
     ofstream::ctor_path_void(file, fs_path, ios_base::out);
     let _file = rt::guard(file);

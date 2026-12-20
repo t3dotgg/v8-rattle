@@ -940,8 +940,8 @@ impl DateParser_DayComposer {
             *(&raw mut (*this).comp_ as *mut i32).offset(v_1 as isize) = 1;
         }
         let mut year: i32 = 0;
-        let mut month: i32 = DateParser::kNone;
-        let mut day: i32 = DateParser::kNone;
+        let month: i32;
+        let day: i32;
         if (*this).named_month_ == DateParser::kNone {
             if (*this).is_iso_date_ || ((*this).index_ == 3 && !Self::IsDay((*this).comp_[0])) {
                 // YMD

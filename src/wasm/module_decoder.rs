@@ -513,8 +513,8 @@ pub unsafe fn DecodeCanonicalTypeNames(
                     rt::temp!(t_1, UniqueArray_i8);
                     UniqueArray_i8::CopiedFrom(t_1.p(), base.offset(name.offset() as isize), length as usize);
                     let a_2 = t_1.live();
-                    UniqueArray_i8::op_assign_i8(vector_UniqueArray_i8::op_index(typenames, index as usize), a_2)
-                };
+                    UniqueArray_i8::op_assign_i8(vector_UniqueArray_i8::op_index(typenames, index as usize), a_2);
+                }
                 *total_allocated_size = (*total_allocated_size).wrapping_add(length as usize);
             }
         } else if name_type == kFieldCode {
@@ -570,8 +570,8 @@ pub unsafe fn DecodeCanonicalTypeNames(
                         UniqueArray_i8::op_assign_i8(
                             vector_UniqueArray_i8::op_index(field_names, field_index as usize),
                             a_4,
-                        )
-                    };
+                        );
+                    }
                     *total_allocated_size = (*total_allocated_size).wrapping_add(length as usize);
                 }
                 if !Decoder::ok(decoder) {
@@ -752,8 +752,8 @@ impl ValidateFunctionsTask {
                     t_2.live()
                 });
                 t_1.live()
-            })
-        };
+            });
+        }
     }
 
     #[inline]

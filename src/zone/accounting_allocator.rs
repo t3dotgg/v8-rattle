@@ -155,14 +155,14 @@ impl AccountingAllocator {
     }
 
     pub unsafe fn AllocateSegment(this: *mut Self, requested_bytes: usize) -> *mut Segment {
-        let mut memory = AllocationResult_void_ptr::new();
         let use_managed_memory_for_isolate: bool =
             !(*this).isolate_.is_null() || (*v8_flags.p()).managed_zone_memory_for_isolate_independent_memory.to_bool();
-        if (*v8_flags.p()).managed_zone_memory.to_bool() && use_managed_memory_for_isolate {
-            memory = ManagedZones::AllocateSegmentWithRetry((*this).isolate_, requested_bytes);
-        } else {
-            memory = AllocAtLeastWithRetry(requested_bytes);
-        }
+        let memory: AllocationResult_void_ptr =
+            if (*v8_flags.p()).managed_zone_memory.to_bool() && use_managed_memory_for_isolate {
+                ManagedZones::AllocateSegmentWithRetry((*this).isolate_, requested_bytes)
+            } else {
+                AllocAtLeastWithRetry(requested_bytes)
+            };
         if memory.ptr.is_null() {
             return std::ptr::null_mut::<Segment>();
         }
@@ -393,9 +393,6 @@ impl TracingAccountingAllocator {
     }
 }
 
-pub static AccountingAllocator_TYPE_INFO: rt::Const<rt::TypeInfo> =
-    rt::Const::new(rt::TypeInfo::new(c"N2v88internal19AccountingAllocatorE"));
-
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct AccountingAllocator_vtable {
@@ -484,10 +481,6 @@ impl AccountingAllocator {
     pub unsafe fn isolate(this: *const Self) -> *mut Isolate { (*this).isolate_ }
 }
 
-pub static TracingAccountingAllocator_TYPE_INFO: rt::Const<rt::TypeInfo<*const rt::TypeInfo>> = rt::Const::new(
-    rt::TypeInfo::with_base(c"N2v88internal26TracingAccountingAllocatorE", AccountingAllocator_TYPE_INFO.p()),
-);
-
 // TODO(479122452): Consider merging this into `AccountingAllocator`,
 // or at least use `TracingAccountingAllocator` in more places instead.
 // As of 2026-01, we are often creating Zones from `AccountingAllocator`s,
@@ -516,7 +509,7 @@ pub struct TracingAccountingAllocator_vtable {
 pub static TracingAccountingAllocator_VTABLE: rt::Const<(rt::VTable<TracingAccountingAllocator_vtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: TracingAccountingAllocator_TYPE_INFO.p() as *const rt::TypeInfo,
+        type_info: std::ptr::null(),
         slots: TracingAccountingAllocator_vtable {
             destroy: TracingAccountingAllocator::dtor,
             delete: |p0| unsafe {

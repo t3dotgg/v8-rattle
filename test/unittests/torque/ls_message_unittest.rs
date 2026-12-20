@@ -106,8 +106,7 @@ impl LanguageServerMessage_InitializeRequest_Test {
         {
             let mut t_2 = rt::room!(InitializeParams);
             InitializeRequest::params(&raw mut t_2, request);
-            &raw mut t_2
-        };
+        }
         let mut writer_called: bool = false;
         {
             rt::temp!(t_3, JsonValue);
@@ -1142,8 +1141,8 @@ impl LanguageServerMessage_GotoDefinition_Test {
         {
             rt::temp!(t_17, GotoDefinitionRequest);
             GotoDefinitionRequest::ctor(t_17.p());
-            GotoDefinitionRequest::op_assign(request, t_17.live())
-        };
+            GotoDefinitionRequest::op_assign(request, t_17.live());
+        }
         GotoDefinitionRequest::set_id(request, 43);
         {
             rt::temp!(t_18, string);
@@ -1748,8 +1747,8 @@ impl LanguageServerMessage_CompilationErrorSendsDiagnostics_Test {
                 t_1.p(),
                 c"compilation failed somehow".as_ptr() as *const [i8; 27],
             );
-            t_1.live()
-        };
+            t_1.live();
+        }
         vector_TorqueMessage::__Cr_op_assign_vector_TorqueMessage_ref_b6ce2(
             &raw mut (*result).messages,
             ContextualVariable_TorqueMessages_aba8::Get(),
@@ -2196,13 +2195,13 @@ impl LanguageServerMessage_LintErrorSendsDiagnostics_Test {
         {
             rt::temp!(t_2, MessageBuilder);
             Lint_i8_array_ref(t_2.p(), c"lint error 1".as_ptr() as *const [i8; 13]);
-            MessageBuilder::Position(t_2.live(), pos1)
-        };
+            MessageBuilder::Position(t_2.live(), pos1);
+        }
         {
             rt::temp!(t_3, MessageBuilder);
             Lint_i8_array_ref(t_3.p(), c"lint error 2".as_ptr() as *const [i8; 13]);
-            MessageBuilder::Position(t_3.live(), pos2)
-        };
+            MessageBuilder::Position(t_3.live(), pos2);
+        }
         rt::local!(result, TorqueCompilerResult);
         TorqueCompilerResult::ctor(result);
         let _result = rt::guard(result);

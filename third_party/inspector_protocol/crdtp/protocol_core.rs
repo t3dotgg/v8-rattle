@@ -161,8 +161,8 @@ impl DeserializerState {
                     Status::ToASCIIString(t_2.p(), &raw const s);
                     t_2.live()
                 });
-                string::op_add_assign_string_ref(ret, t_1.live())
-            };
+                string::op_add_assign_string_ref(ret, t_1.live());
+            }
         }
         _msg.forget();
     }

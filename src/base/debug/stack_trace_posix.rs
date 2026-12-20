@@ -188,7 +188,7 @@ pub unsafe fn ProcessBacktrace(trace: *const *mut rt::c_void, size: usize, handl
 pub unsafe fn PrintToStderr(output: *const i8) {
     // NOTE: This code MUST be async-signal safe (it's used by in-process
     // stack dumping signal handler). NO malloc or stdio is allowed here.
-    let return_val = write(2, output as *const rt::c_void, rt::strlen(output));
+    write(2, output as *const rt::c_void, rt::strlen(output));
 }
 
 pub unsafe fn StackDumpSignalHandler(signal: i32, info: *mut siginfo_t, void_context: *mut rt::c_void) {

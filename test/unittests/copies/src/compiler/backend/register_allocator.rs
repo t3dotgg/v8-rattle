@@ -78,7 +78,6 @@ impl DoubleEndedSplitVector_i32 {
     // subsequent inserts are mostly at the front (`kFront`).
     #[inline]
     pub unsafe fn insert_0(this: *mut Self, zone: *mut Zone, position: *const i32, value: *const i32) -> *mut i32 {
-        let old_size = Self::size(this);
         let insert_index = rt::ptr_diff(position, (*this).data_begin_) as usize;
         Self::EnsureOneMoreCapacityAt_0(this, zone);
         // Make space for the insertion.
@@ -102,7 +101,6 @@ impl DoubleEndedSplitVector_i32 {
 
     #[inline]
     pub unsafe fn insert_1(this: *mut Self, zone: *mut Zone, position: *const i32, value: *const i32) -> *mut i32 {
-        let old_size = Self::size(this);
         let insert_index = rt::ptr_diff(position, (*this).data_begin_) as usize;
         Self::EnsureOneMoreCapacityAt_1(this, zone);
         // Make space for the insertion.
@@ -130,7 +128,6 @@ impl DoubleEndedSplitVector_i32 {
     #[inline]
     pub unsafe fn SplitAt(this: *mut Self, split_begin_const: *const i32) -> Self {
         let split_begin = split_begin_const as *mut i32;
-        let old_size = Self::size(this);
         // NOTE: The splitted allocation might no longer fulfill alignment
         // requirements by the Zone allocator, so do not delete it!
         let mut split_off = Self::new();

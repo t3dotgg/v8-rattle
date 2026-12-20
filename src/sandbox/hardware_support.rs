@@ -4,30 +4,6 @@
 //
 // From src/sandbox/hardware-support.h
 
-// Scope object to enter sandboxed execution mode during its lifetime.
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct EnterSandboxScope {
-    pub _empty: u8,
-}
-
-impl EnterSandboxScope {
-    #[inline]
-    pub unsafe fn new() -> Self { Self { _empty: 0 } }
-}
-
-// Scope object to exit sandboxed execution mode during its lifetime.
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ExitSandboxScope {
-    pub _empty: u8,
-}
-
-impl ExitSandboxScope {
-    #[inline]
-    pub unsafe fn new() -> Self { Self { _empty: 0 } }
-}
-
 // Scope object to document and enforce that code does not access in-sandbox
 // data. This provides a certain level of guarantees that code cannot be
 // influenced by (possibly) attacker-controlled data inside the sandbox.

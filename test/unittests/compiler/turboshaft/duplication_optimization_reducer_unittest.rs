@@ -17,7 +17,7 @@ use crate::src::compiler::turboshaft::graph::{
 use crate::src::compiler::turboshaft::index::{ConstOrV_Word32_u32, V_Word32};
 use crate::src::compiler::turboshaft::operations::{BranchOp, Operation, SelectOp, comparison_op_kind, opcode};
 use crate::src::copies::base::iterator::{iterator_range_2d0e, iterator_range_b68d};
-use crate::src::copies::lib::tuple::{get_0_bool_V_Word32, get_1_bool_V_Word32, tuple_ConstOrV_Word32_u32};
+use crate::src::copies::lib::tuple::{get_1_bool_V_Word32, tuple_ConstOrV_Word32_u32};
 use crate::src::flags::flags::FlagValues;
 use crate::test_::unittests::compiler::turboshaft::reducer_test::{ReducerTest, TestInstance};
 use crate::test_::unittests::copies::lib::__memory::unique_ptr::{
@@ -26,6 +26,7 @@ use crate::test_::unittests::copies::lib::__memory::unique_ptr::{
     unique_ptr_c9f7, unique_ptr_d058, unique_ptr_f305,
 };
 use crate::test_::unittests::copies::lib::array::array_RegisterRepresentation_4;
+use crate::test_::unittests::copies::lib::tuple::get_0_bool_V_Word32_1102;
 use crate::test_::unittests::copies::src::base::vector::VectorOf_9681;
 use crate::test_::unittests::copies::src::compiler::turboshaft::assembler::{
     AssemblerOpInterface_ad9f, AssemblerOpInterface_ad9f_ControlFlowHelper_IfState, LoopLabel_Word32,
@@ -1953,7 +1954,7 @@ impl DuplicationOptimizationReducerTest_KeepComparisonOutOfLoopHeader_Test_TestB
             loop_,
             SourceLocation::CurrentIfDebug(),
         );
-        let run_loop_215: *mut bool = get_0_bool_V_Word32(&raw mut parts);
+        let run_loop_215: *mut bool = get_0_bool_V_Word32_1102(&raw mut parts);
         let mut iteration: *mut V_Word32 = get_1_bool_V_Word32(&raw mut parts);
         while *run_loop_215 {
             {

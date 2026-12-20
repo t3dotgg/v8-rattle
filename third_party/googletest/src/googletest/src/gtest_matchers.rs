@@ -55,8 +55,8 @@ impl Matcher_string_ref {
                 });
                 t_2.live()
             });
-            Self::op_assign(this, t_1.live())
-        };
+            Self::op_assign(this, t_1.live());
+        }
     }
 
     // Constructs a matcher that matches a const std::string& whose value is
@@ -75,8 +75,8 @@ impl Matcher_string_ref {
                 });
                 t_2.live()
             });
-            Self::op_assign(this, t_1.live())
-        };
+            Self::op_assign(this, t_1.live());
+        }
     }
 }
 
@@ -97,8 +97,8 @@ impl Matcher_string {
                 });
                 t_2.live()
             });
-            Self::op_assign(this, t_1.live())
-        };
+            Self::op_assign(this, t_1.live());
+        }
     }
 
     // Constructs a matcher that matches a std::string whose value is equal to
@@ -117,8 +117,8 @@ impl Matcher_string {
                 });
                 t_2.live()
             });
-            Self::op_assign(this, t_1.live())
-        };
+            Self::op_assign(this, t_1.live());
+        }
     }
 }
 
@@ -139,8 +139,8 @@ impl Matcher_string_view_ref {
                 });
                 t_2.live()
             });
-            Self::op_assign(this, t_1.live())
-        };
+            Self::op_assign(this, t_1.live());
+        }
     }
 
     // Constructs a matcher that matches a const StringView& whose value is
@@ -159,8 +159,8 @@ impl Matcher_string_view_ref {
                 });
                 t_2.live()
             });
-            Self::op_assign(this, t_1.live())
-        };
+            Self::op_assign(this, t_1.live());
+        }
     }
 
     // Constructs a matcher that matches a const StringView& whose value is
@@ -179,8 +179,8 @@ impl Matcher_string_view_ref {
                 });
                 t_2.live()
             });
-            Self::op_assign(this, t_1.live())
-        };
+            Self::op_assign(this, t_1.live());
+        }
     }
 }
 
@@ -201,8 +201,8 @@ impl Matcher_string_view {
                 });
                 t_2.live()
             });
-            Self::op_assign(this, t_1.live())
-        };
+            Self::op_assign(this, t_1.live());
+        }
     }
 
     // Constructs a matcher that matches a StringView whose value is equal to
@@ -221,8 +221,8 @@ impl Matcher_string_view {
                 });
                 t_2.live()
             });
-            Self::op_assign(this, t_1.live())
-        };
+            Self::op_assign(this, t_1.live());
+        }
     }
 
     // Constructs a matcher that matches a StringView whose value is equal to
@@ -241,7 +241,7 @@ impl Matcher_string_view {
                 });
                 t_2.live()
             });
-            Self::op_assign(this, t_1.live())
-        };
+            Self::op_assign(this, t_1.live());
+        }
     }
 }

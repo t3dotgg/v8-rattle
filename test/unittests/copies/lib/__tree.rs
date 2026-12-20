@@ -102,9 +102,7 @@ use crate::src::copies::lib::__tree::{
     __tree_void_ptr_60f7, op_eq___tree_const_iterator_i32_50d3_ref, op_eq___tree_const_iterator_string_3d7e_ref,
     op_eq___tree_iterator_730f_ref, op_ne___tree_const_iterator_string_3d7e_ref,
 };
-use crate::src::copies::lib::__type_traits::make_transparent::{
-    __as_transparent_OpIndex_less_OpIndex_0, __as_transparent_i32_less_i32_0, __as_transparent_usize_less_usize_0,
-};
+use crate::src::copies::lib::__type_traits::make_transparent::__as_transparent_OpIndex_less_OpIndex_0;
 use crate::src::copies::lib::__utility::lazy_synth_three_way_comparator::{
     __lazy_compare_result_0f8b, __lazy_compare_result_less_OpIndex_OpIndex,
     __lazy_compare_result_less_Tagged_Smi_Tagged_Smi, __lazy_synth_three_way_comparator_less_OpIndex_OpIndex,
@@ -290,15 +288,12 @@ use crate::test_::unittests::copies::lib::__type_traits::make_transparent::{
     __as_transparent_0133, __as_transparent_13b0, __as_transparent_2e59, __as_transparent_335a, __as_transparent_65cf,
     __as_transparent_BasePage_ptr_less_BasePage_ptr_0, __as_transparent_Key_b5a3,
     __as_transparent_Node_ptr_less_Node_ptr_0, __as_transparent_NormalPage_ptr_bd2d, __as_transparent_ShuffleKey_aff0,
-    __as_transparent_Tagged_Smi_less_Tagged_Smi_0, __as_transparent_c22e, __as_transparent_f32_less_f32_0,
-    __as_transparent_f64_less_f64_0, __as_transparent_f990, __as_transparent_i16_less_i16_0, __as_transparent_i32_2623,
-    __as_transparent_i32_2ed3, __as_transparent_i32_3ba7, __as_transparent_i32_502a, __as_transparent_i32_ac92,
-    __as_transparent_i64_less_i64_0, __as_transparent_i8_less_i8_0, __as_transparent_isize_less_isize_0,
-    __as_transparent_string_1cf4, __as_transparent_string_8cd9, __as_transparent_string_8d4a,
-    __as_transparent_string_b2a3, __as_transparent_string_c269, __as_transparent_string_e249,
-    __as_transparent_string_eafb, __as_transparent_string_ed42, __as_transparent_u16_less_u16_0,
-    __as_transparent_u64_less_u64_0, __as_transparent_u8_less_u8_0, __as_transparent_usize_1b90,
-    __as_transparent_usize_35c9,
+    __as_transparent_Tagged_Smi_less_Tagged_Smi_0, __as_transparent_c22e, __as_transparent_f990,
+    __as_transparent_i32_2623, __as_transparent_i32_2ed3, __as_transparent_i32_3ba7, __as_transparent_i32_502a,
+    __as_transparent_i32_ac92, __as_transparent_string_1cf4, __as_transparent_string_8cd9,
+    __as_transparent_string_8d4a, __as_transparent_string_b2a3, __as_transparent_string_c269,
+    __as_transparent_string_e249, __as_transparent_string_eafb, __as_transparent_string_ed42,
+    __as_transparent_usize_1b90, __as_transparent_usize_35c9,
 };
 use crate::test_::unittests::copies::lib::__utility::lazy_synth_three_way_comparator::{
     __Cr___lazy_compare_result_less_Node_ptr_Node_ptr_Node_ptr_aecce,
@@ -2324,7 +2319,6 @@ impl __tree_node_destructor_39a6 {
 impl __tree_node_destructor_4bed {
     #[inline]
     pub unsafe fn call(this: *mut Self, __p: *mut __tree_node_e37d) {
-        if (*this).__value_constructed {}
         if !__p.is_null() {
             allocator_traits_2c66::deallocate((*this).__na_, __p, 1);
         }
@@ -2334,7 +2328,6 @@ impl __tree_node_destructor_4bed {
 impl __tree_node_destructor_e259 {
     #[inline]
     pub unsafe fn call(this: *mut Self, __p: *mut __tree_node_2327) {
-        if (*this).__value_constructed {}
         if !__p.is_null() {
             allocator_traits_d9f6::deallocate((*this).__na_, __p, 1);
         }
@@ -2344,7 +2337,6 @@ impl __tree_node_destructor_e259 {
 impl __tree_node_destructor_5c23 {
     #[inline]
     pub unsafe fn call(this: *mut Self, __p: *mut __tree_node_const_NotAssignable_ptr_void_ptr) {
-        if (*this).__value_constructed {}
         if !__p.is_null() {
             allocator_traits_1ab6::deallocate((*this).__na_, __p, 1);
         }
@@ -2354,7 +2346,6 @@ impl __tree_node_destructor_5c23 {
 impl __tree_node_destructor_555e {
     #[inline]
     pub unsafe fn call(this: *mut Self, __p: *mut __tree_node_BasePage_ptr_void_ptr) {
-        if (*this).__value_constructed {}
         if !__p.is_null() {
             allocator_traits_4f89::deallocate((*this).__na_, __p, 1);
         }
@@ -2364,7 +2355,6 @@ impl __tree_node_destructor_555e {
 impl __tree_node_destructor_f815 {
     #[inline]
     pub unsafe fn call(this: *mut Self, __p: *mut __tree_node_f64_void_ptr) {
-        if (*this).__value_constructed {}
         if !__p.is_null() {
             allocator_traits_b033::deallocate((*this).__na_, __p, 1);
         }
@@ -2374,7 +2364,6 @@ impl __tree_node_destructor_f815 {
 impl __tree_node_destructor_4b8f {
     #[inline]
     pub unsafe fn call(this: *mut Self, __p: *mut __tree_node_f32_void_ptr) {
-        if (*this).__value_constructed {}
         if !__p.is_null() {
             allocator_traits_087d::deallocate((*this).__na_, __p, 1);
         }
@@ -2384,7 +2373,6 @@ impl __tree_node_destructor_4b8f {
 impl __tree_node_destructor_2150 {
     #[inline]
     pub unsafe fn call(this: *mut Self, __p: *mut __tree_node_i64_void_ptr) {
-        if (*this).__value_constructed {}
         if !__p.is_null() {
             allocator_traits_4237::deallocate((*this).__na_, __p, 1);
         }
@@ -2394,7 +2382,6 @@ impl __tree_node_destructor_2150 {
 impl __tree_node_destructor_6f27 {
     #[inline]
     pub unsafe fn call(this: *mut Self, __p: *mut __tree_node_isize_void_ptr) {
-        if (*this).__value_constructed {}
         if !__p.is_null() {
             allocator_traits_21a6::deallocate((*this).__na_, __p, 1);
         }
@@ -2404,7 +2391,6 @@ impl __tree_node_destructor_6f27 {
 impl __tree_node_destructor_f0c8 {
     #[inline]
     pub unsafe fn call(this: *mut Self, __p: *mut __tree_node_RuneRange_void_ptr) {
-        if (*this).__value_constructed {}
         if !__p.is_null() {
             allocator_traits_72bf::deallocate((*this).__na_, __p, 1);
         }
@@ -2414,7 +2400,6 @@ impl __tree_node_destructor_f0c8 {
 impl __tree_node_destructor_c7c3 {
     #[inline]
     pub unsafe fn call(this: *mut Self, __p: *mut __tree_node_i16_void_ptr) {
-        if (*this).__value_constructed {}
         if !__p.is_null() {
             allocator_traits_60d7::deallocate((*this).__na_, __p, 1);
         }
@@ -2424,7 +2409,6 @@ impl __tree_node_destructor_c7c3 {
 impl __tree_node_destructor_4aa8 {
     #[inline]
     pub unsafe fn call(this: *mut Self, __p: *mut __tree_node_i8_void_ptr) {
-        if (*this).__value_constructed {}
         if !__p.is_null() {
             allocator_traits_e333::deallocate((*this).__na_, __p, 1);
         }
@@ -2449,7 +2433,6 @@ impl __tree_node_destructor_7c21 {
 impl __tree_node_destructor_9202 {
     #[inline]
     pub unsafe fn call(this: *mut Self, __p: *mut __tree_node_d46e) {
-        if (*this).__value_constructed {}
         if !__p.is_null() {
             allocator_traits_3ac8::deallocate((*this).__na_, __p, 1);
         }
@@ -2459,7 +2442,6 @@ impl __tree_node_destructor_9202 {
 impl __tree_node_destructor_befc {
     #[inline]
     pub unsafe fn call(this: *mut Self, __p: *mut __tree_node_24d6) {
-        if (*this).__value_constructed {}
         if !__p.is_null() {
             allocator_traits_289a::deallocate((*this).__na_, __p, 1);
         }
@@ -2469,7 +2451,6 @@ impl __tree_node_destructor_befc {
 impl __tree_node_destructor_b4dd {
     #[inline]
     pub unsafe fn call(this: *mut Self, __p: *mut __tree_node_caf4) {
-        if (*this).__value_constructed {}
         if !__p.is_null() {
             allocator_traits_7139::deallocate((*this).__na_, __p, 1);
         }
@@ -2479,7 +2460,6 @@ impl __tree_node_destructor_b4dd {
 impl __tree_node_destructor_110c {
     #[inline]
     pub unsafe fn call(this: *mut Self, __p: *mut __tree_node_54d3) {
-        if (*this).__value_constructed {}
         if !__p.is_null() {
             allocator_traits_1842::deallocate((*this).__na_, __p, 1);
         }
@@ -2576,7 +2556,6 @@ impl __tree_node_destructor_6e4f {
 impl __tree_node_destructor_75f7 {
     #[inline]
     pub unsafe fn call(this: *mut Self, __p: *mut __tree_node___value_type_usize_bool_void_ptr) {
-        if (*this).__value_constructed {}
         if !__p.is_null() {
             allocator_traits_7925::deallocate((*this).__na_, __p, 1);
         }
@@ -2586,7 +2565,6 @@ impl __tree_node_destructor_75f7 {
 impl __tree_node_destructor_9481 {
     #[inline]
     pub unsafe fn call(this: *mut Self, __p: *mut __tree_node_1750) {
-        if (*this).__value_constructed {}
         if !__p.is_null() {
             allocator_traits_55f2::deallocate((*this).__na_, __p, 1);
         }
@@ -2611,7 +2589,6 @@ impl __tree_node_destructor_97c6 {
 impl __tree_node_destructor_af5b {
     #[inline]
     pub unsafe fn call(this: *mut Self, __p: *mut __tree_node_dc66) {
-        if (*this).__value_constructed {}
         if !__p.is_null() {
             allocator_traits_2ebf::deallocate((*this).__na_, __p, 1);
         }
@@ -2621,7 +2598,6 @@ impl __tree_node_destructor_af5b {
 impl __tree_node_destructor_c91b {
     #[inline]
     pub unsafe fn call(this: *mut Self, __p: *mut __tree_node_1bd3) {
-        if (*this).__value_constructed {}
         if !__p.is_null() {
             allocator_traits_43be::deallocate((*this).__na_, __p, 1);
         }
@@ -2655,7 +2631,6 @@ impl __tree_node_destructor_3aa6 {
 impl __tree_node_destructor_0c3d {
     #[inline]
     pub unsafe fn call(this: *mut Self, __p: *mut __tree_node_4573) {
-        if (*this).__value_constructed {}
         if !__p.is_null() {
             allocator_traits_69af::deallocate((*this).__na_, __p, 1);
         }
@@ -2665,7 +2640,6 @@ impl __tree_node_destructor_0c3d {
 impl __tree_node_destructor_7f88 {
     #[inline]
     pub unsafe fn call(this: *mut Self, __p: *mut __tree_node___value_type_Key_Key_void_ptr) {
-        if (*this).__value_constructed {}
         if !__p.is_null() {
             allocator_traits_4776::deallocate((*this).__na_, __p, 1);
         }
@@ -2675,7 +2649,6 @@ impl __tree_node_destructor_7f88 {
 impl __tree_node_destructor_7cf6 {
     #[inline]
     pub unsafe fn call(this: *mut Self, __p: *mut __tree_node_3c58) {
-        if (*this).__value_constructed {}
         if !__p.is_null() {
             allocator_traits_e4ce::deallocate((*this).__na_, __p, 1);
         }
@@ -2685,7 +2658,6 @@ impl __tree_node_destructor_7cf6 {
 impl __tree_node_destructor_ec89 {
     #[inline]
     pub unsafe fn call(this: *mut Self, __p: *mut __tree_node_u8_void_ptr) {
-        if (*this).__value_constructed {}
         if !__p.is_null() {
             allocator_traits_2da6::deallocate((*this).__na_, __p, 1);
         }
@@ -2695,7 +2667,6 @@ impl __tree_node_destructor_ec89 {
 impl __tree_node_destructor_8b2e {
     #[inline]
     pub unsafe fn call(this: *mut Self, __p: *mut __tree_node_u64_void_ptr) {
-        if (*this).__value_constructed {}
         if !__p.is_null() {
             allocator_traits_41ab::deallocate((*this).__na_, __p, 1);
         }
@@ -2705,7 +2676,6 @@ impl __tree_node_destructor_8b2e {
 impl __tree_node_destructor_60fd {
     #[inline]
     pub unsafe fn call(this: *mut Self, __p: *mut __tree_node_u16_void_ptr) {
-        if (*this).__value_constructed {}
         if !__p.is_null() {
             allocator_traits_87e7::deallocate((*this).__na_, __p, 1);
         }
@@ -2715,7 +2685,6 @@ impl __tree_node_destructor_60fd {
 impl __tree_node_destructor_bd0e {
     #[inline]
     pub unsafe fn call(this: *mut Self, __p: *mut __tree_node_NormalPage_ptr_void_ptr) {
-        if (*this).__value_constructed {}
         if !__p.is_null() {
             allocator_traits_f046::deallocate((*this).__na_, __p, 1);
         }
@@ -2725,7 +2694,6 @@ impl __tree_node_destructor_bd0e {
 impl __tree_node_destructor_b2ca {
     #[inline]
     pub unsafe fn call(this: *mut Self, __p: *mut __tree_node_PositionTableEntry_void_ptr) {
-        if (*this).__value_constructed {}
         if !__p.is_null() {
             allocator_traits_0a22::deallocate((*this).__na_, __p, 1);
         }
@@ -2735,7 +2703,6 @@ impl __tree_node_destructor_b2ca {
 impl __tree_node_destructor_de5e {
     #[inline]
     pub unsafe fn call(this: *mut Self, __p: *mut __tree_node_Tagged_Smi_void_ptr) {
-        if (*this).__value_constructed {}
         if !__p.is_null() {
             allocator_traits_4bd9::deallocate((*this).__na_, __p, 1);
         }
@@ -2745,7 +2712,6 @@ impl __tree_node_destructor_de5e {
 impl __tree_node_destructor_acfc {
     #[inline]
     pub unsafe fn call(this: *mut Self, __p: *mut __tree_node_InstructionOperand_void_ptr) {
-        if (*this).__value_constructed {}
         if !__p.is_null() {
             allocator_traits_25f8::deallocate((*this).__na_, __p, 1);
         }
@@ -2755,7 +2721,6 @@ impl __tree_node_destructor_acfc {
 impl __tree_node_destructor_86c0 {
     #[inline]
     pub unsafe fn call(this: *mut Self, __p: *mut __tree_node_OpIndex_void_ptr) {
-        if (*this).__value_constructed {}
         if !__p.is_null() {
             allocator_traits_d12e::deallocate((*this).__na_, __p, 1);
         }
@@ -2765,7 +2730,6 @@ impl __tree_node_destructor_86c0 {
 impl __tree_node_destructor_e1e8 {
     #[inline]
     pub unsafe fn call(this: *mut Self, __p: *mut __tree_node_Node_ptr_void_ptr) {
-        if (*this).__value_constructed {}
         if !__p.is_null() {
             allocator_traits_dd06::deallocate((*this).__na_, __p, 1);
         }
@@ -2775,7 +2739,6 @@ impl __tree_node_destructor_e1e8 {
 impl __tree_node_destructor_67a6 {
     #[inline]
     pub unsafe fn call(this: *mut Self, __p: *mut __tree_node_i32_void_ptr) {
-        if (*this).__value_constructed {}
         if !__p.is_null() {
             allocator_traits_b004::deallocate((*this).__na_, __p, 1);
         }
@@ -2785,7 +2748,6 @@ impl __tree_node_destructor_67a6 {
 impl __tree_node_destructor_bb69 {
     #[inline]
     pub unsafe fn call(this: *mut Self, __p: *mut __tree_node_usize_void_ptr) {
-        if (*this).__value_constructed {}
         if !__p.is_null() {
             allocator_traits_eeed::deallocate((*this).__na_, __p, 1);
         }
@@ -4425,13 +4387,6 @@ impl __tree_const_iterator_c4c2 {
     }
 }
 
-impl __tree_const_iterator_8b6e {
-    #[inline]
-    pub unsafe fn new() -> Self {
-        Self { __ptr_: std::ptr::null_mut::<__tree_end_node___tree_node_base_void_ptr_ptr>() }
-    }
-}
-
 impl __tree_const_iterator_d3b5 {
     #[inline]
     pub unsafe fn new() -> Self {
@@ -5338,9 +5293,7 @@ impl __tree_const_iterator_c4c2 {
 
 impl __tree_const_iterator_8b6e {
     #[inline]
-    pub unsafe fn new___tree_node_caf4_ptr(__p: *mut __tree_node_caf4) -> Self {
-        Self { __ptr_: __static_fancy_pointer_cast_45f4(__p) }
-    }
+    pub unsafe fn new(__p: *mut __tree_node_caf4) -> Self { Self { __ptr_: __static_fancy_pointer_cast_45f4(__p) } }
 }
 
 impl __tree_const_iterator_d3b5 {
@@ -7377,44 +7330,14 @@ impl __tree_BasePage_ptr_217d {
     pub unsafe fn value_comp(this: *mut Self) -> *mut less_BasePage_ptr { this as *mut less_BasePage_ptr }
 }
 
-impl __tree_f64_less_f64_allocator_f64 {
-    #[inline]
-    pub unsafe fn value_comp(this: *mut Self) -> *mut less_f64 { this as *mut less_f64 }
-}
-
-impl __tree_f32_less_f32_allocator_f32 {
-    #[inline]
-    pub unsafe fn value_comp(this: *mut Self) -> *mut less_f32 { this as *mut less_f32 }
-}
-
-impl __tree_i32_less_i32_b11c {
+impl __tree_i32_less_i32_allocator_i32 {
     #[inline]
     pub unsafe fn value_comp(this: *mut Self) -> *mut less_i32 { this as *mut less_i32 }
-}
-
-impl __tree_i64_less_i64_allocator_i64 {
-    #[inline]
-    pub unsafe fn value_comp(this: *mut Self) -> *mut less_i64 { this as *mut less_i64 }
-}
-
-impl __tree_isize_less_isize_allocator_isize {
-    #[inline]
-    pub unsafe fn value_comp(this: *mut Self) -> *mut less_isize { this as *mut less_isize }
 }
 
 impl __tree_RuneRange_8d85 {
     #[inline]
     pub unsafe fn value_comp(this: *mut Self) -> *mut RuneRangeLess { this as *mut RuneRangeLess }
-}
-
-impl __tree_i16_less_i16_allocator_i16 {
-    #[inline]
-    pub unsafe fn value_comp(this: *mut Self) -> *mut less_i16 { this as *mut less_i16 }
-}
-
-impl __tree_i8_less_i8_allocator_i8 {
-    #[inline]
-    pub unsafe fn value_comp(this: *mut Self) -> *mut less_i8 { this as *mut less_i8 }
 }
 
 impl __tree_b927 {
@@ -7580,24 +7503,9 @@ impl __tree_string_0721 {
     pub unsafe fn value_comp(this: *mut Self) -> *mut Prefilter_LengthThenLex { this as *mut Prefilter_LengthThenLex }
 }
 
-impl __tree_u8_less_u8_allocator_u8 {
-    #[inline]
-    pub unsafe fn value_comp(this: *mut Self) -> *mut less_u8 { this as *mut less_u8 }
-}
-
-impl __tree_u64_less_u64_allocator_u64 {
-    #[inline]
-    pub unsafe fn value_comp(this: *mut Self) -> *mut less_u64 { this as *mut less_u64 }
-}
-
-impl __tree_usize_less_usize_b382 {
+impl __tree_usize_less_usize_allocator_usize {
     #[inline]
     pub unsafe fn value_comp(this: *mut Self) -> *mut less_usize { this as *mut less_usize }
-}
-
-impl __tree_u16_less_u16_allocator_u16 {
-    #[inline]
-    pub unsafe fn value_comp(this: *mut Self) -> *mut less_u16 { this as *mut less_u16 }
 }
 
 impl __tree_NormalPage_ptr_d5d9 {
@@ -7677,6 +7585,11 @@ impl __tree_2a69 {
     pub unsafe fn value_comp_const(this: *const Self) -> *const __map_value_compare_Key_pair_const_Key_Key_less_Key {
         this as *const __map_value_compare_Key_pair_const_Key_Key_less_Key
     }
+}
+
+impl __tree_string_f36e {
+    #[inline]
+    pub unsafe fn value_comp_const(this: *const Self) -> *const less_string { this as *const less_string }
 }
 
 impl __tree_Node_ptr_7bf9 {
@@ -14396,7 +14309,6 @@ impl __tree_e354 {
         __key: *const *const CopyAssignable,
     ) -> __tree_iterator_c95c {
         let mut parts = Self::__find_equal_const_CopyAssignable_ptr(this, __key);
-        let dummy: *mut *mut __tree_end_node___tree_node_base_void_ptr_ptr = get_0_8344(&raw mut parts);
         let match_: *mut *mut __tree_node_base_void_ptr = get_1_a892(&raw mut parts);
         if (*match_).is_null() {
             return Self::end(this);
@@ -14412,7 +14324,6 @@ impl __tree_bb43 {
         __key: *const *const MoveAssignable,
     ) -> __tree_iterator_669c {
         let mut parts = Self::__find_equal_const_MoveAssignable_ptr(this, __key);
-        let dummy: *mut *mut __tree_end_node___tree_node_base_void_ptr_ptr = get_0_8344(&raw mut parts);
         let match_: *mut *mut __tree_node_base_void_ptr = get_1_a892(&raw mut parts);
         if (*match_).is_null() {
             return Self::end(this);
@@ -14428,7 +14339,6 @@ impl __tree_3cda {
         __key: *const *const NotAssignable,
     ) -> __tree_iterator_fc4b {
         let mut parts = Self::__find_equal_const_NotAssignable_ptr(this, __key);
-        let dummy: *mut *mut __tree_end_node___tree_node_base_void_ptr_ptr = get_0_8344(&raw mut parts);
         let match_: *mut *mut __tree_node_base_void_ptr = get_1_a892(&raw mut parts);
         if (*match_).is_null() {
             return Self::end(this);
@@ -14441,7 +14351,6 @@ impl __tree_isize_less_isize_allocator_isize {
     #[inline]
     pub unsafe fn find_isize(this: *mut Self, __key: *const isize) -> __tree_iterator_isize_eb40 {
         let mut parts = Self::__find_equal_isize(this, __key);
-        let dummy: *mut *mut __tree_end_node___tree_node_base_void_ptr_ptr = get_0_8344(&raw mut parts);
         let match_: *mut *mut __tree_node_base_void_ptr = get_1_a892(&raw mut parts);
         if (*match_).is_null() {
             return Self::end(this);
@@ -14454,7 +14363,6 @@ impl __tree_RuneRange_8d85 {
     #[inline]
     pub unsafe fn find_RuneRange(this: *mut Self, __key: *const RuneRange) -> __tree_iterator_RuneRange_33a8 {
         let mut parts = Self::__find_equal_RuneRange(this, __key);
-        let dummy: *mut *mut __tree_end_node___tree_node_base_void_ptr_ptr = get_0_8344(&raw mut parts);
         let match_: *mut *mut __tree_node_base_void_ptr = get_1_a892(&raw mut parts);
         if (*match_).is_null() {
             return Self::end(this);
@@ -14467,7 +14375,6 @@ impl __tree_b4ae {
     #[inline]
     pub unsafe fn find_i32(this: *mut Self, __key: *const i32) -> __tree_iterator_730f {
         let mut parts = Self::__find_equal_i32(this, __key);
-        let dummy: *mut *mut __tree_end_node___tree_node_base_void_ptr_ptr = get_0_8344(&raw mut parts);
         let match_: *mut *mut __tree_node_base_void_ptr = get_1_a892(&raw mut parts);
         if (*match_).is_null() {
             return Self::end(this);
@@ -14482,7 +14389,6 @@ impl __tree_d0de {
     #[inline]
     pub unsafe fn find_i32(this: *mut Self, __key: *const i32) -> __tree_iterator_8063 {
         let mut parts = Self::__find_equal_i32(this, __key);
-        let dummy: *mut *mut __tree_end_node___tree_node_base_void_ptr_ptr = get_0_8344(&raw mut parts);
         let match_: *mut *mut __tree_node_base_void_ptr = get_1_a892(&raw mut parts);
         if (*match_).is_null() {
             return Self::end(this);
@@ -14495,7 +14401,6 @@ impl __tree_5374 {
     #[inline]
     pub unsafe fn find_i32(this: *mut Self, __key: *const i32) -> __tree_iterator_94fa {
         let mut parts = Self::__find_equal_i32(this, __key);
-        let dummy: *mut *mut __tree_end_node___tree_node_base_void_ptr_ptr = get_0_8344(&raw mut parts);
         let match_: *mut *mut __tree_node_base_void_ptr = get_1_a892(&raw mut parts);
         if (*match_).is_null() {
             return Self::end(this);
@@ -14508,7 +14413,6 @@ impl __tree_7d21 {
     #[inline]
     pub unsafe fn find_i32(this: *mut Self, __key: *const i32) -> __tree_iterator_00d9 {
         let mut parts = Self::__find_equal_i32(this, __key);
-        let dummy: *mut *mut __tree_end_node___tree_node_base_void_ptr_ptr = get_0_8344(&raw mut parts);
         let match_: *mut *mut __tree_node_base_void_ptr = get_1_a892(&raw mut parts);
         if (*match_).is_null() {
             return Self::end(this);
@@ -14521,7 +14425,6 @@ impl __tree_a712 {
     #[inline]
     pub unsafe fn find_const_i8_ptr(this: *mut Self, __key: *const *const i8) -> __tree_iterator_5040 {
         let mut parts = Self::__find_equal_const_i8_ptr(this, __key);
-        let dummy: *mut *mut __tree_end_node___tree_node_base_void_ptr_ptr = get_0_8344(&raw mut parts);
         let match_: *mut *mut __tree_node_base_void_ptr = get_1_a892(&raw mut parts);
         if (*match_).is_null() {
             return Self::end(this);
@@ -14534,7 +14437,6 @@ impl __tree_f6fe {
     #[inline]
     pub unsafe fn find_string(this: *mut Self, __key: *const string) -> __tree_iterator_7924 {
         let mut parts = Self::__find_equal_string(this, __key);
-        let dummy: *mut *mut __tree_end_node___tree_node_base_void_ptr_ptr = get_0_8344(&raw mut parts);
         let match_: *mut *mut __tree_node_base_void_ptr = get_1_a892(&raw mut parts);
         if (*match_).is_null() {
             return Self::end(this);
@@ -14547,7 +14449,6 @@ impl __tree_0e98 {
     #[inline]
     pub unsafe fn find_i8_array(this: *mut Self, __key: *const [i8; 9]) -> __tree_iterator_9bf2 {
         let mut parts = Self::__find_equal_i8_array(this, __key);
-        let dummy: *mut *mut __tree_end_node___tree_node_base_void_ptr_ptr = get_0_8344(&raw mut parts);
         let match_: *mut *mut __tree_node_base_void_ptr = get_1_a892(&raw mut parts);
         if (*match_).is_null() {
             return Self::end(this);
@@ -14558,7 +14459,6 @@ impl __tree_0e98 {
     #[inline]
     pub unsafe fn find_string(this: *mut Self, __key: *const string) -> __tree_iterator_9bf2 {
         let mut parts = Self::__find_equal_string(this, __key);
-        let dummy: *mut *mut __tree_end_node___tree_node_base_void_ptr_ptr = get_0_8344(&raw mut parts);
         let match_: *mut *mut __tree_node_base_void_ptr = get_1_a892(&raw mut parts);
         if (*match_).is_null() {
             return Self::end(this);
@@ -14571,7 +14471,6 @@ impl __tree_36c3 {
     #[inline]
     pub unsafe fn find_usize(this: *mut Self, __key: *const usize) -> __tree_iterator_ae44 {
         let mut parts = Self::__find_equal_usize(this, __key);
-        let dummy: *mut *mut __tree_end_node___tree_node_base_void_ptr_ptr = get_0_8344(&raw mut parts);
         let match_: *mut *mut __tree_node_base_void_ptr = get_1_a892(&raw mut parts);
         if (*match_).is_null() {
             return Self::end(this);
@@ -14587,7 +14486,6 @@ impl __tree_5dee {
         __key: *const MachineRepresentation,
     ) -> __tree_iterator_a877 {
         let mut parts = Self::__find_equal_MachineRepresentation(this, __key);
-        let dummy: *mut *mut __tree_end_node___tree_node_base_void_ptr_ptr = get_0_8344(&raw mut parts);
         let match_: *mut *mut __tree_node_base_void_ptr = get_1_a892(&raw mut parts);
         if (*match_).is_null() {
             return Self::end(this);
@@ -14603,7 +14501,6 @@ impl __tree_c869 {
         __key: *const MachineRepresentation,
     ) -> __tree_iterator_b035 {
         let mut parts = Self::__find_equal_MachineRepresentation(this, __key);
-        let dummy: *mut *mut __tree_end_node___tree_node_base_void_ptr_ptr = get_0_8344(&raw mut parts);
         let match_: *mut *mut __tree_node_base_void_ptr = get_1_a892(&raw mut parts);
         if (*match_).is_null() {
             return Self::end(this);
@@ -14619,7 +14516,6 @@ impl __tree_8ae9 {
         __key: *const MachineRepresentation,
     ) -> __tree_iterator_35ef {
         let mut parts = Self::__find_equal_MachineRepresentation(this, __key);
-        let dummy: *mut *mut __tree_end_node___tree_node_base_void_ptr_ptr = get_0_8344(&raw mut parts);
         let match_: *mut *mut __tree_node_base_void_ptr = get_1_a892(&raw mut parts);
         if (*match_).is_null() {
             return Self::end(this);
@@ -14632,7 +14528,6 @@ impl __tree_eda1 {
     #[inline]
     pub unsafe fn find_InstructionOperand(this: *mut Self, __key: *const InstructionOperand) -> __tree_iterator_b2cb {
         let mut parts = Self::__find_equal_InstructionOperand(this, __key);
-        let dummy: *mut *mut __tree_end_node___tree_node_base_void_ptr_ptr = get_0_8344(&raw mut parts);
         let match_: *mut *mut __tree_node_base_void_ptr = get_1_a892(&raw mut parts);
         if (*match_).is_null() {
             return Self::end(this);
@@ -14645,7 +14540,6 @@ impl __tree_2a69 {
     #[inline]
     pub unsafe fn find_Key(this: *mut Self, __key: *const InterpreterState_Key) -> __tree_iterator_42c5 {
         let mut parts = Self::__find_equal_Key(this, __key);
-        let dummy: *mut *mut __tree_end_node___tree_node_base_void_ptr_ptr = get_0_8344(&raw mut parts);
         let match_: *mut *mut __tree_node_base_void_ptr = get_1_a892(&raw mut parts);
         if (*match_).is_null() {
             return Self::end(this);
@@ -14658,7 +14552,6 @@ impl __tree_b22f {
     #[inline]
     pub unsafe fn find_ShuffleKey(this: *mut Self, __key: *const ShuffleKey) -> __tree_iterator_33c5 {
         let mut parts = Self::__find_equal_ShuffleKey(this, __key);
-        let dummy: *mut *mut __tree_end_node___tree_node_base_void_ptr_ptr = get_0_8344(&raw mut parts);
         let match_: *mut *mut __tree_node_base_void_ptr = get_1_a892(&raw mut parts);
         if (*match_).is_null() {
             return Self::end(this);
@@ -14671,7 +14564,6 @@ impl __tree_3934 {
     #[inline]
     pub unsafe fn find_PositionTableEntry(this: *mut Self, __key: *const PositionTableEntry) -> __tree_iterator_8062 {
         let mut parts = Self::__find_equal_PositionTableEntry(this, __key);
-        let dummy: *mut *mut __tree_end_node___tree_node_base_void_ptr_ptr = get_0_8344(&raw mut parts);
         let match_: *mut *mut __tree_node_base_void_ptr = get_1_a892(&raw mut parts);
         if (*match_).is_null() {
             return Self::end(this);
@@ -14684,7 +14576,6 @@ impl __tree_8dbe {
     #[inline]
     pub unsafe fn find_InstructionOperand(this: *mut Self, __key: *const InstructionOperand) -> __tree_iterator_9011 {
         let mut parts = Self::__find_equal_InstructionOperand(this, __key);
-        let dummy: *mut *mut __tree_end_node___tree_node_base_void_ptr_ptr = get_0_8344(&raw mut parts);
         let match_: *mut *mut __tree_node_base_void_ptr = get_1_a892(&raw mut parts);
         if (*match_).is_null() {
             return Self::end(this);
@@ -14697,7 +14588,6 @@ impl __tree_i32_less_i32_allocator_i32 {
     #[inline]
     pub unsafe fn find_i32_const(this: *const Self, __key: *const i32) -> __tree_const_iterator_i32_50d3 {
         let mut parts = Self::__find_equal_i32_const(this, __key);
-        let dummy: *mut *mut __tree_end_node___tree_node_base_void_ptr_ptr = get_0_8344(&raw mut parts);
         let match_: *mut *mut __tree_node_base_void_ptr = get_1_a892(&raw mut parts);
         if (*match_).is_null() {
             return Self::end_const(this);
@@ -14713,7 +14603,6 @@ impl __tree_b5e7 {
         __key: *const *const AstRawString,
     ) -> __tree_const_iterator_ff28 {
         let mut parts = Self::__find_equal_const_AstRawString_ptr_const(this, __key);
-        let dummy: *mut *mut __tree_end_node___tree_node_base_void_ptr_ptr = get_0_8344(&raw mut parts);
         let match_: *mut *mut __tree_node_base_void_ptr = get_1_a892(&raw mut parts);
         if (*match_).is_null() {
             return Self::end_const(this);
@@ -14726,7 +14615,6 @@ impl __tree_6390 {
     #[inline]
     pub unsafe fn find_i32_const(this: *const Self, __key: *const i32) -> __tree_const_iterator_5da7 {
         let mut parts = Self::__find_equal_i32_const(this, __key);
-        let dummy: *mut *mut __tree_end_node___tree_node_base_void_ptr_ptr = get_0_8344(&raw mut parts);
         let match_: *mut *mut __tree_node_base_void_ptr = get_1_a892(&raw mut parts);
         if (*match_).is_null() {
             return Self::end_const(this);
@@ -14741,7 +14629,6 @@ impl __tree_d0de {
     #[inline]
     pub unsafe fn find_i32_const(this: *const Self, __key: *const i32) -> __tree_const_iterator_c4c2 {
         let mut parts = Self::__find_equal_i32_const(this, __key);
-        let dummy: *mut *mut __tree_end_node___tree_node_base_void_ptr_ptr = get_0_8344(&raw mut parts);
         let match_: *mut *mut __tree_node_base_void_ptr = get_1_a892(&raw mut parts);
         if (*match_).is_null() {
             return Self::end_const(this);
@@ -14756,12 +14643,11 @@ impl __tree_ec7b {
     #[inline]
     pub unsafe fn find_i32(this: *const Self, __key: *const i32) -> __tree_const_iterator_8b6e {
         let mut parts = Self::__find_equal_i32_const(this, __key);
-        let dummy: *mut *mut __tree_end_node___tree_node_base_void_ptr_ptr = get_0_8344(&raw mut parts);
         let match_: *mut *mut __tree_node_base_void_ptr = get_1_a892(&raw mut parts);
         if (*match_).is_null() {
             return Self::end(this);
         }
-        __tree_const_iterator_8b6e::new___tree_node_caf4_ptr(__static_fancy_pointer_cast_18a9(*match_))
+        __tree_const_iterator_8b6e::new(__static_fancy_pointer_cast_18a9(*match_))
     }
 }
 
@@ -14769,7 +14655,6 @@ impl __tree_e42e {
     #[inline]
     pub unsafe fn find_string(this: *const Self, __key: *const string) -> __tree_const_iterator_d3b5 {
         let mut parts = Self::__find_equal_string_const(this, __key);
-        let dummy: *mut *mut __tree_end_node___tree_node_base_void_ptr_ptr = get_0_8344(&raw mut parts);
         let match_: *mut *mut __tree_node_base_void_ptr = get_1_a892(&raw mut parts);
         if (*match_).is_null() {
             return Self::end_const(this);
@@ -14782,7 +14667,6 @@ impl __tree_f4a3 {
     #[inline]
     pub unsafe fn find_u32(this: *const Self, __key: *const u32) -> __tree_const_iterator_9e97 {
         let mut parts = Self::__find_equal_u32_const(this, __key);
-        let dummy: *mut *mut __tree_end_node___tree_node_base_void_ptr_ptr = get_0_8344(&raw mut parts);
         let match_: *mut *mut __tree_node_base_void_ptr = get_1_a892(&raw mut parts);
         if (*match_).is_null() {
             return Self::end_const(this);
@@ -14795,7 +14679,6 @@ impl __tree_2a69 {
     #[inline]
     pub unsafe fn find_Key_const(this: *const Self, __key: *const InterpreterState_Key) -> __tree_const_iterator_17de {
         let mut parts = Self::__find_equal_Key_const(this, __key);
-        let dummy: *mut *mut __tree_end_node___tree_node_base_void_ptr_ptr = get_0_8344(&raw mut parts);
         let match_: *mut *mut __tree_node_base_void_ptr = get_1_a892(&raw mut parts);
         if (*match_).is_null() {
             return Self::end_const(this);
@@ -14810,7 +14693,6 @@ impl __tree_OpIndex_6ba4 {
     #[inline]
     pub unsafe fn find_OpIndex(this: *const Self, __key: *const OpIndex) -> __tree_const_iterator_OpIndex_202a {
         let mut parts = Self::__find_equal_OpIndex_const(this, __key);
-        let dummy: *mut *mut __tree_end_node___tree_node_base_void_ptr_ptr = get_0_8344(&raw mut parts);
         let match_: *mut *mut __tree_node_base_void_ptr = get_1_a892(&raw mut parts);
         if (*match_).is_null() {
             return Self::end(this);
@@ -17679,7 +17561,7 @@ impl __tree_b4ae {
         if this as *const Self == __t {
             return this;
         }
-        __map_value_compare_i32_pair_const_i32_i32_less_i32::__Cr_op_assign___map_value_compare_i32_pair_const_i32_i32_less_c4e6c(Self::value_comp(this), *Self::value_comp_const(__t));
+        __map_value_compare_i32_pair_const_i32_i32_less_i32::__Cr_op_assign___map_value_compare_i32_pair_const_i32_i32_less_c4e6c(Self::value_comp(this), Self::value_comp_const(__t));
         if (*this).__size_ != 0 {
             *Self::__root_ptr(this) =
                 __static_fancy_pointer_cast_4d73___tree_node___value_type_i32_i32_void_ptr_ptr_ref(
@@ -17711,7 +17593,7 @@ impl __tree_6390 {
         if this as *const Self == __t {
             return this;
         }
-        __map_value_compare_i32_pair_const_i32_i32_less_i32::__Cr_op_assign___map_value_compare_i32_pair_const_i32_i32_less_c4e6c(Self::value_comp(this), *Self::value_comp_const(__t));
+        __map_value_compare_i32_pair_const_i32_i32_less_i32::__Cr_op_assign___map_value_compare_i32_pair_const_i32_i32_less_c4e6c(Self::value_comp(this), Self::value_comp_const(__t));
         if (*this).__size_ != 0 {
             *Self::__root_ptr(this) =
                 __static_fancy_pointer_cast_4d73___tree_node___value_type_i32_i32_void_ptr_ptr_ref(
@@ -17745,7 +17627,7 @@ impl __tree_d0de {
         }
         __map_value_compare_i32_pair_const_i32_u32_less_i32::op_assign(
             Self::value_comp(this),
-            *Self::value_comp_const(__t),
+            Self::value_comp_const(__t),
         );
         if (*this).__size_ != 0 {
             *Self::__root_ptr(this) =
@@ -17776,7 +17658,7 @@ impl __tree_f4a3 {
         }
         __map_value_compare_u32_pair_const_u32_i32_less_u32::op_assign(
             Self::value_comp(this),
-            *Self::value_comp_const(__t),
+            Self::value_comp_const(__t),
         );
         if (*this).__size_ != 0 {
             *Self::__root_ptr(this) =
@@ -17977,7 +17859,7 @@ impl __tree_b4ae {
         (*this).__end_node_ = (*__t).__end_node_;
         Self::__move_assign_alloc(this, __t);
         (*this).__size_ = (*__t).__size_;
-        __map_value_compare_i32_pair_const_i32_i32_less_i32::__Cr_op_assign___map_value_compare_i32_pair_const_i32_i32_less_732a6(this as *mut __map_value_compare_i32_pair_const_i32_i32_less_i32, *(__t as *mut __map_value_compare_i32_pair_const_i32_i32_less_i32));
+        __map_value_compare_i32_pair_const_i32_i32_less_i32::__Cr_op_assign___map_value_compare_i32_pair_const_i32_i32_less_732a6(this as *mut __map_value_compare_i32_pair_const_i32_i32_less_i32, __t as *mut __map_value_compare_i32_pair_const_i32_i32_less_i32);
         if (*this).__size_ == 0 {
             (*this).__begin_node_ = Self::__end_node(this);
         } else {
@@ -18314,8 +18196,6 @@ impl __tree_f64_less_f64_allocator_f64 {
             return pair_552f::new_3fdd(end, &raw mut (*end).__left_);
         }
         let mut node_ptr = Self::__root_ptr(this);
-        let transparent = __as_transparent_f64_less_f64_0(*Self::value_comp(this));
-        let comp = __lazy_synth_three_way_comparator_less_f64_f64::new(transparent);
         loop {
             let comp_res =
                 __lazy_synth_three_way_comparator_less_f64_f64::call(*__v, *__tree_node_f64_void_ptr::__get_value(nd));
@@ -18346,8 +18226,6 @@ impl __tree_f32_less_f32_allocator_f32 {
             return pair_552f::new_3fdd(end, &raw mut (*end).__left_);
         }
         let mut node_ptr = Self::__root_ptr(this);
-        let transparent = __as_transparent_f32_less_f32_0(*Self::value_comp(this));
-        let comp = __lazy_synth_three_way_comparator_less_f32_f32::new(transparent);
         loop {
             let comp_res =
                 __lazy_synth_three_way_comparator_less_f32_f32::call(*__v, *__tree_node_f32_void_ptr::__get_value(nd));
@@ -18378,8 +18256,6 @@ impl __tree_i32_less_i32_b11c {
             return pair_552f::new_3fdd(end, &raw mut (*end).__left_);
         }
         let mut node_ptr = Self::__root_ptr(this);
-        let transparent = __as_transparent_i32_less_i32_0(*Self::value_comp(this));
-        let comp = __lazy_synth_three_way_comparator_less_i32_i32::new(transparent);
         loop {
             let comp_res =
                 __lazy_synth_three_way_comparator_less_i32_i32::call(*__v, *__tree_node_i32_void_ptr::__get_value(nd));
@@ -18410,8 +18286,6 @@ impl __tree_i64_less_i64_allocator_i64 {
             return pair_552f::new_3fdd(end, &raw mut (*end).__left_);
         }
         let mut node_ptr = Self::__root_ptr(this);
-        let transparent = __as_transparent_i64_less_i64_0(*Self::value_comp(this));
-        let comp = __lazy_synth_three_way_comparator_less_i64_i64::new(transparent);
         loop {
             let comp_res =
                 __lazy_synth_three_way_comparator_less_i64_i64::call(*__v, *__tree_node_i64_void_ptr::__get_value(nd));
@@ -18442,8 +18316,6 @@ impl __tree_isize_less_isize_allocator_isize {
             return pair_552f::new_3fdd(end, &raw mut (*end).__left_);
         }
         let mut node_ptr = Self::__root_ptr(this);
-        let transparent = __as_transparent_isize_less_isize_0(*Self::value_comp(this));
-        let comp = __lazy_synth_three_way_comparator_less_isize_isize::new(transparent);
         loop {
             let comp_res = __lazy_synth_three_way_comparator_less_isize_isize::call(
                 *__v,
@@ -18511,8 +18383,6 @@ impl __tree_i16_less_i16_allocator_i16 {
             return pair_552f::new_3fdd(end, &raw mut (*end).__left_);
         }
         let mut node_ptr = Self::__root_ptr(this);
-        let transparent = __as_transparent_i16_less_i16_0(*Self::value_comp(this));
-        let comp = __lazy_synth_three_way_comparator_less_i16_i16::new(transparent);
         loop {
             let comp_res =
                 __lazy_synth_three_way_comparator_less_i16_i16::call(*__v, *__tree_node_i16_void_ptr::__get_value(nd));
@@ -18543,8 +18413,6 @@ impl __tree_i8_less_i8_allocator_i8 {
             return pair_552f::new_3fdd(end, &raw mut (*end).__left_);
         }
         let mut node_ptr = Self::__root_ptr(this);
-        let transparent = __as_transparent_i8_less_i8_0(*Self::value_comp(this));
-        let comp = __lazy_synth_three_way_comparator_less_i8_i8::new(transparent);
         loop {
             let comp_res =
                 __lazy_synth_three_way_comparator_less_i8_i8::call(*__v, *__tree_node_i8_void_ptr::__get_value(nd));
@@ -19795,8 +19663,6 @@ impl __tree_u8_less_u8_allocator_u8 {
             return pair_552f::new_3fdd(end, &raw mut (*end).__left_);
         }
         let mut node_ptr = Self::__root_ptr(this);
-        let transparent = __as_transparent_u8_less_u8_0(*Self::value_comp(this));
-        let comp = __lazy_synth_three_way_comparator_less_u8_u8::new(transparent);
         loop {
             let comp_res =
                 __lazy_synth_three_way_comparator_less_u8_u8::call(*__v, *__tree_node_u8_void_ptr::__get_value(nd));
@@ -19827,8 +19693,6 @@ impl __tree_u64_less_u64_allocator_u64 {
             return pair_552f::new_3fdd(end, &raw mut (*end).__left_);
         }
         let mut node_ptr = Self::__root_ptr(this);
-        let transparent = __as_transparent_u64_less_u64_0(*Self::value_comp(this));
-        let comp = __lazy_synth_three_way_comparator_less_u64_u64::new(transparent);
         loop {
             let comp_res =
                 __lazy_synth_three_way_comparator_less_u64_u64::call(*__v, *__tree_node_u64_void_ptr::__get_value(nd));
@@ -19859,8 +19723,6 @@ impl __tree_usize_less_usize_b382 {
             return pair_552f::new_3fdd(end, &raw mut (*end).__left_);
         }
         let mut node_ptr = Self::__root_ptr(this);
-        let transparent = __as_transparent_usize_less_usize_0(*Self::value_comp(this));
-        let comp = __lazy_synth_three_way_comparator_less_usize_usize::new(transparent);
         loop {
             let comp_res = __lazy_synth_three_way_comparator_less_usize_usize::call(
                 *__v,
@@ -19893,8 +19755,6 @@ impl __tree_u16_less_u16_allocator_u16 {
             return pair_552f::new_3fdd(end, &raw mut (*end).__left_);
         }
         let mut node_ptr = Self::__root_ptr(this);
-        let transparent = __as_transparent_u16_less_u16_0(*Self::value_comp(this));
-        let comp = __lazy_synth_three_way_comparator_less_u16_u16::new(transparent);
         loop {
             let comp_res =
                 __lazy_synth_three_way_comparator_less_u16_u16::call(*__v, *__tree_node_u16_void_ptr::__get_value(nd));
@@ -22920,7 +22780,6 @@ impl __tree_6390 {
     pub unsafe fn erase(this: *mut Self, __p: __tree_const_iterator_5da7) -> __tree_iterator_730f {
         let np = __tree_const_iterator_5da7::__get_np(&raw const __p);
         let r = Self::__remove_node_pointer(this, np);
-        let na: *mut ZoneAllocator_5546 = Self::__node_alloc(this);
         r
     }
 }
@@ -22929,7 +22788,6 @@ impl __tree_d0de {
     pub unsafe fn erase(this: *mut Self, __p: __tree_const_iterator_c4c2) -> __tree_iterator_8063 {
         let np = __tree_const_iterator_c4c2::__get_np(&raw const __p);
         let r = Self::__remove_node_pointer(this, np);
-        let na: *mut ZoneAllocator_5bdf = Self::__node_alloc(this);
         r
     }
 }
@@ -23112,7 +22970,6 @@ impl __tree_6cd1 {
 impl __tree_i32_less_i32_allocator_i32 {
     pub unsafe fn __count_unique_i32(this: *const Self, __k: *const i32) -> usize {
         let mut rt_ = Self::__root(this);
-        let comp = __lazy_synth_three_way_comparator_less_i32_i32_i32::new(*Self::value_comp_const(this));
         while !rt_.is_null() {
             let comp_res = __lazy_synth_three_way_comparator_less_i32_i32_i32::call(
                 *__k,

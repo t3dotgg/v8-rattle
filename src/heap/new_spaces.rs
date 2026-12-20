@@ -46,9 +46,7 @@ use crate::src::heap::memory_chunk_layout::MemoryChunkLayout;
 use crate::src::heap::mutable_page::MutablePage;
 use crate::src::heap::normal_page::NormalPage;
 use crate::src::heap::paged_spaces::PagedSpaceBase;
-use crate::src::heap::spaces::{
-    ConstPageIterator, ObjectIterator, ObjectIterator_TYPE_INFO, PageIterator, PageRange, Space, SpaceWithLinearArea,
-};
+use crate::src::heap::spaces::{ConstPageIterator, ObjectIterator, PageIterator, PageRange, Space, SpaceWithLinearArea};
 use crate::src::heap::zapping::{ShouldZapGarbage, ZapBlock, ZapValue};
 use crate::src::objects::casting::SbxCast_NormalPage_MutablePage;
 use crate::src::objects::heap_object::{HeapObject, IsFreeSpaceOrFiller};
@@ -338,7 +336,7 @@ impl SemiSpace {
     }
 
     pub unsafe fn AdvancePage(this: *mut Self, target_capacity: usize) -> bool {
-        let mut next_page = std::ptr::null_mut::<NormalPage>();
+        let mut next_page: *mut NormalPage;
         if !(*this).current_page_.is_null() {
             next_page = NormalPage::next_page((*this).current_page_);
         } else {
@@ -442,7 +440,7 @@ impl NewSpace {
         BasePage::set_will_be_promoted(page as *mut BasePage, false);
         BasePage::set_never_allocate_on_chunk(page as *mut BasePage, false);
         ((**(this as *const *const NewSpace_vtable)).RemovePage)(this, page);
-        let new_page = NormalPage::ConvertNewToOld(page, free_mode);
+        NormalPage::ConvertNewToOld(page, free_mode);
     }
 }
 
@@ -1138,12 +1136,6 @@ impl SemiSpace {
     }
 }
 
-pub static SemiSpaceObjectIterator_TYPE_INFO: rt::Const<rt::TypeInfo<*const rt::TypeInfo>> =
-    rt::Const::new(rt::TypeInfo::with_base(
-        c"N2v88internal23SemiSpaceObjectIteratorE",
-        ObjectIterator_TYPE_INFO.p() as *const rt::TypeInfo,
-    ));
-
 // A SemiSpaceObjectIterator is an ObjectIterator that iterates over the active
 // semispace of the heap's new space.
 #[repr(C)]
@@ -1165,7 +1157,7 @@ pub struct SemiSpaceObjectIterator_vtable {
 pub static SemiSpaceObjectIterator_VTABLE: rt::Const<(rt::VTable<SemiSpaceObjectIterator_vtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: SemiSpaceObjectIterator_TYPE_INFO.p() as *const rt::TypeInfo,
+        type_info: std::ptr::null(),
         slots: SemiSpaceObjectIterator_vtable {
             destroy: SemiSpaceObjectIterator::dtor,
             delete: |p0| unsafe {

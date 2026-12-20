@@ -3392,7 +3392,6 @@ impl AstRawStringMap {
 impl TemplateHashMapImpl_isize_u32_a66c {
     pub unsafe fn Resize(this: *mut Self) {
         let old_map = (*this).impl_.map_;
-        let old_capacity = Self::capacity(this);
         let mut n = Self::occupancy(this);
         // Allocate larger map.
         Self::Initialize(this, Self::capacity(this).wrapping_mul(2));
@@ -3441,7 +3440,6 @@ impl TemplateHashMapImpl_usize_u32_07f9 {
 impl TemplateHashMapImpl_usize_3d41 {
     pub unsafe fn Resize(this: *mut Self) {
         let old_map = (*this).impl_.map_;
-        let old_capacity = Self::capacity(this);
         let mut n = Self::occupancy(this);
         // Allocate larger map.
         Self::Initialize(this, Self::capacity(this).wrapping_mul(2));
@@ -3472,7 +3470,6 @@ impl TemplateHashMapImpl_usize_3d41 {
 impl TemplateHashMapImpl_Handle_Name_i32_54ca {
     pub unsafe fn Resize(this: *mut Self) {
         let old_map = (*this).impl_.map_;
-        let old_capacity = Self::capacity(this);
         let mut n = Self::occupancy(this);
         // Allocate larger map.
         Self::Initialize(this, Self::capacity(this).wrapping_mul(2));
@@ -3494,7 +3491,6 @@ impl TemplateHashMapImpl_Handle_Name_i32_54ca {
 impl TemplateHashMapImpl_c966 {
     pub unsafe fn Resize(this: *mut Self) {
         let old_map = (*this).impl_.map_;
-        let old_capacity = Self::capacity(this);
         let mut n = Self::occupancy(this);
         // Allocate larger map.
         Self::Initialize(this, Self::capacity(this).wrapping_mul(2));
@@ -3516,7 +3512,6 @@ impl TemplateHashMapImpl_c966 {
 impl TemplateHashMapImpl_Literal_ptr_i32_fa46 {
     pub unsafe fn Resize(this: *mut Self) {
         let old_map = (*this).impl_.map_;
-        let old_capacity = Self::capacity(this);
         let mut n = Self::occupancy(this);
         // Allocate larger map.
         Self::Initialize(this, Self::capacity(this).wrapping_mul(2));
@@ -3602,7 +3597,6 @@ impl TemplateHashMapImpl_void_ptr_97a1 {
 impl TemplateHashMapImpl_void_ptr_9024 {
     pub unsafe fn Resize(this: *mut Self) {
         let old_map = (*this).impl_.map_;
-        let old_capacity = Self::capacity(this);
         let mut n = Self::occupancy(this);
         // Allocate larger map.
         Self::Initialize(this, Self::capacity(this).wrapping_mul(2));
@@ -3669,7 +3663,6 @@ impl TemplateHashMapImpl_void_ptr_9936 {
 impl TemplateHashMapImpl_void_ptr_3292 {
     pub unsafe fn Resize(this: *mut Self) {
         let old_map = (*this).impl_.map_;
-        let old_capacity = Self::capacity(this);
         let mut n = Self::occupancy(this);
         // Allocate larger map.
         Self::Initialize(this, Self::capacity(this).wrapping_mul(2));

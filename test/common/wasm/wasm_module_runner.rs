@@ -164,12 +164,11 @@ pub unsafe fn GetExportedFunction(
     instance: DirectHandle_WasmInstanceObject,
     name: *const i8,
 ) -> MaybeDirectHandle_WasmExportedFunction {
-    let mut exports_object = DirectHandle_JSObject::new();
     let exports = DirectHandle_Name::new_String_(Factory::InternalizeUtf8String(
         Isolate::factory(isolate),
         string_view { __data_: c"exports".as_ptr(), __size_: 7 },
     ));
-    exports_object = DirectHandle_JSObject::new_JSObject(Cast_JSObject_Object_Handle(
+    let exports_object: DirectHandle_JSObject = DirectHandle_JSObject::new_JSObject(Cast_JSObject_Object_Handle(
         JSReceiver::GetProperty_DirectHandle_Name(
             isolate,
             DirectHandle_JSReceiver::new_WasmInstanceObject(instance),

@@ -586,8 +586,8 @@ impl NamespaceConstantInstruction {
             Stack_const_Type_ptr::PushMany(stack, {
                 rt::ok!(LowerType(t_1.p(), Value::type_((*this).constant as *const Value)));
                 t_1.live()
-            })
-        };
+            });
+        }
     }
 
     pub unsafe fn RecomputeDefinitionLocations(
@@ -650,8 +650,8 @@ impl InstructionBase {
                             PositionAsString(t_1.p(), (*this).pos);
                             t_1.live()
                         },
-                    )
-                };
+                    );
+                }
                 {
                     rt::temp!(t_2, string);
                     *current = TypeOracle::GetTopType(
@@ -705,8 +705,8 @@ impl CallIntrinsicInstruction {
             Stack_const_Type_ptr::PushMany(stack, {
                 rt::ok!(LowerType(t_1.p(), (*Callable::signature((*this).intrinsic as *const Callable)).return_type));
                 t_1.live()
-            })
-        };
+            });
+        }
     }
 
     pub unsafe fn RecomputeDefinitionLocations(
@@ -724,8 +724,8 @@ impl CallIntrinsicInstruction {
         {
             rt::temp!(t_1, vector_DefinitionLocation);
             Stack_DefinitionLocation::PopMany(t_1.p(), locations, vector_const_Type_ptr::size(parameter_types));
-            t_1.live()
-        };
+            t_1.live();
+        }
         let mut i: usize = 0;
         while i < rt::ok!(Self::GetValueDefinitionCount(this)) {
             Stack_DefinitionLocation::Push(
@@ -830,8 +830,8 @@ impl CallCsaMacroInstruction {
             Stack_const_Type_ptr::PushMany(stack, {
                 rt::ok!(LowerType(t_1.p(), (*Callable::signature((*this).macro_ as *const Callable)).return_type));
                 t_1.live()
-            })
-        };
+            });
+        }
     }
 
     pub unsafe fn RecomputeDefinitionLocations(
@@ -849,8 +849,8 @@ impl CallCsaMacroInstruction {
         {
             rt::temp!(t_1, vector_DefinitionLocation);
             Stack_DefinitionLocation::PopMany(t_1.p(), locations, vector_const_Type_ptr::size(parameter_types));
-            t_1.live()
-        };
+            t_1.live();
+        }
         if (*this).catch_block.to_bool() {
             Stack_DefinitionLocation::Push(
                 locations,
@@ -970,8 +970,8 @@ impl CallCsaMacroAndBranchInstruction {
                             .types
                         ));
                         t_1.live()
-                    })
-                };
+                    });
+                }
                 rt::ok!(Block::SetInputTypes(
                     *vector_Block_ptr::op_index_const(&raw const (*this).label_blocks, i),
                     continuation_stack
@@ -1002,8 +1002,8 @@ impl CallCsaMacroAndBranchInstruction {
                 Stack_const_Type_ptr::PushMany(return_stack, {
                     rt::ok!(LowerType(t_2.p(), (*Callable::signature((*this).macro_ as *const Callable)).return_type));
                     t_2.live()
-                })
-            };
+                });
+            }
             if op_eq_Block_ptr((*this).return_continuation, nullopt) {
                 {
                     torque_ReportError_i8_array_ref_i8_array_ref_95_feafb(
@@ -1041,8 +1041,8 @@ impl CallCsaMacroAndBranchInstruction {
         {
             rt::temp!(t_1, vector_DefinitionLocation);
             Stack_DefinitionLocation::PopMany(t_1.p(), locations, vector_const_Type_ptr::size(parameter_types));
-            t_1.live()
-        };
+            t_1.live();
+        }
         let mut label_index: usize = 0;
         while label_index < vector_Block_ptr::size(&raw const (*this).label_blocks) {
             let count = rt::ok!(Self::GetLabelValueDefinitionCount(this, label_index));
@@ -1057,8 +1057,8 @@ impl CallCsaMacroAndBranchInstruction {
             {
                 rt::temp!(t_2, vector_DefinitionLocation);
                 Stack_DefinitionLocation::PopMany(t_2.p(), locations, count);
-                t_2.live()
-            };
+                t_2.live();
+            }
             label_index = label_index.wrapping_add(1);
         }
         if (*this).catch_block.to_bool() {
@@ -1088,8 +1088,8 @@ impl CallCsaMacroAndBranchInstruction {
                 {
                     rt::temp!(t_3, vector_DefinitionLocation);
                     Stack_DefinitionLocation::PopMany(t_3.p(), locations, count);
-                    t_3.live()
-                };
+                    t_3.live();
+                }
             }
         }
     }
@@ -1242,8 +1242,8 @@ impl CallBuiltinInstruction {
             Stack_const_Type_ptr::PushMany(stack, {
                 rt::ok!(LowerType(t_2.p(), (*Callable::signature((*this).builtin as *const Callable)).return_type));
                 t_2.live()
-            })
-        };
+            });
+        }
     }
 
     pub unsafe fn RecomputeDefinitionLocations(
@@ -1254,8 +1254,8 @@ impl CallBuiltinInstruction {
         {
             rt::temp!(t_1, vector_DefinitionLocation);
             Stack_DefinitionLocation::PopMany(t_1.p(), locations, (*this).argc);
-            t_1.live()
-        };
+            t_1.live();
+        }
         if (*this).catch_block.to_bool() {
             Stack_DefinitionLocation::Push(
                 locations,
@@ -1334,8 +1334,8 @@ impl CallBuiltinPointerInstruction {
             Stack_const_Type_ptr::PushMany(stack, {
                 rt::ok!(LowerType(t_2.p(), BuiltinPointerType::return_type(f)));
                 t_2.live()
-            })
-        };
+            });
+        }
     }
 
     pub unsafe fn RecomputeDefinitionLocations(
@@ -1346,8 +1346,8 @@ impl CallBuiltinPointerInstruction {
         {
             rt::temp!(t_1, vector_DefinitionLocation);
             Stack_DefinitionLocation::PopMany(t_1.p(), locations, (*this).argc.wrapping_add(1));
-            t_1.live()
-        };
+            t_1.live();
+        }
         let mut i: usize = 0;
         while i < rt::ok!(Self::GetValueDefinitionCount(this)) {
             Stack_DefinitionLocation::Push(locations, Self::GetValueDefinition(this, i));
@@ -1437,8 +1437,8 @@ impl CallRuntimeInstruction {
                 Stack_const_Type_ptr::PushMany(stack, {
                     rt::ok!(LowerType(t_2.p(), return_type));
                     t_2.live()
-                })
-            };
+                });
+            }
         }
     }
 
@@ -1450,8 +1450,8 @@ impl CallRuntimeInstruction {
         {
             rt::temp!(t_1, vector_DefinitionLocation);
             Stack_DefinitionLocation::PopMany(t_1.p(), locations, (*this).argc);
-            t_1.live()
-        };
+            t_1.live();
+        }
         if (*this).catch_block.to_bool() {
             Stack_DefinitionLocation::Push(
                 locations,
@@ -1664,8 +1664,8 @@ impl ReturnInstruction {
         {
             rt::temp!(t_1, vector_DefinitionLocation);
             Stack_DefinitionLocation::PopMany(t_1.p(), locations, (*this).count);
-            t_1.live()
-        };
+            t_1.live();
+        }
     }
 }
 
@@ -1854,8 +1854,8 @@ impl MakeLazyNodeInstruction {
         {
             rt::temp!(t_1, vector_DefinitionLocation);
             Stack_DefinitionLocation::PopMany(t_1.p(), locations, vector_const_Type_ptr::size(parameter_types));
-            t_1.live()
-        };
+            t_1.live();
+        }
         Stack_DefinitionLocation::Push(locations, Self::GetValueDefinition(this));
     }
 

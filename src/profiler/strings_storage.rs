@@ -84,19 +84,18 @@ impl StringsStorage {
         SmallVector_i8_128::ctor(utf8_buffer);
         let _utf8_buffer = rt::guard(utf8_buffer);
         SmallVector_i8_128::resize_no_init(utf8_buffer, capacity.wrapping_add(1));
-        let mut bytes_written: usize = 0;
-        if AstRawString::is_one_byte(src) {
+        let bytes_written: usize = if AstRawString::is_one_byte(src) {
             // Characters in 0x80..0xFF need to be expanded to two bytes in UTF-8.
-            bytes_written = Utf8::Encode_u8(
+            Utf8::Encode_u8(
                 Vector_const_u8::new_u8_ptr(AstRawString::raw_data(src), AstRawString::length(src) as usize),
                 SmallVector_i8_128::data(utf8_buffer),
                 capacity,
                 false,
                 true,
             )
-            .bytes_written;
+            .bytes_written
         } else {
-            bytes_written = Utf8::Encode_u16(
+            Utf8::Encode_u16(
                 Vector_const_u16::new_u16_ptr(
                     AstRawString::raw_data(src) as *const u16,
                     AstRawString::length(src) as usize,
@@ -106,8 +105,8 @@ impl StringsStorage {
                 false,
                 true,
             )
-            .bytes_written;
-        }
+            .bytes_written
+        };
         *SmallVector_i8_128::op_index(utf8_buffer, bytes_written) = 0;
         let _guard = rt::scoped(MutexGuard::new(&raw mut (*this).mutex_));
         let entry = Self::GetEntry(this, SmallVector_i8_128::data(utf8_buffer), bytes_written);

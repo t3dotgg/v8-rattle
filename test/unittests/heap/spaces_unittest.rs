@@ -171,8 +171,8 @@ impl TestMemoryAllocatorScope {
                 max_capacity,
             );
             let a_1 = t_2.live();
-            unique_ptr_MemoryAllocator::op_assign(&raw mut (*Isolate::heap(isolate)).memory_allocator_, a_1)
-        };
+            unique_ptr_MemoryAllocator::op_assign(&raw mut (*Isolate::heap(isolate)).memory_allocator_, a_1);
+        }
         if !page_allocator.is_null() {
             (*(*Isolate::heap(isolate)).memory_allocator_.op_arrow()).data_page_allocator_ = page_allocator;
         }
@@ -3462,9 +3462,8 @@ impl SpacesTest_ComputeDiscardMemoryAreas_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut discard_area = optional_AddressRegion::new();
         let page_size = MemoryAllocator::GetCommitPageSize() as usize;
-        discard_area = Sweeper::ComputeDiscardMemoryArea(0, 0);
+        let mut discard_area: optional_AddressRegion = Sweeper::ComputeDiscardMemoryArea(0, 0);
         rt::check!(!optional_AddressRegion::to_bool(&raw const discard_area), V8_Fatal, c"!discard_area");
         discard_area = Sweeper::ComputeDiscardMemoryArea(0, page_size);
         let _cmp = CmpEQImpl_usize_i32((*optional_AddressRegion::op_arrow(&raw mut discard_area)).begin(), 0);
@@ -4101,7 +4100,7 @@ impl SpacesTestWithSmallHeap_OldLargeObjectSpace_Test {
                 ),
             );
             rt::check!(_cmp, V8_Fatal, c"0 == MainAllocator::GetFillToAlign( ho.address(), HeapObject::RequiredAlignment(lo->identity(), map))");
-            let keep_alive = DirectHandle_HeapObject::new_Tagged_HeapObject_Isolate_ptr(ho, isolate);
+            DirectHandle_HeapObject::new_Tagged_HeapObject_Isolate_ptr(ho, isolate);
         }
         let _cmp = CmpLTImpl_i32_usize(0, successful_allocations);
         rt::check!(_cmp, V8_Fatal, c"0 < successful_allocations");

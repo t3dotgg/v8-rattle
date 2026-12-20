@@ -290,8 +290,8 @@ impl SyntaxChecker {
                 {
                     rt::temp!(t_2, string);
                     ToStdString(t_2.p(), isolate, TryCatch::Exception(try_catch));
-                    string::__Cr_op_assign_string_ref_7549b(text_message, t_2.live())
-                };
+                    string::__Cr_op_assign_string_ref_7549b(text_message, t_2.live());
+                }
                 if !v8_message.base.base.IsEmpty() {
                     let line: i32 =
                         Message::GetLineNumber(Local_Message::op_arrow(&raw const v8_message), context).FromMaybe(&0);
@@ -306,8 +306,8 @@ impl SyntaxChecker {
                             c"%d:%d: %s".as_ptr(),
                             rt::va!(line, column, string::c_str(text_message)),
                         );
-                        string::__Cr_op_assign_string_ref_7549b(text_message, t_3.live())
-                    };
+                        string::__Cr_op_assign_string_ref_7549b(text_message, t_3.live());
+                    }
                 }
             }
             string::__Cr_op_assign_string_ref_d0e05(message, text_message);

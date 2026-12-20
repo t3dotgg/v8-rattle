@@ -409,8 +409,8 @@ impl Table64DecodingTest_TableLimitLEB64_Test {
                     __size_: 11,
                 },
             );
-            Result__shared_ptr_WasmModule::op_assign(&raw mut module, t_19.live())
-        };
+            Result__shared_ptr_WasmModule::op_assign(&raw mut module, t_19.live());
+        }
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(Result__shared_ptr_WasmModule::ok(&raw const module)),
@@ -636,8 +636,8 @@ impl Table64DecodingTest_TableLimitLEB64_Test {
                     __size_: 10,
                 },
             );
-            Result__shared_ptr_WasmModule::op_assign(&raw mut module, t_42.live())
-        };
+            Result__shared_ptr_WasmModule::op_assign(&raw mut module, t_42.live());
+        }
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(Result__shared_ptr_WasmModule::ok(&raw const module)),
@@ -851,8 +851,8 @@ impl Table64DecodingTest_TableLimitLEB64_Test {
                     __size_: 25,
                 },
             );
-            Result__shared_ptr_WasmModule::op_assign(&raw mut module, t_62.live())
-        };
+            Result__shared_ptr_WasmModule::op_assign(&raw mut module, t_62.live());
+        }
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(Result__shared_ptr_WasmModule::ok(&raw const module)),
@@ -1079,8 +1079,8 @@ impl Table64DecodingTest_TableLimitLEB64_Test {
                     __size_: 11,
                 },
             );
-            Result__shared_ptr_WasmModule::op_assign(&raw mut module, t_85.live())
-        };
+            Result__shared_ptr_WasmModule::op_assign(&raw mut module, t_85.live());
+        }
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(Result__shared_ptr_WasmModule::ok(&raw const module)),
@@ -1312,8 +1312,8 @@ impl Table64DecodingTest_TableLimitLEB64_Test {
                     __size_: 16,
                 },
             );
-            Result__shared_ptr_WasmModule::op_assign(&raw mut module, t_108.live())
-        };
+            Result__shared_ptr_WasmModule::op_assign(&raw mut module, t_108.live());
+        }
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(Result__shared_ptr_WasmModule::ok(&raw const module)),
@@ -2043,8 +2043,8 @@ impl Table64DecodingTest_ImportedTable64_Test {
                     __size_: 20,
                 },
             );
-            Result__shared_ptr_WasmModule::op_assign(&raw mut module, t_19.live())
-        };
+            Result__shared_ptr_WasmModule::op_assign(&raw mut module, t_19.live());
+        }
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(Result__shared_ptr_WasmModule::ok(&raw const module)),
@@ -2280,8 +2280,8 @@ impl Table64DecodingTest_ImportedTable64_Test {
                     __size_: 20,
                 },
             );
-            Result__shared_ptr_WasmModule::op_assign(&raw mut module, t_42.live())
-        };
+            Result__shared_ptr_WasmModule::op_assign(&raw mut module, t_42.live());
+        }
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(Result__shared_ptr_WasmModule::ok(&raw const module)),
@@ -2522,8 +2522,8 @@ impl Table64DecodingTest_ImportedTable64_Test {
                     __size_: 25,
                 },
             );
-            Result__shared_ptr_WasmModule::op_assign(&raw mut module, t_65.live())
-        };
+            Result__shared_ptr_WasmModule::op_assign(&raw mut module, t_65.live());
+        }
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(Result__shared_ptr_WasmModule::ok(&raw const module)),

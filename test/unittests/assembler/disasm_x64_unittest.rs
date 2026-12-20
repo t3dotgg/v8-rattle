@@ -1434,7 +1434,7 @@ impl DisasmX64Test_DisasmX64_Test {
             internal_TestWithIsolate::isolate(this as *const internal_TestWithIsolate),
             &raw mut desc,
         );
-        let code: Handle_Code = {
+        {
             rt::local!(t_92, Factory_CodeBuilder);
             Factory_CodeBuilder::ctor(
                 t_92,
@@ -1442,8 +1442,8 @@ impl DisasmX64Test_DisasmX64_Test {
                 &raw const desc,
                 code_kind::FOR_TESTING,
             );
-            Factory_CodeBuilder::Build(t_92)
-        };
+            Factory_CodeBuilder::Build(t_92);
+        }
     }
 }
 
@@ -5355,8 +5355,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE_Test {
         {
             rt::temp!(t_40, string);
             DisassemblerTester::InstructionDecode(t_40.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_40.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_40.live());
+        }
         {
             rt::temp!(t_41, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -5366,8 +5366,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_41.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_41.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"unpcklps xmm1,[rbx+rcx*4+0x2710]".as_ptr());
@@ -5380,8 +5380,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE_Test {
         {
             rt::temp!(t_43, string);
             DisassemblerTester::InstructionDecode(t_43.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_43.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_43.live());
+        }
         {
             rt::temp!(t_44, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -5391,8 +5391,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_44.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_44.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"andps xmm1,xmm0".as_ptr());
@@ -5401,8 +5401,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE_Test {
         {
             rt::temp!(t_45, string);
             DisassemblerTester::InstructionDecode(t_45.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_45.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_45.live());
+        }
         {
             rt::temp!(t_46, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -5412,8 +5412,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_46.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_46.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"andps xmm1,[rbx+rcx*4+0x2710]".as_ptr());
@@ -5426,8 +5426,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE_Test {
         {
             rt::temp!(t_48, string);
             DisassemblerTester::InstructionDecode(t_48.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_48.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_48.live());
+        }
         {
             rt::temp!(t_49, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -5437,8 +5437,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_49.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_49.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"andnps xmm1,xmm0".as_ptr());
@@ -5447,8 +5447,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE_Test {
         {
             rt::temp!(t_50, string);
             DisassemblerTester::InstructionDecode(t_50.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_50.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_50.live());
+        }
         {
             rt::temp!(t_51, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -5458,8 +5458,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_51.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_51.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"andnps xmm1,[rbx+rcx*4+0x2710]".as_ptr());
@@ -5472,8 +5472,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE_Test {
         {
             rt::temp!(t_53, string);
             DisassemblerTester::InstructionDecode(t_53.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_53.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_53.live());
+        }
         {
             rt::temp!(t_54, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -5483,8 +5483,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_54.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_54.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"orps xmm1,xmm0".as_ptr());
@@ -5493,8 +5493,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE_Test {
         {
             rt::temp!(t_55, string);
             DisassemblerTester::InstructionDecode(t_55.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_55.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_55.live());
+        }
         {
             rt::temp!(t_56, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -5504,8 +5504,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_56.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_56.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"orps xmm1,[rbx+rcx*4+0x2710]".as_ptr());
@@ -5518,8 +5518,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE_Test {
         {
             rt::temp!(t_58, string);
             DisassemblerTester::InstructionDecode(t_58.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_58.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_58.live());
+        }
         {
             rt::temp!(t_59, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -5529,8 +5529,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_59.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_59.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"xorps xmm1,xmm0".as_ptr());
@@ -5539,8 +5539,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE_Test {
         {
             rt::temp!(t_60, string);
             DisassemblerTester::InstructionDecode(t_60.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_60.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_60.live());
+        }
         {
             rt::temp!(t_61, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -5550,8 +5550,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_61.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_61.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"xorps xmm1,[rbx+rcx*4+0x2710]".as_ptr());
@@ -5564,8 +5564,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE_Test {
         {
             rt::temp!(t_63, string);
             DisassemblerTester::InstructionDecode(t_63.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_63.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_63.live());
+        }
         {
             rt::temp!(t_64, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -5575,8 +5575,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_64.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_64.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"addps xmm1,xmm0".as_ptr());
@@ -5585,8 +5585,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE_Test {
         {
             rt::temp!(t_65, string);
             DisassemblerTester::InstructionDecode(t_65.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_65.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_65.live());
+        }
         {
             rt::temp!(t_66, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -5596,8 +5596,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_66.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_66.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"addps xmm1,[rbx+rcx*4+0x2710]".as_ptr());
@@ -5610,8 +5610,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE_Test {
         {
             rt::temp!(t_68, string);
             DisassemblerTester::InstructionDecode(t_68.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_68.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_68.live());
+        }
         {
             rt::temp!(t_69, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -5621,8 +5621,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_69.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_69.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"mulps xmm1,xmm0".as_ptr());
@@ -5631,8 +5631,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE_Test {
         {
             rt::temp!(t_70, string);
             DisassemblerTester::InstructionDecode(t_70.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_70.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_70.live());
+        }
         {
             rt::temp!(t_71, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -5642,8 +5642,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_71.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_71.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"mulps xmm1,[rbx+rcx*4+0x2710]".as_ptr());
@@ -5656,8 +5656,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE_Test {
         {
             rt::temp!(t_73, string);
             DisassemblerTester::InstructionDecode(t_73.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_73.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_73.live());
+        }
         {
             rt::temp!(t_74, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -5667,8 +5667,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_74.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_74.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"subps xmm1,xmm0".as_ptr());
@@ -5677,8 +5677,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE_Test {
         {
             rt::temp!(t_75, string);
             DisassemblerTester::InstructionDecode(t_75.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_75.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_75.live());
+        }
         {
             rt::temp!(t_76, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -5688,8 +5688,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_76.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_76.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"subps xmm1,[rbx+rcx*4+0x2710]".as_ptr());
@@ -5702,8 +5702,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE_Test {
         {
             rt::temp!(t_78, string);
             DisassemblerTester::InstructionDecode(t_78.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_78.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_78.live());
+        }
         {
             rt::temp!(t_79, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -5713,8 +5713,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_79.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_79.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"minps xmm1,xmm0".as_ptr());
@@ -5723,8 +5723,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE_Test {
         {
             rt::temp!(t_80, string);
             DisassemblerTester::InstructionDecode(t_80.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_80.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_80.live());
+        }
         {
             rt::temp!(t_81, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -5734,8 +5734,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_81.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_81.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"minps xmm1,[rbx+rcx*4+0x2710]".as_ptr());
@@ -5748,8 +5748,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE_Test {
         {
             rt::temp!(t_83, string);
             DisassemblerTester::InstructionDecode(t_83.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_83.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_83.live());
+        }
         {
             rt::temp!(t_84, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -5759,8 +5759,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_84.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_84.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"divps xmm1,xmm0".as_ptr());
@@ -5769,8 +5769,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE_Test {
         {
             rt::temp!(t_85, string);
             DisassemblerTester::InstructionDecode(t_85.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_85.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_85.live());
+        }
         {
             rt::temp!(t_86, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -5780,8 +5780,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_86.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_86.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"divps xmm1,[rbx+rcx*4+0x2710]".as_ptr());
@@ -5794,8 +5794,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE_Test {
         {
             rt::temp!(t_88, string);
             DisassemblerTester::InstructionDecode(t_88.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_88.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_88.live());
+        }
         {
             rt::temp!(t_89, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -5805,8 +5805,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_89.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_89.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"maxps xmm1,xmm0".as_ptr());
@@ -5815,8 +5815,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE_Test {
         {
             rt::temp!(t_90, string);
             DisassemblerTester::InstructionDecode(t_90.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_90.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_90.live());
+        }
         {
             rt::temp!(t_91, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -5826,8 +5826,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_91.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_91.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"maxps xmm1,[rbx+rcx*4+0x2710]".as_ptr());
@@ -5840,8 +5840,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE_Test {
         {
             rt::temp!(t_93, string);
             DisassemblerTester::InstructionDecode(t_93.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_93.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_93.live());
+        }
         {
             rt::temp!(t_94, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -5851,8 +5851,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_94.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_94.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"sqrtps xmm1,xmm0".as_ptr());
@@ -5861,8 +5861,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE_Test {
         {
             rt::temp!(t_95, string);
             DisassemblerTester::InstructionDecode(t_95.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_95.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_95.live());
+        }
         {
             rt::temp!(t_96, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -5872,8 +5872,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_96.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_96.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"sqrtps xmm1,[rbx+rcx*4+0x2710]".as_ptr());
@@ -5886,8 +5886,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE_Test {
         {
             rt::temp!(t_98, string);
             DisassemblerTester::InstructionDecode(t_98.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_98.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_98.live());
+        }
         {
             rt::temp!(t_99, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -5897,8 +5897,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_99.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_99.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"rsqrtps xmm1,xmm0".as_ptr());
@@ -5907,8 +5907,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE_Test {
         {
             rt::temp!(t_100, string);
             DisassemblerTester::InstructionDecode(t_100.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_100.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_100.live());
+        }
         {
             rt::temp!(t_101, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -5918,8 +5918,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_101.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_101.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"rsqrtps xmm1,[rbx+rcx*4+0x2710]".as_ptr());
@@ -5932,8 +5932,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE_Test {
         {
             rt::temp!(t_103, string);
             DisassemblerTester::InstructionDecode(t_103.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_103.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_103.live());
+        }
         {
             rt::temp!(t_104, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -5943,8 +5943,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_104.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_104.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"rcpps xmm1,xmm0".as_ptr());
@@ -5953,8 +5953,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE_Test {
         {
             rt::temp!(t_105, string);
             DisassemblerTester::InstructionDecode(t_105.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_105.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_105.live());
+        }
         {
             rt::temp!(t_106, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -5964,8 +5964,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_106.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_106.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"rcpps xmm1,[rbx+rcx*4+0x2710]".as_ptr());
@@ -5978,8 +5978,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE_Test {
         {
             rt::temp!(t_108, string);
             DisassemblerTester::InstructionDecode(t_108.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_108.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_108.live());
+        }
         {
             rt::temp!(t_109, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -5989,8 +5989,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_109.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_109.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"cvtps2pd xmm1,xmm0".as_ptr());
@@ -5999,8 +5999,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE_Test {
         {
             rt::temp!(t_110, string);
             DisassemblerTester::InstructionDecode(t_110.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_110.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_110.live());
+        }
         {
             rt::temp!(t_111, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -6010,8 +6010,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_111.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_111.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"cvtps2pd xmm1,[rbx+rcx*4+0x2710]".as_ptr());
@@ -6024,8 +6024,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE_Test {
         {
             rt::temp!(t_113, string);
             DisassemblerTester::InstructionDecode(t_113.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_113.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_113.live());
+        }
         {
             rt::temp!(t_114, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -6035,8 +6035,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_114.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_114.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"cvtdq2ps xmm1,xmm0".as_ptr());
@@ -6045,8 +6045,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE_Test {
         {
             rt::temp!(t_115, string);
             DisassemblerTester::InstructionDecode(t_115.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_115.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_115.live());
+        }
         {
             rt::temp!(t_116, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -6056,8 +6056,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_116.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_116.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"cvtdq2ps xmm1,[rbx+rcx*4+0x2710]".as_ptr());
@@ -6070,8 +6070,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE_Test {
         {
             rt::temp!(t_118, string);
             DisassemblerTester::InstructionDecode(t_118.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_118.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_118.live());
+        }
         {
             rt::temp!(t_119, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -6081,8 +6081,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_119.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_119.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"sqrtss xmm1,xmm0".as_ptr());
@@ -6091,8 +6091,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE_Test {
         {
             rt::temp!(t_120, string);
             DisassemblerTester::InstructionDecode(t_120.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_120.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_120.live());
+        }
         {
             rt::temp!(t_121, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -6102,8 +6102,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_121.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_121.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"sqrtss xmm1,[rbx+rcx*4+0x2710]".as_ptr());
@@ -6116,8 +6116,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE_Test {
         {
             rt::temp!(t_123, string);
             DisassemblerTester::InstructionDecode(t_123.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_123.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_123.live());
+        }
         {
             rt::temp!(t_124, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -6127,8 +6127,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_124.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_124.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"addss xmm1,xmm0".as_ptr());
@@ -6137,8 +6137,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE_Test {
         {
             rt::temp!(t_125, string);
             DisassemblerTester::InstructionDecode(t_125.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_125.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_125.live());
+        }
         {
             rt::temp!(t_126, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -6148,8 +6148,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_126.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_126.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"addss xmm1,[rbx+rcx*4+0x2710]".as_ptr());
@@ -6162,8 +6162,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE_Test {
         {
             rt::temp!(t_128, string);
             DisassemblerTester::InstructionDecode(t_128.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_128.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_128.live());
+        }
         {
             rt::temp!(t_129, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -6173,8 +6173,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_129.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_129.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"mulss xmm1,xmm0".as_ptr());
@@ -6183,8 +6183,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE_Test {
         {
             rt::temp!(t_130, string);
             DisassemblerTester::InstructionDecode(t_130.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_130.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_130.live());
+        }
         {
             rt::temp!(t_131, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -6194,8 +6194,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_131.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_131.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"mulss xmm1,[rbx+rcx*4+0x2710]".as_ptr());
@@ -6208,8 +6208,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE_Test {
         {
             rt::temp!(t_133, string);
             DisassemblerTester::InstructionDecode(t_133.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_133.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_133.live());
+        }
         {
             rt::temp!(t_134, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -6219,8 +6219,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_134.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_134.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"cvtss2sd xmm1,xmm0".as_ptr());
@@ -6229,8 +6229,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE_Test {
         {
             rt::temp!(t_135, string);
             DisassemblerTester::InstructionDecode(t_135.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_135.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_135.live());
+        }
         {
             rt::temp!(t_136, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -6240,8 +6240,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_136.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_136.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"cvtss2sd xmm1,[rbx+rcx*4+0x2710]".as_ptr());
@@ -6254,8 +6254,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE_Test {
         {
             rt::temp!(t_138, string);
             DisassemblerTester::InstructionDecode(t_138.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_138.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_138.live());
+        }
         {
             rt::temp!(t_139, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -6265,8 +6265,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_139.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_139.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"subss xmm1,xmm0".as_ptr());
@@ -6275,8 +6275,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE_Test {
         {
             rt::temp!(t_140, string);
             DisassemblerTester::InstructionDecode(t_140.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_140.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_140.live());
+        }
         {
             rt::temp!(t_141, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -6286,8 +6286,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_141.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_141.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"subss xmm1,[rbx+rcx*4+0x2710]".as_ptr());
@@ -6300,8 +6300,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE_Test {
         {
             rt::temp!(t_143, string);
             DisassemblerTester::InstructionDecode(t_143.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_143.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_143.live());
+        }
         {
             rt::temp!(t_144, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -6311,8 +6311,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_144.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_144.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"minss xmm1,xmm0".as_ptr());
@@ -6321,8 +6321,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE_Test {
         {
             rt::temp!(t_145, string);
             DisassemblerTester::InstructionDecode(t_145.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_145.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_145.live());
+        }
         {
             rt::temp!(t_146, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -6332,8 +6332,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_146.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_146.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"minss xmm1,[rbx+rcx*4+0x2710]".as_ptr());
@@ -6346,8 +6346,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE_Test {
         {
             rt::temp!(t_148, string);
             DisassemblerTester::InstructionDecode(t_148.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_148.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_148.live());
+        }
         {
             rt::temp!(t_149, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -6357,8 +6357,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_149.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_149.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"divss xmm1,xmm0".as_ptr());
@@ -6367,8 +6367,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE_Test {
         {
             rt::temp!(t_150, string);
             DisassemblerTester::InstructionDecode(t_150.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_150.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_150.live());
+        }
         {
             rt::temp!(t_151, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -6378,8 +6378,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_151.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_151.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"divss xmm1,[rbx+rcx*4+0x2710]".as_ptr());
@@ -6392,8 +6392,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE_Test {
         {
             rt::temp!(t_153, string);
             DisassemblerTester::InstructionDecode(t_153.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_153.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_153.live());
+        }
         {
             rt::temp!(t_154, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -6403,8 +6403,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_154.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_154.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"maxss xmm1,xmm0".as_ptr());
@@ -6413,8 +6413,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE_Test {
         {
             rt::temp!(t_155, string);
             DisassemblerTester::InstructionDecode(t_155.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_155.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_155.live());
+        }
         {
             rt::temp!(t_156, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -6424,8 +6424,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_156.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_156.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"maxss xmm1,[rbx+rcx*4+0x2710]".as_ptr());
@@ -6438,8 +6438,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE_Test {
         {
             rt::temp!(t_158, string);
             DisassemblerTester::InstructionDecode(t_158.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_158.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_158.live());
+        }
         {
             rt::temp!(t_159, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -6449,8 +6449,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_159.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_159.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
     }
@@ -7034,8 +7034,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
         {
             rt::temp!(t_50, string);
             DisassemblerTester::InstructionDecode(t_50.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_50.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_50.live());
+        }
         {
             rt::temp!(t_51, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -7045,8 +7045,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_51.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_51.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"andpd xmm1,[rbx+rcx*4+0x2710]".as_ptr());
@@ -7059,8 +7059,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
         {
             rt::temp!(t_53, string);
             DisassemblerTester::InstructionDecode(t_53.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_53.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_53.live());
+        }
         {
             rt::temp!(t_54, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -7070,8 +7070,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_54.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_54.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"andnpd xmm1,xmm0".as_ptr());
@@ -7080,8 +7080,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
         {
             rt::temp!(t_55, string);
             DisassemblerTester::InstructionDecode(t_55.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_55.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_55.live());
+        }
         {
             rt::temp!(t_56, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -7091,8 +7091,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_56.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_56.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"andnpd xmm1,[rbx+rcx*4+0x2710]".as_ptr());
@@ -7105,8 +7105,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
         {
             rt::temp!(t_58, string);
             DisassemblerTester::InstructionDecode(t_58.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_58.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_58.live());
+        }
         {
             rt::temp!(t_59, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -7116,8 +7116,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_59.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_59.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"orpd xmm1,xmm0".as_ptr());
@@ -7126,8 +7126,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
         {
             rt::temp!(t_60, string);
             DisassemblerTester::InstructionDecode(t_60.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_60.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_60.live());
+        }
         {
             rt::temp!(t_61, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -7137,8 +7137,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_61.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_61.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"orpd xmm1,[rbx+rcx*4+0x2710]".as_ptr());
@@ -7151,8 +7151,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
         {
             rt::temp!(t_63, string);
             DisassemblerTester::InstructionDecode(t_63.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_63.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_63.live());
+        }
         {
             rt::temp!(t_64, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -7162,8 +7162,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_64.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_64.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"xorpd xmm1,xmm0".as_ptr());
@@ -7172,8 +7172,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
         {
             rt::temp!(t_65, string);
             DisassemblerTester::InstructionDecode(t_65.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_65.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_65.live());
+        }
         {
             rt::temp!(t_66, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -7183,8 +7183,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_66.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_66.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"xorpd xmm1,[rbx+rcx*4+0x2710]".as_ptr());
@@ -7197,8 +7197,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
         {
             rt::temp!(t_68, string);
             DisassemblerTester::InstructionDecode(t_68.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_68.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_68.live());
+        }
         {
             rt::temp!(t_69, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -7208,8 +7208,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_69.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_69.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"addpd xmm1,xmm0".as_ptr());
@@ -7218,8 +7218,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
         {
             rt::temp!(t_70, string);
             DisassemblerTester::InstructionDecode(t_70.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_70.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_70.live());
+        }
         {
             rt::temp!(t_71, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -7229,8 +7229,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_71.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_71.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"addpd xmm1,[rbx+rcx*4+0x2710]".as_ptr());
@@ -7243,8 +7243,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
         {
             rt::temp!(t_73, string);
             DisassemblerTester::InstructionDecode(t_73.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_73.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_73.live());
+        }
         {
             rt::temp!(t_74, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -7254,8 +7254,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_74.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_74.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"mulpd xmm1,xmm0".as_ptr());
@@ -7264,8 +7264,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
         {
             rt::temp!(t_75, string);
             DisassemblerTester::InstructionDecode(t_75.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_75.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_75.live());
+        }
         {
             rt::temp!(t_76, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -7275,8 +7275,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_76.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_76.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"mulpd xmm1,[rbx+rcx*4+0x2710]".as_ptr());
@@ -7289,8 +7289,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
         {
             rt::temp!(t_78, string);
             DisassemblerTester::InstructionDecode(t_78.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_78.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_78.live());
+        }
         {
             rt::temp!(t_79, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -7300,8 +7300,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_79.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_79.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"subpd xmm1,xmm0".as_ptr());
@@ -7310,8 +7310,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
         {
             rt::temp!(t_80, string);
             DisassemblerTester::InstructionDecode(t_80.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_80.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_80.live());
+        }
         {
             rt::temp!(t_81, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -7321,8 +7321,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_81.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_81.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"subpd xmm1,[rbx+rcx*4+0x2710]".as_ptr());
@@ -7335,8 +7335,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
         {
             rt::temp!(t_83, string);
             DisassemblerTester::InstructionDecode(t_83.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_83.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_83.live());
+        }
         {
             rt::temp!(t_84, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -7346,8 +7346,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_84.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_84.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"minpd xmm1,xmm0".as_ptr());
@@ -7356,8 +7356,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
         {
             rt::temp!(t_85, string);
             DisassemblerTester::InstructionDecode(t_85.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_85.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_85.live());
+        }
         {
             rt::temp!(t_86, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -7367,8 +7367,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_86.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_86.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"minpd xmm1,[rbx+rcx*4+0x2710]".as_ptr());
@@ -7381,8 +7381,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
         {
             rt::temp!(t_88, string);
             DisassemblerTester::InstructionDecode(t_88.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_88.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_88.live());
+        }
         {
             rt::temp!(t_89, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -7392,8 +7392,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_89.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_89.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"divpd xmm1,xmm0".as_ptr());
@@ -7402,8 +7402,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
         {
             rt::temp!(t_90, string);
             DisassemblerTester::InstructionDecode(t_90.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_90.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_90.live());
+        }
         {
             rt::temp!(t_91, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -7413,8 +7413,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_91.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_91.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"divpd xmm1,[rbx+rcx*4+0x2710]".as_ptr());
@@ -7427,8 +7427,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
         {
             rt::temp!(t_93, string);
             DisassemblerTester::InstructionDecode(t_93.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_93.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_93.live());
+        }
         {
             rt::temp!(t_94, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -7438,8 +7438,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_94.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_94.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"maxpd xmm1,xmm0".as_ptr());
@@ -7448,8 +7448,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
         {
             rt::temp!(t_95, string);
             DisassemblerTester::InstructionDecode(t_95.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_95.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_95.live());
+        }
         {
             rt::temp!(t_96, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -7459,8 +7459,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_96.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_96.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"maxpd xmm1,[rbx+rcx*4+0x2710]".as_ptr());
@@ -7473,8 +7473,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
         {
             rt::temp!(t_98, string);
             DisassemblerTester::InstructionDecode(t_98.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_98.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_98.live());
+        }
         {
             rt::temp!(t_99, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -7484,8 +7484,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_99.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_99.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"punpcklbw xmm1,xmm0".as_ptr());
@@ -7494,8 +7494,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
         {
             rt::temp!(t_100, string);
             DisassemblerTester::InstructionDecode(t_100.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_100.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_100.live());
+        }
         {
             rt::temp!(t_101, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -7505,8 +7505,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_101.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_101.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"punpcklbw xmm1,[rbx+rcx*4+0x2710]".as_ptr());
@@ -7519,8 +7519,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
         {
             rt::temp!(t_103, string);
             DisassemblerTester::InstructionDecode(t_103.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_103.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_103.live());
+        }
         {
             rt::temp!(t_104, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -7530,8 +7530,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_104.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_104.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"punpcklwd xmm1,xmm0".as_ptr());
@@ -7540,8 +7540,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
         {
             rt::temp!(t_105, string);
             DisassemblerTester::InstructionDecode(t_105.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_105.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_105.live());
+        }
         {
             rt::temp!(t_106, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -7551,8 +7551,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_106.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_106.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"punpcklwd xmm1,[rbx+rcx*4+0x2710]".as_ptr());
@@ -7565,8 +7565,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
         {
             rt::temp!(t_108, string);
             DisassemblerTester::InstructionDecode(t_108.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_108.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_108.live());
+        }
         {
             rt::temp!(t_109, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -7576,8 +7576,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_109.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_109.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"punpckldq xmm1,xmm0".as_ptr());
@@ -7586,8 +7586,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
         {
             rt::temp!(t_110, string);
             DisassemblerTester::InstructionDecode(t_110.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_110.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_110.live());
+        }
         {
             rt::temp!(t_111, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -7597,8 +7597,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_111.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_111.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"punpckldq xmm1,[rbx+rcx*4+0x2710]".as_ptr());
@@ -7611,8 +7611,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
         {
             rt::temp!(t_113, string);
             DisassemblerTester::InstructionDecode(t_113.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_113.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_113.live());
+        }
         {
             rt::temp!(t_114, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -7622,8 +7622,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_114.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_114.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"packsswb xmm1,xmm0".as_ptr());
@@ -7632,8 +7632,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
         {
             rt::temp!(t_115, string);
             DisassemblerTester::InstructionDecode(t_115.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_115.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_115.live());
+        }
         {
             rt::temp!(t_116, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -7643,8 +7643,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_116.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_116.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"packsswb xmm1,[rbx+rcx*4+0x2710]".as_ptr());
@@ -7657,8 +7657,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
         {
             rt::temp!(t_118, string);
             DisassemblerTester::InstructionDecode(t_118.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_118.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_118.live());
+        }
         {
             rt::temp!(t_119, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -7668,8 +7668,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_119.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_119.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"pcmpgtb xmm1,xmm0".as_ptr());
@@ -7678,8 +7678,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
         {
             rt::temp!(t_120, string);
             DisassemblerTester::InstructionDecode(t_120.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_120.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_120.live());
+        }
         {
             rt::temp!(t_121, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -7689,8 +7689,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_121.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_121.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"pcmpgtb xmm1,[rbx+rcx*4+0x2710]".as_ptr());
@@ -7703,8 +7703,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
         {
             rt::temp!(t_123, string);
             DisassemblerTester::InstructionDecode(t_123.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_123.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_123.live());
+        }
         {
             rt::temp!(t_124, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -7714,8 +7714,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_124.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_124.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"pcmpgtw xmm1,xmm0".as_ptr());
@@ -7724,8 +7724,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
         {
             rt::temp!(t_125, string);
             DisassemblerTester::InstructionDecode(t_125.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_125.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_125.live());
+        }
         {
             rt::temp!(t_126, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -7735,8 +7735,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_126.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_126.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"pcmpgtw xmm1,[rbx+rcx*4+0x2710]".as_ptr());
@@ -7749,8 +7749,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
         {
             rt::temp!(t_128, string);
             DisassemblerTester::InstructionDecode(t_128.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_128.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_128.live());
+        }
         {
             rt::temp!(t_129, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -7760,8 +7760,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_129.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_129.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"pcmpgtd xmm1,xmm0".as_ptr());
@@ -7770,8 +7770,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
         {
             rt::temp!(t_130, string);
             DisassemblerTester::InstructionDecode(t_130.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_130.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_130.live());
+        }
         {
             rt::temp!(t_131, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -7781,8 +7781,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_131.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_131.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"pcmpgtd xmm1,[rbx+rcx*4+0x2710]".as_ptr());
@@ -7795,8 +7795,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
         {
             rt::temp!(t_133, string);
             DisassemblerTester::InstructionDecode(t_133.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_133.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_133.live());
+        }
         {
             rt::temp!(t_134, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -7806,8 +7806,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_134.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_134.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"packuswb xmm1,xmm0".as_ptr());
@@ -7816,8 +7816,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
         {
             rt::temp!(t_135, string);
             DisassemblerTester::InstructionDecode(t_135.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_135.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_135.live());
+        }
         {
             rt::temp!(t_136, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -7827,8 +7827,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_136.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_136.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"packuswb xmm1,[rbx+rcx*4+0x2710]".as_ptr());
@@ -7841,8 +7841,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
         {
             rt::temp!(t_138, string);
             DisassemblerTester::InstructionDecode(t_138.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_138.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_138.live());
+        }
         {
             rt::temp!(t_139, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -7852,8 +7852,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_139.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_139.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"punpckhbw xmm1,xmm0".as_ptr());
@@ -7862,8 +7862,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
         {
             rt::temp!(t_140, string);
             DisassemblerTester::InstructionDecode(t_140.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_140.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_140.live());
+        }
         {
             rt::temp!(t_141, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -7873,8 +7873,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_141.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_141.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"punpckhbw xmm1,[rbx+rcx*4+0x2710]".as_ptr());
@@ -7887,8 +7887,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
         {
             rt::temp!(t_143, string);
             DisassemblerTester::InstructionDecode(t_143.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_143.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_143.live());
+        }
         {
             rt::temp!(t_144, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -7898,8 +7898,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_144.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_144.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"punpckhwd xmm1,xmm0".as_ptr());
@@ -7908,8 +7908,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
         {
             rt::temp!(t_145, string);
             DisassemblerTester::InstructionDecode(t_145.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_145.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_145.live());
+        }
         {
             rt::temp!(t_146, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -7919,8 +7919,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_146.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_146.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"punpckhwd xmm1,[rbx+rcx*4+0x2710]".as_ptr());
@@ -7933,8 +7933,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
         {
             rt::temp!(t_148, string);
             DisassemblerTester::InstructionDecode(t_148.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_148.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_148.live());
+        }
         {
             rt::temp!(t_149, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -7944,8 +7944,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_149.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_149.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"punpckhdq xmm1,xmm0".as_ptr());
@@ -7954,8 +7954,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
         {
             rt::temp!(t_150, string);
             DisassemblerTester::InstructionDecode(t_150.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_150.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_150.live());
+        }
         {
             rt::temp!(t_151, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -7965,8 +7965,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_151.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_151.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"punpckhdq xmm1,[rbx+rcx*4+0x2710]".as_ptr());
@@ -7979,8 +7979,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
         {
             rt::temp!(t_153, string);
             DisassemblerTester::InstructionDecode(t_153.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_153.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_153.live());
+        }
         {
             rt::temp!(t_154, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -7990,8 +7990,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_154.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_154.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"packssdw xmm1,xmm0".as_ptr());
@@ -8000,8 +8000,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
         {
             rt::temp!(t_155, string);
             DisassemblerTester::InstructionDecode(t_155.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_155.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_155.live());
+        }
         {
             rt::temp!(t_156, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -8011,8 +8011,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_156.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_156.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"packssdw xmm1,[rbx+rcx*4+0x2710]".as_ptr());
@@ -8025,8 +8025,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
         {
             rt::temp!(t_158, string);
             DisassemblerTester::InstructionDecode(t_158.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_158.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_158.live());
+        }
         {
             rt::temp!(t_159, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -8036,8 +8036,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_159.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_159.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"punpcklqdq xmm1,xmm0".as_ptr());
@@ -8046,8 +8046,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
         {
             rt::temp!(t_160, string);
             DisassemblerTester::InstructionDecode(t_160.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_160.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_160.live());
+        }
         {
             rt::temp!(t_161, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -8057,8 +8057,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_161.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_161.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"punpcklqdq xmm1,[rbx+rcx*4+0x2710]".as_ptr());
@@ -8071,8 +8071,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
         {
             rt::temp!(t_163, string);
             DisassemblerTester::InstructionDecode(t_163.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_163.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_163.live());
+        }
         {
             rt::temp!(t_164, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -8082,8 +8082,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_164.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_164.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"punpckhqdq xmm1,xmm0".as_ptr());
@@ -8092,8 +8092,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
         {
             rt::temp!(t_165, string);
             DisassemblerTester::InstructionDecode(t_165.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_165.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_165.live());
+        }
         {
             rt::temp!(t_166, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -8103,8 +8103,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_166.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_166.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"punpckhqdq xmm1,[rbx+rcx*4+0x2710]".as_ptr());
@@ -8117,8 +8117,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
         {
             rt::temp!(t_168, string);
             DisassemblerTester::InstructionDecode(t_168.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_168.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_168.live());
+        }
         {
             rt::temp!(t_169, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -8128,8 +8128,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_169.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_169.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"pcmpeqb xmm1,xmm0".as_ptr());
@@ -8138,8 +8138,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
         {
             rt::temp!(t_170, string);
             DisassemblerTester::InstructionDecode(t_170.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_170.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_170.live());
+        }
         {
             rt::temp!(t_171, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -8149,8 +8149,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_171.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_171.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"pcmpeqb xmm1,[rbx+rcx*4+0x2710]".as_ptr());
@@ -8163,8 +8163,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
         {
             rt::temp!(t_173, string);
             DisassemblerTester::InstructionDecode(t_173.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_173.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_173.live());
+        }
         {
             rt::temp!(t_174, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -8174,8 +8174,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_174.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_174.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"pcmpeqw xmm1,xmm0".as_ptr());
@@ -8184,8 +8184,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
         {
             rt::temp!(t_175, string);
             DisassemblerTester::InstructionDecode(t_175.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_175.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_175.live());
+        }
         {
             rt::temp!(t_176, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -8195,8 +8195,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_176.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_176.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"pcmpeqw xmm1,[rbx+rcx*4+0x2710]".as_ptr());
@@ -8209,8 +8209,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
         {
             rt::temp!(t_178, string);
             DisassemblerTester::InstructionDecode(t_178.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_178.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_178.live());
+        }
         {
             rt::temp!(t_179, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -8220,8 +8220,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_179.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_179.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"pcmpeqd xmm1,xmm0".as_ptr());
@@ -8230,8 +8230,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
         {
             rt::temp!(t_180, string);
             DisassemblerTester::InstructionDecode(t_180.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_180.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_180.live());
+        }
         {
             rt::temp!(t_181, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -8241,8 +8241,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_181.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_181.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"pcmpeqd xmm1,[rbx+rcx*4+0x2710]".as_ptr());
@@ -8255,8 +8255,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
         {
             rt::temp!(t_183, string);
             DisassemblerTester::InstructionDecode(t_183.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_183.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_183.live());
+        }
         {
             rt::temp!(t_184, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -8266,8 +8266,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_184.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_184.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"paddq xmm1,xmm0".as_ptr());
@@ -8276,8 +8276,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
         {
             rt::temp!(t_185, string);
             DisassemblerTester::InstructionDecode(t_185.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_185.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_185.live());
+        }
         {
             rt::temp!(t_186, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -8287,8 +8287,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_186.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_186.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"paddq xmm1,[rbx+rcx*4+0x2710]".as_ptr());
@@ -8301,8 +8301,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
         {
             rt::temp!(t_188, string);
             DisassemblerTester::InstructionDecode(t_188.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_188.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_188.live());
+        }
         {
             rt::temp!(t_189, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -8312,8 +8312,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_189.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_189.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"pmullw xmm1,xmm0".as_ptr());
@@ -8322,8 +8322,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
         {
             rt::temp!(t_190, string);
             DisassemblerTester::InstructionDecode(t_190.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_190.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_190.live());
+        }
         {
             rt::temp!(t_191, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -8333,8 +8333,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_191.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_191.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"pmullw xmm1,[rbx+rcx*4+0x2710]".as_ptr());
@@ -8347,8 +8347,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
         {
             rt::temp!(t_193, string);
             DisassemblerTester::InstructionDecode(t_193.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_193.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_193.live());
+        }
         {
             rt::temp!(t_194, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -8358,8 +8358,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_194.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_194.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"psubusb xmm1,xmm0".as_ptr());
@@ -8368,8 +8368,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
         {
             rt::temp!(t_195, string);
             DisassemblerTester::InstructionDecode(t_195.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_195.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_195.live());
+        }
         {
             rt::temp!(t_196, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -8379,8 +8379,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_196.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_196.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"psubusb xmm1,[rbx+rcx*4+0x2710]".as_ptr());
@@ -8393,8 +8393,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
         {
             rt::temp!(t_198, string);
             DisassemblerTester::InstructionDecode(t_198.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_198.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_198.live());
+        }
         {
             rt::temp!(t_199, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -8404,8 +8404,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_199.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_199.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"psubusw xmm1,xmm0".as_ptr());
@@ -8414,8 +8414,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
         {
             rt::temp!(t_200, string);
             DisassemblerTester::InstructionDecode(t_200.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_200.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_200.live());
+        }
         {
             rt::temp!(t_201, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -8425,8 +8425,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_201.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_201.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"psubusw xmm1,[rbx+rcx*4+0x2710]".as_ptr());
@@ -8439,8 +8439,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
         {
             rt::temp!(t_203, string);
             DisassemblerTester::InstructionDecode(t_203.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_203.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_203.live());
+        }
         {
             rt::temp!(t_204, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -8450,8 +8450,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_204.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_204.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"pminub xmm1,xmm0".as_ptr());
@@ -8460,8 +8460,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
         {
             rt::temp!(t_205, string);
             DisassemblerTester::InstructionDecode(t_205.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_205.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_205.live());
+        }
         {
             rt::temp!(t_206, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -8471,8 +8471,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_206.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_206.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"pminub xmm1,[rbx+rcx*4+0x2710]".as_ptr());
@@ -8485,8 +8485,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
         {
             rt::temp!(t_208, string);
             DisassemblerTester::InstructionDecode(t_208.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_208.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_208.live());
+        }
         {
             rt::temp!(t_209, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -8496,8 +8496,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_209.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_209.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"pand xmm1,xmm0".as_ptr());
@@ -8506,8 +8506,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
         {
             rt::temp!(t_210, string);
             DisassemblerTester::InstructionDecode(t_210.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_210.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_210.live());
+        }
         {
             rt::temp!(t_211, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -8517,8 +8517,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_211.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_211.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"pand xmm1,[rbx+rcx*4+0x2710]".as_ptr());
@@ -8531,8 +8531,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
         {
             rt::temp!(t_213, string);
             DisassemblerTester::InstructionDecode(t_213.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_213.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_213.live());
+        }
         {
             rt::temp!(t_214, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -8542,8 +8542,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_214.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_214.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"paddusb xmm1,xmm0".as_ptr());
@@ -8552,8 +8552,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
         {
             rt::temp!(t_215, string);
             DisassemblerTester::InstructionDecode(t_215.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_215.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_215.live());
+        }
         {
             rt::temp!(t_216, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -8563,8 +8563,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_216.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_216.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"paddusb xmm1,[rbx+rcx*4+0x2710]".as_ptr());
@@ -8577,8 +8577,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
         {
             rt::temp!(t_218, string);
             DisassemblerTester::InstructionDecode(t_218.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_218.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_218.live());
+        }
         {
             rt::temp!(t_219, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -8588,8 +8588,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_219.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_219.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"paddusw xmm1,xmm0".as_ptr());
@@ -8598,8 +8598,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
         {
             rt::temp!(t_220, string);
             DisassemblerTester::InstructionDecode(t_220.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_220.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_220.live());
+        }
         {
             rt::temp!(t_221, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -8609,8 +8609,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_221.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_221.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"paddusw xmm1,[rbx+rcx*4+0x2710]".as_ptr());
@@ -8623,8 +8623,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
         {
             rt::temp!(t_223, string);
             DisassemblerTester::InstructionDecode(t_223.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_223.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_223.live());
+        }
         {
             rt::temp!(t_224, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -8634,8 +8634,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_224.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_224.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"pmaxub xmm1,xmm0".as_ptr());
@@ -8644,8 +8644,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
         {
             rt::temp!(t_225, string);
             DisassemblerTester::InstructionDecode(t_225.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_225.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_225.live());
+        }
         {
             rt::temp!(t_226, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -8655,8 +8655,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_226.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_226.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"pmaxub xmm1,[rbx+rcx*4+0x2710]".as_ptr());
@@ -8669,8 +8669,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
         {
             rt::temp!(t_228, string);
             DisassemblerTester::InstructionDecode(t_228.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_228.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_228.live());
+        }
         {
             rt::temp!(t_229, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -8680,8 +8680,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_229.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_229.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"pandn xmm1,xmm0".as_ptr());
@@ -8690,8 +8690,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
         {
             rt::temp!(t_230, string);
             DisassemblerTester::InstructionDecode(t_230.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_230.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_230.live());
+        }
         {
             rt::temp!(t_231, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -8701,8 +8701,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_231.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_231.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"pandn xmm1,[rbx+rcx*4+0x2710]".as_ptr());
@@ -8715,8 +8715,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
         {
             rt::temp!(t_233, string);
             DisassemblerTester::InstructionDecode(t_233.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_233.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_233.live());
+        }
         {
             rt::temp!(t_234, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -8726,8 +8726,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_234.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_234.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"pavgb xmm1,xmm0".as_ptr());
@@ -8736,8 +8736,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
         {
             rt::temp!(t_235, string);
             DisassemblerTester::InstructionDecode(t_235.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_235.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_235.live());
+        }
         {
             rt::temp!(t_236, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -8747,8 +8747,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_236.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_236.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"pavgb xmm1,[rbx+rcx*4+0x2710]".as_ptr());
@@ -8761,8 +8761,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
         {
             rt::temp!(t_238, string);
             DisassemblerTester::InstructionDecode(t_238.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_238.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_238.live());
+        }
         {
             rt::temp!(t_239, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -8772,8 +8772,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_239.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_239.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"pavgw xmm1,xmm0".as_ptr());
@@ -8782,8 +8782,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
         {
             rt::temp!(t_240, string);
             DisassemblerTester::InstructionDecode(t_240.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_240.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_240.live());
+        }
         {
             rt::temp!(t_241, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -8793,8 +8793,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_241.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_241.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"pavgw xmm1,[rbx+rcx*4+0x2710]".as_ptr());
@@ -8807,8 +8807,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
         {
             rt::temp!(t_243, string);
             DisassemblerTester::InstructionDecode(t_243.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_243.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_243.live());
+        }
         {
             rt::temp!(t_244, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -8818,8 +8818,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_244.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_244.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"pmulhuw xmm1,xmm0".as_ptr());
@@ -8828,8 +8828,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
         {
             rt::temp!(t_245, string);
             DisassemblerTester::InstructionDecode(t_245.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_245.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_245.live());
+        }
         {
             rt::temp!(t_246, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -8839,8 +8839,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_246.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_246.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"pmulhuw xmm1,[rbx+rcx*4+0x2710]".as_ptr());
@@ -8853,8 +8853,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
         {
             rt::temp!(t_248, string);
             DisassemblerTester::InstructionDecode(t_248.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_248.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_248.live());
+        }
         {
             rt::temp!(t_249, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -8864,8 +8864,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_249.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_249.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"pmulhw xmm1,xmm0".as_ptr());
@@ -8874,8 +8874,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
         {
             rt::temp!(t_250, string);
             DisassemblerTester::InstructionDecode(t_250.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_250.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_250.live());
+        }
         {
             rt::temp!(t_251, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -8885,8 +8885,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_251.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_251.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"pmulhw xmm1,[rbx+rcx*4+0x2710]".as_ptr());
@@ -8899,8 +8899,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
         {
             rt::temp!(t_253, string);
             DisassemblerTester::InstructionDecode(t_253.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_253.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_253.live());
+        }
         {
             rt::temp!(t_254, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -8910,8 +8910,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_254.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_254.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"psubsb xmm1,xmm0".as_ptr());
@@ -8920,8 +8920,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
         {
             rt::temp!(t_255, string);
             DisassemblerTester::InstructionDecode(t_255.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_255.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_255.live());
+        }
         {
             rt::temp!(t_256, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -8931,8 +8931,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_256.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_256.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"psubsb xmm1,[rbx+rcx*4+0x2710]".as_ptr());
@@ -8945,8 +8945,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
         {
             rt::temp!(t_258, string);
             DisassemblerTester::InstructionDecode(t_258.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_258.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_258.live());
+        }
         {
             rt::temp!(t_259, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -8956,8 +8956,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_259.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_259.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"psubsw xmm1,xmm0".as_ptr());
@@ -8966,8 +8966,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
         {
             rt::temp!(t_260, string);
             DisassemblerTester::InstructionDecode(t_260.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_260.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_260.live());
+        }
         {
             rt::temp!(t_261, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -8977,8 +8977,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_261.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_261.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"psubsw xmm1,[rbx+rcx*4+0x2710]".as_ptr());
@@ -8991,8 +8991,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
         {
             rt::temp!(t_263, string);
             DisassemblerTester::InstructionDecode(t_263.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_263.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_263.live());
+        }
         {
             rt::temp!(t_264, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -9002,8 +9002,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_264.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_264.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"pminsw xmm1,xmm0".as_ptr());
@@ -9012,8 +9012,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
         {
             rt::temp!(t_265, string);
             DisassemblerTester::InstructionDecode(t_265.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_265.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_265.live());
+        }
         {
             rt::temp!(t_266, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -9023,8 +9023,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_266.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_266.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"pminsw xmm1,[rbx+rcx*4+0x2710]".as_ptr());
@@ -9037,8 +9037,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
         {
             rt::temp!(t_268, string);
             DisassemblerTester::InstructionDecode(t_268.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_268.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_268.live());
+        }
         {
             rt::temp!(t_269, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -9048,8 +9048,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_269.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_269.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"por xmm1,xmm0".as_ptr());
@@ -9058,8 +9058,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
         {
             rt::temp!(t_270, string);
             DisassemblerTester::InstructionDecode(t_270.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_270.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_270.live());
+        }
         {
             rt::temp!(t_271, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -9069,8 +9069,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_271.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_271.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"por xmm1,[rbx+rcx*4+0x2710]".as_ptr());
@@ -9083,8 +9083,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
         {
             rt::temp!(t_273, string);
             DisassemblerTester::InstructionDecode(t_273.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_273.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_273.live());
+        }
         {
             rt::temp!(t_274, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -9094,8 +9094,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_274.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_274.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"paddsb xmm1,xmm0".as_ptr());
@@ -9104,8 +9104,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
         {
             rt::temp!(t_275, string);
             DisassemblerTester::InstructionDecode(t_275.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_275.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_275.live());
+        }
         {
             rt::temp!(t_276, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -9115,8 +9115,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_276.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_276.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"paddsb xmm1,[rbx+rcx*4+0x2710]".as_ptr());
@@ -9129,8 +9129,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
         {
             rt::temp!(t_278, string);
             DisassemblerTester::InstructionDecode(t_278.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_278.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_278.live());
+        }
         {
             rt::temp!(t_279, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -9140,8 +9140,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_279.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_279.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"paddsw xmm1,xmm0".as_ptr());
@@ -9150,8 +9150,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
         {
             rt::temp!(t_280, string);
             DisassemblerTester::InstructionDecode(t_280.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_280.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_280.live());
+        }
         {
             rt::temp!(t_281, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -9161,8 +9161,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_281.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_281.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"paddsw xmm1,[rbx+rcx*4+0x2710]".as_ptr());
@@ -9175,8 +9175,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
         {
             rt::temp!(t_283, string);
             DisassemblerTester::InstructionDecode(t_283.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_283.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_283.live());
+        }
         {
             rt::temp!(t_284, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -9186,8 +9186,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_284.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_284.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"pmaxsw xmm1,xmm0".as_ptr());
@@ -9196,8 +9196,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
         {
             rt::temp!(t_285, string);
             DisassemblerTester::InstructionDecode(t_285.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_285.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_285.live());
+        }
         {
             rt::temp!(t_286, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -9207,8 +9207,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_286.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_286.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"pmaxsw xmm1,[rbx+rcx*4+0x2710]".as_ptr());
@@ -9221,8 +9221,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
         {
             rt::temp!(t_288, string);
             DisassemblerTester::InstructionDecode(t_288.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_288.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_288.live());
+        }
         {
             rt::temp!(t_289, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -9232,8 +9232,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_289.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_289.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"pxor xmm1,xmm0".as_ptr());
@@ -9242,8 +9242,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
         {
             rt::temp!(t_290, string);
             DisassemblerTester::InstructionDecode(t_290.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_290.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_290.live());
+        }
         {
             rt::temp!(t_291, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -9253,8 +9253,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_291.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_291.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"pxor xmm1,[rbx+rcx*4+0x2710]".as_ptr());
@@ -9267,8 +9267,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
         {
             rt::temp!(t_293, string);
             DisassemblerTester::InstructionDecode(t_293.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_293.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_293.live());
+        }
         {
             rt::temp!(t_294, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -9278,8 +9278,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_294.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_294.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"pmuludq xmm1,xmm0".as_ptr());
@@ -9288,8 +9288,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
         {
             rt::temp!(t_295, string);
             DisassemblerTester::InstructionDecode(t_295.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_295.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_295.live());
+        }
         {
             rt::temp!(t_296, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -9299,8 +9299,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_296.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_296.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"pmuludq xmm1,[rbx+rcx*4+0x2710]".as_ptr());
@@ -9313,8 +9313,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
         {
             rt::temp!(t_298, string);
             DisassemblerTester::InstructionDecode(t_298.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_298.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_298.live());
+        }
         {
             rt::temp!(t_299, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -9324,8 +9324,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_299.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_299.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"pmaddwd xmm1,xmm0".as_ptr());
@@ -9334,8 +9334,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
         {
             rt::temp!(t_300, string);
             DisassemblerTester::InstructionDecode(t_300.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_300.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_300.live());
+        }
         {
             rt::temp!(t_301, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -9345,8 +9345,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_301.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_301.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"pmaddwd xmm1,[rbx+rcx*4+0x2710]".as_ptr());
@@ -9359,8 +9359,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
         {
             rt::temp!(t_303, string);
             DisassemblerTester::InstructionDecode(t_303.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_303.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_303.live());
+        }
         {
             rt::temp!(t_304, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -9370,8 +9370,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_304.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_304.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"psubb xmm1,xmm0".as_ptr());
@@ -9380,8 +9380,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
         {
             rt::temp!(t_305, string);
             DisassemblerTester::InstructionDecode(t_305.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_305.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_305.live());
+        }
         {
             rt::temp!(t_306, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -9391,8 +9391,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_306.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_306.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"psubb xmm1,[rbx+rcx*4+0x2710]".as_ptr());
@@ -9405,8 +9405,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
         {
             rt::temp!(t_308, string);
             DisassemblerTester::InstructionDecode(t_308.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_308.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_308.live());
+        }
         {
             rt::temp!(t_309, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -9416,8 +9416,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_309.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_309.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"psubw xmm1,xmm0".as_ptr());
@@ -9426,8 +9426,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
         {
             rt::temp!(t_310, string);
             DisassemblerTester::InstructionDecode(t_310.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_310.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_310.live());
+        }
         {
             rt::temp!(t_311, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -9437,8 +9437,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_311.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_311.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"psubw xmm1,[rbx+rcx*4+0x2710]".as_ptr());
@@ -9451,8 +9451,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
         {
             rt::temp!(t_313, string);
             DisassemblerTester::InstructionDecode(t_313.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_313.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_313.live());
+        }
         {
             rt::temp!(t_314, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -9462,8 +9462,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_314.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_314.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"psubd xmm1,xmm0".as_ptr());
@@ -9472,8 +9472,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
         {
             rt::temp!(t_315, string);
             DisassemblerTester::InstructionDecode(t_315.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_315.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_315.live());
+        }
         {
             rt::temp!(t_316, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -9483,8 +9483,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_316.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_316.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"psubd xmm1,[rbx+rcx*4+0x2710]".as_ptr());
@@ -9497,8 +9497,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
         {
             rt::temp!(t_318, string);
             DisassemblerTester::InstructionDecode(t_318.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_318.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_318.live());
+        }
         {
             rt::temp!(t_319, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -9508,8 +9508,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_319.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_319.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"psubq xmm1,xmm0".as_ptr());
@@ -9518,8 +9518,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
         {
             rt::temp!(t_320, string);
             DisassemblerTester::InstructionDecode(t_320.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_320.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_320.live());
+        }
         {
             rt::temp!(t_321, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -9529,8 +9529,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_321.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_321.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"psubq xmm1,[rbx+rcx*4+0x2710]".as_ptr());
@@ -9543,8 +9543,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
         {
             rt::temp!(t_323, string);
             DisassemblerTester::InstructionDecode(t_323.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_323.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_323.live());
+        }
         {
             rt::temp!(t_324, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -9554,8 +9554,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_324.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_324.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"paddb xmm1,xmm0".as_ptr());
@@ -9564,8 +9564,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
         {
             rt::temp!(t_325, string);
             DisassemblerTester::InstructionDecode(t_325.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_325.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_325.live());
+        }
         {
             rt::temp!(t_326, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -9575,8 +9575,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_326.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_326.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"paddb xmm1,[rbx+rcx*4+0x2710]".as_ptr());
@@ -9589,8 +9589,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
         {
             rt::temp!(t_328, string);
             DisassemblerTester::InstructionDecode(t_328.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_328.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_328.live());
+        }
         {
             rt::temp!(t_329, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -9600,8 +9600,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_329.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_329.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"paddw xmm1,xmm0".as_ptr());
@@ -9610,8 +9610,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
         {
             rt::temp!(t_330, string);
             DisassemblerTester::InstructionDecode(t_330.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_330.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_330.live());
+        }
         {
             rt::temp!(t_331, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -9621,8 +9621,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_331.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_331.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"paddw xmm1,[rbx+rcx*4+0x2710]".as_ptr());
@@ -9635,8 +9635,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
         {
             rt::temp!(t_333, string);
             DisassemblerTester::InstructionDecode(t_333.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_333.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_333.live());
+        }
         {
             rt::temp!(t_334, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -9646,8 +9646,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_334.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_334.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"paddd xmm1,xmm0".as_ptr());
@@ -9656,8 +9656,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
         {
             rt::temp!(t_335, string);
             DisassemblerTester::InstructionDecode(t_335.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_335.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_335.live());
+        }
         {
             rt::temp!(t_336, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -9667,8 +9667,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_336.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_336.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"paddd xmm1,[rbx+rcx*4+0x2710]".as_ptr());
@@ -9681,8 +9681,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
         {
             rt::temp!(t_338, string);
             DisassemblerTester::InstructionDecode(t_338.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_338.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_338.live());
+        }
         {
             rt::temp!(t_339, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -9692,8 +9692,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_339.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_339.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"psrlw xmm1,xmm0".as_ptr());
@@ -9702,8 +9702,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
         {
             rt::temp!(t_340, string);
             DisassemblerTester::InstructionDecode(t_340.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_340.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_340.live());
+        }
         {
             rt::temp!(t_341, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -9713,8 +9713,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_341.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_341.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"psrlw xmm1,[rbx+rcx*4+0x2710]".as_ptr());
@@ -9727,8 +9727,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
         {
             rt::temp!(t_343, string);
             DisassemblerTester::InstructionDecode(t_343.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_343.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_343.live());
+        }
         {
             rt::temp!(t_344, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -9738,8 +9738,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_344.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_344.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"psrld xmm1,xmm0".as_ptr());
@@ -9748,8 +9748,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
         {
             rt::temp!(t_345, string);
             DisassemblerTester::InstructionDecode(t_345.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_345.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_345.live());
+        }
         {
             rt::temp!(t_346, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -9759,8 +9759,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_346.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_346.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"psrld xmm1,[rbx+rcx*4+0x2710]".as_ptr());
@@ -9773,8 +9773,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
         {
             rt::temp!(t_348, string);
             DisassemblerTester::InstructionDecode(t_348.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_348.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_348.live());
+        }
         {
             rt::temp!(t_349, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -9784,8 +9784,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_349.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_349.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"psrlq xmm1,xmm0".as_ptr());
@@ -9794,8 +9794,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
         {
             rt::temp!(t_350, string);
             DisassemblerTester::InstructionDecode(t_350.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_350.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_350.live());
+        }
         {
             rt::temp!(t_351, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -9805,8 +9805,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_351.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_351.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"psrlq xmm1,[rbx+rcx*4+0x2710]".as_ptr());
@@ -9819,8 +9819,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
         {
             rt::temp!(t_353, string);
             DisassemblerTester::InstructionDecode(t_353.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_353.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_353.live());
+        }
         {
             rt::temp!(t_354, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -9830,8 +9830,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_354.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_354.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"psraw xmm1,xmm0".as_ptr());
@@ -9840,8 +9840,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
         {
             rt::temp!(t_355, string);
             DisassemblerTester::InstructionDecode(t_355.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_355.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_355.live());
+        }
         {
             rt::temp!(t_356, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -9851,8 +9851,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_356.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_356.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"psraw xmm1,[rbx+rcx*4+0x2710]".as_ptr());
@@ -9865,8 +9865,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
         {
             rt::temp!(t_358, string);
             DisassemblerTester::InstructionDecode(t_358.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_358.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_358.live());
+        }
         {
             rt::temp!(t_359, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -9876,8 +9876,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_359.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_359.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"psrad xmm1,xmm0".as_ptr());
@@ -9886,8 +9886,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
         {
             rt::temp!(t_360, string);
             DisassemblerTester::InstructionDecode(t_360.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_360.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_360.live());
+        }
         {
             rt::temp!(t_361, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -9897,8 +9897,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_361.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_361.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"psrad xmm1,[rbx+rcx*4+0x2710]".as_ptr());
@@ -9911,8 +9911,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
         {
             rt::temp!(t_363, string);
             DisassemblerTester::InstructionDecode(t_363.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_363.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_363.live());
+        }
         {
             rt::temp!(t_364, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -9922,8 +9922,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_364.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_364.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"psllw xmm1,xmm0".as_ptr());
@@ -9932,8 +9932,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
         {
             rt::temp!(t_365, string);
             DisassemblerTester::InstructionDecode(t_365.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_365.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_365.live());
+        }
         {
             rt::temp!(t_366, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -9943,8 +9943,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_366.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_366.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"psllw xmm1,[rbx+rcx*4+0x2710]".as_ptr());
@@ -9957,8 +9957,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
         {
             rt::temp!(t_368, string);
             DisassemblerTester::InstructionDecode(t_368.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_368.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_368.live());
+        }
         {
             rt::temp!(t_369, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -9968,8 +9968,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_369.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_369.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"pslld xmm1,xmm0".as_ptr());
@@ -9978,8 +9978,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
         {
             rt::temp!(t_370, string);
             DisassemblerTester::InstructionDecode(t_370.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_370.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_370.live());
+        }
         {
             rt::temp!(t_371, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -9989,8 +9989,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_371.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_371.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"pslld xmm1,[rbx+rcx*4+0x2710]".as_ptr());
@@ -10003,8 +10003,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
         {
             rt::temp!(t_373, string);
             DisassemblerTester::InstructionDecode(t_373.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_373.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_373.live());
+        }
         {
             rt::temp!(t_374, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -10014,8 +10014,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_374.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_374.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"psllq xmm1,xmm0".as_ptr());
@@ -10024,8 +10024,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
         {
             rt::temp!(t_375, string);
             DisassemblerTester::InstructionDecode(t_375.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_375.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_375.live());
+        }
         {
             rt::temp!(t_376, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -10035,8 +10035,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_376.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_376.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"psllq xmm1,[rbx+rcx*4+0x2710]".as_ptr());
@@ -10049,8 +10049,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
         {
             rt::temp!(t_378, string);
             DisassemblerTester::InstructionDecode(t_378.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_378.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_378.live());
+        }
         {
             rt::temp!(t_379, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -10060,8 +10060,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_379.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_379.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"ucomisd xmm1,xmm0".as_ptr());
@@ -10070,8 +10070,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
         {
             rt::temp!(t_380, string);
             DisassemblerTester::InstructionDecode(t_380.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_380.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_380.live());
+        }
         {
             rt::temp!(t_381, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -10081,8 +10081,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_381.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_381.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"ucomisd xmm1,[rbx+rcx*4+0x2710]".as_ptr());
@@ -10095,8 +10095,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
         {
             rt::temp!(t_383, string);
             DisassemblerTester::InstructionDecode(t_383.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_383.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_383.live());
+        }
         {
             rt::temp!(t_384, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -10106,8 +10106,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_384.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_384.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"sqrtpd xmm1,xmm0".as_ptr());
@@ -10116,8 +10116,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
         {
             rt::temp!(t_385, string);
             DisassemblerTester::InstructionDecode(t_385.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_385.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_385.live());
+        }
         {
             rt::temp!(t_386, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -10127,8 +10127,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_386.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_386.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"sqrtpd xmm1,[rbx+rcx*4+0x2710]".as_ptr());
@@ -10141,8 +10141,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
         {
             rt::temp!(t_388, string);
             DisassemblerTester::InstructionDecode(t_388.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_388.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_388.live());
+        }
         {
             rt::temp!(t_389, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -10152,8 +10152,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_389.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_389.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"cvtpd2ps xmm1,xmm0".as_ptr());
@@ -10162,8 +10162,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
         {
             rt::temp!(t_390, string);
             DisassemblerTester::InstructionDecode(t_390.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_390.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_390.live());
+        }
         {
             rt::temp!(t_391, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -10173,8 +10173,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_391.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_391.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"cvtpd2ps xmm1,[rbx+rcx*4+0x2710]".as_ptr());
@@ -10187,8 +10187,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
         {
             rt::temp!(t_393, string);
             DisassemblerTester::InstructionDecode(t_393.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_393.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_393.live());
+        }
         {
             rt::temp!(t_394, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -10198,8 +10198,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_394.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_394.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"cvtps2dq xmm1,xmm0".as_ptr());
@@ -10208,8 +10208,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
         {
             rt::temp!(t_395, string);
             DisassemblerTester::InstructionDecode(t_395.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_395.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_395.live());
+        }
         {
             rt::temp!(t_396, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -10219,8 +10219,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_396.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_396.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"cvtps2dq xmm1,[rbx+rcx*4+0x2710]".as_ptr());
@@ -10233,8 +10233,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
         {
             rt::temp!(t_398, string);
             DisassemblerTester::InstructionDecode(t_398.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_398.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_398.live());
+        }
         {
             rt::temp!(t_399, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -10244,8 +10244,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_399.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_399.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"cvttpd2dq xmm1,xmm0".as_ptr());
@@ -10254,8 +10254,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
         {
             rt::temp!(t_400, string);
             DisassemblerTester::InstructionDecode(t_400.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_400.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_400.live());
+        }
         {
             rt::temp!(t_401, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -10265,8 +10265,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_401.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_401.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"cvttpd2dq xmm1,[rbx+rcx*4+0x2710]".as_ptr());
@@ -10279,8 +10279,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
         {
             rt::temp!(t_403, string);
             DisassemblerTester::InstructionDecode(t_403.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_403.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_403.live());
+        }
         {
             rt::temp!(t_404, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -10290,8 +10290,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_404.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_404.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"sqrtsd xmm1,xmm0".as_ptr());
@@ -10300,8 +10300,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
         {
             rt::temp!(t_405, string);
             DisassemblerTester::InstructionDecode(t_405.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_405.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_405.live());
+        }
         {
             rt::temp!(t_406, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -10311,8 +10311,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_406.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_406.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"sqrtsd xmm1,[rbx+rcx*4+0x2710]".as_ptr());
@@ -10325,8 +10325,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
         {
             rt::temp!(t_408, string);
             DisassemblerTester::InstructionDecode(t_408.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_408.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_408.live());
+        }
         {
             rt::temp!(t_409, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -10336,8 +10336,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_409.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_409.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"addsd xmm1,xmm0".as_ptr());
@@ -10346,8 +10346,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
         {
             rt::temp!(t_410, string);
             DisassemblerTester::InstructionDecode(t_410.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_410.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_410.live());
+        }
         {
             rt::temp!(t_411, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -10357,8 +10357,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_411.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_411.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"addsd xmm1,[rbx+rcx*4+0x2710]".as_ptr());
@@ -10371,8 +10371,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
         {
             rt::temp!(t_413, string);
             DisassemblerTester::InstructionDecode(t_413.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_413.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_413.live());
+        }
         {
             rt::temp!(t_414, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -10382,8 +10382,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_414.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_414.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"mulsd xmm1,xmm0".as_ptr());
@@ -10392,8 +10392,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
         {
             rt::temp!(t_415, string);
             DisassemblerTester::InstructionDecode(t_415.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_415.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_415.live());
+        }
         {
             rt::temp!(t_416, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -10403,8 +10403,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_416.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_416.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"mulsd xmm1,[rbx+rcx*4+0x2710]".as_ptr());
@@ -10417,8 +10417,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
         {
             rt::temp!(t_418, string);
             DisassemblerTester::InstructionDecode(t_418.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_418.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_418.live());
+        }
         {
             rt::temp!(t_419, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -10428,8 +10428,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_419.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_419.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"cvtsd2ss xmm1,xmm0".as_ptr());
@@ -10438,8 +10438,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
         {
             rt::temp!(t_420, string);
             DisassemblerTester::InstructionDecode(t_420.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_420.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_420.live());
+        }
         {
             rt::temp!(t_421, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -10449,8 +10449,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_421.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_421.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"cvtsd2ss xmm1,[rbx+rcx*4+0x2710]".as_ptr());
@@ -10463,8 +10463,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
         {
             rt::temp!(t_423, string);
             DisassemblerTester::InstructionDecode(t_423.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_423.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_423.live());
+        }
         {
             rt::temp!(t_424, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -10474,8 +10474,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_424.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_424.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"subsd xmm1,xmm0".as_ptr());
@@ -10484,8 +10484,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
         {
             rt::temp!(t_425, string);
             DisassemblerTester::InstructionDecode(t_425.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_425.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_425.live());
+        }
         {
             rt::temp!(t_426, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -10495,8 +10495,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_426.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_426.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"subsd xmm1,[rbx+rcx*4+0x2710]".as_ptr());
@@ -10509,8 +10509,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
         {
             rt::temp!(t_428, string);
             DisassemblerTester::InstructionDecode(t_428.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_428.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_428.live());
+        }
         {
             rt::temp!(t_429, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -10520,8 +10520,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_429.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_429.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"minsd xmm1,xmm0".as_ptr());
@@ -10530,8 +10530,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
         {
             rt::temp!(t_430, string);
             DisassemblerTester::InstructionDecode(t_430.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_430.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_430.live());
+        }
         {
             rt::temp!(t_431, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -10541,8 +10541,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_431.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_431.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"minsd xmm1,[rbx+rcx*4+0x2710]".as_ptr());
@@ -10555,8 +10555,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
         {
             rt::temp!(t_433, string);
             DisassemblerTester::InstructionDecode(t_433.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_433.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_433.live());
+        }
         {
             rt::temp!(t_434, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -10566,8 +10566,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_434.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_434.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"divsd xmm1,xmm0".as_ptr());
@@ -10576,8 +10576,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
         {
             rt::temp!(t_435, string);
             DisassemblerTester::InstructionDecode(t_435.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_435.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_435.live());
+        }
         {
             rt::temp!(t_436, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -10587,8 +10587,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_436.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_436.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"divsd xmm1,[rbx+rcx*4+0x2710]".as_ptr());
@@ -10601,8 +10601,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
         {
             rt::temp!(t_438, string);
             DisassemblerTester::InstructionDecode(t_438.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_438.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_438.live());
+        }
         {
             rt::temp!(t_439, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -10612,8 +10612,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_439.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_439.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"maxsd xmm1,xmm0".as_ptr());
@@ -10622,8 +10622,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
         {
             rt::temp!(t_440, string);
             DisassemblerTester::InstructionDecode(t_440.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_440.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_440.live());
+        }
         {
             rt::temp!(t_441, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -10633,8 +10633,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_441.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_441.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"maxsd xmm1,[rbx+rcx*4+0x2710]".as_ptr());
@@ -10647,8 +10647,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
         {
             rt::temp!(t_443, string);
             DisassemblerTester::InstructionDecode(t_443.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_443.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_443.live());
+        }
         {
             rt::temp!(t_444, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -10658,8 +10658,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_444.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_444.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"psrlw xmm3,35".as_ptr());
@@ -10668,8 +10668,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
         {
             rt::temp!(t_445, string);
             DisassemblerTester::InstructionDecode(t_445.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_445.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_445.live());
+        }
         {
             rt::temp!(t_446, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -10679,8 +10679,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_446.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_446.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"psrld xmm3,35".as_ptr());
@@ -10689,8 +10689,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
         {
             rt::temp!(t_447, string);
             DisassemblerTester::InstructionDecode(t_447.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_447.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_447.live());
+        }
         {
             rt::temp!(t_448, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -10700,8 +10700,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_448.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_448.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"psrlq xmm3,35".as_ptr());
@@ -10710,8 +10710,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
         {
             rt::temp!(t_449, string);
             DisassemblerTester::InstructionDecode(t_449.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_449.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_449.live());
+        }
         {
             rt::temp!(t_450, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -10721,8 +10721,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_450.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_450.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"psraw xmm3,35".as_ptr());
@@ -10731,8 +10731,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
         {
             rt::temp!(t_451, string);
             DisassemblerTester::InstructionDecode(t_451.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_451.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_451.live());
+        }
         {
             rt::temp!(t_452, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -10742,8 +10742,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_452.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_452.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"psrad xmm3,35".as_ptr());
@@ -10752,8 +10752,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
         {
             rt::temp!(t_453, string);
             DisassemblerTester::InstructionDecode(t_453.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_453.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_453.live());
+        }
         {
             rt::temp!(t_454, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -10763,8 +10763,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_454.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_454.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"psllw xmm3,35".as_ptr());
@@ -10773,8 +10773,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
         {
             rt::temp!(t_455, string);
             DisassemblerTester::InstructionDecode(t_455.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_455.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_455.live());
+        }
         {
             rt::temp!(t_456, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -10784,8 +10784,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_456.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_456.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"pslld xmm3,35".as_ptr());
@@ -10794,8 +10794,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
         {
             rt::temp!(t_457, string);
             DisassemblerTester::InstructionDecode(t_457.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_457.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_457.live());
+        }
         {
             rt::temp!(t_458, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -10805,8 +10805,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_458.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_458.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"psllq xmm3,35".as_ptr());
@@ -10815,8 +10815,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
         {
             rt::temp!(t_459, string);
             DisassemblerTester::InstructionDecode(t_459.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_459.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_459.live());
+        }
         {
             rt::temp!(t_460, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -10826,8 +10826,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_460.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_460.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
     }
@@ -11151,8 +11151,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSSE3_Test {
         {
             rt::temp!(t_4, string);
             DisassemblerTester::InstructionDecode(t_4.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_4.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_4.live());
+        }
         {
             rt::temp!(t_5, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -11162,8 +11162,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSSE3_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_5.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_5.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"pshufb xmm5,[rbx+rcx*4+0x2710]".as_ptr());
@@ -11176,8 +11176,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSSE3_Test {
         {
             rt::temp!(t_7, string);
             DisassemblerTester::InstructionDecode(t_7.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_7.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_7.live());
+        }
         {
             rt::temp!(t_8, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -11187,8 +11187,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSSE3_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_8.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_8.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"phaddw xmm5,xmm1".as_ptr());
@@ -11197,8 +11197,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSSE3_Test {
         {
             rt::temp!(t_9, string);
             DisassemblerTester::InstructionDecode(t_9.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_9.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_9.live());
+        }
         {
             rt::temp!(t_10, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -11208,8 +11208,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSSE3_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_10.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_10.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"phaddw xmm5,[rbx+rcx*4+0x2710]".as_ptr());
@@ -11222,8 +11222,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSSE3_Test {
         {
             rt::temp!(t_12, string);
             DisassemblerTester::InstructionDecode(t_12.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_12.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_12.live());
+        }
         {
             rt::temp!(t_13, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -11233,8 +11233,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSSE3_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_13.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_13.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"phaddd xmm5,xmm1".as_ptr());
@@ -11243,8 +11243,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSSE3_Test {
         {
             rt::temp!(t_14, string);
             DisassemblerTester::InstructionDecode(t_14.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_14.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_14.live());
+        }
         {
             rt::temp!(t_15, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -11254,8 +11254,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSSE3_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_15.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_15.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"phaddd xmm5,[rbx+rcx*4+0x2710]".as_ptr());
@@ -11268,8 +11268,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSSE3_Test {
         {
             rt::temp!(t_17, string);
             DisassemblerTester::InstructionDecode(t_17.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_17.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_17.live());
+        }
         {
             rt::temp!(t_18, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -11279,8 +11279,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSSE3_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_18.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_18.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"pmaddubsw xmm5,xmm1".as_ptr());
@@ -11289,8 +11289,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSSE3_Test {
         {
             rt::temp!(t_19, string);
             DisassemblerTester::InstructionDecode(t_19.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_19.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_19.live());
+        }
         {
             rt::temp!(t_20, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -11300,8 +11300,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSSE3_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_20.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_20.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"pmaddubsw xmm5,[rbx+rcx*4+0x2710]".as_ptr());
@@ -11314,8 +11314,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSSE3_Test {
         {
             rt::temp!(t_22, string);
             DisassemblerTester::InstructionDecode(t_22.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_22.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_22.live());
+        }
         {
             rt::temp!(t_23, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -11325,8 +11325,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSSE3_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_23.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_23.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"psignb xmm5,xmm1".as_ptr());
@@ -11335,8 +11335,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSSE3_Test {
         {
             rt::temp!(t_24, string);
             DisassemblerTester::InstructionDecode(t_24.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_24.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_24.live());
+        }
         {
             rt::temp!(t_25, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -11346,8 +11346,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSSE3_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_25.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_25.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"psignb xmm5,[rbx+rcx*4+0x2710]".as_ptr());
@@ -11360,8 +11360,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSSE3_Test {
         {
             rt::temp!(t_27, string);
             DisassemblerTester::InstructionDecode(t_27.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_27.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_27.live());
+        }
         {
             rt::temp!(t_28, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -11371,8 +11371,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSSE3_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_28.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_28.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"psignw xmm5,xmm1".as_ptr());
@@ -11381,8 +11381,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSSE3_Test {
         {
             rt::temp!(t_29, string);
             DisassemblerTester::InstructionDecode(t_29.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_29.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_29.live());
+        }
         {
             rt::temp!(t_30, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -11392,8 +11392,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSSE3_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_30.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_30.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"psignw xmm5,[rbx+rcx*4+0x2710]".as_ptr());
@@ -11406,8 +11406,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSSE3_Test {
         {
             rt::temp!(t_32, string);
             DisassemblerTester::InstructionDecode(t_32.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_32.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_32.live());
+        }
         {
             rt::temp!(t_33, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -11417,8 +11417,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSSE3_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_33.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_33.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"psignd xmm5,xmm1".as_ptr());
@@ -11427,8 +11427,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSSE3_Test {
         {
             rt::temp!(t_34, string);
             DisassemblerTester::InstructionDecode(t_34.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_34.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_34.live());
+        }
         {
             rt::temp!(t_35, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -11438,8 +11438,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSSE3_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_35.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_35.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"psignd xmm5,[rbx+rcx*4+0x2710]".as_ptr());
@@ -11452,8 +11452,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSSE3_Test {
         {
             rt::temp!(t_37, string);
             DisassemblerTester::InstructionDecode(t_37.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_37.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_37.live());
+        }
         {
             rt::temp!(t_38, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -11463,8 +11463,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSSE3_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_38.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_38.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"pmulhrsw xmm5,xmm1".as_ptr());
@@ -11473,8 +11473,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSSE3_Test {
         {
             rt::temp!(t_39, string);
             DisassemblerTester::InstructionDecode(t_39.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_39.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_39.live());
+        }
         {
             rt::temp!(t_40, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -11484,8 +11484,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSSE3_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_40.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_40.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"pmulhrsw xmm5,[rbx+rcx*4+0x2710]".as_ptr());
@@ -11498,8 +11498,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSSE3_Test {
         {
             rt::temp!(t_42, string);
             DisassemblerTester::InstructionDecode(t_42.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_42.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_42.live());
+        }
         {
             rt::temp!(t_43, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -11509,8 +11509,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSSE3_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_43.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_43.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"pabsb xmm5,xmm1".as_ptr());
@@ -11519,8 +11519,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSSE3_Test {
         {
             rt::temp!(t_44, string);
             DisassemblerTester::InstructionDecode(t_44.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_44.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_44.live());
+        }
         {
             rt::temp!(t_45, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -11530,8 +11530,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSSE3_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_45.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_45.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"pabsb xmm5,[rbx+rcx*4+0x2710]".as_ptr());
@@ -11544,8 +11544,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSSE3_Test {
         {
             rt::temp!(t_47, string);
             DisassemblerTester::InstructionDecode(t_47.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_47.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_47.live());
+        }
         {
             rt::temp!(t_48, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -11555,8 +11555,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSSE3_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_48.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_48.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"pabsw xmm5,xmm1".as_ptr());
@@ -11565,8 +11565,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSSE3_Test {
         {
             rt::temp!(t_49, string);
             DisassemblerTester::InstructionDecode(t_49.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_49.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_49.live());
+        }
         {
             rt::temp!(t_50, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -11576,8 +11576,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSSE3_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_50.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_50.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"pabsw xmm5,[rbx+rcx*4+0x2710]".as_ptr());
@@ -11590,8 +11590,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSSE3_Test {
         {
             rt::temp!(t_52, string);
             DisassemblerTester::InstructionDecode(t_52.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_52.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_52.live());
+        }
         {
             rt::temp!(t_53, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -11601,8 +11601,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSSE3_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_53.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_53.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"pabsd xmm5,xmm1".as_ptr());
@@ -11611,8 +11611,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSSE3_Test {
         {
             rt::temp!(t_54, string);
             DisassemblerTester::InstructionDecode(t_54.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_54.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_54.live());
+        }
         {
             rt::temp!(t_55, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -11622,8 +11622,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSSE3_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_55.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_55.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"pabsd xmm5,[rbx+rcx*4+0x2710]".as_ptr());
@@ -11636,8 +11636,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSSE3_Test {
         {
             rt::temp!(t_57, string);
             DisassemblerTester::InstructionDecode(t_57.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_57.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_57.live());
+        }
         {
             rt::temp!(t_58, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -11647,8 +11647,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSSE3_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_58.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_58.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
     }
@@ -12683,8 +12683,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE4_1_Test {
         {
             rt::temp!(t_100, string);
             DisassemblerTester::InstructionDecode(t_100.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_100.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_100.live());
+        }
         {
             rt::temp!(t_101, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -12694,8 +12694,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE4_1_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_101.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_101.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"pmuldq xmm5,[rbx+rcx*4+0x2710]".as_ptr());
@@ -12708,8 +12708,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE4_1_Test {
         {
             rt::temp!(t_103, string);
             DisassemblerTester::InstructionDecode(t_103.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_103.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_103.live());
+        }
         {
             rt::temp!(t_104, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -12719,8 +12719,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE4_1_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_104.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_104.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"pcmpeqq xmm5,xmm1".as_ptr());
@@ -12729,8 +12729,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE4_1_Test {
         {
             rt::temp!(t_105, string);
             DisassemblerTester::InstructionDecode(t_105.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_105.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_105.live());
+        }
         {
             rt::temp!(t_106, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -12740,8 +12740,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE4_1_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_106.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_106.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"pcmpeqq xmm5,[rbx+rcx*4+0x2710]".as_ptr());
@@ -12754,8 +12754,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE4_1_Test {
         {
             rt::temp!(t_108, string);
             DisassemblerTester::InstructionDecode(t_108.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_108.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_108.live());
+        }
         {
             rt::temp!(t_109, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -12765,8 +12765,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE4_1_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_109.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_109.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"packusdw xmm5,xmm1".as_ptr());
@@ -12775,8 +12775,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE4_1_Test {
         {
             rt::temp!(t_110, string);
             DisassemblerTester::InstructionDecode(t_110.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_110.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_110.live());
+        }
         {
             rt::temp!(t_111, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -12786,8 +12786,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE4_1_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_111.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_111.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"packusdw xmm5,[rbx+rcx*4+0x2710]".as_ptr());
@@ -12800,8 +12800,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE4_1_Test {
         {
             rt::temp!(t_113, string);
             DisassemblerTester::InstructionDecode(t_113.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_113.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_113.live());
+        }
         {
             rt::temp!(t_114, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -12811,8 +12811,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE4_1_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_114.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_114.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"pminsb xmm5,xmm1".as_ptr());
@@ -12821,8 +12821,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE4_1_Test {
         {
             rt::temp!(t_115, string);
             DisassemblerTester::InstructionDecode(t_115.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_115.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_115.live());
+        }
         {
             rt::temp!(t_116, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -12832,8 +12832,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE4_1_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_116.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_116.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"pminsb xmm5,[rbx+rcx*4+0x2710]".as_ptr());
@@ -12846,8 +12846,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE4_1_Test {
         {
             rt::temp!(t_118, string);
             DisassemblerTester::InstructionDecode(t_118.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_118.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_118.live());
+        }
         {
             rt::temp!(t_119, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -12857,8 +12857,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE4_1_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_119.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_119.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"pminsd xmm5,xmm1".as_ptr());
@@ -12867,8 +12867,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE4_1_Test {
         {
             rt::temp!(t_120, string);
             DisassemblerTester::InstructionDecode(t_120.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_120.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_120.live());
+        }
         {
             rt::temp!(t_121, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -12878,8 +12878,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE4_1_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_121.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_121.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"pminsd xmm5,[rbx+rcx*4+0x2710]".as_ptr());
@@ -12892,8 +12892,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE4_1_Test {
         {
             rt::temp!(t_123, string);
             DisassemblerTester::InstructionDecode(t_123.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_123.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_123.live());
+        }
         {
             rt::temp!(t_124, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -12903,8 +12903,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE4_1_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_124.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_124.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"pminuw xmm5,xmm1".as_ptr());
@@ -12913,8 +12913,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE4_1_Test {
         {
             rt::temp!(t_125, string);
             DisassemblerTester::InstructionDecode(t_125.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_125.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_125.live());
+        }
         {
             rt::temp!(t_126, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -12924,8 +12924,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE4_1_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_126.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_126.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"pminuw xmm5,[rbx+rcx*4+0x2710]".as_ptr());
@@ -12938,8 +12938,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE4_1_Test {
         {
             rt::temp!(t_128, string);
             DisassemblerTester::InstructionDecode(t_128.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_128.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_128.live());
+        }
         {
             rt::temp!(t_129, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -12949,8 +12949,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE4_1_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_129.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_129.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"pminud xmm5,xmm1".as_ptr());
@@ -12959,8 +12959,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE4_1_Test {
         {
             rt::temp!(t_130, string);
             DisassemblerTester::InstructionDecode(t_130.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_130.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_130.live());
+        }
         {
             rt::temp!(t_131, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -12970,8 +12970,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE4_1_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_131.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_131.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"pminud xmm5,[rbx+rcx*4+0x2710]".as_ptr());
@@ -12984,8 +12984,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE4_1_Test {
         {
             rt::temp!(t_133, string);
             DisassemblerTester::InstructionDecode(t_133.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_133.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_133.live());
+        }
         {
             rt::temp!(t_134, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -12995,8 +12995,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE4_1_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_134.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_134.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"pmaxsb xmm5,xmm1".as_ptr());
@@ -13005,8 +13005,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE4_1_Test {
         {
             rt::temp!(t_135, string);
             DisassemblerTester::InstructionDecode(t_135.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_135.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_135.live());
+        }
         {
             rt::temp!(t_136, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -13016,8 +13016,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE4_1_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_136.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_136.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"pmaxsb xmm5,[rbx+rcx*4+0x2710]".as_ptr());
@@ -13030,8 +13030,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE4_1_Test {
         {
             rt::temp!(t_138, string);
             DisassemblerTester::InstructionDecode(t_138.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_138.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_138.live());
+        }
         {
             rt::temp!(t_139, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -13041,8 +13041,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE4_1_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_139.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_139.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"pmaxsd xmm5,xmm1".as_ptr());
@@ -13051,8 +13051,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE4_1_Test {
         {
             rt::temp!(t_140, string);
             DisassemblerTester::InstructionDecode(t_140.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_140.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_140.live());
+        }
         {
             rt::temp!(t_141, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -13062,8 +13062,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE4_1_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_141.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_141.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"pmaxsd xmm5,[rbx+rcx*4+0x2710]".as_ptr());
@@ -13076,8 +13076,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE4_1_Test {
         {
             rt::temp!(t_143, string);
             DisassemblerTester::InstructionDecode(t_143.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_143.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_143.live());
+        }
         {
             rt::temp!(t_144, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -13087,8 +13087,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE4_1_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_144.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_144.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"pmaxuw xmm5,xmm1".as_ptr());
@@ -13097,8 +13097,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE4_1_Test {
         {
             rt::temp!(t_145, string);
             DisassemblerTester::InstructionDecode(t_145.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_145.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_145.live());
+        }
         {
             rt::temp!(t_146, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -13108,8 +13108,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE4_1_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_146.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_146.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"pmaxuw xmm5,[rbx+rcx*4+0x2710]".as_ptr());
@@ -13122,8 +13122,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE4_1_Test {
         {
             rt::temp!(t_148, string);
             DisassemblerTester::InstructionDecode(t_148.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_148.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_148.live());
+        }
         {
             rt::temp!(t_149, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -13133,8 +13133,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE4_1_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_149.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_149.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"pmaxud xmm5,xmm1".as_ptr());
@@ -13143,8 +13143,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE4_1_Test {
         {
             rt::temp!(t_150, string);
             DisassemblerTester::InstructionDecode(t_150.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_150.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_150.live());
+        }
         {
             rt::temp!(t_151, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -13154,8 +13154,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE4_1_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_151.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_151.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"pmaxud xmm5,[rbx+rcx*4+0x2710]".as_ptr());
@@ -13168,8 +13168,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE4_1_Test {
         {
             rt::temp!(t_153, string);
             DisassemblerTester::InstructionDecode(t_153.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_153.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_153.live());
+        }
         {
             rt::temp!(t_154, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -13179,8 +13179,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE4_1_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_154.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_154.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"pmulld xmm5,xmm1".as_ptr());
@@ -13189,8 +13189,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE4_1_Test {
         {
             rt::temp!(t_155, string);
             DisassemblerTester::InstructionDecode(t_155.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_155.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_155.live());
+        }
         {
             rt::temp!(t_156, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -13200,8 +13200,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE4_1_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_156.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_156.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"pmulld xmm5,[rbx+rcx*4+0x2710]".as_ptr());
@@ -13214,8 +13214,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE4_1_Test {
         {
             rt::temp!(t_158, string);
             DisassemblerTester::InstructionDecode(t_158.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_158.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_158.live());
+        }
         {
             rt::temp!(t_159, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -13225,8 +13225,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE4_1_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_159.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_159.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"ptest xmm5,xmm1".as_ptr());
@@ -13235,8 +13235,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE4_1_Test {
         {
             rt::temp!(t_160, string);
             DisassemblerTester::InstructionDecode(t_160.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_160.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_160.live());
+        }
         {
             rt::temp!(t_161, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -13246,8 +13246,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE4_1_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_161.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_161.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"ptest xmm5,[rbx+rcx*4+0x2710]".as_ptr());
@@ -13260,8 +13260,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE4_1_Test {
         {
             rt::temp!(t_163, string);
             DisassemblerTester::InstructionDecode(t_163.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_163.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_163.live());
+        }
         {
             rt::temp!(t_164, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -13271,8 +13271,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE4_1_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_164.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_164.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"pmovsxbw xmm5,xmm1".as_ptr());
@@ -13281,8 +13281,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE4_1_Test {
         {
             rt::temp!(t_165, string);
             DisassemblerTester::InstructionDecode(t_165.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_165.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_165.live());
+        }
         {
             rt::temp!(t_166, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -13292,8 +13292,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE4_1_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_166.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_166.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"pmovsxbw xmm5,[rbx+rcx*4+0x2710]".as_ptr());
@@ -13306,8 +13306,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE4_1_Test {
         {
             rt::temp!(t_168, string);
             DisassemblerTester::InstructionDecode(t_168.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_168.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_168.live());
+        }
         {
             rt::temp!(t_169, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -13317,8 +13317,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE4_1_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_169.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_169.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"pmovsxwd xmm5,xmm1".as_ptr());
@@ -13327,8 +13327,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE4_1_Test {
         {
             rt::temp!(t_170, string);
             DisassemblerTester::InstructionDecode(t_170.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_170.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_170.live());
+        }
         {
             rt::temp!(t_171, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -13338,8 +13338,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE4_1_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_171.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_171.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"pmovsxwd xmm5,[rbx+rcx*4+0x2710]".as_ptr());
@@ -13352,8 +13352,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE4_1_Test {
         {
             rt::temp!(t_173, string);
             DisassemblerTester::InstructionDecode(t_173.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_173.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_173.live());
+        }
         {
             rt::temp!(t_174, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -13363,8 +13363,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE4_1_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_174.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_174.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"pmovsxdq xmm5,xmm1".as_ptr());
@@ -13373,8 +13373,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE4_1_Test {
         {
             rt::temp!(t_175, string);
             DisassemblerTester::InstructionDecode(t_175.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_175.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_175.live());
+        }
         {
             rt::temp!(t_176, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -13384,8 +13384,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE4_1_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_176.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_176.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"pmovsxdq xmm5,[rbx+rcx*4+0x2710]".as_ptr());
@@ -13398,8 +13398,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE4_1_Test {
         {
             rt::temp!(t_178, string);
             DisassemblerTester::InstructionDecode(t_178.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_178.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_178.live());
+        }
         {
             rt::temp!(t_179, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -13409,8 +13409,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE4_1_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_179.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_179.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"pmovzxbw xmm5,xmm1".as_ptr());
@@ -13419,8 +13419,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE4_1_Test {
         {
             rt::temp!(t_180, string);
             DisassemblerTester::InstructionDecode(t_180.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_180.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_180.live());
+        }
         {
             rt::temp!(t_181, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -13430,8 +13430,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE4_1_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_181.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_181.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"pmovzxbw xmm5,[rbx+rcx*4+0x2710]".as_ptr());
@@ -13444,8 +13444,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE4_1_Test {
         {
             rt::temp!(t_183, string);
             DisassemblerTester::InstructionDecode(t_183.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_183.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_183.live());
+        }
         {
             rt::temp!(t_184, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -13455,8 +13455,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE4_1_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_184.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_184.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"pmovzxbd xmm5,xmm1".as_ptr());
@@ -13465,8 +13465,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE4_1_Test {
         {
             rt::temp!(t_185, string);
             DisassemblerTester::InstructionDecode(t_185.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_185.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_185.live());
+        }
         {
             rt::temp!(t_186, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -13476,8 +13476,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE4_1_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_186.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_186.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"pmovzxbd xmm5,[rbx+rcx*4+0x2710]".as_ptr());
@@ -13490,8 +13490,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE4_1_Test {
         {
             rt::temp!(t_188, string);
             DisassemblerTester::InstructionDecode(t_188.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_188.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_188.live());
+        }
         {
             rt::temp!(t_189, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -13501,8 +13501,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE4_1_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_189.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_189.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"pmovzxwd xmm5,xmm1".as_ptr());
@@ -13511,8 +13511,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE4_1_Test {
         {
             rt::temp!(t_190, string);
             DisassemblerTester::InstructionDecode(t_190.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_190.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_190.live());
+        }
         {
             rt::temp!(t_191, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -13522,8 +13522,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE4_1_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_191.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_191.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"pmovzxwd xmm5,[rbx+rcx*4+0x2710]".as_ptr());
@@ -13536,8 +13536,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE4_1_Test {
         {
             rt::temp!(t_193, string);
             DisassemblerTester::InstructionDecode(t_193.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_193.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_193.live());
+        }
         {
             rt::temp!(t_194, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -13547,8 +13547,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE4_1_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_194.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_194.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"pmovzxdq xmm5,xmm1".as_ptr());
@@ -13557,8 +13557,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE4_1_Test {
         {
             rt::temp!(t_195, string);
             DisassemblerTester::InstructionDecode(t_195.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_195.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_195.live());
+        }
         {
             rt::temp!(t_196, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -13568,8 +13568,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE4_1_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_196.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_196.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"pmovzxdq xmm5,[rbx+rcx*4+0x2710]".as_ptr());
@@ -13582,8 +13582,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE4_1_Test {
         {
             rt::temp!(t_198, string);
             DisassemblerTester::InstructionDecode(t_198.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_198.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_198.live());
+        }
         {
             rt::temp!(t_199, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -13593,8 +13593,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE4_1_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_199.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_199.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"extractps rbx,xmm15,3".as_ptr());
@@ -13603,8 +13603,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE4_1_Test {
         {
             rt::temp!(t_200, string);
             DisassemblerTester::InstructionDecode(t_200.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_200.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_200.live());
+        }
         {
             rt::temp!(t_201, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -13614,8 +13614,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE4_1_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_201.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_201.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"extractps [rax+0xa],xmm0,1".as_ptr());
@@ -13633,8 +13633,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE4_1_Test {
         {
             rt::temp!(t_203, string);
             DisassemblerTester::InstructionDecode(t_203.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_203.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_203.live());
+        }
         {
             rt::temp!(t_204, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -13644,8 +13644,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE4_1_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_204.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_204.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"pextrb rbx,xmm15,3".as_ptr());
@@ -13654,8 +13654,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE4_1_Test {
         {
             rt::temp!(t_205, string);
             DisassemblerTester::InstructionDecode(t_205.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_205.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_205.live());
+        }
         {
             rt::temp!(t_206, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -13665,8 +13665,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE4_1_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_206.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_206.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"pextrb [rax+0xa],xmm0,1".as_ptr());
@@ -13684,8 +13684,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE4_1_Test {
         {
             rt::temp!(t_208, string);
             DisassemblerTester::InstructionDecode(t_208.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_208.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_208.live());
+        }
         {
             rt::temp!(t_209, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -13695,8 +13695,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE4_1_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_209.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_209.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"pextrw rbx,xmm15,3".as_ptr());
@@ -13705,8 +13705,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE4_1_Test {
         {
             rt::temp!(t_210, string);
             DisassemblerTester::InstructionDecode(t_210.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_210.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_210.live());
+        }
         {
             rt::temp!(t_211, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -13716,8 +13716,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE4_1_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_211.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_211.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"pextrw [rax+0xa],xmm0,1".as_ptr());
@@ -13735,8 +13735,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE4_1_Test {
         {
             rt::temp!(t_213, string);
             DisassemblerTester::InstructionDecode(t_213.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_213.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_213.live());
+        }
         {
             rt::temp!(t_214, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -13746,8 +13746,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE4_1_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_214.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_214.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"pextrd rbx,xmm15,3".as_ptr());
@@ -13756,8 +13756,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE4_1_Test {
         {
             rt::temp!(t_215, string);
             DisassemblerTester::InstructionDecode(t_215.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_215.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_215.live());
+        }
         {
             rt::temp!(t_216, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -13767,8 +13767,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE4_1_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_216.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_216.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"pextrd [rax+0xa],xmm0,1".as_ptr());
@@ -13786,8 +13786,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE4_1_Test {
         {
             rt::temp!(t_218, string);
             DisassemblerTester::InstructionDecode(t_218.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_218.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_218.live());
+        }
         {
             rt::temp!(t_219, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -13797,8 +13797,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE4_1_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_219.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_219.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
     }
@@ -13917,8 +13917,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE4_2_Test {
         {
             rt::temp!(t_1, string);
             DisassemblerTester::InstructionDecode(t_1.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_1.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_1.live());
+        }
         {
             rt::temp!(t_2, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -13928,8 +13928,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE4_2_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_2.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_2.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"pcmpgtq xmm5,[rbx+rcx*4+0x2710]".as_ptr());
@@ -13942,8 +13942,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE4_2_Test {
         {
             rt::temp!(t_4, string);
             DisassemblerTester::InstructionDecode(t_4.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_4.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_4.live());
+        }
         {
             rt::temp!(t_5, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -13953,8 +13953,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE4_2_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_5.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_5.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
     }
@@ -14073,8 +14073,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
         {
             rt::temp!(t_1, string);
             DisassemblerTester::InstructionDecode(t_1.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_1.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_1.live());
+        }
         {
             rt::temp!(t_2, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -14084,8 +14084,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_2.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_2.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"vsqrtps xmm9,[rbx+rcx*4+0x2710]".as_ptr());
@@ -14098,8 +14098,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
         {
             rt::temp!(t_4, string);
             DisassemblerTester::InstructionDecode(t_4.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_4.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_4.live());
+        }
         {
             rt::temp!(t_5, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -14109,8 +14109,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_5.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_5.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"vsqrtps ymm9,ymm5".as_ptr());
@@ -14119,8 +14119,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
         {
             rt::temp!(t_6, string);
             DisassemblerTester::InstructionDecode(t_6.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_6.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_6.live());
+        }
         {
             rt::temp!(t_7, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -14130,8 +14130,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_7.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_7.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"vsqrtps ymm9,[rbx+rcx*4+0x2710]".as_ptr());
@@ -14144,8 +14144,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
         {
             rt::temp!(t_9, string);
             DisassemblerTester::InstructionDecode(t_9.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_9.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_9.live());
+        }
         {
             rt::temp!(t_10, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -14155,8 +14155,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_10.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_10.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"vrsqrtps xmm9,xmm5".as_ptr());
@@ -14165,8 +14165,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
         {
             rt::temp!(t_11, string);
             DisassemblerTester::InstructionDecode(t_11.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_11.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_11.live());
+        }
         {
             rt::temp!(t_12, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -14176,8 +14176,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_12.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_12.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"vrsqrtps xmm9,[rbx+rcx*4+0x2710]".as_ptr());
@@ -14190,8 +14190,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
         {
             rt::temp!(t_14, string);
             DisassemblerTester::InstructionDecode(t_14.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_14.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_14.live());
+        }
         {
             rt::temp!(t_15, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -14201,8 +14201,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_15.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_15.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"vrsqrtps ymm9,ymm5".as_ptr());
@@ -14211,8 +14211,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
         {
             rt::temp!(t_16, string);
             DisassemblerTester::InstructionDecode(t_16.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_16.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_16.live());
+        }
         {
             rt::temp!(t_17, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -14222,8 +14222,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_17.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_17.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"vrsqrtps ymm9,[rbx+rcx*4+0x2710]".as_ptr());
@@ -14236,8 +14236,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
         {
             rt::temp!(t_19, string);
             DisassemblerTester::InstructionDecode(t_19.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_19.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_19.live());
+        }
         {
             rt::temp!(t_20, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -14247,8 +14247,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_20.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_20.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"vrcpps xmm9,xmm5".as_ptr());
@@ -14257,8 +14257,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
         {
             rt::temp!(t_21, string);
             DisassemblerTester::InstructionDecode(t_21.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_21.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_21.live());
+        }
         {
             rt::temp!(t_22, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -14268,8 +14268,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_22.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_22.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"vrcpps xmm9,[rbx+rcx*4+0x2710]".as_ptr());
@@ -14282,8 +14282,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
         {
             rt::temp!(t_24, string);
             DisassemblerTester::InstructionDecode(t_24.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_24.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_24.live());
+        }
         {
             rt::temp!(t_25, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -14293,8 +14293,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_25.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_25.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"vrcpps ymm9,ymm5".as_ptr());
@@ -14303,8 +14303,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
         {
             rt::temp!(t_26, string);
             DisassemblerTester::InstructionDecode(t_26.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_26.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_26.live());
+        }
         {
             rt::temp!(t_27, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -14314,8 +14314,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_27.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_27.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"vrcpps ymm9,[rbx+rcx*4+0x2710]".as_ptr());
@@ -14328,8 +14328,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
         {
             rt::temp!(t_29, string);
             DisassemblerTester::InstructionDecode(t_29.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_29.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_29.live());
+        }
         {
             rt::temp!(t_30, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -14339,8 +14339,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_30.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_30.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"vcvtps2pd xmm9,xmm5".as_ptr());
@@ -14349,8 +14349,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
         {
             rt::temp!(t_31, string);
             DisassemblerTester::InstructionDecode(t_31.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_31.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_31.live());
+        }
         {
             rt::temp!(t_32, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -14360,8 +14360,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_32.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_32.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"vcvtps2pd xmm9,[rbx+rcx*4+0x2710]".as_ptr());
@@ -14374,8 +14374,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
         {
             rt::temp!(t_34, string);
             DisassemblerTester::InstructionDecode(t_34.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_34.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_34.live());
+        }
         {
             rt::temp!(t_35, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -14385,8 +14385,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_35.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_35.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"vcvtps2pd ymm9,ymm5".as_ptr());
@@ -14395,8 +14395,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
         {
             rt::temp!(t_36, string);
             DisassemblerTester::InstructionDecode(t_36.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_36.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_36.live());
+        }
         {
             rt::temp!(t_37, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -14406,8 +14406,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_37.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_37.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"vcvtps2pd ymm9,[rbx+rcx*4+0x2710]".as_ptr());
@@ -14420,8 +14420,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
         {
             rt::temp!(t_39, string);
             DisassemblerTester::InstructionDecode(t_39.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_39.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_39.live());
+        }
         {
             rt::temp!(t_40, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -14431,8 +14431,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_40.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_40.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"vcvtdq2ps xmm9,xmm5".as_ptr());
@@ -14441,8 +14441,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
         {
             rt::temp!(t_41, string);
             DisassemblerTester::InstructionDecode(t_41.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_41.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_41.live());
+        }
         {
             rt::temp!(t_42, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -14452,8 +14452,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_42.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_42.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"vcvtdq2ps xmm9,[rbx+rcx*4+0x2710]".as_ptr());
@@ -14466,8 +14466,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
         {
             rt::temp!(t_44, string);
             DisassemblerTester::InstructionDecode(t_44.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_44.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_44.live());
+        }
         {
             rt::temp!(t_45, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -14477,8 +14477,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_45.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_45.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"vcvtdq2ps ymm9,ymm5".as_ptr());
@@ -14487,8 +14487,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
         {
             rt::temp!(t_46, string);
             DisassemblerTester::InstructionDecode(t_46.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_46.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_46.live());
+        }
         {
             rt::temp!(t_47, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -14498,8 +14498,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_47.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_47.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"vcvtdq2ps ymm9,[rbx+rcx*4+0x2710]".as_ptr());
@@ -14512,8 +14512,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
         {
             rt::temp!(t_49, string);
             DisassemblerTester::InstructionDecode(t_49.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_49.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_49.live());
+        }
         {
             rt::temp!(t_50, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -14523,8 +14523,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_50.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_50.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"vunpcklps xmm9,xmm5,xmm2".as_ptr());
@@ -14533,8 +14533,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
         {
             rt::temp!(t_51, string);
             DisassemblerTester::InstructionDecode(t_51.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_51.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_51.live());
+        }
         {
             rt::temp!(t_52, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -14544,8 +14544,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_52.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_52.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"vunpcklps xmm9,xmm5,[rbx+rcx*4+0x2710]".as_ptr());
@@ -14558,8 +14558,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
         {
             rt::temp!(t_54, string);
             DisassemblerTester::InstructionDecode(t_54.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_54.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_54.live());
+        }
         {
             rt::temp!(t_55, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -14569,8 +14569,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_55.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_55.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"vunpcklps ymm9,ymm5,ymm2".as_ptr());
@@ -14579,8 +14579,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
         {
             rt::temp!(t_56, string);
             DisassemblerTester::InstructionDecode(t_56.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_56.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_56.live());
+        }
         {
             rt::temp!(t_57, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -14590,8 +14590,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_57.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_57.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"vunpcklps ymm9,ymm5,[rbx+rcx*4+0x2710]".as_ptr());
@@ -14604,8 +14604,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
         {
             rt::temp!(t_59, string);
             DisassemblerTester::InstructionDecode(t_59.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_59.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_59.live());
+        }
         {
             rt::temp!(t_60, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -14615,8 +14615,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_60.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_60.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"vandps xmm9,xmm5,xmm2".as_ptr());
@@ -14625,8 +14625,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
         {
             rt::temp!(t_61, string);
             DisassemblerTester::InstructionDecode(t_61.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_61.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_61.live());
+        }
         {
             rt::temp!(t_62, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -14636,8 +14636,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_62.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_62.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"vandps xmm9,xmm5,[rbx+rcx*4+0x2710]".as_ptr());
@@ -14650,8 +14650,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
         {
             rt::temp!(t_64, string);
             DisassemblerTester::InstructionDecode(t_64.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_64.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_64.live());
+        }
         {
             rt::temp!(t_65, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -14661,8 +14661,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_65.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_65.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"vandps ymm9,ymm5,ymm2".as_ptr());
@@ -14671,8 +14671,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
         {
             rt::temp!(t_66, string);
             DisassemblerTester::InstructionDecode(t_66.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_66.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_66.live());
+        }
         {
             rt::temp!(t_67, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -14682,8 +14682,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_67.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_67.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"vandps ymm9,ymm5,[rbx+rcx*4+0x2710]".as_ptr());
@@ -14696,8 +14696,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
         {
             rt::temp!(t_69, string);
             DisassemblerTester::InstructionDecode(t_69.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_69.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_69.live());
+        }
         {
             rt::temp!(t_70, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -14707,8 +14707,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_70.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_70.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"vandnps xmm9,xmm5,xmm2".as_ptr());
@@ -14717,8 +14717,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
         {
             rt::temp!(t_71, string);
             DisassemblerTester::InstructionDecode(t_71.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_71.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_71.live());
+        }
         {
             rt::temp!(t_72, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -14728,8 +14728,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_72.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_72.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"vandnps xmm9,xmm5,[rbx+rcx*4+0x2710]".as_ptr());
@@ -14742,8 +14742,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
         {
             rt::temp!(t_74, string);
             DisassemblerTester::InstructionDecode(t_74.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_74.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_74.live());
+        }
         {
             rt::temp!(t_75, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -14753,8 +14753,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_75.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_75.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"vandnps ymm9,ymm5,ymm2".as_ptr());
@@ -14763,8 +14763,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
         {
             rt::temp!(t_76, string);
             DisassemblerTester::InstructionDecode(t_76.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_76.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_76.live());
+        }
         {
             rt::temp!(t_77, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -14774,8 +14774,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_77.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_77.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"vandnps ymm9,ymm5,[rbx+rcx*4+0x2710]".as_ptr());
@@ -14788,8 +14788,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
         {
             rt::temp!(t_79, string);
             DisassemblerTester::InstructionDecode(t_79.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_79.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_79.live());
+        }
         {
             rt::temp!(t_80, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -14799,8 +14799,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_80.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_80.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"vorps xmm9,xmm5,xmm2".as_ptr());
@@ -14809,8 +14809,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
         {
             rt::temp!(t_81, string);
             DisassemblerTester::InstructionDecode(t_81.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_81.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_81.live());
+        }
         {
             rt::temp!(t_82, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -14820,8 +14820,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_82.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_82.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"vorps xmm9,xmm5,[rbx+rcx*4+0x2710]".as_ptr());
@@ -14834,8 +14834,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
         {
             rt::temp!(t_84, string);
             DisassemblerTester::InstructionDecode(t_84.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_84.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_84.live());
+        }
         {
             rt::temp!(t_85, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -14845,8 +14845,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_85.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_85.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"vorps ymm9,ymm5,ymm2".as_ptr());
@@ -14855,8 +14855,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
         {
             rt::temp!(t_86, string);
             DisassemblerTester::InstructionDecode(t_86.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_86.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_86.live());
+        }
         {
             rt::temp!(t_87, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -14866,8 +14866,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_87.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_87.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"vorps ymm9,ymm5,[rbx+rcx*4+0x2710]".as_ptr());
@@ -14880,8 +14880,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
         {
             rt::temp!(t_89, string);
             DisassemblerTester::InstructionDecode(t_89.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_89.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_89.live());
+        }
         {
             rt::temp!(t_90, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -14891,8 +14891,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_90.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_90.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"vxorps xmm9,xmm5,xmm2".as_ptr());
@@ -14901,8 +14901,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
         {
             rt::temp!(t_91, string);
             DisassemblerTester::InstructionDecode(t_91.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_91.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_91.live());
+        }
         {
             rt::temp!(t_92, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -14912,8 +14912,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_92.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_92.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"vxorps xmm9,xmm5,[rbx+rcx*4+0x2710]".as_ptr());
@@ -14926,8 +14926,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
         {
             rt::temp!(t_94, string);
             DisassemblerTester::InstructionDecode(t_94.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_94.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_94.live());
+        }
         {
             rt::temp!(t_95, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -14937,8 +14937,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_95.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_95.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"vxorps ymm9,ymm5,ymm2".as_ptr());
@@ -14947,8 +14947,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
         {
             rt::temp!(t_96, string);
             DisassemblerTester::InstructionDecode(t_96.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_96.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_96.live());
+        }
         {
             rt::temp!(t_97, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -14958,8 +14958,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_97.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_97.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"vxorps ymm9,ymm5,[rbx+rcx*4+0x2710]".as_ptr());
@@ -14972,8 +14972,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
         {
             rt::temp!(t_99, string);
             DisassemblerTester::InstructionDecode(t_99.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_99.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_99.live());
+        }
         {
             rt::temp!(t_100, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -14983,8 +14983,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_100.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_100.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"vaddps xmm9,xmm5,xmm2".as_ptr());
@@ -14993,8 +14993,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
         {
             rt::temp!(t_101, string);
             DisassemblerTester::InstructionDecode(t_101.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_101.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_101.live());
+        }
         {
             rt::temp!(t_102, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -15004,8 +15004,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_102.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_102.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"vaddps xmm9,xmm5,[rbx+rcx*4+0x2710]".as_ptr());
@@ -15018,8 +15018,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
         {
             rt::temp!(t_104, string);
             DisassemblerTester::InstructionDecode(t_104.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_104.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_104.live());
+        }
         {
             rt::temp!(t_105, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -15029,8 +15029,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_105.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_105.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"vaddps ymm9,ymm5,ymm2".as_ptr());
@@ -15039,8 +15039,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
         {
             rt::temp!(t_106, string);
             DisassemblerTester::InstructionDecode(t_106.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_106.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_106.live());
+        }
         {
             rt::temp!(t_107, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -15050,8 +15050,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_107.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_107.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"vaddps ymm9,ymm5,[rbx+rcx*4+0x2710]".as_ptr());
@@ -15064,8 +15064,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
         {
             rt::temp!(t_109, string);
             DisassemblerTester::InstructionDecode(t_109.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_109.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_109.live());
+        }
         {
             rt::temp!(t_110, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -15075,8 +15075,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_110.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_110.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"vmulps xmm9,xmm5,xmm2".as_ptr());
@@ -15085,8 +15085,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
         {
             rt::temp!(t_111, string);
             DisassemblerTester::InstructionDecode(t_111.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_111.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_111.live());
+        }
         {
             rt::temp!(t_112, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -15096,8 +15096,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_112.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_112.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"vmulps xmm9,xmm5,[rbx+rcx*4+0x2710]".as_ptr());
@@ -15110,8 +15110,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
         {
             rt::temp!(t_114, string);
             DisassemblerTester::InstructionDecode(t_114.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_114.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_114.live());
+        }
         {
             rt::temp!(t_115, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -15121,8 +15121,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_115.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_115.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"vmulps ymm9,ymm5,ymm2".as_ptr());
@@ -15131,8 +15131,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
         {
             rt::temp!(t_116, string);
             DisassemblerTester::InstructionDecode(t_116.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_116.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_116.live());
+        }
         {
             rt::temp!(t_117, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -15142,8 +15142,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_117.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_117.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"vmulps ymm9,ymm5,[rbx+rcx*4+0x2710]".as_ptr());
@@ -15156,8 +15156,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
         {
             rt::temp!(t_119, string);
             DisassemblerTester::InstructionDecode(t_119.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_119.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_119.live());
+        }
         {
             rt::temp!(t_120, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -15167,8 +15167,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_120.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_120.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"vsubps xmm9,xmm5,xmm2".as_ptr());
@@ -15177,8 +15177,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
         {
             rt::temp!(t_121, string);
             DisassemblerTester::InstructionDecode(t_121.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_121.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_121.live());
+        }
         {
             rt::temp!(t_122, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -15188,8 +15188,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_122.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_122.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"vsubps xmm9,xmm5,[rbx+rcx*4+0x2710]".as_ptr());
@@ -15202,8 +15202,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
         {
             rt::temp!(t_124, string);
             DisassemblerTester::InstructionDecode(t_124.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_124.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_124.live());
+        }
         {
             rt::temp!(t_125, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -15213,8 +15213,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_125.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_125.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"vsubps ymm9,ymm5,ymm2".as_ptr());
@@ -15223,8 +15223,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
         {
             rt::temp!(t_126, string);
             DisassemblerTester::InstructionDecode(t_126.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_126.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_126.live());
+        }
         {
             rt::temp!(t_127, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -15234,8 +15234,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_127.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_127.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"vsubps ymm9,ymm5,[rbx+rcx*4+0x2710]".as_ptr());
@@ -15248,8 +15248,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
         {
             rt::temp!(t_129, string);
             DisassemblerTester::InstructionDecode(t_129.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_129.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_129.live());
+        }
         {
             rt::temp!(t_130, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -15259,8 +15259,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_130.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_130.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"vminps xmm9,xmm5,xmm2".as_ptr());
@@ -15269,8 +15269,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
         {
             rt::temp!(t_131, string);
             DisassemblerTester::InstructionDecode(t_131.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_131.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_131.live());
+        }
         {
             rt::temp!(t_132, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -15280,8 +15280,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_132.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_132.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"vminps xmm9,xmm5,[rbx+rcx*4+0x2710]".as_ptr());
@@ -15294,8 +15294,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
         {
             rt::temp!(t_134, string);
             DisassemblerTester::InstructionDecode(t_134.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_134.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_134.live());
+        }
         {
             rt::temp!(t_135, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -15305,8 +15305,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_135.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_135.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"vminps ymm9,ymm5,ymm2".as_ptr());
@@ -15315,8 +15315,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
         {
             rt::temp!(t_136, string);
             DisassemblerTester::InstructionDecode(t_136.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_136.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_136.live());
+        }
         {
             rt::temp!(t_137, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -15326,8 +15326,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_137.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_137.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"vminps ymm9,ymm5,[rbx+rcx*4+0x2710]".as_ptr());
@@ -15340,8 +15340,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
         {
             rt::temp!(t_139, string);
             DisassemblerTester::InstructionDecode(t_139.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_139.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_139.live());
+        }
         {
             rt::temp!(t_140, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -15351,8 +15351,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_140.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_140.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"vdivps xmm9,xmm5,xmm2".as_ptr());
@@ -15361,8 +15361,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
         {
             rt::temp!(t_141, string);
             DisassemblerTester::InstructionDecode(t_141.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_141.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_141.live());
+        }
         {
             rt::temp!(t_142, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -15372,8 +15372,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_142.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_142.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"vdivps xmm9,xmm5,[rbx+rcx*4+0x2710]".as_ptr());
@@ -15386,8 +15386,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
         {
             rt::temp!(t_144, string);
             DisassemblerTester::InstructionDecode(t_144.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_144.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_144.live());
+        }
         {
             rt::temp!(t_145, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -15397,8 +15397,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_145.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_145.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"vdivps ymm9,ymm5,ymm2".as_ptr());
@@ -15407,8 +15407,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
         {
             rt::temp!(t_146, string);
             DisassemblerTester::InstructionDecode(t_146.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_146.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_146.live());
+        }
         {
             rt::temp!(t_147, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -15418,8 +15418,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_147.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_147.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"vdivps ymm9,ymm5,[rbx+rcx*4+0x2710]".as_ptr());
@@ -15432,8 +15432,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
         {
             rt::temp!(t_149, string);
             DisassemblerTester::InstructionDecode(t_149.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_149.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_149.live());
+        }
         {
             rt::temp!(t_150, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -15443,8 +15443,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_150.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_150.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"vmaxps xmm9,xmm5,xmm2".as_ptr());
@@ -15453,8 +15453,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
         {
             rt::temp!(t_151, string);
             DisassemblerTester::InstructionDecode(t_151.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_151.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_151.live());
+        }
         {
             rt::temp!(t_152, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -15464,8 +15464,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_152.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_152.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"vmaxps xmm9,xmm5,[rbx+rcx*4+0x2710]".as_ptr());
@@ -15478,8 +15478,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
         {
             rt::temp!(t_154, string);
             DisassemblerTester::InstructionDecode(t_154.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_154.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_154.live());
+        }
         {
             rt::temp!(t_155, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -15489,8 +15489,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_155.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_155.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"vmaxps ymm9,ymm5,ymm2".as_ptr());
@@ -15499,8 +15499,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
         {
             rt::temp!(t_156, string);
             DisassemblerTester::InstructionDecode(t_156.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_156.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_156.live());
+        }
         {
             rt::temp!(t_157, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -15510,8 +15510,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_157.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_157.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"vmaxps ymm9,ymm5,[rbx+rcx*4+0x2710]".as_ptr());
@@ -15524,8 +15524,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
         {
             rt::temp!(t_159, string);
             DisassemblerTester::InstructionDecode(t_159.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_159.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_159.live());
+        }
         {
             rt::temp!(t_160, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -15535,8 +15535,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_160.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_160.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"vucomisd xmm9,xmm2".as_ptr());
@@ -15545,8 +15545,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
         {
             rt::temp!(t_161, string);
             DisassemblerTester::InstructionDecode(t_161.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_161.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_161.live());
+        }
         {
             rt::temp!(t_162, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -15556,8 +15556,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_162.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_162.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"vucomisd xmm9,[rbx+rcx*4+0x2710]".as_ptr());
@@ -15570,8 +15570,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
         {
             rt::temp!(t_164, string);
             DisassemblerTester::InstructionDecode(t_164.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_164.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_164.live());
+        }
         {
             rt::temp!(t_165, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -15581,8 +15581,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_165.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_165.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"vsqrtpd xmm9,xmm2".as_ptr());
@@ -15591,8 +15591,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
         {
             rt::temp!(t_166, string);
             DisassemblerTester::InstructionDecode(t_166.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_166.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_166.live());
+        }
         {
             rt::temp!(t_167, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -15602,8 +15602,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_167.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_167.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"vsqrtpd xmm9,[rbx+rcx*4+0x2710]".as_ptr());
@@ -15616,8 +15616,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
         {
             rt::temp!(t_169, string);
             DisassemblerTester::InstructionDecode(t_169.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_169.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_169.live());
+        }
         {
             rt::temp!(t_170, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -15627,8 +15627,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_170.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_170.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"vcvtpd2ps xmm9,xmm2".as_ptr());
@@ -15637,8 +15637,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
         {
             rt::temp!(t_171, string);
             DisassemblerTester::InstructionDecode(t_171.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_171.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_171.live());
+        }
         {
             rt::temp!(t_172, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -15648,8 +15648,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_172.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_172.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"vcvtpd2ps xmm9,[rbx+rcx*4+0x2710]".as_ptr());
@@ -15662,8 +15662,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
         {
             rt::temp!(t_174, string);
             DisassemblerTester::InstructionDecode(t_174.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_174.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_174.live());
+        }
         {
             rt::temp!(t_175, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -15673,8 +15673,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_175.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_175.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"vcvtps2dq xmm9,xmm2".as_ptr());
@@ -15683,8 +15683,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
         {
             rt::temp!(t_176, string);
             DisassemblerTester::InstructionDecode(t_176.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_176.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_176.live());
+        }
         {
             rt::temp!(t_177, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -15694,8 +15694,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_177.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_177.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"vcvtps2dq xmm9,[rbx+rcx*4+0x2710]".as_ptr());
@@ -15708,8 +15708,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
         {
             rt::temp!(t_179, string);
             DisassemblerTester::InstructionDecode(t_179.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_179.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_179.live());
+        }
         {
             rt::temp!(t_180, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -15719,8 +15719,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_180.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_180.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"vcvttpd2dq xmm9,xmm2".as_ptr());
@@ -15729,8 +15729,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
         {
             rt::temp!(t_181, string);
             DisassemblerTester::InstructionDecode(t_181.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_181.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_181.live());
+        }
         {
             rt::temp!(t_182, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -15740,8 +15740,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_182.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_182.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"vcvttpd2dq xmm9,[rbx+rcx*4+0x2710]".as_ptr());
@@ -15754,8 +15754,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
         {
             rt::temp!(t_184, string);
             DisassemblerTester::InstructionDecode(t_184.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_184.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_184.live());
+        }
         {
             rt::temp!(t_185, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -15765,8 +15765,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_185.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_185.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"vsqrtss xmm9,xmm5,xmm2".as_ptr());
@@ -15775,8 +15775,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
         {
             rt::temp!(t_186, string);
             DisassemblerTester::InstructionDecode(t_186.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_186.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_186.live());
+        }
         {
             rt::temp!(t_187, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -15786,8 +15786,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_187.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_187.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"vsqrtss xmm9,xmm5,[rbx+rcx*4+0x2710]".as_ptr());
@@ -15800,8 +15800,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
         {
             rt::temp!(t_189, string);
             DisassemblerTester::InstructionDecode(t_189.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_189.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_189.live());
+        }
         {
             rt::temp!(t_190, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -15811,8 +15811,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_190.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_190.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"vaddss xmm9,xmm5,xmm2".as_ptr());
@@ -15821,8 +15821,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
         {
             rt::temp!(t_191, string);
             DisassemblerTester::InstructionDecode(t_191.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_191.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_191.live());
+        }
         {
             rt::temp!(t_192, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -15832,8 +15832,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_192.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_192.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"vaddss xmm9,xmm5,[rbx+rcx*4+0x2710]".as_ptr());
@@ -15846,8 +15846,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
         {
             rt::temp!(t_194, string);
             DisassemblerTester::InstructionDecode(t_194.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_194.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_194.live());
+        }
         {
             rt::temp!(t_195, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -15857,8 +15857,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_195.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_195.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"vmulss xmm9,xmm5,xmm2".as_ptr());
@@ -15867,8 +15867,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
         {
             rt::temp!(t_196, string);
             DisassemblerTester::InstructionDecode(t_196.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_196.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_196.live());
+        }
         {
             rt::temp!(t_197, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -15878,8 +15878,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_197.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_197.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"vmulss xmm9,xmm5,[rbx+rcx*4+0x2710]".as_ptr());
@@ -15892,8 +15892,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
         {
             rt::temp!(t_199, string);
             DisassemblerTester::InstructionDecode(t_199.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_199.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_199.live());
+        }
         {
             rt::temp!(t_200, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -15903,8 +15903,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_200.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_200.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"vcvtss2sd xmm9,xmm5,xmm2".as_ptr());
@@ -15913,8 +15913,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
         {
             rt::temp!(t_201, string);
             DisassemblerTester::InstructionDecode(t_201.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_201.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_201.live());
+        }
         {
             rt::temp!(t_202, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -15924,8 +15924,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_202.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_202.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"vcvtss2sd xmm9,xmm5,[rbx+rcx*4+0x2710]".as_ptr());
@@ -15938,8 +15938,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
         {
             rt::temp!(t_204, string);
             DisassemblerTester::InstructionDecode(t_204.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_204.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_204.live());
+        }
         {
             rt::temp!(t_205, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -15949,8 +15949,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_205.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_205.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"vsubss xmm9,xmm5,xmm2".as_ptr());
@@ -15959,8 +15959,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
         {
             rt::temp!(t_206, string);
             DisassemblerTester::InstructionDecode(t_206.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_206.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_206.live());
+        }
         {
             rt::temp!(t_207, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -15970,8 +15970,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_207.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_207.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"vsubss xmm9,xmm5,[rbx+rcx*4+0x2710]".as_ptr());
@@ -15984,8 +15984,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
         {
             rt::temp!(t_209, string);
             DisassemblerTester::InstructionDecode(t_209.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_209.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_209.live());
+        }
         {
             rt::temp!(t_210, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -15995,8 +15995,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_210.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_210.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"vminss xmm9,xmm5,xmm2".as_ptr());
@@ -16005,8 +16005,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
         {
             rt::temp!(t_211, string);
             DisassemblerTester::InstructionDecode(t_211.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_211.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_211.live());
+        }
         {
             rt::temp!(t_212, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -16016,8 +16016,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_212.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_212.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"vminss xmm9,xmm5,[rbx+rcx*4+0x2710]".as_ptr());
@@ -16030,8 +16030,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
         {
             rt::temp!(t_214, string);
             DisassemblerTester::InstructionDecode(t_214.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_214.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_214.live());
+        }
         {
             rt::temp!(t_215, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -16041,8 +16041,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_215.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_215.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"vdivss xmm9,xmm5,xmm2".as_ptr());
@@ -16051,8 +16051,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
         {
             rt::temp!(t_216, string);
             DisassemblerTester::InstructionDecode(t_216.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_216.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_216.live());
+        }
         {
             rt::temp!(t_217, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -16062,8 +16062,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_217.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_217.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"vdivss xmm9,xmm5,[rbx+rcx*4+0x2710]".as_ptr());
@@ -16076,8 +16076,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
         {
             rt::temp!(t_219, string);
             DisassemblerTester::InstructionDecode(t_219.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_219.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_219.live());
+        }
         {
             rt::temp!(t_220, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -16087,8 +16087,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_220.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_220.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"vmaxss xmm9,xmm5,xmm2".as_ptr());
@@ -16097,8 +16097,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
         {
             rt::temp!(t_221, string);
             DisassemblerTester::InstructionDecode(t_221.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_221.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_221.live());
+        }
         {
             rt::temp!(t_222, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -16108,8 +16108,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_222.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_222.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"vmaxss xmm9,xmm5,[rbx+rcx*4+0x2710]".as_ptr());
@@ -16122,8 +16122,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
         {
             rt::temp!(t_224, string);
             DisassemblerTester::InstructionDecode(t_224.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_224.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_224.live());
+        }
         {
             rt::temp!(t_225, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -16133,8 +16133,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_225.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_225.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"vandpd xmm9,xmm5,xmm2".as_ptr());
@@ -16143,8 +16143,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
         {
             rt::temp!(t_226, string);
             DisassemblerTester::InstructionDecode(t_226.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_226.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_226.live());
+        }
         {
             rt::temp!(t_227, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -16154,8 +16154,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_227.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_227.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"vandpd xmm9,xmm5,[rbx+rcx*4+0x2710]".as_ptr());
@@ -16168,8 +16168,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
         {
             rt::temp!(t_229, string);
             DisassemblerTester::InstructionDecode(t_229.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_229.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_229.live());
+        }
         {
             rt::temp!(t_230, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -16179,8 +16179,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_230.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_230.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"vandnpd xmm9,xmm5,xmm2".as_ptr());
@@ -16189,8 +16189,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
         {
             rt::temp!(t_231, string);
             DisassemblerTester::InstructionDecode(t_231.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_231.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_231.live());
+        }
         {
             rt::temp!(t_232, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -16200,8 +16200,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_232.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_232.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"vandnpd xmm9,xmm5,[rbx+rcx*4+0x2710]".as_ptr());
@@ -16214,8 +16214,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
         {
             rt::temp!(t_234, string);
             DisassemblerTester::InstructionDecode(t_234.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_234.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_234.live());
+        }
         {
             rt::temp!(t_235, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -16225,8 +16225,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_235.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_235.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"vorpd xmm9,xmm5,xmm2".as_ptr());
@@ -16235,8 +16235,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
         {
             rt::temp!(t_236, string);
             DisassemblerTester::InstructionDecode(t_236.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_236.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_236.live());
+        }
         {
             rt::temp!(t_237, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -16246,8 +16246,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_237.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_237.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"vorpd xmm9,xmm5,[rbx+rcx*4+0x2710]".as_ptr());
@@ -16260,8 +16260,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
         {
             rt::temp!(t_239, string);
             DisassemblerTester::InstructionDecode(t_239.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_239.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_239.live());
+        }
         {
             rt::temp!(t_240, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -16271,8 +16271,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_240.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_240.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"vxorpd xmm9,xmm5,xmm2".as_ptr());
@@ -16281,8 +16281,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
         {
             rt::temp!(t_241, string);
             DisassemblerTester::InstructionDecode(t_241.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_241.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_241.live());
+        }
         {
             rt::temp!(t_242, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -16292,8 +16292,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_242.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_242.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"vxorpd xmm9,xmm5,[rbx+rcx*4+0x2710]".as_ptr());
@@ -16306,8 +16306,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
         {
             rt::temp!(t_244, string);
             DisassemblerTester::InstructionDecode(t_244.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_244.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_244.live());
+        }
         {
             rt::temp!(t_245, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -16317,8 +16317,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_245.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_245.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"vaddpd xmm9,xmm5,xmm2".as_ptr());
@@ -16327,8 +16327,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
         {
             rt::temp!(t_246, string);
             DisassemblerTester::InstructionDecode(t_246.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_246.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_246.live());
+        }
         {
             rt::temp!(t_247, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -16338,8 +16338,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_247.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_247.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"vaddpd xmm9,xmm5,[rbx+rcx*4+0x2710]".as_ptr());
@@ -16352,8 +16352,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
         {
             rt::temp!(t_249, string);
             DisassemblerTester::InstructionDecode(t_249.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_249.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_249.live());
+        }
         {
             rt::temp!(t_250, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -16363,8 +16363,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_250.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_250.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"vmulpd xmm9,xmm5,xmm2".as_ptr());
@@ -16373,8 +16373,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
         {
             rt::temp!(t_251, string);
             DisassemblerTester::InstructionDecode(t_251.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_251.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_251.live());
+        }
         {
             rt::temp!(t_252, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -16384,8 +16384,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_252.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_252.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"vmulpd xmm9,xmm5,[rbx+rcx*4+0x2710]".as_ptr());
@@ -16398,8 +16398,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
         {
             rt::temp!(t_254, string);
             DisassemblerTester::InstructionDecode(t_254.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_254.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_254.live());
+        }
         {
             rt::temp!(t_255, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -16409,8 +16409,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_255.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_255.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"vsubpd xmm9,xmm5,xmm2".as_ptr());
@@ -16419,8 +16419,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
         {
             rt::temp!(t_256, string);
             DisassemblerTester::InstructionDecode(t_256.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_256.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_256.live());
+        }
         {
             rt::temp!(t_257, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -16430,8 +16430,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_257.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_257.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"vsubpd xmm9,xmm5,[rbx+rcx*4+0x2710]".as_ptr());
@@ -16444,8 +16444,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
         {
             rt::temp!(t_259, string);
             DisassemblerTester::InstructionDecode(t_259.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_259.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_259.live());
+        }
         {
             rt::temp!(t_260, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -16455,8 +16455,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_260.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_260.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"vminpd xmm9,xmm5,xmm2".as_ptr());
@@ -16465,8 +16465,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
         {
             rt::temp!(t_261, string);
             DisassemblerTester::InstructionDecode(t_261.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_261.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_261.live());
+        }
         {
             rt::temp!(t_262, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -16476,8 +16476,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_262.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_262.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"vminpd xmm9,xmm5,[rbx+rcx*4+0x2710]".as_ptr());
@@ -16490,8 +16490,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
         {
             rt::temp!(t_264, string);
             DisassemblerTester::InstructionDecode(t_264.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_264.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_264.live());
+        }
         {
             rt::temp!(t_265, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -16501,8 +16501,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_265.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_265.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"vdivpd xmm9,xmm5,xmm2".as_ptr());
@@ -16511,8 +16511,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
         {
             rt::temp!(t_266, string);
             DisassemblerTester::InstructionDecode(t_266.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_266.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_266.live());
+        }
         {
             rt::temp!(t_267, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -16522,8 +16522,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_267.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_267.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"vdivpd xmm9,xmm5,[rbx+rcx*4+0x2710]".as_ptr());
@@ -16536,8 +16536,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
         {
             rt::temp!(t_269, string);
             DisassemblerTester::InstructionDecode(t_269.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_269.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_269.live());
+        }
         {
             rt::temp!(t_270, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -16547,8 +16547,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_270.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_270.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"vmaxpd xmm9,xmm5,xmm2".as_ptr());
@@ -16557,8 +16557,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
         {
             rt::temp!(t_271, string);
             DisassemblerTester::InstructionDecode(t_271.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_271.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_271.live());
+        }
         {
             rt::temp!(t_272, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -16568,8 +16568,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_272.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_272.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"vmaxpd xmm9,xmm5,[rbx+rcx*4+0x2710]".as_ptr());
@@ -16582,8 +16582,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
         {
             rt::temp!(t_274, string);
             DisassemblerTester::InstructionDecode(t_274.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_274.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_274.live());
+        }
         {
             rt::temp!(t_275, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -16593,8 +16593,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_275.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_275.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"vpunpcklbw xmm9,xmm5,xmm2".as_ptr());
@@ -16603,8 +16603,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
         {
             rt::temp!(t_276, string);
             DisassemblerTester::InstructionDecode(t_276.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_276.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_276.live());
+        }
         {
             rt::temp!(t_277, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -16614,8 +16614,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_277.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_277.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"vpunpcklbw xmm9,xmm5,[rbx+rcx*4+0x2710]".as_ptr());
@@ -16628,8 +16628,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
         {
             rt::temp!(t_279, string);
             DisassemblerTester::InstructionDecode(t_279.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_279.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_279.live());
+        }
         {
             rt::temp!(t_280, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -16639,8 +16639,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_280.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_280.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"vpunpcklwd xmm9,xmm5,xmm2".as_ptr());
@@ -16649,8 +16649,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
         {
             rt::temp!(t_281, string);
             DisassemblerTester::InstructionDecode(t_281.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_281.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_281.live());
+        }
         {
             rt::temp!(t_282, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -16660,8 +16660,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_282.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_282.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"vpunpcklwd xmm9,xmm5,[rbx+rcx*4+0x2710]".as_ptr());
@@ -16674,8 +16674,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
         {
             rt::temp!(t_284, string);
             DisassemblerTester::InstructionDecode(t_284.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_284.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_284.live());
+        }
         {
             rt::temp!(t_285, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -16685,8 +16685,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_285.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_285.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"vpunpckldq xmm9,xmm5,xmm2".as_ptr());
@@ -16695,8 +16695,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
         {
             rt::temp!(t_286, string);
             DisassemblerTester::InstructionDecode(t_286.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_286.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_286.live());
+        }
         {
             rt::temp!(t_287, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -16706,8 +16706,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_287.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_287.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"vpunpckldq xmm9,xmm5,[rbx+rcx*4+0x2710]".as_ptr());
@@ -16720,8 +16720,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
         {
             rt::temp!(t_289, string);
             DisassemblerTester::InstructionDecode(t_289.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_289.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_289.live());
+        }
         {
             rt::temp!(t_290, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -16731,8 +16731,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_290.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_290.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"vpacksswb xmm9,xmm5,xmm2".as_ptr());
@@ -16741,8 +16741,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
         {
             rt::temp!(t_291, string);
             DisassemblerTester::InstructionDecode(t_291.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_291.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_291.live());
+        }
         {
             rt::temp!(t_292, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -16752,8 +16752,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_292.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_292.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"vpacksswb xmm9,xmm5,[rbx+rcx*4+0x2710]".as_ptr());
@@ -16766,8 +16766,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
         {
             rt::temp!(t_294, string);
             DisassemblerTester::InstructionDecode(t_294.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_294.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_294.live());
+        }
         {
             rt::temp!(t_295, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -16777,8 +16777,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_295.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_295.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"vpcmpgtb xmm9,xmm5,xmm2".as_ptr());
@@ -16787,8 +16787,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
         {
             rt::temp!(t_296, string);
             DisassemblerTester::InstructionDecode(t_296.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_296.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_296.live());
+        }
         {
             rt::temp!(t_297, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -16798,8 +16798,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_297.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_297.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"vpcmpgtb xmm9,xmm5,[rbx+rcx*4+0x2710]".as_ptr());
@@ -16812,8 +16812,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
         {
             rt::temp!(t_299, string);
             DisassemblerTester::InstructionDecode(t_299.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_299.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_299.live());
+        }
         {
             rt::temp!(t_300, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -16823,8 +16823,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_300.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_300.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"vpcmpgtw xmm9,xmm5,xmm2".as_ptr());
@@ -16833,8 +16833,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
         {
             rt::temp!(t_301, string);
             DisassemblerTester::InstructionDecode(t_301.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_301.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_301.live());
+        }
         {
             rt::temp!(t_302, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -16844,8 +16844,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_302.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_302.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"vpcmpgtw xmm9,xmm5,[rbx+rcx*4+0x2710]".as_ptr());
@@ -16858,8 +16858,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
         {
             rt::temp!(t_304, string);
             DisassemblerTester::InstructionDecode(t_304.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_304.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_304.live());
+        }
         {
             rt::temp!(t_305, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -16869,8 +16869,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_305.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_305.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"vpcmpgtd xmm9,xmm5,xmm2".as_ptr());
@@ -16879,8 +16879,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
         {
             rt::temp!(t_306, string);
             DisassemblerTester::InstructionDecode(t_306.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_306.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_306.live());
+        }
         {
             rt::temp!(t_307, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -16890,8 +16890,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_307.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_307.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"vpcmpgtd xmm9,xmm5,[rbx+rcx*4+0x2710]".as_ptr());
@@ -16904,8 +16904,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
         {
             rt::temp!(t_309, string);
             DisassemblerTester::InstructionDecode(t_309.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_309.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_309.live());
+        }
         {
             rt::temp!(t_310, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -16915,8 +16915,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_310.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_310.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"vpackuswb xmm9,xmm5,xmm2".as_ptr());
@@ -16925,8 +16925,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
         {
             rt::temp!(t_311, string);
             DisassemblerTester::InstructionDecode(t_311.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_311.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_311.live());
+        }
         {
             rt::temp!(t_312, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -16936,8 +16936,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_312.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_312.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"vpackuswb xmm9,xmm5,[rbx+rcx*4+0x2710]".as_ptr());
@@ -16950,8 +16950,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
         {
             rt::temp!(t_314, string);
             DisassemblerTester::InstructionDecode(t_314.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_314.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_314.live());
+        }
         {
             rt::temp!(t_315, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -16961,8 +16961,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_315.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_315.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"vpunpckhbw xmm9,xmm5,xmm2".as_ptr());
@@ -16971,8 +16971,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
         {
             rt::temp!(t_316, string);
             DisassemblerTester::InstructionDecode(t_316.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_316.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_316.live());
+        }
         {
             rt::temp!(t_317, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -16982,8 +16982,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_317.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_317.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"vpunpckhbw xmm9,xmm5,[rbx+rcx*4+0x2710]".as_ptr());
@@ -16996,8 +16996,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
         {
             rt::temp!(t_319, string);
             DisassemblerTester::InstructionDecode(t_319.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_319.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_319.live());
+        }
         {
             rt::temp!(t_320, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -17007,8 +17007,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_320.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_320.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"vpunpckhwd xmm9,xmm5,xmm2".as_ptr());
@@ -17017,8 +17017,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
         {
             rt::temp!(t_321, string);
             DisassemblerTester::InstructionDecode(t_321.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_321.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_321.live());
+        }
         {
             rt::temp!(t_322, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -17028,8 +17028,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_322.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_322.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"vpunpckhwd xmm9,xmm5,[rbx+rcx*4+0x2710]".as_ptr());
@@ -17042,8 +17042,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
         {
             rt::temp!(t_324, string);
             DisassemblerTester::InstructionDecode(t_324.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_324.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_324.live());
+        }
         {
             rt::temp!(t_325, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -17053,8 +17053,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_325.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_325.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"vpunpckhdq xmm9,xmm5,xmm2".as_ptr());
@@ -17063,8 +17063,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
         {
             rt::temp!(t_326, string);
             DisassemblerTester::InstructionDecode(t_326.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_326.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_326.live());
+        }
         {
             rt::temp!(t_327, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -17074,8 +17074,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_327.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_327.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"vpunpckhdq xmm9,xmm5,[rbx+rcx*4+0x2710]".as_ptr());
@@ -17088,8 +17088,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
         {
             rt::temp!(t_329, string);
             DisassemblerTester::InstructionDecode(t_329.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_329.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_329.live());
+        }
         {
             rt::temp!(t_330, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -17099,8 +17099,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_330.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_330.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"vpackssdw xmm9,xmm5,xmm2".as_ptr());
@@ -17109,8 +17109,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
         {
             rt::temp!(t_331, string);
             DisassemblerTester::InstructionDecode(t_331.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_331.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_331.live());
+        }
         {
             rt::temp!(t_332, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -17120,8 +17120,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_332.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_332.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"vpackssdw xmm9,xmm5,[rbx+rcx*4+0x2710]".as_ptr());
@@ -17134,8 +17134,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
         {
             rt::temp!(t_334, string);
             DisassemblerTester::InstructionDecode(t_334.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_334.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_334.live());
+        }
         {
             rt::temp!(t_335, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -17145,8 +17145,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_335.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_335.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"vpunpcklqdq xmm9,xmm5,xmm2".as_ptr());
@@ -17155,8 +17155,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
         {
             rt::temp!(t_336, string);
             DisassemblerTester::InstructionDecode(t_336.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_336.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_336.live());
+        }
         {
             rt::temp!(t_337, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -17166,8 +17166,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_337.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_337.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"vpunpcklqdq xmm9,xmm5,[rbx+rcx*4+0x2710]".as_ptr());
@@ -17180,8 +17180,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
         {
             rt::temp!(t_339, string);
             DisassemblerTester::InstructionDecode(t_339.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_339.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_339.live());
+        }
         {
             rt::temp!(t_340, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -17191,8 +17191,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_340.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_340.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"vpunpckhqdq xmm9,xmm5,xmm2".as_ptr());
@@ -17201,8 +17201,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
         {
             rt::temp!(t_341, string);
             DisassemblerTester::InstructionDecode(t_341.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_341.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_341.live());
+        }
         {
             rt::temp!(t_342, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -17212,8 +17212,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_342.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_342.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"vpunpckhqdq xmm9,xmm5,[rbx+rcx*4+0x2710]".as_ptr());
@@ -17226,8 +17226,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
         {
             rt::temp!(t_344, string);
             DisassemblerTester::InstructionDecode(t_344.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_344.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_344.live());
+        }
         {
             rt::temp!(t_345, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -17237,8 +17237,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_345.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_345.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"vpcmpeqb xmm9,xmm5,xmm2".as_ptr());
@@ -17247,8 +17247,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
         {
             rt::temp!(t_346, string);
             DisassemblerTester::InstructionDecode(t_346.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_346.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_346.live());
+        }
         {
             rt::temp!(t_347, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -17258,8 +17258,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_347.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_347.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"vpcmpeqb xmm9,xmm5,[rbx+rcx*4+0x2710]".as_ptr());
@@ -17272,8 +17272,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
         {
             rt::temp!(t_349, string);
             DisassemblerTester::InstructionDecode(t_349.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_349.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_349.live());
+        }
         {
             rt::temp!(t_350, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -17283,8 +17283,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_350.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_350.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"vpcmpeqw xmm9,xmm5,xmm2".as_ptr());
@@ -17293,8 +17293,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
         {
             rt::temp!(t_351, string);
             DisassemblerTester::InstructionDecode(t_351.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_351.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_351.live());
+        }
         {
             rt::temp!(t_352, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -17304,8 +17304,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_352.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_352.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"vpcmpeqw xmm9,xmm5,[rbx+rcx*4+0x2710]".as_ptr());
@@ -17318,8 +17318,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
         {
             rt::temp!(t_354, string);
             DisassemblerTester::InstructionDecode(t_354.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_354.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_354.live());
+        }
         {
             rt::temp!(t_355, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -17329,8 +17329,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_355.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_355.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"vpcmpeqd xmm9,xmm5,xmm2".as_ptr());
@@ -17339,8 +17339,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
         {
             rt::temp!(t_356, string);
             DisassemblerTester::InstructionDecode(t_356.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_356.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_356.live());
+        }
         {
             rt::temp!(t_357, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -17350,8 +17350,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_357.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_357.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"vpcmpeqd xmm9,xmm5,[rbx+rcx*4+0x2710]".as_ptr());
@@ -17364,8 +17364,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
         {
             rt::temp!(t_359, string);
             DisassemblerTester::InstructionDecode(t_359.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_359.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_359.live());
+        }
         {
             rt::temp!(t_360, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -17375,8 +17375,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_360.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_360.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"vpaddq xmm9,xmm5,xmm2".as_ptr());
@@ -17385,8 +17385,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
         {
             rt::temp!(t_361, string);
             DisassemblerTester::InstructionDecode(t_361.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_361.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_361.live());
+        }
         {
             rt::temp!(t_362, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -17396,8 +17396,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_362.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_362.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"vpaddq xmm9,xmm5,[rbx+rcx*4+0x2710]".as_ptr());
@@ -17410,8 +17410,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
         {
             rt::temp!(t_364, string);
             DisassemblerTester::InstructionDecode(t_364.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_364.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_364.live());
+        }
         {
             rt::temp!(t_365, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -17421,8 +17421,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_365.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_365.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"vpmullw xmm9,xmm5,xmm2".as_ptr());
@@ -17431,8 +17431,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
         {
             rt::temp!(t_366, string);
             DisassemblerTester::InstructionDecode(t_366.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_366.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_366.live());
+        }
         {
             rt::temp!(t_367, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -17442,8 +17442,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_367.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_367.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"vpmullw xmm9,xmm5,[rbx+rcx*4+0x2710]".as_ptr());
@@ -17456,8 +17456,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
         {
             rt::temp!(t_369, string);
             DisassemblerTester::InstructionDecode(t_369.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_369.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_369.live());
+        }
         {
             rt::temp!(t_370, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -17467,8 +17467,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_370.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_370.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"vpsubusb xmm9,xmm5,xmm2".as_ptr());
@@ -17477,8 +17477,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
         {
             rt::temp!(t_371, string);
             DisassemblerTester::InstructionDecode(t_371.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_371.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_371.live());
+        }
         {
             rt::temp!(t_372, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -17488,8 +17488,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_372.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_372.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"vpsubusb xmm9,xmm5,[rbx+rcx*4+0x2710]".as_ptr());
@@ -17502,8 +17502,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
         {
             rt::temp!(t_374, string);
             DisassemblerTester::InstructionDecode(t_374.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_374.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_374.live());
+        }
         {
             rt::temp!(t_375, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -17513,8 +17513,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_375.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_375.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"vpsubusw xmm9,xmm5,xmm2".as_ptr());
@@ -17523,8 +17523,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
         {
             rt::temp!(t_376, string);
             DisassemblerTester::InstructionDecode(t_376.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_376.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_376.live());
+        }
         {
             rt::temp!(t_377, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -17534,8 +17534,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_377.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_377.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"vpsubusw xmm9,xmm5,[rbx+rcx*4+0x2710]".as_ptr());
@@ -17548,8 +17548,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
         {
             rt::temp!(t_379, string);
             DisassemblerTester::InstructionDecode(t_379.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_379.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_379.live());
+        }
         {
             rt::temp!(t_380, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -17559,8 +17559,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_380.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_380.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"vpminub xmm9,xmm5,xmm2".as_ptr());
@@ -17569,8 +17569,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
         {
             rt::temp!(t_381, string);
             DisassemblerTester::InstructionDecode(t_381.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_381.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_381.live());
+        }
         {
             rt::temp!(t_382, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -17580,8 +17580,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_382.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_382.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"vpminub xmm9,xmm5,[rbx+rcx*4+0x2710]".as_ptr());
@@ -17594,8 +17594,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
         {
             rt::temp!(t_384, string);
             DisassemblerTester::InstructionDecode(t_384.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_384.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_384.live());
+        }
         {
             rt::temp!(t_385, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -17605,8 +17605,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_385.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_385.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"vpand xmm9,xmm5,xmm2".as_ptr());
@@ -17615,8 +17615,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
         {
             rt::temp!(t_386, string);
             DisassemblerTester::InstructionDecode(t_386.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_386.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_386.live());
+        }
         {
             rt::temp!(t_387, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -17626,8 +17626,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_387.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_387.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"vpand xmm9,xmm5,[rbx+rcx*4+0x2710]".as_ptr());
@@ -17640,8 +17640,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
         {
             rt::temp!(t_389, string);
             DisassemblerTester::InstructionDecode(t_389.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_389.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_389.live());
+        }
         {
             rt::temp!(t_390, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -17651,8 +17651,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_390.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_390.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"vpaddusb xmm9,xmm5,xmm2".as_ptr());
@@ -17661,8 +17661,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
         {
             rt::temp!(t_391, string);
             DisassemblerTester::InstructionDecode(t_391.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_391.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_391.live());
+        }
         {
             rt::temp!(t_392, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -17672,8 +17672,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_392.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_392.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"vpaddusb xmm9,xmm5,[rbx+rcx*4+0x2710]".as_ptr());
@@ -17686,8 +17686,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
         {
             rt::temp!(t_394, string);
             DisassemblerTester::InstructionDecode(t_394.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_394.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_394.live());
+        }
         {
             rt::temp!(t_395, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -17697,8 +17697,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_395.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_395.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"vpaddusw xmm9,xmm5,xmm2".as_ptr());
@@ -17707,8 +17707,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
         {
             rt::temp!(t_396, string);
             DisassemblerTester::InstructionDecode(t_396.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_396.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_396.live());
+        }
         {
             rt::temp!(t_397, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -17718,8 +17718,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_397.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_397.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"vpaddusw xmm9,xmm5,[rbx+rcx*4+0x2710]".as_ptr());
@@ -17732,8 +17732,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
         {
             rt::temp!(t_399, string);
             DisassemblerTester::InstructionDecode(t_399.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_399.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_399.live());
+        }
         {
             rt::temp!(t_400, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -17743,8 +17743,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_400.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_400.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"vpmaxub xmm9,xmm5,xmm2".as_ptr());
@@ -17753,8 +17753,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
         {
             rt::temp!(t_401, string);
             DisassemblerTester::InstructionDecode(t_401.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_401.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_401.live());
+        }
         {
             rt::temp!(t_402, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -17764,8 +17764,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_402.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_402.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"vpmaxub xmm9,xmm5,[rbx+rcx*4+0x2710]".as_ptr());
@@ -17778,8 +17778,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
         {
             rt::temp!(t_404, string);
             DisassemblerTester::InstructionDecode(t_404.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_404.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_404.live());
+        }
         {
             rt::temp!(t_405, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -17789,8 +17789,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_405.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_405.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"vpandn xmm9,xmm5,xmm2".as_ptr());
@@ -17799,8 +17799,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
         {
             rt::temp!(t_406, string);
             DisassemblerTester::InstructionDecode(t_406.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_406.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_406.live());
+        }
         {
             rt::temp!(t_407, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -17810,8 +17810,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_407.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_407.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"vpandn xmm9,xmm5,[rbx+rcx*4+0x2710]".as_ptr());
@@ -17824,8 +17824,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
         {
             rt::temp!(t_409, string);
             DisassemblerTester::InstructionDecode(t_409.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_409.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_409.live());
+        }
         {
             rt::temp!(t_410, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -17835,8 +17835,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_410.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_410.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"vpavgb xmm9,xmm5,xmm2".as_ptr());
@@ -17845,8 +17845,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
         {
             rt::temp!(t_411, string);
             DisassemblerTester::InstructionDecode(t_411.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_411.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_411.live());
+        }
         {
             rt::temp!(t_412, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -17856,8 +17856,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_412.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_412.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"vpavgb xmm9,xmm5,[rbx+rcx*4+0x2710]".as_ptr());
@@ -17870,8 +17870,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
         {
             rt::temp!(t_414, string);
             DisassemblerTester::InstructionDecode(t_414.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_414.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_414.live());
+        }
         {
             rt::temp!(t_415, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -17881,8 +17881,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_415.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_415.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"vpavgw xmm9,xmm5,xmm2".as_ptr());
@@ -17891,8 +17891,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
         {
             rt::temp!(t_416, string);
             DisassemblerTester::InstructionDecode(t_416.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_416.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_416.live());
+        }
         {
             rt::temp!(t_417, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -17902,8 +17902,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_417.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_417.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"vpavgw xmm9,xmm5,[rbx+rcx*4+0x2710]".as_ptr());
@@ -17916,8 +17916,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
         {
             rt::temp!(t_419, string);
             DisassemblerTester::InstructionDecode(t_419.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_419.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_419.live());
+        }
         {
             rt::temp!(t_420, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -17927,8 +17927,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_420.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_420.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"vpmulhuw xmm9,xmm5,xmm2".as_ptr());
@@ -17937,8 +17937,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
         {
             rt::temp!(t_421, string);
             DisassemblerTester::InstructionDecode(t_421.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_421.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_421.live());
+        }
         {
             rt::temp!(t_422, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -17948,8 +17948,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_422.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_422.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"vpmulhuw xmm9,xmm5,[rbx+rcx*4+0x2710]".as_ptr());
@@ -17962,8 +17962,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
         {
             rt::temp!(t_424, string);
             DisassemblerTester::InstructionDecode(t_424.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_424.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_424.live());
+        }
         {
             rt::temp!(t_425, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -17973,8 +17973,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_425.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_425.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"vpmulhw xmm9,xmm5,xmm2".as_ptr());
@@ -17983,8 +17983,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
         {
             rt::temp!(t_426, string);
             DisassemblerTester::InstructionDecode(t_426.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_426.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_426.live());
+        }
         {
             rt::temp!(t_427, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -17994,8 +17994,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_427.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_427.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"vpmulhw xmm9,xmm5,[rbx+rcx*4+0x2710]".as_ptr());
@@ -18008,8 +18008,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
         {
             rt::temp!(t_429, string);
             DisassemblerTester::InstructionDecode(t_429.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_429.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_429.live());
+        }
         {
             rt::temp!(t_430, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -18019,8 +18019,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_430.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_430.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"vpsubsb xmm9,xmm5,xmm2".as_ptr());
@@ -18029,8 +18029,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
         {
             rt::temp!(t_431, string);
             DisassemblerTester::InstructionDecode(t_431.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_431.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_431.live());
+        }
         {
             rt::temp!(t_432, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -18040,8 +18040,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_432.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_432.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"vpsubsb xmm9,xmm5,[rbx+rcx*4+0x2710]".as_ptr());
@@ -18054,8 +18054,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
         {
             rt::temp!(t_434, string);
             DisassemblerTester::InstructionDecode(t_434.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_434.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_434.live());
+        }
         {
             rt::temp!(t_435, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -18065,8 +18065,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_435.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_435.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"vpsubsw xmm9,xmm5,xmm2".as_ptr());
@@ -18075,8 +18075,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
         {
             rt::temp!(t_436, string);
             DisassemblerTester::InstructionDecode(t_436.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_436.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_436.live());
+        }
         {
             rt::temp!(t_437, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -18086,8 +18086,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_437.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_437.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"vpsubsw xmm9,xmm5,[rbx+rcx*4+0x2710]".as_ptr());
@@ -18100,8 +18100,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
         {
             rt::temp!(t_439, string);
             DisassemblerTester::InstructionDecode(t_439.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_439.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_439.live());
+        }
         {
             rt::temp!(t_440, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -18111,8 +18111,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_440.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_440.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"vpminsw xmm9,xmm5,xmm2".as_ptr());
@@ -18121,8 +18121,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
         {
             rt::temp!(t_441, string);
             DisassemblerTester::InstructionDecode(t_441.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_441.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_441.live());
+        }
         {
             rt::temp!(t_442, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -18132,8 +18132,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_442.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_442.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"vpminsw xmm9,xmm5,[rbx+rcx*4+0x2710]".as_ptr());
@@ -18146,8 +18146,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
         {
             rt::temp!(t_444, string);
             DisassemblerTester::InstructionDecode(t_444.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_444.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_444.live());
+        }
         {
             rt::temp!(t_445, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -18157,8 +18157,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_445.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_445.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"vpor xmm9,xmm5,xmm2".as_ptr());
@@ -18167,8 +18167,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
         {
             rt::temp!(t_446, string);
             DisassemblerTester::InstructionDecode(t_446.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_446.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_446.live());
+        }
         {
             rt::temp!(t_447, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -18178,8 +18178,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_447.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_447.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"vpor xmm9,xmm5,[rbx+rcx*4+0x2710]".as_ptr());
@@ -18192,8 +18192,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
         {
             rt::temp!(t_449, string);
             DisassemblerTester::InstructionDecode(t_449.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_449.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_449.live());
+        }
         {
             rt::temp!(t_450, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -18203,8 +18203,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_450.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_450.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"vpaddsb xmm9,xmm5,xmm2".as_ptr());
@@ -18213,8 +18213,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
         {
             rt::temp!(t_451, string);
             DisassemblerTester::InstructionDecode(t_451.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_451.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_451.live());
+        }
         {
             rt::temp!(t_452, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -18224,8 +18224,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_452.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_452.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"vpaddsb xmm9,xmm5,[rbx+rcx*4+0x2710]".as_ptr());
@@ -18238,8 +18238,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
         {
             rt::temp!(t_454, string);
             DisassemblerTester::InstructionDecode(t_454.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_454.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_454.live());
+        }
         {
             rt::temp!(t_455, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -18249,8 +18249,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_455.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_455.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"vpaddsw xmm9,xmm5,xmm2".as_ptr());
@@ -18259,8 +18259,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
         {
             rt::temp!(t_456, string);
             DisassemblerTester::InstructionDecode(t_456.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_456.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_456.live());
+        }
         {
             rt::temp!(t_457, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -18270,8 +18270,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_457.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_457.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"vpaddsw xmm9,xmm5,[rbx+rcx*4+0x2710]".as_ptr());
@@ -18284,8 +18284,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
         {
             rt::temp!(t_459, string);
             DisassemblerTester::InstructionDecode(t_459.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_459.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_459.live());
+        }
         {
             rt::temp!(t_460, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -18295,8 +18295,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_460.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_460.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"vpmaxsw xmm9,xmm5,xmm2".as_ptr());
@@ -18305,8 +18305,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
         {
             rt::temp!(t_461, string);
             DisassemblerTester::InstructionDecode(t_461.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_461.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_461.live());
+        }
         {
             rt::temp!(t_462, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -18316,8 +18316,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_462.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_462.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"vpmaxsw xmm9,xmm5,[rbx+rcx*4+0x2710]".as_ptr());
@@ -18330,8 +18330,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
         {
             rt::temp!(t_464, string);
             DisassemblerTester::InstructionDecode(t_464.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_464.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_464.live());
+        }
         {
             rt::temp!(t_465, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -18341,8 +18341,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_465.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_465.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"vpxor xmm9,xmm5,xmm2".as_ptr());
@@ -18351,8 +18351,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
         {
             rt::temp!(t_466, string);
             DisassemblerTester::InstructionDecode(t_466.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_466.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_466.live());
+        }
         {
             rt::temp!(t_467, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -18362,8 +18362,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_467.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_467.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"vpxor xmm9,xmm5,[rbx+rcx*4+0x2710]".as_ptr());
@@ -18376,8 +18376,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
         {
             rt::temp!(t_469, string);
             DisassemblerTester::InstructionDecode(t_469.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_469.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_469.live());
+        }
         {
             rt::temp!(t_470, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -18387,8 +18387,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_470.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_470.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"vpmuludq xmm9,xmm5,xmm2".as_ptr());
@@ -18397,8 +18397,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
         {
             rt::temp!(t_471, string);
             DisassemblerTester::InstructionDecode(t_471.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_471.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_471.live());
+        }
         {
             rt::temp!(t_472, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -18408,8 +18408,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_472.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_472.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"vpmuludq xmm9,xmm5,[rbx+rcx*4+0x2710]".as_ptr());
@@ -18422,8 +18422,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
         {
             rt::temp!(t_474, string);
             DisassemblerTester::InstructionDecode(t_474.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_474.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_474.live());
+        }
         {
             rt::temp!(t_475, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -18433,8 +18433,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_475.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_475.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"vpmaddwd xmm9,xmm5,xmm2".as_ptr());
@@ -18443,8 +18443,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
         {
             rt::temp!(t_476, string);
             DisassemblerTester::InstructionDecode(t_476.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_476.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_476.live());
+        }
         {
             rt::temp!(t_477, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -18454,8 +18454,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_477.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_477.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"vpmaddwd xmm9,xmm5,[rbx+rcx*4+0x2710]".as_ptr());
@@ -18468,8 +18468,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
         {
             rt::temp!(t_479, string);
             DisassemblerTester::InstructionDecode(t_479.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_479.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_479.live());
+        }
         {
             rt::temp!(t_480, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -18479,8 +18479,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_480.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_480.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"vpsubb xmm9,xmm5,xmm2".as_ptr());
@@ -18489,8 +18489,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
         {
             rt::temp!(t_481, string);
             DisassemblerTester::InstructionDecode(t_481.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_481.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_481.live());
+        }
         {
             rt::temp!(t_482, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -18500,8 +18500,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_482.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_482.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"vpsubb xmm9,xmm5,[rbx+rcx*4+0x2710]".as_ptr());
@@ -18514,8 +18514,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
         {
             rt::temp!(t_484, string);
             DisassemblerTester::InstructionDecode(t_484.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_484.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_484.live());
+        }
         {
             rt::temp!(t_485, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -18525,8 +18525,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_485.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_485.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"vpsubw xmm9,xmm5,xmm2".as_ptr());
@@ -18535,8 +18535,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
         {
             rt::temp!(t_486, string);
             DisassemblerTester::InstructionDecode(t_486.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_486.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_486.live());
+        }
         {
             rt::temp!(t_487, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -18546,8 +18546,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_487.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_487.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"vpsubw xmm9,xmm5,[rbx+rcx*4+0x2710]".as_ptr());
@@ -18560,8 +18560,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
         {
             rt::temp!(t_489, string);
             DisassemblerTester::InstructionDecode(t_489.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_489.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_489.live());
+        }
         {
             rt::temp!(t_490, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -18571,8 +18571,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_490.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_490.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"vpsubd xmm9,xmm5,xmm2".as_ptr());
@@ -18581,8 +18581,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
         {
             rt::temp!(t_491, string);
             DisassemblerTester::InstructionDecode(t_491.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_491.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_491.live());
+        }
         {
             rt::temp!(t_492, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -18592,8 +18592,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_492.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_492.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"vpsubd xmm9,xmm5,[rbx+rcx*4+0x2710]".as_ptr());
@@ -18606,8 +18606,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
         {
             rt::temp!(t_494, string);
             DisassemblerTester::InstructionDecode(t_494.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_494.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_494.live());
+        }
         {
             rt::temp!(t_495, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -18617,8 +18617,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_495.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_495.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"vpsubq xmm9,xmm5,xmm2".as_ptr());
@@ -18627,8 +18627,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
         {
             rt::temp!(t_496, string);
             DisassemblerTester::InstructionDecode(t_496.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_496.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_496.live());
+        }
         {
             rt::temp!(t_497, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -18638,8 +18638,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_497.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_497.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"vpsubq xmm9,xmm5,[rbx+rcx*4+0x2710]".as_ptr());
@@ -18652,8 +18652,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
         {
             rt::temp!(t_499, string);
             DisassemblerTester::InstructionDecode(t_499.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_499.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_499.live());
+        }
         {
             rt::temp!(t_500, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -18663,8 +18663,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_500.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_500.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"vpaddb xmm9,xmm5,xmm2".as_ptr());
@@ -18673,8 +18673,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
         {
             rt::temp!(t_501, string);
             DisassemblerTester::InstructionDecode(t_501.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_501.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_501.live());
+        }
         {
             rt::temp!(t_502, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -18684,8 +18684,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_502.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_502.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"vpaddb xmm9,xmm5,[rbx+rcx*4+0x2710]".as_ptr());
@@ -18698,8 +18698,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
         {
             rt::temp!(t_504, string);
             DisassemblerTester::InstructionDecode(t_504.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_504.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_504.live());
+        }
         {
             rt::temp!(t_505, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -18709,8 +18709,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_505.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_505.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"vpaddw xmm9,xmm5,xmm2".as_ptr());
@@ -18719,8 +18719,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
         {
             rt::temp!(t_506, string);
             DisassemblerTester::InstructionDecode(t_506.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_506.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_506.live());
+        }
         {
             rt::temp!(t_507, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -18730,8 +18730,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_507.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_507.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"vpaddw xmm9,xmm5,[rbx+rcx*4+0x2710]".as_ptr());
@@ -18744,8 +18744,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
         {
             rt::temp!(t_509, string);
             DisassemblerTester::InstructionDecode(t_509.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_509.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_509.live());
+        }
         {
             rt::temp!(t_510, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -18755,8 +18755,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_510.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_510.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"vpaddd xmm9,xmm5,xmm2".as_ptr());
@@ -18765,8 +18765,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
         {
             rt::temp!(t_511, string);
             DisassemblerTester::InstructionDecode(t_511.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_511.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_511.live());
+        }
         {
             rt::temp!(t_512, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -18776,8 +18776,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_512.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_512.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"vpaddd xmm9,xmm5,[rbx+rcx*4+0x2710]".as_ptr());
@@ -18790,8 +18790,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
         {
             rt::temp!(t_514, string);
             DisassemblerTester::InstructionDecode(t_514.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_514.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_514.live());
+        }
         {
             rt::temp!(t_515, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -18801,8 +18801,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_515.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_515.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"vpsrlw xmm9,xmm5,xmm2".as_ptr());
@@ -18811,8 +18811,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
         {
             rt::temp!(t_516, string);
             DisassemblerTester::InstructionDecode(t_516.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_516.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_516.live());
+        }
         {
             rt::temp!(t_517, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -18822,8 +18822,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_517.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_517.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"vpsrlw xmm9,xmm5,[rbx+rcx*4+0x2710]".as_ptr());
@@ -18836,8 +18836,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
         {
             rt::temp!(t_519, string);
             DisassemblerTester::InstructionDecode(t_519.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_519.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_519.live());
+        }
         {
             rt::temp!(t_520, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -18847,8 +18847,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_520.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_520.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"vpsrld xmm9,xmm5,xmm2".as_ptr());
@@ -18857,8 +18857,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
         {
             rt::temp!(t_521, string);
             DisassemblerTester::InstructionDecode(t_521.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_521.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_521.live());
+        }
         {
             rt::temp!(t_522, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -18868,8 +18868,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_522.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_522.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"vpsrld xmm9,xmm5,[rbx+rcx*4+0x2710]".as_ptr());
@@ -18882,8 +18882,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
         {
             rt::temp!(t_524, string);
             DisassemblerTester::InstructionDecode(t_524.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_524.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_524.live());
+        }
         {
             rt::temp!(t_525, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -18893,8 +18893,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_525.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_525.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"vpsrlq xmm9,xmm5,xmm2".as_ptr());
@@ -18903,8 +18903,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
         {
             rt::temp!(t_526, string);
             DisassemblerTester::InstructionDecode(t_526.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_526.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_526.live());
+        }
         {
             rt::temp!(t_527, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -18914,8 +18914,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_527.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_527.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"vpsrlq xmm9,xmm5,[rbx+rcx*4+0x2710]".as_ptr());
@@ -18928,8 +18928,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
         {
             rt::temp!(t_529, string);
             DisassemblerTester::InstructionDecode(t_529.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_529.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_529.live());
+        }
         {
             rt::temp!(t_530, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -18939,8 +18939,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_530.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_530.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"vpsraw xmm9,xmm5,xmm2".as_ptr());
@@ -18949,8 +18949,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
         {
             rt::temp!(t_531, string);
             DisassemblerTester::InstructionDecode(t_531.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_531.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_531.live());
+        }
         {
             rt::temp!(t_532, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -18960,8 +18960,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_532.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_532.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"vpsraw xmm9,xmm5,[rbx+rcx*4+0x2710]".as_ptr());
@@ -18974,8 +18974,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
         {
             rt::temp!(t_534, string);
             DisassemblerTester::InstructionDecode(t_534.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_534.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_534.live());
+        }
         {
             rt::temp!(t_535, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -18985,8 +18985,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_535.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_535.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"vpsrad xmm9,xmm5,xmm2".as_ptr());
@@ -18995,8 +18995,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
         {
             rt::temp!(t_536, string);
             DisassemblerTester::InstructionDecode(t_536.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_536.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_536.live());
+        }
         {
             rt::temp!(t_537, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -19006,8 +19006,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_537.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_537.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"vpsrad xmm9,xmm5,[rbx+rcx*4+0x2710]".as_ptr());
@@ -19020,8 +19020,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
         {
             rt::temp!(t_539, string);
             DisassemblerTester::InstructionDecode(t_539.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_539.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_539.live());
+        }
         {
             rt::temp!(t_540, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -19031,8 +19031,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_540.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_540.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"vpsllw xmm9,xmm5,xmm2".as_ptr());
@@ -19041,8 +19041,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
         {
             rt::temp!(t_541, string);
             DisassemblerTester::InstructionDecode(t_541.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_541.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_541.live());
+        }
         {
             rt::temp!(t_542, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -19052,8 +19052,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_542.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_542.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"vpsllw xmm9,xmm5,[rbx+rcx*4+0x2710]".as_ptr());
@@ -19066,8 +19066,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
         {
             rt::temp!(t_544, string);
             DisassemblerTester::InstructionDecode(t_544.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_544.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_544.live());
+        }
         {
             rt::temp!(t_545, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -19077,8 +19077,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_545.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_545.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"vpslld xmm9,xmm5,xmm2".as_ptr());
@@ -19087,8 +19087,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
         {
             rt::temp!(t_546, string);
             DisassemblerTester::InstructionDecode(t_546.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_546.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_546.live());
+        }
         {
             rt::temp!(t_547, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -19098,8 +19098,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_547.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_547.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"vpslld xmm9,xmm5,[rbx+rcx*4+0x2710]".as_ptr());
@@ -19112,8 +19112,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
         {
             rt::temp!(t_549, string);
             DisassemblerTester::InstructionDecode(t_549.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_549.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_549.live());
+        }
         {
             rt::temp!(t_550, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -19123,8 +19123,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_550.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_550.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"vpsllq xmm9,xmm5,xmm2".as_ptr());
@@ -19133,8 +19133,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
         {
             rt::temp!(t_551, string);
             DisassemblerTester::InstructionDecode(t_551.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_551.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_551.live());
+        }
         {
             rt::temp!(t_552, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -19144,8 +19144,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_552.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_552.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"vpsllq xmm9,xmm5,[rbx+rcx*4+0x2710]".as_ptr());
@@ -19158,8 +19158,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
         {
             rt::temp!(t_554, string);
             DisassemblerTester::InstructionDecode(t_554.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_554.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_554.live());
+        }
         {
             rt::temp!(t_555, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -19169,8 +19169,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_555.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_555.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"vsqrtsd xmm9,xmm5,xmm2".as_ptr());
@@ -19179,8 +19179,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
         {
             rt::temp!(t_556, string);
             DisassemblerTester::InstructionDecode(t_556.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_556.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_556.live());
+        }
         {
             rt::temp!(t_557, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -19190,8 +19190,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_557.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_557.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"vsqrtsd xmm9,xmm5,[rbx+rcx*4+0x2710]".as_ptr());
@@ -19204,8 +19204,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
         {
             rt::temp!(t_559, string);
             DisassemblerTester::InstructionDecode(t_559.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_559.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_559.live());
+        }
         {
             rt::temp!(t_560, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -19215,8 +19215,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_560.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_560.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"vaddsd xmm9,xmm5,xmm2".as_ptr());
@@ -19225,8 +19225,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
         {
             rt::temp!(t_561, string);
             DisassemblerTester::InstructionDecode(t_561.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_561.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_561.live());
+        }
         {
             rt::temp!(t_562, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -19236,8 +19236,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_562.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_562.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"vaddsd xmm9,xmm5,[rbx+rcx*4+0x2710]".as_ptr());
@@ -19250,8 +19250,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
         {
             rt::temp!(t_564, string);
             DisassemblerTester::InstructionDecode(t_564.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_564.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_564.live());
+        }
         {
             rt::temp!(t_565, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -19261,8 +19261,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_565.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_565.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"vmulsd xmm9,xmm5,xmm2".as_ptr());
@@ -19271,8 +19271,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
         {
             rt::temp!(t_566, string);
             DisassemblerTester::InstructionDecode(t_566.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_566.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_566.live());
+        }
         {
             rt::temp!(t_567, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -19282,8 +19282,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_567.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_567.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"vmulsd xmm9,xmm5,[rbx+rcx*4+0x2710]".as_ptr());
@@ -19296,8 +19296,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
         {
             rt::temp!(t_569, string);
             DisassemblerTester::InstructionDecode(t_569.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_569.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_569.live());
+        }
         {
             rt::temp!(t_570, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -19307,8 +19307,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_570.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_570.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"vcvtsd2ss xmm9,xmm5,xmm2".as_ptr());
@@ -19317,8 +19317,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
         {
             rt::temp!(t_571, string);
             DisassemblerTester::InstructionDecode(t_571.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_571.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_571.live());
+        }
         {
             rt::temp!(t_572, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -19328,8 +19328,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_572.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_572.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"vcvtsd2ss xmm9,xmm5,[rbx+rcx*4+0x2710]".as_ptr());
@@ -19342,8 +19342,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
         {
             rt::temp!(t_574, string);
             DisassemblerTester::InstructionDecode(t_574.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_574.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_574.live());
+        }
         {
             rt::temp!(t_575, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -19353,8 +19353,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_575.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_575.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"vsubsd xmm9,xmm5,xmm2".as_ptr());
@@ -19363,8 +19363,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
         {
             rt::temp!(t_576, string);
             DisassemblerTester::InstructionDecode(t_576.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_576.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_576.live());
+        }
         {
             rt::temp!(t_577, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -19374,8 +19374,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_577.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_577.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"vsubsd xmm9,xmm5,[rbx+rcx*4+0x2710]".as_ptr());
@@ -19388,8 +19388,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
         {
             rt::temp!(t_579, string);
             DisassemblerTester::InstructionDecode(t_579.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_579.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_579.live());
+        }
         {
             rt::temp!(t_580, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -19399,8 +19399,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_580.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_580.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"vminsd xmm9,xmm5,xmm2".as_ptr());
@@ -19409,8 +19409,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
         {
             rt::temp!(t_581, string);
             DisassemblerTester::InstructionDecode(t_581.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_581.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_581.live());
+        }
         {
             rt::temp!(t_582, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -19420,8 +19420,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_582.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_582.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"vminsd xmm9,xmm5,[rbx+rcx*4+0x2710]".as_ptr());
@@ -19434,8 +19434,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
         {
             rt::temp!(t_584, string);
             DisassemblerTester::InstructionDecode(t_584.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_584.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_584.live());
+        }
         {
             rt::temp!(t_585, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -19445,8 +19445,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_585.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_585.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"vdivsd xmm9,xmm5,xmm2".as_ptr());
@@ -19455,8 +19455,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
         {
             rt::temp!(t_586, string);
             DisassemblerTester::InstructionDecode(t_586.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_586.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_586.live());
+        }
         {
             rt::temp!(t_587, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -19466,8 +19466,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_587.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_587.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"vdivsd xmm9,xmm5,[rbx+rcx*4+0x2710]".as_ptr());
@@ -19480,8 +19480,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
         {
             rt::temp!(t_589, string);
             DisassemblerTester::InstructionDecode(t_589.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_589.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_589.live());
+        }
         {
             rt::temp!(t_590, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -19491,8 +19491,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_590.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_590.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"vmaxsd xmm9,xmm5,xmm2".as_ptr());
@@ -19501,8 +19501,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
         {
             rt::temp!(t_591, string);
             DisassemblerTester::InstructionDecode(t_591.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_591.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_591.live());
+        }
         {
             rt::temp!(t_592, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -19512,8 +19512,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_592.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_592.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"vmaxsd xmm9,xmm5,[rbx+rcx*4+0x2710]".as_ptr());
@@ -19526,8 +19526,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
         {
             rt::temp!(t_594, string);
             DisassemblerTester::InstructionDecode(t_594.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_594.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_594.live());
+        }
         {
             rt::temp!(t_595, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -19537,8 +19537,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_595.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_595.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"vpshufb xmm9,xmm5,xmm2".as_ptr());
@@ -19547,8 +19547,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
         {
             rt::temp!(t_596, string);
             DisassemblerTester::InstructionDecode(t_596.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_596.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_596.live());
+        }
         {
             rt::temp!(t_597, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -19558,8 +19558,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_597.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_597.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"vpshufb xmm9,xmm5,[rbx+rcx*4+0x2710]".as_ptr());
@@ -19572,8 +19572,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
         {
             rt::temp!(t_599, string);
             DisassemblerTester::InstructionDecode(t_599.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_599.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_599.live());
+        }
         {
             rt::temp!(t_600, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -19583,8 +19583,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_600.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_600.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"vphaddw xmm9,xmm5,xmm2".as_ptr());
@@ -19593,8 +19593,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
         {
             rt::temp!(t_601, string);
             DisassemblerTester::InstructionDecode(t_601.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_601.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_601.live());
+        }
         {
             rt::temp!(t_602, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -19604,8 +19604,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_602.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_602.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"vphaddw xmm9,xmm5,[rbx+rcx*4+0x2710]".as_ptr());
@@ -19618,8 +19618,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
         {
             rt::temp!(t_604, string);
             DisassemblerTester::InstructionDecode(t_604.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_604.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_604.live());
+        }
         {
             rt::temp!(t_605, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -19629,8 +19629,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_605.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_605.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"vphaddd xmm9,xmm5,xmm2".as_ptr());
@@ -19639,8 +19639,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
         {
             rt::temp!(t_606, string);
             DisassemblerTester::InstructionDecode(t_606.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_606.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_606.live());
+        }
         {
             rt::temp!(t_607, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -19650,8 +19650,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_607.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_607.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"vphaddd xmm9,xmm5,[rbx+rcx*4+0x2710]".as_ptr());
@@ -19664,8 +19664,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
         {
             rt::temp!(t_609, string);
             DisassemblerTester::InstructionDecode(t_609.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_609.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_609.live());
+        }
         {
             rt::temp!(t_610, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -19675,8 +19675,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_610.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_610.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"vpmaddubsw xmm9,xmm5,xmm2".as_ptr());
@@ -19685,8 +19685,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
         {
             rt::temp!(t_611, string);
             DisassemblerTester::InstructionDecode(t_611.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_611.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_611.live());
+        }
         {
             rt::temp!(t_612, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -19696,8 +19696,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_612.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_612.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"vpmaddubsw xmm9,xmm5,[rbx+rcx*4+0x2710]".as_ptr());
@@ -19710,8 +19710,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
         {
             rt::temp!(t_614, string);
             DisassemblerTester::InstructionDecode(t_614.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_614.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_614.live());
+        }
         {
             rt::temp!(t_615, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -19721,8 +19721,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_615.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_615.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"vpsignb xmm9,xmm5,xmm2".as_ptr());
@@ -19731,8 +19731,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
         {
             rt::temp!(t_616, string);
             DisassemblerTester::InstructionDecode(t_616.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_616.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_616.live());
+        }
         {
             rt::temp!(t_617, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -19742,8 +19742,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_617.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_617.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"vpsignb xmm9,xmm5,[rbx+rcx*4+0x2710]".as_ptr());
@@ -19756,8 +19756,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
         {
             rt::temp!(t_619, string);
             DisassemblerTester::InstructionDecode(t_619.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_619.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_619.live());
+        }
         {
             rt::temp!(t_620, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -19767,8 +19767,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_620.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_620.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"vpsignw xmm9,xmm5,xmm2".as_ptr());
@@ -19777,8 +19777,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
         {
             rt::temp!(t_621, string);
             DisassemblerTester::InstructionDecode(t_621.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_621.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_621.live());
+        }
         {
             rt::temp!(t_622, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -19788,8 +19788,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_622.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_622.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"vpsignw xmm9,xmm5,[rbx+rcx*4+0x2710]".as_ptr());
@@ -19802,8 +19802,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
         {
             rt::temp!(t_624, string);
             DisassemblerTester::InstructionDecode(t_624.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_624.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_624.live());
+        }
         {
             rt::temp!(t_625, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -19813,8 +19813,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_625.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_625.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"vpsignd xmm9,xmm5,xmm2".as_ptr());
@@ -19823,8 +19823,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
         {
             rt::temp!(t_626, string);
             DisassemblerTester::InstructionDecode(t_626.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_626.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_626.live());
+        }
         {
             rt::temp!(t_627, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -19834,8 +19834,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_627.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_627.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"vpsignd xmm9,xmm5,[rbx+rcx*4+0x2710]".as_ptr());
@@ -19848,8 +19848,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
         {
             rt::temp!(t_629, string);
             DisassemblerTester::InstructionDecode(t_629.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_629.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_629.live());
+        }
         {
             rt::temp!(t_630, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -19859,8 +19859,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_630.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_630.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"vpmulhrsw xmm9,xmm5,xmm2".as_ptr());
@@ -19869,8 +19869,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
         {
             rt::temp!(t_631, string);
             DisassemblerTester::InstructionDecode(t_631.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_631.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_631.live());
+        }
         {
             rt::temp!(t_632, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -19880,8 +19880,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_632.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_632.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"vpmulhrsw xmm9,xmm5,[rbx+rcx*4+0x2710]".as_ptr());
@@ -19894,8 +19894,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
         {
             rt::temp!(t_634, string);
             DisassemblerTester::InstructionDecode(t_634.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_634.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_634.live());
+        }
         {
             rt::temp!(t_635, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -19905,8 +19905,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_635.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_635.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"vpmuldq xmm9,xmm5,xmm2".as_ptr());
@@ -19915,8 +19915,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
         {
             rt::temp!(t_636, string);
             DisassemblerTester::InstructionDecode(t_636.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_636.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_636.live());
+        }
         {
             rt::temp!(t_637, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -19926,8 +19926,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_637.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_637.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"vpmuldq xmm9,xmm5,[rbx+rcx*4+0x2710]".as_ptr());
@@ -19940,8 +19940,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
         {
             rt::temp!(t_639, string);
             DisassemblerTester::InstructionDecode(t_639.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_639.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_639.live());
+        }
         {
             rt::temp!(t_640, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -19951,8 +19951,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_640.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_640.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"vpcmpeqq xmm9,xmm5,xmm2".as_ptr());
@@ -19961,8 +19961,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
         {
             rt::temp!(t_641, string);
             DisassemblerTester::InstructionDecode(t_641.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_641.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_641.live());
+        }
         {
             rt::temp!(t_642, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -19972,8 +19972,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_642.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_642.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"vpcmpeqq xmm9,xmm5,[rbx+rcx*4+0x2710]".as_ptr());
@@ -19986,8 +19986,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
         {
             rt::temp!(t_644, string);
             DisassemblerTester::InstructionDecode(t_644.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_644.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_644.live());
+        }
         {
             rt::temp!(t_645, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -19997,8 +19997,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_645.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_645.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"vpackusdw xmm9,xmm5,xmm2".as_ptr());
@@ -20007,8 +20007,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
         {
             rt::temp!(t_646, string);
             DisassemblerTester::InstructionDecode(t_646.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_646.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_646.live());
+        }
         {
             rt::temp!(t_647, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -20018,8 +20018,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_647.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_647.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"vpackusdw xmm9,xmm5,[rbx+rcx*4+0x2710]".as_ptr());
@@ -20032,8 +20032,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
         {
             rt::temp!(t_649, string);
             DisassemblerTester::InstructionDecode(t_649.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_649.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_649.live());
+        }
         {
             rt::temp!(t_650, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -20043,8 +20043,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_650.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_650.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"vpminsb xmm9,xmm5,xmm2".as_ptr());
@@ -20053,8 +20053,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
         {
             rt::temp!(t_651, string);
             DisassemblerTester::InstructionDecode(t_651.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_651.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_651.live());
+        }
         {
             rt::temp!(t_652, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -20064,8 +20064,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_652.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_652.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"vpminsb xmm9,xmm5,[rbx+rcx*4+0x2710]".as_ptr());
@@ -20078,8 +20078,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
         {
             rt::temp!(t_654, string);
             DisassemblerTester::InstructionDecode(t_654.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_654.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_654.live());
+        }
         {
             rt::temp!(t_655, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -20089,8 +20089,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_655.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_655.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"vpminsd xmm9,xmm5,xmm2".as_ptr());
@@ -20099,8 +20099,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
         {
             rt::temp!(t_656, string);
             DisassemblerTester::InstructionDecode(t_656.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_656.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_656.live());
+        }
         {
             rt::temp!(t_657, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -20110,8 +20110,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_657.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_657.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"vpminsd xmm9,xmm5,[rbx+rcx*4+0x2710]".as_ptr());
@@ -20124,8 +20124,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
         {
             rt::temp!(t_659, string);
             DisassemblerTester::InstructionDecode(t_659.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_659.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_659.live());
+        }
         {
             rt::temp!(t_660, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -20135,8 +20135,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_660.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_660.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"vpminuw xmm9,xmm5,xmm2".as_ptr());
@@ -20145,8 +20145,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
         {
             rt::temp!(t_661, string);
             DisassemblerTester::InstructionDecode(t_661.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_661.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_661.live());
+        }
         {
             rt::temp!(t_662, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -20156,8 +20156,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_662.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_662.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"vpminuw xmm9,xmm5,[rbx+rcx*4+0x2710]".as_ptr());
@@ -20170,8 +20170,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
         {
             rt::temp!(t_664, string);
             DisassemblerTester::InstructionDecode(t_664.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_664.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_664.live());
+        }
         {
             rt::temp!(t_665, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -20181,8 +20181,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_665.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_665.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"vpminud xmm9,xmm5,xmm2".as_ptr());
@@ -20191,8 +20191,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
         {
             rt::temp!(t_666, string);
             DisassemblerTester::InstructionDecode(t_666.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_666.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_666.live());
+        }
         {
             rt::temp!(t_667, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -20202,8 +20202,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_667.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_667.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"vpminud xmm9,xmm5,[rbx+rcx*4+0x2710]".as_ptr());
@@ -20216,8 +20216,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
         {
             rt::temp!(t_669, string);
             DisassemblerTester::InstructionDecode(t_669.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_669.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_669.live());
+        }
         {
             rt::temp!(t_670, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -20227,8 +20227,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_670.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_670.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"vpmaxsb xmm9,xmm5,xmm2".as_ptr());
@@ -20237,8 +20237,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
         {
             rt::temp!(t_671, string);
             DisassemblerTester::InstructionDecode(t_671.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_671.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_671.live());
+        }
         {
             rt::temp!(t_672, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -20248,8 +20248,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_672.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_672.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"vpmaxsb xmm9,xmm5,[rbx+rcx*4+0x2710]".as_ptr());
@@ -20262,8 +20262,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
         {
             rt::temp!(t_674, string);
             DisassemblerTester::InstructionDecode(t_674.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_674.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_674.live());
+        }
         {
             rt::temp!(t_675, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -20273,8 +20273,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_675.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_675.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"vpmaxsd xmm9,xmm5,xmm2".as_ptr());
@@ -20283,8 +20283,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
         {
             rt::temp!(t_676, string);
             DisassemblerTester::InstructionDecode(t_676.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_676.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_676.live());
+        }
         {
             rt::temp!(t_677, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -20294,8 +20294,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_677.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_677.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"vpmaxsd xmm9,xmm5,[rbx+rcx*4+0x2710]".as_ptr());
@@ -20308,8 +20308,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
         {
             rt::temp!(t_679, string);
             DisassemblerTester::InstructionDecode(t_679.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_679.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_679.live());
+        }
         {
             rt::temp!(t_680, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -20319,8 +20319,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_680.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_680.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"vpmaxuw xmm9,xmm5,xmm2".as_ptr());
@@ -20329,8 +20329,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
         {
             rt::temp!(t_681, string);
             DisassemblerTester::InstructionDecode(t_681.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_681.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_681.live());
+        }
         {
             rt::temp!(t_682, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -20340,8 +20340,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_682.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_682.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"vpmaxuw xmm9,xmm5,[rbx+rcx*4+0x2710]".as_ptr());
@@ -20354,8 +20354,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
         {
             rt::temp!(t_684, string);
             DisassemblerTester::InstructionDecode(t_684.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_684.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_684.live());
+        }
         {
             rt::temp!(t_685, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -20365,8 +20365,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_685.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_685.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"vpmaxud xmm9,xmm5,xmm2".as_ptr());
@@ -20375,8 +20375,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
         {
             rt::temp!(t_686, string);
             DisassemblerTester::InstructionDecode(t_686.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_686.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_686.live());
+        }
         {
             rt::temp!(t_687, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -20386,8 +20386,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_687.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_687.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"vpmaxud xmm9,xmm5,[rbx+rcx*4+0x2710]".as_ptr());
@@ -20400,8 +20400,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
         {
             rt::temp!(t_689, string);
             DisassemblerTester::InstructionDecode(t_689.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_689.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_689.live());
+        }
         {
             rt::temp!(t_690, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -20411,8 +20411,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_690.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_690.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"vpmulld xmm9,xmm5,xmm2".as_ptr());
@@ -20421,8 +20421,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
         {
             rt::temp!(t_691, string);
             DisassemblerTester::InstructionDecode(t_691.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_691.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_691.live());
+        }
         {
             rt::temp!(t_692, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -20432,8 +20432,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_692.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_692.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"vpmulld xmm9,xmm5,[rbx+rcx*4+0x2710]".as_ptr());
@@ -20446,8 +20446,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
         {
             rt::temp!(t_694, string);
             DisassemblerTester::InstructionDecode(t_694.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_694.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_694.live());
+        }
         {
             rt::temp!(t_695, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -20457,8 +20457,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_695.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_695.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"vpcmpgtq xmm9,xmm5,xmm2".as_ptr());
@@ -20467,8 +20467,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
         {
             rt::temp!(t_696, string);
             DisassemblerTester::InstructionDecode(t_696.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_696.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_696.live());
+        }
         {
             rt::temp!(t_697, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -20478,8 +20478,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_697.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_697.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"vpcmpgtq xmm9,xmm5,[rbx+rcx*4+0x2710]".as_ptr());
@@ -20492,8 +20492,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
         {
             rt::temp!(t_699, string);
             DisassemblerTester::InstructionDecode(t_699.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_699.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_699.live());
+        }
         {
             rt::temp!(t_700, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -20503,8 +20503,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_700.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_700.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"vpabsb xmm9,xmm2".as_ptr());
@@ -20513,8 +20513,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
         {
             rt::temp!(t_701, string);
             DisassemblerTester::InstructionDecode(t_701.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_701.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_701.live());
+        }
         {
             rt::temp!(t_702, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -20524,8 +20524,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_702.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_702.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"vpabsb xmm9,[rbx+rcx*4+0x2710]".as_ptr());
@@ -20538,8 +20538,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
         {
             rt::temp!(t_704, string);
             DisassemblerTester::InstructionDecode(t_704.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_704.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_704.live());
+        }
         {
             rt::temp!(t_705, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -20549,8 +20549,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_705.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_705.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"vpabsw xmm9,xmm2".as_ptr());
@@ -20559,8 +20559,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
         {
             rt::temp!(t_706, string);
             DisassemblerTester::InstructionDecode(t_706.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_706.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_706.live());
+        }
         {
             rt::temp!(t_707, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -20570,8 +20570,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_707.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_707.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"vpabsw xmm9,[rbx+rcx*4+0x2710]".as_ptr());
@@ -20584,8 +20584,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
         {
             rt::temp!(t_709, string);
             DisassemblerTester::InstructionDecode(t_709.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_709.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_709.live());
+        }
         {
             rt::temp!(t_710, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -20595,8 +20595,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_710.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_710.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"vpabsd xmm9,xmm2".as_ptr());
@@ -20605,8 +20605,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
         {
             rt::temp!(t_711, string);
             DisassemblerTester::InstructionDecode(t_711.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_711.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_711.live());
+        }
         {
             rt::temp!(t_712, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -20616,8 +20616,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_712.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_712.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"vpabsd xmm9,[rbx+rcx*4+0x2710]".as_ptr());
@@ -20630,8 +20630,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
         {
             rt::temp!(t_714, string);
             DisassemblerTester::InstructionDecode(t_714.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_714.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_714.live());
+        }
         {
             rt::temp!(t_715, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -20641,8 +20641,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_715.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_715.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"vptest xmm9,xmm2".as_ptr());
@@ -20651,8 +20651,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
         {
             rt::temp!(t_716, string);
             DisassemblerTester::InstructionDecode(t_716.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_716.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_716.live());
+        }
         {
             rt::temp!(t_717, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -20662,8 +20662,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_717.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_717.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"vptest xmm9,[rbx+rcx*4+0x2710]".as_ptr());
@@ -20676,8 +20676,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
         {
             rt::temp!(t_719, string);
             DisassemblerTester::InstructionDecode(t_719.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_719.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_719.live());
+        }
         {
             rt::temp!(t_720, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -20687,8 +20687,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_720.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_720.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"vpmovsxbw xmm9,xmm2".as_ptr());
@@ -20697,8 +20697,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
         {
             rt::temp!(t_721, string);
             DisassemblerTester::InstructionDecode(t_721.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_721.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_721.live());
+        }
         {
             rt::temp!(t_722, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -20708,8 +20708,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_722.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_722.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"vpmovsxbw xmm9,[rbx+rcx*4+0x2710]".as_ptr());
@@ -20722,8 +20722,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
         {
             rt::temp!(t_724, string);
             DisassemblerTester::InstructionDecode(t_724.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_724.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_724.live());
+        }
         {
             rt::temp!(t_725, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -20733,8 +20733,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_725.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_725.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"vpmovsxwd xmm9,xmm2".as_ptr());
@@ -20743,8 +20743,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
         {
             rt::temp!(t_726, string);
             DisassemblerTester::InstructionDecode(t_726.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_726.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_726.live());
+        }
         {
             rt::temp!(t_727, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -20754,8 +20754,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_727.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_727.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"vpmovsxwd xmm9,[rbx+rcx*4+0x2710]".as_ptr());
@@ -20768,8 +20768,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
         {
             rt::temp!(t_729, string);
             DisassemblerTester::InstructionDecode(t_729.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_729.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_729.live());
+        }
         {
             rt::temp!(t_730, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -20779,8 +20779,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_730.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_730.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"vpmovsxdq xmm9,xmm2".as_ptr());
@@ -20789,8 +20789,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
         {
             rt::temp!(t_731, string);
             DisassemblerTester::InstructionDecode(t_731.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_731.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_731.live());
+        }
         {
             rt::temp!(t_732, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -20800,8 +20800,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_732.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_732.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"vpmovsxdq xmm9,[rbx+rcx*4+0x2710]".as_ptr());
@@ -20814,8 +20814,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
         {
             rt::temp!(t_734, string);
             DisassemblerTester::InstructionDecode(t_734.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_734.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_734.live());
+        }
         {
             rt::temp!(t_735, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -20825,8 +20825,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_735.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_735.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"vpmovzxbw xmm9,xmm2".as_ptr());
@@ -20835,8 +20835,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
         {
             rt::temp!(t_736, string);
             DisassemblerTester::InstructionDecode(t_736.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_736.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_736.live());
+        }
         {
             rt::temp!(t_737, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -20846,8 +20846,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_737.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_737.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"vpmovzxbw xmm9,[rbx+rcx*4+0x2710]".as_ptr());
@@ -20860,8 +20860,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
         {
             rt::temp!(t_739, string);
             DisassemblerTester::InstructionDecode(t_739.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_739.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_739.live());
+        }
         {
             rt::temp!(t_740, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -20871,8 +20871,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_740.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_740.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"vpmovzxbd xmm9,xmm2".as_ptr());
@@ -20881,8 +20881,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
         {
             rt::temp!(t_741, string);
             DisassemblerTester::InstructionDecode(t_741.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_741.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_741.live());
+        }
         {
             rt::temp!(t_742, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -20892,8 +20892,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_742.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_742.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"vpmovzxbd xmm9,[rbx+rcx*4+0x2710]".as_ptr());
@@ -20906,8 +20906,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
         {
             rt::temp!(t_744, string);
             DisassemblerTester::InstructionDecode(t_744.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_744.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_744.live());
+        }
         {
             rt::temp!(t_745, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -20917,8 +20917,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_745.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_745.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"vpmovzxwd xmm9,xmm2".as_ptr());
@@ -20927,8 +20927,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
         {
             rt::temp!(t_746, string);
             DisassemblerTester::InstructionDecode(t_746.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_746.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_746.live());
+        }
         {
             rt::temp!(t_747, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -20938,8 +20938,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_747.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_747.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"vpmovzxwd xmm9,[rbx+rcx*4+0x2710]".as_ptr());
@@ -20952,8 +20952,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
         {
             rt::temp!(t_749, string);
             DisassemblerTester::InstructionDecode(t_749.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_749.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_749.live());
+        }
         {
             rt::temp!(t_750, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -20963,8 +20963,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_750.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_750.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"vpmovzxdq xmm9,xmm2".as_ptr());
@@ -20973,8 +20973,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
         {
             rt::temp!(t_751, string);
             DisassemblerTester::InstructionDecode(t_751.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_751.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_751.live());
+        }
         {
             rt::temp!(t_752, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -20984,8 +20984,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_752.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_752.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"vpmovzxdq xmm9,[rbx+rcx*4+0x2710]".as_ptr());
@@ -20998,8 +20998,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
         {
             rt::temp!(t_754, string);
             DisassemblerTester::InstructionDecode(t_754.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_754.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_754.live());
+        }
         {
             rt::temp!(t_755, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -21009,8 +21009,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_755.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_755.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"vpsrlw xmm9,xmm2,21".as_ptr());
@@ -21019,8 +21019,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
         {
             rt::temp!(t_756, string);
             DisassemblerTester::InstructionDecode(t_756.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_756.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_756.live());
+        }
         {
             rt::temp!(t_757, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -21030,8 +21030,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_757.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_757.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"vpsrld xmm9,xmm2,21".as_ptr());
@@ -21040,8 +21040,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
         {
             rt::temp!(t_758, string);
             DisassemblerTester::InstructionDecode(t_758.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_758.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_758.live());
+        }
         {
             rt::temp!(t_759, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -21051,8 +21051,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_759.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_759.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"vpsrlq xmm9,xmm2,21".as_ptr());
@@ -21061,8 +21061,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
         {
             rt::temp!(t_760, string);
             DisassemblerTester::InstructionDecode(t_760.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_760.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_760.live());
+        }
         {
             rt::temp!(t_761, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -21072,8 +21072,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_761.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_761.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"vpsraw xmm9,xmm2,21".as_ptr());
@@ -21082,8 +21082,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
         {
             rt::temp!(t_762, string);
             DisassemblerTester::InstructionDecode(t_762.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_762.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_762.live());
+        }
         {
             rt::temp!(t_763, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -21093,8 +21093,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_763.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_763.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"vpsrad xmm9,xmm2,21".as_ptr());
@@ -21103,8 +21103,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
         {
             rt::temp!(t_764, string);
             DisassemblerTester::InstructionDecode(t_764.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_764.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_764.live());
+        }
         {
             rt::temp!(t_765, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -21114,8 +21114,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_765.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_765.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"vpsllw xmm9,xmm2,21".as_ptr());
@@ -21124,8 +21124,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
         {
             rt::temp!(t_766, string);
             DisassemblerTester::InstructionDecode(t_766.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_766.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_766.live());
+        }
         {
             rt::temp!(t_767, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -21135,8 +21135,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_767.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_767.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"vpslld xmm9,xmm2,21".as_ptr());
@@ -21145,8 +21145,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
         {
             rt::temp!(t_768, string);
             DisassemblerTester::InstructionDecode(t_768.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_768.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_768.live());
+        }
         {
             rt::temp!(t_769, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -21156,8 +21156,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_769.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_769.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"vpsllq xmm9,xmm2,21".as_ptr());
@@ -21166,8 +21166,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
         {
             rt::temp!(t_770, string);
             DisassemblerTester::InstructionDecode(t_770.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_770.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_770.live());
+        }
         {
             rt::temp!(t_771, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -21177,8 +21177,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_771.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_771.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"vextractps rbx,xmm15,0x3".as_ptr());
@@ -21187,8 +21187,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
         {
             rt::temp!(t_772, string);
             DisassemblerTester::InstructionDecode(t_772.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_772.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_772.live());
+        }
         {
             rt::temp!(t_773, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -21198,8 +21198,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_773.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_773.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"vextractps [rax+0xa],xmm15,0x3".as_ptr());
@@ -21217,8 +21217,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
         {
             rt::temp!(t_775, string);
             DisassemblerTester::InstructionDecode(t_775.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_775.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_775.live());
+        }
         {
             rt::temp!(t_776, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -21228,8 +21228,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_776.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_776.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"vpextrb bl,xmm15,0x3".as_ptr());
@@ -21238,8 +21238,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
         {
             rt::temp!(t_777, string);
             DisassemblerTester::InstructionDecode(t_777.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_777.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_777.live());
+        }
         {
             rt::temp!(t_778, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -21249,8 +21249,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_778.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_778.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"vpextrb [rax+0xa],xmm15,0x3".as_ptr());
@@ -21268,8 +21268,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
         {
             rt::temp!(t_780, string);
             DisassemblerTester::InstructionDecode(t_780.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_780.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_780.live());
+        }
         {
             rt::temp!(t_781, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -21279,8 +21279,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_781.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_781.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"vpextrw rbx,xmm15,0x3".as_ptr());
@@ -21289,8 +21289,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
         {
             rt::temp!(t_782, string);
             DisassemblerTester::InstructionDecode(t_782.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_782.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_782.live());
+        }
         {
             rt::temp!(t_783, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -21300,8 +21300,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_783.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_783.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         string::op_assign_i8_ptr(exp, c"vpextrw [rax+0xa],xmm15,0x3".as_ptr());
@@ -21319,8 +21319,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
         {
             rt::temp!(t_785, string);
             DisassemblerTester::InstructionDecode(t_785.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_785.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_785.live());
+        }
         {
             rt::temp!(t_786, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -21330,8 +21330,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_786.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_786.live());
+        }
         let _cmp = CmpEQImpl_string_ref_string_ref(exp, actual);
         rt::check!(_cmp, V8_Fatal, c"exp == actual");
         (*t).prev_offset = DisassemblerTester::pc_offset(t);
@@ -21339,8 +21339,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
         {
             rt::temp!(t_787, string);
             DisassemblerTester::InstructionDecode(t_787.p(), t);
-            string::__Cr_op_assign_string_ref_7549b(actual, t_787.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_787.live());
+        }
         {
             rt::temp!(t_788, string);
             string::ctor_string_ref_usize_usize_allocator_i8_ref(
@@ -21350,8 +21350,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 string::size(actual).wrapping_sub(kHexOffset as usize),
                 rt::zeroed!(allocator_i8),
             );
-            string::__Cr_op_assign_string_ref_7549b(actual, t_788.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(actual, t_788.live());
+        }
         let _cmp = CmpEQImpl_const_i8_ptr_string_ref(c"vpextrq rbx,xmm15,0x3".as_ptr(), actual);
         rt::check!(_cmp, V8_Fatal, c"\"vpextrq rbx,xmm15,0x3\" == actual");
         (*t).prev_offset = DisassemblerTester::pc_offset(t);

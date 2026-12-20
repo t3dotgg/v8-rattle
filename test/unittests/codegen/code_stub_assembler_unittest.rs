@@ -683,8 +683,7 @@ impl CodeStubAssemblerTest_ArrayListAllocateEquivalent_Test {
         let L: u32 = 1;
         // Tests that the CSA implementation of ArrayList behave the same as the C++
         // implementation.
-        let mut allocate_arraylist_in_csa = DirectHandle_Code::new();
-        {
+        let allocate_arraylist_in_csa: DirectHandle_Code = {
             rt::local!(tester, CodeAssemblerTester);
             CodeAssemblerTester::ctor_i32(
                 tester,
@@ -707,9 +706,8 @@ impl CodeStubAssemblerTest_ArrayListAllocateEquivalent_Test {
                 TNode_Object::new_ReadOnly_Undefined(CodeStubAssembler::UndefinedConstant(assembler)),
             );
             CodeAssembler::Return_TNode_Object(assembler as *mut CodeAssembler, TNode_Object::new_ArrayList(array));
-            allocate_arraylist_in_csa =
-                DirectHandle_Code::new_Code(CodeAssemblerTester::GenerateCodeCloseAndEscape(tester));
-        }
+            DirectHandle_Code::new_Code(CodeAssemblerTester::GenerateCodeCloseAndEscape(tester))
+        };
         let array1 = ArrayList::New_Isolate(
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
             L,
@@ -827,8 +825,7 @@ impl CodeStubAssemblerTest_ArrayListAddEquivalent_Test {
         let L: u32 = 1;
         // Tests that the CSA implementation of ArrayList behave the same as the C++
         // implementation.
-        let mut allocate_arraylist_in_csa = DirectHandle_Code::new();
-        {
+        let allocate_arraylist_in_csa: DirectHandle_Code = {
             rt::local!(tester, CodeAssemblerTester);
             CodeAssemblerTester::ctor_i32(
                 tester,
@@ -870,9 +867,8 @@ impl CodeStubAssemblerTest_ArrayListAddEquivalent_Test {
                 TNode_Object::new_Smi(CodeAssembler::SmiConstant(assembler as *mut CodeAssembler, 4)),
             );
             CodeAssembler::Return_TNode_Object(assembler as *mut CodeAssembler, TNode_Object::new_ArrayList(array));
-            allocate_arraylist_in_csa =
-                DirectHandle_Code::new_Code(CodeAssemblerTester::GenerateCodeCloseAndEscape(tester));
-        }
+            DirectHandle_Code::new_Code(CodeAssemblerTester::GenerateCodeCloseAndEscape(tester))
+        };
         let mut array1 = ArrayList::New_Isolate(
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
             L,
@@ -998,8 +994,7 @@ impl CodeStubAssemblerTest_ArrayListElementsEquivalent_Test {
         let L: u32 = 1;
         // Tests that the CSA implementation of ArrayList behave the same as the C++
         // implementation.
-        let mut allocate_arraylist_in_csa = DirectHandle_Code::new();
-        {
+        let allocate_arraylist_in_csa: DirectHandle_Code = {
             rt::local!(tester, CodeAssemblerTester);
             CodeAssemblerTester::ctor_i32(
                 tester,
@@ -1044,9 +1039,8 @@ impl CodeStubAssemblerTest_ArrayListElementsEquivalent_Test {
                 assembler as *mut CodeAssembler,
                 TNode_Object::new_FixedArray(CodeStubAssembler::ArrayListElements(assembler, list)),
             );
-            allocate_arraylist_in_csa =
-                DirectHandle_Code::new_Code(CodeAssemblerTester::GenerateCodeCloseAndEscape(tester));
-        }
+            DirectHandle_Code::new_Code(CodeAssemblerTester::GenerateCodeCloseAndEscape(tester))
+        };
         let mut array1 = ArrayList::New_Isolate(
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
             L,
@@ -1241,8 +1235,7 @@ impl CodeStubAssemblerTest_ShortCircuitLogicalOps_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut code = DirectHandle_Code::new();
-        {
+        let code: DirectHandle_Code = {
             rt::local!(tester, CodeAssemblerTester);
             CodeAssemblerTester::ctor_i32(
                 tester,
@@ -1315,8 +1308,8 @@ impl CodeStubAssemblerTest_ShortCircuitLogicalOps_Test {
                 assembler as *mut CodeAssembler,
                 TNode_Object::new_Boolean(CodeStubAssembler::SelectBooleanConstant(assembler, ok)),
             );
-            code = DirectHandle_Code::new_Code(CodeAssemblerTester::GenerateCodeCloseAndEscape(tester));
-        }
+            DirectHandle_Code::new_Code(CodeAssemblerTester::GenerateCodeCloseAndEscape(tester))
+        };
         rt::local!(ft, FunctionTester);
         FunctionTester::ctor_DirectHandle_Code(
             ft,

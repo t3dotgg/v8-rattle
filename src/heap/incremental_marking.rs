@@ -36,7 +36,7 @@ use crate::src::execution::vm_state::VMState_1;
 use crate::src::flags::flags::{FlagValues, v8_flags};
 use crate::src::handles::global_handles::GlobalHandles;
 use crate::src::handles::traced_handles::TracedHandles;
-use crate::src::heap::allocation_observer::{AllocationObserver, AllocationObserver_TYPE_INFO};
+use crate::src::heap::allocation_observer::AllocationObserver;
 use crate::src::heap::base::incremental_marking_schedule::{
     IncrementalMarkingSchedule, IncrementalMarkingSchedule_StepInfo,
 };
@@ -724,7 +724,7 @@ impl IncrementalMarking {
                 ),
             );
         }
-        if Heap::is_gc_tracing_category_enabled((*this).heap_) {}
+        Heap::is_gc_tracing_category_enabled((*this).heap_);
         wait_for_task
     }
 
@@ -774,7 +774,7 @@ impl IncrementalMarking {
         if (*v8_flags.p()).trace_incremental_marking.to_bool() {
             Isolate::PrintWithTimestamp(Self::isolate(this), c"[IncrementalMarking] Completion: %s GC via stack guard, avg time to task: %.1fms, current time to task: %.1fms allowed overshoot: %.1fms\n".as_ptr(), rt::va!(if delaying { c"Delaying".as_ptr() } else { c"Not delaying".as_ptr() }, if optional_avg_time_to_marking_task.base.base.base.base.base.has_value() { TimeDelta::InMillisecondsF(optional_TimeDelta::op_arrow_const(&raw const optional_avg_time_to_marking_task)) } else { f32::NAN as f64 }, if optional_time_to_current_task.base.base.base.base.base.has_value() { TimeDelta::InMillisecondsF(optional_TimeDelta::op_arrow_const(&raw const optional_time_to_current_task)) } else { f32::NAN as f64 }, TimeDelta::InMillisecondsF(&raw const allowed_overshoot)));
         }
-        if Heap::is_gc_tracing_category_enabled((*this).heap_) {}
+        Heap::is_gc_tracing_category_enabled((*this).heap_);
         delaying
     }
 
@@ -972,7 +972,7 @@ impl IncrementalMarking {
             if (*v8_flags.p()).trace_incremental_marking.to_bool() {
                 Isolate::PrintWithTimestamp(Self::isolate(this), c"[IncrementalMarking] Step: origin: %s overall: %.1fms V8: %zuKB (%zuKB), %.1fms (%.1fms), %.1fMB/s CppHeap: %zuKB (%zuKB), %.1fms (%.1fms)\n".as_ptr(), rt::va!(ToString(step_origin), TimeDelta::InMillisecondsF(&raw const overall_duration), v8_marked_bytes / KB as usize, v8_marked_bytes_limit / KB as usize, TimeDelta::InMillisecondsF(&raw const v8_time), TimeDelta::InMillisecondsF(&raw const v8_max_duration), marking_speed_in_bytes_per_ms * 1e03 / MB as f64, cpp_heap_marked_bytes / KB as usize, marked_bytes_limit / KB as usize, TimeDelta::InMillisecondsF(&raw const cpp_heap_duration), TimeDelta::InMillisecondsF(&raw const max_duration)));
             }
-            if Heap::is_gc_extra_tracing_category_enabled((*this).heap_) {}
+            Heap::is_gc_extra_tracing_category_enabled((*this).heap_);
         }
     }
 
@@ -1078,11 +1078,6 @@ impl IncrementalMarking {
     pub unsafe fn black_allocation(this: *mut Self) -> bool { (*this).black_allocation_ }
 }
 
-pub static Observer_TYPE_INFO: rt::Const<rt::TypeInfo<*const rt::TypeInfo>> = rt::Const::new(rt::TypeInfo::with_base(
-    c"N2v88internal18IncrementalMarking8ObserverE",
-    AllocationObserver_TYPE_INFO.p(),
-));
-
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct IncrementalMarking_Observer {
@@ -1102,7 +1097,7 @@ pub struct IncrementalMarking_Observer_vtable {
 pub static IncrementalMarking_Observer_VTABLE: rt::Const<(rt::VTable<IncrementalMarking_Observer_vtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: Observer_TYPE_INFO.p() as *const rt::TypeInfo,
+        type_info: std::ptr::null(),
         slots: IncrementalMarking_Observer_vtable {
             destroy: IncrementalMarking_Observer::dtor,
             delete: |p0| unsafe {

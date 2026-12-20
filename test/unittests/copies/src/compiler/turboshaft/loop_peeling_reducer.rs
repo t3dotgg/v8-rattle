@@ -184,8 +184,8 @@ impl LoopPeelingReducer_ec23 {
                 },
                 false,
                 false,
-            )
-        };
+            );
+        }
         if Assembler_GraphVisitor_LoopPeelingReducer::generating_unreachable_operations(Self::Asm(this)) {
             return true;
         }
@@ -201,8 +201,8 @@ impl LoopPeelingReducer_ec23 {
                 },
                 true,
                 true,
-            )
-        };
+            );
+        }
         true
     }
 

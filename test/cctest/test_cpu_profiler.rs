@@ -370,10 +370,10 @@ pub unsafe fn TestCodeEvents() {
     let factory = Isolate::factory(isolate);
     let _test_setup = rt::scoped(TestSetup::new());
     let _scope = rt::scoped(HandleScope::new(isolate));
-    let aaa_code = DirectHandle_AbstractCode::new_Tagged_AbstractCode(CreateCode(isolate, env), isolate);
-    let comment_code = DirectHandle_AbstractCode::new_Tagged_AbstractCode(CreateCode(isolate, env), isolate);
-    let comment2_code = DirectHandle_AbstractCode::new_Tagged_AbstractCode(CreateCode(isolate, env), isolate);
-    let moved_code = DirectHandle_AbstractCode::new_Tagged_AbstractCode(CreateCode(isolate, env), isolate);
+    let aaa_code = DirectHandle_AbstractCode::new(CreateCode(isolate, env), isolate);
+    let comment_code = DirectHandle_AbstractCode::new(CreateCode(isolate, env), isolate);
+    let comment2_code = DirectHandle_AbstractCode::new(CreateCode(isolate, env), isolate);
+    let moved_code = DirectHandle_AbstractCode::new(CreateCode(isolate, env), isolate);
     rt::local!(storage, CodeEntryStorage);
     CodeEntryStorage::ctor(storage);
     let _storage = rt::guard(storage);
@@ -533,9 +533,9 @@ pub unsafe fn TestTickEvents() {
     let _env = rt::guard(env);
     let isolate = LocalContext::i_isolate(env);
     let _scope = rt::scoped(HandleScope::new(isolate));
-    let frame1_code = DirectHandle_AbstractCode::new_Tagged_AbstractCode(CreateCode(isolate, env), isolate);
-    let frame2_code = DirectHandle_AbstractCode::new_Tagged_AbstractCode(CreateCode(isolate, env), isolate);
-    let frame3_code = DirectHandle_AbstractCode::new_Tagged_AbstractCode(CreateCode(isolate, env), isolate);
+    let frame1_code = DirectHandle_AbstractCode::new(CreateCode(isolate, env), isolate);
+    let frame2_code = DirectHandle_AbstractCode::new(CreateCode(isolate, env), isolate);
+    let frame3_code = DirectHandle_AbstractCode::new(CreateCode(isolate, env), isolate);
     rt::local!(storage, CodeEntryStorage);
     CodeEntryStorage::ctor(storage);
     let _storage = rt::guard(storage);
@@ -722,7 +722,7 @@ pub unsafe fn TestCodeMapClearedBetweenProfilesWithLazyLogging() {
     let isolate = LocalContext::i_isolate(env);
     let _scope = rt::scoped(HandleScope::new(isolate));
     // This gets logged when the profiler starts up and scans the heap.
-    let code1 = DirectHandle_AbstractCode::new_Tagged_AbstractCode(CreateCode(isolate, env), isolate);
+    DirectHandle_AbstractCode::new(CreateCode(isolate, env), isolate);
     rt::local!(profiler, crate::src::profiler::cpu_profiler::CpuProfiler);
     crate::src::profiler::cpu_profiler::CpuProfiler::ctor(profiler, isolate, kDebugNaming, kLazyLogging);
     let _profiler = rt::guard(profiler);
@@ -743,8 +743,8 @@ pub unsafe fn TestCodeMapClearedBetweenProfilesWithLazyLogging() {
                 t_1.live()
             },
             unique_ptr_DiscardedSamplesDelegate::new_a231(std::ptr::null_mut::<rt::c_void>()),
-        )
-    };
+        );
+    }
     let profile = crate::src::profiler::cpu_profiler::CpuProfiler::StopProfiling_i8_ptr(profiler, rt::EMPTY.as_ptr());
     rt::check!(!profile.is_null(), V8_Fatal, c"profile");
     // Check that the code map is empty.
@@ -753,7 +753,7 @@ pub unsafe fn TestCodeMapClearedBetweenProfilesWithLazyLogging() {
     rt::check!(_cmp, V8_Fatal, c"instruction_stream_map->size() == 0");
     crate::src::profiler::cpu_profiler::CpuProfiler::DeleteProfile(profiler, profile);
     // Create code between profiles. This should not be logged yet.
-    let code2 = DirectHandle_AbstractCode::new_Tagged_AbstractCode(CreateCode(isolate, env), isolate);
+    let code2 = DirectHandle_AbstractCode::new(CreateCode(isolate, env), isolate);
     rt::check!(
         InstructionStreamMap::FindEntry(
             instruction_stream_map,
@@ -795,7 +795,7 @@ pub unsafe fn TestCodeMapNotClearedBetweenProfilesWithEagerLogging() {
     let isolate = LocalContext::i_isolate(env);
     let _scope = rt::scoped(HandleScope::new(isolate));
     // This gets logged when the profiler starts up and scans the heap.
-    let code1 = DirectHandle_AbstractCode::new_Tagged_AbstractCode(CreateCode(isolate, env), isolate);
+    let code1 = DirectHandle_AbstractCode::new(CreateCode(isolate, env), isolate);
     rt::local!(profiler, crate::src::profiler::cpu_profiler::CpuProfiler);
     crate::src::profiler::cpu_profiler::CpuProfiler::ctor(profiler, isolate, kDebugNaming, kEagerLogging);
     let _profiler = rt::guard(profiler);
@@ -816,8 +816,8 @@ pub unsafe fn TestCodeMapNotClearedBetweenProfilesWithEagerLogging() {
                 t_1.live()
             },
             unique_ptr_DiscardedSamplesDelegate::new_a231(std::ptr::null_mut::<rt::c_void>()),
-        )
-    };
+        );
+    }
     let profile = crate::src::profiler::cpu_profiler::CpuProfiler::StopProfiling_i8_ptr(profiler, rt::EMPTY.as_ptr());
     rt::check!(!profile.is_null(), V8_Fatal, c"profile");
     // Check that our code is still in the code map.
@@ -841,7 +841,7 @@ pub unsafe fn TestCodeMapNotClearedBetweenProfilesWithEagerLogging() {
     let _cmp = CmpEQImpl_i32_i32(0, strcmp(c"function_1".as_ptr(), CodeEntry::name(code1_entry)));
     rt::check!(_cmp, V8_Fatal, c"0 == strcmp(\"function_1\", code1_entry->name())");
     // Create code between profiles. This should be logged too.
-    let code2 = DirectHandle_AbstractCode::new_Tagged_AbstractCode(CreateCode(isolate, env), isolate);
+    let code2 = DirectHandle_AbstractCode::new(CreateCode(isolate, env), isolate);
     rt::check!(
         !InstructionStreamMap::FindEntry(
             instruction_stream_map,
@@ -869,8 +869,8 @@ pub unsafe fn TestCodeMapNotClearedBetweenProfilesWithEagerLogging() {
                 t_2.live()
             },
             unique_ptr_DiscardedSamplesDelegate::new_a231(std::ptr::null_mut::<rt::c_void>()),
-        )
-    };
+        );
+    }
     let profile2 = crate::src::profiler::cpu_profiler::CpuProfiler::StopProfiling_i8_ptr(profiler, rt::EMPTY.as_ptr());
     rt::check!(!profile2.is_null(), V8_Fatal, c"profile2");
     // Check that we still have code map entries for both code objects.
@@ -952,8 +952,8 @@ pub unsafe fn TestCrashIfStoppingLastNonExistentProfile() {
                 t_2.live()
             },
             unique_ptr_DiscardedSamplesDelegate::new_a231(std::ptr::null_mut::<rt::c_void>()),
-        )
-    };
+        );
+    }
     crate::src::profiler::cpu_profiler::CpuProfiler::StopProfiling_i8_ptr(profiler.op_arrow(), c"2".as_ptr());
     {
         rt::temp!(t_3, CpuProfilingOptions);
@@ -972,8 +972,8 @@ pub unsafe fn TestCrashIfStoppingLastNonExistentProfile() {
                 t_3.live()
             },
             unique_ptr_DiscardedSamplesDelegate::new_a231(std::ptr::null_mut::<rt::c_void>()),
-        )
-    };
+        );
+    }
     crate::src::profiler::cpu_profiler::CpuProfiler::StopProfiling_i8_ptr(profiler.op_arrow(), rt::EMPTY.as_ptr());
 }
 
@@ -1005,7 +1005,7 @@ pub unsafe fn TestIssue1398() {
     let _env = rt::guard(env);
     let isolate = LocalContext::i_isolate(env);
     let _scope = rt::scoped(HandleScope::new(isolate));
-    let code = DirectHandle_AbstractCode::new_Tagged_AbstractCode(CreateCode(isolate, env), isolate);
+    let code = DirectHandle_AbstractCode::new(CreateCode(isolate, env), isolate);
     rt::local!(storage, CodeEntryStorage);
     CodeEntryStorage::ctor(storage);
     let _storage = rt::guard(storage);
@@ -1151,8 +1151,8 @@ pub unsafe fn TestDeleteAllCpuProfiles() {
                 t_2.live()
             },
             unique_ptr_DiscardedSamplesDelegate::new_a231(std::ptr::null_mut::<rt::c_void>()),
-        )
-    };
+        );
+    }
     crate::src::profiler::cpu_profiler::CpuProfiler::StopProfiling_i8_ptr(profiler.op_arrow(), c"1".as_ptr());
     let _cmp =
         CmpEQImpl_i32_i32(1, crate::src::profiler::cpu_profiler::CpuProfiler::GetProfilesCount(profiler.op_arrow()));
@@ -1178,8 +1178,8 @@ pub unsafe fn TestDeleteAllCpuProfiles() {
                 t_3.live()
             },
             unique_ptr_DiscardedSamplesDelegate::new_a231(std::ptr::null_mut::<rt::c_void>()),
-        )
-    };
+        );
+    }
     {
         rt::temp!(t_4, CpuProfilingOptions);
         crate::src::profiler::cpu_profiler::CpuProfiler::StartProfiling_i8_ptr(
@@ -1197,8 +1197,8 @@ pub unsafe fn TestDeleteAllCpuProfiles() {
                 t_4.live()
             },
             unique_ptr_DiscardedSamplesDelegate::new_a231(std::ptr::null_mut::<rt::c_void>()),
-        )
-    };
+        );
+    }
     crate::src::profiler::cpu_profiler::CpuProfiler::StopProfiling_i8_ptr(profiler.op_arrow(), c"2".as_ptr());
     crate::src::profiler::cpu_profiler::CpuProfiler::StopProfiling_i8_ptr(profiler.op_arrow(), c"1".as_ptr());
     let _cmp =
@@ -1226,8 +1226,8 @@ pub unsafe fn TestDeleteAllCpuProfiles() {
                 t_5.live()
             },
             unique_ptr_DiscardedSamplesDelegate::new_a231(std::ptr::null_mut::<rt::c_void>()),
-        )
-    };
+        );
+    }
     {
         rt::temp!(t_6, CpuProfilingOptions);
         crate::src::profiler::cpu_profiler::CpuProfiler::StartProfiling_i8_ptr(
@@ -1245,8 +1245,8 @@ pub unsafe fn TestDeleteAllCpuProfiles() {
                 t_6.live()
             },
             unique_ptr_DiscardedSamplesDelegate::new_a231(std::ptr::null_mut::<rt::c_void>()),
-        )
-    };
+        );
+    }
     let _cmp =
         CmpEQImpl_i32_i32(0, crate::src::profiler::cpu_profiler::CpuProfiler::GetProfilesCount(profiler.op_arrow()));
     rt::check!(_cmp, V8_Fatal, c"0 == profiler->GetProfilesCount()");
@@ -1459,8 +1459,8 @@ impl ProfilerHelper {
                     t_1.live()
                 },
                 unique_ptr_DiscardedSamplesDelegate::new_a231(std::ptr::null_mut::<rt::c_void>()),
-            )
-        };
+            );
+        }
         let iprofiler = (*this).profiler_ as *mut crate::src::profiler::cpu_profiler::CpuProfiler;
         let sampler = SamplingEventsProcessor::sampler(crate::src::profiler::cpu_profiler::CpuProfiler::processor(
             iprofiler,
@@ -2606,7 +2606,7 @@ pub unsafe fn TickLines(optimize: bool) {
         V8_Fatal,
         c"!optimize || func->HasAttachedOptimizedCode(isolate) || !isolate->use_optimizer()"
     );
-    let code = DirectHandle_AbstractCode::new_Tagged_AbstractCode(
+    let code = DirectHandle_AbstractCode::new(
         JSFunction::abstract_code_Isolate(func.op_arrow().op_arrow().op_arrow(), isolate),
         isolate,
     );
@@ -4165,7 +4165,7 @@ pub unsafe fn TestStartProfilingAfterOsr() {
     CpuProfile::Print(profile as *const CpuProfile);
     let root = crate::include::v8_profiler::CpuProfile::GetTopDownRoot(profile);
     let notHotNode = GetChild_Local_Context(env, root, c"notHot".as_ptr());
-    let hotNode = GetChild_Local_Context(env, notHotNode, c"hot".as_ptr());
+    GetChild_Local_Context(env, notHotNode, c"hot".as_ptr());
 }
 
 pub static register_test_StartProfilingAfterOsr: rt::Global<CcTest> = rt::Global::zeroed();
@@ -5097,8 +5097,8 @@ pub unsafe fn TestCodeEntriesMemoryLeak() {
                 },
                 c"();\n".as_ptr(),
             );
-            string::op_add_assign_string_ref(source, t_1.live())
-        };
+            string::op_add_assign_string_ref(source, t_1.live());
+        }
     }
     CompileRun(string::c_str(source));
     let function = GetFunction(env, c"start".as_ptr());
@@ -5355,8 +5355,8 @@ pub unsafe fn TestMultipleProfilers() {
                 t_3.live()
             },
             unique_ptr_DiscardedSamplesDelegate::new_a231(std::ptr::null_mut::<rt::c_void>()),
-        )
-    };
+        );
+    }
     {
         rt::temp!(t_4, CpuProfilingOptions);
         crate::src::profiler::cpu_profiler::CpuProfiler::StartProfiling_i8_ptr(
@@ -5374,8 +5374,8 @@ pub unsafe fn TestMultipleProfilers() {
                 t_4.live()
             },
             unique_ptr_DiscardedSamplesDelegate::new_a231(std::ptr::null_mut::<rt::c_void>()),
-        )
-    };
+        );
+    }
     crate::src::profiler::cpu_profiler::CpuProfiler::StopProfiling_i8_ptr(profiler1.op_arrow(), c"1".as_ptr());
     crate::src::profiler::cpu_profiler::CpuProfiler::StopProfiling_i8_ptr(profiler2.op_arrow(), c"2".as_ptr());
 }
@@ -5429,8 +5429,8 @@ pub unsafe fn TestCrashReusedProfiler() {
                 t_2.live()
             },
             unique_ptr_DiscardedSamplesDelegate::new_a231(std::ptr::null_mut::<rt::c_void>()),
-        )
-    };
+        );
+    }
     crate::src::profiler::cpu_profiler::CpuProfiler::StopProfiling_i8_ptr(profiler.op_arrow(), c"1".as_ptr());
     {
         rt::temp!(t_3, CpuProfilingOptions);
@@ -5449,8 +5449,8 @@ pub unsafe fn TestCrashReusedProfiler() {
                 t_3.live()
             },
             unique_ptr_DiscardedSamplesDelegate::new_a231(std::ptr::null_mut::<rt::c_void>()),
-        )
-    };
+        );
+    }
     CreateCode(isolate, env);
     crate::src::profiler::cpu_profiler::CpuProfiler::StopProfiling_i8_ptr(profiler.op_arrow(), c"2".as_ptr());
 }
@@ -5511,8 +5511,8 @@ pub unsafe fn TestMultipleProfilersSampleIndependently() {
                 t_2.live()
             },
             unique_ptr_DiscardedSamplesDelegate::new_a231(std::ptr::null_mut::<rt::c_void>()),
-        )
-    };
+        );
+    }
     CompileRun(c"\n    function start() {\n      let val = 1;\n      for (let i = 0; i < 10e3; i++) {\n        val = (val * 2) % 3;\n      }\n      return val;\n    }\n  ".as_ptr());
     let function = GetFunction(LocalContext::local(env), c"start".as_ptr());
     let mut helper = ProfilerHelper::new(LocalContext::local(env), kLazyLogging);
@@ -5910,8 +5910,8 @@ pub unsafe fn TestFastStopProfiling() {
                 t_2.live()
             },
             unique_ptr_DiscardedSamplesDelegate::new_a231(std::ptr::null_mut::<rt::c_void>()),
-        )
-    };
+        );
+    }
     let platform = V8::GetCurrentPlatform();
     let start: isize = Platform::CurrentClockTimeMilliseconds(platform);
     crate::src::profiler::cpu_profiler::CpuProfiler::StopProfiling_i8_ptr(profiler.op_arrow(), rt::EMPTY.as_ptr());
@@ -6072,8 +6072,8 @@ pub unsafe fn TestMaxSimultaneousProfiles() {
                 },
                 c"us".as_ptr(),
             );
-            CpuProfiler::StopProfiling(profiler, v8_str(string::c_str(t_7.live())))
-        };
+            CpuProfiler::StopProfiling(profiler, v8_str(string::c_str(t_7.live())));
+        }
         i = i.wrapping_add(1);
     }
 }
@@ -8737,8 +8737,8 @@ pub unsafe fn TestSkipEstimatedSizeWhenActiveProfiling() {
                 t_3.live()
             },
             unique_ptr_DiscardedSamplesDelegate::new_a231(std::ptr::null_mut::<rt::c_void>()),
-        )
-    };
+        );
+    }
     let _cmp =
         CmpEQImpl_usize_i32(crate::src::profiler::cpu_profiler::CpuProfiler::GetAllProfilersMemorySize(isolate), 0);
     rt::check!(_cmp, V8_Fatal, c"profiler.GetAllProfilersMemorySize(isolate) == 0");

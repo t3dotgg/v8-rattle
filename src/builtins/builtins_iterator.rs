@@ -127,15 +127,14 @@ pub unsafe fn IteratorStep(
         return MaybeDirectHandle_JSReceiver::new_NullMaybeType(kNullMaybe);
     }
     let result_obj = Cast_JSReceiver_Object_DirectHandle(result, SourceLocation::CurrentIfDebug());
-    let mut done = Tagged_Object::new();
     // 2. Let done be Completion(IteratorComplete(result)).
-    if HeapObject::map(result_obj.op_arrow().op_arrow().op_arrow() as *const HeapObject)
+    let done: Tagged_Object = if HeapObject::map(result_obj.op_arrow().op_arrow().op_arrow() as *const HeapObject)
         .base
         .base
         .op_eq_1_usize(iterator_result_map.op_deref().base.base)
     {
         let iter_result = Cast_JSIteratorResult_dd43(result_obj, SourceLocation::CurrentIfDebug());
-        done = JSIteratorResult::done(iter_result.op_arrow().op_arrow().op_arrow());
+        JSIteratorResult::done(iter_result.op_arrow().op_arrow().op_arrow())
     } else {
         let mut done_handle = DirectHandle_Object::new();
         if !Object::GetProperty_Isolate_ptr(
@@ -149,8 +148,8 @@ pub unsafe fn IteratorStep(
         {
             return MaybeDirectHandle_JSReceiver::new_NullMaybeType(kNullMaybe);
         }
-        done = done_handle.op_deref();
-    }
+        done_handle.op_deref()
+    };
     // 5. If done is true, then
     //    a. Set iteratorRecord.[[Done]] to true.
     //    b. Return done.

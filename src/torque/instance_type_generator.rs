@@ -129,8 +129,8 @@ pub unsafe fn BuildInstanceTypeTree() -> unique_ptr_InstanceTypeTree {
                             t_1.live()
                         },
                         ClassType::GetPosition((*(*type_tree).op_arrow()).type_),
-                    )
-                };
+                    );
+                }
             }
             unique_ptr_InstanceTypeTree::op_assign(&raw mut root, type_tree);
         } else {
@@ -187,8 +187,8 @@ pub unsafe fn PropagateInstanceTypeConstraints(root: *mut InstanceTypeTree) {
                         t_1.live()
                     },
                     ClassType::GetPosition((*root).type_),
-                )
-            };
+                );
+            }
         }
         (*root).value = (*constraints).value;
         if (*constraints).value < (*root).start {
@@ -220,8 +220,8 @@ pub unsafe fn SelectOwnValues(root: *mut InstanceTypeTree, start_value: i32) -> 
                     t_1.live()
                 },
                 ClassType::GetPosition((*root).type_),
-            )
-        };
+            );
+        }
     }
     (*root).value.wrapping_add((*root).num_own_values)
 }
@@ -276,8 +276,8 @@ pub unsafe fn SolveInstanceTypeConstraints_i32(
                     t_1.live()
                 },
                 ClassType::GetPosition((*root.op_arrow()).type_),
-            )
-        };
+            );
+        }
     }
     // First, separate the children into four groups:
     // - The one child that must go first, if it exists;
@@ -318,8 +318,8 @@ pub unsafe fn SolveInstanceTypeConstraints_i32(
                             t_2.live()
                         },
                         ClassType::GetPosition((*(*child).op_arrow()).type_),
-                    )
-                };
+                    );
+                }
             }
             if ClassType::IsLowestInstanceTypeWithinParent((*(*child).op_arrow()).type_) {
                 {
@@ -335,8 +335,8 @@ pub unsafe fn SolveInstanceTypeConstraints_i32(
                             t_3.live()
                         },
                         ClassType::GetPosition((*(*child).op_arrow()).type_),
-                    )
-                };
+                    );
+                }
             }
             unique_ptr_InstanceTypeTree::op_assign(&raw mut highest_child, child);
         } else if ClassType::IsLowestInstanceTypeWithinParent((*(*child).op_arrow()).type_) {
@@ -357,8 +357,8 @@ pub unsafe fn SolveInstanceTypeConstraints_i32(
                             t_4.live()
                         },
                         ClassType::GetPosition((*(*child).op_arrow()).type_),
-                    )
-                };
+                    );
+                }
             }
             unique_ptr_InstanceTypeTree::op_assign(&raw mut lowest_child, child);
         } else if (*(*child).op_arrow()).start > (*(*child).op_arrow()).end {
@@ -842,8 +842,8 @@ impl ImplementationVisitor {
                 op_shl_i8_char_traits_i8_allocator_i8((header as *mut u8).add(16) as *mut ostream, {
                     stringstream::str__const(t_3.p(), assigned_instance_types);
                     t_3.live()
-                })
-            };
+                });
+            }
             op_shl_char_traits_i8_i8_ptr((header as *mut u8).add(16) as *mut ostream, c"\n".as_ptr());
             op_shl_char_traits_i8_i8_ptr(
                 (header as *mut u8).add(16) as *mut ostream,
@@ -862,8 +862,8 @@ impl ImplementationVisitor {
                 op_shl_i8_char_traits_i8_allocator_i8((header as *mut u8).add(16) as *mut ostream, {
                     stringstream::str__const(t_4.p(), values_list);
                     t_4.live()
-                })
-            };
+                });
+            }
             op_shl_char_traits_i8_i8_ptr((header as *mut u8).add(16) as *mut ostream, c"\n".as_ptr());
         }
         {
@@ -929,8 +929,8 @@ impl ImplementationVisitor {
                 op_shl_i8_char_traits_i8_allocator_i8((debug_classes_header as *mut u8).add(16) as *mut ostream, {
                     stringstream::str__const(t_9.p(), debug_reader_classes_single);
                     t_9.live()
-                })
-            };
+                });
+            }
             op_shl_char_traits_i8_i8_ptr((debug_classes_header as *mut u8).add(16) as *mut ostream, c"\n".as_ptr());
             op_shl_char_traits_i8_i8_ptr(
                 (debug_classes_header as *mut u8).add(16) as *mut ostream,
@@ -945,8 +945,8 @@ impl ImplementationVisitor {
                 op_shl_i8_char_traits_i8_allocator_i8((debug_classes_header as *mut u8).add(16) as *mut ostream, {
                     stringstream::str__const(t_10.p(), debug_reader_classes_multiple);
                     t_10.live()
-                })
-            };
+                });
+            }
             op_shl_char_traits_i8_i8_ptr((debug_classes_header as *mut u8).add(16) as *mut ostream, c"\n".as_ptr());
             op_shl_char_traits_i8_i8_ptr((debug_classes_header as *mut u8).add(16) as *mut ostream, c"// Triples of (ClassName, FIRST_TYPE, LAST_TYPE) for classes with\n// a Torque body that span a contiguous IT range.\n".as_ptr());
             op_shl_char_traits_i8_i8_ptr(
@@ -958,8 +958,8 @@ impl ImplementationVisitor {
                 op_shl_i8_char_traits_i8_allocator_i8((debug_classes_header as *mut u8).add(16) as *mut ostream, {
                     stringstream::str__const(t_11.p(), debug_reader_classes_range);
                     t_11.live()
-                })
-            };
+                });
+            }
             op_shl_char_traits_i8_i8_ptr((debug_classes_header as *mut u8).add(16) as *mut ostream, c"\n".as_ptr());
         }
         {
@@ -1027,8 +1027,8 @@ impl ImplementationVisitor {
                 op_shl_i8_char_traits_i8_allocator_i8((it_lists_header as *mut u8).add(16) as *mut ostream, {
                     stringstream::str__const(t_16.p(), it_list_single);
                     t_16.live()
-                })
-            };
+                });
+            }
             op_shl_char_traits_i8_i8_ptr((it_lists_header as *mut u8).add(16) as *mut ostream, c"\n".as_ptr());
             op_shl_char_traits_i8_i8_ptr((it_lists_header as *mut u8).add(16) as *mut ostream, c"// Pairs of (ClassName, INSTANCE_TYPE) for classes that have their\n// own instance type and whose subclasses share it.\n".as_ptr());
             op_shl_char_traits_i8_i8_ptr(
@@ -1040,8 +1040,8 @@ impl ImplementationVisitor {
                 op_shl_i8_char_traits_i8_allocator_i8((it_lists_header as *mut u8).add(16) as *mut ostream, {
                     stringstream::str__const(t_17.p(), it_list_multiple);
                     t_17.live()
-                })
-            };
+                });
+            }
             op_shl_char_traits_i8_i8_ptr((it_lists_header as *mut u8).add(16) as *mut ostream, c"\n".as_ptr());
             op_shl_char_traits_i8_i8_ptr((it_lists_header as *mut u8).add(16) as *mut ostream, c"// Triples of (ClassName, FIRST_TYPE, LAST_TYPE) for classes that\n// span a contiguous range of instance types.\n".as_ptr());
             op_shl_char_traits_i8_i8_ptr(
@@ -1053,8 +1053,8 @@ impl ImplementationVisitor {
                 op_shl_i8_char_traits_i8_allocator_i8((it_lists_header as *mut u8).add(16) as *mut ostream, {
                     stringstream::str__const(t_18.p(), it_list_range);
                     t_18.live()
-                })
-            };
+                });
+            }
             op_shl_char_traits_i8_i8_ptr((it_lists_header as *mut u8).add(16) as *mut ostream, c"\n".as_ptr());
             op_shl_char_traits_i8_i8_ptr(
                 (it_lists_header as *mut u8).add(16) as *mut ostream,

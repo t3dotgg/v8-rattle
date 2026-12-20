@@ -22908,7 +22908,7 @@ impl ValueSerializerTestWithArrayBufferTransfer_RoundTripArrayBufferTransfer_Tes
             this as *mut ValueSerializerTest,
             c"new Uint8Array(result).toString() === '0,1,128,255'".as_ptr(),
         );
-        let mut object = Local_Object::new();
+        let object: Local_Object;
         {
             rt::local!(scope, Context_Scope);
             Context_Scope::ctor(scope, ValueSerializerTest::serialization_context(this as *mut ValueSerializerTest));
@@ -24911,9 +24911,8 @@ impl ValueSerializerTest_RoundTripTypedArray_Test {
         // array.
         // TODO(v8:11111): Use API functions for testing is_length_tracking and
         // is_backed_by_rab, once they're exposed via the API.
-        let mut value = Local_Value::new();
-        let mut i_ta = DirectHandle_JSTypedArray::new();
-        value = ValueSerializerTest::RoundTripTest(this as *mut ValueSerializerTest, c"new Uint8Array(2)".as_ptr());
+        let mut value: Local_Value =
+            ValueSerializerTest::RoundTripTest(this as *mut ValueSerializerTest, c"new Uint8Array(2)".as_ptr());
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(Value::IsUint8Array(Local_Value::op_arrow(
@@ -25013,7 +25012,8 @@ impl ValueSerializerTest_RoundTripTypedArray_Test {
             this as *mut ValueSerializerTest,
             c"Object.getPrototypeOf(result) === Uint8Array.prototype".as_ptr(),
         );
-        i_ta = Utils::OpenDirectHandle_TypedArray_ptr(TypedArray::Cast(Local_Value::op_deref(&raw const value)), false);
+        let mut i_ta: DirectHandle_JSTypedArray =
+            Utils::OpenDirectHandle_TypedArray_ptr(TypedArray::Cast(Local_Value::op_deref(&raw const value)), false);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_bool_bool(
@@ -26966,9 +26966,7 @@ impl ValueSerializerTest_RoundTripRabBackedLengthTrackingTypedArray_Test {
         // array.
         // TODO(v8:11111): Use API functions for testing is_length_tracking and
         // is_backed_by_rab, once they're exposed via the API.
-        let mut value = Local_Value::new();
-        let mut i_ta = DirectHandle_JSTypedArray::new();
-        value = ValueSerializerTest::RoundTripTest(
+        let mut value: Local_Value = ValueSerializerTest::RoundTripTest(
             this as *mut ValueSerializerTest,
             c"new Uint8Array(new ArrayBuffer(80, {maxByteLength: 160}))".as_ptr(),
         );
@@ -27071,7 +27069,8 @@ impl ValueSerializerTest_RoundTripRabBackedLengthTrackingTypedArray_Test {
             this as *mut ValueSerializerTest,
             c"Object.getPrototypeOf(result) === Uint8Array.prototype".as_ptr(),
         );
-        i_ta = Utils::OpenDirectHandle_TypedArray_ptr(TypedArray::Cast(Local_Value::op_deref(&raw const value)), false);
+        let mut i_ta: DirectHandle_JSTypedArray =
+            Utils::OpenDirectHandle_TypedArray_ptr(TypedArray::Cast(Local_Value::op_deref(&raw const value)), false);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_bool_bool(
@@ -29012,9 +29011,7 @@ impl ValueSerializerTest_RoundTripRabBackedNonLengthTrackingTypedArray_Test {
         // array.
         // TODO(v8:11111): Use API functions for testing is_length_tracking and
         // is_backed_by_rab, once they're exposed via the API.
-        let mut value = Local_Value::new();
-        let mut i_ta = DirectHandle_JSTypedArray::new();
-        value = ValueSerializerTest::RoundTripTest(
+        let mut value: Local_Value = ValueSerializerTest::RoundTripTest(
             this as *mut ValueSerializerTest,
             c"new Uint8Array(new ArrayBuffer(80, {maxByteLength: 160}), 8, 4)".as_ptr(),
         );
@@ -29117,7 +29114,8 @@ impl ValueSerializerTest_RoundTripRabBackedNonLengthTrackingTypedArray_Test {
             this as *mut ValueSerializerTest,
             c"Object.getPrototypeOf(result) === Uint8Array.prototype".as_ptr(),
         );
-        i_ta = Utils::OpenDirectHandle_TypedArray_ptr(TypedArray::Cast(Local_Value::op_deref(&raw const value)), false);
+        let mut i_ta: DirectHandle_JSTypedArray =
+            Utils::OpenDirectHandle_TypedArray_ptr(TypedArray::Cast(Local_Value::op_deref(&raw const value)), false);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_bool_bool(
@@ -36924,8 +36922,8 @@ impl ValueSerializerTestWithSharedArrayBufferClone_RoundTripSharedArrayBufferClo
                     });
                     t_7.live()
                 },
-            )
-        };
+            );
+        }
         {
             rt::temp!(t_10, Matcher_Isolate_ptr);
             rt::temp!(t_11, Matcher_u32);
@@ -36967,8 +36965,8 @@ impl ValueSerializerTestWithSharedArrayBufferClone_RoundTripSharedArrayBufferClo
                     });
                     t_13.live()
                 },
-            )
-        };
+            );
+        }
         let mut value = ValueSerializerTest::RoundTripTest_Local_Value(
             this as *mut ValueSerializerTest,
             Local_Value::new_SharedArrayBuffer(ValueSerializerTestWithSharedArrayBufferClone::input_buffer(
@@ -37047,7 +37045,7 @@ impl ValueSerializerTestWithSharedArrayBufferClone_RoundTripSharedArrayBufferClo
             this as *mut ValueSerializerTest,
             c"new Uint8Array(result).toString() === '0,1,128,255'".as_ptr(),
         );
-        let mut object = Local_Object::new();
+        let object: Local_Object;
         {
             rt::local!(scope, Context_Scope);
             Context_Scope::ctor(scope, ValueSerializerTest::serialization_context(this as *mut ValueSerializerTest));
@@ -37339,8 +37337,8 @@ impl ValueSerializerTestWithSharedArrayBufferClone_SharedArrayBufferCloneErrorCa
                     });
                     t_7.live()
                 },
-            )
-        };
+            );
+        }
         {
             rt::temp!(t_10, Matcher_Isolate_ptr);
             rt::temp!(t_11, Matcher_u32);
@@ -37378,8 +37376,8 @@ impl ValueSerializerTestWithSharedArrayBufferClone_SharedArrayBufferCloneErrorCa
                     });
                     t_13.live()
                 },
-            )
-        };
+            );
+        }
         let mut encoded = rt::room!(vector_u8);
         ValueSerializerTest::EncodeTest_Local_Value(
             &raw mut encoded,
@@ -37610,8 +37608,8 @@ impl ValueSerializerTestWithSharedArrayBufferClone_RoundTripWebAssemblyMemory_Te
                     });
                     t_5.live()
                 },
-            )
-        };
+            );
+        }
         {
             rt::temp!(t_8, Matcher_Isolate_ptr);
             rt::temp!(t_9, Matcher_u32);
@@ -37653,10 +37651,9 @@ impl ValueSerializerTestWithSharedArrayBufferClone_RoundTripWebAssemblyMemory_Te
                     });
                     t_11.live()
                 },
-            )
-        };
-        let mut input = Local_Value::new();
-        {
+            );
+        }
+        let input: Local_Value = {
             rt::local!(scope, Context_Scope);
             Context_Scope::ctor(scope, ValueSerializerTest::serialization_context(this as *mut ValueSerializerTest));
             let _scope = rt::guard(scope);
@@ -37668,15 +37665,15 @@ impl ValueSerializerTestWithSharedArrayBufferClone_RoundTripWebAssemblyMemory_Te
                 )),
                 false,
             );
-            input = Utils::Convert_WasmMemoryObject_Value(WasmMemoryObject::New_MaybeDirectHandle_JSArrayBuffer(
+            Utils::Convert_WasmMemoryObject_Value(WasmMemoryObject::New_MaybeDirectHandle_JSArrayBuffer(
                 i_isolate,
                 MaybeDirectHandle_JSArrayBuffer::new_JSArrayBuffer_DirectHandle_JSArrayBuffer(buffer),
                 JSArrayBuffer::GetBackingStore(buffer.op_arrow().op_arrow().op_arrow()),
                 kMaxPages,
                 address_type::kI32,
                 MaybeDirectHandle_Map::new(),
-            ));
-        }
+            ))
+        };
         ValueSerializerTest::RoundTripTest_Local_Value(this as *mut ValueSerializerTest, input);
         ValueSerializerTest::ExpectScriptTrue(
             this as *mut ValueSerializerTest,
@@ -37866,8 +37863,8 @@ impl ValueSerializerTestWithSharedArrayBufferClone_RoundTripWebAssemblyMemory_Wi
                     });
                     t_5.live()
                 },
-            )
-        };
+            );
+        }
         {
             rt::temp!(t_8, Matcher_Isolate_ptr);
             rt::temp!(t_9, Matcher_u32);
@@ -37909,10 +37906,9 @@ impl ValueSerializerTestWithSharedArrayBufferClone_RoundTripWebAssemblyMemory_Wi
                     });
                     t_11.live()
                 },
-            )
-        };
-        let mut input = Local_Value::new();
-        {
+            );
+        }
+        let input: Local_Value = {
             rt::local!(scope, Context_Scope);
             Context_Scope::ctor(scope, ValueSerializerTest::serialization_context(this as *mut ValueSerializerTest));
             let _scope = rt::guard(scope);
@@ -37950,14 +37946,14 @@ impl ValueSerializerTestWithSharedArrayBufferClone_RoundTripWebAssemblyMemory_Wi
                 Tagged_Object::new_TaggedImpl_1_usize(wasm_memory.op_deref().base.base),
                 TaggedArrayBase_FixedArray_Object::kDefaultMode,
             );
-            input = Local_Value::new_Array(Utils::ToLocal_Handle_JSArray(Factory::NewJSArrayWithElements_u32(
+            Local_Value::new_Array(Utils::ToLocal_Handle_JSArray(Factory::NewJSArrayWithElements_u32(
                 Isolate::factory(i_isolate),
                 DirectHandle_FixedArrayBase::new_FixedArray_DirectHandle_FixedArray(fixed_array),
                 PACKED_ELEMENTS,
                 2,
                 allocation_type::kYoung,
-            )));
-        }
+            )))
+        };
         ValueSerializerTest::RoundTripTest_Local_Value(this as *mut ValueSerializerTest, input);
         ValueSerializerTest::ExpectScriptTrue(
             this as *mut ValueSerializerTest,
@@ -38250,8 +38246,8 @@ impl ValueSerializerTestWithHostObject {
                     });
                     t_2.live()
                 },
-            )
-        };
+            );
+        }
         {
             rt::temp!(t_4, internal_MockSpec_fn_ac8a8);
             let mut t_6 = rt::room!(ValueSerializerTestWithHostObject_ctor_Lambda_3059);
@@ -38277,8 +38273,8 @@ impl ValueSerializerTestWithHostObject {
                     });
                     t_5.live()
                 },
-            )
-        };
+            );
+        }
     }
 }
 
@@ -38813,8 +38809,8 @@ impl ValueSerializerTestWithHostObject_RoundTripUint32_Test {
                     });
                     t_5.live()
                 },
-            )
-        };
+            );
+        }
         {
             rt::temp!(t_8, Matcher_Isolate_ptr);
             rt::temp!(t_7, internal_MockSpec_fn_a4bd8);
@@ -38848,8 +38844,8 @@ impl ValueSerializerTestWithHostObject_RoundTripUint32_Test {
                     });
                     t_10.live()
                 },
-            )
-        };
+            );
+        }
         let mut value =
             ValueSerializerTest::RoundTripTest(this as *mut ValueSerializerTest, c"new ExampleHostObject(42)".as_ptr());
         {
@@ -39262,8 +39258,8 @@ impl ValueSerializerTestWithHostObject_RoundTripUint64_Test {
                     });
                     t_5.live()
                 },
-            )
-        };
+            );
+        }
         {
             rt::temp!(t_8, Matcher_Isolate_ptr);
             rt::temp!(t_7, internal_MockSpec_fn_a4bd8);
@@ -39297,8 +39293,8 @@ impl ValueSerializerTestWithHostObject_RoundTripUint64_Test {
                     });
                     t_10.live()
                 },
-            )
-        };
+            );
+        }
         let mut value = ValueSerializerTest::RoundTripTest(
             this as *mut ValueSerializerTest,
             c"new ExampleHostObject(42, 0)".as_ptr(),
@@ -39763,8 +39759,8 @@ impl ValueSerializerTestWithHostObject_RoundTripDouble_Test {
                     });
                     t_5.live()
                 },
-            )
-        };
+            );
+        }
         {
             rt::temp!(t_8, Matcher_Isolate_ptr);
             rt::temp!(t_7, internal_MockSpec_fn_a4bd8);
@@ -39798,8 +39794,8 @@ impl ValueSerializerTestWithHostObject_RoundTripDouble_Test {
                     });
                     t_10.live()
                 },
-            )
-        };
+            );
+        }
         let mut value = ValueSerializerTest::RoundTripTest(
             this as *mut ValueSerializerTest,
             c"new ExampleHostObject(-3.5)".as_ptr(),
@@ -40226,8 +40222,8 @@ impl ValueSerializerTestWithHostObject_RoundTripRawBytes_Test {
                     });
                     t_5.live()
                 },
-            )
-        };
+            );
+        }
         {
             rt::temp!(t_8, Matcher_Isolate_ptr);
             rt::temp!(t_7, internal_MockSpec_fn_a4bd8);
@@ -40264,8 +40260,8 @@ impl ValueSerializerTestWithHostObject_RoundTripRawBytes_Test {
                     });
                     t_10.live()
                 },
-            )
-        };
+            );
+        }
         let value =
             ValueSerializerTest::RoundTripTest(this as *mut ValueSerializerTest, c"new ExampleHostObject()".as_ptr());
         {
@@ -40685,8 +40681,8 @@ impl ValueSerializerTestWithHostObject_RoundTripSameObject_Test {
                     });
                     t_5.live()
                 },
-            )
-        };
+            );
+        }
         {
             rt::temp!(t_8, Matcher_Isolate_ptr);
             rt::temp!(t_7, internal_MockSpec_fn_a4bd8);
@@ -40721,8 +40717,8 @@ impl ValueSerializerTestWithHostObject_RoundTripSameObject_Test {
                     });
                     t_10.live()
                 },
-            )
-        };
+            );
+        }
         ValueSerializerTest::RoundTripTest(
             this as *mut ValueSerializerTest,
             c"({ a: new ExampleHostObject(), get b() { return this.a; }})".as_ptr(),
@@ -40968,8 +40964,8 @@ impl ValueSerializerTestWithHostObject_DecodeSimpleHostObject_Test {
                     });
                     t_4.live()
                 },
-            )
-        };
+            );
+        }
         {
             let mut t_7 = rt::room!([u8; 4]);
             rt::temp!(t_6, vector_u8);
@@ -41227,8 +41223,8 @@ impl ValueSerializerTestWithHostObject_RoundTripHostJSObjectWithoutCustomHostObj
                     });
                     t_4.live()
                 },
-            )
-        };
+            );
+        }
         ValueSerializerTest::RoundTripTest(
             this as *mut ValueSerializerTest,
             c"({ a: { my_host_object: true }, get b() { return this.a; }})".as_ptr(),
@@ -41405,8 +41401,8 @@ impl ValueSerializerTestWithHostObject_RoundTripHostJSObject_Test {
                     });
                     t_4.live()
                 },
-            )
-        };
+            );
+        }
         {
             rt::temp!(t_7, Matcher_Isolate_ptr);
             rt::temp!(t_8, Matcher_Local_Object);
@@ -41446,8 +41442,8 @@ impl ValueSerializerTestWithHostObject_RoundTripHostJSObject_Test {
                     });
                     t_10.live()
                 },
-            )
-        };
+            );
+        }
         {
             rt::temp!(t_13, Matcher_Isolate_ptr);
             rt::temp!(t_14, Matcher_Local_Object);
@@ -41487,8 +41483,8 @@ impl ValueSerializerTestWithHostObject_RoundTripHostJSObject_Test {
                     });
                     t_16.live()
                 },
-            )
-        };
+            );
+        }
         {
             rt::temp!(t_19, Matcher_Isolate_ptr);
             rt::temp!(t_18, internal_MockSpec_fn_a4bd8);
@@ -41523,8 +41519,8 @@ impl ValueSerializerTestWithHostObject_RoundTripHostJSObject_Test {
                     });
                     t_21.live()
                 },
-            )
-        };
+            );
+        }
         ValueSerializerTest::RoundTripTest(
             this as *mut ValueSerializerTest,
             c"({ a: { my_host_object: true }, get b() { return this.a; }})".as_ptr(),
@@ -41891,8 +41887,8 @@ impl ValueSerializerTestWithHostObject_RoundTripJSErrorObject_Test {
                     });
                     t_4.live()
                 },
-            )
-        };
+            );
+        }
         {
             rt::temp!(t_7, Matcher_Isolate_ptr);
             rt::temp!(t_8, Matcher_Local_Object);
@@ -41933,8 +41929,8 @@ impl ValueSerializerTestWithHostObject_RoundTripJSErrorObject_Test {
                     });
                     t_10.live()
                 },
-            )
-        };
+            );
+        }
         {
             rt::temp!(t_13, Matcher_Isolate_ptr);
             rt::temp!(t_14, Matcher_Local_Object);
@@ -41964,8 +41960,8 @@ impl ValueSerializerTestWithHostObject_RoundTripJSErrorObject_Test {
                     c"WriteHostObject(isolate(), _)".as_ptr(),
                 ),
                 0,
-            )
-        };
+            );
+        }
         {
             rt::temp!(t_17, Matcher_Isolate_ptr);
             rt::temp!(t_16, internal_MockSpec_fn_a4bd8);
@@ -41990,8 +41986,8 @@ impl ValueSerializerTestWithHostObject_RoundTripJSErrorObject_Test {
                     c"ReadHostObject(isolate())".as_ptr(),
                 ),
                 0,
-            )
-        };
+            );
+        }
         ValueSerializerTest::RoundTripTest(
             this as *mut ValueSerializerTest,
             c"var e = new Error('before serialize');({ a: e, get b() { return this.a; } })".as_ptr(),
@@ -42245,8 +42241,8 @@ impl ValueSerializerTestWithHostObject_RoundTripHostJSErrorObject_Test {
                     });
                     t_4.live()
                 },
-            )
-        };
+            );
+        }
         {
             rt::temp!(t_7, Matcher_Isolate_ptr);
             rt::temp!(t_8, Matcher_Local_Object);
@@ -42287,8 +42283,8 @@ impl ValueSerializerTestWithHostObject_RoundTripHostJSErrorObject_Test {
                     });
                     t_10.live()
                 },
-            )
-        };
+            );
+        }
         {
             rt::temp!(t_13, Matcher_Isolate_ptr);
             rt::temp!(t_14, Matcher_Local_Object);
@@ -42329,8 +42325,8 @@ impl ValueSerializerTestWithHostObject_RoundTripHostJSErrorObject_Test {
                     });
                     t_16.live()
                 },
-            )
-        };
+            );
+        }
         {
             rt::temp!(t_19, Matcher_Isolate_ptr);
             rt::temp!(t_18, internal_MockSpec_fn_a4bd8);
@@ -42366,8 +42362,8 @@ impl ValueSerializerTestWithHostObject_RoundTripHostJSErrorObject_Test {
                     });
                     t_21.live()
                 },
-            )
-        };
+            );
+        }
         ValueSerializerTest::RoundTripTest(
             this as *mut ValueSerializerTest,
             c"var e = new Error('before serialize');e.my_host_object = true;({ a: e, get b() { return this.a; } })"
@@ -42826,8 +42822,8 @@ impl ValueSerializerTestWithHostArrayBufferView_RoundTripUint8ArrayInput_Test {
                     });
                     t_5.live()
                 },
-            )
-        };
+            );
+        }
         {
             rt::temp!(t_8, Matcher_Isolate_ptr);
             rt::temp!(t_7, internal_MockSpec_fn_a4bd8);
@@ -42862,8 +42858,8 @@ impl ValueSerializerTestWithHostArrayBufferView_RoundTripUint8ArrayInput_Test {
                     });
                     t_10.live()
                 },
-            )
-        };
+            );
+        }
         ValueSerializerTest::RoundTripTest(
             this as *mut ValueSerializerTest,
             c"({ a: new Uint8Array([1, 2, 3]), get b() { return this.a; }})".as_ptr(),
@@ -45026,8 +45022,8 @@ impl ValueSerializerTestWithLimitedMemory_FailIfNoMemoryInWriteHostObject_Test {
                     });
                     t_5.live()
                 },
-            )
-        };
+            );
+        }
         // If there is enough memory, things work.
         ValueSerializerTestWithLimitedMemory_SerializerDelegate::SetMemoryLimit(
             &raw mut (*this).base.serializer_delegate_,
@@ -45040,8 +45036,8 @@ impl ValueSerializerTestWithLimitedMemory_FailIfNoMemoryInWriteHostObject_Test {
                 this as *mut ValueSerializerTest,
                 c"new ExampleHostObject()".as_ptr(),
             );
-            t_7.live()
-        };
+            t_7.live();
+        }
         // If not, we get a graceful failure, rather than silent misbehavior.
         ValueSerializerTestWithLimitedMemory_SerializerDelegate::SetMemoryLimit(
             &raw mut (*this).base.serializer_delegate_,

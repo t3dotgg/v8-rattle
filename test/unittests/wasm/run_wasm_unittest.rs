@@ -47782,8 +47782,7 @@ pub unsafe fn RunWasm_MixedGlobals(execution_tier: TestExecutionTier) {
     rt::local!(r, WasmRunner_i32_i32);
     WasmRunner_i32_i32::ctor(r, execution_tier);
     let _r = rt::guard(r);
-    let unused =
-        TestingModuleBuilder::AddGlobal(WasmRunnerBase::builder(r as *mut WasmRunnerBase), kWasmI32.to_ValueType());
+    TestingModuleBuilder::AddGlobal(WasmRunnerBase::builder(r as *mut WasmRunnerBase), kWasmI32.to_ValueType());
     let memory = TestingModuleBuilder::AddMemory(
         WasmRunnerBase::builder(r as *mut WasmRunnerBase),
         kWasmPageSize as u32,

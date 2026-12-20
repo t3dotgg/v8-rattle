@@ -49,13 +49,12 @@ pub static HashSeed_kDefaultData: rt::Const<*const HashSeed_Data> = rt::Const::n
 impl HashSeed {
     // static
     pub unsafe fn InitializeRoots(isolate: *mut Isolate) {
-        let mut seed: usize = 0;
-        if (*v8_flags.p()).hash_seed.to_usize() == 0 {
+        let seed: usize = if (*v8_flags.p()).hash_seed.to_usize() == 0 {
             let rnd = RandomNumberGenerator::NextInt64(Isolate::random_number_generator(isolate));
-            seed = rnd as usize;
+            rnd as usize
         } else {
-            seed = (*v8_flags.p()).hash_seed.to_usize();
-        }
+            (*v8_flags.p()).hash_seed.to_usize()
+        };
         // Write the seed and derived secrets into the read-only roots
         // HashSeedWrapper.
         let data = UnalignedValueMember_Data::address(

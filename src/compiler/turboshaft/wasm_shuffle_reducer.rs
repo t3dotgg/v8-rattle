@@ -1456,22 +1456,13 @@ impl WasmShuffleAnalyzer {
     // Reduce low-half widens, lower/upper-half shuffles and narrowing with the
     // same signedness into one shuffle of the byte or half-word inputs.
     pub unsafe fn ProcessNarrowShuffle(this: *mut Self, binop: *const Simd128BinopOp) {
-        let mut low_widen_kind: Simd128UnaryOp_Kind = 0;
-        match (*binop).kind {
-            simd128_binop_op_kind::kI8x16SConvertI16x8 => {
-                low_widen_kind = simd128_unary_op_kind::kI16x8SConvertI8x16Low;
-            }
-            simd128_binop_op_kind::kI8x16UConvertI16x8 => {
-                low_widen_kind = simd128_unary_op_kind::kI16x8UConvertI8x16Low;
-            }
-            simd128_binop_op_kind::kI16x8SConvertI32x4 => {
-                low_widen_kind = simd128_unary_op_kind::kI32x4SConvertI16x8Low;
-            }
-            simd128_binop_op_kind::kI16x8UConvertI32x4 => {
-                low_widen_kind = simd128_unary_op_kind::kI32x4UConvertI16x8Low;
-            }
+        let low_widen_kind: Simd128UnaryOp_Kind = match (*binop).kind {
+            simd128_binop_op_kind::kI8x16SConvertI16x8 => simd128_unary_op_kind::kI16x8SConvertI8x16Low,
+            simd128_binop_op_kind::kI8x16UConvertI16x8 => simd128_unary_op_kind::kI16x8UConvertI8x16Low,
+            simd128_binop_op_kind::kI16x8SConvertI32x4 => simd128_unary_op_kind::kI32x4SConvertI16x8Low,
+            simd128_binop_op_kind::kI16x8UConvertI32x4 => simd128_unary_op_kind::kI32x4UConvertI16x8Low,
             _ => return,
-        }
+        };
         let graph: *const Graph = Self::input_graph(this);
         let lower = Operation::TryCast_Simd128ShuffleOp(Graph::Get_const(graph, Simd128BinopOp::left(binop).base));
         let upper = Operation::TryCast_Simd128ShuffleOp(Graph::Get_const(graph, Simd128BinopOp::right(binop).base));
@@ -1494,8 +1485,7 @@ impl WasmShuffleAnalyzer {
         let upper_indices = array_u8_16::data_const(&raw const (*upper).shuffle);
         let mut lower_mask = array_u8_8 { __elems_: [0; 8] };
         let mut upper_mask = array_u8_8 { __elems_: [0; 8] };
-        let mut replacement_mask = array_u8_16 { __elems_: [0; 16] };
-        if low_widen_kind == simd128_unary_op_kind::kI16x8SConvertI8x16Low
+        let replacement_mask: array_u8_16 = if low_widen_kind == simd128_unary_op_kind::kI16x8SConvertI8x16Low
             || low_widen_kind == simd128_unary_op_kind::kI16x8UConvertI8x16Low
         {
             if !SimdShuffle::TryMatch16x8Shuffle(lower_indices, array_u8_8::data(&raw mut lower_mask))
@@ -1503,15 +1493,15 @@ impl WasmShuffleAnalyzer {
             {
                 return;
             }
-            replacement_mask = GetNarrowShuffleMask_1(&raw const lower_mask, &raw const upper_mask);
+            GetNarrowShuffleMask_1(&raw const lower_mask, &raw const upper_mask)
         } else {
             if !SimdShuffle::TryMatch32x4Shuffle(lower_indices, array_u8_8::data(&raw mut lower_mask))
                 || !SimdShuffle::TryMatch32x4Shuffle(upper_indices, array_u8_8::data(&raw mut upper_mask))
             {
                 return;
             }
-            replacement_mask = GetNarrowShuffleMask_2(&raw const lower_mask, &raw const upper_mask);
-        }
+            GetNarrowShuffleMask_2(&raw const lower_mask, &raw const upper_mask)
+        };
         SmallVector_NarrowShuffleCandidate_4::push_back(
             &raw mut (*this).narrow_shuffle_candidates_,
             WasmShuffleAnalyzer_NarrowShuffleCandidate {
@@ -2410,7 +2400,7 @@ impl WasmShuffleReducer_c6d1 {
                         LoadOp::base(load),
                         -1,
                     ));
-                    let mut index = V_Word64::new();
+                    let mut index: V_Word64;
                     if LoadOp::index(load).has_value() {
                         index = V_Word64::new_OpIndex(GraphVisitor_1be8::MapToNewGraph_0(
                             &raw mut (*Self::Asm(this)).base_GraphVisitor_1be8,

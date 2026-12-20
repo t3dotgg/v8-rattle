@@ -586,8 +586,8 @@ impl JSONEncoder_string {
                     // byte one is 110x xxxx -> 2 byte utf8 sequence
                     // byte one is 1110 xxxx -> 3 byte utf8 sequence
                     // byte one is 1111 0xxx -> 4 byte utf8 sequence
-                    let mut codepoint: u32 = 0;
-                    let mut num_bytes_left: i32 = 0;
+                    let mut codepoint: u32;
+                    let mut num_bytes_left: i32;
                     if (c & 0xe0) == 0xc0 {
                         num_bytes_left = 1;
                         codepoint = (c & 0x1f) as u32;
@@ -709,8 +709,8 @@ impl JSONEncoder_vector_u8 {
                     // byte one is 110x xxxx -> 2 byte utf8 sequence
                     // byte one is 1110 xxxx -> 3 byte utf8 sequence
                     // byte one is 1111 0xxx -> 4 byte utf8 sequence
-                    let mut codepoint: u32 = 0;
-                    let mut num_bytes_left: i32 = 0;
+                    let mut codepoint: u32;
+                    let mut num_bytes_left: i32;
                     if (c & 0xe0) == 0xc0 {
                         num_bytes_left = 1;
                         codepoint = (c & 0x1f) as u32;
@@ -1958,8 +1958,8 @@ impl JsonParser_u8 {
                 // byte one is 110x xxxx -> 2 byte utf8 sequence
                 // byte one is 1110 xxxx -> 3 byte utf8 sequence
                 // byte one is 1111 0xxx -> 4 byte utf8 sequence
-                let mut codepoint: u32 = 0;
-                let mut num_bytes_left: i32 = 0;
+                let mut codepoint: u32;
+                let mut num_bytes_left: i32;
                 if (c & 0xe0) == 0xc0 {
                     num_bytes_left = 1;
                     codepoint = (c & 0x1f) as u32;
@@ -2084,8 +2084,8 @@ impl JsonParser_u16 {
                 // byte one is 110x xxxx -> 2 byte utf8 sequence
                 // byte one is 1110 xxxx -> 3 byte utf8 sequence
                 // byte one is 1111 0xxx -> 4 byte utf8 sequence
-                let mut codepoint: u32 = 0;
-                let mut num_bytes_left: i32 = 0;
+                let mut codepoint: u32;
+                let mut num_bytes_left: i32;
                 if (c & 0xe0) == 0xc0 {
                     num_bytes_left = 1;
                     codepoint = (c & 0x1f) as u32;

@@ -941,25 +941,24 @@ pub unsafe fn __RT_impl_Runtime_WasmNumCodeSpaces(args: RuntimeArguments, isolat
         return CrashUnlessFuzzing(isolate);
     }
     let argument = DirectHandle_JSObject::new_JSObject(RuntimeArguments::at_JSObject(&raw const args, 0));
-    let mut num_spaces: usize = 0;
-    if IsWasmInstanceObject_Tagged_HeapObject(argument.op_deref().base) {
-        num_spaces = NativeModule::GetNumberOfCodeSpacesForTesting(WasmTrustedInstanceData::native_module(
+    let num_spaces: usize = if IsWasmInstanceObject_Tagged_HeapObject(argument.op_deref().base) {
+        NativeModule::GetNumberOfCodeSpacesForTesting(WasmTrustedInstanceData::native_module(
             WasmInstanceObject::trusted_data(
                 Cast_31bc(argument.op_deref(), SourceLocation::CurrentIfDebug()).op_arrow(),
                 IsolateForSandbox::new_Isolate(isolate),
             )
             .op_arrow(),
-        ));
+        ))
     } else if IsWasmModuleObject_Tagged_HeapObject(argument.op_deref().base) {
-        num_spaces = NativeModule::GetNumberOfCodeSpacesForTesting(CppGCManaged_NativeModule_Ptr::op_arrow(
+        NativeModule::GetNumberOfCodeSpacesForTesting(CppGCManaged_NativeModule_Ptr::op_arrow(
             &mut rt::scoped(crate::src::wasm::wasm_objects::WasmModuleObject::native_module(
                 Cast_WasmModuleObject_JSObject_Tagged(argument.op_deref(), SourceLocation::CurrentIfDebug()).op_arrow(),
             ))
             .0,
-        ));
+        ))
     } else {
         return CrashUnlessFuzzing(isolate);
-    }
+    };
     FactoryBase_Factory::NewNumberFromSize_0(Isolate::factory(isolate) as *mut FactoryBase_Factory, num_spaces)
         .op_deref()
         .base

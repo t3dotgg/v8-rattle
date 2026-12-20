@@ -149,8 +149,8 @@ pub unsafe fn Builtin_Impl_DataViewConstructor(args: BuiltinArguments, isolate: 
     //       a. Let viewByteLength be auto.
     // 10. Else if byteLength is undefined, then
     //       a. Let viewByteLength be bufferByteLength - offset.
-    let mut view_byte_length: usize = 0;
     let mut length_tracking: bool = false;
+    let view_byte_length: usize;
     if IsUndefined(byte_length.op_deref()) {
         view_byte_length = buffer_byte_length.wrapping_sub(view_byte_offset);
         length_tracking = *ResizableFlag::base_value_85349(&mut JSArrayBuffer::is_resizable_by_js(

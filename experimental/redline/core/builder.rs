@@ -645,18 +645,13 @@ pub struct Builder_MemberSlots_Lambda {
 impl Builder_MemberSlots_Lambda {
     #[inline]
     pub unsafe fn call(this: *const Self, node: *mut Node) -> bool {
-        let mut size: usize = 0;
         let body = Node::As_ClassBody(node);
-        if !body.is_null() {
-            size = vector_Node_ptr::size(&raw const (*body).members);
+        let size: usize = if !body.is_null() {
+            vector_Node_ptr::size(&raw const (*body).members)
         } else {
             let object = Node::As_ObjectExpression(node);
-            if !object.is_null() {
-                size = vector_Node_ptr::size(&raw const (*object).properties);
-            } else {
-                return true;
-            }
-        }
+            if !object.is_null() { vector_Node_ptr::size(&raw const (*object).properties) } else { return true }
+        };
         let mut i: usize = 0;
         while i <= size {
             vector_MemberSlot::__Cr_push_back_MemberSlot_ref_72e87(

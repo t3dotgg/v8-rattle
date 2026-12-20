@@ -22,6 +22,14 @@ pub const fn helper(number: usize) -> usize {
     HELPERS + 8 * number
 }
 
+/// `__builtin_assume`, which other builds leave out: what C++ only promises to its compiler is checked here.
+#[inline(always)]
+pub fn assume(condition: bool) {
+    if !condition {
+        crate::trap();
+    }
+}
+
 /// What a function pointer of Rattle points to: the word before it is the code's address.
 #[repr(C)]
 pub struct Record([usize; 2]);

@@ -11,7 +11,6 @@ use crate::src::execution::isolate::Isolate;
 use crate::src::execution::microtask_queue::MicrotaskQueue;
 use crate::src::objects::code::Code;
 use crate::src::objects::tagged::Tagged_Code;
-use crate::src::sandbox::hardware_support::EnterSandboxScope;
 use crate::src::utils::utils::GetCurrentStackPosition;
 
 // The stack limit beyond which we will throw stack overflow errors in
@@ -77,28 +76,28 @@ pub struct GeneratedCode_usize_usize_MicrotaskQueue_ptr {
 impl GeneratedCode_i32_usize_i32_e601 {
     #[inline]
     pub unsafe fn FromAddress(isolate: *mut Isolate, addr: usize) -> Self {
-        Self { isolate_: isolate, fn_ptr_: rt::fn_from_word(addr) }
+        Self { isolate_: isolate.into(), fn_ptr_: rt::fn_from_word(addr) }
     }
 }
 
 impl GeneratedCode_usize_u32_usize_usize_usize {
     #[inline]
     pub unsafe fn FromAddress(isolate: *mut Isolate, addr: usize) -> Self {
-        Self { isolate_: isolate, fn_ptr_: rt::fn_from_word(addr) }
+        Self { isolate_: isolate.into(), fn_ptr_: rt::fn_from_word(addr) }
     }
 }
 
 impl GeneratedCode_usize_usize_6ec8 {
     #[inline]
     pub unsafe fn FromAddress(isolate: *mut Isolate, addr: usize) -> Self {
-        Self { isolate_: isolate, fn_ptr_: rt::fn_from_word(addr) }
+        Self { isolate_: isolate.into(), fn_ptr_: rt::fn_from_word(addr) }
     }
 }
 
 impl GeneratedCode_usize_usize_MicrotaskQueue_ptr {
     #[inline]
     pub unsafe fn FromAddress(isolate: *mut Isolate, addr: usize) -> Self {
-        Self { isolate_: isolate, fn_ptr_: rt::fn_from_word(addr) }
+        Self { isolate_: isolate.into(), fn_ptr_: rt::fn_from_word(addr) }
     }
 }
 
@@ -177,7 +176,6 @@ impl GeneratedCode_i32_usize_i32_e601 {
         args_8: *mut Isolate,
         args_9: usize,
     ) -> i32 {
-        let sandboxed = EnterSandboxScope::new();
         Self::Call(this, args, args_2, args_3, args_4, args_5, args_6, args_7, args_8, args_9)
     }
 }
@@ -185,7 +183,6 @@ impl GeneratedCode_i32_usize_i32_e601 {
 impl GeneratedCode_usize_u32_usize_usize_usize {
     #[inline]
     pub unsafe fn CallSandboxed(this: *mut Self, args: u32, args_2: usize, args_3: usize, args_4: usize) -> usize {
-        let sandboxed = EnterSandboxScope::new();
         Self::Call(this, args, args_2, args_3, args_4)
     }
 

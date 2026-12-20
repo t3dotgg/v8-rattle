@@ -46,9 +46,7 @@ use crate::test_::benchmarks::cpp::copies::lib::__memory::unique_ptr::{
 };
 use crate::test_::benchmarks::cpp::copies::lib::map::{__map_iterator_d88b, map_c042, op_eq___map_iterator_d88b_ref};
 use crate::third_party::google_benchmark_chrome::src::include::benchmark::benchmark_api::{Benchmark, Fixture};
-use crate::third_party::google_benchmark_chrome::src::include::benchmark::state::{
-    State, State_StateIterator, State_StateIterator_Value,
-};
+use crate::third_party::google_benchmark_chrome::src::include::benchmark::state::{State, State_StateIterator};
 use crate::third_party::google_benchmark_chrome::src::include::benchmark::utils::DoNotOptimize_Local_Value;
 use crate::third_party::google_benchmark_chrome::src::src::benchmark_register::RegisterBenchmarkInternal;
 
@@ -442,39 +440,39 @@ pub unsafe fn GetInstanceTemplateForContext_ManagedWrappableValue(
     number_of_internal_fields: i32,
 ) -> Local_ObjectTemplate {
     let it = map_c042::find(&raw mut (*data).object_templates, &ManagedWrappableValue_wrapper_type_info.p());
-    let mut instance_tpl = Local_ObjectTemplate::new();
-    if op_eq___map_iterator_d88b_ref(it, map_c042::end(&raw mut (*data).object_templates)) {
-        let function_template = FunctionTemplate::New(
-            isolate,
-            None,
-            Local_Data::new(),
-            Local_Signature::new(),
-            0,
-            constructor_behavior::kAllow,
-            side_effect_type::kHasSideEffect,
-            std::ptr::null::<CFunction>(),
-            0,
-            0,
-            0,
-        );
-        let object_template =
-            FunctionTemplate::InstanceTemplate(Local_FunctionTemplate::op_arrow(&raw const function_template));
-        ObjectTemplate::SetInternalFieldCount(
-            Local_ObjectTemplate::op_arrow(&raw const object_template),
-            number_of_internal_fields,
-        );
-        map_c042::emplace_02f1(
-            &raw mut (*data).object_templates,
-            &mut ManagedWrappableValue_wrapper_type_info.p(),
-            &mut rt::scoped(Global_ObjectTemplate::new_ObjectTemplate(isolate, object_template)).0,
-        );
-        instance_tpl = object_template;
-    } else {
-        instance_tpl = PersistentBase_ObjectTemplate::Get(
-            &raw const (*__map_iterator_d88b::op_arrow(&raw const it)).second.base,
-            isolate,
-        );
-    }
+    let instance_tpl: Local_ObjectTemplate =
+        if op_eq___map_iterator_d88b_ref(it, map_c042::end(&raw mut (*data).object_templates)) {
+            let function_template = FunctionTemplate::New(
+                isolate,
+                None,
+                Local_Data::new(),
+                Local_Signature::new(),
+                0,
+                constructor_behavior::kAllow,
+                side_effect_type::kHasSideEffect,
+                std::ptr::null::<CFunction>(),
+                0,
+                0,
+                0,
+            );
+            let object_template =
+                FunctionTemplate::InstanceTemplate(Local_FunctionTemplate::op_arrow(&raw const function_template));
+            ObjectTemplate::SetInternalFieldCount(
+                Local_ObjectTemplate::op_arrow(&raw const object_template),
+                number_of_internal_fields,
+            );
+            map_c042::emplace_02f1(
+                &raw mut (*data).object_templates,
+                &mut ManagedWrappableValue_wrapper_type_info.p(),
+                &mut rt::scoped(Global_ObjectTemplate::new_ObjectTemplate(isolate, object_template)).0,
+            );
+            object_template
+        } else {
+            PersistentBase_ObjectTemplate::Get(
+                &raw const (*__map_iterator_d88b::op_arrow(&raw const it)).second.base,
+                isolate,
+            )
+        };
     instance_tpl
 }
 
@@ -485,39 +483,39 @@ pub unsafe fn GetInstanceTemplateForContext_UnmanagedWrappableValue(
     number_of_internal_fields: i32,
 ) -> Local_ObjectTemplate {
     let it = map_c042::find(&raw mut (*data).object_templates, &UnmanagedWrappableValue_wrapper_type_info.p());
-    let mut instance_tpl = Local_ObjectTemplate::new();
-    if op_eq___map_iterator_d88b_ref(it, map_c042::end(&raw mut (*data).object_templates)) {
-        let function_template = FunctionTemplate::New(
-            isolate,
-            None,
-            Local_Data::new(),
-            Local_Signature::new(),
-            0,
-            constructor_behavior::kAllow,
-            side_effect_type::kHasSideEffect,
-            std::ptr::null::<CFunction>(),
-            0,
-            0,
-            0,
-        );
-        let object_template =
-            FunctionTemplate::InstanceTemplate(Local_FunctionTemplate::op_arrow(&raw const function_template));
-        ObjectTemplate::SetInternalFieldCount(
-            Local_ObjectTemplate::op_arrow(&raw const object_template),
-            number_of_internal_fields,
-        );
-        map_c042::emplace_02f1(
-            &raw mut (*data).object_templates,
-            &mut UnmanagedWrappableValue_wrapper_type_info.p(),
-            &mut rt::scoped(Global_ObjectTemplate::new_ObjectTemplate(isolate, object_template)).0,
-        );
-        instance_tpl = object_template;
-    } else {
-        instance_tpl = PersistentBase_ObjectTemplate::Get(
-            &raw const (*__map_iterator_d88b::op_arrow(&raw const it)).second.base,
-            isolate,
-        );
-    }
+    let instance_tpl: Local_ObjectTemplate =
+        if op_eq___map_iterator_d88b_ref(it, map_c042::end(&raw mut (*data).object_templates)) {
+            let function_template = FunctionTemplate::New(
+                isolate,
+                None,
+                Local_Data::new(),
+                Local_Signature::new(),
+                0,
+                constructor_behavior::kAllow,
+                side_effect_type::kHasSideEffect,
+                std::ptr::null::<CFunction>(),
+                0,
+                0,
+                0,
+            );
+            let object_template =
+                FunctionTemplate::InstanceTemplate(Local_FunctionTemplate::op_arrow(&raw const function_template));
+            ObjectTemplate::SetInternalFieldCount(
+                Local_ObjectTemplate::op_arrow(&raw const object_template),
+                number_of_internal_fields,
+            );
+            map_c042::emplace_02f1(
+                &raw mut (*data).object_templates,
+                &mut UnmanagedWrappableValue_wrapper_type_info.p(),
+                &mut rt::scoped(Global_ObjectTemplate::new_ObjectTemplate(isolate, object_template)).0,
+            );
+            object_template
+        } else {
+            PersistentBase_ObjectTemplate::Get(
+                &raw const (*__map_iterator_d88b::op_arrow(&raw const it)).second.base,
+                isolate,
+            )
+        };
     instance_tpl
 }
 
@@ -1321,7 +1319,6 @@ impl UnmanagedBindings_AccessorReturningWrapper_Benchmark {
         let mut begin_1 = State::begin(st);
         let end_1 = State::end(st);
         while begin_1.op_ne(&raw const end_1) {
-            let unused_: State_StateIterator_Value = begin_1.op_deref();
             let mut result = MaybeLocal_Value::ToLocalChecked(&mut Script::Run(
                 v8_Local_Script_c65f6::op_arrow(&raw const script),
                 context,
@@ -1413,7 +1410,6 @@ impl ManagedBindings_AccessorReturningWrapper_Benchmark {
         let mut begin_1 = State::begin(st);
         let end_1 = State::end(st);
         while begin_1.op_ne(&raw const end_1) {
-            let unused_: State_StateIterator_Value = begin_1.op_deref();
             let mut result = MaybeLocal_Value::ToLocalChecked(&mut Script::Run(
                 v8_Local_Script_c65f6::op_arrow(&raw const script),
                 context,
@@ -1509,7 +1505,6 @@ impl UnmanagedBindings_AccessorReturningSmi_Benchmark {
         let mut begin_1 = State::begin(st);
         let end_1 = State::end(st);
         while begin_1.op_ne(&raw const end_1) {
-            let unused_: State_StateIterator_Value = begin_1.op_deref();
             let mut result = MaybeLocal_Value::ToLocalChecked(&mut Script::Run(
                 v8_Local_Script_c65f6::op_arrow(&raw const script),
                 context,
@@ -1601,7 +1596,6 @@ impl ManagedBindings_AccessorReturningSmi_Benchmark {
         let mut begin_1 = State::begin(st);
         let end_1 = State::end(st);
         while begin_1.op_ne(&raw const end_1) {
-            let unused_: State_StateIterator_Value = begin_1.op_deref();
             let mut result = MaybeLocal_Value::ToLocalChecked(&mut Script::Run(
                 v8_Local_Script_c65f6::op_arrow(&raw const script),
                 context,

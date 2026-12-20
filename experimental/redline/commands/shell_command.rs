@@ -245,8 +245,8 @@ pub unsafe fn Snippet(ret: *mut string, node: *const Node, limit: usize) {
                 },
                 c"...".as_ptr(),
             );
-            string::__Cr_op_assign_string_ref_7549b(ret, t_1.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(ret, t_1.live());
+        }
     }
     _text.forget();
 }
@@ -261,11 +261,9 @@ pub unsafe fn DumpTree(node: *mut Node, mut depth: i32, mut count: *mut i32) {
     let _detail = rt::guard(detail);
     match (*node).kind {
         node_kind::kIdentifier => {
-            {
-                rt::temp!(t_1, string);
-                string::ctor_string_view_0(t_1.p(), (*Node::Cast_Identifier(node)).name, rt::zeroed!(allocator_i8));
-                string::__Cr_op_assign_string_ref_7549b(detail, t_1.live())
-            };
+            rt::temp!(t_1, string);
+            string::ctor_string_view_0(t_1.p(), (*Node::Cast_Identifier(node)).name, rt::zeroed!(allocator_i8));
+            string::__Cr_op_assign_string_ref_7549b(detail, t_1.live());
         }
         node_kind::kNumericLiteral
         | node_kind::kStringLiteral
@@ -273,19 +271,17 @@ pub unsafe fn DumpTree(node: *mut Node, mut depth: i32, mut count: *mut i32) {
         | node_kind::kNullLiteral
         | node_kind::kBigIntLiteral
         | node_kind::kRegExpLiteral => {
-            {
-                rt::temp!(t_2, string);
-                Snippet(t_2.p(), node, 40);
-                string::__Cr_op_assign_string_ref_7549b(detail, t_2.live())
-            };
+            rt::temp!(t_2, string);
+            Snippet(t_2.p(), node, 40);
+            string::__Cr_op_assign_string_ref_7549b(detail, t_2.live());
         }
         _ => {
             if depth > 0 && ((*node).IsStatement() || (*node).IsExpression()) {
                 {
                     rt::temp!(t_3, string);
                     Snippet(t_3.p(), node, 60);
-                    string::__Cr_op_assign_string_ref_7549b(detail, t_3.live())
-                };
+                    string::__Cr_op_assign_string_ref_7549b(detail, t_3.live());
+                }
             }
         }
     }
@@ -624,8 +620,8 @@ impl Shell {
                 Self::SetSource(this, &raw const code, t_1.live(), {
                     string::ctor_0(t_2.p(), c"<source>".as_ptr(), rt::zeroed!(allocator_i8));
                     t_2.live()
-                })
-            };
+                });
+            }
             if !op_eq_const_Program((*this).current_, std::ptr::null_mut::<rt::c_void>()) && (*this).auto_print_ {
                 Self::ShowProgram(this);
             }
@@ -646,8 +642,8 @@ impl Shell {
                         string::ctor_0(t_5.p(), c"<empty>".as_ptr(), rt::zeroed!(allocator_i8));
                         t_5.live()
                     },
-                )
-            };
+                );
+            }
         } else if op_eq_i8_char_traits_i8_allocator_i8(cmd, c"save".as_ptr()) {
             if vector_string::__Cr_size_const_b1cb9(words) < 2 {
                 return Self::Usage(this, c"save FILE".as_ptr());
@@ -751,8 +747,8 @@ impl Shell {
                             );
                             t_8.live()
                         })),
-                    )
-                };
+                    );
+                }
             }
         } else if op_eq_i8_char_traits_i8_allocator_i8(cmd, c"compact".as_ptr()) {
             if Self::Require(this) {
@@ -770,8 +766,8 @@ impl Shell {
                             );
                             t_9.live()
                         })),
-                    )
-                };
+                    );
+                }
             }
         } else if op_eq_i8_char_traits_i8_allocator_i8(cmd, c"tree".as_ptr())
             || op_eq_i8_char_traits_i8_allocator_i8(cmd, c"t".as_ptr())
@@ -788,8 +784,8 @@ impl Shell {
                 {
                     rt::temp!(t_10, string);
                     ScopeAnalysis::Dump(t_10.p(), analysis.op_arrow());
-                    fputs(string::c_str(t_10.live()), *stdout.p())
-                };
+                    fputs(string::c_str(t_10.live()), *stdout.p());
+                }
             }
         } else if op_eq_i8_char_traits_i8_allocator_i8(cmd, c"info".as_ptr()) {
             if Self::Require(this) {
@@ -1032,8 +1028,8 @@ impl Shell {
                     MutatorSet::Components(t_14.p(), (*this).mutators_.op_arrow());
                     t_14.live()
                 });
-                fputs(string::c_str(t_13.live()), *stdout.p())
-            };
+                fputs(string::c_str(t_13.live()), *stdout.p());
+            }
             {
                 rt::temp!(t_16, vector_const_Component_ptr);
                 rt::temp!(t_15, string);
@@ -1041,8 +1037,8 @@ impl Shell {
                     Minimizer::Components(t_16.p(), &raw const (*this).minimizer_);
                     t_16.live()
                 });
-                fputs(string::c_str(t_15.live()), *stdout.p())
-            };
+                fputs(string::c_str(t_15.live()), *stdout.p());
+            }
             {
                 rt::temp!(t_18, vector_const_Component_ptr);
                 rt::temp!(t_17, string);
@@ -1050,8 +1046,8 @@ impl Shell {
                     GeneratorSet::Components(t_18.p(), (*this).generators_.op_arrow());
                     t_18.live()
                 });
-                fputs(string::c_str(t_17.live()), *stdout.p())
-            };
+                fputs(string::c_str(t_17.live()), *stdout.p());
+            }
         } else if op_eq_i8_char_traits_i8_allocator_i8(cmd, c"auto".as_ptr()) {
             if vector_string::__Cr_size_const_b1cb9(words) > 1 {
                 (*this).auto_print_ = !op_eq_i8_char_traits_i8_allocator_i8(
@@ -1220,8 +1216,8 @@ impl Shell {
                                 rt::EMPTY.as_ptr()
                             }
                         ),
-                    )
-                };
+                    );
+                }
             }
         }
         if string::empty(what) || op_eq_i8_char_traits_i8_allocator_i8(what, c"generators".as_ptr()) {
@@ -1250,8 +1246,8 @@ impl Shell {
                                 t_3.live()
                             })
                         ),
-                    )
-                };
+                    );
+                }
             }
         }
         if string::empty(what) || op_eq_i8_char_traits_i8_allocator_i8(what, c"reducers".as_ptr()) {
@@ -1279,8 +1275,8 @@ impl Shell {
                                 t_5.live()
                             })
                         ),
-                    )
-                };
+                    );
+                }
             }
         }
         if string::empty(what)
@@ -1299,8 +1295,8 @@ impl Shell {
                     SelectorRegistry_const_Program::Instance(),
                     string_view { __data_: c"seeds / partners".as_ptr(), __size_: 16 },
                 );
-                fputs(string::c_str(t_7.live()), *stdout.p())
-            };
+                fputs(string::c_str(t_7.live()), *stdout.p());
+            }
             {
                 rt::temp!(t_8, string);
                 SelectorRegistry_Mutator::Help(
@@ -1308,8 +1304,8 @@ impl Shell {
                     SelectorRegistry_Mutator::Instance(),
                     string_view { __data_: c"mutators".as_ptr(), __size_: 8 },
                 );
-                fputs(string::c_str(t_8.live()), *stdout.p())
-            };
+                fputs(string::c_str(t_8.live()), *stdout.p());
+            }
             {
                 rt::temp!(t_9, string);
                 SelectorRegistry_Generator::Help(
@@ -1317,8 +1313,8 @@ impl Shell {
                     SelectorRegistry_Generator::Instance(),
                     string_view { __data_: c"generators".as_ptr(), __size_: 10 },
                 );
-                fputs(string::c_str(t_9.live()), *stdout.p())
-            };
+                fputs(string::c_str(t_9.live()), *stdout.p());
+            }
         }
     }
 
@@ -1618,8 +1614,8 @@ impl Shell {
                     },
                     vector_u32::size(edges)
                 ),
-            )
-        };
+            );
+        }
         if !vector_u32::empty(&raw const (*this).last_edges_) {
             rt::printf(
                 c" (+%zu new, -%zu gone since the previous run)".as_ptr(),
@@ -1662,8 +1658,8 @@ impl Shell {
                             },
                             0
                         ))),
-                    )
-                };
+                    );
+                }
             }
         }
         vector_u32::__Cr_op_assign_vector_u32_ref_1d971(&raw mut (*this).last_edges_, edges);
@@ -1869,8 +1865,8 @@ impl Shell {
             {
                 rt::temp!(t_4, vector_u32);
                 CoverageMap::CurrentEdges(t_4.p(), ScriptRunner::coverage((*this).runner_.op_arrow()));
-                vector_u32::__Cr_op_assign_vector_u32_ref_1d971(&raw mut edges, t_4.live())
-            };
+                vector_u32::__Cr_op_assign_vector_u32_ref_1d971(&raw mut edges, t_4.live());
+            }
             // Settle over two re-runs.
             for _ in 0..2i32 {
                 rt::local!(again, Execution);
@@ -1990,8 +1986,8 @@ impl Shell {
                 (*v_7).outcome = outcome;
                 (*v_7).this_ = this;
                 (*v_7).probe_timeout_us = &raw mut probe_timeout_us;
-                __Cr_function_fn_59488::__Cr_op_assign_Lambda_void_Lambda_ref_675_bc97c(&raw mut oracle, t_6.live())
-            };
+                __Cr_function_fn_59488::__Cr_op_assign_Lambda_void_Lambda_ref_675_bc97c(&raw mut oracle, t_6.live());
+            }
         } else if op_eq_i8_char_traits_i8_allocator_i8(oracle_name, c"fail".as_ptr()) {
             if (*first).outcome != outcome::kFailed {
                 {
@@ -2018,8 +2014,8 @@ impl Shell {
                 string::__Cr_ctor_string_ref_366d5(&raw mut (*v_10).signature, signature);
                 (*v_10).this_ = this;
                 (*v_10).probe_timeout_us = &raw mut probe_timeout_us;
-                __Cr_function_fn_59488::__Cr_op_assign_Lambda_void_Lambda_ref_675_eeb39(&raw mut oracle, t_9.live())
-            };
+                __Cr_function_fn_59488::__Cr_op_assign_Lambda_void_Lambda_ref_675_eeb39(&raw mut oracle, t_9.live());
+            }
         } else if op_eq_i8_char_traits_i8_allocator_i8(oracle_name, c"crash".as_ptr()) {
             if !Execution::crashed(first) {
                 {
@@ -2283,8 +2279,8 @@ pub unsafe fn Run(flags: *const Flags) -> i32 {
         {
             rt::temp!(t_4, string);
             string::ctor_string_view_0(t_4.p(), DefaultPrelude(), rt::zeroed!(allocator_i8));
-            string::__Cr_op_assign_string_ref_7549b(prelude, t_4.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(prelude, t_4.live());
+        }
     } else if !op_eq_i8_char_traits_i8_allocator_i8(prelude_flag, c"none".as_ptr())
         && !ReadFileToString(prelude_flag, prelude, error)
     {

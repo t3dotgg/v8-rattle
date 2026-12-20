@@ -228,8 +228,8 @@ impl TurboshaftInstructionSelectorTest_StreamBuilder {
                         Some(endl_i8_char_traits_i8),
                     ),
                     Assembler_bf97::output_graph(this as *const Assembler_bf97),
-                )
-            };
+                );
+            }
         }
         let node_count =
             Graph::NumberOfOperationsForDebugging(Assembler_bf97::output_graph(this as *const Assembler_bf97)) as usize;
@@ -328,16 +328,16 @@ impl TurboshaftInstructionSelectorTest_StreamBuilder {
                         Some(endl_i8_char_traits_i8),
                     ),
                     sequence,
-                )
-            };
+                );
+            }
         }
         TurboshaftInstructionSelectorTest_Stream::ctor(ret);
         let _s = rt::guard(ret);
         {
             rt::temp!(t_6, map_u32_i32);
             InstructionSelector::GetVirtualRegistersForTesting(t_6.p(), selector);
-            map_u32_i32::op_assign(&raw mut (*ret).virtual_registers_, t_6.live())
-        };
+            map_u32_i32::op_assign(&raw mut (*ret).virtual_registers_, t_6.live());
+        }
         (*ret).instruction_blocks_ = instruction_blocks;
         // Map virtual registers.
         for instr in rt::values(InstructionSequence::begin(sequence), InstructionSequence::end(sequence)) {
@@ -3397,7 +3397,7 @@ pub unsafe fn gtest_TurboshaftInstructionSelectorTestTurboshaftInstructionSelect
     ret: *mut string,
     info: *const TestParamInfo_MachineType,
 ) {
-    if AlwaysFalse() {}
+    AlwaysFalse();
     DefaultParamName_MachineType(ret, *info);
 }
 
@@ -6940,7 +6940,7 @@ impl TurboshaftInstructionSelectorTest_Stream {
 
     #[inline]
     pub unsafe fn ToConstant(this: *const Self, operand: *const InstructionOperand) -> Constant {
-        let mut i = __map_const_iterator_0485::new();
+        let i: __map_const_iterator_0485;
         if (*operand).IsConstant() {
             i = map_i32_Constant::find(
                 &raw const (*this).constants_,

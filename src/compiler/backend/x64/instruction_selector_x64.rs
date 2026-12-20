@@ -535,7 +535,7 @@ pub unsafe fn TryMatchBaseWithScaledIndexAndDisplacement64(
                         result.displacement = 0;
                         return optional_53a4::new_5c20(&raw mut result);
                     } else {
-                        return optional_53a4::new_nullopt_t(nullopt);
+                        return optional_53a4::new(nullopt);
                     }
                 }
             }
@@ -649,7 +649,7 @@ impl TryMatchBaseWithScaledIndexAndDisplacement64ForWordBinop_Lambda_377 {
                         V_Any::new_Word(WordBinopOp::right_Word(right_binop)),
                         &raw mut result.displacement,
                     ) {
-                        return optional_53a4::new_nullopt_t(nullopt);
+                        return optional_53a4::new(nullopt);
                     }
                     result.base = WordBinopOp::left_Word(right_binop).base;
                     result.displacement_mode = kNegativeDisplacement;
@@ -690,7 +690,7 @@ impl TryMatchBaseWithScaledIndexAndDisplacement64ForWordBinop_Lambda_377 {
             result.displacement = 0;
             return optional_53a4::new_5c20(&raw mut result);
         }
-        optional_53a4::new_nullopt_t(nullopt)
+        optional_53a4::new(nullopt)
     }
 }
 
@@ -741,7 +741,7 @@ impl TryMatchBaseWithScaledIndexAndDisplacement64ForWordBinop_Lambda_435 {
             result.scale = 0;
             return optional_53a4::new_5c20(&raw mut result);
         }
-        optional_53a4::new_nullopt_t(nullopt)
+        optional_53a4::new(nullopt)
     }
 }
 
@@ -784,7 +784,7 @@ impl TryMatchBaseWithScaledIndexAndDisplacement64ForWordBinop_Lambda_470 {
                 return maybe_res;
             }
         }
-        optional_53a4::new_nullopt_t(nullopt)
+        optional_53a4::new(nullopt)
     }
 }
 
@@ -889,7 +889,6 @@ impl X64OperandGenerator {
         input_count: *mut usize,
         reg_kind: OperandGenerator_RegisterUseKind,
     ) -> AddressingMode {
-        let mut mode: AddressingMode = kMode_MRI;
         let base_before_folding = base;
         let mut fold_base_into_displacement: bool = false;
         let mut fold_value: isize = 0;
@@ -912,6 +911,7 @@ impl X64OperandGenerator {
                 base = OpIndex::new();
             }
         }
+        let mode: AddressingMode;
         if base.valid() {
             *inputs.add({
                 let v_1 = *input_count;
@@ -1474,8 +1474,8 @@ impl InstructionSelector {
                 .base,
                 0,
                 std::ptr::null_mut::<InstructionOperand>(),
-            )
-        };
+            );
+        }
     }
 
     pub unsafe fn VisitAbortCSADcheck(this: *mut Self, node: OpIndex) {
@@ -1807,18 +1807,11 @@ impl InstructionSelector {
         let src1 = OperandGenerator::UseUniqueRegister(&raw mut g.base, Simd256UnpackOp::left(unpack).base);
         let src2 = OperandGenerator::UseUniqueRegister(&raw mut g.base, Simd256UnpackOp::right(unpack).base);
         let mut inputs: [InstructionOperand; 2] = [src1, src2];
-        let mut code: ArchOpcode = 0;
-        match (*unpack).kind {
-            simd256_unpack_op_kind::k32x8High => {
-                code = kX64S32x8UnpackHigh;
-            }
-            simd256_unpack_op_kind::k32x8Low => {
-                code = kX64S32x8UnpackLow;
-            }
-            _ => {
-                FatalNoSecurityImpact(*kUnimplementedCodeMessage.p(), rt::va!());
-            }
-        }
+        let code: ArchOpcode = match (*unpack).kind {
+            simd256_unpack_op_kind::k32x8High => kX64S32x8UnpackHigh,
+            simd256_unpack_op_kind::k32x8Low => kX64S32x8UnpackLow,
+            _ => FatalNoSecurityImpact(*kUnimplementedCodeMessage.p(), rt::va!()),
+        };
         Self::Emit_u32_usize_InstructionOperand_ptr_usize_Instruct(
             this,
             code,
@@ -2006,7 +1999,7 @@ pub unsafe fn VisitStoreCommon(selector: *mut InstructionSelector, store: *const
         }) = OperandGenerator::UseUniqueRegister(&raw mut g.base, value);
         let mut temps: [InstructionOperand; 2] =
             [OperandGenerator::TempRegister(&raw mut g.base), OperandGenerator::TempRegister(&raw mut g.base)];
-        let mut code: u32 = 0;
+        let mut code: u32;
         if store_rep.representation() == machine_representation::kTrustedPointer {
             // In this case we need to add the TrustedPointerTag as additional input.
             code = if write_barrier_kind == kSkippedWriteBarrier {
@@ -2049,8 +2042,6 @@ pub unsafe fn VisitStoreCommon(selector: *mut InstructionSelector, store: *const
         let mut temps: *mut InstructionOperand = std::ptr::null_mut::<InstructionOperand>();
         let temp_count: usize = 0;
         let reg_kind: OperandGenerator_RegisterUseKind = operand_generator_register_use_kind::kUseRegister;
-        let mut opcode: ArchOpcode = 0;
-        let mut addressing_mode: AddressingMode = 0;
         let mut inputs: [InstructionOperand; 4] = {
             let mut v_5 = rt::room!([InstructionOperand; 4]);
             rt::construct_array(&raw mut v_5 as *mut InstructionOperand, 4usize, |e_6| {
@@ -2059,6 +2050,8 @@ pub unsafe fn VisitStoreCommon(selector: *mut InstructionSelector, store: *const
             v_5
         };
         let mut input_count: usize = 0;
+        let opcode: ArchOpcode;
+        let addressing_mode: AddressingMode;
         if is_seqcst {
             // SeqCst stores emit XCHG instead of MOV, so encode the inputs as we
             // would for XCHG. XCHG can't encode the value as an immediate.
@@ -2918,8 +2911,6 @@ impl InstructionSelector {
     pub unsafe fn VisitSimd128ReverseBytes(this: *mut Self, node: OpIndex) { rt::fatal!(V8_Fatal, c"unreachable code") }
 
     pub unsafe fn VisitInt32Add(this: *mut Self, node: OpIndex) {
-        let g = X64OperandGenerator::new(this);
-        let mut m = optional_53a4::new();
         let add: *const WordBinopOp = (*this).base.Cast_WordBinopOp(V_AnyOrNone::new_OpIndex(node));
         let mut left = WordBinopOp::left_Word(add).base;
         let mut right = WordBinopOp::right_Word(add).base;
@@ -2941,7 +2932,7 @@ impl InstructionSelector {
             right = right64.base;
         }
         // Try to match the Add to a leal pattern
-        m = TryMatchBaseWithScaledIndexAndDisplacement64ForWordBinop(this, left, right, true);
+        let mut m: optional_53a4 = TryMatchBaseWithScaledIndexAndDisplacement64ForWordBinop(this, left, right, true);
         if __optional_storage_base_7d5e::has_value(&raw const m.base.base.base.base.base) {
             if ValueFitsIntoImmediate((*optional_53a4::op_arrow(&raw mut m)).displacement) {
                 EmitLea(
@@ -2962,7 +2953,6 @@ impl InstructionSelector {
     }
 
     pub unsafe fn VisitInt64Add(this: *mut Self, node: OpIndex) {
-        let g = X64OperandGenerator::new(this);
         // Try to match the Add to a leaq pattern
         let mut match_ = TryMatchBaseWithScaledIndexAndDisplacement64(this, node);
         if optional_53a4::to_bool(&raw const match_) {
@@ -3815,13 +3805,20 @@ impl InstructionSelector {
         if Self::IsLoadOrLoadImmutable(this, value.base) && Self::CanCover(this, node, value.base) {
             let load_rep = InstructionSelector_LoadView::loaded_rep(&Self::load_view(this, value.base));
             let rep: MachineRepresentation = load_rep.representation();
-            let mut opcode: u32 = 0;
-            match rep {
+            let mut opcode: u32 = match rep {
                 machine_representation::kBit | machine_representation::kWord8 => {
-                    opcode = if load_rep.IsSigned() { kX64Movsxbq } else { kX64Movzxbq };
+                    if load_rep.IsSigned() {
+                        kX64Movsxbq
+                    } else {
+                        kX64Movzxbq
+                    }
                 }
                 machine_representation::kWord16 => {
-                    opcode = if load_rep.IsSigned() { kX64Movsxwq } else { kX64Movzxwq };
+                    if load_rep.IsSigned() {
+                        kX64Movsxwq
+                    } else {
+                        kX64Movzxwq
+                    }
                 }
                 machine_representation::kWord32
                 | machine_representation::kWord64
@@ -3830,12 +3827,10 @@ impl InstructionSelector {
                 | machine_representation::kTaggedPointer => {
                     // ChangeInt32ToInt64 must interpret its input as a _signed_ 32-bit
                     // integer, so here we must sign-extend the loaded value in any case.
-                    opcode = kX64Movsxlq;
+                    kX64Movsxlq
                 }
-                _ => {
-                    rt::fatal!(V8_Fatal, c"unreachable code");
-                }
-            }
+                _ => rt::fatal!(V8_Fatal, c"unreachable code"),
+            };
             let mut outputs: [InstructionOperand; 1] = [OperandGenerator::DefineAsRegister(&raw mut g.base, node)];
             let mut input_count: usize = 0;
             let mut inputs: [InstructionOperand; 3] = {
@@ -4371,8 +4366,8 @@ impl InstructionSelector {
         let mut g = X64OperandGenerator::new(this);
         let op: *const ChangeOp = (*this).base.Cast_ChangeOp(V_AnyOrNone::new_OpIndex(node));
         let mut value = ChangeOp::input_Untagged(op).base;
-        let mut can_cover: bool = false;
         let value_op: *const TaggedBitcastOp = (*this).base.TryCast_0592(V_AnyOrNone::new_OpIndex(value));
+        let can_cover: bool;
         if !value_op.is_null() {
             can_cover =
                 Self::CanCover(this, node, value) && Self::CanCover(this, node, TaggedBitcastOp::input(value_op));
@@ -5058,8 +5053,8 @@ pub unsafe fn TryNarrowOpcodeSize(
     right: OpIndex,
     cont: *mut FlagsContinuation,
 ) -> u32 {
-    let mut left_type = MachineType::None_();
-    let mut right_type = MachineType::None_();
+    let left_type: MachineType;
+    let right_type: MachineType;
     if IsWordAnd(selector, left) && IsIntConstant(selector, right) {
         left_type = MachineTypeForNarrowWordAnd(selector, left, right);
         right_type = left_type;
@@ -5135,16 +5130,15 @@ pub unsafe fn TryNarrowOpcodeSize(
 // 37:  Int32LessThanOrEqual(36, 18)
 // 38:  Branch[None]
 pub unsafe fn RemoveUnnecessaryWordAnd(selector: *mut InstructionSelector, opcode: u32, and_node: OpIndex) -> OpIndex {
-    let mut mask: isize = 0;
-    if opcode == kX64Cmp32 || opcode == kX64Test32 {
-        mask = u32::MAX as isize;
+    let mask: isize = if opcode == kX64Cmp32 || opcode == kX64Test32 {
+        u32::MAX as isize
     } else if opcode == kX64Cmp16 || opcode == kX64Test16 {
-        mask = u16::MAX as isize;
+        u16::MAX as isize
     } else if opcode == kX64Cmp8 || opcode == kX64Test8 {
-        mask = u8::MAX as isize;
+        u8::MAX as isize
     } else {
         return and_node;
-    }
+    };
     let op: *const WordBinopOp = (*selector).base.Cast_WordBinopOp(V_AnyOrNone::new_OpIndex(and_node));
     let and_left = WordBinopOp::left_Word(op);
     let and_right = WordBinopOp::right_Word(op);
@@ -6059,39 +6053,37 @@ impl InstructionSelector {
 
     pub unsafe fn VisitWord32AtomicExchange(this: *mut Self, node: OpIndex) {
         let atomic_op: *const AtomicRMWOp = (*this).base.Cast_AtomicRMWOp(V_AnyOrNone::new_OpIndex(node));
-        let mut opcode: ArchOpcode = 0;
-        if op_eq((*atomic_op).memory_rep, MemoryRepresentation::Int8()) {
-            opcode = kAtomicExchangeInt8;
+        let opcode: ArchOpcode = if op_eq((*atomic_op).memory_rep, MemoryRepresentation::Int8()) {
+            kAtomicExchangeInt8
         } else if op_eq((*atomic_op).memory_rep, MemoryRepresentation::Uint8()) {
-            opcode = kAtomicExchangeUint8;
+            kAtomicExchangeUint8
         } else if op_eq((*atomic_op).memory_rep, MemoryRepresentation::Int16()) {
-            opcode = kAtomicExchangeInt16;
+            kAtomicExchangeInt16
         } else if op_eq((*atomic_op).memory_rep, MemoryRepresentation::Uint16()) {
-            opcode = kAtomicExchangeUint16;
+            kAtomicExchangeUint16
         } else if op_eq((*atomic_op).memory_rep, MemoryRepresentation::Int32())
             || op_eq((*atomic_op).memory_rep, MemoryRepresentation::Uint32())
         {
-            opcode = kAtomicExchangeWord32;
+            kAtomicExchangeWord32
         } else {
-            rt::fatal!(V8_Fatal, c"unreachable code");
-        }
+            rt::fatal!(V8_Fatal, c"unreachable code")
+        };
         VisitAtomicExchange(this, node, opcode, atomic_width::kWord32, (*atomic_op).memory_access_kind);
     }
 
     pub unsafe fn VisitWord64AtomicExchange(this: *mut Self, node: OpIndex) {
         let atomic_op: *const AtomicRMWOp = (*this).base.Cast_AtomicRMWOp(V_AnyOrNone::new_OpIndex(node));
-        let mut opcode: ArchOpcode = 0;
-        if op_eq((*atomic_op).memory_rep, MemoryRepresentation::Uint8()) {
-            opcode = kAtomicExchangeUint8;
+        let opcode: ArchOpcode = if op_eq((*atomic_op).memory_rep, MemoryRepresentation::Uint8()) {
+            kAtomicExchangeUint8
         } else if op_eq((*atomic_op).memory_rep, MemoryRepresentation::Uint16()) {
-            opcode = kAtomicExchangeUint16;
+            kAtomicExchangeUint16
         } else if op_eq((*atomic_op).memory_rep, MemoryRepresentation::Uint32()) {
-            opcode = kAtomicExchangeWord32;
+            kAtomicExchangeWord32
         } else if op_eq((*atomic_op).memory_rep, MemoryRepresentation::Uint64()) {
-            opcode = kX64Word64AtomicExchangeUint64;
+            kX64Word64AtomicExchangeUint64
         } else {
-            rt::fatal!(V8_Fatal, c"unreachable code");
-        }
+            rt::fatal!(V8_Fatal, c"unreachable code")
+        };
         VisitAtomicExchange(this, node, opcode, atomic_width::kWord64, (*atomic_op).memory_access_kind);
     }
 
@@ -6103,39 +6095,37 @@ impl InstructionSelector {
 
     pub unsafe fn VisitWord32AtomicCompareExchange(this: *mut Self, node: OpIndex) {
         let atomic_op: *const AtomicRMWOp = (*this).base.Cast_AtomicRMWOp(V_AnyOrNone::new_OpIndex(node));
-        let mut opcode: ArchOpcode = 0;
-        if op_eq((*atomic_op).memory_rep, MemoryRepresentation::Int8()) {
-            opcode = kAtomicCompareExchangeInt8;
+        let opcode: ArchOpcode = if op_eq((*atomic_op).memory_rep, MemoryRepresentation::Int8()) {
+            kAtomicCompareExchangeInt8
         } else if op_eq((*atomic_op).memory_rep, MemoryRepresentation::Uint8()) {
-            opcode = kAtomicCompareExchangeUint8;
+            kAtomicCompareExchangeUint8
         } else if op_eq((*atomic_op).memory_rep, MemoryRepresentation::Int16()) {
-            opcode = kAtomicCompareExchangeInt16;
+            kAtomicCompareExchangeInt16
         } else if op_eq((*atomic_op).memory_rep, MemoryRepresentation::Uint16()) {
-            opcode = kAtomicCompareExchangeUint16;
+            kAtomicCompareExchangeUint16
         } else if op_eq((*atomic_op).memory_rep, MemoryRepresentation::Int32())
             || op_eq((*atomic_op).memory_rep, MemoryRepresentation::Uint32())
         {
-            opcode = kAtomicCompareExchangeWord32;
+            kAtomicCompareExchangeWord32
         } else {
-            rt::fatal!(V8_Fatal, c"unreachable code");
-        }
+            rt::fatal!(V8_Fatal, c"unreachable code")
+        };
         VisitAtomicCompareExchange(this, node, opcode, atomic_width::kWord32, (*atomic_op).memory_access_kind);
     }
 
     pub unsafe fn VisitWord64AtomicCompareExchange(this: *mut Self, node: OpIndex) {
         let atomic_op: *const AtomicRMWOp = (*this).base.Cast_AtomicRMWOp(V_AnyOrNone::new_OpIndex(node));
-        let mut opcode: ArchOpcode = 0;
-        if op_eq((*atomic_op).memory_rep, MemoryRepresentation::Uint8()) {
-            opcode = kAtomicCompareExchangeUint8;
+        let opcode: ArchOpcode = if op_eq((*atomic_op).memory_rep, MemoryRepresentation::Uint8()) {
+            kAtomicCompareExchangeUint8
         } else if op_eq((*atomic_op).memory_rep, MemoryRepresentation::Uint16()) {
-            opcode = kAtomicCompareExchangeUint16;
+            kAtomicCompareExchangeUint16
         } else if op_eq((*atomic_op).memory_rep, MemoryRepresentation::Uint32()) {
-            opcode = kAtomicCompareExchangeWord32;
+            kAtomicCompareExchangeWord32
         } else if op_eq((*atomic_op).memory_rep, MemoryRepresentation::Uint64()) {
-            opcode = kX64Word64AtomicCompareExchangeUint64;
+            kX64Word64AtomicCompareExchangeUint64
         } else {
-            rt::fatal!(V8_Fatal, c"unreachable code");
-        }
+            rt::fatal!(V8_Fatal, c"unreachable code")
+        };
         VisitAtomicCompareExchange(this, node, opcode, atomic_width::kWord64, (*atomic_op).memory_access_kind);
     }
 
@@ -6161,22 +6151,21 @@ impl InstructionSelector {
         word32_op: ArchOpcode,
     ) {
         let atomic_op: *const AtomicRMWOp = (*this).base.Cast_AtomicRMWOp(V_AnyOrNone::new_OpIndex(node));
-        let mut opcode: ArchOpcode = 0;
-        if op_eq((*atomic_op).memory_rep, MemoryRepresentation::Int8()) {
-            opcode = int8_op;
+        let opcode: ArchOpcode = if op_eq((*atomic_op).memory_rep, MemoryRepresentation::Int8()) {
+            int8_op
         } else if op_eq((*atomic_op).memory_rep, MemoryRepresentation::Uint8()) {
-            opcode = uint8_op;
+            uint8_op
         } else if op_eq((*atomic_op).memory_rep, MemoryRepresentation::Int16()) {
-            opcode = int16_op;
+            int16_op
         } else if op_eq((*atomic_op).memory_rep, MemoryRepresentation::Uint16()) {
-            opcode = uint16_op;
+            uint16_op
         } else if op_eq((*atomic_op).memory_rep, MemoryRepresentation::Int32())
             || op_eq((*atomic_op).memory_rep, MemoryRepresentation::Uint32())
         {
-            opcode = word32_op;
+            word32_op
         } else {
-            rt::fatal!(V8_Fatal, c"unreachable code");
-        }
+            rt::fatal!(V8_Fatal, c"unreachable code")
+        };
         VisitAtomicBinop(this, node, opcode, atomic_width::kWord32, (*atomic_op).memory_access_kind);
     }
 
@@ -6249,18 +6238,17 @@ impl InstructionSelector {
         word64_op: ArchOpcode,
     ) {
         let atomic_op: *const AtomicRMWOp = (*this).base.Cast_AtomicRMWOp(V_AnyOrNone::new_OpIndex(node));
-        let mut opcode: ArchOpcode = 0;
-        if op_eq((*atomic_op).memory_rep, MemoryRepresentation::Uint8()) {
-            opcode = uint8_op;
+        let opcode: ArchOpcode = if op_eq((*atomic_op).memory_rep, MemoryRepresentation::Uint8()) {
+            uint8_op
         } else if op_eq((*atomic_op).memory_rep, MemoryRepresentation::Uint16()) {
-            opcode = uint16_op;
+            uint16_op
         } else if op_eq((*atomic_op).memory_rep, MemoryRepresentation::Uint32()) {
-            opcode = uint32_op;
+            uint32_op
         } else if op_eq((*atomic_op).memory_rep, MemoryRepresentation::Uint64()) {
-            opcode = word64_op;
+            word64_op
         } else {
-            rt::fatal!(V8_Fatal, c"unreachable code");
-        }
+            rt::fatal!(V8_Fatal, c"unreachable code")
+        };
         VisitAtomicBinop(this, node, opcode, atomic_width::kWord64, (*atomic_op).memory_access_kind);
     }
 
@@ -13338,7 +13326,7 @@ impl InstructionSelector {
                 });
                 v_1
             };
-            let mut input = InstructionOperand::new();
+            let input: InstructionOperand;
             if UseAvx10_1() {
                 input = OperandGenerator::UseRegister(&raw mut g.base, Simd128ShiftOp::input(op).base);
             } else {
@@ -14424,7 +14412,6 @@ impl InstructionSelector {
     }
 
     pub unsafe fn VisitF64x2PromoteLowF32x4(this: *mut Self, node: OpIndex) {
-        let g = X64OperandGenerator::new(this);
         let op: *const Simd128UnaryOp = (*this).base.Cast_Simd128UnaryOp(V_AnyOrNone::new_OpIndex(node));
         let mut code: u32 = kX64F64x2PromoteLowF32x4;
         if Self::CanOptimizeF64x2PromoteLowF32x4(this, node) {

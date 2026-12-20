@@ -212,7 +212,7 @@ impl ModuleTest_ModuleInstantiationFailures1_Test {
         rt::local!(try_catch, TryCatch);
         TryCatch::ctor(try_catch, v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate));
         let _try_catch = rt::guard(try_catch);
-        let mut module = Local_Module::new();
+        let mut module: Local_Module;
         {
             let source_text = v8_TestWithIsolate::NewString(
                 this as *mut v8_TestWithIsolate,
@@ -668,7 +668,7 @@ impl ModuleTest_ModuleInstantiationWithImportAttributes_Test {
         rt::local!(try_catch, TryCatch);
         TryCatch::ctor(try_catch, v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate));
         let _try_catch = rt::guard(try_catch);
-        let mut module = Local_Module::new();
+        let module: Local_Module;
         {
             let source_text = v8_TestWithIsolate::NewString(
                 this as *mut v8_TestWithIsolate,
@@ -1011,8 +1011,7 @@ impl ModuleTest_ModuleInstantiationFailures2_Test {
         TryCatch::ctor(try_catch, v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate));
         let _try_catch = rt::guard(try_catch);
         // root1.js
-        let mut root = Local_Module::new();
-        {
+        let root: Local_Module = {
             let source_text = v8_TestWithIsolate::NewString(
                 this as *mut v8_TestWithIsolate,
                 c"import './dep1.js'; import './dep2.js'".as_ptr(),
@@ -1031,15 +1030,15 @@ impl ModuleTest_ModuleInstantiationFailures2_Test {
                 std::ptr::null_mut::<ScriptCompiler_ConsumeCodeCacheTask>(),
             );
             let _source = rt::guard(&raw mut source);
-            root = MaybeLocal_Module::ToLocalChecked(&mut ScriptCompiler::CompileModule(
+            MaybeLocal_Module::ToLocalChecked(&mut ScriptCompiler::CompileModule(
                 v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate),
                 &raw mut source,
                 ScriptCompiler::kNoCompileOptions,
                 ScriptCompiler::kNoCacheNoReason,
-            ));
-        }
+            ))
+        };
         // dep1.js
-        let mut dep1 = Local_Module::new();
+        let dep1: Local_Module;
         {
             let source_text =
                 v8_TestWithIsolate::NewString(this as *mut v8_TestWithIsolate, c"export let x = 42".as_ptr());
@@ -1070,7 +1069,7 @@ impl ModuleTest_ModuleInstantiationFailures2_Test {
             );
         }
         // dep2.js
-        let mut dep2 = Local_Module::new();
+        let mut dep2: Local_Module;
         {
             let source_text = v8_TestWithIsolate::NewString(
                 this as *mut v8_TestWithIsolate,
@@ -5590,7 +5589,7 @@ impl ModuleTest_ModuleInstantiationByIndex_Test {
         rt::local!(try_catch, TryCatch);
         TryCatch::ctor(try_catch, v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate));
         let _try_catch = rt::guard(try_catch);
-        let mut module = Local_Module::new();
+        let module: Local_Module;
         {
             let source_text = v8_TestWithIsolate::NewString(
                 this as *mut v8_TestWithIsolate,
@@ -5930,7 +5929,7 @@ impl ModuleTest_ModuleInstantiationByIndexFailure_Test {
         rt::local!(try_catch, TryCatch);
         TryCatch::ctor(try_catch, v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate));
         let _try_catch = rt::guard(try_catch);
-        let mut module = Local_Module::new();
+        let module: Local_Module;
         {
             let source_text = v8_TestWithIsolate::NewString(
                 this as *mut v8_TestWithIsolate,
@@ -6149,7 +6148,7 @@ impl ModuleTest_ModuleInstantiationByIndexWithSourceFaliure_Test {
         rt::local!(try_catch, TryCatch);
         TryCatch::ctor(try_catch, v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate));
         let _try_catch = rt::guard(try_catch);
-        let mut module = Local_Module::new();
+        let module: Local_Module;
         {
             let source_text = v8_TestWithIsolate::NewString(
                 this as *mut v8_TestWithIsolate,
@@ -6343,7 +6342,7 @@ impl ModuleTest_ModuleInstantiationByIndexWithSource_Test {
         rt::local!(try_catch, TryCatch);
         TryCatch::ctor(try_catch, v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate));
         let _try_catch = rt::guard(try_catch);
-        let mut module = Local_Module::new();
+        let module: Local_Module;
         {
             let source_text = v8_TestWithIsolate::NewString(
                 this as *mut v8_TestWithIsolate,

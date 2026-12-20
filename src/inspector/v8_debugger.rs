@@ -894,8 +894,8 @@ impl V8Debugger {
             String16::v8_inspector_op_assign_String16_ref_3cee2(
                 &raw mut (*this).m_continueToLocationTargetCallFrames,
                 t_1.live(),
-            )
-        };
+            );
+        }
         unique_ptr_V8StackTraceImpl::reset(
             &raw mut (*this).m_continueToLocationStack,
             std::ptr::null_mut::<V8StackTraceImpl>(),
@@ -1581,8 +1581,8 @@ impl V8Debugger {
                     Self::isolate(this),
                     ScriptOrigin::ResourceName(&raw const origin).As_String_(),
                 );
-                String16::v8_inspector_op_assign_String16_ref_3cee2(url, t_1.live())
-            };
+                String16::v8_inspector_op_assign_String16_ref_3cee2(url, t_1.live());
+            }
         }
         // The message text is prepended to the exception text itself so we don't
         // need to get it from the v8::Message.
@@ -1787,80 +1787,60 @@ impl V8Debugger {
                                 t_7.live()
                             },
                         );
-                        String16::v8_inspector_op_assign_String16_ref_3cee2(nameSuffix, t_5.live())
-                    };
+                        String16::v8_inspector_op_assign_String16_ref_3cee2(nameSuffix, t_5.live());
+                    }
                 }
                 let this_8 = iterator.op_arrow();
                 match ((**(this_8 as *const *const ScopeIterator_vtable)).GetType)(this_8) {
                     ScopeIterator::ScopeTypeGlobal => {
-                        {
-                            rt::temp!(t_9, String16);
-                            op_add(t_9.p(), c"Global".as_ptr(), nameSuffix);
-                            String16::v8_inspector_op_assign_String16_ref_3cee2(description, t_9.live())
-                        };
+                        rt::temp!(t_9, String16);
+                        op_add(t_9.p(), c"Global".as_ptr(), nameSuffix);
+                        String16::v8_inspector_op_assign_String16_ref_3cee2(description, t_9.live());
                     }
                     ScopeIterator::ScopeTypeLocal => {
-                        {
-                            rt::temp!(t_10, String16);
-                            op_add(t_10.p(), c"Local".as_ptr(), nameSuffix);
-                            String16::v8_inspector_op_assign_String16_ref_3cee2(description, t_10.live())
-                        };
+                        rt::temp!(t_10, String16);
+                        op_add(t_10.p(), c"Local".as_ptr(), nameSuffix);
+                        String16::v8_inspector_op_assign_String16_ref_3cee2(description, t_10.live());
                     }
                     ScopeIterator::ScopeTypeWith => {
-                        {
-                            rt::temp!(t_11, String16);
-                            op_add(t_11.p(), c"With Block".as_ptr(), nameSuffix);
-                            String16::v8_inspector_op_assign_String16_ref_3cee2(description, t_11.live())
-                        };
+                        rt::temp!(t_11, String16);
+                        op_add(t_11.p(), c"With Block".as_ptr(), nameSuffix);
+                        String16::v8_inspector_op_assign_String16_ref_3cee2(description, t_11.live());
                     }
                     ScopeIterator::ScopeTypeClosure => {
-                        {
-                            rt::temp!(t_12, String16);
-                            op_add(t_12.p(), c"Closure".as_ptr(), nameSuffix);
-                            String16::v8_inspector_op_assign_String16_ref_3cee2(description, t_12.live())
-                        };
+                        rt::temp!(t_12, String16);
+                        op_add(t_12.p(), c"Closure".as_ptr(), nameSuffix);
+                        String16::v8_inspector_op_assign_String16_ref_3cee2(description, t_12.live());
                     }
                     ScopeIterator::ScopeTypeCatch => {
-                        {
-                            rt::temp!(t_13, String16);
-                            op_add(t_13.p(), c"Catch".as_ptr(), nameSuffix);
-                            String16::v8_inspector_op_assign_String16_ref_3cee2(description, t_13.live())
-                        };
+                        rt::temp!(t_13, String16);
+                        op_add(t_13.p(), c"Catch".as_ptr(), nameSuffix);
+                        String16::v8_inspector_op_assign_String16_ref_3cee2(description, t_13.live());
                     }
                     ScopeIterator::ScopeTypeBlock => {
-                        {
-                            rt::temp!(t_14, String16);
-                            op_add(t_14.p(), c"Block".as_ptr(), nameSuffix);
-                            String16::v8_inspector_op_assign_String16_ref_3cee2(description, t_14.live())
-                        };
+                        rt::temp!(t_14, String16);
+                        op_add(t_14.p(), c"Block".as_ptr(), nameSuffix);
+                        String16::v8_inspector_op_assign_String16_ref_3cee2(description, t_14.live());
                     }
                     ScopeIterator::ScopeTypeScript => {
-                        {
-                            rt::temp!(t_15, String16);
-                            op_add(t_15.p(), c"Script".as_ptr(), nameSuffix);
-                            String16::v8_inspector_op_assign_String16_ref_3cee2(description, t_15.live())
-                        };
+                        rt::temp!(t_15, String16);
+                        op_add(t_15.p(), c"Script".as_ptr(), nameSuffix);
+                        String16::v8_inspector_op_assign_String16_ref_3cee2(description, t_15.live());
                     }
                     ScopeIterator::ScopeTypeEval => {
-                        {
-                            rt::temp!(t_16, String16);
-                            op_add(t_16.p(), c"Eval".as_ptr(), nameSuffix);
-                            String16::v8_inspector_op_assign_String16_ref_3cee2(description, t_16.live())
-                        };
+                        rt::temp!(t_16, String16);
+                        op_add(t_16.p(), c"Eval".as_ptr(), nameSuffix);
+                        String16::v8_inspector_op_assign_String16_ref_3cee2(description, t_16.live());
                     }
                     ScopeIterator::ScopeTypeModule => {
-                        {
-                            rt::temp!(t_17, String16);
-                            op_add(t_17.p(), c"Module".as_ptr(), nameSuffix);
-                            String16::v8_inspector_op_assign_String16_ref_3cee2(description, t_17.live())
-                        };
+                        rt::temp!(t_17, String16);
+                        op_add(t_17.p(), c"Module".as_ptr(), nameSuffix);
+                        String16::v8_inspector_op_assign_String16_ref_3cee2(description, t_17.live());
                     }
                     ScopeIterator::ScopeTypeWasmExpressionStack => {
-                        {
-                            rt::temp!(t_18, String16);
-                            op_add(t_18.p(), c"Wasm Expression Stack".as_ptr(), nameSuffix);
-                            String16::v8_inspector_op_assign_String16_ref_3cee2(description, t_18.live())
-                        };
+                        rt::temp!(t_18, String16);
+                        op_add(t_18.p(), c"Wasm Expression Stack".as_ptr(), nameSuffix);
+                        String16::v8_inspector_op_assign_String16_ref_3cee2(description, t_18.live());
                     }
                     _ => {}
                 }

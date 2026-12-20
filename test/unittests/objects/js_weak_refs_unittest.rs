@@ -2670,8 +2670,7 @@ impl JSWeakRefsTest_TestJSWeakRef_Test {
         );
         let _no_stack_scanning = rt::guard(no_stack_scanning);
         let _outer_scope = rt::scoped(HandleScope::new(isolate));
-        let mut weak_ref = Handle_JSWeakRef::new();
-        {
+        let weak_ref: Handle_JSWeakRef = {
             let mut inner_scope = HandleScope::new(isolate);
             let _inner_scope = rt::guard(&raw mut inner_scope);
             let js_object = Factory::NewJSObject(
@@ -2688,8 +2687,8 @@ impl JSWeakRefsTest_TestJSWeakRef_Test {
                 V8_Fatal,
                 c"!IsUndefined(inner_weak_ref->target())"
             );
-            weak_ref = HandleScope::CloseAndEscape_JSWeakRef_Handle(&raw mut inner_scope, inner_weak_ref);
-        }
+            HandleScope::CloseAndEscape_JSWeakRef_Handle(&raw mut inner_scope, inner_weak_ref)
+        };
         rt::check!(
             !IsUndefined_Tagged_HeapObject(JSWeakRef::target(weak_ref.op_arrow().op_arrow()).base),
             V8_Fatal,
@@ -2824,8 +2823,7 @@ impl JSWeakRefsTest_TestJSWeakRefMinorGC_Test {
         );
         let _no_stack_scanning = rt::guard(no_stack_scanning);
         let _outer_scope = rt::scoped(HandleScope::new(isolate));
-        let mut weak_ref = Handle_JSWeakRef::new();
-        {
+        let weak_ref: Handle_JSWeakRef = {
             let mut inner_scope = HandleScope::new(isolate);
             let _inner_scope = rt::guard(&raw mut inner_scope);
             let js_object = Factory::NewJSObject(
@@ -2842,8 +2840,8 @@ impl JSWeakRefsTest_TestJSWeakRefMinorGC_Test {
                 V8_Fatal,
                 c"!IsUndefined(inner_weak_ref->target())"
             );
-            weak_ref = HandleScope::CloseAndEscape_JSWeakRef_Handle(&raw mut inner_scope, inner_weak_ref);
-        }
+            HandleScope::CloseAndEscape_JSWeakRef_Handle(&raw mut inner_scope, inner_weak_ref)
+        };
         rt::check!(
             !IsUndefined_Tagged_HeapObject(JSWeakRef::target(weak_ref.op_arrow().op_arrow()).base),
             V8_Fatal,
@@ -2973,8 +2971,7 @@ impl JSWeakRefsTest_TestJSWeakRefIncrementalMarking_Test {
         );
         let _no_stack_scanning = rt::guard(no_stack_scanning);
         let _outer_scope = rt::scoped(HandleScope::new(isolate));
-        let mut weak_ref = Handle_JSWeakRef::new();
-        {
+        let weak_ref: Handle_JSWeakRef = {
             let mut inner_scope = HandleScope::new(isolate);
             let _inner_scope = rt::guard(&raw mut inner_scope);
             let js_object = Factory::NewJSObject(
@@ -2992,8 +2989,8 @@ impl JSWeakRefsTest_TestJSWeakRefIncrementalMarking_Test {
                 V8_Fatal,
                 c"!IsUndefined(inner_weak_ref->target())"
             );
-            weak_ref = HandleScope::CloseAndEscape_JSWeakRef_Handle(&raw mut inner_scope, inner_weak_ref);
-        }
+            HandleScope::CloseAndEscape_JSWeakRef_Handle(&raw mut inner_scope, inner_weak_ref)
+        };
         rt::check!(
             !IsUndefined_Tagged_HeapObject(JSWeakRef::target(weak_ref.op_arrow().op_arrow()).base),
             V8_Fatal,

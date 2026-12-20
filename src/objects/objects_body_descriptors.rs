@@ -5784,7 +5784,6 @@ impl JSRegExp_BodyDescriptor {
         object_size: i32,
         v: *mut RecordMigratedSlotVisitor,
     ) {
-        let regexp = UncheckedCast_JSRegExp_HeapObject(obj);
         BodyDescriptorBase::IteratePointers_RecordMigratedSlotVisitor(
             obj,
             offset_of!(JSReceiver, properties_or_hash_) as i32,
@@ -10296,7 +10295,6 @@ impl JSExternalObject_BodyDescriptor {
             JSObject::kHeaderSize,
             v,
         );
-        let external = UncheckedCast_JSExternalObject_HeapObject(obj);
     }
 
     #[inline]
@@ -10396,7 +10394,6 @@ impl JSExternalObject_BodyDescriptor {
             JSObject::kHeaderSize,
             v,
         );
-        let external = UncheckedCast_JSExternalObject_HeapObject(obj);
     }
 
     #[inline]
@@ -14631,7 +14628,6 @@ impl WasmResumeData_BodyDescriptor {
         object_size: i32,
         v: *mut RecordMigratedSlotVisitor,
     ) {
-        let data = UncheckedCast_WasmResumeData_HeapObject(obj);
         BodyDescriptorBase::IteratePointer_RecordMigratedSlotVisitor(
             obj,
             offset_of!(WasmResumeData, on_resume_) as i32,
@@ -15347,7 +15343,6 @@ impl WasmInstanceObject_BodyDescriptor {
         object_size: i32,
         v: *mut RecordMigratedSlotVisitor,
     ) {
-        let instance = UncheckedCast_WasmInstanceObject_HeapObject(obj);
         BodyDescriptorBase::IteratePointers_RecordMigratedSlotVisitor(
             obj,
             offset_of!(JSReceiver, properties_or_hash_) as i32,
@@ -15689,7 +15684,6 @@ impl WasmTagObject_BodyDescriptor {
         object_size: i32,
         v: *mut RecordMigratedSlotVisitor,
     ) {
-        let tag_object = UncheckedCast_WasmTagObject_HeapObject(obj);
         BodyDescriptorBase::IteratePointers_RecordMigratedSlotVisitor(
             obj,
             offset_of!(JSReceiver, properties_or_hash_) as i32,
@@ -16983,7 +16977,6 @@ impl WasmExportedFunctionData_BodyDescriptor {
         v: *mut RecordMigratedSlotVisitor,
     ) {
         WasmFunctionData_BodyDescriptor::IterateBody_RecordMigratedSlotVisitor(map, obj, object_size, v);
-        let data = UncheckedCast_10b2(obj);
         BodyDescriptorBase::IterateProtectedPointer_RecordMigratedSlotVisitor(
             obj,
             offset_of!(WasmExportedFunctionData, protected_instance_data_) as i32,
@@ -17874,12 +17867,6 @@ impl WasmTrustedInstanceData_BodyDescriptor {
         object_size: i32,
         v: *mut RecordMigratedSlotVisitor,
     ) {
-        let shared = HeapLayout::InAnySharedSpace(obj);
-        let tag: TrustedPointerTag = if shared {
-            kSharedWasmTrustedInstanceDataTrustedPointerTag
-        } else {
-            kWasmTrustedInstanceDataTrustedPointerTag
-        };
         for offset in rt::values(
             array_u16_13::begin(WasmTrustedInstanceData_kTaggedFieldOffsets.p()).__i_,
             array_u16_13::end(WasmTrustedInstanceData_kTaggedFieldOffsets.p()).__i_,
@@ -18238,7 +18225,6 @@ impl WasmTableObject_BodyDescriptor {
         object_size: i32,
         v: *mut RecordMigratedSlotVisitor,
     ) {
-        let table = UncheckedCast_WasmTableObject_HeapObject(obj);
         BodyDescriptorBase::IteratePointers_RecordMigratedSlotVisitor(
             obj,
             JSObject_BodyDescriptor::kStartOffset,
@@ -18604,7 +18590,6 @@ impl WasmGlobalObject_BodyDescriptor {
         object_size: i32,
         v: *mut RecordMigratedSlotVisitor,
     ) {
-        let global = UncheckedCast_WasmGlobalObject_HeapObject(obj);
         BodyDescriptorBase::IteratePointers_RecordMigratedSlotVisitor(
             obj,
             JSObject_BodyDescriptor::kStartOffset,
@@ -18988,9 +18973,6 @@ impl WasmDispatchTable_BodyDescriptor {
         object_size: i32,
         v: *mut RecordMigratedSlotVisitor,
     ) {
-        let shared = HeapLayout::InAnySharedSpace(obj);
-        let tag: TrustedPointerTag =
-            if shared { kSharedWasmDispatchTableTrustedPointerTag } else { kWasmDispatchTableTrustedPointerTag };
         BodyDescriptorBase::IterateProtectedPointer_RecordMigratedSlotVisitor(
             obj,
             WasmDispatchTable::kProtectedOffheapDataOffset as i32,
@@ -22599,7 +22581,6 @@ impl EphemeronHashTable_BodyDescriptor {
         object_size: i32,
         v: *mut ExternalPointerSlotInvalidator,
     ) {
-        let entries_start = TaggedArrayBase_FixedArray_Object::OffsetOfElementAt(HashTable_0777::kElementsStartIndex);
         let table = UncheckedCast_EphemeronHashTable_HeapObject(obj);
         let mut range_1 = HashTableBase::IterateEntries(&raw const (*table.op_arrow()).base.base.base);
         let mut begin_1 = InternalIndex_Range::begin(&raw mut range_1);
@@ -23267,9 +23248,6 @@ impl InterceptorInfo_BodyDescriptor {
             InterceptorInfo::kEndOfStrongFieldsOffset,
             v,
         );
-        let is_named =
-            InterceptorInfo::is_named(Cast_InterceptorInfo_77c6(obj, SourceLocation::CurrentIfDebug()).op_arrow());
-        if is_named {}
     }
 
     #[inline]
@@ -23941,9 +23919,6 @@ impl InterceptorInfo_BodyDescriptor {
             InterceptorInfo::kEndOfStrongFieldsOffset,
             v,
         );
-        let is_named =
-            InterceptorInfo::is_named(Cast_InterceptorInfo_77c6(obj, SourceLocation::CurrentIfDebug()).op_arrow());
-        if is_named {}
     }
 
     #[inline]

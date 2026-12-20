@@ -17,7 +17,7 @@ use crate::include::cppgc::custom_space::CustomSpaceIndex;
 use crate::include::cppgc::liveness_broker::LivenessBroker;
 use crate::include::v8_callbacks::CrashKeyId;
 use crate::include::v8_isolate::{Isolate, Isolate_UseCounterFeature};
-use crate::include::v8_local_handle::{Local_Promise, Local_String_};
+use crate::include::v8_local_handle::{LocalVector_Module, Local_Promise, Local_String_};
 use crate::include::v8_persistent_handle::{Global_Module, Persistent_Value};
 use crate::include::v8_script::ScriptCompiler_FlexibleExternalSourceStream_Chunk;
 use crate::lib::__compare::ordering::{
@@ -68,7 +68,7 @@ use crate::src::copies::lib::__memory::unique_ptr::{
 };
 use crate::src::copies::lib::__tree::__tree_const_iterator_ff28;
 use crate::src::copies::lib::__utility::pair::{
-    pair_2ed6, pair_968c, pair_MachineType_Node_ptr, pair_VariableAllocationInfo_i32, pair_b5d2,
+    pair_2ed6, pair_968c, pair_MachineType_Node_ptr, pair_VariableAllocationInfo_i32, pair_b5d2, pair_cca7,
     pair_const_i32_Constant, pair_const_i32_String16, pair_const_i32_i32, pair_const_i8_ptr_i32, pair_const_string_i32,
     pair_const_u32_BranchHintMap, pair_const_u32_CompilationPriority, pair_const_u8_ptr_const_u8_ptr,
     pair_const_usize_i32, pair_ea30, pair_i32_u32, pair_i8_ptr_i8_ptr, pair_string_view_string_view, pair_u16_ptr_bool,
@@ -121,7 +121,7 @@ use crate::src::wasm::branch_hint_map::BranchHintMap;
 use crate::src::wasm::value_type::{CanonicalTypeIndex, GenericKind, IndependentValueType, Nullability, ValueType};
 use crate::src::wasm::wasm_code_coverage::WasmCodeRange;
 use crate::src::wasm::wasm_debug::DebugSideTable_Entry_Value;
-use crate::src::wasm::wasm_module::{AddressType, CompilationPriority, WasmModuleSignatureStorage};
+use crate::src::wasm::wasm_module::{AddressType, CompilationPriority};
 use crate::src::wasm::wasm_opcodes::WasmOpcode;
 use crate::src::wasm::wasm_value::WasmValue;
 use crate::test_::common::copies::lib::__utility::pair::{
@@ -12988,11 +12988,6 @@ impl __get_pair_0 {
     pub unsafe fn get_const_i32_i32(__p: *mut pair_const_i32_i32) -> *const i32 { &raw const (*__p).first }
 
     #[inline]
-    pub unsafe fn get_const_string_CapturedOperation(__p: *mut pair_const_string_CapturedOperation) -> *const string {
-        &raw const (*__p).first
-    }
-
-    #[inline]
     pub unsafe fn get_const_i32_i32_558(__p: *const pair_const_i32_i32) -> *const i32 { &raw const (*__p).first }
 
     #[inline]
@@ -13045,11 +13040,6 @@ impl __get_pair_0 {
 
     #[inline]
     pub unsafe fn get_bool_V_Number(__p: *mut pair_bool_V_Number) -> *mut bool { &raw mut (*__p).first }
-
-    #[inline]
-    pub unsafe fn get_const_i32_MutablePage_ptr(__p: *mut pair_const_i32_MutablePage_ptr) -> *const i32 {
-        &raw const (*__p).first
-    }
 
     #[inline]
     pub unsafe fn get_const_u8_ptr_const_u8_ptr(__p: *mut pair_const_u8_ptr_const_u8_ptr) -> *mut *const u8 {
@@ -13126,20 +13116,15 @@ impl __get_pair_0 {
     pub unsafe fn get_0ede(__p: *mut pair_2f46) -> *mut *mut pair_i32_KnaMap_i32_i32_4 { &raw mut (*__p).first }
 
     #[inline]
-    pub unsafe fn get_8e34(__p: *mut pair_70c2) -> *mut unique_ptr_MaglevCompilationInfo { &raw mut (*__p).first }
-
-    #[inline]
     pub unsafe fn get_Local_Promise_8fdd(__p: *mut pair_Local_Promise_45d0) -> *mut Local_Promise {
         &raw mut (*__p).first
     }
 
     #[inline]
-    pub unsafe fn get_0296(__p: *mut pair_158c) -> *mut DirectHandle_String_ { &raw mut (*__p).first }
+    pub unsafe fn get_334b(__p: *mut pair_cca7) -> *mut LocalVector_Module { &raw mut (*__p).first }
 
     #[inline]
-    pub unsafe fn get_VirtualMemory_0db9(__p: *mut pair_VirtualMemory_bce6) -> *mut VirtualMemory {
-        &raw mut (*__p).first
-    }
+    pub unsafe fn get_0296(__p: *mut pair_158c) -> *mut DirectHandle_String_ { &raw mut (*__p).first }
 
     #[inline]
     pub unsafe fn __Cr_get_iterator_bool_pair_iterator_bool_ref_563_739f1(
@@ -13154,9 +13139,6 @@ impl __get_pair_0 {
     ) -> *mut KnaMap_i32_i32_iterator {
         &raw mut (*__p).first
     }
-
-    #[inline]
-    pub unsafe fn get_295c(__p: *mut pair_968c) -> *mut WasmModuleSignatureStorage { &raw mut (*__p).first }
 
     #[inline]
     pub unsafe fn get_i32_isize(__p: *const pair_i32_isize) -> *const i32 { &raw const (*__p).first }
@@ -13220,12 +13202,6 @@ impl __get_pair_1 {
 
     #[inline]
     pub unsafe fn get_bool_V_String_(__p: *mut pair_bool_V_String_) -> *mut V_String_ { &raw mut (*__p).second }
-
-    #[inline]
-    pub unsafe fn get_bool_V_Undefined(__p: *mut pair_bool_V_Undefined) -> *mut V_Undefined { &raw mut (*__p).second }
-
-    #[inline]
-    pub unsafe fn get_bool_V_Number(__p: *mut pair_bool_V_Number) -> *mut V_Number { &raw mut (*__p).second }
 
     #[inline]
     pub unsafe fn get_const_i32_MutablePage_ptr(__p: *mut pair_const_i32_MutablePage_ptr) -> *mut *mut MutablePage {
@@ -13347,11 +13323,6 @@ impl __get_pair_1 {
 pub unsafe fn get_0_const_i32_i32(__p: *mut pair_const_i32_i32) -> *const i32 { __get_pair_0::get_const_i32_i32(__p) }
 
 #[inline]
-pub unsafe fn get_0_const_string_CapturedOperation(__p: *mut pair_const_string_CapturedOperation) -> *const string {
-    __get_pair_0::get_const_string_CapturedOperation(__p)
-}
-
-#[inline]
 pub unsafe fn get_1_const_i32_i32(__p: *mut pair_const_i32_i32) -> *mut i32 { __get_pair_1::get_const_i32_i32(__p) }
 
 #[inline]
@@ -13459,11 +13430,6 @@ pub unsafe fn get_0_bool_V_Undefined(__p: *mut pair_bool_V_Undefined) -> *mut bo
 pub unsafe fn get_0_bool_V_Number(__p: *mut pair_bool_V_Number) -> *mut bool { __get_pair_0::get_bool_V_Number(__p) }
 
 #[inline]
-pub unsafe fn get_0_const_i32_MutablePage_ptr(__p: *mut pair_const_i32_MutablePage_ptr) -> *const i32 {
-    __get_pair_0::get_const_i32_MutablePage_ptr(__p)
-}
-
-#[inline]
 pub unsafe fn get_0_const_u8_ptr_const_u8_ptr(__p: *mut pair_const_u8_ptr_const_u8_ptr) -> *mut *const u8 {
     __get_pair_0::get_const_u8_ptr_const_u8_ptr(__p)
 }
@@ -13538,20 +13504,15 @@ pub unsafe fn get_0_pair_i32_i32_ptr_bool(__p: *mut pair_pair_i32_i32_ptr_bool) 
 pub unsafe fn get_0_1746(__p: *mut pair_2f46) -> *mut *mut pair_i32_KnaMap_i32_i32_4 { __get_pair_0::get_0ede(__p) }
 
 #[inline]
-pub unsafe fn get_0_c04c(__p: *mut pair_70c2) -> *mut unique_ptr_MaglevCompilationInfo { __get_pair_0::get_8e34(__p) }
-
-#[inline]
 pub unsafe fn get_0_Local_Promise_2bd7(__p: *mut pair_Local_Promise_45d0) -> *mut Local_Promise {
     __get_pair_0::get_Local_Promise_8fdd(__p)
 }
 
 #[inline]
-pub unsafe fn get_0_9a66(__p: *mut pair_158c) -> *mut DirectHandle_String_ { __get_pair_0::get_0296(__p) }
+pub unsafe fn get_0_e4f4(__p: *mut pair_cca7) -> *mut LocalVector_Module { __get_pair_0::get_334b(__p) }
 
 #[inline]
-pub unsafe fn get_0_VirtualMemory_9423(__p: *mut pair_VirtualMemory_bce6) -> *mut VirtualMemory {
-    __get_pair_0::get_VirtualMemory_0db9(__p)
-}
+pub unsafe fn get_0_9a66(__p: *mut pair_158c) -> *mut DirectHandle_String_ { __get_pair_0::get_0296(__p) }
 
 #[inline]
 pub unsafe fn __Cr_get_0_iterator_bool_pair_iterator_bool_ref_610_48e62(
@@ -13568,9 +13529,6 @@ pub unsafe fn __Cr_get_0_iterator_bool_pair_iterator_bool_ref_610_61a0e(
 }
 
 #[inline]
-pub unsafe fn get_0_00ea(__p: *mut pair_968c) -> *mut WasmModuleSignatureStorage { __get_pair_0::get_295c(__p) }
-
-#[inline]
 pub unsafe fn get_1_bool_V_BigInt(__p: *mut pair_bool_V_BigInt) -> *mut V_BigInt {
     __get_pair_1::get_bool_V_BigInt(__p)
 }
@@ -13581,16 +13539,6 @@ pub unsafe fn get_1_bool_V_Smi(__p: *mut pair_bool_V_Smi) -> *mut V_Smi { __get_
 #[inline]
 pub unsafe fn get_1_bool_V_String_(__p: *mut pair_bool_V_String_) -> *mut V_String_ {
     __get_pair_1::get_bool_V_String_(__p)
-}
-
-#[inline]
-pub unsafe fn get_1_bool_V_Undefined(__p: *mut pair_bool_V_Undefined) -> *mut V_Undefined {
-    __get_pair_1::get_bool_V_Undefined(__p)
-}
-
-#[inline]
-pub unsafe fn get_1_bool_V_Number(__p: *mut pair_bool_V_Number) -> *mut V_Number {
-    __get_pair_1::get_bool_V_Number(__p)
 }
 
 #[inline]

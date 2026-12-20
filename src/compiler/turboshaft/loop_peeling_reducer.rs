@@ -190,8 +190,8 @@ impl LoopPeelingReducer_c5ed {
                 },
                 false,
                 false,
-            )
-        };
+            );
+        }
         if Assembler_GraphVisitor_9720::generating_unreachable_operations(Self::Asm(this)) {
             return true;
         }
@@ -207,8 +207,8 @@ impl LoopPeelingReducer_c5ed {
                 },
                 true,
                 true,
-            )
-        };
+            );
+        }
         true
     }
 

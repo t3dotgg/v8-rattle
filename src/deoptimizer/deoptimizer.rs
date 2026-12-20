@@ -51,7 +51,7 @@ use crate::src::codegen::x64::register_x64::{
 use crate::src::common::globals::{
     DeoptimizeKind, JSParameterCount, blocking_behavior, cached_tiering_decision, concurrency_mode, deoptimize_kind,
     garbage_collection_reason, kAcquireLoad, kFPOnStackSize, kJSArgcReceiverSlots, kMaxUInt32, kNoDeoptimizationId,
-    kNoSourcePosition, kPCOnStackSize, kStackLimitSlackForDeoptimizationInBytes, kSystemPointerSize, kZapValue,
+    kNoSourcePosition, kPCOnStackSize, kStackLimitSlackForDeoptimizationInBytes, kSystemPointerSize,
 };
 use crate::src::common::simd128::Simd128;
 use crate::src::compiler_dispatcher::optimizing_compile_dispatcher::OptimizingCompileDispatcher;
@@ -635,22 +635,21 @@ impl ActivationsFinder {
                         && GcSafeCode::marked_for_deoptimization(code.op_arrow())
                     {
                         // Obtain the trampoline to the deoptimizer call.
-                        let mut trampoline_pc: i32 = 0;
-                        if GcSafeCode::is_maglevved(code.op_arrow()) {
+                        let trampoline_pc: i32 = if GcSafeCode::is_maglevved(code.op_arrow()) {
                             let safepoint = MaglevSafepointTable::FindEntry_Isolate_ptr(
                                 isolate,
                                 code,
                                 StackFrame::pc(StackFrameIterator::frame(it)),
                             );
-                            trampoline_pc = safepoint.base.trampoline_pc();
+                            safepoint.base.trampoline_pc()
                         } else {
                             let pc = StackFrame::maybe_unauthenticated_pc(StackFrameIterator::frame(it));
                             rt::local!(table, SafepointTable);
                             SafepointTable::ctor_Isolate_ptr_usize_Tagged_GcSafeCode(table, isolate, pc, code);
                             let _table = rt::guard(table);
                             let safepoint: *mut SafepointEntry = SafepointTable::FindEntry_NoStackSlots(table, pc);
-                            trampoline_pc = (*safepoint).base.trampoline_pc();
-                        }
+                            (*safepoint).base.trampoline_pc()
+                        };
                         // TODO(saelo): currently we have to use full pointer comparison as
                         // builtin Code is still inside the sandbox while runtime-generated
                         // Code is in trusted space.
@@ -1563,27 +1562,24 @@ impl Deoptimizer {
                 }
                 LiftoffVarState::kRegister => {
                     if (*liftoff_iter.op_arrow()).is_gp_reg() {
-                        let mut reg_value = kZapValue as isize;
-                        match TranslatedValue::kind(value) {
+                        let reg_value: isize = match TranslatedValue::kind(value) {
                             TranslatedValue::kInt32 => {
                                 let _cmp = CmpEQImpl_ValueKind_ValueKind((*liftoff_iter.op_arrow()).kind(), kI32);
                                 rt::check!(_cmp, V8_Fatal, c"liftoff_iter->kind() == wasm::ValueKind::kI32");
                                 // Ensure that the upper half is zeroed out.
-                                reg_value = TranslatedValue::int32_value(value) as u32 as isize;
+                                TranslatedValue::int32_value(value) as u32 as isize
                             }
                             TranslatedValue::kTagged => {
                                 rt::check!((*liftoff_iter.op_arrow()).kind() == kRef || (*liftoff_iter.op_arrow()).kind() == kRefNull, V8_Fatal, c"liftoff_iter->kind() == wasm::ValueKind::kRef || liftoff_iter->kind() == wasm::ValueKind::kRefNull");
-                                reg_value = TranslatedValue::raw_literal(value).base.ptr() as isize;
+                                TranslatedValue::raw_literal(value).base.ptr() as isize
                             }
                             TranslatedValue::kInt64 => {
                                 let _cmp = CmpEQImpl_ValueKind_ValueKind((*liftoff_iter.op_arrow()).kind(), kI64);
                                 rt::check!(_cmp, V8_Fatal, c"liftoff_iter->kind() == wasm::ValueKind::kI64");
-                                reg_value = TranslatedValue::int64_value(value);
+                                TranslatedValue::int64_value(value)
                             }
-                            _ => {
-                                FatalNoSecurityImpact(*kUnimplementedCodeMessage.p(), rt::va!());
-                            }
-                        }
+                            _ => FatalNoSecurityImpact(*kUnimplementedCodeMessage.p(), rt::va!()),
+                        };
                         FrameDescription::SetRegister(
                             output_frame,
                             (*liftoff_iter.op_arrow()).reg().gp().base.code() as u32,
@@ -1647,7 +1643,7 @@ impl Deoptimizer {
                         );
                         rt::check!(_cmp, V8_Fatal, c"value.kind() == TranslatedValue::Kind::kInt32");
                         // Ensure that the upper half is zeroed out.
-                        let mut reg_value = TranslatedValue::int32_value(value) as u32 as isize;
+                        let reg_value = TranslatedValue::int32_value(value) as u32 as isize;
                         let reg: i8 = if int64_lowering_is_low {
                             (*liftoff_iter.op_arrow()).reg().low_gp().base.code()
                         } else {
@@ -2642,20 +2638,19 @@ impl Deoptimizer {
         // The function was mentioned explicitly in the BEGIN_FRAME.
         FrameWriter::PushTranslatedValue(&raw mut frame_writer, &raw const function_iterator, c"function".as_ptr());
         // Actual argument count.
-        let mut argc: i32 = 0;
-        if is_bottommost {
-            argc = (*this).actual_argument_count_;
+        let argc: i32 = if is_bottommost {
+            (*this).actual_argument_count_
         } else {
             let previous_frame_kind = TranslatedFrame::kind(SmallVector_TranslatedFrame_3::op_index(
                 TranslatedState::frames(&raw mut (*this).translated_state_),
                 frame_index.wrapping_sub(1) as usize,
             ));
-            argc = if previous_frame_kind == TranslatedFrame::kInlinedExtraArguments {
+            if previous_frame_kind == TranslatedFrame::kInlinedExtraArguments {
                 FrameDescription::parameter_count(*(*this).output_.offset(frame_index.wrapping_sub(1) as isize))
             } else {
                 parameters_count
-            };
-        }
+            }
+        };
         FrameWriter::PushRawValue(&raw mut frame_writer, argc as isize, c"actual argument count\n".as_ptr());
         // Set the bytecode array pointer.
         FrameWriter::PushRawObject(

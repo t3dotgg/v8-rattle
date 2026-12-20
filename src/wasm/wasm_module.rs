@@ -22,9 +22,9 @@ use crate::src::copies::lib::__algorithm::equal::equal_0429;
 use crate::src::copies::lib::__memory::unique_ptr::{unique_ptr_map_u32_NameMap, unique_ptr_map_u32_WireBytesRef};
 use crate::src::copies::lib::__optional::optional::{optional_CompilationPriority, optional_bool};
 use crate::src::copies::lib::__utility::pair::{
-    get_0_const_u32_FunctionTypeFeedback, get_0_const_u32_NameMap, get_1_const_u32_FunctionTypeFeedback,
-    get_1_const_u32_NameMap, make_pair_u32_ref_NameMap, make_pair_u32_ref_WireBytesRef_ref,
-    pair_const_u32_FunctionTypeFeedback, pair_const_u32_NameMap, pair_const_u32_WireBytesRef, pair_u32_NameMap,
+    get_1_const_u32_FunctionTypeFeedback, get_1_const_u32_NameMap, make_pair_u32_ref_NameMap,
+    make_pair_u32_ref_WireBytesRef_ref, pair_const_u32_FunctionTypeFeedback, pair_const_u32_NameMap,
+    pair_const_u32_WireBytesRef, pair_u32_NameMap,
 };
 use crate::src::copies::lib::__vector::vector::{
     vector_CanonicalTypeIndex, vector_CustomSectionOffset, vector_NameMap, vector_TypeDefinition,
@@ -585,19 +585,18 @@ pub unsafe fn GetTypeForMemory(
         NONE,
     );
     if max_size.base.base.base.base.base.__Cr_has_value_const_914d6() {
-        let mut max = DirectHandle_Numeric::new();
-        if address_type == address_type::kI32 {
-            max = DirectHandle_Numeric::new_Number(FactoryBase_Factory::NewNumberFromUint_0(
+        let max: DirectHandle_Numeric = if address_type == address_type::kI32 {
+            DirectHandle_Numeric::new_Number(FactoryBase_Factory::NewNumberFromUint_0(
                 factory as *mut FactoryBase_Factory,
                 *optional_usize::__Cr_op_deref_ab5e7(&raw mut max_size) as u32,
-            ));
+            ))
         } else {
-            max = DirectHandle_Numeric::new_BigInt(BigInt::FromUint64_Isolate(
+            DirectHandle_Numeric::new_BigInt(BigInt::FromUint64_Isolate(
                 isolate,
                 *optional_usize::__Cr_op_deref_ab5e7(&raw mut max_size),
                 allocation_type::kYoung,
-            ));
-        }
+            ))
+        };
         JSObject::AddProperty_DirectHandle_Name(
             isolate,
             object,
@@ -682,19 +681,18 @@ pub unsafe fn GetTypeForTable(
         NONE,
     );
     if max_size.base.base.base.base.base.__Cr_has_value_const_914d6() {
-        let mut max = DirectHandle_Numeric::new();
-        if address_type == address_type::kI32 {
-            max = DirectHandle_Numeric::new_Number(FactoryBase_Factory::NewNumberFromUint_0(
+        let max: DirectHandle_Numeric = if address_type == address_type::kI32 {
+            DirectHandle_Numeric::new_Number(FactoryBase_Factory::NewNumberFromUint_0(
                 factory as *mut FactoryBase_Factory,
                 *optional_usize::__Cr_op_deref_ab5e7(&raw mut max_size) as u32,
-            ));
+            ))
         } else {
-            max = DirectHandle_Numeric::new_BigInt(BigInt::FromUint64_Isolate(
+            DirectHandle_Numeric::new_BigInt(BigInt::FromUint64_Isolate(
                 isolate,
                 *optional_usize::__Cr_op_deref_ab5e7(&raw mut max_size),
                 allocation_type::kYoung,
-            ));
-        }
+            ))
+        };
         JSObject::AddProperty_DirectHandle_Name(
             isolate,
             object,
@@ -940,27 +938,14 @@ pub unsafe fn GetExports(isolate: *mut Isolate, module_object: DirectHandle_Wasm
     // Populate the result array.
     for index in 0..num_exports {
         let exp: *const WasmExport = vector_WasmExport::op_index(&raw const (*module).export_table, index as usize);
-        let mut export_kind = DirectHandle_String_::new();
-        match (*exp).kind {
-            kExternalFunction => {
-                export_kind = function_string;
-            }
-            kExternalTable => {
-                export_kind = table_string;
-            }
-            kExternalMemory => {
-                export_kind = memory_string;
-            }
-            kExternalGlobal => {
-                export_kind = global_string;
-            }
-            kExternalTag => {
-                export_kind = tag_string;
-            }
-            _ => {
-                rt::fatal!(V8_Fatal, c"unreachable code");
-            }
-        }
+        let export_kind: DirectHandle_String_ = match (*exp).kind {
+            kExternalFunction => function_string,
+            kExternalTable => table_string,
+            kExternalMemory => memory_string,
+            kExternalGlobal => global_string,
+            kExternalTag => tag_string,
+            _ => rt::fatal!(V8_Fatal, c"unreachable code"),
+        };
         let entry = DirectHandle_JSObject::new_JSObject(Factory::NewJSObject(
             factory,
             object_function,
@@ -1148,7 +1133,6 @@ impl IndirectNameMap {
             let end_2 = map_u32_NameMap::end(range_2);
             while op_ne___map_iterator_680d_ref(begin_2, end_2) {
                 let parts: *const pair_const_u32_NameMap = __map_iterator_680d::op_deref(&raw const begin_2);
-                let outer_index: *const u32 = get_0_const_u32_NameMap(parts);
                 let inner_map: *const NameMap = get_1_const_u32_NameMap(parts);
                 result = result.wrapping_add(NameMap::EstimateCurrentMemoryConsumption(inner_map));
                 __map_iterator_680d::op_inc(&raw mut begin_2);
@@ -1167,7 +1151,6 @@ impl TypeFeedbackStorage {
         let end_1 = unordered_map_u32_FunctionTypeFeedback::end_const(&raw const (*this).feedback_for_function);
         while !op_eq___hash_map_const_iterator_0c72_ref(begin_1, end_1) {
             let parts: *const pair_const_u32_FunctionTypeFeedback = begin_1.op_deref();
-            let func_idx: *const u32 = get_0_const_u32_FunctionTypeFeedback(parts);
             let feedback: *const FunctionTypeFeedback = get_1_const_u32_FunctionTypeFeedback(parts);
             result = result.wrapping_add(ContentSize_CallSiteFeedback(&raw const (*feedback).feedback_vector));
             result = result.wrapping_add(
@@ -1750,8 +1733,8 @@ impl IndirectNameMap {
             map_u32_NameMap::insert_pair_u32_NameMap_0((*this).map_.op_arrow(), {
                 make_pair_u32_ref_NameMap(t_1.p(), key, value);
                 t_1.live()
-            })
-        };
+            });
+        }
     }
 
     #[inline]
@@ -2711,7 +2694,6 @@ impl WasmModule {
 
     #[inline]
     pub unsafe fn type_(this: *const Self, index: ModuleTypeIndex) -> *const TypeDefinition {
-        let num_types = vector_TypeDefinition::size(&raw const (*this).types);
         vector_TypeDefinition::op_index_const(&raw const (*this).types, index.base.index as usize)
     }
 
@@ -2723,7 +2705,6 @@ impl WasmModule {
 
     #[inline]
     pub unsafe fn canonical_type_id(this: *const Self, index: ModuleTypeIndex) -> CanonicalTypeIndex {
-        let num_types = vector_CanonicalTypeIndex::size(&raw const (*this).isorecursive_canonical_type_ids);
         *vector_CanonicalTypeIndex::op_index_const(
             &raw const (*this).isorecursive_canonical_type_ids,
             index.base.index as usize,
@@ -2747,7 +2728,6 @@ impl WasmModule {
 
     #[inline]
     pub unsafe fn signature(this: *const Self, index: ModuleTypeIndex) -> *const FunctionSig {
-        let num_types = vector_TypeDefinition::size(&raw const (*this).types);
         (*vector_TypeDefinition::op_index_const(&raw const (*this).types, index.base.index as usize)).function_sig
     }
 
@@ -2760,7 +2740,6 @@ impl WasmModule {
 
     #[inline]
     pub unsafe fn cont_type(this: *const Self, index: ModuleTypeIndex) -> *const ContType {
-        let num_types = vector_TypeDefinition::size(&raw const (*this).types);
         *(*vector_TypeDefinition::op_index_const(&raw const (*this).types, index.base.index as usize)).cont_type()
     }
 
@@ -2778,7 +2757,6 @@ impl WasmModule {
 
     #[inline]
     pub unsafe fn struct_type(this: *const Self, index: ModuleTypeIndex) -> *const StructType {
-        let num_types = vector_TypeDefinition::size(&raw const (*this).types);
         *(*vector_TypeDefinition::op_index_const(&raw const (*this).types, index.base.index as usize)).struct_type()
     }
 
@@ -2791,13 +2769,11 @@ impl WasmModule {
 
     #[inline]
     pub unsafe fn array_type(this: *const Self, index: ModuleTypeIndex) -> *const ArrayType {
-        let num_types = vector_TypeDefinition::size(&raw const (*this).types);
         *(*vector_TypeDefinition::op_index_const(&raw const (*this).types, index.base.index as usize)).array_type()
     }
 
     #[inline]
     pub unsafe fn supertype(this: *const Self, index: ModuleTypeIndex) -> ModuleTypeIndex {
-        let num_types = vector_TypeDefinition::size(&raw const (*this).types);
         (*vector_TypeDefinition::op_index_const(&raw const (*this).types, index.base.index as usize)).supertype
     }
 

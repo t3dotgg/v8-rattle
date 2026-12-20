@@ -460,8 +460,8 @@ pub unsafe fn CapiFunction(
         rt::temp!(t_1, Val);
         Val::i32_(t_1.p(), offset.wrapping_add(Val::i32__const(vec_Val::op_index_const(args, 0))));
         let a_2 = t_1.live();
-        Val::op_assign(vec_Val::op_index(results, 0), a_2)
-    };
+        Val::op_assign(vec_Val::op_index(results, 0), a_2);
+    }
     unique_ptr_Trap_destroyer::new_destroyer_0_mutrtcvoid(std::ptr::null_mut::<rt::c_void>())
 }
 

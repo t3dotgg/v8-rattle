@@ -200,12 +200,12 @@ impl RegionAllocator {
         if size == 0 || size > (*this).whole_region_.base.size() {
             return Self::kAllocationFailure;
         }
-        let mut region: *mut RegionAllocator_Region = std::ptr::null_mut::<RegionAllocator_Region>();
-        if allocation_strategy == region_allocator_allocation_strategy::kFirstFit {
-            region = Self::FreeListFindRegion(this, size);
-        } else {
-            region = Self::FreeListFindLargestRegion(this, size);
-        }
+        let region: *mut RegionAllocator_Region =
+            if allocation_strategy == region_allocator_allocation_strategy::kFirstFit {
+                Self::FreeListFindRegion(this, size)
+            } else {
+                Self::FreeListFindLargestRegion(this, size)
+            };
         if region.is_null() {
             return Self::kAllocationFailure;
         }
@@ -324,13 +324,12 @@ impl RegionAllocator {
                 return hint;
             }
         }
-        let mut address: usize = 0;
-        if alignment <= Self::page_size(this) {
+        let address: usize = if alignment <= Self::page_size(this) {
             // TODO(chromium:1218005): Consider using randomized version here.
-            address = Self::AllocateRegion(this, size, region_allocator_allocation_strategy::kFirstFit);
+            Self::AllocateRegion(this, size, region_allocator_allocation_strategy::kFirstFit)
         } else {
-            address = Self::AllocateAlignedRegion(this, size, alignment);
-        }
+            Self::AllocateAlignedRegion(this, size, alignment)
+        };
         address
     }
 

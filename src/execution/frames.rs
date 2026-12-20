@@ -51,9 +51,7 @@ use crate::src::copies::lib::__algorithm::reverse::reverse_FrameSummary_ptr;
 use crate::src::copies::lib::__optional::optional::{
     optional_DisallowSandboxAccess, optional_Tagged_GcSafeCode, optional_Tagged_Object, optional_bool,
 };
-use crate::src::copies::lib::__utility::pair::{
-    get_0_WasmCode_ptr_2039, get_1_WasmCode_ptr_2e78, pair_Tagged_Code_i32, pair_Tagged_GcSafeCode_i32,
-};
+use crate::src::copies::lib::__utility::pair::{get_1_WasmCode_ptr_2e78, pair_Tagged_Code_i32, pair_Tagged_GcSafeCode_i32};
 use crate::src::copies::lib::__vector::vector::{
     vector_Handle_SharedFunctionInfo, vector_Tagged_SharedFunctionInfo, vector_WasmFunction,
 };
@@ -1150,20 +1148,19 @@ pub unsafe fn GetStateForFastCCallCallerFP(
 impl StackFrameIterator {
     pub unsafe fn Reset(this: *mut Self, top: *mut ThreadLocalTop) {
         let mut state = StackFrame_State::new();
-        let mut type_: StackFrame_Type = 0;
         let fast_c_call_caller_fp = IsolateData::fast_c_call_caller_fp(Isolate::isolate_data((*this).base.isolate_));
-        if fast_c_call_caller_fp != kNullAddress {
+        let type_: StackFrame_Type = if fast_c_call_caller_fp != kNullAddress {
             let caller_pc_address =
                 IsolateData::fast_c_call_caller_pc_address(Isolate::isolate_data((*this).base.isolate_));
-            type_ = GetStateForFastCCallCallerFP(
+            GetStateForFastCCallCallerFP(
                 this as *const StackFrameIteratorBase,
                 fast_c_call_caller_fp,
                 caller_pc_address,
                 &raw mut state,
-            );
+            )
         } else {
-            type_ = ExitFrame::GetStateForFramePointer(Isolate::c_entry_fp(top), &raw mut state);
-        }
+            ExitFrame::GetStateForFramePointer(Isolate::c_entry_fp(top), &raw mut state)
+        };
         (*this).base.wasm_stack_ = IsolateData::active_stack(Isolate::isolate_data((*this).base.isolate_));
         (*this).base.handler_ = StackHandler::FromAddress(Isolate::handler(top));
         StackFrameIteratorBase::SetNewFrame_State_ptr(this as *mut StackFrameIteratorBase, type_, &raw mut state);
@@ -1586,10 +1583,10 @@ impl StackFrameIteratorForProfiler {
         // TODO(jgruber): Clean this up.
         let mut state = StackFrame_State::new();
         state.is_profiler_entry_frame = true;
-        let mut type_: StackFrame_Type = 0;
         let top = Isolate::thread_local_top(isolate);
         let mut advance_frame: bool = true;
         let fast_c_fp = IsolateData::fast_c_call_caller_fp(Isolate::isolate_data(isolate));
+        let type_: StackFrame_Type;
         if fast_c_fp != kNullAddress {
             state.fp = fast_c_fp;
             state.sp = sp;
@@ -3624,22 +3621,21 @@ impl JavaScriptFrame {
 
     pub unsafe fn GetActiveCodeAndOffset(this: *const Self) -> tuple_Tagged_AbstractCode_i32 {
         let mut code_offset: i32 = 0;
-        let mut abstract_code = Tagged_AbstractCode::new();
-        if StackFrame::is_interpreted(this as *const StackFrame) {
+        let abstract_code: Tagged_AbstractCode = if StackFrame::is_interpreted(this as *const StackFrame) {
             let iframe = InterpretedFrame::internal_cast_StackFrame_ptr_fd9ee(this as *const StackFrame);
             code_offset = InterpretedFrame::GetBytecodeOffset(iframe);
-            abstract_code = Cast_AbstractCode_c297(
+            Cast_AbstractCode_c297(
                 UnoptimizedJSFrame::GetBytecodeArray(iframe as *const UnoptimizedJSFrame),
                 SourceLocation::CurrentIfDebug(),
-            );
+            )
         } else if StackFrame::is_baseline(this as *const StackFrame) {
             // TODO(pthier): AbstractCode should fully support Baseline code.
             let baseline_frame = BaselineFrame::internal_cast_StackFrame_ptr_15629(this as *const StackFrame);
             code_offset = BaselineFrame::GetBytecodeOffset(baseline_frame);
-            abstract_code = Cast_AbstractCode_c297(
+            Cast_AbstractCode_c297(
                 UnoptimizedJSFrame::GetBytecodeArray(baseline_frame as *const UnoptimizedJSFrame),
                 SourceLocation::CurrentIfDebug(),
-            );
+            )
         } else {
             let mut code = Tagged_Code::new();
             let mut pc_offset: i32 = -1;
@@ -3648,8 +3644,8 @@ impl JavaScriptFrame {
                 &mut tie_Tagged_Code_i32(&raw mut code, &raw mut pc_offset),
                 &raw mut t_2,
             );
-            abstract_code = Cast_AbstractCode_Code_Tagged(code, SourceLocation::CurrentIfDebug());
-        }
+            Cast_AbstractCode_Code_Tagged(code, SourceLocation::CurrentIfDebug())
+        };
         tuple_Tagged_AbstractCode_i32::new_7bfd(abstract_code, code_offset)
     }
 }
@@ -3861,7 +3857,7 @@ impl CommonFrameWithJSLinkage {
 
     pub unsafe fn ComputeParametersCount(this: *const Self) -> u32 {
         // Use the (trusted) parameter count from the Bytecode or Code object.
-        let mut parameter_count: u32 = 0;
+        let parameter_count: u32;
         if StackFrame::is_unoptimized_js(this as *const StackFrame) {
             parameter_count = BytecodeArray::parameter_count_without_receiver(
                 UnoptimizedJSFrame::GetBytecodeArray(UnoptimizedJSFrame::internal_cast_StackFrame_ptr_f1ff1(
@@ -4464,7 +4460,7 @@ impl OptimizedJSFrame {
             if Code::is_maglevved(code.op_arrow().op_arrow().op_arrow())
                 || !*AllowAllocation::to_bool_ref(&raw const allow_allocation)
             {
-                let mut abstract_code = DirectHandle_AbstractCode::new_Tagged_AbstractCode(
+                let mut abstract_code = DirectHandle_AbstractCode::new(
                     Cast_AbstractCode_c297(
                         SharedFunctionInfo::GetBytecodeArray_Isolate(
                             JSFunction::shared(JavaScriptFrame::function(this as *const JavaScriptFrame).op_arrow())
@@ -4568,8 +4564,8 @@ impl OptimizedJSFrame {
                     needs_full_walk = true;
                     break;
                 }
-                let mut abstract_code = Tagged_AbstractCode::new();
-                let mut code_offset: i32 = 0;
+                let abstract_code: Tagged_AbstractCode;
+                let code_offset: i32;
                 if is_builtin_cont {
                     code_offset = 0;
                     abstract_code = Cast_AbstractCode_Code_Tagged(
@@ -4671,8 +4667,7 @@ impl OptimizedJSFrame {
                 // calling GetValue() allocates.
                 let receiver_obj =
                     TranslatedValue::GetRawValue(TranslatedFrame_iterator::op_arrow(&raw mut translated_values));
-                let mut receiver = DirectHandle_Object::new();
-                if receiver_obj.base.op_eq_1_usize(
+                let receiver: DirectHandle_Object = if receiver_obj.base.op_eq_1_usize(
                     ReadOnlyRoots::new_Isolate_ptr(StackFrame::isolate(this as *const StackFrame))
                         .arguments_marker()
                         .base
@@ -4685,19 +4680,20 @@ impl OptimizedJSFrame {
                     // as receiver instead even though it is off. `never_allocate` is
                     // currently only used for OOM stacks, where we don't even emit the
                     // receiver but want to see as many stack frames as possible.
-                    receiver = DirectHandle_Object::new_Undefined(FactoryBase_Factory::undefined_value(
-                        Isolate::factory(StackFrame::isolate(this as *const StackFrame)) as *mut FactoryBase_Factory,
-                    ));
+                    DirectHandle_Object::new_Undefined(FactoryBase_Factory::undefined_value(Isolate::factory(
+                        StackFrame::isolate(this as *const StackFrame),
+                    )
+                        as *mut FactoryBase_Factory))
                 } else {
-                    receiver = DirectHandle_Object::new_Object(TranslatedValue::GetValue(
-                        TranslatedFrame_iterator::op_arrow(&raw mut translated_values),
-                    ));
-                }
+                    DirectHandle_Object::new_Object(TranslatedValue::GetValue(TranslatedFrame_iterator::op_arrow(
+                        &raw mut translated_values,
+                    )))
+                };
                 TranslatedFrame_iterator::op_post_inc(&raw mut translated_values, 0);
                 // Determine the underlying code object and the position within it from
                 // the translation corresponding to the frame type in question.
-                let mut abstract_code = DirectHandle_AbstractCode::new();
-                let mut code_offset: u32 = 0;
+                let abstract_code: DirectHandle_AbstractCode;
+                let code_offset: u32;
                 if TranslatedFrame::IsJavaScriptBuiltinContinuationFrame(TranslatedFrame::kind(it)) {
                     code_offset = 0;
                     abstract_code = DirectHandle_AbstractCode::new_AbstractCode(Cast_AbstractCode_Code_Handle(
@@ -5017,7 +5013,7 @@ impl UnoptimizedJSFrame {
     }
 
     pub unsafe fn Summarize(ret: *mut FrameSummaries, this: *const Self, allow_allocation: AllowAllocation) {
-        let abstract_code = DirectHandle_AbstractCode::new_Tagged_AbstractCode(
+        let abstract_code = DirectHandle_AbstractCode::new(
             Cast_AbstractCode_c297(Self::GetBytecodeArray(this), SourceLocation::CurrentIfDebug()),
             StackFrame::isolate(this as *const StackFrame),
         );
@@ -5417,7 +5413,6 @@ impl WasmDebugBreakFrame {
             StackFrame::isolate(this as *const StackFrame),
             CommonFrame::caller_pc(this as *const CommonFrame),
         );
-        let code: *mut *mut WasmCode = get_0_WasmCode_ptr_2039(&raw mut parts);
         let safepoint_entry: *mut SafepointEntry = get_1_WasmCode_ptr_2e78(&raw mut parts);
         if !(*safepoint_entry).base.is_initialized() {
             return;
@@ -6186,9 +6181,6 @@ pub struct StackHandler {
     pub _empty: u8,
 }
 
-pub static StackFrame_TYPE_INFO: rt::Const<rt::TypeInfo> =
-    rt::Const::new(rt::TypeInfo::new(c"N2v88internal10StackFrameE"));
-
 // Abstract base class for all stack frames.
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -6213,7 +6205,7 @@ pub struct StackFrame {
 
 pub static StackFrame_VTABLE: rt::Const<(rt::VTable<StackFrame_vtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: StackFrame_TYPE_INFO.p(),
+    type_info: std::ptr::null(),
     slots: StackFrame_vtable {
         type_: |p0| rt::pure_virtual(),
         unchecked_code: |p0| rt::pure_virtual(),

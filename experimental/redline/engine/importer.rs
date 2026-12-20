@@ -286,8 +286,8 @@ pub unsafe fn ImportSource(
         {
             rt::temp!(t_1, string);
             ParseError::ToString(t_1.p(), parse_error);
-            string::__Cr_op_assign_string_ref_7549b(error, t_1.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(error, t_1.live());
+        }
         return unique_ptr_Tree::new_default_delete_Tree_0_mutrtcvoid(std::ptr::null_mut::<rt::c_void>());
     }
     InlineLoads(tree.get(), path, options, 0, info);

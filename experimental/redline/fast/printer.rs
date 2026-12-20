@@ -1738,15 +1738,15 @@ pub unsafe fn QuoteJsString(ret: *mut string, value: string_view) {
                     {
                         rt::temp!(t_1, string);
                         StringPrintf(t_1.p(), c"\\x%02X".as_ptr(), rt::va!(c));
-                        string::op_add_assign_string_ref(ret, t_1.live())
-                    };
+                        string::op_add_assign_string_ref(ret, t_1.live());
+                    }
                 } else if c >= 0xD800 && c <= 0xDFFF {
                     // Lone surrogate (WTF-8): must be escaped.
                     {
                         rt::temp!(t_2, string);
                         StringPrintf(t_2.p(), c"\\u%04X".as_ptr(), rt::va!(c));
-                        string::op_add_assign_string_ref(ret, t_2.live())
-                    };
+                        string::op_add_assign_string_ref(ret, t_2.live());
+                    }
                 } else if c < 0x80 {
                     string::push_back(ret, c as i8);
                 } else if c == 0xFFFD && length == 1 {
@@ -1754,8 +1754,8 @@ pub unsafe fn QuoteJsString(ret: *mut string, value: string_view) {
                     {
                         rt::temp!(t_3, string);
                         StringPrintf(t_3.p(), c"\\x%02X".as_ptr(), rt::va!(*value.__Cr_op_index_usize_const_fff00(pos.wrapping_sub(1)) as u8 as u32));
-                        string::op_add_assign_string_ref(ret, t_3.live())
-                    };
+                        string::op_add_assign_string_ref(ret, t_3.live());
+                    }
                 } else {
                     AppendUtf8(ret, c);
                 }

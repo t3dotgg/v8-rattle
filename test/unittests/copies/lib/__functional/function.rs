@@ -13153,10 +13153,7 @@ impl __function___policy_func_fn_0d5fa {
     }
 
     #[inline]
-    pub unsafe fn __function___call_func_Lambda___policy_storage_ptr_450_5d721(__buf: *const __policy_storage) {
-        let func =
-            *(*__buf).__large() as *mut CrossThreadPersistentTest_RetainStronglyOnDifferentThread_Test_TestBody_Lambda;
-    }
+    pub unsafe fn __function___call_func_Lambda___policy_storage_ptr_450_5d721(__buf: *const __policy_storage) {}
 
     #[inline]
     pub unsafe fn __function___call_func_Lambda___policy_storage_ptr_450_f45cf(__buf: *const __policy_storage) {
@@ -20543,7 +20540,6 @@ impl __function___policy_func_fn_0d5fa {
             let p_1 = &raw mut (*this).__buf_.__small
                 as *mut CrossThreadPersistentTest_RetainStronglyOnDifferentThread_Test_TestBody_Lambda;
             CrossThreadPersistentTest_RetainStronglyOnDifferentThread_Test_TestBody_Lambda::internal_ctor_Lambda_ref_1ae7a(p_1, __f);
-            p_1;
         } else {
             let p_2 = rt::operator_new(size_of::<
                 CrossThreadPersistentTest_RetainStronglyOnDifferentThread_Test_TestBody_Lambda,
@@ -20572,7 +20568,6 @@ impl __function___policy_func_fn_0d5fa {
             let p_1 = &raw mut (*this).__buf_.__small
                 as *mut CrossThreadPersistentTest_RetainWeaklyOnDifferentThread_Test_TestBody_Lambda;
             CrossThreadPersistentTest_RetainWeaklyOnDifferentThread_Test_TestBody_Lambda::internal_ctor_Lambda_ref_a84e0(p_1, __f);
-            p_1;
         } else {
             let p_2 = rt::operator_new(size_of::<
                 CrossThreadPersistentTest_RetainWeaklyOnDifferentThread_Test_TestBody_Lambda,

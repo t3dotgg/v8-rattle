@@ -2269,7 +2269,7 @@ impl MarkCompactCollector_SharedHeapObjectVisitor {
         object: Tagged_Object,
     ) {
         let mut heap_object = Tagged_HeapObject::new();
-        if !object.base.GetHeapObject_Tagged_HeapObject_ptr(&raw mut heap_object) {
+        if !object.base.GetHeapObject_Tagged_HeapObject_ptr_const(&raw mut heap_object) {
             return;
         }
         if !HeapLayout::InWritableSharedSpace(heap_object) {
@@ -3176,7 +3176,6 @@ impl RecordMigratedSlotVisitor {
         if !MemoryChunk::IsEvacuationCandidate(value_chunk) {
             return;
         }
-        let host_chunk = MemoryChunk::FromHeapObject_InstructionStream(host);
         let info = MarkCompactCollector::ProcessRelocInfo(host, rinfo, value);
         // Access to TypeSlots need to be protected, since LocalHeaps might
         // publish code in the background thread.
@@ -3634,14 +3633,14 @@ impl EvacuateVisitorBase {
         // GCMole suppression: TryEvacuateObject runs inside GC compaction and
         // cannot trigger re-entrant GC.
         let map = HeapObject::map(object.op_arrow());
-        let mut allocation = AllocationResult::new();
-        if target_space == OLD_SPACE && Self::ShouldPromoteIntoSharedHeap(this, map) {
+        let allocation: AllocationResult = if target_space == OLD_SPACE && Self::ShouldPromoteIntoSharedHeap(this, map)
+        {
             let alignment = HeapObject::RequiredAlignment_AllocationSpace(SHARED_SPACE, map);
-            allocation = EvacuationAllocator::Allocate((*this).local_allocator_, SHARED_SPACE, size, alignment);
+            EvacuationAllocator::Allocate((*this).local_allocator_, SHARED_SPACE, size, alignment)
         } else {
             let alignment = HeapObject::RequiredAlignment_AllocationSpace(target_space, map);
-            allocation = EvacuationAllocator::Allocate((*this).local_allocator_, target_space, size, alignment);
-        }
+            EvacuationAllocator::Allocate((*this).local_allocator_, target_space, size, alignment)
+        };
         if allocation.To_HeapObject(target_object) {
             Self::MigrateObject(this, *target_object, object, size, target_space);
             return true;
@@ -4906,15 +4905,13 @@ impl MarkCompactCollector {
                         }
                         let age: i32 =
                             WeakArrayList::Get(retained_maps.op_arrow(), i.wrapping_add(1)).base.ToSmi().value();
-                        let mut new_age: i32 = 0;
                         let map = Cast_Map_HeapObject_Tagged(map_heap_object, SourceLocation::CurrentIfDebug());
-                        if should_retain_maps
+                        let new_age: i32 = if should_retain_maps
                             && MarkingHelper::IsUnmarkedAndNotAlwaysLive_MarkingState(
                                 (*this).heap_,
                                 (*this).marking_state_,
                                 map.base,
-                            )
-                        {
+                            ) {
                             if ShouldRetainMap((*this).heap_, (*this).marking_state_, map, age) {
                                 if MarkingHelper::ShouldMarkObject((*this).heap_, map.base).to_bool() {
                                     MarkingHelper::TryMarkAndPush_MarkingState(
@@ -4926,10 +4923,10 @@ impl MarkCompactCollector {
                                     );
                                 }
                             }
-                            new_age = if age > 0 { age.wrapping_sub(1) } else { 0 };
+                            if age > 0 { age.wrapping_sub(1) } else { 0 }
                         } else {
-                            new_age = (*v8_flags.p()).retain_maps_for_n_gc.to_i32();
-                        }
+                            (*v8_flags.p()).retain_maps_for_n_gc.to_i32()
+                        };
                         // Compact the array and update the age.
                         if new_age != age {
                             WeakArrayList::Set(retained_maps.op_arrow(), i.wrapping_add(1), Smi::FromInt(new_age));
@@ -5189,7 +5186,7 @@ impl ParallelClearingJob {
     // v8::JobTask overrides.
     #[inline]
     pub unsafe fn Run(this: *mut Self, delegate: *mut JobDelegate) {
-        let mut item = std::ptr::null_mut::<ParallelItem>();
+        let item: *mut ParallelItem;
         {
             let _guard = rt::scoped(MutexGuard::new(&raw mut (*this).ready_items_mutex_));
             if vector_ParallelItem_ptr::empty(&raw const (*this).ready_items_) {
@@ -5401,7 +5398,7 @@ impl MarkCompactCollector {
             for chunk in 0..chunk_count {
                 let start: i32 = chunk.wrapping_mul(chunk_size);
                 let end: i32 = capacity.min(start.wrapping_add(chunk_size));
-                let item: *mut ParallelItem = {
+                {
                     rt::temp!(t_2, __Cr_function_fn_06830);
                     rt::temp!(t_1, ParallelItemBuilder);
                     MakeParallelItem(t_1.p(), c"ClearStringTable".as_ptr(), {
@@ -5417,8 +5414,8 @@ impl MarkCompactCollector {
                         );
                         t_2.live()
                     });
-                    ParallelItemBuilder::Enqueue(t_1.live(), &raw const parallel_clearing_job)
-                };
+                    ParallelItemBuilder::Enqueue(t_1.live(), &raw const parallel_clearing_job);
+                }
             }
         }
         let clear_external_string_table: *mut ParallelItem = {
@@ -5485,8 +5482,8 @@ impl MarkCompactCollector {
             ParallelItemBuilder::Enqueue(
                 ParallelItemBuilder::DependsOn(t_11.live(), mark_dependent_code_for_deopt, true),
                 &raw const parallel_clearing_job,
-            )
-        };
+            );
+        }
         // TODO(olivf, 42204201): If we make the bytecode accessible from the dispatch
         // table this could also be implemented during JSDispatchTable::Sweep.
         {
@@ -5499,8 +5496,8 @@ impl MarkCompactCollector {
                 );
                 t_14.live()
             });
-            ParallelItemBuilder::Enqueue(t_13.live(), &raw const parallel_clearing_job)
-        };
+            ParallelItemBuilder::Enqueue(t_13.live(), &raw const parallel_clearing_job);
+        }
         let process_all_weak_references: *mut ParallelItem = {
             rt::temp!(t_16, __Cr_function_fn_06830);
             rt::temp!(t_15, ParallelItemBuilder);
@@ -5525,7 +5522,7 @@ impl MarkCompactCollector {
             });
             ParallelItemBuilder::Enqueue(t_17.live(), &raw const parallel_clearing_job)
         };
-        let item: *mut ParallelItem = {
+        {
             rt::temp!(t_20, __Cr_function_fn_06830);
             rt::temp!(t_19, ParallelItemBuilder);
             MakeParallelItem(t_19.p(), c"ClearTrivialWeakRefs".as_ptr(), {
@@ -5546,9 +5543,9 @@ impl MarkCompactCollector {
                     true,
                 ),
                 &raw const parallel_clearing_job,
-            )
-        };
-        let item: *mut ParallelItem = {
+            );
+        }
+        {
             rt::temp!(t_22, __Cr_function_fn_06830);
             rt::temp!(t_21, ParallelItemBuilder);
             MakeParallelItem(t_21.p(), c"ClearTrustedWeakRefs".as_ptr(), {
@@ -5569,9 +5566,9 @@ impl MarkCompactCollector {
                     true,
                 ),
                 &raw const parallel_clearing_job,
-            )
-        };
-        let item: *mut ParallelItem = {
+            );
+        }
+        {
             rt::temp!(t_24, __Cr_function_fn_06830);
             rt::temp!(t_23, ParallelItemBuilder);
             MakeParallelItem(t_23.p(), c"ClearNonTrivialWeakRefs".as_ptr(), {
@@ -5592,8 +5589,8 @@ impl MarkCompactCollector {
                     true,
                 ),
                 &raw const parallel_clearing_job,
-            )
-        };
+            );
+        }
         {
             rt::temp!(t_26, __Cr_function_fn_06830);
             rt::temp!(t_25, ParallelItemBuilder);
@@ -5611,8 +5608,8 @@ impl MarkCompactCollector {
                     true,
                 ),
                 &raw const parallel_clearing_job,
-            )
-        };
+            );
+        }
         {
             rt::temp!(t_28, __Cr_function_fn_06830);
             rt::temp!(t_27, ParallelItemBuilder);
@@ -5626,8 +5623,8 @@ impl MarkCompactCollector {
             ParallelItemBuilder::Enqueue(
                 ParallelItemBuilder::DependsOn(t_27.live(), process_old_code_candidates_item, true),
                 &raw const parallel_clearing_job,
-            )
-        };
+            );
+        }
         {
             rt::temp!(t_30, __Cr_function_fn_06830);
             rt::temp!(t_29, ParallelItemBuilder);
@@ -5638,8 +5635,8 @@ impl MarkCompactCollector {
                 );
                 t_30.live()
             });
-            ParallelItemBuilder::Enqueue(t_29.live(), &raw const parallel_clearing_job)
-        };
+            ParallelItemBuilder::Enqueue(t_29.live(), &raw const parallel_clearing_job);
+        }
         {
             rt::temp!(t_32, __Cr_function_fn_06830);
             rt::temp!(t_31, ParallelItemBuilder);
@@ -5650,8 +5647,8 @@ impl MarkCompactCollector {
                 );
                 t_32.live()
             });
-            ParallelItemBuilder::Enqueue(t_31.live(), &raw const parallel_clearing_job)
-        };
+            ParallelItemBuilder::Enqueue(t_31.live(), &raw const parallel_clearing_job);
+        }
         {
             rt::temp!(t_34, __Cr_function_fn_06830);
             rt::temp!(t_33, ParallelItemBuilder);
@@ -5665,8 +5662,8 @@ impl MarkCompactCollector {
             ParallelItemBuilder::Enqueue(
                 ParallelItemBuilder::DependsOn(t_33.live(), process_all_weak_references, true),
                 &raw const parallel_clearing_job,
-            )
-        };
+            );
+        }
         if (*v8_flags.p()).print_gc_clearing_dependency_graph.to_bool() {
             ParallelClearingJob::DumpGraph(parallel_clearing_job.op_arrow());
         }
@@ -6520,14 +6517,13 @@ impl MarkCompactCollector {
                     UPDATE_WRITE_BARRIER,
                 );
             }
-            let mut is_bytecode_live = false;
-            if (*v8_flags.p()).flush_baseline_code.to_bool()
+            let is_bytecode_live: bool = if (*v8_flags.p()).flush_baseline_code.to_bool()
                 && SharedFunctionInfo::HasBaselineCode(flushing_candidate.op_arrow())
             {
-                is_bytecode_live = Self::ProcessOldBaselineSFI(this, flushing_candidate);
+                Self::ProcessOldBaselineSFI(this, flushing_candidate)
             } else {
-                is_bytecode_live = Self::ProcessOldBytecodeSFI(this, flushing_candidate);
-            }
+                Self::ProcessOldBytecodeSFI(this, flushing_candidate)
+            };
             if !is_bytecode_live {
                 number_of_flushed_sfis = number_of_flushed_sfis.wrapping_add(1);
             }
@@ -6690,7 +6686,6 @@ impl MarkCompactCollector {
     pub unsafe fn ClearFullMapTransitions(this: *mut Self) {
         let mut array = Tagged_TransitionArray::new();
         let isolate = Heap::isolate((*this).heap_);
-        let roots = ReadOnlyRoots::new_Isolate_ptr(isolate);
         while Worklist_Tagged_TransitionArray_64_Local::Pop(
             &raw mut (*Self::local_weak_objects(this)).transition_arrays_local,
             &raw mut array,
@@ -6735,7 +6730,6 @@ impl MarkCompactCollector {
         transitions: Tagged_TransitionArray,
         num_transitions: i32,
     ) -> bool {
-        let roots = ReadOnlyRoots::new_Isolate_ptr(Heap::isolate((*this).heap_));
         for i in 0..num_transitions {
             let raw_target = TransitionArray::GetRawTarget(transitions.op_arrow(), i);
             if raw_target.base.IsSmi() {
@@ -6761,7 +6755,6 @@ impl MarkCompactCollector {
         if !Self::TransitionArrayNeedsCompaction(this, transitions, num_transitions) {
             return false;
         }
-        let roots = ReadOnlyRoots::new_Isolate_ptr(Heap::isolate((*this).heap_));
         let mut descriptors_owner_died: bool = false;
         let mut transition_index: i32 = 0;
         // Compact all live transitions to the left.
@@ -7187,8 +7180,8 @@ impl MarkCompactCollector {
     ) -> MarkCompactCollector_RecordRelocSlotInfo {
         let mut result = rt::room!(MarkCompactCollector_RecordRelocSlotInfo);
         let rmode = RelocInfo::rmode(rinfo);
-        let mut addr: usize = 0;
-        let mut slot_type: SlotType = 0;
+        let addr: usize;
+        let slot_type: SlotType;
         if RelocInfo::IsInConstantPool(rinfo) {
             addr = RelocInfo::constant_pool_entry_address(rinfo);
             if RelocInfo::IsCodeTargetMode(rmode) {
@@ -7635,7 +7628,7 @@ pub unsafe fn UpdateOldToSharedSlot_ProtectedPointerSlot(
 pub unsafe fn UpdateStrongSlot_CompressedObjectSlot(cage_base: PtrComprCageBase, slot: CompressedObjectSlot) {
     let obj: Tagged_Object = slot.Relaxed_Load_PtrComprCageBase(cage_base);
     let mut heap_obj = Tagged_HeapObject::new();
-    if obj.base.GetHeapObject_Tagged_HeapObject_ptr(&raw mut heap_obj) {
+    if obj.base.GetHeapObject_Tagged_HeapObject_ptr_const(&raw mut heap_obj) {
         UpdateSlot_1_CompressedObjectSlot(cage_base, slot, heap_obj);
     }
 }
@@ -7653,7 +7646,7 @@ pub unsafe fn UpdateStrongSlot_FullMaybeObjectSlot(cage_base: PtrComprCageBase, 
 pub unsafe fn UpdateStrongSlot_FullObjectSlot(cage_base: PtrComprCageBase, slot: FullObjectSlot) {
     let obj: Tagged_Object = slot.Relaxed_Load_PtrComprCageBase(cage_base);
     let mut heap_obj = Tagged_HeapObject::new();
-    if obj.base.GetHeapObject_Tagged_HeapObject_ptr(&raw mut heap_obj) {
+    if obj.base.GetHeapObject_Tagged_HeapObject_ptr_const(&raw mut heap_obj) {
         UpdateSlot_1_FullObjectSlot(cage_base, slot, heap_obj);
     }
 }
@@ -7662,7 +7655,7 @@ pub unsafe fn UpdateStrongSlot_FullObjectSlot(cage_base: PtrComprCageBase, slot:
 pub unsafe fn UpdateStrongSlot_OffHeapObjectSlot(cage_base: PtrComprCageBase, slot: OffHeapObjectSlot) {
     let obj: Tagged_Object = slot.base.Relaxed_Load(cage_base);
     let mut heap_obj = Tagged_HeapObject::new();
-    if obj.base.GetHeapObject_Tagged_HeapObject_ptr(&raw mut heap_obj) {
+    if obj.base.GetHeapObject_Tagged_HeapObject_ptr_const(&raw mut heap_obj) {
         UpdateSlot_1_OffHeapObjectSlot(cage_base, slot, heap_obj);
     }
 }
@@ -7671,7 +7664,7 @@ pub unsafe fn UpdateStrongSlot_OffHeapObjectSlot(cage_base: PtrComprCageBase, sl
 pub unsafe fn UpdateStrongSlot_f20c(cage_base: PtrComprCageBase, slot: WriteProtectedSlot_ProtectedPointerSlot) {
     let obj: Tagged_Object = slot.Relaxed_Load(cage_base);
     let mut heap_obj = Tagged_HeapObject::new();
-    if obj.base.GetHeapObject_Tagged_HeapObject_ptr(&raw mut heap_obj) {
+    if obj.base.GetHeapObject_Tagged_HeapObject_ptr_const(&raw mut heap_obj) {
         UpdateSlot_1_f33f(cage_base, slot, heap_obj);
     }
 }
@@ -7699,7 +7692,7 @@ pub unsafe fn UpdateStrongCodeSlot(
 ) {
     let obj: Tagged_Object = slot.base.Relaxed_Load_PtrComprCageBase(code_cage_base);
     let mut heap_obj = Tagged_HeapObject::new();
-    if obj.base.GetHeapObject_Tagged_HeapObject_ptr(&raw mut heap_obj) {
+    if obj.base.GetHeapObject_Tagged_HeapObject_ptr_const(&raw mut heap_obj) {
         UpdateSlot_1_InstructionStreamSlot(cage_base, slot, heap_obj);
         let code = TrustedCast_Code_HeapObject_Tagged(
             HeapObject::FromAddress(slot.base.base.address().wrapping_sub(Code::kInstructionStreamOffset as usize)),
@@ -8300,11 +8293,10 @@ impl Evacuator {
     pub unsafe fn EvacuatePage(this: *mut Self, page: *mut MutablePage) {
         let saved_live_bytes = MutablePage::live_bytes(page) as isize;
         let mut evacuation_time: f64 = 0.0;
-        let mut success: bool = false;
-        {
+        let success: bool = {
             let _timed_scope = rt::scoped(TimedScope::new(&raw mut evacuation_time));
-            success = Self::RawEvacuatePage(this, page);
-        }
+            Self::RawEvacuatePage(this, page)
+        };
         Self::ReportCompactionProgress(this, evacuation_time, saved_live_bytes);
         if (*v8_flags.p()).trace_evacuation.to_bool() {
             let chunk = BasePage::Chunk(page as *mut BasePage);
@@ -8393,7 +8385,7 @@ impl LiveObjectVisitor {
             let mut parts = LiveObjectRange_0_iterator::op_deref(&raw mut begin_1);
             let object: *mut Tagged_HeapObject = get_0_4e2f(&raw mut parts);
             let size: *mut SafeHeapObjectSize = get_1_d657(&raw mut parts);
-            let success = EvacuateNewToOldSpacePageVisitor::Visit(visitor, *object, *size);
+            EvacuateNewToOldSpacePageVisitor::Visit(visitor, *object, *size);
             LiveObjectRange_0_iterator::op_inc(&raw mut begin_1);
         }
     }
@@ -8409,7 +8401,7 @@ impl LiveObjectVisitor {
             let mut parts = LiveObjectRange_0_iterator::op_deref(&raw mut begin_1);
             let object: *mut Tagged_HeapObject = get_0_4e2f(&raw mut parts);
             let size: *mut SafeHeapObjectSize = get_1_d657(&raw mut parts);
-            let success = EvacuateRecordOnlyVisitor::Visit(visitor, *object, *size);
+            EvacuateRecordOnlyVisitor::Visit(visitor, *object, *size);
             LiveObjectRange_0_iterator::op_inc(&raw mut begin_1);
         }
     }
@@ -8442,7 +8434,7 @@ impl Evacuator {
                 if BasePage::is_large(page as *const BasePage) {
                     let object =
                         LargePage::GetObject(SbxCast_LargePage_MutablePage(page, SourceLocation::CurrentIfDebug()));
-                    let success = EvacuateNewToOldSpacePageVisitor::Visit(
+                    EvacuateNewToOldSpacePageVisitor::Visit(
                         &raw mut (*this).new_to_old_page_visitor_,
                         object,
                         SafeHeapObjectSize::base_new_u32_ref_d5f9d(HeapObject::Size(object.op_arrow()) as u32),
@@ -10970,14 +10962,13 @@ impl MarkCompactCollector {
         let delay_freeing = ShouldDelayFreeingEmptyPages(space);
         let add_to_pool: bool =
             (*v8_flags.p()).large_page_pool.to_bool() && BaseSpace::identity(space as *const BaseSpace) == NEW_LO_SPACE;
-        let mut free_mode: MemoryAllocator_FreeMode = 0;
-        if add_to_pool {
-            free_mode = memory_allocator_free_mode::kDelayThenPool;
+        let free_mode: MemoryAllocator_FreeMode = if add_to_pool {
+            memory_allocator_free_mode::kDelayThenPool
         } else if delay_freeing {
-            free_mode = memory_allocator_free_mode::kDelayThenRelease;
+            memory_allocator_free_mode::kDelayThenRelease
         } else {
-            free_mode = memory_allocator_free_mode::kImmediately;
-        }
+            memory_allocator_free_mode::kImmediately
+        };
         let mut it = LargeObjectSpace::begin(space);
         while it.op_ne(LargeObjectSpace::end(space)) {
             let current = LargePageIterator::op_deref(&mut LargePageIterator::op_post_inc(&raw mut it, 0));

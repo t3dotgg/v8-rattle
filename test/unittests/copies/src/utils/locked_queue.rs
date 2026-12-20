@@ -72,7 +72,7 @@ impl LockedQueue_i32 {
 
     #[inline]
     pub unsafe fn Dequeue(this: *mut Self, record: *mut i32) -> bool {
-        let mut old_head: *mut LockedQueue_i32_Node = std::ptr::null_mut::<LockedQueue_i32_Node>();
+        let old_head: *mut LockedQueue_i32_Node;
         {
             let _guard = rt::scoped(MutexGuard::new(&raw mut (*this).head_mutex_));
             old_head = (*this).head_;
@@ -82,7 +82,7 @@ impl LockedQueue_i32 {
             }
             *record = (*next_node).value;
             (*this).head_ = next_node;
-            let old_size = __atomic_base_usize_1::fetch_sub(&raw mut (*this).size_.base, 1, memory_order_seq_cst);
+            __atomic_base_usize_1::fetch_sub(&raw mut (*this).size_.base, 1, memory_order_seq_cst);
         }
         if !old_head.is_null() {
             Malloced::op_delete(old_head as *mut rt::c_void);

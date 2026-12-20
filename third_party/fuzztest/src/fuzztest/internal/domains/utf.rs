@@ -37,8 +37,8 @@ pub unsafe fn EncodeAsUTF8(ret: *mut string, code_points: *const vector_i32) {
                     runetochar(&raw mut buf as *mut i8, &raw const c) as usize,
                     rt::zeroed!(allocator_i8),
                 );
-                string::append_string_ref(ret, t_1.live())
-            };
+                string::append_string_ref(ret, t_1.live());
+            }
         } else {
             string::append_i8_ptr_usize(ret, EncodeAsUTF8_ReplacementChars.p() as *const i8, size_of::<[i8; 3]>());
         }

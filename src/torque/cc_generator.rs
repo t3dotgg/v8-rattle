@@ -94,8 +94,8 @@ impl CCGenerator {
             {
                 rt::temp!(t_1, Stack_string);
                 rt::ok!(Self::EmitBlock(t_1.p(), this, block));
-                t_1.live()
-            };
+                t_1.live();
+            }
         }
         *ret = optional_Stack_string::new();
         let _result = rt::guard(ret);
@@ -113,8 +113,8 @@ impl CCGenerator {
                         })
                     ));
                     t_2.live()
-                })
-            };
+                });
+            }
         }
         // All declarations have been printed now, so we can append the buffered
         // output and redirect back to the original output stream.
@@ -124,8 +124,8 @@ impl CCGenerator {
             op_shl_i8_char_traits_i8_allocator_i8(TorqueCodeGenerator::out(this as *mut TorqueCodeGenerator), {
                 stringstream::str__const(t_4.p(), out_buffer);
                 t_4.live()
-            })
-        };
+            });
+        }
         _result.forget();
     }
 
@@ -145,8 +145,8 @@ impl CCGenerator {
                     },
                 ),
                 c":\n".as_ptr(),
-            )
-        };
+            );
+        }
         *ret = Stack_string::new();
         let _stack = rt::guard(ret);
         let mut i = BottomOffset { offset: 0 };
@@ -202,8 +202,8 @@ impl CCGenerator {
                             Stack_string::Top(ret),
                         ),
                         c");\n".as_ptr(),
-                    )
-                };
+                    );
+                }
             }
             BottomOffset::op_inc(&raw mut i);
         }
@@ -333,8 +333,8 @@ impl CCGenerator {
                 {
                     rt::temp!(t_3, vector_string);
                     Stack_string::PopMany(t_3.p(), stack, slot_count);
-                    t_3.live()
-                };
+                    t_3.live();
+                }
             }
             reverse_iterator___wrap_iter_const_Type_ptr_ptr::op_inc(&raw mut begin_1);
         }
@@ -438,8 +438,8 @@ impl CCGenerator {
                         Stack_string::Top(stack),
                     ),
                     c");\n".as_ptr(),
-                )
-            };
+                );
+            }
             i = i.wrapping_add(1);
         }
         op_shl_char_traits_i8_i8_ptr(TorqueCodeGenerator::out(this as *mut TorqueCodeGenerator), c"  ".as_ptr());
@@ -531,8 +531,8 @@ impl CCGenerator {
                             },
                         ),
                         c">".as_ptr(),
-                    )
-                };
+                    );
+                }
             }
         } else if op_eq_i8_char_traits_i8_allocator_i8(
             Callable::ExternalName((*instruction).intrinsic as *const Callable),
@@ -714,8 +714,8 @@ impl CCGenerator {
                         Stack_string::Top(stack),
                     ),
                     c");\n".as_ptr(),
-                )
-            };
+                );
+            }
             i = i.wrapping_add(1);
         }
         rt::check!(!(*instruction).catch_block.to_bool(), V8_Fatal, c"!instruction.catch_block");
@@ -760,8 +760,8 @@ impl CCGenerator {
                         },
                     ),
                     c"(accessor".as_ptr(),
-                )
-            };
+                );
+            }
             if !vector_string::__Cr_empty_const_5d452(args) {
                 op_shl_char_traits_i8_i8_ptr(
                     TorqueCodeGenerator::out(this as *mut TorqueCodeGenerator),
@@ -783,8 +783,8 @@ impl CCGenerator {
                         },
                     ),
                     c"(".as_ptr(),
-                )
-            };
+                );
+            }
         }
         PrintCommaSeparatedList_vector_string(TorqueCodeGenerator::out(this as *mut TorqueCodeGenerator), args);
         if (*this).is_cc_debug_ {
@@ -878,8 +878,8 @@ impl CCGenerator {
                     },
                 ),
                 c") {\n".as_ptr(),
-            )
-        };
+            );
+        }
         {
             rt::temp!(t_2, string);
             Self::EmitGoto(this, (*instruction).if_true, stack, {
@@ -972,8 +972,8 @@ impl CCGenerator {
                             Stack_string::Peek(stack, i),
                         ),
                         c";\n".as_ptr(),
-                    )
-                };
+                    );
+                }
             }
             BottomOffset::op_inc(&raw mut i);
         }
@@ -994,8 +994,8 @@ impl CCGenerator {
                     },
                 ),
                 c";\n".as_ptr(),
-            )
-        };
+            );
+        }
     }
 
     pub unsafe fn EmitInstruction(this: *mut Self, instruction: *const GotoInstruction, stack: *mut Stack_string) {
@@ -1053,8 +1053,8 @@ impl CCGenerator {
                     },
                 ),
                 c";\n".as_ptr(),
-            )
-        };
+            );
+        }
     }
 
     pub unsafe fn EmitInstruction_AbortInstruction_ref(
@@ -1113,8 +1113,8 @@ impl CCGenerator {
                             },
                         ),
                         c");\n".as_ptr(),
-                    )
-                };
+                    );
+                }
             }
             _ => {}
         }
@@ -1259,8 +1259,8 @@ impl CCGenerator {
                             c"Not supported in C++ output: LoadReference on non-smi tagged value".as_ptr()
                                 as *const [i8; 67],
                         );
-                        t_2.live()
-                    };
+                        t_2.live();
+                    }
                 }
                 if (*instruction).synchronization != field_synchronization::kNone {
                     // TODO(ishell): generate proper TaggedField<..>::load() call once
@@ -1496,8 +1496,8 @@ pub unsafe fn GetBitFieldSpecialization(ret: *mut string, container: *const Type
                 },
             ),
             c">".as_ptr(),
-        )
-    };
+        );
+    }
     stringstream::str__const(ret, stream);
 }
 
@@ -1555,8 +1555,8 @@ impl CCGenerator {
                     &raw const result_name,
                 ),
                 c");\n".as_ptr(),
-            )
-        };
+            );
+        }
         let mut smi_tagged_type = Type::MatchUnaryGeneric(struct_type, rt::ok!(TypeOracle::GetSmiTaggedGeneric()));
         if smi_tagged_type.to_bool() {
             // Get the untagged value and its type.
@@ -1578,8 +1578,8 @@ impl CCGenerator {
                             c")".as_ptr(),
                         );
                         t_3.live()
-                    })
-                };
+                    });
+                }
             } else {
                 {
                     rt::temp!(t_5, string);
@@ -1590,8 +1590,8 @@ impl CCGenerator {
                             c".value()".as_ptr(),
                         );
                         t_5.live()
-                    })
-                };
+                    });
+                }
             }
             struct_type = *optional_const_Type_ptr::__Cr_op_deref_e21cc(&raw mut smi_tagged_type);
         }
@@ -1625,8 +1625,8 @@ impl CCGenerator {
                     &raw const bit_field_struct,
                 ),
                 c"));\n".as_ptr(),
-            )
-        };
+            );
+        }
     }
 
     pub unsafe fn EmitInstruction_StoreBitFieldInstruction_ref(

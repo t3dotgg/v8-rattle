@@ -139,7 +139,7 @@ impl StateValuesCache {
             &(&raw mut key as *mut rt::c_void),
             hash as u32,
         );
-        let mut node = std::ptr::null_mut::<Node>();
+        let mut node: *mut Node;
         if (*lookup).value.is_null() {
             let node_count = count as i32;
             node = TFGraph::NewNode_i32(

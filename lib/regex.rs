@@ -358,8 +358,8 @@ impl regex_traits_i8 {
             {
                 rt::temp!(t_1, string);
                 __get_collation_name(t_1.p(), string::c_str(s));
-                string::__Cr_op_assign_string_ref_7549b(ret, t_1.live())
-            };
+                string::__Cr_op_assign_string_ref_7549b(ret, t_1.live());
+            }
             if string::empty(ret) && string::size(s) <= 2 {
                 {
                     rt::temp!(t_2, string);
@@ -369,8 +369,8 @@ impl regex_traits_i8 {
                         string::data(s),
                         string::data(s).add(string::size(s)),
                     );
-                    string::__Cr_op_assign_string_ref_7549b(ret, t_2.live())
-                };
+                    string::__Cr_op_assign_string_ref_7549b(ret, t_2.live());
+                }
                 if string::size(ret) == 1 || string::size(ret) == 12 {
                     string::__Cr_op_assign_string_ref_d0e05(ret, s);
                 } else {
@@ -397,8 +397,8 @@ impl regex_traits_i8 {
             {
                 rt::temp!(t_1, string);
                 __get_collation_name(t_1.p(), string::c_str(s));
-                string::__Cr_op_assign_string_ref_7549b(ret, t_1.live())
-            };
+                string::__Cr_op_assign_string_ref_7549b(ret, t_1.live());
+            }
             if string::empty(ret) && string::size(s) <= 2 {
                 {
                     rt::temp!(t_2, string);
@@ -408,8 +408,8 @@ impl regex_traits_i8 {
                         string::data(s),
                         string::data(s).add(string::size(s)),
                     );
-                    string::__Cr_op_assign_string_ref_7549b(ret, t_2.live())
-                };
+                    string::__Cr_op_assign_string_ref_7549b(ret, t_2.live());
+                }
                 if string::size(ret) == 1 || string::size(ret) == 12 {
                     string::__Cr_op_assign_string_ref_d0e05(ret, s);
                 } else {
@@ -3751,8 +3751,8 @@ impl regex {
         {
             rt::temp!(t_1, string);
             regex_traits_i8::lookup_collatename_const_i8_ptr(t_1.p(), &raw const (*this).__traits_, __first, temp);
-            string::__Cr_op_assign_string_ref_7549b(__col_sym, t_1.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(__col_sym, t_1.live());
+        }
         match string::size(__col_sym) {
             1 | 2 => {}
             _ => {

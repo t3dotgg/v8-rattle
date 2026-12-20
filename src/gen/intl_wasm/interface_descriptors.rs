@@ -18,12 +18,11 @@ use crate::src::codegen::interface_descriptors::{
     StaticCallInterfaceDescriptor_WasmAllocateJSArrayDescriptor,
     StaticCallInterfaceDescriptor_WasmGrowableStackGuardDescriptor,
     StaticCallInterfaceDescriptor_WasmInt32ToHeapNumberDescriptor,
-    StaticCallInterfaceDescriptor_WasmMemoryGrowDescriptor, StaticCallInterfaceDescriptor_WasmStackGuardDescriptor,
-    StaticCallInterfaceDescriptor_WasmTaggedToFloat64Descriptor, StaticCallInterfaceDescriptor_WasmTraceExitDescriptor,
-    StaticCallInterfaceDescriptor_WasmTraceGlobalDescriptor, StaticCallInterfaceDescriptor_WasmTraceMemoryDescriptor,
-    StaticCallInterfaceDescriptor_c82f, StaticCallInterfaceDescriptor_ca09, StaticCallInterfaceDescriptor_d8d1,
-    StaticCallInterfaceDescriptor_dffe, StaticCallInterfaceDescriptor_e73c, StaticCallInterfaceDescriptor_e767,
-    StaticCallInterfaceDescriptor_fcdb, kMaxTFSBuiltinRegisterParams,
+    StaticCallInterfaceDescriptor_WasmStackGuardDescriptor,
+    StaticCallInterfaceDescriptor_WasmTaggedToFloat64Descriptor, StaticCallInterfaceDescriptor_c82f,
+    StaticCallInterfaceDescriptor_ca09, StaticCallInterfaceDescriptor_d8d1, StaticCallInterfaceDescriptor_dffe,
+    StaticCallInterfaceDescriptor_e73c, StaticCallInterfaceDescriptor_e767, StaticCallInterfaceDescriptor_fcdb,
+    kMaxTFSBuiltinRegisterParams,
 };
 #[cfg(feature = "builtins")]
 use crate::src::builtins::copies::src::codegen::interface_descriptors::StaticCallInterfaceDescriptor_RejectPromiseDescriptor;
@@ -560,19 +559,6 @@ impl WasmTaggedToFloat64Descriptor {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct WasmMemoryGrowDescriptor {
-    pub base: StaticCallInterfaceDescriptor_WasmMemoryGrowDescriptor,
-}
-
-impl WasmMemoryGrowDescriptor {
-    #[inline]
-    pub unsafe fn new() -> Self {
-        Self { base: StaticCallInterfaceDescriptor_WasmMemoryGrowDescriptor::new(Self::key()) }
-    }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
 pub struct WasmInternalFunctionCreateExternalDescriptor {
     pub base: StaticCallInterfaceDescriptor_80e5,
 }
@@ -626,45 +612,6 @@ impl WasmStackGuardDescriptor {
     #[inline]
     pub unsafe fn new() -> Self {
         Self { base: StaticCallInterfaceDescriptor_WasmStackGuardDescriptor::new(Self::key()) }
-    }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct WasmTraceGlobalDescriptor {
-    pub base: StaticCallInterfaceDescriptor_WasmTraceGlobalDescriptor,
-}
-
-impl WasmTraceGlobalDescriptor {
-    #[inline]
-    pub unsafe fn new() -> Self {
-        Self { base: StaticCallInterfaceDescriptor_WasmTraceGlobalDescriptor::new(Self::key()) }
-    }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct WasmTraceMemoryDescriptor {
-    pub base: StaticCallInterfaceDescriptor_WasmTraceMemoryDescriptor,
-}
-
-impl WasmTraceMemoryDescriptor {
-    #[inline]
-    pub unsafe fn new() -> Self {
-        Self { base: StaticCallInterfaceDescriptor_WasmTraceMemoryDescriptor::new(Self::key()) }
-    }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct WasmTraceExitDescriptor {
-    pub base: StaticCallInterfaceDescriptor_WasmTraceExitDescriptor,
-}
-
-impl WasmTraceExitDescriptor {
-    #[inline]
-    pub unsafe fn new() -> Self {
-        Self { base: StaticCallInterfaceDescriptor_WasmTraceExitDescriptor::new(Self::key()) }
     }
 }
 

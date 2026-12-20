@@ -13,9 +13,6 @@ use crate::lib::__iterator::wrap_iter::__wrap_iter_const_string_ptr;
 use crate::lib::__vector::vector::vector_string;
 
 #[inline]
-pub unsafe fn begin_i8_2(__array: *mut [i8; 2]) -> *mut i8 { __array as *mut i8 }
-
-#[inline]
 pub unsafe fn begin_const_i8_1(__array: *const [i8; 1]) -> *const i8 { __array as *const i8 }
 
 #[inline]
@@ -26,9 +23,6 @@ pub unsafe fn begin_const_u32_1501(__array: *const [u32; 1501]) -> *const u32 { 
 
 #[inline]
 pub unsafe fn begin_const_u32_403(__array: *const [u32; 403]) -> *const u32 { __array as *const u32 }
-
-#[inline]
-pub unsafe fn end_i8_2(__array: *mut [i8; 2]) -> *mut i8 { (__array as *mut i8).add(2) }
 
 #[inline]
 pub unsafe fn end_const_u32_110(__array: *const [u32; 110]) -> *const u32 { (__array as *const u32).add(110) }

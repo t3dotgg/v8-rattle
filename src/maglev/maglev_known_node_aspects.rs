@@ -1979,7 +1979,6 @@ impl KnownNodeAspects {
             }
             opcode::kCreateFunctionContext | opcode::kInlinedAllocation => {}
             opcode::kLoadTaggedField => {
-                let load = NodeBase::Cast_LoadTaggedField(&raw mut (*context).base.base);
                 (*this).may_have_aliasing_contexts_ = known_node_aspects_context_slot_loads_alias::kAlways;
             }
             opcode::kCallRuntime => {
@@ -2235,8 +2234,8 @@ impl KnownNodeAspects {
                 KnaMap_ValueNode_ptr_NodeInfo::maglev_op_assign_KnaMap_ValueNode_ptr_NodeInfo_ref_188ad(
                     &raw mut (*this).node_infos_,
                     t_1.live(),
-                )
-            };
+                );
+            }
         }
         // LINT.IfChange(CloneForLoopHeader)
         if optimistic_initial_state && !(*loop_effects).unstable_aspects_cleared {
@@ -26814,7 +26813,7 @@ impl KnownNodeAspects_KNAPool {
         args_2: *mut bool,
         args_3: *mut *mut LoopEffects,
     ) -> unique_ptr_KnownNodeAspects_Deleter {
-        let mut mem = std::ptr::null_mut::<rt::c_void>();
+        let mem: *mut rt::c_void;
         if !(*this).free_kna.is_null() {
             mem = (*this).free_kna as *mut rt::c_void;
             (*this).free_kna = (*(*this).free_kna).next;
@@ -26831,7 +26830,7 @@ impl KnownNodeAspects_KNAPool {
         this: *mut Self,
         args: *const KnownNodeAspects,
     ) -> unique_ptr_KnownNodeAspects_Deleter {
-        let mut mem = std::ptr::null_mut::<rt::c_void>();
+        let mem: *mut rt::c_void;
         if !(*this).free_kna.is_null() {
             mem = (*this).free_kna as *mut rt::c_void;
             (*this).free_kna = (*(*this).free_kna).next;
@@ -26845,7 +26844,7 @@ impl KnownNodeAspects_KNAPool {
 
     #[inline]
     pub unsafe fn New_KNAPool_ptr_ref(this: *mut Self, args: *mut *mut Self) -> unique_ptr_KnownNodeAspects_Deleter {
-        let mut mem = std::ptr::null_mut::<rt::c_void>();
+        let mem: *mut rt::c_void;
         if !(*this).free_kna.is_null() {
             mem = (*this).free_kna as *mut rt::c_void;
             (*this).free_kna = (*(*this).free_kna).next;

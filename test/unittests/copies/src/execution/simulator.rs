@@ -7,7 +7,6 @@
 use crate::src::execution::isolate::Isolate;
 use crate::src::objects::code::Code;
 use crate::src::objects::tagged::Tagged_Code;
-use crate::src::sandbox::hardware_support::EnterSandboxScope;
 use crate::test_::common::copies::src::execution::simulator::GeneratedCode_i32;
 
 // Use this class either as {GeneratedCode<ret, arg1, arg2>} or
@@ -784,665 +783,665 @@ pub struct GeneratedCode_void {
 impl GeneratedCode_bool_i32_ptr_i32_ptr {
     #[inline]
     pub unsafe fn FromAddress(isolate: *mut Isolate, addr: usize) -> Self {
-        Self { isolate_: isolate, fn_ptr_: rt::fn_from_word(addr) }
+        Self { isolate_: isolate.into(), fn_ptr_: rt::fn_from_word(addr) }
     }
 }
 
 impl GeneratedCode_f64_f64_f64_f64_3298 {
     #[inline]
     pub unsafe fn FromAddress(isolate: *mut Isolate, addr: usize) -> Self {
-        Self { isolate_: isolate, fn_ptr_: rt::fn_from_word(addr) }
+        Self { isolate_: isolate.into(), fn_ptr_: rt::fn_from_word(addr) }
     }
 }
 
 impl GeneratedCode_f64_f64_f64 {
     #[inline]
     pub unsafe fn FromAddress(isolate: *mut Isolate, addr: usize) -> Self {
-        Self { isolate_: isolate, fn_ptr_: rt::fn_from_word(addr) }
+        Self { isolate_: isolate.into(), fn_ptr_: rt::fn_from_word(addr) }
     }
 }
 
 impl GeneratedCode_f64_f64 {
     #[inline]
     pub unsafe fn FromAddress(isolate: *mut Isolate, addr: usize) -> Self {
-        Self { isolate_: isolate, fn_ptr_: rt::fn_from_word(addr) }
+        Self { isolate_: isolate.into(), fn_ptr_: rt::fn_from_word(addr) }
     }
 }
 
 impl GeneratedCode_f64_isize_isize_8731 {
     #[inline]
     pub unsafe fn FromAddress(isolate: *mut Isolate, addr: usize) -> Self {
-        Self { isolate_: isolate, fn_ptr_: rt::fn_from_word(addr) }
+        Self { isolate_: isolate.into(), fn_ptr_: rt::fn_from_word(addr) }
     }
 }
 
 impl GeneratedCode_f64 {
     #[inline]
     pub unsafe fn FromAddress(isolate: *mut Isolate, addr: usize) -> Self {
-        Self { isolate_: isolate, fn_ptr_: rt::fn_from_word(addr) }
+        Self { isolate_: isolate.into(), fn_ptr_: rt::fn_from_word(addr) }
     }
 }
 
 impl GeneratedCode_f32_f32_f32 {
     #[inline]
     pub unsafe fn FromAddress(isolate: *mut Isolate, addr: usize) -> Self {
-        Self { isolate_: isolate, fn_ptr_: rt::fn_from_word(addr) }
+        Self { isolate_: isolate.into(), fn_ptr_: rt::fn_from_word(addr) }
     }
 }
 
 impl GeneratedCode_i32_ptr {
     #[inline]
     pub unsafe fn FromAddress(isolate: *mut Isolate, addr: usize) -> Self {
-        Self { isolate_: isolate, fn_ptr_: rt::fn_from_word(addr) }
+        Self { isolate_: isolate.into(), fn_ptr_: rt::fn_from_word(addr) }
     }
 }
 
 impl GeneratedCode_i32_f64_f64_f64 {
     #[inline]
     pub unsafe fn FromAddress(isolate: *mut Isolate, addr: usize) -> Self {
-        Self { isolate_: isolate, fn_ptr_: rt::fn_from_word(addr) }
+        Self { isolate_: isolate.into(), fn_ptr_: rt::fn_from_word(addr) }
     }
 }
 
 impl GeneratedCode_i32_f32_f32_f32 {
     #[inline]
     pub unsafe fn FromAddress(isolate: *mut Isolate, addr: usize) -> Self {
-        Self { isolate_: isolate, fn_ptr_: rt::fn_from_word(addr) }
+        Self { isolate_: isolate.into(), fn_ptr_: rt::fn_from_word(addr) }
     }
 }
 
 impl GeneratedCode_i32_f32_f32 {
     #[inline]
     pub unsafe fn FromAddress(isolate: *mut Isolate, addr: usize) -> Self {
-        Self { isolate_: isolate, fn_ptr_: rt::fn_from_word(addr) }
+        Self { isolate_: isolate.into(), fn_ptr_: rt::fn_from_word(addr) }
     }
 }
 
 impl GeneratedCode_i32_i32_i32_i32 {
     #[inline]
     pub unsafe fn FromAddress(isolate: *mut Isolate, addr: usize) -> Self {
-        Self { isolate_: isolate, fn_ptr_: rt::fn_from_word(addr) }
+        Self { isolate_: isolate.into(), fn_ptr_: rt::fn_from_word(addr) }
     }
 }
 
 impl GeneratedCode_i32_i32_i32_u32 {
     #[inline]
     pub unsafe fn FromAddress(isolate: *mut Isolate, addr: usize) -> Self {
-        Self { isolate_: isolate, fn_ptr_: rt::fn_from_word(addr) }
+        Self { isolate_: isolate.into(), fn_ptr_: rt::fn_from_word(addr) }
     }
 }
 
 impl GeneratedCode_i32_i32_i32 {
     #[inline]
     pub unsafe fn FromAddress(isolate: *mut Isolate, addr: usize) -> Self {
-        Self { isolate_: isolate, fn_ptr_: rt::fn_from_word(addr) }
+        Self { isolate_: isolate.into(), fn_ptr_: rt::fn_from_word(addr) }
     }
 }
 
 impl GeneratedCode_i32_i32_u32_i32 {
     #[inline]
     pub unsafe fn FromAddress(isolate: *mut Isolate, addr: usize) -> Self {
-        Self { isolate_: isolate, fn_ptr_: rt::fn_from_word(addr) }
+        Self { isolate_: isolate.into(), fn_ptr_: rt::fn_from_word(addr) }
     }
 }
 
 impl GeneratedCode_i32_i32_u32_u32 {
     #[inline]
     pub unsafe fn FromAddress(isolate: *mut Isolate, addr: usize) -> Self {
-        Self { isolate_: isolate, fn_ptr_: rt::fn_from_word(addr) }
+        Self { isolate_: isolate.into(), fn_ptr_: rt::fn_from_word(addr) }
     }
 }
 
 impl GeneratedCode_i32_i32 {
     #[inline]
     pub unsafe fn FromAddress(isolate: *mut Isolate, addr: usize) -> Self {
-        Self { isolate_: isolate, fn_ptr_: rt::fn_from_word(addr) }
+        Self { isolate_: isolate.into(), fn_ptr_: rt::fn_from_word(addr) }
     }
 }
 
 impl GeneratedCode_i32_isize {
     #[inline]
     pub unsafe fn FromAddress(isolate: *mut Isolate, addr: usize) -> Self {
-        Self { isolate_: isolate, fn_ptr_: rt::fn_from_word(addr) }
+        Self { isolate_: isolate.into(), fn_ptr_: rt::fn_from_word(addr) }
     }
 }
 
 impl GeneratedCode_i32_u32_i32_u32 {
     #[inline]
     pub unsafe fn FromAddress(isolate: *mut Isolate, addr: usize) -> Self {
-        Self { isolate_: isolate, fn_ptr_: rt::fn_from_word(addr) }
+        Self { isolate_: isolate.into(), fn_ptr_: rt::fn_from_word(addr) }
     }
 }
 
 impl GeneratedCode_i32_u32_u32_u32 {
     #[inline]
     pub unsafe fn FromAddress(isolate: *mut Isolate, addr: usize) -> Self {
-        Self { isolate_: isolate, fn_ptr_: rt::fn_from_word(addr) }
+        Self { isolate_: isolate.into(), fn_ptr_: rt::fn_from_word(addr) }
     }
 }
 
 impl GeneratedCode_i32_u32_u32 {
     #[inline]
     pub unsafe fn FromAddress(isolate: *mut Isolate, addr: usize) -> Self {
-        Self { isolate_: isolate, fn_ptr_: rt::fn_from_word(addr) }
+        Self { isolate_: isolate.into(), fn_ptr_: rt::fn_from_word(addr) }
     }
 }
 
 impl GeneratedCode_i32_u32 {
     #[inline]
     pub unsafe fn FromAddress(isolate: *mut Isolate, addr: usize) -> Self {
-        Self { isolate_: isolate, fn_ptr_: rt::fn_from_word(addr) }
+        Self { isolate_: isolate.into(), fn_ptr_: rt::fn_from_word(addr) }
     }
 }
 
 impl GeneratedCode_i32_usize {
     #[inline]
     pub unsafe fn FromAddress(isolate: *mut Isolate, addr: usize) -> Self {
-        Self { isolate_: isolate, fn_ptr_: rt::fn_from_word(addr) }
+        Self { isolate_: isolate.into(), fn_ptr_: rt::fn_from_word(addr) }
     }
 }
 
 impl GeneratedCode_i32_void_ptr_void_ptr_i32 {
     #[inline]
     pub unsafe fn FromAddress(isolate: *mut Isolate, addr: usize) -> Self {
-        Self { isolate_: isolate, fn_ptr_: rt::fn_from_word(addr) }
+        Self { isolate_: isolate.into(), fn_ptr_: rt::fn_from_word(addr) }
     }
 }
 
 impl GeneratedCode_i32_void_ptr_d663 {
     #[inline]
     pub unsafe fn FromAddress(isolate: *mut Isolate, addr: usize) -> Self {
-        Self { isolate_: isolate, fn_ptr_: rt::fn_from_word(addr) }
+        Self { isolate_: isolate.into(), fn_ptr_: rt::fn_from_word(addr) }
     }
 }
 
 impl GeneratedCode_i32_void_ptr_3196 {
     #[inline]
     pub unsafe fn FromAddress(isolate: *mut Isolate, addr: usize) -> Self {
-        Self { isolate_: isolate, fn_ptr_: rt::fn_from_word(addr) }
+        Self { isolate_: isolate.into(), fn_ptr_: rt::fn_from_word(addr) }
     }
 }
 
 impl GeneratedCode_i32_void_ptr_void_ptr_void_ptr {
     #[inline]
     pub unsafe fn FromAddress(isolate: *mut Isolate, addr: usize) -> Self {
-        Self { isolate_: isolate, fn_ptr_: rt::fn_from_word(addr) }
+        Self { isolate_: isolate.into(), fn_ptr_: rt::fn_from_word(addr) }
     }
 }
 
 impl GeneratedCode_i32_void_ptr_void_ptr {
     #[inline]
     pub unsafe fn FromAddress(isolate: *mut Isolate, addr: usize) -> Self {
-        Self { isolate_: isolate, fn_ptr_: rt::fn_from_word(addr) }
+        Self { isolate_: isolate.into(), fn_ptr_: rt::fn_from_word(addr) }
     }
 }
 
 impl GeneratedCode_i32_void_ptr {
     #[inline]
     pub unsafe fn FromAddress(isolate: *mut Isolate, addr: usize) -> Self {
-        Self { isolate_: isolate, fn_ptr_: rt::fn_from_word(addr) }
+        Self { isolate_: isolate.into(), fn_ptr_: rt::fn_from_word(addr) }
     }
 }
 
 impl GeneratedCode_isize_f64_f64_83b9 {
     #[inline]
     pub unsafe fn FromAddress(isolate: *mut Isolate, addr: usize) -> Self {
-        Self { isolate_: isolate, fn_ptr_: rt::fn_from_word(addr) }
+        Self { isolate_: isolate.into(), fn_ptr_: rt::fn_from_word(addr) }
     }
 }
 
 impl GeneratedCode_isize_f64_f64_eb14 {
     #[inline]
     pub unsafe fn FromAddress(isolate: *mut Isolate, addr: usize) -> Self {
-        Self { isolate_: isolate, fn_ptr_: rt::fn_from_word(addr) }
+        Self { isolate_: isolate.into(), fn_ptr_: rt::fn_from_word(addr) }
     }
 }
 
 impl GeneratedCode_isize_f64_f64_0eb3 {
     #[inline]
     pub unsafe fn FromAddress(isolate: *mut Isolate, addr: usize) -> Self {
-        Self { isolate_: isolate, fn_ptr_: rt::fn_from_word(addr) }
+        Self { isolate_: isolate.into(), fn_ptr_: rt::fn_from_word(addr) }
     }
 }
 
 impl GeneratedCode_isize_f64_isize_e13c {
     #[inline]
     pub unsafe fn FromAddress(isolate: *mut Isolate, addr: usize) -> Self {
-        Self { isolate_: isolate, fn_ptr_: rt::fn_from_word(addr) }
+        Self { isolate_: isolate.into(), fn_ptr_: rt::fn_from_word(addr) }
     }
 }
 
 impl GeneratedCode_isize_isize_f64_a5f0 {
     #[inline]
     pub unsafe fn FromAddress(isolate: *mut Isolate, addr: usize) -> Self {
-        Self { isolate_: isolate, fn_ptr_: rt::fn_from_word(addr) }
+        Self { isolate_: isolate.into(), fn_ptr_: rt::fn_from_word(addr) }
     }
 }
 
 impl GeneratedCode_isize_isize_f64_c577 {
     #[inline]
     pub unsafe fn FromAddress(isolate: *mut Isolate, addr: usize) -> Self {
-        Self { isolate_: isolate, fn_ptr_: rt::fn_from_word(addr) }
+        Self { isolate_: isolate.into(), fn_ptr_: rt::fn_from_word(addr) }
     }
 }
 
 impl GeneratedCode_isize_isize_f64_isize {
     #[inline]
     pub unsafe fn FromAddress(isolate: *mut Isolate, addr: usize) -> Self {
-        Self { isolate_: isolate, fn_ptr_: rt::fn_from_word(addr) }
+        Self { isolate_: isolate.into(), fn_ptr_: rt::fn_from_word(addr) }
     }
 }
 
 impl GeneratedCode_isize_isize_a07f {
     #[inline]
     pub unsafe fn FromAddress(isolate: *mut Isolate, addr: usize) -> Self {
-        Self { isolate_: isolate, fn_ptr_: rt::fn_from_word(addr) }
+        Self { isolate_: isolate.into(), fn_ptr_: rt::fn_from_word(addr) }
     }
 }
 
 impl GeneratedCode_isize_isize_c73c {
     #[inline]
     pub unsafe fn FromAddress(isolate: *mut Isolate, addr: usize) -> Self {
-        Self { isolate_: isolate, fn_ptr_: rt::fn_from_word(addr) }
+        Self { isolate_: isolate.into(), fn_ptr_: rt::fn_from_word(addr) }
     }
 }
 
 impl GeneratedCode_isize_isize_bd22 {
     #[inline]
     pub unsafe fn FromAddress(isolate: *mut Isolate, addr: usize) -> Self {
-        Self { isolate_: isolate, fn_ptr_: rt::fn_from_word(addr) }
+        Self { isolate_: isolate.into(), fn_ptr_: rt::fn_from_word(addr) }
     }
 }
 
 impl GeneratedCode_isize_isize_isize {
     #[inline]
     pub unsafe fn FromAddress(isolate: *mut Isolate, addr: usize) -> Self {
-        Self { isolate_: isolate, fn_ptr_: rt::fn_from_word(addr) }
+        Self { isolate_: isolate.into(), fn_ptr_: rt::fn_from_word(addr) }
     }
 }
 
 impl GeneratedCode_isize_isize {
     #[inline]
     pub unsafe fn FromAddress(isolate: *mut Isolate, addr: usize) -> Self {
-        Self { isolate_: isolate, fn_ptr_: rt::fn_from_word(addr) }
+        Self { isolate_: isolate.into(), fn_ptr_: rt::fn_from_word(addr) }
     }
 }
 
 impl GeneratedCode_isize {
     #[inline]
     pub unsafe fn FromAddress(isolate: *mut Isolate, addr: usize) -> Self {
-        Self { isolate_: isolate, fn_ptr_: rt::fn_from_word(addr) }
+        Self { isolate_: isolate.into(), fn_ptr_: rt::fn_from_word(addr) }
     }
 }
 
 impl GeneratedCode_i16 {
     #[inline]
     pub unsafe fn FromAddress(isolate: *mut Isolate, addr: usize) -> Self {
-        Self { isolate_: isolate, fn_ptr_: rt::fn_from_word(addr) }
+        Self { isolate_: isolate.into(), fn_ptr_: rt::fn_from_word(addr) }
     }
 }
 
 impl GeneratedCode_i8 {
     #[inline]
     pub unsafe fn FromAddress(isolate: *mut Isolate, addr: usize) -> Self {
-        Self { isolate_: isolate, fn_ptr_: rt::fn_from_word(addr) }
+        Self { isolate_: isolate.into(), fn_ptr_: rt::fn_from_word(addr) }
     }
 }
 
 impl GeneratedCode_u8 {
     #[inline]
     pub unsafe fn FromAddress(isolate: *mut Isolate, addr: usize) -> Self {
-        Self { isolate_: isolate, fn_ptr_: rt::fn_from_word(addr) }
+        Self { isolate_: isolate.into(), fn_ptr_: rt::fn_from_word(addr) }
     }
 }
 
 impl GeneratedCode_u32_f64_f64_f64_f64 {
     #[inline]
     pub unsafe fn FromAddress(isolate: *mut Isolate, addr: usize) -> Self {
-        Self { isolate_: isolate, fn_ptr_: rt::fn_from_word(addr) }
+        Self { isolate_: isolate.into(), fn_ptr_: rt::fn_from_word(addr) }
     }
 }
 
 impl GeneratedCode_u32_f64 {
     #[inline]
     pub unsafe fn FromAddress(isolate: *mut Isolate, addr: usize) -> Self {
-        Self { isolate_: isolate, fn_ptr_: rt::fn_from_word(addr) }
+        Self { isolate_: isolate.into(), fn_ptr_: rt::fn_from_word(addr) }
     }
 }
 
 impl GeneratedCode_u32_f32_f32_f32_f32 {
     #[inline]
     pub unsafe fn FromAddress(isolate: *mut Isolate, addr: usize) -> Self {
-        Self { isolate_: isolate, fn_ptr_: rt::fn_from_word(addr) }
+        Self { isolate_: isolate.into(), fn_ptr_: rt::fn_from_word(addr) }
     }
 }
 
 impl GeneratedCode_u32_u32_u32_f32_f64 {
     #[inline]
     pub unsafe fn FromAddress(isolate: *mut Isolate, addr: usize) -> Self {
-        Self { isolate_: isolate, fn_ptr_: rt::fn_from_word(addr) }
+        Self { isolate_: isolate.into(), fn_ptr_: rt::fn_from_word(addr) }
     }
 }
 
 impl GeneratedCode_u32_u32_u32_u32_u32 {
     #[inline]
     pub unsafe fn FromAddress(isolate: *mut Isolate, addr: usize) -> Self {
-        Self { isolate_: isolate, fn_ptr_: rt::fn_from_word(addr) }
+        Self { isolate_: isolate.into(), fn_ptr_: rt::fn_from_word(addr) }
     }
 }
 
 impl GeneratedCode_u32_u32_u32_u32 {
     #[inline]
     pub unsafe fn FromAddress(isolate: *mut Isolate, addr: usize) -> Self {
-        Self { isolate_: isolate, fn_ptr_: rt::fn_from_word(addr) }
+        Self { isolate_: isolate.into(), fn_ptr_: rt::fn_from_word(addr) }
     }
 }
 
 impl GeneratedCode_u32_u32 {
     #[inline]
     pub unsafe fn FromAddress(isolate: *mut Isolate, addr: usize) -> Self {
-        Self { isolate_: isolate, fn_ptr_: rt::fn_from_word(addr) }
+        Self { isolate_: isolate.into(), fn_ptr_: rt::fn_from_word(addr) }
     }
 }
 
 impl GeneratedCode_u32_usize_usize_usize_usize {
     #[inline]
     pub unsafe fn FromAddress(isolate: *mut Isolate, addr: usize) -> Self {
-        Self { isolate_: isolate, fn_ptr_: rt::fn_from_word(addr) }
+        Self { isolate_: isolate.into(), fn_ptr_: rt::fn_from_word(addr) }
     }
 }
 
 impl GeneratedCode_u32 {
     #[inline]
     pub unsafe fn FromAddress(isolate: *mut Isolate, addr: usize) -> Self {
-        Self { isolate_: isolate, fn_ptr_: rt::fn_from_word(addr) }
+        Self { isolate_: isolate.into(), fn_ptr_: rt::fn_from_word(addr) }
     }
 }
 
 impl GeneratedCode_usize_i32 {
     #[inline]
     pub unsafe fn FromAddress(isolate: *mut Isolate, addr: usize) -> Self {
-        Self { isolate_: isolate, fn_ptr_: rt::fn_from_word(addr) }
+        Self { isolate_: isolate.into(), fn_ptr_: rt::fn_from_word(addr) }
     }
 }
 
 impl GeneratedCode_usize_usize {
     #[inline]
     pub unsafe fn FromAddress(isolate: *mut Isolate, addr: usize) -> Self {
-        Self { isolate_: isolate, fn_ptr_: rt::fn_from_word(addr) }
+        Self { isolate_: isolate.into(), fn_ptr_: rt::fn_from_word(addr) }
     }
 }
 
 impl GeneratedCode_usize {
     #[inline]
     pub unsafe fn FromAddress(isolate: *mut Isolate, addr: usize) -> Self {
-        Self { isolate_: isolate, fn_ptr_: rt::fn_from_word(addr) }
+        Self { isolate_: isolate.into(), fn_ptr_: rt::fn_from_word(addr) }
     }
 }
 
 impl GeneratedCode_u16 {
     #[inline]
     pub unsafe fn FromAddress(isolate: *mut Isolate, addr: usize) -> Self {
-        Self { isolate_: isolate, fn_ptr_: rt::fn_from_word(addr) }
+        Self { isolate_: isolate.into(), fn_ptr_: rt::fn_from_word(addr) }
     }
 }
 
 impl GeneratedCode_void_ptr {
     #[inline]
     pub unsafe fn FromAddress(isolate: *mut Isolate, addr: usize) -> Self {
-        Self { isolate_: isolate, fn_ptr_: rt::fn_from_word(addr) }
+        Self { isolate_: isolate.into(), fn_ptr_: rt::fn_from_word(addr) }
     }
 }
 
 impl GeneratedCode_void_void_ptr_8696 {
     #[inline]
     pub unsafe fn FromAddress(isolate: *mut Isolate, addr: usize) -> Self {
-        Self { isolate_: isolate, fn_ptr_: rt::fn_from_word(addr) }
+        Self { isolate_: isolate.into(), fn_ptr_: rt::fn_from_word(addr) }
     }
 }
 
 impl GeneratedCode_void_void_ptr_void_ptr_void_ptr {
     #[inline]
     pub unsafe fn FromAddress(isolate: *mut Isolate, addr: usize) -> Self {
-        Self { isolate_: isolate, fn_ptr_: rt::fn_from_word(addr) }
+        Self { isolate_: isolate.into(), fn_ptr_: rt::fn_from_word(addr) }
     }
 }
 
 impl GeneratedCode_void_void_ptr_void_ptr {
     #[inline]
     pub unsafe fn FromAddress(isolate: *mut Isolate, addr: usize) -> Self {
-        Self { isolate_: isolate, fn_ptr_: rt::fn_from_word(addr) }
+        Self { isolate_: isolate.into(), fn_ptr_: rt::fn_from_word(addr) }
     }
 }
 
 impl GeneratedCode_void_void_ptr {
     #[inline]
     pub unsafe fn FromAddress(isolate: *mut Isolate, addr: usize) -> Self {
-        Self { isolate_: isolate, fn_ptr_: rt::fn_from_word(addr) }
+        Self { isolate_: isolate.into(), fn_ptr_: rt::fn_from_word(addr) }
     }
 }
 
 impl GeneratedCode_void {
     #[inline]
     pub unsafe fn FromAddress(isolate: *mut Isolate, addr: usize) -> Self {
-        Self { isolate_: isolate, fn_ptr_: rt::fn_from_word(addr) }
+        Self { isolate_: isolate.into(), fn_ptr_: rt::fn_from_word(addr) }
     }
 }
 
 impl GeneratedCode_i32_f64_ptr_f64_ptr_f64_ptr {
     #[inline]
     pub unsafe fn FromBuffer(isolate: *mut Isolate, buffer: *mut u8) -> Self {
-        Self { isolate_: isolate, fn_ptr_: rt::fn_from_word(buffer as usize) }
+        Self { isolate_: isolate.into(), fn_ptr_: rt::fn_from_word(buffer as usize) }
     }
 }
 
 impl GeneratedCode_i32_f64_ptr_f64_ptr {
     #[inline]
     pub unsafe fn FromBuffer(isolate: *mut Isolate, buffer: *mut u8) -> Self {
-        Self { isolate_: isolate, fn_ptr_: rt::fn_from_word(buffer as usize) }
+        Self { isolate_: isolate.into(), fn_ptr_: rt::fn_from_word(buffer as usize) }
     }
 }
 
 impl GeneratedCode_i32_f64_ptr_u16_ptr {
     #[inline]
     pub unsafe fn FromBuffer(isolate: *mut Isolate, buffer: *mut u8) -> Self {
-        Self { isolate_: isolate, fn_ptr_: rt::fn_from_word(buffer as usize) }
+        Self { isolate_: isolate.into(), fn_ptr_: rt::fn_from_word(buffer as usize) }
     }
 }
 
 impl GeneratedCode_i32_f32_ptr_f32_ptr_f32_ptr {
     #[inline]
     pub unsafe fn FromBuffer(isolate: *mut Isolate, buffer: *mut u8) -> Self {
-        Self { isolate_: isolate, fn_ptr_: rt::fn_from_word(buffer as usize) }
+        Self { isolate_: isolate.into(), fn_ptr_: rt::fn_from_word(buffer as usize) }
     }
 }
 
 impl GeneratedCode_i32_f32_ptr_f32_ptr {
     #[inline]
     pub unsafe fn FromBuffer(isolate: *mut Isolate, buffer: *mut u8) -> Self {
-        Self { isolate_: isolate, fn_ptr_: rt::fn_from_word(buffer as usize) }
+        Self { isolate_: isolate.into(), fn_ptr_: rt::fn_from_word(buffer as usize) }
     }
 }
 
 impl GeneratedCode_i32_f32_ptr_i32_ptr {
     #[inline]
     pub unsafe fn FromBuffer(isolate: *mut Isolate, buffer: *mut u8) -> Self {
-        Self { isolate_: isolate, fn_ptr_: rt::fn_from_word(buffer as usize) }
+        Self { isolate_: isolate.into(), fn_ptr_: rt::fn_from_word(buffer as usize) }
     }
 }
 
 impl GeneratedCode_i32_i32_i32_ptr_i32_ptr_i32_ptr {
     #[inline]
     pub unsafe fn FromBuffer(isolate: *mut Isolate, buffer: *mut u8) -> Self {
-        Self { isolate_: isolate, fn_ptr_: rt::fn_from_word(buffer as usize) }
+        Self { isolate_: isolate.into(), fn_ptr_: rt::fn_from_word(buffer as usize) }
     }
 }
 
 impl GeneratedCode_i32_i32 {
     #[inline]
     pub unsafe fn FromBuffer(isolate: *mut Isolate, buffer: *mut u8) -> Self {
-        Self { isolate_: isolate, fn_ptr_: rt::fn_from_word(buffer as usize) }
+        Self { isolate_: isolate.into(), fn_ptr_: rt::fn_from_word(buffer as usize) }
     }
 }
 
 impl GeneratedCode_i32_isize_ptr_isize_ptr {
     #[inline]
     pub unsafe fn FromBuffer(isolate: *mut Isolate, buffer: *mut u8) -> Self {
-        Self { isolate_: isolate, fn_ptr_: rt::fn_from_word(buffer as usize) }
+        Self { isolate_: isolate.into(), fn_ptr_: rt::fn_from_word(buffer as usize) }
     }
 }
 
 impl GeneratedCode_i32_isize_4703 {
     #[inline]
     pub unsafe fn FromBuffer(isolate: *mut Isolate, buffer: *mut u8) -> Self {
-        Self { isolate_: isolate, fn_ptr_: rt::fn_from_word(buffer as usize) }
+        Self { isolate_: isolate.into(), fn_ptr_: rt::fn_from_word(buffer as usize) }
     }
 }
 
 impl GeneratedCode_i32_isize_isize {
     #[inline]
     pub unsafe fn FromBuffer(isolate: *mut Isolate, buffer: *mut u8) -> Self {
-        Self { isolate_: isolate, fn_ptr_: rt::fn_from_word(buffer as usize) }
+        Self { isolate_: isolate.into(), fn_ptr_: rt::fn_from_word(buffer as usize) }
     }
 }
 
 impl GeneratedCode_i32_i16_ptr_i32_ptr {
     #[inline]
     pub unsafe fn FromBuffer(isolate: *mut Isolate, buffer: *mut u8) -> Self {
-        Self { isolate_: isolate, fn_ptr_: rt::fn_from_word(buffer as usize) }
+        Self { isolate_: isolate.into(), fn_ptr_: rt::fn_from_word(buffer as usize) }
     }
 }
 
 impl GeneratedCode_i32_i16_i16_ptr_i16_ptr_i16_ptr {
     #[inline]
     pub unsafe fn FromBuffer(isolate: *mut Isolate, buffer: *mut u8) -> Self {
-        Self { isolate_: isolate, fn_ptr_: rt::fn_from_word(buffer as usize) }
+        Self { isolate_: isolate.into(), fn_ptr_: rt::fn_from_word(buffer as usize) }
     }
 }
 
 impl GeneratedCode_i32_i8_ptr_i16_ptr {
     #[inline]
     pub unsafe fn FromBuffer(isolate: *mut Isolate, buffer: *mut u8) -> Self {
-        Self { isolate_: isolate, fn_ptr_: rt::fn_from_word(buffer as usize) }
+        Self { isolate_: isolate.into(), fn_ptr_: rt::fn_from_word(buffer as usize) }
     }
 }
 
 impl GeneratedCode_i32_i8_ptr_i8_ptr_i16_ptr {
     #[inline]
     pub unsafe fn FromBuffer(isolate: *mut Isolate, buffer: *mut u8) -> Self {
-        Self { isolate_: isolate, fn_ptr_: rt::fn_from_word(buffer as usize) }
+        Self { isolate_: isolate.into(), fn_ptr_: rt::fn_from_word(buffer as usize) }
     }
 }
 
 impl GeneratedCode_i32_i8_ptr_i8_ptr {
     #[inline]
     pub unsafe fn FromBuffer(isolate: *mut Isolate, buffer: *mut u8) -> Self {
-        Self { isolate_: isolate, fn_ptr_: rt::fn_from_word(buffer as usize) }
+        Self { isolate_: isolate.into(), fn_ptr_: rt::fn_from_word(buffer as usize) }
     }
 }
 
 impl GeneratedCode_i32_i8_i8_ptr_i8_ptr_i8_ptr {
     #[inline]
     pub unsafe fn FromBuffer(isolate: *mut Isolate, buffer: *mut u8) -> Self {
-        Self { isolate_: isolate, fn_ptr_: rt::fn_from_word(buffer as usize) }
+        Self { isolate_: isolate.into(), fn_ptr_: rt::fn_from_word(buffer as usize) }
     }
 }
 
 impl GeneratedCode_i32_u8_ptr_u16_ptr {
     #[inline]
     pub unsafe fn FromBuffer(isolate: *mut Isolate, buffer: *mut u8) -> Self {
-        Self { isolate_: isolate, fn_ptr_: rt::fn_from_word(buffer as usize) }
+        Self { isolate_: isolate.into(), fn_ptr_: rt::fn_from_word(buffer as usize) }
     }
 }
 
 impl GeneratedCode_i32_usize_ptr_d7e2 {
     #[inline]
     pub unsafe fn FromBuffer(isolate: *mut Isolate, buffer: *mut u8) -> Self {
-        Self { isolate_: isolate, fn_ptr_: rt::fn_from_word(buffer as usize) }
+        Self { isolate_: isolate.into(), fn_ptr_: rt::fn_from_word(buffer as usize) }
     }
 }
 
 impl GeneratedCode_i32_usize_ptr_37c0 {
     #[inline]
     pub unsafe fn FromBuffer(isolate: *mut Isolate, buffer: *mut u8) -> Self {
-        Self { isolate_: isolate, fn_ptr_: rt::fn_from_word(buffer as usize) }
+        Self { isolate_: isolate.into(), fn_ptr_: rt::fn_from_word(buffer as usize) }
     }
 }
 
 impl GeneratedCode_i32_u16_ptr_i16_ptr {
     #[inline]
     pub unsafe fn FromBuffer(isolate: *mut Isolate, buffer: *mut u8) -> Self {
-        Self { isolate_: isolate, fn_ptr_: rt::fn_from_word(buffer as usize) }
+        Self { isolate_: isolate.into(), fn_ptr_: rt::fn_from_word(buffer as usize) }
     }
 }
 
 impl GeneratedCode_i32_u16_ptr_u32_ptr {
     #[inline]
     pub unsafe fn FromBuffer(isolate: *mut Isolate, buffer: *mut u8) -> Self {
-        Self { isolate_: isolate, fn_ptr_: rt::fn_from_word(buffer as usize) }
+        Self { isolate_: isolate.into(), fn_ptr_: rt::fn_from_word(buffer as usize) }
     }
 }
 
 impl GeneratedCode_i32_u16_ptr_u16_ptr {
     #[inline]
     pub unsafe fn FromBuffer(isolate: *mut Isolate, buffer: *mut u8) -> Self {
-        Self { isolate_: isolate, fn_ptr_: rt::fn_from_word(buffer as usize) }
+        Self { isolate_: isolate.into(), fn_ptr_: rt::fn_from_word(buffer as usize) }
     }
 }
 
 impl GeneratedCode_i32 {
     #[inline]
     pub unsafe fn FromBuffer(isolate: *mut Isolate, buffer: *mut u8) -> Self {
-        Self { isolate_: isolate, fn_ptr_: rt::fn_from_word(buffer as usize) }
+        Self { isolate_: isolate.into(), fn_ptr_: rt::fn_from_word(buffer as usize) }
     }
 }
 
 impl GeneratedCode_isize {
     #[inline]
     pub unsafe fn FromBuffer(isolate: *mut Isolate, buffer: *mut u8) -> Self {
-        Self { isolate_: isolate, fn_ptr_: rt::fn_from_word(buffer as usize) }
+        Self { isolate_: isolate.into(), fn_ptr_: rt::fn_from_word(buffer as usize) }
     }
 }
 
 impl GeneratedCode_usize_usize_ptr_usize_ptr {
     #[inline]
     pub unsafe fn FromBuffer(isolate: *mut Isolate, buffer: *mut u8) -> Self {
-        Self { isolate_: isolate, fn_ptr_: rt::fn_from_word(buffer as usize) }
+        Self { isolate_: isolate.into(), fn_ptr_: rt::fn_from_word(buffer as usize) }
     }
 }
 
 impl GeneratedCode_usize_usize {
     #[inline]
     pub unsafe fn FromBuffer(isolate: *mut Isolate, buffer: *mut u8) -> Self {
-        Self { isolate_: isolate, fn_ptr_: rt::fn_from_word(buffer as usize) }
+        Self { isolate_: isolate.into(), fn_ptr_: rt::fn_from_word(buffer as usize) }
     }
 }
 
 impl GeneratedCode_u16_u16_ptr {
     #[inline]
     pub unsafe fn FromBuffer(isolate: *mut Isolate, buffer: *mut u8) -> Self {
-        Self { isolate_: isolate, fn_ptr_: rt::fn_from_word(buffer as usize) }
+        Self { isolate_: isolate.into(), fn_ptr_: rt::fn_from_word(buffer as usize) }
     }
 }
 
 impl GeneratedCode_void_const_u32_ptr_u32_ptr {
     #[inline]
     pub unsafe fn FromBuffer(isolate: *mut Isolate, buffer: *mut u8) -> Self {
-        Self { isolate_: isolate, fn_ptr_: rt::fn_from_word(buffer as usize) }
+        Self { isolate_: isolate.into(), fn_ptr_: rt::fn_from_word(buffer as usize) }
     }
 }
 
 impl GeneratedCode_void_i32 {
     #[inline]
     pub unsafe fn FromBuffer(isolate: *mut Isolate, buffer: *mut u8) -> Self {
-        Self { isolate_: isolate, fn_ptr_: rt::fn_from_word(buffer as usize) }
+        Self { isolate_: isolate.into(), fn_ptr_: rt::fn_from_word(buffer as usize) }
     }
 }
 
 impl GeneratedCode_void {
     #[inline]
     pub unsafe fn FromBuffer(isolate: *mut Isolate, buffer: *mut u8) -> Self {
-        Self { isolate_: isolate, fn_ptr_: rt::fn_from_word(buffer as usize) }
+        Self { isolate_: isolate.into(), fn_ptr_: rt::fn_from_word(buffer as usize) }
     }
 }
 
@@ -2587,7 +2586,6 @@ impl GeneratedCode_void {
 impl GeneratedCode_bool_i32_ptr_i32_ptr {
     #[inline]
     pub unsafe fn CallSandboxed(this: *mut Self, args: *mut i32, args_2: *mut i32) -> bool {
-        let sandboxed = EnterSandboxScope::new();
         Self::Call(this, args, args_2)
     }
 }
@@ -2607,25 +2605,18 @@ impl GeneratedCode_f64_f64_f64_f64_3298 {
         args_9: f64,
         args_10: isize,
     ) -> f64 {
-        let sandboxed = EnterSandboxScope::new();
         Self::Call(this, args, args_2, args_3, args_4, args_5, args_6, args_7, args_8, args_9, args_10)
     }
 }
 
 impl GeneratedCode_f64_f64_f64 {
     #[inline]
-    pub unsafe fn CallSandboxed(this: *mut Self, args: f64, args_2: f64) -> f64 {
-        let sandboxed = EnterSandboxScope::new();
-        Self::Call(this, args, args_2)
-    }
+    pub unsafe fn CallSandboxed(this: *mut Self, args: f64, args_2: f64) -> f64 { Self::Call(this, args, args_2) }
 }
 
 impl GeneratedCode_f64_f64 {
     #[inline]
-    pub unsafe fn CallSandboxed(this: *mut Self, args: f64) -> f64 {
-        let sandboxed = EnterSandboxScope::new();
-        Self::Call(this, args)
-    }
+    pub unsafe fn CallSandboxed(this: *mut Self, args: f64) -> f64 { Self::Call(this, args) }
 }
 
 impl GeneratedCode_f64_isize_isize_8731 {
@@ -2643,31 +2634,23 @@ impl GeneratedCode_f64_isize_isize_8731 {
         args_9: isize,
         args_10: f64,
     ) -> f64 {
-        let sandboxed = EnterSandboxScope::new();
         Self::Call(this, args, args_2, args_3, args_4, args_5, args_6, args_7, args_8, args_9, args_10)
     }
 }
 
 impl GeneratedCode_f64 {
     #[inline]
-    pub unsafe fn CallSandboxed(this: *mut Self) -> f64 {
-        let sandboxed = EnterSandboxScope::new();
-        Self::Call(this)
-    }
+    pub unsafe fn CallSandboxed(this: *mut Self) -> f64 { Self::Call(this) }
 }
 
 impl GeneratedCode_i32_ptr {
     #[inline]
-    pub unsafe fn CallSandboxed(this: *mut Self) -> *mut i32 {
-        let sandboxed = EnterSandboxScope::new();
-        Self::Call(this)
-    }
+    pub unsafe fn CallSandboxed(this: *mut Self) -> *mut i32 { Self::Call(this) }
 }
 
 impl GeneratedCode_i32_i32_i32_i32 {
     #[inline]
     pub unsafe fn CallSandboxed(this: *mut Self, args: i32, args_2: i32, args_3: i32) -> i32 {
-        let sandboxed = EnterSandboxScope::new();
         Self::Call(this, args, args_2, args_3)
     }
 }
@@ -2675,23 +2658,18 @@ impl GeneratedCode_i32_i32_i32_i32 {
 impl GeneratedCode_i32_i32_i32_u32 {
     #[inline]
     pub unsafe fn CallSandboxed(this: *mut Self, args: i32, args_2: i32, args_3: u32) -> i32 {
-        let sandboxed = EnterSandboxScope::new();
         Self::Call(this, args, args_2, args_3)
     }
 }
 
 impl GeneratedCode_i32_i32_i32 {
     #[inline]
-    pub unsafe fn CallSandboxed(this: *mut Self, args: i32, args_2: i32) -> i32 {
-        let sandboxed = EnterSandboxScope::new();
-        Self::Call(this, args, args_2)
-    }
+    pub unsafe fn CallSandboxed(this: *mut Self, args: i32, args_2: i32) -> i32 { Self::Call(this, args, args_2) }
 }
 
 impl GeneratedCode_i32_i32_u32_i32 {
     #[inline]
     pub unsafe fn CallSandboxed(this: *mut Self, args: i32, args_2: u32, args_3: i32) -> i32 {
-        let sandboxed = EnterSandboxScope::new();
         Self::Call(this, args, args_2, args_3)
     }
 }
@@ -2699,31 +2677,23 @@ impl GeneratedCode_i32_i32_u32_i32 {
 impl GeneratedCode_i32_i32_u32_u32 {
     #[inline]
     pub unsafe fn CallSandboxed(this: *mut Self, args: i32, args_2: u32, args_3: u32) -> i32 {
-        let sandboxed = EnterSandboxScope::new();
         Self::Call(this, args, args_2, args_3)
     }
 }
 
 impl GeneratedCode_i32_i32 {
     #[inline]
-    pub unsafe fn CallSandboxed(this: *mut Self, args: i32) -> i32 {
-        let sandboxed = EnterSandboxScope::new();
-        Self::Call(this, args)
-    }
+    pub unsafe fn CallSandboxed(this: *mut Self, args: i32) -> i32 { Self::Call(this, args) }
 }
 
 impl GeneratedCode_i32_isize {
     #[inline]
-    pub unsafe fn CallSandboxed(this: *mut Self, args: isize) -> i32 {
-        let sandboxed = EnterSandboxScope::new();
-        Self::Call(this, args)
-    }
+    pub unsafe fn CallSandboxed(this: *mut Self, args: isize) -> i32 { Self::Call(this, args) }
 }
 
 impl GeneratedCode_i32_u32_i32_u32 {
     #[inline]
     pub unsafe fn CallSandboxed(this: *mut Self, args: u32, args_2: i32, args_3: u32) -> i32 {
-        let sandboxed = EnterSandboxScope::new();
         Self::Call(this, args, args_2, args_3)
     }
 }
@@ -2731,39 +2701,28 @@ impl GeneratedCode_i32_u32_i32_u32 {
 impl GeneratedCode_i32_u32_u32_u32 {
     #[inline]
     pub unsafe fn CallSandboxed(this: *mut Self, args: u32, args_2: u32, args_3: u32) -> i32 {
-        let sandboxed = EnterSandboxScope::new();
         Self::Call(this, args, args_2, args_3)
     }
 }
 
 impl GeneratedCode_i32_u32_u32 {
     #[inline]
-    pub unsafe fn CallSandboxed(this: *mut Self, args: u32, args_2: u32) -> i32 {
-        let sandboxed = EnterSandboxScope::new();
-        Self::Call(this, args, args_2)
-    }
+    pub unsafe fn CallSandboxed(this: *mut Self, args: u32, args_2: u32) -> i32 { Self::Call(this, args, args_2) }
 }
 
 impl GeneratedCode_i32_u32 {
     #[inline]
-    pub unsafe fn CallSandboxed(this: *mut Self, args: u32) -> i32 {
-        let sandboxed = EnterSandboxScope::new();
-        Self::Call(this, args)
-    }
+    pub unsafe fn CallSandboxed(this: *mut Self, args: u32) -> i32 { Self::Call(this, args) }
 }
 
 impl GeneratedCode_i32_usize {
     #[inline]
-    pub unsafe fn CallSandboxed(this: *mut Self, args: usize) -> i32 {
-        let sandboxed = EnterSandboxScope::new();
-        Self::Call(this, args)
-    }
+    pub unsafe fn CallSandboxed(this: *mut Self, args: usize) -> i32 { Self::Call(this, args) }
 }
 
 impl GeneratedCode_i32_void_ptr_void_ptr_i32 {
     #[inline]
     pub unsafe fn CallSandboxed(this: *mut Self, args: *mut rt::c_void, args_2: *mut rt::c_void, args_3: i32) -> i32 {
-        let sandboxed = EnterSandboxScope::new();
         Self::Call(this, args, args_2, args_3)
     }
 }
@@ -2778,7 +2737,6 @@ impl GeneratedCode_i32_void_ptr_d663 {
         args_4: *mut rt::c_void,
         args_5: *mut rt::c_void,
     ) -> i32 {
-        let sandboxed = EnterSandboxScope::new();
         Self::Call(this, args, args_2, args_3, args_4, args_5)
     }
 }
@@ -2792,7 +2750,6 @@ impl GeneratedCode_i32_void_ptr_3196 {
         args_3: *mut rt::c_void,
         args_4: *mut rt::c_void,
     ) -> i32 {
-        let sandboxed = EnterSandboxScope::new();
         Self::Call(this, args, args_2, args_3, args_4)
     }
 }
@@ -2805,7 +2762,6 @@ impl GeneratedCode_i32_void_ptr_void_ptr_void_ptr {
         args_2: *mut rt::c_void,
         args_3: *mut rt::c_void,
     ) -> i32 {
-        let sandboxed = EnterSandboxScope::new();
         Self::Call(this, args, args_2, args_3)
     }
 }
@@ -2813,25 +2769,18 @@ impl GeneratedCode_i32_void_ptr_void_ptr_void_ptr {
 impl GeneratedCode_i32_void_ptr_void_ptr {
     #[inline]
     pub unsafe fn CallSandboxed(this: *mut Self, args: *mut rt::c_void, args_2: *mut rt::c_void) -> i32 {
-        let sandboxed = EnterSandboxScope::new();
         Self::Call(this, args, args_2)
     }
 }
 
 impl GeneratedCode_i32_void_ptr {
     #[inline]
-    pub unsafe fn CallSandboxed(this: *mut Self, args: *mut rt::c_void) -> i32 {
-        let sandboxed = EnterSandboxScope::new();
-        Self::Call(this, args)
-    }
+    pub unsafe fn CallSandboxed(this: *mut Self, args: *mut rt::c_void) -> i32 { Self::Call(this, args) }
 }
 
 impl GeneratedCode_i32 {
     #[inline]
-    pub unsafe fn CallSandboxed(this: *mut Self) -> i32 {
-        let sandboxed = EnterSandboxScope::new();
-        Self::Call(this)
-    }
+    pub unsafe fn CallSandboxed(this: *mut Self) -> i32 { Self::Call(this) }
 }
 
 impl GeneratedCode_isize_f64_f64_83b9 {
@@ -2859,7 +2808,6 @@ impl GeneratedCode_isize_f64_f64_83b9 {
         args_19: f64,
         args_20: f64,
     ) -> isize {
-        let sandboxed = EnterSandboxScope::new();
         Self::Call(
             this, args, args_2, args_3, args_4, args_5, args_6, args_7, args_8, args_9, args_10, args_11, args_12,
             args_13, args_14, args_15, args_16, args_17, args_18, args_19, args_20,
@@ -2892,7 +2840,6 @@ impl GeneratedCode_isize_f64_f64_eb14 {
         args_19: isize,
         args_20: isize,
     ) -> isize {
-        let sandboxed = EnterSandboxScope::new();
         Self::Call(
             this, args, args_2, args_3, args_4, args_5, args_6, args_7, args_8, args_9, args_10, args_11, args_12,
             args_13, args_14, args_15, args_16, args_17, args_18, args_19, args_20,
@@ -2915,7 +2862,6 @@ impl GeneratedCode_isize_f64_f64_0eb3 {
         args_9: f64,
         args_10: f64,
     ) -> isize {
-        let sandboxed = EnterSandboxScope::new();
         Self::Call(this, args, args_2, args_3, args_4, args_5, args_6, args_7, args_8, args_9, args_10)
     }
 }
@@ -2945,7 +2891,6 @@ impl GeneratedCode_isize_f64_isize_e13c {
         args_19: f64,
         args_20: isize,
     ) -> isize {
-        let sandboxed = EnterSandboxScope::new();
         Self::Call(
             this, args, args_2, args_3, args_4, args_5, args_6, args_7, args_8, args_9, args_10, args_11, args_12,
             args_13, args_14, args_15, args_16, args_17, args_18, args_19, args_20,
@@ -2978,7 +2923,6 @@ impl GeneratedCode_isize_isize_f64_a5f0 {
         args_19: isize,
         args_20: f64,
     ) -> isize {
-        let sandboxed = EnterSandboxScope::new();
         Self::Call(
             this, args, args_2, args_3, args_4, args_5, args_6, args_7, args_8, args_9, args_10, args_11, args_12,
             args_13, args_14, args_15, args_16, args_17, args_18, args_19, args_20,
@@ -3002,7 +2946,6 @@ impl GeneratedCode_isize_isize_f64_c577 {
         args_10: f64,
         args_11: isize,
     ) -> isize {
-        let sandboxed = EnterSandboxScope::new();
         Self::Call(this, args, args_2, args_3, args_4, args_5, args_6, args_7, args_8, args_9, args_10, args_11)
     }
 }
@@ -3010,7 +2953,6 @@ impl GeneratedCode_isize_isize_f64_c577 {
 impl GeneratedCode_isize_isize_f64_isize {
     #[inline]
     pub unsafe fn CallSandboxed(this: *mut Self, args: isize, args_2: f64, args_3: isize) -> isize {
-        let sandboxed = EnterSandboxScope::new();
         Self::Call(this, args, args_2, args_3)
     }
 }
@@ -3040,7 +2982,6 @@ impl GeneratedCode_isize_isize_a07f {
         args_19: f64,
         args_20: f64,
     ) -> isize {
-        let sandboxed = EnterSandboxScope::new();
         Self::Call(
             this, args, args_2, args_3, args_4, args_5, args_6, args_7, args_8, args_9, args_10, args_11, args_12,
             args_13, args_14, args_15, args_16, args_17, args_18, args_19, args_20,
@@ -3073,7 +3014,6 @@ impl GeneratedCode_isize_isize_c73c {
         args_19: isize,
         args_20: isize,
     ) -> isize {
-        let sandboxed = EnterSandboxScope::new();
         Self::Call(
             this, args, args_2, args_3, args_4, args_5, args_6, args_7, args_8, args_9, args_10, args_11, args_12,
             args_13, args_14, args_15, args_16, args_17, args_18, args_19, args_20,
@@ -3096,63 +3036,43 @@ impl GeneratedCode_isize_isize_bd22 {
         args_9: isize,
         args_10: isize,
     ) -> isize {
-        let sandboxed = EnterSandboxScope::new();
         Self::Call(this, args, args_2, args_3, args_4, args_5, args_6, args_7, args_8, args_9, args_10)
     }
 }
 
 impl GeneratedCode_isize_isize_isize {
     #[inline]
-    pub unsafe fn CallSandboxed(this: *mut Self, args: isize, args_2: isize) -> isize {
-        let sandboxed = EnterSandboxScope::new();
-        Self::Call(this, args, args_2)
-    }
+    pub unsafe fn CallSandboxed(this: *mut Self, args: isize, args_2: isize) -> isize { Self::Call(this, args, args_2) }
 }
 
 impl GeneratedCode_isize_isize {
     #[inline]
-    pub unsafe fn CallSandboxed(this: *mut Self, args: isize) -> isize {
-        let sandboxed = EnterSandboxScope::new();
-        Self::Call(this, args)
-    }
+    pub unsafe fn CallSandboxed(this: *mut Self, args: isize) -> isize { Self::Call(this, args) }
 }
 
 impl GeneratedCode_isize {
     #[inline]
-    pub unsafe fn CallSandboxed(this: *mut Self) -> isize {
-        let sandboxed = EnterSandboxScope::new();
-        Self::Call(this)
-    }
+    pub unsafe fn CallSandboxed(this: *mut Self) -> isize { Self::Call(this) }
 }
 
 impl GeneratedCode_i16 {
     #[inline]
-    pub unsafe fn CallSandboxed(this: *mut Self) -> i16 {
-        let sandboxed = EnterSandboxScope::new();
-        Self::Call(this)
-    }
+    pub unsafe fn CallSandboxed(this: *mut Self) -> i16 { Self::Call(this) }
 }
 
 impl GeneratedCode_i8 {
     #[inline]
-    pub unsafe fn CallSandboxed(this: *mut Self) -> i8 {
-        let sandboxed = EnterSandboxScope::new();
-        Self::Call(this)
-    }
+    pub unsafe fn CallSandboxed(this: *mut Self) -> i8 { Self::Call(this) }
 }
 
 impl GeneratedCode_u8 {
     #[inline]
-    pub unsafe fn CallSandboxed(this: *mut Self) -> u8 {
-        let sandboxed = EnterSandboxScope::new();
-        Self::Call(this)
-    }
+    pub unsafe fn CallSandboxed(this: *mut Self) -> u8 { Self::Call(this) }
 }
 
 impl GeneratedCode_u32_f64_f64_f64_f64 {
     #[inline]
     pub unsafe fn CallSandboxed(this: *mut Self, args: f64, args_2: f64, args_3: f64, args_4: f64) -> u32 {
-        let sandboxed = EnterSandboxScope::new();
         Self::Call(this, args, args_2, args_3, args_4)
     }
 }
@@ -3160,7 +3080,6 @@ impl GeneratedCode_u32_f64_f64_f64_f64 {
 impl GeneratedCode_u32_f32_f32_f32_f32 {
     #[inline]
     pub unsafe fn CallSandboxed(this: *mut Self, args: f32, args_2: f32, args_3: f32, args_4: f32) -> u32 {
-        let sandboxed = EnterSandboxScope::new();
         Self::Call(this, args, args_2, args_3, args_4)
     }
 }
@@ -3168,7 +3087,6 @@ impl GeneratedCode_u32_f32_f32_f32_f32 {
 impl GeneratedCode_u32_u32_u32_f32_f64 {
     #[inline]
     pub unsafe fn CallSandboxed(this: *mut Self, args: u32, args_2: u32, args_3: f32, args_4: f64) -> u32 {
-        let sandboxed = EnterSandboxScope::new();
         Self::Call(this, args, args_2, args_3, args_4)
     }
 }
@@ -3176,7 +3094,6 @@ impl GeneratedCode_u32_u32_u32_f32_f64 {
 impl GeneratedCode_u32_u32_u32_u32_u32 {
     #[inline]
     pub unsafe fn CallSandboxed(this: *mut Self, args: u32, args_2: u32, args_3: u32, args_4: u32) -> u32 {
-        let sandboxed = EnterSandboxScope::new();
         Self::Call(this, args, args_2, args_3, args_4)
     }
 }
@@ -3184,73 +3101,50 @@ impl GeneratedCode_u32_u32_u32_u32_u32 {
 impl GeneratedCode_u32_u32_u32_u32 {
     #[inline]
     pub unsafe fn CallSandboxed(this: *mut Self, args: u32, args_2: u32, args_3: u32) -> u32 {
-        let sandboxed = EnterSandboxScope::new();
         Self::Call(this, args, args_2, args_3)
     }
 }
 
 impl GeneratedCode_u32_u32 {
     #[inline]
-    pub unsafe fn CallSandboxed(this: *mut Self, args: u32) -> u32 {
-        let sandboxed = EnterSandboxScope::new();
-        Self::Call(this, args)
-    }
+    pub unsafe fn CallSandboxed(this: *mut Self, args: u32) -> u32 { Self::Call(this, args) }
 }
 
 impl GeneratedCode_u32_usize_usize_usize_usize {
     #[inline]
     pub unsafe fn CallSandboxed(this: *mut Self, args: usize, args_2: usize, args_3: usize, args_4: usize) -> u32 {
-        let sandboxed = EnterSandboxScope::new();
         Self::Call(this, args, args_2, args_3, args_4)
     }
 }
 
 impl GeneratedCode_u32 {
     #[inline]
-    pub unsafe fn CallSandboxed(this: *mut Self) -> u32 {
-        let sandboxed = EnterSandboxScope::new();
-        Self::Call(this)
-    }
+    pub unsafe fn CallSandboxed(this: *mut Self) -> u32 { Self::Call(this) }
 }
 
 impl GeneratedCode_usize_i32 {
     #[inline]
-    pub unsafe fn CallSandboxed(this: *mut Self, args: i32) -> usize {
-        let sandboxed = EnterSandboxScope::new();
-        Self::Call(this, args)
-    }
+    pub unsafe fn CallSandboxed(this: *mut Self, args: i32) -> usize { Self::Call(this, args) }
 }
 
 impl GeneratedCode_usize_usize {
     #[inline]
-    pub unsafe fn CallSandboxed(this: *mut Self, args: usize) -> usize {
-        let sandboxed = EnterSandboxScope::new();
-        Self::Call(this, args)
-    }
+    pub unsafe fn CallSandboxed(this: *mut Self, args: usize) -> usize { Self::Call(this, args) }
 }
 
 impl GeneratedCode_usize {
     #[inline]
-    pub unsafe fn CallSandboxed(this: *mut Self) -> usize {
-        let sandboxed = EnterSandboxScope::new();
-        Self::Call(this)
-    }
+    pub unsafe fn CallSandboxed(this: *mut Self) -> usize { Self::Call(this) }
 }
 
 impl GeneratedCode_u16 {
     #[inline]
-    pub unsafe fn CallSandboxed(this: *mut Self) -> u16 {
-        let sandboxed = EnterSandboxScope::new();
-        Self::Call(this)
-    }
+    pub unsafe fn CallSandboxed(this: *mut Self) -> u16 { Self::Call(this) }
 }
 
 impl GeneratedCode_void_ptr {
     #[inline]
-    pub unsafe fn CallSandboxed(this: *mut Self) -> *mut rt::c_void {
-        let sandboxed = EnterSandboxScope::new();
-        Self::Call(this)
-    }
+    pub unsafe fn CallSandboxed(this: *mut Self) -> *mut rt::c_void { Self::Call(this) }
 }
 
 impl GeneratedCode_void_void_ptr_8696 {
@@ -3262,7 +3156,6 @@ impl GeneratedCode_void_void_ptr_8696 {
         args_3: *mut rt::c_void,
         args_4: *mut rt::c_void,
     ) {
-        let sandboxed = EnterSandboxScope::new();
         Self::Call(this, args, args_2, args_3, args_4);
     }
 }
@@ -3275,7 +3168,6 @@ impl GeneratedCode_void_void_ptr_void_ptr_void_ptr {
         args_2: *mut rt::c_void,
         args_3: *mut rt::c_void,
     ) {
-        let sandboxed = EnterSandboxScope::new();
         Self::Call(this, args, args_2, args_3);
     }
 }
@@ -3283,23 +3175,16 @@ impl GeneratedCode_void_void_ptr_void_ptr_void_ptr {
 impl GeneratedCode_void_void_ptr_void_ptr {
     #[inline]
     pub unsafe fn CallSandboxed(this: *mut Self, args: *mut rt::c_void, args_2: *mut rt::c_void) {
-        let sandboxed = EnterSandboxScope::new();
         Self::Call(this, args, args_2);
     }
 }
 
 impl GeneratedCode_void_void_ptr {
     #[inline]
-    pub unsafe fn CallSandboxed(this: *mut Self, args: *mut rt::c_void) {
-        let sandboxed = EnterSandboxScope::new();
-        Self::Call(this, args);
-    }
+    pub unsafe fn CallSandboxed(this: *mut Self, args: *mut rt::c_void) { Self::Call(this, args); }
 }
 
 impl GeneratedCode_void {
     #[inline]
-    pub unsafe fn CallSandboxed(this: *mut Self) {
-        let sandboxed = EnterSandboxScope::new();
-        Self::Call(this);
-    }
+    pub unsafe fn CallSandboxed(this: *mut Self) { Self::Call(this); }
 }

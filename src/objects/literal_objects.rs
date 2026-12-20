@@ -488,7 +488,7 @@ pub unsafe fn AddToDescriptorArrayTemplate_Isolate(
         if value_kind == ClassBoilerplate::kData {
             *d = Descriptor::DataConstant(name, value, DONT_ENUM);
         } else {
-            let mut pair = DirectHandle_AccessorPair::new_AccessorPair(FactoryBase_Factory::NewAccessorPair(
+            let pair = DirectHandle_AccessorPair::new_AccessorPair(FactoryBase_Factory::NewAccessorPair(
                 Isolate::factory(isolate) as *mut FactoryBase_Factory,
             ));
             SetAccessorPlaceholderIndices(
@@ -509,9 +509,8 @@ pub unsafe fn AddToDescriptorArrayTemplate_Isolate(
         } else {
             let raw_accessor =
                 DescriptorArray::GetStrongValue(descriptor_array_template.op_arrow().op_arrow().op_arrow(), entry);
-            let mut pair = Tagged_AccessorPair::new();
-            if IsAccessorPair(raw_accessor) {
-                pair = Cast_AccessorPair_Object_Tagged(raw_accessor, SourceLocation::CurrentIfDebug());
+            let pair: Tagged_AccessorPair = if IsAccessorPair(raw_accessor) {
+                Cast_AccessorPair_Object_Tagged(raw_accessor, SourceLocation::CurrentIfDebug())
             } else {
                 let new_pair = DirectHandle_AccessorPair::new_AccessorPair(FactoryBase_Factory::NewAccessorPair(
                     Isolate::factory(isolate) as *mut FactoryBase_Factory,
@@ -520,8 +519,8 @@ pub unsafe fn AddToDescriptorArrayTemplate_Isolate(
                     Descriptor::AccessorConstant(name, DirectHandle_Object::new_AccessorPair(new_pair), DONT_ENUM);
                 Descriptor::SetSortedKeyIndex(&raw mut d, sorted_index);
                 DescriptorArray::Set(descriptor_array_template.op_arrow().op_arrow().op_arrow(), entry, &raw mut d);
-                pair = new_pair.op_deref();
-            }
+                new_pair.op_deref()
+            };
             SetAccessorPlaceholderIndices_ReleaseStoreTag(
                 pair,
                 value_kind,
@@ -554,7 +553,7 @@ pub unsafe fn AddToDescriptorArrayTemplate_LocalIsolate(
         if value_kind == ClassBoilerplate::kData {
             *d = Descriptor::DataConstant(name, value, DONT_ENUM);
         } else {
-            let mut pair = DirectHandle_AccessorPair::new_AccessorPair(FactoryBase_LocalFactory::NewAccessorPair(
+            let pair = DirectHandle_AccessorPair::new_AccessorPair(FactoryBase_LocalFactory::NewAccessorPair(
                 LocalIsolate::factory(isolate) as *mut FactoryBase_LocalFactory,
             ));
             SetAccessorPlaceholderIndices(
@@ -575,9 +574,8 @@ pub unsafe fn AddToDescriptorArrayTemplate_LocalIsolate(
         } else {
             let raw_accessor =
                 DescriptorArray::GetStrongValue(descriptor_array_template.op_arrow().op_arrow().op_arrow(), entry);
-            let mut pair = Tagged_AccessorPair::new();
-            if IsAccessorPair(raw_accessor) {
-                pair = Cast_AccessorPair_Object_Tagged(raw_accessor, SourceLocation::CurrentIfDebug());
+            let pair: Tagged_AccessorPair = if IsAccessorPair(raw_accessor) {
+                Cast_AccessorPair_Object_Tagged(raw_accessor, SourceLocation::CurrentIfDebug())
             } else {
                 let new_pair = DirectHandle_AccessorPair::new_AccessorPair(FactoryBase_LocalFactory::NewAccessorPair(
                     LocalIsolate::factory(isolate) as *mut FactoryBase_LocalFactory,
@@ -586,8 +584,8 @@ pub unsafe fn AddToDescriptorArrayTemplate_LocalIsolate(
                     Descriptor::AccessorConstant(name, DirectHandle_Object::new_AccessorPair(new_pair), DONT_ENUM);
                 Descriptor::SetSortedKeyIndex(&raw mut d, sorted_index);
                 DescriptorArray::Set(descriptor_array_template.op_arrow().op_arrow().op_arrow(), entry, &raw mut d);
-                pair = new_pair.op_deref();
-            }
+                new_pair.op_deref()
+            };
             SetAccessorPlaceholderIndices_ReleaseStoreTag(
                 pair,
                 value_kind,
@@ -721,15 +719,14 @@ pub unsafe fn AddToDictionaryTemplate_Isolate_cf98(
         } else {
             ComputeEnumerationIndex(key_index)
         };
-        let mut value_handle = DirectHandle_Object::new();
         let mut details = PropertyDetails::new_PropertyKind_PropertyAttributes_PropertyConstne(
             if value_kind != ClassBoilerplate::kData { property_kind::kAccessor } else { property_kind::kData },
             DONT_ENUM,
             PropertyDetails::kConstIfDictConstnessTracking,
             enum_order,
         );
-        if value_kind == ClassBoilerplate::kData {
-            value_handle = DirectHandle_Object::new_Smi_DirectHandle_Smi(direct_handle_Smi(value, isolate));
+        let value_handle: DirectHandle_Object = if value_kind == ClassBoilerplate::kData {
+            DirectHandle_Object::new_Smi_DirectHandle_Smi(direct_handle_Smi(value, isolate))
         } else {
             let pair = DirectHandle_AccessorPair::new_AccessorPair(FactoryBase_Factory::NewAccessorPair(
                 Isolate::factory(isolate) as *mut FactoryBase_Factory,
@@ -739,8 +736,8 @@ pub unsafe fn AddToDictionaryTemplate_Isolate_cf98(
                 value_kind,
                 Cast_Smi_Smi_Tagged(value, SourceLocation::CurrentIfDebug()),
             );
-            value_handle = DirectHandle_Object::new_AccessorPair(pair);
-        }
+            DirectHandle_Object::new_AccessorPair(pair)
+        };
         // Add value to the dictionary without updating next enumeration index.
         let dict = DirectHandle_NameDictionary::new_NameDictionary(
             DictionaryAddNoUpdateNextEnumerationIndex_Isolate_Handle_NameDictionary(
@@ -1008,15 +1005,14 @@ pub unsafe fn AddToDictionaryTemplate_Isolate_NumberDictionary_u32(
         } else {
             ComputeEnumerationIndex(key_index)
         };
-        let mut value_handle = DirectHandle_Object::new();
         let mut details = PropertyDetails::new_PropertyKind_PropertyAttributes_PropertyConstne(
             if value_kind != ClassBoilerplate::kData { property_kind::kAccessor } else { property_kind::kData },
             DONT_ENUM,
             PropertyDetails::kConstIfDictConstnessTracking,
             enum_order,
         );
-        if value_kind == ClassBoilerplate::kData {
-            value_handle = DirectHandle_Object::new_Smi_DirectHandle_Smi(direct_handle_Smi(value, isolate));
+        let value_handle: DirectHandle_Object = if value_kind == ClassBoilerplate::kData {
+            DirectHandle_Object::new_Smi_DirectHandle_Smi(direct_handle_Smi(value, isolate))
         } else {
             let pair = DirectHandle_AccessorPair::new_AccessorPair(FactoryBase_Factory::NewAccessorPair(
                 Isolate::factory(isolate) as *mut FactoryBase_Factory,
@@ -1026,8 +1022,8 @@ pub unsafe fn AddToDictionaryTemplate_Isolate_NumberDictionary_u32(
                 value_kind,
                 Cast_Smi_Smi_Tagged(value, SourceLocation::CurrentIfDebug()),
             );
-            value_handle = DirectHandle_Object::new_AccessorPair(pair);
-        }
+            DirectHandle_Object::new_AccessorPair(pair)
+        };
         // Add value to the dictionary without updating next enumeration index.
         let dict = DictionaryAddNoUpdateNextEnumerationIndex_Isolate(
             isolate,
@@ -1299,15 +1295,14 @@ pub unsafe fn AddToDictionaryTemplate_Isolate_7f62(
         } else {
             ComputeEnumerationIndex(key_index)
         };
-        let mut value_handle = DirectHandle_Object::new();
         let mut details = PropertyDetails::new_PropertyKind_PropertyAttributes_PropertyConstne(
             if value_kind != ClassBoilerplate::kData { property_kind::kAccessor } else { property_kind::kData },
             DONT_ENUM,
             PropertyDetails::kConstIfDictConstnessTracking,
             enum_order,
         );
-        if value_kind == ClassBoilerplate::kData {
-            value_handle = DirectHandle_Object::new_Smi_DirectHandle_Smi(direct_handle_Smi(value, isolate));
+        let value_handle: DirectHandle_Object = if value_kind == ClassBoilerplate::kData {
+            DirectHandle_Object::new_Smi_DirectHandle_Smi(direct_handle_Smi(value, isolate))
         } else {
             let pair = DirectHandle_AccessorPair::new_AccessorPair(FactoryBase_Factory::NewAccessorPair(
                 Isolate::factory(isolate) as *mut FactoryBase_Factory,
@@ -1317,8 +1312,8 @@ pub unsafe fn AddToDictionaryTemplate_Isolate_7f62(
                 value_kind,
                 Cast_Smi_Smi_Tagged(value, SourceLocation::CurrentIfDebug()),
             );
-            value_handle = DirectHandle_Object::new_AccessorPair(pair);
-        }
+            DirectHandle_Object::new_AccessorPair(pair)
+        };
         // Add value to the dictionary without updating next enumeration index.
         let dict = DirectHandle_SwissNameDictionary::new_SwissNameDictionary(
             DictionaryAddNoUpdateNextEnumerationIndex_Isolate_Handle_SwissNameDictionary(
@@ -1550,16 +1545,14 @@ pub unsafe fn AddToDictionaryTemplate_LocalIsolate_cf62(
         } else {
             ComputeEnumerationIndex(key_index)
         };
-        let mut value_handle = DirectHandle_Object::new();
         let mut details = PropertyDetails::new_PropertyKind_PropertyAttributes_PropertyConstne(
             if value_kind != ClassBoilerplate::kData { property_kind::kAccessor } else { property_kind::kData },
             DONT_ENUM,
             PropertyDetails::kConstIfDictConstnessTracking,
             enum_order,
         );
-        if value_kind == ClassBoilerplate::kData {
-            value_handle =
-                DirectHandle_Object::new_Smi_DirectHandle_Smi(direct_handle_Smi_LocalIsolate_ptr(value, isolate));
+        let value_handle: DirectHandle_Object = if value_kind == ClassBoilerplate::kData {
+            DirectHandle_Object::new_Smi_DirectHandle_Smi(direct_handle_Smi_LocalIsolate_ptr(value, isolate))
         } else {
             let pair = DirectHandle_AccessorPair::new_AccessorPair(FactoryBase_LocalFactory::NewAccessorPair(
                 LocalIsolate::factory(isolate) as *mut FactoryBase_LocalFactory,
@@ -1569,8 +1562,8 @@ pub unsafe fn AddToDictionaryTemplate_LocalIsolate_cf62(
                 value_kind,
                 Cast_Smi_Smi_Tagged(value, SourceLocation::CurrentIfDebug()),
             );
-            value_handle = DirectHandle_Object::new_AccessorPair(pair);
-        }
+            DirectHandle_Object::new_AccessorPair(pair)
+        };
         // Add value to the dictionary without updating next enumeration index.
         let dict = DirectHandle_NameDictionary::new_NameDictionary(
             DictionaryAddNoUpdateNextEnumerationIndex_LocalIsolate_Handle_NameDictionary(
@@ -1842,16 +1835,14 @@ pub unsafe fn AddToDictionaryTemplate_LocalIsolate_2e47(
         } else {
             ComputeEnumerationIndex(key_index)
         };
-        let mut value_handle = DirectHandle_Object::new();
         let mut details = PropertyDetails::new_PropertyKind_PropertyAttributes_PropertyConstne(
             if value_kind != ClassBoilerplate::kData { property_kind::kAccessor } else { property_kind::kData },
             DONT_ENUM,
             PropertyDetails::kConstIfDictConstnessTracking,
             enum_order,
         );
-        if value_kind == ClassBoilerplate::kData {
-            value_handle =
-                DirectHandle_Object::new_Smi_DirectHandle_Smi(direct_handle_Smi_LocalIsolate_ptr(value, isolate));
+        let value_handle: DirectHandle_Object = if value_kind == ClassBoilerplate::kData {
+            DirectHandle_Object::new_Smi_DirectHandle_Smi(direct_handle_Smi_LocalIsolate_ptr(value, isolate))
         } else {
             let pair = DirectHandle_AccessorPair::new_AccessorPair(FactoryBase_LocalFactory::NewAccessorPair(
                 LocalIsolate::factory(isolate) as *mut FactoryBase_LocalFactory,
@@ -1861,8 +1852,8 @@ pub unsafe fn AddToDictionaryTemplate_LocalIsolate_2e47(
                 value_kind,
                 Cast_Smi_Smi_Tagged(value, SourceLocation::CurrentIfDebug()),
             );
-            value_handle = DirectHandle_Object::new_AccessorPair(pair);
-        }
+            DirectHandle_Object::new_AccessorPair(pair)
+        };
         // Add value to the dictionary without updating next enumeration index.
         let dict = DictionaryAddNoUpdateNextEnumerationIndex_LocalIsolate(
             isolate,

@@ -87,51 +87,41 @@ use crate::src::base::template_utils::{
     base_tuple_for_each_with_index_tuple_Register_ref_Lambda_tuple_Register_ref_Lambda_ref_159_e0d80,
     tuple_drop_0_192b, tuple_drop_0_203f, tuple_drop_0_330a, tuple_drop_0_476f, tuple_drop_0_8445, tuple_drop_0_87fd,
     tuple_drop_0_91d6, tuple_drop_0_a8d1, tuple_drop_0_dd60, tuple_drop_0_tuple_Input_ref_ref,
-    tuple_drop_0_tuple_Register_ref_ref, tuple_drop_0_tuple_XMMRegister_ref_ref, tuple_drop_0_tuple_ref,
-    tuple_drop_1_0147, tuple_drop_1_0288, tuple_drop_1_07bb, tuple_drop_1_12c6, tuple_drop_1_1512, tuple_drop_1_2124,
-    tuple_drop_1_22f9, tuple_drop_1_2308, tuple_drop_1_2fcf, tuple_drop_1_3644, tuple_drop_1_36ee, tuple_drop_1_3770,
-    tuple_drop_1_40f4, tuple_drop_1_4889, tuple_drop_1_48c5, tuple_drop_1_4d7e, tuple_drop_1_4e58, tuple_drop_1_5ebb,
-    tuple_drop_1_621c, tuple_drop_1_67c3, tuple_drop_1_67dd, tuple_drop_1_7425, tuple_drop_1_76ad, tuple_drop_1_77d1,
-    tuple_drop_1_7a8a, tuple_drop_1_82d4, tuple_drop_1_875a, tuple_drop_1_8d05, tuple_drop_1_981e, tuple_drop_1_9b39,
-    tuple_drop_1_a7a4, tuple_drop_1_bb58, tuple_drop_1_c030, tuple_drop_1_c48e, tuple_drop_1_c8a5, tuple_drop_1_cbc6,
-    tuple_drop_1_ce3b, tuple_drop_1_de50, tuple_drop_1_tuple_Input_ref, tuple_drop_1_tuple_Input_ref_Input_ref_ref,
-    tuple_drop_1_tuple_Register_ref, tuple_drop_1_tuple_XMMRegister_ref, tuple_drop_2_b393,
-    tuple_drop_2_tuple_Handle_ScopeInfo_u32_ref, tuple_drop_2_tuple_Input_Input_ref,
-    tuple_drop_2_tuple_Input_Tagged_Smi_ref, tuple_drop_2_tuple_Input_u32_ref,
-    tuple_drop_2_tuple_Register_Register_ref, tuple_drop_3_16dc, tuple_drop_3_16ff, tuple_drop_3_1faf,
-    tuple_drop_3_3ca3, tuple_drop_3_4070, tuple_drop_3_42d4, tuple_drop_3_4498, tuple_drop_3_9a9e, tuple_drop_3_cccb,
-    tuple_drop_3_efba, tuple_drop_3_tuple_Input_Input_Input_ref, tuple_drop_3_tuple_Input_Input_Register_ref,
-    tuple_drop_3_tuple_Input_i32_i32_ref, tuple_drop_4_0c13, tuple_drop_4_1ed1, tuple_drop_4_3483, tuple_drop_4_3925,
-    tuple_drop_4_3bcd, tuple_drop_4_479c, tuple_drop_4_7c5c, tuple_drop_4_9b79, tuple_drop_4_bdaa, tuple_drop_4_cad2,
-    tuple_drop_4_d41c, tuple_drop_4_f687, tuple_drop_4_ff6e, tuple_drop_4_tuple_Input_Input_i32_i32_ref,
-    tuple_drop_5_4ef2, tuple_drop_5_5436, tuple_drop_5_5a39, tuple_drop_5_65be, tuple_drop_5_721a, tuple_drop_5_c2e9,
-    tuple_drop_5_e7fd, tuple_for_each_with_index_0095, tuple_for_each_with_index_080f, tuple_for_each_with_index_0989,
-    tuple_for_each_with_index_0fe2, tuple_for_each_with_index_1086, tuple_for_each_with_index_14ef,
-    tuple_for_each_with_index_16fd, tuple_for_each_with_index_1ad9, tuple_for_each_with_index_1d38,
-    tuple_for_each_with_index_1dd1, tuple_for_each_with_index_22c1, tuple_for_each_with_index_2417,
-    tuple_for_each_with_index_2b94, tuple_for_each_with_index_30e4, tuple_for_each_with_index_31b0,
-    tuple_for_each_with_index_3308, tuple_for_each_with_index_34b0, tuple_for_each_with_index_3776,
-    tuple_for_each_with_index_3884, tuple_for_each_with_index_38c5, tuple_for_each_with_index_3e49,
-    tuple_for_each_with_index_3ea8, tuple_for_each_with_index_4fed, tuple_for_each_with_index_50bd,
-    tuple_for_each_with_index_5236, tuple_for_each_with_index_54e6, tuple_for_each_with_index_5aa7,
-    tuple_for_each_with_index_5f95, tuple_for_each_with_index_6c38, tuple_for_each_with_index_6d1a,
-    tuple_for_each_with_index_7396, tuple_for_each_with_index_758d, tuple_for_each_with_index_7beb,
-    tuple_for_each_with_index_7e71, tuple_for_each_with_index_7f22, tuple_for_each_with_index_80e7,
-    tuple_for_each_with_index_8288, tuple_for_each_with_index_8732, tuple_for_each_with_index_8cfc,
-    tuple_for_each_with_index_8e88, tuple_for_each_with_index_93b2, tuple_for_each_with_index_9646,
-    tuple_for_each_with_index_9e50, tuple_for_each_with_index_9fb2, tuple_for_each_with_index_a131,
-    tuple_for_each_with_index_a677, tuple_for_each_with_index_a8f2, tuple_for_each_with_index_aa12,
-    tuple_for_each_with_index_bb9a, tuple_for_each_with_index_c00c, tuple_for_each_with_index_ca4d,
-    tuple_for_each_with_index_cf69, tuple_for_each_with_index_d5a5, tuple_for_each_with_index_d7bf,
-    tuple_for_each_with_index_de10, tuple_for_each_with_index_df14, tuple_for_each_with_index_e0a8,
-    tuple_for_each_with_index_e283, tuple_for_each_with_index_e352, tuple_for_each_with_index_e355,
-    tuple_for_each_with_index_e92a, tuple_for_each_with_index_eb0b, tuple_for_each_with_index_ec98,
-    tuple_for_each_with_index_eefe, tuple_for_each_with_index_f050, tuple_for_each_with_index_fd02,
-    tuple_for_each_with_index_ff11, tuple_for_each_with_index_ff7b,
+    tuple_drop_0_tuple_Register_ref_ref, tuple_drop_0_tuple_XMMRegister_ref_ref, tuple_drop_1_0147, tuple_drop_1_0288,
+    tuple_drop_1_07bb, tuple_drop_1_12c6, tuple_drop_1_1512, tuple_drop_1_2124, tuple_drop_1_22f9, tuple_drop_1_2308,
+    tuple_drop_1_2fcf, tuple_drop_1_3644, tuple_drop_1_36ee, tuple_drop_1_3770, tuple_drop_1_40f4, tuple_drop_1_4889,
+    tuple_drop_1_48c5, tuple_drop_1_4d7e, tuple_drop_1_4e58, tuple_drop_1_5ebb, tuple_drop_1_621c, tuple_drop_1_67c3,
+    tuple_drop_1_67dd, tuple_drop_1_7425, tuple_drop_1_76ad, tuple_drop_1_77d1, tuple_drop_1_7a8a, tuple_drop_1_875a,
+    tuple_drop_1_8d05, tuple_drop_1_981e, tuple_drop_1_9b39, tuple_drop_1_a7a4, tuple_drop_1_bb58, tuple_drop_1_c030,
+    tuple_drop_1_c48e, tuple_drop_1_c8a5, tuple_drop_1_cbc6, tuple_drop_1_ce3b, tuple_drop_1_de50,
+    tuple_drop_1_tuple_Input_ref_Input_ref_ref, tuple_drop_3_16dc, tuple_drop_4_cad2, tuple_drop_5_4ef2,
+    tuple_drop_5_5436, tuple_drop_5_e7fd, tuple_for_each_with_index_0095, tuple_for_each_with_index_080f,
+    tuple_for_each_with_index_0989, tuple_for_each_with_index_0fe2, tuple_for_each_with_index_1086,
+    tuple_for_each_with_index_14ef, tuple_for_each_with_index_16fd, tuple_for_each_with_index_1ad9,
+    tuple_for_each_with_index_1d38, tuple_for_each_with_index_1dd1, tuple_for_each_with_index_22c1,
+    tuple_for_each_with_index_2417, tuple_for_each_with_index_2b94, tuple_for_each_with_index_30e4,
+    tuple_for_each_with_index_31b0, tuple_for_each_with_index_3308, tuple_for_each_with_index_34b0,
+    tuple_for_each_with_index_3776, tuple_for_each_with_index_3884, tuple_for_each_with_index_38c5,
+    tuple_for_each_with_index_3e49, tuple_for_each_with_index_3ea8, tuple_for_each_with_index_4fed,
+    tuple_for_each_with_index_50bd, tuple_for_each_with_index_5236, tuple_for_each_with_index_54e6,
+    tuple_for_each_with_index_5aa7, tuple_for_each_with_index_5f95, tuple_for_each_with_index_6c38,
+    tuple_for_each_with_index_6d1a, tuple_for_each_with_index_7396, tuple_for_each_with_index_758d,
+    tuple_for_each_with_index_7beb, tuple_for_each_with_index_7e71, tuple_for_each_with_index_7f22,
+    tuple_for_each_with_index_80e7, tuple_for_each_with_index_8288, tuple_for_each_with_index_8732,
+    tuple_for_each_with_index_8cfc, tuple_for_each_with_index_8e88, tuple_for_each_with_index_93b2,
+    tuple_for_each_with_index_9646, tuple_for_each_with_index_9e50, tuple_for_each_with_index_9fb2,
+    tuple_for_each_with_index_a131, tuple_for_each_with_index_a677, tuple_for_each_with_index_a8f2,
+    tuple_for_each_with_index_aa12, tuple_for_each_with_index_bb9a, tuple_for_each_with_index_c00c,
+    tuple_for_each_with_index_ca4d, tuple_for_each_with_index_cf69, tuple_for_each_with_index_d5a5,
+    tuple_for_each_with_index_d7bf, tuple_for_each_with_index_de10, tuple_for_each_with_index_df14,
+    tuple_for_each_with_index_e0a8, tuple_for_each_with_index_e283, tuple_for_each_with_index_e352,
+    tuple_for_each_with_index_e355, tuple_for_each_with_index_e92a, tuple_for_each_with_index_eb0b,
+    tuple_for_each_with_index_ec98, tuple_for_each_with_index_eefe, tuple_for_each_with_index_f050,
+    tuple_for_each_with_index_fd02, tuple_for_each_with_index_ff11, tuple_for_each_with_index_ff7b,
     tuple_for_each_with_index_tuple_Input_i32_Input_ref_Lambda, tuple_for_each_with_index_tuple_XMMRegister_ref_Lambda,
-    tuple_head_0_c5b1, tuple_head_0_tuple_ref, tuple_head_1_55d6, tuple_head_1_c8f0, tuple_head_1_ed48,
-    tuple_head_1_tuple_Input_ref, tuple_head_1_tuple_Register_ref, tuple_head_1_tuple_XMMRegister_ref,
-    tuple_head_2_1b5d, tuple_head_2_tuple_Handle_ScopeInfo_u32_ref, tuple_head_2_tuple_Input_Input_ref,
+    tuple_head_1_55d6, tuple_head_1_c8f0, tuple_head_1_ed48, tuple_head_1_tuple_Input_ref,
+    tuple_head_1_tuple_Register_ref, tuple_head_1_tuple_XMMRegister_ref, tuple_head_2_1b5d,
+    tuple_head_2_tuple_Handle_ScopeInfo_u32_ref, tuple_head_2_tuple_Input_Input_ref,
     tuple_head_2_tuple_Input_Tagged_Smi_ref, tuple_head_2_tuple_Input_u32_ref,
     tuple_head_2_tuple_Register_Register_ref, tuple_head_3_0d2d, tuple_head_3_6425, tuple_head_3_6947,
     tuple_head_3_806d, tuple_head_3_d109, tuple_head_3_e841, tuple_head_3_ef99, tuple_head_3_f4e7, tuple_head_3_fdc1,
@@ -147,12 +137,11 @@ use crate::src::codegen::assembler::AssemblerBase;
 use crate::src::codegen::bailout_reason::abort_reason;
 use crate::src::codegen::external_reference::ExternalReference;
 use crate::src::codegen::interface_descriptors::{
-    AllocateDescriptor, CallApiCallbackOptimizedDescriptor, CallForwardVarargsDescriptor, CallInterfaceDescriptor,
-    CallTrampolineDescriptor, CallWithSpreadDescriptor, ConstructForwardVarargsDescriptor,
-    ConstructWithSpread_WithFeedbackDescriptor, Construct_WithFeedbackDescriptor, NewHeapNumberDescriptor,
-    StaticCallInterfaceDescriptor_2431, StaticCallInterfaceDescriptor_2533, StaticCallInterfaceDescriptor_2c53,
-    StaticCallInterfaceDescriptor_3c23, StaticCallInterfaceDescriptor_4725, StaticCallInterfaceDescriptor_49b3,
-    StaticCallInterfaceDescriptor_5528, StaticCallInterfaceDescriptor_796c, StaticCallInterfaceDescriptor_7cbf,
+    AllocateDescriptor, CallInterfaceDescriptor, CallWithSpreadDescriptor, ConstructWithSpread_WithFeedbackDescriptor,
+    Construct_WithFeedbackDescriptor, NewHeapNumberDescriptor, StaticCallInterfaceDescriptor_2431,
+    StaticCallInterfaceDescriptor_2533, StaticCallInterfaceDescriptor_2c53, StaticCallInterfaceDescriptor_3c23,
+    StaticCallInterfaceDescriptor_4725, StaticCallInterfaceDescriptor_49b3, StaticCallInterfaceDescriptor_5528,
+    StaticCallInterfaceDescriptor_796c, StaticCallInterfaceDescriptor_7cbf,
     StaticCallInterfaceDescriptor_AllocateDescriptor, StaticCallInterfaceDescriptor_BigIntAddNoThrowDescriptor,
     StaticCallInterfaceDescriptor_BigIntBitwiseOrNoThrowDescriptor,
     StaticCallInterfaceDescriptor_BigIntDivideNoThrowDescriptor, StaticCallInterfaceDescriptor_BigIntEqualDescriptor,
@@ -197,7 +186,6 @@ use crate::src::codegen::macro_assembler::comparison_mode;
 use crate::src::codegen::macro_assembler_base::MacroAssemblerBase;
 use crate::src::codegen::maglev_safepoint_table::{MaglevSafepointTableBuilder, MaglevSafepointTableBuilder_Safepoint};
 use crate::src::codegen::register::AreAliased_Register_Register_Register;
-use crate::src::codegen::register_base::RegisterBase_Register_16;
 use crate::src::codegen::reglist::{kAllocatableDoubleRegisters, kAllocatableGeneralRegisters};
 use crate::src::codegen::reglist_base::{RegListBase_Register, RegListBase_Register_Iterator_, RegListBase_XMMRegister};
 use crate::src::codegen::x64::assembler_x64::{
@@ -349,7 +337,7 @@ use crate::src::objects::objects::Object_Conversion;
 use crate::src::objects::smi::Smi;
 use crate::src::objects::string::{SeqTwoByteString, String_};
 use crate::src::objects::tagged::{Tagged_Smi, Tagged_TaggedIndex};
-use crate::src::roots::roots::{ReadOnlyRoots, RootIndex, RootsTable, root_index};
+use crate::src::roots::roots::{RootIndex, RootsTable, root_index};
 use crate::src::runtime::runtime::{Runtime, Runtime_FunctionId};
 use crate::src::sandbox::trusted_pointer_tag::TrustedPointerTag;
 use crate::src::utils::allocation::Malloced;
@@ -6787,17 +6775,13 @@ pub unsafe fn MoveArgumentsForBuiltin_620_6773(
     let mut args_tuple_without_context = tuple_drop_1_de50(&raw mut args_tuple);
     // Split args into register and stack args.
     let mut register_args = tuple_head_4_a3aa(&raw mut args_tuple_without_context);
-    let stack_args = tuple_drop_4_0c13(&raw mut args_tuple_without_context);
     // Split stack args into fixed and variable.
-    let fixed_stack_args = tuple_head_0_tuple_ref(stack_args);
-    let vararg_stack_args = tuple_drop_0_tuple_ref(stack_args);
     // First push stack arguments (if any), since some of these may be in
     // registers and we don't want to clobber them. This supports any thing
     // `masm->Push` supports, including iterator ranges, so the tuple size may be
     // smaller than the number of arguments actually pushed. We push fixed and
     // vararg stack arguments separately, so that there's an appropriate amount
     // of padding between them.
-    if StaticCallInterfaceDescriptor_ce39::kStackArgumentOrder == stack_argument_order::kDefault {}
     tuple_for_each_with_index_6c38(
         &raw mut register_args,
         &mut MoveArgumentsForBuiltin_620_6773_Lambda { masm: &raw mut masm },
@@ -6830,18 +6814,13 @@ pub unsafe fn MoveArgumentsForBuiltin_1025_daf0(
     let mut args_tuple_without_context = tuple_drop_1_c030(&raw mut args_tuple);
     // Split args into register and stack args.
     let mut register_args = tuple_head_2_tuple_Input_Input_ref(&raw mut args_tuple_without_context);
-    let stack_args = tuple_drop_2_tuple_Input_Input_ref(&raw mut args_tuple_without_context);
     // Split stack args into fixed and variable.
-    let fixed_stack_args = tuple_head_0_tuple_ref(stack_args);
-    let vararg_stack_args = tuple_drop_0_tuple_ref(stack_args);
     // First push stack arguments (if any), since some of these may be in
     // registers and we don't want to clobber them. This supports any thing
     // `masm->Push` supports, including iterator ranges, so the tuple size may be
     // smaller than the number of arguments actually pushed. We push fixed and
     // vararg stack arguments separately, so that there's an appropriate amount
     // of padding between them.
-    if StaticCallInterfaceDescriptor_BigIntAddNoThrowDescriptor::kStackArgumentOrder == stack_argument_order::kDefault {
-    }
     base_tuple_for_each_with_index_tuple_Input_Input_ref_Lambda_tuple_Input_Input_ref_Lambda_ref_159_fcfc7(
         &raw mut register_args,
         &mut MoveArgumentsForBuiltin_1025_daf0_Lambda { masm: &raw mut masm },
@@ -6874,17 +6853,13 @@ pub unsafe fn MoveArgumentsForBuiltin_1035_f733(
     let mut args_tuple_without_context = tuple_drop_1_c030(&raw mut args_tuple);
     // Split args into register and stack args.
     let mut register_args = tuple_head_2_tuple_Input_Input_ref(&raw mut args_tuple_without_context);
-    let stack_args = tuple_drop_2_tuple_Input_Input_ref(&raw mut args_tuple_without_context);
     // Split stack args into fixed and variable.
-    let fixed_stack_args = tuple_head_0_tuple_ref(stack_args);
-    let vararg_stack_args = tuple_drop_0_tuple_ref(stack_args);
     // First push stack arguments (if any), since some of these may be in
     // registers and we don't want to clobber them. This supports any thing
     // `masm->Push` supports, including iterator ranges, so the tuple size may be
     // smaller than the number of arguments actually pushed. We push fixed and
     // vararg stack arguments separately, so that there's an appropriate amount
     // of padding between them.
-    if StaticCallInterfaceDescriptor_ea08::kStackArgumentOrder == stack_argument_order::kDefault {}
     base_tuple_for_each_with_index_tuple_Input_Input_ref_Lambda_tuple_Input_Input_ref_Lambda_ref_159_e1489(
         &raw mut register_args,
         &mut MoveArgumentsForBuiltin_1035_f733_Lambda { masm: &raw mut masm },
@@ -6917,19 +6892,13 @@ pub unsafe fn MoveArgumentsForBuiltin_1037_55b4(
     let mut args_tuple_without_context = tuple_drop_1_c030(&raw mut args_tuple);
     // Split args into register and stack args.
     let mut register_args = tuple_head_2_tuple_Input_Input_ref(&raw mut args_tuple_without_context);
-    let stack_args = tuple_drop_2_tuple_Input_Input_ref(&raw mut args_tuple_without_context);
     // Split stack args into fixed and variable.
-    let fixed_stack_args = tuple_head_0_tuple_ref(stack_args);
-    let vararg_stack_args = tuple_drop_0_tuple_ref(stack_args);
     // First push stack arguments (if any), since some of these may be in
     // registers and we don't want to clobber them. This supports any thing
     // `masm->Push` supports, including iterator ranges, so the tuple size may be
     // smaller than the number of arguments actually pushed. We push fixed and
     // vararg stack arguments separately, so that there's an appropriate amount
     // of padding between them.
-    if StaticCallInterfaceDescriptor_BigIntBitwiseOrNoThrowDescriptor::kStackArgumentOrder
-        == stack_argument_order::kDefault
-    {}
     base_tuple_for_each_with_index_tuple_Input_Input_ref_Lambda_tuple_Input_Input_ref_Lambda_ref_159_8e70b(
         &raw mut register_args,
         &mut MoveArgumentsForBuiltin_1037_55b4_Lambda { masm: &raw mut masm },
@@ -6962,17 +6931,13 @@ pub unsafe fn MoveArgumentsForBuiltin_1039_3778(
     let mut args_tuple_without_context = tuple_drop_1_c030(&raw mut args_tuple);
     // Split args into register and stack args.
     let mut register_args = tuple_head_2_tuple_Input_Input_ref(&raw mut args_tuple_without_context);
-    let stack_args = tuple_drop_2_tuple_Input_Input_ref(&raw mut args_tuple_without_context);
     // Split stack args into fixed and variable.
-    let fixed_stack_args = tuple_head_0_tuple_ref(stack_args);
-    let vararg_stack_args = tuple_drop_0_tuple_ref(stack_args);
     // First push stack arguments (if any), since some of these may be in
     // registers and we don't want to clobber them. This supports any thing
     // `masm->Push` supports, including iterator ranges, so the tuple size may be
     // smaller than the number of arguments actually pushed. We push fixed and
     // vararg stack arguments separately, so that there's an appropriate amount
     // of padding between them.
-    if StaticCallInterfaceDescriptor_b8d8::kStackArgumentOrder == stack_argument_order::kDefault {}
     base_tuple_for_each_with_index_tuple_Input_Input_ref_Lambda_tuple_Input_Input_ref_Lambda_ref_159_40a8a(
         &raw mut register_args,
         &mut MoveArgumentsForBuiltin_1039_3778_Lambda { masm: &raw mut masm },
@@ -7005,19 +6970,13 @@ pub unsafe fn MoveArgumentsForBuiltin_1031_abb6(
     let mut args_tuple_without_context = tuple_drop_1_c030(&raw mut args_tuple);
     // Split args into register and stack args.
     let mut register_args = tuple_head_2_tuple_Input_Input_ref(&raw mut args_tuple_without_context);
-    let stack_args = tuple_drop_2_tuple_Input_Input_ref(&raw mut args_tuple_without_context);
     // Split stack args into fixed and variable.
-    let fixed_stack_args = tuple_head_0_tuple_ref(stack_args);
-    let vararg_stack_args = tuple_drop_0_tuple_ref(stack_args);
     // First push stack arguments (if any), since some of these may be in
     // registers and we don't want to clobber them. This supports any thing
     // `masm->Push` supports, including iterator ranges, so the tuple size may be
     // smaller than the number of arguments actually pushed. We push fixed and
     // vararg stack arguments separately, so that there's an appropriate amount
     // of padding between them.
-    if StaticCallInterfaceDescriptor_BigIntDivideNoThrowDescriptor::kStackArgumentOrder
-        == stack_argument_order::kDefault
-    {}
     base_tuple_for_each_with_index_tuple_Input_Input_ref_Lambda_tuple_Input_Input_ref_Lambda_ref_159_005bf(
         &raw mut register_args,
         &mut MoveArgumentsForBuiltin_1031_abb6_Lambda { masm: &raw mut masm },
@@ -7050,17 +7009,13 @@ pub unsafe fn MoveArgumentsForBuiltin_1045_45fe(
     let mut args_tuple_without_context = tuple_drop_1_c030(&raw mut args_tuple);
     // Split args into register and stack args.
     let mut register_args = tuple_head_2_tuple_Input_Input_ref(&raw mut args_tuple_without_context);
-    let stack_args = tuple_drop_2_tuple_Input_Input_ref(&raw mut args_tuple_without_context);
     // Split stack args into fixed and variable.
-    let fixed_stack_args = tuple_head_0_tuple_ref(stack_args);
-    let vararg_stack_args = tuple_drop_0_tuple_ref(stack_args);
     // First push stack arguments (if any), since some of these may be in
     // registers and we don't want to clobber them. This supports any thing
     // `masm->Push` supports, including iterator ranges, so the tuple size may be
     // smaller than the number of arguments actually pushed. We push fixed and
     // vararg stack arguments separately, so that there's an appropriate amount
     // of padding between them.
-    if StaticCallInterfaceDescriptor_BigIntEqualDescriptor::kStackArgumentOrder == stack_argument_order::kDefault {}
     base_tuple_for_each_with_index_tuple_Input_Input_ref_Lambda_tuple_Input_Input_ref_Lambda_ref_159_12319(
         &raw mut register_args,
         &mut MoveArgumentsForBuiltin_1045_45fe_Lambda { masm: &raw mut masm },
@@ -7093,17 +7048,13 @@ pub unsafe fn MoveArgumentsForBuiltin_1046_eb5e(
     let mut args_tuple_without_context = tuple_drop_1_c030(&raw mut args_tuple);
     // Split args into register and stack args.
     let mut register_args = tuple_head_2_tuple_Input_Input_ref(&raw mut args_tuple_without_context);
-    let stack_args = tuple_drop_2_tuple_Input_Input_ref(&raw mut args_tuple_without_context);
     // Split stack args into fixed and variable.
-    let fixed_stack_args = tuple_head_0_tuple_ref(stack_args);
-    let vararg_stack_args = tuple_drop_0_tuple_ref(stack_args);
     // First push stack arguments (if any), since some of these may be in
     // registers and we don't want to clobber them. This supports any thing
     // `masm->Push` supports, including iterator ranges, so the tuple size may be
     // smaller than the number of arguments actually pushed. We push fixed and
     // vararg stack arguments separately, so that there's an appropriate amount
     // of padding between them.
-    if StaticCallInterfaceDescriptor_BigIntLessThanDescriptor::kStackArgumentOrder == stack_argument_order::kDefault {}
     base_tuple_for_each_with_index_tuple_Input_Input_ref_Lambda_tuple_Input_Input_ref_Lambda_ref_159_674ed(
         &raw mut register_args,
         &mut MoveArgumentsForBuiltin_1046_eb5e_Lambda { masm: &raw mut masm },
@@ -7136,19 +7087,13 @@ pub unsafe fn MoveArgumentsForBuiltin_1048_6103(
     let mut args_tuple_without_context = tuple_drop_1_c030(&raw mut args_tuple);
     // Split args into register and stack args.
     let mut register_args = tuple_head_2_tuple_Input_Input_ref(&raw mut args_tuple_without_context);
-    let stack_args = tuple_drop_2_tuple_Input_Input_ref(&raw mut args_tuple_without_context);
     // Split stack args into fixed and variable.
-    let fixed_stack_args = tuple_head_0_tuple_ref(stack_args);
-    let vararg_stack_args = tuple_drop_0_tuple_ref(stack_args);
     // First push stack arguments (if any), since some of these may be in
     // registers and we don't want to clobber them. This supports any thing
     // `masm->Push` supports, including iterator ranges, so the tuple size may be
     // smaller than the number of arguments actually pushed. We push fixed and
     // vararg stack arguments separately, so that there's an appropriate amount
     // of padding between them.
-    if StaticCallInterfaceDescriptor_BigIntLessThanOrEqualDescriptor::kStackArgumentOrder
-        == stack_argument_order::kDefault
-    {}
     base_tuple_for_each_with_index_tuple_Input_Input_ref_Lambda_tuple_Input_Input_ref_Lambda_ref_159_20c2e(
         &raw mut register_args,
         &mut MoveArgumentsForBuiltin_1048_6103_Lambda { masm: &raw mut masm },
@@ -7181,19 +7126,13 @@ pub unsafe fn MoveArgumentsForBuiltin_1033_9e13(
     let mut args_tuple_without_context = tuple_drop_1_c030(&raw mut args_tuple);
     // Split args into register and stack args.
     let mut register_args = tuple_head_2_tuple_Input_Input_ref(&raw mut args_tuple_without_context);
-    let stack_args = tuple_drop_2_tuple_Input_Input_ref(&raw mut args_tuple_without_context);
     // Split stack args into fixed and variable.
-    let fixed_stack_args = tuple_head_0_tuple_ref(stack_args);
-    let vararg_stack_args = tuple_drop_0_tuple_ref(stack_args);
     // First push stack arguments (if any), since some of these may be in
     // registers and we don't want to clobber them. This supports any thing
     // `masm->Push` supports, including iterator ranges, so the tuple size may be
     // smaller than the number of arguments actually pushed. We push fixed and
     // vararg stack arguments separately, so that there's an appropriate amount
     // of padding between them.
-    if StaticCallInterfaceDescriptor_BigIntModulusNoThrowDescriptor::kStackArgumentOrder
-        == stack_argument_order::kDefault
-    {}
     base_tuple_for_each_with_index_tuple_Input_Input_ref_Lambda_tuple_Input_Input_ref_Lambda_ref_159_46809(
         &raw mut register_args,
         &mut MoveArgumentsForBuiltin_1033_9e13_Lambda { masm: &raw mut masm },
@@ -7226,19 +7165,13 @@ pub unsafe fn MoveArgumentsForBuiltin_1029_39c0(
     let mut args_tuple_without_context = tuple_drop_1_c030(&raw mut args_tuple);
     // Split args into register and stack args.
     let mut register_args = tuple_head_2_tuple_Input_Input_ref(&raw mut args_tuple_without_context);
-    let stack_args = tuple_drop_2_tuple_Input_Input_ref(&raw mut args_tuple_without_context);
     // Split stack args into fixed and variable.
-    let fixed_stack_args = tuple_head_0_tuple_ref(stack_args);
-    let vararg_stack_args = tuple_drop_0_tuple_ref(stack_args);
     // First push stack arguments (if any), since some of these may be in
     // registers and we don't want to clobber them. This supports any thing
     // `masm->Push` supports, including iterator ranges, so the tuple size may be
     // smaller than the number of arguments actually pushed. We push fixed and
     // vararg stack arguments separately, so that there's an appropriate amount
     // of padding between them.
-    if StaticCallInterfaceDescriptor_BigIntMultiplyNoThrowDescriptor::kStackArgumentOrder
-        == stack_argument_order::kDefault
-    {}
     base_tuple_for_each_with_index_tuple_Input_Input_ref_Lambda_tuple_Input_Input_ref_Lambda_ref_159_ffb4c(
         &raw mut register_args,
         &mut MoveArgumentsForBuiltin_1029_39c0_Lambda { masm: &raw mut masm },
@@ -7271,19 +7204,13 @@ pub unsafe fn MoveArgumentsForBuiltin_1041_4391(
     let mut args_tuple_without_context = tuple_drop_1_c030(&raw mut args_tuple);
     // Split args into register and stack args.
     let mut register_args = tuple_head_2_tuple_Input_Input_ref(&raw mut args_tuple_without_context);
-    let stack_args = tuple_drop_2_tuple_Input_Input_ref(&raw mut args_tuple_without_context);
     // Split stack args into fixed and variable.
-    let fixed_stack_args = tuple_head_0_tuple_ref(stack_args);
-    let vararg_stack_args = tuple_drop_0_tuple_ref(stack_args);
     // First push stack arguments (if any), since some of these may be in
     // registers and we don't want to clobber them. This supports any thing
     // `masm->Push` supports, including iterator ranges, so the tuple size may be
     // smaller than the number of arguments actually pushed. We push fixed and
     // vararg stack arguments separately, so that there's an appropriate amount
     // of padding between them.
-    if StaticCallInterfaceDescriptor_BigIntShiftLeftNoThrowDescriptor::kStackArgumentOrder
-        == stack_argument_order::kDefault
-    {}
     base_tuple_for_each_with_index_tuple_Input_Input_ref_Lambda_tuple_Input_Input_ref_Lambda_ref_159_c86c0(
         &raw mut register_args,
         &mut MoveArgumentsForBuiltin_1041_4391_Lambda { masm: &raw mut masm },
@@ -7316,17 +7243,13 @@ pub unsafe fn MoveArgumentsForBuiltin_1043_7f1d(
     let mut args_tuple_without_context = tuple_drop_1_c030(&raw mut args_tuple);
     // Split args into register and stack args.
     let mut register_args = tuple_head_2_tuple_Input_Input_ref(&raw mut args_tuple_without_context);
-    let stack_args = tuple_drop_2_tuple_Input_Input_ref(&raw mut args_tuple_without_context);
     // Split stack args into fixed and variable.
-    let fixed_stack_args = tuple_head_0_tuple_ref(stack_args);
-    let vararg_stack_args = tuple_drop_0_tuple_ref(stack_args);
     // First push stack arguments (if any), since some of these may be in
     // registers and we don't want to clobber them. This supports any thing
     // `masm->Push` supports, including iterator ranges, so the tuple size may be
     // smaller than the number of arguments actually pushed. We push fixed and
     // vararg stack arguments separately, so that there's an appropriate amount
     // of padding between them.
-    if StaticCallInterfaceDescriptor_eba0::kStackArgumentOrder == stack_argument_order::kDefault {}
     base_tuple_for_each_with_index_tuple_Input_Input_ref_Lambda_tuple_Input_Input_ref_Lambda_ref_159_c33e8(
         &raw mut register_args,
         &mut MoveArgumentsForBuiltin_1043_7f1d_Lambda { masm: &raw mut masm },
@@ -7359,19 +7282,13 @@ pub unsafe fn MoveArgumentsForBuiltin_1027_b743(
     let mut args_tuple_without_context = tuple_drop_1_c030(&raw mut args_tuple);
     // Split args into register and stack args.
     let mut register_args = tuple_head_2_tuple_Input_Input_ref(&raw mut args_tuple_without_context);
-    let stack_args = tuple_drop_2_tuple_Input_Input_ref(&raw mut args_tuple_without_context);
     // Split stack args into fixed and variable.
-    let fixed_stack_args = tuple_head_0_tuple_ref(stack_args);
-    let vararg_stack_args = tuple_drop_0_tuple_ref(stack_args);
     // First push stack arguments (if any), since some of these may be in
     // registers and we don't want to clobber them. This supports any thing
     // `masm->Push` supports, including iterator ranges, so the tuple size may be
     // smaller than the number of arguments actually pushed. We push fixed and
     // vararg stack arguments separately, so that there's an appropriate amount
     // of padding between them.
-    if StaticCallInterfaceDescriptor_BigIntSubtractNoThrowDescriptor::kStackArgumentOrder
-        == stack_argument_order::kDefault
-    {}
     base_tuple_for_each_with_index_tuple_Input_Input_ref_Lambda_tuple_Input_Input_ref_Lambda_ref_159_8519b(
         &raw mut register_args,
         &mut MoveArgumentsForBuiltin_1027_b743_Lambda { masm: &raw mut masm },
@@ -7403,18 +7320,13 @@ pub unsafe fn MoveArgumentsForBuiltin_1050_Handle_NativeContext_Input(
     let mut args_tuple_without_context = tuple_drop_1_2fcf(&raw mut args_tuple);
     // Split args into register and stack args.
     let mut register_args = tuple_head_1_tuple_Input_ref(&raw mut args_tuple_without_context);
-    let stack_args = tuple_drop_1_tuple_Input_ref(&raw mut args_tuple_without_context);
     // Split stack args into fixed and variable.
-    let fixed_stack_args = tuple_head_0_tuple_ref(stack_args);
-    let vararg_stack_args = tuple_drop_0_tuple_ref(stack_args);
     // First push stack arguments (if any), since some of these may be in
     // registers and we don't want to clobber them. This supports any thing
     // `masm->Push` supports, including iterator ranges, so the tuple size may be
     // smaller than the number of arguments actually pushed. We push fixed and
     // vararg stack arguments separately, so that there's an appropriate amount
     // of padding between them.
-    if StaticCallInterfaceDescriptor_BigIntUnaryMinusDescriptor::kStackArgumentOrder == stack_argument_order::kDefault {
-    }
     base_tuple_for_each_with_index_tuple_Input_ref_Lambda_tuple_Input_ref_Lambda_ref_159_bb3ea(
         &raw mut register_args,
         &mut MoveArgumentsForBuiltin_1050_Handle_NativeContext_Input_Lambda { masm: &raw mut masm },
@@ -7449,17 +7361,13 @@ pub unsafe fn MoveArgumentsForBuiltin_626_9142(
     let mut args_tuple_without_context = tuple_drop_1_de50(&raw mut args_tuple);
     // Split args into register and stack args.
     let mut register_args = tuple_head_4_a3aa(&raw mut args_tuple_without_context);
-    let stack_args = tuple_drop_4_0c13(&raw mut args_tuple_without_context);
     // Split stack args into fixed and variable.
-    let fixed_stack_args = tuple_head_0_tuple_ref(stack_args);
-    let vararg_stack_args = tuple_drop_0_tuple_ref(stack_args);
     // First push stack arguments (if any), since some of these may be in
     // registers and we don't want to clobber them. This supports any thing
     // `masm->Push` supports, including iterator ranges, so the tuple size may be
     // smaller than the number of arguments actually pushed. We push fixed and
     // vararg stack arguments separately, so that there's an appropriate amount
     // of padding between them.
-    if StaticCallInterfaceDescriptor_ce39::kStackArgumentOrder == stack_argument_order::kDefault {}
     tuple_for_each_with_index_eb0b(
         &raw mut register_args,
         &mut MoveArgumentsForBuiltin_626_9142_Lambda { masm: &raw mut masm },
@@ -7493,17 +7401,13 @@ pub unsafe fn MoveArgumentsForBuiltin_698_3add(
     let mut args_tuple_without_context = tuple_drop_1_1512(&raw mut args_tuple);
     // Split args into register and stack args.
     let mut register_args = tuple_head_3_fdc5(&raw mut args_tuple_without_context);
-    let stack_args = tuple_drop_3_4498(&raw mut args_tuple_without_context);
     // Split stack args into fixed and variable.
-    let fixed_stack_args = tuple_head_0_tuple_ref(stack_args);
-    let vararg_stack_args = tuple_drop_0_tuple_ref(stack_args);
     // First push stack arguments (if any), since some of these may be in
     // registers and we don't want to clobber them. This supports any thing
     // `masm->Push` supports, including iterator ranges, so the tuple size may be
     // smaller than the number of arguments actually pushed. We push fixed and
     // vararg stack arguments separately, so that there's an appropriate amount
     // of padding between them.
-    if StaticCallInterfaceDescriptor_fc6f::kStackArgumentOrder == stack_argument_order::kDefault {}
     tuple_for_each_with_index_d7bf(
         &raw mut register_args,
         &mut MoveArgumentsForBuiltin_698_3add_Lambda { masm: &raw mut masm },
@@ -7538,17 +7442,13 @@ pub unsafe fn MoveArgumentsForBuiltin_627_5216(
     let mut args_tuple_without_context = tuple_drop_1_de50(&raw mut args_tuple);
     // Split args into register and stack args.
     let mut register_args = tuple_head_4_a3aa(&raw mut args_tuple_without_context);
-    let stack_args = tuple_drop_4_0c13(&raw mut args_tuple_without_context);
     // Split stack args into fixed and variable.
-    let fixed_stack_args = tuple_head_0_tuple_ref(stack_args);
-    let vararg_stack_args = tuple_drop_0_tuple_ref(stack_args);
     // First push stack arguments (if any), since some of these may be in
     // registers and we don't want to clobber them. This supports any thing
     // `masm->Push` supports, including iterator ranges, so the tuple size may be
     // smaller than the number of arguments actually pushed. We push fixed and
     // vararg stack arguments separately, so that there's an appropriate amount
     // of padding between them.
-    if StaticCallInterfaceDescriptor_ce39::kStackArgumentOrder == stack_argument_order::kDefault {}
     tuple_for_each_with_index_ec98(
         &raw mut register_args,
         &mut MoveArgumentsForBuiltin_627_5216_Lambda { masm: &raw mut masm },
@@ -7583,17 +7483,13 @@ pub unsafe fn MoveArgumentsForBuiltin_628_790b(
     let mut args_tuple_without_context = tuple_drop_1_de50(&raw mut args_tuple);
     // Split args into register and stack args.
     let mut register_args = tuple_head_4_a3aa(&raw mut args_tuple_without_context);
-    let stack_args = tuple_drop_4_0c13(&raw mut args_tuple_without_context);
     // Split stack args into fixed and variable.
-    let fixed_stack_args = tuple_head_0_tuple_ref(stack_args);
-    let vararg_stack_args = tuple_drop_0_tuple_ref(stack_args);
     // First push stack arguments (if any), since some of these may be in
     // registers and we don't want to clobber them. This supports any thing
     // `masm->Push` supports, including iterator ranges, so the tuple size may be
     // smaller than the number of arguments actually pushed. We push fixed and
     // vararg stack arguments separately, so that there's an appropriate amount
     // of padding between them.
-    if StaticCallInterfaceDescriptor_ce39::kStackArgumentOrder == stack_argument_order::kDefault {}
     tuple_for_each_with_index_080f(
         &raw mut register_args,
         &mut MoveArgumentsForBuiltin_628_790b_Lambda { masm: &raw mut masm },
@@ -7627,17 +7523,13 @@ pub unsafe fn MoveArgumentsForBuiltin_121_e687(
     let mut args_tuple_without_context = tuple_drop_1_0147(&raw mut args_tuple);
     // Split args into register and stack args.
     let mut register_args = tuple_head_3_6947(&raw mut args_tuple_without_context);
-    let stack_args = tuple_drop_3_4070(&raw mut args_tuple_without_context);
     // Split stack args into fixed and variable.
-    let fixed_stack_args = tuple_head_0_tuple_ref(stack_args);
-    let vararg_stack_args = tuple_drop_0_tuple_ref(stack_args);
     // First push stack arguments (if any), since some of these may be in
     // registers and we don't want to clobber them. This supports any thing
     // `masm->Push` supports, including iterator ranges, so the tuple size may be
     // smaller than the number of arguments actually pushed. We push fixed and
     // vararg stack arguments separately, so that there's an appropriate amount
     // of padding between them.
-    if CallApiCallbackOptimizedDescriptor::kStackArgumentOrder == stack_argument_order::kDefault {}
     tuple_for_each_with_index_3308(
         &raw mut register_args,
         &mut MoveArgumentsForBuiltin_121_e687_Lambda { masm: &raw mut masm },
@@ -7671,17 +7563,13 @@ pub unsafe fn MoveArgumentsForBuiltin_120_000a(
     let mut args_tuple_without_context = tuple_drop_1_0147(&raw mut args_tuple);
     // Split args into register and stack args.
     let mut register_args = tuple_head_3_6947(&raw mut args_tuple_without_context);
-    let stack_args = tuple_drop_3_4070(&raw mut args_tuple_without_context);
     // Split stack args into fixed and variable.
-    let fixed_stack_args = tuple_head_0_tuple_ref(stack_args);
-    let vararg_stack_args = tuple_drop_0_tuple_ref(stack_args);
     // First push stack arguments (if any), since some of these may be in
     // registers and we don't want to clobber them. This supports any thing
     // `masm->Push` supports, including iterator ranges, so the tuple size may be
     // smaller than the number of arguments actually pushed. We push fixed and
     // vararg stack arguments separately, so that there's an appropriate amount
     // of padding between them.
-    if CallApiCallbackOptimizedDescriptor::kStackArgumentOrder == stack_argument_order::kDefault {}
     tuple_for_each_with_index_0095(
         &raw mut register_args,
         &mut MoveArgumentsForBuiltin_120_000a_Lambda { masm: &raw mut masm },
@@ -7715,17 +7603,13 @@ pub unsafe fn MoveArgumentsForBuiltin_39_Input_Input_i32_i32(
     let mut args_tuple_without_context = tuple_drop_1_5ebb(&raw mut args_tuple);
     // Split args into register and stack args.
     let mut register_args = tuple_head_3_tuple_Input_i32_i32_ref(&raw mut args_tuple_without_context);
-    let stack_args = tuple_drop_3_tuple_Input_i32_i32_ref(&raw mut args_tuple_without_context);
     // Split stack args into fixed and variable.
-    let fixed_stack_args = tuple_head_0_tuple_ref(stack_args);
-    let vararg_stack_args = tuple_drop_0_tuple_ref(stack_args);
     // First push stack arguments (if any), since some of these may be in
     // registers and we don't want to clobber them. This supports any thing
     // `masm->Push` supports, including iterator ranges, so the tuple size may be
     // smaller than the number of arguments actually pushed. We push fixed and
     // vararg stack arguments separately, so that there's an appropriate amount
     // of padding between them.
-    if CallForwardVarargsDescriptor::kStackArgumentOrder == stack_argument_order::kDefault {}
     base_tuple_for_each_with_index_tuple_Input_i32_i32_ref_Lambda_tuple_Input_i32_i32_ref_Lambda_ref_159_21aa9(
         &raw mut register_args,
         &mut MoveArgumentsForBuiltin_39_Input_Input_i32_i32_Lambda { masm: &raw mut masm },
@@ -7749,17 +7633,13 @@ pub unsafe fn MoveArgumentsForBuiltin_40_Input_Input_i32_i32(
     let mut args_tuple_without_context = tuple_drop_1_5ebb(&raw mut args_tuple);
     // Split args into register and stack args.
     let mut register_args = tuple_head_3_tuple_Input_i32_i32_ref(&raw mut args_tuple_without_context);
-    let stack_args = tuple_drop_3_tuple_Input_i32_i32_ref(&raw mut args_tuple_without_context);
     // Split stack args into fixed and variable.
-    let fixed_stack_args = tuple_head_0_tuple_ref(stack_args);
-    let vararg_stack_args = tuple_drop_0_tuple_ref(stack_args);
     // First push stack arguments (if any), since some of these may be in
     // registers and we don't want to clobber them. This supports any thing
     // `masm->Push` supports, including iterator ranges, so the tuple size may be
     // smaller than the number of arguments actually pushed. We push fixed and
     // vararg stack arguments separately, so that there's an appropriate amount
     // of padding between them.
-    if CallForwardVarargsDescriptor::kStackArgumentOrder == stack_argument_order::kDefault {}
     base_tuple_for_each_with_index_tuple_Input_i32_i32_ref_Lambda_tuple_Input_i32_i32_ref_Lambda_ref_159_d8e50(
         &raw mut register_args,
         &mut MoveArgumentsForBuiltin_40_Input_Input_i32_i32_Lambda { masm: &raw mut masm },
@@ -7782,17 +7662,13 @@ pub unsafe fn MoveArgumentsForBuiltin_17_Input_Input_u32_ref(
     let mut args_tuple_without_context = tuple_drop_1_bb58(&raw mut args_tuple);
     // Split args into register and stack args.
     let mut register_args = tuple_head_2_tuple_Input_u32_ref(&raw mut args_tuple_without_context);
-    let stack_args = tuple_drop_2_tuple_Input_u32_ref(&raw mut args_tuple_without_context);
     // Split stack args into fixed and variable.
-    let fixed_stack_args = tuple_head_0_tuple_ref(stack_args);
-    let vararg_stack_args = tuple_drop_0_tuple_ref(stack_args);
     // First push stack arguments (if any), since some of these may be in
     // registers and we don't want to clobber them. This supports any thing
     // `masm->Push` supports, including iterator ranges, so the tuple size may be
     // smaller than the number of arguments actually pushed. We push fixed and
     // vararg stack arguments separately, so that there's an appropriate amount
     // of padding between them.
-    if CallTrampolineDescriptor::kStackArgumentOrder == stack_argument_order::kDefault {}
     base_tuple_for_each_with_index_tuple_Input_u32_ref_Lambda_tuple_Input_u32_ref_Lambda_ref_159_250de(
         &raw mut register_args,
         &mut MoveArgumentsForBuiltin_17_Input_Input_u32_ref_Lambda { masm: &raw mut masm },
@@ -7815,17 +7691,13 @@ pub unsafe fn MoveArgumentsForBuiltin_16_Input_Input_u32_ref(
     let mut args_tuple_without_context = tuple_drop_1_bb58(&raw mut args_tuple);
     // Split args into register and stack args.
     let mut register_args = tuple_head_2_tuple_Input_u32_ref(&raw mut args_tuple_without_context);
-    let stack_args = tuple_drop_2_tuple_Input_u32_ref(&raw mut args_tuple_without_context);
     // Split stack args into fixed and variable.
-    let fixed_stack_args = tuple_head_0_tuple_ref(stack_args);
-    let vararg_stack_args = tuple_drop_0_tuple_ref(stack_args);
     // First push stack arguments (if any), since some of these may be in
     // registers and we don't want to clobber them. This supports any thing
     // `masm->Push` supports, including iterator ranges, so the tuple size may be
     // smaller than the number of arguments actually pushed. We push fixed and
     // vararg stack arguments separately, so that there's an appropriate amount
     // of padding between them.
-    if CallTrampolineDescriptor::kStackArgumentOrder == stack_argument_order::kDefault {}
     base_tuple_for_each_with_index_tuple_Input_u32_ref_Lambda_tuple_Input_u32_ref_Lambda_ref_159_03941(
         &raw mut register_args,
         &mut MoveArgumentsForBuiltin_16_Input_Input_u32_ref_Lambda { masm: &raw mut masm },
@@ -7848,17 +7720,13 @@ pub unsafe fn MoveArgumentsForBuiltin_15_Input_Input_u32_ref(
     let mut args_tuple_without_context = tuple_drop_1_bb58(&raw mut args_tuple);
     // Split args into register and stack args.
     let mut register_args = tuple_head_2_tuple_Input_u32_ref(&raw mut args_tuple_without_context);
-    let stack_args = tuple_drop_2_tuple_Input_u32_ref(&raw mut args_tuple_without_context);
     // Split stack args into fixed and variable.
-    let fixed_stack_args = tuple_head_0_tuple_ref(stack_args);
-    let vararg_stack_args = tuple_drop_0_tuple_ref(stack_args);
     // First push stack arguments (if any), since some of these may be in
     // registers and we don't want to clobber them. This supports any thing
     // `masm->Push` supports, including iterator ranges, so the tuple size may be
     // smaller than the number of arguments actually pushed. We push fixed and
     // vararg stack arguments separately, so that there's an appropriate amount
     // of padding between them.
-    if CallTrampolineDescriptor::kStackArgumentOrder == stack_argument_order::kDefault {}
     base_tuple_for_each_with_index_tuple_Input_u32_ref_Lambda_tuple_Input_u32_ref_Lambda_ref_159_d9ea7(
         &raw mut register_args,
         &mut MoveArgumentsForBuiltin_15_Input_Input_u32_ref_Lambda { masm: &raw mut masm },
@@ -7881,19 +7749,13 @@ pub unsafe fn MoveArgumentsForBuiltin_37_Input_Input_Input(
     let mut args_tuple_without_context = tuple_drop_1_48c5(&raw mut args_tuple);
     // Split args into register and stack args.
     let mut register_args = tuple_head_2_tuple_Input_Input_ref(&raw mut args_tuple_without_context);
-    let stack_args = tuple_drop_2_tuple_Input_Input_ref(&raw mut args_tuple_without_context);
     // Split stack args into fixed and variable.
-    let fixed_stack_args = tuple_head_0_tuple_ref(stack_args);
-    let vararg_stack_args = tuple_drop_0_tuple_ref(stack_args);
     // First push stack arguments (if any), since some of these may be in
     // registers and we don't want to clobber them. This supports any thing
     // `masm->Push` supports, including iterator ranges, so the tuple size may be
     // smaller than the number of arguments actually pushed. We push fixed and
     // vararg stack arguments separately, so that there's an appropriate amount
     // of padding between them.
-    if StaticCallInterfaceDescriptor_CallWithArrayLikeDescriptor::kStackArgumentOrder == stack_argument_order::kDefault
-    {
-    }
     base_tuple_for_each_with_index_tuple_Input_Input_ref_Lambda_tuple_Input_Input_ref_Lambda_ref_159_2a07b(
         &raw mut register_args,
         &mut MoveArgumentsForBuiltin_37_Input_Input_Input_Lambda { masm: &raw mut masm },
@@ -7920,7 +7782,6 @@ pub unsafe fn MoveArgumentsForBuiltin_34_Input_Input_530a(
     let mut register_args = tuple_head_3_f4e7(&raw mut args_tuple_without_context);
     let mut stack_args = tuple_drop_3_16dc(&raw mut args_tuple_without_context);
     // Split stack args into fixed and variable.
-    let fixed_stack_args = tuple_head_0_c5b1(&raw mut stack_args);
     let vararg_stack_args = tuple_drop_0_dd60(&raw mut stack_args);
     // First push stack arguments (if any), since some of these may be in
     // registers and we don't want to clobber them. This supports any thing
@@ -7955,17 +7816,13 @@ pub unsafe fn MoveArgumentsForBuiltin_22_Input_Input_u32_ref(
     let mut args_tuple_without_context = tuple_drop_1_bb58(&raw mut args_tuple);
     // Split args into register and stack args.
     let mut register_args = tuple_head_2_tuple_Input_u32_ref(&raw mut args_tuple_without_context);
-    let stack_args = tuple_drop_2_tuple_Input_u32_ref(&raw mut args_tuple_without_context);
     // Split stack args into fixed and variable.
-    let fixed_stack_args = tuple_head_0_tuple_ref(stack_args);
-    let vararg_stack_args = tuple_drop_0_tuple_ref(stack_args);
     // First push stack arguments (if any), since some of these may be in
     // registers and we don't want to clobber them. This supports any thing
     // `masm->Push` supports, including iterator ranges, so the tuple size may be
     // smaller than the number of arguments actually pushed. We push fixed and
     // vararg stack arguments separately, so that there's an appropriate amount
     // of padding between them.
-    if CallTrampolineDescriptor::kStackArgumentOrder == stack_argument_order::kDefault {}
     base_tuple_for_each_with_index_tuple_Input_u32_ref_Lambda_tuple_Input_u32_ref_Lambda_ref_159_4fc8b(
         &raw mut register_args,
         &mut MoveArgumentsForBuiltin_22_Input_Input_u32_ref_Lambda { masm: &raw mut masm },
@@ -7988,17 +7845,13 @@ pub unsafe fn MoveArgumentsForBuiltin_21_Input_Input_u32_ref(
     let mut args_tuple_without_context = tuple_drop_1_bb58(&raw mut args_tuple);
     // Split args into register and stack args.
     let mut register_args = tuple_head_2_tuple_Input_u32_ref(&raw mut args_tuple_without_context);
-    let stack_args = tuple_drop_2_tuple_Input_u32_ref(&raw mut args_tuple_without_context);
     // Split stack args into fixed and variable.
-    let fixed_stack_args = tuple_head_0_tuple_ref(stack_args);
-    let vararg_stack_args = tuple_drop_0_tuple_ref(stack_args);
     // First push stack arguments (if any), since some of these may be in
     // registers and we don't want to clobber them. This supports any thing
     // `masm->Push` supports, including iterator ranges, so the tuple size may be
     // smaller than the number of arguments actually pushed. We push fixed and
     // vararg stack arguments separately, so that there's an appropriate amount
     // of padding between them.
-    if CallTrampolineDescriptor::kStackArgumentOrder == stack_argument_order::kDefault {}
     base_tuple_for_each_with_index_tuple_Input_u32_ref_Lambda_tuple_Input_u32_ref_Lambda_ref_159_946f4(
         &raw mut register_args,
         &mut MoveArgumentsForBuiltin_21_Input_Input_u32_ref_Lambda { masm: &raw mut masm },
@@ -8021,17 +7874,13 @@ pub unsafe fn MoveArgumentsForBuiltin_20_Input_Input_u32_ref(
     let mut args_tuple_without_context = tuple_drop_1_bb58(&raw mut args_tuple);
     // Split args into register and stack args.
     let mut register_args = tuple_head_2_tuple_Input_u32_ref(&raw mut args_tuple_without_context);
-    let stack_args = tuple_drop_2_tuple_Input_u32_ref(&raw mut args_tuple_without_context);
     // Split stack args into fixed and variable.
-    let fixed_stack_args = tuple_head_0_tuple_ref(stack_args);
-    let vararg_stack_args = tuple_drop_0_tuple_ref(stack_args);
     // First push stack arguments (if any), since some of these may be in
     // registers and we don't want to clobber them. This supports any thing
     // `masm->Push` supports, including iterator ranges, so the tuple size may be
     // smaller than the number of arguments actually pushed. We push fixed and
     // vararg stack arguments separately, so that there's an appropriate amount
     // of padding between them.
-    if CallTrampolineDescriptor::kStackArgumentOrder == stack_argument_order::kDefault {}
     base_tuple_for_each_with_index_tuple_Input_u32_ref_Lambda_tuple_Input_u32_ref_Lambda_ref_159_c0753(
         &raw mut register_args,
         &mut MoveArgumentsForBuiltin_20_Input_Input_u32_ref_Lambda { masm: &raw mut masm },
@@ -8053,17 +7902,13 @@ pub unsafe fn MoveArgumentsForBuiltin_917_Input_Tagged_Smi(
     let mut args_tuple_without_context = tuple_drop_0_192b(&raw mut args_tuple);
     // Split args into register and stack args.
     let mut register_args = tuple_head_2_tuple_Input_Tagged_Smi_ref(&raw mut args_tuple_without_context);
-    let stack_args = tuple_drop_2_tuple_Input_Tagged_Smi_ref(&raw mut args_tuple_without_context);
     // Split stack args into fixed and variable.
-    let fixed_stack_args = tuple_head_0_tuple_ref(stack_args);
-    let vararg_stack_args = tuple_drop_0_tuple_ref(stack_args);
     // First push stack arguments (if any), since some of these may be in
     // registers and we don't want to clobber them. This supports any thing
     // `masm->Push` supports, including iterator ranges, so the tuple size may be
     // smaller than the number of arguments actually pushed. We push fixed and
     // vararg stack arguments separately, so that there's an appropriate amount
     // of padding between them.
-    if StaticCallInterfaceDescriptor_CheckMaglevTypeDescriptor::kStackArgumentOrder == stack_argument_order::kDefault {}
     tuple_for_each_with_index_4fed(
         &raw mut register_args,
         &mut MoveArgumentsForBuiltin_917_Input_Tagged_Smi_Lambda { masm: &raw mut masm },
@@ -8088,17 +7933,13 @@ pub unsafe fn MoveArgumentsForBuiltin_54_Input_Input_Input_i32_i32(
     let mut args_tuple_without_context = tuple_drop_1_2124(&raw mut args_tuple);
     // Split args into register and stack args.
     let mut register_args = tuple_head_4_tuple_Input_Input_i32_i32_ref(&raw mut args_tuple_without_context);
-    let stack_args = tuple_drop_4_tuple_Input_Input_i32_i32_ref(&raw mut args_tuple_without_context);
     // Split stack args into fixed and variable.
-    let fixed_stack_args = tuple_head_0_tuple_ref(stack_args);
-    let vararg_stack_args = tuple_drop_0_tuple_ref(stack_args);
     // First push stack arguments (if any), since some of these may be in
     // registers and we don't want to clobber them. This supports any thing
     // `masm->Push` supports, including iterator ranges, so the tuple size may be
     // smaller than the number of arguments actually pushed. We push fixed and
     // vararg stack arguments separately, so that there's an appropriate amount
     // of padding between them.
-    if ConstructForwardVarargsDescriptor::kStackArgumentOrder == stack_argument_order::kDefault {}
     tuple_for_each_with_index_e283(
         &raw mut register_args,
         &mut MoveArgumentsForBuiltin_54_Input_Input_Input_i32_i32_Lambda { masm: &raw mut masm },
@@ -8123,17 +7964,13 @@ pub unsafe fn MoveArgumentsForBuiltin_58_Input_Input_Input_i32_i32(
     let mut args_tuple_without_context = tuple_drop_1_2124(&raw mut args_tuple);
     // Split args into register and stack args.
     let mut register_args = tuple_head_4_tuple_Input_Input_i32_i32_ref(&raw mut args_tuple_without_context);
-    let stack_args = tuple_drop_4_tuple_Input_Input_i32_i32_ref(&raw mut args_tuple_without_context);
     // Split stack args into fixed and variable.
-    let fixed_stack_args = tuple_head_0_tuple_ref(stack_args);
-    let vararg_stack_args = tuple_drop_0_tuple_ref(stack_args);
     // First push stack arguments (if any), since some of these may be in
     // registers and we don't want to clobber them. This supports any thing
     // `masm->Push` supports, including iterator ranges, so the tuple size may be
     // smaller than the number of arguments actually pushed. We push fixed and
     // vararg stack arguments separately, so that there's an appropriate amount
     // of padding between them.
-    if ConstructForwardVarargsDescriptor::kStackArgumentOrder == stack_argument_order::kDefault {}
     tuple_for_each_with_index_1dd1(
         &raw mut register_args,
         &mut MoveArgumentsForBuiltin_58_Input_Input_Input_i32_i32_Lambda { masm: &raw mut masm },
@@ -8240,17 +8077,13 @@ pub unsafe fn MoveArgumentsForBuiltin_135_Register_ref(mut masm: *mut MaglevAsse
     let mut args_tuple_without_context = tuple_drop_0_tuple_Register_ref_ref(&raw mut args_tuple);
     // Split args into register and stack args.
     let mut register_args = tuple_head_1_tuple_Register_ref(&raw mut args_tuple_without_context);
-    let stack_args = tuple_drop_1_tuple_Register_ref(&raw mut args_tuple_without_context);
     // Split stack args into fixed and variable.
-    let fixed_stack_args = tuple_head_0_tuple_ref(stack_args);
-    let vararg_stack_args = tuple_drop_0_tuple_ref(stack_args);
     // First push stack arguments (if any), since some of these may be in
     // registers and we don't want to clobber them. This supports any thing
     // `masm->Push` supports, including iterator ranges, so the tuple size may be
     // smaller than the number of arguments actually pushed. We push fixed and
     // vararg stack arguments separately, so that there's an appropriate amount
     // of padding between them.
-    if StaticCallInterfaceDescriptor_e506::kStackArgumentOrder == stack_argument_order::kDefault {}
     base_tuple_for_each_with_index_tuple_Register_ref_Lambda_tuple_Register_ref_Lambda_ref_159_34fa9(
         &raw mut register_args,
         &mut MoveArgumentsForBuiltin_135_Register_ref_Lambda { masm: &raw mut masm },
@@ -8275,17 +8108,13 @@ pub unsafe fn MoveArgumentsForBuiltin_255_f7de(
     let mut args_tuple_without_context = tuple_drop_1_875a(&raw mut args_tuple);
     // Split args into register and stack args.
     let mut register_args = tuple_head_4_798b(&raw mut args_tuple_without_context);
-    let stack_args = tuple_drop_4_ff6e(&raw mut args_tuple_without_context);
     // Split stack args into fixed and variable.
-    let fixed_stack_args = tuple_head_0_tuple_ref(stack_args);
-    let vararg_stack_args = tuple_drop_0_tuple_ref(stack_args);
     // First push stack arguments (if any), since some of these may be in
     // registers and we don't want to clobber them. This supports any thing
     // `masm->Push` supports, including iterator ranges, so the tuple size may be
     // smaller than the number of arguments actually pushed. We push fixed and
     // vararg stack arguments separately, so that there's an appropriate amount
     // of padding between them.
-    if StaticCallInterfaceDescriptor_e559::kStackArgumentOrder == stack_argument_order::kDefault {}
     tuple_for_each_with_index_3e49(
         &raw mut register_args,
         &mut MoveArgumentsForBuiltin_255_f7de_Lambda { masm: &raw mut masm },
@@ -8320,17 +8149,13 @@ pub unsafe fn MoveArgumentsForBuiltin_256_393c(
     let mut args_tuple_without_context = tuple_drop_1_c8a5(&raw mut args_tuple);
     // Split args into register and stack args.
     let mut register_args = tuple_head_4_4aef(&raw mut args_tuple_without_context);
-    let stack_args = tuple_drop_4_3483(&raw mut args_tuple_without_context);
     // Split stack args into fixed and variable.
-    let fixed_stack_args = tuple_head_0_tuple_ref(stack_args);
-    let vararg_stack_args = tuple_drop_0_tuple_ref(stack_args);
     // First push stack arguments (if any), since some of these may be in
     // registers and we don't want to clobber them. This supports any thing
     // `masm->Push` supports, including iterator ranges, so the tuple size may be
     // smaller than the number of arguments actually pushed. We push fixed and
     // vararg stack arguments separately, so that there's an appropriate amount
     // of padding between them.
-    if StaticCallInterfaceDescriptor_ffb2::kStackArgumentOrder == stack_argument_order::kDefault {}
     tuple_for_each_with_index_e352(
         &raw mut register_args,
         &mut MoveArgumentsForBuiltin_256_393c_Lambda { masm: &raw mut masm },
@@ -8365,19 +8190,13 @@ pub unsafe fn MoveArgumentsForBuiltin_1069_df53(
     let mut args_tuple_without_context = tuple_drop_1_2308(&raw mut args_tuple);
     // Split args into register and stack args.
     let mut register_args = tuple_head_4_1385(&raw mut args_tuple_without_context);
-    let stack_args = tuple_drop_4_bdaa(&raw mut args_tuple_without_context);
     // Split stack args into fixed and variable.
-    let fixed_stack_args = tuple_head_0_tuple_ref(stack_args);
-    let vararg_stack_args = tuple_drop_0_tuple_ref(stack_args);
     // First push stack arguments (if any), since some of these may be in
     // registers and we don't want to clobber them. This supports any thing
     // `masm->Push` supports, including iterator ranges, so the tuple size may be
     // smaller than the number of arguments actually pushed. We push fixed and
     // vararg stack arguments separately, so that there's an appropriate amount
     // of padding between them.
-    if StaticCallInterfaceDescriptor_CreateRegExpLiteralDescriptor::kStackArgumentOrder
-        == stack_argument_order::kDefault
-    {}
     tuple_for_each_with_index_c00c(
         &raw mut register_args,
         &mut MoveArgumentsForBuiltin_1069_df53_Lambda { masm: &raw mut masm },
@@ -8412,17 +8231,13 @@ pub unsafe fn MoveArgumentsForBuiltin_1070_ff3f(
     let mut args_tuple_without_context = tuple_drop_1_875a(&raw mut args_tuple);
     // Split args into register and stack args.
     let mut register_args = tuple_head_4_798b(&raw mut args_tuple_without_context);
-    let stack_args = tuple_drop_4_ff6e(&raw mut args_tuple_without_context);
     // Split stack args into fixed and variable.
-    let fixed_stack_args = tuple_head_0_tuple_ref(stack_args);
-    let vararg_stack_args = tuple_drop_0_tuple_ref(stack_args);
     // First push stack arguments (if any), since some of these may be in
     // registers and we don't want to clobber them. This supports any thing
     // `masm->Push` supports, including iterator ranges, so the tuple size may be
     // smaller than the number of arguments actually pushed. We push fixed and
     // vararg stack arguments separately, so that there's an appropriate amount
     // of padding between them.
-    if StaticCallInterfaceDescriptor_796c::kStackArgumentOrder == stack_argument_order::kDefault {}
     tuple_for_each_with_index_8cfc(
         &raw mut register_args,
         &mut MoveArgumentsForBuiltin_1070_ff3f_Lambda { masm: &raw mut masm },
@@ -8457,17 +8272,13 @@ pub unsafe fn MoveArgumentsForBuiltin_1072_c097(
     let mut args_tuple_without_context = tuple_drop_1_c8a5(&raw mut args_tuple);
     // Split args into register and stack args.
     let mut register_args = tuple_head_4_4aef(&raw mut args_tuple_without_context);
-    let stack_args = tuple_drop_4_3483(&raw mut args_tuple_without_context);
     // Split stack args into fixed and variable.
-    let fixed_stack_args = tuple_head_0_tuple_ref(stack_args);
-    let vararg_stack_args = tuple_drop_0_tuple_ref(stack_args);
     // First push stack arguments (if any), since some of these may be in
     // registers and we don't want to clobber them. This supports any thing
     // `masm->Push` supports, including iterator ranges, so the tuple size may be
     // smaller than the number of arguments actually pushed. We push fixed and
     // vararg stack arguments separately, so that there's an appropriate amount
     // of padding between them.
-    if StaticCallInterfaceDescriptor_3c23::kStackArgumentOrder == stack_argument_order::kDefault {}
     tuple_for_each_with_index_14ef(
         &raw mut register_args,
         &mut MoveArgumentsForBuiltin_1072_c097_Lambda { masm: &raw mut masm },
@@ -8501,17 +8312,13 @@ pub unsafe fn MoveArgumentsForBuiltin_699_24be(
     let mut args_tuple_without_context = tuple_drop_1_1512(&raw mut args_tuple);
     // Split args into register and stack args.
     let mut register_args = tuple_head_3_fdc5(&raw mut args_tuple_without_context);
-    let stack_args = tuple_drop_3_4498(&raw mut args_tuple_without_context);
     // Split stack args into fixed and variable.
-    let fixed_stack_args = tuple_head_0_tuple_ref(stack_args);
-    let vararg_stack_args = tuple_drop_0_tuple_ref(stack_args);
     // First push stack arguments (if any), since some of these may be in
     // registers and we don't want to clobber them. This supports any thing
     // `masm->Push` supports, including iterator ranges, so the tuple size may be
     // smaller than the number of arguments actually pushed. We push fixed and
     // vararg stack arguments separately, so that there's an appropriate amount
     // of padding between them.
-    if StaticCallInterfaceDescriptor_fc6f::kStackArgumentOrder == stack_argument_order::kDefault {}
     tuple_for_each_with_index_ff11(
         &raw mut register_args,
         &mut MoveArgumentsForBuiltin_699_24be_Lambda { masm: &raw mut masm },
@@ -8552,7 +8359,6 @@ pub unsafe fn MoveArgumentsForBuiltin_488_Input_Input_9682(
     let mut stack_args = tuple_drop_5_e7fd(&raw mut args_tuple_without_context);
     // Split stack args into fixed and variable.
     let fixed_stack_args = tuple_head_1_55d6(&raw mut stack_args);
-    let vararg_stack_args = tuple_drop_1_82d4(&raw mut stack_args);
     // First push stack arguments (if any), since some of these may be in
     // registers and we don't want to clobber them. This supports any thing
     // `masm->Push` supports, including iterator ranges, so the tuple size may be
@@ -8589,17 +8395,13 @@ pub unsafe fn MoveArgumentsForBuiltin_478_Input_Input_8464(
     let mut args_tuple_without_context = tuple_drop_1_67c3(&raw mut args_tuple);
     // Split args into register and stack args.
     let mut register_args = tuple_head_5_5e09(&raw mut args_tuple_without_context);
-    let stack_args = tuple_drop_5_65be(&raw mut args_tuple_without_context);
     // Split stack args into fixed and variable.
-    let fixed_stack_args = tuple_head_0_tuple_ref(stack_args);
-    let vararg_stack_args = tuple_drop_0_tuple_ref(stack_args);
     // First push stack arguments (if any), since some of these may be in
     // registers and we don't want to clobber them. This supports any thing
     // `masm->Push` supports, including iterator ranges, so the tuple size may be
     // smaller than the number of arguments actually pushed. We push fixed and
     // vararg stack arguments separately, so that there's an appropriate amount
     // of padding between them.
-    if StaticCallInterfaceDescriptor_StoreWithVectorDescriptor::kStackArgumentOrder == stack_argument_order::kDefault {}
     tuple_for_each_with_index_f050(
         &raw mut register_args,
         &mut MoveArgumentsForBuiltin_478_Input_Input_8464_Lambda { masm: &raw mut masm },
@@ -8625,17 +8427,13 @@ pub unsafe fn MoveArgumentsForBuiltin_481_Input_Input_4490(
     let mut args_tuple_without_context = tuple_drop_1_67c3(&raw mut args_tuple);
     // Split args into register and stack args.
     let mut register_args = tuple_head_5_5e09(&raw mut args_tuple_without_context);
-    let stack_args = tuple_drop_5_65be(&raw mut args_tuple_without_context);
     // Split stack args into fixed and variable.
-    let fixed_stack_args = tuple_head_0_tuple_ref(stack_args);
-    let vararg_stack_args = tuple_drop_0_tuple_ref(stack_args);
     // First push stack arguments (if any), since some of these may be in
     // registers and we don't want to clobber them. This supports any thing
     // `masm->Push` supports, including iterator ranges, so the tuple size may be
     // smaller than the number of arguments actually pushed. We push fixed and
     // vararg stack arguments separately, so that there's an appropriate amount
     // of padding between them.
-    if StaticCallInterfaceDescriptor_StoreWithVectorDescriptor::kStackArgumentOrder == stack_argument_order::kDefault {}
     tuple_for_each_with_index_7e71(
         &raw mut register_args,
         &mut MoveArgumentsForBuiltin_481_Input_Input_4490_Lambda { masm: &raw mut masm },
@@ -8659,17 +8457,13 @@ pub unsafe fn MoveArgumentsForBuiltin_191_Input_Input_Input_Tagged_Smi(
     let mut args_tuple_without_context = tuple_drop_1_07bb(&raw mut args_tuple);
     // Split args into register and stack args.
     let mut register_args = tuple_head_3_fdc1(&raw mut args_tuple_without_context);
-    let stack_args = tuple_drop_3_3ca3(&raw mut args_tuple_without_context);
     // Split stack args into fixed and variable.
-    let fixed_stack_args = tuple_head_0_tuple_ref(stack_args);
-    let vararg_stack_args = tuple_drop_0_tuple_ref(stack_args);
     // First push stack arguments (if any), since some of these may be in
     // registers and we don't want to clobber them. This supports any thing
     // `masm->Push` supports, including iterator ranges, so the tuple size may be
     // smaller than the number of arguments actually pushed. We push fixed and
     // vararg stack arguments separately, so that there's an appropriate amount
     // of padding between them.
-    if StaticCallInterfaceDescriptor_DeletePropertyDescriptor::kStackArgumentOrder == stack_argument_order::kDefault {}
     tuple_for_each_with_index_1ad9(
         &raw mut register_args,
         &mut MoveArgumentsForBuiltin_191_Input_Input_Input_Tagged_Smi_Lambda { masm: &raw mut masm },
@@ -8692,19 +8486,13 @@ pub unsafe fn MoveArgumentsForBuiltin_1421_8557(
     let mut args_tuple_without_context = tuple_drop_0_a8d1(&raw mut args_tuple);
     // Split args into register and stack args.
     let mut register_args = tuple_head_3_0d2d(&raw mut args_tuple_without_context);
-    let stack_args = tuple_drop_3_9a9e(&raw mut args_tuple_without_context);
     // Split stack args into fixed and variable.
-    let fixed_stack_args = tuple_head_0_tuple_ref(stack_args);
-    let vararg_stack_args = tuple_drop_0_tuple_ref(stack_args);
     // First push stack arguments (if any), since some of these may be in
     // registers and we don't want to clobber them. This supports any thing
     // `masm->Push` supports, including iterator ranges, so the tuple size may be
     // smaller than the number of arguments actually pushed. We push fixed and
     // vararg stack arguments separately, so that there's an appropriate amount
     // of padding between them.
-    if StaticCallInterfaceDescriptor_DetachContextCellDescriptor::kStackArgumentOrder == stack_argument_order::kDefault
-    {
-    }
     tuple_for_each_with_index_a677(
         &raw mut register_args,
         &mut MoveArgumentsForBuiltin_1421_8557_Lambda { masm: &raw mut masm },
@@ -8729,17 +8517,13 @@ pub unsafe fn MoveArgumentsForBuiltin_623_4090(
     let mut args_tuple_without_context = tuple_drop_1_de50(&raw mut args_tuple);
     // Split args into register and stack args.
     let mut register_args = tuple_head_4_a3aa(&raw mut args_tuple_without_context);
-    let stack_args = tuple_drop_4_0c13(&raw mut args_tuple_without_context);
     // Split stack args into fixed and variable.
-    let fixed_stack_args = tuple_head_0_tuple_ref(stack_args);
-    let vararg_stack_args = tuple_drop_0_tuple_ref(stack_args);
     // First push stack arguments (if any), since some of these may be in
     // registers and we don't want to clobber them. This supports any thing
     // `masm->Push` supports, including iterator ranges, so the tuple size may be
     // smaller than the number of arguments actually pushed. We push fixed and
     // vararg stack arguments separately, so that there's an appropriate amount
     // of padding between them.
-    if StaticCallInterfaceDescriptor_ce39::kStackArgumentOrder == stack_argument_order::kDefault {}
     tuple_for_each_with_index_9e50(
         &raw mut register_args,
         &mut MoveArgumentsForBuiltin_623_4090_Lambda { masm: &raw mut masm },
@@ -8774,17 +8558,13 @@ pub unsafe fn MoveArgumentsForBuiltin_675_1fe8(
     let mut args_tuple_without_context = tuple_drop_1_de50(&raw mut args_tuple);
     // Split args into register and stack args.
     let mut register_args = tuple_head_4_a3aa(&raw mut args_tuple_without_context);
-    let stack_args = tuple_drop_4_0c13(&raw mut args_tuple_without_context);
     // Split stack args into fixed and variable.
-    let fixed_stack_args = tuple_head_0_tuple_ref(stack_args);
-    let vararg_stack_args = tuple_drop_0_tuple_ref(stack_args);
     // First push stack arguments (if any), since some of these may be in
     // registers and we don't want to clobber them. This supports any thing
     // `masm->Push` supports, including iterator ranges, so the tuple size may be
     // smaller than the number of arguments actually pushed. We push fixed and
     // vararg stack arguments separately, so that there's an appropriate amount
     // of padding between them.
-    if StaticCallInterfaceDescriptor_49b3::kStackArgumentOrder == stack_argument_order::kDefault {}
     tuple_for_each_with_index_a8f2(
         &raw mut register_args,
         &mut MoveArgumentsForBuiltin_675_1fe8_Lambda { masm: &raw mut masm },
@@ -8819,17 +8599,13 @@ pub unsafe fn MoveArgumentsForBuiltin_625_b72e(
     let mut args_tuple_without_context = tuple_drop_1_de50(&raw mut args_tuple);
     // Split args into register and stack args.
     let mut register_args = tuple_head_4_a3aa(&raw mut args_tuple_without_context);
-    let stack_args = tuple_drop_4_0c13(&raw mut args_tuple_without_context);
     // Split stack args into fixed and variable.
-    let fixed_stack_args = tuple_head_0_tuple_ref(stack_args);
-    let vararg_stack_args = tuple_drop_0_tuple_ref(stack_args);
     // First push stack arguments (if any), since some of these may be in
     // registers and we don't want to clobber them. This supports any thing
     // `masm->Push` supports, including iterator ranges, so the tuple size may be
     // smaller than the number of arguments actually pushed. We push fixed and
     // vararg stack arguments separately, so that there's an appropriate amount
     // of padding between them.
-    if StaticCallInterfaceDescriptor_ce39::kStackArgumentOrder == stack_argument_order::kDefault {}
     tuple_for_each_with_index_3884(
         &raw mut register_args,
         &mut MoveArgumentsForBuiltin_625_b72e_Lambda { masm: &raw mut masm },
@@ -8862,17 +8638,13 @@ pub unsafe fn MoveArgumentsForBuiltin_64_Input_bb0c(
     let mut args_tuple_without_context = tuple_drop_1_621c(&raw mut args_tuple);
     // Split args into register and stack args.
     let mut register_args = tuple_head_2_1b5d(&raw mut args_tuple_without_context);
-    let stack_args = tuple_drop_2_b393(&raw mut args_tuple_without_context);
     // Split stack args into fixed and variable.
-    let fixed_stack_args = tuple_head_0_tuple_ref(stack_args);
-    let vararg_stack_args = tuple_drop_0_tuple_ref(stack_args);
     // First push stack arguments (if any), since some of these may be in
     // registers and we don't want to clobber them. This supports any thing
     // `masm->Push` supports, including iterator ranges, so the tuple size may be
     // smaller than the number of arguments actually pushed. We push fixed and
     // vararg stack arguments separately, so that there's an appropriate amount
     // of padding between them.
-    if StaticCallInterfaceDescriptor_FastNewClosureDescriptor::kStackArgumentOrder == stack_argument_order::kDefault {}
     tuple_for_each_with_index_54e6(
         &raw mut register_args,
         &mut MoveArgumentsForBuiltin_64_Input_bb0c_Lambda { masm: &raw mut masm },
@@ -8895,17 +8667,13 @@ pub unsafe fn MoveArgumentsForBuiltin_1066_Input_Handle_ScopeInfo_u32(
     let mut args_tuple_without_context = tuple_drop_1_3770(&raw mut args_tuple);
     // Split args into register and stack args.
     let mut register_args = tuple_head_2_tuple_Handle_ScopeInfo_u32_ref(&raw mut args_tuple_without_context);
-    let stack_args = tuple_drop_2_tuple_Handle_ScopeInfo_u32_ref(&raw mut args_tuple_without_context);
     // Split stack args into fixed and variable.
-    let fixed_stack_args = tuple_head_0_tuple_ref(stack_args);
-    let vararg_stack_args = tuple_drop_0_tuple_ref(stack_args);
     // First push stack arguments (if any), since some of these may be in
     // registers and we don't want to clobber them. This supports any thing
     // `masm->Push` supports, including iterator ranges, so the tuple size may be
     // smaller than the number of arguments actually pushed. We push fixed and
     // vararg stack arguments separately, so that there's an appropriate amount
     // of padding between them.
-    if StaticCallInterfaceDescriptor_d8d1::kStackArgumentOrder == stack_argument_order::kDefault {}
     tuple_for_each_with_index_bb9a(
         &raw mut register_args,
         &mut MoveArgumentsForBuiltin_1066_Input_Handle_ScopeInfo_u32_Lambda { masm: &raw mut masm },
@@ -8928,17 +8696,13 @@ pub unsafe fn MoveArgumentsForBuiltin_1067_Input_Handle_ScopeInfo_u32(
     let mut args_tuple_without_context = tuple_drop_1_3770(&raw mut args_tuple);
     // Split args into register and stack args.
     let mut register_args = tuple_head_2_tuple_Handle_ScopeInfo_u32_ref(&raw mut args_tuple_without_context);
-    let stack_args = tuple_drop_2_tuple_Handle_ScopeInfo_u32_ref(&raw mut args_tuple_without_context);
     // Split stack args into fixed and variable.
-    let fixed_stack_args = tuple_head_0_tuple_ref(stack_args);
-    let vararg_stack_args = tuple_drop_0_tuple_ref(stack_args);
     // First push stack arguments (if any), since some of these may be in
     // registers and we don't want to clobber them. This supports any thing
     // `masm->Push` supports, including iterator ranges, so the tuple size may be
     // smaller than the number of arguments actually pushed. We push fixed and
     // vararg stack arguments separately, so that there's an appropriate amount
     // of padding between them.
-    if StaticCallInterfaceDescriptor_2533::kStackArgumentOrder == stack_argument_order::kDefault {}
     tuple_for_each_with_index_80e7(
         &raw mut register_args,
         &mut MoveArgumentsForBuiltin_1067_Input_Handle_ScopeInfo_u32_Lambda { masm: &raw mut masm },
@@ -8969,7 +8733,6 @@ pub unsafe fn MoveArgumentsForBuiltin_1129_Input_i32_ed54(
     let mut stack_args = tuple_drop_5_4ef2(&raw mut args_tuple_without_context);
     // Split stack args into fixed and variable.
     let fixed_stack_args = tuple_head_1_55d6(&raw mut stack_args);
-    let vararg_stack_args = tuple_drop_1_82d4(&raw mut stack_args);
     // First push stack arguments (if any), since some of these may be in
     // registers and we don't want to clobber them. This supports any thing
     // `masm->Push` supports, including iterator ranges, so the tuple size may be
@@ -9004,17 +8767,13 @@ pub unsafe fn MoveArgumentsForBuiltin_734_Input_Input_5af2(
     let mut args_tuple_without_context = tuple_drop_1_4889(&raw mut args_tuple);
     // Split args into register and stack args.
     let mut register_args = tuple_head_3_ef99(&raw mut args_tuple_without_context);
-    let stack_args = tuple_drop_3_efba(&raw mut args_tuple_without_context);
     // Split stack args into fixed and variable.
-    let fixed_stack_args = tuple_head_0_tuple_ref(stack_args);
-    let vararg_stack_args = tuple_drop_0_tuple_ref(stack_args);
     // First push stack arguments (if any), since some of these may be in
     // registers and we don't want to clobber them. This supports any thing
     // `masm->Push` supports, including iterator ranges, so the tuple size may be
     // smaller than the number of arguments actually pushed. We push fixed and
     // vararg stack arguments separately, so that there's an appropriate amount
     // of padding between them.
-    if StaticCallInterfaceDescriptor_ForInPrepareDescriptor::kStackArgumentOrder == stack_argument_order::kDefault {}
     tuple_for_each_with_index_9fb2(
         &raw mut register_args,
         &mut MoveArgumentsForBuiltin_734_Input_Input_5af2_Lambda { masm: &raw mut masm },
@@ -9039,17 +8798,13 @@ pub unsafe fn MoveArgumentsForBuiltin_1131_Input_Input_21bf(
     let mut args_tuple_without_context = tuple_drop_1_981e(&raw mut args_tuple);
     // Split args into register and stack args.
     let mut register_args = tuple_head_4_6236(&raw mut args_tuple_without_context);
-    let stack_args = tuple_drop_4_1ed1(&raw mut args_tuple_without_context);
     // Split stack args into fixed and variable.
-    let fixed_stack_args = tuple_head_0_tuple_ref(stack_args);
-    let vararg_stack_args = tuple_drop_0_tuple_ref(stack_args);
     // First push stack arguments (if any), since some of these may be in
     // registers and we don't want to clobber them. This supports any thing
     // `masm->Push` supports, including iterator ranges, so the tuple size may be
     // smaller than the number of arguments actually pushed. We push fixed and
     // vararg stack arguments separately, so that there's an appropriate amount
     // of padding between them.
-    if StaticCallInterfaceDescriptor_c82f::kStackArgumentOrder == stack_argument_order::kDefault {}
     tuple_for_each_with_index_5f95(
         &raw mut register_args,
         &mut MoveArgumentsForBuiltin_1131_Input_Input_21bf_Lambda { masm: &raw mut masm },
@@ -9074,19 +8829,13 @@ pub unsafe fn MoveArgumentsForBuiltin_1128_2bf5(
     let mut args_tuple_without_context = tuple_drop_1_22f9(&raw mut args_tuple);
     // Split args into register and stack args.
     let mut register_args = tuple_head_4_aa53(&raw mut args_tuple_without_context);
-    let stack_args = tuple_drop_4_f687(&raw mut args_tuple_without_context);
     // Split stack args into fixed and variable.
-    let fixed_stack_args = tuple_head_0_tuple_ref(stack_args);
-    let vararg_stack_args = tuple_drop_0_tuple_ref(stack_args);
     // First push stack arguments (if any), since some of these may be in
     // registers and we don't want to clobber them. This supports any thing
     // `masm->Push` supports, including iterator ranges, so the tuple size may be
     // smaller than the number of arguments actually pushed. We push fixed and
     // vararg stack arguments separately, so that there's an appropriate amount
     // of padding between them.
-    if StaticCallInterfaceDescriptor_GetTemplateObjectDescriptor::kStackArgumentOrder == stack_argument_order::kDefault
-    {
-    }
     tuple_for_each_with_index_16fd(
         &raw mut register_args,
         &mut MoveArgumentsForBuiltin_1128_2bf5_Lambda { masm: &raw mut masm },
@@ -9121,17 +8870,13 @@ pub unsafe fn MoveArgumentsForBuiltin_680_cf45(
     let mut args_tuple_without_context = tuple_drop_1_de50(&raw mut args_tuple);
     // Split args into register and stack args.
     let mut register_args = tuple_head_4_a3aa(&raw mut args_tuple_without_context);
-    let stack_args = tuple_drop_4_0c13(&raw mut args_tuple_without_context);
     // Split stack args into fixed and variable.
-    let fixed_stack_args = tuple_head_0_tuple_ref(stack_args);
-    let vararg_stack_args = tuple_drop_0_tuple_ref(stack_args);
     // First push stack arguments (if any), since some of these may be in
     // registers and we don't want to clobber them. This supports any thing
     // `masm->Push` supports, including iterator ranges, so the tuple size may be
     // smaller than the number of arguments actually pushed. We push fixed and
     // vararg stack arguments separately, so that there's an appropriate amount
     // of padding between them.
-    if StaticCallInterfaceDescriptor_49b3::kStackArgumentOrder == stack_argument_order::kDefault {}
     tuple_for_each_with_index_1086(
         &raw mut register_args,
         &mut MoveArgumentsForBuiltin_680_cf45_Lambda { masm: &raw mut masm },
@@ -9166,17 +8911,13 @@ pub unsafe fn MoveArgumentsForBuiltin_678_572a(
     let mut args_tuple_without_context = tuple_drop_1_de50(&raw mut args_tuple);
     // Split args into register and stack args.
     let mut register_args = tuple_head_4_a3aa(&raw mut args_tuple_without_context);
-    let stack_args = tuple_drop_4_0c13(&raw mut args_tuple_without_context);
     // Split stack args into fixed and variable.
-    let fixed_stack_args = tuple_head_0_tuple_ref(stack_args);
-    let vararg_stack_args = tuple_drop_0_tuple_ref(stack_args);
     // First push stack arguments (if any), since some of these may be in
     // registers and we don't want to clobber them. This supports any thing
     // `masm->Push` supports, including iterator ranges, so the tuple size may be
     // smaller than the number of arguments actually pushed. We push fixed and
     // vararg stack arguments separately, so that there's an appropriate amount
     // of padding between them.
-    if StaticCallInterfaceDescriptor_49b3::kStackArgumentOrder == stack_argument_order::kDefault {}
     tuple_for_each_with_index_30e4(
         &raw mut register_args,
         &mut MoveArgumentsForBuiltin_678_572a_Lambda { masm: &raw mut masm },
@@ -9208,19 +8949,13 @@ pub unsafe fn MoveArgumentsForBuiltin_136_Register_ref_Register_ref(
     let mut args_tuple_without_context = tuple_drop_0_203f(&raw mut args_tuple);
     // Split args into register and stack args.
     let mut register_args = tuple_head_2_tuple_Register_Register_ref(&raw mut args_tuple_without_context);
-    let stack_args = tuple_drop_2_tuple_Register_Register_ref(&raw mut args_tuple_without_context);
     // Split stack args into fixed and variable.
-    let fixed_stack_args = tuple_head_0_tuple_ref(stack_args);
-    let vararg_stack_args = tuple_drop_0_tuple_ref(stack_args);
     // First push stack arguments (if any), since some of these may be in
     // registers and we don't want to clobber them. This supports any thing
     // `masm->Push` supports, including iterator ranges, so the tuple size may be
     // smaller than the number of arguments actually pushed. We push fixed and
     // vararg stack arguments separately, so that there's an appropriate amount
     // of padding between them.
-    if StaticCallInterfaceDescriptor_GrowArrayElementsDescriptor::kStackArgumentOrder == stack_argument_order::kDefault
-    {
-    }
     tuple_for_each_with_index_8732(
         &raw mut register_args,
         &mut MoveArgumentsForBuiltin_136_Register_ref_Register_ref_Lambda { masm: &raw mut masm },
@@ -9242,19 +8977,13 @@ pub unsafe fn MoveArgumentsForBuiltin_137_Register_ref_Register_ref(
     let mut args_tuple_without_context = tuple_drop_0_203f(&raw mut args_tuple);
     // Split args into register and stack args.
     let mut register_args = tuple_head_2_tuple_Register_Register_ref(&raw mut args_tuple_without_context);
-    let stack_args = tuple_drop_2_tuple_Register_Register_ref(&raw mut args_tuple_without_context);
     // Split stack args into fixed and variable.
-    let fixed_stack_args = tuple_head_0_tuple_ref(stack_args);
-    let vararg_stack_args = tuple_drop_0_tuple_ref(stack_args);
     // First push stack arguments (if any), since some of these may be in
     // registers and we don't want to clobber them. This supports any thing
     // `masm->Push` supports, including iterator ranges, so the tuple size may be
     // smaller than the number of arguments actually pushed. We push fixed and
     // vararg stack arguments separately, so that there's an appropriate amount
     // of padding between them.
-    if StaticCallInterfaceDescriptor_GrowArrayElementsDescriptor::kStackArgumentOrder == stack_argument_order::kDefault
-    {
-    }
     tuple_for_each_with_index_de10(
         &raw mut register_args,
         &mut MoveArgumentsForBuiltin_137_Register_ref_Register_ref_Lambda { masm: &raw mut masm },
@@ -9278,17 +9007,13 @@ pub unsafe fn MoveArgumentsForBuiltin_700_329d(
     let mut args_tuple_without_context = tuple_drop_1_1512(&raw mut args_tuple);
     // Split args into register and stack args.
     let mut register_args = tuple_head_3_fdc5(&raw mut args_tuple_without_context);
-    let stack_args = tuple_drop_3_4498(&raw mut args_tuple_without_context);
     // Split stack args into fixed and variable.
-    let fixed_stack_args = tuple_head_0_tuple_ref(stack_args);
-    let vararg_stack_args = tuple_drop_0_tuple_ref(stack_args);
     // First push stack arguments (if any), since some of these may be in
     // registers and we don't want to clobber them. This supports any thing
     // `masm->Push` supports, including iterator ranges, so the tuple size may be
     // smaller than the number of arguments actually pushed. We push fixed and
     // vararg stack arguments separately, so that there's an appropriate amount
     // of padding between them.
-    if StaticCallInterfaceDescriptor_fc6f::kStackArgumentOrder == stack_argument_order::kDefault {}
     tuple_for_each_with_index_22c1(
         &raw mut register_args,
         &mut MoveArgumentsForBuiltin_700_329d_Lambda { masm: &raw mut masm },
@@ -9323,19 +9048,13 @@ pub unsafe fn MoveArgumentsForBuiltin_731_Input_Input_a353(
     let mut args_tuple_without_context = tuple_drop_1_7425(&raw mut args_tuple);
     // Split args into register and stack args.
     let mut register_args = tuple_head_4_5b50(&raw mut args_tuple_without_context);
-    let stack_args = tuple_drop_4_3925(&raw mut args_tuple_without_context);
     // Split stack args into fixed and variable.
-    let fixed_stack_args = tuple_head_0_tuple_ref(stack_args);
-    let vararg_stack_args = tuple_drop_0_tuple_ref(stack_args);
     // First push stack arguments (if any), since some of these may be in
     // registers and we don't want to clobber them. This supports any thing
     // `masm->Push` supports, including iterator ranges, so the tuple size may be
     // smaller than the number of arguments actually pushed. We push fixed and
     // vararg stack arguments separately, so that there's an appropriate amount
     // of padding between them.
-    if StaticCallInterfaceDescriptor_Compare_WithFeedbackDescriptor::kStackArgumentOrder
-        == stack_argument_order::kDefault
-    {}
     tuple_for_each_with_index_0989(
         &raw mut register_args,
         &mut MoveArgumentsForBuiltin_731_Input_Input_a353_Lambda { masm: &raw mut masm },
@@ -9353,17 +9072,13 @@ pub unsafe fn MoveArgumentsForBuiltin_1083_Input(mut masm: *mut MaglevAssembler,
     let mut args_tuple_without_context = tuple_drop_0_tuple_Input_ref_ref(&raw mut args_tuple);
     // Split args into register and stack args.
     let mut register_args = tuple_head_1_tuple_Input_ref(&raw mut args_tuple_without_context);
-    let stack_args = tuple_drop_1_tuple_Input_ref(&raw mut args_tuple_without_context);
     // Split stack args into fixed and variable.
-    let fixed_stack_args = tuple_head_0_tuple_ref(stack_args);
-    let vararg_stack_args = tuple_drop_0_tuple_ref(stack_args);
     // First push stack arguments (if any), since some of these may be in
     // registers and we don't want to clobber them. This supports any thing
     // `masm->Push` supports, including iterator ranges, so the tuple size may be
     // smaller than the number of arguments actually pushed. We push fixed and
     // vararg stack arguments separately, so that there's an appropriate amount
     // of padding between them.
-    if StaticCallInterfaceDescriptor_Int32ToStringDescriptor::kStackArgumentOrder == stack_argument_order::kDefault {}
     base_tuple_for_each_with_index_tuple_Input_ref_Lambda_tuple_Input_ref_Lambda_ref_159_5b06c(
         &raw mut register_args,
         &mut MoveArgumentsForBuiltin_1083_Input_Lambda { masm: &raw mut masm },
@@ -9388,19 +9103,13 @@ pub unsafe fn MoveArgumentsForBuiltin_463_Input_Input_881b(
     let mut args_tuple_without_context = tuple_drop_1_12c6(&raw mut args_tuple);
     // Split args into register and stack args.
     let mut register_args = tuple_head_4_232b(&raw mut args_tuple_without_context);
-    let stack_args = tuple_drop_4_479c(&raw mut args_tuple_without_context);
     // Split stack args into fixed and variable.
-    let fixed_stack_args = tuple_head_0_tuple_ref(stack_args);
-    let vararg_stack_args = tuple_drop_0_tuple_ref(stack_args);
     // First push stack arguments (if any), since some of these may be in
     // registers and we don't want to clobber them. This supports any thing
     // `masm->Push` supports, including iterator ranges, so the tuple size may be
     // smaller than the number of arguments actually pushed. We push fixed and
     // vararg stack arguments separately, so that there's an appropriate amount
     // of padding between them.
-    if StaticCallInterfaceDescriptor_KeyedLoadWithVectorDescriptor::kStackArgumentOrder
-        == stack_argument_order::kDefault
-    {}
     tuple_for_each_with_index_5236(
         &raw mut register_args,
         &mut MoveArgumentsForBuiltin_463_Input_Input_881b_Lambda { masm: &raw mut masm },
@@ -9426,17 +9135,13 @@ pub unsafe fn MoveArgumentsForBuiltin_484_Input_Input_3df6(
     let mut args_tuple_without_context = tuple_drop_1_cbc6(&raw mut args_tuple);
     // Split args into register and stack args.
     let mut register_args = tuple_head_5_f1c9(&raw mut args_tuple_without_context);
-    let stack_args = tuple_drop_5_c2e9(&raw mut args_tuple_without_context);
     // Split stack args into fixed and variable.
-    let fixed_stack_args = tuple_head_0_tuple_ref(stack_args);
-    let vararg_stack_args = tuple_drop_0_tuple_ref(stack_args);
     // First push stack arguments (if any), since some of these may be in
     // registers and we don't want to clobber them. This supports any thing
     // `masm->Push` supports, including iterator ranges, so the tuple size may be
     // smaller than the number of arguments actually pushed. We push fixed and
     // vararg stack arguments separately, so that there's an appropriate amount
     // of padding between them.
-    if StaticCallInterfaceDescriptor_StoreWithVectorDescriptor::kStackArgumentOrder == stack_argument_order::kDefault {}
     tuple_for_each_with_index_93b2(
         &raw mut register_args,
         &mut MoveArgumentsForBuiltin_484_Input_Input_3df6_Lambda { masm: &raw mut masm },
@@ -9461,17 +9166,13 @@ pub unsafe fn MoveArgumentsForBuiltin_679_d491(
     let mut args_tuple_without_context = tuple_drop_1_de50(&raw mut args_tuple);
     // Split args into register and stack args.
     let mut register_args = tuple_head_4_a3aa(&raw mut args_tuple_without_context);
-    let stack_args = tuple_drop_4_0c13(&raw mut args_tuple_without_context);
     // Split stack args into fixed and variable.
-    let fixed_stack_args = tuple_head_0_tuple_ref(stack_args);
-    let vararg_stack_args = tuple_drop_0_tuple_ref(stack_args);
     // First push stack arguments (if any), since some of these may be in
     // registers and we don't want to clobber them. This supports any thing
     // `masm->Push` supports, including iterator ranges, so the tuple size may be
     // smaller than the number of arguments actually pushed. We push fixed and
     // vararg stack arguments separately, so that there's an appropriate amount
     // of padding between them.
-    if StaticCallInterfaceDescriptor_49b3::kStackArgumentOrder == stack_argument_order::kDefault {}
     tuple_for_each_with_index_0fe2(
         &raw mut register_args,
         &mut MoveArgumentsForBuiltin_679_d491_Lambda { masm: &raw mut masm },
@@ -9506,17 +9207,13 @@ pub unsafe fn MoveArgumentsForBuiltin_677_33ac(
     let mut args_tuple_without_context = tuple_drop_1_de50(&raw mut args_tuple);
     // Split args into register and stack args.
     let mut register_args = tuple_head_4_a3aa(&raw mut args_tuple_without_context);
-    let stack_args = tuple_drop_4_0c13(&raw mut args_tuple_without_context);
     // Split stack args into fixed and variable.
-    let fixed_stack_args = tuple_head_0_tuple_ref(stack_args);
-    let vararg_stack_args = tuple_drop_0_tuple_ref(stack_args);
     // First push stack arguments (if any), since some of these may be in
     // registers and we don't want to clobber them. This supports any thing
     // `masm->Push` supports, including iterator ranges, so the tuple size may be
     // smaller than the number of arguments actually pushed. We push fixed and
     // vararg stack arguments separately, so that there's an appropriate amount
     // of padding between them.
-    if StaticCallInterfaceDescriptor_49b3::kStackArgumentOrder == stack_argument_order::kDefault {}
     tuple_for_each_with_index_e355(
         &raw mut register_args,
         &mut MoveArgumentsForBuiltin_677_33ac_Lambda { masm: &raw mut masm },
@@ -9550,19 +9247,13 @@ pub unsafe fn MoveArgumentsForBuiltin_501_Input_e1c2(
     let mut args_tuple_without_context = tuple_drop_1_76ad(&raw mut args_tuple);
     // Split args into register and stack args.
     let mut register_args = tuple_head_3_806d(&raw mut args_tuple_without_context);
-    let stack_args = tuple_drop_3_16ff(&raw mut args_tuple_without_context);
     // Split stack args into fixed and variable.
-    let fixed_stack_args = tuple_head_0_tuple_ref(stack_args);
-    let vararg_stack_args = tuple_drop_0_tuple_ref(stack_args);
     // First push stack arguments (if any), since some of these may be in
     // registers and we don't want to clobber them. This supports any thing
     // `masm->Push` supports, including iterator ranges, so the tuple size may be
     // smaller than the number of arguments actually pushed. We push fixed and
     // vararg stack arguments separately, so that there's an appropriate amount
     // of padding between them.
-    if StaticCallInterfaceDescriptor_LoadGlobalWithVectorDescriptor::kStackArgumentOrder
-        == stack_argument_order::kDefault
-    {}
     tuple_for_each_with_index_3776(
         &raw mut register_args,
         &mut MoveArgumentsForBuiltin_501_Input_e1c2_Lambda { masm: &raw mut masm },
@@ -9586,19 +9277,13 @@ pub unsafe fn MoveArgumentsForBuiltin_502_Input_9d6e(
     let mut args_tuple_without_context = tuple_drop_1_76ad(&raw mut args_tuple);
     // Split args into register and stack args.
     let mut register_args = tuple_head_3_806d(&raw mut args_tuple_without_context);
-    let stack_args = tuple_drop_3_16ff(&raw mut args_tuple_without_context);
     // Split stack args into fixed and variable.
-    let fixed_stack_args = tuple_head_0_tuple_ref(stack_args);
-    let vararg_stack_args = tuple_drop_0_tuple_ref(stack_args);
     // First push stack arguments (if any), since some of these may be in
     // registers and we don't want to clobber them. This supports any thing
     // `masm->Push` supports, including iterator ranges, so the tuple size may be
     // smaller than the number of arguments actually pushed. We push fixed and
     // vararg stack arguments separately, so that there's an appropriate amount
     // of padding between them.
-    if StaticCallInterfaceDescriptor_LoadGlobalWithVectorDescriptor::kStackArgumentOrder
-        == stack_argument_order::kDefault
-    {}
     tuple_for_each_with_index_7f22(
         &raw mut register_args,
         &mut MoveArgumentsForBuiltin_502_Input_9d6e_Lambda { masm: &raw mut masm },
@@ -9623,17 +9308,13 @@ pub unsafe fn MoveArgumentsForBuiltin_437_Input_800b(
     let mut args_tuple_without_context = tuple_drop_1_0288(&raw mut args_tuple);
     // Split args into register and stack args.
     let mut register_args = tuple_head_4_11ef(&raw mut args_tuple_without_context);
-    let stack_args = tuple_drop_4_7c5c(&raw mut args_tuple_without_context);
     // Split stack args into fixed and variable.
-    let fixed_stack_args = tuple_head_0_tuple_ref(stack_args);
-    let vararg_stack_args = tuple_drop_0_tuple_ref(stack_args);
     // First push stack arguments (if any), since some of these may be in
     // registers and we don't want to clobber them. This supports any thing
     // `masm->Push` supports, including iterator ranges, so the tuple size may be
     // smaller than the number of arguments actually pushed. We push fixed and
     // vararg stack arguments separately, so that there's an appropriate amount
     // of padding between them.
-    if StaticCallInterfaceDescriptor_LoadWithVectorDescriptor::kStackArgumentOrder == stack_argument_order::kDefault {}
     tuple_for_each_with_index_2417(
         &raw mut register_args,
         &mut MoveArgumentsForBuiltin_437_Input_800b_Lambda { masm: &raw mut masm },
@@ -9658,17 +9339,13 @@ pub unsafe fn MoveArgumentsForBuiltin_437_Input_Input_f979(
     let mut args_tuple_without_context = tuple_drop_1_7a8a(&raw mut args_tuple);
     // Split args into register and stack args.
     let mut register_args = tuple_head_4_0ce0(&raw mut args_tuple_without_context);
-    let stack_args = tuple_drop_4_3bcd(&raw mut args_tuple_without_context);
     // Split stack args into fixed and variable.
-    let fixed_stack_args = tuple_head_0_tuple_ref(stack_args);
-    let vararg_stack_args = tuple_drop_0_tuple_ref(stack_args);
     // First push stack arguments (if any), since some of these may be in
     // registers and we don't want to clobber them. This supports any thing
     // `masm->Push` supports, including iterator ranges, so the tuple size may be
     // smaller than the number of arguments actually pushed. We push fixed and
     // vararg stack arguments separately, so that there's an appropriate amount
     // of padding between them.
-    if StaticCallInterfaceDescriptor_LoadWithVectorDescriptor::kStackArgumentOrder == stack_argument_order::kDefault {}
     tuple_for_each_with_index_8e88(
         &raw mut register_args,
         &mut MoveArgumentsForBuiltin_437_Input_Input_f979_Lambda { masm: &raw mut masm },
@@ -9694,17 +9371,13 @@ pub unsafe fn MoveArgumentsForBuiltin_461_Input_b4fe(
     let mut args_tuple_without_context = tuple_drop_1_a7a4(&raw mut args_tuple);
     // Split args into register and stack args.
     let mut register_args = tuple_head_5_04ae(&raw mut args_tuple_without_context);
-    let stack_args = tuple_drop_5_5a39(&raw mut args_tuple_without_context);
     // Split stack args into fixed and variable.
-    let fixed_stack_args = tuple_head_0_tuple_ref(stack_args);
-    let vararg_stack_args = tuple_drop_0_tuple_ref(stack_args);
     // First push stack arguments (if any), since some of these may be in
     // registers and we don't want to clobber them. This supports any thing
     // `masm->Push` supports, including iterator ranges, so the tuple size may be
     // smaller than the number of arguments actually pushed. We push fixed and
     // vararg stack arguments separately, so that there's an appropriate amount
     // of padding between them.
-    if StaticCallInterfaceDescriptor_b490::kStackArgumentOrder == stack_argument_order::kDefault {}
     tuple_for_each_with_index_ff7b(
         &raw mut register_args,
         &mut MoveArgumentsForBuiltin_461_Input_b4fe_Lambda { masm: &raw mut masm },
@@ -9730,17 +9403,13 @@ pub unsafe fn MoveArgumentsForBuiltin_461_Input_Input_d9ce(
     let mut args_tuple_without_context = tuple_drop_1_ce3b(&raw mut args_tuple);
     // Split args into register and stack args.
     let mut register_args = tuple_head_5_5894(&raw mut args_tuple_without_context);
-    let stack_args = tuple_drop_5_721a(&raw mut args_tuple_without_context);
     // Split stack args into fixed and variable.
-    let fixed_stack_args = tuple_head_0_tuple_ref(stack_args);
-    let vararg_stack_args = tuple_drop_0_tuple_ref(stack_args);
     // First push stack arguments (if any), since some of these may be in
     // registers and we don't want to clobber them. This supports any thing
     // `masm->Push` supports, including iterator ranges, so the tuple size may be
     // smaller than the number of arguments actually pushed. We push fixed and
     // vararg stack arguments separately, so that there's an appropriate amount
     // of padding between them.
-    if StaticCallInterfaceDescriptor_b490::kStackArgumentOrder == stack_argument_order::kDefault {}
     tuple_for_each_with_index_7beb(
         &raw mut register_args,
         &mut MoveArgumentsForBuiltin_461_Input_Input_d9ce_Lambda { masm: &raw mut masm },
@@ -9765,17 +9434,13 @@ pub unsafe fn MoveArgumentsForBuiltin_624_5975(
     let mut args_tuple_without_context = tuple_drop_1_de50(&raw mut args_tuple);
     // Split args into register and stack args.
     let mut register_args = tuple_head_4_a3aa(&raw mut args_tuple_without_context);
-    let stack_args = tuple_drop_4_0c13(&raw mut args_tuple_without_context);
     // Split stack args into fixed and variable.
-    let fixed_stack_args = tuple_head_0_tuple_ref(stack_args);
-    let vararg_stack_args = tuple_drop_0_tuple_ref(stack_args);
     // First push stack arguments (if any), since some of these may be in
     // registers and we don't want to clobber them. This supports any thing
     // `masm->Push` supports, including iterator ranges, so the tuple size may be
     // smaller than the number of arguments actually pushed. We push fixed and
     // vararg stack arguments separately, so that there's an appropriate amount
     // of padding between them.
-    if StaticCallInterfaceDescriptor_ce39::kStackArgumentOrder == stack_argument_order::kDefault {}
     tuple_for_each_with_index_cf69(
         &raw mut register_args,
         &mut MoveArgumentsForBuiltin_624_5975_Lambda { masm: &raw mut masm },
@@ -9810,17 +9475,13 @@ pub unsafe fn MoveArgumentsForBuiltin_622_0eee(
     let mut args_tuple_without_context = tuple_drop_1_de50(&raw mut args_tuple);
     // Split args into register and stack args.
     let mut register_args = tuple_head_4_a3aa(&raw mut args_tuple_without_context);
-    let stack_args = tuple_drop_4_0c13(&raw mut args_tuple_without_context);
     // Split stack args into fixed and variable.
-    let fixed_stack_args = tuple_head_0_tuple_ref(stack_args);
-    let vararg_stack_args = tuple_drop_0_tuple_ref(stack_args);
     // First push stack arguments (if any), since some of these may be in
     // registers and we don't want to clobber them. This supports any thing
     // `masm->Push` supports, including iterator ranges, so the tuple size may be
     // smaller than the number of arguments actually pushed. We push fixed and
     // vararg stack arguments separately, so that there's an appropriate amount
     // of padding between them.
-    if StaticCallInterfaceDescriptor_ce39::kStackArgumentOrder == stack_argument_order::kDefault {}
     tuple_for_each_with_index_ca4d(
         &raw mut register_args,
         &mut MoveArgumentsForBuiltin_622_0eee_Lambda { masm: &raw mut masm },
@@ -9854,17 +9515,13 @@ pub unsafe fn MoveArgumentsForBuiltin_701_6d2f(
     let mut args_tuple_without_context = tuple_drop_1_1512(&raw mut args_tuple);
     // Split args into register and stack args.
     let mut register_args = tuple_head_3_fdc5(&raw mut args_tuple_without_context);
-    let stack_args = tuple_drop_3_4498(&raw mut args_tuple_without_context);
     // Split stack args into fixed and variable.
-    let fixed_stack_args = tuple_head_0_tuple_ref(stack_args);
-    let vararg_stack_args = tuple_drop_0_tuple_ref(stack_args);
     // First push stack arguments (if any), since some of these may be in
     // registers and we don't want to clobber them. This supports any thing
     // `masm->Push` supports, including iterator ranges, so the tuple size may be
     // smaller than the number of arguments actually pushed. We push fixed and
     // vararg stack arguments separately, so that there's an appropriate amount
     // of padding between them.
-    if StaticCallInterfaceDescriptor_fc6f::kStackArgumentOrder == stack_argument_order::kDefault {}
     tuple_for_each_with_index_1d38(
         &raw mut register_args,
         &mut MoveArgumentsForBuiltin_701_6d2f_Lambda { masm: &raw mut masm },
@@ -9892,17 +9549,13 @@ pub unsafe fn MoveArgumentsForBuiltin_134_XMMRegister_ref(mut masm: *mut MaglevA
     let mut args_tuple_without_context = tuple_drop_0_tuple_XMMRegister_ref_ref(&raw mut args_tuple);
     // Split args into register and stack args.
     let mut register_args = tuple_head_1_tuple_XMMRegister_ref(&raw mut args_tuple_without_context);
-    let stack_args = tuple_drop_1_tuple_XMMRegister_ref(&raw mut args_tuple_without_context);
     // Split stack args into fixed and variable.
-    let fixed_stack_args = tuple_head_0_tuple_ref(stack_args);
-    let vararg_stack_args = tuple_drop_0_tuple_ref(stack_args);
     // First push stack arguments (if any), since some of these may be in
     // registers and we don't want to clobber them. This supports any thing
     // `masm->Push` supports, including iterator ranges, so the tuple size may be
     // smaller than the number of arguments actually pushed. We push fixed and
     // vararg stack arguments separately, so that there's an appropriate amount
     // of padding between them.
-    if StaticCallInterfaceDescriptor_NewHeapNumberDescriptor::kStackArgumentOrder == stack_argument_order::kDefault {}
     tuple_for_each_with_index_tuple_XMMRegister_ref_Lambda(
         &raw mut register_args,
         &mut MoveArgumentsForBuiltin_134_XMMRegister_ref_Lambda { masm: &raw mut masm },
@@ -9925,17 +9578,13 @@ pub unsafe fn MoveArgumentsForBuiltin_1414_Register_i32_Register_ref(
     let mut args_tuple_without_context = tuple_drop_0_91d6(&raw mut args_tuple);
     // Split args into register and stack args.
     let mut register_args = tuple_head_3_e841(&raw mut args_tuple_without_context);
-    let stack_args = tuple_drop_3_1faf(&raw mut args_tuple_without_context);
     // Split stack args into fixed and variable.
-    let fixed_stack_args = tuple_head_0_tuple_ref(stack_args);
-    let vararg_stack_args = tuple_drop_0_tuple_ref(stack_args);
     // First push stack arguments (if any), since some of these may be in
     // registers and we don't want to clobber them. This supports any thing
     // `masm->Push` supports, including iterator ranges, so the tuple size may be
     // smaller than the number of arguments actually pushed. We push fixed and
     // vararg stack arguments separately, so that there's an appropriate amount
     // of padding between them.
-    if StaticCallInterfaceDescriptor_4725::kStackArgumentOrder == stack_argument_order::kDefault {}
     tuple_for_each_with_index_9646(
         &raw mut register_args,
         &mut MoveArgumentsForBuiltin_1414_Register_i32_Register_ref_Lambda { masm: &raw mut masm },
@@ -9958,17 +9607,13 @@ pub unsafe fn MoveArgumentsForBuiltin_1412_Register_i32_Register_ref(
     let mut args_tuple_without_context = tuple_drop_0_91d6(&raw mut args_tuple);
     // Split args into register and stack args.
     let mut register_args = tuple_head_3_e841(&raw mut args_tuple_without_context);
-    let stack_args = tuple_drop_3_1faf(&raw mut args_tuple_without_context);
     // Split stack args into fixed and variable.
-    let fixed_stack_args = tuple_head_0_tuple_ref(stack_args);
-    let vararg_stack_args = tuple_drop_0_tuple_ref(stack_args);
     // First push stack arguments (if any), since some of these may be in
     // registers and we don't want to clobber them. This supports any thing
     // `masm->Push` supports, including iterator ranges, so the tuple size may be
     // smaller than the number of arguments actually pushed. We push fixed and
     // vararg stack arguments separately, so that there's an appropriate amount
     // of padding between them.
-    if StaticCallInterfaceDescriptor_2c53::kStackArgumentOrder == stack_argument_order::kDefault {}
     tuple_for_each_with_index_e0a8(
         &raw mut register_args,
         &mut MoveArgumentsForBuiltin_1412_Register_i32_Register_ref_Lambda { masm: &raw mut masm },
@@ -9991,17 +9636,13 @@ pub unsafe fn MoveArgumentsForBuiltin_1413_Register_i32_Register_ref(
     let mut args_tuple_without_context = tuple_drop_0_91d6(&raw mut args_tuple);
     // Split args into register and stack args.
     let mut register_args = tuple_head_3_e841(&raw mut args_tuple_without_context);
-    let stack_args = tuple_drop_3_1faf(&raw mut args_tuple_without_context);
     // Split stack args into fixed and variable.
-    let fixed_stack_args = tuple_head_0_tuple_ref(stack_args);
-    let vararg_stack_args = tuple_drop_0_tuple_ref(stack_args);
     // First push stack arguments (if any), since some of these may be in
     // registers and we don't want to clobber them. This supports any thing
     // `masm->Push` supports, including iterator ranges, so the tuple size may be
     // smaller than the number of arguments actually pushed. We push fixed and
     // vararg stack arguments separately, so that there's an appropriate amount
     // of padding between them.
-    if StaticCallInterfaceDescriptor_f523::kStackArgumentOrder == stack_argument_order::kDefault {}
     tuple_for_each_with_index_6d1a(
         &raw mut register_args,
         &mut MoveArgumentsForBuiltin_1413_Register_i32_Register_ref_Lambda { masm: &raw mut masm },
@@ -10019,17 +9660,13 @@ pub unsafe fn MoveArgumentsForBuiltin_1081_Input(mut masm: *mut MaglevAssembler,
     let mut args_tuple_without_context = tuple_drop_0_tuple_Input_ref_ref(&raw mut args_tuple);
     // Split args into register and stack args.
     let mut register_args = tuple_head_1_tuple_Input_ref(&raw mut args_tuple_without_context);
-    let stack_args = tuple_drop_1_tuple_Input_ref(&raw mut args_tuple_without_context);
     // Split stack args into fixed and variable.
-    let fixed_stack_args = tuple_head_0_tuple_ref(stack_args);
-    let vararg_stack_args = tuple_drop_0_tuple_ref(stack_args);
     // First push stack arguments (if any), since some of these may be in
     // registers and we don't want to clobber them. This supports any thing
     // `masm->Push` supports, including iterator ranges, so the tuple size may be
     // smaller than the number of arguments actually pushed. We push fixed and
     // vararg stack arguments separately, so that there's an appropriate amount
     // of padding between them.
-    if StaticCallInterfaceDescriptor_NumberToStringDescriptor::kStackArgumentOrder == stack_argument_order::kDefault {}
     base_tuple_for_each_with_index_tuple_Input_ref_Lambda_tuple_Input_ref_Lambda_ref_159_f2381(
         &raw mut register_args,
         &mut MoveArgumentsForBuiltin_1081_Input_Lambda { masm: &raw mut masm },
@@ -10054,17 +9691,13 @@ pub unsafe fn MoveArgumentsForBuiltin_629_4024(
     let mut args_tuple_without_context = tuple_drop_1_de50(&raw mut args_tuple);
     // Split args into register and stack args.
     let mut register_args = tuple_head_4_a3aa(&raw mut args_tuple_without_context);
-    let stack_args = tuple_drop_4_0c13(&raw mut args_tuple_without_context);
     // Split stack args into fixed and variable.
-    let fixed_stack_args = tuple_head_0_tuple_ref(stack_args);
-    let vararg_stack_args = tuple_drop_0_tuple_ref(stack_args);
     // First push stack arguments (if any), since some of these may be in
     // registers and we don't want to clobber them. This supports any thing
     // `masm->Push` supports, including iterator ranges, so the tuple size may be
     // smaller than the number of arguments actually pushed. We push fixed and
     // vararg stack arguments separately, so that there's an appropriate amount
     // of padding between them.
-    if StaticCallInterfaceDescriptor_ce39::kStackArgumentOrder == stack_argument_order::kDefault {}
     tuple_for_each_with_index_50bd(
         &raw mut register_args,
         &mut MoveArgumentsForBuiltin_629_4024_Lambda { masm: &raw mut masm },
@@ -10099,17 +9732,13 @@ pub unsafe fn MoveArgumentsForBuiltin_631_9e3a(
     let mut args_tuple_without_context = tuple_drop_1_de50(&raw mut args_tuple);
     // Split args into register and stack args.
     let mut register_args = tuple_head_4_a3aa(&raw mut args_tuple_without_context);
-    let stack_args = tuple_drop_4_0c13(&raw mut args_tuple_without_context);
     // Split stack args into fixed and variable.
-    let fixed_stack_args = tuple_head_0_tuple_ref(stack_args);
-    let vararg_stack_args = tuple_drop_0_tuple_ref(stack_args);
     // First push stack arguments (if any), since some of these may be in
     // registers and we don't want to clobber them. This supports any thing
     // `masm->Push` supports, including iterator ranges, so the tuple size may be
     // smaller than the number of arguments actually pushed. We push fixed and
     // vararg stack arguments separately, so that there's an appropriate amount
     // of padding between them.
-    if StaticCallInterfaceDescriptor_ce39::kStackArgumentOrder == stack_argument_order::kDefault {}
     tuple_for_each_with_index_5aa7(
         &raw mut register_args,
         &mut MoveArgumentsForBuiltin_631_9e3a_Lambda { masm: &raw mut masm },
@@ -10144,17 +9773,13 @@ pub unsafe fn MoveArgumentsForBuiltin_630_f633(
     let mut args_tuple_without_context = tuple_drop_1_de50(&raw mut args_tuple);
     // Split args into register and stack args.
     let mut register_args = tuple_head_4_a3aa(&raw mut args_tuple_without_context);
-    let stack_args = tuple_drop_4_0c13(&raw mut args_tuple_without_context);
     // Split stack args into fixed and variable.
-    let fixed_stack_args = tuple_head_0_tuple_ref(stack_args);
-    let vararg_stack_args = tuple_drop_0_tuple_ref(stack_args);
     // First push stack arguments (if any), since some of these may be in
     // registers and we don't want to clobber them. This supports any thing
     // `masm->Push` supports, including iterator ranges, so the tuple size may be
     // smaller than the number of arguments actually pushed. We push fixed and
     // vararg stack arguments separately, so that there's an appropriate amount
     // of padding between them.
-    if StaticCallInterfaceDescriptor_ce39::kStackArgumentOrder == stack_argument_order::kDefault {}
     tuple_for_each_with_index_d5a5(
         &raw mut register_args,
         &mut MoveArgumentsForBuiltin_630_f633_Lambda { masm: &raw mut masm },
@@ -10182,17 +9807,13 @@ pub unsafe fn MoveArgumentsForBuiltin_1082_Input(mut masm: *mut MaglevAssembler,
     let mut args_tuple_without_context = tuple_drop_0_tuple_Input_ref_ref(&raw mut args_tuple);
     // Split args into register and stack args.
     let mut register_args = tuple_head_1_tuple_Input_ref(&raw mut args_tuple_without_context);
-    let stack_args = tuple_drop_1_tuple_Input_ref(&raw mut args_tuple_without_context);
     // Split stack args into fixed and variable.
-    let fixed_stack_args = tuple_head_0_tuple_ref(stack_args);
-    let vararg_stack_args = tuple_drop_0_tuple_ref(stack_args);
     // First push stack arguments (if any), since some of these may be in
     // registers and we don't want to clobber them. This supports any thing
     // `masm->Push` supports, including iterator ranges, so the tuple size may be
     // smaller than the number of arguments actually pushed. We push fixed and
     // vararg stack arguments separately, so that there's an appropriate amount
     // of padding between them.
-    if StaticCallInterfaceDescriptor_SmiToStringDescriptor::kStackArgumentOrder == stack_argument_order::kDefault {}
     base_tuple_for_each_with_index_tuple_Input_ref_Lambda_tuple_Input_ref_Lambda_ref_159_7b787(
         &raw mut register_args,
         &mut MoveArgumentsForBuiltin_1082_Input_Lambda { masm: &raw mut masm },
@@ -10217,19 +9838,13 @@ pub unsafe fn MoveArgumentsForBuiltin_470_Input_80a2(
     let mut args_tuple_without_context = tuple_drop_1_67dd(&raw mut args_tuple);
     // Split args into register and stack args.
     let mut register_args = tuple_head_4_6b71(&raw mut args_tuple_without_context);
-    let stack_args = tuple_drop_4_9b79(&raw mut args_tuple_without_context);
     // Split stack args into fixed and variable.
-    let fixed_stack_args = tuple_head_0_tuple_ref(stack_args);
-    let vararg_stack_args = tuple_drop_0_tuple_ref(stack_args);
     // First push stack arguments (if any), since some of these may be in
     // registers and we don't want to clobber them. This supports any thing
     // `masm->Push` supports, including iterator ranges, so the tuple size may be
     // smaller than the number of arguments actually pushed. We push fixed and
     // vararg stack arguments separately, so that there's an appropriate amount
     // of padding between them.
-    if StaticCallInterfaceDescriptor_StoreGlobalWithVectorDescriptor::kStackArgumentOrder
-        == stack_argument_order::kDefault
-    {}
     tuple_for_each_with_index_e92a(
         &raw mut register_args,
         &mut MoveArgumentsForBuiltin_470_Input_80a2_Lambda { masm: &raw mut masm },
@@ -10255,17 +9870,13 @@ pub unsafe fn MoveArgumentsForBuiltin_473_Input_Input_dfcc(
     let mut args_tuple_without_context = tuple_drop_1_67c3(&raw mut args_tuple);
     // Split args into register and stack args.
     let mut register_args = tuple_head_5_5e09(&raw mut args_tuple_without_context);
-    let stack_args = tuple_drop_5_65be(&raw mut args_tuple_without_context);
     // Split stack args into fixed and variable.
-    let fixed_stack_args = tuple_head_0_tuple_ref(stack_args);
-    let vararg_stack_args = tuple_drop_0_tuple_ref(stack_args);
     // First push stack arguments (if any), since some of these may be in
     // registers and we don't want to clobber them. This supports any thing
     // `masm->Push` supports, including iterator ranges, so the tuple size may be
     // smaller than the number of arguments actually pushed. We push fixed and
     // vararg stack arguments separately, so that there's an appropriate amount
     // of padding between them.
-    if StaticCallInterfaceDescriptor_StoreWithVectorDescriptor::kStackArgumentOrder == stack_argument_order::kDefault {}
     tuple_for_each_with_index_31b0(
         &raw mut register_args,
         &mut MoveArgumentsForBuiltin_473_Input_Input_dfcc_Lambda { masm: &raw mut masm },
@@ -10291,17 +9902,13 @@ pub unsafe fn MoveArgumentsForBuiltin_491_Input_Input_5f1c(
     let mut args_tuple_without_context = tuple_drop_1_cbc6(&raw mut args_tuple);
     // Split args into register and stack args.
     let mut register_args = tuple_head_5_f1c9(&raw mut args_tuple_without_context);
-    let stack_args = tuple_drop_5_c2e9(&raw mut args_tuple_without_context);
     // Split stack args into fixed and variable.
-    let fixed_stack_args = tuple_head_0_tuple_ref(stack_args);
-    let vararg_stack_args = tuple_drop_0_tuple_ref(stack_args);
     // First push stack arguments (if any), since some of these may be in
     // registers and we don't want to clobber them. This supports any thing
     // `masm->Push` supports, including iterator ranges, so the tuple size may be
     // smaller than the number of arguments actually pushed. We push fixed and
     // vararg stack arguments separately, so that there's an appropriate amount
     // of padding between them.
-    if StaticCallInterfaceDescriptor_StoreWithVectorDescriptor::kStackArgumentOrder == stack_argument_order::kDefault {}
     tuple_for_each_with_index_df14(
         &raw mut register_args,
         &mut MoveArgumentsForBuiltin_491_Input_Input_5f1c_Lambda { masm: &raw mut masm },
@@ -10326,17 +9933,13 @@ pub unsafe fn MoveArgumentsForBuiltin_676_e778(
     let mut args_tuple_without_context = tuple_drop_1_de50(&raw mut args_tuple);
     // Split args into register and stack args.
     let mut register_args = tuple_head_4_a3aa(&raw mut args_tuple_without_context);
-    let stack_args = tuple_drop_4_0c13(&raw mut args_tuple_without_context);
     // Split stack args into fixed and variable.
-    let fixed_stack_args = tuple_head_0_tuple_ref(stack_args);
-    let vararg_stack_args = tuple_drop_0_tuple_ref(stack_args);
     // First push stack arguments (if any), since some of these may be in
     // registers and we don't want to clobber them. This supports any thing
     // `masm->Push` supports, including iterator ranges, so the tuple size may be
     // smaller than the number of arguments actually pushed. We push fixed and
     // vararg stack arguments separately, so that there's an appropriate amount
     // of padding between them.
-    if StaticCallInterfaceDescriptor_49b3::kStackArgumentOrder == stack_argument_order::kDefault {}
     tuple_for_each_with_index_a131(
         &raw mut register_args,
         &mut MoveArgumentsForBuiltin_676_e778_Lambda { masm: &raw mut masm },
@@ -10369,19 +9972,13 @@ pub unsafe fn MoveArgumentsForBuiltin_906_d3a8(
     let mut args_tuple_without_context = tuple_drop_1_c030(&raw mut args_tuple);
     // Split args into register and stack args.
     let mut register_args = tuple_head_2_tuple_Input_Input_ref(&raw mut args_tuple_without_context);
-    let stack_args = tuple_drop_2_tuple_Input_Input_ref(&raw mut args_tuple_without_context);
     // Split stack args into fixed and variable.
-    let fixed_stack_args = tuple_head_0_tuple_ref(stack_args);
-    let vararg_stack_args = tuple_drop_0_tuple_ref(stack_args);
     // First push stack arguments (if any), since some of these may be in
     // registers and we don't want to clobber them. This supports any thing
     // `masm->Push` supports, including iterator ranges, so the tuple size may be
     // smaller than the number of arguments actually pushed. We push fixed and
     // vararg stack arguments separately, so that there's an appropriate amount
     // of padding between them.
-    if StaticCallInterfaceDescriptor_StringAdd_NoMapCheckDescriptor::kStackArgumentOrder
-        == stack_argument_order::kDefault
-    {}
     base_tuple_for_each_with_index_tuple_Input_Input_ref_Lambda_tuple_Input_Input_ref_Lambda_ref_159_b033b(
         &raw mut register_args,
         &mut MoveArgumentsForBuiltin_906_d3a8_Lambda { masm: &raw mut masm },
@@ -10414,17 +10011,13 @@ pub unsafe fn MoveArgumentsForBuiltin_74_Input_842f(
     let mut args_tuple_without_context = tuple_drop_0_8445(&raw mut args_tuple);
     // Split args into register and stack args.
     let mut register_args = tuple_head_3_6425(&raw mut args_tuple_without_context);
-    let stack_args = tuple_drop_3_cccb(&raw mut args_tuple_without_context);
     // Split stack args into fixed and variable.
-    let fixed_stack_args = tuple_head_0_tuple_ref(stack_args);
-    let vararg_stack_args = tuple_drop_0_tuple_ref(stack_args);
     // First push stack arguments (if any), since some of these may be in
     // registers and we don't want to clobber them. This supports any thing
     // `masm->Push` supports, including iterator ranges, so the tuple size may be
     // smaller than the number of arguments actually pushed. We push fixed and
     // vararg stack arguments separately, so that there's an appropriate amount
     // of padding between them.
-    if StaticCallInterfaceDescriptor_StringEqualDescriptor::kStackArgumentOrder == stack_argument_order::kDefault {}
     tuple_for_each_with_index_7396(
         &raw mut register_args,
         &mut MoveArgumentsForBuiltin_74_Input_842f_Lambda { masm: &raw mut masm },
@@ -10447,17 +10040,13 @@ pub unsafe fn MoveArgumentsForBuiltin_74_Input_Input_Register(
     let mut args_tuple_without_context = tuple_drop_0_330a(&raw mut args_tuple);
     // Split args into register and stack args.
     let mut register_args = tuple_head_3_tuple_Input_Input_Register_ref(&raw mut args_tuple_without_context);
-    let stack_args = tuple_drop_3_tuple_Input_Input_Register_ref(&raw mut args_tuple_without_context);
     // Split stack args into fixed and variable.
-    let fixed_stack_args = tuple_head_0_tuple_ref(stack_args);
-    let vararg_stack_args = tuple_drop_0_tuple_ref(stack_args);
     // First push stack arguments (if any), since some of these may be in
     // registers and we don't want to clobber them. This supports any thing
     // `masm->Push` supports, including iterator ranges, so the tuple size may be
     // smaller than the number of arguments actually pushed. We push fixed and
     // vararg stack arguments separately, so that there's an appropriate amount
     // of padding between them.
-    if StaticCallInterfaceDescriptor_StringEqualDescriptor::kStackArgumentOrder == stack_argument_order::kDefault {}
     tuple_for_each_with_index_eefe(
         &raw mut register_args,
         &mut MoveArgumentsForBuiltin_74_Input_Input_Register_Lambda { masm: &raw mut masm },
@@ -10482,17 +10071,13 @@ pub unsafe fn MoveArgumentsForBuiltin_1460_8a90(
     let mut args_tuple_without_context = tuple_drop_1_4d7e(&raw mut args_tuple);
     // Split args into register and stack args.
     let mut register_args = tuple_head_4_5008(&raw mut args_tuple_without_context);
-    let stack_args = tuple_drop_4_d41c(&raw mut args_tuple_without_context);
     // Split stack args into fixed and variable.
-    let fixed_stack_args = tuple_head_0_tuple_ref(stack_args);
-    let vararg_stack_args = tuple_drop_0_tuple_ref(stack_args);
     // First push stack arguments (if any), since some of these may be in
     // registers and we don't want to clobber them. This supports any thing
     // `masm->Push` supports, including iterator ranges, so the tuple size may be
     // smaller than the number of arguments actually pushed. We push fixed and
     // vararg stack arguments separately, so that there's an appropriate amount
     // of padding between them.
-    if StaticCallInterfaceDescriptor_5528::kStackArgumentOrder == stack_argument_order::kDefault {}
     tuple_for_each_with_index_aa12(
         &raw mut register_args,
         &mut MoveArgumentsForBuiltin_1460_8a90_Lambda { masm: &raw mut masm },
@@ -10525,17 +10110,13 @@ pub unsafe fn MoveArgumentsForBuiltin_1423_Input_Input_Input(
     let mut args_tuple_without_context = tuple_drop_0_476f(&raw mut args_tuple);
     // Split args into register and stack args.
     let mut register_args = tuple_head_3_tuple_Input_Input_Input_ref(&raw mut args_tuple_without_context);
-    let stack_args = tuple_drop_3_tuple_Input_Input_Input_ref(&raw mut args_tuple_without_context);
     // Split stack args into fixed and variable.
-    let fixed_stack_args = tuple_head_0_tuple_ref(stack_args);
-    let vararg_stack_args = tuple_drop_0_tuple_ref(stack_args);
     // First push stack arguments (if any), since some of these may be in
     // registers and we don't want to clobber them. This supports any thing
     // `masm->Push` supports, including iterator ranges, so the tuple size may be
     // smaller than the number of arguments actually pushed. We push fixed and
     // vararg stack arguments separately, so that there's an appropriate amount
     // of padding between them.
-    if StaticCallInterfaceDescriptor_StringIndexOfDescriptor::kStackArgumentOrder == stack_argument_order::kDefault {}
     tuple_for_each_with_index_2b94(
         &raw mut register_args,
         &mut MoveArgumentsForBuiltin_1423_Input_Input_Input_Lambda { masm: &raw mut masm },
@@ -10558,17 +10139,13 @@ pub unsafe fn MoveArgumentsForBuiltin_82_Register_ref_98fb(
     let mut args_tuple_without_context = tuple_drop_0_87fd(&raw mut args_tuple);
     // Split args into register and stack args.
     let mut register_args = tuple_head_3_d109(&raw mut args_tuple_without_context);
-    let stack_args = tuple_drop_3_42d4(&raw mut args_tuple_without_context);
     // Split stack args into fixed and variable.
-    let fixed_stack_args = tuple_head_0_tuple_ref(stack_args);
-    let vararg_stack_args = tuple_drop_0_tuple_ref(stack_args);
     // First push stack arguments (if any), since some of these may be in
     // registers and we don't want to clobber them. This supports any thing
     // `masm->Push` supports, including iterator ranges, so the tuple size may be
     // smaller than the number of arguments actually pushed. We push fixed and
     // vararg stack arguments separately, so that there's an appropriate amount
     // of padding between them.
-    if StaticCallInterfaceDescriptor_StringSubstringDescriptor::kStackArgumentOrder == stack_argument_order::kDefault {}
     tuple_for_each_with_index_34b0(
         &raw mut register_args,
         &mut MoveArgumentsForBuiltin_82_Register_ref_98fb_Lambda { masm: &raw mut masm },
@@ -10593,17 +10170,13 @@ pub unsafe fn MoveArgumentsForBuiltin_621_f912(
     let mut args_tuple_without_context = tuple_drop_1_de50(&raw mut args_tuple);
     // Split args into register and stack args.
     let mut register_args = tuple_head_4_a3aa(&raw mut args_tuple_without_context);
-    let stack_args = tuple_drop_4_0c13(&raw mut args_tuple_without_context);
     // Split stack args into fixed and variable.
-    let fixed_stack_args = tuple_head_0_tuple_ref(stack_args);
-    let vararg_stack_args = tuple_drop_0_tuple_ref(stack_args);
     // First push stack arguments (if any), since some of these may be in
     // registers and we don't want to clobber them. This supports any thing
     // `masm->Push` supports, including iterator ranges, so the tuple size may be
     // smaller than the number of arguments actually pushed. We push fixed and
     // vararg stack arguments separately, so that there's an appropriate amount
     // of padding between them.
-    if StaticCallInterfaceDescriptor_ce39::kStackArgumentOrder == stack_argument_order::kDefault {}
     tuple_for_each_with_index_3ea8(
         &raw mut register_args,
         &mut MoveArgumentsForBuiltin_621_f912_Lambda { masm: &raw mut masm },
@@ -10635,17 +10208,13 @@ pub unsafe fn MoveArgumentsForBuiltin_1088_Input_Input(
     let mut args_tuple_without_context = tuple_drop_1_tuple_Input_ref_Input_ref_ref(&raw mut args_tuple);
     // Split args into register and stack args.
     let mut register_args = tuple_head_1_tuple_Input_ref(&raw mut args_tuple_without_context);
-    let stack_args = tuple_drop_1_tuple_Input_ref(&raw mut args_tuple_without_context);
     // Split stack args into fixed and variable.
-    let fixed_stack_args = tuple_head_0_tuple_ref(stack_args);
-    let vararg_stack_args = tuple_drop_0_tuple_ref(stack_args);
     // First push stack arguments (if any), since some of these may be in
     // registers and we don't want to clobber them. This supports any thing
     // `masm->Push` supports, including iterator ranges, so the tuple size may be
     // smaller than the number of arguments actually pushed. We push fixed and
     // vararg stack arguments separately, so that there's an appropriate amount
     // of padding between them.
-    if StaticCallInterfaceDescriptor_ToNameDescriptor::kStackArgumentOrder == stack_argument_order::kDefault {}
     base_tuple_for_each_with_index_tuple_Input_ref_Lambda_tuple_Input_ref_Lambda_ref_159_dcdf7(
         &raw mut register_args,
         &mut MoveArgumentsForBuiltin_1088_Input_Input_Lambda { masm: &raw mut masm },
@@ -10667,17 +10236,13 @@ pub unsafe fn MoveArgumentsForBuiltin_140_dd20(
     let mut args_tuple_without_context = tuple_drop_1_40f4(&raw mut args_tuple);
     // Split args into register and stack args.
     let mut register_args = tuple_head_1_tuple_Register_ref(&raw mut args_tuple_without_context);
-    let stack_args = tuple_drop_1_tuple_Register_ref(&raw mut args_tuple_without_context);
     // Split stack args into fixed and variable.
-    let fixed_stack_args = tuple_head_0_tuple_ref(stack_args);
-    let vararg_stack_args = tuple_drop_0_tuple_ref(stack_args);
     // First push stack arguments (if any), since some of these may be in
     // registers and we don't want to clobber them. This supports any thing
     // `masm->Push` supports, including iterator ranges, so the tuple size may be
     // smaller than the number of arguments actually pushed. We push fixed and
     // vararg stack arguments separately, so that there's an appropriate amount
     // of padding between them.
-    if StaticCallInterfaceDescriptor_TypeConversionDescriptor::kStackArgumentOrder == stack_argument_order::kDefault {}
     base_tuple_for_each_with_index_tuple_Register_ref_Lambda_tuple_Register_ref_Lambda_ref_159_c16ac(
         &raw mut register_args,
         &mut MoveArgumentsForBuiltin_140_dd20_Lambda { masm: &raw mut masm },
@@ -10709,17 +10274,13 @@ pub unsafe fn MoveArgumentsForBuiltin_1080_e5da(
     let mut args_tuple_without_context = tuple_drop_1_40f4(&raw mut args_tuple);
     // Split args into register and stack args.
     let mut register_args = tuple_head_1_tuple_Register_ref(&raw mut args_tuple_without_context);
-    let stack_args = tuple_drop_1_tuple_Register_ref(&raw mut args_tuple_without_context);
     // Split stack args into fixed and variable.
-    let fixed_stack_args = tuple_head_0_tuple_ref(stack_args);
-    let vararg_stack_args = tuple_drop_0_tuple_ref(stack_args);
     // First push stack arguments (if any), since some of these may be in
     // registers and we don't want to clobber them. This supports any thing
     // `masm->Push` supports, including iterator ranges, so the tuple size may be
     // smaller than the number of arguments actually pushed. We push fixed and
     // vararg stack arguments separately, so that there's an appropriate amount
     // of padding between them.
-    if StaticCallInterfaceDescriptor_ToNumericDescriptor::kStackArgumentOrder == stack_argument_order::kDefault {}
     base_tuple_for_each_with_index_tuple_Register_ref_Lambda_tuple_Register_ref_Lambda_ref_159_e0d80(
         &raw mut register_args,
         &mut MoveArgumentsForBuiltin_1080_e5da_Lambda { masm: &raw mut masm },
@@ -10751,17 +10312,13 @@ pub unsafe fn MoveArgumentsForBuiltin_1089_Handle_NativeContext_Input(
     let mut args_tuple_without_context = tuple_drop_1_2fcf(&raw mut args_tuple);
     // Split args into register and stack args.
     let mut register_args = tuple_head_1_tuple_Input_ref(&raw mut args_tuple_without_context);
-    let stack_args = tuple_drop_1_tuple_Input_ref(&raw mut args_tuple_without_context);
     // Split stack args into fixed and variable.
-    let fixed_stack_args = tuple_head_0_tuple_ref(stack_args);
-    let vararg_stack_args = tuple_drop_0_tuple_ref(stack_args);
     // First push stack arguments (if any), since some of these may be in
     // registers and we don't want to clobber them. This supports any thing
     // `masm->Push` supports, including iterator ranges, so the tuple size may be
     // smaller than the number of arguments actually pushed. We push fixed and
     // vararg stack arguments separately, so that there's an appropriate amount
     // of padding between them.
-    if StaticCallInterfaceDescriptor_ToObjectDescriptor::kStackArgumentOrder == stack_argument_order::kDefault {}
     base_tuple_for_each_with_index_tuple_Input_ref_Lambda_tuple_Input_ref_Lambda_ref_159_e82c9(
         &raw mut register_args,
         &mut MoveArgumentsForBuiltin_1089_Handle_NativeContext_Input_Lambda { masm: &raw mut masm },
@@ -10793,17 +10350,13 @@ pub unsafe fn MoveArgumentsForBuiltin_1089_Input_Input(
     let mut args_tuple_without_context = tuple_drop_1_tuple_Input_ref_Input_ref_ref(&raw mut args_tuple);
     // Split args into register and stack args.
     let mut register_args = tuple_head_1_tuple_Input_ref(&raw mut args_tuple_without_context);
-    let stack_args = tuple_drop_1_tuple_Input_ref(&raw mut args_tuple_without_context);
     // Split stack args into fixed and variable.
-    let fixed_stack_args = tuple_head_0_tuple_ref(stack_args);
-    let vararg_stack_args = tuple_drop_0_tuple_ref(stack_args);
     // First push stack arguments (if any), since some of these may be in
     // registers and we don't want to clobber them. This supports any thing
     // `masm->Push` supports, including iterator ranges, so the tuple size may be
     // smaller than the number of arguments actually pushed. We push fixed and
     // vararg stack arguments separately, so that there's an appropriate amount
     // of padding between them.
-    if StaticCallInterfaceDescriptor_ToObjectDescriptor::kStackArgumentOrder == stack_argument_order::kDefault {}
     base_tuple_for_each_with_index_tuple_Input_ref_Lambda_tuple_Input_ref_Lambda_ref_159_a8272(
         &raw mut register_args,
         &mut MoveArgumentsForBuiltin_1089_Input_Input_Lambda { masm: &raw mut masm },
@@ -10825,17 +10378,13 @@ pub unsafe fn MoveArgumentsForBuiltin_1051_Input_Input(
     let mut args_tuple_without_context = tuple_drop_1_tuple_Input_ref_Input_ref_ref(&raw mut args_tuple);
     // Split args into register and stack args.
     let mut register_args = tuple_head_1_tuple_Input_ref(&raw mut args_tuple_without_context);
-    let stack_args = tuple_drop_1_tuple_Input_ref(&raw mut args_tuple_without_context);
     // Split stack args into fixed and variable.
-    let fixed_stack_args = tuple_head_0_tuple_ref(stack_args);
-    let vararg_stack_args = tuple_drop_0_tuple_ref(stack_args);
     // First push stack arguments (if any), since some of these may be in
     // registers and we don't want to clobber them. This supports any thing
     // `masm->Push` supports, including iterator ranges, so the tuple size may be
     // smaller than the number of arguments actually pushed. We push fixed and
     // vararg stack arguments separately, so that there's an appropriate amount
     // of padding between them.
-    if StaticCallInterfaceDescriptor_ToStringDescriptor::kStackArgumentOrder == stack_argument_order::kDefault {}
     base_tuple_for_each_with_index_tuple_Input_ref_Lambda_tuple_Input_ref_Lambda_ref_159_5754f(
         &raw mut register_args,
         &mut MoveArgumentsForBuiltin_1051_Input_Input_Lambda { masm: &raw mut masm },
@@ -10857,19 +10406,13 @@ pub unsafe fn MoveArgumentsForBuiltin_1052_Input_Input(
     let mut args_tuple_without_context = tuple_drop_1_tuple_Input_ref_Input_ref_ref(&raw mut args_tuple);
     // Split args into register and stack args.
     let mut register_args = tuple_head_1_tuple_Input_ref(&raw mut args_tuple_without_context);
-    let stack_args = tuple_drop_1_tuple_Input_ref(&raw mut args_tuple_without_context);
     // Split stack args into fixed and variable.
-    let fixed_stack_args = tuple_head_0_tuple_ref(stack_args);
-    let vararg_stack_args = tuple_drop_0_tuple_ref(stack_args);
     // First push stack arguments (if any), since some of these may be in
     // registers and we don't want to clobber them. This supports any thing
     // `masm->Push` supports, including iterator ranges, so the tuple size may be
     // smaller than the number of arguments actually pushed. We push fixed and
     // vararg stack arguments separately, so that there's an appropriate amount
     // of padding between them.
-    if StaticCallInterfaceDescriptor_ToStringConvertSymbolDescriptor::kStackArgumentOrder
-        == stack_argument_order::kDefault
-    {}
     base_tuple_for_each_with_index_tuple_Input_ref_Lambda_tuple_Input_ref_Lambda_ref_159_68ed4(
         &raw mut register_args,
         &mut MoveArgumentsForBuiltin_1052_Input_Input_Lambda { masm: &raw mut masm },
@@ -11761,8 +11304,7 @@ impl MoveArgumentsForBuiltin_1128_2bf5_Lambda {
 
     #[inline]
     pub unsafe fn call_Input_ref_fbd0(this: *const Self, arg: *const Input, index: integral_constant_usize_1) {
-        let target =
-            StaticCallInterfaceDescriptor_GetTemplateObjectDescriptor::GetRegisterParameter(index.to_usize() as i32);
+        StaticCallInterfaceDescriptor_GetTemplateObjectDescriptor::GetRegisterParameter(index.to_usize() as i32);
     }
 }
 
@@ -11786,15 +11328,14 @@ impl MoveArgumentsForBuiltin_1080_e5da_Lambda {
 impl MoveArgumentsForBuiltin_1050_Handle_NativeContext_Input_Lambda {
     #[inline]
     pub unsafe fn call_Input_ref_693e(this: *const Self, arg: *const Input, index: integral_constant_usize_0) {
-        let target =
-            StaticCallInterfaceDescriptor_BigIntUnaryMinusDescriptor::GetRegisterParameter(index.to_usize() as i32);
+        StaticCallInterfaceDescriptor_BigIntUnaryMinusDescriptor::GetRegisterParameter(index.to_usize() as i32);
     }
 }
 
 impl MoveArgumentsForBuiltin_1089_Handle_NativeContext_Input_Lambda {
     #[inline]
     pub unsafe fn call_Input_ref_9641(this: *const Self, arg: *const Input, index: integral_constant_usize_0) {
-        let target = StaticCallInterfaceDescriptor_ToObjectDescriptor::GetRegisterParameter(index.to_usize() as i32);
+        StaticCallInterfaceDescriptor_ToObjectDescriptor::GetRegisterParameter(index.to_usize() as i32);
     }
 }
 
@@ -11865,254 +11406,224 @@ impl MoveArgumentsForBuiltin_701_6d2f_Lambda {
 impl MoveArgumentsForBuiltin_700_329d_Lambda {
     #[inline]
     pub unsafe fn call_Input_ref_fdfc(this: *const Self, arg: *const Input, index: integral_constant_usize_0) {
-        let target = StaticCallInterfaceDescriptor_fc6f::GetRegisterParameter(index.to_usize() as i32);
+        StaticCallInterfaceDescriptor_fc6f::GetRegisterParameter(index.to_usize() as i32);
     }
 }
 
 impl MoveArgumentsForBuiltin_699_24be_Lambda {
     #[inline]
     pub unsafe fn call_Input_ref_8d0b(this: *const Self, arg: *const Input, index: integral_constant_usize_0) {
-        let target = StaticCallInterfaceDescriptor_fc6f::GetRegisterParameter(index.to_usize() as i32);
+        StaticCallInterfaceDescriptor_fc6f::GetRegisterParameter(index.to_usize() as i32);
     }
 }
 
 impl MoveArgumentsForBuiltin_698_3add_Lambda {
     #[inline]
     pub unsafe fn call_Input_ref_d840(this: *const Self, arg: *const Input, index: integral_constant_usize_0) {
-        let target = StaticCallInterfaceDescriptor_fc6f::GetRegisterParameter(index.to_usize() as i32);
+        StaticCallInterfaceDescriptor_fc6f::GetRegisterParameter(index.to_usize() as i32);
     }
 }
 
 impl MoveArgumentsForBuiltin_701_6d2f_Lambda {
     #[inline]
     pub unsafe fn call_Input_ref_5be8(this: *const Self, arg: *const Input, index: integral_constant_usize_0) {
-        let target = StaticCallInterfaceDescriptor_fc6f::GetRegisterParameter(index.to_usize() as i32);
+        StaticCallInterfaceDescriptor_fc6f::GetRegisterParameter(index.to_usize() as i32);
     }
 }
 
 impl MoveArgumentsForBuiltin_1039_3778_Lambda {
     #[inline]
     pub unsafe fn call_Input_ref_c876(this: *const Self, arg: *const Input, index: integral_constant_usize_0) {
-        let target = StaticCallInterfaceDescriptor_b8d8::GetRegisterParameter(index.to_usize() as i32);
+        StaticCallInterfaceDescriptor_b8d8::GetRegisterParameter(index.to_usize() as i32);
     }
 }
 
 impl MoveArgumentsForBuiltin_1037_55b4_Lambda {
     #[inline]
     pub unsafe fn call_Input_ref_e7c2(this: *const Self, arg: *const Input, index: integral_constant_usize_0) {
-        let target = StaticCallInterfaceDescriptor_BigIntBitwiseOrNoThrowDescriptor::GetRegisterParameter(
-            index.to_usize() as i32,
-        );
+        StaticCallInterfaceDescriptor_BigIntBitwiseOrNoThrowDescriptor::GetRegisterParameter(index.to_usize() as i32);
     }
 }
 
 impl MoveArgumentsForBuiltin_1035_f733_Lambda {
     #[inline]
     pub unsafe fn call_Input_ref_63aa(this: *const Self, arg: *const Input, index: integral_constant_usize_0) {
-        let target = StaticCallInterfaceDescriptor_ea08::GetRegisterParameter(index.to_usize() as i32);
+        StaticCallInterfaceDescriptor_ea08::GetRegisterParameter(index.to_usize() as i32);
     }
 }
 
 impl MoveArgumentsForBuiltin_1045_45fe_Lambda {
     #[inline]
     pub unsafe fn call_Input_ref_ed8b(this: *const Self, arg: *const Input, index: integral_constant_usize_0) {
-        let target = StaticCallInterfaceDescriptor_BigIntEqualDescriptor::GetRegisterParameter(index.to_usize() as i32);
+        StaticCallInterfaceDescriptor_BigIntEqualDescriptor::GetRegisterParameter(index.to_usize() as i32);
     }
 }
 
 impl MoveArgumentsForBuiltin_1043_7f1d_Lambda {
     #[inline]
     pub unsafe fn call_Input_ref_fb31(this: *const Self, arg: *const Input, index: integral_constant_usize_0) {
-        let target = StaticCallInterfaceDescriptor_eba0::GetRegisterParameter(index.to_usize() as i32);
+        StaticCallInterfaceDescriptor_eba0::GetRegisterParameter(index.to_usize() as i32);
     }
 }
 
 impl MoveArgumentsForBuiltin_1048_6103_Lambda {
     #[inline]
     pub unsafe fn call_Input_ref_0a56(this: *const Self, arg: *const Input, index: integral_constant_usize_0) {
-        let target = StaticCallInterfaceDescriptor_BigIntLessThanOrEqualDescriptor::GetRegisterParameter(
-            index.to_usize() as i32,
-        );
+        StaticCallInterfaceDescriptor_BigIntLessThanOrEqualDescriptor::GetRegisterParameter(index.to_usize() as i32);
     }
 }
 
 impl MoveArgumentsForBuiltin_1029_39c0_Lambda {
     #[inline]
     pub unsafe fn call_Input_ref_e7cb(this: *const Self, arg: *const Input, index: integral_constant_usize_0) {
-        let target = StaticCallInterfaceDescriptor_BigIntMultiplyNoThrowDescriptor::GetRegisterParameter(
-            index.to_usize() as i32,
-        );
+        StaticCallInterfaceDescriptor_BigIntMultiplyNoThrowDescriptor::GetRegisterParameter(index.to_usize() as i32);
     }
 }
 
 impl MoveArgumentsForBuiltin_1033_9e13_Lambda {
     #[inline]
     pub unsafe fn call_Input_ref_e316(this: *const Self, arg: *const Input, index: integral_constant_usize_0) {
-        let target =
-            StaticCallInterfaceDescriptor_BigIntModulusNoThrowDescriptor::GetRegisterParameter(index.to_usize() as i32);
+        StaticCallInterfaceDescriptor_BigIntModulusNoThrowDescriptor::GetRegisterParameter(index.to_usize() as i32);
     }
 }
 
 impl MoveArgumentsForBuiltin_906_d3a8_Lambda {
     #[inline]
     pub unsafe fn call_Input_ref_759a(this: *const Self, arg: *const Input, index: integral_constant_usize_0) {
-        let target =
-            StaticCallInterfaceDescriptor_StringAdd_NoMapCheckDescriptor::GetRegisterParameter(index.to_usize() as i32);
+        StaticCallInterfaceDescriptor_StringAdd_NoMapCheckDescriptor::GetRegisterParameter(index.to_usize() as i32);
     }
 }
 
 impl MoveArgumentsForBuiltin_1041_4391_Lambda {
     #[inline]
     pub unsafe fn call_Input_ref_e72b(this: *const Self, arg: *const Input, index: integral_constant_usize_0) {
-        let target = StaticCallInterfaceDescriptor_BigIntShiftLeftNoThrowDescriptor::GetRegisterParameter(
-            index.to_usize() as i32,
-        );
+        StaticCallInterfaceDescriptor_BigIntShiftLeftNoThrowDescriptor::GetRegisterParameter(index.to_usize() as i32);
     }
 }
 
 impl MoveArgumentsForBuiltin_1031_abb6_Lambda {
     #[inline]
     pub unsafe fn call_Input_ref_aa0e(this: *const Self, arg: *const Input, index: integral_constant_usize_0) {
-        let target =
-            StaticCallInterfaceDescriptor_BigIntDivideNoThrowDescriptor::GetRegisterParameter(index.to_usize() as i32);
+        StaticCallInterfaceDescriptor_BigIntDivideNoThrowDescriptor::GetRegisterParameter(index.to_usize() as i32);
     }
 }
 
 impl MoveArgumentsForBuiltin_1027_b743_Lambda {
     #[inline]
     pub unsafe fn call_Input_ref_a71d(this: *const Self, arg: *const Input, index: integral_constant_usize_0) {
-        let target = StaticCallInterfaceDescriptor_BigIntSubtractNoThrowDescriptor::GetRegisterParameter(
-            index.to_usize() as i32,
-        );
+        StaticCallInterfaceDescriptor_BigIntSubtractNoThrowDescriptor::GetRegisterParameter(index.to_usize() as i32);
     }
 }
 
 impl MoveArgumentsForBuiltin_1025_daf0_Lambda {
     #[inline]
     pub unsafe fn call_Input_ref_ee6e(this: *const Self, arg: *const Input, index: integral_constant_usize_0) {
-        let target =
-            StaticCallInterfaceDescriptor_BigIntAddNoThrowDescriptor::GetRegisterParameter(index.to_usize() as i32);
+        StaticCallInterfaceDescriptor_BigIntAddNoThrowDescriptor::GetRegisterParameter(index.to_usize() as i32);
     }
 }
 
 impl MoveArgumentsForBuiltin_1046_eb5e_Lambda {
     #[inline]
     pub unsafe fn call_Input_ref_2d6d(this: *const Self, arg: *const Input, index: integral_constant_usize_0) {
-        let target =
-            StaticCallInterfaceDescriptor_BigIntLessThanDescriptor::GetRegisterParameter(index.to_usize() as i32);
+        StaticCallInterfaceDescriptor_BigIntLessThanDescriptor::GetRegisterParameter(index.to_usize() as i32);
     }
 }
 
 impl MoveArgumentsForBuiltin_1039_3778_Lambda {
     #[inline]
     pub unsafe fn call_Input_ref_134e(this: *const Self, arg: *const Input, index: integral_constant_usize_1) {
-        let target = StaticCallInterfaceDescriptor_b8d8::GetRegisterParameter(index.to_usize() as i32);
+        StaticCallInterfaceDescriptor_b8d8::GetRegisterParameter(index.to_usize() as i32);
     }
 }
 
 impl MoveArgumentsForBuiltin_1037_55b4_Lambda {
     #[inline]
     pub unsafe fn call_Input_ref_3a8b(this: *const Self, arg: *const Input, index: integral_constant_usize_1) {
-        let target = StaticCallInterfaceDescriptor_BigIntBitwiseOrNoThrowDescriptor::GetRegisterParameter(
-            index.to_usize() as i32,
-        );
+        StaticCallInterfaceDescriptor_BigIntBitwiseOrNoThrowDescriptor::GetRegisterParameter(index.to_usize() as i32);
     }
 }
 
 impl MoveArgumentsForBuiltin_1035_f733_Lambda {
     #[inline]
     pub unsafe fn call_Input_ref_6d6c(this: *const Self, arg: *const Input, index: integral_constant_usize_1) {
-        let target = StaticCallInterfaceDescriptor_ea08::GetRegisterParameter(index.to_usize() as i32);
+        StaticCallInterfaceDescriptor_ea08::GetRegisterParameter(index.to_usize() as i32);
     }
 }
 
 impl MoveArgumentsForBuiltin_1045_45fe_Lambda {
     #[inline]
     pub unsafe fn call_Input_ref_c039(this: *const Self, arg: *const Input, index: integral_constant_usize_1) {
-        let target = StaticCallInterfaceDescriptor_BigIntEqualDescriptor::GetRegisterParameter(index.to_usize() as i32);
+        StaticCallInterfaceDescriptor_BigIntEqualDescriptor::GetRegisterParameter(index.to_usize() as i32);
     }
 }
 
 impl MoveArgumentsForBuiltin_1043_7f1d_Lambda {
     #[inline]
     pub unsafe fn call_Input_ref_e4e5(this: *const Self, arg: *const Input, index: integral_constant_usize_1) {
-        let target = StaticCallInterfaceDescriptor_eba0::GetRegisterParameter(index.to_usize() as i32);
+        StaticCallInterfaceDescriptor_eba0::GetRegisterParameter(index.to_usize() as i32);
     }
 }
 
 impl MoveArgumentsForBuiltin_1048_6103_Lambda {
     #[inline]
     pub unsafe fn call_Input_ref_ca26(this: *const Self, arg: *const Input, index: integral_constant_usize_1) {
-        let target = StaticCallInterfaceDescriptor_BigIntLessThanOrEqualDescriptor::GetRegisterParameter(
-            index.to_usize() as i32,
-        );
+        StaticCallInterfaceDescriptor_BigIntLessThanOrEqualDescriptor::GetRegisterParameter(index.to_usize() as i32);
     }
 }
 
 impl MoveArgumentsForBuiltin_1029_39c0_Lambda {
     #[inline]
     pub unsafe fn call_Input_ref_09ed(this: *const Self, arg: *const Input, index: integral_constant_usize_1) {
-        let target = StaticCallInterfaceDescriptor_BigIntMultiplyNoThrowDescriptor::GetRegisterParameter(
-            index.to_usize() as i32,
-        );
+        StaticCallInterfaceDescriptor_BigIntMultiplyNoThrowDescriptor::GetRegisterParameter(index.to_usize() as i32);
     }
 }
 
 impl MoveArgumentsForBuiltin_1033_9e13_Lambda {
     #[inline]
     pub unsafe fn call_Input_ref_e517(this: *const Self, arg: *const Input, index: integral_constant_usize_1) {
-        let target =
-            StaticCallInterfaceDescriptor_BigIntModulusNoThrowDescriptor::GetRegisterParameter(index.to_usize() as i32);
+        StaticCallInterfaceDescriptor_BigIntModulusNoThrowDescriptor::GetRegisterParameter(index.to_usize() as i32);
     }
 }
 
 impl MoveArgumentsForBuiltin_906_d3a8_Lambda {
     #[inline]
     pub unsafe fn call_Input_ref_6556(this: *const Self, arg: *const Input, index: integral_constant_usize_1) {
-        let target =
-            StaticCallInterfaceDescriptor_StringAdd_NoMapCheckDescriptor::GetRegisterParameter(index.to_usize() as i32);
+        StaticCallInterfaceDescriptor_StringAdd_NoMapCheckDescriptor::GetRegisterParameter(index.to_usize() as i32);
     }
 }
 
 impl MoveArgumentsForBuiltin_1041_4391_Lambda {
     #[inline]
     pub unsafe fn call_Input_ref_f73f(this: *const Self, arg: *const Input, index: integral_constant_usize_1) {
-        let target = StaticCallInterfaceDescriptor_BigIntShiftLeftNoThrowDescriptor::GetRegisterParameter(
-            index.to_usize() as i32,
-        );
+        StaticCallInterfaceDescriptor_BigIntShiftLeftNoThrowDescriptor::GetRegisterParameter(index.to_usize() as i32);
     }
 }
 
 impl MoveArgumentsForBuiltin_1031_abb6_Lambda {
     #[inline]
     pub unsafe fn call_Input_ref_57d2(this: *const Self, arg: *const Input, index: integral_constant_usize_1) {
-        let target =
-            StaticCallInterfaceDescriptor_BigIntDivideNoThrowDescriptor::GetRegisterParameter(index.to_usize() as i32);
+        StaticCallInterfaceDescriptor_BigIntDivideNoThrowDescriptor::GetRegisterParameter(index.to_usize() as i32);
     }
 }
 
 impl MoveArgumentsForBuiltin_1027_b743_Lambda {
     #[inline]
     pub unsafe fn call_Input_ref_56da(this: *const Self, arg: *const Input, index: integral_constant_usize_1) {
-        let target = StaticCallInterfaceDescriptor_BigIntSubtractNoThrowDescriptor::GetRegisterParameter(
-            index.to_usize() as i32,
-        );
+        StaticCallInterfaceDescriptor_BigIntSubtractNoThrowDescriptor::GetRegisterParameter(index.to_usize() as i32);
     }
 }
 
 impl MoveArgumentsForBuiltin_1025_daf0_Lambda {
     #[inline]
     pub unsafe fn call_Input_ref_d55f(this: *const Self, arg: *const Input, index: integral_constant_usize_1) {
-        let target =
-            StaticCallInterfaceDescriptor_BigIntAddNoThrowDescriptor::GetRegisterParameter(index.to_usize() as i32);
+        StaticCallInterfaceDescriptor_BigIntAddNoThrowDescriptor::GetRegisterParameter(index.to_usize() as i32);
     }
 }
 
 impl MoveArgumentsForBuiltin_1046_eb5e_Lambda {
     #[inline]
     pub unsafe fn call_Input_ref_de00(this: *const Self, arg: *const Input, index: integral_constant_usize_1) {
-        let target =
-            StaticCallInterfaceDescriptor_BigIntLessThanDescriptor::GetRegisterParameter(index.to_usize() as i32);
+        StaticCallInterfaceDescriptor_BigIntLessThanDescriptor::GetRegisterParameter(index.to_usize() as i32);
     }
 }
 
@@ -12407,274 +11918,274 @@ impl MoveArgumentsForBuiltin_626_9142_Lambda {
 impl MoveArgumentsForBuiltin_623_4090_Lambda {
     #[inline]
     pub unsafe fn call_Input_ref_ef7d(this: *const Self, arg: *const Input, index: integral_constant_usize_0) {
-        let target = StaticCallInterfaceDescriptor_ce39::GetRegisterParameter(index.to_usize() as i32);
+        StaticCallInterfaceDescriptor_ce39::GetRegisterParameter(index.to_usize() as i32);
     }
 }
 
 impl MoveArgumentsForBuiltin_678_572a_Lambda {
     #[inline]
     pub unsafe fn call_Input_ref_881e(this: *const Self, arg: *const Input, index: integral_constant_usize_0) {
-        let target = StaticCallInterfaceDescriptor_49b3::GetRegisterParameter(index.to_usize() as i32);
+        StaticCallInterfaceDescriptor_49b3::GetRegisterParameter(index.to_usize() as i32);
     }
 }
 
 impl MoveArgumentsForBuiltin_625_b72e_Lambda {
     #[inline]
     pub unsafe fn call_Input_ref_73e1(this: *const Self, arg: *const Input, index: integral_constant_usize_0) {
-        let target = StaticCallInterfaceDescriptor_ce39::GetRegisterParameter(index.to_usize() as i32);
+        StaticCallInterfaceDescriptor_ce39::GetRegisterParameter(index.to_usize() as i32);
     }
 }
 
 impl MoveArgumentsForBuiltin_624_5975_Lambda {
     #[inline]
     pub unsafe fn call_Input_ref_a48e(this: *const Self, arg: *const Input, index: integral_constant_usize_0) {
-        let target = StaticCallInterfaceDescriptor_ce39::GetRegisterParameter(index.to_usize() as i32);
+        StaticCallInterfaceDescriptor_ce39::GetRegisterParameter(index.to_usize() as i32);
     }
 }
 
 impl MoveArgumentsForBuiltin_630_f633_Lambda {
     #[inline]
     pub unsafe fn call_Input_ref_7ab1(this: *const Self, arg: *const Input, index: integral_constant_usize_0) {
-        let target = StaticCallInterfaceDescriptor_ce39::GetRegisterParameter(index.to_usize() as i32);
+        StaticCallInterfaceDescriptor_ce39::GetRegisterParameter(index.to_usize() as i32);
     }
 }
 
 impl MoveArgumentsForBuiltin_622_0eee_Lambda {
     #[inline]
     pub unsafe fn call_Input_ref_fe8b(this: *const Self, arg: *const Input, index: integral_constant_usize_0) {
-        let target = StaticCallInterfaceDescriptor_ce39::GetRegisterParameter(index.to_usize() as i32);
+        StaticCallInterfaceDescriptor_ce39::GetRegisterParameter(index.to_usize() as i32);
     }
 }
 
 impl MoveArgumentsForBuiltin_676_e778_Lambda {
     #[inline]
     pub unsafe fn call_Input_ref_4fb5(this: *const Self, arg: *const Input, index: integral_constant_usize_0) {
-        let target = StaticCallInterfaceDescriptor_49b3::GetRegisterParameter(index.to_usize() as i32);
+        StaticCallInterfaceDescriptor_49b3::GetRegisterParameter(index.to_usize() as i32);
     }
 }
 
 impl MoveArgumentsForBuiltin_680_cf45_Lambda {
     #[inline]
     pub unsafe fn call_Input_ref_71d5(this: *const Self, arg: *const Input, index: integral_constant_usize_0) {
-        let target = StaticCallInterfaceDescriptor_49b3::GetRegisterParameter(index.to_usize() as i32);
+        StaticCallInterfaceDescriptor_49b3::GetRegisterParameter(index.to_usize() as i32);
     }
 }
 
 impl MoveArgumentsForBuiltin_621_f912_Lambda {
     #[inline]
     pub unsafe fn call_Input_ref_162d(this: *const Self, arg: *const Input, index: integral_constant_usize_0) {
-        let target = StaticCallInterfaceDescriptor_ce39::GetRegisterParameter(index.to_usize() as i32);
+        StaticCallInterfaceDescriptor_ce39::GetRegisterParameter(index.to_usize() as i32);
     }
 }
 
 impl MoveArgumentsForBuiltin_679_d491_Lambda {
     #[inline]
     pub unsafe fn call_Input_ref_0982(this: *const Self, arg: *const Input, index: integral_constant_usize_0) {
-        let target = StaticCallInterfaceDescriptor_49b3::GetRegisterParameter(index.to_usize() as i32);
+        StaticCallInterfaceDescriptor_49b3::GetRegisterParameter(index.to_usize() as i32);
     }
 }
 
 impl MoveArgumentsForBuiltin_675_1fe8_Lambda {
     #[inline]
     pub unsafe fn call_Input_ref_da96(this: *const Self, arg: *const Input, index: integral_constant_usize_0) {
-        let target = StaticCallInterfaceDescriptor_49b3::GetRegisterParameter(index.to_usize() as i32);
+        StaticCallInterfaceDescriptor_49b3::GetRegisterParameter(index.to_usize() as i32);
     }
 }
 
 impl MoveArgumentsForBuiltin_628_790b_Lambda {
     #[inline]
     pub unsafe fn call_Input_ref_4285(this: *const Self, arg: *const Input, index: integral_constant_usize_0) {
-        let target = StaticCallInterfaceDescriptor_ce39::GetRegisterParameter(index.to_usize() as i32);
+        StaticCallInterfaceDescriptor_ce39::GetRegisterParameter(index.to_usize() as i32);
     }
 }
 
 impl MoveArgumentsForBuiltin_631_9e3a_Lambda {
     #[inline]
     pub unsafe fn call_Input_ref_2d87(this: *const Self, arg: *const Input, index: integral_constant_usize_0) {
-        let target = StaticCallInterfaceDescriptor_ce39::GetRegisterParameter(index.to_usize() as i32);
+        StaticCallInterfaceDescriptor_ce39::GetRegisterParameter(index.to_usize() as i32);
     }
 }
 
 impl MoveArgumentsForBuiltin_677_33ac_Lambda {
     #[inline]
     pub unsafe fn call_Input_ref_1e6d(this: *const Self, arg: *const Input, index: integral_constant_usize_0) {
-        let target = StaticCallInterfaceDescriptor_49b3::GetRegisterParameter(index.to_usize() as i32);
+        StaticCallInterfaceDescriptor_49b3::GetRegisterParameter(index.to_usize() as i32);
     }
 }
 
 impl MoveArgumentsForBuiltin_620_6773_Lambda {
     #[inline]
     pub unsafe fn call_Input_ref_b8d6(this: *const Self, arg: *const Input, index: integral_constant_usize_0) {
-        let target = StaticCallInterfaceDescriptor_ce39::GetRegisterParameter(index.to_usize() as i32);
+        StaticCallInterfaceDescriptor_ce39::GetRegisterParameter(index.to_usize() as i32);
     }
 }
 
 impl MoveArgumentsForBuiltin_629_4024_Lambda {
     #[inline]
     pub unsafe fn call_Input_ref_4dcc(this: *const Self, arg: *const Input, index: integral_constant_usize_0) {
-        let target = StaticCallInterfaceDescriptor_ce39::GetRegisterParameter(index.to_usize() as i32);
+        StaticCallInterfaceDescriptor_ce39::GetRegisterParameter(index.to_usize() as i32);
     }
 }
 
 impl MoveArgumentsForBuiltin_627_5216_Lambda {
     #[inline]
     pub unsafe fn call_Input_ref_885d(this: *const Self, arg: *const Input, index: integral_constant_usize_0) {
-        let target = StaticCallInterfaceDescriptor_ce39::GetRegisterParameter(index.to_usize() as i32);
+        StaticCallInterfaceDescriptor_ce39::GetRegisterParameter(index.to_usize() as i32);
     }
 }
 
 impl MoveArgumentsForBuiltin_626_9142_Lambda {
     #[inline]
     pub unsafe fn call_Input_ref_f185(this: *const Self, arg: *const Input, index: integral_constant_usize_0) {
-        let target = StaticCallInterfaceDescriptor_ce39::GetRegisterParameter(index.to_usize() as i32);
+        StaticCallInterfaceDescriptor_ce39::GetRegisterParameter(index.to_usize() as i32);
     }
 }
 
 impl MoveArgumentsForBuiltin_623_4090_Lambda {
     #[inline]
     pub unsafe fn call_Input_ref_f067(this: *const Self, arg: *const Input, index: integral_constant_usize_1) {
-        let target = StaticCallInterfaceDescriptor_ce39::GetRegisterParameter(index.to_usize() as i32);
+        StaticCallInterfaceDescriptor_ce39::GetRegisterParameter(index.to_usize() as i32);
     }
 }
 
 impl MoveArgumentsForBuiltin_678_572a_Lambda {
     #[inline]
     pub unsafe fn call_Input_ref_565b(this: *const Self, arg: *const Input, index: integral_constant_usize_1) {
-        let target = StaticCallInterfaceDescriptor_49b3::GetRegisterParameter(index.to_usize() as i32);
+        StaticCallInterfaceDescriptor_49b3::GetRegisterParameter(index.to_usize() as i32);
     }
 }
 
 impl MoveArgumentsForBuiltin_625_b72e_Lambda {
     #[inline]
     pub unsafe fn call_Input_ref_df99(this: *const Self, arg: *const Input, index: integral_constant_usize_1) {
-        let target = StaticCallInterfaceDescriptor_ce39::GetRegisterParameter(index.to_usize() as i32);
+        StaticCallInterfaceDescriptor_ce39::GetRegisterParameter(index.to_usize() as i32);
     }
 }
 
 impl MoveArgumentsForBuiltin_624_5975_Lambda {
     #[inline]
     pub unsafe fn call_Input_ref_0784(this: *const Self, arg: *const Input, index: integral_constant_usize_1) {
-        let target = StaticCallInterfaceDescriptor_ce39::GetRegisterParameter(index.to_usize() as i32);
+        StaticCallInterfaceDescriptor_ce39::GetRegisterParameter(index.to_usize() as i32);
     }
 }
 
 impl MoveArgumentsForBuiltin_630_f633_Lambda {
     #[inline]
     pub unsafe fn call_Input_ref_a92f(this: *const Self, arg: *const Input, index: integral_constant_usize_1) {
-        let target = StaticCallInterfaceDescriptor_ce39::GetRegisterParameter(index.to_usize() as i32);
+        StaticCallInterfaceDescriptor_ce39::GetRegisterParameter(index.to_usize() as i32);
     }
 }
 
 impl MoveArgumentsForBuiltin_622_0eee_Lambda {
     #[inline]
     pub unsafe fn call_Input_ref_0069(this: *const Self, arg: *const Input, index: integral_constant_usize_1) {
-        let target = StaticCallInterfaceDescriptor_ce39::GetRegisterParameter(index.to_usize() as i32);
+        StaticCallInterfaceDescriptor_ce39::GetRegisterParameter(index.to_usize() as i32);
     }
 }
 
 impl MoveArgumentsForBuiltin_676_e778_Lambda {
     #[inline]
     pub unsafe fn call_Input_ref_00fe(this: *const Self, arg: *const Input, index: integral_constant_usize_1) {
-        let target = StaticCallInterfaceDescriptor_49b3::GetRegisterParameter(index.to_usize() as i32);
+        StaticCallInterfaceDescriptor_49b3::GetRegisterParameter(index.to_usize() as i32);
     }
 }
 
 impl MoveArgumentsForBuiltin_680_cf45_Lambda {
     #[inline]
     pub unsafe fn call_Input_ref_7c09(this: *const Self, arg: *const Input, index: integral_constant_usize_1) {
-        let target = StaticCallInterfaceDescriptor_49b3::GetRegisterParameter(index.to_usize() as i32);
+        StaticCallInterfaceDescriptor_49b3::GetRegisterParameter(index.to_usize() as i32);
     }
 }
 
 impl MoveArgumentsForBuiltin_621_f912_Lambda {
     #[inline]
     pub unsafe fn call_Input_ref_5152(this: *const Self, arg: *const Input, index: integral_constant_usize_1) {
-        let target = StaticCallInterfaceDescriptor_ce39::GetRegisterParameter(index.to_usize() as i32);
+        StaticCallInterfaceDescriptor_ce39::GetRegisterParameter(index.to_usize() as i32);
     }
 }
 
 impl MoveArgumentsForBuiltin_679_d491_Lambda {
     #[inline]
     pub unsafe fn call_Input_ref_5cb7(this: *const Self, arg: *const Input, index: integral_constant_usize_1) {
-        let target = StaticCallInterfaceDescriptor_49b3::GetRegisterParameter(index.to_usize() as i32);
+        StaticCallInterfaceDescriptor_49b3::GetRegisterParameter(index.to_usize() as i32);
     }
 }
 
 impl MoveArgumentsForBuiltin_675_1fe8_Lambda {
     #[inline]
     pub unsafe fn call_Input_ref_8218(this: *const Self, arg: *const Input, index: integral_constant_usize_1) {
-        let target = StaticCallInterfaceDescriptor_49b3::GetRegisterParameter(index.to_usize() as i32);
+        StaticCallInterfaceDescriptor_49b3::GetRegisterParameter(index.to_usize() as i32);
     }
 }
 
 impl MoveArgumentsForBuiltin_628_790b_Lambda {
     #[inline]
     pub unsafe fn call_Input_ref_ed09(this: *const Self, arg: *const Input, index: integral_constant_usize_1) {
-        let target = StaticCallInterfaceDescriptor_ce39::GetRegisterParameter(index.to_usize() as i32);
+        StaticCallInterfaceDescriptor_ce39::GetRegisterParameter(index.to_usize() as i32);
     }
 }
 
 impl MoveArgumentsForBuiltin_631_9e3a_Lambda {
     #[inline]
     pub unsafe fn call_Input_ref_36eb(this: *const Self, arg: *const Input, index: integral_constant_usize_1) {
-        let target = StaticCallInterfaceDescriptor_ce39::GetRegisterParameter(index.to_usize() as i32);
+        StaticCallInterfaceDescriptor_ce39::GetRegisterParameter(index.to_usize() as i32);
     }
 }
 
 impl MoveArgumentsForBuiltin_677_33ac_Lambda {
     #[inline]
     pub unsafe fn call_Input_ref_5abe(this: *const Self, arg: *const Input, index: integral_constant_usize_1) {
-        let target = StaticCallInterfaceDescriptor_49b3::GetRegisterParameter(index.to_usize() as i32);
+        StaticCallInterfaceDescriptor_49b3::GetRegisterParameter(index.to_usize() as i32);
     }
 }
 
 impl MoveArgumentsForBuiltin_620_6773_Lambda {
     #[inline]
     pub unsafe fn call_Input_ref_f467(this: *const Self, arg: *const Input, index: integral_constant_usize_1) {
-        let target = StaticCallInterfaceDescriptor_ce39::GetRegisterParameter(index.to_usize() as i32);
+        StaticCallInterfaceDescriptor_ce39::GetRegisterParameter(index.to_usize() as i32);
     }
 }
 
 impl MoveArgumentsForBuiltin_629_4024_Lambda {
     #[inline]
     pub unsafe fn call_Input_ref_990f(this: *const Self, arg: *const Input, index: integral_constant_usize_1) {
-        let target = StaticCallInterfaceDescriptor_ce39::GetRegisterParameter(index.to_usize() as i32);
+        StaticCallInterfaceDescriptor_ce39::GetRegisterParameter(index.to_usize() as i32);
     }
 }
 
 impl MoveArgumentsForBuiltin_627_5216_Lambda {
     #[inline]
     pub unsafe fn call_Input_ref_b5d2(this: *const Self, arg: *const Input, index: integral_constant_usize_1) {
-        let target = StaticCallInterfaceDescriptor_ce39::GetRegisterParameter(index.to_usize() as i32);
+        StaticCallInterfaceDescriptor_ce39::GetRegisterParameter(index.to_usize() as i32);
     }
 }
 
 impl MoveArgumentsForBuiltin_626_9142_Lambda {
     #[inline]
     pub unsafe fn call_Input_ref_fb2b(this: *const Self, arg: *const Input, index: integral_constant_usize_1) {
-        let target = StaticCallInterfaceDescriptor_ce39::GetRegisterParameter(index.to_usize() as i32);
+        StaticCallInterfaceDescriptor_ce39::GetRegisterParameter(index.to_usize() as i32);
     }
 }
 
 impl MoveArgumentsForBuiltin_1460_8a90_Lambda {
     #[inline]
     pub unsafe fn call_Input_ref_aab4(this: *const Self, arg: *const Input, index: integral_constant_usize_0) {
-        let target = StaticCallInterfaceDescriptor_5528::GetRegisterParameter(index.to_usize() as i32);
+        StaticCallInterfaceDescriptor_5528::GetRegisterParameter(index.to_usize() as i32);
     }
 
     #[inline]
     pub unsafe fn call_Input_ref_3599(this: *const Self, arg: *const Input, index: integral_constant_usize_1) {
-        let target = StaticCallInterfaceDescriptor_5528::GetRegisterParameter(index.to_usize() as i32);
+        StaticCallInterfaceDescriptor_5528::GetRegisterParameter(index.to_usize() as i32);
     }
 
     #[inline]
     pub unsafe fn call_Input_ref_29b8(this: *const Self, arg: *const Input, index: integral_constant_usize_2) {
-        let target = StaticCallInterfaceDescriptor_5528::GetRegisterParameter(index.to_usize() as i32);
+        StaticCallInterfaceDescriptor_5528::GetRegisterParameter(index.to_usize() as i32);
     }
 
     #[inline]
     pub unsafe fn call_Input_ref_a6f4(this: *const Self, arg: *const Input, index: integral_constant_usize_3) {
-        let target = StaticCallInterfaceDescriptor_5528::GetRegisterParameter(index.to_usize() as i32);
+        StaticCallInterfaceDescriptor_5528::GetRegisterParameter(index.to_usize() as i32);
     }
 }
 
@@ -12852,23 +12363,21 @@ impl MoveArgumentsForBuiltin_134_XMMRegister_ref_Lambda {
 impl MoveArgumentsForBuiltin_1082_Input_Lambda {
     #[inline]
     pub unsafe fn call_Input_ref_7613(this: *const Self, arg: *const Input, index: integral_constant_usize_0) {
-        let target = StaticCallInterfaceDescriptor_SmiToStringDescriptor::GetRegisterParameter(index.to_usize() as i32);
+        StaticCallInterfaceDescriptor_SmiToStringDescriptor::GetRegisterParameter(index.to_usize() as i32);
     }
 }
 
 impl MoveArgumentsForBuiltin_1081_Input_Lambda {
     #[inline]
     pub unsafe fn call_Input_ref_4ab7(this: *const Self, arg: *const Input, index: integral_constant_usize_0) {
-        let target =
-            StaticCallInterfaceDescriptor_NumberToStringDescriptor::GetRegisterParameter(index.to_usize() as i32);
+        StaticCallInterfaceDescriptor_NumberToStringDescriptor::GetRegisterParameter(index.to_usize() as i32);
     }
 }
 
 impl MoveArgumentsForBuiltin_1083_Input_Lambda {
     #[inline]
     pub unsafe fn call_Input_ref_d25c(this: *const Self, arg: *const Input, index: integral_constant_usize_0) {
-        let target =
-            StaticCallInterfaceDescriptor_Int32ToStringDescriptor::GetRegisterParameter(index.to_usize() as i32);
+        StaticCallInterfaceDescriptor_Int32ToStringDescriptor::GetRegisterParameter(index.to_usize() as i32);
     }
 }
 
@@ -12881,22 +12390,22 @@ impl MoveArgumentsForBuiltin_1129_Input_i32_ed54_Lambda {
 
     #[inline]
     pub unsafe fn call_Input_ref_5c68(this: *const Self, arg: *const Input, index: integral_constant_usize_1) {
-        let target = StaticCallInterfaceDescriptor_ForInNextDescriptor::GetRegisterParameter(index.to_usize() as i32);
+        StaticCallInterfaceDescriptor_ForInNextDescriptor::GetRegisterParameter(index.to_usize() as i32);
     }
 
     #[inline]
     pub unsafe fn call_Input_ref_6fe8(this: *const Self, arg: *const Input, index: integral_constant_usize_2) {
-        let target = StaticCallInterfaceDescriptor_ForInNextDescriptor::GetRegisterParameter(index.to_usize() as i32);
+        StaticCallInterfaceDescriptor_ForInNextDescriptor::GetRegisterParameter(index.to_usize() as i32);
     }
 
     #[inline]
     pub unsafe fn call_Input_ref_0492(this: *const Self, arg: *const Input, index: integral_constant_usize_3) {
-        let target = StaticCallInterfaceDescriptor_ForInNextDescriptor::GetRegisterParameter(index.to_usize() as i32);
+        StaticCallInterfaceDescriptor_ForInNextDescriptor::GetRegisterParameter(index.to_usize() as i32);
     }
 
     #[inline]
     pub unsafe fn call_Input_ref_139d(this: *const Self, arg: *const Input, index: integral_constant_usize_4) {
-        let target = StaticCallInterfaceDescriptor_ForInNextDescriptor::GetRegisterParameter(index.to_usize() as i32);
+        StaticCallInterfaceDescriptor_ForInNextDescriptor::GetRegisterParameter(index.to_usize() as i32);
     }
 }
 
@@ -12915,7 +12424,7 @@ impl MoveArgumentsForBuiltin_74_Input_842f_Lambda {
 
     #[inline]
     pub unsafe fn call_Input_ref_461c(this: *const Self, arg: *const Input, index: integral_constant_usize_0) {
-        let target = StaticCallInterfaceDescriptor_StringEqualDescriptor::GetRegisterParameter(index.to_usize() as i32);
+        StaticCallInterfaceDescriptor_StringEqualDescriptor::GetRegisterParameter(index.to_usize() as i32);
     }
 }
 
@@ -13000,9 +12509,7 @@ impl MoveArgumentsForBuiltin_470_Input_80a2_Lambda {
 
     #[inline]
     pub unsafe fn call_Input_ref_96fe(this: *const Self, arg: *const Input, index: integral_constant_usize_1) {
-        let target = StaticCallInterfaceDescriptor_StoreGlobalWithVectorDescriptor::GetRegisterParameter(
-            index.to_usize() as i32,
-        );
+        StaticCallInterfaceDescriptor_StoreGlobalWithVectorDescriptor::GetRegisterParameter(index.to_usize() as i32);
     }
 }
 
@@ -13126,38 +12633,35 @@ impl MoveArgumentsForBuiltin_917_Input_Tagged_Smi_Lambda {
 
     #[inline]
     pub unsafe fn call_Input_ref_7efb(this: *const Self, arg: *const Input, index: integral_constant_usize_0) {
-        let target =
-            StaticCallInterfaceDescriptor_CheckMaglevTypeDescriptor::GetRegisterParameter(index.to_usize() as i32);
+        StaticCallInterfaceDescriptor_CheckMaglevTypeDescriptor::GetRegisterParameter(index.to_usize() as i32);
     }
 }
 
 impl MoveArgumentsForBuiltin_1051_Input_Input_Lambda {
     #[inline]
     pub unsafe fn call_Input_ref_cb82(this: *const Self, arg: *const Input, index: integral_constant_usize_0) {
-        let target = StaticCallInterfaceDescriptor_ToStringDescriptor::GetRegisterParameter(index.to_usize() as i32);
+        StaticCallInterfaceDescriptor_ToStringDescriptor::GetRegisterParameter(index.to_usize() as i32);
     }
 }
 
 impl MoveArgumentsForBuiltin_1089_Input_Input_Lambda {
     #[inline]
     pub unsafe fn call_Input_ref_5c15(this: *const Self, arg: *const Input, index: integral_constant_usize_0) {
-        let target = StaticCallInterfaceDescriptor_ToObjectDescriptor::GetRegisterParameter(index.to_usize() as i32);
+        StaticCallInterfaceDescriptor_ToObjectDescriptor::GetRegisterParameter(index.to_usize() as i32);
     }
 }
 
 impl MoveArgumentsForBuiltin_1088_Input_Input_Lambda {
     #[inline]
     pub unsafe fn call_Input_ref_91d9(this: *const Self, arg: *const Input, index: integral_constant_usize_0) {
-        let target = StaticCallInterfaceDescriptor_ToNameDescriptor::GetRegisterParameter(index.to_usize() as i32);
+        StaticCallInterfaceDescriptor_ToNameDescriptor::GetRegisterParameter(index.to_usize() as i32);
     }
 }
 
 impl MoveArgumentsForBuiltin_1052_Input_Input_Lambda {
     #[inline]
     pub unsafe fn call_Input_ref_4ae3(this: *const Self, arg: *const Input, index: integral_constant_usize_0) {
-        let target = StaticCallInterfaceDescriptor_ToStringConvertSymbolDescriptor::GetRegisterParameter(
-            index.to_usize() as i32,
-        );
+        StaticCallInterfaceDescriptor_ToStringConvertSymbolDescriptor::GetRegisterParameter(index.to_usize() as i32);
     }
 }
 
@@ -13200,16 +12704,14 @@ impl MoveArgumentsForBuiltin_40_Input_Input_i32_i32_Lambda {
 impl MoveArgumentsForBuiltin_39_Input_Input_i32_i32_Lambda {
     #[inline]
     pub unsafe fn call_Input_ref_04e5(this: *const Self, arg: *const Input, index: integral_constant_usize_0) {
-        let target =
-            StaticCallInterfaceDescriptor_CallForwardVarargsDescriptor::GetRegisterParameter(index.to_usize() as i32);
+        StaticCallInterfaceDescriptor_CallForwardVarargsDescriptor::GetRegisterParameter(index.to_usize() as i32);
     }
 }
 
 impl MoveArgumentsForBuiltin_40_Input_Input_i32_i32_Lambda {
     #[inline]
     pub unsafe fn call_Input_ref_3d45(this: *const Self, arg: *const Input, index: integral_constant_usize_0) {
-        let target =
-            StaticCallInterfaceDescriptor_CallForwardVarargsDescriptor::GetRegisterParameter(index.to_usize() as i32);
+        StaticCallInterfaceDescriptor_CallForwardVarargsDescriptor::GetRegisterParameter(index.to_usize() as i32);
     }
 }
 
@@ -13223,14 +12725,12 @@ impl MoveArgumentsForBuiltin_34_Input_Input_530a_Lambda {
 
     #[inline]
     pub unsafe fn call_Input_ref_a49e(this: *const Self, arg: *const Input, index: integral_constant_usize_0) {
-        let target =
-            StaticCallInterfaceDescriptor_CallWithSpreadDescriptor::GetRegisterParameter(index.to_usize() as i32);
+        StaticCallInterfaceDescriptor_CallWithSpreadDescriptor::GetRegisterParameter(index.to_usize() as i32);
     }
 
     #[inline]
     pub unsafe fn call_Input_ref_e7a9(this: *const Self, arg: *const Input, index: integral_constant_usize_2) {
-        let target =
-            StaticCallInterfaceDescriptor_CallWithSpreadDescriptor::GetRegisterParameter(index.to_usize() as i32);
+        StaticCallInterfaceDescriptor_CallWithSpreadDescriptor::GetRegisterParameter(index.to_usize() as i32);
     }
 }
 
@@ -13291,48 +12791,42 @@ impl MoveArgumentsForBuiltin_16_Input_Input_u32_ref_Lambda {
 impl MoveArgumentsForBuiltin_21_Input_Input_u32_ref_Lambda {
     #[inline]
     pub unsafe fn call_Input_ref_7c41(this: *const Self, arg: *const Input, index: integral_constant_usize_0) {
-        let target =
-            StaticCallInterfaceDescriptor_CallTrampolineDescriptor::GetRegisterParameter(index.to_usize() as i32);
+        StaticCallInterfaceDescriptor_CallTrampolineDescriptor::GetRegisterParameter(index.to_usize() as i32);
     }
 }
 
 impl MoveArgumentsForBuiltin_20_Input_Input_u32_ref_Lambda {
     #[inline]
     pub unsafe fn call_Input_ref_5340(this: *const Self, arg: *const Input, index: integral_constant_usize_0) {
-        let target =
-            StaticCallInterfaceDescriptor_CallTrampolineDescriptor::GetRegisterParameter(index.to_usize() as i32);
+        StaticCallInterfaceDescriptor_CallTrampolineDescriptor::GetRegisterParameter(index.to_usize() as i32);
     }
 }
 
 impl MoveArgumentsForBuiltin_17_Input_Input_u32_ref_Lambda {
     #[inline]
     pub unsafe fn call_Input_ref_1004(this: *const Self, arg: *const Input, index: integral_constant_usize_0) {
-        let target =
-            StaticCallInterfaceDescriptor_CallTrampolineDescriptor::GetRegisterParameter(index.to_usize() as i32);
+        StaticCallInterfaceDescriptor_CallTrampolineDescriptor::GetRegisterParameter(index.to_usize() as i32);
     }
 }
 
 impl MoveArgumentsForBuiltin_22_Input_Input_u32_ref_Lambda {
     #[inline]
     pub unsafe fn call_Input_ref_887f(this: *const Self, arg: *const Input, index: integral_constant_usize_0) {
-        let target =
-            StaticCallInterfaceDescriptor_CallTrampolineDescriptor::GetRegisterParameter(index.to_usize() as i32);
+        StaticCallInterfaceDescriptor_CallTrampolineDescriptor::GetRegisterParameter(index.to_usize() as i32);
     }
 }
 
 impl MoveArgumentsForBuiltin_15_Input_Input_u32_ref_Lambda {
     #[inline]
     pub unsafe fn call_Input_ref_50a9(this: *const Self, arg: *const Input, index: integral_constant_usize_0) {
-        let target =
-            StaticCallInterfaceDescriptor_CallTrampolineDescriptor::GetRegisterParameter(index.to_usize() as i32);
+        StaticCallInterfaceDescriptor_CallTrampolineDescriptor::GetRegisterParameter(index.to_usize() as i32);
     }
 }
 
 impl MoveArgumentsForBuiltin_16_Input_Input_u32_ref_Lambda {
     #[inline]
     pub unsafe fn call_Input_ref_9a1a(this: *const Self, arg: *const Input, index: integral_constant_usize_0) {
-        let target =
-            StaticCallInterfaceDescriptor_CallTrampolineDescriptor::GetRegisterParameter(index.to_usize() as i32);
+        StaticCallInterfaceDescriptor_CallTrampolineDescriptor::GetRegisterParameter(index.to_usize() as i32);
     }
 }
 
@@ -13360,8 +12854,7 @@ impl MoveArgumentsForBuiltin_437_Input_Input_f979_Lambda {
 
     #[inline]
     pub unsafe fn call_Input_ref_6fe1(this: *const Self, arg: *const Input, index: integral_constant_usize_0) {
-        let target =
-            StaticCallInterfaceDescriptor_LoadWithVectorDescriptor::GetRegisterParameter(index.to_usize() as i32);
+        StaticCallInterfaceDescriptor_LoadWithVectorDescriptor::GetRegisterParameter(index.to_usize() as i32);
     }
 }
 
@@ -13449,48 +12942,42 @@ impl MoveArgumentsForBuiltin_481_Input_Input_4490_Lambda {
 impl MoveArgumentsForBuiltin_473_Input_Input_dfcc_Lambda {
     #[inline]
     pub unsafe fn call_Input_ref_69ac(this: *const Self, arg: *const Input, index: integral_constant_usize_0) {
-        let target =
-            StaticCallInterfaceDescriptor_StoreWithVectorDescriptor::GetRegisterParameter(index.to_usize() as i32);
+        StaticCallInterfaceDescriptor_StoreWithVectorDescriptor::GetRegisterParameter(index.to_usize() as i32);
     }
 }
 
 impl MoveArgumentsForBuiltin_478_Input_Input_8464_Lambda {
     #[inline]
     pub unsafe fn call_Input_ref_3a5f(this: *const Self, arg: *const Input, index: integral_constant_usize_0) {
-        let target =
-            StaticCallInterfaceDescriptor_StoreWithVectorDescriptor::GetRegisterParameter(index.to_usize() as i32);
+        StaticCallInterfaceDescriptor_StoreWithVectorDescriptor::GetRegisterParameter(index.to_usize() as i32);
     }
 }
 
 impl MoveArgumentsForBuiltin_481_Input_Input_4490_Lambda {
     #[inline]
     pub unsafe fn call_Input_ref_6fc5(this: *const Self, arg: *const Input, index: integral_constant_usize_0) {
-        let target =
-            StaticCallInterfaceDescriptor_StoreWithVectorDescriptor::GetRegisterParameter(index.to_usize() as i32);
+        StaticCallInterfaceDescriptor_StoreWithVectorDescriptor::GetRegisterParameter(index.to_usize() as i32);
     }
 }
 
 impl MoveArgumentsForBuiltin_473_Input_Input_dfcc_Lambda {
     #[inline]
     pub unsafe fn call_Input_ref_d051(this: *const Self, arg: *const Input, index: integral_constant_usize_2) {
-        let target =
-            StaticCallInterfaceDescriptor_StoreWithVectorDescriptor::GetRegisterParameter(index.to_usize() as i32);
+        StaticCallInterfaceDescriptor_StoreWithVectorDescriptor::GetRegisterParameter(index.to_usize() as i32);
     }
 }
 
 impl MoveArgumentsForBuiltin_478_Input_Input_8464_Lambda {
     #[inline]
     pub unsafe fn call_Input_ref_e2a1(this: *const Self, arg: *const Input, index: integral_constant_usize_2) {
-        let target =
-            StaticCallInterfaceDescriptor_StoreWithVectorDescriptor::GetRegisterParameter(index.to_usize() as i32);
+        StaticCallInterfaceDescriptor_StoreWithVectorDescriptor::GetRegisterParameter(index.to_usize() as i32);
     }
 }
 
 impl MoveArgumentsForBuiltin_481_Input_Input_4490_Lambda {
     #[inline]
     pub unsafe fn call_Input_ref_a84d(this: *const Self, arg: *const Input, index: integral_constant_usize_2) {
-        let target =
-            StaticCallInterfaceDescriptor_StoreWithVectorDescriptor::GetRegisterParameter(index.to_usize() as i32);
+        StaticCallInterfaceDescriptor_StoreWithVectorDescriptor::GetRegisterParameter(index.to_usize() as i32);
     }
 }
 
@@ -13503,12 +12990,12 @@ impl MoveArgumentsForBuiltin_74_Input_Input_Register_Lambda {
 
     #[inline]
     pub unsafe fn call_Input_ref_d0bf(this: *const Self, arg: *const Input, index: integral_constant_usize_0) {
-        let target = StaticCallInterfaceDescriptor_StringEqualDescriptor::GetRegisterParameter(index.to_usize() as i32);
+        StaticCallInterfaceDescriptor_StringEqualDescriptor::GetRegisterParameter(index.to_usize() as i32);
     }
 
     #[inline]
     pub unsafe fn call_Input_ref_5e80(this: *const Self, arg: *const Input, index: integral_constant_usize_1) {
-        let target = StaticCallInterfaceDescriptor_StringEqualDescriptor::GetRegisterParameter(index.to_usize() as i32);
+        StaticCallInterfaceDescriptor_StringEqualDescriptor::GetRegisterParameter(index.to_usize() as i32);
     }
 }
 
@@ -13529,8 +13016,7 @@ impl MoveArgumentsForBuiltin_734_Input_Input_5af2_Lambda {
 
     #[inline]
     pub unsafe fn call_Input_ref_c2a9(this: *const Self, arg: *const Input, index: integral_constant_usize_0) {
-        let target =
-            StaticCallInterfaceDescriptor_ForInPrepareDescriptor::GetRegisterParameter(index.to_usize() as i32);
+        StaticCallInterfaceDescriptor_ForInPrepareDescriptor::GetRegisterParameter(index.to_usize() as i32);
     }
 }
 
@@ -13555,47 +13041,42 @@ impl MoveArgumentsForBuiltin_1131_Input_Input_21bf_Lambda {
 
     #[inline]
     pub unsafe fn call_Input_ref_9d9a(this: *const Self, arg: *const Input, index: integral_constant_usize_0) {
-        let target = StaticCallInterfaceDescriptor_c82f::GetRegisterParameter(index.to_usize() as i32);
+        StaticCallInterfaceDescriptor_c82f::GetRegisterParameter(index.to_usize() as i32);
     }
 }
 
 impl MoveArgumentsForBuiltin_1423_Input_Input_Input_Lambda {
     #[inline]
     pub unsafe fn call_Input_ref_4aa0(this: *const Self, arg: *const Input, index: integral_constant_usize_0) {
-        let target =
-            StaticCallInterfaceDescriptor_StringIndexOfDescriptor::GetRegisterParameter(index.to_usize() as i32);
+        StaticCallInterfaceDescriptor_StringIndexOfDescriptor::GetRegisterParameter(index.to_usize() as i32);
     }
 }
 
 impl MoveArgumentsForBuiltin_37_Input_Input_Input_Lambda {
     #[inline]
     pub unsafe fn call_Input_ref_c461(this: *const Self, arg: *const Input, index: integral_constant_usize_0) {
-        let target =
-            StaticCallInterfaceDescriptor_CallWithArrayLikeDescriptor::GetRegisterParameter(index.to_usize() as i32);
+        StaticCallInterfaceDescriptor_CallWithArrayLikeDescriptor::GetRegisterParameter(index.to_usize() as i32);
     }
 }
 
 impl MoveArgumentsForBuiltin_1423_Input_Input_Input_Lambda {
     #[inline]
     pub unsafe fn call_Input_ref_08c5(this: *const Self, arg: *const Input, index: integral_constant_usize_1) {
-        let target =
-            StaticCallInterfaceDescriptor_StringIndexOfDescriptor::GetRegisterParameter(index.to_usize() as i32);
+        StaticCallInterfaceDescriptor_StringIndexOfDescriptor::GetRegisterParameter(index.to_usize() as i32);
     }
 }
 
 impl MoveArgumentsForBuiltin_37_Input_Input_Input_Lambda {
     #[inline]
     pub unsafe fn call_Input_ref_cc85(this: *const Self, arg: *const Input, index: integral_constant_usize_1) {
-        let target =
-            StaticCallInterfaceDescriptor_CallWithArrayLikeDescriptor::GetRegisterParameter(index.to_usize() as i32);
+        StaticCallInterfaceDescriptor_CallWithArrayLikeDescriptor::GetRegisterParameter(index.to_usize() as i32);
     }
 }
 
 impl MoveArgumentsForBuiltin_1423_Input_Input_Input_Lambda {
     #[inline]
     pub unsafe fn call_Input_ref_e388(this: *const Self, arg: *const Input, index: integral_constant_usize_2) {
-        let target =
-            StaticCallInterfaceDescriptor_StringIndexOfDescriptor::GetRegisterParameter(index.to_usize() as i32);
+        StaticCallInterfaceDescriptor_StringIndexOfDescriptor::GetRegisterParameter(index.to_usize() as i32);
     }
 }
 
@@ -13616,14 +13097,12 @@ impl MoveArgumentsForBuiltin_731_Input_Input_a353_Lambda {
 
     #[inline]
     pub unsafe fn call_Input_ref_e2de(this: *const Self, arg: *const Input, index: integral_constant_usize_0) {
-        let target =
-            StaticCallInterfaceDescriptor_Compare_WithFeedbackDescriptor::GetRegisterParameter(index.to_usize() as i32);
+        StaticCallInterfaceDescriptor_Compare_WithFeedbackDescriptor::GetRegisterParameter(index.to_usize() as i32);
     }
 
     #[inline]
     pub unsafe fn call_Input_ref_c265(this: *const Self, arg: *const Input, index: integral_constant_usize_1) {
-        let target =
-            StaticCallInterfaceDescriptor_Compare_WithFeedbackDescriptor::GetRegisterParameter(index.to_usize() as i32);
+        StaticCallInterfaceDescriptor_Compare_WithFeedbackDescriptor::GetRegisterParameter(index.to_usize() as i32);
     }
 }
 
@@ -13662,28 +13141,28 @@ impl MoveArgumentsForBuiltin_54_Input_Input_Input_i32_i32_Lambda {
 impl MoveArgumentsForBuiltin_58_Input_Input_Input_i32_i32_Lambda {
     #[inline]
     pub unsafe fn call_Input_ref_e1ee(this: *const Self, arg: *const Input, index: integral_constant_usize_0) {
-        let target = StaticCallInterfaceDescriptor_7cbf::GetRegisterParameter(index.to_usize() as i32);
+        StaticCallInterfaceDescriptor_7cbf::GetRegisterParameter(index.to_usize() as i32);
     }
 }
 
 impl MoveArgumentsForBuiltin_54_Input_Input_Input_i32_i32_Lambda {
     #[inline]
     pub unsafe fn call_Input_ref_497e(this: *const Self, arg: *const Input, index: integral_constant_usize_0) {
-        let target = StaticCallInterfaceDescriptor_7cbf::GetRegisterParameter(index.to_usize() as i32);
+        StaticCallInterfaceDescriptor_7cbf::GetRegisterParameter(index.to_usize() as i32);
     }
 }
 
 impl MoveArgumentsForBuiltin_58_Input_Input_Input_i32_i32_Lambda {
     #[inline]
     pub unsafe fn call_Input_ref_91b8(this: *const Self, arg: *const Input, index: integral_constant_usize_1) {
-        let target = StaticCallInterfaceDescriptor_7cbf::GetRegisterParameter(index.to_usize() as i32);
+        StaticCallInterfaceDescriptor_7cbf::GetRegisterParameter(index.to_usize() as i32);
     }
 }
 
 impl MoveArgumentsForBuiltin_54_Input_Input_Input_i32_i32_Lambda {
     #[inline]
     pub unsafe fn call_Input_ref_2653(this: *const Self, arg: *const Input, index: integral_constant_usize_1) {
-        let target = StaticCallInterfaceDescriptor_7cbf::GetRegisterParameter(index.to_usize() as i32);
+        StaticCallInterfaceDescriptor_7cbf::GetRegisterParameter(index.to_usize() as i32);
     }
 }
 
@@ -13706,16 +13185,12 @@ impl MoveArgumentsForBuiltin_60_Input_Input_db34_Lambda {
 
     #[inline]
     pub unsafe fn call_Input_ref_c82e(this: *const Self, arg: *const Input, index: integral_constant_usize_0) {
-        let target = StaticCallInterfaceDescriptor_Construct_WithFeedbackDescriptor::GetRegisterParameter(
-            index.to_usize() as i32,
-        );
+        StaticCallInterfaceDescriptor_Construct_WithFeedbackDescriptor::GetRegisterParameter(index.to_usize() as i32);
     }
 
     #[inline]
     pub unsafe fn call_Input_ref_f7ff(this: *const Self, arg: *const Input, index: integral_constant_usize_1) {
-        let target = StaticCallInterfaceDescriptor_Construct_WithFeedbackDescriptor::GetRegisterParameter(
-            index.to_usize() as i32,
-        );
+        StaticCallInterfaceDescriptor_Construct_WithFeedbackDescriptor::GetRegisterParameter(index.to_usize() as i32);
     }
 }
 
@@ -13734,17 +13209,17 @@ impl MoveArgumentsForBuiltin_52_Input_Input_2ef2_Lambda {
 
     #[inline]
     pub unsafe fn call_Input_ref_bc37(this: *const Self, arg: *const Input, index: integral_constant_usize_0) {
-        let target = StaticCallInterfaceDescriptor_f102::GetRegisterParameter(index.to_usize() as i32);
+        StaticCallInterfaceDescriptor_f102::GetRegisterParameter(index.to_usize() as i32);
     }
 
     #[inline]
     pub unsafe fn call_Input_ref_253a(this: *const Self, arg: *const Input, index: integral_constant_usize_1) {
-        let target = StaticCallInterfaceDescriptor_f102::GetRegisterParameter(index.to_usize() as i32);
+        StaticCallInterfaceDescriptor_f102::GetRegisterParameter(index.to_usize() as i32);
     }
 
     #[inline]
     pub unsafe fn call_Input_ref_bd0e(this: *const Self, arg: *const Input, index: integral_constant_usize_3) {
-        let target = StaticCallInterfaceDescriptor_f102::GetRegisterParameter(index.to_usize() as i32);
+        StaticCallInterfaceDescriptor_f102::GetRegisterParameter(index.to_usize() as i32);
     }
 }
 
@@ -13769,12 +13244,12 @@ impl MoveArgumentsForBuiltin_461_Input_Input_d9ce_Lambda {
 
     #[inline]
     pub unsafe fn call_Input_ref_13c0(this: *const Self, arg: *const Input, index: integral_constant_usize_0) {
-        let target = StaticCallInterfaceDescriptor_b490::GetRegisterParameter(index.to_usize() as i32);
+        StaticCallInterfaceDescriptor_b490::GetRegisterParameter(index.to_usize() as i32);
     }
 
     #[inline]
     pub unsafe fn call_Input_ref_1c32(this: *const Self, arg: *const Input, index: integral_constant_usize_1) {
-        let target = StaticCallInterfaceDescriptor_b490::GetRegisterParameter(index.to_usize() as i32);
+        StaticCallInterfaceDescriptor_b490::GetRegisterParameter(index.to_usize() as i32);
     }
 }
 
@@ -13788,14 +13263,12 @@ impl MoveArgumentsForBuiltin_191_Input_Input_Input_Tagged_Smi_Lambda {
 
     #[inline]
     pub unsafe fn call_Input_ref_830a(this: *const Self, arg: *const Input, index: integral_constant_usize_0) {
-        let target =
-            StaticCallInterfaceDescriptor_DeletePropertyDescriptor::GetRegisterParameter(index.to_usize() as i32);
+        StaticCallInterfaceDescriptor_DeletePropertyDescriptor::GetRegisterParameter(index.to_usize() as i32);
     }
 
     #[inline]
     pub unsafe fn call_Input_ref_49b9(this: *const Self, arg: *const Input, index: integral_constant_usize_1) {
-        let target =
-            StaticCallInterfaceDescriptor_DeletePropertyDescriptor::GetRegisterParameter(index.to_usize() as i32);
+        StaticCallInterfaceDescriptor_DeletePropertyDescriptor::GetRegisterParameter(index.to_usize() as i32);
     }
 }
 
@@ -13816,14 +13289,12 @@ impl MoveArgumentsForBuiltin_463_Input_Input_881b_Lambda {
 
     #[inline]
     pub unsafe fn call_Input_ref_dc49(this: *const Self, arg: *const Input, index: integral_constant_usize_0) {
-        let target =
-            StaticCallInterfaceDescriptor_KeyedLoadWithVectorDescriptor::GetRegisterParameter(index.to_usize() as i32);
+        StaticCallInterfaceDescriptor_KeyedLoadWithVectorDescriptor::GetRegisterParameter(index.to_usize() as i32);
     }
 
     #[inline]
     pub unsafe fn call_Input_ref_625f(this: *const Self, arg: *const Input, index: integral_constant_usize_1) {
-        let target =
-            StaticCallInterfaceDescriptor_KeyedLoadWithVectorDescriptor::GetRegisterParameter(index.to_usize() as i32);
+        StaticCallInterfaceDescriptor_KeyedLoadWithVectorDescriptor::GetRegisterParameter(index.to_usize() as i32);
     }
 }
 
@@ -13866,48 +13337,42 @@ impl MoveArgumentsForBuiltin_491_Input_Input_5f1c_Lambda {
 impl MoveArgumentsForBuiltin_484_Input_Input_3df6_Lambda {
     #[inline]
     pub unsafe fn call_Input_ref_8501(this: *const Self, arg: *const Input, index: integral_constant_usize_0) {
-        let target =
-            StaticCallInterfaceDescriptor_StoreWithVectorDescriptor::GetRegisterParameter(index.to_usize() as i32);
+        StaticCallInterfaceDescriptor_StoreWithVectorDescriptor::GetRegisterParameter(index.to_usize() as i32);
     }
 }
 
 impl MoveArgumentsForBuiltin_491_Input_Input_5f1c_Lambda {
     #[inline]
     pub unsafe fn call_Input_ref_9814(this: *const Self, arg: *const Input, index: integral_constant_usize_0) {
-        let target =
-            StaticCallInterfaceDescriptor_StoreWithVectorDescriptor::GetRegisterParameter(index.to_usize() as i32);
+        StaticCallInterfaceDescriptor_StoreWithVectorDescriptor::GetRegisterParameter(index.to_usize() as i32);
     }
 }
 
 impl MoveArgumentsForBuiltin_484_Input_Input_3df6_Lambda {
     #[inline]
     pub unsafe fn call_Input_ref_d020(this: *const Self, arg: *const Input, index: integral_constant_usize_1) {
-        let target =
-            StaticCallInterfaceDescriptor_StoreWithVectorDescriptor::GetRegisterParameter(index.to_usize() as i32);
+        StaticCallInterfaceDescriptor_StoreWithVectorDescriptor::GetRegisterParameter(index.to_usize() as i32);
     }
 }
 
 impl MoveArgumentsForBuiltin_491_Input_Input_5f1c_Lambda {
     #[inline]
     pub unsafe fn call_Input_ref_aad9(this: *const Self, arg: *const Input, index: integral_constant_usize_1) {
-        let target =
-            StaticCallInterfaceDescriptor_StoreWithVectorDescriptor::GetRegisterParameter(index.to_usize() as i32);
+        StaticCallInterfaceDescriptor_StoreWithVectorDescriptor::GetRegisterParameter(index.to_usize() as i32);
     }
 }
 
 impl MoveArgumentsForBuiltin_484_Input_Input_3df6_Lambda {
     #[inline]
     pub unsafe fn call_Input_ref_ea3d(this: *const Self, arg: *const Input, index: integral_constant_usize_2) {
-        let target =
-            StaticCallInterfaceDescriptor_StoreWithVectorDescriptor::GetRegisterParameter(index.to_usize() as i32);
+        StaticCallInterfaceDescriptor_StoreWithVectorDescriptor::GetRegisterParameter(index.to_usize() as i32);
     }
 }
 
 impl MoveArgumentsForBuiltin_491_Input_Input_5f1c_Lambda {
     #[inline]
     pub unsafe fn call_Input_ref_1552(this: *const Self, arg: *const Input, index: integral_constant_usize_2) {
-        let target =
-            StaticCallInterfaceDescriptor_StoreWithVectorDescriptor::GetRegisterParameter(index.to_usize() as i32);
+        StaticCallInterfaceDescriptor_StoreWithVectorDescriptor::GetRegisterParameter(index.to_usize() as i32);
     }
 }
 
@@ -13920,22 +13385,22 @@ impl MoveArgumentsForBuiltin_488_Input_Input_9682_Lambda {
 
     #[inline]
     pub unsafe fn call_Input_ref_84d6(this: *const Self, arg: *const Input, index: integral_constant_usize_0) {
-        let target = StaticCallInterfaceDescriptor_b358::GetRegisterParameter(index.to_usize() as i32);
+        StaticCallInterfaceDescriptor_b358::GetRegisterParameter(index.to_usize() as i32);
     }
 
     #[inline]
     pub unsafe fn call_Input_ref_fd79(this: *const Self, arg: *const Input, index: integral_constant_usize_1) {
-        let target = StaticCallInterfaceDescriptor_b358::GetRegisterParameter(index.to_usize() as i32);
+        StaticCallInterfaceDescriptor_b358::GetRegisterParameter(index.to_usize() as i32);
     }
 
     #[inline]
     pub unsafe fn call_Input_ref_061e(this: *const Self, arg: *const Input, index: integral_constant_usize_2) {
-        let target = StaticCallInterfaceDescriptor_b358::GetRegisterParameter(index.to_usize() as i32);
+        StaticCallInterfaceDescriptor_b358::GetRegisterParameter(index.to_usize() as i32);
     }
 
     #[inline]
     pub unsafe fn call_Input_ref_5745(this: *const Self, arg: *const Input, index: integral_constant_usize_3) {
-        let target = StaticCallInterfaceDescriptor_b358::GetRegisterParameter(index.to_usize() as i32);
+        StaticCallInterfaceDescriptor_b358::GetRegisterParameter(index.to_usize() as i32);
     }
 }
 
@@ -15241,7 +14706,7 @@ impl MaglevAssembler {
 
     #[inline]
     pub unsafe fn UncheckedSmiTagInt32_Register(this: *mut Self, dst: Register, src: Register) {
-        let cond = Self::TrySmiTagInt32(this, dst, src);
+        Self::TrySmiTagInt32(this, dst, src);
     }
 
     #[inline]
@@ -15259,7 +14724,7 @@ impl MaglevAssembler {
     ) {
         // Perform an unsigned comparison against Smi::kMaxValue.
         Self::CompareInt32AndJumpIf(this, src, Smi::kMaxValue, kUnsignedGreaterThan, fail, distance);
-        let cond = Self::TrySmiTagInt32(this, dst, src);
+        Self::TrySmiTagInt32(this, dst, src);
     }
 
     #[inline]
@@ -15282,7 +14747,7 @@ impl MaglevAssembler {
     ) {
         Self::CheckIntPtrIsSmi(this, src, fail, distance);
         // If the IntPtr is in the Smi range, we can treat it as Int32.
-        let cond = Self::TrySmiTagInt32(this, dst, src);
+        Self::TrySmiTagInt32(this, dst, src);
     }
 
     #[inline]
@@ -15325,7 +14790,7 @@ impl MaglevAssembler {
                 abort_reason::kInputDoesNotFitSmi,
             );
         }
-        let cond = Self::TrySmiTagInt32(this, dst, src);
+        Self::TrySmiTagInt32(this, dst, src);
     }
 
     #[inline]
@@ -15473,8 +14938,8 @@ impl MaglevAssembler {
                 Self::safepoint_table_builder(this),
                 this as *mut Assembler,
             );
-            t_1.live()
-        };
+            t_1.live();
+        }
         Self::MaybeEmitPlaceHolderForDeopt(this);
     }
 
@@ -15613,7 +15078,8 @@ impl MaglevAssembler {
     ) {
         if check_type == check_type::kCheckHeapObject {
             Self::JumpIfSmi(this, object, target, distance);
-        } else if FlagValues::debug_code.to_bool() {
+        } else {
+            FlagValues::debug_code.to_bool();
         }
         // For heap objects, check the map's undetectable bit.
         MacroAssembler::LoadMap(this as *mut MacroAssembler, scratch, object);
@@ -15637,7 +15103,8 @@ impl MaglevAssembler {
         let mut detectable = Label::new();
         if check_type == check_type::kCheckHeapObject {
             Self::JumpIfSmi(this, object, &raw mut detectable, Label::kNear);
-        } else if FlagValues::debug_code.to_bool() {
+        } else {
+            FlagValues::debug_code.to_bool();
         }
         // For heap objects, check the map's undetectable bit.
         MacroAssembler::LoadMap(this as *mut MacroAssembler, scratch, object);
@@ -15661,7 +15128,8 @@ impl MaglevAssembler {
     ) {
         if check_type == check_type::kCheckHeapObject {
             Self::JumpIfSmi(this, object, target, distance);
-        } else if FlagValues::debug_code.to_bool() {
+        } else {
+            FlagValues::debug_code.to_bool();
         }
         MacroAssembler::LoadMap(this as *mut MacroAssembler, scratch, object);
         Self::TestUint8AndJumpIfAllClear(
@@ -15778,12 +15246,12 @@ impl MaglevAssembler {
                 ),
                 Label::kFar,
             );
-        } else if FlagValues::debug_code.to_bool() {
+        } else {
+            FlagValues::debug_code.to_bool();
         }
         // Check if {{value}} is a falsey root or the true value.
         // Undefined is the first root, so it's the smallest possible pointer
         // value, which means we don't have to subtract it for the range check.
-        let roots = ReadOnlyRoots::new_Isolate_ptr((*(this as *mut MacroAssemblerBase)).isolate_);
         Self::CompareInt32AndJumpIf(
             this,
             value,
@@ -16344,7 +15812,6 @@ impl MaglevAssembler {
             &raw mut register_snapshot,
             &raw mut value_is_compressed,
         );
-        if value_can_be_smi == 0 {}
         MacroAssembler::MaybeJumpIfReadOnlyOrSmallSmi(
             this as *mut MacroAssembler,
             value,
@@ -16389,7 +15856,6 @@ impl MaglevAssembler {
             &raw mut register_snapshot,
             &raw mut value_is_compressed,
         );
-        if value_can_be_smi == 0 {}
         MacroAssembler::MaybeJumpIfReadOnlyOrSmallSmi(
             this as *mut MacroAssembler,
             value,
@@ -16848,7 +16314,7 @@ impl MaglevAssembler {
         register_snapshot: *mut RegisterSnapshot,
         fail: *mut Label,
     ) {
-        let mut return_val = RegisterBase_Register_16::no_reg();
+        let mut return_val: Register;
         {
             let mut save_register_state = SaveRegisterStateForCall::new(this, *register_snapshot);
             let _save_register_state = rt::guard(&raw mut save_register_state);

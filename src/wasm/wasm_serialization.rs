@@ -174,8 +174,8 @@ impl Writer {
                         size_of::<i32>(),
                     ) as *mut ostream,
                     Some(endl_i8_char_traits_i8),
-                )
-            };
+                );
+            }
         }
     }
 
@@ -202,8 +202,8 @@ impl Writer {
                         size_of::<u8>(),
                     ) as *mut ostream,
                     Some(endl_i8_char_traits_i8),
-                )
-            };
+                );
+            }
         }
     }
 
@@ -230,8 +230,8 @@ impl Writer {
                         size_of::<u32>(),
                     ) as *mut ostream,
                     Some(endl_i8_char_traits_i8),
-                )
-            };
+                );
+            }
         }
     }
 
@@ -258,8 +258,8 @@ impl Writer {
                         size_of::<usize>(),
                     ) as *mut ostream,
                     Some(endl_i8_char_traits_i8),
-                )
-            };
+                );
+            }
         }
     }
 
@@ -286,8 +286,8 @@ impl Writer {
                         size_of::<ExecutionTier>(),
                     ) as *mut ostream,
                     Some(endl_i8_char_traits_i8),
-                )
-            };
+                );
+            }
         }
     }
 
@@ -314,8 +314,8 @@ impl Writer {
                         size_of::<WasmCode_Kind>(),
                     ) as *mut ostream,
                     Some(endl_i8_char_traits_i8),
-                )
-            };
+                );
+            }
         }
     }
 
@@ -352,8 +352,8 @@ impl Writer {
                         c" bytes)".as_ptr() as *const [i8; 8],
                     ) as *mut ostream,
                     Some(endl_i8_char_traits_i8),
-                )
-            };
+                );
+            }
         }
     }
 
@@ -390,8 +390,8 @@ impl Writer {
                         c" bytes)".as_ptr() as *const [i8; 8],
                     ) as *mut ostream,
                     Some(endl_i8_char_traits_i8),
-                )
-            };
+                );
+            }
         }
     }
 
@@ -428,8 +428,8 @@ impl Writer {
                         c" bytes)".as_ptr() as *const [i8; 8],
                     ) as *mut ostream,
                     Some(endl_i8_char_traits_i8),
-                )
-            };
+                );
+            }
         }
     }
 
@@ -480,8 +480,8 @@ impl Reader {
                         size_of::<i32>(),
                     ) as *mut ostream,
                     Some(endl_i8_char_traits_i8),
-                )
-            };
+                );
+            }
         }
         value
     }
@@ -509,8 +509,8 @@ impl Reader {
                         size_of::<u8>(),
                     ) as *mut ostream,
                     Some(endl_i8_char_traits_i8),
-                )
-            };
+                );
+            }
         }
         value
     }
@@ -538,8 +538,8 @@ impl Reader {
                         size_of::<u32>(),
                     ) as *mut ostream,
                     Some(endl_i8_char_traits_i8),
-                )
-            };
+                );
+            }
         }
         value
     }
@@ -567,8 +567,8 @@ impl Reader {
                         size_of::<usize>(),
                     ) as *mut ostream,
                     Some(endl_i8_char_traits_i8),
-                )
-            };
+                );
+            }
         }
         value
     }
@@ -596,8 +596,8 @@ impl Reader {
                         size_of::<ExecutionTier>(),
                     ) as *mut ostream,
                     Some(endl_i8_char_traits_i8),
-                )
-            };
+                );
+            }
         }
         value
     }
@@ -625,8 +625,8 @@ impl Reader {
                         size_of::<WasmCode_Kind>(),
                     ) as *mut ostream,
                     Some(endl_i8_char_traits_i8),
-                )
-            };
+                );
+            }
         }
         value
     }
@@ -663,8 +663,8 @@ impl Reader {
                         c")".as_ptr() as *const [i8; 2],
                     ) as *mut ostream,
                     Some(endl_i8_char_traits_i8),
-                )
-            };
+                );
+            }
         }
         Vector_const_u8::cast_const_u8(bytes)
     }
@@ -701,8 +701,8 @@ impl Reader {
                         c")".as_ptr() as *const [i8; 2],
                     ) as *mut ostream,
                     Some(endl_i8_char_traits_i8),
-                )
-            };
+                );
+            }
         }
         Vector_const_u8::cast_const_u8(bytes)
     }
@@ -739,8 +739,8 @@ impl Reader {
                         c")".as_ptr() as *const [i8; 2],
                     ) as *mut ostream,
                     Some(endl_i8_char_traits_i8),
-                )
-            };
+                );
+            }
         }
         Vector_const_WellKnownImport::cast_const_u8(bytes)
     }
@@ -2503,8 +2503,8 @@ impl WasmSerializer {
             tuple_d4c2::op_assign_3e9f(
                 &mut tie_eb29(&raw mut (*this).code_table_, &raw mut (*this).import_statuses_),
                 a_2,
-            )
-        };
+            );
+        }
     }
 
     pub unsafe fn GetSerializedNativeModuleSize(this: *const Self) -> usize {
@@ -3380,8 +3380,8 @@ pub unsafe fn DeserializeNativeModule(
             shared_ptr_NativeModule::__Cr_op_assign_shared_ptr_NativeModule_ref_b74f8(
                 &raw mut shared_native_module,
                 t_2.live(),
-            )
-        };
+            );
+        }
         // We have to assign a compilation ID here, as it is required for a
         // potential re-compilation, e.g. triggered by
         // {EnterDebuggingForIsolate}. The value is -2 so that it is different

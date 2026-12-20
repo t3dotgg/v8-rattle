@@ -4776,7 +4776,7 @@ impl BytecodeGenerator {
     pub unsafe fn GetCode(this: *mut Self, re_data: DirectHandle_RegExpData, flags: Flags) -> DirectHandle_HeapObject {
         Self::Bind(this, &raw mut (*this).backtrack_);
         Self::Backtrack(this);
-        let mut array = DirectHandle_TrustedByteArray::new();
+        let array: DirectHandle_TrustedByteArray;
         if (*v8_flags.p()).regexp_peephole_optimization.to_bool() {
             array = BytecodePeepholeOptimization::OptimizeBytecode(
                 (*this).isolate_,

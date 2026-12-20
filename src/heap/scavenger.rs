@@ -2977,7 +2977,7 @@ impl ScavengerObjectVisitorBase_ScavengerCopiedObjectVisitor_1 {
                 let object = *optional_Tagged_Object::op_deref_const(&raw const optional_object);
                 let mut heap_object = Tagged_HeapObject::new();
                 // Treat weak references as strong.
-                if object.base.GetHeapObject_Tagged_HeapObject_ptr(&raw mut heap_object) {
+                if object.base.GetHeapObject_Tagged_HeapObject_ptr_const(&raw mut heap_object) {
                     ScavengerCopiedObjectVisitor::HandleSlot_CompressedHeapObjectSlot(
                         this as *mut ScavengerCopiedObjectVisitor,
                         host,
@@ -3044,7 +3044,7 @@ impl ScavengerObjectVisitorBase_ScavengerPromotedObjectVisitor_0 {
                 let object = *optional_Tagged_Object::op_deref_const(&raw const optional_object);
                 let mut heap_object = Tagged_HeapObject::new();
                 // Treat weak references as strong.
-                if object.base.GetHeapObject_Tagged_HeapObject_ptr(&raw mut heap_object) {
+                if object.base.GetHeapObject_Tagged_HeapObject_ptr_const(&raw mut heap_object) {
                     ScavengerPromotedObjectVisitor::HandleSlot_CompressedHeapObjectSlot(
                         this as *mut ScavengerPromotedObjectVisitor,
                         host,
@@ -3504,7 +3504,7 @@ impl ScavengerPromotedObjectVisitor {
     ) {
         if Heap::InFromPage_Tagged_HeapObject(target) {
             let result = Scavenger::ScavengeObject_CompressedHeapObjectSlot_0((*this).base.scavenger_, slot, target);
-            let success: bool = slot.op_deref().base.GetHeapObject_Tagged_HeapObject_ptr_const(&raw mut target);
+            slot.op_deref().base.GetHeapObject_Tagged_HeapObject_ptr_const(&raw mut target);
             if result == KEEP_SLOT {
                 // Sweeper is stopped during scavenge, so we can directly
                 // insert into its remembered set here.
@@ -4765,8 +4765,8 @@ impl ScavengerCollector_QuarantinedPageSweeper_JobTask {
                         chunk,
                         page,
                         &raw mut (*(*this).next_page_iterator_.op_arrow()).second,
-                    )
-                };
+                    );
+                }
             } else {
                 let _guard = rt::scoped(MutexGuard::new_Mutex_ref(MutablePage::mutex(page as *mut MutablePage)));
                 let filler_size_on_page: usize = {
@@ -5397,8 +5397,7 @@ impl ScavengerCollector {
                 Some(IsUnscavengedHeapObjectSlot_plain),
             );
         }
-        let mut surviving_new_large_objects_size: usize = 0;
-        {
+        let surviving_new_large_objects_size: usize = {
             let _gc_tracer_scope10 = rt::scoped(GCTracer_Scope::new(
                 Heap::tracer((*this).heap_),
                 GCTracer_Scope::SCAVENGER_SCAVENGE_FINALIZE,
@@ -5419,9 +5418,8 @@ impl ScavengerCollector {
                 Heap::young_external_pointer_space((*this).heap_),
                 Isolate::counters(isolate),
             );
-            surviving_new_large_objects_size =
-                HandleSurvivingNewLargeObjects((*this).heap_, &raw const surviving_new_large_objects);
-        }
+            HandleSurvivingNewLargeObjects((*this).heap_, &raw const surviving_new_large_objects)
+        };
         ScavengerEphemeronProcessor::Process((*this).heap_, ephemeron_table_list);
         if should_handle_weak_objects_weakly {
             ScavengerWeakObjectsProcessor::Process((*this).heap_, js_weak_refs_list, weak_cells_list);
@@ -6278,7 +6276,7 @@ pub unsafe fn RememberedSetEntryNeeded_CompressedHeapObjectSlot(
     slot: CompressedHeapObjectSlot,
 ) -> SlotCallbackResult {
     let mut heap_object = Tagged_HeapObject::new();
-    let is_heap_object: bool = slot.op_deref().base.GetHeapObject_Tagged_HeapObject_ptr_const(&raw mut heap_object);
+    slot.op_deref().base.GetHeapObject_Tagged_HeapObject_ptr_const(&raw mut heap_object);
     let should_keep_slot: bool = Heap::InToPage(heap_object)
         || (Heap::InFromPage_Tagged_HeapObject(heap_object)
             && !BasePage::will_be_promoted(BasePage::FromHeapObject_Isolate_ptr(Heap::isolate(heap), heap_object)));
@@ -6290,7 +6288,7 @@ pub unsafe fn RememberedSetEntryNeeded_FullHeapObjectSlot(
     slot: FullHeapObjectSlot,
 ) -> SlotCallbackResult {
     let mut heap_object = Tagged_HeapObject::new();
-    let is_heap_object: bool = slot.op_deref().base.GetHeapObject_Tagged_HeapObject_ptr_const(&raw mut heap_object);
+    slot.op_deref().base.GetHeapObject_Tagged_HeapObject_ptr_const(&raw mut heap_object);
     let should_keep_slot: bool = Heap::InToPage(heap_object)
         || (Heap::InFromPage_Tagged_HeapObject(heap_object)
             && !BasePage::will_be_promoted(BasePage::FromHeapObject_Isolate_ptr(Heap::isolate(heap), heap_object)));

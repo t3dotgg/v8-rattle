@@ -2933,7 +2933,7 @@ impl Generate {
         {
             let _scope = rt::scoped(FrameScope::new(masm, StackFrame::INTERNAL, SourceLocation::new()));
             if save_new_target {
-                if PointerCompressionIsEnabled() {}
+                PointerCompressionIsEnabled();
                 MacroAssembler::Push_Register(masm, kJavaScriptCallNewTargetRegister);
             }
             MacroAssembler::Push_Register(masm, rax);
@@ -5066,13 +5066,13 @@ impl Generate {
     }
 
     pub unsafe fn CallApiAccessorImpl(masm: *mut MacroAssembler, for_interceptor: bool, for_setter: bool) {
-        let mut name_arg: Register = no_reg;
         let mut value_arg: Register = no_reg;
-        let mut property_callback_info_arg: Register = no_reg;
         let mut callback = CallApiGetterDescriptor::CallbackRegister();
         let scratch: Register = rax;
         let _cmp = CmpEQImpl_Register_ref_Register_ref(callback, CallApiSetterDescriptor::CallbackRegister());
         rt::check!(_cmp, V8_Fatal, c"callback == CallApiSetterDescriptor::CallbackRegister()");
+        let name_arg: Register;
+        let property_callback_info_arg: Register;
         if for_setter {
             // Setter(Local<Name>, Local<Value>, const PropertyCallbackInfo<void>&);
             name_arg = (*kCArgRegs.p())[0];
@@ -5142,8 +5142,8 @@ impl Generate {
             SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_5b856.p() }),
         );
         let api_function_address = callback;
-        let mut thunk_ref = ExternalReference::new();
         let no_thunk_arg: Register = no_reg;
+        let thunk_ref: ExternalReference;
         if for_interceptor {
             if for_setter {
                 thunk_ref = ExternalReference::invoke_named_interceptor_setter_callback();

@@ -66,7 +66,7 @@ impl CancelableTaskManager {
         let _cmp = CmpNEImpl_usize_usize(Self::kInvalidTaskId, id);
         rt::check!(_cmp, V8_Fatal, c"kInvalidTaskId != id");
         let _guard = rt::scoped(MutexGuard::new(&raw mut (*this).mutex_));
-        let removed = unordered_map_usize_Cancelable_ptr::erase(&raw mut (*this).cancelable_tasks_, &raw const id);
+        unordered_map_usize_Cancelable_ptr::erase(&raw mut (*this).cancelable_tasks_, &raw const id);
         ConditionVariable::NotifyOne(&raw mut (*this).cancelable_tasks_barrier_);
     }
 
@@ -215,9 +215,6 @@ impl CancelableTaskManager {
     pub const kInvalidTaskId: usize = 0;
 }
 
-pub static Cancelable_TYPE_INFO: rt::Const<rt::TypeInfo> =
-    rt::Const::new(rt::TypeInfo::new(c"N2v88internal10CancelableE"));
-
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Cancelable_vtable {
@@ -236,7 +233,7 @@ pub struct Cancelable {
 
 pub static Cancelable_VTABLE: rt::Const<(rt::VTable<Cancelable_vtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: Cancelable_TYPE_INFO.p(),
+    type_info: std::ptr::null(),
     slots: Cancelable_vtable {
         destroy: Cancelable::dtor,
         delete: |p0| unsafe {

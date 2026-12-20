@@ -258,24 +258,13 @@ pub unsafe fn __RT_impl_Runtime_BigIntUnaryOp(args: RuntimeArguments, isolate: *
     let x = DirectHandle_BigInt::new_BigInt(RuntimeArguments::at_BigInt(&raw const args, 0));
     let opcode = RuntimeArguments::smi_value_at(&raw const args, 1);
     let op = opcode as Operation;
-    let mut result = MaybeDirectHandle_BigInt::new();
-    match op {
-        operation::kBitwiseNot => {
-            result = BigInt::BitwiseNot(isolate, x);
-        }
-        operation::kNegate => {
-            result = MaybeDirectHandle_BigInt::new_BigInt(BigInt::UnaryMinus(isolate, x));
-        }
-        operation::kIncrement => {
-            result = MaybeDirectHandle_BigInt::new_BigInt_MaybeHandle_BigInt(BigInt::Increment(isolate, x));
-        }
-        operation::kDecrement => {
-            result = MaybeDirectHandle_BigInt::new_BigInt_MaybeHandle_BigInt(BigInt::Decrement(isolate, x));
-        }
-        _ => {
-            rt::fatal!(V8_Fatal, c"unreachable code");
-        }
-    }
+    let result: MaybeDirectHandle_BigInt = match op {
+        operation::kBitwiseNot => BigInt::BitwiseNot(isolate, x),
+        operation::kNegate => MaybeDirectHandle_BigInt::new_BigInt(BigInt::UnaryMinus(isolate, x)),
+        operation::kIncrement => MaybeDirectHandle_BigInt::new_BigInt_MaybeHandle_BigInt(BigInt::Increment(isolate, x)),
+        operation::kDecrement => MaybeDirectHandle_BigInt::new_BigInt_MaybeHandle_BigInt(BigInt::Decrement(isolate, x)),
+        _ => rt::fatal!(V8_Fatal, c"unreachable code"),
+    };
     let mut result__ = DirectHandle_BigInt::new();
     let isolate__ = isolate;
     if !result.To_BigInt(&raw mut result__) {

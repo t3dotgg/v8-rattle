@@ -275,8 +275,6 @@ pub unsafe fn FastFixedDtoa(
         let mut divisor = kFive17;
         let divisor_power: i32 = 17;
         let mut dividend = significand;
-        let mut quotient: u32 = 0;
-        let mut remainder: usize = 0;
         // Let v = f * 2^e with f == significand and e == exponent.
         // Then need q (quotient) and r (remainder) as follows:
         //   v            = q * 10^17       + r
@@ -286,6 +284,8 @@ pub unsafe fn FastFixedDtoa(
         //   f * 2^(e-17) = q * 5^17        + r/2^17
         // else
         //   f  = q * 5^17 * 2^(17-e) + r/2^e
+        let quotient: u32;
+        let remainder: usize;
         if exponent > divisor_power {
             // We only allow exponents of up to 20 and therefore (17 - e) <= 3
             dividend = dividend.wrapping_shl(exponent.wrapping_sub(divisor_power) as u32);

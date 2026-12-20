@@ -22,7 +22,7 @@ impl WriteBarrier {
             return;
         }
         let mut value_object = Tagged_HeapObject::new();
-        if !value.base.base.GetHeapObject_Tagged_HeapObject_ptr(&raw mut value_object) {
+        if !value.base.base.GetHeapObject_Tagged_HeapObject_ptr_const(&raw mut value_object) {
             return;
         }
         Self::CombinedWriteBarrierInternal(

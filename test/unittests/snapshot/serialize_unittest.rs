@@ -1427,23 +1427,23 @@ pub unsafe fn SerializeContext(
         {
             rt::temp!(t_1, UniqueArray_const_u8);
             WritePayload(t_1.p(), SnapshotData::RawData(context_snapshot));
-            UniqueArray_const_u8::op_assign_const_u8(context_blob_out, t_1.live())
-        };
+            UniqueArray_const_u8::op_assign_const_u8(context_blob_out, t_1.live());
+        }
         {
             rt::temp!(t_2, UniqueArray_const_u8);
             WritePayload(t_2.p(), SnapshotData::RawData(startup_snapshot));
-            UniqueArray_const_u8::op_assign_const_u8(startup_blob_out, t_2.live())
-        };
+            UniqueArray_const_u8::op_assign_const_u8(startup_blob_out, t_2.live());
+        }
         {
             rt::temp!(t_3, UniqueArray_const_u8);
             WritePayload(t_3.p(), SnapshotData::RawData(read_only_snapshot));
-            UniqueArray_const_u8::op_assign_const_u8(read_only_blob_out, t_3.live())
-        };
+            UniqueArray_const_u8::op_assign_const_u8(read_only_blob_out, t_3.live());
+        }
         {
             rt::temp!(t_4, UniqueArray_const_u8);
             WritePayload(t_4.p(), SnapshotData::RawData(shared_space_snapshot));
-            UniqueArray_const_u8::op_assign_const_u8(shared_space_blob_out, t_4.live())
-        };
+            UniqueArray_const_u8::op_assign_const_u8(shared_space_blob_out, t_4.live());
+        }
     }
     Isolate::Dispose(v8_isolate);
 }
@@ -1512,11 +1512,11 @@ impl UninitializedSerializeTest_ContextSerializerContext_Test {
             let _isolate_scope = rt::scoped(Isolate_Scope::new(v8_isolate));
             let isolate = v8_isolate as *mut crate::src::execution::isolate::Isolate;
             let _handle_scope = rt::scoped(crate::src::handles::handles::HandleScope::new(isolate));
-            let mut root = DirectHandle_Object::new();
             let global_proxy = DirectHandle_JSGlobalProxy::new_JSGlobalProxy(Factory::NewUninitializedJSGlobalProxy(
                 crate::src::execution::isolate::Isolate::factory(isolate),
                 JSGlobalProxy::SizeWithEmbedderFields(0),
             ));
+            let root: DirectHandle_Object;
             {
                 let mut snapshot_data = SnapshotData::new(Vector_const_u8::new_const_u8_18446744073709551615(
                     UniqueArray_const_u8::as_span(&raw const context_blob),
@@ -1555,7 +1555,7 @@ impl UninitializedSerializeTest_ContextSerializerContext_Test {
                     c"Cast<Context>(root)->global_proxy() == *global_proxy"
                 );
             }
-            let mut root2 = DirectHandle_Object::new();
+            let root2: DirectHandle_Object;
             {
                 let mut snapshot_data = SnapshotData::new(Vector_const_u8::new_const_u8_18446744073709551615(
                     UniqueArray_const_u8::as_span(&raw const context_blob),
@@ -1811,23 +1811,23 @@ pub unsafe fn SerializeCustomContext(
             {
                 rt::temp!(t_1, UniqueArray_const_u8);
                 WritePayload(t_1.p(), SnapshotData::RawData(context_snapshot));
-                UniqueArray_const_u8::op_assign_const_u8(context_blob_out, t_1.live())
-            };
+                UniqueArray_const_u8::op_assign_const_u8(context_blob_out, t_1.live());
+            }
             {
                 rt::temp!(t_2, UniqueArray_const_u8);
                 WritePayload(t_2.p(), SnapshotData::RawData(startup_snapshot));
-                UniqueArray_const_u8::op_assign_const_u8(startup_blob_out, t_2.live())
-            };
+                UniqueArray_const_u8::op_assign_const_u8(startup_blob_out, t_2.live());
+            }
             {
                 rt::temp!(t_3, UniqueArray_const_u8);
                 WritePayload(t_3.p(), SnapshotData::RawData(read_only_snapshot));
-                UniqueArray_const_u8::op_assign_const_u8(read_only_blob_out, t_3.live())
-            };
+                UniqueArray_const_u8::op_assign_const_u8(read_only_blob_out, t_3.live());
+            }
             {
                 rt::temp!(t_4, UniqueArray_const_u8);
                 WritePayload(t_4.p(), SnapshotData::RawData(shared_space_snapshot));
-                UniqueArray_const_u8::op_assign_const_u8(shared_space_blob_out, t_4.live())
-            };
+                UniqueArray_const_u8::op_assign_const_u8(shared_space_blob_out, t_4.live());
+            }
         }
         // At this point, the heap must be in a consistent state and this GC must
         // not crash, even with the live handle to the global environment.
@@ -1900,11 +1900,11 @@ impl UninitializedSerializeTest_ContextSerializerCustomContext_Test {
             let _isolate_scope = rt::scoped(Isolate_Scope::new(v8_isolate));
             let isolate = v8_isolate as *mut crate::src::execution::isolate::Isolate;
             let _handle_scope = rt::scoped(crate::src::handles::handles::HandleScope::new(isolate));
-            let mut root = DirectHandle_Object::new();
             let global_proxy = Factory::NewUninitializedJSGlobalProxy(
                 crate::src::execution::isolate::Isolate::factory(isolate),
                 JSGlobalProxy::SizeWithEmbedderFields(0),
             );
+            let root: DirectHandle_Object;
             {
                 let mut snapshot_data = SnapshotData::new(Vector_const_u8::new_const_u8_18446744073709551615(
                     UniqueArray_const_u8::as_span(&raw const context_blob),
@@ -3493,8 +3493,7 @@ pub unsafe fn TypedArrayTestHelper(
     FlagScope_bool::ctor(allow_natives_syntax, &raw mut (*v8_flags.p()).allow_natives_syntax, true);
     let _allow_natives_syntax = rt::guard(allow_natives_syntax);
     DisableEmbeddedBlobRefcounting();
-    let mut blob = rt::room!(StartupData);
-    {
+    let blob: StartupData = {
         rt::local!(testing_params, SnapshotCreatorParams);
         SnapshotCreatorParams::ctor(testing_params, std::ptr::null::<isize>(), std::ptr::null::<StartupData>());
         let _testing_params = rt::guard(testing_params);
@@ -3533,8 +3532,8 @@ pub unsafe fn TypedArrayTestHelper(
                 crate::include::v8_snapshot::SerializeAPIWrapperCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
             );
         }
-        blob = SnapshotCreator::CreateBlob(creator, snapshot_creator_function_code_handling::kClear);
-    }
+        SnapshotCreator::CreateBlob(creator, snapshot_creator_function_code_handling::kClear)
+    };
     rt::local!(create_params, Isolate_CreateParams);
     Isolate_CreateParams::ctor(create_params);
     let _create_params = rt::guard(create_params);
@@ -3764,9 +3763,8 @@ impl UninitializedSerializeTest_CustomSnapshotDataBlobWithDeferredOffHeapTypedAr
             },
         );
         let _expectations = rt::guard(expectations);
-        let mut blob = rt::room!(StartupData);
         DisableEmbeddedBlobRefcounting();
-        {
+        let blob: StartupData = {
             rt::local!(testing_params, SnapshotCreatorParams);
             SnapshotCreatorParams::ctor(testing_params, std::ptr::null::<isize>(), std::ptr::null::<StartupData>());
             let _testing_params = rt::guard(testing_params);
@@ -3850,8 +3848,8 @@ impl UninitializedSerializeTest_CustomSnapshotDataBlobWithDeferredOffHeapTypedAr
                     ),
                 );
             }
-            blob = SnapshotCreator::CreateBlob(creator, snapshot_creator_function_code_handling::kClear);
-        }
+            SnapshotCreator::CreateBlob(creator, snapshot_creator_function_code_handling::kClear)
+        };
         rt::local!(create_params, Isolate_CreateParams);
         Isolate_CreateParams::ctor(create_params);
         let _create_params = rt::guard(create_params);
@@ -4695,8 +4693,7 @@ impl UninitializedSerializeTest_CustomSnapshotDataBlobDetachedArrayBuffer_Test {
         FlagScope_bool::ctor(allow_natives_syntax, &raw mut (*v8_flags.p()).allow_natives_syntax, true);
         let _allow_natives_syntax = rt::guard(allow_natives_syntax);
         DisableEmbeddedBlobRefcounting();
-        let mut blob = rt::room!(StartupData);
-        {
+        let blob: StartupData = {
             rt::local!(testing_params, SnapshotCreatorParams);
             SnapshotCreatorParams::ctor(testing_params, std::ptr::null::<isize>(), std::ptr::null::<StartupData>());
             let _testing_params = rt::guard(testing_params);
@@ -4738,8 +4735,8 @@ impl UninitializedSerializeTest_CustomSnapshotDataBlobDetachedArrayBuffer_Test {
                     ),
                 );
             }
-            blob = SnapshotCreator::CreateBlob(creator, snapshot_creator_function_code_handling::kClear);
-        }
+            SnapshotCreator::CreateBlob(creator, snapshot_creator_function_code_handling::kClear)
+        };
         rt::local!(create_params, Isolate_CreateParams);
         Isolate_CreateParams::ctor(create_params);
         let _create_params = rt::guard(create_params);
@@ -4939,8 +4936,7 @@ impl UninitializedSerializeTest_CustomSnapshotDataBlobOnOrOffHeapTypedArray_Test
         FlagScope_bool::ctor(allow_natives_syntax, &raw mut (*v8_flags.p()).allow_natives_syntax, true);
         let _allow_natives_syntax = rt::guard(allow_natives_syntax);
         DisableEmbeddedBlobRefcounting();
-        let mut blob = rt::room!(StartupData);
-        {
+        let blob: StartupData = {
             rt::local!(testing_params, SnapshotCreatorParams);
             SnapshotCreatorParams::ctor(testing_params, std::ptr::null::<isize>(), std::ptr::null::<StartupData>());
             let _testing_params = rt::guard(testing_params);
@@ -4988,8 +4984,8 @@ impl UninitializedSerializeTest_CustomSnapshotDataBlobOnOrOffHeapTypedArray_Test
                     ),
                 );
             }
-            blob = SnapshotCreator::CreateBlob(creator, snapshot_creator_function_code_handling::kClear);
-        }
+            SnapshotCreator::CreateBlob(creator, snapshot_creator_function_code_handling::kClear)
+        };
         rt::local!(create_params, Isolate_CreateParams);
         Isolate_CreateParams::ctor(create_params);
         let _create_params = rt::guard(create_params);
@@ -5146,8 +5142,7 @@ impl UninitializedSerializeTest_CustomSnapshotDataBlobTypedArrayNoEmbedderFieldC
         FlagScope_bool::ctor(allow_natives_syntax, &raw mut (*v8_flags.p()).allow_natives_syntax, true);
         let _allow_natives_syntax = rt::guard(allow_natives_syntax);
         DisableEmbeddedBlobRefcounting();
-        let mut blob = rt::room!(StartupData);
-        {
+        let blob: StartupData = {
             rt::local!(testing_params, SnapshotCreatorParams);
             SnapshotCreatorParams::ctor(testing_params, std::ptr::null::<isize>(), std::ptr::null::<StartupData>());
             let _testing_params = rt::guard(testing_params);
@@ -5185,8 +5180,8 @@ impl UninitializedSerializeTest_CustomSnapshotDataBlobTypedArrayNoEmbedderFieldC
                     ),
                 );
             }
-            blob = SnapshotCreator::CreateBlob(creator, snapshot_creator_function_code_handling::kClear);
-        }
+            SnapshotCreator::CreateBlob(creator, snapshot_creator_function_code_handling::kClear)
+        };
         rt::local!(create_params, Isolate_CreateParams);
         Isolate_CreateParams::ctor(create_params);
         let _create_params = rt::guard(create_params);
@@ -7255,20 +7250,19 @@ pub unsafe fn TestCodeSerializerOnePlusOneImpl(
         script_compiler_in_memory_cache_result::kMiss,
     );
     let builtins_count = CountBuiltins(isolate);
-    let mut copy = DirectHandle_SharedFunctionInfo::new();
-    {
+    let copy: DirectHandle_SharedFunctionInfo = {
         rt::local!(no_compile_expected, DisallowCompilation);
         DisallowCompilation::ctor_Isolate_ptr(no_compile_expected, isolate);
         let _no_compile_expected = rt::guard(no_compile_expected);
-        copy = CompileScript(
+        CompileScript(
             isolate,
             copy_source,
             &raw const default_script_details,
             cache,
             ScriptCompiler::kConsumeCodeCache,
             script_compiler_in_memory_cache_result::kMiss,
-        );
-    }
+        )
+    };
     let _cmp = CmpNEImpl_e774(orig.op_deref(), copy.op_deref());
     rt::check!(_cmp, V8_Fatal, c"*orig != *copy");
     rt::check!(
@@ -8170,20 +8164,19 @@ impl SerializeTest_CodeSerializerPromotedToCompilationCache_Test {
             ScriptCompiler::kNoCompileOptions,
             script_compiler_in_memory_cache_result::kMiss,
         );
-        let mut copy = DirectHandle_SharedFunctionInfo::new();
-        {
+        let copy: DirectHandle_SharedFunctionInfo = {
             rt::local!(no_compile_expected, DisallowCompilation);
             DisallowCompilation::ctor_Isolate_ptr(no_compile_expected, isolate);
             let _no_compile_expected = rt::guard(no_compile_expected);
-            copy = CompileScript(
+            CompileScript(
                 isolate,
                 src,
                 &raw const default_script_details,
                 cache,
                 ScriptCompiler::kConsumeCodeCache,
                 script_compiler_in_memory_cache_result::kHit,
-            );
-        }
+            )
+        };
         let mut script_details = ScriptDetails::new_Handle_Object(
             Handle_Object::new_String_(src),
             ScriptOriginOptions::new_bool(false, false, false, false),
@@ -8631,8 +8624,8 @@ impl SerializeTest_CompileFunctionCompilationCache_Test {
             );
             i = i.wrapping_add(1);
         }
-        let mut sfi = DirectHandle_SharedFunctionInfo::new();
-        let mut cache = std::ptr::null_mut::<ScriptCompiler_CachedData>();
+        let sfi: DirectHandle_SharedFunctionInfo;
+        let cache: *mut ScriptCompiler_CachedData;
         {
             let mut script_source = ScriptCompiler_Source::new_Local_String__ScriptOrigin_ref_CachedData_ptr_C(
                 src,
@@ -8961,8 +8954,8 @@ impl SerializeTest_CompileFunctionCompilationCache_Test {
             c"lookup_result.script().is_null() && lookup_result.toplevel_sfi().is_null()"
         );
         // Compile the function again with different options.
-        let mut other_sfi = DirectHandle_SharedFunctionInfo::new();
-        let mut other_sym = Local_Symbol::new();
+        let other_sfi: DirectHandle_SharedFunctionInfo;
+        let other_sym: Local_Symbol;
         {
             let other_options = PrimitiveArray::New(isolate, 1);
             other_sym = Symbol::New(isolate, v8_str(isolate, c"hdo2".as_ptr()));
@@ -9248,20 +9241,19 @@ impl SerializeTest_CodeSerializerInternalizedString_Test {
         );
         rt::check!(IsInternalizedString(orig_result.op_deref()), V8_Fatal, c"IsInternalizedString(*orig_result)");
         let builtins_count = CountBuiltins(isolate);
-        let mut copy = DirectHandle_SharedFunctionInfo::new();
-        {
+        let copy: DirectHandle_SharedFunctionInfo = {
             rt::local!(no_compile_expected, DisallowCompilation);
             DisallowCompilation::ctor_Isolate_ptr(no_compile_expected, isolate);
             let _no_compile_expected = rt::guard(no_compile_expected);
-            copy = CompileScript(
+            CompileScript(
                 isolate,
                 copy_source,
                 &ScriptDetails::new(),
                 cached_data,
                 ScriptCompiler::kConsumeCodeCache,
                 script_compiler_in_memory_cache_result::kMiss,
-            );
-        }
+            )
+        };
         let _cmp = CmpNEImpl_e774(orig.op_deref(), copy.op_deref());
         rt::check!(_cmp, V8_Fatal, c"*orig != *copy");
         rt::check!(
@@ -9469,20 +9461,19 @@ impl SerializeTest_CodeSerializerLargeCodeObject_Test {
             script_compiler_in_memory_cache_result::kMiss,
         );
         rt::check!(Heap::InSpace(crate::src::execution::isolate::Isolate::heap(isolate), SharedFunctionInfo::abstract_code(orig.op_arrow().op_arrow().op_arrow(), isolate).base, LO_SPACE) || Heap::InSpace(crate::src::execution::isolate::Isolate::heap(isolate), SharedFunctionInfo::abstract_code(orig.op_arrow().op_arrow().op_arrow(), isolate).base, TRUSTED_LO_SPACE), V8_Fatal, c"isolate->heap()->InSpace(orig->abstract_code(isolate), LO_SPACE) || isolate->heap()->InSpace(orig->abstract_code(isolate), TRUSTED_LO_SPACE)");
-        let mut copy = DirectHandle_SharedFunctionInfo::new();
-        {
+        let copy: DirectHandle_SharedFunctionInfo = {
             rt::local!(no_compile_expected, DisallowCompilation);
             DisallowCompilation::ctor_Isolate_ptr(no_compile_expected, isolate);
             let _no_compile_expected = rt::guard(no_compile_expected);
-            copy = CompileScript(
+            CompileScript(
                 isolate,
                 source_str,
                 &ScriptDetails::new(),
                 cache,
                 ScriptCompiler::kConsumeCodeCache,
                 script_compiler_in_memory_cache_result::kMiss,
-            );
-        }
+            )
+        };
         let _cmp = CmpNEImpl_e774(orig.op_deref(), copy.op_deref());
         rt::check!(_cmp, V8_Fatal, c"*orig != *copy");
         let copy_fun: DirectHandle_JSFunction = {
@@ -9660,8 +9651,8 @@ impl SerializeTest_CodeSerializerLargeCodeObjectWithIncrementalMarking_Test {
         )
         .ToHandleChecked();
         // Create a string on an evacuation candidate in old space.
-        let mut moving_object = DirectHandle_String_::new();
-        let mut ec_page = std::ptr::null_mut::<NormalPage>();
+        let moving_object: DirectHandle_String_;
+        let ec_page: *mut NormalPage;
         {
             let _always_allocate = rt::scoped(AlwaysAllocateScopeForTesting::new(heap));
             TestWithHeapInternals::SimulateFullSpace(Heap::old_space(heap) as *mut PagedSpace);
@@ -9702,20 +9693,19 @@ impl SerializeTest_CodeSerializerLargeCodeObjectWithIncrementalMarking_Test {
             V8_Fatal,
             c"MarkCompactCollector::IsOnEvacuationCandidate(*moving_object)"
         );
-        let mut copy = DirectHandle_SharedFunctionInfo::new();
-        {
+        let copy: DirectHandle_SharedFunctionInfo = {
             rt::local!(no_compile_expected, DisallowCompilation);
             DisallowCompilation::ctor_Isolate_ptr(no_compile_expected, isolate);
             let _no_compile_expected = rt::guard(no_compile_expected);
-            copy = CompileScript(
+            CompileScript(
                 isolate,
                 source_str,
                 &ScriptDetails::new(),
                 cache,
                 ScriptCompiler::kConsumeCodeCache,
                 script_compiler_in_memory_cache_result::kMiss,
-            );
-        }
+            )
+        };
         let _cmp = CmpNEImpl_e774(orig.op_deref(), copy.op_deref());
         rt::check!(_cmp, V8_Fatal, c"*orig != *copy");
         // We should have missed a write barrier. Complete incremental marking
@@ -9904,20 +9894,19 @@ impl SerializeTest_CodeSerializerLargeStrings_Test {
             ScriptCompiler::kNoCompileOptions,
             script_compiler_in_memory_cache_result::kMiss,
         );
-        let mut copy = DirectHandle_SharedFunctionInfo::new();
-        {
+        let copy: DirectHandle_SharedFunctionInfo = {
             rt::local!(no_compile_expected, DisallowCompilation);
             DisallowCompilation::ctor_Isolate_ptr(no_compile_expected, isolate);
             let _no_compile_expected = rt::guard(no_compile_expected);
-            copy = CompileScript(
+            CompileScript(
                 isolate,
                 source_str,
                 &ScriptDetails::new(),
                 cache,
                 ScriptCompiler::kConsumeCodeCache,
                 script_compiler_in_memory_cache_result::kMiss,
-            );
-        }
+            )
+        };
         let _cmp = CmpNEImpl_e774(orig.op_deref(), copy.op_deref());
         rt::check!(_cmp, V8_Fatal, c"*orig != *copy");
         let copy_fun: DirectHandle_JSFunction = {
@@ -10172,20 +10161,19 @@ impl SerializeTest_CodeSerializerThreeBigStrings_Test {
             ScriptCompiler::kNoCompileOptions,
             script_compiler_in_memory_cache_result::kMiss,
         );
-        let mut copy = DirectHandle_SharedFunctionInfo::new();
-        {
+        let copy: DirectHandle_SharedFunctionInfo = {
             rt::local!(no_compile_expected, DisallowCompilation);
             DisallowCompilation::ctor_Isolate_ptr(no_compile_expected, isolate);
             let _no_compile_expected = rt::guard(no_compile_expected);
-            copy = CompileScript(
+            CompileScript(
                 isolate,
                 source_str,
                 &ScriptDetails::new(),
                 cache,
                 ScriptCompiler::kConsumeCodeCache,
                 script_compiler_in_memory_cache_result::kMiss,
-            );
-        }
+            )
+        };
         let _cmp = CmpNEImpl_e774(orig.op_deref(), copy.op_deref());
         rt::check!(_cmp, V8_Fatal, c"*orig != *copy");
         let copy_fun: DirectHandle_JSFunction = {
@@ -10693,20 +10681,19 @@ impl SerializeTest_CodeSerializerExternalString_Test {
             ScriptCompiler::kNoCompileOptions,
             script_compiler_in_memory_cache_result::kMiss,
         );
-        let mut copy = DirectHandle_SharedFunctionInfo::new();
-        {
+        let copy: DirectHandle_SharedFunctionInfo = {
             rt::local!(no_compile_expected, DisallowCompilation);
             DisallowCompilation::ctor_Isolate_ptr(no_compile_expected, isolate);
             let _no_compile_expected = rt::guard(no_compile_expected);
-            copy = CompileScript(
+            CompileScript(
                 isolate,
                 source_string,
                 &ScriptDetails::new(),
                 cache,
                 ScriptCompiler::kConsumeCodeCache,
                 script_compiler_in_memory_cache_result::kMiss,
-            );
-        }
+            )
+        };
         let _cmp = CmpNEImpl_e774(orig.op_deref(), copy.op_deref());
         rt::check!(_cmp, V8_Fatal, c"*orig != *copy");
         let copy_fun: DirectHandle_JSFunction = {
@@ -11110,9 +11097,8 @@ impl UninitializedSerializeTest_CodeSerializerExternalStringRoundTrip_Test {
         let _create_params = rt::guard(create_params);
         (*create_params).array_buffer_allocator = array_buffer_allocator();
         (*create_params).external_references = external_code_cache_references.p() as *const isize;
-        let mut cache = std::ptr::null_mut::<ScriptCompiler_CachedData>();
         let isolate1 = Isolate::New(create_params);
-        {
+        let cache: *mut ScriptCompiler_CachedData = {
             let _isolate_scope = rt::scoped(Isolate_Scope::new(isolate1));
             let _scope = rt::scoped(HandleScope::new(isolate1));
             let context = Context::New(
@@ -11166,8 +11152,8 @@ impl UninitializedSerializeTest_CodeSerializerExternalStringRoundTrip_Test {
                 ScriptCompiler::kEagerCompile,
                 ScriptCompiler::kNoCacheNoReason,
             ));
-            cache = ScriptCompiler::CreateCodeCache(script);
-        }
+            ScriptCompiler::CreateCodeCache(script)
+        };
         Isolate::Dispose(isolate1);
         let isolate2 = Isolate::New(create_params);
         {
@@ -11422,20 +11408,19 @@ impl SerializeTest_CodeSerializerLargeExternalString_Test {
             ScriptCompiler::kNoCompileOptions,
             script_compiler_in_memory_cache_result::kMiss,
         );
-        let mut copy = DirectHandle_SharedFunctionInfo::new();
-        {
+        let copy: DirectHandle_SharedFunctionInfo = {
             rt::local!(no_compile_expected, DisallowCompilation);
             DisallowCompilation::ctor_Isolate_ptr(no_compile_expected, isolate);
             let _no_compile_expected = rt::guard(no_compile_expected);
-            copy = CompileScript(
+            CompileScript(
                 isolate,
                 source_str,
                 &ScriptDetails::new(),
                 cache,
                 ScriptCompiler::kConsumeCodeCache,
                 script_compiler_in_memory_cache_result::kMiss,
-            );
-        }
+            )
+        };
         let _cmp = CmpNEImpl_e774(orig.op_deref(), copy.op_deref());
         rt::check!(_cmp, V8_Fatal, c"*orig != *copy");
         let copy_fun: DirectHandle_JSFunction = {
@@ -11621,12 +11606,11 @@ impl SerializeTest_CodeSerializerExternalScriptName_Test {
             ScriptCompiler::kNoCompileOptions,
             script_compiler_in_memory_cache_result::kMiss,
         );
-        let mut copy = DirectHandle_SharedFunctionInfo::new();
-        {
+        let copy: DirectHandle_SharedFunctionInfo = {
             rt::local!(no_compile_expected, DisallowCompilation);
             DisallowCompilation::ctor_Isolate_ptr(no_compile_expected, isolate);
             let _no_compile_expected = rt::guard(no_compile_expected);
-            copy = CompileScript(
+            CompileScript(
                 isolate,
                 source_string,
                 &ScriptDetails::new_Handle_Object(
@@ -11636,8 +11620,8 @@ impl SerializeTest_CodeSerializerExternalScriptName_Test {
                 cache,
                 ScriptCompiler::kConsumeCodeCache,
                 script_compiler_in_memory_cache_result::kMiss,
-            );
-        }
+            )
+        };
         let _cmp = CmpNEImpl_e774(orig.op_deref(), copy.op_deref());
         rt::check!(_cmp, V8_Fatal, c"*orig != *copy");
         let copy_fun: DirectHandle_JSFunction = {
@@ -11796,18 +11780,11 @@ pub unsafe fn CompileRunAndProduceCache_Isolate_ptr(
             std::ptr::null_mut::<ScriptCompiler_ConsumeCodeCacheTask>(),
         );
         let _source = rt::guard(&raw mut source);
-        let mut options: ScriptCompiler_CompileOptions = 0;
-        match cacheType {
-            kEager => {
-                options = ScriptCompiler::kEagerCompile;
-            }
-            kLazy | kAfterExecute => {
-                options = ScriptCompiler::kNoCompileOptions;
-            }
-            _ => {
-                rt::fatal!(V8_Fatal, c"unreachable code");
-            }
-        }
+        let options: ScriptCompiler_CompileOptions = match cacheType {
+            kEager => ScriptCompiler::kEagerCompile,
+            kLazy | kAfterExecute => ScriptCompiler::kNoCompileOptions,
+            _ => rt::fatal!(V8_Fatal, c"unreachable code"),
+        };
         let script = MaybeLocal_UnboundScript::ToLocalChecked(&mut ScriptCompiler::CompileUnboundScript(
             isolate,
             &raw mut source,
@@ -11947,21 +11924,20 @@ impl UninitializedSerializeTest_CodeSerializerIsolates_Test {
                 std::ptr::null_mut::<ScriptCompiler_ConsumeCodeCacheTask>(),
             );
             let _source = rt::guard(&raw mut source);
-            let mut script = Local_UnboundScript::new();
-            {
+            let script: Local_UnboundScript = {
                 rt::local!(no_compile, DisallowCompilation);
                 DisallowCompilation::ctor_Isolate_ptr(
                     no_compile,
                     isolate2 as *mut crate::src::execution::isolate::Isolate,
                 );
                 let _no_compile = rt::guard(no_compile);
-                script = MaybeLocal_UnboundScript::ToLocalChecked(&mut ScriptCompiler::CompileUnboundScript(
+                MaybeLocal_UnboundScript::ToLocalChecked(&mut ScriptCompiler::CompileUnboundScript(
                     isolate2,
                     &raw mut source,
                     ScriptCompiler::kConsumeCodeCache,
                     ScriptCompiler::kNoCacheNoReason,
-                ));
-            }
+                ))
+            };
             rt::check!(!(*cache).rejected, V8_Fatal, c"!cache->rejected");
             let result = MaybeLocal_Value::ToLocalChecked(&mut Script::Run(
                 v8_Local_Script_c65f6::op_arrow(&UnboundScript::BindToCurrentContext(Local_UnboundScript::op_arrow(
@@ -12124,21 +12100,20 @@ impl UninitializedSerializeTest_CodeSerializerIsolatesEager_Test {
                 std::ptr::null_mut::<ScriptCompiler_ConsumeCodeCacheTask>(),
             );
             let _source = rt::guard(&raw mut source);
-            let mut script = Local_UnboundScript::new();
-            {
+            let script: Local_UnboundScript = {
                 rt::local!(no_compile, DisallowCompilation);
                 DisallowCompilation::ctor_Isolate_ptr(
                     no_compile,
                     isolate2 as *mut crate::src::execution::isolate::Isolate,
                 );
                 let _no_compile = rt::guard(no_compile);
-                script = MaybeLocal_UnboundScript::ToLocalChecked(&mut ScriptCompiler::CompileUnboundScript(
+                MaybeLocal_UnboundScript::ToLocalChecked(&mut ScriptCompiler::CompileUnboundScript(
                     isolate2,
                     &raw mut source,
                     ScriptCompiler::kConsumeCodeCache,
                     ScriptCompiler::kNoCacheNoReason,
-                ));
-            }
+                ))
+            };
             rt::check!(!(*cache).rejected, V8_Fatal, c"!cache->rejected");
             let result = MaybeLocal_Value::ToLocalChecked(&mut Script::Run(
                 v8_Local_Script_c65f6::op_arrow(&UnboundScript::BindToCurrentContext(Local_UnboundScript::op_arrow(
@@ -12300,18 +12275,17 @@ impl UninitializedSerializeTest_CodeSerializerAfterExecute_Test {
                 std::ptr::null_mut::<ScriptCompiler_ConsumeCodeCacheTask>(),
             );
             let _source = rt::guard(&raw mut source);
-            let mut script = Local_UnboundScript::new();
-            {
+            let script: Local_UnboundScript = {
                 rt::local!(no_compile_expected, DisallowCompilation);
                 DisallowCompilation::ctor_Isolate_ptr(no_compile_expected, i_isolate2);
                 let _no_compile_expected = rt::guard(no_compile_expected);
-                script = MaybeLocal_UnboundScript::ToLocalChecked(&mut ScriptCompiler::CompileUnboundScript(
+                MaybeLocal_UnboundScript::ToLocalChecked(&mut ScriptCompiler::CompileUnboundScript(
                     isolate2,
                     &raw mut source,
                     ScriptCompiler::kConsumeCodeCache,
                     ScriptCompiler::kNoCacheNoReason,
-                ));
-            }
+                ))
+            };
             rt::check!(!(*cache).rejected, V8_Fatal, c"!cache->rejected");
             let sfi =
                 Utils::OpenDirectHandle_UnboundScript_ptr(Local_UnboundScript::op_deref(&raw const script), false);
@@ -12501,13 +12475,13 @@ impl UninitializedSerializeTest_CodeSerializerEmptyContextDependency_Test {
                 std::ptr::null_mut::<ScriptCompiler_ConsumeCodeCacheTask>(),
             );
             let _source = rt::guard(&raw mut source);
-            let mut script = Local_UnboundScript::new();
-            script = MaybeLocal_UnboundScript::ToLocalChecked(&mut ScriptCompiler::CompileUnboundScript(
-                isolate2,
-                &raw mut source,
-                ScriptCompiler::kConsumeCodeCache,
-                ScriptCompiler::kNoCacheNoReason,
-            ));
+            let script: Local_UnboundScript =
+                MaybeLocal_UnboundScript::ToLocalChecked(&mut ScriptCompiler::CompileUnboundScript(
+                    isolate2,
+                    &raw mut source,
+                    ScriptCompiler::kConsumeCodeCache,
+                    ScriptCompiler::kNoCacheNoReason,
+                ));
             rt::check!(!(*cache).rejected, V8_Fatal, c"!cache->rejected");
             let sfi =
                 Utils::OpenDirectHandle_UnboundScript_ptr(Local_UnboundScript::op_deref(&raw const script), false);
@@ -14224,12 +14198,12 @@ impl UninitializedSerializeTest_CodeSerializerWithHarmonyScoping_Test {
         let source1: *const i8 = c"'use strict'; let x = 'X'".as_ptr();
         let source2: *const i8 = c"'use strict'; let y = 'Y'".as_ptr();
         let source3: *const i8 = c"'use strict'; x + y".as_ptr();
-        let mut cache = std::ptr::null_mut::<ScriptCompiler_CachedData>();
         rt::local!(create_params, Isolate_CreateParams);
         Isolate_CreateParams::ctor(create_params);
         let _create_params = rt::guard(create_params);
         (*create_params).array_buffer_allocator = array_buffer_allocator();
         let isolate1 = Isolate::New(create_params);
+        let cache: *mut ScriptCompiler_CachedData;
         {
             let _iscope = rt::scoped(Isolate_Scope::new(isolate1));
             let _scope = rt::scoped(HandleScope::new(isolate1));
@@ -14273,7 +14247,7 @@ impl UninitializedSerializeTest_CodeSerializerWithHarmonyScoping_Test {
                 std::ptr::null_mut::<ScriptCompiler_ConsumeCodeCacheTask>(),
             );
             let _source = rt::guard(&raw mut source);
-            let mut script = MaybeLocal_UnboundScript::ToLocalChecked(&mut ScriptCompiler::CompileUnboundScript(
+            let script = MaybeLocal_UnboundScript::ToLocalChecked(&mut ScriptCompiler::CompileUnboundScript(
                 isolate1,
                 &raw mut source,
                 ScriptCompiler::kNoCompileOptions,
@@ -14347,21 +14321,20 @@ impl UninitializedSerializeTest_CodeSerializerWithHarmonyScoping_Test {
                 std::ptr::null_mut::<ScriptCompiler_ConsumeCodeCacheTask>(),
             );
             let _source_2 = rt::guard(&raw mut source);
-            let mut script = Local_UnboundScript::new();
-            {
+            let script: Local_UnboundScript = {
                 rt::local!(no_compile, DisallowCompilation);
                 DisallowCompilation::ctor_Isolate_ptr(
                     no_compile,
                     isolate2 as *mut crate::src::execution::isolate::Isolate,
                 );
                 let _no_compile = rt::guard(no_compile);
-                script = MaybeLocal_UnboundScript::ToLocalChecked(&mut ScriptCompiler::CompileUnboundScript(
+                MaybeLocal_UnboundScript::ToLocalChecked(&mut ScriptCompiler::CompileUnboundScript(
                     isolate2,
                     &raw mut source,
                     ScriptCompiler::kConsumeCodeCache,
                     ScriptCompiler::kNoCacheNoReason,
-                ));
-            }
+                ))
+            };
             let result = MaybeLocal_Value::ToLocalChecked(&mut Script::Run(
                 v8_Local_Script_c65f6::op_arrow(&UnboundScript::BindToCurrentContext(Local_UnboundScript::op_arrow(
                     &raw const script,
@@ -14594,8 +14567,7 @@ pub unsafe fn CodeSerializerMergeDeserializedScript(
         allocation_type::kYoung,
     );
     let mut cached_data: *mut AlignedCachedData = std::ptr::null_mut::<AlignedCachedData>();
-    let mut script = DirectHandle_Script::new();
-    {
+    let script: DirectHandle_Script = {
         let mut first_compilation_scope = crate::src::handles::handles::HandleScope::new(isolate);
         let _first_compilation_scope = rt::guard(&raw mut first_compilation_scope);
         let shared = CompileScriptAndProduceCache(
@@ -14614,12 +14586,11 @@ pub unsafe fn CodeSerializerMergeDeserializedScript(
             ),
             isolate,
         );
-        script =
-            DirectHandle_Script::new_Script(crate::src::handles::handles::HandleScope::CloseAndEscape_Script_Handle(
-                &raw mut first_compilation_scope,
-                local_script,
-            ));
-    }
+        DirectHandle_Script::new_Script(crate::src::handles::handles::HandleScope::CloseAndEscape_Script_Handle(
+            &raw mut first_compilation_scope,
+            local_script,
+        ))
+    };
     let mut retained_toplevel_sfi = DirectHandle_HeapObject::new();
     if retain_toplevel_sfi {
         retained_toplevel_sfi = direct_handle_HeapObject(
@@ -15507,8 +15478,7 @@ pub static UninitializedSerializeTest_SnapshotCreatorMultipleContexts_Test_VTABL
 impl UninitializedSerializeTest_SnapshotCreatorMultipleContexts_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         DisableEmbeddedBlobRefcounting();
-        let mut blob = rt::room!(StartupData);
-        {
+        let blob: StartupData = {
             rt::local!(testing_params, SnapshotCreatorParams);
             SnapshotCreatorParams::ctor(testing_params, std::ptr::null::<isize>(), std::ptr::null::<StartupData>());
             let _testing_params = rt::guard(testing_params);
@@ -15610,8 +15580,8 @@ impl UninitializedSerializeTest_SnapshotCreatorMultipleContexts_Test {
                 );
                 rt::check!(_cmp, V8_Fatal, c"1u == creator.AddContext(context)");
             }
-            blob = SnapshotCreator::CreateBlob(creator, snapshot_creator_function_code_handling::kClear);
-        }
+            SnapshotCreator::CreateBlob(creator, snapshot_creator_function_code_handling::kClear)
+        };
         rt::local!(params, Isolate_CreateParams);
         Isolate_CreateParams::ctor(params);
         let _params = rt::guard(params);
@@ -15960,8 +15930,8 @@ impl UninitializedSerializeTest_SnapshotCreatorExternalReferences_Test {
         SerializerOneByteResource::reset_dispose_count(serializable_one_byte_resource.p());
         SerializerTwoByteResource::reset_dispose_count(serializable_two_byte_resource.p());
         DisableEmbeddedBlobRefcounting();
-        let mut blob = rt::room!(StartupData);
-        let mut my_context_embedder_field_index: u32 = 0;
+        let blob: StartupData;
+        let my_context_embedder_field_index: u32;
         {
             rt::local!(testing_params, SnapshotCreatorParams);
             SnapshotCreatorParams::ctor(
@@ -16323,8 +16293,7 @@ impl UninitializedSerializeTest_SnapshotCreatorInternalizedExternalString_Test {
                 SerializerOneByteResource::new(c"internalized".as_ptr(), 12);
             UninitializedSerializeTest_SnapshotCreatorInternalizedExternalString_Test_TestBody_resource_guard.end();
         }
-        let mut blob = rt::room!(StartupData);
-        {
+        let blob: StartupData = {
             rt::local!(testing_params, SnapshotCreatorParams);
             SnapshotCreatorParams::ctor(
                 testing_params,
@@ -16399,8 +16368,8 @@ impl UninitializedSerializeTest_SnapshotCreatorInternalizedExternalString_Test {
                     ),
                 );
             }
-            blob = SnapshotCreator::CreateBlob(creator, snapshot_creator_function_code_handling::kClear);
-        }
+            SnapshotCreator::CreateBlob(creator, snapshot_creator_function_code_handling::kClear)
+        };
         {
             rt::local!(params, Isolate_CreateParams);
             Isolate_CreateParams::ctor(params);
@@ -16566,8 +16535,7 @@ pub static UninitializedSerializeTest_SnapshotCreatorShortExternalReferences_Tes
 impl UninitializedSerializeTest_SnapshotCreatorShortExternalReferences_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         DisableEmbeddedBlobRefcounting();
-        let mut blob = rt::room!(StartupData);
-        {
+        let blob: StartupData = {
             rt::local!(testing_params, SnapshotCreatorParams);
             SnapshotCreatorParams::ctor(
                 testing_params,
@@ -16639,8 +16607,8 @@ impl UninitializedSerializeTest_SnapshotCreatorShortExternalReferences_Test {
                     ),
                 );
             }
-            blob = SnapshotCreator::CreateBlob(creator, snapshot_creator_function_code_handling::kClear);
-        }
+            SnapshotCreator::CreateBlob(creator, snapshot_creator_function_code_handling::kClear)
+        };
         // Deserialize with an incomplete list of external references.
         {
             rt::local!(params, Isolate_CreateParams);
@@ -18017,7 +17985,7 @@ impl UninitializedSerializeTest_SnapshotCreatorUnknownExternalReferences_Test {
 pub unsafe fn TestSnapshotCreatorTemplates(promote_templates_to_read_only: bool) {
     *serialized_static_field.p() = 314;
     DisableEmbeddedBlobRefcounting();
-    let mut blob = rt::room!(StartupData);
+    let blob: StartupData;
     {
         let a1: *mut InternalFieldData = rt::new_at(
             rt::operator_new(size_of::<InternalFieldData>()) as *mut InternalFieldData,
@@ -18855,78 +18823,250 @@ impl UninitializedSerializeTest_SerializeContextData_Test {
             Some(DeserializeContextData_plain),
             deserialize_context_data_data.p() as *mut rt::c_void,
         );
-        {
-            let mut blob = rt::room!(StartupData);
+        let blob: StartupData = {
+            rt::local!(params, SnapshotCreatorParams);
+            SnapshotCreatorParams::ctor(params, std::ptr::null::<isize>(), std::ptr::null::<StartupData>());
+            let _params = rt::guard(params);
+            rt::local!(creator, SnapshotCreator);
+            SnapshotCreator::ctor(creator, &raw const (*params).create_params);
+            let _creator = rt::guard(creator);
+            let isolate = SnapshotCreator::GetIsolate(creator);
             {
-                rt::local!(params, SnapshotCreatorParams);
-                SnapshotCreatorParams::ctor(params, std::ptr::null::<isize>(), std::ptr::null::<StartupData>());
-                let _params = rt::guard(params);
-                rt::local!(creator, SnapshotCreator);
-                SnapshotCreator::ctor(creator, &raw const (*params).create_params);
-                let _creator = rt::guard(creator);
-                let isolate = SnapshotCreator::GetIsolate(creator);
-                {
-                    let _handle_scope = rt::scoped(HandleScope::new(isolate));
-                    let context = Context::New(
-                        isolate,
-                        std::ptr::null_mut::<ExtensionConfiguration>(),
-                        MaybeLocal_ObjectTemplate::new(),
-                        MaybeLocal_Value::new(),
-                        DeserializeInternalFieldsCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
-                        std::ptr::null_mut::<MicrotaskQueue>(),
-                        DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
-                        crate::include::v8_snapshot::DeserializeAPIWrapperCallback::new(
-                            None,
-                            std::ptr::null_mut::<rt::c_void>(),
-                        ),
-                    );
-                    rt::local!(context_scope, Context_Scope);
-                    Context_Scope::ctor(context_scope, context);
-                    let _context_scope = rt::guard(context_scope);
-                    Context::SetAlignedPointerInEmbedderDataV2(
-                        Local_Context::op_arrow(&raw const context),
-                        0,
+                let _handle_scope = rt::scoped(HandleScope::new(isolate));
+                let context = Context::New(
+                    isolate,
+                    std::ptr::null_mut::<ExtensionConfiguration>(),
+                    MaybeLocal_ObjectTemplate::new(),
+                    MaybeLocal_Value::new(),
+                    DeserializeInternalFieldsCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
+                    std::ptr::null_mut::<MicrotaskQueue>(),
+                    DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
+                    crate::include::v8_snapshot::DeserializeAPIWrapperCallback::new(
+                        None,
                         std::ptr::null_mut::<rt::c_void>(),
-                        kRawDataTag,
-                    );
-                    Context::SetAlignedPointerInEmbedderDataV2(
-                        Local_Context::op_arrow(&raw const context),
-                        1,
-                        context_data.p() as *mut rt::c_void,
-                        kRawDataTag,
-                    );
-                    let object_template = ObjectTemplate::New(isolate, Local_FunctionTemplate::new());
-                    ObjectTemplate::SetInternalFieldCount(
-                        Local_ObjectTemplate::op_arrow(&raw const object_template),
-                        2,
-                    );
-                    let obj = MaybeLocal_Object::ToLocalChecked(&mut ObjectTemplate::NewInstance(
-                        Local_ObjectTemplate::op_arrow(&raw const object_template),
+                    ),
+                );
+                rt::local!(context_scope, Context_Scope);
+                Context_Scope::ctor(context_scope, context);
+                let _context_scope = rt::guard(context_scope);
+                Context::SetAlignedPointerInEmbedderDataV2(
+                    Local_Context::op_arrow(&raw const context),
+                    0,
+                    std::ptr::null_mut::<rt::c_void>(),
+                    kRawDataTag,
+                );
+                Context::SetAlignedPointerInEmbedderDataV2(
+                    Local_Context::op_arrow(&raw const context),
+                    1,
+                    context_data.p() as *mut rt::c_void,
+                    kRawDataTag,
+                );
+                let object_template = ObjectTemplate::New(isolate, Local_FunctionTemplate::new());
+                ObjectTemplate::SetInternalFieldCount(Local_ObjectTemplate::op_arrow(&raw const object_template), 2);
+                let obj = MaybeLocal_Object::ToLocalChecked(&mut ObjectTemplate::NewInstance(
+                    Local_ObjectTemplate::op_arrow(&raw const object_template),
+                    context,
+                ));
+                Object::SetAlignedPointerInInternalField(
+                    Local_Object::op_arrow(&raw const obj),
+                    0,
+                    std::ptr::null_mut::<rt::c_void>(),
+                    kRawDataTag,
+                );
+                Object::SetAlignedPointerInInternalField(
+                    Local_Object::op_arrow(&raw const obj),
+                    1,
+                    object_data.p() as *mut rt::c_void,
+                    kRawDataTag,
+                );
+                rt::check!(
+                    Maybe_bool::FromJust(&mut Object::Set_Local_Context_Local_Value_Local_Value(
+                        Local_Object::op_arrow(&Context::Global(Local_Context::op_arrow(&raw const context))),
                         context,
-                    ));
-                    Object::SetAlignedPointerInInternalField(
-                        Local_Object::op_arrow(&raw const obj),
-                        0,
+                        Local_Value::new_String_(v8_str(isolate, c"obj".as_ptr())),
+                        Local_Value::new_Object(obj)
+                    )),
+                    V8_Fatal,
+                    c"context->Global() ->Set(context, v8_str(isolate, \"obj\"), obj) .FromJust()"
+                );
+                SnapshotCreator::SetDefaultContext(
+                    creator,
+                    context,
+                    serialize_internal_fields,
+                    serialize_context_data,
+                    crate::include::v8_snapshot::SerializeAPIWrapperCallback::new(
+                        None,
                         std::ptr::null_mut::<rt::c_void>(),
-                        kRawDataTag,
-                    );
-                    Object::SetAlignedPointerInInternalField(
-                        Local_Object::op_arrow(&raw const obj),
-                        1,
-                        object_data.p() as *mut rt::c_void,
-                        kRawDataTag,
-                    );
-                    rt::check!(
-                        Maybe_bool::FromJust(&mut Object::Set_Local_Context_Local_Value_Local_Value(
-                            Local_Object::op_arrow(&Context::Global(Local_Context::op_arrow(&raw const context))),
-                            context,
-                            Local_Value::new_String_(v8_str(isolate, c"obj".as_ptr())),
-                            Local_Value::new_Object(obj)
-                        )),
-                        V8_Fatal,
-                        c"context->Global() ->Set(context, v8_str(isolate, \"obj\"), obj) .FromJust()"
-                    );
-                    SnapshotCreator::SetDefaultContext(
+                    ),
+                );
+            }
+            SnapshotCreator::CreateBlob(creator, snapshot_creator_function_code_handling::kClear)
+        };
+        {
+            rt::local!(params, Isolate_CreateParams);
+            Isolate_CreateParams::ctor(params);
+            let _params_2 = rt::guard(params);
+            (*params).snapshot_blob = &raw const blob;
+            (*params).array_buffer_allocator = array_buffer_allocator();
+            // Test-appropriate equivalent of v8::Isolate::New.
+            let isolate = TestSerializer::NewIsolate_CreateParams_ref(params);
+            {
+                let _isolate_scope = rt::scoped(Isolate_Scope::new(isolate));
+                let _handle_scope_2 = rt::scoped(HandleScope::new(isolate));
+                let context = Context::New(
+                    isolate,
+                    std::ptr::null_mut::<ExtensionConfiguration>(),
+                    MaybeLocal_ObjectTemplate::new(),
+                    MaybeLocal_Value::new(),
+                    deserialize_internal_fields,
+                    std::ptr::null_mut::<MicrotaskQueue>(),
+                    deserialize_context_data,
+                    crate::include::v8_snapshot::DeserializeAPIWrapperCallback::new(
+                        None,
+                        std::ptr::null_mut::<rt::c_void>(),
+                    ),
+                );
+                let data = Context::GetAlignedPointerFromEmbedderData(
+                    Local_Context::op_arrow(&raw const context),
+                    1,
+                    kInternalFieldDataTag,
+                ) as *mut InternalFieldData;
+                let _cmp = CmpEQImpl_u32_u32((*context_data.p()).data, (*data).data);
+                rt::check!(_cmp, V8_Fatal, c"context_data_test::context_data.data == data->data");
+                Context::SetAlignedPointerInEmbedderDataV2(
+                    Local_Context::op_arrow(&raw const context),
+                    1,
+                    std::ptr::null_mut::<rt::c_void>(),
+                    kRawDataTag,
+                );
+                if !data.is_null() {
+                    rt::operator_delete(data as *mut rt::c_void);
+                }
+                let obj_val = MaybeLocal_Value::ToLocalChecked(&mut Object::Get_Local_Context_Local_Value(
+                    Local_Object::op_arrow(&Context::Global(Local_Context::op_arrow(&raw const context))),
+                    context,
+                    Local_Value::new_String_(v8_str(isolate, c"obj".as_ptr())),
+                ));
+                rt::check!(
+                    Value::IsObject(Local_Value::op_arrow(&raw const obj_val)),
+                    V8_Fatal,
+                    c"obj_val->IsObject()"
+                );
+                let obj: Local_Object = obj_val.As_Object();
+                let field = Object::GetAlignedPointerFromInternalField(
+                    Local_Object::op_arrow(&raw const obj),
+                    1,
+                    kInternalFieldDataTag,
+                ) as *mut InternalFieldData;
+                let _cmp = CmpEQImpl_u32_u32((*object_data.p()).data, (*field).data);
+                rt::check!(_cmp, V8_Fatal, c"context_data_test::object_data.data == field->data");
+                Object::SetAlignedPointerInInternalField(
+                    Local_Object::op_arrow(&raw const obj),
+                    1,
+                    std::ptr::null_mut::<rt::c_void>(),
+                    kRawDataTag,
+                );
+                if !field.is_null() {
+                    rt::operator_delete(field as *mut rt::c_void);
+                }
+            }
+            Isolate::Dispose(isolate);
+        }
+        if !(blob.data as *mut i8).is_null() {
+            rt::operator_delete(blob.data as *mut rt::c_void);
+        }
+        let blob: StartupData = {
+            rt::local!(params, SnapshotCreatorParams);
+            SnapshotCreatorParams::ctor(params, std::ptr::null::<isize>(), std::ptr::null::<StartupData>());
+            let _params_3 = rt::guard(params);
+            rt::local!(creator, SnapshotCreator);
+            SnapshotCreator::ctor(creator, &raw const (*params).create_params);
+            let _creator_2 = rt::guard(creator);
+            let isolate = SnapshotCreator::GetIsolate(creator);
+            {
+                let _handle_scope_3 = rt::scoped(HandleScope::new(isolate));
+                let default_context = Context::New(
+                    isolate,
+                    std::ptr::null_mut::<ExtensionConfiguration>(),
+                    MaybeLocal_ObjectTemplate::new(),
+                    MaybeLocal_Value::new(),
+                    DeserializeInternalFieldsCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
+                    std::ptr::null_mut::<MicrotaskQueue>(),
+                    DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
+                    crate::include::v8_snapshot::DeserializeAPIWrapperCallback::new(
+                        None,
+                        std::ptr::null_mut::<rt::c_void>(),
+                    ),
+                );
+                SnapshotCreator::SetDefaultContext(
+                    creator,
+                    default_context,
+                    SerializeInternalFieldsCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
+                    SerializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
+                    crate::include::v8_snapshot::SerializeAPIWrapperCallback::new(
+                        None,
+                        std::ptr::null_mut::<rt::c_void>(),
+                    ),
+                );
+                let context = Context::New(
+                    isolate,
+                    std::ptr::null_mut::<ExtensionConfiguration>(),
+                    MaybeLocal_ObjectTemplate::new(),
+                    MaybeLocal_Value::new(),
+                    DeserializeInternalFieldsCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
+                    std::ptr::null_mut::<MicrotaskQueue>(),
+                    DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
+                    crate::include::v8_snapshot::DeserializeAPIWrapperCallback::new(
+                        None,
+                        std::ptr::null_mut::<rt::c_void>(),
+                    ),
+                );
+                rt::local!(context_scope, Context_Scope);
+                Context_Scope::ctor(context_scope, context);
+                let _context_scope_2 = rt::guard(context_scope);
+                Context::SetAlignedPointerInEmbedderDataV2(
+                    Local_Context::op_arrow(&raw const context),
+                    0,
+                    std::ptr::null_mut::<rt::c_void>(),
+                    kRawDataTag,
+                );
+                Context::SetAlignedPointerInEmbedderDataV2(
+                    Local_Context::op_arrow(&raw const context),
+                    1,
+                    context_data.p() as *mut rt::c_void,
+                    kRawDataTag,
+                );
+                let object_template = ObjectTemplate::New(isolate, Local_FunctionTemplate::new());
+                ObjectTemplate::SetInternalFieldCount(Local_ObjectTemplate::op_arrow(&raw const object_template), 2);
+                let obj = MaybeLocal_Object::ToLocalChecked(&mut ObjectTemplate::NewInstance(
+                    Local_ObjectTemplate::op_arrow(&raw const object_template),
+                    context,
+                ));
+                Object::SetAlignedPointerInInternalField(
+                    Local_Object::op_arrow(&raw const obj),
+                    0,
+                    std::ptr::null_mut::<rt::c_void>(),
+                    kRawDataTag,
+                );
+                Object::SetAlignedPointerInInternalField(
+                    Local_Object::op_arrow(&raw const obj),
+                    1,
+                    object_data.p() as *mut rt::c_void,
+                    kRawDataTag,
+                );
+                rt::check!(
+                    Maybe_bool::FromJust(&mut Object::Set_Local_Context_Local_Value_Local_Value(
+                        Local_Object::op_arrow(&Context::Global(Local_Context::op_arrow(&raw const context))),
+                        context,
+                        Local_Value::new_String_(v8_str(isolate, c"obj".as_ptr())),
+                        Local_Value::new_Object(obj)
+                    )),
+                    V8_Fatal,
+                    c"context->Global() ->Set(context, v8_str(isolate, \"obj\"), obj) .FromJust()"
+                );
+                let _cmp = CmpEQImpl_i32_usize(
+                    0,
+                    SnapshotCreator::AddContext(
                         creator,
                         context,
                         serialize_internal_fields,
@@ -18935,277 +19075,92 @@ impl UninitializedSerializeTest_SerializeContextData_Test {
                             None,
                             std::ptr::null_mut::<rt::c_void>(),
                         ),
-                    );
-                }
-                blob = SnapshotCreator::CreateBlob(creator, snapshot_creator_function_code_handling::kClear);
+                    ),
+                );
+                rt::check!(
+                    _cmp,
+                    V8_Fatal,
+                    c"0 == creator.AddContext(context, serialize_internal_fields, serialize_context_data)"
+                );
             }
-            {
-                rt::local!(params, Isolate_CreateParams);
-                Isolate_CreateParams::ctor(params);
-                let _params_2 = rt::guard(params);
-                (*params).snapshot_blob = &raw const blob;
-                (*params).array_buffer_allocator = array_buffer_allocator();
-                // Test-appropriate equivalent of v8::Isolate::New.
-                let isolate = TestSerializer::NewIsolate_CreateParams_ref(params);
-                {
-                    let _isolate_scope = rt::scoped(Isolate_Scope::new(isolate));
-                    let _handle_scope_2 = rt::scoped(HandleScope::new(isolate));
-                    let context = Context::New(
-                        isolate,
-                        std::ptr::null_mut::<ExtensionConfiguration>(),
-                        MaybeLocal_ObjectTemplate::new(),
-                        MaybeLocal_Value::new(),
-                        deserialize_internal_fields,
-                        std::ptr::null_mut::<MicrotaskQueue>(),
-                        deserialize_context_data,
-                        crate::include::v8_snapshot::DeserializeAPIWrapperCallback::new(
-                            None,
-                            std::ptr::null_mut::<rt::c_void>(),
-                        ),
-                    );
-                    let data = Context::GetAlignedPointerFromEmbedderData(
-                        Local_Context::op_arrow(&raw const context),
-                        1,
-                        kInternalFieldDataTag,
-                    ) as *mut InternalFieldData;
-                    let _cmp = CmpEQImpl_u32_u32((*context_data.p()).data, (*data).data);
-                    rt::check!(_cmp, V8_Fatal, c"context_data_test::context_data.data == data->data");
-                    Context::SetAlignedPointerInEmbedderDataV2(
-                        Local_Context::op_arrow(&raw const context),
-                        1,
-                        std::ptr::null_mut::<rt::c_void>(),
-                        kRawDataTag,
-                    );
-                    if !data.is_null() {
-                        rt::operator_delete(data as *mut rt::c_void);
-                    }
-                    let obj_val = MaybeLocal_Value::ToLocalChecked(&mut Object::Get_Local_Context_Local_Value(
-                        Local_Object::op_arrow(&Context::Global(Local_Context::op_arrow(&raw const context))),
-                        context,
-                        Local_Value::new_String_(v8_str(isolate, c"obj".as_ptr())),
-                    ));
-                    rt::check!(
-                        Value::IsObject(Local_Value::op_arrow(&raw const obj_val)),
-                        V8_Fatal,
-                        c"obj_val->IsObject()"
-                    );
-                    let obj: Local_Object = obj_val.As_Object();
-                    let field = Object::GetAlignedPointerFromInternalField(
-                        Local_Object::op_arrow(&raw const obj),
-                        1,
-                        kInternalFieldDataTag,
-                    ) as *mut InternalFieldData;
-                    let _cmp = CmpEQImpl_u32_u32((*object_data.p()).data, (*field).data);
-                    rt::check!(_cmp, V8_Fatal, c"context_data_test::object_data.data == field->data");
-                    Object::SetAlignedPointerInInternalField(
-                        Local_Object::op_arrow(&raw const obj),
-                        1,
-                        std::ptr::null_mut::<rt::c_void>(),
-                        kRawDataTag,
-                    );
-                    if !field.is_null() {
-                        rt::operator_delete(field as *mut rt::c_void);
-                    }
-                }
-                Isolate::Dispose(isolate);
-            }
-            if !(blob.data as *mut i8).is_null() {
-                rt::operator_delete(blob.data as *mut rt::c_void);
-            }
-        }
+            SnapshotCreator::CreateBlob(creator, snapshot_creator_function_code_handling::kClear)
+        };
         {
-            let mut blob = rt::room!(StartupData);
+            rt::local!(params, Isolate_CreateParams);
+            Isolate_CreateParams::ctor(params);
+            let _params_4 = rt::guard(params);
+            (*params).snapshot_blob = &raw const blob;
+            (*params).array_buffer_allocator = array_buffer_allocator();
+            // Test-appropriate equivalent of v8::Isolate::New.
+            let isolate = TestSerializer::NewIsolate_CreateParams_ref(params);
             {
-                rt::local!(params, SnapshotCreatorParams);
-                SnapshotCreatorParams::ctor(params, std::ptr::null::<isize>(), std::ptr::null::<StartupData>());
-                let _params_3 = rt::guard(params);
-                rt::local!(creator, SnapshotCreator);
-                SnapshotCreator::ctor(creator, &raw const (*params).create_params);
-                let _creator_2 = rt::guard(creator);
-                let isolate = SnapshotCreator::GetIsolate(creator);
-                {
-                    let _handle_scope_3 = rt::scoped(HandleScope::new(isolate));
-                    let default_context = Context::New(
-                        isolate,
-                        std::ptr::null_mut::<ExtensionConfiguration>(),
-                        MaybeLocal_ObjectTemplate::new(),
-                        MaybeLocal_Value::new(),
-                        DeserializeInternalFieldsCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
-                        std::ptr::null_mut::<MicrotaskQueue>(),
-                        DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
-                        crate::include::v8_snapshot::DeserializeAPIWrapperCallback::new(
-                            None,
-                            std::ptr::null_mut::<rt::c_void>(),
-                        ),
-                    );
-                    SnapshotCreator::SetDefaultContext(
-                        creator,
-                        default_context,
-                        SerializeInternalFieldsCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
-                        SerializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
-                        crate::include::v8_snapshot::SerializeAPIWrapperCallback::new(
-                            None,
-                            std::ptr::null_mut::<rt::c_void>(),
-                        ),
-                    );
-                    let context = Context::New(
-                        isolate,
-                        std::ptr::null_mut::<ExtensionConfiguration>(),
-                        MaybeLocal_ObjectTemplate::new(),
-                        MaybeLocal_Value::new(),
-                        DeserializeInternalFieldsCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
-                        std::ptr::null_mut::<MicrotaskQueue>(),
-                        DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
-                        crate::include::v8_snapshot::DeserializeAPIWrapperCallback::new(
-                            None,
-                            std::ptr::null_mut::<rt::c_void>(),
-                        ),
-                    );
-                    rt::local!(context_scope, Context_Scope);
-                    Context_Scope::ctor(context_scope, context);
-                    let _context_scope_2 = rt::guard(context_scope);
-                    Context::SetAlignedPointerInEmbedderDataV2(
-                        Local_Context::op_arrow(&raw const context),
-                        0,
+                let _isolate_scope_2 = rt::scoped(Isolate_Scope::new(isolate));
+                let _handle_scope_4 = rt::scoped(HandleScope::new(isolate));
+                let context = MaybeLocal_Context::ToLocalChecked(&mut Context::FromSnapshot(
+                    isolate,
+                    0,
+                    deserialize_internal_fields,
+                    std::ptr::null_mut::<ExtensionConfiguration>(),
+                    MaybeLocal_Value::new(),
+                    std::ptr::null_mut::<MicrotaskQueue>(),
+                    deserialize_context_data,
+                    crate::include::v8_snapshot::DeserializeAPIWrapperCallback::new(
+                        None,
                         std::ptr::null_mut::<rt::c_void>(),
-                        kRawDataTag,
-                    );
-                    Context::SetAlignedPointerInEmbedderDataV2(
-                        Local_Context::op_arrow(&raw const context),
-                        1,
-                        context_data.p() as *mut rt::c_void,
-                        kRawDataTag,
-                    );
-                    let object_template = ObjectTemplate::New(isolate, Local_FunctionTemplate::new());
-                    ObjectTemplate::SetInternalFieldCount(
-                        Local_ObjectTemplate::op_arrow(&raw const object_template),
-                        2,
-                    );
-                    let obj = MaybeLocal_Object::ToLocalChecked(&mut ObjectTemplate::NewInstance(
-                        Local_ObjectTemplate::op_arrow(&raw const object_template),
-                        context,
-                    ));
-                    Object::SetAlignedPointerInInternalField(
-                        Local_Object::op_arrow(&raw const obj),
-                        0,
-                        std::ptr::null_mut::<rt::c_void>(),
-                        kRawDataTag,
-                    );
-                    Object::SetAlignedPointerInInternalField(
-                        Local_Object::op_arrow(&raw const obj),
-                        1,
-                        object_data.p() as *mut rt::c_void,
-                        kRawDataTag,
-                    );
-                    rt::check!(
-                        Maybe_bool::FromJust(&mut Object::Set_Local_Context_Local_Value_Local_Value(
-                            Local_Object::op_arrow(&Context::Global(Local_Context::op_arrow(&raw const context))),
-                            context,
-                            Local_Value::new_String_(v8_str(isolate, c"obj".as_ptr())),
-                            Local_Value::new_Object(obj)
-                        )),
-                        V8_Fatal,
-                        c"context->Global() ->Set(context, v8_str(isolate, \"obj\"), obj) .FromJust()"
-                    );
-                    let _cmp = CmpEQImpl_i32_usize(
-                        0,
-                        SnapshotCreator::AddContext(
-                            creator,
-                            context,
-                            serialize_internal_fields,
-                            serialize_context_data,
-                            crate::include::v8_snapshot::SerializeAPIWrapperCallback::new(
-                                None,
-                                std::ptr::null_mut::<rt::c_void>(),
-                            ),
-                        ),
-                    );
-                    rt::check!(
-                        _cmp,
-                        V8_Fatal,
-                        c"0 == creator.AddContext(context, serialize_internal_fields, serialize_context_data)"
-                    );
+                    ),
+                ));
+                let data = Context::GetAlignedPointerFromEmbedderData(
+                    Local_Context::op_arrow(&raw const context),
+                    1,
+                    kInternalFieldDataTag,
+                ) as *mut InternalFieldData;
+                let _cmp = CmpEQImpl_u32_u32((*context_data.p()).data, (*data).data);
+                rt::check!(_cmp, V8_Fatal, c"context_data_test::context_data.data == data->data");
+                Context::SetAlignedPointerInEmbedderDataV2(
+                    Local_Context::op_arrow(&raw const context),
+                    1,
+                    std::ptr::null_mut::<rt::c_void>(),
+                    kRawDataTag,
+                );
+                if !data.is_null() {
+                    rt::operator_delete(data as *mut rt::c_void);
                 }
-                blob = SnapshotCreator::CreateBlob(creator, snapshot_creator_function_code_handling::kClear);
-            }
-            {
-                rt::local!(params, Isolate_CreateParams);
-                Isolate_CreateParams::ctor(params);
-                let _params_4 = rt::guard(params);
-                (*params).snapshot_blob = &raw const blob;
-                (*params).array_buffer_allocator = array_buffer_allocator();
-                // Test-appropriate equivalent of v8::Isolate::New.
-                let isolate = TestSerializer::NewIsolate_CreateParams_ref(params);
-                {
-                    let _isolate_scope_2 = rt::scoped(Isolate_Scope::new(isolate));
-                    let _handle_scope_4 = rt::scoped(HandleScope::new(isolate));
-                    let context = MaybeLocal_Context::ToLocalChecked(&mut Context::FromSnapshot(
-                        isolate,
-                        0,
-                        deserialize_internal_fields,
-                        std::ptr::null_mut::<ExtensionConfiguration>(),
-                        MaybeLocal_Value::new(),
-                        std::ptr::null_mut::<MicrotaskQueue>(),
-                        deserialize_context_data,
-                        crate::include::v8_snapshot::DeserializeAPIWrapperCallback::new(
-                            None,
-                            std::ptr::null_mut::<rt::c_void>(),
-                        ),
-                    ));
-                    let data = Context::GetAlignedPointerFromEmbedderData(
-                        Local_Context::op_arrow(&raw const context),
-                        1,
-                        kInternalFieldDataTag,
-                    ) as *mut InternalFieldData;
-                    let _cmp = CmpEQImpl_u32_u32((*context_data.p()).data, (*data).data);
-                    rt::check!(_cmp, V8_Fatal, c"context_data_test::context_data.data == data->data");
-                    Context::SetAlignedPointerInEmbedderDataV2(
-                        Local_Context::op_arrow(&raw const context),
-                        1,
-                        std::ptr::null_mut::<rt::c_void>(),
-                        kRawDataTag,
-                    );
-                    if !data.is_null() {
-                        rt::operator_delete(data as *mut rt::c_void);
-                    }
-                    let obj_val = MaybeLocal_Value::ToLocalChecked(&mut Object::Get_Local_Context_Local_Value(
-                        Local_Object::op_arrow(&Context::Global(Local_Context::op_arrow(&raw const context))),
-                        context,
-                        Local_Value::new_String_(v8_str(isolate, c"obj".as_ptr())),
-                    ));
-                    rt::check!(
-                        Value::IsObject(Local_Value::op_arrow(&raw const obj_val)),
-                        V8_Fatal,
-                        c"obj_val->IsObject()"
-                    );
-                    let obj: Local_Object = obj_val.As_Object();
-                    let field = Object::GetAlignedPointerFromInternalField(
-                        Local_Object::op_arrow(&raw const obj),
-                        1,
-                        kInternalFieldDataTag,
-                    ) as *mut InternalFieldData;
-                    let _cmp = CmpEQImpl_u32_u32((*object_data.p()).data, (*field).data);
-                    rt::check!(_cmp, V8_Fatal, c"context_data_test::object_data.data == field->data");
-                    Object::SetAlignedPointerInInternalField(
-                        Local_Object::op_arrow(&raw const obj),
-                        1,
-                        std::ptr::null_mut::<rt::c_void>(),
-                        kRawDataTag,
-                    );
-                    if !field.is_null() {
-                        rt::operator_delete(field as *mut rt::c_void);
-                    }
+                let obj_val = MaybeLocal_Value::ToLocalChecked(&mut Object::Get_Local_Context_Local_Value(
+                    Local_Object::op_arrow(&Context::Global(Local_Context::op_arrow(&raw const context))),
+                    context,
+                    Local_Value::new_String_(v8_str(isolate, c"obj".as_ptr())),
+                ));
+                rt::check!(
+                    Value::IsObject(Local_Value::op_arrow(&raw const obj_val)),
+                    V8_Fatal,
+                    c"obj_val->IsObject()"
+                );
+                let obj: Local_Object = obj_val.As_Object();
+                let field = Object::GetAlignedPointerFromInternalField(
+                    Local_Object::op_arrow(&raw const obj),
+                    1,
+                    kInternalFieldDataTag,
+                ) as *mut InternalFieldData;
+                let _cmp = CmpEQImpl_u32_u32((*object_data.p()).data, (*field).data);
+                rt::check!(_cmp, V8_Fatal, c"context_data_test::object_data.data == field->data");
+                Object::SetAlignedPointerInInternalField(
+                    Local_Object::op_arrow(&raw const obj),
+                    1,
+                    std::ptr::null_mut::<rt::c_void>(),
+                    kRawDataTag,
+                );
+                if !field.is_null() {
+                    rt::operator_delete(field as *mut rt::c_void);
                 }
-                Isolate::Dispose(isolate);
             }
-            if !(blob.data as *mut i8).is_null() {
-                rt::operator_delete(blob.data as *mut rt::c_void);
-            }
+            Isolate::Dispose(isolate);
+        }
+        if !(blob.data as *mut i8).is_null() {
+            rt::operator_delete(blob.data as *mut rt::c_void);
         }
         {
             let mut raw_data: [i8; 12] = const { rt::chars(b"hey hey hey") };
-            let mut blob = rt::room!(StartupData);
-            {
+            let blob: StartupData = {
                 rt::local!(params, SnapshotCreatorParams);
                 SnapshotCreatorParams::ctor(params, std::ptr::null::<isize>(), std::ptr::null::<StartupData>());
                 let _params_5 = rt::guard(params);
@@ -19296,8 +19251,8 @@ impl UninitializedSerializeTest_SerializeContextData_Test {
                     );
                     rt::check!(_cmp, V8_Fatal, c"0 == creator.AddContext(context)");
                 }
-                blob = SnapshotCreator::CreateBlob(creator, snapshot_creator_function_code_handling::kClear);
-            }
+                SnapshotCreator::CreateBlob(creator, snapshot_creator_function_code_handling::kClear)
+            };
             {
                 rt::local!(params, Isolate_CreateParams);
                 Isolate_CreateParams::ctor(params);
@@ -19539,8 +19494,8 @@ impl UninitializedSerializeTest_SerializeApiWrapperData_Test {
             Some(DeserializeAPIWrapperCallback_plain),
             &raw mut special_objects_encountered as *mut rt::c_void,
         );
-        let mut blob = rt::room!(StartupData);
         let platform = V8::GetCurrentPlatform();
+        let blob: StartupData;
         {
             rt::local!(params, SnapshotCreatorParams);
             SnapshotCreatorParams::ctor(params, std::ptr::null::<isize>(), std::ptr::null::<StartupData>());
@@ -19558,8 +19513,8 @@ impl UninitializedSerializeTest_SerializeApiWrapperData_Test {
             let _creator = rt::guard(creator);
             let isolate = SnapshotCreator::GetIsolate(creator);
             let cpp_heap = Isolate::GetCppHeap(isolate);
-            let mut wrappable1 = std::ptr::null_mut::<DummyWrappable>();
-            let mut wrappable2 = std::ptr::null_mut::<DummyWrappable>();
+            let wrappable1: *mut DummyWrappable;
+            let wrappable2: *mut DummyWrappable;
             {
                 let _handle_scope = rt::scoped(HandleScope::new(isolate));
                 let context = Context::New(
@@ -19823,10 +19778,8 @@ pub static UninitializedSerializeTest_SnapshotCreatorAddData_Test_VTABLE: rt::Co
 impl UninitializedSerializeTest_SnapshotCreatorAddData_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         DisableEmbeddedBlobRefcounting();
-        let mut blob = rt::room!(StartupData);
         // i::PerformCastCheck(Data*) should compile and be no-op
-        let data = Local_Data::new();
-        {
+        let mut blob: StartupData = {
             rt::local!(testing_params, SnapshotCreatorParams);
             SnapshotCreatorParams::ctor(testing_params, std::ptr::null::<isize>(), std::ptr::null::<StartupData>());
             let _testing_params = rt::guard(testing_params);
@@ -20047,8 +20000,8 @@ impl UninitializedSerializeTest_SnapshotCreatorAddData_Test {
                 let _cmp = CmpEQImpl_u32_usize(5, SnapshotCreator::AddData_Signature(creator, signature));
                 rt::check!(_cmp, V8_Fatal, c"5u == creator.AddData(signature)");
             }
-            blob = SnapshotCreator::CreateBlob(creator, snapshot_creator_function_code_handling::kClear);
-        }
+            SnapshotCreator::CreateBlob(creator, snapshot_creator_function_code_handling::kClear)
+        };
         {
             rt::local!(params, Isolate_CreateParams);
             Isolate_CreateParams::ctor(params);
@@ -20552,8 +20505,7 @@ pub static UninitializedSerializeTest_SnapshotCreatorUnknownHandles_Test_VTABLE:
 
 impl UninitializedSerializeTest_SnapshotCreatorUnknownHandles_Test {
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut blob = rt::room!(StartupData);
-        {
+        let blob: StartupData = {
             rt::local!(testing_params, SnapshotCreatorParams);
             SnapshotCreatorParams::ctor(testing_params, std::ptr::null::<isize>(), std::ptr::null::<StartupData>());
             let _testing_params = rt::guard(testing_params);
@@ -20592,8 +20544,8 @@ impl UninitializedSerializeTest_SnapshotCreatorUnknownHandles_Test {
                     ),
                 );
             }
-            blob = SnapshotCreator::CreateBlob(creator, snapshot_creator_function_code_handling::kClear);
-        }
+            SnapshotCreator::CreateBlob(creator, snapshot_creator_function_code_handling::kClear)
+        };
         if !(blob.data as *mut i8).is_null() {
             rt::operator_delete(blob.data as *mut rt::c_void);
         }
@@ -20974,8 +20926,7 @@ pub static UninitializedSerializeTest_SnapshotCreatorIncludeGlobalProxy_Test_VTA
 impl UninitializedSerializeTest_SnapshotCreatorIncludeGlobalProxy_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         DisableEmbeddedBlobRefcounting();
-        let mut blob = rt::room!(StartupData);
-        {
+        let blob: StartupData = {
             rt::local!(testing_params, SnapshotCreatorParams);
             SnapshotCreatorParams::ctor(
                 testing_params,
@@ -21186,8 +21137,8 @@ impl UninitializedSerializeTest_SnapshotCreatorIncludeGlobalProxy_Test {
                 );
                 rt::check!(_cmp, V8_Fatal, c"0u == creator.AddContext(context, v8::SerializeInternalFieldsCallback( SerializeInternalFields, reinterpret_cast<void*>(2016)))");
             }
-            blob = SnapshotCreator::CreateBlob(creator, snapshot_creator_function_code_handling::kClear);
-        }
+            SnapshotCreator::CreateBlob(creator, snapshot_creator_function_code_handling::kClear)
+        };
         {
             rt::local!(params, Isolate_CreateParams);
             Isolate_CreateParams::ctor(params);
@@ -21405,8 +21356,7 @@ pub static UninitializedSerializeTest_SnapshotCreatorSerializeInterceptorInOldSp
 impl UninitializedSerializeTest_SnapshotCreatorSerializeInterceptorInOldSpace_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         DisableEmbeddedBlobRefcounting();
-        let mut blob = rt::room!(StartupData);
-        {
+        let blob: StartupData = {
             rt::local!(testing_params, SnapshotCreatorParams);
             SnapshotCreatorParams::ctor(
                 testing_params,
@@ -21464,8 +21414,8 @@ impl UninitializedSerializeTest_SnapshotCreatorSerializeInterceptorInOldSpace_Te
                     ),
                 );
             }
-            blob = SnapshotCreator::CreateBlob(creator, snapshot_creator_function_code_handling::kClear);
-        }
+            SnapshotCreator::CreateBlob(creator, snapshot_creator_function_code_handling::kClear)
+        };
         {
             rt::local!(params, Isolate_CreateParams);
             Isolate_CreateParams::ctor(params);
@@ -21661,7 +21611,7 @@ impl UninitializedSerializeTest_ReinitializeHashSeedJSCollectionRehashable_Test 
         FlagScope_bool::ctor(allow_natives_syntax, &raw mut (*v8_flags.p()).allow_natives_syntax, true);
         let _allow_natives_syntax = rt::guard(allow_natives_syntax);
         DisableEmbeddedBlobRefcounting();
-        let mut blob = rt::room!(StartupData);
+        let blob: StartupData;
         {
             rt::local!(testing_params, SnapshotCreatorParams);
             SnapshotCreatorParams::ctor(testing_params, std::ptr::null::<isize>(), std::ptr::null::<StartupData>());
@@ -21871,7 +21821,7 @@ impl UninitializedSerializeTest_ReinitializeHashSeedNameToIndexRehashable_Test {
         FlagScope_bool::ctor(allow_natives_syntax, &raw mut (*v8_flags.p()).allow_natives_syntax, true);
         let _allow_natives_syntax = rt::guard(allow_natives_syntax);
         DisableEmbeddedBlobRefcounting();
-        let mut blob = rt::room!(StartupData);
+        let blob: StartupData;
         {
             rt::local!(testing_params, SnapshotCreatorParams);
             SnapshotCreatorParams::ctor(testing_params, std::ptr::null::<isize>(), std::ptr::null::<StartupData>());
@@ -22072,7 +22022,7 @@ impl UninitializedSerializeTest_ReinitializeHashSeedRehashable_Test {
         FlagScope_bool::ctor(allow_natives_syntax, &raw mut (*v8_flags.p()).allow_natives_syntax, true);
         let _allow_natives_syntax = rt::guard(allow_natives_syntax);
         DisableEmbeddedBlobRefcounting();
-        let mut blob = rt::room!(StartupData);
+        let blob: StartupData;
         {
             rt::local!(testing_params, SnapshotCreatorParams);
             SnapshotCreatorParams::ctor(testing_params, std::ptr::null::<isize>(), std::ptr::null::<StartupData>());
@@ -22333,8 +22283,7 @@ impl UninitializedSerializeTest_ClassFields_Test {
         FlagScope_bool::ctor(allow_natives_syntax, &raw mut (*v8_flags.p()).allow_natives_syntax, true);
         let _allow_natives_syntax = rt::guard(allow_natives_syntax);
         DisableEmbeddedBlobRefcounting();
-        let mut blob = rt::room!(StartupData);
-        {
+        let blob: StartupData = {
             rt::local!(testing_params, SnapshotCreatorParams);
             SnapshotCreatorParams::ctor(testing_params, std::ptr::null::<isize>(), std::ptr::null::<StartupData>());
             let _testing_params = rt::guard(testing_params);
@@ -22372,8 +22321,8 @@ impl UninitializedSerializeTest_ClassFields_Test {
                     ),
                 );
             }
-            blob = SnapshotCreator::CreateBlob(creator, snapshot_creator_function_code_handling::kClear);
-        }
+            SnapshotCreator::CreateBlob(creator, snapshot_creator_function_code_handling::kClear)
+        };
         rt::local!(create_params, Isolate_CreateParams);
         Isolate_CreateParams::ctor(create_params);
         let _create_params = rt::guard(create_params);
@@ -22522,8 +22471,7 @@ impl UninitializedSerializeTest_ClassFieldsReferencePrivateInInitializer_Test {
         FlagScope_bool::ctor(allow_natives_syntax, &raw mut (*v8_flags.p()).allow_natives_syntax, true);
         let _allow_natives_syntax = rt::guard(allow_natives_syntax);
         DisableEmbeddedBlobRefcounting();
-        let mut blob = rt::room!(StartupData);
-        {
+        let blob: StartupData = {
             rt::local!(testing_params, SnapshotCreatorParams);
             SnapshotCreatorParams::ctor(testing_params, std::ptr::null::<isize>(), std::ptr::null::<StartupData>());
             let _testing_params = rt::guard(testing_params);
@@ -22561,8 +22509,8 @@ impl UninitializedSerializeTest_ClassFieldsReferencePrivateInInitializer_Test {
                     ),
                 );
             }
-            blob = SnapshotCreator::CreateBlob(creator, snapshot_creator_function_code_handling::kClear);
-        }
+            SnapshotCreator::CreateBlob(creator, snapshot_creator_function_code_handling::kClear)
+        };
         rt::local!(create_params, Isolate_CreateParams);
         Isolate_CreateParams::ctor(create_params);
         let _create_params = rt::guard(create_params);
@@ -22716,8 +22664,7 @@ impl UninitializedSerializeTest_ClassFieldsReferenceClassVariable_Test {
         FlagScope_bool::ctor(allow_natives_syntax, &raw mut (*v8_flags.p()).allow_natives_syntax, true);
         let _allow_natives_syntax = rt::guard(allow_natives_syntax);
         DisableEmbeddedBlobRefcounting();
-        let mut blob = rt::room!(StartupData);
-        {
+        let blob: StartupData = {
             rt::local!(testing_params, SnapshotCreatorParams);
             SnapshotCreatorParams::ctor(testing_params, std::ptr::null::<isize>(), std::ptr::null::<StartupData>());
             let _testing_params = rt::guard(testing_params);
@@ -22755,8 +22702,8 @@ impl UninitializedSerializeTest_ClassFieldsReferenceClassVariable_Test {
                     ),
                 );
             }
-            blob = SnapshotCreator::CreateBlob(creator, snapshot_creator_function_code_handling::kClear);
-        }
+            SnapshotCreator::CreateBlob(creator, snapshot_creator_function_code_handling::kClear)
+        };
         rt::local!(create_params, Isolate_CreateParams);
         Isolate_CreateParams::ctor(create_params);
         let _create_params = rt::guard(create_params);
@@ -22902,8 +22849,7 @@ impl UninitializedSerializeTest_ClassFieldsNested_Test {
         FlagScope_bool::ctor(allow_natives_syntax, &raw mut (*v8_flags.p()).allow_natives_syntax, true);
         let _allow_natives_syntax = rt::guard(allow_natives_syntax);
         DisableEmbeddedBlobRefcounting();
-        let mut blob = rt::room!(StartupData);
-        {
+        let blob: StartupData = {
             rt::local!(testing_params, SnapshotCreatorParams);
             SnapshotCreatorParams::ctor(testing_params, std::ptr::null::<isize>(), std::ptr::null::<StartupData>());
             let _testing_params = rt::guard(testing_params);
@@ -22941,8 +22887,8 @@ impl UninitializedSerializeTest_ClassFieldsNested_Test {
                     ),
                 );
             }
-            blob = SnapshotCreator::CreateBlob(creator, snapshot_creator_function_code_handling::kClear);
-        }
+            SnapshotCreator::CreateBlob(creator, snapshot_creator_function_code_handling::kClear)
+        };
         rt::local!(create_params, Isolate_CreateParams);
         Isolate_CreateParams::ctor(create_params);
         let _create_params = rt::guard(create_params);
@@ -23085,8 +23031,7 @@ impl UninitializedSerializeTest_ClassPrivateMethods_Test {
         FlagScope_bool::ctor(allow_natives_syntax, &raw mut (*v8_flags.p()).allow_natives_syntax, true);
         let _allow_natives_syntax = rt::guard(allow_natives_syntax);
         DisableEmbeddedBlobRefcounting();
-        let mut blob = rt::room!(StartupData);
-        {
+        let blob: StartupData = {
             rt::local!(testing_params, SnapshotCreatorParams);
             SnapshotCreatorParams::ctor(testing_params, std::ptr::null::<isize>(), std::ptr::null::<StartupData>());
             let _testing_params = rt::guard(testing_params);
@@ -23124,8 +23069,8 @@ impl UninitializedSerializeTest_ClassPrivateMethods_Test {
                     ),
                 );
             }
-            blob = SnapshotCreator::CreateBlob(creator, snapshot_creator_function_code_handling::kClear);
-        }
+            SnapshotCreator::CreateBlob(creator, snapshot_creator_function_code_handling::kClear)
+        };
         rt::local!(create_params, Isolate_CreateParams);
         Isolate_CreateParams::ctor(create_params);
         let _create_params = rt::guard(create_params);
@@ -23276,8 +23221,7 @@ impl UninitializedSerializeTest_ClassFieldsWithInheritance_Test {
         FlagScope_bool::ctor(allow_natives_syntax, &raw mut (*v8_flags.p()).allow_natives_syntax, true);
         let _allow_natives_syntax = rt::guard(allow_natives_syntax);
         DisableEmbeddedBlobRefcounting();
-        let mut blob = rt::room!(StartupData);
-        {
+        let blob: StartupData = {
             rt::local!(testing_params, SnapshotCreatorParams);
             SnapshotCreatorParams::ctor(testing_params, std::ptr::null::<isize>(), std::ptr::null::<StartupData>());
             let _testing_params = rt::guard(testing_params);
@@ -23315,8 +23259,8 @@ impl UninitializedSerializeTest_ClassFieldsWithInheritance_Test {
                     ),
                 );
             }
-            blob = SnapshotCreator::CreateBlob(creator, snapshot_creator_function_code_handling::kClear);
-        }
+            SnapshotCreator::CreateBlob(creator, snapshot_creator_function_code_handling::kClear)
+        };
         rt::local!(create_params, Isolate_CreateParams);
         Isolate_CreateParams::ctor(create_params);
         let _create_params = rt::guard(create_params);
@@ -23465,8 +23409,7 @@ impl UninitializedSerializeTest_ClassFieldsRecalcPrivateNames_Test {
         FlagScope_bool::ctor(allow_natives_syntax, &raw mut (*v8_flags.p()).allow_natives_syntax, true);
         let _allow_natives_syntax = rt::guard(allow_natives_syntax);
         DisableEmbeddedBlobRefcounting();
-        let mut blob = rt::room!(StartupData);
-        {
+        let blob: StartupData = {
             rt::local!(testing_params, SnapshotCreatorParams);
             SnapshotCreatorParams::ctor(testing_params, std::ptr::null::<isize>(), std::ptr::null::<StartupData>());
             let _testing_params = rt::guard(testing_params);
@@ -23504,8 +23447,8 @@ impl UninitializedSerializeTest_ClassFieldsRecalcPrivateNames_Test {
                     ),
                 );
             }
-            blob = SnapshotCreator::CreateBlob(creator, snapshot_creator_function_code_handling::kClear);
-        }
+            SnapshotCreator::CreateBlob(creator, snapshot_creator_function_code_handling::kClear)
+        };
         rt::local!(create_params, Isolate_CreateParams);
         Isolate_CreateParams::ctor(create_params);
         let _create_params = rt::guard(create_params);
@@ -23657,8 +23600,7 @@ impl UninitializedSerializeTest_ClassFieldsWithBindings_Test {
         FlagScope_bool::ctor(allow_natives_syntax, &raw mut (*v8_flags.p()).allow_natives_syntax, true);
         let _allow_natives_syntax = rt::guard(allow_natives_syntax);
         DisableEmbeddedBlobRefcounting();
-        let mut blob = rt::room!(StartupData);
-        {
+        let blob: StartupData = {
             rt::local!(testing_params, SnapshotCreatorParams);
             SnapshotCreatorParams::ctor(testing_params, std::ptr::null::<isize>(), std::ptr::null::<StartupData>());
             let _testing_params = rt::guard(testing_params);
@@ -23696,8 +23638,8 @@ impl UninitializedSerializeTest_ClassFieldsWithBindings_Test {
                     ),
                 );
             }
-            blob = SnapshotCreator::CreateBlob(creator, snapshot_creator_function_code_handling::kClear);
-        }
+            SnapshotCreator::CreateBlob(creator, snapshot_creator_function_code_handling::kClear)
+        };
         rt::local!(create_params, Isolate_CreateParams);
         Isolate_CreateParams::ctor(create_params);
         let _create_params = rt::guard(create_params);
@@ -23860,8 +23802,7 @@ impl UninitializedSerializeTest_WeakArraySerializationInSnapshot_Test {
         rt::local!(allow_natives_syntax, FlagScope_bool);
         FlagScope_bool::ctor(allow_natives_syntax, &raw mut (*v8_flags.p()).allow_natives_syntax, true);
         let _allow_natives_syntax = rt::guard(allow_natives_syntax);
-        let mut blob = rt::room!(StartupData);
-        {
+        let blob: StartupData = {
             rt::local!(testing_params, SnapshotCreatorParams);
             SnapshotCreatorParams::ctor(testing_params, std::ptr::null::<isize>(), std::ptr::null::<StartupData>());
             let _testing_params = rt::guard(testing_params);
@@ -23902,8 +23843,8 @@ impl UninitializedSerializeTest_WeakArraySerializationInSnapshot_Test {
                     ),
                 );
             }
-            blob = SnapshotCreator::CreateBlob(creator, snapshot_creator_function_code_handling::kClear);
-        }
+            SnapshotCreator::CreateBlob(creator, snapshot_creator_function_code_handling::kClear)
+        };
         rt::local!(create_params, Isolate_CreateParams);
         Isolate_CreateParams::ctor(create_params);
         let _create_params = rt::guard(create_params);
@@ -24318,8 +24259,7 @@ impl SerializeTest_CachedFunctionHostDefinedOption_Test {
             false,
             Local_Data::new_PrimitiveArray(hdo),
         );
-        let mut cache = std::ptr::null_mut::<ScriptCompiler_CachedData>();
-        {
+        let cache: *mut ScriptCompiler_CachedData = {
             let mut script_source = ScriptCompiler_Source::new_Local_String__ScriptOrigin_ref_CachedData_ptr_C(
                 source,
                 origin,
@@ -24337,8 +24277,8 @@ impl SerializeTest_CachedFunctionHostDefinedOption_Test {
                 ScriptCompiler::kNoCompileOptions,
                 ScriptCompiler::kNoCacheNoReason,
             ));
-            cache = ScriptCompiler::CreateCodeCacheForFunction(fun);
-        }
+            ScriptCompiler::CreateCodeCacheForFunction(fun)
+        };
         {
             rt::local!(no_compile_expected, DisallowCompilation);
             DisallowCompilation::ctor_Isolate_ptr(no_compile_expected, i_isolate);
@@ -24515,8 +24455,7 @@ impl SerializeTest_CachedUnboundScriptHostDefinedOption_Test {
             false,
             Local_Data::new_PrimitiveArray(hdo),
         );
-        let mut cache = std::ptr::null_mut::<ScriptCompiler_CachedData>();
-        {
+        let cache: *mut ScriptCompiler_CachedData = {
             let mut script_source = ScriptCompiler_Source::new_Local_String__ScriptOrigin_ref_CachedData_ptr_C(
                 source,
                 origin,
@@ -24530,8 +24469,8 @@ impl SerializeTest_CachedUnboundScriptHostDefinedOption_Test {
                 ScriptCompiler::kNoCompileOptions,
                 ScriptCompiler::kNoCacheNoReason,
             ));
-            cache = ScriptCompiler::CreateCodeCache(script);
-        }
+            ScriptCompiler::CreateCodeCache(script)
+        };
         {
             rt::local!(no_compile_expected, DisallowCompilation);
             DisallowCompilation::ctor_Isolate_ptr(no_compile_expected, i_isolate);
@@ -24727,8 +24666,7 @@ impl SerializeTest_CachedModuleScriptFunctionHostDefinedOption_Test {
             true,
             Local_Data::new_PrimitiveArray(hdo),
         );
-        let mut cache = std::ptr::null_mut::<ScriptCompiler_CachedData>();
-        {
+        let cache: *mut ScriptCompiler_CachedData = {
             let mut script_source = ScriptCompiler_Source::new_Local_String__ScriptOrigin_ref_CachedData_ptr_C(
                 source,
                 origin,
@@ -24742,10 +24680,10 @@ impl SerializeTest_CachedModuleScriptFunctionHostDefinedOption_Test {
                 ScriptCompiler::kNoCompileOptions,
                 ScriptCompiler::kNoCacheNoReason,
             ));
-            cache = ScriptCompiler::CreateCodeCache_Local_UnboundModuleScript(Module::GetUnboundModuleScript(
+            ScriptCompiler::CreateCodeCache_Local_UnboundModuleScript(Module::GetUnboundModuleScript(
                 Local_Module::op_arrow(&raw const mod_),
-            ));
-        }
+            ))
+        };
         {
             rt::local!(no_compile_expected, DisallowCompilation);
             DisallowCompilation::ctor_Isolate_ptr(no_compile_expected, i_isolate);
@@ -24924,8 +24862,7 @@ impl SerializeTest_CachedCompileFunction_Test {
             ),
             c"x".as_ptr(),
         );
-        let mut cache = std::ptr::null_mut::<ScriptCompiler_CachedData>();
-        {
+        let cache: *mut ScriptCompiler_CachedData = {
             let mut script_source = ScriptCompiler_Source::new(
                 source,
                 std::ptr::null_mut::<ScriptCompiler_CachedData>(),
@@ -24942,8 +24879,8 @@ impl SerializeTest_CachedCompileFunction_Test {
                 ScriptCompiler::kEagerCompile,
                 ScriptCompiler::kNoCacheNoReason,
             ));
-            cache = ScriptCompiler::CreateCodeCacheForFunction(fun);
-        }
+            ScriptCompiler::CreateCodeCacheForFunction(fun)
+        };
         {
             rt::local!(no_compile_expected, DisallowCompilation);
             DisallowCompilation::ctor_Isolate_ptr(no_compile_expected, isolate);
@@ -25097,8 +25034,7 @@ impl SerializeTest_InvalidCachedCompileFunction_Test {
             ),
             rt::EMPTY.as_ptr(),
         );
-        let mut script_cache = std::ptr::null_mut::<ScriptCompiler_CachedData>();
-        {
+        let mut script_cache: *mut ScriptCompiler_CachedData = {
             let mut script_source = ScriptCompiler_Source::new(
                 source,
                 std::ptr::null_mut::<ScriptCompiler_CachedData>(),
@@ -25111,9 +25047,9 @@ impl SerializeTest_InvalidCachedCompileFunction_Test {
                 ScriptCompiler::kEagerCompile,
                 ScriptCompiler::kNoCacheNoReason,
             ));
-            script_cache = ScriptCompiler::CreateCodeCache(script);
-        }
-        let mut fun_cache = std::ptr::null_mut::<ScriptCompiler_CachedData>();
+            ScriptCompiler::CreateCodeCache(script)
+        };
+        let mut fun_cache: *mut ScriptCompiler_CachedData;
         {
             let mut script_source = ScriptCompiler_Source::new(
                 source,
@@ -25882,7 +25818,7 @@ impl SerializeTest_CodeCacheSha256SourceHash_Test {
         }
         // 3. Cached data produced with SHA-256 is rejected if flag is disabled.
         let source = v8_str(isolate, c"function f() { return 42; }".as_ptr());
-        let mut sha256_cache = std::ptr::null_mut::<ScriptCompiler_CachedData>();
+        let sha256_cache: *mut ScriptCompiler_CachedData;
         {
             rt::local!(flag_scope, FlagScope_bool);
             FlagScope_bool::ctor(flag_scope, &raw mut (*v8_flags.p()).code_cache_source_hash_sha256, true);
@@ -26336,7 +26272,7 @@ pub static UninitializedSerializeTest_SnapshotCreatorDontDeferByteArrayForTypedA
 
 impl UninitializedSerializeTest_SnapshotCreatorDontDeferByteArrayForTypedArray_Test {
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut blob = rt::room!(StartupData);
+        let blob: StartupData;
         {
             rt::local!(testing_params, SnapshotCreatorParams);
             SnapshotCreatorParams::ctor(testing_params, std::ptr::null::<isize>(), std::ptr::null::<StartupData>());
@@ -26791,8 +26727,7 @@ impl UninitializedSerializeTest_BreakPointAccessorContextSnapshot_Test {
         // Tests that a breakpoint set in one deserialized context also gets hit in
         // another for lazy accessors.
         DisableEmbeddedBlobRefcounting();
-        let mut blob = rt::room!(StartupData);
-        {
+        let blob: StartupData = {
             rt::local!(testing_params, SnapshotCreatorParams);
             SnapshotCreatorParams::ctor(
                 testing_params,
@@ -26886,8 +26821,8 @@ impl UninitializedSerializeTest_BreakPointAccessorContextSnapshot_Test {
                     ),
                 );
             }
-            blob = SnapshotCreator::CreateBlob(creator, snapshot_creator_function_code_handling::kClear);
-        }
+            SnapshotCreator::CreateBlob(creator, snapshot_creator_function_code_handling::kClear)
+        };
         rt::local!(params, Isolate_CreateParams);
         Isolate_CreateParams::ctor(params);
         let _params = rt::guard(params);
@@ -27068,8 +27003,7 @@ pub static UninitializedSerializeTest_SnapshotCreatorScriptContextCellsMismatch_
 
 impl UninitializedSerializeTest_SnapshotCreatorScriptContextCellsMismatch_Test {
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut blob = rt::room!(StartupData);
-        {
+        let blob: StartupData = {
             rt::local!(testing_params, SnapshotCreatorParams);
             SnapshotCreatorParams::ctor(testing_params, std::ptr::null::<isize>(), std::ptr::null::<StartupData>());
             let _testing_params = rt::guard(testing_params);
@@ -27107,8 +27041,8 @@ impl UninitializedSerializeTest_SnapshotCreatorScriptContextCellsMismatch_Test {
                     ),
                 );
             }
-            blob = SnapshotCreator::CreateBlob(creator, snapshot_creator_function_code_handling::kClear);
-        }
+            SnapshotCreator::CreateBlob(creator, snapshot_creator_function_code_handling::kClear)
+        };
         rt::local!(script_context_cells, FlagScope_bool);
         FlagScope_bool::ctor(script_context_cells, &raw mut (*v8_flags.p()).script_context_cells, false);
         let _script_context_cells = rt::guard(script_context_cells);
@@ -27261,8 +27195,7 @@ pub static UninitializedSerializeTest_SerializeWeakRootArrayConstantsLeak_Test_V
 impl UninitializedSerializeTest_SerializeWeakRootArrayConstantsLeak_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         DisableEmbeddedBlobRefcounting();
-        let mut blob = rt::room!(StartupData);
-        {
+        let blob: StartupData = {
             rt::local!(testing_params, SnapshotCreatorParams);
             SnapshotCreatorParams::ctor(testing_params, std::ptr::null::<isize>(), std::ptr::null::<StartupData>());
             let _testing_params = rt::guard(testing_params);
@@ -27331,8 +27264,8 @@ impl UninitializedSerializeTest_SerializeWeakRootArrayConstantsLeak_Test {
                     ),
                 );
             }
-            blob = SnapshotCreator::CreateBlob(creator, snapshot_creator_function_code_handling::kClear);
-        }
+            SnapshotCreator::CreateBlob(creator, snapshot_creator_function_code_handling::kClear)
+        };
         {
             rt::local!(testing_params, SnapshotCreatorParams);
             SnapshotCreatorParams::ctor(testing_params, std::ptr::null::<isize>(), &raw const blob);

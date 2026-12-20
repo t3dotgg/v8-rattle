@@ -26,11 +26,6 @@ pub struct AllocationResult_void_ptr {
     pub count: usize,
 }
 
-impl AllocationResult_void_ptr {
-    #[inline]
-    pub unsafe fn new() -> Self { Self { ptr: std::ptr::null_mut::<rt::c_void>(), count: 0 } }
-}
-
 // Allocates at least `n * sizeof(T)` uninitialized storage but may allocate
 // more which is indicated by the return value. Mimics C++23
 // `allocate_at_least()`.

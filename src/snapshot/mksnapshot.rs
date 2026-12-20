@@ -407,7 +407,7 @@ pub unsafe fn main_(mut argc: i32, argv: *mut *mut i8) -> i32 {
         let mut warmup_script =
             GetExtraCode(if argc >= 3 { *argv.add(2) } else { std::ptr::null_mut::<i8>() }, c"warm up".as_ptr());
         let _warmup_script = rt::guard(&raw mut warmup_script);
-        let mut blob = rt::room!(StartupData);
+        let mut blob: StartupData;
         {
             let isolate = Isolate::Allocate();
             MaybeSetCounterFunction(isolate);

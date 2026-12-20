@@ -107,11 +107,11 @@ impl MultiLineStringBuilder {
     pub unsafe fn PatchLabel(this: *mut Self, label: *mut LabelInfo, mut label_source: *const i8) {
         // Step 1: Patching a line makes it longer, and we can't grow it in-place
         // because it's boxed in, so allocate space for its patched copy.
-        let mut patched_line = std::ptr::null_mut::<i8>();
         let l: *mut MultiLineStringBuilder_Line = vector_Line::op_index(&raw mut (*this).lines_, (*label).line_number);
         // +1 because we add a space before the label: "block" -> "block $label0",
         // "block i32" -> "block $label0 i32".
         let patched_length: usize = (*l).len.wrapping_add((*label).length).wrapping_add(1);
+        let patched_line: *mut i8;
         if StringBuilder::length(this as *const StringBuilder) == 0 {
             // No current unfinished line. Allocate the patched line as if it was
             // the next line.

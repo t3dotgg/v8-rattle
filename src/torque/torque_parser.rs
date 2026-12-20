@@ -571,8 +571,8 @@ pub unsafe fn NamingConventionError_string_ref(
                 t_1.live()
             },
             pos,
-        )
-    };
+        );
+    }
 }
 
 pub unsafe fn NamingConventionError(type_: *const string, name: *const Identifier, convention: *const string) {
@@ -649,8 +649,8 @@ pub unsafe fn CheckNotDeferredStatement(statement: *mut Statement) {
                     c"cannot use deferred with a statement block here, it will have no effect".as_ptr()
                         as *const [i8; 72],
                 );
-                t_1.live()
-            };
+                t_1.live();
+            }
         }
     }
 }
@@ -773,21 +773,20 @@ pub unsafe fn MakeCall_IdentifierExpression_ptr(
     }
     // Create nested try-label expression for all of the temporary Labels that
     // were created.
-    let mut result: *mut Expression = std::ptr::null_mut::<Expression>();
-    if target.to_bool() {
-        result = MakeNode_eb20(
+    let mut result: *mut Expression = if target.to_bool() {
+        MakeNode_eb20(
             *optional_Expression_ptr::op_deref(&raw mut target),
             callee,
             &mut rt::scoped(vector_Expression_ptr::new_vector_Expression_ptr_ref(arguments)).0,
             &mut rt::scoped(vector_Identifier_ptr::new_vector_Identifier_ptr_ref(&raw mut labels)).0,
-        ) as *mut Expression;
+        ) as *mut Expression
     } else {
-        result = MakeNode_CallExpression_dc5e(
+        MakeNode_CallExpression_dc5e(
             callee,
             &mut rt::scoped(vector_Expression_ptr::new_vector_Expression_ptr_ref(arguments)).0,
             &mut rt::scoped(vector_Identifier_ptr::new_vector_Identifier_ptr_ref(&raw mut labels)).0,
-        ) as *mut Expression;
-    }
+        ) as *mut Expression
+    };
     for label in rt::values(
         vector_TryHandler_ptr::begin(&raw mut temp_labels).__i_,
         vector_TryHandler_ptr::end(&raw mut temp_labels).__i_,
@@ -1259,8 +1258,8 @@ pub unsafe fn MakeParameterList_1_1(ret: *mut optional_ParseResult, child_result
             string::__Cr_op_assign_string_ref_7549b(arguments_variable, {
                 ParseResultIterator::NextAs_string(t_1.p(), child_results);
                 t_1.live()
-            })
-        };
+            });
+        }
         for param in rt::each(
             vector_NameAndTypeExpression::begin(&raw mut explicit_params).__i_,
             vector_NameAndTypeExpression::end(&raw mut explicit_params).__i_,
@@ -1292,18 +1291,17 @@ pub unsafe fn MakeAssertStatement(ret: *mut optional_ParseResult, child_results:
     let mut expr_with_source = rt::room!(ExpressionWithSource);
     ParseResultIterator::NextAs_ExpressionWithSource(&raw mut expr_with_source, child_results);
     let _expr_with_source = rt::guard(&raw mut expr_with_source);
-    let mut kind: AssertStatement_AssertKind = 0;
-    if op_eq_i8_char_traits_i8_allocator_i8(kind_string, c"dcheck".as_ptr()) {
-        kind = assert_statement_assert_kind::kDcheck;
+    let kind: AssertStatement_AssertKind = if op_eq_i8_char_traits_i8_allocator_i8(kind_string, c"dcheck".as_ptr()) {
+        assert_statement_assert_kind::kDcheck
     } else if op_eq_i8_char_traits_i8_allocator_i8(kind_string, c"check".as_ptr()) {
-        kind = assert_statement_assert_kind::kCheck;
+        assert_statement_assert_kind::kCheck
     } else if op_eq_i8_char_traits_i8_allocator_i8(kind_string, c"sbxcheck".as_ptr()) {
-        kind = assert_statement_assert_kind::kSbxCheck;
+        assert_statement_assert_kind::kSbxCheck
     } else if op_eq_i8_char_traits_i8_allocator_i8(kind_string, c"static_assert".as_ptr()) {
-        kind = assert_statement_assert_kind::kStaticAssert;
+        assert_statement_assert_kind::kStaticAssert
     } else {
-        rt::fatal!(V8_Fatal, c"unreachable code");
-    }
+        rt::fatal!(V8_Fatal, c"unreachable code")
+    };
     let result: *mut Statement = {
         rt::temp!(t_1, string);
         MakeNode_AssertStatement_20bb(kind, expr_with_source.expression, {
@@ -1344,8 +1342,8 @@ pub unsafe fn DeprecatedMakeVoidType(ret: *mut optional_ParseResult, child_resul
             t_1.p(),
             c"Default void return types are deprecated. Add `: void`.".as_ptr() as *const [i8; 56],
         );
-        t_1.live()
-    };
+        t_1.live();
+    }
     let result = MakeNode_592d(
         &mut rt::scoped(vector_string::__Cr_new_47bef()).0,
         MakeNode_Identifier_const_i8_ptr(c"void".as_ptr()),
@@ -1421,8 +1419,8 @@ pub unsafe fn MakeExternalMacro(ret: *mut optional_ParseResult, child_results: *
                         as *const *mut Declaration,
                     __size_: 1,
                 },
-            )
-        };
+            );
+        }
     }
     if !GenericParameters::empty(&raw const generic_parameters) {
         {
@@ -1431,8 +1429,8 @@ pub unsafe fn MakeExternalMacro(ret: *mut optional_ParseResult, child_results: *
                 t_5.p(),
                 c"External builtins cannot be generic.".as_ptr() as *const [i8; 37],
             );
-            t_5.live()
-        };
+            t_5.live();
+        }
     }
     *ret = {
         optional_ParseResult::__Cr_new_ParseResult_0_ParseResult_ref_389_16ce9(
@@ -1455,13 +1453,12 @@ pub unsafe fn MakeIntrinsicDeclaration(ret: *mut optional_ParseResult, child_res
     let _args = rt::guard(&raw mut args);
     let return_type = ParseResultIterator::NextAs_TypeExpression_ptr(child_results);
     let body = ParseResultIterator::NextAs_optional_Statement_ptr(child_results);
-    let mut declaration = std::ptr::null_mut::<CallableDeclaration>();
-    if body.to_bool() {
+    let declaration: *mut CallableDeclaration = if body.to_bool() {
         {
             rt::temp!(t_2, optional_string);
             rt::temp!(t_1, ParameterList);
             rt::temp!(t_3, LabelAndTypesVector);
-            declaration = MakeNode_e5f5(
+            MakeNode_e5f5(
                 false,
                 name,
                 {
@@ -1480,21 +1477,21 @@ pub unsafe fn MakeIntrinsicDeclaration(ret: *mut optional_ParseResult, child_res
                 false,
                 false,
                 body,
-            ) as *mut CallableDeclaration;
+            ) as *mut CallableDeclaration
         }
     } else {
         {
             rt::temp!(t_4, ParameterList);
-            declaration = MakeNode_8d4a(
+            MakeNode_8d4a(
                 name,
                 {
                     ParameterList::torque_ctor_ParameterList_ref_35f6c(t_4.p(), &raw const args);
                     t_4.live()
                 },
                 return_type,
-            ) as *mut CallableDeclaration;
+            ) as *mut CallableDeclaration
         }
-    }
+    };
     let mut result = declaration as *mut Declaration;
     if !GenericParameters::empty(&raw const generic_parameters) {
         result = MakeNode_fae6(
@@ -1533,8 +1530,8 @@ pub unsafe fn HasAnnotation(
                     &raw mut annotation,
                     c" annotation".as_ptr() as *const [i8; 12],
                 );
-                t_1.live()
-            };
+                t_1.live();
+            }
         }
         return true;
     }
@@ -1606,8 +1603,8 @@ impl AnnotationSet {
                                 t_1.live()
                             },
                             (*(*a).name).base.pos,
-                        )
-                    };
+                        );
+                    }
                 }
                 if {
                     rt::temp!(t_3, pair_d14d);
@@ -1637,8 +1634,8 @@ impl AnnotationSet {
                                 t_4.live()
                             },
                             (*(*a).name).base.pos,
-                        )
-                    };
+                        );
+                    }
                 }
             } else {
                 if op_eq___tree_const_iterator_string_3d7e_ref(
@@ -1666,8 +1663,8 @@ impl AnnotationSet {
                                 t_5.live()
                             },
                             (*(*a).name).base.pos,
-                        )
-                    };
+                        );
+                    }
                 }
                 if !set_string::__Cr_insert_string_ref_f2ea3(&raw mut (*this).set_, &raw const (*(*a).name).value)
                     .second
@@ -1684,8 +1681,8 @@ impl AnnotationSet {
                                 t_6.live()
                             },
                             (*(*a).name).base.pos,
-                        )
-                    };
+                        );
+                    }
                 }
             }
         }
@@ -1720,8 +1717,8 @@ impl AnnotationSet {
                         t_1.live()
                     },
                     (*__map_const_iterator_3d5e::op_arrow(&raw const it)).second.second,
-                )
-            };
+                );
+            }
         }
         optional_string::__Cr_ctor_string_ref_0_string_ref_389_70734(
             ret,
@@ -1749,8 +1746,8 @@ impl AnnotationSet {
                         t_1.live()
                     },
                     (*__map_const_iterator_3d5e::op_arrow(&raw const it)).second.second,
-                )
-            };
+                );
+            }
         }
         optional_i32::__Cr_new_i32_ref_0_i32_ref_389_f5bea(
             (*__map_const_iterator_3d5e::op_arrow(&raw const it)).second.first.int_value,
@@ -2294,8 +2291,8 @@ pub unsafe fn YieldInt32(ret: *mut optional_ParseResult, child_results: *mut Par
                     t_1.p(),
                     c"Expected an integer".as_ptr() as *const [i8; 20],
                 );
-                t_1.live()
-            };
+                t_1.live();
+            }
             *ret = {
                 optional_ParseResult::__Cr_new_ParseResult_0_ParseResult_ref_389_16ce9(
                     &mut rt::scoped(ParseResult::new_i32(result)).0,
@@ -2310,8 +2307,8 @@ pub unsafe fn YieldInt32(ret: *mut optional_ParseResult, child_results: *mut Par
                     t_2.p(),
                     c"Integer out of 32-bit range".as_ptr() as *const [i8; 28],
                 );
-                t_2.live()
-            };
+                t_2.live();
+            }
             *ret = {
                 optional_ParseResult::__Cr_new_ParseResult_0_ParseResult_ref_389_16ce9(
                     &mut rt::scoped(ParseResult::new_i32(result)).0,
@@ -2347,8 +2344,8 @@ pub unsafe fn YieldDouble(ret: *mut optional_ParseResult, child_results: *mut Pa
                     t_1.p(),
                     c"double literal out-of-range".as_ptr() as *const [i8; 28],
                 );
-                t_1.live()
-            };
+                t_1.live();
+            }
             *ret = {
                 optional_ParseResult::__Cr_new_ParseResult_0_ParseResult_ref_389_16ce9(
                     &mut rt::scoped(ParseResult::new_f64(result)).0,
@@ -2378,8 +2375,8 @@ pub unsafe fn YieldIntegerLiteral(ret: *mut optional_ParseResult, child_results:
             string::__Cr_op_assign_string_ref_7549b(&raw mut value, {
                 rt::ok!(string::substr(t_1.p(), &raw const value, 1, usize::MAX));
                 t_1.live()
-            })
-        };
+            });
+        }
     }
     let mut absolute_value: usize = 0;
     'tried: {
@@ -2811,8 +2808,8 @@ pub unsafe fn MakeClassDeclaration(ret: *mut optional_ParseResult, child_results
         {
             rt::temp!(t_11, MessageBuilder);
             torque_Error_i8_array_ref_i8_array_ref_80_c44c4(t_11.p(), c"@customCppClass is deprecated. Use 'extern' instead. @generateUniqueMap accomplishes most of what '@export @customCppClass' used to.".as_ptr() as *const [i8; 133]);
-            t_11.live()
-        };
+            t_11.live();
+        }
     }
     if {
         rt::temp!(t_12, string);
@@ -2828,8 +2825,8 @@ pub unsafe fn MakeClassDeclaration(ret: *mut optional_ParseResult, child_results
                 c"@customMap is deprecated. Generating a unique map is opt-in now using @generateUniqueMap.".as_ptr()
                     as *const [i8; 90],
             );
-            t_13.live()
-        };
+            t_13.live();
+        }
     }
     if {
         rt::temp!(t_14, string);
@@ -2964,8 +2961,8 @@ pub unsafe fn MakeClassDeclaration(ret: *mut optional_ParseResult, child_results
                 t_22.p(),
                 c"Annotation @doNotGenerateCppClass has no effect".as_ptr() as *const [i8; 48],
             );
-            t_22.live()
-        };
+            t_22.live();
+        }
     }
     // Filter to only include fields that should be present based on decoration.
     let mut fields = vector_ClassFieldExpression::new();
@@ -3321,8 +3318,8 @@ pub unsafe fn MakeSpecializationDeclaration(ret: *mut optional_ParseResult, chil
                         as *const *mut Declaration,
                     __size_: 1,
                 },
-            )
-        };
+            );
+        }
     }
     *ret = {
         optional_ParseResult::__Cr_new_ParseResult_0_ParseResult_ref_389_16ce9(
@@ -3501,8 +3498,8 @@ pub unsafe fn MakeCppIncludeDeclaration(ret: *mut optional_ParseResult, child_re
                     optional_string::__Cr_value_585ec(&raw mut include_selector),
                     c"' is not a valid include selector".as_ptr() as *const [i8; 34],
                 );
-                t_1.live()
-            };
+                t_1.live();
+            }
         }
     }
     let result: *mut Declaration = {
@@ -3535,8 +3532,8 @@ pub unsafe fn ProcessTorqueImportDeclaration(ret: *mut optional_ParseResult, chi
                 &raw mut import_path,
                 c"' not found.".as_ptr() as *const [i8; 13],
             );
-            t_1.live()
-        };
+            t_1.live();
+        }
     }
     let import_id = SourceFileMap::GetSourceId(&raw const import_path);
     if !import_id.IsValid() {
@@ -3628,8 +3625,8 @@ pub unsafe fn MakeExternalBuiltin(ret: *mut optional_ParseResult, child_results:
                 t_6.p(),
                 c"External builtins cannot be generic.".as_ptr() as *const [i8; 37],
             );
-            t_6.live()
-        };
+            t_6.live();
+        }
     }
     let mut results = vector_Declaration_ptr::new();
     let _results = rt::guard(&raw mut results);
@@ -3918,8 +3915,8 @@ pub unsafe fn MakeEnumDeclaration(ret: *mut optional_ParseResult, child_results:
                 c"Unnecessary 'constexpr' clause for enum ".as_ptr() as *const [i8; 41],
                 name,
             );
-            t_3.live()
-        };
+            t_3.live();
+        }
     }
     rt::local!(constexpr_generates, string);
     string::__Cr_ctor_string_ref_366d5(
@@ -4297,8 +4294,8 @@ pub unsafe fn MakeEnumDeclaration(ret: *mut optional_ParseResult, child_results:
                             optional_string::__Cr_op_deref_const_e516a(&raw const (*entry).alias_entry),
                         );
                         t_32.live()
-                    })
-                };
+                    });
+                }
             }
             {
                 rt::temp!(t_35, string);
@@ -4321,8 +4318,8 @@ pub unsafe fn MakeEnumDeclaration(ret: *mut optional_ParseResult, child_results:
                         t_34.live()
                     },
                     alias_entry,
-                )
-            };
+                );
+            }
             {
                 rt::temp!(t_36, string);
                 rt::temp!(t_37, string);
@@ -4363,8 +4360,8 @@ pub unsafe fn MakeEnumDeclaration(ret: *mut optional_ParseResult, child_results:
                                 t_38.live()
                             },
                             (**optional_TypeExpression_ptr::op_deref_const(&raw const (*entry).type_)).base.pos,
-                        )
-                    };
+                        );
+                    }
                 }
                 let constexpr_constant_name: *mut Identifier = {
                     rt::temp!(t_39, string);
@@ -4711,8 +4708,7 @@ pub unsafe fn MakeTypeswitchStatement(ret: *mut optional_ParseResult, child_resu
             if i >= 1 {
                 value = MakeNode_0096(accumulated_types, value) as *mut Expression;
             }
-            let mut case_block = std::ptr::null_mut::<BlockStatement>();
-            if i < vector_TypeswitchCase::size(&raw const cases).wrapping_sub(1) {
+            let case_block: *mut BlockStatement = if i < vector_TypeswitchCase::size(&raw const cases).wrapping_sub(1) {
                 {
                     let mut t_4 = rt::room!([*mut TypeExpression; 1]);
                     rt::temp!(t_1, vector_TypeExpression_ptr);
@@ -4765,10 +4761,10 @@ pub unsafe fn MakeTypeswitchStatement(ret: *mut optional_ParseResult, child_resu
                         }
                     ));
                 }
-                case_block = MakeNode_BlockStatement();
+                MakeNode_BlockStatement()
             } else {
-                case_block = current_block;
-            }
+                current_block
+            };
             let mut name: *mut Identifier = if (*vector_TypeswitchCase::op_index(&raw mut cases, i)).name.to_bool() {
                 *optional_Identifier_ptr::op_deref(&raw mut (*vector_TypeswitchCase::op_index(&raw mut cases, i)).name)
             } else {
@@ -4878,7 +4874,6 @@ pub unsafe fn MakeTailCallStatement(ret: *mut optional_ParseResult, child_result
 pub unsafe fn MakeVarDeclarationStatement(ret: *mut optional_ParseResult, child_results: *mut ParseResultIterator) {
     let kind = ParseResultIterator::NextAs_Identifier_ptr(child_results);
     let const_qualified = op_eq_i8_char_traits_i8_allocator_i8(&raw const (*kind).value, c"const".as_ptr());
-    if !const_qualified {}
     let name = ParseResultIterator::NextAs_Identifier_ptr(child_results);
     if !IsLowerCamelCase(string::to_string_view(&raw const (*name).value)) {
         {
@@ -4989,8 +4984,8 @@ pub unsafe fn MakeTryLabelExpression(ret: *mut optional_ParseResult, child_resul
                 t_1.p(),
                 c"Try blocks without catch or label don't make sense.".as_ptr() as *const [i8; 52],
             );
-            t_1.live()
-        };
+            t_1.live();
+        }
     }
     let mut i: usize = 0;
     while i < vector_TryHandler_ptr::size(&raw const handlers) {
@@ -5006,8 +5001,8 @@ pub unsafe fn MakeTryLabelExpression(ret: *mut optional_ParseResult, child_resul
                         t_2.live()
                     },
                     (**vector_TryHandler_ptr::op_index(&raw mut handlers, i)).base.pos,
-                )
-            };
+                );
+            }
         }
         result =
             MakeNode_bbaa(MakeNode_7a17(MakeNode_b79f(result), *vector_TryHandler_ptr::op_index(&raw mut handlers, i)))
@@ -5283,8 +5278,8 @@ pub unsafe fn MakeNamespaceQualification(ret: *mut optional_ParseResult, child_r
                     string::ctor_0(t_1.p(), rt::EMPTY.as_ptr(), rt::zeroed!(allocator_i8));
                     t_1.live()
                 },
-            )
-        };
+            );
+        }
     }
     *ret = {
         optional_ParseResult::__Cr_new_ParseResult_0_ParseResult_ref_389_16ce9(
@@ -5780,8 +5775,8 @@ pub unsafe fn MakeClassField(ret: *mut optional_ParseResult, child_results: *mut
                 t_11.p(),
                 c"Incompatible read/write synchronization annotations for a field.".as_ptr() as *const [i8; 65],
             );
-            t_11.live()
-        };
+            t_11.live();
+        }
     }
     let mut conditions = vector_ConditionalAnnotation::new();
     let _conditions = rt::guard(&raw mut conditions);
@@ -5843,8 +5838,8 @@ pub unsafe fn MakeClassField(ret: *mut optional_ParseResult, child_results: *mut
         {
             rt::temp!(t_19, MessageBuilder);
             torque_Error_i8_array_ref_i8_array_ref_80_09e88(t_19.p(), c"The keyword 'weak' is deprecated. For a field that can contain a normal weak pointer, use type Weak<T>. For a field that should be marked in some custom way, use @customWeakMarking.".as_ptr() as *const [i8; 182]);
-            t_19.live()
-        };
+            t_19.live();
+        }
         custom_weak_marking = true;
     }
     let const_qualified = ParseResultIterator::NextAs_bool(child_results);
@@ -5855,8 +5850,8 @@ pub unsafe fn MakeClassField(ret: *mut optional_ParseResult, child_results: *mut
         {
             rt::temp!(t_20, MessageBuilder);
             torque_Error_i8_array_ref_i8_array_ref_80_678d2(t_20.p(), c"Fields using optional specifier must also provide an expression indicating the condition for whether the field is present".as_ptr() as *const [i8; 122]);
-            t_20.live()
-        };
+            t_20.live();
+        }
     }
     let mut index_info = optional_ClassFieldIndexInfo::new();
     if index.to_bool() {
@@ -5973,8 +5968,8 @@ pub unsafe fn MakeClassField(ret: *mut optional_ParseResult, child_results: *mut
                             }
                         )),
                     ),
-                )
-            };
+                );
+            }
         }
         optional_ClassFieldIndexInfo::op_assign_ClassFieldIndexInfo_0(
             &raw mut index_info,
@@ -6513,8 +6508,8 @@ impl TorqueGrammar {
             vector_BitFieldDeclaration::op_assign(&raw mut l, {
                 ParseResultIterator::NextAs_vector_BitFieldDeclaration(t_1.p(), child_results);
                 t_1.live()
-            })
-        };
+            });
+        }
         let enabled = rt::ok!(ProcessIfAnnotation_ParseResultIterator_ptr(child_results));
         let mut x = ParseResultIterator::NextAs_BitFieldDeclaration(child_results);
         if enabled {
@@ -6564,8 +6559,8 @@ impl TorqueGrammar {
             vector_Declaration_ptr::__Cr_op_assign_vector_Declaration_ptr_ref_d27e9(&raw mut l, {
                 ParseResultIterator::NextAs_vector_Declaration_ptr(t_1.p(), child_results);
                 t_1.live()
-            })
-        };
+            });
+        }
         let enabled = rt::ok!(ProcessIfAnnotation_ParseResultIterator_ptr(child_results));
         let mut x = ParseResultIterator::NextAs_Declaration_ptr(child_results);
         if enabled {
@@ -6615,8 +6610,8 @@ impl TorqueGrammar {
             vector_EnumEntry::op_assign(&raw mut l, {
                 ParseResultIterator::NextAs_vector_EnumEntry(t_1.p(), child_results);
                 t_1.live()
-            })
-        };
+            });
+        }
         let enabled = rt::ok!(ProcessIfAnnotation_ParseResultIterator_ptr(child_results));
         let mut x = rt::room!(EnumEntry);
         ParseResultIterator::NextAs_EnumEntry(&raw mut x, child_results);
@@ -6670,8 +6665,8 @@ impl TorqueGrammar {
             vector_Statement_ptr::op_assign(&raw mut l, {
                 ParseResultIterator::NextAs_vector_Statement_ptr(t_1.p(), child_results);
                 t_1.live()
-            })
-        };
+            });
+        }
         let enabled = rt::ok!(ProcessIfAnnotation_ParseResultIterator_ptr(child_results));
         let mut x = ParseResultIterator::NextAs_Statement_ptr(child_results);
         if enabled {
@@ -6721,8 +6716,8 @@ impl TorqueGrammar {
             vector_StructFieldExpression::op_assign(&raw mut l, {
                 ParseResultIterator::NextAs_vector_StructFieldExpression(t_1.p(), child_results);
                 t_1.live()
-            })
-        };
+            });
+        }
         let enabled = rt::ok!(ProcessIfAnnotation_ParseResultIterator_ptr(child_results));
         let mut x = ParseResultIterator::NextAs_StructFieldExpression(child_results);
         if enabled {
@@ -6772,8 +6767,8 @@ impl TorqueGrammar {
             vector_TypeswitchCase::op_assign(&raw mut l, {
                 ParseResultIterator::NextAs_vector_TypeswitchCase(t_1.p(), child_results);
                 t_1.live()
-            })
-        };
+            });
+        }
         let enabled = rt::ok!(ProcessIfAnnotation_ParseResultIterator_ptr(child_results));
         let mut x = ParseResultIterator::NextAs_TypeswitchCase(child_results);
         if enabled {
@@ -6895,8 +6890,8 @@ impl TorqueGrammar {
                     } as *const [Rule; 2] as *const Rule,
                     __size_: 2,
                 },
-            )
-        };
+            );
+        }
         list
     }
 
@@ -6984,8 +6979,8 @@ impl TorqueGrammar {
                     } as *const [Rule; 2] as *const Rule,
                     __size_: 2,
                 },
-            )
-        };
+            );
+        }
         list
     }
 
@@ -7073,8 +7068,8 @@ impl TorqueGrammar {
                     } as *const [Rule; 2] as *const Rule,
                     __size_: 2,
                 },
-            )
-        };
+            );
+        }
         list
     }
 
@@ -7162,8 +7157,8 @@ impl TorqueGrammar {
                     } as *const [Rule; 2] as *const Rule,
                     __size_: 2,
                 },
-            )
-        };
+            );
+        }
         list
     }
 
@@ -7251,8 +7246,8 @@ impl TorqueGrammar {
                     } as *const [Rule; 2] as *const Rule,
                     __size_: 2,
                 },
-            )
-        };
+            );
+        }
         list
     }
 
@@ -7340,8 +7335,8 @@ impl TorqueGrammar {
                     } as *const [Rule; 2] as *const Rule,
                     __size_: 2,
                 },
-            )
-        };
+            );
+        }
         list
     }
 
@@ -13885,8 +13880,8 @@ impl TorqueGrammar {
                     } as *const [Rule; 2] as *const Rule,
                     __size_: 2,
                 },
-            )
-        };
+            );
+        }
         result
     }
 }
@@ -13906,8 +13901,8 @@ pub unsafe fn ParseTorque(input: *const string) {
             } as *mut Grammar,
             input
         ));
-        t_1.live()
-    };
+        t_1.live();
+    }
 }
 
 // The annotation argument parsers run once per V8_TQ_TYPE / V8_TQ_EXTENT_NAME

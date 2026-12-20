@@ -187,8 +187,8 @@ impl RawMachineAssembler {
             {
                 rt::temp!(t_1, StdoutStream);
                 StdoutStream::ctor(t_1.p());
-                op_shl_StdoutStream_Schedule_0(t_1.live(), (*this).schedule_)
-            };
+                op_shl_StdoutStream_Schedule_0(t_1.live(), (*this).schedule_);
+            }
         }
         Schedule::EnsureCFGWellFormedness((*this).schedule_);
         Scheduler::ComputeSpecialRPO(Self::zone(this), (*this).schedule_);
@@ -199,8 +199,8 @@ impl RawMachineAssembler {
             {
                 rt::temp!(t_2, StdoutStream);
                 StdoutStream::ctor(t_2.p());
-                op_shl_StdoutStream_Schedule_0(t_2.live(), (*this).schedule_)
-            };
+                op_shl_StdoutStream_Schedule_0(t_2.live(), (*this).schedule_);
+            }
         }
         // Invalidate RawMachineAssembler.
         SourcePositionTable::RemoveDecorator((*this).source_positions_);
@@ -215,8 +215,8 @@ impl RawMachineAssembler {
             {
                 rt::temp!(t_1, StdoutStream);
                 StdoutStream::ctor(t_1.p());
-                op_shl_StdoutStream_Schedule_0(t_1.live(), (*this).schedule_)
-            };
+                op_shl_StdoutStream_Schedule_0(t_1.live(), (*this).schedule_);
+            }
         }
         Schedule::EnsureCFGWellFormedness((*this).schedule_);
         Self::OptimizeControlFlow((*this).schedule_, Self::graph(this), Self::common(this));
@@ -226,8 +226,8 @@ impl RawMachineAssembler {
             {
                 rt::temp!(t_2, StdoutStream);
                 StdoutStream::ctor(t_2.p());
-                op_shl_StdoutStream_Schedule_0(t_2.live(), (*this).schedule_)
-            };
+                op_shl_StdoutStream_Schedule_0(t_2.live(), (*this).schedule_);
+            }
         }
         Self::MakeReschedulable(this);
         // Invalidate RawMachineAssembler.
@@ -689,9 +689,8 @@ impl RawMachineAssembler {
         let rep = PhiRepresentationOf(Node::op(phi));
         let left_input_count = split_point;
         let right_input_count: i32 = value_count.wrapping_sub(split_point);
-        let mut left_input = std::ptr::null_mut::<Node>();
-        if left_input_count == 1 {
-            left_input = NodeProperties::GetValueInput(phi, 0);
+        let left_input: *mut Node = if left_input_count == 1 {
+            NodeProperties::GetValueInput(phi, 0)
         } else {
             let mut inputs = __Cr_vector_Node_ptr_6063a::new();
             let _inputs = rt::guard(&raw mut inputs);
@@ -703,17 +702,16 @@ impl RawMachineAssembler {
                 );
             }
             __Cr_vector_Node_ptr_6063a::__Cr_push_back_Node_ptr_ref_92d29(&raw mut inputs, &raw const left_control);
-            left_input = TFGraph::NewNode_i32(
+            TFGraph::NewNode_i32(
                 Self::graph(this),
                 CommonOperatorBuilder::Phi(Self::common(this), rep, left_input_count),
                 __Cr_vector_Node_ptr_6063a::size(&raw const inputs) as i32,
                 __Cr_vector_Node_ptr_6063a::data(&raw mut inputs),
                 false,
-            );
-        }
-        let mut right_input = std::ptr::null_mut::<Node>();
-        if right_input_count == 1 {
-            right_input = NodeProperties::GetValueInput(phi, split_point);
+            )
+        };
+        let right_input: *mut Node = if right_input_count == 1 {
+            NodeProperties::GetValueInput(phi, split_point)
         } else {
             let mut inputs = __Cr_vector_Node_ptr_6063a::new();
             let _inputs_2 = rt::guard(&raw mut inputs);
@@ -724,14 +722,14 @@ impl RawMachineAssembler {
                 );
             }
             __Cr_vector_Node_ptr_6063a::__Cr_push_back_Node_ptr_ref_92d29(&raw mut inputs, &raw const right_control);
-            right_input = TFGraph::NewNode_i32(
+            TFGraph::NewNode_i32(
                 Self::graph(this),
                 CommonOperatorBuilder::Phi(Self::common(this), rep, right_input_count),
                 __Cr_vector_Node_ptr_6063a::size(&raw const inputs) as i32,
                 __Cr_vector_Node_ptr_6063a::data(&raw mut inputs),
                 false,
-            );
-        }
+            )
+        };
         let control = NodeProperties::GetControlInput(phi, 0);
         Node::TrimInputCount(phi, 3);
         Node::ReplaceInput(phi, 0, left_input);
@@ -1643,8 +1641,8 @@ impl RawMachineAssembler {
                 ),
                 object,
                 value,
-            )
-        };
+            );
+        }
     }
 
     #[inline]

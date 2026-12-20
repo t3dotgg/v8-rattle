@@ -446,8 +446,8 @@ impl ConstantExpressionInterface {
         if rtt.is_null() {
             return;
         }
-        let mut obj = DirectHandle_HeapObject::new();
-        let mut header_size: i32 = 0;
+        let obj: DirectHandle_HeapObject;
+        let header_size: i32;
         if TypeDefinition::is_descriptor(type_) {
             // TODO(14616): Support shared custom descriptors.
             if *SharedFlag::to_bool_ref(&raw const (*type_).is_shared) {
@@ -667,8 +667,8 @@ impl ConstantExpressionInterface {
         if rtt.is_null() {
             return;
         }
-        let mut obj = DirectHandle_HeapObject::new();
-        let mut header_size: i32 = 0;
+        let obj: DirectHandle_HeapObject;
+        let header_size: i32;
         if TypeDefinition::is_descriptor(type_) {
             // TODO(14616): Implement shared custom descriptors.
             if *SharedFlag::to_bool_ref(&raw const (*type_).is_shared) {

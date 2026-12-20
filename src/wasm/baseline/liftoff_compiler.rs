@@ -117,8 +117,8 @@ use crate::src::copies::lib::__ostream::basic_ostream::{
     op_shl_StdoutStream_usize_0,
 };
 use crate::src::copies::lib::__utility::pair::{
-    get_0_5ab1, get_0_bool_bool, get_0_u32_u32, get_1_bool_bool, get_1_efb4, get_1_u32_u32,
-    make_pair_Register_ValueKind_ref, pair_bool_bool,
+    get_0_5ab1, get_0_bool_bool, get_0_u32_u32, get_1_bool_bool, get_1_efb4, make_pair_Register_ValueKind_ref,
+    pair_bool_bool,
 };
 use crate::src::copies::lib::__utility::swap::swap_LiftoffRegister;
 use crate::src::copies::lib::__vector::vector::{
@@ -140,10 +140,6 @@ use crate::src::execution::isolate_data::IsolateData;
 use crate::src::execution::local_isolate::LocalIsolate;
 use crate::src::execution::x64::frame_constants_x64::WasmLiftoffFrameConstants;
 use crate::src::flags::flags::{FlagValues, v8_flags};
-use crate::src::gen_::intl_wasm::interface_descriptors::{
-    WasmGrowableStackGuardDescriptor, WasmMemoryGrowDescriptor, WasmStackGuardDescriptor, WasmTraceExitDescriptor,
-    WasmTraceGlobalDescriptor, WasmTraceMemoryDescriptor,
-};
 use crate::src::logging::counters::{Counters, DelayedCounterUpdates, Histogram};
 use crate::src::objects::contexts::Context;
 use crate::src::objects::fixed_array::{
@@ -614,8 +610,8 @@ impl DebugSideTableBuilder {
                     Self::GetChangedStackValues(t_1.p(), &raw mut (*this).last_values_, values);
                     t_1.live()
                 },
-            )
-        };
+            );
+        }
     }
 
     // Adds a new entry for OOL code, and returns a pointer to a builder for
@@ -636,8 +632,8 @@ impl DebugSideTableBuilder {
                     Self::GetChangedStackValues(t_1.p(), &raw mut (*this).last_ool_values_, values);
                     t_1.live()
                 },
-            )
-        };
+            );
+        }
         list_EntryBuilder::back(&raw mut (*this).ool_entries_)
     }
 
@@ -1721,15 +1717,10 @@ impl LiftoffCompiler {
         if (*this).supported_types_.contains(kind) {
             return true;
         }
-        let mut bailout_reason: LiftoffBailoutReason = 0;
-        match kind {
-            kS128 => {
-                bailout_reason = kSimd;
-            }
-            _ => {
-                rt::fatal!(V8_Fatal, c"unreachable code");
-            }
-        }
+        let bailout_reason: LiftoffBailoutReason = match kind {
+            kS128 => kSimd,
+            _ => rt::fatal!(V8_Fatal, c"unreachable code"),
+        };
         rt::local!(buffer, array_i8_128);
         SNPrintF(span_i8::new_i8_128(buffer), c"%s %s".as_ptr(), rt::va!(name(kind), context));
         Self::unsupported(this, decoder, bailout_reason, array_i8_128::data(buffer));
@@ -1746,8 +1737,8 @@ impl LiftoffCompiler {
                     t_1.live(),
                     c"hint: add --trace-wasm-decoder to also see the wasm instructions being decoded\n".as_ptr()
                         as *const [i8; 80],
-                )
-            };
+                );
+            }
         }
         let num_locals = WasmDecoder_NoValidationTag::num_locals(decoder as *const WasmDecoder_NoValidationTag) as i32;
         LiftoffAssembler::set_num_locals(&raw mut (*this).asm_, num_locals as u32);
@@ -2285,7 +2276,6 @@ impl LiftoffCompiler {
             }
         }
         if (*ool).builtin == builtin::WasmGrowableStackGuard {
-            let descriptor = WasmGrowableStackGuardDescriptor::new();
             let param_reg0 = StaticCallInterfaceDescriptor_WasmGrowableStackGuardDescriptor::GetRegisterParameter(0);
             let param_reg1 = StaticCallInterfaceDescriptor_WasmGrowableStackGuardDescriptor::GetRegisterParameter(1);
             let param_reg2 = StaticCallInterfaceDescriptor_WasmGrowableStackGuardDescriptor::GetRegisterParameter(2);
@@ -2311,7 +2301,6 @@ impl LiftoffCompiler {
                 ),
             );
         } else if (*ool).builtin == builtin::WasmStackGuard {
-            let descriptor = WasmStackGuardDescriptor::new();
             let param_reg = StaticCallInterfaceDescriptor_WasmStackGuardDescriptor::GetRegisterParameter(0);
             LiftoffAssembler::LoadConstant(
                 &raw mut (*this).asm_,
@@ -2509,8 +2498,8 @@ impl LiftoffCompiler {
                 {
                     rt::temp!(t_1, UniqueArray_u32);
                     UniqueCopyOf_vector_u32(t_1.p(), &raw const (*this).encountered_call_instructions_);
-                    UniqueArray_u32::op_assign_u32(call_targets, t_1.live())
-                };
+                    UniqueArray_u32::op_assign_u32(call_targets, t_1.live());
+                }
             }
         }
         if (*this).frame_description_.to_bool() {
@@ -2629,8 +2618,8 @@ impl LiftoffCompiler {
         {
             rt::temp!(t_1, UniqueArray_ValueType);
             Self::GetStackValueTypesForDebugging(t_1.p(), this, decoder);
-            UniqueArray_ValueType::op_assign_ValueType(&raw mut (*this).stack_value_types_for_debugging_, t_1.live())
-        };
+            UniqueArray_ValueType::op_assign_ValueType(&raw mut (*this).stack_value_types_for_debugging_, t_1.live());
+        }
         if !(*this).max_steps_.is_null() {
             let full_opcode: WasmOpcode = if WasmOpcodes::IsPrefixOpcode(opcode) {
                 Decoder::read_prefixed_opcode_NoValidationTag(
@@ -3182,8 +3171,8 @@ impl LiftoffCompiler {
                         LiftoffAssembler_CacheState::wasm_op_assign_CacheState_ref_29966(
                             &raw mut (*(*target).try_info).catch_state,
                             t_1,
-                        )
-                    };
+                        );
+                    }
                     (*(*target).try_info).catch_reached = true;
                 }
                 LiftoffAssembler::emit_jump(&raw mut (*this).asm_, &raw mut (*(*target).try_info).catch_label);
@@ -3762,8 +3751,8 @@ impl LiftoffCompiler {
                     (*c).base.stack_depth.wrapping_add((*c).num_exceptions as u32),
                     LiftoffAssembler::kIncludeLocals,
                 );
-                LiftoffAssembler_CacheState::wasm_op_assign_CacheState_ref_29966(&raw mut (*c).label_state, t_1)
-            };
+                LiftoffAssembler_CacheState::wasm_op_assign_CacheState_ref_29966(&raw mut (*c).label_state, t_1);
+            }
         }
         LiftoffAssembler::emit_jump(&raw mut (*this).asm_, MovableLabel::get(&raw mut (*c).label));
         Self::TraceCacheState(this, decoder);
@@ -3802,8 +3791,8 @@ impl LiftoffCompiler {
                     (*c).base.stack_depth.wrapping_add((*c).num_exceptions as u32),
                     LiftoffAssembler::kIncludeLocals,
                 );
-                LiftoffAssembler_CacheState::wasm_op_assign_CacheState_ref_29966(&raw mut (*c).label_state, t_1)
-            };
+                LiftoffAssembler_CacheState::wasm_op_assign_CacheState_ref_29966(&raw mut (*c).label_state, t_1);
+            }
             LiftoffAssembler::emit_jump(&raw mut (*this).asm_, MovableLabel::get(&raw mut (*c).label));
             Assembler::bind(&raw mut (*this).asm_.base, MovableLabel::get(&raw mut (*(*c).else_state).label));
             LiftoffAssembler_CacheState::Steal(
@@ -9622,7 +9611,6 @@ impl LiftoffCompiler_TraceFunctionExit {
         // are not handled yet.
         let num_returns = FunctionSig::return_count((*decoder).base.sig_);
         // Put the parameter in its place.
-        let descriptor = WasmTraceExitDescriptor::new();
         let param_reg = StaticCallInterfaceDescriptor_WasmTraceExitDescriptor::GetRegisterParameter(0);
         if num_returns == 1 {
             let return_slot: *mut LiftoffVarState = SmallVector_LiftoffVarState_be21::back(
@@ -10518,8 +10506,8 @@ impl LiftoffCompiler {
                     (*target).base.stack_depth.wrapping_add((*target).num_exceptions as u32),
                     LiftoffAssembler::kIncludeLocals,
                 );
-                LiftoffAssembler_CacheState::wasm_op_assign_CacheState_ref_29966(&raw mut (*target).label_state, t_1)
-            };
+                LiftoffAssembler_CacheState::wasm_op_assign_CacheState_ref_29966(&raw mut (*target).label_state, t_1);
+            }
         }
         Assembler::jmp_Label_ptr(&raw mut (*this).asm_.base, MovableLabel::get(&raw mut (*target).label), Label::kFar);
     }
@@ -10545,8 +10533,8 @@ impl LiftoffCompiler {
                 LiftoffAssembler_CacheState::wasm_op_assign_CacheState_ref_29966(
                     &raw mut (*this).return_label_state_,
                     t_1,
-                )
-            };
+                );
+            }
         } else {
             LiftoffAssembler::MergeStackWith(
                 &raw mut (*this).asm_,
@@ -10669,7 +10657,6 @@ impl LiftoffCompiler {
             Decoder_NoName::new(c"first depth".as_ptr()),
         );
         let sample_depth: *mut u32 = get_0_u32_u32(&raw mut parts);
-        let unused_length: *mut u32 = get_1_u32_u32(&raw mut parts);
         LiftoffAssembler::PrepareForBranch(
             &raw mut (*this).asm_,
             (*ControlBase_2dd8::br_merge(WasmFullDecoder_NoValidationTag_LiftoffCompiler::control_at(
@@ -10740,8 +10727,8 @@ impl LiftoffCompiler {
                         (*c).base.stack_depth.wrapping_add((*c).num_exceptions as u32),
                         LiftoffAssembler::kIncludeLocals,
                     );
-                    LiftoffAssembler_CacheState::wasm_op_assign_CacheState_ref_29966(&raw mut (*c).label_state, t_1)
-                };
+                    LiftoffAssembler_CacheState::wasm_op_assign_CacheState_ref_29966(&raw mut (*c).label_state, t_1);
+                }
             }
             LiftoffAssembler::emit_jump(&raw mut (*this).asm_, MovableLabel::get(&raw mut (*c).label));
         }
@@ -11088,7 +11075,6 @@ impl LiftoffCompiler {
             false,
             false,
         );
-        let descriptor = WasmTraceGlobalDescriptor::new();
         let param_reg = StaticCallInterfaceDescriptor_WasmTraceGlobalDescriptor::GetRegisterParameter(0);
         if info.gp().base.op_ne(param_reg.base) {
             LiftoffAssembler::Move_Register(&raw mut (*this).asm_, param_reg, info.gp(), kIntPtrKind);
@@ -11242,7 +11228,6 @@ impl LiftoffCompiler {
             false,
             false,
         );
-        let descriptor = WasmTraceMemoryDescriptor::new();
         let param_reg = StaticCallInterfaceDescriptor_WasmTraceMemoryDescriptor::GetRegisterParameter(0);
         if info.gp().base.op_ne(param_reg.base) {
             LiftoffAssembler::Move_Register(&raw mut (*this).asm_, param_reg, info.gp(), kIntPtrKind);
@@ -11987,7 +11972,6 @@ impl LiftoffCompiler {
                 );
             }
         }
-        let descriptor = WasmMemoryGrowDescriptor::new();
         let num_pages_param_reg = StaticCallInterfaceDescriptor_WasmMemoryGrowDescriptor::GetRegisterParameter(1);
         if num_pages.gp().base.op_ne(num_pages_param_reg.base) {
             LiftoffAssembler::Move_Register(&raw mut (*this).asm_, num_pages_param_reg, num_pages.gp(), kI32);
@@ -16753,8 +16737,8 @@ impl LiftoffCompiler {
                 LiftoffAssembler_CacheState::wasm_op_assign_CacheState_ref_29966(
                     &raw mut (*(*current_try).try_info).catch_state,
                     t_1,
-                )
-            };
+                );
+            }
             (*(*current_try).try_info).catch_reached = true;
         }
         LiftoffAssembler::emit_jump(&raw mut (*this).asm_, &raw mut (*(*current_try).try_info).catch_label);
@@ -17232,9 +17216,8 @@ impl LiftoffCompiler {
         }
         LiftoffAssembler::DropValues(&raw mut (*this).asm_, 1);
         LiftoffAssembler::PushRegister(&raw mut (*this).asm_, kRef, LiftoffRegister::new_Register(kReturnRegister0));
-        let mut expected: Register = no_reg;
-        if kind == kI32 {
-            expected = LiftoffAssembler::PeekToRegister(&raw mut (*this).asm_, 1, LiftoffRegList::new()).gp();
+        let expected: Register = if kind == kI32 {
+            LiftoffAssembler::PeekToRegister(&raw mut (*this).asm_, 1, LiftoffRegList::new()).gp()
         } else {
             let i64_expected = *SmallVector_LiftoffVarState_be21::end(
                 &raw mut (*LiftoffAssembler::cache_state(&raw mut (*this).asm_)).stack_state.base,
@@ -17258,8 +17241,8 @@ impl LiftoffCompiler {
                     WasmFullDecoder_NoValidationTag_LiftoffCompiler::position(decoder),
                 );
             }
-            expected = kReturnRegister0;
-        }
+            kReturnRegister0
+        };
         let expected_kind: ValueKind = if kind == kI32 { kI32 } else { kRef };
         // Compute index + offset into a fresh pointer-sized register after BigInt
         // conversions. For memory32, zero-extend to uintptr to prevent 64-bit
@@ -17269,7 +17252,7 @@ impl LiftoffCompiler {
             &raw mut pinned,
             LiftoffAssembler::PeekToRegister(&raw mut (*this).asm_, 2, pinned),
         );
-        let mut index_plus_offset: Register = no_reg;
+        let index_plus_offset: Register;
         if WasmMemory::is_memory64((*imm).memory) {
             // On 32-bit platforms, BoundsCheckMem already trapped if the high word of
             // the 64-bit index was non-zero. The index fits in pointer size.
@@ -21401,8 +21384,8 @@ impl LiftoffCompiler {
                     LiftoffAssembler_CacheState::wasm_op_assign_CacheState_ref_29966(
                         &raw mut (*(*this).prototype_setup_end_).state,
                         t_3,
-                    )
-                };
+                    );
+                }
                 LiftoffAssembler::emit_jump(
                     &raw mut (*this).asm_,
                     MovableLabel::get(&raw mut (*(*this).prototype_setup_end_).label),
@@ -22849,7 +22832,7 @@ impl LiftoffCompiler {
     pub unsafe fn StructCheck(this: *mut Self, check: *mut LiftoffCompiler_TypeCheck, frozen: *const FreezeCacheState) {
         let mut match_ = Label::new();
         Self::LoadInstanceType(this, check, frozen, (*check).no_match);
-        let instance_type = LiftoffRegister::new_Register(LiftoffCompiler_TypeCheck::instance_type(check));
+        LiftoffRegister::new_Register(LiftoffCompiler_TypeCheck::instance_type(check));
         LiftoffAssembler::emit_i32_cond_jumpi(
             &raw mut (*this).asm_,
             kEqual,
@@ -22872,7 +22855,7 @@ impl LiftoffCompiler {
     #[inline]
     pub unsafe fn ArrayCheck(this: *mut Self, check: *mut LiftoffCompiler_TypeCheck, frozen: *const FreezeCacheState) {
         Self::LoadInstanceType(this, check, frozen, (*check).no_match);
-        let instance_type = LiftoffRegister::new_Register(LiftoffCompiler_TypeCheck::instance_type(check));
+        LiftoffRegister::new_Register(LiftoffCompiler_TypeCheck::instance_type(check));
         LiftoffAssembler::emit_i32_cond_jumpi(
             &raw mut (*this).asm_,
             kNotEqual,
@@ -22924,7 +22907,7 @@ impl LiftoffCompiler {
     #[inline]
     pub unsafe fn StringCheck(this: *mut Self, check: *mut LiftoffCompiler_TypeCheck, frozen: *const FreezeCacheState) {
         Self::LoadInstanceType(this, check, frozen, (*check).no_match);
-        let instance_type = LiftoffRegister::new_Register(LiftoffCompiler_TypeCheck::instance_type(check));
+        LiftoffRegister::new_Register(LiftoffCompiler_TypeCheck::instance_type(check));
         LiftoffAssembler::emit_i32_cond_jumpi(
             &raw mut (*this).asm_,
             kUnsignedGreaterThanEqual,
@@ -25627,13 +25610,11 @@ impl LiftoffCompiler {
         // add it to later loads from that table.
         let mut dispatch_table_base = ScopedTempRegister::new(&raw mut dispatch_table);
         let _dispatch_table_base = rt::guard(&raw mut dispatch_table_base);
-        let mut dispatch_table_offset: i32 = 0;
-        if is_static_index {
+        let dispatch_table_offset: i32 = if is_static_index {
             // Avoid potential integer overflow here by excluding too large
             // (statically OOB) indexes. This code is not reached for statically OOB
             // indexes anyway.
-            dispatch_table_offset =
-                if statically_oob { kHeapObjectTag } else { WasmDispatchTable::OffsetOf(index_slot.i32_const()) };
+            if statically_oob { kHeapObjectTag } else { WasmDispatchTable::OffsetOf(index_slot.i32_const()) }
         } else {
             let mut entry_offset = index_reg;
             // After this computation we don't need the index register any more. If
@@ -25662,8 +25643,8 @@ impl LiftoffCompiler {
             if index_reg_still_used {
                 TempRegisterScope::Return(&raw mut temps, &raw mut entry_offset);
             }
-            dispatch_table_offset = WasmDispatchTable::kEntriesOffset as i32;
-        }
+            WasmDispatchTable::kEntriesOffset as i32
+        };
         let needs_type_check: bool = !EquivalentTypes(
             (*table).type_.AsNonNull(),
             ValueType::Ref(SigIndexImmediate::heap_type(&raw const (*imm).sig_imm)),
@@ -25987,8 +25968,8 @@ impl LiftoffCompiler {
             (*v_2).trusted_instance = (*LiftoffAssembler::cache_state(&raw mut (*this).asm_)).cached_instance_data;
             (*v_2).total_frame_size = 0;
             *t_3.p() = make_unique_9b8d(t_1.live());
-            unique_ptr_LiftoffFrameDescriptionForDeopt::op_assign(&raw mut (*this).frame_description_, t_3.live())
-        };
+            unique_ptr_LiftoffFrameDescriptionForDeopt::op_assign(&raw mut (*this).frame_description_, t_3.live());
+        }
     }
 
     #[inline]
@@ -26034,8 +26015,8 @@ impl LiftoffCompiler {
         let mut call_descriptor =
             GetWasmCallDescriptor_ValueType((*this).zone_, type_sig, kWasmIndirectFunction, false);
         call_descriptor = GetLoweredCallDescriptor((*this).zone_, call_descriptor);
-        let mut target_reg: Register = no_reg;
-        let mut implicit_arg_reg: Register = no_reg;
+        let mut target_reg: Register;
+        let implicit_arg_reg: Register;
         if (*v8_flags.p()).wasm_inlining.to_bool() {
             if (*this).deopt_info_bytecode_offset_ == Decoder::pc_offset(decoder as *const Decoder)
                 && (*this).deopt_location_kind_ == location_kind_for_deopt::kEagerDeopt
@@ -26909,13 +26890,13 @@ pub unsafe fn ExecuteLiftoffCompilation(
     {
         rt::temp!(t_1, UniqueArray_u8);
         LiftoffCompiler::GetSourcePositionTable(t_1.p(), compiler);
-        UniqueArray_u8::op_assign_u8(&raw mut (*ret).source_positions, t_1.live())
-    };
+        UniqueArray_u8::op_assign_u8(&raw mut (*ret).source_positions, t_1.live());
+    }
     {
         rt::temp!(t_2, UniqueArray_u8);
         LiftoffCompiler::GetTrappingInstructionsData(t_2.p(), compiler);
-        UniqueArray_u8::op_assign_u8(&raw mut (*ret).trapping_instructions_data, t_2.live())
-    };
+        UniqueArray_u8::op_assign_u8(&raw mut (*ret).trapping_instructions_data, t_2.live());
+    }
     (*ret).frame_slot_count = LiftoffCompiler::GetTotalFrameSlotCountForGC(compiler);
     (*ret).ool_spill_count = LiftoffCompiler::OolSpillCount(compiler);
     let lowered_call_desc = GetLoweredCallDescriptor(zone, call_descriptor);
@@ -26941,8 +26922,8 @@ pub unsafe fn ExecuteLiftoffCompilation(
         {
             rt::temp!(t_3, StdoutStream);
             StdoutStream::ctor(t_3.p());
-            ostream::__Cr_op_shl_fn_54236(op_shl_StdoutStream_i32_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_44d40(op_shl_StdoutStream_i32_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_daee8(op_shl_StdoutStream_usize_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_68a7a(op_shl_StdoutStream_isize_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_abc20(op_shl_StdoutStream_i32_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(op_shl_StdoutStream_const_void_ptr_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_c80f4(t_3.live(), c"Compiled function ".as_ptr() as *const [i8; 19]), (*env).module as *const rt::c_void), c"#".as_ptr() as *const [i8; 2]), (*compiler_options).func_index), c" using Liftoff, took ".as_ptr() as *const [i8; 22]), TimeDelta::InMicroseconds(&raw const time)), c" μs and ".as_ptr() as *const [i8; 10]), Zone::allocation_size(zone)), c" bytes; bodysize ".as_ptr() as *const [i8; 18]), func_body_size), c" codesize ".as_ptr() as *const [i8; 11]), codesize) as *mut ostream, Some(endl_i8_char_traits_i8))
-        };
+            ostream::__Cr_op_shl_fn_54236(op_shl_StdoutStream_i32_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_44d40(op_shl_StdoutStream_i32_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_daee8(op_shl_StdoutStream_usize_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_68a7a(op_shl_StdoutStream_isize_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_abc20(op_shl_StdoutStream_i32_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(op_shl_StdoutStream_const_void_ptr_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_c80f4(t_3.live(), c"Compiled function ".as_ptr() as *const [i8; 19]), (*env).module as *const rt::c_void), c"#".as_ptr() as *const [i8; 2]), (*compiler_options).func_index), c" using Liftoff, took ".as_ptr() as *const [i8; 22]), TimeDelta::InMicroseconds(&raw const time)), c" μs and ".as_ptr() as *const [i8; 10]), Zone::allocation_size(zone)), c" bytes; bodysize ".as_ptr() as *const [i8; 18]), func_body_size), c" codesize ".as_ptr() as *const [i8; 11]), codesize) as *mut ostream, Some(endl_i8_char_traits_i8));
+        }
     }
     _result_2.forget();
 }

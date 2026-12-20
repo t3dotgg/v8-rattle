@@ -232,17 +232,16 @@ impl CanBeHandledVisitor {
         // Save the current replication factor so that it can be restored if we
         // return with `result_ == true`.
         let before_replication_factor = (*this).replication_factor_;
-        let mut local_replication: i32 = 0;
-        if Quantifier::max(node) == Tree::kInfinity {
+        let local_replication: i32 = if Quantifier::max(node) == Tree::kInfinity {
             if Quantifier::min(node) > 0 && Quantifier::min_match(node) > 0 {
                 // Quantifier can be reduced to a non nullable plus.
-                local_replication = Quantifier::min(node).max(1);
+                Quantifier::min(node).max(1)
             } else {
-                local_replication = Quantifier::min(node).wrapping_add(1);
+                Quantifier::min(node).wrapping_add(1)
             }
         } else {
-            local_replication = Quantifier::max(node);
-        }
+            Quantifier::max(node)
+        };
         (*this).replication_factor_ = (*this).replication_factor_.wrapping_mul(local_replication);
         if (*this).replication_factor_ > CanBeHandledVisitor_VisitQuantifier_kMaxReplicationFactor {
             (*this).result_ = false;

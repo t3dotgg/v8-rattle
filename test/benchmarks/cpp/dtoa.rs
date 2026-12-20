@@ -4123,7 +4123,7 @@ pub unsafe fn BM_DtoaShortest(state: *mut State) {
     let mut begin_1 = State::begin(state);
     let end_1 = State::end(state);
     while begin_1.op_ne(&raw const end_1) {
-        let ok = FastDtoa(
+        FastDtoa(
             *(kTestDoubles.p() as *const f64).offset((idx % 4096) as isize),
             FAST_DTOA_SHORTEST,
             0,
@@ -4144,7 +4144,7 @@ pub unsafe fn BM_DtoaSixDigits(state: *mut State) {
     let mut begin_1 = State::begin(state);
     let end_1 = State::end(state);
     while begin_1.op_ne(&raw const end_1) {
-        let ok = FastDtoa(
+        FastDtoa(
             *(kTestDoubles.p() as *const f64).offset((idx % 4096) as isize),
             FAST_DTOA_PRECISION,
             6,

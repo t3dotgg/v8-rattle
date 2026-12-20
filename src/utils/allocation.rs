@@ -525,8 +525,6 @@ impl VirtualMemoryCage {
     }
 }
 
-pub static Malloced_TYPE_INFO: rt::Const<rt::TypeInfo> = rt::Const::new(rt::TypeInfo::new(c"N2v88internal8MallocedE"));
-
 // Superclass for classes managed with new & delete.
 #[repr(C)]
 #[derive(Clone, Copy)]

@@ -463,7 +463,6 @@ impl __tree_dd3b {
     #[inline]
     pub unsafe fn find_const_i8_ptr(this: *mut Self, __key: *const *const i8) -> __tree_iterator_988f {
         let mut parts = Self::__find_equal_const_i8_ptr(this, __key);
-        let dummy: *mut *mut __tree_end_node___tree_node_base_void_ptr_ptr = get_0_8344(&raw mut parts);
         let match_: *mut *mut __tree_node_base_void_ptr = get_1_a892(&raw mut parts);
         if (*match_).is_null() {
             return Self::end(this);

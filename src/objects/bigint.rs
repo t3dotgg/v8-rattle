@@ -335,8 +335,8 @@ impl MutableBigInt {
         // left (i.e. most significant part) of the underlying uint64_t.
         let mut remaining_mantissa_bits: u32 = 0;
         // Next digit under construction.
-        let mut digit: usize = 0;
         // First, build the MSD by shifting the mantissa appropriately.
+        let mut digit: usize;
         if msd_topbit < kMantissaTopBit {
             remaining_mantissa_bits = kMantissaTopBit.wrapping_sub(msd_topbit);
             digit = mantissa.wrapping_shr(remaining_mantissa_bits);
@@ -494,22 +494,22 @@ impl BigInt {
     }
 
     pub unsafe fn BitwiseNot(isolate: *mut Isolate, x: DirectHandle_BigInt) -> MaybeDirectHandle_BigInt {
-        let mut result = MaybeHandle_MutableBigInt::new();
-        if BigIntBase::sign(x.op_arrow().op_arrow().op_arrow() as *const BigIntBase) {
-            // ~(-x) == ~(~(x-1)) == x-1
-            result = MaybeHandle_MutableBigInt::new_MutableBigInt(MutableBigInt::AbsoluteSubOne(
-                isolate,
-                DirectHandle_BigIntBase::new_BigInt(x),
-            ));
-        } else {
-            // ~x == -x-1 == -(x+1)
-            result = MutableBigInt::AbsoluteAddOne(
-                isolate,
-                DirectHandle_BigIntBase::new_BigInt(x),
-                true,
-                Tagged_MutableBigInt::new(),
-            );
-        }
+        let result: MaybeHandle_MutableBigInt =
+            if BigIntBase::sign(x.op_arrow().op_arrow().op_arrow() as *const BigIntBase) {
+                // ~(-x) == ~(~(x-1)) == x-1
+                MaybeHandle_MutableBigInt::new_MutableBigInt(MutableBigInt::AbsoluteSubOne(
+                    isolate,
+                    DirectHandle_BigIntBase::new_BigInt(x),
+                ))
+            } else {
+                // ~x == -x-1 == -(x+1)
+                MutableBigInt::AbsoluteAddOne(
+                    isolate,
+                    DirectHandle_BigIntBase::new_BigInt(x),
+                    true,
+                    Tagged_MutableBigInt::new(),
+                )
+            };
         MaybeDirectHandle_BigInt::new_BigInt_MaybeHandle_BigInt(MutableBigInt::MakeImmutable(result))
     }
 
@@ -964,23 +964,23 @@ impl BigInt {
     }
 
     pub unsafe fn Decrement(isolate: *mut Isolate, x: DirectHandle_BigInt) -> MaybeHandle_BigInt {
-        let mut result = MaybeHandle_MutableBigInt::new();
-        if BigIntBase::sign(x.op_arrow().op_arrow().op_arrow() as *const BigIntBase) {
-            result = MutableBigInt::AbsoluteAddOne(
-                isolate,
-                DirectHandle_BigIntBase::new_BigInt(x),
-                true,
-                Tagged_MutableBigInt::new(),
-            );
-        } else if BigIntBase::is_zero(x.op_arrow().op_arrow().op_arrow() as *const BigIntBase) {
-            // TODO(jkummerow): Consider caching a canonical -1n BigInt.
-            return MaybeHandle_BigInt::new_BigInt(MutableBigInt::NewFromInt(isolate, -1));
-        } else {
-            result = MaybeHandle_MutableBigInt::new_MutableBigInt(MutableBigInt::AbsoluteSubOne(
-                isolate,
-                DirectHandle_BigIntBase::new_BigInt(x),
-            ));
-        }
+        let result: MaybeHandle_MutableBigInt =
+            if BigIntBase::sign(x.op_arrow().op_arrow().op_arrow() as *const BigIntBase) {
+                MutableBigInt::AbsoluteAddOne(
+                    isolate,
+                    DirectHandle_BigIntBase::new_BigInt(x),
+                    true,
+                    Tagged_MutableBigInt::new(),
+                )
+            } else if BigIntBase::is_zero(x.op_arrow().op_arrow().op_arrow() as *const BigIntBase) {
+                // TODO(jkummerow): Consider caching a canonical -1n BigInt.
+                return MaybeHandle_BigInt::new_BigInt(MutableBigInt::NewFromInt(isolate, -1));
+            } else {
+                MaybeHandle_MutableBigInt::new_MutableBigInt(MutableBigInt::AbsoluteSubOne(
+                    isolate,
+                    DirectHandle_BigIntBase::new_BigInt(x),
+                ))
+            };
         MutableBigInt::MakeImmutable(result)
     }
 
@@ -1136,12 +1136,12 @@ impl BigInt {
         // 0-indexed position of {x}'s most significant bit within the {msd}.
         let msd_topbit: u32 = (BigIntBase::kDigitBits - 1).wrapping_sub(msd_leading_zeros);
         // Shifted chunk of {mantissa} for comparing with {digit}.
-        let mut compare_mantissa: usize = 0;
         // Number of unprocessed bits in {mantissa}. We'll keep them shifted to
         // the left (i.e. most significant part) of the underlying uint64_t.
         let mut remaining_mantissa_bits: u32 = 0;
         // First, compare the most significant digit against the beginning of
         // the mantissa.
+        let mut compare_mantissa: usize;
         if msd_topbit < kMantissaTopBit {
             remaining_mantissa_bits = kMantissaTopBit.wrapping_sub(msd_topbit);
             compare_mantissa = mantissa.wrapping_shr(remaining_mantissa_bits);
@@ -1230,9 +1230,9 @@ impl BigInt {
                 as *mut FactoryBase_Factory));
         }
         let sign = BigIntBase::sign(bigint.op_arrow().op_arrow().op_arrow() as *const BigIntBase);
-        let mut chars_allocated: u32 = 0;
-        let mut chars_written: u32 = 0;
-        let mut result = Handle_SeqOneByteString::new();
+        let chars_allocated: u32;
+        let mut chars_written: u32;
+        let result: Handle_SeqOneByteString;
         if BigIntBase::length(bigint.op_arrow().op_arrow().op_arrow() as *const BigIntBase) == 1 && radix == 10 {
             // Fast path for the most common case, to avoid call/dispatch overhead.
             // The logic is the same as what the full implementation does below,
@@ -1373,7 +1373,7 @@ impl BigInt {
         // Resetting the budget should be enough to make sure the following ToString()
         // can complete without checking for (termination) interrupt requests.
         Processor::ResetInterruptCheckBudget(Isolate::bigint_processor(isolate));
-        let status = Processor::ToString(
+        Processor::ToString(
             Isolate::bigint_processor(isolate),
             characters,
             &raw mut chars_written,
@@ -1718,10 +1718,9 @@ impl MutableBigInt {
         if mantissa_bits_unset > 0 {
             return Self::kRoundDown;
         }
-        let mut top_unconsumed_bit: i32 = 0;
-        if mantissa_bits_unset < 0 {
+        let top_unconsumed_bit: i32 = if mantissa_bits_unset < 0 {
             // There are unconsumed bits in {current_digit}.
-            top_unconsumed_bit = mantissa_bits_unset.wrapping_neg().wrapping_sub(1);
+            mantissa_bits_unset.wrapping_neg().wrapping_sub(1)
         } else {
             // {current_digit} fit the mantissa exactly; look at the next digit.
             if digit_index == 0 {
@@ -1729,8 +1728,8 @@ impl MutableBigInt {
             }
             digit_index = digit_index.wrapping_sub(1);
             current_digit = BigIntBase::digit(x.op_arrow().op_arrow().op_arrow(), digit_index as u32);
-            top_unconsumed_bit = (BigIntBase::kDigitBits - 1) as i32;
-        }
+            (BigIntBase::kDigitBits - 1) as i32
+        };
         // If the most significant remaining bit is 0, round down.
         let mut bitmask: usize = 1usize.wrapping_shl(top_unconsumed_bit as u32);
         if (current_digit & bitmask) == 0 {
@@ -1962,7 +1961,7 @@ impl BigInt {
         if n == 0 {
             return MaybeDirectHandle_BigInt::new_BigInt(MutableBigInt::Zero_Isolate(isolate, allocation_type::kYoung));
         }
-        let mut result = Handle_MutableBigInt::new();
+        let result: Handle_MutableBigInt;
         if BigIntBase::sign(x.op_arrow().op_arrow().op_arrow() as *const BigIntBase) {
             if n > BigIntBase::kMaxBits as usize {
                 return MaybeDirectHandle_BigInt::new_BigInt_MaybeHandle_BigInt(ThrowBigIntTooBig_BigInt_Isolate(
@@ -2009,14 +2008,13 @@ impl BigInt {
         );
         let sign: bool = n < 0;
         MutableBigInt::initialize_bitfield(result.op_arrow().op_arrow(), sign, length);
-        let mut absolute: usize = 0;
-        if !sign {
-            absolute = n as usize;
+        let absolute: usize = if !sign {
+            n as usize
         } else if n == isize::MIN {
-            absolute = isize::MAX as usize + 1;
+            isize::MAX as usize + 1
         } else {
-            absolute = n.wrapping_neg() as usize;
-        }
+            n.wrapping_neg() as usize
+        };
         MutableBigInt::set_64_bits(result.op_arrow().op_arrow(), absolute);
         MutableBigInt::MakeImmutable_Isolate(result)
     }
@@ -2040,14 +2038,13 @@ impl BigInt {
         );
         let sign: bool = n < 0;
         MutableBigInt::initialize_bitfield(result.op_arrow().op_arrow(), sign, length);
-        let mut absolute: usize = 0;
-        if !sign {
-            absolute = n as usize;
+        let absolute: usize = if !sign {
+            n as usize
         } else if n == isize::MIN {
-            absolute = isize::MAX as usize + 1;
+            isize::MAX as usize + 1
         } else {
-            absolute = n.wrapping_neg() as usize;
-        }
+            n.wrapping_neg() as usize
+        };
         MutableBigInt::set_64_bits(result.op_arrow().op_arrow(), absolute);
         MutableBigInt::MakeImmutable_Isolate(result)
     }

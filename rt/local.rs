@@ -14,7 +14,7 @@
 //! The first form costs two instructions at each use, the others also a test of whether this thread has the value yet. A signal handler may read
 //! only the first form.
 
-use crate::{Destroy, c_callback, c_void, libc};
+use crate::{Destroy, Made, c_callback, c_void, libc, made};
 
 /// The address of a thread's value, which is made at its first use there.
 #[inline(always)]
@@ -28,7 +28,7 @@ pub unsafe fn started<T>(value: *mut T, is_set: *mut bool, start: fn() -> T) -> 
 
 /// The same for a value that is built in its place. If building it needs the value, it gets what there is so far, as in C++.
 #[inline(always)]
-pub unsafe fn built<T>(value: *mut T, is_set: *mut bool, build: unsafe fn(*mut T)) -> *mut T {
+pub unsafe fn built<T>(value: *mut T, is_set: *mut bool, build: unsafe fn(Made<T>)) -> *mut T {
     if !*is_set {
         build_first(value, is_set, build);
     }
@@ -37,9 +37,9 @@ pub unsafe fn built<T>(value: *mut T, is_set: *mut bool, build: unsafe fn(*mut T
 
 #[cold]
 #[inline(never)]
-unsafe fn build_first<T>(value: *mut T, is_set: *mut bool, build: unsafe fn(*mut T)) {
+unsafe fn build_first<T>(value: *mut T, is_set: *mut bool, build: unsafe fn(Made<T>)) {
     *is_set = true;
-    build(value);
+    build(made(value));
 }
 
 /// What to destroy at a thread's end.
@@ -77,8 +77,8 @@ macro_rules! thread_local {
 
         impl $name {
             #[inline(always)]
-            pub fn p(self) -> *mut $type {
-                $crate::this_thread!($type $(, $start)? $(=> $build)?)
+            pub fn p(self) -> $crate::Made<$type> {
+                $crate::made($crate::this_thread!($type $(, $start)? $(=> $build)?))
             }
         }
     )* };
@@ -112,14 +112,14 @@ macro_rules! this_thread {
 macro_rules! this_thread {
     ($type:ty) => {{
         std::thread_local! { static VALUE: $crate::Global<$type> = const { $crate::Global::zeroed() } }
-        VALUE.with(|it| it.p())
+        VALUE.with(|it| $crate::Pointer::address(it.p()))
     }};
     ($type:ty, $start:expr) => {{
         std::thread_local! { static IS_SET: $crate::Global<bool> = const { $crate::Global::zeroed() } }
-        unsafe { $crate::started($crate::this_thread!($type), IS_SET.with(|it| it.p()), || $start) }
+        unsafe { $crate::started($crate::this_thread!($type), IS_SET.with(|it| $crate::Pointer::address(it.p())), || $start) }
     }};
     ($type:ty => $build:expr) => {{
         std::thread_local! { static IS_SET: $crate::Global<bool> = const { $crate::Global::zeroed() } }
-        unsafe { $crate::built($crate::this_thread!($type), IS_SET.with(|it| it.p()), $build) }
+        unsafe { $crate::built($crate::this_thread!($type), IS_SET.with(|it| $crate::Pointer::address(it.p())), $build) }
     }};
 }

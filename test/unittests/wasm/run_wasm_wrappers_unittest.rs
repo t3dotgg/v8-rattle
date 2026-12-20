@@ -1041,7 +1041,7 @@ impl RunWasmWrappersTest_WrapperReplacement_IndirectExport_Test {
             // Compile the module.
             let instance = CompileModule(zone, isolate, builder);
             // Get the exported table.
-            let table = DirectHandle_WasmTableObject::new_Tagged_WasmTableObject(
+            let table = DirectHandle_WasmTableObject::new(
                 Cast_WasmTableObject_Object_Tagged(
                     TaggedArrayBase_FixedArray_Object::get(
                         WasmTrustedInstanceData::tables(

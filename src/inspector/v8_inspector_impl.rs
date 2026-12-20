@@ -1321,7 +1321,7 @@ impl V8InspectorImpl {
         let map = PersistentBase_EphemeronTable::Get(&raw const (*this).m_exceptionMetaData.base, (*this).m_isolate);
         let mut entry =
             EphemeronTable::Get(Local_EphemeronTable::op_arrow(&raw const map), (*this).m_isolate, exception);
-        let mut object = Local_Object::new();
+        let object: Local_Object;
         if entry.IsEmpty() || !Value::IsObject(Local_Value::op_arrow(&MaybeLocal_Value::ToLocalChecked(&raw mut entry)))
         {
             object = Object::New_Local_Value(
@@ -1409,8 +1409,8 @@ impl V8InspectorImpl {
         {
             rt::temp!(t_1, DispatchResponse);
             objectToProtocolValue(t_1.p(), context, data, 2, &raw mut jsonObject);
-            t_1.live()
-        };
+            t_1.live();
+        }
         _jsonObject.forget();
         jsonObject
     }

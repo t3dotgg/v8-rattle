@@ -122,19 +122,17 @@ use crate::src::zone::zone_containers::internal_ZoneVector_BasicBlock_ptr_8d3f0;
 
 impl RecomputeKnownNodeAspectsProcessor {
     pub unsafe fn OnContradiction(this: *mut Self) -> ProcessResult {
-        let mut result = ReduceResult::Done();
-        if NodeBase::properties(Self::current_node(this)).can_eager_deopt() {
+        let result: ReduceResult = if NodeBase::properties(Self::current_node(this)).can_eager_deopt() {
             // TODO(marja): Ideally, we would detect the empty type already when
             // MaglevGraphOptimizer processes the node and just insert an Abort here.
             // However, the current MaglevGraphOptimizer is incomplete, and sometimes
             // this is where empty types pop up the first time, thus we need to deopt
             // gracefully.
-            result =
-                MaglevReducer_a3e4::EmitUnconditionalDeopt(&raw mut (*this).reducer_, deoptimize_reason::kWrongValue);
+            MaglevReducer_a3e4::EmitUnconditionalDeopt(&raw mut (*this).reducer_, deoptimize_reason::kWrongValue)
         } else {
             rt::check!(NodeBase::opcode(Self::current_node(this)) == opcode::kAssumeType || NodeBase::opcode(Self::current_node(this)) == opcode::kAssumeMap || NodeBase::opcode(Self::current_node(this)) == opcode::kLoadTaggedField || NodeBase::opcode(Self::current_node(this)) == opcode::kStoreMap || NodeBase::opcode(Self::current_node(this)) == opcode::kReturnedValue || NodeBase::opcode(Self::current_node(this)) == opcode::kIdentity, V8_Fatal, c"current_node()->opcode() == Opcode::kAssumeType || current_node()->opcode() == Opcode::kAssumeMap || current_node()->opcode() == Opcode::kLoadTaggedField || current_node()->opcode() == Opcode::kStoreMap || current_node()->opcode() == Opcode::kReturnedValue || current_node()->opcode() == Opcode::kIdentity");
-            result = MaglevReducer_a3e4::BuildAbort(&raw mut (*this).reducer_, abort_reason::kUnreachable);
-        }
+            MaglevReducer_a3e4::BuildAbort(&raw mut (*this).reducer_, abort_reason::kUnreachable)
+        };
         rt::check!(result.base.IsDoneWithAbort(), V8_Fatal, c"result.IsDoneWithAbort()");
         process_result::kTruncateBlock
     }
@@ -293,8 +291,7 @@ impl RecomputeKnownNodeAspectsProcessor {
         }
         NodeInfo::IntersectType(info, AssumedOrStaticInputType_CheckedSmiTagInt32(node, node_type::kSmi));
         if NodeInfo::type_(info) == node_type::kNone {
-            let mut result = ReduceResult::Done();
-            result =
+            let result: ReduceResult =
                 MaglevReducer_a3e4::EmitUnconditionalDeopt(&raw mut (*this).reducer_, deoptimize_reason::kWrongValue);
             rt::check!(result.base.IsDoneWithAbort(), V8_Fatal, c"result.IsDoneWithAbort()");
             return process_result::kTruncateBlock;
@@ -313,8 +310,7 @@ impl RecomputeKnownNodeAspectsProcessor {
         }
         NodeInfo::IntersectType(info, AssumedOrStaticInputType_CheckedHoleyFloat64ToInt32(node, node_type::kNumber));
         if NodeInfo::type_(info) == node_type::kNone {
-            let mut result = ReduceResult::Done();
-            result =
+            let result: ReduceResult =
                 MaglevReducer_a3e4::EmitUnconditionalDeopt(&raw mut (*this).reducer_, deoptimize_reason::kWrongValue);
             rt::check!(result.base.IsDoneWithAbort(), V8_Fatal, c"result.IsDoneWithAbort()");
             return process_result::kTruncateBlock;
@@ -336,9 +332,9 @@ impl RecomputeKnownNodeAspectsProcessor {
         }
         NodeInfo::IntersectType(info, AssumedOrStaticInputType_ChangeInt32ToHoleyFloat64(node, node_type::kNumber));
         if NodeInfo::type_(info) == node_type::kNone {
-            let mut result = ReduceResult::Done();
             rt::check!(NodeTMixin_7de0::opcode(&raw const (*node).base.base) == opcode::kChangeInt32ToFloat64 || NodeTMixin_7de0::opcode(&raw const (*node).base.base) == opcode::kChangeInt32ToHoleyFloat64, V8_Fatal, c"node->opcode() == Opcode::kChangeInt32ToFloat64 || node->opcode() == Opcode::kChangeInt32ToHoleyFloat64");
-            result = MaglevReducer_a3e4::BuildAbort(&raw mut (*this).reducer_, abort_reason::kUnreachable);
+            let result: ReduceResult =
+                MaglevReducer_a3e4::BuildAbort(&raw mut (*this).reducer_, abort_reason::kUnreachable);
             rt::check!(result.base.IsDoneWithAbort(), V8_Fatal, c"result.IsDoneWithAbort()");
             return process_result::kTruncateBlock;
         }
@@ -356,8 +352,7 @@ impl RecomputeKnownNodeAspectsProcessor {
         }
         NodeInfo::IntersectType(info, AssumedOrStaticInputType_CheckedNumberToFloat64(node, node_type::kNumber));
         if NodeInfo::type_(info) == node_type::kNone {
-            let mut result = ReduceResult::Done();
-            result =
+            let result: ReduceResult =
                 MaglevReducer_a3e4::EmitUnconditionalDeopt(&raw mut (*this).reducer_, deoptimize_reason::kWrongValue);
             rt::check!(result.base.IsDoneWithAbort(), V8_Fatal, c"result.IsDoneWithAbort()");
             return process_result::kTruncateBlock;
@@ -376,8 +371,7 @@ impl RecomputeKnownNodeAspectsProcessor {
         }
         NodeInfo::IntersectType(info, AssumedOrStaticInputType_CheckedSmiTagFloat64(node, node_type::kSmi));
         if NodeInfo::type_(info) == node_type::kNone {
-            let mut result = ReduceResult::Done();
-            result =
+            let result: ReduceResult =
                 MaglevReducer_a3e4::EmitUnconditionalDeopt(&raw mut (*this).reducer_, deoptimize_reason::kWrongValue);
             rt::check!(result.base.IsDoneWithAbort(), V8_Fatal, c"result.IsDoneWithAbort()");
             return process_result::kTruncateBlock;
@@ -396,8 +390,7 @@ impl RecomputeKnownNodeAspectsProcessor {
         }
         NodeInfo::IntersectType(info, AssumedOrStaticInputType_CheckedUint32ToInt32(node, node_type::kNumber));
         if NodeInfo::type_(info) == node_type::kNone {
-            let mut result = ReduceResult::Done();
-            result =
+            let result: ReduceResult =
                 MaglevReducer_a3e4::EmitUnconditionalDeopt(&raw mut (*this).reducer_, deoptimize_reason::kWrongValue);
             rt::check!(result.base.IsDoneWithAbort(), V8_Fatal, c"result.IsDoneWithAbort()");
             return process_result::kTruncateBlock;
@@ -416,8 +409,7 @@ impl RecomputeKnownNodeAspectsProcessor {
         }
         NodeInfo::IntersectType(info, AssumedOrStaticInputType_CheckedNumberToInt32(node, node_type::kNumber));
         if NodeInfo::type_(info) == node_type::kNone {
-            let mut result = ReduceResult::Done();
-            result =
+            let result: ReduceResult =
                 MaglevReducer_a3e4::EmitUnconditionalDeopt(&raw mut (*this).reducer_, deoptimize_reason::kWrongValue);
             rt::check!(result.base.IsDoneWithAbort(), V8_Fatal, c"result.IsDoneWithAbort()");
             return process_result::kTruncateBlock;
@@ -436,8 +428,7 @@ impl RecomputeKnownNodeAspectsProcessor {
         }
         NodeInfo::IntersectType(info, AssumedOrStaticInputType_CheckedSmiTagIntPtr(node, node_type::kSmi));
         if NodeInfo::type_(info) == node_type::kNone {
-            let mut result = ReduceResult::Done();
-            result =
+            let result: ReduceResult =
                 MaglevReducer_a3e4::EmitUnconditionalDeopt(&raw mut (*this).reducer_, deoptimize_reason::kWrongValue);
             rt::check!(result.base.IsDoneWithAbort(), V8_Fatal, c"result.IsDoneWithAbort()");
             return process_result::kTruncateBlock;
@@ -456,8 +447,7 @@ impl RecomputeKnownNodeAspectsProcessor {
         }
         NodeInfo::IntersectType(info, AssumedOrStaticInputType_CheckedIntPtrToInt32(node, node_type::kNumber));
         if NodeInfo::type_(info) == node_type::kNone {
-            let mut result = ReduceResult::Done();
-            result =
+            let result: ReduceResult =
                 MaglevReducer_a3e4::EmitUnconditionalDeopt(&raw mut (*this).reducer_, deoptimize_reason::kWrongValue);
             rt::check!(result.base.IsDoneWithAbort(), V8_Fatal, c"result.IsDoneWithAbort()");
             return process_result::kTruncateBlock;
@@ -476,8 +466,7 @@ impl RecomputeKnownNodeAspectsProcessor {
         }
         NodeInfo::IntersectType(info, AssumedOrStaticInputType_CheckedFloat64ToInt32(node, node_type::kNumber));
         if NodeInfo::type_(info) == node_type::kNone {
-            let mut result = ReduceResult::Done();
-            result =
+            let result: ReduceResult =
                 MaglevReducer_a3e4::EmitUnconditionalDeopt(&raw mut (*this).reducer_, deoptimize_reason::kWrongValue);
             rt::check!(result.base.IsDoneWithAbort(), V8_Fatal, c"result.IsDoneWithAbort()");
             return process_result::kTruncateBlock;
@@ -496,8 +485,7 @@ impl RecomputeKnownNodeAspectsProcessor {
         }
         NodeInfo::IntersectType(info, AssumedOrStaticInputType_CheckedSmiTagUint32(node, node_type::kSmi));
         if NodeInfo::type_(info) == node_type::kNone {
-            let mut result = ReduceResult::Done();
-            result =
+            let result: ReduceResult =
                 MaglevReducer_a3e4::EmitUnconditionalDeopt(&raw mut (*this).reducer_, deoptimize_reason::kWrongValue);
             rt::check!(result.base.IsDoneWithAbort(), V8_Fatal, c"result.IsDoneWithAbort()");
             return process_result::kTruncateBlock;
@@ -513,8 +501,7 @@ impl RecomputeKnownNodeAspectsProcessor {
         }
         NodeInfo::IntersectType(info, AssumedOrStaticInputType_CheckedSmiUntag(node, node_type::kSmi));
         if NodeInfo::type_(info) == node_type::kNone {
-            let mut result = ReduceResult::Done();
-            result =
+            let result: ReduceResult =
                 MaglevReducer_a3e4::EmitUnconditionalDeopt(&raw mut (*this).reducer_, deoptimize_reason::kWrongValue);
             rt::check!(result.base.IsDoneWithAbort(), V8_Fatal, c"result.IsDoneWithAbort()");
             return process_result::kTruncateBlock;
@@ -535,8 +522,7 @@ impl RecomputeKnownNodeAspectsProcessor {
         }
         NodeInfo::IntersectType(info, AssumedOrStaticInputType_9f25(node, node_type::kNumberOrOddball));
         if NodeInfo::type_(info) == node_type::kNone {
-            let mut result = ReduceResult::Done();
-            result =
+            let result: ReduceResult =
                 MaglevReducer_a3e4::EmitUnconditionalDeopt(&raw mut (*this).reducer_, deoptimize_reason::kWrongValue);
             rt::check!(result.base.IsDoneWithAbort(), V8_Fatal, c"result.IsDoneWithAbort()");
             return process_result::kTruncateBlock;
@@ -555,8 +541,7 @@ impl RecomputeKnownNodeAspectsProcessor {
         }
         NodeInfo::IntersectType(info, AssumedOrStaticInputType_CheckedHoleyFloat64ToFloat64(node, node_type::kNumber));
         if NodeInfo::type_(info) == node_type::kNone {
-            let mut result = ReduceResult::Done();
-            result =
+            let result: ReduceResult =
                 MaglevReducer_a3e4::EmitUnconditionalDeopt(&raw mut (*this).reducer_, deoptimize_reason::kWrongValue);
             rt::check!(result.base.IsDoneWithAbort(), V8_Fatal, c"result.IsDoneWithAbort()");
             return process_result::kTruncateBlock;
@@ -575,9 +560,9 @@ impl RecomputeKnownNodeAspectsProcessor {
         }
         NodeInfo::IntersectType(info, AssumedOrStaticInputType_ChangeInt32ToFloat64(node, node_type::kNumber));
         if NodeInfo::type_(info) == node_type::kNone {
-            let mut result = ReduceResult::Done();
             rt::check!(NodeTMixin_1007::opcode(&raw const (*node).base.base) == opcode::kChangeInt32ToFloat64 || NodeTMixin_1007::opcode(&raw const (*node).base.base) == opcode::kChangeInt32ToHoleyFloat64, V8_Fatal, c"node->opcode() == Opcode::kChangeInt32ToFloat64 || node->opcode() == Opcode::kChangeInt32ToHoleyFloat64");
-            result = MaglevReducer_a3e4::BuildAbort(&raw mut (*this).reducer_, abort_reason::kUnreachable);
+            let result: ReduceResult =
+                MaglevReducer_a3e4::BuildAbort(&raw mut (*this).reducer_, abort_reason::kUnreachable);
             rt::check!(result.base.IsDoneWithAbort(), V8_Fatal, c"result.IsDoneWithAbort()");
             return process_result::kTruncateBlock;
         }
@@ -783,8 +768,8 @@ impl RecomputeKnownNodeAspectsProcessor {
                             TraceNewline { _empty: 0 },
                         ),
                         backedge_known_node_aspects,
-                    )
-                };
+                    );
+                }
             }
             KnownNodeAspects::UnwrapIdentitiesAndPhisInKeys(backedge_known_node_aspects);
             KnownNodeAspects::MergeForLoop(
@@ -842,8 +827,8 @@ impl RecomputeKnownNodeAspectsProcessor {
                             TraceNewline { _empty: 0 },
                         ),
                         (*this).known_node_aspects_.op_deref_KnownNodeAspects_ptr_0(),
-                    )
-                };
+                    );
+                }
             }
         }
         block_process_result::kContinue
@@ -9210,8 +9195,7 @@ impl RecomputeKnownNodeAspectsProcessor {
                 value,
                 maybe_assigned,
             );
-            t_1
-        };
+        }
     }
 
     #[inline]

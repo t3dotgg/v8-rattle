@@ -224,8 +224,8 @@ pub unsafe fn cbrt(mut x: f64) -> f64 {
         {
             rt::local!(t_12, BigInt_128_0);
             BigInt_128_0::ctor_u128_void(t_12, lit_u128(c"0xFFFF'FFFF'FFFF'FFFF'FFFF'FFFF'FFFF'FFF0".as_ptr()));
-            op_and_assign(&raw mut r3.mantissa, t_12)
-        };
+            op_and_assign(&raw mut r3.mantissa, t_12);
+        }
         if {
             rt::local!(t_13, BigInt_128_0);
             BigInt_128_0::ctor_u128_void(t_13, lit_u128(c"0x0000'0000'0000'03FF'FFFF'FFFF'FFFF'FFF0".as_ptr()));

@@ -23,8 +23,8 @@ impl TempDir {
             {
                 rt::temp!(t_1, path);
                 temp_directory_path(t_1.p(), &raw mut error);
-                path::op_assign(temp_root, t_1.live())
-            };
+                path::op_assign(temp_root, t_1.live());
+            }
             {
                 rt::temp!(t_2, LogMessageFatal);
                 rt::temp!(t_3, string);
@@ -83,8 +83,8 @@ impl TempDir {
         {
             rt::temp!(t_8, string);
             path::string(t_8.p(), &raw const path_template);
-            path::op_assign_i8_ptr(&raw mut (*this).path_, &mkdtemp(string::data(t_8.live())))
-        };
+            path::op_assign_i8_ptr(&raw mut (*this).path_, &mkdtemp(string::data(t_8.live())));
+        }
         {
             rt::temp!(t_9, LogMessageFatal);
             if !is_directory(&raw const (*this).path_) {

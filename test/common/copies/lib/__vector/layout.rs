@@ -1657,11 +1657,6 @@ impl __vector_layout_67a1 {
     pub unsafe fn __size(this: *const Self) -> usize { (*this).__size_ }
 }
 
-impl __vector_layout_71b6 {
-    #[inline]
-    pub unsafe fn __size(this: *const Self) -> usize { (*this).__size_ }
-}
-
 impl __vector_layout_0ef9 {
     #[inline]
     pub unsafe fn __size(this: *const Self) -> usize { (*this).__size_ }
@@ -1722,11 +1717,6 @@ impl __vector_layout_1546 {
     pub unsafe fn __size(this: *const Self) -> usize { (*this).__size_ }
 }
 
-impl __vector_layout_db6b {
-    #[inline]
-    pub unsafe fn __size(this: *const Self) -> usize { (*this).__size_ }
-}
-
 impl __vector_layout_TraceInfo_allocator_TraceInfo {
     #[inline]
     pub unsafe fn __size(this: *const Self) -> usize { (*this).__size_ }
@@ -1743,6 +1733,11 @@ impl __vector_layout_Global_Context_b81b {
 }
 
 impl __vector_layout_Entry_allocator_Entry {
+    #[inline]
+    pub unsafe fn __size(this: *const Self) -> usize { (*this).__size_ }
+}
+
+impl __vector_layout_V8URLBreakpoint_7452 {
     #[inline]
     pub unsafe fn __size(this: *const Self) -> usize { (*this).__size_ }
 }
@@ -1960,11 +1955,6 @@ impl __vector_layout_V8URLBreakpoint_7452 {
 impl __vector_layout_3f63 {
     #[inline]
     pub unsafe fn __end_ptr(this: *mut Self) -> *mut *const ExpectationBase { (*this).__begin_.add((*this).__size_) }
-}
-
-impl __vector_layout_const_void_ptr_6d95 {
-    #[inline]
-    pub unsafe fn __end_ptr(this: *mut Self) -> *mut *const rt::c_void { (*this).__begin_.add((*this).__size_) }
 }
 
 impl __vector_layout_path_allocator_path {

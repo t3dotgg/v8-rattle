@@ -649,8 +649,8 @@ impl FirstDifference_Lambda {
                     },
                     c"...".as_ptr(),
                 );
-                string::__Cr_op_assign_string_ref_7549b(ret, t_1.live())
-            };
+                string::__Cr_op_assign_string_ref_7549b(ret, t_1.live());
+            }
         }
         _line.forget();
     }
@@ -725,8 +725,8 @@ impl Harness {
                 {
                     rt::temp!(t_1, string);
                     string::ctor_0(t_1.p(), &raw mut tmpl as *const i8, rt::zeroed!(allocator_i8));
-                    string::__Cr_op_assign_string_ref_7549b(&raw mut (*this).options_.work_dir, t_1.live())
-                };
+                    string::__Cr_op_assign_string_ref_7549b(&raw mut (*this).options_.work_dir, t_1.live());
+                }
                 clean_work_dir = true;
             } else if !MakeDirectories(&raw const (*this).options_.work_dir, error) {
                 Log(log_level::kError, *kLog.p(), c"%s".as_ptr(), rt::va!(string::c_str(error)));
@@ -795,8 +795,8 @@ impl Harness {
                         c"%s/%d.a.js".as_ptr(),
                         rt::va!(string::c_str(&raw const (*this).options_.work_dir), i),
                     );
-                    remove(string::c_str(t_4.live()))
-                };
+                    remove(string::c_str(t_4.live()));
+                }
                 {
                     rt::temp!(t_5, string);
                     StringPrintf(
@@ -804,8 +804,8 @@ impl Harness {
                         c"%s/%d.b.js".as_ptr(),
                         rt::va!(string::c_str(&raw const (*this).options_.work_dir), i),
                     );
-                    remove(string::c_str(t_5.live()))
-                };
+                    remove(string::c_str(t_5.live()));
+                }
             }
             rmdir(string::c_str(&raw const (*this).options_.work_dir));
         }
@@ -958,8 +958,8 @@ impl Harness {
                 path_a,
                 path_b,
             );
-            string::__Cr_op_assign_string_ref_7549b(&raw mut (*ret).stdout_norm, t_1.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(&raw mut (*ret).stdout_norm, t_1.live());
+        }
         {
             rt::temp!(t_4, string);
             rt::temp!(t_3, string);
@@ -972,14 +972,14 @@ impl Harness {
                 path_a,
                 path_b,
             );
-            string::__Cr_op_assign_string_ref_7549b(&raw mut (*ret).stderr_norm, t_3.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(&raw mut (*ret).stderr_norm, t_3.live());
+        }
         if !(*r).started {
             {
                 rt::temp!(t_5, string);
                 op_add_i8_char_traits_i8_allocator_i8(t_5.p(), c"redline: ".as_ptr(), &raw const (*r).error);
-                string::__Cr_op_assign_string_ref_7549b(&raw mut (*ret).stderr_norm, t_5.live())
-            };
+                string::__Cr_op_assign_string_ref_7549b(&raw mut (*ret).stderr_norm, t_5.live());
+            }
         }
         _summary.forget();
     }
@@ -1023,8 +1023,8 @@ impl Harness {
                     &raw const base,
                     c".printed.js".as_ptr(),
                 );
-                WriteStringToFile(t_3.live(), string::to_string_view(printed), error)
-            };
+                WriteStringToFile(t_3.live(), string::to_string_view(printed), error);
+            }
         }
         let mut report = rt::room!(string);
         {
@@ -1097,8 +1097,8 @@ impl Harness {
                     },
                     &raw const (*a).raw_stderr,
                 );
-                string::op_add_assign_string_ref(&raw mut report, t_7.live())
-            };
+                string::op_add_assign_string_ref(&raw mut report, t_7.live());
+            }
         }
         if !b.is_null() {
             {
@@ -1144,8 +1144,8 @@ impl Harness {
                     },
                     &raw const (*b).raw_stderr,
                 );
-                string::op_add_assign_string_ref(&raw mut report, t_13.live())
-            };
+                string::op_add_assign_string_ref(&raw mut report, t_13.live());
+            }
         }
         {
             rt::temp!(t_19, string);
@@ -1154,8 +1154,8 @@ impl Harness {
                 &raw const base,
                 c".report.txt".as_ptr(),
             );
-            WriteStringToFile(t_19.live(), string::to_string_view(&raw const report), error)
-        };
+            WriteStringToFile(t_19.live(), string::to_string_view(&raw const report), error);
+        }
     }
 
     pub unsafe fn ProcessFile(
@@ -1198,8 +1198,8 @@ impl Harness {
             {
                 rt::temp!(t_1, string);
                 op_add_i8_char_traits_i8_allocator_i8(t_1.p(), c"\"use strict\";\n".as_ptr(), source);
-                string::__Cr_op_assign_string_ref_7549b(effective_source, t_1.live())
-            };
+                string::__Cr_op_assign_string_ref_7549b(effective_source, t_1.live());
+            }
         }
         // 1. V8's verdict on the original.
         let mut v8_accepts: bool = true;
@@ -1225,15 +1225,15 @@ impl Harness {
                 {
                     rt::temp!(t_2, string);
                     ParseError::ToString(t_2.p(), parse_error);
-                    string::__Cr_op_assign_string_ref_7549b(&raw mut (*ret).detail, t_2.live())
-                };
+                    string::__Cr_op_assign_string_ref_7549b(&raw mut (*ret).detail, t_2.live());
+                }
             } else {
                 (*ret).verdict = verdict::kFalseReject;
                 {
                     rt::temp!(t_3, string);
                     ParseError::ToString(t_3.p(), parse_error);
-                    string::__Cr_op_assign_string_ref_7549b(&raw mut (*ret).detail, t_3.live())
-                };
+                    string::__Cr_op_assign_string_ref_7549b(&raw mut (*ret).detail, t_3.live());
+                }
                 {
                     rt::temp!(t_4, string);
                     string::ctor_0(t_4.p(), rt::EMPTY.as_ptr(), rt::zeroed!(allocator_i8));
@@ -1286,8 +1286,8 @@ impl Harness {
             {
                 rt::temp!(t_5, string);
                 ParseError::ToString(t_5.p(), reparse_error);
-                string::__Cr_op_assign_string_ref_7549b(&raw mut (*ret).detail, t_5.live())
-            };
+                string::__Cr_op_assign_string_ref_7549b(&raw mut (*ret).detail, t_5.live());
+            }
             Self::KeepFailure(
                 this,
                 path,
@@ -1308,8 +1308,8 @@ impl Harness {
             {
                 rt::temp!(t_6, string);
                 FirstDifference(t_6.p(), printed, printed_again);
-                string::__Cr_op_assign_string_ref_7549b(&raw mut (*ret).detail, t_6.live())
-            };
+                string::__Cr_op_assign_string_ref_7549b(&raw mut (*ret).detail, t_6.live());
+            }
             Self::KeepFailure(
                 this,
                 path,
@@ -1426,8 +1426,8 @@ impl Harness {
                     c"original timed out after %lld ms".as_ptr(),
                     rt::va!((*this).options_.timeout_ms as i64),
                 );
-                string::__Cr_op_assign_string_ref_7549b(&raw mut (*ret).detail, t_9.live())
-            };
+                string::__Cr_op_assign_string_ref_7549b(&raw mut (*ret).detail, t_9.live());
+            }
             _result.forget();
             return;
         }
@@ -1442,8 +1442,8 @@ impl Harness {
             {
                 rt::temp!(t_10, string);
                 string::substr(t_10.p(), &raw const (*a).raw_stderr, 0, end);
-                string::__Cr_op_assign_string_ref_7549b(&raw mut (*ret).detail, t_10.live())
-            };
+                string::__Cr_op_assign_string_ref_7549b(&raw mut (*ret).detail, t_10.live());
+            }
             _result.forget();
             return;
         }
@@ -1495,8 +1495,8 @@ impl Harness {
                         t_15.live()
                     },
                 );
-                string::__Cr_op_assign_string_ref_7549b(&raw mut (*ret).detail, t_11.live())
-            };
+                string::__Cr_op_assign_string_ref_7549b(&raw mut (*ret).detail, t_11.live());
+            }
             _result.forget();
             return;
         }
@@ -1537,8 +1537,8 @@ impl Harness {
                         t_20.live()
                     },
                 );
-                string::__Cr_op_assign_string_ref_7549b(&raw mut (*ret).detail, t_16.live())
-            };
+                string::__Cr_op_assign_string_ref_7549b(&raw mut (*ret).detail, t_16.live());
+            }
             _result.forget();
             return;
         }
@@ -1571,8 +1571,8 @@ impl Harness {
                         t_25.live()
                     },
                 );
-                string::__Cr_op_assign_string_ref_7549b(&raw mut (*ret).detail, t_21.live())
-            };
+                string::__Cr_op_assign_string_ref_7549b(&raw mut (*ret).detail, t_21.live());
+            }
             if !string::empty(&raw const (*b).stderr_norm) {
                 let end = string::find(&raw const (*b).stderr_norm, b'\n' as i8, 0);
                 {
@@ -1590,8 +1590,8 @@ impl Harness {
                         },
                         c")".as_ptr(),
                     );
-                    string::op_add_assign_string_ref(&raw mut (*ret).detail, t_26.live())
-                };
+                    string::op_add_assign_string_ref(&raw mut (*ret).detail, t_26.live());
+                }
             }
         } else if !op_eq_i8_char_traits_i8_allocator_i8_string_ref(
             &raw const (*a).stdout_norm,
@@ -1604,8 +1604,8 @@ impl Harness {
                     FirstDifference(t_30.p(), &raw const (*a).stdout_norm, &raw const (*b).stdout_norm);
                     t_30.live()
                 });
-                string::__Cr_op_assign_string_ref_7549b(&raw mut (*ret).detail, t_29.live())
-            };
+                string::__Cr_op_assign_string_ref_7549b(&raw mut (*ret).detail, t_29.live());
+            }
         } else {
             {
                 rt::temp!(t_32, string);
@@ -1614,8 +1614,8 @@ impl Harness {
                     FirstDifference(t_32.p(), &raw const (*a).stderr_norm, &raw const (*b).stderr_norm);
                     t_32.live()
                 });
-                string::__Cr_op_assign_string_ref_7549b(&raw mut (*ret).detail, t_31.live())
-            };
+                string::__Cr_op_assign_string_ref_7549b(&raw mut (*ret).detail, t_31.live());
+            }
         }
         Self::KeepFailure(this, path, source, printed, ret, a, b);
         _result.forget();
@@ -1742,8 +1742,8 @@ pub unsafe fn ParseOptions(flags: *const Flags, options: *mut Options) -> bool {
     {
         rt::temp!(t_1, vector_string);
         Flags::GetList(t_1.p(), flags, string_view { __data_: c"dir".as_ptr(), __size_: 3 }, b',' as i8);
-        vector_string::__Cr_op_assign_vector_string_ref_03688(&raw mut (*options).dirs, t_1.live())
-    };
+        vector_string::__Cr_op_assign_vector_string_ref_03688(&raw mut (*options).dirs, t_1.live());
+    }
     vector_string::__Cr_op_assign_vector_string_ref_aa8bf(&raw mut (*options).files, Flags::positional(flags));
     {
         rt::temp!(t_3, string);
@@ -1752,8 +1752,8 @@ pub unsafe fn ParseOptions(flags: *const Flags, options: *mut Options) -> bool {
             string::ctor_0(t_3.p(), c".js".as_ptr(), rt::zeroed!(allocator_i8));
             t_3.live()
         });
-        string::__Cr_op_assign_string_ref_7549b(&raw mut (*options).suffix, t_2.live())
-    };
+        string::__Cr_op_assign_string_ref_7549b(&raw mut (*options).suffix, t_2.live());
+    }
     (*options).max_files = Flags::GetInt(flags, string_view { __data_: c"max-files".as_ptr(), __size_: 9 }, 0);
     (*options).sample = Flags::GetInt(flags, string_view { __data_: c"sample".as_ptr(), __size_: 6 }, 0);
     (*options).seed = Flags::GetInt(flags, string_view { __data_: c"seed".as_ptr(), __size_: 4 }, 1) as usize;
@@ -1786,8 +1786,8 @@ pub unsafe fn ParseOptions(flags: *const Flags, options: *mut Options) -> bool {
             );
             t_7.live()
         });
-        string::__Cr_op_assign_string_ref_7549b(&raw mut (*options).v8_flags, t_6.live())
-    };
+        string::__Cr_op_assign_string_ref_7549b(&raw mut (*options).v8_flags, t_6.live());
+    }
     {
         rt::temp!(t_9, string);
         rt::temp!(t_8, string);
@@ -1795,8 +1795,8 @@ pub unsafe fn ParseOptions(flags: *const Flags, options: *mut Options) -> bool {
             string::ctor_0(t_9.p(), rt::EMPTY.as_ptr(), rt::zeroed!(allocator_i8));
             t_9.live()
         });
-        string::__Cr_op_assign_string_ref_7549b(&raw mut (*options).d8, t_8.live())
-    };
+        string::__Cr_op_assign_string_ref_7549b(&raw mut (*options).d8, t_8.live());
+    }
     if string::empty(&raw const (*options).d8) {
         let env = getenv(c"REDLINE_D8".as_ptr()) as *const i8;
         if !env.is_null() && *env.add(0) != 0 {
@@ -1823,13 +1823,13 @@ pub unsafe fn ParseOptions(flags: *const Flags, options: *mut Options) -> bool {
                 t_12.live()
             }),
         );
-        vector_string::__Cr_op_assign_vector_string_ref_03688(&raw mut (*options).d8_args, t_11.live())
-    };
+        vector_string::__Cr_op_assign_vector_string_ref_03688(&raw mut (*options).d8_args, t_11.live());
+    }
     {
         rt::temp!(t_14, vector_string);
         Flags::GetList(t_14.p(), flags, string_view { __data_: c"preload".as_ptr(), __size_: 7 }, b',' as i8);
-        vector_string::__Cr_op_assign_vector_string_ref_03688(&raw mut (*options).preload, t_14.live())
-    };
+        vector_string::__Cr_op_assign_vector_string_ref_03688(&raw mut (*options).preload, t_14.live());
+    }
     {
         rt::temp!(t_16, string);
         rt::temp!(t_15, string);
@@ -1837,8 +1837,8 @@ pub unsafe fn ParseOptions(flags: *const Flags, options: *mut Options) -> bool {
             string::ctor_0(t_16.p(), rt::EMPTY.as_ptr(), rt::zeroed!(allocator_i8));
             t_16.live()
         });
-        string::__Cr_op_assign_string_ref_7549b(&raw mut (*options).files_base, t_15.live())
-    };
+        string::__Cr_op_assign_string_ref_7549b(&raw mut (*options).files_base, t_15.live());
+    }
     (*options).timeout_ms = Flags::GetInt(flags, string_view { __data_: c"timeout-ms".as_ptr(), __size_: 10 }, 10000);
     {
         rt::temp!(t_18, string);
@@ -1847,8 +1847,8 @@ pub unsafe fn ParseOptions(flags: *const Flags, options: *mut Options) -> bool {
             string::ctor_0(t_18.p(), rt::EMPTY.as_ptr(), rt::zeroed!(allocator_i8));
             t_18.live()
         });
-        string::__Cr_op_assign_string_ref_7549b(&raw mut (*options).work_dir, t_17.live())
-    };
+        string::__Cr_op_assign_string_ref_7549b(&raw mut (*options).work_dir, t_17.live());
+    }
     (*options).jobs = Flags::GetInt(flags, string_view { __data_: c"jobs".as_ptr(), __size_: 4 }, 8) as i32;
     {
         rt::temp!(t_20, string);
@@ -1857,8 +1857,8 @@ pub unsafe fn ParseOptions(flags: *const Flags, options: *mut Options) -> bool {
             string::ctor_0(t_20.p(), rt::EMPTY.as_ptr(), rt::zeroed!(allocator_i8));
             t_20.live()
         });
-        string::__Cr_op_assign_string_ref_7549b(&raw mut (*options).events_path, t_19.live())
-    };
+        string::__Cr_op_assign_string_ref_7549b(&raw mut (*options).events_path, t_19.live());
+    }
     {
         rt::temp!(t_22, string);
         rt::temp!(t_21, string);
@@ -1866,8 +1866,8 @@ pub unsafe fn ParseOptions(flags: *const Flags, options: *mut Options) -> bool {
             string::ctor_0(t_22.p(), rt::EMPTY.as_ptr(), rt::zeroed!(allocator_i8));
             t_22.live()
         });
-        string::__Cr_op_assign_string_ref_7549b(&raw mut (*options).out_dir, t_21.live())
-    };
+        string::__Cr_op_assign_string_ref_7549b(&raw mut (*options).out_dir, t_21.live());
+    }
     (*options).list = Flags::GetInt(flags, string_view { __data_: c"list".as_ptr(), __size_: 4 }, 20);
     (*options).max_failures = Flags::GetInt(flags, string_view { __data_: c"max-failures".as_ptr(), __size_: 12 }, 0);
     // mjsunit conventions.
@@ -1900,8 +1900,8 @@ pub unsafe fn ParseOptions(flags: *const Flags, options: *mut Options) -> bool {
                 vector_string::op_assign_initializer_list_string(
                     &raw mut (*options).preload,
                     initializer_list_string { __begin_: t_24.live() as *const string, __size_: 1 },
-                )
-            };
+                );
+            }
         }
         if string::empty(&raw const (*options).files_base) {
             string::op_assign_i8_ptr(&raw mut (*options).files_base, c"test/mjsunit".as_ptr());

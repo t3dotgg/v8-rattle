@@ -156,8 +156,8 @@ impl discrete_distribution_param_type {
             {
                 rt::temp!(t_1, vector_pair_f64_usize);
                 InitDiscreteDistribution(t_1.p(), &raw mut (*this).p_);
-                vector_pair_f64_usize::op_assign(&raw mut (*this).q_, t_1.live())
-            };
+                vector_pair_f64_usize::op_assign(&raw mut (*this).q_, t_1.live());
+            }
         }
     }
 }

@@ -327,8 +327,8 @@ pub unsafe fn toProtocolValueImpl(
             rt::temp!(t_3, unique_ptr_StringValue);
             toProtocolString(t_2.p(), Isolate::GetCurrent(), string);
             *t_3.p() = StringValue::create_String16_ref(t_2.live());
-            unique_ptr_Value::op_assign_StringValue_719a(result, t_3.live())
-        };
+            unique_ptr_Value::op_assign_StringValue_719a(result, t_3.live());
+        }
         DispatchResponse::Success(ret);
         return;
     }
@@ -714,8 +714,8 @@ pub unsafe fn descriptionForError(ret: *mut String16, context: Local_Context, ob
             {
                 rt::temp!(t_3, String16);
                 toProtocolString(t_3.p(), isolate, nameString);
-                String16::v8_inspector_op_assign_String16_ref_3cee2(name, t_3.live())
-            };
+                String16::v8_inspector_op_assign_String16_ref_3cee2(name, t_3.live());
+            }
         }
     }
     if TryCatch::HasTerminated(tryCatch) {
@@ -745,8 +745,8 @@ pub unsafe fn descriptionForError(ret: *mut String16, context: Local_Context, ob
             {
                 rt::temp!(t_6, String16);
                 String16::substring(t_6.p(), stackString, pos, (2147483647u32 * 2 + 1) as usize);
-                optional_String16::op_assign_String16_0(&raw mut stack, t_6.live())
-            };
+                optional_String16::op_assign_String16_0(&raw mut stack, t_6.live());
+            }
         }
     }
     if TryCatch::HasTerminated(tryCatch) {
@@ -783,8 +783,8 @@ pub unsafe fn descriptionForError(ret: *mut String16, context: Local_Context, ob
         {
             rt::temp!(t_8, String16);
             op_add(t_8.p(), c": ".as_ptr(), optional_String16::op_deref(&raw mut message));
-            String16::op_add_assign(ret, t_8.live())
-        };
+            String16::op_add_assign(ret, t_8.live());
+        }
     }
     if __optional_storage_base_String16::has_value(&raw const stack.base.base.base.base.base)
         && String16::length(optional_String16::op_arrow(&raw mut stack)) > 0
@@ -948,8 +948,8 @@ pub unsafe fn descriptionForEntry(ret: *mut String16, context: Local_Context, ob
                         String16::ctor(t_4.p());
                         t_4.live()
                     });
-                    String16::v8_inspector_op_assign_String16_ref_3cee2(key, t_3.live())
-                };
+                    String16::v8_inspector_op_assign_String16_ref_3cee2(key, t_3.live());
+                }
                 if {
                     rt::temp!(t_5, String16);
                     rt::temp!(t_6, String16);
@@ -971,8 +971,8 @@ pub unsafe fn descriptionForEntry(ret: *mut String16, context: Local_Context, ob
                             },
                             b'"' as i8,
                         );
-                        String16::v8_inspector_op_assign_String16_ref_3cee2(key, t_7.live())
-                    };
+                        String16::v8_inspector_op_assign_String16_ref_3cee2(key, t_7.live());
+                    }
                 }
             }
         }
@@ -1020,8 +1020,8 @@ pub unsafe fn descriptionForEntry(ret: *mut String16, context: Local_Context, ob
                         String16::ctor(t_12.p());
                         t_12.live()
                     });
-                    String16::v8_inspector_op_assign_String16_ref_3cee2(value, t_11.live())
-                };
+                    String16::v8_inspector_op_assign_String16_ref_3cee2(value, t_11.live());
+                }
                 if {
                     rt::temp!(t_13, String16);
                     rt::temp!(t_14, String16);
@@ -1043,8 +1043,8 @@ pub unsafe fn descriptionForEntry(ret: *mut String16, context: Local_Context, ob
                             },
                             b'"' as i8,
                         );
-                        String16::v8_inspector_op_assign_String16_ref_3cee2(value, t_15.live())
-                    };
+                        String16::v8_inspector_op_assign_String16_ref_3cee2(value, t_15.live());
+                    }
                 }
             }
         }
@@ -1360,8 +1360,8 @@ impl PrimitiveValueMirror {
                 value,
                 &raw mut protocolValue,
             );
-            t_1.live()
-        };
+            t_1.live();
+        }
         __Cr_unique_ptr_RemoteObject_46b3c::op_assign(
             result,
             &mut rt::scoped(RemoteObject_RemoteObjectBuilder_2::build(RemoteObject_RemoteObjectBuilder_2::setValue(
@@ -1413,8 +1413,8 @@ impl PrimitiveValueMirror {
                     ),
                     make_unique_8418(),
                 ));
-            unique_ptr_ObjectPreview::op_assign(preview, t_3.live())
-        };
+            unique_ptr_ObjectPreview::op_assign(preview, t_3.live());
+        }
         if Value::IsNull(Local_Value::op_arrow(&raw const value)) {
             {
                 rt::temp!(t_4, String16);
@@ -1458,8 +1458,8 @@ impl PrimitiveValueMirror {
                     ),
                     &raw const (*this).m_type,
                 ));
-            unique_ptr_PropertyPreview::op_assign(preview, t_4.live())
-        };
+            unique_ptr_PropertyPreview::op_assign(preview, t_4.live());
+        }
         if Value::IsNull(Local_Value::op_arrow(&raw const value)) {
             {
                 rt::temp!(t_5, String16);
@@ -1592,8 +1592,8 @@ impl NumberMirror {
                 }),
                 descriptionValue,
             ));
-            __Cr_unique_ptr_RemoteObject_46b3c::op_assign(result, t_3.live())
-        };
+            __Cr_unique_ptr_RemoteObject_46b3c::op_assign(result, t_3.live());
+        }
         if unserializable {
             RemoteObject::setUnserializableValue((*result).op_arrow(), descriptionValue);
         } else {
@@ -1638,8 +1638,8 @@ impl NumberMirror {
                         t_2.live()
                     },
                 ));
-            unique_ptr_PropertyPreview::op_assign(result, t_4.live())
-        };
+            unique_ptr_PropertyPreview::op_assign(result, t_4.live());
+        }
     }
 
     #[inline]
@@ -1676,8 +1676,8 @@ impl NumberMirror {
                     ),
                     make_unique_8418(),
                 ));
-            unique_ptr_ObjectPreview::op_assign(preview, t_4.live())
-        };
+            unique_ptr_ObjectPreview::op_assign(preview, t_4.live());
+        }
     }
 
     #[inline]
@@ -1807,8 +1807,8 @@ impl BigIntMirror {
                     t_2.live()
                 },
             ));
-            __Cr_unique_ptr_RemoteObject_46b3c::op_assign(result, t_4.live())
-        };
+            __Cr_unique_ptr_RemoteObject_46b3c::op_assign(result, t_4.live());
+        }
         DispatchResponse::Success(ret);
     }
 
@@ -1849,8 +1849,8 @@ impl BigIntMirror {
                         t_2.live()
                     },
                 ));
-            unique_ptr_PropertyPreview::op_assign(preview, t_5.live())
-        };
+            unique_ptr_PropertyPreview::op_assign(preview, t_5.live());
+        }
     }
 
     #[inline]
@@ -1894,8 +1894,8 @@ impl BigIntMirror {
                     ),
                     make_unique_8418(),
                 ));
-            unique_ptr_ObjectPreview::op_assign(preview, t_5.live())
-        };
+            unique_ptr_ObjectPreview::op_assign(preview, t_5.live());
+        }
     }
 
     #[inline]
@@ -2027,8 +2027,8 @@ impl SymbolMirror {
                     t_3.live()
                 },
             ));
-            __Cr_unique_ptr_RemoteObject_46b3c::op_assign(result, t_5.live())
-        };
+            __Cr_unique_ptr_RemoteObject_46b3c::op_assign(result, t_5.live());
+        }
         DispatchResponse::Success(ret);
     }
 
@@ -2069,8 +2069,8 @@ impl SymbolMirror {
                         t_2.live()
                     },
                 ));
-            unique_ptr_PropertyPreview::op_assign(preview, t_5.live())
-        };
+            unique_ptr_PropertyPreview::op_assign(preview, t_5.live());
+        }
     }
 
     #[inline]
@@ -2106,8 +2106,8 @@ impl SymbolMirror {
                     ),
                     make_unique_8418(),
                 ));
-            unique_ptr_ObjectPreview::op_assign(preview, t_4.live())
-        };
+            unique_ptr_ObjectPreview::op_assign(preview, t_4.live());
+        }
     }
 
     #[inline]
@@ -2309,8 +2309,8 @@ impl LocationMirror {
                 ),
                 unique_ptr_Value::new_DictionaryValue_d2cc(&raw mut location),
             ));
-            __Cr_unique_ptr_RemoteObject_46b3c::op_assign(result, t_9.live())
-        };
+            __Cr_unique_ptr_RemoteObject_46b3c::op_assign(result, t_9.live());
+        }
         DispatchResponse::Success(ret);
     }
 
@@ -2508,8 +2508,8 @@ impl FunctionMirror {
                     }),
                     unique_ptr_Value::new(&raw mut protocolValue),
                 ));
-                __Cr_unique_ptr_RemoteObject_46b3c::op_assign(result, t_3.live())
-            };
+                __Cr_unique_ptr_RemoteObject_46b3c::op_assign(result, t_3.live());
+            }
         } else {
             {
                 rt::temp!(t_7, RemoteObject_RemoteObjectBuilder_0);
@@ -2539,8 +2539,8 @@ impl FunctionMirror {
                             t_6.live()
                         },
                     ));
-                __Cr_unique_ptr_RemoteObject_46b3c::op_assign(result, t_8.live())
-            };
+                __Cr_unique_ptr_RemoteObject_46b3c::op_assign(result, t_8.live());
+            }
         }
         DispatchResponse::Success(ret);
     }
@@ -2572,8 +2572,8 @@ impl FunctionMirror {
                         t_2.live()
                     },
                 ));
-            unique_ptr_PropertyPreview::op_assign(result, t_4.live())
-        };
+            unique_ptr_PropertyPreview::op_assign(result, t_4.live());
+        }
     }
 
     #[inline]
@@ -2609,8 +2609,8 @@ impl FunctionMirror {
                     ),
                     make_unique_8418(),
                 ));
-            unique_ptr_ObjectPreview::op_assign(preview, t_4.live())
-        };
+            unique_ptr_ObjectPreview::op_assign(preview, t_4.live());
+        }
     }
 
     #[inline]
@@ -3138,8 +3138,8 @@ pub unsafe fn getPrivatePropertiesForPreview(
                             t_2.live()
                         },
                     ));
-                unique_ptr_PropertyPreview::op_assign(&raw mut propertyPreview, t_4.live())
-            };
+                unique_ptr_PropertyPreview::op_assign(&raw mut propertyPreview, t_4.live());
+            }
         }
         if !propertyPreview.to_bool() {
             continue;
@@ -3296,8 +3296,8 @@ impl ObjectMirror {
                     }),
                     unique_ptr_Value::new(&raw mut protocolValue),
                 ));
-                __Cr_unique_ptr_RemoteObject_46b3c::op_assign(result, t_4.live())
-            };
+                __Cr_unique_ptr_RemoteObject_46b3c::op_assign(result, t_4.live());
+            }
         } else {
             {
                 rt::temp!(t_7, RemoteObject_RemoteObjectBuilder_0);
@@ -3319,8 +3319,8 @@ impl ObjectMirror {
                         ),
                         &raw const (*this).m_description,
                     ));
-                __Cr_unique_ptr_RemoteObject_46b3c::op_assign(result, t_8.live())
-            };
+                __Cr_unique_ptr_RemoteObject_46b3c::op_assign(result, t_8.live());
+            }
             if (*this).m_hasSubtype {
                 RemoteObject::setSubtype((*result).op_arrow(), &raw const (*this).m_subtype);
             }
@@ -3413,8 +3413,8 @@ impl ObjectMirror {
                         t_2.live()
                     },
                 ));
-            unique_ptr_PropertyPreview::op_assign(result, t_5.live())
-        };
+            unique_ptr_PropertyPreview::op_assign(result, t_5.live());
+        }
         if (*this).m_hasSubtype {
             PropertyPreview::setSubtype((*result).op_arrow(), &raw const (*this).m_subtype);
         }
@@ -3567,8 +3567,8 @@ impl ObjectMirror {
                                         },
                                     ),
                                 );
-                                unique_ptr_PropertyPreview::op_assign(&raw mut preview, t_6.live())
-                            };
+                                unique_ptr_PropertyPreview::op_assign(&raw mut preview, t_6.live());
+                            }
                         }
                         if valuePreview.to_bool() {
                             PropertyPreview::setValuePreview(
@@ -3671,8 +3671,8 @@ impl ObjectMirror {
                     ),
                     unique_ptr_1129::new(&raw mut properties),
                 ));
-            unique_ptr_ObjectPreview::op_assign(result, t_11.live())
-        };
+            unique_ptr_ObjectPreview::op_assign(result, t_11.live());
+        }
         if (*this).m_hasSubtype {
             ObjectPreview::setSubtype((*result).op_arrow(), &raw const (*this).m_subtype);
         }
@@ -4021,15 +4021,15 @@ impl ValueMirror {
                 {
                     rt::temp!(t_7, String16);
                     toProtocolString(t_7.p(), isolate, v8Name.As_String_());
-                    String16::v8_inspector_op_assign_String16_ref_3cee2(name, t_7.live())
-                };
+                    String16::v8_inspector_op_assign_String16_ref_3cee2(name, t_7.live());
+                }
             } else {
                 let symbol: Local_Symbol = v8Name.As_Symbol();
                 {
                     rt::temp!(t_8, String16);
                     descriptionForSymbol(t_8.p(), context, symbol);
-                    String16::v8_inspector_op_assign_String16_ref_3cee2(name, t_8.live())
-                };
+                    String16::v8_inspector_op_assign_String16_ref_3cee2(name, t_8.live());
+                }
                 unique_ptr_ValueMirror::op_assign_unique_ptr_ValueMirror_ref(
                     &raw mut symbolMirror,
                     &mut rt::scoped(Self::create(context, Local_Value::new_Symbol(symbol))).0,
@@ -4235,8 +4235,8 @@ impl ValueMirror {
                     let v_2 = t_1.p();
                     String16::ctor_i8_ptr(&raw mut (*v_2).name, c"[[FunctionLocation]]".as_ptr());
                     (*v_2).value = unique_ptr_ValueMirror::new_LocationMirror_3fff(&raw mut location);
-                    vector_InternalPropertyMirror::emplace_back_InternalPropertyMirror(mirrors, t_1.live())
-                };
+                    vector_InternalPropertyMirror::emplace_back_InternalPropertyMirror(mirrors, t_1.live());
+                }
             }
             if Value::IsGeneratorFunction(Local_Function::op_arrow(&raw const function) as *const Value) {
                 {
@@ -4244,8 +4244,8 @@ impl ValueMirror {
                     let v_4 = t_3.p();
                     String16::ctor_i8_ptr(&raw mut (*v_4).name, c"[[IsGenerator]]".as_ptr());
                     (*v_4).value = Self::create(context, Local_Value::new_Boolean(True(Isolate::GetCurrent())));
-                    vector_InternalPropertyMirror::emplace_back_InternalPropertyMirror(mirrors, t_3.live())
-                };
+                    vector_InternalPropertyMirror::emplace_back_InternalPropertyMirror(mirrors, t_3.live());
+                }
             }
         }
         if Value::IsGeneratorObject(Local_Object::op_arrow(&raw const object) as *const Value) {
@@ -4257,8 +4257,8 @@ impl ValueMirror {
                     let v_6 = t_5.p();
                     String16::ctor_i8_ptr(&raw mut (*v_6).name, c"[[GeneratorLocation]]".as_ptr());
                     (*v_6).value = unique_ptr_ValueMirror::new_LocationMirror_3fff(&raw mut location);
-                    vector_InternalPropertyMirror::emplace_back_InternalPropertyMirror(mirrors, t_5.live())
-                };
+                    vector_InternalPropertyMirror::emplace_back_InternalPropertyMirror(mirrors, t_5.live());
+                }
             }
         }
         if Isolate::IsExecutionTerminating(isolate) {
@@ -4326,8 +4326,8 @@ impl ValueMirror {
                             let v_8 = t_7.p();
                             toProtocolStringWithTypeCheck(&raw mut (*v_8).name, Isolate::GetCurrent(), name);
                             (*v_8).value = unique_ptr_ValueMirror::new(&raw mut wrapper);
-                            vector_InternalPropertyMirror::emplace_back_InternalPropertyMirror(mirrors, t_7.live())
-                        };
+                            vector_InternalPropertyMirror::emplace_back_InternalPropertyMirror(mirrors, t_7.live());
+                        }
                     }
                 }
                 i = i.wrapping_add(2);
@@ -4424,8 +4424,8 @@ impl ValueMirror {
                 (*v_2).value = unique_ptr_ValueMirror::new(&raw mut valueMirror);
                 (*v_2).getter = unique_ptr_ValueMirror::new(&raw mut getterMirror);
                 (*v_2).setter = unique_ptr_ValueMirror::new(&raw mut setterMirror);
-                vector_PrivatePropertyMirror::emplace_back_PrivatePropertyMirror(&raw mut mirrors, t_1.live())
-            };
+                vector_PrivatePropertyMirror::emplace_back_PrivatePropertyMirror(&raw mut mirrors, t_1.live());
+            }
         }
         *ret = vector_PrivatePropertyMirror::new_vector_PrivatePropertyMirror_ref(&raw mut mirrors);
     }

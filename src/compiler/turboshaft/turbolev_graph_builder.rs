@@ -186,8 +186,8 @@ use crate::src::copies::lib::__vector::vector::{
 };
 use crate::src::copies::lib::initializer_list::initializer_list_OpIndex;
 use crate::src::copies::lib::tuple::{
-    get_0_bool_077d, get_0_bool_1102, get_0_bool_V_Object, get_0_bool_V_String_, get_1_bool_V_Object,
-    get_1_bool_V_String_, get_1_bool_bc4d, tuple_V_Object, tuple_V_String_, tuple_V_Union_Smi_HeapNumber_Undefined,
+    get_1_bool_V_Object, get_1_bool_V_String_, get_1_bool_bc4d, tuple_V_Object, tuple_V_String_,
+    tuple_V_Union_Smi_HeapNumber_Undefined,
 };
 use crate::src::copies::lib::unordered_map::{
     op_eq___hash_map_iterator_2069_ref, op_eq___hash_map_iterator_da83_ref, op_eq___hash_map_iterator_fa90_ref,
@@ -2128,11 +2128,10 @@ impl GraphBuildingNodeProcessor {
     ) -> ProcessResult {
         let debug_name: *mut i8 = std::ptr::null_mut::<i8>();
         let source = InitialValue::source(node);
-        let mut value = V_Object::new();
-        if source.is_function_closure() {
+        let value: V_Object = if source.is_function_closure() {
             // The function closure is a Parameter rather than an OsrValue even when
             // OSR-compiling.
-            value = V_Object::new_OpIndex(AssemblerOpInterface_62f8::Parameter(
+            V_Object::new_OpIndex(AssemblerOpInterface_62f8::Parameter(
                 &raw mut (*Self::Asm(this))
                     .base_BlockOriginTrackingReducer_7550
                     .base
@@ -2148,24 +2147,23 @@ impl GraphBuildingNodeProcessor {
                 Linkage::kJSCallClosureParamIndex,
                 RegisterRepresentation::Tagged(),
                 debug_name,
-            ));
+            ))
         } else if MaglevCompilationUnit::is_osr((*this).maglev_compilation_unit_) {
-            let mut index: i32 = 0;
-            if source.is_current_context() {
-                index = Linkage::kOsrContextSpillSlotIndex;
+            let index: i32 = if source.is_current_context() {
+                Linkage::kOsrContextSpillSlotIndex
             } else if source.op_eq(Register::virtual_accumulator()) {
-                index = Linkage::kOsrAccumulatorRegisterIndex;
+                Linkage::kOsrAccumulatorRegisterIndex
             } else if source.is_parameter() {
-                index = source.ToParameterIndex();
+                source.ToParameterIndex()
             } else {
                 // For registers, recreate the index computed by FillWithOsrValues in
                 // BytecodeGraphBuilder.
-                index = source
+                source
                     .index()
                     .wrapping_add(UnoptimizedFrameConstants::kExtraSlotCount)
-                    .wrapping_add(MaglevCompilationUnit::parameter_count((*this).maglev_compilation_unit_) as i32);
-            }
-            value = AssemblerOpInterface_62f8::OsrValue(
+                    .wrapping_add(MaglevCompilationUnit::parameter_count((*this).maglev_compilation_unit_) as i32)
+            };
+            AssemblerOpInterface_62f8::OsrValue(
                 &raw mut (*Self::Asm(this))
                     .base_BlockOriginTrackingReducer_7550
                     .base
@@ -2179,17 +2177,16 @@ impl GraphBuildingNodeProcessor {
                     .base
                     .base,
                 index,
-            );
+            )
         } else {
-            let mut index: i32 = source.ToParameterIndex();
-            if source.is_current_context() {
-                index = Linkage::GetJSCallContextParamIndex(MaglevCompilationUnit::parameter_count(
+            let index: i32 = if source.is_current_context() {
+                Linkage::GetJSCallContextParamIndex(MaglevCompilationUnit::parameter_count(
                     (*this).maglev_compilation_unit_,
-                ) as i32);
+                ) as i32)
             } else {
-                index = source.ToParameterIndex();
-            }
-            value = V_Object::new_OpIndex(AssemblerOpInterface_62f8::Parameter(
+                source.ToParameterIndex()
+            };
+            V_Object::new_OpIndex(AssemblerOpInterface_62f8::Parameter(
                 &raw mut (*Self::Asm(this))
                     .base_BlockOriginTrackingReducer_7550
                     .base
@@ -2205,8 +2202,8 @@ impl GraphBuildingNodeProcessor {
                 index,
                 RegisterRepresentation::Tagged(),
                 debug_name,
-            ));
-        }
+            ))
+        };
         Self::SetMap(this, &raw mut (*node).base.base, V_Any::new_Object(value));
         process_result::kContinue
     }
@@ -2281,7 +2278,7 @@ impl GraphBuildingNodeProcessor {
             return process_result::kContinue;
         }
         if Block::IsLoop(Assembler_728f::current_block(Self::Asm(this))) {
-            let mut first_phi_input = OpIndex::new();
+            let first_phi_input: OpIndex;
             if GeneratorAnalyzer::HeaderIsBypassed(&raw mut (*this).generator_analyzer_, ProcessingState::block(state))
             {
                 first_phi_input = *SmallVector_OpIndex_16::op_index(
@@ -2524,8 +2521,8 @@ impl GraphBuildingNodeProcessor {
                         c" for inlining".as_ptr() as *const [i8; 14],
                     ) as *mut ostream,
                     Some(endl_i8_char_traits_i8),
-                )
-            };
+                );
+            }
         }
         let mut feedback = *CallKnownJSFunction::feedback_source(node);
         let speculation_mode = MaglevGraphBuilder::GetSpeculationMode((*this).broker_, feedback);
@@ -2540,8 +2537,8 @@ impl GraphBuildingNodeProcessor {
                             c"- not inlining: feedback says we should be conservative".as_ptr() as *const [i8; 56],
                         ) as *mut ostream,
                         Some(endl_i8_char_traits_i8),
-                    )
-                };
+                    );
+                }
             }
             return std::ptr::null_mut::<JSWasmCallParameters>();
         }
@@ -2559,8 +2556,8 @@ impl GraphBuildingNodeProcessor {
                             c"- not inlining: unsupported types in Wasm signature".as_ptr() as *const [i8; 52],
                         ) as *mut ostream,
                         Some(endl_i8_char_traits_i8),
-                    )
-                };
+                    );
+                }
             }
             return std::ptr::null_mut::<JSWasmCallParameters>();
         }
@@ -2582,8 +2579,8 @@ impl GraphBuildingNodeProcessor {
                                 as *const [i8; 64],
                         ) as *mut ostream,
                         Some(endl_i8_char_traits_i8),
-                    )
-                };
+                    );
+                }
             }
             return std::ptr::null_mut::<JSWasmCallParameters>();
         }
@@ -2627,8 +2624,8 @@ impl GraphBuildingNodeProcessor {
                             c"- not inlining: already inlining from another Wasm instance".as_ptr() as *const [i8; 60],
                         ) as *mut ostream,
                         Some(endl_i8_char_traits_i8),
-                    )
-                };
+                    );
+                }
             }
             return std::ptr::null_mut::<JSWasmCallParameters>();
         }
@@ -2655,8 +2652,8 @@ impl GraphBuildingNodeProcessor {
                         c"- inlining wrapper".as_ptr() as *const [i8; 19],
                     ) as *mut ostream,
                     Some(endl_i8_char_traits_i8),
-                )
-            };
+                );
+            }
         }
         wasm_call_params
     }
@@ -4499,8 +4496,6 @@ impl GraphBuildingNodeProcessor {
         node: *mut FastCreateClosure,
         state: *const ProcessingState,
     ) -> ProcessResult {
-        let no_throws =
-            GraphBuildingNodeProcessor_NoThrowingScopeRequired::new(&raw mut (*node).base.base.base.base.base.base);
         let _maybe_frame_state =
             Self::BuildFrameState(this, NodeBase::lazy_deopt_info(&raw mut (*node).base.base.base.base.base.base));
         if !_maybe_frame_state.base.has_value() {
@@ -4569,8 +4564,6 @@ impl GraphBuildingNodeProcessor {
         node: *mut CreateClosure,
         state: *const ProcessingState,
     ) -> ProcessResult {
-        let no_throws =
-            GraphBuildingNodeProcessor_NoThrowingScopeRequired::new(&raw mut (*node).base.base.base.base.base.base);
         let context = V_Context::new_OpIndex(Self::Map_Input(this, CreateClosure::ContextInput(node), true));
         let shared_function_info = AssemblerOpInterface_62f8::HeapConstant_SharedFunctionInfo(
             &raw mut (*Self::Asm(this))
@@ -8013,9 +8006,8 @@ impl GraphBuildingNodeProcessor {
         }
         let frame_state: V_EagerFrameState = _maybe_frame_state.value();
         let input = V_Object::new_OpIndex(Self::Map_Input(this, CheckNumber::ValueInput(node), true));
-        let mut check = V_Word32::new();
-        if CheckNumber::mode(node) == object_conversion::kToNumeric {
-            check = AssemblerOpInterface_62f8::ObjectIsNumberOrBigInt(
+        let check: V_Word32 = if CheckNumber::mode(node) == object_conversion::kToNumeric {
+            AssemblerOpInterface_62f8::ObjectIsNumberOrBigInt(
                 &raw mut (*Self::Asm(this))
                     .base_BlockOriginTrackingReducer_7550
                     .base
@@ -8029,9 +8021,9 @@ impl GraphBuildingNodeProcessor {
                     .base
                     .base,
                 input,
-            );
+            )
         } else {
-            check = AssemblerOpInterface_62f8::ObjectIsNumber(
+            AssemblerOpInterface_62f8::ObjectIsNumber(
                 &raw mut (*Self::Asm(this))
                     .base_BlockOriginTrackingReducer_7550
                     .base
@@ -8045,8 +8037,8 @@ impl GraphBuildingNodeProcessor {
                     .base
                     .base,
                 input,
-            );
-        }
+            )
+        };
         AssemblerOpInterface_62f8::DeoptimizeIfNot_DeoptimizeReason(
             &raw mut (*Self::Asm(this))
                 .base_BlockOriginTrackingReducer_7550
@@ -8456,7 +8448,7 @@ impl GraphBuildingNodeProcessor {
                 done,
                 rt::zeroed!(tuple),
             );
-            let mut parts = AssemblerOpInterface_62f8::ControlFlowHelper_Bind_Label(
+            AssemblerOpInterface_62f8::ControlFlowHelper_Bind_Label(
                 &raw mut (*Self::Asm(this))
                     .base_BlockOriginTrackingReducer_7550
                     .base
@@ -8472,7 +8464,6 @@ impl GraphBuildingNodeProcessor {
                 done,
                 SourceLocation::CurrentIfDebug(),
             );
-            let is_bound_2834: *mut bool = get_0_bool_1102(&raw mut parts);
         }
     }
 
@@ -10085,7 +10076,7 @@ impl GraphBuildingNodeProcessor {
             throw_invalid_length,
             rt::zeroed!(tuple),
         );
-        let mut parts = AssemblerOpInterface_62f8::ControlFlowHelper_Bind_Label(
+        AssemblerOpInterface_62f8::ControlFlowHelper_Bind_Label(
             &raw mut (*Self::Asm(this))
                 .base_BlockOriginTrackingReducer_7550
                 .base
@@ -10101,7 +10092,6 @@ impl GraphBuildingNodeProcessor {
             throw_invalid_length,
             SourceLocation::CurrentIfDebug(),
         );
-        let is_bound_3227: *mut bool = get_0_bool_1102(&raw mut parts);
         let _maybe_frame_state =
             Self::BuildFrameState(this, NodeBase::lazy_deopt_info(&raw mut (*node).base.base.base.base.base.base));
         if !_maybe_frame_state.base.has_value() {
@@ -10140,7 +10130,7 @@ impl GraphBuildingNodeProcessor {
                 .base
                 .base,
         );
-        let mut parts_2 = AssemblerOpInterface_62f8::ControlFlowHelper_Bind_Label(
+        AssemblerOpInterface_62f8::ControlFlowHelper_Bind_Label(
             &raw mut (*Self::Asm(this))
                 .base_BlockOriginTrackingReducer_7550
                 .base
@@ -10156,7 +10146,6 @@ impl GraphBuildingNodeProcessor {
             done,
             SourceLocation::CurrentIfDebug(),
         );
-        let is_bound_3236: *mut bool = get_0_bool_1102(&raw mut parts_2);
         Self::SetMap(
             this,
             &raw mut (*node).base.base.base.base.base.base,
@@ -11102,7 +11091,6 @@ impl GraphBuildingNodeProcessor {
             done,
             SourceLocation::CurrentIfDebug(),
         );
-        let is_bound_3381: *mut bool = get_0_bool_V_String_(&raw mut parts);
         let result: *mut V_String_ = get_1_bool_V_String_(&raw mut parts);
         Self::SetMap(this, &raw mut (*node).base.base.base.base.base.base, V_Any::new_String_(*result));
         process_result::kContinue
@@ -11114,8 +11102,6 @@ impl GraphBuildingNodeProcessor {
         node: *mut Int32ToString,
         state: *const ProcessingState,
     ) -> ProcessResult {
-        let no_throws =
-            GraphBuildingNodeProcessor_NoThrowingScopeRequired::new(&raw mut (*node).base.base.base.base.base.base);
         Self::SetMap(
             this,
             &raw mut (*node).base.base.base.base.base.base,
@@ -11146,8 +11132,6 @@ impl GraphBuildingNodeProcessor {
         node: *mut Float64ToString,
         state: *const ProcessingState,
     ) -> ProcessResult {
-        let no_throws =
-            GraphBuildingNodeProcessor_NoThrowingScopeRequired::new(&raw mut (*node).base.base.base.base.base.base);
         Self::SetMap(
             this,
             &raw mut (*node).base.base.base.base.base.base,
@@ -11178,8 +11162,6 @@ impl GraphBuildingNodeProcessor {
         node: *mut SmiToString,
         state: *const ProcessingState,
     ) -> ProcessResult {
-        let no_throws =
-            GraphBuildingNodeProcessor_NoThrowingScopeRequired::new(&raw mut (*node).base.base.base.base.base.base);
         Self::SetMap(
             this,
             &raw mut (*node).base.base.base.base.base.base,
@@ -11210,8 +11192,6 @@ impl GraphBuildingNodeProcessor {
         node: *mut NumberToString,
         state: *const ProcessingState,
     ) -> ProcessResult {
-        let no_throws =
-            GraphBuildingNodeProcessor_NoThrowingScopeRequired::new(&raw mut (*node).base.base.base.base.base.base);
         Self::SetMap(
             this,
             &raw mut (*node).base.base.base.base.base.base,
@@ -14606,42 +14586,19 @@ impl GraphBuildingNodeProcessor {
             return process_result::kAbort;
         }
         let frame_state: V_EagerFrameState = _maybe_frame_state.value();
-        let mut kind: BigIntBinopOp_Kind = 0;
-        match BigIntBinaryOperation::operation(node) {
-            operation::kAdd => {
-                kind = big_int_binop_op_kind::kAdd;
-            }
-            operation::kSubtract => {
-                kind = big_int_binop_op_kind::kSub;
-            }
-            operation::kMultiply => {
-                kind = big_int_binop_op_kind::kMul;
-            }
-            operation::kDivide => {
-                kind = big_int_binop_op_kind::kDiv;
-            }
-            operation::kModulus => {
-                kind = big_int_binop_op_kind::kMod;
-            }
-            operation::kBitwiseAnd => {
-                kind = big_int_binop_op_kind::kBitwiseAnd;
-            }
-            operation::kBitwiseOr => {
-                kind = big_int_binop_op_kind::kBitwiseOr;
-            }
-            operation::kBitwiseXor => {
-                kind = big_int_binop_op_kind::kBitwiseXor;
-            }
-            operation::kShiftLeft => {
-                kind = big_int_binop_op_kind::kShiftLeft;
-            }
-            operation::kShiftRight => {
-                kind = big_int_binop_op_kind::kShiftRightArithmetic;
-            }
-            _ => {
-                rt::fatal!(V8_Fatal, c"unreachable code");
-            }
-        }
+        let kind: BigIntBinopOp_Kind = match BigIntBinaryOperation::operation(node) {
+            operation::kAdd => big_int_binop_op_kind::kAdd,
+            operation::kSubtract => big_int_binop_op_kind::kSub,
+            operation::kMultiply => big_int_binop_op_kind::kMul,
+            operation::kDivide => big_int_binop_op_kind::kDiv,
+            operation::kModulus => big_int_binop_op_kind::kMod,
+            operation::kBitwiseAnd => big_int_binop_op_kind::kBitwiseAnd,
+            operation::kBitwiseOr => big_int_binop_op_kind::kBitwiseOr,
+            operation::kBitwiseXor => big_int_binop_op_kind::kBitwiseXor,
+            operation::kShiftLeft => big_int_binop_op_kind::kShiftLeft,
+            operation::kShiftRight => big_int_binop_op_kind::kShiftRightArithmetic,
+            _ => rt::fatal!(V8_Fatal, c"unreachable code"),
+        };
         Self::SetMap(
             this,
             &raw mut (*node).base.base.base.base.base.base,
@@ -14673,21 +14630,12 @@ impl GraphBuildingNodeProcessor {
         node: *mut BigIntCompare,
         state: *const ProcessingState,
     ) -> ProcessResult {
-        let mut kind: BigIntComparisonOp_Kind = 0;
-        match BigIntCompare::operation(node) {
-            operation::kEqual => {
-                kind = big_int_comparison_op_kind::kEqual;
-            }
-            operation::kLessThan => {
-                kind = big_int_comparison_op_kind::kLessThan;
-            }
-            operation::kLessThanOrEqual => {
-                kind = big_int_comparison_op_kind::kLessThanOrEqual;
-            }
-            _ => {
-                rt::fatal!(V8_Fatal, c"unreachable code");
-            }
-        }
+        let kind: BigIntComparisonOp_Kind = match BigIntCompare::operation(node) {
+            operation::kEqual => big_int_comparison_op_kind::kEqual,
+            operation::kLessThan => big_int_comparison_op_kind::kLessThan,
+            operation::kLessThanOrEqual => big_int_comparison_op_kind::kLessThanOrEqual,
+            _ => rt::fatal!(V8_Fatal, c"unreachable code"),
+        };
         Self::SetMap(
             this,
             &raw mut (*node).base.base.base.base.base.base,
@@ -16225,8 +16173,8 @@ impl GraphBuildingNodeProcessor {
             );
             i = i.wrapping_add(1);
         }
-        let mut default_block = std::ptr::null_mut::<Block>();
         let mut emit_default_block: bool = false;
+        let default_block: *mut Block;
         if Switch::has_fallthrough(node) {
             default_block = Self::Map(this, ProcessingState::next_block(state));
         } else {
@@ -19262,8 +19210,7 @@ impl GraphBuildingNodeProcessor {
             return process_result::kAbort;
         }
         let frame_state: V_EagerFrameState = _maybe_frame_state.value();
-        let mut result = V_Smi::new();
-        result = AssemblerOpInterface_62f8::BitcastWord32ToSmi(
+        let result: V_Smi = AssemblerOpInterface_62f8::BitcastWord32ToSmi(
             &raw mut (*Self::Asm(this))
                 .base_BlockOriginTrackingReducer_7550
                 .base
@@ -19330,8 +19277,7 @@ impl GraphBuildingNodeProcessor {
             return process_result::kAbort;
         }
         let frame_state: V_EagerFrameState = _maybe_frame_state.value();
-        let mut result = V_Smi::new();
-        result = AssemblerOpInterface_62f8::BitcastWord32ToSmi(
+        let result: V_Smi = AssemblerOpInterface_62f8::BitcastWord32ToSmi(
             &raw mut (*Self::Asm(this))
                 .base_BlockOriginTrackingReducer_7550
                 .base
@@ -22479,22 +22425,21 @@ impl GraphBuildingNodeProcessor {
         node: *mut TruncateCheckedNumberOrOddballToInt32,
         state: *const ProcessingState,
     ) -> ProcessResult {
-        let mut input_requirement: ConvertJSPrimitiveToUntaggedOrDeoptOp_JSPrimitiveKind = 0;
-        if NodeTypeIs(
+        let input_requirement: ConvertJSPrimitiveToUntaggedOrDeoptOp_JSPrimitiveKind = if NodeTypeIs(
             TruncateCheckedNumberOrOddballToInt32::assumed_input_type(node),
             node_type::kNumber,
             node_type_is_variant::kAllowNone,
         ) {
-            input_requirement = convert_js_primitive_to_untagged_or_deopt_op_js_primitive_kind::kNumber;
+            convert_js_primitive_to_untagged_or_deopt_op_js_primitive_kind::kNumber
         } else if NodeTypeIs(
             TruncateCheckedNumberOrOddballToInt32::assumed_input_type(node),
             node_type::kNumberOrBoolean,
             node_type_is_variant::kAllowNone,
         ) {
-            input_requirement = convert_js_primitive_to_untagged_or_deopt_op_js_primitive_kind::kNumberOrBoolean;
+            convert_js_primitive_to_untagged_or_deopt_op_js_primitive_kind::kNumberOrBoolean
         } else {
-            input_requirement = convert_js_primitive_to_untagged_or_deopt_op_js_primitive_kind::kNumberOrOddball;
-        }
+            convert_js_primitive_to_untagged_or_deopt_op_js_primitive_kind::kNumberOrOddball
+        };
         let _maybe_frame_state =
             Self::BuildFrameState_EagerDeoptInfo_ptr(this, NodeBase::eager_deopt_info(&raw mut (*node).base.base));
         if !_maybe_frame_state.base.has_value() {
@@ -22815,8 +22760,6 @@ impl GraphBuildingNodeProcessor {
         node: *mut ConvertReceiver,
         state: *const ProcessingState,
     ) -> ProcessResult {
-        let no_throws =
-            GraphBuildingNodeProcessor_NoThrowingScopeRequired::new(&raw mut (*node).base.base.base.base.base.base);
         rt::local!(done, Label_Object);
         Label_Object::ctor_GraphBuildingNodeProcessor(
             done,
@@ -22988,7 +22931,7 @@ impl GraphBuildingNodeProcessor {
                 convert_global_proxy,
                 rt::zeroed!(tuple),
             );
-            let mut parts = AssemblerOpInterface_62f8::ControlFlowHelper_Bind_Label(
+            AssemblerOpInterface_62f8::ControlFlowHelper_Bind_Label(
                 &raw mut (*Self::Asm(this))
                     .base_BlockOriginTrackingReducer_7550
                     .base
@@ -23004,7 +22947,6 @@ impl GraphBuildingNodeProcessor {
                 convert_global_proxy,
                 SourceLocation::CurrentIfDebug(),
             );
-            let is_bound_5579: *mut bool = get_0_bool_1102(&raw mut parts);
             AssemblerOpInterface_62f8::ControlFlowHelper_Goto_Label_Object(
                 &raw mut (*Self::Asm(this))
                     .base_BlockOriginTrackingReducer_7550
@@ -23056,7 +22998,7 @@ impl GraphBuildingNodeProcessor {
                 rt::zeroed!(tuple),
             );
         }
-        let mut parts_2 = AssemblerOpInterface_62f8::ControlFlowHelper_Bind_Label(
+        AssemblerOpInterface_62f8::ControlFlowHelper_Bind_Label(
             &raw mut (*Self::Asm(this))
                 .base_BlockOriginTrackingReducer_7550
                 .base
@@ -23072,7 +23014,6 @@ impl GraphBuildingNodeProcessor {
             non_js_receiver,
             SourceLocation::CurrentIfDebug(),
         );
-        let is_bound_5587: *mut bool = get_0_bool_1102(&raw mut parts_2);
         AssemblerOpInterface_62f8::ControlFlowHelper_Goto_Label_Object(
             &raw mut (*Self::Asm(this))
                 .base_BlockOriginTrackingReducer_7550
@@ -23134,7 +23075,6 @@ impl GraphBuildingNodeProcessor {
             done,
             SourceLocation::CurrentIfDebug(),
         );
-        let is_bound_5592: *mut bool = get_0_bool_V_Object(&raw mut parts_3);
         let result: *mut V_Object = get_1_bool_V_Object(&raw mut parts_3);
         Self::SetMap(this, &raw mut (*node).base.base.base.base.base.base, V_Any::new_Object(*result));
         process_result::kContinue
@@ -24795,7 +24735,7 @@ impl GraphBuildingNodeProcessor {
             end,
             rt::zeroed!(tuple),
         );
-        let mut parts = AssemblerOpInterface_62f8::ControlFlowHelper_Bind_Label(
+        AssemblerOpInterface_62f8::ControlFlowHelper_Bind_Label(
             &raw mut (*Self::Asm(this))
                 .base_BlockOriginTrackingReducer_7550
                 .base
@@ -24811,7 +24751,6 @@ impl GraphBuildingNodeProcessor {
             abort,
             SourceLocation::CurrentIfDebug(),
         );
-        let is_bound_5921: *mut bool = get_0_bool_1102(&raw mut parts);
         AssemblerOpInterface_62f8::RuntimeAbort(
             &raw mut (*Self::Asm(this))
                 .base_BlockOriginTrackingReducer_7550
@@ -24827,7 +24766,7 @@ impl GraphBuildingNodeProcessor {
                 .base,
             AssertInt32::reason(node),
         );
-        let mut parts_2 = AssemblerOpInterface_62f8::ControlFlowHelper_Bind_Label(
+        AssemblerOpInterface_62f8::ControlFlowHelper_Bind_Label(
             &raw mut (*Self::Asm(this))
                 .base_BlockOriginTrackingReducer_7550
                 .base
@@ -24843,7 +24782,6 @@ impl GraphBuildingNodeProcessor {
             end,
             SourceLocation::CurrentIfDebug(),
         );
-        let is_bound_5924: *mut bool = get_0_bool_1102(&raw mut parts_2);
         process_result::kContinue
     }
 
@@ -24957,7 +24895,7 @@ impl GraphBuildingNodeProcessor {
             end,
             rt::zeroed!(tuple),
         );
-        let mut parts = AssemblerOpInterface_62f8::ControlFlowHelper_Bind_Label(
+        AssemblerOpInterface_62f8::ControlFlowHelper_Bind_Label(
             &raw mut (*Self::Asm(this))
                 .base_BlockOriginTrackingReducer_7550
                 .base
@@ -24973,7 +24911,6 @@ impl GraphBuildingNodeProcessor {
             abort,
             SourceLocation::CurrentIfDebug(),
         );
-        let is_bound_5945: *mut bool = get_0_bool_1102(&raw mut parts);
         AssemblerOpInterface_62f8::RuntimeAbort(
             &raw mut (*Self::Asm(this))
                 .base_BlockOriginTrackingReducer_7550
@@ -24989,7 +24926,7 @@ impl GraphBuildingNodeProcessor {
                 .base,
             abort_reason::kUnexpectedValue,
         );
-        let mut parts_2 = AssemblerOpInterface_62f8::ControlFlowHelper_Bind_Label(
+        AssemblerOpInterface_62f8::ControlFlowHelper_Bind_Label(
             &raw mut (*Self::Asm(this))
                 .base_BlockOriginTrackingReducer_7550
                 .base
@@ -25005,7 +24942,6 @@ impl GraphBuildingNodeProcessor {
             end,
             SourceLocation::CurrentIfDebug(),
         );
-        let is_bound_5958: *mut bool = get_0_bool_1102(&raw mut parts_2);
         process_result::kContinue
     }
 
@@ -25120,7 +25056,7 @@ impl GraphBuildingNodeProcessor {
             end,
             rt::zeroed!(tuple),
         );
-        let mut parts = AssemblerOpInterface_62f8::ControlFlowHelper_Bind_Label(
+        AssemblerOpInterface_62f8::ControlFlowHelper_Bind_Label(
             &raw mut (*Self::Asm(this))
                 .base_BlockOriginTrackingReducer_7550
                 .base
@@ -25136,7 +25072,6 @@ impl GraphBuildingNodeProcessor {
             abort,
             SourceLocation::CurrentIfDebug(),
         );
-        let is_bound_5979: *mut bool = get_0_bool_1102(&raw mut parts);
         AssemblerOpInterface_62f8::RuntimeAbort(
             &raw mut (*Self::Asm(this))
                 .base_BlockOriginTrackingReducer_7550
@@ -25152,7 +25087,7 @@ impl GraphBuildingNodeProcessor {
                 .base,
             abort_reason::kUnexpectedValue,
         );
-        let mut parts_2 = AssemblerOpInterface_62f8::ControlFlowHelper_Bind_Label(
+        AssemblerOpInterface_62f8::ControlFlowHelper_Bind_Label(
             &raw mut (*Self::Asm(this))
                 .base_BlockOriginTrackingReducer_7550
                 .base
@@ -25168,7 +25103,6 @@ impl GraphBuildingNodeProcessor {
             end,
             SourceLocation::CurrentIfDebug(),
         );
-        let is_bound_5993: *mut bool = get_0_bool_1102(&raw mut parts_2);
         process_result::kContinue
     }
 
@@ -26818,8 +26752,8 @@ impl GraphBuildingNodeProcessor {
         operation: crate::src::common::operation::Operation,
         sign: GraphBuildingNodeProcessor_Sign,
     ) -> V_Word32 {
-        let mut kind: ComparisonOp_Kind = 0;
         let mut swap_inputs: bool = false;
+        let kind: ComparisonOp_Kind;
         match operation {
             operation::kEqual | operation::kStrictEqual => {
                 kind = comparison_op_kind::kEqual;
@@ -26891,8 +26825,8 @@ impl GraphBuildingNodeProcessor {
         operation: crate::src::common::operation::Operation,
         sign: GraphBuildingNodeProcessor_Sign,
     ) -> V_Word32 {
-        let mut kind: ComparisonOp_Kind = 0;
         let mut swap_inputs: bool = false;
+        let kind: ComparisonOp_Kind;
         match operation {
             operation::kEqual | operation::kStrictEqual => {
                 kind = comparison_op_kind::kEqual;
@@ -27662,7 +27596,6 @@ impl GraphBuildingNodeProcessor {
                 done,
                 SourceLocation::CurrentIfDebug(),
             );
-            let is_bound_6860: *mut bool = get_0_bool_077d(&raw mut parts);
             let result: *mut V_Union_Smi_HeapNumber_Undefined = get_1_bool_bc4d(&raw mut parts);
             *result
         } else {
@@ -28045,17 +27978,6 @@ impl GraphBuildingNodeProcessor_ThrowingScope {
     pub unsafe fn Asm(this: *mut Self) -> *mut Assembler_728f { GraphBuildingNodeProcessor::Asm((*this).builder_) }
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct GraphBuildingNodeProcessor_NoThrowingScopeRequired {
-    pub _empty: u8,
-}
-
-impl GraphBuildingNodeProcessor_NoThrowingScopeRequired {
-    #[inline]
-    pub unsafe fn new(node: *mut NodeBase) -> Self { Self { _empty: 0 } }
-}
-
 impl GraphBuildingNodeProcessor {
     #[inline]
     pub unsafe fn turboshaft_IterCatchHandlerPhis_Lambda_BasicBlock_ptr_Lambda_ref_7080_900ca(
@@ -28079,7 +28001,7 @@ impl GraphBuildingNodeProcessor {
                     break 'next;
                 }
                 let it = unordered_map_i32_Variable_3ca3::find(&raw mut (*this).regs_to_vars_.base, &owner.index());
-                let mut var = Variable::new();
+                let var: Variable;
                 if op_eq___hash_map_iterator_da83_ref(
                     it,
                     unordered_map_i32_Variable_3ca3::end(&raw mut (*this).regs_to_vars_.base),
@@ -28126,7 +28048,7 @@ impl GraphBuildingNodeProcessor {
                     break 'next;
                 }
                 let it = unordered_map_i32_Variable_3ca3::find(&raw mut (*this).regs_to_vars_.base, &owner.index());
-                let mut var = Variable::new();
+                let var: Variable;
                 if op_eq___hash_map_iterator_da83_ref(
                     it,
                     unordered_map_i32_Variable_3ca3::end(&raw mut (*this).regs_to_vars_.base),

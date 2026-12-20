@@ -26,9 +26,7 @@ use crate::src::objects::slots::FullObjectSlot;
 use crate::src::objects::smi::Smi;
 use crate::src::objects::tagged::{Tagged_HeapObject, Tagged_Object};
 use crate::src::objects::tagged_impl::TaggedImpl_1_usize;
-use crate::src::objects::visitors::{
-    Root, RootVisitor, RootVisitor_TYPE_INFO, RootVisitor_vtable, VisitorSynchronization_SyncTag, root,
-};
+use crate::src::objects::visitors::{Root, RootVisitor, RootVisitor_vtable, VisitorSynchronization_SyncTag, root};
 use crate::src::roots::roots::{ReadOnlyRoots, RootIndex};
 use crate::src::snapshot::references::SnapshotSpace;
 
@@ -116,9 +114,6 @@ impl SerializerDeserializer {
     }
 }
 
-pub static SerializerDeserializer_TYPE_INFO: rt::Const<rt::TypeInfo<*const rt::TypeInfo>> =
-    rt::Const::new(rt::TypeInfo::with_base(c"N2v88internal22SerializerDeserializerE", RootVisitor_TYPE_INFO.p()));
-
 // The Serializer/Deserializer class is a common superclass for Serializer and
 // Deserializer which is used to store common constants and methods used by
 // both.
@@ -144,7 +139,7 @@ pub struct SerializerDeserializer_vtable {
 pub static SerializerDeserializer_VTABLE: rt::Const<(rt::VTable<SerializerDeserializer_vtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: SerializerDeserializer_TYPE_INFO.p() as *const rt::TypeInfo,
+        type_info: std::ptr::null(),
         slots: SerializerDeserializer_vtable {
             destroy: SerializerDeserializer::dtor,
             delete: |p0| unsafe {

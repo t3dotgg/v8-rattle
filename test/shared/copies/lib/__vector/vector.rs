@@ -972,7 +972,6 @@ impl vector_HeapEntry_ptr {
 impl vector_unique_ptr_WasmFunctionCompiler {
     #[inline]
     pub unsafe fn clear(this: *mut Self) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(this, __vector_layout_dcd4::__begin_ptr(&raw mut (*this).__layout_));
     }
 }
@@ -980,7 +979,6 @@ impl vector_unique_ptr_WasmFunctionCompiler {
 impl vector_vector_i32 {
     #[inline]
     pub unsafe fn clear(this: *mut Self) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(
             this,
             __vector_layout_vector_i32_allocator_vector_i32::__begin_ptr(&raw mut (*this).__layout_),
@@ -991,7 +989,6 @@ impl vector_vector_i32 {
 impl vector_Chunk {
     #[inline]
     pub unsafe fn clear(this: *mut Self) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(
             this,
             __vector_layout_Chunk_allocator_Chunk::__begin_ptr(&raw mut (*this).__layout_),
@@ -1002,7 +999,6 @@ impl vector_Chunk {
 impl vector_DirectHandleUnchecked_JSFunction {
     #[inline]
     pub unsafe fn clear(this: *mut Self) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(this, __vector_layout_1e46::__begin_ptr(&raw mut (*this).__layout_));
     }
 }
@@ -1010,7 +1006,6 @@ impl vector_DirectHandleUnchecked_JSFunction {
 impl vector_Handle_Name {
     #[inline]
     pub unsafe fn clear(this: *mut Self) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(this, __vector_layout_Handle_Name_fedb::__begin_ptr(&raw mut (*this).__layout_));
     }
 }
@@ -1018,7 +1013,6 @@ impl vector_Handle_Name {
 impl vector_HeapEntry_ptr {
     #[inline]
     pub unsafe fn clear(this: *mut Self) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(this, __vector_layout_HeapEntry_ptr_2de6::__begin_ptr(&raw mut (*this).__layout_));
     }
 }
@@ -1096,7 +1090,6 @@ impl vector_ValueType {
 impl vector_DirectHandleUnchecked_JSFunction {
     #[inline]
     pub unsafe fn __destruct_at_end(this: *mut Self, __new_last: *mut DirectHandleUnchecked_JSFunction) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(this, __new_last);
     }
 }
@@ -1271,7 +1264,6 @@ impl vector_unique_ptr_WasmFunctionCompiler__ConstructTransaction {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         __vector_layout_dcd4::__set_bound_using_pointer(&raw mut (*(*this).__v_).__layout_, (*this).__pos_);
-        if (*this).__pos_ as *const unique_ptr_WasmFunctionCompiler != (*this).__new_end_ {}
     }
 }
 
@@ -1282,7 +1274,6 @@ impl vector_vector_i32__ConstructTransaction {
             &raw mut (*(*this).__v_).__layout_,
             (*this).__pos_,
         );
-        if (*this).__pos_ as *const vector_i32 != (*this).__new_end_ {}
     }
 }
 
@@ -1293,7 +1284,6 @@ impl vector_Chunk__ConstructTransaction {
             &raw mut (*(*this).__v_).__layout_,
             (*this).__pos_,
         );
-        if (*this).__pos_ as *const Collector_i8_Chunk != (*this).__new_end_ {}
     }
 }
 
@@ -1301,7 +1291,6 @@ impl vector_DirectHandleUnchecked_JSFunction__ConstructTransaction {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         __vector_layout_1e46::__set_bound_using_pointer(&raw mut (*(*this).__v_).__layout_, (*this).__pos_);
-        if (*this).__pos_ as *const DirectHandleUnchecked_JSFunction != (*this).__new_end_ {}
     }
 }
 
@@ -1309,7 +1298,6 @@ impl vector_Handle_Name__ConstructTransaction {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         __vector_layout_Handle_Name_fedb::__set_bound_using_pointer(&raw mut (*(*this).__v_).__layout_, (*this).__pos_);
-        if (*this).__pos_ as *const Handle_Name != (*this).__new_end_ {}
     }
 }
 
@@ -1320,7 +1308,6 @@ impl vector_HeapEntry_ptr__ConstructTransaction {
             &raw mut (*(*this).__v_).__layout_,
             (*this).__pos_,
         );
-        if (*this).__pos_ as *const *mut HeapEntry != (*this).__new_end_ {}
     }
 }
 
@@ -1375,8 +1362,7 @@ impl vector_Chunk {
 impl vector_DirectHandleUnchecked_JSFunction {
     #[inline]
     pub unsafe fn __base_destruct_at_end(this: *mut Self, __new_last: *mut DirectHandleUnchecked_JSFunction) {
-        let mut soon_to_be_end = __vector_layout_1e46::__end_ptr(&raw mut (*this).__layout_);
-        soon_to_be_end = __new_last;
+        let soon_to_be_end: *mut DirectHandleUnchecked_JSFunction = __new_last;
         __vector_layout_1e46::__set_bound_using_pointer(&raw mut (*this).__layout_, __new_last);
     }
 }
@@ -1384,8 +1370,7 @@ impl vector_DirectHandleUnchecked_JSFunction {
 impl vector_Handle_Name {
     #[inline]
     pub unsafe fn __base_destruct_at_end(this: *mut Self, __new_last: *mut Handle_Name) {
-        let mut soon_to_be_end = __vector_layout_Handle_Name_fedb::__end_ptr(&raw mut (*this).__layout_);
-        soon_to_be_end = __new_last;
+        let soon_to_be_end: *mut Handle_Name = __new_last;
         __vector_layout_Handle_Name_fedb::__set_bound_using_pointer(&raw mut (*this).__layout_, __new_last);
     }
 }
@@ -1393,8 +1378,7 @@ impl vector_Handle_Name {
 impl vector_HeapEntry_ptr {
     #[inline]
     pub unsafe fn __base_destruct_at_end(this: *mut Self, __new_last: *mut *mut HeapEntry) {
-        let mut soon_to_be_end = __vector_layout_HeapEntry_ptr_2de6::__end_ptr(&raw mut (*this).__layout_);
-        soon_to_be_end = __new_last;
+        let soon_to_be_end: *mut *mut HeapEntry = __new_last;
         __vector_layout_HeapEntry_ptr_2de6::__set_bound_using_pointer(&raw mut (*this).__layout_, __new_last);
     }
 }

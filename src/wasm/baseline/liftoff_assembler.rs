@@ -1506,8 +1506,8 @@ impl LiftoffAssembler {
         // (after first spilling the unpinned half of the pair).
         pinned = pinned.SpreadSetBitsToAdjacentFpRegs();
         let first_reg = Self::GetUnusedRegister_RegClass_LiftoffRegList(this, kFpReg, pinned);
-        let mut second_reg = first_reg;
         let mut low_reg = first_reg;
+        let second_reg: LiftoffRegister;
         if first_reg.fp().base.code() as i32 % 2 == 0 {
             second_reg = LiftoffRegister::from_liftoff_code(first_reg.liftoff_code().wrapping_add(1));
         } else {
@@ -1877,7 +1877,7 @@ impl LiftoffAssembler_CacheState {
 
     #[inline]
     pub unsafe fn take_volatile_register(this: *mut Self, candidates: LiftoffRegList) -> LiftoffRegister {
-        let mut reg: Register = no_reg;
+        let reg: Register;
         if (*this).cached_instance_data.base.op_ne(no_reg.base) && candidates.has((*this).cached_instance_data) {
             reg = (*this).cached_instance_data;
             (*this).cached_instance_data = no_reg;

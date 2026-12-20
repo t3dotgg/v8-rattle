@@ -3819,8 +3819,8 @@ impl IncrementalMarkingTest {
             rt::temp!(t_2, unique_ptr_Marker);
             *t_2.p() = make_unique_Marker_9f3c(heap, platform, config);
             let a_1 = t_2.live();
-            unique_ptr_MarkerBase::op_assign_Marker_6346(TestWithHeap::GetMarkerRef(this as *mut TestWithHeap), a_1)
-        };
+            unique_ptr_MarkerBase::op_assign_Marker_6346(TestWithHeap::GetMarkerRef(this as *mut TestWithHeap), a_1);
+        }
         MarkerBase::StartMarking((*TestWithHeap::GetMarkerRef(this as *mut TestWithHeap)).op_arrow());
     }
 

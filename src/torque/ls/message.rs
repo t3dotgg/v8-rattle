@@ -148,8 +148,8 @@ impl BaseJsonAccessor {
                     property,
                 ),
                 a_2,
-            )
-        };
+            );
+        }
     }
 
     #[cfg(feature = "unittests")]
@@ -180,8 +180,8 @@ impl BaseJsonAccessor {
                         property,
                     ),
                     a_3,
-                )
-            };
+                );
+            }
         }
         JsonValue::ToObject(JsonObject::__Cr_op_index_string_ref_4071e(
             ((**(this as *const *const BaseJsonAccessor_vtable)).object_2)(this),
@@ -209,8 +209,8 @@ impl BaseJsonAccessor {
                         property,
                     ),
                     a_2,
-                )
-            };
+                );
+            }
         }
         JsonValue::ToArray(JsonObject::__Cr_op_index_string_ref_4071e(
             ((**(this as *const *const BaseJsonAccessor_vtable)).object_2)(this),
@@ -294,8 +294,8 @@ impl Message {
                     t_2.live()
                 });
                 t_1.live()
-            })
-        };
+            });
+        }
         {
             rt::temp!(t_3, string);
             Self::set_jsonrpc(this, {
@@ -329,8 +329,8 @@ impl Message {
                     t_3.live()
                 }),
                 a_2,
-            )
-        };
+            );
+        }
     }
 
     #[inline]
@@ -509,8 +509,8 @@ impl FileSystemWatcher {
                     },
                 ),
                 a_2,
-            )
-        };
+            );
+        }
     }
 
     #[inline]
@@ -529,8 +529,8 @@ impl FileSystemWatcher {
                     },
                 ),
                 a_2,
-            )
-        };
+            );
+        }
     }
 }
 
@@ -713,8 +713,8 @@ impl ServerCapabilities {
                     },
                 ),
                 a_2,
-            )
-        };
+            );
+        }
     }
 
     #[cfg(feature = "unittests")]
@@ -742,8 +742,8 @@ impl ServerCapabilities {
                     },
                 ),
                 a_2,
-            )
-        };
+            );
+        }
     }
 }
 
@@ -847,8 +847,8 @@ impl Registration {
                     },
                 ),
                 a_2,
-            )
-        };
+            );
+        }
     }
 
     #[cfg(feature = "unittests")]
@@ -876,8 +876,8 @@ impl Registration {
                     },
                 ),
                 a_2,
-            )
-        };
+            );
+        }
     }
 
     #[inline]
@@ -1024,8 +1024,8 @@ impl JsonPosition {
                     },
                 ),
                 a_2,
-            )
-        };
+            );
+        }
     }
 
     #[inline]
@@ -1052,8 +1052,8 @@ impl JsonPosition {
                     },
                 ),
                 a_2,
-            )
-        };
+            );
+        }
     }
 }
 
@@ -1166,8 +1166,8 @@ impl Location {
                     },
                 ),
                 a_2,
-            )
-        };
+            );
+        }
     }
 
     #[cfg(feature = "unittests")]
@@ -1312,8 +1312,8 @@ impl TextDocumentIdentifier {
                     },
                 ),
                 a_2,
-            )
-        };
+            );
+        }
     }
 
     #[inline]
@@ -1456,8 +1456,8 @@ impl Diagnostic {
                     },
                 ),
                 a_2,
-            )
-        };
+            );
+        }
     }
 
     #[cfg(feature = "unittests")]
@@ -1485,8 +1485,8 @@ impl Diagnostic {
                     },
                 ),
                 a_2,
-            )
-        };
+            );
+        }
     }
 
     #[cfg(feature = "unittests")]
@@ -1514,8 +1514,8 @@ impl Diagnostic {
                     },
                 ),
                 a_2,
-            )
-        };
+            );
+        }
     }
 }
 
@@ -1572,8 +1572,8 @@ impl PublishDiagnosticsParams {
                     },
                 ),
                 a_2,
-            )
-        };
+            );
+        }
     }
 
     #[cfg(feature = "unittests")]
@@ -1736,8 +1736,8 @@ impl SymbolInformation {
                     },
                 ),
                 a_2,
-            )
-        };
+            );
+        }
     }
 
     #[inline]
@@ -1756,8 +1756,8 @@ impl SymbolInformation {
                     },
                 ),
                 a_2,
-            )
-        };
+            );
+        }
     }
 
     #[inline]
@@ -2226,8 +2226,8 @@ impl RegistrationRequest {
                     t_3.live()
                 }),
                 a_2,
-            )
-        };
+            );
+        }
     }
 }
 
@@ -2276,8 +2276,8 @@ impl PublishDiagnosticsNotification {
                     t_3.live()
                 }),
                 a_2,
-            )
-        };
+            );
+        }
     }
 }
 
@@ -2295,8 +2295,8 @@ impl RegistrationRequest {
                     t_3.live()
                 }),
                 a_2,
-            )
-        };
+            );
+        }
     }
 }
 
@@ -2473,8 +2473,8 @@ impl InitializeResponse {
                     t_3.live()
                 }),
                 a_2,
-            )
-        };
+            );
+        }
     }
 }
 
@@ -2492,8 +2492,8 @@ impl GotoDefinitionResponse {
                     t_3.live()
                 }),
                 a_2,
-            )
-        };
+            );
+        }
     }
 }
 
@@ -2581,8 +2581,8 @@ impl DocumentSymbolResponse {
                     t_3.live()
                 }),
                 a_2,
-            )
-        };
+            );
+        }
     }
 
     #[inline]

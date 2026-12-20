@@ -61,8 +61,8 @@ pub unsafe fn PrintMemoryTraceValue_f64_usize(ptr: *const u8, type_str: *const i
             &raw const value,
             &raw const hex_value,
         );
-        op_shl(outs, t_1.live())
-    };
+        op_shl(outs, t_1.live());
+    }
 }
 
 pub unsafe fn PrintMemoryTraceValue_f32_u32(ptr: *const u8, type_str: *const i8, outs: *mut ostream) {
@@ -81,8 +81,8 @@ pub unsafe fn PrintMemoryTraceValue_f32_u32(ptr: *const u8, type_str: *const i8,
             &raw const value,
             &raw const hex_value,
         );
-        op_shl(outs, t_1.live())
-    };
+        op_shl(outs, t_1.live());
+    }
 }
 
 pub unsafe fn PrintMemoryTraceValue_u8_u8(ptr: *const u8, type_str: *const i8, outs: *mut ostream) {
@@ -101,8 +101,8 @@ pub unsafe fn PrintMemoryTraceValue_u8_u8(ptr: *const u8, type_str: *const i8, o
             &raw const value,
             &raw const hex_value,
         );
-        op_shl(outs, t_1.live())
-    };
+        op_shl(outs, t_1.live());
+    }
 }
 
 pub unsafe fn PrintMemoryTraceValue_u32_u32(ptr: *const u8, type_str: *const i8, outs: *mut ostream) {
@@ -121,8 +121,8 @@ pub unsafe fn PrintMemoryTraceValue_u32_u32(ptr: *const u8, type_str: *const i8,
             &raw const value,
             &raw const hex_value,
         );
-        op_shl(outs, t_1.live())
-    };
+        op_shl(outs, t_1.live());
+    }
 }
 
 pub unsafe fn PrintMemoryTraceValue_usize_usize(ptr: *const u8, type_str: *const i8, outs: *mut ostream) {
@@ -141,8 +141,8 @@ pub unsafe fn PrintMemoryTraceValue_usize_usize(ptr: *const u8, type_str: *const
             &raw const value,
             &raw const hex_value,
         );
-        op_shl(outs, t_1.live())
-    };
+        op_shl(outs, t_1.live());
+    }
 }
 
 pub unsafe fn PrintMemoryTraceValue_u16_u16(ptr: *const u8, type_str: *const i8, outs: *mut ostream) {
@@ -161,8 +161,8 @@ pub unsafe fn PrintMemoryTraceValue_u16_u16(ptr: *const u8, type_str: *const i8,
             &raw const value,
             &raw const hex_value,
         );
-        op_shl(outs, t_1.live())
-    };
+        op_shl(outs, t_1.live());
+    }
 }
 
 pub unsafe fn PrintMemoryTraceString(
@@ -208,8 +208,8 @@ pub unsafe fn PrintMemoryTraceString(
             },
             &raw const (*trace_entry).offset,
         );
-        op_shl(outs, t_2.live())
-    };
+        op_shl(outs, t_2.live());
+    }
     match (*trace_entry).representation {
         machine_representation::kWord8 => {
             PrintMemoryTraceValue_u8_u8(&raw const (*trace_entry).value_bytes as *const u8, c"i8".as_ptr(), outs);
@@ -259,8 +259,8 @@ pub unsafe fn PrintMemoryTraceString(
                     &raw const c,
                     &raw const d,
                 );
-                op_shl(outs, t_4.live())
-            };
+                op_shl(outs, t_4.live());
+            }
         }
         _ => {}
     }
@@ -311,15 +311,15 @@ pub unsafe fn PrintGlobalTraceString(
                 t_3.live()
             },
         );
-        op_shl(outs, t_2.live())
-    };
+        op_shl(outs, t_2.live());
+    }
     if type_.base.is_numeric() {
         let value = WasmValue::new_u8_ptr(&raw const (*trace_entry).value_bytes as *const u8, type_);
         {
             rt::temp!(t_5, string);
             WasmValue::to_string(t_5.p(), &raw const value);
-            op_shl_i8_char_traits_i8_allocator_i8(outs, t_5.live())
-        };
+            op_shl_i8_char_traits_i8_allocator_i8(outs, t_5.live());
+        }
     } else {
         let addr = ReadUnalignedValue_usize(&raw const (*trace_entry).value_bytes as *const u8 as usize);
         {
@@ -333,8 +333,8 @@ pub unsafe fn PrintGlobalTraceString(
                 },
                 &raw const addr,
             );
-            op_shl(outs, t_6.live())
-        };
+            op_shl(outs, t_6.live());
+        }
     }
 }
 

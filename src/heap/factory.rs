@@ -421,7 +421,7 @@ impl Factory {
 
     #[inline]
     pub unsafe fn arguments_iterator_accessor(this: *mut Self) -> Handle_AccessorInfo {
-        Handle_AccessorInfo::new_usize_ptr(RootsTable::op_index(
+        Handle_AccessorInfo::new(RootsTable::op_index(
             Isolate::roots_table(Self::isolate(this)),
             root_index::kArgumentsIteratorAccessor,
         ))
@@ -485,7 +485,7 @@ impl Factory {
 
     #[inline]
     pub unsafe fn array_length_accessor(this: *mut Self) -> Handle_AccessorInfo {
-        Handle_AccessorInfo::new_usize_ptr(RootsTable::op_index(
+        Handle_AccessorInfo::new(RootsTable::op_index(
             Isolate::roots_table(Self::isolate(this)),
             root_index::kArrayLengthAccessor,
         ))
@@ -631,7 +631,7 @@ impl Factory {
 
     #[inline]
     pub unsafe fn bound_function_length_accessor(this: *mut Self) -> Handle_AccessorInfo {
-        Handle_AccessorInfo::new_usize_ptr(RootsTable::op_index(
+        Handle_AccessorInfo::new(RootsTable::op_index(
             Isolate::roots_table(Self::isolate(this)),
             root_index::kBoundFunctionLengthAccessor,
         ))
@@ -639,7 +639,7 @@ impl Factory {
 
     #[inline]
     pub unsafe fn bound_function_name_accessor(this: *mut Self) -> Handle_AccessorInfo {
-        Handle_AccessorInfo::new_usize_ptr(RootsTable::op_index(
+        Handle_AccessorInfo::new(RootsTable::op_index(
             Isolate::roots_table(Self::isolate(this)),
             root_index::kBoundFunctionNameAccessor,
         ))
@@ -791,7 +791,7 @@ impl Factory {
 
     #[inline]
     pub unsafe fn function_length_accessor(this: *mut Self) -> Handle_AccessorInfo {
-        Handle_AccessorInfo::new_usize_ptr(RootsTable::op_index(
+        Handle_AccessorInfo::new(RootsTable::op_index(
             Isolate::roots_table(Self::isolate(this)),
             root_index::kFunctionLengthAccessor,
         ))
@@ -799,7 +799,7 @@ impl Factory {
 
     #[inline]
     pub unsafe fn function_name_accessor(this: *mut Self) -> Handle_AccessorInfo {
-        Handle_AccessorInfo::new_usize_ptr(RootsTable::op_index(
+        Handle_AccessorInfo::new(RootsTable::op_index(
             Isolate::roots_table(Self::isolate(this)),
             root_index::kFunctionNameAccessor,
         ))
@@ -807,7 +807,7 @@ impl Factory {
 
     #[inline]
     pub unsafe fn function_prototype_accessor(this: *mut Self) -> Handle_AccessorInfo {
-        Handle_AccessorInfo::new_usize_ptr(RootsTable::op_index(
+        Handle_AccessorInfo::new(RootsTable::op_index(
             Isolate::roots_table(Self::isolate(this)),
             root_index::kFunctionPrototypeAccessor,
         ))
@@ -879,7 +879,7 @@ impl Factory {
 
     #[inline]
     pub unsafe fn lazy_closure_accessor(this: *mut Self) -> Handle_AccessorInfo {
-        Handle_AccessorInfo::new_usize_ptr(RootsTable::op_index(
+        Handle_AccessorInfo::new(RootsTable::op_index(
             Isolate::roots_table(Self::isolate(this)),
             root_index::kInstantiateLazyClosureAccessor,
         ))
@@ -927,7 +927,7 @@ impl Factory {
 
     #[inline]
     pub unsafe fn module_namespace_property_accessor(this: *mut Self) -> Handle_AccessorInfo {
-        Handle_AccessorInfo::new_usize_ptr(RootsTable::op_index(
+        Handle_AccessorInfo::new(RootsTable::op_index(
             Isolate::roots_table(Self::isolate(this)),
             root_index::kModuleNamespaceEntryAccessor,
         ))
@@ -1239,7 +1239,7 @@ impl Factory {
 
     #[inline]
     pub unsafe fn string_length_accessor(this: *mut Self) -> Handle_AccessorInfo {
-        Handle_AccessorInfo::new_usize_ptr(RootsTable::op_index(
+        Handle_AccessorInfo::new(RootsTable::op_index(
             Isolate::roots_table(Self::isolate(this)),
             root_index::kStringLengthAccessor,
         ))
@@ -1279,7 +1279,7 @@ impl Factory {
 
     #[inline]
     pub unsafe fn value_unavailable_accessor(this: *mut Self) -> Handle_AccessorInfo {
-        Handle_AccessorInfo::new_usize_ptr(RootsTable::op_index(
+        Handle_AccessorInfo::new(RootsTable::op_index(
             Isolate::roots_table(Self::isolate(this)),
             root_index::kValueUnavailableAccessor,
         ))
@@ -1311,7 +1311,7 @@ impl Factory {
 
     #[inline]
     pub unsafe fn wrapped_function_length_accessor(this: *mut Self) -> Handle_AccessorInfo {
-        Handle_AccessorInfo::new_usize_ptr(RootsTable::op_index(
+        Handle_AccessorInfo::new(RootsTable::op_index(
             Isolate::roots_table(Self::isolate(this)),
             root_index::kWrappedFunctionLengthAccessor,
         ))
@@ -1319,7 +1319,7 @@ impl Factory {
 
     #[inline]
     pub unsafe fn wrapped_function_name_accessor(this: *mut Self) -> Handle_AccessorInfo {
-        Handle_AccessorInfo::new_usize_ptr(RootsTable::op_index(
+        Handle_AccessorInfo::new(RootsTable::op_index(
             Isolate::roots_table(Self::isolate(this)),
             root_index::kWrappedFunctionNameAccessor,
         ))
@@ -2432,7 +2432,6 @@ impl Factory_CodeBuilder {
         if istream_allocation.is_null() {
             return MaybeHandle_Code::new();
         }
-        let mut istream = Handle_InstructionStream::new();
         // The InstructionStream object has not been fully initialized yet. We
         // rely on the fact that no allocation will happen from this point on.
         let raw_istream = InstructionStream::Initialize(
@@ -2444,8 +2443,7 @@ impl Factory_CodeBuilder {
             (*(*this).code_desc_).constant_pool_offset,
             reloc_info.op_deref(),
         );
-        istream = handle_InstructionStream(raw_istream, (*this).local_isolate_);
-        let mut code = Handle_Code::new();
+        let istream: Handle_InstructionStream = handle_InstructionStream(raw_istream, (*this).local_isolate_);
         let new_code_options = NewCodeOptions {
             kind: (*this).kind_,
             builtin: (*this).builtin_,
@@ -2468,7 +2466,7 @@ impl Factory_CodeBuilder {
             instruction_stream: MaybeHandle_InstructionStream::new_InstructionStream(istream),
             instruction_start: kNullAddress,
         };
-        code = Self::NewCode(this, &raw const new_code_options);
+        let code: Handle_Code = Self::NewCode(this, &raw const new_code_options);
         let raw_istream: Tagged_InstructionStream = istream.op_deref();
         // Allow self references to created code object by patching the handle to
         // point to the newly allocated InstructionStream object.
@@ -5270,8 +5268,8 @@ impl Factory {
             {
                 rt::temp!(t_1, UniqueArray_u8);
                 CopyBytes(t_1.p(), string.data() as *const i8, string.size());
-                UniqueArray_u8::op_assign_u8(&raw mut private_copy, t_1.live())
-            };
+                UniqueArray_u8::op_assign_u8(&raw mut private_copy, t_1.live());
+            }
         }
         let peek_bytes = Factory_NewStringFromUtf8_Lambda_932 {
             config: &raw mut config,
@@ -5342,8 +5340,8 @@ impl Factory {
                     WasmArray::ElementAddress(array.op_arrow().op_arrow().op_arrow(), start) as *const i8,
                     length as usize,
                 );
-                UniqueArray_u8::op_assign_u8(&raw mut private_copy, t_1.live())
-            };
+                UniqueArray_u8::op_assign_u8(&raw mut private_copy, t_1.live());
+            }
         }
         let peek_bytes = Factory_NewStringFromUtf8_Lambda_968 {
             config: &raw mut config,
@@ -5496,8 +5494,8 @@ impl Factory {
                     WasmArray::ElementAddress(array.op_arrow().op_arrow().op_arrow(), start) as *const i16,
                     length as usize,
                 );
-                UniqueArray_u16::op_assign_u16(&raw mut private_copy, t_1.live())
-            };
+                UniqueArray_u16::op_assign_u16(&raw mut private_copy, t_1.live());
+            }
         }
         let peek_bytes = Factory_NewStringFromUtf16_Lambda {
             config: &raw mut config,
@@ -5744,8 +5742,8 @@ impl Factory {
             {
                 rt::temp!(t_1, UniqueArray_u16);
                 CopyCodeUnits(t_1.p(), str_.data() as *const i16, str_.size());
-                UniqueArray_u16::op_assign_u16(&raw mut private_copy, t_1.live())
-            };
+                UniqueArray_u16::op_assign_u16(&raw mut private_copy, t_1.live());
+            }
         }
         let peek_bytes = Factory_NewStringFromTwoByteLittleEndian_Lambda {
             config: &raw mut config,
@@ -6019,20 +6017,19 @@ impl Factory {
         begin: u32,
         length: u32,
     ) -> Handle_String_ {
-        let mut one_byte = false;
-        {
+        let one_byte: bool = {
             let no_gc = DisallowGarbageCollection::new();
             let mut flat = rt::room!(String__FlatContent);
             String_::GetFlatContent(&raw mut flat, str_.op_arrow().op_arrow().op_arrow(), &raw const no_gc);
             if String__FlatContent::IsOneByte(&raw const flat) {
-                one_byte = true;
+                true
             } else {
-                one_byte = String_::IsOneByte(
+                String_::IsOneByte(
                     String__FlatContent::ToUC16Vector(&raw const flat).data().offset(begin as isize),
                     length,
-                );
+                )
             }
-        }
+        };
         if one_byte {
             let result: Handle_SeqOneByteString = FactoryBase_Factory::NewRawOneByteString(
                 this as *mut FactoryBase_Factory,
@@ -6066,20 +6063,19 @@ impl Factory {
         begin: u32,
         length: u32,
     ) -> Handle_String_ {
-        let mut one_byte = false;
-        {
+        let one_byte: bool = {
             let no_gc = DisallowGarbageCollection::new();
             let mut flat = rt::room!(String__FlatContent);
             String_::GetFlatContent(&raw mut flat, str_.op_arrow().op_arrow().op_arrow(), &raw const no_gc);
             if String__FlatContent::IsOneByte(&raw const flat) {
-                one_byte = true;
+                true
             } else {
-                one_byte = String_::IsOneByte(
+                String_::IsOneByte(
                     String__FlatContent::ToUC16Vector(&raw const flat).data().offset(begin as isize),
                     length,
-                );
+                )
             }
-        }
+        };
         if one_byte {
             let result: Handle_SeqOneByteString =
                 FactoryBase_Factory::NewRawSharedOneByteString(this as *mut FactoryBase_Factory, length)
@@ -6591,18 +6587,11 @@ impl Factory {
         outer: DirectHandle_Context,
         scope_info: DirectHandle_ScopeInfo,
     ) -> DirectHandle_Context {
-        let mut map = DirectHandle_Map::new();
-        match ScopeInfo::scope_type(scope_info.op_arrow().op_arrow().op_arrow()) {
-            EVAL_SCOPE => {
-                map = DirectHandle_Map::new_Map(Isolate::eval_context_map(Self::isolate(this)));
-            }
-            FUNCTION_SCOPE => {
-                map = DirectHandle_Map::new_Map(Isolate::function_context_map(Self::isolate(this)));
-            }
-            _ => {
-                rt::fatal!(V8_Fatal, c"unreachable code");
-            }
-        }
+        let map: DirectHandle_Map = match ScopeInfo::scope_type(scope_info.op_arrow().op_arrow().op_arrow()) {
+            EVAL_SCOPE => DirectHandle_Map::new_Map(Isolate::eval_context_map(Self::isolate(this))),
+            FUNCTION_SCOPE => DirectHandle_Map::new_Map(Isolate::function_context_map(Self::isolate(this))),
+            _ => rt::fatal!(V8_Fatal, c"unreachable code"),
+        };
         let variadic_part_length = ScopeInfo::ContextLength(scope_info.op_arrow().op_arrow().op_arrow());
         let context = Self::NewContextInternal(
             this,
@@ -8872,8 +8861,7 @@ impl Factory {
                 );
             }
         } else {
-            let mut copied_properties = DirectHandle_Object::new();
-            copied_properties = DirectHandle_Object::new_FixedArray(Self::CopyFixedArray(
+            let copied_properties: DirectHandle_Object = DirectHandle_Object::new_FixedArray(Self::CopyFixedArray(
                 this,
                 Handle_FixedArray::new_NameDictionary(handle_NameDictionary(
                     JSReceiver::property_dictionary(source.op_arrow().op_arrow().op_arrow() as *const JSReceiver),
@@ -9048,8 +9036,7 @@ impl Factory {
             HeapObject::map(&raw const (*src.op_arrow().op_arrow().op_arrow()).base.base.base),
             SKIP_WRITE_BARRIER,
         );
-        let mut result = Tagged_FixedArray::new();
-        result = Cast_FixedArray_HeapObject_Tagged(new_object, SourceLocation::CurrentIfDebug());
+        let result: Tagged_FixedArray = Cast_FixedArray_HeapObject_Tagged(new_object, SourceLocation::CurrentIfDebug());
         initialize_length_FixedArray(result, new_len);
         // Copy the content.
         let mut mode = rt::room!(WriteBarrierModeScope);
@@ -9097,8 +9084,8 @@ impl Factory {
             HeapObject::map(src.op_arrow().op_arrow().op_arrow() as *const HeapObject),
             SKIP_WRITE_BARRIER,
         );
-        let mut result = Tagged_PropertyArray::new();
-        result = Cast_PropertyArray_HeapObject_Tagged(new_object, SourceLocation::CurrentIfDebug());
+        let result: Tagged_PropertyArray =
+            Cast_PropertyArray_HeapObject_Tagged(new_object, SourceLocation::CurrentIfDebug());
         initialize_length_PropertyArray(result, new_len);
         // Copy the content.
         let mut mode = rt::room!(WriteBarrierModeScope);
@@ -9143,8 +9130,7 @@ impl Factory {
             HeapObject::map(&raw const (*src.op_arrow().op_arrow().op_arrow()).base.base.base.base),
             SKIP_WRITE_BARRIER,
         );
-        let mut result = Tagged_TrustedFixedArray::new();
-        result = TrustedCast_b60e(new_object, SourceLocation::CurrentIfDebug());
+        let result: Tagged_TrustedFixedArray = TrustedCast_b60e(new_object, SourceLocation::CurrentIfDebug());
         initialize_length_TrustedFixedArray(result, new_len);
         // Copy the content.
         let mut mode = rt::room!(WriteBarrierModeScope);
@@ -9189,8 +9175,8 @@ impl Factory {
             HeapObject::map(&raw const (*src.op_arrow().op_arrow().op_arrow()).base.base.base),
             SKIP_WRITE_BARRIER,
         );
-        let mut result = Tagged_WeakFixedArray::new();
-        result = Cast_WeakFixedArray_HeapObject_Tagged(new_object, SourceLocation::CurrentIfDebug());
+        let result: Tagged_WeakFixedArray =
+            Cast_WeakFixedArray_HeapObject_Tagged(new_object, SourceLocation::CurrentIfDebug());
         initialize_length_WeakFixedArray(result, new_len);
         // Copy the content.
         let mut mode = rt::room!(WriteBarrierModeScope);
@@ -9493,7 +9479,6 @@ impl Factory {
     }
 
     pub unsafe fn NewHeapNumberForCodeAssembler(this: *mut Self, value: f64) -> Handle_HeapNumber {
-        let roots = ReadOnlyRoots::new_Isolate_ptr(Self::isolate(this));
         let num = RootsTable::FindHeapNumber(Isolate::roots_table(Self::isolate(this)), value);
         if !num.base.is_null() {
             return num;
@@ -9851,27 +9836,26 @@ impl Factory {
             JSFunction::native_context(function.op_arrow().op_arrow().op_arrow()),
             Self::isolate(this),
         );
-        let mut new_map = DirectHandle_Map::new();
-        if IsAsyncGeneratorFunction(SharedFunctionInfo::kind(
+        let new_map: DirectHandle_Map = if IsAsyncGeneratorFunction(SharedFunctionInfo::kind(
             JSFunction::shared(function.op_arrow().op_arrow().op_arrow()).op_arrow(),
         )) {
-            new_map = direct_handle_Map(
+            direct_handle_Map(
                 Context::async_generator_object_prototype_map(
                     native_context.op_arrow().op_arrow().op_arrow() as *const Context
                 ),
                 Self::isolate(this),
-            );
+            )
         } else if IsResumableFunction(SharedFunctionInfo::kind(
             JSFunction::shared(function.op_arrow().op_arrow().op_arrow()).op_arrow(),
         )) {
             // Generator and async function prototypes can share maps since they
             // don't have "constructor" properties.
-            new_map = direct_handle_Map(
+            direct_handle_Map(
                 Context::generator_object_prototype_map(
                     native_context.op_arrow().op_arrow().op_arrow() as *const Context
                 ),
                 Self::isolate(this),
-            );
+            )
         } else {
             // Each function prototype gets a fresh map to avoid unwanted sharing of
             // maps between prototypes of different constructors.
@@ -9879,11 +9863,11 @@ impl Factory {
                 Context::object_function(native_context.op_arrow().op_arrow().op_arrow() as *const Context),
                 Self::isolate(this),
             );
-            new_map = direct_handle_Map(
+            direct_handle_Map(
                 JSFunction::initial_map(object_function.op_arrow().op_arrow().op_arrow()),
                 Self::isolate(this),
-            );
-        }
+            )
+        };
         let prototype = DirectHandle_JSObject::new_JSObject(Self::NewJSObjectFromMap(
             this,
             new_map,
@@ -10311,13 +10295,13 @@ impl Factory {
         allocation_site: MaybeDirectHandle_AllocationSite,
         new_js_object_type: NewJSObjectType,
     ) -> Handle_JSObject {
-        let mut object_properties = DirectHandle_HeapObject::new();
-        object_properties = DirectHandle_HeapObject::new_NameDictionary(NameDictionary::New_Isolate(
-            Self::isolate(this),
-            capacity,
-            allocation_type::kYoung,
-            USE_DEFAULT_MINIMUM_CAPACITY,
-        ));
+        let object_properties: DirectHandle_HeapObject =
+            DirectHandle_HeapObject::new_NameDictionary(NameDictionary::New_Isolate(
+                Self::isolate(this),
+                capacity,
+                allocation_type::kYoung,
+                USE_DEFAULT_MINIMUM_CAPACITY,
+            ));
         let js_object = Self::NewJSObjectFromMap(this, map, allocation, allocation_site, new_js_object_type);
         JSReceiver::set_raw_properties_or_hash_RelaxedStoreTag(
             js_object.op_arrow().op_arrow() as *mut JSReceiver,
@@ -10549,31 +10533,30 @@ impl Factory {
         capacity: u32,
         mode: ArrayStorageAllocationMode,
     ) -> DirectHandle_FixedArrayBase {
-        let mut elms = DirectHandle_FixedArrayBase::new();
-        if IsDoubleElementsKind(elements_kind) {
+        let elms: DirectHandle_FixedArrayBase = if IsDoubleElementsKind(elements_kind) {
             if mode == array_storage_allocation_mode::DONT_INITIALIZE_ARRAY_ELEMENTS {
-                elms = DirectHandle_FixedArrayBase::new_FixedArrayBase(FactoryBase_Factory::NewFixedDoubleArray(
+                DirectHandle_FixedArrayBase::new_FixedArrayBase(FactoryBase_Factory::NewFixedDoubleArray(
                     this as *mut FactoryBase_Factory,
                     capacity,
                     allocation_type::kYoung,
-                ));
+                ))
             } else {
-                elms = Self::NewFixedDoubleArrayWithHoles(this, capacity);
+                Self::NewFixedDoubleArrayWithHoles(this, capacity)
             }
         } else if mode == array_storage_allocation_mode::DONT_INITIALIZE_ARRAY_ELEMENTS {
-            elms = DirectHandle_FixedArrayBase::new_FixedArray(FactoryBase_Factory::NewFixedArray(
+            DirectHandle_FixedArrayBase::new_FixedArray(FactoryBase_Factory::NewFixedArray(
                 this as *mut FactoryBase_Factory,
                 capacity,
                 allocation_type::kYoung,
                 AllocationHint::new(),
-            ));
+            ))
         } else {
-            elms = DirectHandle_FixedArrayBase::new_FixedArray(FactoryBase_Factory::NewFixedArrayWithHoles(
+            DirectHandle_FixedArrayBase::new_FixedArray(FactoryBase_Factory::NewFixedArrayWithHoles(
                 this as *mut FactoryBase_Factory,
                 capacity,
                 allocation_type::kYoung,
-            ));
-        }
+            ))
+        };
         elms
     }
 
@@ -11441,24 +11424,23 @@ impl Factory {
         let is_backed_by_rab: bool =
             *ResizableFlag::to_bool_ref(&JSArrayBuffer::is_resizable_by_js(buffer.op_arrow().op_arrow().op_arrow()))
                 && !*SharedFlag::to_bool_ref(&JSArrayBuffer::is_shared(buffer.op_arrow().op_arrow().op_arrow()));
-        let mut map = DirectHandle_Map::new();
-        if is_backed_by_rab || is_length_tracking {
-            map = direct_handle_Map(
+        let map: DirectHandle_Map = if is_backed_by_rab || is_length_tracking {
+            direct_handle_Map(
                 NativeContext::TypedArrayElementsKindToRabGsabCtorMap(
                     Isolate::raw_native_context(Self::isolate(this)).op_arrow(),
                     elements_kind,
                 ),
                 Self::isolate(this),
-            );
+            )
         } else {
-            map = direct_handle_Map(
+            direct_handle_Map(
                 NativeContext::TypedArrayElementsKindToCtorMap(
                     Isolate::raw_native_context(Self::isolate(this)).op_arrow(),
                     elements_kind,
                 ),
                 Self::isolate(this),
-            );
-        }
+            )
+        };
         if is_length_tracking {
             // Security: enforce the invariant that length-tracking TypedArrays have
             // their length and byte_length set to 0.
@@ -11511,16 +11493,15 @@ impl Factory {
                 && *ResizableFlag::to_bool_ref(&JSArrayBuffer::is_resizable_by_js(
                     buffer.op_arrow().op_arrow().op_arrow(),
                 ));
-        let mut map = DirectHandle_Map::new();
-        if is_backed_by_rab || is_length_tracking {
-            map = direct_handle_Map(
+        let map: DirectHandle_Map = if is_backed_by_rab || is_length_tracking {
+            direct_handle_Map(
                 Context::js_rab_gsab_data_view_map(
                     Isolate::native_context(Self::isolate(this)).op_arrow().op_arrow() as *const Context
                 ),
                 Self::isolate(this),
-            );
+            )
         } else {
-            map = direct_handle_Map(
+            direct_handle_Map(
                 JSFunction::initial_map(
                     Context::data_view_fun(
                         Isolate::native_context(Self::isolate(this)).op_arrow().op_arrow() as *const Context
@@ -11528,8 +11509,8 @@ impl Factory {
                     .op_arrow(),
                 ),
                 Self::isolate(this),
-            );
-        }
+            )
+        };
         let obj = Cast_e832(
             Self::NewJSArrayBufferView(
                 this,
@@ -11617,7 +11598,7 @@ impl Factory {
         );
         let _save = rt::guard(save);
         // Create the [[BoundArguments]] for the result.
-        let mut bound_arguments = DirectHandle_FixedArray::new();
+        let bound_arguments: DirectHandle_FixedArray;
         if bound_args.empty() {
             bound_arguments = DirectHandle_FixedArray::new_FixedArray(FactoryBase_Factory::empty_fixed_array(
                 this as *mut FactoryBase_Factory,
@@ -11964,23 +11945,17 @@ impl Factory {
     }
 
     pub unsafe fn SizeToString(this: *mut Self, value: usize, check_cache: bool) -> Handle_String_ {
-        let mut result = Handle_String_::new();
         let cache_mode: NumberCacheMode =
             if check_cache { number_cache_mode::kBoth } else { number_cache_mode::kIgnore };
-        if value <= Smi::kMaxValue as usize {
+        let result: Handle_String_ = if value <= Smi::kMaxValue as usize {
             let int32v = value as i32;
             // SmiToString sets the hash when needed, we can return immediately.
-            return FactoryBase_Factory::SmiToString(
-                this as *mut FactoryBase_Factory,
-                Smi::FromInt(int32v),
-                cache_mode,
-            );
+            return FactoryBase_Factory::SmiToString(this as *mut FactoryBase_Factory, Smi::FromInt(int32v), cache_mode);
         } else if value as f64 <= kMaxSafeInteger {
             let double_value = value as f64;
             // The value is already out of Smi range, so canonicalization can't
             // succeed. Skip it.
-            result =
-                FactoryBase_Factory::DoubleToString(this as *mut FactoryBase_Factory, double_value, false, cache_mode);
+            FactoryBase_Factory::DoubleToString(this as *mut FactoryBase_Factory, double_value, false, cache_mode)
         } else {
             rt::local!(arr, [i8; 32]);
             let buffer = Vector_i8::new_i8_ptr(arr as *mut i8, size_of::<[i8; 32]>());
@@ -11999,12 +11974,12 @@ impl Factory {
             }
             let string: *mut i8 = buffer.begin().offset(i as isize);
             // No way to cache this; we'd need an {Object} to use as key.
-            result = FactoryBase_Factory::NewStringFromAsciiChecked(
+            FactoryBase_Factory::NewStringFromAsciiChecked(
                 this as *mut FactoryBase_Factory,
                 string,
                 allocation_type::kYoung,
-            );
-        }
+            )
+        };
         let raw: Tagged_String_ = result.op_deref();
         if value <= JSArray::kMaxArrayIndex as usize
             && Name::raw_hash_field(raw.op_arrow() as *const Name) == Name::kEmptyHashField as u32
@@ -12276,32 +12251,14 @@ impl Factory {
     }
 
     pub unsafe fn NewLoadHandler(this: *mut Self, data_count: i32, allocation: AllocationType) -> Handle_LoadHandler {
-        let mut map = DirectHandle_Map::new();
-        match data_count {
-            1 => {
-                map =
-                    DirectHandle_Map::new_Map(FactoryBase_Factory::load_handler1_map(this as *mut FactoryBase_Factory));
-            }
-            2 => {
-                map =
-                    DirectHandle_Map::new_Map(FactoryBase_Factory::load_handler2_map(this as *mut FactoryBase_Factory));
-            }
-            3 => {
-                map =
-                    DirectHandle_Map::new_Map(FactoryBase_Factory::load_handler3_map(this as *mut FactoryBase_Factory));
-            }
-            4 => {
-                map =
-                    DirectHandle_Map::new_Map(FactoryBase_Factory::load_handler4_map(this as *mut FactoryBase_Factory));
-            }
-            5 => {
-                map =
-                    DirectHandle_Map::new_Map(FactoryBase_Factory::load_handler5_map(this as *mut FactoryBase_Factory));
-            }
-            _ => {
-                rt::fatal!(V8_Fatal, c"unreachable code");
-            }
-        }
+        let map: DirectHandle_Map = match data_count {
+            1 => DirectHandle_Map::new_Map(FactoryBase_Factory::load_handler1_map(this as *mut FactoryBase_Factory)),
+            2 => DirectHandle_Map::new_Map(FactoryBase_Factory::load_handler2_map(this as *mut FactoryBase_Factory)),
+            3 => DirectHandle_Map::new_Map(FactoryBase_Factory::load_handler3_map(this as *mut FactoryBase_Factory)),
+            4 => DirectHandle_Map::new_Map(FactoryBase_Factory::load_handler4_map(this as *mut FactoryBase_Factory)),
+            5 => DirectHandle_Map::new_Map(FactoryBase_Factory::load_handler5_map(this as *mut FactoryBase_Factory)),
+            _ => rt::fatal!(V8_Fatal, c"unreachable code"),
+        };
         handle_LoadHandler(
             Cast_LoadHandler_HeapObject_Tagged(Self::New(this, map, allocation), SourceLocation::CurrentIfDebug()),
             Self::isolate(this),
@@ -12309,32 +12266,13 @@ impl Factory {
     }
 
     pub unsafe fn NewStoreHandler(this: *mut Self, data_count: i32) -> Handle_StoreHandler {
-        let mut map = DirectHandle_Map::new();
-        match data_count {
-            0 => {
-                map = DirectHandle_Map::new_Map(FactoryBase_Factory::store_handler0_map(
-                    this as *mut FactoryBase_Factory,
-                ));
-            }
-            1 => {
-                map = DirectHandle_Map::new_Map(FactoryBase_Factory::store_handler1_map(
-                    this as *mut FactoryBase_Factory,
-                ));
-            }
-            2 => {
-                map = DirectHandle_Map::new_Map(FactoryBase_Factory::store_handler2_map(
-                    this as *mut FactoryBase_Factory,
-                ));
-            }
-            3 => {
-                map = DirectHandle_Map::new_Map(FactoryBase_Factory::store_handler3_map(
-                    this as *mut FactoryBase_Factory,
-                ));
-            }
-            _ => {
-                rt::fatal!(V8_Fatal, c"unreachable code");
-            }
-        }
+        let map: DirectHandle_Map = match data_count {
+            0 => DirectHandle_Map::new_Map(FactoryBase_Factory::store_handler0_map(this as *mut FactoryBase_Factory)),
+            1 => DirectHandle_Map::new_Map(FactoryBase_Factory::store_handler1_map(this as *mut FactoryBase_Factory)),
+            2 => DirectHandle_Map::new_Map(FactoryBase_Factory::store_handler2_map(this as *mut FactoryBase_Factory)),
+            3 => DirectHandle_Map::new_Map(FactoryBase_Factory::store_handler3_map(this as *mut FactoryBase_Factory)),
+            _ => rt::fatal!(V8_Fatal, c"unreachable code"),
+        };
         handle_StoreHandler(
             Cast_StoreHandler_HeapObject_Tagged(
                 Self::New(this, map, allocation_type::kOld),
@@ -12628,8 +12566,8 @@ impl Factory {
         maybe_empty_function: MaybeDirectHandle_JSFunction,
     ) -> DirectHandle_Map {
         let has_prototype = IsFunctionModeWithPrototype(function_mode);
-        let mut instance_type: InstanceType = 0;
-        let mut header_size: i32 = 0;
+        let instance_type: InstanceType;
+        let header_size: i32;
         if has_prototype {
             instance_type = instance_types::JS_FUNCTION_TYPE;
             header_size = JSFunctionWithPrototype::kHeaderSize;
@@ -13203,7 +13141,6 @@ impl Factory_JSFunctionBuilder {
                 (*this).isolate_,
             );
         }
-        let mut function_handle = Handle_JSFunction::new();
         let mut many_closures_cell: bool = false;
         // Allocation.
         let function = Cast_JSFunction_HeapObject_Tagged(
@@ -13216,7 +13153,7 @@ impl Factory_JSFunctionBuilder {
         // object verifier potentially observing a many-closures cell with context
         // specialised code.
         let mut feedback_cell = DirectHandle_FeedbackCell::new();
-        let mut cell_transition: FeedbackCell_ClosureCountTransition = 0;
+        let cell_transition: FeedbackCell_ClosureCountTransition;
         if (*this).maybe_feedback_cell_.ToHandle_FeedbackCell(&raw mut feedback_cell) {
             // Track the newly-created closure.
             cell_transition =
@@ -13281,7 +13218,7 @@ impl Factory_JSFunctionBuilder {
                 }
             }
         }
-        let mut header_size: i32 = 0;
+        let header_size: i32;
         if JSFunction::has_prototype_slot(function.op_arrow()) {
             header_size = JSFunctionWithPrototype::kHeaderSize;
             JSFunction::set_prototype_or_initial_map(
@@ -13301,7 +13238,7 @@ impl Factory_JSFunctionBuilder {
             header_size,
             new_js_object_type::kMaybeEmbedderFieldsAndNoApiWrapper,
         );
-        function_handle = handle_JSFunction(function, (*this).isolate_);
+        let function_handle: Handle_JSFunction = handle_JSFunction(function, (*this).isolate_);
         // If the FeedbackCell doesn't have a dispatch handle, we need to allocate a
         // dispatch entry now. This should only be the case for functions using the
         // generic many_closures_cell (for example builtin functions), and only for

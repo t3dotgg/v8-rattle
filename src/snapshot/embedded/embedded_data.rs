@@ -363,8 +363,8 @@ impl EmbeddedData {
                     (*v8_flags.p()).turbo_profiling_input.value(),
                     &raw const builtin_sizes,
                 );
-                vector_Builtin::op_assign(&raw mut reordered_builtins, t_1.live())
-            };
+                vector_Builtin::op_assign(&raw mut reordered_builtins, t_1.live());
+            }
             let _cmp = CmpEQImpl_usize_i32(
                 vector_Builtin::size(&raw const reordered_builtins),
                 crate::builtin_definitions::COUNT,
@@ -372,12 +372,11 @@ impl EmbeddedData {
             rt::check!(_cmp, V8_Fatal, c"reordered_builtins.size() == Builtins::kBuiltinCount");
         }
         for embedded_index in 0..crate::builtin_definitions::COUNT as u32 {
-            let mut builtin: Builtin = 0;
-            if vector_Builtin::empty(&raw const reordered_builtins) {
-                builtin = embedded_index as Builtin;
+            let mut builtin: Builtin = if vector_Builtin::empty(&raw const reordered_builtins) {
+                embedded_index as Builtin
             } else {
-                builtin = *vector_Builtin::op_index(&raw mut reordered_builtins, embedded_index as usize);
-            }
+                *vector_Builtin::op_index(&raw mut reordered_builtins, embedded_index as usize)
+            };
             let code = Builtins::code(builtins, builtin);
             // Sanity-check that the given builtin is isolate-independent.
             if !Code::IsIsolateIndependent(code.op_arrow(), isolate) {
@@ -511,10 +510,6 @@ impl EmbeddedData {
         }
         // Sort for percentiles.
         sort_i32_ptr(&raw mut (*sizes)[0], (sizes as *mut i32).offset(kCount as isize));
-        let k50th: i32 = rt::f64_to_i32(kCount as f64 * 0.5);
-        let k75th: i32 = rt::f64_to_i32(kCount as f64 * 0.75);
-        let k90th: i32 = rt::f64_to_i32(kCount as f64 * 0.90);
-        let k99th: i32 = rt::f64_to_i32(kCount as f64 * 0.99);
         PrintF(c"EmbeddedData:\n".as_ptr(), rt::va!());
         PrintF(
             c"  Total size:                  %d\n".as_ptr(),

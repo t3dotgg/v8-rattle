@@ -315,8 +315,8 @@ pub unsafe fn ReadFilesFromDirectory_function_fn(
                 {
                     rt::temp!(t_6, string);
                     stringstream::str_(t_6.p(), buffer);
-                    vector_tuple_string::emplace_back_string(ret, t_6.live())
-                };
+                    vector_tuple_string::emplace_back_string(ret, t_6.live());
+                }
             }
             recursive_directory_iterator::op_inc(&raw mut begin_1);
         }

@@ -1807,9 +1807,8 @@ impl __split_buffer_ExecutionItem_a971 {
 impl __split_buffer_9a72 {
     #[inline]
     pub unsafe fn __destruct_at_end_false_type(this: *mut Self, __new_last: *mut __map_iterator_fbf0, p2: false_type) {
-        let mut end = __split_buffer_size_layout_88ca::end(this as *mut __split_buffer_size_layout_88ca);
         // Updating begin at every iteration is unnecessary because destruction can't throw.
-        end = __new_last;
+        let end: *mut __map_iterator_fbf0 = __new_last;
         __split_buffer_size_layout_88ca::__set_sentinel(this as *mut __split_buffer_size_layout_88ca, end);
     }
 }
@@ -1897,9 +1896,8 @@ impl __split_buffer_9396 {
 impl __split_buffer_AsyncContext_ptr_ba26 {
     #[inline]
     pub unsafe fn __destruct_at_end_false_type(this: *mut Self, __new_last: *mut *mut AsyncContext, p2: false_type) {
-        let mut end = __split_buffer_pointer_layout_69b3::end(this as *mut __split_buffer_pointer_layout_69b3);
         // Updating begin at every iteration is unnecessary because destruction can't throw.
-        end = __new_last;
+        let end: *mut *mut AsyncContext = __new_last;
         __split_buffer_pointer_layout_69b3::__set_sentinel(this as *mut __split_buffer_pointer_layout_69b3, end);
     }
 }

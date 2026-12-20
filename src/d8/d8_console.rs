@@ -214,8 +214,8 @@ impl D8Console {
                     t_1.live()
                 },
                 unique_ptr_DiscardedSamplesDelegate::new_a231(std::ptr::null_mut::<rt::c_void>()),
-            )
-        };
+            );
+        }
     }
 
     pub unsafe fn ProfileEnd(this: *mut Self, args: *const ConsoleCallArguments, p2: *const ConsoleContext) {

@@ -77,8 +77,8 @@ impl TestingAssemblerBuffer {
                     PageAllocator::kNoAccessWillJitLater
                 },
             );
-            VirtualMemory::op_assign(&raw mut (*this).reservation_, t_1.live())
-        };
+            VirtualMemory::op_assign(&raw mut (*this).reservation_, t_1.live());
+        }
         rt::check!(VirtualMemory::IsReserved(&raw const (*this).reservation_), V8_Fatal, c"reservation_.IsReserved()");
         Self::MakeWritable(this);
     }

@@ -1694,11 +1694,8 @@ impl string {
 
     #[inline]
     pub unsafe fn __null_terminate_at(this: *mut Self, __p: *mut i8, __newsz: usize) -> *mut Self {
-        let old_size = Self::size(this);
-        if __newsz > old_size {}
         Self::__set_size(this, __newsz);
         char_traits_i8::__Cr_assign_i8_ref_i8_ref_88412(__p.add(__newsz), 0);
-        if old_size > __newsz {}
         this
     }
 }
@@ -1706,11 +1703,8 @@ impl string {
 impl wstring {
     #[inline]
     pub unsafe fn __null_terminate_at(this: *mut Self, __p: *mut i32, __newsz: usize) -> *mut Self {
-        let old_size = Self::size(this);
-        if __newsz > old_size {}
         Self::__set_size(this, __newsz);
         __char_traits_base_i32_u32_4294967295::assign(__p.add(__newsz), 0);
-        if old_size > __newsz {}
         this
     }
 }
@@ -2339,7 +2333,6 @@ impl string {
         let cap = Self::capacity(this);
         let size = Self::size(this);
         if cap >= __n {
-            if __n > size {}
             let p = Self::__data(this);
             char_traits_i8::__Cr_move__i8_ptr_i8_ptr_usize_3f7cf(p, __s, __n);
             Self::__null_terminate_at(this, p, __n)
@@ -2356,7 +2349,6 @@ impl wstring {
         let cap = Self::capacity(this);
         let size = Self::size(this);
         if cap >= __n {
-            if __n > size {}
             let p = Self::__data(this);
             __char_traits_base_i32_u32_4294967295::move_(p, __s, __n);
             Self::__null_terminate_at(this, p, __n)
@@ -2390,7 +2382,6 @@ impl string {
         let old_size = Self::size(this);
         if cap < __n {
             Self::__grow_by_without_replace(this, cap, __n.wrapping_sub(cap), old_size, 0, old_size, 0);
-        } else if __n > old_size {
         }
         let p = Self::__data(this);
         char_traits_i8::assign_i8_ptr(p, __n, __c);
@@ -2405,7 +2396,6 @@ impl wstring {
         let old_size = Self::size(this);
         if cap < __n {
             Self::__grow_by_without_replace(this, cap, __n.wrapping_sub(cap), old_size, 0, old_size, 0);
-        } else if __n > old_size {
         }
         let p = Self::__data(this);
         __char_traits_base_i32_u32_4294967295::assign_i32_ptr(p, __n, __c);
@@ -2416,9 +2406,7 @@ impl wstring {
 impl string {
     #[inline]
     pub unsafe fn op_assign(this: *mut Self, __c: i8) -> *mut Self {
-        let old_size = Self::size(this);
-        if old_size == 0 {}
-        let mut p = std::ptr::null_mut::<i8>();
+        let mut p: *mut i8;
         if Self::__is_long(this) {
             p = Self::__get_long_pointer(this);
             Self::__set_long_size(this, 1);
@@ -2429,7 +2417,6 @@ impl string {
         char_traits_i8::__Cr_assign_i8_ref_i8_ref_88412(p, __c);
         p = p.add(1);
         char_traits_i8::__Cr_assign_i8_ref_i8_ref_88412(p, 0);
-        if old_size > 1 {}
         this
     }
 }
@@ -2437,9 +2424,7 @@ impl string {
 impl wstring {
     #[inline]
     pub unsafe fn op_assign(this: *mut Self, __c: i32) -> *mut Self {
-        let old_size = Self::size(this);
-        if old_size == 0 {}
-        let mut p = std::ptr::null_mut::<i32>();
+        let mut p: *mut i32;
         if Self::__is_long(this) {
             p = Self::__get_long_pointer(this);
             Self::__set_long_size(this, 1);
@@ -2450,7 +2435,6 @@ impl wstring {
         __char_traits_base_i32_u32_4294967295::assign(p, __c);
         p = p.add(1);
         __char_traits_base_i32_u32_4294967295::assign(p, 0);
-        if old_size > 1 {}
         this
     }
 }
@@ -2481,7 +2465,6 @@ impl string {
         if Self::__is_long(this) {
             Self::__reset_internal_buffer(this, string___rep::new___short(rt::zeroed!(string___short)));
         }
-        let str_old_size = Self::size(__str);
         let str_was_short: bool = !Self::__is_long(__str);
         Self::__move_assign_alloc(this, __str);
         (*this).__rep_ = (*__str).__rep_;
@@ -2557,7 +2540,6 @@ impl string {
                     .as_ptr()
             )
         );
-        let len = char_traits_i8::__Cr_length_i8_ptr_3c4ac(__s);
         Self::__assign_external(this, __s)
     }
 
@@ -2657,8 +2639,8 @@ impl string {
     #[inline]
     pub unsafe fn push_back(this: *mut Self, __c: i8) {
         let mut is_short: bool = !Self::__is_long(this);
-        let mut cap: usize = 0;
-        let mut sz: usize = 0;
+        let cap: usize;
+        let sz: usize;
         if is_short {
             cap = (Self::__min_cap as i32 - 1) as usize;
             sz = Self::__get_short_size(this);
@@ -2670,7 +2652,7 @@ impl string {
             Self::__grow_by_without_replace(this, cap, 1, sz, sz, 0, 0);
             is_short = false;
         }
-        let mut p = std::ptr::null_mut::<i8>();
+        let mut p: *mut i8;
         if is_short {
             p = Self::__get_short_pointer(this).add(sz);
             Self::__set_short_size(this, sz.wrapping_add(1));
@@ -2688,8 +2670,8 @@ impl wstring {
     #[inline]
     pub unsafe fn push_back(this: *mut Self, __c: i32) {
         let mut is_short: bool = !Self::__is_long(this);
-        let mut cap: usize = 0;
-        let mut sz: usize = 0;
+        let cap: usize;
+        let sz: usize;
         if is_short {
             cap = (Self::__min_cap as i32 - 1) as usize;
             sz = Self::__get_short_size(this);
@@ -2701,7 +2683,7 @@ impl wstring {
             Self::__grow_by_without_replace(this, cap, 1, sz, sz, 0, 0);
             is_short = false;
         }
-        let mut p = std::ptr::null_mut::<i32>();
+        let mut p: *mut i32;
         if is_short {
             p = Self::__get_short_pointer(this).add(sz);
             Self::__set_short_size(this, sz.wrapping_add(1));
@@ -2866,7 +2848,7 @@ impl string {
             return this;
         }
         let cap = Self::capacity(this);
-        let mut p = std::ptr::null_mut::<i8>();
+        let p: *mut i8;
         if cap.wrapping_sub(sz) >= __n {
             p = Self::__data(this);
             let n_move: usize = sz.wrapping_sub(__pos);
@@ -2896,7 +2878,7 @@ impl wstring {
             return this;
         }
         let cap = Self::capacity(this);
-        let mut p = std::ptr::null_mut::<i32>();
+        let p: *mut i32;
         if cap.wrapping_sub(sz) >= __n {
             p = Self::__data(this);
             let n_move: usize = sz.wrapping_sub(__pos);
@@ -3002,7 +2984,7 @@ impl string {
         let ip = op_sub_i8_ptr___wrap_iter_const_i8_ptr_ref(__pos, Self::begin(this)) as usize;
         let mut sz = Self::size(this);
         let cap = Self::capacity(this);
-        let mut p = std::ptr::null_mut::<i8>();
+        let p: *mut i8;
         if cap == sz {
             Self::__grow_by_without_replace(this, cap, 1, sz, ip, 0, 1);
             p = Self::__get_long_pointer(this);
@@ -3031,7 +3013,7 @@ impl wstring {
         let ip = op_sub_i32_ptr(__pos, Self::begin(this)) as usize;
         let mut sz = Self::size(this);
         let cap = Self::capacity(this);
-        let mut p = std::ptr::null_mut::<i32>();
+        let p: *mut i32;
         if cap == sz {
             Self::__grow_by_without_replace(this, cap, 1, sz, ip, 0, 1);
             p = Self::__get_long_pointer(this);
@@ -3084,7 +3066,6 @@ impl string {
         }
         let p = Self::__data(this);
         if __n1 != __n2 {
-            if __n2 > __n1 {}
             let n_move: usize = sz.wrapping_sub(__pos).wrapping_sub(__n1);
             if n_move != 0 {
                 if __n1 > __n2 {
@@ -3150,7 +3131,6 @@ impl wstring {
         }
         let p = Self::__data(this);
         if __n1 != __n2 {
-            if __n2 > __n1 {}
             let n_move: usize = sz.wrapping_sub(__pos).wrapping_sub(__n1);
             if n_move != 0 {
                 if __n1 > __n2 {
@@ -3199,11 +3179,10 @@ impl string {
         }
         __n1 = __n1.min(sz.wrapping_sub(__pos));
         let cap = Self::capacity(this);
-        let mut p = std::ptr::null_mut::<i8>();
+        let p: *mut i8;
         if cap.wrapping_sub(sz).wrapping_add(__n1) >= __n2 {
             p = Self::__data(this);
             if __n1 != __n2 {
-                if __n2 > __n1 {}
                 let n_move: usize = sz.wrapping_sub(__pos).wrapping_sub(__n1);
                 if n_move != 0 {
                     char_traits_i8::__Cr_move__i8_ptr_i8_ptr_usize_3f7cf(
@@ -3245,11 +3224,10 @@ impl wstring {
         }
         __n1 = __n1.min(sz.wrapping_sub(__pos));
         let cap = Self::capacity(this);
-        let mut p = std::ptr::null_mut::<i32>();
+        let p: *mut i32;
         if cap.wrapping_sub(sz).wrapping_add(__n1) >= __n2 {
             p = Self::__data(this);
             if __n1 != __n2 {
-                if __n2 > __n1 {}
                 let n_move: usize = sz.wrapping_sub(__pos).wrapping_sub(__n1);
                 if n_move != 0 {
                     __char_traits_base_i32_u32_4294967295::move_(
@@ -3418,7 +3396,7 @@ impl string {
 
     #[inline]
     pub unsafe fn clear(this: *mut Self) {
-        let mut old_size: usize = 0;
+        let old_size: usize;
         if Self::__is_long(this) {
             old_size = Self::__get_long_size(this);
             char_traits_i8::__Cr_assign_i8_ref_i8_ref_88412(Self::__get_long_pointer(this), 0);

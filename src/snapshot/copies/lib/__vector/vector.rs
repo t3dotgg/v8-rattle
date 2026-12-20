@@ -78,14 +78,6 @@ impl vector_LabelInfo {
         )
     }
 
-    //
-    // [vector.capacity], capacity
-    //
-    #[inline]
-    pub unsafe fn size(this: *const Self) -> usize {
-        __vector_layout_LabelInfo_allocator_LabelInfo::__size(&raw const (*this).__layout_)
-    }
-
     #[inline]
     pub unsafe fn capacity(this: *const Self) -> usize {
         __vector_layout_LabelInfo_allocator_LabelInfo::__capacity(&raw const (*this).__layout_)
@@ -93,7 +85,6 @@ impl vector_LabelInfo {
 
     #[inline]
     pub unsafe fn clear(this: *mut Self) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(
             this,
             __vector_layout_LabelInfo_allocator_LabelInfo::__begin_ptr(&raw mut (*this).__layout_),

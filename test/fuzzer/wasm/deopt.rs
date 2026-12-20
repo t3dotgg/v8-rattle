@@ -412,8 +412,8 @@ pub unsafe fn FuzzIt(data: Vector_const_u8) -> i32 {
             } else {
                 string::__Cr_ctor_string_ref_366d5(t_3.p(), vector_string::__Cr_back_2cbb6(&raw mut inlinees));
             }
-            string::append_string_ref(fct, t_3.live())
-        };
+            string::append_string_ref(fct, t_3.live());
+        }
         let mut i: usize = 0;
         while i < vector_string::__Cr_size_const_b1cb9(&raw const callees) {
             op_shl_char_traits_i8_i8_ptr(

@@ -7,9 +7,9 @@
 use crate::imports::{fflush, fputc, fwrite, stderr, stdout};
 use crate::lib::__ios::fpos::streampos;
 use crate::lib::__locale_dir::locale::locale;
-use crate::lib::__ostream::basic_ostream::{op_shl_char_traits_i8_i8_ptr, ostream, ostream_TYPE_INFO, ostream_vtable};
+use crate::lib::__ostream::basic_ostream::{op_shl_char_traits_i8_i8_ptr, ostream, ostream_vtable};
 use crate::lib::ios::{ios, ios_base_seekdir, ios_vtable};
-use crate::lib::streambuf::{streambuf, streambuf_TYPE_INFO};
+use crate::lib::streambuf::streambuf;
 use crate::lib::x86_64_linux_gnu::bits::types::struct_FILE::_IO_FILE;
 use crate::src::base::platform::mutex::RecursiveMutex;
 use crate::src::base::vector::{Vector_const_RegisterRepresentation, Vector_usize};
@@ -218,9 +218,6 @@ pub unsafe fn op_shl_AsHexBytes_ref(os: *mut ostream, hex: *const AsHexBytes) ->
     os
 }
 
-pub static OFStreamBase_TYPE_INFO: rt::Const<rt::TypeInfo<*const rt::TypeInfo>> =
-    rt::Const::new(rt::TypeInfo::with_base(c"N2v88internal12OFStreamBaseE", streambuf_TYPE_INFO.p()));
-
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct OFStreamBase {
@@ -282,7 +279,7 @@ unsafe extern "C" fn OFStreamBase_VTABLE_12(p0: *mut OFStreamBase, p1: *const i8
 unsafe extern "C" fn OFStreamBase_VTABLE_13(p0: *mut OFStreamBase, p1: i32) -> i32 { OFStreamBase::overflow(p0, p1) }
 pub static OFStreamBase_VTABLE: rt::Const<(rt::VTable<OFStreamBase_vtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: OFStreamBase_TYPE_INFO.p() as *const rt::TypeInfo,
+    type_info: std::ptr::null(),
     slots: OFStreamBase_vtable {
         destroy: OFStreamBase_VTABLE_0,
         delete: OFStreamBase_VTABLE_1,
@@ -478,9 +475,6 @@ impl DbgStdoutStream {
     }
 }
 
-pub static OFStream_TYPE_INFO: rt::Const<rt::TypeInfo<*const rt::TypeInfo>> =
-    rt::Const::new(rt::TypeInfo::with_base(c"N2v88internal8OFStreamE", ostream_TYPE_INFO.p() as *const rt::TypeInfo));
-
 // An output stream writing to a file.
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -517,13 +511,13 @@ pub static OFStream_VTABLE: rt::Const<(rt::VTableOf<OFStream_vtable, 1>, rt::VTa
         rt::VTableOf {
             offsets: [80],
             offset_to_top: 0,
-            type_info: OFStream_TYPE_INFO.p() as *const rt::TypeInfo,
+            type_info: std::ptr::null(),
             slots: OFStream_vtable { destroy: OFStream_VTABLE_0, delete: OFStream_VTABLE_1 },
         },
         rt::VTableOf {
             offsets: [-80],
             offset_to_top: -80,
-            type_info: OFStream_TYPE_INFO.p() as *const rt::TypeInfo,
+            type_info: std::ptr::null(),
             slots: ios_vtable { destroy: OFStream_VTABLE_2, delete: OFStream_VTABLE_3 },
         },
     ));
@@ -543,13 +537,13 @@ static OFStream_VTT_TABLES: rt::Const<(rt::VTableOf<ostream_vtable, 1>, rt::VTab
         rt::VTableOf {
             offsets: [80],
             offset_to_top: 0,
-            type_info: ostream_TYPE_INFO.p() as *const rt::TypeInfo,
+            type_info: std::ptr::null(),
             slots: ostream_vtable { destroy: OFStream_VTT_0, delete: OFStream_VTT_1 },
         },
         rt::VTableOf {
             offsets: [-80],
             offset_to_top: -80,
-            type_info: ostream_TYPE_INFO.p() as *const rt::TypeInfo,
+            type_info: std::ptr::null(),
             slots: ios_vtable { destroy: OFStream_VTT_2, delete: OFStream_VTT_3 },
         },
     ));
@@ -575,10 +569,6 @@ impl OFStream {
         ostream::dtor_base(this as *mut ostream, vtt.add(1));
     }
 }
-
-pub static StdoutStream_TYPE_INFO: rt::Const<rt::TypeInfo<*const rt::TypeInfo>> = rt::Const::new(
-    rt::TypeInfo::with_base(c"N2v88internal12StdoutStreamE", OFStream_TYPE_INFO.p() as *const rt::TypeInfo),
-);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -630,25 +620,25 @@ static StdoutStream_VTT_TABLES: rt::Const<(
     rt::VTableOf {
         offsets: [88],
         offset_to_top: 0,
-        type_info: OFStream_TYPE_INFO.p() as *const rt::TypeInfo,
+        type_info: std::ptr::null(),
         slots: OFStream_vtable { destroy: StdoutStream_VTT_0, delete: StdoutStream_VTT_1 },
     },
     rt::VTableOf {
         offsets: [-88],
         offset_to_top: -88,
-        type_info: OFStream_TYPE_INFO.p() as *const rt::TypeInfo,
+        type_info: std::ptr::null(),
         slots: ios_vtable { destroy: StdoutStream_VTT_2, delete: StdoutStream_VTT_3 },
     },
     rt::VTableOf {
         offsets: [88],
         offset_to_top: 0,
-        type_info: ostream_TYPE_INFO.p() as *const rt::TypeInfo,
+        type_info: std::ptr::null(),
         slots: ostream_vtable { destroy: StdoutStream_VTT_4, delete: StdoutStream_VTT_5 },
     },
     rt::VTableOf {
         offsets: [-88],
         offset_to_top: -88,
-        type_info: ostream_TYPE_INFO.p() as *const rt::TypeInfo,
+        type_info: std::ptr::null(),
         slots: ios_vtable { destroy: StdoutStream_VTT_6, delete: StdoutStream_VTT_7 },
     },
 ));
@@ -678,13 +668,13 @@ pub static StdoutStream_VTABLE: rt::Const<(rt::VTableOf<StdoutStream_vtable, 1>,
         rt::VTableOf {
             offsets: [88],
             offset_to_top: 0,
-            type_info: StdoutStream_TYPE_INFO.p() as *const rt::TypeInfo,
+            type_info: std::ptr::null(),
             slots: StdoutStream_vtable { destroy: StdoutStream_VTABLE_0, delete: StdoutStream_VTABLE_1 },
         },
         rt::VTableOf {
             offsets: [-88],
             offset_to_top: -88,
-            type_info: StdoutStream_TYPE_INFO.p() as *const rt::TypeInfo,
+            type_info: std::ptr::null(),
             slots: ios_vtable { destroy: StdoutStream_VTABLE_2, delete: StdoutStream_VTABLE_3 },
         },
     ));
@@ -718,10 +708,6 @@ impl StdoutStream {
         (*this).mutex_guard_ = RecursiveMutexGuard::new(Self::GetStdoutMutex());
     }
 }
-
-pub static StderrStream_TYPE_INFO: rt::Const<rt::TypeInfo<*const rt::TypeInfo>> = rt::Const::new(
-    rt::TypeInfo::with_base(c"N2v88internal12StderrStreamE", OFStream_TYPE_INFO.p() as *const rt::TypeInfo),
-);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -773,25 +759,25 @@ static StderrStream_VTT_TABLES: rt::Const<(
     rt::VTableOf {
         offsets: [88],
         offset_to_top: 0,
-        type_info: OFStream_TYPE_INFO.p() as *const rt::TypeInfo,
+        type_info: std::ptr::null(),
         slots: OFStream_vtable { destroy: StderrStream_VTT_0, delete: StderrStream_VTT_1 },
     },
     rt::VTableOf {
         offsets: [-88],
         offset_to_top: -88,
-        type_info: OFStream_TYPE_INFO.p() as *const rt::TypeInfo,
+        type_info: std::ptr::null(),
         slots: ios_vtable { destroy: StderrStream_VTT_2, delete: StderrStream_VTT_3 },
     },
     rt::VTableOf {
         offsets: [88],
         offset_to_top: 0,
-        type_info: ostream_TYPE_INFO.p() as *const rt::TypeInfo,
+        type_info: std::ptr::null(),
         slots: ostream_vtable { destroy: StderrStream_VTT_4, delete: StderrStream_VTT_5 },
     },
     rt::VTableOf {
         offsets: [-88],
         offset_to_top: -88,
-        type_info: ostream_TYPE_INFO.p() as *const rt::TypeInfo,
+        type_info: std::ptr::null(),
         slots: ios_vtable { destroy: StderrStream_VTT_6, delete: StderrStream_VTT_7 },
     },
 ));
@@ -821,13 +807,13 @@ pub static StderrStream_VTABLE: rt::Const<(rt::VTableOf<StderrStream_vtable, 1>,
         rt::VTableOf {
             offsets: [88],
             offset_to_top: 0,
-            type_info: StderrStream_TYPE_INFO.p() as *const rt::TypeInfo,
+            type_info: std::ptr::null(),
             slots: StderrStream_vtable { destroy: StderrStream_VTABLE_0, delete: StderrStream_VTABLE_1 },
         },
         rt::VTableOf {
             offsets: [-88],
             offset_to_top: -88,
-            type_info: StderrStream_TYPE_INFO.p() as *const rt::TypeInfo,
+            type_info: std::ptr::null(),
             slots: ios_vtable { destroy: StderrStream_VTABLE_2, delete: StderrStream_VTABLE_3 },
         },
     ));

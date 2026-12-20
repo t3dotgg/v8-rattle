@@ -299,16 +299,15 @@ impl JSDispatchTable {
             V8_Fatal,
             c"IsCompatibleCode(new_code, parameter_count)"
         );
-        let mut index: u32 = 0;
         let mut maybe_index = ExternalEntityTable_JSDispatchEntry_536870912::TryAllocateEntry(
             this as *mut ExternalEntityTable_JSDispatchEntry_536870912,
             space,
         );
-        if maybe_index.to_bool() {
-            index = *optional_u32::__Cr_op_deref_7b1ba(&raw mut maybe_index);
+        let index: u32 = if maybe_index.to_bool() {
+            *optional_u32::__Cr_op_deref_7b1ba(&raw mut maybe_index)
         } else {
             return optional_JSDispatchHandle::new();
-        }
+        };
         let entry: *mut JSDispatchEntry =
             SegmentedTable_JSDispatchEntry_536870912::at(&raw mut (*this).base.base, index);
         let _write_scope = rt::scoped(RwxMemoryWriteScope::new(c"JSDispatchTable initialize".as_ptr()));

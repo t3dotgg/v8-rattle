@@ -236,8 +236,8 @@ impl MapInference_MaglevGraphBuilder {
                             c"  * MapInference emitting map checks for ".as_ptr() as *const [i8; 42],
                         ),
                         &PrintNodeLabel::new(&raw const (*(*this).object_).base.base),
-                    )
-                };
+                    );
+                }
             }
             // `maps` uses linear storage, but unfortunately we cannot exploit that
             // easily for BuildCheckMaps since it stores ObjectData underneath, which
@@ -316,8 +316,8 @@ impl MapInference_MaglevReducer_MaglevGraphBuilder {
                             c"  * MapInference emitting map checks for ".as_ptr() as *const [i8; 42],
                         ),
                         &PrintNodeLabel::new(&raw const (*(*this).object_).base.base),
-                    )
-                };
+                    );
+                }
             }
             // `maps` uses linear storage, but unfortunately we cannot exploit that
             // easily for BuildCheckMaps since it stores ObjectData underneath, which
@@ -398,8 +398,8 @@ impl MapInference_0366 {
                             c"  * MapInference emitting map checks for ".as_ptr() as *const [i8; 42],
                         ),
                         &PrintNodeLabel::new(&raw const (*(*this).object_).base.base),
-                    )
-                };
+                    );
+                }
             }
             // `maps` uses linear storage, but unfortunately we cannot exploit that
             // easily for BuildCheckMaps since it stores ObjectData underneath, which

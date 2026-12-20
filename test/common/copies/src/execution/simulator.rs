@@ -20,7 +20,7 @@ pub struct GeneratedCode_i32 {
 impl GeneratedCode_i32 {
     #[inline]
     pub unsafe fn FromAddress(isolate: *mut Isolate, addr: usize) -> Self {
-        Self { isolate_: isolate, fn_ptr_: rt::fn_from_word(addr) }
+        Self { isolate_: isolate.into(), fn_ptr_: rt::fn_from_word(addr) }
     }
 
     #[inline]

@@ -118,9 +118,9 @@ use crate::src::copies::lib::__tree::{
     op_ne___tree_const_iterator_AddressRegion_518b_ref,
 };
 use crate::src::copies::lib::__utility::pair::{
-    get_0_const_usize_ab3f, get_0_u32_WellKnownImport, get_1_const_usize_696d, get_1_u32_WellKnownImport,
-    make_pair_usize_NativeModule_ptr, make_pair_usize_NativeModule_ptr_ref, make_pair_usize_c75b, pair_3604,
-    pair_Vector_u8_JumpTablesRef, pair_WasmCode_ptr_SafepointEntry_ref, pair_const_usize_unique_ptr_WasmCode,
+    get_0_u32_WellKnownImport, get_1_const_usize_696d, get_1_u32_WellKnownImport, make_pair_usize_NativeModule_ptr,
+    make_pair_usize_NativeModule_ptr_ref, make_pair_usize_c75b, pair_3604, pair_Vector_u8_JumpTablesRef,
+    pair_WasmCode_ptr_SafepointEntry_ref, pair_const_usize_unique_ptr_WasmCode,
 };
 use crate::src::copies::lib::__vector::vector::{
     vector_CodeSpaceData, vector_UnpublishedWasmCode, vector_VirtualMemory, vector_WasmCode_ptr, vector_WasmFunction,
@@ -1190,7 +1190,7 @@ impl WasmCodeAllocator {
         let end_3 = set_AddressRegion_StartAddressLess::end_const(range_3);
         while op_ne___tree_const_iterator_AddressRegion_518b_ref(begin_3, end_3) {
             let region = *__tree_const_iterator_AddressRegion_518b::op_deref(&raw const begin_3);
-            let old_committed = __atomic_base_usize_1::fetch_sub(
+            __atomic_base_usize_1::fetch_sub(
                 &raw mut (*this).committed_code_space_.base,
                 region.size(),
                 memory_order_seq_cst,
@@ -2115,7 +2115,6 @@ impl NativeModule {
             'next: {
                 let parts: *mut pair_const_usize_unique_ptr_WasmCode =
                     __map_iterator_cdfd::op_deref(&raw const begin_1);
-                let address: *const usize = get_0_const_usize_ab3f(parts);
                 let unique_code_ptr: *mut unique_ptr_WasmCode = get_1_const_usize_696d(parts);
                 if WasmCodeRefScope::AddRefIfNotDying((*unique_code_ptr).get()).is_null() {
                     break 'next;
@@ -2894,7 +2893,7 @@ impl WasmCodeManager {
 
     pub unsafe fn Decommit(this: *mut Self, region: AddressRegion) {
         let allocator = GetPageAllocator();
-        let old_committed = __atomic_base_usize_1::fetch_sub(
+        __atomic_base_usize_1::fetch_sub(
             &raw mut (*this).total_committed_code_space_.base,
             region.size(),
             memory_order_seq_cst,
@@ -2985,25 +2984,24 @@ impl WasmCodeManager {
                 memory_order_relaxed,
             );
         }
-        let mut success: bool = false;
-        if Self::MemoryProtectionKeysEnabled() {
+        let success: bool = if Self::MemoryProtectionKeysEnabled() {
             if ThreadIsolation::Enabled() {
-                success = ThreadIsolation::MakeExecutable(VirtualMemory::address(mem), VirtualMemory::size(mem));
+                ThreadIsolation::MakeExecutable(VirtualMemory::address(mem), VirtualMemory::size(mem))
             } else {
-                success = MemoryProtectionKey::SetPermissionsAndKey(
+                MemoryProtectionKey::SetPermissionsAndKey(
                     *VirtualMemory::region(mem),
                     page_permissions::kReadWriteExecute,
                     RwxMemoryWriteScope::memory_protection_key(),
-                );
+                )
             }
         } else {
-            success = SetPermissions(
+            SetPermissions(
                 GetPageAllocator(),
                 VirtualMemory::address(mem),
                 VirtualMemory::size(mem),
                 PageAllocator::kReadWriteExecute,
-            );
-        }
+            )
+        };
         if !success {
             let oom_detail = base_FormattedString_i8_array_b9625::op_shl_usize(
                 &FormattedString::base_op_shl_i8_array_ref_i8_array_ref_const_159_1c22d(
@@ -3205,8 +3203,8 @@ impl WasmCodeManager {
             {
                 rt::temp!(t_1, VirtualMemory);
                 Self::TryAllocate(t_1.p(), this, code_vmem_size);
-                VirtualMemory::op_assign(code_space, t_1.live())
-            };
+                VirtualMemory::op_assign(code_space, t_1.live());
+            }
             if !VirtualMemory::IsReserved(code_space) && !GetCurrentIsolateForGc().is_null() {
                 let isolate_for_gc = GetCurrentIsolateForGc();
                 HeapAllocator::RetryCustomAllocate(
@@ -3267,8 +3265,7 @@ impl WasmCodeManager {
                 shared_ptr_const_WasmModule::__Cr_new_shared_ptr_const_WasmModule_ref_c486a(&raw mut module),
                 &raw mut ret_,
             );
-            p_2
-        };
+        }
         if FlagValues::trace_wasm_native_heap.to_bool() {
             PrintF(
                 c"New NativeModule %p: Mem: 0x%lx,+%zu\n".as_ptr(),
@@ -3304,8 +3301,8 @@ impl WasmCodeManager_NewNativeModule_Lambda {
             VirtualMemory::op_assign((*this).code_space, {
                 WasmCodeManager::TryAllocate(t_1.p(), (*this).this_, *(*this).code_vmem_size);
                 t_1.live()
-            })
-        };
+            });
+        }
         VirtualMemory::IsReserved((*this).code_space)
     }
 }
@@ -3426,8 +3423,8 @@ impl NativeModule {
             }
             total_code_space = total_code_space.wrapping_add(new_code_space);
         }
-        let mut code_space = Vector_u8::new();
-        let mut jump_tables = NativeModule_JumpTablesRef::new();
+        let mut code_space: Vector_u8;
+        let jump_tables: NativeModule_JumpTablesRef;
         {
             let _guard = rt::scoped(RecursiveMutexGuard::new(&raw mut (*this).allocation_mutex_));
             code_space = WasmCodeAllocator::AllocateForCode(&raw mut (*this).code_allocator_, this, total_code_space);
@@ -3633,7 +3630,7 @@ impl NativeModule {
             ((*(*this).module_.op_arrow()).num_imported_functions as usize)
                 .wrapping_mul(size_of::<atomic_usize>() + size_of::<*mut CFunctionInfo>()),
         );
-        let mut debug_info = std::ptr::null_mut::<DebugInfo>();
+        let debug_info: *mut DebugInfo;
         {
             let _lock = rt::scoped(RecursiveMutexGuard::new(&raw mut (*(this as *mut Self)).allocation_mutex_));
             result = result
@@ -3643,7 +3640,6 @@ impl NativeModule {
             while op_ne___map_iterator_cdfd_ref(begin_1, end_1) {
                 let parts: *mut pair_const_usize_unique_ptr_WasmCode =
                     __map_iterator_cdfd::op_deref(&raw const begin_1);
-                let address: *const usize = get_0_const_usize_ab3f(parts);
                 let unique_code_ptr: *mut unique_ptr_WasmCode = get_1_const_usize_696d(parts);
                 result = result.wrapping_add(WasmCode::EstimateCurrentMemoryConsumption((*unique_code_ptr).op_arrow()));
                 __map_iterator_cdfd::op_inc(&raw mut begin_1);
@@ -3731,7 +3727,7 @@ impl WasmCodeManager {
             ThreadIsolation::UnregisterJitPage(VirtualMemory::address(code_space), VirtualMemory::size(code_space));
             VirtualMemory::Free(code_space);
         }
-        let old_committed = __atomic_base_usize_1::fetch_sub(
+        __atomic_base_usize_1::fetch_sub(
             &raw mut (*this).total_committed_code_space_.base,
             committed_size,
             memory_order_seq_cst,
@@ -4146,8 +4142,7 @@ impl WasmCode {
 
     #[inline]
     pub unsafe fn IncRef(this: *mut Self) {
-        let old_field =
-            __atomic_base_u32_1::fetch_add(&raw mut (*this).ref_count_bitfield_.base, 1, memory_order_acq_rel);
+        __atomic_base_u32_1::fetch_add(&raw mut (*this).ref_count_bitfield_.base, 1, memory_order_acq_rel);
     }
 
     // Returns true if the refcount was incremented, false if {this->is_dying()}.
@@ -4211,8 +4206,7 @@ impl WasmCode {
     // count cannot drop to zero here).
     #[inline]
     pub unsafe fn DecRefOnLiveCode(this: *mut Self) {
-        let old_bitfield_value =
-            __atomic_base_u32_1::fetch_sub(&raw mut (*this).ref_count_bitfield_.base, 1, memory_order_acq_rel);
+        __atomic_base_u32_1::fetch_sub(&raw mut (*this).ref_count_bitfield_.base, 1, memory_order_acq_rel);
     }
 
     #[inline]

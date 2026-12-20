@@ -24,7 +24,7 @@ impl ZoneStats_StatsScope {
         let range_1: *mut vector_Zone_ptr = &raw mut (*(*this).zone_stats_).zones_;
         for zone in rt::values(vector_Zone_ptr::begin(range_1).__i_, vector_Zone_ptr::end(range_1).__i_) {
             let size = Zone::allocation_size(zone);
-            let res = map_Zone_ptr_usize::insert_pair_Zone_ptr_usize_0(
+            map_Zone_ptr_usize::insert_pair_Zone_ptr_usize_0(
                 &raw mut (*this).initial_values_,
                 &mut make_pair_Zone_ptr_ref_usize_ref(zone, size),
             );

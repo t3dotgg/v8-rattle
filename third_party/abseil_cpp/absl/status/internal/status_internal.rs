@@ -264,8 +264,8 @@ impl StatusRep_ToString_Lambda {
             {
                 rt::temp!(t_1, optional_string);
                 rt::known(*(*this).printer)(t_1.p(), type_url, payload);
-                optional_string::__Cr_op_assign_optional_string_ref_da719(&raw mut result, t_1.live())
-            };
+                optional_string::__Cr_op_assign_optional_string_ref_da719(&raw mut result, t_1.live());
+            }
         }
         {
             rt::temp!(t_3, string);

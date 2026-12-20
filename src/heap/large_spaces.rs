@@ -35,7 +35,7 @@ use crate::src::heap::memory_allocator::{MemoryAllocator, MemoryAllocator_FreeMo
 use crate::src::heap::memory_chunk::MemoryChunk;
 use crate::src::heap::mutable_page::MutablePage;
 use crate::src::heap::normal_page::NormalPage;
-use crate::src::heap::spaces::{ConstLargePageIterator, LargePageIterator, ObjectIterator, Space, Space_TYPE_INFO};
+use crate::src::heap::spaces::{ConstLargePageIterator, LargePageIterator, ObjectIterator, Space};
 use crate::src::logging::log::V8FileLogger;
 use crate::src::objects::heap_object::{HeapObject, IsFreeSpaceOrFiller};
 use crate::src::objects::tagged::Tagged_HeapObject;
@@ -540,10 +540,6 @@ impl TrustedLargeObjectSpace {
     }
 }
 
-pub static LargeObjectSpace_TYPE_INFO: rt::Const<rt::TypeInfo<*const rt::TypeInfo>> = rt::Const::new(
-    rt::TypeInfo::with_base(c"N2v88internal16LargeObjectSpaceE", Space_TYPE_INFO.p() as *const rt::TypeInfo),
-);
-
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct LargeObjectSpace_vtable {
@@ -584,7 +580,7 @@ pub struct LargeObjectSpace {
 
 pub static LargeObjectSpace_VTABLE: rt::Const<(rt::VTable<LargeObjectSpace_vtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: LargeObjectSpace_TYPE_INFO.p() as *const rt::TypeInfo,
+    type_info: std::ptr::null(),
     slots: LargeObjectSpace_vtable {
         CommittedMemory: |p0| unsafe { BaseSpace::CommittedMemory(p0 as *const BaseSpace) },
         CommittedPhysicalMemory: LargeObjectSpace::CommittedPhysicalMemory,

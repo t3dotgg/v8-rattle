@@ -976,8 +976,7 @@ impl Computer_f64 {
         let _cmp = CmpLEImpl_i32_i32(num_params, kMaxParamCount);
         rt::check!(_cmp, V8_Fatal, c"num_params <= kMaxParamCount");
         let _scope = rt::scoped(HandleScope::new(isolate));
-        let mut inner = Handle_Code::new();
-        {
+        let inner: Handle_Code = {
             // Build the graph for the computation.
             rt::local!(zone, Zone);
             Zone::ctor(zone, Isolate::allocator(isolate), c"Run".as_ptr());
@@ -995,16 +994,15 @@ impl Computer_f64 {
                 MachineOperatorBuilder_AlignmentRequirements::FullUnalignedAccessSupport(),
             );
             rt::known(build)(desc, raw);
-            inner = CompileGraph(isolate, c"Compute".as_ptr(), desc, graph, RawMachineAssembler::ExportForTest(raw));
-        }
+            CompileGraph(isolate, c"Compute".as_ptr(), desc, graph, RawMachineAssembler::ExportForTest(raw))
+        };
         rt::local!(csig, CSignatureOf_i32);
         CSignatureOf_i32::ctor(csig);
         rt::local!(io, ArgsBuffer_f64);
         ArgsBuffer_f64::ctor(io, num_params, seed);
         {
             // constant mode.
-            let mut wrapper = DirectHandle_Code::new();
-            {
+            let wrapper: DirectHandle_Code = {
                 // Wrap the above code with a callable function that passes constants.
                 rt::local!(zone, Zone);
                 Zone::ctor(zone, Isolate::allocator(isolate), c"Run".as_ptr());
@@ -1045,16 +1043,16 @@ impl Computer_f64 {
                         ArgsBuffer_f64::MakeConstant(io, raw, *(&raw mut (*io).input as *mut f64).offset(i as isize));
                 }
                 let call = RawMachineAssembler::CallN(raw, desc, input_count, inputs);
-                let store = ArgsBuffer_f64::StoreOutput(io, raw, call);
+                ArgsBuffer_f64::StoreOutput(io, raw, call);
                 RawMachineAssembler::Return(raw, RawMachineAssembler::Int32Constant(raw, seed));
-                wrapper = DirectHandle_Code::new_Code(CompileGraph(
+                DirectHandle_Code::new_Code(CompileGraph(
                     isolate,
                     c"Compute-wrapper-const".as_ptr(),
                     cdesc,
                     graph,
                     RawMachineAssembler::ExportForTest(raw),
-                ));
-            }
+                ))
+            };
             rt::local!(runnable, CodeRunner_i32);
             CodeRunner_i32::ctor(runnable, isolate, wrapper, &raw mut (*csig).base.base);
             // Run the code, checking it against the reference.
@@ -1067,8 +1065,7 @@ impl Computer_f64 {
         }
         {
             // buffer mode.
-            let mut wrapper = DirectHandle_Code::new();
-            {
+            let wrapper: DirectHandle_Code = {
                 // Wrap the above code with a callable function that loads from {input}.
                 rt::local!(zone, Zone);
                 Zone::ctor(zone, Isolate::allocator(isolate), c"Run".as_ptr());
@@ -1109,16 +1106,16 @@ impl Computer_f64 {
                     } as isize) = ArgsBuffer_f64::LoadInput(io, raw, base, i);
                 }
                 let call = RawMachineAssembler::CallN(raw, desc, input_count, inputs);
-                let store = ArgsBuffer_f64::StoreOutput(io, raw, call);
+                ArgsBuffer_f64::StoreOutput(io, raw, call);
                 RawMachineAssembler::Return(raw, RawMachineAssembler::Int32Constant(raw, seed));
-                wrapper = DirectHandle_Code::new_Code(CompileGraph(
+                DirectHandle_Code::new_Code(CompileGraph(
                     isolate,
                     c"Compute-wrapper".as_ptr(),
                     cdesc,
                     graph,
                     RawMachineAssembler::ExportForTest(raw),
-                ));
-            }
+                ))
+            };
             rt::local!(runnable, CodeRunner_i32);
             CodeRunner_i32::ctor(runnable, isolate, wrapper, &raw mut (*csig).base.base);
             // Run the code, checking it against the reference.
@@ -1148,8 +1145,7 @@ impl Computer_f32 {
         let _cmp = CmpLEImpl_i32_i32(num_params, kMaxParamCount);
         rt::check!(_cmp, V8_Fatal, c"num_params <= kMaxParamCount");
         let _scope = rt::scoped(HandleScope::new(isolate));
-        let mut inner = Handle_Code::new();
-        {
+        let inner: Handle_Code = {
             // Build the graph for the computation.
             rt::local!(zone, Zone);
             Zone::ctor(zone, Isolate::allocator(isolate), c"Run".as_ptr());
@@ -1167,16 +1163,15 @@ impl Computer_f32 {
                 MachineOperatorBuilder_AlignmentRequirements::FullUnalignedAccessSupport(),
             );
             rt::known(build)(desc, raw);
-            inner = CompileGraph(isolate, c"Compute".as_ptr(), desc, graph, RawMachineAssembler::ExportForTest(raw));
-        }
+            CompileGraph(isolate, c"Compute".as_ptr(), desc, graph, RawMachineAssembler::ExportForTest(raw))
+        };
         rt::local!(csig, CSignatureOf_i32);
         CSignatureOf_i32::ctor(csig);
         rt::local!(io, ArgsBuffer_f32);
         ArgsBuffer_f32::ctor(io, num_params, seed);
         {
             // constant mode.
-            let mut wrapper = DirectHandle_Code::new();
-            {
+            let wrapper: DirectHandle_Code = {
                 // Wrap the above code with a callable function that passes constants.
                 rt::local!(zone, Zone);
                 Zone::ctor(zone, Isolate::allocator(isolate), c"Run".as_ptr());
@@ -1217,16 +1212,16 @@ impl Computer_f32 {
                         ArgsBuffer_f32::MakeConstant(io, raw, *(&raw mut (*io).input as *mut f32).offset(i as isize));
                 }
                 let call = RawMachineAssembler::CallN(raw, desc, input_count, inputs);
-                let store = ArgsBuffer_f32::StoreOutput(io, raw, call);
+                ArgsBuffer_f32::StoreOutput(io, raw, call);
                 RawMachineAssembler::Return(raw, RawMachineAssembler::Int32Constant(raw, seed));
-                wrapper = DirectHandle_Code::new_Code(CompileGraph(
+                DirectHandle_Code::new_Code(CompileGraph(
                     isolate,
                     c"Compute-wrapper-const".as_ptr(),
                     cdesc,
                     graph,
                     RawMachineAssembler::ExportForTest(raw),
-                ));
-            }
+                ))
+            };
             rt::local!(runnable, CodeRunner_i32);
             CodeRunner_i32::ctor(runnable, isolate, wrapper, &raw mut (*csig).base.base);
             // Run the code, checking it against the reference.
@@ -1239,8 +1234,7 @@ impl Computer_f32 {
         }
         {
             // buffer mode.
-            let mut wrapper = DirectHandle_Code::new();
-            {
+            let wrapper: DirectHandle_Code = {
                 // Wrap the above code with a callable function that loads from {input}.
                 rt::local!(zone, Zone);
                 Zone::ctor(zone, Isolate::allocator(isolate), c"Run".as_ptr());
@@ -1281,16 +1275,16 @@ impl Computer_f32 {
                     } as isize) = ArgsBuffer_f32::LoadInput(io, raw, base, i);
                 }
                 let call = RawMachineAssembler::CallN(raw, desc, input_count, inputs);
-                let store = ArgsBuffer_f32::StoreOutput(io, raw, call);
+                ArgsBuffer_f32::StoreOutput(io, raw, call);
                 RawMachineAssembler::Return(raw, RawMachineAssembler::Int32Constant(raw, seed));
-                wrapper = DirectHandle_Code::new_Code(CompileGraph(
+                DirectHandle_Code::new_Code(CompileGraph(
                     isolate,
                     c"Compute-wrapper".as_ptr(),
                     cdesc,
                     graph,
                     RawMachineAssembler::ExportForTest(raw),
-                ));
-            }
+                ))
+            };
             rt::local!(runnable, CodeRunner_i32);
             CodeRunner_i32::ctor(runnable, isolate, wrapper, &raw mut (*csig).base.base);
             // Run the code, checking it against the reference.
@@ -1320,8 +1314,7 @@ impl Computer_i32 {
         let _cmp = CmpLEImpl_i32_i32(num_params, kMaxParamCount);
         rt::check!(_cmp, V8_Fatal, c"num_params <= kMaxParamCount");
         let _scope = rt::scoped(HandleScope::new(isolate));
-        let mut inner = Handle_Code::new();
-        {
+        let inner: Handle_Code = {
             // Build the graph for the computation.
             rt::local!(zone, Zone);
             Zone::ctor(zone, Isolate::allocator(isolate), c"Run".as_ptr());
@@ -1339,16 +1332,15 @@ impl Computer_i32 {
                 MachineOperatorBuilder_AlignmentRequirements::FullUnalignedAccessSupport(),
             );
             rt::known(build)(desc, raw);
-            inner = CompileGraph(isolate, c"Compute".as_ptr(), desc, graph, RawMachineAssembler::ExportForTest(raw));
-        }
+            CompileGraph(isolate, c"Compute".as_ptr(), desc, graph, RawMachineAssembler::ExportForTest(raw))
+        };
         rt::local!(csig, CSignatureOf_i32);
         CSignatureOf_i32::ctor(csig);
         rt::local!(io, ArgsBuffer_i32);
         ArgsBuffer_i32::ctor(io, num_params, seed);
         {
             // constant mode.
-            let mut wrapper = DirectHandle_Code::new();
-            {
+            let wrapper: DirectHandle_Code = {
                 // Wrap the above code with a callable function that passes constants.
                 rt::local!(zone, Zone);
                 Zone::ctor(zone, Isolate::allocator(isolate), c"Run".as_ptr());
@@ -1389,16 +1381,16 @@ impl Computer_i32 {
                         ArgsBuffer_i32::MakeConstant(io, raw, *(&raw mut (*io).input as *mut i32).offset(i as isize));
                 }
                 let call = RawMachineAssembler::CallN(raw, desc, input_count, inputs);
-                let store = ArgsBuffer_i32::StoreOutput(io, raw, call);
+                ArgsBuffer_i32::StoreOutput(io, raw, call);
                 RawMachineAssembler::Return(raw, RawMachineAssembler::Int32Constant(raw, seed));
-                wrapper = DirectHandle_Code::new_Code(CompileGraph(
+                DirectHandle_Code::new_Code(CompileGraph(
                     isolate,
                     c"Compute-wrapper-const".as_ptr(),
                     cdesc,
                     graph,
                     RawMachineAssembler::ExportForTest(raw),
-                ));
-            }
+                ))
+            };
             rt::local!(runnable, CodeRunner_i32);
             CodeRunner_i32::ctor(runnable, isolate, wrapper, &raw mut (*csig).base.base);
             // Run the code, checking it against the reference.
@@ -1411,8 +1403,7 @@ impl Computer_i32 {
         }
         {
             // buffer mode.
-            let mut wrapper = DirectHandle_Code::new();
-            {
+            let wrapper: DirectHandle_Code = {
                 // Wrap the above code with a callable function that loads from {input}.
                 rt::local!(zone, Zone);
                 Zone::ctor(zone, Isolate::allocator(isolate), c"Run".as_ptr());
@@ -1453,16 +1444,16 @@ impl Computer_i32 {
                     } as isize) = ArgsBuffer_i32::LoadInput(io, raw, base, i);
                 }
                 let call = RawMachineAssembler::CallN(raw, desc, input_count, inputs);
-                let store = ArgsBuffer_i32::StoreOutput(io, raw, call);
+                ArgsBuffer_i32::StoreOutput(io, raw, call);
                 RawMachineAssembler::Return(raw, RawMachineAssembler::Int32Constant(raw, seed));
-                wrapper = DirectHandle_Code::new_Code(CompileGraph(
+                DirectHandle_Code::new_Code(CompileGraph(
                     isolate,
                     c"Compute-wrapper".as_ptr(),
                     cdesc,
                     graph,
                     RawMachineAssembler::ExportForTest(raw),
-                ));
-            }
+                ))
+            };
             rt::local!(runnable, CodeRunner_i32);
             CodeRunner_i32::ctor(runnable, isolate, wrapper, &raw mut (*csig).base.base);
             // Run the code, checking it against the reference.
@@ -1492,8 +1483,7 @@ impl Computer_isize {
         let _cmp = CmpLEImpl_i32_i32(num_params, kMaxParamCount);
         rt::check!(_cmp, V8_Fatal, c"num_params <= kMaxParamCount");
         let _scope = rt::scoped(HandleScope::new(isolate));
-        let mut inner = Handle_Code::new();
-        {
+        let inner: Handle_Code = {
             // Build the graph for the computation.
             rt::local!(zone, Zone);
             Zone::ctor(zone, Isolate::allocator(isolate), c"Run".as_ptr());
@@ -1511,16 +1501,15 @@ impl Computer_isize {
                 MachineOperatorBuilder_AlignmentRequirements::FullUnalignedAccessSupport(),
             );
             rt::known(build)(desc, raw);
-            inner = CompileGraph(isolate, c"Compute".as_ptr(), desc, graph, RawMachineAssembler::ExportForTest(raw));
-        }
+            CompileGraph(isolate, c"Compute".as_ptr(), desc, graph, RawMachineAssembler::ExportForTest(raw))
+        };
         rt::local!(csig, CSignatureOf_i32);
         CSignatureOf_i32::ctor(csig);
         rt::local!(io, ArgsBuffer_isize);
         ArgsBuffer_isize::ctor(io, num_params, seed);
         {
             // constant mode.
-            let mut wrapper = DirectHandle_Code::new();
-            {
+            let wrapper: DirectHandle_Code = {
                 // Wrap the above code with a callable function that passes constants.
                 rt::local!(zone, Zone);
                 Zone::ctor(zone, Isolate::allocator(isolate), c"Run".as_ptr());
@@ -1564,16 +1553,16 @@ impl Computer_isize {
                     );
                 }
                 let call = RawMachineAssembler::CallN(raw, desc, input_count, inputs);
-                let store = ArgsBuffer_isize::StoreOutput(io, raw, call);
+                ArgsBuffer_isize::StoreOutput(io, raw, call);
                 RawMachineAssembler::Return(raw, RawMachineAssembler::Int32Constant(raw, seed));
-                wrapper = DirectHandle_Code::new_Code(CompileGraph(
+                DirectHandle_Code::new_Code(CompileGraph(
                     isolate,
                     c"Compute-wrapper-const".as_ptr(),
                     cdesc,
                     graph,
                     RawMachineAssembler::ExportForTest(raw),
-                ));
-            }
+                ))
+            };
             rt::local!(runnable, CodeRunner_i32);
             CodeRunner_i32::ctor(runnable, isolate, wrapper, &raw mut (*csig).base.base);
             // Run the code, checking it against the reference.
@@ -1586,8 +1575,7 @@ impl Computer_isize {
         }
         {
             // buffer mode.
-            let mut wrapper = DirectHandle_Code::new();
-            {
+            let wrapper: DirectHandle_Code = {
                 // Wrap the above code with a callable function that loads from {input}.
                 rt::local!(zone, Zone);
                 Zone::ctor(zone, Isolate::allocator(isolate), c"Run".as_ptr());
@@ -1628,16 +1616,16 @@ impl Computer_isize {
                     } as isize) = ArgsBuffer_isize::LoadInput(io, raw, base, i);
                 }
                 let call = RawMachineAssembler::CallN(raw, desc, input_count, inputs);
-                let store = ArgsBuffer_isize::StoreOutput(io, raw, call);
+                ArgsBuffer_isize::StoreOutput(io, raw, call);
                 RawMachineAssembler::Return(raw, RawMachineAssembler::Int32Constant(raw, seed));
-                wrapper = DirectHandle_Code::new_Code(CompileGraph(
+                DirectHandle_Code::new_Code(CompileGraph(
                     isolate,
                     c"Compute-wrapper".as_ptr(),
                     cdesc,
                     graph,
                     RawMachineAssembler::ExportForTest(raw),
-                ));
-            }
+                ))
+            };
             rt::local!(runnable, CodeRunner_i32);
             CodeRunner_i32::ctor(runnable, isolate, wrapper, &raw mut (*csig).base.base);
             // Run the code, checking it against the reference.
@@ -1723,8 +1711,7 @@ pub unsafe fn CopyTwentyInt32(isolate: *mut Isolate, desc: *mut CallDescriptor) 
     rt::local!(input, [i32; 20]);
     rt::local!(output, [i32; 20]);
     let _scope = rt::scoped(HandleScope::new(isolate));
-    let mut inner = Handle_Code::new();
-    {
+    let inner: Handle_Code = {
         // Writes all parameters into the output buffer.
         rt::local!(zone, Zone);
         Zone::ctor(zone, Isolate::allocator(isolate), c"CopyTwentyInt32".as_ptr());
@@ -1754,13 +1741,11 @@ pub unsafe fn CopyTwentyInt32(isolate: *mut Isolate, desc: *mut CallDescriptor) 
             );
         }
         RawMachineAssembler::Return(raw, RawMachineAssembler::Int32Constant(raw, 42));
-        inner =
-            CompileGraph(isolate, c"CopyTwentyInt32".as_ptr(), desc, graph, RawMachineAssembler::ExportForTest(raw));
-    }
+        CompileGraph(isolate, c"CopyTwentyInt32".as_ptr(), desc, graph, RawMachineAssembler::ExportForTest(raw))
+    };
     rt::local!(csig, CSignatureOf_i32);
     CSignatureOf_i32::ctor(csig);
-    let mut wrapper = DirectHandle_Code::new();
-    {
+    let wrapper: DirectHandle_Code = {
         // Loads parameters from the input buffer and calls the above code.
         rt::local!(zone, Zone);
         Zone::ctor(zone, Isolate::allocator(isolate), c"CopyTwentyInt32".as_ptr());
@@ -1803,14 +1788,14 @@ pub unsafe fn CopyTwentyInt32(isolate: *mut Isolate, desc: *mut CallDescriptor) 
         }
         let call = RawMachineAssembler::CallN(raw, desc, input_count, inputs);
         RawMachineAssembler::Return(raw, call);
-        wrapper = DirectHandle_Code::new_Code(CompileGraph(
+        DirectHandle_Code::new_Code(CompileGraph(
             isolate,
             c"CopyTwentyInt32-wrapper".as_ptr(),
             cdesc,
             graph,
             RawMachineAssembler::ExportForTest(raw),
-        ));
-    }
+        ))
+    };
     rt::local!(runnable, CodeRunner_i32);
     CodeRunner_i32::ctor(runnable, isolate, wrapper, &raw mut (*csig).base.base);
     // Run the code, checking it correctly implements the memcpy.
@@ -2765,10 +2750,10 @@ pub unsafe fn Test_Int32_Select_6(isolate: *mut Isolate) {
 }
 
 pub unsafe fn Build_Select_With_Call_f64_0(desc: *mut CallDescriptor, raw: *mut RawMachineAssembler) {
-    let mut inner = Handle_Code::new();
     let num_params = ParamCount(desc);
     let _cmp = CmpLEImpl_i32_i32(num_params, kMaxParamCount);
     rt::check!(_cmp, V8_Fatal, c"num_params <= kMaxParamCount");
+    let inner: Handle_Code;
     {
         let isolate = RawMachineAssembler::isolate(raw);
         // Build the actual select.
@@ -2815,10 +2800,10 @@ pub unsafe fn Build_Select_With_Call_f64_0(desc: *mut CallDescriptor, raw: *mut 
 }
 
 pub unsafe fn Build_Select_With_Call_f64_1(desc: *mut CallDescriptor, raw: *mut RawMachineAssembler) {
-    let mut inner = Handle_Code::new();
     let num_params = ParamCount(desc);
     let _cmp = CmpLEImpl_i32_i32(num_params, kMaxParamCount);
     rt::check!(_cmp, V8_Fatal, c"num_params <= kMaxParamCount");
+    let inner: Handle_Code;
     {
         let isolate = RawMachineAssembler::isolate(raw);
         // Build the actual select.
@@ -2906,8 +2891,7 @@ pub unsafe fn MixedParamTest(isolate: *mut Isolate, start: i32) {
         }
         let sig = SignatureBuilder_MachineSignature_MachineType::Get(&raw const builder);
         let desc = RegisterConfig::Create(&raw mut config, zone, sig);
-        let mut select = Handle_Code::new();
-        {
+        let select: Handle_Code = {
             // build the select.
             rt::local!(select_zone, Zone);
             Zone::ctor(select_zone, allocator, c"MixedParamTest".as_ptr());
@@ -2925,17 +2909,17 @@ pub unsafe fn MixedParamTest(isolate: *mut Isolate, start: i32) {
                 MachineOperatorBuilder_AlignmentRequirements::FullUnalignedAccessSupport(),
             );
             RawMachineAssembler::Return(raw, RawMachineAssembler::Parameter(raw, which as usize));
-            select = CompileGraph(isolate, c"Compute".as_ptr(), desc, graph, RawMachineAssembler::ExportForTest(raw));
-        }
+            CompileGraph(isolate, c"Compute".as_ptr(), desc, graph, RawMachineAssembler::ExportForTest(raw))
+        };
         {
             // call the select.
-            let mut wrapper = DirectHandle_Code::new();
-            let mut expected_ret: i32 = 0;
             rt::local!(bytes, [i8; 8]);
             rt::local!(output, rt::Align8<[i8; 8]>);
             let mut expected_size: i32 = 0;
             rt::local!(csig, CSignatureOf_i32);
             CSignatureOf_i32::ctor(csig);
+            let wrapper: DirectHandle_Code;
+            let expected_ret: i32;
             {
                 // Wrap the select code with a callable function that passes constants.
                 rt::local!(wrap_zone, Zone);
@@ -3012,7 +2996,7 @@ pub unsafe fn MixedParamTest(isolate: *mut Isolate, start: i32) {
                     constant = AddWithWraparound_isize(constant, kIncrement);
                 }
                 let call = RawMachineAssembler::CallN(raw, desc, input_count, inputs);
-                let store = RawMachineAssembler::StoreToPointer(
+                RawMachineAssembler::StoreToPointer(
                     raw,
                     &raw mut (*output).0 as *mut rt::c_void,
                     MachineSignature::GetReturn(sig, 0).representation(),
@@ -3104,7 +3088,6 @@ pub unsafe fn TestStackSlot_f64(isolate: *mut Isolate, slot_type: MachineType, e
     let desc = RegisterConfig::Create(&raw mut config, zone, sig);
     // Create inner function g. g has lots of parameters so that they are passed
     // over the stack.
-    let mut inner = Handle_Code::new();
     rt::local!(graph, TFGraph);
     TFGraph::ctor(graph, zone);
     rt::local!(g, RawMachineAssembler);
@@ -3125,7 +3108,8 @@ pub unsafe fn TestStackSlot_f64(isolate: *mut Isolate, slot_type: MachineType, e
         kNoWriteBarrier,
     );
     RawMachineAssembler::Return(g, RawMachineAssembler::Parameter(g, 9));
-    inner = CompileGraph(isolate, c"Compute".as_ptr(), desc, graph, RawMachineAssembler::ExportForTest(g));
+    let inner: Handle_Code =
+        CompileGraph(isolate, c"Compute".as_ptr(), desc, graph, RawMachineAssembler::ExportForTest(g));
     // Create function f with a stack slot which calls the inner function g.
     rt::local!(f, BufferedRawMachineAssemblerTester_f64);
     BufferedRawMachineAssemblerTester_f64::ctor_MachineType(f, isolate, zone, slot_type);
@@ -3215,7 +3199,6 @@ pub unsafe fn TestStackSlot_f32(isolate: *mut Isolate, slot_type: MachineType, e
     let desc = RegisterConfig::Create(&raw mut config, zone, sig);
     // Create inner function g. g has lots of parameters so that they are passed
     // over the stack.
-    let mut inner = Handle_Code::new();
     rt::local!(graph, TFGraph);
     TFGraph::ctor(graph, zone);
     rt::local!(g, RawMachineAssembler);
@@ -3236,7 +3219,8 @@ pub unsafe fn TestStackSlot_f32(isolate: *mut Isolate, slot_type: MachineType, e
         kNoWriteBarrier,
     );
     RawMachineAssembler::Return(g, RawMachineAssembler::Parameter(g, 9));
-    inner = CompileGraph(isolate, c"Compute".as_ptr(), desc, graph, RawMachineAssembler::ExportForTest(g));
+    let inner: Handle_Code =
+        CompileGraph(isolate, c"Compute".as_ptr(), desc, graph, RawMachineAssembler::ExportForTest(g));
     // Create function f with a stack slot which calls the inner function g.
     rt::local!(f, BufferedRawMachineAssemblerTester_f32);
     BufferedRawMachineAssemblerTester_f32::ctor_MachineType(f, isolate, zone, slot_type);
@@ -3326,7 +3310,6 @@ pub unsafe fn TestStackSlot_i32(isolate: *mut Isolate, slot_type: MachineType, e
     let desc = RegisterConfig::Create(&raw mut config, zone, sig);
     // Create inner function g. g has lots of parameters so that they are passed
     // over the stack.
-    let mut inner = Handle_Code::new();
     rt::local!(graph, TFGraph);
     TFGraph::ctor(graph, zone);
     rt::local!(g, RawMachineAssembler);
@@ -3347,7 +3330,8 @@ pub unsafe fn TestStackSlot_i32(isolate: *mut Isolate, slot_type: MachineType, e
         kNoWriteBarrier,
     );
     RawMachineAssembler::Return(g, RawMachineAssembler::Parameter(g, 9));
-    inner = CompileGraph(isolate, c"Compute".as_ptr(), desc, graph, RawMachineAssembler::ExportForTest(g));
+    let inner: Handle_Code =
+        CompileGraph(isolate, c"Compute".as_ptr(), desc, graph, RawMachineAssembler::ExportForTest(g));
     // Create function f with a stack slot which calls the inner function g.
     rt::local!(f, BufferedRawMachineAssemblerTester_i32);
     BufferedRawMachineAssemblerTester_i32::ctor_MachineType(f, isolate, zone, slot_type);
@@ -3437,7 +3421,6 @@ pub unsafe fn TestStackSlot_isize(isolate: *mut Isolate, slot_type: MachineType,
     let desc = RegisterConfig::Create(&raw mut config, zone, sig);
     // Create inner function g. g has lots of parameters so that they are passed
     // over the stack.
-    let mut inner = Handle_Code::new();
     rt::local!(graph, TFGraph);
     TFGraph::ctor(graph, zone);
     rt::local!(g, RawMachineAssembler);
@@ -3458,7 +3441,8 @@ pub unsafe fn TestStackSlot_isize(isolate: *mut Isolate, slot_type: MachineType,
         kNoWriteBarrier,
     );
     RawMachineAssembler::Return(g, RawMachineAssembler::Parameter(g, 9));
-    inner = CompileGraph(isolate, c"Compute".as_ptr(), desc, graph, RawMachineAssembler::ExportForTest(g));
+    let inner: Handle_Code =
+        CompileGraph(isolate, c"Compute".as_ptr(), desc, graph, RawMachineAssembler::ExportForTest(g));
     // Create function f with a stack slot which calls the inner function g.
     rt::local!(f, BufferedRawMachineAssemblerTester_isize);
     BufferedRawMachineAssemblerTester_isize::ctor_MachineType(f, isolate, zone, slot_type);

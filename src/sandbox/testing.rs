@@ -89,7 +89,7 @@ pub unsafe fn ThrowTypeError(isolate: *mut Isolate, message: string_view) {
 pub unsafe fn PrintToStderr(output: *const i8) {
     // NOTE: This code MUST be async-signal safe.
     // NO malloc or stdio is allowed here.
-    let return_val = write(2, output as *const rt::c_void, rt::strlen(output));
+    write(2, output as *const rt::c_void, rt::strlen(output));
 }
 
 pub unsafe fn GetAccessType(context: *mut rt::c_void) -> SandboxTesting_MemoryAccessType {
@@ -1748,8 +1748,8 @@ impl SandboxTesting {
                         },
                     ),
                     c"\". If needed, add it in SandboxTesting::GetFieldOffsetMap".as_ptr(),
-                )
-            };
+                );
+            }
             ThrowTypeError(isolate_for_errors, ostringstream::view(error));
             return optional_i32::__Cr_new_nullopt_t_c84d6(nullopt);
         }
@@ -1776,8 +1776,8 @@ impl SandboxTesting {
                         },
                     ),
                     c". If needed, add it in SandboxTesting::GetFieldOffsetMap".as_ptr(),
-                )
-            };
+                );
+            }
             ThrowTypeError(isolate_for_errors, ostringstream::view(error));
             return optional_i32::__Cr_new_nullopt_t_c84d6(nullopt);
         }

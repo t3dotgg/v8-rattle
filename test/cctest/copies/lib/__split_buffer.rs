@@ -1690,9 +1690,8 @@ impl __split_buffer_b938 {
         __new_last: *mut *const RegisterThreadedTest,
         p2: false_type,
     ) {
-        let mut end = __split_buffer_size_layout_8108::end(this as *mut __split_buffer_size_layout_8108);
         // Updating begin at every iteration is unnecessary because destruction can't throw.
-        end = __new_last;
+        let end: *mut *const RegisterThreadedTest = __new_last;
         __split_buffer_size_layout_8108::__set_sentinel(this as *mut __split_buffer_size_layout_8108, end);
     }
 }
@@ -1744,9 +1743,8 @@ impl __split_buffer_4450 {
         __new_last: *mut DirectHandleUnchecked_FixedArray,
         p2: false_type,
     ) {
-        let mut end = __split_buffer_size_layout_0711::end(this as *mut __split_buffer_size_layout_0711);
         // Updating begin at every iteration is unnecessary because destruction can't throw.
-        end = __new_last;
+        let end: *mut DirectHandleUnchecked_FixedArray = __new_last;
         __split_buffer_size_layout_0711::__set_sentinel(this as *mut __split_buffer_size_layout_0711, end);
     }
 }
@@ -1758,9 +1756,8 @@ impl __split_buffer_fa51 {
         __new_last: *mut LocalUnchecked_Object,
         p2: false_type,
     ) {
-        let mut end = __split_buffer_size_layout_aca2::end(this as *mut __split_buffer_size_layout_aca2);
         // Updating begin at every iteration is unnecessary because destruction can't throw.
-        end = __new_last;
+        let end: *mut LocalUnchecked_Object = __new_last;
         __split_buffer_size_layout_aca2::__set_sentinel(this as *mut __split_buffer_size_layout_aca2, end);
     }
 }
@@ -1788,9 +1785,8 @@ impl __split_buffer_SymbolVectorElem_bf79 {
 impl __split_buffer_fd9b {
     #[inline]
     pub unsafe fn __destruct_at_end_false_type(this: *mut Self, __new_last: *mut *mut JoinableThread, p2: false_type) {
-        let mut end = __split_buffer_size_layout_0c3b::end(this as *mut __split_buffer_size_layout_0c3b);
         // Updating begin at every iteration is unnecessary because destruction can't throw.
-        end = __new_last;
+        let end: *mut *mut JoinableThread = __new_last;
         __split_buffer_size_layout_0c3b::__set_sentinel(this as *mut __split_buffer_size_layout_0c3b, end);
     }
 }
@@ -1798,9 +1794,8 @@ impl __split_buffer_fd9b {
 impl __split_buffer_ContextId_9cb7 {
     #[inline]
     pub unsafe fn __destruct_at_end_false_type(this: *mut Self, __new_last: *mut Recorder_ContextId, p2: false_type) {
-        let mut end = __split_buffer_size_layout_4536::end(this as *mut __split_buffer_size_layout_4536);
         // Updating begin at every iteration is unnecessary because destruction can't throw.
-        end = __new_last;
+        let end: *mut Recorder_ContextId = __new_last;
         __split_buffer_size_layout_4536::__set_sentinel(this as *mut __split_buffer_size_layout_4536, end);
     }
 }

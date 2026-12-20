@@ -108,8 +108,8 @@ impl Collector_i8 {
     // Creates a new current chunk, and stores the old chunk in the chunks_ list.
     #[inline]
     pub unsafe fn Grow(this: *mut Self, min_capacity: i32) {
-        let mut new_capacity: i32 = 0;
         let current_length = UniqueArray_i8::size(&raw const (*this).current_chunk_) as i32;
+        let mut new_capacity: i32;
         if current_length < Self::kMinCapacity {
             // The collector started out as empty.
             new_capacity = min_capacity.wrapping_mul(2);

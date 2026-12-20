@@ -941,11 +941,10 @@ impl WasmGCLowering {
             input,
         );
         // Check if value is -0.
-        let mut is_minus_zero: *mut Node = std::ptr::null_mut::<Node>();
-        if MachineOperatorBuilder::Is64(MachineGraph::machine((*this).mcgraph_)) {
+        let is_minus_zero: *mut Node = if MachineOperatorBuilder::Is64(MachineGraph::machine((*this).mcgraph_)) {
             let minus_zero = GraphAssembler::Int64Constant(&raw mut (*this).gasm_.base, bit_cast_isize_f64(&-0.0));
             let float_bits = GraphAssembler::BitcastFloat64ToInt64(&raw mut (*this).gasm_.base, float_value);
-            is_minus_zero = GraphAssembler::Word64Equal(&raw mut (*this).gasm_.base, float_bits, minus_zero);
+            GraphAssembler::Word64Equal(&raw mut (*this).gasm_.base, float_bits, minus_zero)
         } else {
             let kMinusZeroLoBits: i32 = 0;
             let kMinusZeroHiBits: i32 = 1 << 31;
@@ -984,8 +983,8 @@ impl WasmGCLowering {
                 ),
             );
             GraphAssembler::Bind_1(&raw mut (*this).gasm_.base, &raw mut done);
-            is_minus_zero = GraphAssemblerLabel_1::PhiAt(&raw mut done, 0);
-        }
+            GraphAssemblerLabel_1::PhiAt(&raw mut done, 0)
+        };
         GraphAssembler::GotoIf_Node_ptr(&raw mut (*this).gasm_.base, is_minus_zero, &raw mut end_label, input);
         // Check if value is integral.
         let int_value = GraphAssembler::ChangeFloat64ToInt32(&raw mut (*this).gasm_.base, float_value);

@@ -1344,7 +1344,6 @@ impl ProxyGetPropertyFastPathAssembler {
             miss,
             goto_hint::kNone,
         );
-        let mut target_check_map = TNode_Map::new();
         let maybe_target_check_map =
             AccessorAssembler::LoadHandlerDataField(accessors, handler, LoadHandler::kProxyTargetMapDataIndex);
         CodeAssembler::GotoIf(
@@ -1356,7 +1355,7 @@ impl ProxyGetPropertyFastPathAssembler {
             miss,
             goto_hint::kNone,
         );
-        target_check_map =
+        let target_check_map: TNode_Map =
             CodeAssembler_CheckedNode_HeapObject_1::to_TNode_Map_Map(&mut CodeAssembler::Cast_HeapObject(
                 &raw mut (*this).base.base.base_CodeAssembler,
                 CodeStubAssembler::GetHeapObjectAssumeWeak(&raw mut (*this).base.base, maybe_target_check_map),
@@ -1385,7 +1384,6 @@ impl ProxyGetPropertyFastPathAssembler {
                 ),
                 rt::EMPTY.as_ptr(),
             ));
-        let mut trap = TNode_Object::new();
         let maybe_load_ic_map = CodeStubAssembler::LoadMaybeWeakObjectField(
             &raw mut (*this).base.base,
             TNode_HeapObject::new_DataHandler(handler),
@@ -1477,7 +1475,8 @@ impl ProxyGetPropertyFastPathAssembler {
             miss,
             goto_hint::kNone,
         );
-        trap = CodeStubAssembler::LoadObjectField_TNode_IntPtrT(&raw mut (*this).base.base, property_storage, offset);
+        let trap: TNode_Object =
+            CodeStubAssembler::LoadObjectField_TNode_IntPtrT(&raw mut (*this).base.base, property_storage, offset);
         // CallIC
         {
             let maybe_call_ic_target = CodeStubAssembler::LoadMaybeWeakObjectField(

@@ -304,8 +304,8 @@ pub unsafe fn FailFromInternalError(fd: i32) {
             op_shl_i8_char_traits_i8_allocator_i8(GTestLog::GetStream(t_1.live()), {
                 Message::GetString(t_2.p(), error);
                 t_2.live()
-            })
-        };
+            });
+        }
     } else {
         let last_error = *__errno_location();
         {
@@ -335,8 +335,8 @@ pub unsafe fn FailFromInternalError(fd: i32) {
                     last_error,
                 ),
                 c"]".as_ptr(),
-            )
-        };
+            );
+        }
     }
 }
 
@@ -587,28 +587,26 @@ impl DeathTestImpl {
                     FailFromInternalError(Self::read_fd(this));
                 }
                 _ => {
-                    {
-                        rt::temp!(t_1, GTestLog);
-                        GTestLog::ctor(
-                            t_1.p(),
-                            GTEST_FATAL,
-                            c"../../third_party/googletest/src/googletest/src/gtest-death-test.cc".as_ptr(),
-                            499,
-                        );
-                        op_shl_char_traits_i8_i8_ptr(
-                            ostream::op_shl_u32(
+                    rt::temp!(t_1, GTestLog);
+                    GTestLog::ctor(
+                        t_1.p(),
+                        GTEST_FATAL,
+                        c"../../third_party/googletest/src/googletest/src/gtest-death-test.cc".as_ptr(),
+                        499,
+                    );
+                    op_shl_char_traits_i8_i8_ptr(
+                        ostream::op_shl_u32(
+                            op_shl_char_traits_i8_i8_ptr(
                                 op_shl_char_traits_i8_i8_ptr(
-                                    op_shl_char_traits_i8_i8_ptr(
-                                        GTestLog::GetStream(t_1.live()),
-                                        c"Death test child process reported ".as_ptr(),
-                                    ),
-                                    c"unexpected status byte (".as_ptr(),
+                                    GTestLog::GetStream(t_1.live()),
+                                    c"Death test child process reported ".as_ptr(),
                                 ),
-                                flag as u32,
+                                c"unexpected status byte (".as_ptr(),
                             ),
-                            c")".as_ptr(),
-                        )
-                    };
+                            flag as u32,
+                        ),
+                        c")".as_ptr(),
+                    );
                 }
             }
         } else {
@@ -630,8 +628,8 @@ impl DeathTestImpl {
                         GetLastErrnoDescription(t_3.p());
                         t_3.live()
                     },
-                )
-            };
+                );
+            }
         }
         loop {
             let mut gtest_retval: i32 = 0;
@@ -815,15 +813,15 @@ pub unsafe fn FormatDeathTestOutput(ret: *mut string, output: *const string) {
             {
                 rt::temp!(t_1, string);
                 string::substr(t_1.p(), output, at, usize::MAX);
-                string::op_add_assign_string_ref(ret, t_1.live())
-            };
+                string::op_add_assign_string_ref(ret, t_1.live());
+            }
             break;
         }
         {
             rt::temp!(t_2, string);
             string::substr(t_2.p(), output, at, line_end.wrapping_add(1).wrapping_sub(at));
-            string::op_add_assign_string_ref(ret, t_2.live())
-        };
+            string::op_add_assign_string_ref(ret, t_2.live());
+        }
         at = line_end.wrapping_add(1);
     }
     _ret.forget();
@@ -874,58 +872,52 @@ impl DeathTestImpl {
         );
         match Self::outcome(this) {
             LIVED => {
-                {
-                    rt::temp!(t_2, string);
-                    Message::op_shl_string(
-                        Message::testing_op_shl_i8_array_i8_array_ref_132_84aa3(
-                            Message::testing_op_shl_i8_array_i8_array_ref_132_a256a(
-                                buffer,
-                                c"    Result: failed to die.\n".as_ptr() as *const [i8; 28],
-                            ),
-                            c" Error msg:\n".as_ptr() as *const [i8; 13],
+                rt::temp!(t_2, string);
+                Message::op_shl_string(
+                    Message::testing_op_shl_i8_array_i8_array_ref_132_84aa3(
+                        Message::testing_op_shl_i8_array_i8_array_ref_132_a256a(
+                            buffer,
+                            c"    Result: failed to die.\n".as_ptr() as *const [i8; 28],
                         ),
-                        {
-                            FormatDeathTestOutput(t_2.p(), error_message);
-                            t_2.live()
-                        },
-                    )
-                };
+                        c" Error msg:\n".as_ptr() as *const [i8; 13],
+                    ),
+                    {
+                        FormatDeathTestOutput(t_2.p(), error_message);
+                        t_2.live()
+                    },
+                );
             }
             THREW => {
-                {
-                    rt::temp!(t_3, string);
-                    Message::op_shl_string(
-                        Message::testing_op_shl_i8_array_i8_array_ref_132_84aa3(
-                            Message::testing_op_shl_i8_array_i8_array_ref_132_3f588(
-                                buffer,
-                                c"    Result: threw an exception.\n".as_ptr() as *const [i8; 33],
-                            ),
-                            c" Error msg:\n".as_ptr() as *const [i8; 13],
+                rt::temp!(t_3, string);
+                Message::op_shl_string(
+                    Message::testing_op_shl_i8_array_i8_array_ref_132_84aa3(
+                        Message::testing_op_shl_i8_array_i8_array_ref_132_3f588(
+                            buffer,
+                            c"    Result: threw an exception.\n".as_ptr() as *const [i8; 33],
                         ),
-                        {
-                            FormatDeathTestOutput(t_3.p(), error_message);
-                            t_3.live()
-                        },
-                    )
-                };
+                        c" Error msg:\n".as_ptr() as *const [i8; 13],
+                    ),
+                    {
+                        FormatDeathTestOutput(t_3.p(), error_message);
+                        t_3.live()
+                    },
+                );
             }
             RETURNED => {
-                {
-                    rt::temp!(t_4, string);
-                    Message::op_shl_string(
-                        Message::testing_op_shl_i8_array_i8_array_ref_132_84aa3(
-                            Message::testing_op_shl_i8_array_i8_array_ref_132_7f9db(
-                                buffer,
-                                c"    Result: illegal return in test statement.\n".as_ptr() as *const [i8; 47],
-                            ),
-                            c" Error msg:\n".as_ptr() as *const [i8; 13],
+                rt::temp!(t_4, string);
+                Message::op_shl_string(
+                    Message::testing_op_shl_i8_array_i8_array_ref_132_84aa3(
+                        Message::testing_op_shl_i8_array_i8_array_ref_132_7f9db(
+                            buffer,
+                            c"    Result: illegal return in test statement.\n".as_ptr() as *const [i8; 47],
                         ),
-                        {
-                            FormatDeathTestOutput(t_4.p(), error_message);
-                            t_4.live()
-                        },
-                    )
-                };
+                        c" Error msg:\n".as_ptr() as *const [i8; 13],
+                    ),
+                    {
+                        FormatDeathTestOutput(t_4.p(), error_message);
+                        t_4.live()
+                    },
+                );
             }
             DIED => {
                 if status_ok {
@@ -964,8 +956,8 @@ impl DeathTestImpl {
                                     FormatDeathTestOutput(t_6.p(), error_message);
                                     t_6.live()
                                 },
-                            )
-                        };
+                            );
+                        }
                     }
                 } else {
                     {
@@ -996,24 +988,22 @@ impl DeathTestImpl {
                                 FormatDeathTestOutput(t_8.p(), error_message);
                                 t_8.live()
                             },
-                        )
-                    };
+                        );
+                    }
                 }
             }
             _ => {
-                {
-                    rt::temp!(t_9, GTestLog);
-                    GTestLog::ctor(
-                        t_9.p(),
-                        GTEST_FATAL,
-                        c"../../third_party/googletest/src/googletest/src/gtest-death-test.cc".as_ptr(),
-                        622,
-                    );
-                    op_shl_char_traits_i8_i8_ptr(
-                        GTestLog::GetStream(t_9.live()),
-                        c"DeathTest::Passed somehow called before conclusion of test".as_ptr(),
-                    )
-                };
+                rt::temp!(t_9, GTestLog);
+                GTestLog::ctor(
+                    t_9.p(),
+                    GTEST_FATAL,
+                    c"../../third_party/googletest/src/googletest/src/gtest-death-test.cc".as_ptr(),
+                    622,
+                );
+                op_shl_char_traits_i8_i8_ptr(
+                    GTestLog::GetStream(t_9.live()),
+                    c"DeathTest::Passed somehow called before conclusion of test".as_ptr(),
+                );
             }
         }
         {
@@ -1265,8 +1255,8 @@ impl NoExecDeathTest {
                 op_shl_i8_char_traits_i8_allocator_i8(GTestLog::GetStream(t_1.live()), {
                     DeathTestThreadWarning(t_2.p(), thread_count);
                     t_2.live()
-                })
-            };
+                });
+            }
         }
         let mut pipe_fd = rt::room!([i32; 2]);
         loop {

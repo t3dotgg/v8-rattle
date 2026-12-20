@@ -164,13 +164,13 @@ macro_rules! check {
     };
     ($condition:expr, $fatal:path, $text:literal) => {
         match $condition {
-            false => $fatal(c"Check failed: %s.".as_ptr(), $crate::va![$text.as_ptr()]),
+            false => $fatal(c"Check failed: %s.".as_ptr().into(), $crate::va![$text.as_ptr()]),
             true => {}
         }
     };
     ($condition:expr, $fatal:path, $file:literal, $line:literal, $text:literal) => {
         match $condition {
-            false => $fatal($file.as_ptr(), $line, c"Check failed: %s.".as_ptr(), $crate::va![$text.as_ptr()]),
+            false => $fatal($file.as_ptr().into(), $line, c"Check failed: %s.".as_ptr().into(), $crate::va![$text.as_ptr()]),
             true => {}
         }
     };
@@ -179,8 +179,8 @@ macro_rules! check {
 /// V8's `UNREACHABLE()`: `rt::fatal!(V8_Fatal, c"unreachable code");`, and `FATAL("..")` with nothing but a text.
 #[macro_export]
 macro_rules! fatal {
-    ($fatal:path, $text:literal) => { $fatal($text.as_ptr(), $crate::va!()) };
-    ($fatal:path, $file:literal, $line:literal, $text:literal) => { $fatal($file.as_ptr(), $line, $text.as_ptr(), $crate::va!()) };
+    ($fatal:path, $text:literal) => { $fatal($text.as_ptr().into(), $crate::va!()) };
+    ($fatal:path, $file:literal, $line:literal, $text:literal) => { $fatal($file.as_ptr().into(), $line, $text.as_ptr().into(), $crate::va!()) };
 }
 
 /// `DCHECK(a)`, with `V8_Dcheck`. A program may have put a handler of its own behind it, which returns.
@@ -188,12 +188,12 @@ macro_rules! fatal {
 macro_rules! dcheck {
     ($condition:expr, $failed:path, $text:literal) => {
         if !$condition {
-            $failed($text.as_ptr());
+            $failed($text.as_ptr().into());
         }
     };
     ($condition:expr, $failed:path, $file:literal, $line:literal, $text:literal) => {
         if !$condition {
-            $failed($file.as_ptr(), $line, $text.as_ptr());
+            $failed($file.as_ptr().into(), $line, $text.as_ptr().into());
         }
     };
 }

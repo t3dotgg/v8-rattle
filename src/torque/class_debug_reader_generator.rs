@@ -299,8 +299,8 @@ impl DebugFieldType {
                             c">".as_ptr(),
                         );
                         t_2.live()
-                    })
-                };
+                    });
+                }
             }
             _result.forget();
             return;
@@ -402,8 +402,8 @@ impl DebugFieldType {
                         t_1.live()
                     },
                     (*this).pos_,
-                )
-            };
+                );
+            }
             return 0;
         }
         *get_0_usize_string(optional_tuple_usize_string::__Cr_op_deref_e1566(opt_size))
@@ -605,8 +605,8 @@ pub unsafe fn GenerateFieldValueAccessor(
                 t_3.live()
             }),
             c" value{};\n".as_ptr(),
-        )
-    };
+        );
+    }
     op_shl_char_traits_i8_i8_ptr(
         op_shl_i8_char_traits_i8_allocator_i8(
             op_shl_char_traits_i8_i8_ptr(
@@ -777,8 +777,8 @@ pub unsafe fn GenerateGetPropsChunkForField(
                         struct_field.shift_bits,
                     ),
                     c"));\n".as_ptr(),
-                )
-            };
+                );
+            }
         }
         ValueTypeFieldIterator::op_inc(&raw mut begin_1);
     }
@@ -799,8 +799,8 @@ pub unsafe fn GenerateGetPropsChunkForField(
                 c")".as_ptr(),
             );
             t_2.live()
-        })
-    };
+        });
+    }
     // The number of values and property kind for non-indexed properties:
     rt::local!(count_value, string);
     string::ctor_0(count_value, c"1".as_ptr(), rt::zeroed!(allocator_i8));
@@ -841,8 +841,8 @@ pub unsafe fn GenerateGetPropsChunkForField(
                     },
                 ),
                 c"(accessor, address_);\n".as_ptr(),
-            )
-        };
+            );
+        }
         let mut validity = rt::room!(string);
         op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3690(
             &raw mut validity,
@@ -870,15 +870,15 @@ pub unsafe fn GenerateGetPropsChunkForField(
                     c")".as_ptr(),
                 );
                 t_5.live()
-            })
-        };
+            });
+        }
         {
             rt::temp!(t_7, string);
             op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_i8_char_traits_i8_allocator_i8(op_shl_char_traits_i8_i8_ptr(op_shl_i8_char_traits_i8_allocator_i8(op_shl_char_traits_i8_i8_ptr(ostream::op_shl_usize(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_i8_char_traits_i8_allocator_i8(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_i8_char_traits_i8_allocator_i8(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_i8_char_traits_i8_allocator_i8(op_shl_char_traits_i8_i8_ptr(op_shl_i8_char_traits_i8_allocator_i8(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_i8_char_traits_i8_allocator_i8(op_shl_char_traits_i8_i8_ptr(get_props_impl, c"  if (".as_ptr()), &raw const validity), c" == d::MemoryAccessResult::kOk) {\n".as_ptr()), c"    result.push_back(std::make_unique<ObjectProperty>(\"".as_ptr()), &raw const (*field).name_and_type.name), c"\", ".as_ptr()), {
                 rt::ok!(DebugFieldType::GetTypeString(t_7.p(), debug_field_type, kAsStoredInHeap));
                 t_7.live()
-            }), c", ".as_ptr()), c"address_ - i::kHeapObjectTag + std::get<1>(".as_ptr()), &raw const value), c"), ".as_ptr()), c"std::get<2>(".as_ptr()), &raw const value), c")".as_ptr()), c", ".as_ptr()), rt::ok!(DebugFieldType::GetSize(debug_field_type))), c", ".as_ptr()), &raw const struct_field_list), c", ".as_ptr()), property_kind), c"));\n".as_ptr()), c"  }\n".as_ptr())
-        };
+            }), c", ".as_ptr()), c"address_ - i::kHeapObjectTag + std::get<1>(".as_ptr()), &raw const value), c"), ".as_ptr()), c"std::get<2>(".as_ptr()), &raw const value), c")".as_ptr()), c", ".as_ptr()), rt::ok!(DebugFieldType::GetSize(debug_field_type))), c", ".as_ptr()), &raw const struct_field_list), c", ".as_ptr()), property_kind), c"));\n".as_ptr()), c"  }\n".as_ptr());
+        }
         return;
     }
     {
@@ -890,8 +890,8 @@ pub unsafe fn GenerateGetPropsChunkForField(
         }), c", ".as_ptr()), {
             DebugFieldType::GetAddressGetter(t_9.p(), debug_field_type);
             t_9.live()
-        }), c"(), ".as_ptr()), count_value), c", ".as_ptr()), rt::ok!(DebugFieldType::GetSize(debug_field_type))), c", ".as_ptr()), &raw const struct_field_list), c", ".as_ptr()), property_kind), c"));\n".as_ptr())
-    };
+        }), c"(), ".as_ptr()), count_value), c", ".as_ptr()), rt::ok!(DebugFieldType::GetSize(debug_field_type))), c", ".as_ptr()), &raw const struct_field_list), c", ".as_ptr()), property_kind), c"));\n".as_ptr());
+    }
 }
 
 // For any Torque-defined class Foo, this function generates a class TqFoo which
@@ -1101,8 +1101,8 @@ pub unsafe fn GenerateClassDebugReader(
         op_shl_i8_char_traits_i8_allocator_i8(cc_contents, {
             stringstream::str__const(t_2.p(), get_props_impl);
             t_2.live()
-        })
-    };
+        });
+    }
     op_shl_char_traits_i8_i8_ptr(cc_contents, c"  return result;\n".as_ptr());
     op_shl_char_traits_i8_i8_ptr(cc_contents, c"}\n".as_ptr());
 }
@@ -1172,8 +1172,8 @@ impl ImplementationVisitor {
                                 },
                             ),
                             c"\n".as_ptr(),
-                        )
-                    };
+                        );
+                    }
                 }
                 __tree_const_iterator_CppInclude_d6fb::op_inc(&raw mut begin_1);
             }
@@ -1295,8 +1295,8 @@ impl ImplementationVisitor {
                 op_shl_i8_char_traits_i8_allocator_i8((h_contents as *mut u8).add(16) as *mut ostream, {
                     stringstream::str__const(t_7.p(), visitor);
                     t_7.live()
-                })
-            };
+                });
+            }
         }
         {
             rt::temp!(t_10, string);

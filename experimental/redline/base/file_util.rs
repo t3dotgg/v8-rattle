@@ -26,8 +26,8 @@ pub unsafe fn ReadFileToString(path: *const string, contents: *mut string, error
                 c"Cannot open %s: %s".as_ptr(),
                 rt::va!(string::c_str(path), strerror(*__errno_location())),
             );
-            string::__Cr_op_assign_string_ref_7549b(error, t_1.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(error, t_1.live());
+        }
         return false;
     }
     string::clear(contents);
@@ -50,8 +50,8 @@ pub unsafe fn ReadFileToString(path: *const string, contents: *mut string, error
                 c"Error reading %s: %s".as_ptr(),
                 rt::va!(string::c_str(path), strerror(*__errno_location())),
             );
-            string::__Cr_op_assign_string_ref_7549b(error, t_2.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(error, t_2.live());
+        }
     }
     fclose(file);
     ok
@@ -67,8 +67,8 @@ pub unsafe fn WriteStringToFile(path: *const string, contents: string_view, erro
                 c"Cannot create %s: %s".as_ptr(),
                 rt::va!(string::c_str(path), strerror(*__errno_location())),
             );
-            string::__Cr_op_assign_string_ref_7549b(error, t_1.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(error, t_1.live());
+        }
         return false;
     }
     let mut ok: bool =
@@ -85,8 +85,8 @@ pub unsafe fn WriteStringToFile(path: *const string, contents: string_view, erro
                 c"Error writing %s: %s".as_ptr(),
                 rt::va!(string::c_str(path), strerror(*__errno_location())),
             );
-            string::__Cr_op_assign_string_ref_7549b(error, t_2.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(error, t_2.live());
+        }
     }
     ok
 }
@@ -107,8 +107,8 @@ pub unsafe fn MakeDirectories(path: *const string, error: *mut string) -> bool {
         {
             rt::temp!(t_1, string);
             string::substr(t_1.p(), path, 0, end);
-            string::__Cr_op_assign_string_ref_7549b(current, t_1.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(current, t_1.live());
+        }
         start = end.wrapping_add(1);
         if string::empty(current) {
             continue;
@@ -121,8 +121,8 @@ pub unsafe fn MakeDirectories(path: *const string, error: *mut string) -> bool {
                     c"Cannot create directory %s: %s".as_ptr(),
                     rt::va!(string::c_str(current), strerror(*__errno_location())),
                 );
-                string::__Cr_op_assign_string_ref_7549b(error, t_2.live())
-            };
+                string::__Cr_op_assign_string_ref_7549b(error, t_2.live());
+            }
             return false;
         }
     }
@@ -130,8 +130,8 @@ pub unsafe fn MakeDirectories(path: *const string, error: *mut string) -> bool {
         {
             rt::temp!(t_3, string);
             StringPrintf(t_3.p(), c"%s exists but is not a directory".as_ptr(), rt::va!(string::c_str(path)));
-            string::__Cr_op_assign_string_ref_7549b(error, t_3.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(error, t_3.live());
+        }
         return false;
     }
     true

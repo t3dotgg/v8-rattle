@@ -931,8 +931,8 @@ impl Graph {
                 TraceLogger::op_shl_TraceNewNode_ref(
                     t_1.live(),
                     &TraceNewNode { node: &raw mut (*node).base.base.base.base.base },
-                )
-            };
+                );
+            }
         }
         node
     }
@@ -961,8 +961,8 @@ impl Graph {
                 TraceLogger::op_shl_TraceNewNode_ref(
                     t_1.live(),
                     &TraceNewNode { node: &raw mut (*node).base.base.base.base.base },
-                )
-            };
+                );
+            }
         }
         node
     }
@@ -991,8 +991,8 @@ impl Graph {
                 TraceLogger::op_shl_TraceNewNode_ref(
                     t_1.live(),
                     &TraceNewNode { node: &raw mut (*node).base.base.base.base.base },
-                )
-            };
+                );
+            }
         }
         node
     }
@@ -1021,8 +1021,8 @@ impl Graph {
                 TraceLogger::op_shl_TraceNewNode_ref(
                     t_1.live(),
                     &TraceNewNode { node: &raw mut (*node).base.base.base.base.base },
-                )
-            };
+                );
+            }
         }
         node
     }
@@ -1045,8 +1045,8 @@ impl Graph {
                     Tracer::ctor_MaglevCompilationInfo_ptr(t_2.p(), Self::compilation_info(this));
                     t_2.live()
                 });
-                TraceLogger::op_shl_TraceNewNode_ref(t_1.live(), &TraceNewNode { node: node as *mut Node })
-            };
+                TraceLogger::op_shl_TraceNewNode_ref(t_1.live(), &TraceNewNode { node: node as *mut Node });
+            }
         }
         node
     }
@@ -1075,8 +1075,8 @@ impl Graph {
                 TraceLogger::op_shl_TraceNewNode_ref(
                     t_1.live(),
                     &TraceNewNode { node: &raw mut (*node).base.base.base.base.base },
-                )
-            };
+                );
+            }
         }
         node
     }
@@ -1099,8 +1099,8 @@ impl Graph {
                     Tracer::ctor_MaglevCompilationInfo_ptr(t_2.p(), Self::compilation_info(this));
                     t_2.live()
                 });
-                TraceLogger::op_shl_TraceNewNode_ref(t_1.live(), &TraceNewNode { node: node as *mut Node })
-            };
+                TraceLogger::op_shl_TraceNewNode_ref(t_1.live(), &TraceNewNode { node: node as *mut Node });
+            }
         }
         node
     }
@@ -1129,8 +1129,8 @@ impl Graph {
                 TraceLogger::op_shl_TraceNewNode_ref(
                     t_1.live(),
                     &TraceNewNode { node: &raw mut (*node).base.base.base.base.base },
-                )
-            };
+                );
+            }
         }
         node
     }
@@ -1159,8 +1159,8 @@ impl Graph {
                 TraceLogger::op_shl_TraceNewNode_ref(
                     t_1.live(),
                     &TraceNewNode { node: &raw mut (*node).base.base.base.base.base },
-                )
-            };
+                );
+            }
         }
         node
     }
@@ -1190,8 +1190,8 @@ impl Graph {
                 TraceLogger::op_shl_TraceNewNode_ref(
                     t_1.live(),
                     &TraceNewNode { node: &raw mut (*node).base.base.base.base.base },
-                )
-            };
+                );
+            }
         }
         node
     }
@@ -1214,8 +1214,8 @@ impl Graph {
                     Tracer::ctor_MaglevCompilationInfo_ptr(t_2.p(), Self::compilation_info(this));
                     t_2.live()
                 });
-                TraceLogger::op_shl_TraceNewNode_ref(t_1.live(), &TraceNewNode { node: node as *mut Node })
-            };
+                TraceLogger::op_shl_TraceNewNode_ref(t_1.live(), &TraceNewNode { node: node as *mut Node });
+            }
         }
         node
     }

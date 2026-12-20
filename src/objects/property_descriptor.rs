@@ -148,28 +148,24 @@ pub unsafe fn ToPropertyDescriptorFastPath(
     while begin_1.op_ne(end_1) {
         let i = InternalIndex::op_deref(&raw mut begin_1);
         let details = DescriptorArray::GetDetails(descs.op_arrow().op_arrow().op_arrow(), i);
-        let mut value = DirectHandle_Object::new();
-        if details.location() == property_location::kField {
+        let value: DirectHandle_Object = if details.location() == property_location::kField {
             if details.kind() == property_kind::kData {
-                value = DirectHandle_Object::new_JSAny(JSObject::FastPropertyAt(
+                DirectHandle_Object::new_JSAny(JSObject::FastPropertyAt(
                     isolate,
                     Cast_JSObject_JSReceiver_DirectHandle(obj, SourceLocation::CurrentIfDebug()),
                     details.representation(),
                     FieldIndex::ForDetails(map.op_deref(), details),
-                ));
+                ))
             } else {
                 // Bail out to slow path.
                 return false;
             }
         } else if details.kind() == property_kind::kData {
-            value = direct_handle_Object(
-                DescriptorArray::GetStrongValue(descs.op_arrow().op_arrow().op_arrow(), i),
-                isolate,
-            );
+            direct_handle_Object(DescriptorArray::GetStrongValue(descs.op_arrow().op_arrow().op_arrow(), i), isolate)
         } else {
             // Bail out to slow path.
             return false;
-        }
+        };
         let key = DescriptorArray::GetKey(descs.op_arrow().op_arrow().op_arrow(), i);
         if key.base.base.op_eq_1_usize(roots.enumerable_string().base.base.base) {
             PropertyDescriptor::set_enumerable(desc, Object::BooleanValue_Isolate(value.op_deref(), isolate));

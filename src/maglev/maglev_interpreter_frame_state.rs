@@ -339,8 +339,8 @@ impl InterpreterFrameState {
                         c"Copying frame state from merge @".as_ptr() as *const [i8; 33],
                     ),
                     state,
-                )
-            };
+                );
+            }
         }
         if (*this).known_node_aspects_.to_bool() {
             MergePointInterpreterFrameState::PrintVirtualObjects(state, info, *(*this).virtual_objects());
@@ -434,8 +434,8 @@ impl MergePointInterpreterFrameState {
             unique_ptr_KnownNodeAspects_Deleter::op_assign_unique_ptr_KnownNodeAspects_Deleter_ref(
                 &raw mut (*merge_state).known_node_aspects_,
                 a_1,
-            )
-        };
+            );
+        }
         (*merge_state).context_scope_info_ = context_scope_info;
         merge_state
     }
@@ -459,7 +459,6 @@ impl MergePointInterpreterFrameState_New_Lambda {
         let per_predecessor_alternatives: *mut ThreadedListBase_Alternatives_EmptyBase =
             (**(*this).merge_state).per_predecessor_alternatives_.offset(*(*this).i as isize);
         ThreadedListBase_Alternatives_EmptyBase::ctor(per_predecessor_alternatives);
-        per_predecessor_alternatives;
         ThreadedListBase_Alternatives_EmptyBase::Add(
             per_predecessor_alternatives,
             Zone::New_Alternatives_const_NodeInfo_ptr(
@@ -557,8 +556,8 @@ impl MergePointInterpreterFrameState {
                 unique_ptr_KnownNodeAspects_Deleter::op_assign_unique_ptr_KnownNodeAspects_Deleter_ref(
                     &raw mut (*state).base.known_node_aspects_,
                     a_1,
-                )
-            };
+                );
+            }
             Self::set_is_resumable_loop(state as *mut Self, graph);
         }
         let assignments: *const BytecodeLoopAssignments = LoopInfo::assignments_const(loop_info);
@@ -621,7 +620,6 @@ impl MergePointInterpreterFrameState_NewForLoop_Lambda_158 {
             // Initialise the alternatives list for this value.
             let p_1 = (**(*this).state).base.per_predecessor_alternatives_.offset(*(*this).i as isize);
             ThreadedListBase_Alternatives_EmptyBase::ctor(p_1);
-            p_1;
         }
         *(*this).i = (*(*this).i).wrapping_add(1);
     }
@@ -837,8 +835,8 @@ pub unsafe fn PrintBeforeMerge(
                 &PrintNodeLabel::new(&raw const (*current_value).base.base),
             ),
             c"<".as_ptr() as *const [i8; 2],
-        )
-    };
+        );
+    }
     if !kna.is_null() && !current_value.is_null() {
         let cur_info = KnownNodeAspects::TryGetInfoFor(kna, current_value);
         if !cur_info.is_null() {
@@ -1028,8 +1026,8 @@ impl MergePointInterpreterFrameState {
                         if optimistic_initial_state { c"optimistic ".as_ptr() } else { rt::EMPTY.as_ptr() },
                     ),
                     c"loop state...".as_ptr() as *const [i8; 14],
-                )
-            };
+                );
+            }
         }
         Self::MergePhis(this, graph, is_tracing, compilation_unit, unmerged, predecessor, optimistic_initial_state);
         (*this).predecessors_so_far_ = 1;
@@ -1090,8 +1088,8 @@ impl MergePointInterpreterFrameState {
                 TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_df0ee(
                     TraceLogger::op_shl_TraceColor(t_1.live(), trace_color::kInfo),
                     c"Merging...".as_ptr() as *const [i8; 11],
-                )
-            };
+                );
+            }
             Self::PrintVirtualObjects(this, Graph::compilation_info(graph), *(*unmerged).virtual_objects());
         }
         Self::MergePhis(this, graph, is_tracing, compilation_unit, unmerged, predecessor, false);
@@ -1132,8 +1130,8 @@ impl LoopMergePointInterpreterFrameState {
                 TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_e841c(
                     TraceLogger::op_shl_TraceColor(t_1.live(), trace_color::kInfo),
                     c"Merging loop backedge...".as_ptr() as *const [i8; 25],
-                )
-            };
+                );
+            }
         }
         CompactInterpreterFrameState::maglev_ForEachValue_Lambda_MaglevCompilationUnit_ref_Lambda_ref_181_88ec1(
             &raw mut (*this).base.frame_state_,
@@ -1211,8 +1209,8 @@ impl LoopMergePointInterpreterFrameState {
                     TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_c6f7c(
                         TraceLogger::op_shl_TraceColor(t_1.live(), trace_color::kRed),
                         c"Merging failed, peeling loop instead... ".as_ptr() as *const [i8; 41],
-                    )
-                };
+                    );
+                }
             }
             return false;
         }
@@ -1257,8 +1255,8 @@ impl LoopMergePointInterpreterFrameState {
                 TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_a8634(
                     TraceLogger::op_shl_TraceColor(t_3.live(), trace_color::kRed),
                     c"Next peeling not needed due to compatible state.".as_ptr() as *const [i8; 49],
-                )
-            };
+                );
+            }
         }
         CompactInterpreterFrameState::maglev_ForEachValue_Lambda_MaglevCompilationUnit_ref_Lambda_ref_181_4fc63(
             &raw mut (*this).base.frame_state_,
@@ -1341,8 +1339,8 @@ impl LoopMergePointInterpreterFrameState_TryMergeLoop_Lambda_455 {
                                 c" for r".as_ptr() as *const [i8; 7],
                             ),
                             reg.index(),
-                        )
-                    };
+                        );
+                    }
                 }
                 *(*this).phis_can_merge = false;
             }
@@ -1407,8 +1405,8 @@ impl MergePointInterpreterFrameState {
                         c"Merging into exception handler @".as_ptr() as *const [i8; 33],
                     ),
                     this,
-                )
-            };
+                );
+            }
         }
         Self::PrintVirtualObjects(this, info, *KnownNodeAspects::virtual_objects_const(known_node_aspects));
         if op_eq_KnownNodeAspects_Deleter((*this).known_node_aspects_, std::ptr::null_mut::<rt::c_void>()) {
@@ -1546,15 +1544,16 @@ pub unsafe fn FromInt32ToTagged(
     value: *mut ValueNode,
     predecessor: *mut BasicBlock,
 ) -> *mut ValueNode {
-    let mut tagged = std::ptr::null_mut::<ValueNode>();
     if NodeBase::Is_Int32Constant(&raw const (*value).base.base) {
         let constant = Int32Constant::value(NodeBase::Cast_Int32Constant(&raw mut (*value).base.base));
         if Smi::IsValid_i32(constant) {
             return &raw mut (*Graph::GetSmiConstant(graph, constant)).base.base.base.base;
         }
     }
-    if NodeBase::Is_StringLength(&raw const (*value).base.base) || NodeBase::Is_eecf(&raw const (*value).base.base) {
-        tagged = &raw mut (*NodeBase::New_UnsafeSmiTagInt32_initializer_list_ValueNode_ptr(
+    let tagged: *mut ValueNode = if NodeBase::Is_StringLength(&raw const (*value).base.base)
+        || NodeBase::Is_eecf(&raw const (*value).base.base)
+    {
+        &raw mut (*NodeBase::New_UnsafeSmiTagInt32_initializer_list_ValueNode_ptr(
             Graph::zone(graph),
             initializer_list_ValueNode_ptr {
                 __begin_: &[value] as *const [*mut ValueNode; 1] as *const *mut ValueNode,
@@ -1564,10 +1563,10 @@ pub unsafe fn FromInt32ToTagged(
         .base
         .base
         .base
-        .base;
+        .base
     } else if NodeTypeIsSmi(node_type, node_type_is_variant::kAllowNone) {
         // For known Smis, we can tag without a check.
-        tagged = &raw mut (*NodeBase::New_UnsafeSmiTagInt32_initializer_list_ValueNode_ptr(
+        &raw mut (*NodeBase::New_UnsafeSmiTagInt32_initializer_list_ValueNode_ptr(
             Graph::zone(graph),
             initializer_list_ValueNode_ptr {
                 __begin_: &[value] as *const [*mut ValueNode; 1] as *const *mut ValueNode,
@@ -1577,9 +1576,9 @@ pub unsafe fn FromInt32ToTagged(
         .base
         .base
         .base
-        .base;
+        .base
     } else {
-        tagged = &raw mut (*NodeBase::New_Int32ToNumber_d2a2(
+        &raw mut (*NodeBase::New_Int32ToNumber_d2a2(
             Graph::zone(graph),
             initializer_list_ValueNode_ptr {
                 __begin_: &[value] as *const [*mut ValueNode; 1] as *const *mut ValueNode,
@@ -1590,8 +1589,8 @@ pub unsafe fn FromInt32ToTagged(
         .base
         .base
         .base
-        .base;
-    }
+        .base
+    };
     internal_ZoneVector_Node_ptr_61005::internal_push_back_Node_ptr_ref_06c63(
         BasicBlock::nodes(predecessor),
         &mut (tagged as *mut Node),
@@ -1609,9 +1608,8 @@ pub unsafe fn FromUint32ToTagged(
     value: *mut ValueNode,
     predecessor: *mut BasicBlock,
 ) -> *mut ValueNode {
-    let mut tagged = std::ptr::null_mut::<ValueNode>();
-    if NodeTypeIsSmi(node_type, node_type_is_variant::kAllowNone) {
-        tagged = &raw mut (*NodeBase::New_UnsafeSmiTagUint32_initializer_list_ValueNode_ptr(
+    let tagged: *mut ValueNode = if NodeTypeIsSmi(node_type, node_type_is_variant::kAllowNone) {
+        &raw mut (*NodeBase::New_UnsafeSmiTagUint32_initializer_list_ValueNode_ptr(
             Graph::zone(graph),
             initializer_list_ValueNode_ptr {
                 __begin_: &[value] as *const [*mut ValueNode; 1] as *const *mut ValueNode,
@@ -1621,9 +1619,9 @@ pub unsafe fn FromUint32ToTagged(
         .base
         .base
         .base
-        .base;
+        .base
     } else {
-        tagged = &raw mut (*NodeBase::New_Uint32ToNumber_initializer_list_ValueNode_ptr(
+        &raw mut (*NodeBase::New_Uint32ToNumber_initializer_list_ValueNode_ptr(
             Graph::zone(graph),
             initializer_list_ValueNode_ptr {
                 __begin_: &[value] as *const [*mut ValueNode; 1] as *const *mut ValueNode,
@@ -1633,8 +1631,8 @@ pub unsafe fn FromUint32ToTagged(
         .base
         .base
         .base
-        .base;
-    }
+        .base
+    };
     internal_ZoneVector_Node_ptr_61005::internal_push_back_Node_ptr_ref_06c63(
         BasicBlock::nodes(predecessor),
         &mut (tagged as *mut Node),
@@ -1809,7 +1807,6 @@ impl MergePointInterpreterFrameState {
             // representations of the node.
             if !per_predecessor_alternatives.is_null() {
                 ThreadedListBase_Alternatives_EmptyBase::ctor(per_predecessor_alternatives);
-                per_predecessor_alternatives;
                 ThreadedListBase_Alternatives_EmptyBase::Add(
                     per_predecessor_alternatives,
                     Zone::New_Alternatives_const_NodeInfo_ptr(
@@ -2127,8 +2124,8 @@ impl MergePointInterpreterFrameState {
                         v_3.virtual_objects = &raw const from_ifs;
                         v_3
                     },
-                )
-            };
+                );
+            }
         }
         if (*this).known_node_aspects_.to_bool() {
             if (*v8_flags.p()).trace_maglev_graph_building.to_bool() && MaglevCompilationInfo::is_tracing_enabled(info)
@@ -2151,8 +2148,8 @@ impl MergePointInterpreterFrameState {
                                 KnownNodeAspects::virtual_objects((*this).known_node_aspects_.op_arrow());
                             v_6
                         },
-                    )
-                };
+                    );
+                }
             }
         }
     }

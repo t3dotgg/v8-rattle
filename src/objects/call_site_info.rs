@@ -201,9 +201,8 @@ impl CallSiteInfo {
             ),
             isolate,
         );
-        let mut resolved_code = DirectHandle_1ba2::new();
-        if IsCodeWrapper(code_obj.op_deref()) {
-            resolved_code = DirectHandle_1ba2::new_Code(handle_Code(
+        let resolved_code: DirectHandle_1ba2 = if IsCodeWrapper(code_obj.op_deref()) {
+            DirectHandle_1ba2::new_Code(handle_Code(
                 CodeWrapper::code(
                     Cast_CodeWrapper_Object_DirectHandle(code_obj, SourceLocation::CurrentIfDebug())
                         .op_arrow()
@@ -212,9 +211,9 @@ impl CallSiteInfo {
                     IsolateForSandbox::new_Isolate(isolate),
                 ),
                 isolate,
-            ));
+            ))
         } else if IsBytecodeWrapper(code_obj.op_deref()) {
-            resolved_code = DirectHandle_1ba2::new_BytecodeArray(handle_BytecodeArray(
+            DirectHandle_1ba2::new_BytecodeArray(handle_BytecodeArray(
                 BytecodeWrapper::bytecode(
                     Cast_BytecodeWrapper_e980(code_obj, SourceLocation::CurrentIfDebug())
                         .op_arrow()
@@ -223,15 +222,14 @@ impl CallSiteInfo {
                     IsolateForSandbox::new_Isolate(isolate),
                 ),
                 isolate,
-            ));
+            ))
         } else if IsUndefined(code_obj.op_deref()) {
-            resolved_code = DirectHandle_1ba2::new_Undefined(FactoryBase_Factory::undefined_value(Isolate::factory(
-                isolate,
-            )
-                as *mut FactoryBase_Factory));
+            DirectHandle_1ba2::new_Undefined(FactoryBase_Factory::undefined_value(
+                Isolate::factory(isolate) as *mut FactoryBase_Factory
+            ))
         } else {
-            rt::fatal!(V8_Fatal, c"unreachable code");
-        }
+            rt::fatal!(V8_Fatal, c"unreachable code")
+        };
         let offset = Smi::ToInt(TaggedArrayBase_FixedArray_Object::get(
             frames.op_arrow().op_arrow().op_arrow() as *const TaggedArrayBase_FixedArray_Object,
             base_index.wrapping_add(Self::kOffset as i32) as u32,
@@ -812,16 +810,15 @@ pub unsafe fn InferMethodNameFromFastObject(
             if details.IsDontEnum() {
                 break 'next;
             }
-            let mut value = Tagged_Object::new();
-            if details.location() == property_location::kField {
+            let value: Tagged_Object = if details.location() == property_location::kField {
                 let field_index = FieldIndex::ForDetails(map, details);
                 if field_index.is_double() {
                     break 'next;
                 }
-                value = JSObject::RawFastPropertyAt(receiver.op_arrow(), field_index).base;
+                JSObject::RawFastPropertyAt(receiver.op_arrow(), field_index).base
             } else {
-                value = DescriptorArray::GetStrongValue(descriptors.op_arrow(), i);
-            }
+                DescriptorArray::GetStrongValue(descriptors.op_arrow(), i)
+            };
             if value.base.op_ne_1_usize(fun.base.base) {
                 if !IsAccessorPair(value) {
                     break 'next;

@@ -1201,15 +1201,14 @@ impl JSArrayBuffer {
         maybe_key: DirectHandle_Object,
     ) -> Maybe_bool {
         let isolate = Isolate::Current();
-        let mut key_mismatch: bool = false;
         let key = Self::DetachKey(buffer.op_arrow().op_arrow().op_arrow(), isolate);
-        if !IsUndefined(key) {
-            key_mismatch = maybe_key.is_null() || !Object::StrictEquals(maybe_key.op_deref(), key);
+        let key_mismatch: bool = if !IsUndefined(key) {
+            maybe_key.is_null() || !Object::StrictEquals(maybe_key.op_deref(), key)
         } else {
             // Detach key is undefined; allow not passing maybe_key but disallow passing
             // something else than undefined.
-            key_mismatch = !maybe_key.is_null() && !IsUndefined(maybe_key.op_deref());
-        }
+            !maybe_key.is_null() && !IsUndefined(maybe_key.op_deref())
+        };
         if key_mismatch {
             let isolate__ = isolate;
             Isolate::Throw(

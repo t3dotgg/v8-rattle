@@ -2639,12 +2639,7 @@ impl ParserImpl_u8_0 {
                                 return std::ptr::null_mut::<Tree>();
                             }
                             if parsed_character_class_escape.success {
-                                let mut term: *mut Tree = std::ptr::null_mut::<Tree>();
-                                if Self::unicode_sets(this) {
-                                    term = Zone::New_ClassSetOperand_24ae(Self::zone(this), &raw mut ranges, &raw mut strings) as *mut Tree;
-                                } else {
-                                    term = Zone::New_ClassRanges_6ec9(Self::zone(this), &mut Self::zone(this), &raw mut ranges) as *mut Tree;
-                                }
+                                let term: *mut Tree = if Self::unicode_sets(this) { Zone::New_ClassSetOperand_24ae(Self::zone(this), &raw mut ranges, &raw mut strings) as *mut Tree } else { Zone::New_ClassRanges_6ec9(Self::zone(this), &mut Self::zone(this), &raw mut ranges) as *mut Tree };
                                 Builder_0::AddTerm(builder, term);
                             } else {
                                 rt::check!(!Self::IsUnicodeMode(this), V8_Fatal, c"!IsUnicodeMode()");
@@ -2856,7 +2851,7 @@ impl ParserImpl_u8_1 {
                     continue;
                 }
                 91 /* '[' */ => {
-                    let cc = Self::ParseCharacterClass(this, builder);
+                    Self::ParseCharacterClass(this, builder);
                     if (*this).failed_ {
                         return std::ptr::null_mut::<Tree>();
                     }
@@ -3307,12 +3302,7 @@ impl ParserImpl_u16_0 {
                                 return std::ptr::null_mut::<Tree>();
                             }
                             if parsed_character_class_escape.success {
-                                let mut term: *mut Tree = std::ptr::null_mut::<Tree>();
-                                if Self::unicode_sets(this) {
-                                    term = Zone::New_ClassSetOperand_24ae(Self::zone(this), &raw mut ranges, &raw mut strings) as *mut Tree;
-                                } else {
-                                    term = Zone::New_ClassRanges_6ec9(Self::zone(this), &mut Self::zone(this), &raw mut ranges) as *mut Tree;
-                                }
+                                let term: *mut Tree = if Self::unicode_sets(this) { Zone::New_ClassSetOperand_24ae(Self::zone(this), &raw mut ranges, &raw mut strings) as *mut Tree } else { Zone::New_ClassRanges_6ec9(Self::zone(this), &mut Self::zone(this), &raw mut ranges) as *mut Tree };
                                 Builder_0::AddTerm(builder, term);
                             } else {
                                 rt::check!(!Self::IsUnicodeMode(this), V8_Fatal, c"!IsUnicodeMode()");
@@ -3524,7 +3514,7 @@ impl ParserImpl_u16_1 {
                     continue;
                 }
                 91 /* '[' */ => {
-                    let cc = Self::ParseCharacterClass(this, builder);
+                    Self::ParseCharacterClass(this, builder);
                     if (*this).failed_ {
                         return std::ptr::null_mut::<Tree>();
                     }
@@ -6552,22 +6542,22 @@ pub unsafe fn LookupSpecialPropertyValueName_1(
     flags: Flags,
     zone: *mut Zone,
 ) -> bool {
-    if NameEquals_4(name, c"Any".as_ptr() as *const [i8; 4]) {
-        if negate {}
-    } else if !NameEquals_6(name, c"ASCII".as_ptr() as *const [i8; 6]) {
-        if NameEquals_9(name, c"Assigned".as_ptr() as *const [i8; 9]) {
-            return LookupPropertyValueName_1(
-                UCHAR_GENERAL_CATEGORY,
-                c"Unassigned".as_ptr(),
-                !negate,
-                result,
-                std::ptr::null_mut::<CharacterClassStrings>(),
-                flags,
-                zone,
-            )
-            .success;
-        } else {
-            return false;
+    if !NameEquals_4(name, c"Any".as_ptr() as *const [i8; 4]) {
+        if !NameEquals_6(name, c"ASCII".as_ptr() as *const [i8; 6]) {
+            if NameEquals_9(name, c"Assigned".as_ptr() as *const [i8; 9]) {
+                return LookupPropertyValueName_1(
+                    UCHAR_GENERAL_CATEGORY,
+                    c"Unassigned".as_ptr(),
+                    !negate,
+                    result,
+                    std::ptr::null_mut::<CharacterClassStrings>(),
+                    flags,
+                    zone,
+                )
+                .success;
+            } else {
+                return false;
+            }
         }
     }
     true
@@ -9508,18 +9498,17 @@ impl ParserImpl_u8_0 {
         if is_negated && may_contain_strings {
             return ClassSetResult_0::new(Self::ReportError(this, error::kNegatedCharacterClassWithStrings), false);
         }
-        let mut tree: *mut Tree = std::ptr::null_mut::<Tree>();
-        if ZoneList_Tree_ptr::is_empty(operands) {
-            tree = ClassSetExpression::Empty(Self::zone(this), is_negated) as *mut Tree;
+        let tree: *mut Tree = if ZoneList_Tree_ptr::is_empty(operands) {
+            ClassSetExpression::Empty(Self::zone(this), is_negated) as *mut Tree
         } else {
-            tree = Zone::New_8db4(
+            Zone::New_8db4(
                 Self::zone(this),
                 &mut class_set_expression_operation_type::kUnion,
                 &raw mut is_negated,
                 &raw mut may_contain_strings,
                 &raw mut operands,
-            ) as *mut Tree;
-        }
+            ) as *mut Tree
+        };
         ClassSetResult_0::new(tree, may_contain_strings)
     }
 }
@@ -9753,18 +9742,17 @@ impl ParserImpl_u16_0 {
         if is_negated && may_contain_strings {
             return ClassSetResult_0::new(Self::ReportError(this, error::kNegatedCharacterClassWithStrings), false);
         }
-        let mut tree: *mut Tree = std::ptr::null_mut::<Tree>();
-        if ZoneList_Tree_ptr::is_empty(operands) {
-            tree = ClassSetExpression::Empty(Self::zone(this), is_negated) as *mut Tree;
+        let tree: *mut Tree = if ZoneList_Tree_ptr::is_empty(operands) {
+            ClassSetExpression::Empty(Self::zone(this), is_negated) as *mut Tree
         } else {
-            tree = Zone::New_8db4(
+            Zone::New_8db4(
                 Self::zone(this),
                 &mut class_set_expression_operation_type::kUnion,
                 &raw mut is_negated,
                 &raw mut may_contain_strings,
                 &raw mut operands,
-            ) as *mut Tree;
-        }
+            ) as *mut Tree
+        };
         ClassSetResult_0::new(tree, may_contain_strings)
     }
 }
@@ -10125,7 +10113,7 @@ impl ParserImpl_u8_1 {
             }
             Self::Advance_i32(this, 2);
             let mut dummy: ClassSetOperandType = 0;
-            let operand = Self::ParseClassSetOperand(this, builder, &raw mut dummy);
+            Self::ParseClassSetOperand(this, builder, &raw mut dummy);
             if (*this).failed_ {
                 return ClassSetResult_1::new_Tree_ptr(std::ptr::null_mut::<Tree>(), false);
             }
@@ -10205,7 +10193,7 @@ impl ParserImpl_u16_1 {
             }
             Self::Advance_i32(this, 2);
             let mut dummy: ClassSetOperandType = 0;
-            let operand = Self::ParseClassSetOperand(this, builder, &raw mut dummy);
+            Self::ParseClassSetOperand(this, builder, &raw mut dummy);
             if (*this).failed_ {
                 return ClassSetResult_1::new_Tree_ptr(std::ptr::null_mut::<Tree>(), false);
             }
@@ -10231,21 +10219,20 @@ impl ParserImpl_u8_0 {
         let mut ranges: *mut ZoneList_CharacterRange = Zone::New_d63c(Self::zone(this), &mut 2, &mut Self::zone(this));
         if Self::current(this) == b']' as u32 {
             Self::Advance(this);
-            let mut tree: *mut Tree = std::ptr::null_mut::<Tree>();
-            if Self::unicode_sets(this) {
-                tree = ClassSetExpression::Empty(Self::zone(this), is_negated) as *mut Tree;
+            let tree: *mut Tree = if Self::unicode_sets(this) {
+                ClassSetExpression::Empty(Self::zone(this), is_negated) as *mut Tree
             } else {
                 let mut class_ranges_flags = base_Flags_Flag_u32_2f761::new();
                 if is_negated {
                     class_ranges_flags = base_Flags_Flag_u32_2f761::new_Flag(ClassRanges::NEGATED);
                 }
-                tree = Zone::New_ClassRanges_bab1(
+                Zone::New_ClassRanges_bab1(
                     Self::zone(this),
                     &mut Self::zone(this),
                     &raw mut ranges,
                     &raw mut class_ranges_flags,
-                ) as *mut Tree;
-            }
+                ) as *mut Tree
+            };
             return ClassSetResult_0::new(tree, false);
         }
         if !Self::unicode_sets(this) {
@@ -10277,7 +10264,7 @@ impl ParserImpl_u8_0 {
                     ClassRanges::IS_CERTAINLY_ONE_CODE_POINT,
                 );
             }
-            let mut tree: *mut Tree = Zone::New_ClassRanges_bab1(
+            let tree: *mut Tree = Zone::New_ClassRanges_bab1(
                 Self::zone(this),
                 &mut Self::zone(this),
                 &raw mut ranges,
@@ -10412,21 +10399,20 @@ impl ParserImpl_u16_0 {
         let mut ranges: *mut ZoneList_CharacterRange = Zone::New_d63c(Self::zone(this), &mut 2, &mut Self::zone(this));
         if Self::current(this) == b']' as u32 {
             Self::Advance(this);
-            let mut tree: *mut Tree = std::ptr::null_mut::<Tree>();
-            if Self::unicode_sets(this) {
-                tree = ClassSetExpression::Empty(Self::zone(this), is_negated) as *mut Tree;
+            let tree: *mut Tree = if Self::unicode_sets(this) {
+                ClassSetExpression::Empty(Self::zone(this), is_negated) as *mut Tree
             } else {
                 let mut class_ranges_flags = base_Flags_Flag_u32_2f761::new();
                 if is_negated {
                     class_ranges_flags = base_Flags_Flag_u32_2f761::new_Flag(ClassRanges::NEGATED);
                 }
-                tree = Zone::New_ClassRanges_bab1(
+                Zone::New_ClassRanges_bab1(
                     Self::zone(this),
                     &mut Self::zone(this),
                     &raw mut ranges,
                     &raw mut class_ranges_flags,
-                ) as *mut Tree;
-            }
+                ) as *mut Tree
+            };
             return ClassSetResult_0::new(tree, false);
         }
         if !Self::unicode_sets(this) {
@@ -10458,7 +10444,7 @@ impl ParserImpl_u16_0 {
                     ClassRanges::IS_CERTAINLY_ONE_CODE_POINT,
                 );
             }
-            let mut tree: *mut Tree = Zone::New_ClassRanges_bab1(
+            let tree: *mut Tree = Zone::New_ClassRanges_bab1(
                 Self::zone(this),
                 &mut Self::zone(this),
                 &raw mut ranges,
@@ -10603,7 +10589,7 @@ impl ParserImpl_u8_0 {
 
 impl ParserImpl_u8_1 {
     pub unsafe fn Parse(this: *mut Self, result: *mut CompileData) -> bool {
-        let tree = Self::ParsePattern(this);
+        Self::ParsePattern(this);
         if Self::failed(this) {
             (*result).error = (*this).error_;
             (*result).error_pos = (*this).error_pos_;
@@ -10634,7 +10620,7 @@ impl ParserImpl_u16_0 {
 
 impl ParserImpl_u16_1 {
     pub unsafe fn Parse(this: *mut Self, result: *mut CompileData) -> bool {
-        let tree = Self::ParsePattern(this);
+        Self::ParsePattern(this);
         if Self::failed(this) {
             (*result).error = (*this).error_;
             (*result).error_pos = (*this).error_pos_;
@@ -10699,13 +10685,12 @@ impl Builder_0 {
     pub unsafe fn FlushTerms(this: *mut Self) {
         Self::FlushText(this);
         let num_terms = SmallVector_Tree_ptr_8_76db::size(&raw const (*this).terms_.base);
-        let mut alternative = std::ptr::null_mut::<Tree>();
-        if num_terms == 0 {
-            alternative = Zone::New_Empty(Self::zone(this)) as *mut Tree;
+        let mut alternative: *mut Tree = if num_terms == 0 {
+            Zone::New_Empty(Self::zone(this)) as *mut Tree
         } else if num_terms == 1 {
-            alternative = *SmallVector_Tree_ptr_8_76db::back(&raw mut (*this).terms_.base);
+            *SmallVector_Tree_ptr_8_76db::back(&raw mut (*this).terms_.base)
         } else {
-            alternative = Zone::New_Alternative_c820(
+            Zone::New_Alternative_c820(
                 Self::zone(this),
                 &mut Zone::New_e4a7(
                     Self::zone(this),
@@ -10715,8 +10700,8 @@ impl Builder_0 {
                     ),
                     &mut Self::zone(this),
                 ),
-            ) as *mut Tree;
-        }
+            ) as *mut Tree
+        };
         SmallVector_Tree_ptr_8_76db::emplace_back_Tree_ptr_ref(
             &raw mut (*this).alternatives_.base,
             &raw mut alternative,

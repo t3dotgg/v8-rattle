@@ -3245,11 +3245,6 @@ pub struct __Cr___wrap_iter_const_void_ptr_ptr_c9163 {
     pub __i_: *const *mut rt::c_void,
 }
 
-impl __wrap_iter_pair_usize_i32_ptr {
-    #[inline]
-    pub unsafe fn new() -> Self { Self { __i_: std::ptr::null_mut::<pair_usize_i32>() } }
-}
-
 impl __wrap_iter_const_Value_ptr {
     #[inline]
     pub unsafe fn new_Value_ptr_0(__u: __Cr___wrap_iter_Value_ptr_8b599) -> Self { Self { __i_: __u.__i_ } }
@@ -8467,7 +8462,7 @@ impl __wrap_iter_pair_u32_string_ptr {
 
 impl __wrap_iter_pair_usize_i32_ptr {
     #[inline]
-    pub unsafe fn new_pair_usize_i32_ptr(__x: *mut pair_usize_i32) -> Self { Self { __i_: __x } }
+    pub unsafe fn new(__x: *mut pair_usize_i32) -> Self { Self { __i_: __x } }
 }
 
 impl __wrap_iter_cf9f {

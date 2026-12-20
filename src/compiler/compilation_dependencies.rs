@@ -732,7 +732,6 @@ impl ConstantInDictionaryPrototypeChainDependency_GetHolderIfValid_Lambda {
         }
         let dictionary_value =
             Dictionary_NameDictionary_67b6::ValueAt(&raw mut (*dictionary.op_arrow()).base.base, entry);
-        let mut value = Tagged_Object::new();
         // We must be able to detect the case that the property |property_name_|
         // of |holder_| was originally a plain function |constant_| (when creating
         // this dependency) and has since become an accessor whose getter is
@@ -742,19 +741,19 @@ impl ConstantInDictionaryPrototypeChainDependency_GetHolderIfValid_Lambda {
         if details.kind() != (*(*this).this_).kind_ {
             return constant_in_dictionary_prototype_chain_dependency_get_holder_if_valid_validation_result::kFoundIncorrect;
         }
-        if (*(*this).this_).kind_ == property_kind::kAccessor {
+        let value: Tagged_Object = if (*(*this).this_).kind_ == property_kind::kAccessor {
             if !IsAccessorPair(dictionary_value) {
                 return constant_in_dictionary_prototype_chain_dependency_get_holder_if_valid_validation_result::kFoundIncorrect;
             }
             // Only supporting loading at the moment, so we only ever want the
             // getter.
-            value = AccessorPair::get(
+            AccessorPair::get(
                 Cast_AccessorPair_Object_Tagged(dictionary_value, SourceLocation::CurrentIfDebug()).op_arrow(),
                 ACCESSOR_GETTER,
-            );
+            )
         } else {
-            value = dictionary_value;
-        }
+            dictionary_value
+        };
         if value.base.op_eq_1_usize(ObjectRef::object(&raw const (*(*this).this_).constant_).op_deref().base) {
             constant_in_dictionary_prototype_chain_dependency_get_holder_if_valid_validation_result::kFoundCorrect
         } else {
@@ -860,8 +859,8 @@ impl OwnConstantDataPropertyDependency {
                     ostream::__Cr_op_shl_fn_54236(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(op_shl_StdoutStream_i32_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_3ed70(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_90ec3(op_shl_StdoutStream_Handle_JSObject_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_b1801(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_704e4(op_shl_StdoutStream_string_0(t_1.live(), {
                         JSHeapBroker::Trace(t_2.p(), (*this).broker_);
                         t_2.live()
-                    }), c"Missing ".as_ptr() as *const [i8; 9]), c"Map change detected in ".as_ptr() as *const [i8; 24]), JSObjectRef::object(&raw const (*this).holder_)), c" (".as_ptr() as *const [i8; 3]), c"../../src/compiler/compilation-dependencies.cc".as_ptr() as *const [i8; 47]), c":".as_ptr() as *const [i8; 2]), 472), c")".as_ptr() as *const [i8; 2]) as *mut ostream, Some(endl_i8_char_traits_i8))
-                };
+                    }), c"Missing ".as_ptr() as *const [i8; 9]), c"Map change detected in ".as_ptr() as *const [i8; 24]), JSObjectRef::object(&raw const (*this).holder_)), c" (".as_ptr() as *const [i8; 3]), c"../../src/compiler/compilation-dependencies.cc".as_ptr() as *const [i8; 47]), c":".as_ptr() as *const [i8; 2]), 472), c")".as_ptr() as *const [i8; 2]) as *mut ostream, Some(endl_i8_char_traits_i8));
+                }
             }
             return false;
         }
@@ -880,8 +879,8 @@ impl OwnConstantDataPropertyDependency {
                     ostream::__Cr_op_shl_fn_54236(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(op_shl_StdoutStream_i32_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_3ed70(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_90ec3(op_shl_StdoutStream_i32_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_377fb(op_shl_StdoutStream_Handle_JSObject_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_67ee3(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_704e4(op_shl_StdoutStream_string_0(t_3.live(), {
                         JSHeapBroker::Trace(t_4.p(), (*this).broker_);
                         t_4.live()
-                    }), c"Missing ".as_ptr() as *const [i8; 9]), c"Constant property value changed in ".as_ptr() as *const [i8; 36]), JSObjectRef::object(&raw const (*this).holder_)), c" at FieldIndex ".as_ptr() as *const [i8; 16]), (*this).index_.property_index()), c" (".as_ptr() as *const [i8; 3]), c"../../src/compiler/compilation-dependencies.cc".as_ptr() as *const [i8; 47]), c":".as_ptr() as *const [i8; 2]), 481), c")".as_ptr() as *const [i8; 2]) as *mut ostream, Some(endl_i8_char_traits_i8))
-                };
+                    }), c"Missing ".as_ptr() as *const [i8; 9]), c"Constant property value changed in ".as_ptr() as *const [i8; 36]), JSObjectRef::object(&raw const (*this).holder_)), c" at FieldIndex ".as_ptr() as *const [i8; 16]), (*this).index_.property_index()), c" (".as_ptr() as *const [i8; 3]), c"../../src/compiler/compilation-dependencies.cc".as_ptr() as *const [i8; 47]), c":".as_ptr() as *const [i8; 2]), 481), c")".as_ptr() as *const [i8; 2]) as *mut ostream, Some(endl_i8_char_traits_i8));
+                }
             }
             return false;
         }
@@ -987,8 +986,8 @@ impl OwnConstantDoublePropertyDependency {
                     ostream::__Cr_op_shl_fn_54236(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(op_shl_StdoutStream_i32_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_3ed70(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_90ec3(op_shl_StdoutStream_Handle_JSObject_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_b1801(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_704e4(op_shl_StdoutStream_string_0(t_1.live(), {
                         JSHeapBroker::Trace(t_2.p(), (*this).broker_);
                         t_2.live()
-                    }), c"Missing ".as_ptr() as *const [i8; 9]), c"Map change detected in ".as_ptr() as *const [i8; 24]), JSObjectRef::object(&raw const (*this).holder_)), c" (".as_ptr() as *const [i8; 3]), c"../../src/compiler/compilation-dependencies.cc".as_ptr() as *const [i8; 47]), c":".as_ptr() as *const [i8; 2]), 526), c")".as_ptr() as *const [i8; 2]) as *mut ostream, Some(endl_i8_char_traits_i8))
-                };
+                    }), c"Missing ".as_ptr() as *const [i8; 9]), c"Map change detected in ".as_ptr() as *const [i8; 24]), JSObjectRef::object(&raw const (*this).holder_)), c" (".as_ptr() as *const [i8; 3]), c"../../src/compiler/compilation-dependencies.cc".as_ptr() as *const [i8; 47]), c":".as_ptr() as *const [i8; 2]), 526), c")".as_ptr() as *const [i8; 2]) as *mut ostream, Some(endl_i8_char_traits_i8));
+                }
             }
             return false;
         }
@@ -1012,8 +1011,8 @@ impl OwnConstantDoublePropertyDependency {
                     ostream::__Cr_op_shl_fn_54236(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(op_shl_StdoutStream_i32_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_3ed70(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_90ec3(op_shl_StdoutStream_i32_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_377fb(op_shl_StdoutStream_Handle_JSObject_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_2bdf0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_704e4(op_shl_StdoutStream_string_0(t_3.live(), {
                         JSHeapBroker::Trace(t_4.p(), (*this).broker_);
                         t_4.live()
-                    }), c"Missing ".as_ptr() as *const [i8; 9]), c"Constant Double property value changed in ".as_ptr() as *const [i8; 43]), JSObjectRef::object(&raw const (*this).holder_)), c" at FieldIndex ".as_ptr() as *const [i8; 16]), (*this).index_.property_index()), c" (".as_ptr() as *const [i8; 3]), c"../../src/compiler/compilation-dependencies.cc".as_ptr() as *const [i8; 47]), c":".as_ptr() as *const [i8; 2]), 539), c")".as_ptr() as *const [i8; 2]) as *mut ostream, Some(endl_i8_char_traits_i8))
-                };
+                    }), c"Missing ".as_ptr() as *const [i8; 9]), c"Constant Double property value changed in ".as_ptr() as *const [i8; 43]), JSObjectRef::object(&raw const (*this).holder_)), c" at FieldIndex ".as_ptr() as *const [i8; 16]), (*this).index_.property_index()), c" (".as_ptr() as *const [i8; 3]), c"../../src/compiler/compilation-dependencies.cc".as_ptr() as *const [i8; 47]), c":".as_ptr() as *const [i8; 2]), 539), c")".as_ptr() as *const [i8; 2]) as *mut ostream, Some(endl_i8_char_traits_i8));
+                }
             }
             return false;
         }
@@ -1112,8 +1111,8 @@ impl OwnConstantDictionaryPropertyDependency {
                     ostream::__Cr_op_shl_fn_54236(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(op_shl_StdoutStream_i32_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_3ed70(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_90ec3(op_shl_StdoutStream_Handle_JSObject_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_b1801(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_704e4(op_shl_StdoutStream_string_0(t_1.live(), {
                         JSHeapBroker::Trace(t_2.p(), broker);
                         t_2.live()
-                    }), c"Missing ".as_ptr() as *const [i8; 9]), c"Map change detected in ".as_ptr() as *const [i8; 24]), JSObjectRef::object(&raw const (*this).holder_)), c" (".as_ptr() as *const [i8; 3]), c"../../src/compiler/compilation-dependencies.cc".as_ptr() as *const [i8; 47]), c":".as_ptr() as *const [i8; 2]), 589), c")".as_ptr() as *const [i8; 2]) as *mut ostream, Some(endl_i8_char_traits_i8))
-                };
+                    }), c"Missing ".as_ptr() as *const [i8; 9]), c"Map change detected in ".as_ptr() as *const [i8; 24]), JSObjectRef::object(&raw const (*this).holder_)), c" (".as_ptr() as *const [i8; 3]), c"../../src/compiler/compilation-dependencies.cc".as_ptr() as *const [i8; 47]), c":".as_ptr() as *const [i8; 2]), 589), c")".as_ptr() as *const [i8; 2]) as *mut ostream, Some(endl_i8_char_traits_i8));
+                }
             }
             return false;
         }
@@ -1131,8 +1130,8 @@ impl OwnConstantDictionaryPropertyDependency {
                     ostream::__Cr_op_shl_fn_54236(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(op_shl_StdoutStream_i32_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_3ed70(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_90ec3(op_shl_StdoutStream_i32_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_12b74(op_shl_StdoutStream_Handle_JSObject_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_704e4(op_shl_StdoutStream_string_0(t_3.live(), {
                         JSHeapBroker::Trace(t_4.p(), broker);
                         t_4.live()
-                    }), c"Missing ".as_ptr() as *const [i8; 9]), JSObjectRef::object(&raw const (*this).holder_)), c"has a value that might not safe to read at index ".as_ptr() as *const [i8; 50]), (*this).index_.as_int()), c" (".as_ptr() as *const [i8; 3]), c"../../src/compiler/compilation-dependencies.cc".as_ptr() as *const [i8; 47]), c":".as_ptr() as *const [i8; 2]), 600), c")".as_ptr() as *const [i8; 2]) as *mut ostream, Some(endl_i8_char_traits_i8))
-                };
+                    }), c"Missing ".as_ptr() as *const [i8; 9]), JSObjectRef::object(&raw const (*this).holder_)), c"has a value that might not safe to read at index ".as_ptr() as *const [i8; 50]), (*this).index_.as_int()), c" (".as_ptr() as *const [i8; 3]), c"../../src/compiler/compilation-dependencies.cc".as_ptr() as *const [i8; 47]), c":".as_ptr() as *const [i8; 2]), 600), c")".as_ptr() as *const [i8; 2]) as *mut ostream, Some(endl_i8_char_traits_i8));
+                }
             }
             return false;
         }
@@ -1147,8 +1146,8 @@ impl OwnConstantDictionaryPropertyDependency {
                     ostream::__Cr_op_shl_fn_54236(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(op_shl_StdoutStream_i32_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_3ed70(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_90ec3(op_shl_StdoutStream_i32_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_c80f4(op_shl_StdoutStream_Handle_JSObject_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_67ee3(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_704e4(op_shl_StdoutStream_string_0(t_7.live(), {
                         JSHeapBroker::Trace(t_8.p(), broker);
                         t_8.live()
-                    }), c"Missing ".as_ptr() as *const [i8; 9]), c"Constant property value changed in ".as_ptr() as *const [i8; 36]), JSObjectRef::object(&raw const (*this).holder_)), c" at InternalIndex ".as_ptr() as *const [i8; 19]), (*this).index_.as_int()), c" (".as_ptr() as *const [i8; 3]), c"../../src/compiler/compilation-dependencies.cc".as_ptr() as *const [i8; 47]), c":".as_ptr() as *const [i8; 2]), 608), c")".as_ptr() as *const [i8; 2]) as *mut ostream, Some(endl_i8_char_traits_i8))
-                };
+                    }), c"Missing ".as_ptr() as *const [i8; 9]), c"Constant property value changed in ".as_ptr() as *const [i8; 36]), JSObjectRef::object(&raw const (*this).holder_)), c" at InternalIndex ".as_ptr() as *const [i8; 19]), (*this).index_.as_int()), c" (".as_ptr() as *const [i8; 3]), c"../../src/compiler/compilation-dependencies.cc".as_ptr() as *const [i8; 47]), c":".as_ptr() as *const [i8; 2]), 608), c")".as_ptr() as *const [i8; 2]) as *mut ostream, Some(endl_i8_char_traits_i8));
+                }
             }
             return false;
         }
@@ -1702,8 +1701,8 @@ impl GlobalPropertyDependency {
                         ostream::__Cr_op_shl_fn_54236(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(op_shl_StdoutStream_i32_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_3ed70(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_90ec3(op_shl_StdoutStream_0d85(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_9addd(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_704e4(op_shl_StdoutStream_string_0(t_1.live(), {
                             JSHeapBroker::Trace(t_2.p(), broker);
                             t_2.live()
-                        }), c"Missing ".as_ptr() as *const [i8; 9]), c"Value map change detected in ".as_ptr() as *const [i8; 30]), cell), c" (".as_ptr() as *const [i8; 3]), c"../../src/compiler/compilation-dependencies.cc".as_ptr() as *const [i8; 47]), c":".as_ptr() as *const [i8; 2]), 869), c")".as_ptr() as *const [i8; 2]) as *mut ostream, Some(endl_i8_char_traits_i8))
-                    };
+                        }), c"Missing ".as_ptr() as *const [i8; 9]), c"Value map change detected in ".as_ptr() as *const [i8; 30]), cell), c" (".as_ptr() as *const [i8; 3]), c"../../src/compiler/compilation-dependencies.cc".as_ptr() as *const [i8; 47]), c":".as_ptr() as *const [i8; 2]), 869), c")".as_ptr() as *const [i8; 2]) as *mut ostream, Some(endl_i8_char_traits_i8));
+                    }
                 }
                 return false;
             }

@@ -40,8 +40,8 @@ pub unsafe fn Negate(args: *const vec_Val, results: *mut vec_Val) -> unique_ptr_
         rt::temp!(t_2, Val);
         *t_2.p() = Val::new_i32(Val::i32__const(vec_Val::op_index_const(args, 0)).wrapping_neg());
         let a_1 = t_2.live();
-        Val::op_assign(vec_Val::op_index(results, 0), a_1)
-    };
+        Val::op_assign(vec_Val::op_index(results, 0), a_1);
+    }
     unique_ptr_Trap_destroyer::new_destroyer_0_mutrtcvoid(std::ptr::null_mut::<rt::c_void>())
 }
 

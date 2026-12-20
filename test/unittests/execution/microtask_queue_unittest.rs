@@ -294,21 +294,20 @@ impl MicrotaskQueueTest {
             },
             allocation_type::kYoung,
         ));
-        let mut data = DirectHandle_Object::new();
-        if (*WithParamInterface_MicrotaskQueueTestConfig::GetParam()).callback_v8_data {
+        let data: DirectHandle_Object = if (*WithParamInterface_MicrotaskQueueTestConfig::GetParam()).callback_v8_data {
             let ext_data = External::New(
                 WithIsolateMixin_TestWithPlatform::v8_isolate(this as *const WithIsolateMixin_TestWithPlatform),
                 closure as *mut rt::c_void,
                 kExternalPointerTypeTagDefault,
             );
-            data = Utils::OpenDirectHandle_External_ptr(Local_External::op_deref(&raw const ext_data), false);
+            Utils::OpenDirectHandle_External_ptr(Local_External::op_deref(&raw const ext_data), false)
         } else {
-            data = DirectHandle_Object::new_Foreign(Factory::NewForeign_84(
+            DirectHandle_Object::new_Foreign(Factory::NewForeign_84(
                 WithInternalIsolateMixin_1626::factory(this as *const WithInternalIsolateMixin_1626),
                 closure as usize,
                 allocation_type::kYoung,
-            ));
-        }
+            ))
+        };
         DirectHandle_Microtask::new_CallbackTask(Factory::NewCallbackTask(
             WithInternalIsolateMixin_1626::factory(this as *const WithInternalIsolateMixin_1626),
             runner,
@@ -2524,11 +2523,8 @@ impl MicrotaskQueueTest_PromiseHandlerContext_Test {
             )),
             MicrotaskQueueTest::microtask_queue(this as *const MicrotaskQueueTest),
         );
-        let mut handler = DirectHandle_JSFunction::new();
-        let mut proxy = DirectHandle_JSProxy::new();
-        let mut revoked_proxy = DirectHandle_JSProxy::new();
-        let mut bound = DirectHandle_JSBoundFunction::new();
         // Create a JSFunction on |context2|
+        let handler: DirectHandle_JSFunction;
         {
             rt::local!(scope, Context_Scope);
             Context_Scope::ctor(scope, v8_context2);
@@ -2570,6 +2566,8 @@ impl MicrotaskQueueTest_PromiseHandlerContext_Test {
             }
         }
         // Create a JSProxy on |context3|.
+        let proxy: DirectHandle_JSProxy;
+        let revoked_proxy: DirectHandle_JSProxy;
         {
             rt::local!(scope, Context_Scope);
             Context_Scope::ctor(scope, v8_context3);
@@ -2699,6 +2697,7 @@ impl MicrotaskQueueTest_PromiseHandlerContext_Test {
         }
         // Create a JSBoundFunction on |context4|.
         // Note that its CreationContext and ContextForTaskCancellation is |context2|.
+        let bound: DirectHandle_JSBoundFunction;
         {
             rt::local!(scope, Context_Scope);
             Context_Scope::ctor(scope, v8_context4);
@@ -4097,7 +4096,7 @@ impl MicrotaskQueueTest_DetachGlobal_ResolveThenableForeignThen_Test {
             this as *mut WithInternalIsolateMixin_1626,
             c"() => { result[0] = true; }".as_ptr(),
         ));
-        let mut stale_promise = DirectHandle_JSPromise::new();
+        let stale_promise: DirectHandle_JSPromise;
         {
             // Create a context with its own microtask queue.
             rt::local!(sub_microtask_queue, BasicPersistent_MicrotaskQueue_8722);
@@ -5128,9 +5127,6 @@ impl MicrotaskQueueTest_DetachGlobal_HandlerContext_Test {
             )),
         ));
         // These belong to a stale Context.
-        let mut stale_resolved_promise = DirectHandle_JSPromise::new();
-        let mut stale_rejected_promise = DirectHandle_JSPromise::new();
-        let mut stale_handler = DirectHandle_JSReceiver::new();
         let mut sub_context = Context::New(
             WithIsolateMixin_TestWithPlatform::v8_isolate(this as *const WithIsolateMixin_TestWithPlatform),
             std::ptr::null_mut::<ExtensionConfiguration>(),
@@ -5141,6 +5137,9 @@ impl MicrotaskQueueTest_DetachGlobal_HandlerContext_Test {
             DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
             DeserializeAPIWrapperCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
         );
+        let stale_resolved_promise: DirectHandle_JSPromise;
+        let stale_rejected_promise: DirectHandle_JSPromise;
+        let stale_handler: DirectHandle_JSReceiver;
         {
             rt::local!(scope, Context_Scope);
             Context_Scope::ctor(scope, sub_context);
@@ -5510,7 +5509,6 @@ impl MicrotaskQueueTest_DetachGlobal_Chain_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut stale_rejected_promise = DirectHandle_JSPromise::new();
         let mut sub_context = Context::New(
             WithIsolateMixin_TestWithPlatform::v8_isolate(this as *const WithIsolateMixin_TestWithPlatform),
             std::ptr::null_mut::<ExtensionConfiguration>(),
@@ -5521,16 +5519,15 @@ impl MicrotaskQueueTest_DetachGlobal_Chain_Test {
             DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
             DeserializeAPIWrapperCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
         );
-        {
+        let stale_rejected_promise: DirectHandle_JSPromise = {
             rt::local!(scope, Context_Scope);
             Context_Scope::ctor(scope, sub_context);
             let _scope = rt::guard(scope);
-            stale_rejected_promise =
-                DirectHandle_JSPromise::new_JSPromise(WithInternalIsolateMixin_1626::RunJS_JSPromise(
-                    this as *mut WithInternalIsolateMixin_1626,
-                    c"Promise.reject()".as_ptr(),
-                ));
-        }
+            DirectHandle_JSPromise::new_JSPromise(WithInternalIsolateMixin_1626::RunJS_JSPromise(
+                this as *mut WithInternalIsolateMixin_1626,
+                c"Promise.reject()".as_ptr(),
+            ))
+        };
         Context::DetachGlobal(Local_Context::op_arrow(&raw const sub_context));
         IndirectHandleBase::Clear(&raw mut sub_context.base.base);
         WithContextMixin_45ed::SetGlobalProperty(
@@ -5752,9 +5749,9 @@ impl MicrotaskQueueTest_DetachGlobal_InactiveHandler_Test {
             )),
             MicrotaskQueueTest::microtask_queue(this as *const MicrotaskQueueTest),
         );
-        let mut result = DirectHandle_JSArray::new();
-        let mut stale_handler = DirectHandle_JSFunction::new();
-        let mut stale_promise = DirectHandle_JSPromise::new();
+        let result: DirectHandle_JSArray;
+        let stale_handler: DirectHandle_JSFunction;
+        let stale_promise: DirectHandle_JSPromise;
         {
             rt::local!(scope, Context_Scope);
             Context_Scope::ctor(scope, sub_context);
@@ -6204,7 +6201,7 @@ pub unsafe fn gtest_MicrotaskQueueTest_EvalGenerateName_(
         internal_TestNotEmpty_Lambda_Lambda_ref_393_71111(
             &internal_gtest_MicrotaskQueueTest_EvalGenerateName__Lambda_744_3a511 { _empty: 0 },
         );
-        let t = make_tuple_2cb3(
+        make_tuple_2cb3(
             Values_e1a6(
                 MicrotaskQueueTestConfig { runtime_promise_hook: false, callback_v8_data: false },
                 MicrotaskQueueTestConfig { runtime_promise_hook: false, callback_v8_data: true },

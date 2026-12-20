@@ -205,8 +205,8 @@ impl CSVReporter {
                 BenchmarkReporter_Run::benchmark_name(t_2.p(), run);
                 t_2.live()
             });
-            op_shl_char_traits_i8_i8_ptr(op_shl_i8_char_traits_i8_allocator_i8(Out, t_1.live()), c",".as_ptr())
-        };
+            op_shl_char_traits_i8_i8_ptr(op_shl_i8_char_traits_i8_allocator_i8(Out, t_1.live()), c",".as_ptr());
+        }
         if (*run).skipped != 0 {
             {
                 rt::temp!(t_3, string);
@@ -216,8 +216,8 @@ impl CSVReporter {
                     b',' as i8,
                     rt::zeroed!(allocator_i8),
                 );
-                op_shl_i8_char_traits_i8_allocator_i8(Out, t_3.live())
-            };
+                op_shl_i8_char_traits_i8_allocator_i8(Out, t_3.live());
+            }
             op_shl_char_traits_i8_i8_ptr(
                 ostream::op_shl_bool(
                     ostream::__Cr_op_shl_fn_912af(Out, Some(boolalpha)),
@@ -228,8 +228,8 @@ impl CSVReporter {
             {
                 rt::temp!(t_4, string);
                 CsvEscape(t_4.p(), &raw const (*run).skip_message);
-                op_shl_char_traits_i8_i8_ptr(op_shl_i8_char_traits_i8_allocator_i8(Out, t_4.live()), c"\n".as_ptr())
-            };
+                op_shl_char_traits_i8_i8_ptr(op_shl_i8_char_traits_i8_allocator_i8(Out, t_4.live()), c"\n".as_ptr());
+            }
             return;
         }
         // Do not print iteration on bigO and RMS report
@@ -255,8 +255,8 @@ impl CSVReporter {
             {
                 rt::temp!(t_5, string);
                 GetBigOString(t_5.p(), (*run).complexity);
-                op_shl_i8_char_traits_i8_allocator_i8(Out, t_5.live())
-            };
+                op_shl_i8_char_traits_i8_allocator_i8(Out, t_5.live());
+            }
         } else if !(*run).report_rms && (*run).aggregate_unit != kPercentage {
             op_shl_char_traits_i8_i8_ptr(Out, GetTimeUnitString((*run).time_unit));
         }
@@ -297,8 +297,8 @@ impl CSVReporter {
             {
                 rt::temp!(t_6, string);
                 CsvEscape(t_6.p(), &raw const (*run).report_label);
-                op_shl_i8_char_traits_i8_allocator_i8(Out, t_6.live())
-            };
+                op_shl_i8_char_traits_i8_allocator_i8(Out, t_6.live());
+            }
         }
         op_shl_char_traits_i8_i8_ptr(Out, c",,".as_ptr());
         // Print user counters
@@ -334,8 +334,8 @@ impl CSVReporter {
                     BenchmarkName::str_(t_2.p(), BenchmarkInstance::name(benchmark));
                     t_2.live()
                 });
-                op_shl_char_traits_i8_i8_ptr(op_shl_i8_char_traits_i8_allocator_i8(out, t_1.live()), c"\n".as_ptr())
-            };
+                op_shl_char_traits_i8_i8_ptr(op_shl_i8_char_traits_i8_allocator_i8(out, t_1.live()), c"\n".as_ptr());
+            }
         }
     }
 }

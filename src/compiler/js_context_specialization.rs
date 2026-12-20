@@ -219,8 +219,8 @@ impl JSContextSpecialization {
                     ostream::__Cr_op_shl_fn_54236(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(op_shl_StdoutStream_i32_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_b8826(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_90ec3(op_shl_StdoutStream_ContextRef_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_cf692(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_704e4(op_shl_StdoutStream_string_0(t_1.live(), {
                         JSHeapBroker::Trace(t_2.p(), Self::broker(this));
                         t_2.live()
-                    }), c"Missing ".as_ptr() as *const [i8; 9]), c"previous value for context ".as_ptr() as *const [i8; 28]), concrete), c" (".as_ptr() as *const [i8; 3]), c"../../src/compiler/js-context-specialization.cc".as_ptr() as *const [i8; 48]), c":".as_ptr() as *const [i8; 2]), 206), c")".as_ptr() as *const [i8; 2]) as *mut ostream, Some(endl_i8_char_traits_i8))
-                };
+                    }), c"Missing ".as_ptr() as *const [i8; 9]), c"previous value for context ".as_ptr() as *const [i8; 28]), concrete), c" (".as_ptr() as *const [i8; 3]), c"../../src/compiler/js-context-specialization.cc".as_ptr() as *const [i8; 48]), c":".as_ptr() as *const [i8; 2]), 206), c")".as_ptr() as *const [i8; 2]) as *mut ostream, Some(endl_i8_char_traits_i8));
+                }
             }
             return Self::SimplifyJSLoadContextNoCell(
                 this,
@@ -248,8 +248,8 @@ impl JSContextSpecialization {
             );
         }
         // This will hold the final value, if we can figure it out.
-        let mut maybe_value = OptionalObjectRef::new();
-        maybe_value = ContextRef::get(&raw const concrete, Self::broker(this), (*access).index() as i32);
+        let maybe_value: OptionalObjectRef =
+            ContextRef::get(&raw const concrete, Self::broker(this), (*access).index() as i32);
         if !maybe_value.has_value() {
             if JSHeapBroker::tracing_enabled(Self::broker(this)) {
                 {
@@ -259,8 +259,8 @@ impl JSContextSpecialization {
                     ostream::__Cr_op_shl_fn_54236(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(op_shl_StdoutStream_i32_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_b8826(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_90ec3(op_shl_StdoutStream_ContextRef_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_5d8c8(op_shl_StdoutStream_usize_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_3752a(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_704e4(op_shl_StdoutStream_string_0(t_3.live(), {
                         JSHeapBroker::Trace(t_4.p(), Self::broker(this));
                         t_4.live()
-                    }), c"Missing ".as_ptr() as *const [i8; 9]), c"slot value ".as_ptr() as *const [i8; 12]), (*access).index()), c" for context ".as_ptr() as *const [i8; 14]), concrete), c" (".as_ptr() as *const [i8; 3]), c"../../src/compiler/js-context-specialization.cc".as_ptr() as *const [i8; 48]), c":".as_ptr() as *const [i8; 2]), 227), c")".as_ptr() as *const [i8; 2]) as *mut ostream, Some(endl_i8_char_traits_i8))
-                };
+                    }), c"Missing ".as_ptr() as *const [i8; 9]), c"slot value ".as_ptr() as *const [i8; 12]), (*access).index()), c" for context ".as_ptr() as *const [i8; 14]), concrete), c" (".as_ptr() as *const [i8; 3]), c"../../src/compiler/js-context-specialization.cc".as_ptr() as *const [i8; 48]), c":".as_ptr() as *const [i8; 2]), 227), c")".as_ptr() as *const [i8; 2]) as *mut ostream, Some(endl_i8_char_traits_i8));
+                }
             }
             return Self::SimplifyJSLoadContextNoCell(
                 this,
@@ -321,8 +321,8 @@ impl JSContextSpecialization {
                     ostream::__Cr_op_shl_fn_54236(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(op_shl_StdoutStream_i32_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_b8826(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_90ec3(op_shl_StdoutStream_ContextRef_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_cf692(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_704e4(op_shl_StdoutStream_string_0(t_1.live(), {
                         JSHeapBroker::Trace(t_2.p(), Self::broker(this));
                         t_2.live()
-                    }), c"Missing ".as_ptr() as *const [i8; 9]), c"previous value for context ".as_ptr() as *const [i8; 28]), concrete), c" (".as_ptr() as *const [i8; 3]), c"../../src/compiler/js-context-specialization.cc".as_ptr() as *const [i8; 48]), c":".as_ptr() as *const [i8; 2]), 272), c")".as_ptr() as *const [i8; 2]) as *mut ostream, Some(endl_i8_char_traits_i8))
-                };
+                    }), c"Missing ".as_ptr() as *const [i8; 9]), c"previous value for context ".as_ptr() as *const [i8; 28]), concrete), c" (".as_ptr() as *const [i8; 3]), c"../../src/compiler/js-context-specialization.cc".as_ptr() as *const [i8; 48]), c":".as_ptr() as *const [i8; 2]), 272), c")".as_ptr() as *const [i8; 2]) as *mut ostream, Some(endl_i8_char_traits_i8));
+                }
             }
             return Self::SimplifyJSLoadContext(
                 this,
@@ -509,8 +509,8 @@ impl JSContextSpecialization {
                     ostream::__Cr_op_shl_fn_54236(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(op_shl_StdoutStream_i32_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_b8826(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_90ec3(op_shl_StdoutStream_ContextRef_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_cf692(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_704e4(op_shl_StdoutStream_string_0(t_1.live(), {
                         JSHeapBroker::Trace(t_2.p(), Self::broker(this));
                         t_2.live()
-                    }), c"Missing ".as_ptr() as *const [i8; 9]), c"previous value for context ".as_ptr() as *const [i8; 28]), concrete), c" (".as_ptr() as *const [i8; 3]), c"../../src/compiler/js-context-specialization.cc".as_ptr() as *const [i8; 48]), c":".as_ptr() as *const [i8; 2]), 370), c")".as_ptr() as *const [i8; 2]) as *mut ostream, Some(endl_i8_char_traits_i8))
-                };
+                    }), c"Missing ".as_ptr() as *const [i8; 9]), c"previous value for context ".as_ptr() as *const [i8; 28]), concrete), c" (".as_ptr() as *const [i8; 3]), c"../../src/compiler/js-context-specialization.cc".as_ptr() as *const [i8; 48]), c":".as_ptr() as *const [i8; 2]), 370), c")".as_ptr() as *const [i8; 2]) as *mut ostream, Some(endl_i8_char_traits_i8));
+                }
             }
             return Self::SimplifyJSStoreContextNoCell(
                 this,
@@ -554,8 +554,8 @@ impl JSContextSpecialization {
                     ostream::__Cr_op_shl_fn_54236(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(op_shl_StdoutStream_i32_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_b8826(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_90ec3(op_shl_StdoutStream_ContextRef_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_cf692(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_704e4(op_shl_StdoutStream_string_0(t_1.live(), {
                         JSHeapBroker::Trace(t_2.p(), Self::broker(this));
                         t_2.live()
-                    }), c"Missing ".as_ptr() as *const [i8; 9]), c"previous value for context ".as_ptr() as *const [i8; 28]), concrete), c" (".as_ptr() as *const [i8; 3]), c"../../src/compiler/js-context-specialization.cc".as_ptr() as *const [i8; 48]), c":".as_ptr() as *const [i8; 2]), 404), c")".as_ptr() as *const [i8; 2]) as *mut ostream, Some(endl_i8_char_traits_i8))
-                };
+                    }), c"Missing ".as_ptr() as *const [i8; 9]), c"previous value for context ".as_ptr() as *const [i8; 28]), concrete), c" (".as_ptr() as *const [i8; 3]), c"../../src/compiler/js-context-specialization.cc".as_ptr() as *const [i8; 48]), c":".as_ptr() as *const [i8; 2]), 404), c")".as_ptr() as *const [i8; 2]) as *mut ostream, Some(endl_i8_char_traits_i8));
+                }
             }
             return Self::SimplifyJSStoreContext(
                 this,

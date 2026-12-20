@@ -126,8 +126,8 @@ impl InductionVariable {
                         bound,
                     ) as *mut ostream,
                     Some(endl_i8_char_traits_i8),
-                )
-            };
+                );
+            }
         }
         ZoneVector_Bound::push_back(&raw mut (*this).upper_bounds_, &mut InductionVariable_Bound::new(bound, kind));
     }
@@ -155,8 +155,8 @@ impl InductionVariable {
                         c"): ".as_ptr() as *const [i8; 4],
                     ),
                     bound,
-                )
-            };
+                );
+            }
         }
         ZoneVector_Bound::push_back(&raw mut (*this).lower_bounds_, &mut InductionVariable_Bound::new(bound, kind));
     }
@@ -336,24 +336,23 @@ impl LoopVariableOptimizer {
         let loop_ = NodeProperties::GetControlInput(phi, 0);
         let mut initial = Node::InputAt(phi, 0);
         let mut arith = Node::InputAt(phi, 1);
-        let mut arithmeticType: InductionVariable_ArithmeticType = 0;
-        if Node::opcode(arith) == IrOpcode::kJSAdd
+        let mut arithmeticType: InductionVariable_ArithmeticType = if Node::opcode(arith) == IrOpcode::kJSAdd
             || Node::opcode(arith) == IrOpcode::kNumberAdd
             || Node::opcode(arith) == IrOpcode::kSpeculativeNumberAdd
             || Node::opcode(arith) == IrOpcode::kSpeculativeAdditiveSafeIntegerAdd
             || Node::opcode(arith) == IrOpcode::kSpeculativeSmallIntegerAdd
         {
-            arithmeticType = InductionVariable::kAddition;
+            InductionVariable::kAddition
         } else if Node::opcode(arith) == IrOpcode::kJSSubtract
             || Node::opcode(arith) == IrOpcode::kNumberSubtract
             || Node::opcode(arith) == IrOpcode::kSpeculativeNumberSubtract
             || Node::opcode(arith) == IrOpcode::kSpeculativeAdditiveSafeIntegerSubtract
             || Node::opcode(arith) == IrOpcode::kSpeculativeSmallIntegerSubtract
         {
-            arithmeticType = InductionVariable::kSubtraction;
+            InductionVariable::kSubtraction
         } else {
             return std::ptr::null_mut::<InductionVariable>();
-        }
+        };
         // We allow a few additional conversions on the lhs of the arithmetic
         // operation. This needs to be kept in sync with the corresponding code in
         // {Typer::Visitor::InductionVariablePhiTypeIsPrefixedPoint}.

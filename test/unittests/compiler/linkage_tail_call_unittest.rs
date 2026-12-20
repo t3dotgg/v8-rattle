@@ -1431,7 +1431,6 @@ impl LinkageTailCall_MatchingStackParameters_Test {
         let mut locations1 = LocationSignature::new(1, 3, &raw mut location_array as *const LinkageLocation);
         let desc1 = LinkageTailCall::NewStandardCallDescriptor(this as *mut LinkageTailCall, &raw mut locations1);
         // Callee
-        let locations2 = LocationSignature::new(1, 3, &raw mut location_array as *const LinkageLocation);
         let desc2 = LinkageTailCall::NewStandardCallDescriptor(this as *mut LinkageTailCall, &raw mut locations1);
         rt::local!(common, CommonOperatorBuilder);
         CommonOperatorBuilder::ctor(common, TestWithZone::zone(this as *mut TestWithZone));
@@ -1653,7 +1652,6 @@ impl LinkageTailCall_NonMatchingStackParameters_Test {
         let mut locations1 = LocationSignature::new(1, 3, &raw mut location_array as *const LinkageLocation);
         let desc1 = LinkageTailCall::NewStandardCallDescriptor(this as *mut LinkageTailCall, &raw mut locations1);
         // Callee
-        let locations2 = LocationSignature::new(1, 3, &raw mut location_array as *const LinkageLocation);
         let desc2 = LinkageTailCall::NewStandardCallDescriptor(this as *mut LinkageTailCall, &raw mut locations1);
         rt::local!(common, CommonOperatorBuilder);
         CommonOperatorBuilder::ctor(common, TestWithZone::zone(this as *mut TestWithZone));
@@ -1879,7 +1877,6 @@ impl LinkageTailCall_MatchingStackParametersExtraCallerRegisters_Test {
         let mut locations1 = LocationSignature::new(1, 5, &raw mut location_array as *const LinkageLocation);
         let desc1 = LinkageTailCall::NewStandardCallDescriptor(this as *mut LinkageTailCall, &raw mut locations1);
         // Callee
-        let locations2 = LocationSignature::new(1, 3, &raw mut location_array as *const LinkageLocation);
         let desc2 = LinkageTailCall::NewStandardCallDescriptor(this as *mut LinkageTailCall, &raw mut locations1);
         rt::local!(common, CommonOperatorBuilder);
         CommonOperatorBuilder::ctor(common, TestWithZone::zone(this as *mut TestWithZone));
@@ -2106,7 +2103,6 @@ impl LinkageTailCall_MatchingStackParametersExtraCalleeRegisters_Test {
         let mut locations1 = LocationSignature::new(1, 3, &raw mut location_array as *const LinkageLocation);
         let desc1 = LinkageTailCall::NewStandardCallDescriptor(this as *mut LinkageTailCall, &raw mut locations1);
         // Callee
-        let locations2 = LocationSignature::new(1, 5, &raw mut location_array as *const LinkageLocation);
         let desc2 = LinkageTailCall::NewStandardCallDescriptor(this as *mut LinkageTailCall, &raw mut locations1);
         rt::local!(common, CommonOperatorBuilder);
         CommonOperatorBuilder::ctor(common, TestWithZone::zone(this as *mut TestWithZone));

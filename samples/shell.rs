@@ -85,7 +85,7 @@ pub unsafe fn main_(mut argc: i32, argv: *mut *mut i8) -> i32 {
     (*create_params).array_buffer_allocator = ArrayBuffer_Allocator::NewDefaultAllocator();
     let isolate = Isolate::New(create_params);
     *run_shell.p() = argc == 1;
-    let mut result: i32 = 0;
+    let result: i32;
     {
         let _isolate_scope = rt::scoped(Isolate_Scope::new(isolate));
         rt::local!(context, Global_Context);
@@ -443,8 +443,7 @@ pub unsafe fn RunMain(
                 );
             } else if strcmp(str_, c"-e".as_ptr()) == 0 && i.wrapping_add(1) < argc {
                 // Execute argument given to -e option directly.
-                let mut success = false;
-                {
+                let success: bool = {
                     // Enter the execution environment before evaluating any code.
                     let _handle_scope = rt::scoped(HandleScope::new(isolate));
                     rt::local!(context_scope, Context_Scope);
@@ -466,8 +465,8 @@ pub unsafe fn RunMain(
                     ) {
                         return 1;
                     }
-                    success = ExecuteString(isolate, source, Local_Value::new_String_(file_name), false, true);
-                }
+                    ExecuteString(isolate, source, Local_Value::new_String_(file_name), false, true)
+                };
                 // It is important not to pump the message loop when there are v8::Local
                 // handles on the stack, as this may trigger a stackless GC.
                 while PumpMessageLoop(platform, isolate, message_loop_behavior::kDoNotWait) {}
@@ -476,8 +475,7 @@ pub unsafe fn RunMain(
                 }
             } else {
                 // Use all other arguments as names of files to load and run.
-                let mut success = false;
-                {
+                let success: bool = {
                     // Enter the execution environment before evaluating any code.
                     let _handle_scope_2 = rt::scoped(HandleScope::new(isolate));
                     rt::local!(context_scope, Context_Scope);
@@ -497,8 +495,8 @@ pub unsafe fn RunMain(
                         rt::fprintf(*stderr.p(), c"Error reading '%s'\n".as_ptr(), rt::va!(str_));
                         break 'next;
                     }
-                    success = ExecuteString(isolate, source, Local_Value::new_String_(file_name), false, true);
-                }
+                    ExecuteString(isolate, source, Local_Value::new_String_(file_name), false, true)
+                };
                 // It is important not to pump the message loop when there are v8::Local
                 // handles on the stack, as this may trigger a stackless GC.
                 while PumpMessageLoop(platform, isolate, message_loop_behavior::kDoNotWait) {}

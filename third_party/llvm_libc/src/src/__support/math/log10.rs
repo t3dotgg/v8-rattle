@@ -3193,7 +3193,6 @@ pub unsafe fn log10(x: f64) -> f64 {
     // Set m = 1.mantissa.
     let x_m: usize = (x_u & 0x000F_FFFF_FFFF_FFFF) | 0x3FF0_0000_0000_0000;
     let m = FPBits_f64::get_val(&FPBits_f64::new_usize_0(x_m));
-    let mut r1 = NumberPair_f64::new();
     let u = multiply_add(r, m, -1.0);
     // Error of u_sq = ulp(u^2);
     let u_sq: f64 = u * u;
@@ -3204,7 +3203,7 @@ pub unsafe fn log10(x: f64) -> f64 {
     let p = polyeval_f64_f64_f64_f64(u_sq, lo, p0, p1, p2);
     // Exact sum:
     //   r1.hi + r1.lo = e_x * log(2)_hi - log(r)_hi + u
-    r1 = exact_add_1_f64(hi, u);
+    let mut r1: NumberPair_f64 = exact_add_1_f64(hi, u);
     r1.lo += p;
     // Quick double-double multiplication:
     //   r2.hi + r2.lo ~ r1 * log10(e),

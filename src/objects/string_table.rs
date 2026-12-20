@@ -2005,10 +2005,9 @@ impl StringTable_Data {
         rt::local!(buffer, CharBuffer_u8);
         CharBuffer_u8::ctor(buffer);
         let _buffer = rt::guard(buffer);
-        let mut chars = std::ptr::null::<u8>();
         let mut access_guard = SharedStringAccessGuardIfNeeded::new_Isolate_ptr(isolate);
         let _access_guard = rt::guard(&raw mut access_guard);
-        if IsConsString(source.base) {
+        let chars: *const u8 = if IsConsString(source.base) {
             let dest = CharBuffer_u8::Reset(buffer, length as usize);
             if !TryCopyConsStringDirect_u8(
                 Cast_ConsString_String__Tagged(source, SourceLocation::CurrentIfDebug()),
@@ -2024,11 +2023,10 @@ impl StringTable_Data {
                     &raw const access_guard,
                 );
             }
-            chars = dest.data();
+            dest.data()
         } else {
-            chars = String_::GetDirectStringChars_u8(source.op_arrow(), &raw const no_gc, &raw const access_guard)
-                .add(start);
-        }
+            String_::GetDirectStringChars_u8(source.op_arrow(), &raw const no_gc, &raw const access_guard).add(start)
+        };
         if !Name::IsHashFieldComputed(raw_hash_field) || !is_source_hash_usable {
             raw_hash_field =
                 StringHasher::HashSequentialString_u8(chars, length, seed, std::ptr::null_mut::<optional_bool>());
@@ -2112,10 +2110,9 @@ impl StringTable_Data {
         rt::local!(buffer, CharBuffer_u16);
         CharBuffer_u16::ctor(buffer);
         let _buffer = rt::guard(buffer);
-        let mut chars = std::ptr::null::<u16>();
         let mut access_guard = SharedStringAccessGuardIfNeeded::new_Isolate_ptr(isolate);
         let _access_guard = rt::guard(&raw mut access_guard);
-        if IsConsString(source.base) {
+        let chars: *const u16 = if IsConsString(source.base) {
             let dest = CharBuffer_u16::Reset(buffer, length as usize);
             if !TryCopyConsStringDirect_u16(
                 Cast_ConsString_String__Tagged(source, SourceLocation::CurrentIfDebug()),
@@ -2131,11 +2128,10 @@ impl StringTable_Data {
                     &raw const access_guard,
                 );
             }
-            chars = dest.data();
+            dest.data()
         } else {
-            chars = String_::GetDirectStringChars_u16(source.op_arrow(), &raw const no_gc, &raw const access_guard)
-                .add(start);
-        }
+            String_::GetDirectStringChars_u16(source.op_arrow(), &raw const no_gc, &raw const access_guard).add(start)
+        };
         if !Name::IsHashFieldComputed(raw_hash_field) || !is_source_hash_usable {
             raw_hash_field =
                 StringHasher::HashSequentialString_u16(chars, length, seed, std::ptr::null_mut::<optional_bool>());
@@ -2328,9 +2324,6 @@ impl StringTable {
     }
 }
 
-pub static StringTableKey_TYPE_INFO: rt::Const<rt::TypeInfo> =
-    rt::Const::new(rt::TypeInfo::new(c"N2v88internal14StringTableKeyE"));
-
 // A generic key for lookups into the string table, which allows heteromorphic
 // lookup and on-demand creation of new strings.
 #[repr(C)]
@@ -2352,7 +2345,7 @@ pub struct StringTableKey {
 
 pub static StringTableKey_VTABLE: rt::Const<(rt::VTable<StringTableKey_vtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: StringTableKey_TYPE_INFO.p(),
+    type_info: std::ptr::null(),
     slots: StringTableKey_vtable {
         destroy: StringTableKey::dtor,
         delete: |p0| unsafe {

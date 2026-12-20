@@ -17,7 +17,7 @@ use crate::src::compiler::turboshaft::operations::{SwitchOp_Case, opcode};
 use crate::src::compiler::turboshaft::representations::RegisterRepresentation;
 use crate::src::copies::lib::array::array_RegisterRepresentation_2;
 use crate::src::copies::lib::initializer_list::initializer_list_OpIndex;
-use crate::src::copies::lib::tuple::{get_0_bool_1102, get_0_bool_V_Word32, get_1_bool_V_Word32, tuple_ConstOrV_Word32_u32};
+use crate::src::copies::lib::tuple::{get_1_bool_V_Word32, tuple_ConstOrV_Word32_u32};
 use crate::src::flags::flags::FlagValues;
 use crate::src::objects::smi::Smi;
 use crate::src::zone::zone::Zone;
@@ -28,6 +28,7 @@ use crate::test_::unittests::copies::lib::__memory::unique_ptr::{
     unique_ptr_8264, unique_ptr_c96d, unique_ptr_ed6e,
 };
 use crate::test_::unittests::copies::lib::__vector::vector::vector_Block_ptr;
+use crate::test_::unittests::copies::lib::tuple::get_0_bool_V_Word32_1102;
 use crate::test_::unittests::copies::src::base::vector::VectorOf_ZoneVector_Case_ref;
 use crate::test_::unittests::copies::src::compiler::turboshaft::assembler::{
     AssemblerOpInterface_ad9f, AssemblerOpInterface_ad9f_ControlFlowHelper_IfState, Assembler_VariableReducer,
@@ -248,12 +249,11 @@ impl ControlFlowTest_DefaultBlockInlining_Test_TestBody_Lambda {
                 l,
                 rt::zeroed!(tuple),
             );
-            let mut parts = AssemblerOpInterface_ad9f::ControlFlowHelper_Bind_Label(
+            AssemblerOpInterface_ad9f::ControlFlowHelper_Bind_Label(
                 &raw mut (*TestInstance::call(Asm)).base_VariableReducer_c677.base.base.base.base,
                 l,
                 SourceLocation::CurrentIfDebug(),
             );
-            let is_bound_36: *mut bool = get_0_bool_1102(&raw mut parts);
         }
         AssemblerOpInterface_ad9f::Return(
             &raw mut (*TestInstance::call(Asm)).base_VariableReducer_c677.base.base.base.base,
@@ -1116,7 +1116,7 @@ impl ControlFlowTest_LoopVar_Test_TestBody_Lambda {
             loop_,
             SourceLocation::CurrentIfDebug(),
         );
-        let run_loop_186: *mut bool = get_0_bool_V_Word32(&raw mut parts);
+        let run_loop_186: *mut bool = get_0_bool_V_Word32_1102(&raw mut parts);
         let iter: *mut V_Word32 = get_1_bool_V_Word32(&raw mut parts);
         while *run_loop_186 {
             AssemblerOpInterface_ad9f::ControlFlowHelper_GotoIf_Label_Word32(
@@ -1161,7 +1161,6 @@ impl ControlFlowTest_LoopVar_Test_TestBody_Lambda {
             end,
             SourceLocation::CurrentIfDebug(),
         );
-        let is_bound_194: *mut bool = get_0_bool_V_Word32(&raw mut parts_2);
         let ret_: *mut V_Word32 = get_1_bool_V_Word32(&raw mut parts_2);
         let t = AssemblerOpInterface_ad9f::Word32Mul(
             &raw mut (*TestInstance::call(Asm)).base_VariableReducer_c677.base.base.base.base,
@@ -1436,7 +1435,6 @@ impl ControlFlowTest_SelectLoweringMergeFolding_Test_TestBody_Lambda {
             done,
             SourceLocation::CurrentIfDebug(),
         );
-        let is_bound_220: *mut bool = get_0_bool_V_Word32(&raw mut parts);
         let result: *mut V_Word32 = get_1_bool_V_Word32(&raw mut parts);
         // Emit enough operations so that `done` is not itself cloned by Return
         // tail-duplication (kMaxOpCountForCloning = 13).
@@ -1707,7 +1705,6 @@ impl ControlFlowTest_SelectLoweringReturnMergeFolding_Test_TestBody_Lambda {
             done,
             SourceLocation::CurrentIfDebug(),
         );
-        let is_bound_255: *mut bool = get_0_bool_V_Word32(&raw mut parts);
         let result: *mut V_Word32 = get_1_bool_V_Word32(&raw mut parts);
         AssemblerOpInterface_ad9f::Return(
             &raw mut (*TestInstance::call(Asm)).base_VariableReducer_c677.base.base.base.base,

@@ -73,8 +73,8 @@ impl ObjectDeserializer {
     pub unsafe fn Deserialize(this: *mut Self) -> MaybeDirectHandle_HeapObject {
         let mut scope = HandleScope::new(Deserializer_Isolate::isolate(this as *const Deserializer_Isolate));
         let _scope = rt::guard(&raw mut scope);
-        let mut result = DirectHandle_HeapObject::new();
-        result = Deserializer_Isolate::DeserializeUntrustedSection(this as *mut Deserializer_Isolate);
+        let result: DirectHandle_HeapObject =
+            Deserializer_Isolate::DeserializeUntrustedSection(this as *mut Deserializer_Isolate);
         Deserializer_Isolate::DeserializeTrustedSection(this as *mut Deserializer_Isolate);
         rt::check!(
             Deserializer_Isolate::new_instruction_stream_objects(this as *const Deserializer_Isolate).empty(),
@@ -171,8 +171,8 @@ impl OffThreadObjectDeserializer {
             Deserializer_LocalIsolate::isolate(this as *const Deserializer_LocalIsolate),
         );
         let _scope = rt::guard(scope);
-        let mut result = DirectHandle_HeapObject::new();
-        result = Deserializer_LocalIsolate::DeserializeUntrustedSection(this as *mut Deserializer_LocalIsolate);
+        let result: DirectHandle_HeapObject =
+            Deserializer_LocalIsolate::DeserializeUntrustedSection(this as *mut Deserializer_LocalIsolate);
         Deserializer_LocalIsolate::DeserializeTrustedSection(this as *mut Deserializer_LocalIsolate);
         rt::check!(
             Deserializer_LocalIsolate::new_instruction_stream_objects(this as *const Deserializer_LocalIsolate).empty(),

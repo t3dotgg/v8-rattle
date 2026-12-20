@@ -305,8 +305,8 @@ impl RefType {
                             &raw const t_2.base
                         });
                         t_1.live()
-                    })
-                };
+                    });
+                }
             }
         }
     }
@@ -334,8 +334,8 @@ impl NumType {
         {
             rt::temp!(t_1, string);
             ValueTypeBase::name(t_1.p(), &raw const (*this).type_.base);
-            op_shl_i8_char_traits_i8_allocator_i8(os, t_1.live())
-        };
+            op_shl_i8_char_traits_i8_allocator_i8(os, t_1.live());
+        }
     }
 
     #[inline]

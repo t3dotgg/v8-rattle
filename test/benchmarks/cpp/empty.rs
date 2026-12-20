@@ -6,16 +6,13 @@
 
 use crate::test_::benchmarks::cpp::copies::lib::__memory::unique_ptr::{make_unique_b106, unique_ptr_Benchmark};
 use crate::third_party::google_benchmark_chrome::src::include::benchmark::benchmark_api::Benchmark;
-use crate::third_party::google_benchmark_chrome::src::include::benchmark::state::{
-    State, State_StateIterator, State_StateIterator_Value,
-};
+use crate::third_party::google_benchmark_chrome::src::include::benchmark::state::{State, State_StateIterator};
 use crate::third_party::google_benchmark_chrome::src::src::benchmark_register::RegisterBenchmarkInternal;
 
 pub unsafe fn BM_Empty(state: *mut State) {
     let mut begin_1 = State::begin(state);
     let end_1 = State::end(state);
     while begin_1.op_ne(&raw const end_1) {
-        let unused_: State_StateIterator_Value = begin_1.op_deref();
         State_StateIterator::op_inc(&raw mut begin_1);
     }
 }

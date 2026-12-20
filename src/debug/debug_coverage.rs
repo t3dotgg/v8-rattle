@@ -518,8 +518,8 @@ pub unsafe fn CollectBlockCoverageInternal(
     {
         rt::temp!(t_1, vector_CoverageBlock);
         GetSortedBlockData(t_1.p(), isolate, info);
-        vector_CoverageBlock::op_assign(&raw mut (*function).blocks, t_1.live())
-    };
+        vector_CoverageBlock::op_assign(&raw mut (*function).blocks, t_1.live());
+    }
     // If in binary mode, only report counts of 0/1.
     if mode == coverage_mode::kBlockBinary {
         ClampToBinary(function);

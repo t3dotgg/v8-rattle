@@ -1889,8 +1889,8 @@ impl ConcurrentAllocationUninitializedTest_ConcurrentWriteBarrier_Test {
         let i_isolate = IsolateWrapper::i_isolate(isolate_wrapper);
         let heap = Isolate::heap(i_isolate);
         let _isolate_scope = rt::scoped(Isolate_Scope::new(isolate));
-        let mut fixed_array = Tagged_FixedArray::new();
-        let mut value = Tagged_HeapObject::new();
+        let fixed_array: Tagged_FixedArray;
+        let value: Tagged_HeapObject;
         {
             let _handle_scope = rt::scoped(HandleScope::new(i_isolate));
             let fixed_array_handle = DirectHandle_FixedArray::new_FixedArray(FactoryBase_Factory::NewFixedArray(
@@ -2119,8 +2119,8 @@ impl ConcurrentAllocationUninitializedTest_ConcurrentRecordRelocSlot_Test {
         let i_isolate = IsolateWrapper::i_isolate(isolate_wrapper);
         let heap = Isolate::heap(i_isolate);
         let _isolate_scope = rt::scoped(Isolate_Scope::new(isolate));
-        let mut code = Tagged_Code::new();
-        let mut value = Tagged_HeapObject::new();
+        let code: Tagged_Code;
+        let value: Tagged_HeapObject;
         {
             let _handle_scope = rt::scoped(HandleScope::new(i_isolate));
             rt::local!(buffer, [u8; 4096]);

@@ -476,18 +476,17 @@ impl WasmInJsInliningInterface_f3d6 {
         rt::check!(_cmp, V8_Fatal, c"index == arguments_.size()");
         while index < WasmDecoder_NoValidationTag::num_locals(decoder as *const WasmDecoder_NoValidationTag) {
             let type_ = WasmDecoder_NoValidationTag::local_type(decoder as *const WasmDecoder_NoValidationTag, index);
-            let mut op = V_Any::new();
-            if !type_.base.is_defaultable() {
-                op = V_Any::new_HeapObject(AssemblerOpInterface_531a::RootConstant(
+            let op: V_Any = if !type_.base.is_defaultable() {
+                V_Any::new_HeapObject(AssemblerOpInterface_531a::RootConstant(
                     &raw mut (*Self::Asm(this)).base_GraphVisitor_6ba4.base.base.base.base.base.base.base.base.base,
                     root_index::kOptimizedOut,
-                ));
+                ))
             } else {
-                op = AssemblerOpInterface_531a::WasmDefaultValue(
+                AssemblerOpInterface_531a::WasmDefaultValue(
                     &raw mut (*Self::Asm(this)).base_GraphVisitor_6ba4.base.base.base.base.base.base.base.base.base,
                     type_,
-                );
-            }
+                )
+            };
             while index < WasmDecoder_NoValidationTag::num_locals(decoder as *const WasmDecoder_NoValidationTag)
                 && WasmDecoder_NoValidationTag::local_type(decoder as *const WasmDecoder_NoValidationTag, index)
                     .op_eq(type_)
@@ -3262,8 +3261,8 @@ impl WasmInJSInliningReducer_25a5 {
                         c" for inlining".as_ptr() as *const [i8; 14],
                     ) as *mut ostream,
                     Some(endl_i8_char_traits_i8),
-                )
-            };
+                );
+            }
         }
         // TODO(353475584): Support 32-bit platforms by using `Int64LoweringReducer`
         // in the JS pipeline.
@@ -3278,8 +3277,8 @@ impl WasmInJSInliningReducer_25a5 {
                             c"- not inlining: 32-bit platforms are not supported".as_ptr() as *const [i8; 51],
                         ) as *mut ostream,
                         Some(endl_i8_char_traits_i8),
-                    )
-                };
+                    );
+                }
             }
             return WasmBodyInliningResult::Failed();
         }
@@ -3294,8 +3293,8 @@ impl WasmInJSInliningReducer_25a5 {
                             c"- not inlining: call to an imported function".as_ptr() as *const [i8; 45],
                         ) as *mut ostream,
                         Some(endl_i8_char_traits_i8),
-                    )
-                };
+                    );
+                }
             }
             return WasmBodyInliningResult::Failed();
         }
@@ -3312,8 +3311,8 @@ impl WasmInJSInliningReducer_25a5 {
                             c"- not inlining: call marked with LazyDeoptOnThrow{true}".as_ptr() as *const [i8; 56],
                         ) as *mut ostream,
                         Some(endl_i8_char_traits_i8),
-                    )
-                };
+                    );
+                }
             }
             return WasmBodyInliningResult::Failed();
         }
@@ -3328,8 +3327,8 @@ impl WasmInJSInliningReducer_25a5 {
                             c"- not inlining: a current catch block is set".as_ptr() as *const [i8; 45],
                         ) as *mut ostream,
                         Some(endl_i8_char_traits_i8),
-                    )
-                };
+                    );
+                }
             }
             return WasmBodyInliningResult::Failed();
         }
@@ -3386,8 +3385,8 @@ impl WasmInJSInliningReducer_25a5 {
                                 WasmError::message(Decoder::error(can_inline_decoder as *const Decoder)),
                             ) as *mut ostream,
                             Some(endl_i8_char_traits_i8),
-                        )
-                    };
+                        );
+                    }
                 }
                 Assembler_GraphVisitor_242c::Bind(
                     Self::Asm(this),
@@ -3433,8 +3432,8 @@ impl WasmInJSInliningReducer_25a5 {
                         c"- inlining Wasm function".as_ptr() as *const [i8; 25],
                     ) as *mut ostream,
                     Some(endl_i8_char_traits_i8),
-                )
-            };
+                );
+            }
         }
         WasmInJsInliningInterface_f3d6::result(WasmFullDecoder_NoValidationTag_6328::interface(emitting_decoder))
     }

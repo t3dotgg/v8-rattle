@@ -2615,8 +2615,7 @@ pub unsafe fn TestHeapSnapshotDeferredModuleNamespace() {
         c"deferred-importer".as_ptr(),
         c"import defer * as ns from 'dependency';\nglobalThis.ns = ns;".as_ptr(),
     );
-    let mut snapshot = std::ptr::null::<HeapSnapshot>();
-    {
+    let mut snapshot: *const HeapSnapshot = {
         // Evaluating the deferred module while taking the snapshot would be fatal.
         rt::local!(no_js, Isolate_DisallowJavascriptExecutionScope);
         Isolate_DisallowJavascriptExecutionScope::ctor(
@@ -2625,8 +2624,8 @@ pub unsafe fn TestHeapSnapshotDeferredModuleNamespace() {
             Isolate_DisallowJavascriptExecutionScope::CRASH_ON_FAILURE,
         );
         let _no_js = rt::guard(no_js);
-        snapshot = HeapProfiler::TakeHeapSnapshot(heap_profiler, &HeapProfiler_HeapSnapshotOptions::new());
-    }
+        HeapProfiler::TakeHeapSnapshot(heap_profiler, &HeapProfiler_HeapSnapshotOptions::new())
+    };
     rt::check!(ValidateSnapshot(snapshot, 3), V8_Fatal, c"ValidateSnapshot(snapshot)");
     rt::check!(
         Value::IsUndefined(Local_Value::op_arrow(&MaybeLocal_Value::ToLocalChecked(
@@ -3720,7 +3719,7 @@ pub unsafe fn TestHeapSnapshotObjectsStats() {
         {
             let _inner_scope_2 = rt::scoped(HandleScope::new(isolate));
             v8_str(c"string2".as_ptr());
-            let mut entries_size: u32 = 0;
+            let entries_size: u32;
             {
                 let _inner_scope_3 = rt::scoped(HandleScope::new(isolate));
                 v8_str(c"string3".as_ptr());
@@ -3805,7 +3804,7 @@ pub unsafe fn TestHeapSnapshotObjectsStats() {
         2,
         Local_Value::new_Number(v8_num(7.0)),
     ));
-    let mut entries_size: u32 = 0;
+    let entries_size: u32;
     {
         // Single chunk of data with 2 entries expected in update.
         rt::local!(stats_update, TestStatsStream);
@@ -3890,8 +3889,8 @@ pub unsafe fn TestHeapObjectIds() {
     {
         rt::temp!(t_3, TestStatsStream);
         GetHeapStatsUpdate(t_3.p(), heap_profiler, std::ptr::null_mut::<u32>());
-        t_3.live()
-    };
+        t_3.live();
+    }
     for i in 0..kLength {
         let id = HeapProfiler::GetObjectId_Local_Value(
             heap_profiler,
@@ -6384,7 +6383,7 @@ pub unsafe fn TestFastCaseRedefinedAccessors() {
     let heap_profiler = Isolate::GetHeapProfiler(LocalContext::isolate(env));
     CompileRun(c"var obj1 = {};\nObject.defineProperty(obj1, 'prop', {   get: function() { return 42; },\n  set: function(value) { return this.prop_ = value; },\n  configurable: true,\n  enumerable: true,\n});\nObject.defineProperty(obj1, 'prop', {   get: function() { return 153; },\n  set: function(value) { return this.prop_ = value; },\n  configurable: true,\n  enumerable: true,\n});\n".as_ptr());
     let js_global = GetHiddenPrototype(LocalContext::isolate(env), Context::Global(LocalContext::op_arrow(env)));
-    let js_obj1 = Utils::OpenHandle_Object_ptr(
+    Utils::OpenHandle_Object_ptr(
         Local_Object::op_deref(
             &MaybeLocal_Value::ToLocalChecked(&mut Object::Get_Local_Context_Local_Value(
                 Local_Object::op_arrow(&raw const js_global),
@@ -9350,7 +9349,7 @@ pub unsafe fn TestSamplingHeapProfilerRateAgnosticEstimates() {
     FlagValue_bool::Set(&raw mut (*v8_flags.p()).stress_incremental_marking, false);
     // warmup compilation
     CompileRun(*simple_sampling_heap_profiler_script.p());
-    let mut count_1024: i32 = 0;
+    let count_1024: i32;
     {
         HeapProfiler::StartSamplingHeapProfiler(heap_profiler, 1024, 16, HeapProfiler::kSamplingNoFlags, None);
         CompileRun(*simple_sampling_heap_profiler_script.p());
@@ -9995,8 +9994,8 @@ pub unsafe fn TestSamplingHeapProfilerSampleContext() {
     {
         rt::temp!(t_2, vector_Sample);
         HeapProfiler::GetSamplingHeapProfilerSamples(t_2.p(), heap_profiler);
-        CheckCountingSampleContexts(t_2.live())
-    };
+        CheckCountingSampleContexts(t_2.live());
+    }
     HeapProfiler::StopSamplingHeapProfiler(heap_profiler);
 }
 
@@ -10619,7 +10618,7 @@ pub unsafe fn TestWeakReference() {
         i_isolate,
     );
     let feedback_cell_array = ClosureFeedbackCellArray::New(i_isolate, shared_function, allocation_type::kYoung);
-    let fv = DirectHandle_FeedbackVector::new_FeedbackVector(Factory::NewFeedbackVector(
+    DirectHandle_FeedbackVector::new_FeedbackVector(Factory::NewFeedbackVector(
         factory,
         shared_function,
         feedback_cell_array,
@@ -10921,17 +10920,16 @@ pub unsafe fn TestObjectRetainedInDirectHandle() {
     let _scope = rt::scoped(HandleScope::new(isolate));
     let heap_profiler = Isolate::GetHeapProfiler(isolate);
     // Allocate an array and keep a direct handle to it.
-    let mut direct = DirectHandle_FixedArray::new();
-    {
+    let direct: DirectHandle_FixedArray = {
         // Make sure the temporary indirect handle goes away.
         let _inner_scope = rt::scoped(HandleScope::new(isolate));
-        direct = DirectHandle_FixedArray::new_FixedArray(FactoryBase_Factory::NewFixedArray(
+        DirectHandle_FixedArray::new_FixedArray(FactoryBase_Factory::NewFixedArray(
             crate::src::execution::isolate::Isolate::factory(i_isolate) as *mut FactoryBase_Factory,
             1024,
             allocation_type::kYoung,
             AllocationHint::new(),
-        ));
-    }
+        ))
+    };
     let snapshot = HeapProfiler::TakeHeapSnapshot(heap_profiler, &HeapProfiler_HeapSnapshotOptions::new());
     rt::check!(ValidateSnapshot(snapshot, 3), V8_Fatal, c"ValidateSnapshot(snapshot)");
     rt::check!(!direct.is_null(), V8_Fatal, c"!direct.is_null()");

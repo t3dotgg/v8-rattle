@@ -53,8 +53,7 @@ use crate::src::copies::lib::__memory::unique_ptr::{
     make_unique_DebugInfoImpl_c067, op_eq_DebugSideTable_1958, unique_ptr_DebugInfoImpl, unique_ptr_DebugSideTable,
 };
 use crate::src::copies::lib::__utility::pair::{
-    get_0_142b, get_0_4cfd, get_0_const_i32_vector_i32, get_1_0136, get_1_502d, get_1_const_i32_vector_i32, pair_24f3,
-    pair_c9b4, pair_const_i32_vector_i32,
+    get_1_0136, get_1_502d, get_1_const_i32_vector_i32, pair_24f3, pair_c9b4, pair_const_i32_vector_i32,
 };
 use crate::src::copies::lib::__vector::vector::{
     __Cr_vector_BreakLocation_10815, __Cr_vector_Entry_37bb5, vector_CachedDebuggingCode, vector_Value,
@@ -288,8 +287,8 @@ impl DebugSideTable_Entry {
                         t_1.live()
                     }),
                     c":".as_ptr(),
-                )
-            };
+                );
+            }
             match (*value).storage {
                 Self::kConstant => {
                     ostream::op_shl_i32(op_shl_char_traits_i8_i8_ptr(os, c"const#".as_ptr()), (*value).i32_const);
@@ -664,8 +663,8 @@ impl DebugInfoImpl {
                     (*v_2).code = new_code;
                     t_1.live()
                 },
-            )
-        };
+            );
+        }
         // Increase the ref count (for the cache entry).
         WasmCode::IncRef(new_code);
         // Remove exceeding element.
@@ -1146,7 +1145,6 @@ impl DebugInfoImpl {
             let end_1 = unordered_map_9650::end_const(&raw const (*this).debug_side_tables_);
             while !op_eq___hash_map_const_iterator_cbdd_ref(begin_1, end_1) {
                 let parts: *const pair_c9b4 = begin_1.op_deref();
-                let code: *const *const WasmCode = get_0_142b(parts);
                 let table: *const unique_ptr_DebugSideTable = get_1_0136(parts);
                 result = result.wrapping_add(DebugSideTable::EstimateCurrentMemoryConsumption((*table).op_arrow()));
                 __hash_map_const_iterator_cbdd::op_inc(&raw mut begin_1);
@@ -1171,7 +1169,6 @@ impl DebugInfoImpl {
             let end_3 = unordered_map_Isolate_ptr_PerIsolateDebugData::end_const(&raw const (*this).per_isolate_data_);
             while !op_eq___hash_map_const_iterator_6406_ref(begin_3, end_3) {
                 let parts_2: *const pair_24f3 = begin_3.op_deref();
-                let isolate: *const *mut Isolate = get_0_4cfd(parts_2);
                 let data: *const DebugInfoImpl_PerIsolateDebugData = get_1_502d(parts_2);
                 // Inlined handling of {PerIsolateDebugData}.
                 result = result
@@ -1181,7 +1178,6 @@ impl DebugInfoImpl {
                 let end_4 = unordered_map_i32_vector_i32::end_const(range_4);
                 while !op_eq___hash_map_const_iterator_140f_ref(begin_4, end_4) {
                     let parts_3: *const pair_const_i32_vector_i32 = begin_4.op_deref();
-                    let idx: *const i32 = get_0_const_i32_vector_i32(parts_3);
                     let breakpoints: *const vector_i32 = get_1_const_i32_vector_i32(parts_3);
                     result = result.wrapping_add(ContentSize_i32(breakpoints));
                     __hash_map_const_iterator_140f::op_inc(&raw mut begin_4);
@@ -2146,7 +2142,7 @@ impl WasmScript {
         break_point: DirectHandle_BreakPoint,
     ) {
         let isolate = Isolate::Current();
-        let mut breakpoint_infos = DirectHandle_FixedArray::new();
+        let breakpoint_infos: DirectHandle_FixedArray;
         if Script::has_wasm_breakpoint_infos(script.op_arrow().op_arrow().op_arrow()) {
             breakpoint_infos = direct_handle_FixedArray(
                 Script::wasm_breakpoint_infos(script.op_arrow().op_arrow().op_arrow()),
@@ -2281,8 +2277,8 @@ impl WasmScript {
             return false;
         }
         let start_offset = Location::GetColumnNumber(start) as u32;
-        let mut end_func_index: i32 = 0;
-        let mut end_offset: u32 = 0;
+        let end_func_index: i32;
+        let end_offset: u32;
         if Location::IsEmpty(end) {
             // Default: everything till the end of the Script.
             end_func_index = vector_WasmFunction::size(functions).wrapping_sub(1) as i32;

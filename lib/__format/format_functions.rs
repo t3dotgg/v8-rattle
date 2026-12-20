@@ -38,8 +38,6 @@ use crate::lib::__optional::optional::{__optional_storage_base_string, optional_
 use crate::lib::__variant::monostate::monostate;
 use crate::lib::string::string;
 use crate::lib::string_view::{op_eq_i8_char_traits_i8_1, string_view};
-use crate::test_::shared::copies::lib::__algorithm::find_first_of::find_first_of___wrap_iter_const_i8_ptr_i8_ptr;
-use crate::test_::shared::copies::lib::__iterator::access::{begin_i8_2, end_i8_2};
 use crate::test_::shared::copies::lib::__iterator::back_insert_iterator::back_insert_iterator___output_buffer_i8;
 use crate::test_::shared::copies::lib::__optional::optional::optional_locale;
 
@@ -363,14 +361,12 @@ pub unsafe fn vformat_to_91fe(
 
 pub unsafe fn __try_constant_folding_i8(
     ret: *mut optional_string,
-    mut __fmt: string_view,
+    __fmt: string_view,
     __args: basic_format_args_format_context,
 ) {
     // Fold strings not containing '{' or '}' to just return the string
-    let is_identity =
-        __try_constant_folding_i8_Lambda::call(&__try_constant_folding_i8_Lambda { __fmt: &raw mut __fmt });
     // Fold '{}' to the appropriate conversion function
-    let only_first_arg = op_eq_i8_char_traits_i8_1(
+    op_eq_i8_char_traits_i8_1(
         __fmt,
         string_view::__Cr_new_i8_ptr_1bb49(__statically_widen_i8(
             c"{}".as_ptr(),
@@ -378,28 +374,6 @@ pub unsafe fn __try_constant_folding_i8(
         )),
     );
     *ret = optional_string::__Cr_new_nullopt_t_e9fad(nullopt);
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct __try_constant_folding_i8_Lambda {
-    pub __fmt: *mut string_view,
-}
-
-impl __try_constant_folding_i8_Lambda {
-    #[inline]
-    pub unsafe fn call(this: *const Self) -> bool {
-        let mut vals: [i8; 2] = [b'{' as i8, b'}' as i8];
-        op_eq___wrap_iter_const_i8_ptr_ref(
-            find_first_of___wrap_iter_const_i8_ptr_i8_ptr(
-                (*(*this).__fmt).__Cr_begin_const_61e5c(),
-                (*(*this).__fmt).__Cr_end_const_25be7(),
-                begin_i8_2(&raw mut vals),
-                end_i8_2(&raw mut vals),
-            ),
-            (*(*this).__fmt).__Cr_end_const_25be7(),
-        )
-    }
 }
 
 // TODO FMT This needs to be a template or std::to_chars(floating-point) availability markup

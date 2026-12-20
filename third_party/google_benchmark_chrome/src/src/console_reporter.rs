@@ -73,8 +73,8 @@ impl ConsoleReporter {
                     {
                         rt::temp!(t_1, string);
                         FormatString(t_1.p(), c" %10s".as_ptr(), rt::va!(string::c_str(&raw const (*c).first)));
-                        string::op_add_assign_string_ref(str_, t_1.live())
-                    };
+                        string::op_add_assign_string_ref(str_, t_1.live());
+                    }
                     __map_const_iterator_8fea::op_inc(&raw mut begin_1);
                 }
             } else {
@@ -136,8 +136,8 @@ pub unsafe fn IgnoreColorPrint(out: *mut ostream, p2: LogColor, fmt: *const i8, 
     {
         rt::temp!(t_1, string);
         FormatString___va_list_tag_ptr(t_1.p(), fmt, &raw mut args as *mut __va_list_tag);
-        op_shl_i8_char_traits_i8_allocator_i8(out, t_1.live())
-    };
+        op_shl_i8_char_traits_i8_allocator_i8(out, t_1.live());
+    }
 }
 
 pub unsafe fn FormatTime(ret: *mut string, time: f64) {
@@ -276,8 +276,8 @@ impl ConsoleReporter {
                     {
                         rt::temp!(t_2, string);
                         StrFormat(t_2.p(), c"%.2f".as_ptr(), rt::va!(100.0 * (*c).second.value));
-                        string::__Cr_op_assign_string_ref_7549b(s, t_2.live())
-                    };
+                        string::__Cr_op_assign_string_ref_7549b(s, t_2.live());
+                    }
                     unit = c"%".as_ptr();
                 } else {
                     {
@@ -288,8 +288,8 @@ impl ConsoleReporter {
                             (*c).second.oneK,
                             ((*c).second.flags & Counter::kStringifyExponent) != 0,
                         );
-                        string::__Cr_op_assign_string_ref_7549b(s, t_3.live())
-                    };
+                        string::__Cr_op_assign_string_ref_7549b(s, t_3.live());
+                    }
                     if ((*c).second.flags & Counter::kIsRate) != 0 {
                         unit = if ((*c).second.flags & Counter::kInvert) != 0 { c"s".as_ptr() } else { c"/s".as_ptr() };
                     }

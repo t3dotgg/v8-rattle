@@ -85,42 +85,27 @@ pub struct SmallMapDefaultInit_unordered_map_string_i32 {
 
 impl SmallMapDefaultInit_map_i32_i32 {
     #[inline]
-    pub unsafe fn call(self, map: *mut map_i32_i32) {
-        map_i32_i32::ctor(map);
-        map;
-    }
+    pub unsafe fn call(self, map: *mut map_i32_i32) { map_i32_i32::ctor(map); }
 }
 
 impl SmallMapDefaultInit_map_i32_MoveOnlyType_i32 {
     #[inline]
-    pub unsafe fn call(self, map: *mut map_i32_MoveOnlyType_i32) {
-        map_i32_MoveOnlyType_i32::ctor(map);
-        map;
-    }
+    pub unsafe fn call(self, map: *mut map_i32_MoveOnlyType_i32) { map_i32_MoveOnlyType_i32::ctor(map); }
 }
 
 impl SmallMapDefaultInit_map_i32_Block_ptr {
     #[inline]
-    pub unsafe fn call(self, map: *mut map_i32_Block_ptr) {
-        map_i32_Block_ptr::ctor(map);
-        map;
-    }
+    pub unsafe fn call(self, map: *mut map_i32_Block_ptr) { map_i32_Block_ptr::ctor(map); }
 }
 
 impl SmallMapDefaultInit_map_string_CapturedOperation {
     #[inline]
-    pub unsafe fn call(self, map: *mut map_string_CapturedOperation) {
-        map_string_CapturedOperation::ctor(map);
-        map;
-    }
+    pub unsafe fn call(self, map: *mut map_string_CapturedOperation) { map_string_CapturedOperation::ctor(map); }
 }
 
 impl SmallMapDefaultInit_map_usize_MoveOnlyType_usize {
     #[inline]
-    pub unsafe fn call(self, map: *mut map_usize_MoveOnlyType_usize) {
-        map_usize_MoveOnlyType_usize::ctor(map);
-        map;
-    }
+    pub unsafe fn call(self, map: *mut map_usize_MoveOnlyType_usize) { map_usize_MoveOnlyType_usize::ctor(map); }
 }
 
 impl SmallMapDefaultInit_unordered_map_i32_i32 {
@@ -680,13 +665,6 @@ impl SmallMap_a279_iterator {
     }
 }
 
-impl SmallMap_16a0_iterator {
-    #[inline(always)]
-    pub unsafe fn new() -> Self {
-        Self { array_iter_: std::ptr::null_mut::<pair_const_string_i32>(), map_iter_: __hash_map_iterator_2f15::new() }
-    }
-}
-
 impl SmallMap_map_i32_i32_4_equal_to_i32_iterator {
     #[inline(always)]
     pub unsafe fn op_inc(this: *mut Self) -> *mut Self {
@@ -918,7 +896,7 @@ impl SmallMap_a279_iterator {
 
 impl SmallMap_16a0_iterator {
     #[inline(always)]
-    pub unsafe fn new_pair_const_string_i32_ptr(init: *mut pair_const_string_i32) -> Self {
+    pub unsafe fn new(init: *mut pair_const_string_i32) -> Self {
         Self { array_iter_: init, map_iter_: __hash_map_iterator_2f15::new() }
     }
 }
@@ -1009,12 +987,7 @@ pub struct SmallMap_1524_const_iterator {
 
 impl SmallMap_a279_const_iterator {
     #[inline(always)]
-    pub unsafe fn new() -> Self {
-        Self { array_iter_: std::ptr::null::<pair_const_i32_i32>(), map_iter_: __hash_map_const_iterator_d820::new() }
-    }
-
-    #[inline(always)]
-    pub unsafe fn new_iterator_ref(other: SmallMap_a279_iterator) -> Self {
+    pub unsafe fn new(other: SmallMap_a279_iterator) -> Self {
         Self {
             array_iter_: other.array_iter_,
             map_iter_: __hash_map_const_iterator_d820::new___hash_map_iterator_cdbb(other.map_iter_),
@@ -1257,14 +1230,10 @@ impl SmallMap_16a0 {
                 &raw const (*((*this).array_() as *mut pair_const_string_i32).add(i)).first,
                 key,
             ) {
-                return SmallMap_16a0_iterator::new_pair_const_string_i32_ptr(
-                    ((*this).array_() as *mut pair_const_string_i32).add(i),
-                );
+                return SmallMap_16a0_iterator::new(((*this).array_() as *mut pair_const_string_i32).add(i));
             }
         }
-        SmallMap_16a0_iterator::new_pair_const_string_i32_ptr(
-            ((*this).array_() as *mut pair_const_string_i32).add((*this).size_),
-        )
+        SmallMap_16a0_iterator::new(((*this).array_() as *mut pair_const_string_i32).add((*this).size_))
     }
 }
 
@@ -1433,8 +1402,7 @@ impl SmallMap_38ac {
                 t_2 = MoveOnlyType_i32::new();
                 &raw mut t_2
             });
-            p_1
-        };
+        }
         &raw mut (*((*this).array_() as *mut pair_const_i32_MoveOnlyType_i32).add({
             let v_3 = (*this).size_;
             (*this).size_ = v_3.wrapping_add(1);
@@ -1512,8 +1480,7 @@ impl SmallMap_fb36 {
             *t_2.p() = rt::zeroed!(TestInstance_CapturedOperation);
             TestInstance_CapturedOperation::ctor(t_2.p());
             pair_const_string_CapturedOperation::ctor_string_ref_CapturedOperation_0(p_1, key, t_2.live());
-            p_1
-        };
+        }
         let v_3 = (*this).size_;
         (*this).size_ = v_3.wrapping_add(1);
         &raw mut (*(&raw mut (*this).array_ as *mut pair_const_string_CapturedOperation).add(v_3)).second
@@ -1579,7 +1546,6 @@ impl SmallMap_16a0 {
         let mut t_2: i32 = 0;
         let p_1 = ((*this).array_() as *mut pair_const_string_i32).add((*this).size_);
         pair_const_string_i32::ctor_string_ref_i32_0(p_1, key, &raw mut t_2);
-        p_1;
         &raw mut (*((*this).array_() as *mut pair_const_string_i32).add({
             let v_3 = (*this).size_;
             (*this).size_ = v_3.wrapping_add(1);
@@ -1748,7 +1714,6 @@ impl SmallMap_3b85 {
         }
         let p_1 = (&raw mut (*this).array_ as *mut pair_const_usize_MoveOnlyType_usize).add((*this).size_);
         pair_const_usize_MoveOnlyType_usize::ctor(p_1, x);
-        p_1;
         let v_2 = (*this).size_;
         (*this).size_ = v_2.wrapping_add(1);
         __Cr_make_pair_iterator_bool_iterator_ref_bool_ref_525_2460d(
@@ -1818,7 +1783,7 @@ impl SmallMap_16a0 {
         if Self::UsingFullMap(this) {
             SmallMap_16a0_iterator::new___hash_map_iterator_2f15_ref(unordered_map_string_i32::begin((*this).map_()))
         } else {
-            SmallMap_16a0_iterator::new_pair_const_string_i32_ptr((*this).array_() as *mut pair_const_string_i32)
+            SmallMap_16a0_iterator::new((*this).array_() as *mut pair_const_string_i32)
         }
     }
 }
@@ -1907,9 +1872,7 @@ impl SmallMap_16a0 {
         if Self::UsingFullMap(this) {
             SmallMap_16a0_iterator::new___hash_map_iterator_2f15_ref(unordered_map_string_i32::end((*this).map_()))
         } else {
-            SmallMap_16a0_iterator::new_pair_const_string_i32_ptr(
-                ((*this).array_() as *mut pair_const_string_i32).add((*this).size_),
-            )
+            SmallMap_16a0_iterator::new(((*this).array_() as *mut pair_const_string_i32).add((*this).size_))
         }
     }
 }
@@ -2005,7 +1968,6 @@ impl SmallMap_38ac {
                 p_1,
                 ((*this).array_() as *mut pair_const_i32_MoveOnlyType_i32).add((*this).size_),
             );
-            p_1;
             return SmallMap_38ac_iterator::new_pair_const_i32_MoveOnlyType_i32_ptr(
                 ((*this).array_() as *mut pair_const_i32_MoveOnlyType_i32).add(i),
             );
@@ -2034,11 +1996,8 @@ impl SmallMap_16a0 {
         if i != (*this).size_ {
             let p_1 = ((*this).array_() as *mut pair_const_string_i32).add(i);
             pair_const_string_i32::ctor(p_1, ((*this).array_() as *mut pair_const_string_i32).add((*this).size_));
-            p_1;
             pair_const_string_i32::dtor(((*this).array_() as *mut pair_const_string_i32).add((*this).size_));
-            return SmallMap_16a0_iterator::new_pair_const_string_i32_ptr(
-                ((*this).array_() as *mut pair_const_string_i32).add(i),
-            );
+            return SmallMap_16a0_iterator::new(((*this).array_() as *mut pair_const_string_i32).add(i));
         }
         Self::end(this)
     }
@@ -2351,7 +2310,6 @@ impl SmallMap_38ac {
                 p_1,
                 ((*this).array_() as *mut pair_const_i32_MoveOnlyType_i32).add(i),
             );
-            p_1;
         }
         // Initialize the map.
         (*this).size_ = Self::kUsingFullMapSentinel;
@@ -2406,7 +2364,6 @@ impl SmallMap_fb36 {
                 p_1,
                 (&raw mut (*this).array_ as *mut pair_const_string_CapturedOperation).add(i),
             );
-            p_1;
             pair_const_string_CapturedOperation::dtor(
                 (&raw mut (*this).array_ as *mut pair_const_string_CapturedOperation).add(i),
             );
@@ -2441,7 +2398,6 @@ impl SmallMap_3b85 {
                 p_1,
                 (&raw mut (*this).array_ as *mut pair_const_usize_MoveOnlyType_usize).add(i),
             );
-            p_1;
         }
         // Initialize the map.
         (*this).size_ = Self::kUsingFullMapSentinel;
@@ -2495,7 +2451,6 @@ impl SmallMap_16a0 {
         for i in 0..4usize {
             let p_1 = (&raw mut temp.array as *mut pair_const_string_i32).add(i);
             pair_const_string_i32::ctor(p_1, ((*this).array_() as *mut pair_const_string_i32).add(i));
-            p_1;
             pair_const_string_i32::dtor(((*this).array_() as *mut pair_const_string_i32).add(i));
         }
         // Initialize the map.

@@ -328,6 +328,36 @@ impl SmallOrderedHashTableImpl_SmallOrderedNameDictionary {
     }
 }
 
+impl OrderedHashTableIterator_JSMapIterator_OrderedHashMap {
+    #[inline]
+    pub unsafe fn CurrentKey(this: *mut Self) -> Tagged_Object {
+        let table = Cast_OrderedHashMap_Object_Tagged(
+            JSCollectionIterator::table(this as *const JSCollectionIterator),
+            SourceLocation::CurrentIfDebug(),
+        );
+        let index = Smi::ToInt(JSCollectionIterator::index(this as *const JSCollectionIterator));
+        let entry = InternalIndex::new(index as usize);
+        let key =
+            OrderedHashTable_OrderedHashMap_2::KeyAt(table.op_arrow() as *mut OrderedHashTable_OrderedHashMap_2, entry);
+        key
+    }
+}
+
+impl OrderedHashTableIterator_JSSetIterator_OrderedHashSet {
+    #[inline]
+    pub unsafe fn CurrentKey(this: *mut Self) -> Tagged_Object {
+        let table = Cast_OrderedHashSet_Object_Tagged(
+            JSCollectionIterator::table(this as *const JSCollectionIterator),
+            SourceLocation::CurrentIfDebug(),
+        );
+        let index = Smi::ToInt(JSCollectionIterator::index(this as *const JSCollectionIterator));
+        let entry = InternalIndex::new(index as usize);
+        let key =
+            OrderedHashTable_OrderedHashSet_1::KeyAt(table.op_arrow() as *mut OrderedHashTable_OrderedHashSet_1, entry);
+        key
+    }
+}
+
 impl SmallOrderedNameDictionary {
     #[inline]
     pub unsafe fn SetHash(this: *mut Self, hash: i32) { (*this).hash_ = hash; }
@@ -606,18 +636,17 @@ impl OrderedHashTable_OrderedHashMap_2 {
         if nof.wrapping_add(nod) < capacity {
             return MaybeDirectHandle_OrderedHashMap::new_OrderedHashMap_DirectHandle_OrderedHashMap(table);
         }
-        let mut new_capacity: i32 = 0;
-        if capacity == 0 {
+        let new_capacity: i32 = if capacity == 0 {
             // step from empty to minimum proper size
-            new_capacity = Self::kInitialCapacity;
+            Self::kInitialCapacity
         } else if nod >= capacity >> 1 {
             // Don't need to grow if we can simply clear out deleted entries instead.
             // Note that we can't compact in place, though, so we always allocate
             // a new table.
-            new_capacity = capacity;
+            capacity
         } else {
-            new_capacity = capacity << 1;
-        }
+            capacity << 1
+        };
         OrderedHashMap::Rehash_DirectHandle_i32(isolate, table, new_capacity)
     }
 
@@ -631,18 +660,17 @@ impl OrderedHashTable_OrderedHashMap_2 {
         if nof.wrapping_add(nod) < capacity {
             return MaybeHandle_OrderedHashMap::new_OrderedHashMap(table);
         }
-        let mut new_capacity: i32 = 0;
-        if capacity == 0 {
+        let new_capacity: i32 = if capacity == 0 {
             // step from empty to minimum proper size
-            new_capacity = Self::kInitialCapacity;
+            Self::kInitialCapacity
         } else if nod >= capacity >> 1 {
             // Don't need to grow if we can simply clear out deleted entries instead.
             // Note that we can't compact in place, though, so we always allocate
             // a new table.
-            new_capacity = capacity;
+            capacity
         } else {
-            new_capacity = capacity << 1;
-        }
+            capacity << 1
+        };
         OrderedHashMap::Rehash_Handle_i32(isolate, table, new_capacity)
     }
 }
@@ -658,18 +686,17 @@ impl OrderedHashTable_OrderedHashSet_1 {
         if nof.wrapping_add(nod) < capacity {
             return MaybeDirectHandle_OrderedHashSet::new_OrderedHashSet_DirectHandle_OrderedHashSet(table);
         }
-        let mut new_capacity: i32 = 0;
-        if capacity == 0 {
+        let new_capacity: i32 = if capacity == 0 {
             // step from empty to minimum proper size
-            new_capacity = Self::kInitialCapacity;
+            Self::kInitialCapacity
         } else if nod >= capacity >> 1 {
             // Don't need to grow if we can simply clear out deleted entries instead.
             // Note that we can't compact in place, though, so we always allocate
             // a new table.
-            new_capacity = capacity;
+            capacity
         } else {
-            new_capacity = capacity << 1;
-        }
+            capacity << 1
+        };
         OrderedHashSet::Rehash_DirectHandle_i32(isolate, table, new_capacity)
     }
 
@@ -683,18 +710,17 @@ impl OrderedHashTable_OrderedHashSet_1 {
         if nof.wrapping_add(nod) < capacity {
             return MaybeHandle_OrderedHashSet::new_OrderedHashSet(table);
         }
-        let mut new_capacity: i32 = 0;
-        if capacity == 0 {
+        let new_capacity: i32 = if capacity == 0 {
             // step from empty to minimum proper size
-            new_capacity = Self::kInitialCapacity;
+            Self::kInitialCapacity
         } else if nod >= capacity >> 1 {
             // Don't need to grow if we can simply clear out deleted entries instead.
             // Note that we can't compact in place, though, so we always allocate
             // a new table.
-            new_capacity = capacity;
+            capacity
         } else {
-            new_capacity = capacity << 1;
-        }
+            capacity << 1
+        };
         OrderedHashSet::Rehash_Handle_i32(isolate, table, new_capacity)
     }
 }
@@ -710,18 +736,17 @@ impl OrderedHashTable_OrderedNameDictionary_3 {
         if nof.wrapping_add(nod) < capacity {
             return MaybeDirectHandle_OrderedNameDictionary::new_OrderedNameDictionary_DirectHandle_OrderedNameDictionary(table);
         }
-        let mut new_capacity: i32 = 0;
-        if capacity == 0 {
+        let new_capacity: i32 = if capacity == 0 {
             // step from empty to minimum proper size
-            new_capacity = Self::kInitialCapacity;
+            Self::kInitialCapacity
         } else if nod >= capacity >> 1 {
             // Don't need to grow if we can simply clear out deleted entries instead.
             // Note that we can't compact in place, though, so we always allocate
             // a new table.
-            new_capacity = capacity;
+            capacity
         } else {
-            new_capacity = capacity << 1;
-        }
+            capacity << 1
+        };
         OrderedNameDictionary::Rehash_DirectHandle(isolate, table, new_capacity)
     }
 
@@ -735,18 +760,17 @@ impl OrderedHashTable_OrderedNameDictionary_3 {
         if nof.wrapping_add(nod) < capacity {
             return MaybeHandle_OrderedNameDictionary::new_OrderedNameDictionary(table);
         }
-        let mut new_capacity: i32 = 0;
-        if capacity == 0 {
+        let new_capacity: i32 = if capacity == 0 {
             // step from empty to minimum proper size
-            new_capacity = Self::kInitialCapacity;
+            Self::kInitialCapacity
         } else if nod >= capacity >> 1 {
             // Don't need to grow if we can simply clear out deleted entries instead.
             // Note that we can't compact in place, though, so we always allocate
             // a new table.
-            new_capacity = capacity;
+            capacity
         } else {
-            new_capacity = capacity << 1;
-        }
+            capacity << 1
+        };
         OrderedNameDictionary::Rehash_Handle(isolate, table, new_capacity)
     }
 }
@@ -861,6 +885,25 @@ impl OrderedHashTable_OrderedHashSet_1 {
     }
 }
 
+impl OrderedHashTable_OrderedNameDictionary_3 {
+    pub unsafe fn Clear(isolate: *mut Isolate, table: Handle_OrderedNameDictionary) -> Handle_OrderedNameDictionary {
+        let allocation_type: AllocationType = if HeapLayout::InYoungGeneration_Tagged_HeapObject(table.op_deref().base)
+        {
+            allocation_type::kYoung
+        } else {
+            allocation_type::kOld
+        };
+        let new_table: Handle_OrderedNameDictionary =
+            Self::Allocate(isolate, Self::kInitialCapacity, allocation_type).ToHandleChecked();
+        if Self::NumberOfBuckets(table.op_arrow().op_arrow() as *const Self) > 0 {
+            // Don't try to modify the empty canonical table which lives in RO space.
+            Self::SetNextTable(table.op_arrow().op_arrow() as *mut Self, new_table.op_deref());
+            Self::SetNumberOfDeletedElements(table.op_arrow().op_arrow() as *mut Self, Self::kClearedTableSentinel);
+        }
+        new_table
+    }
+}
+
 impl OrderedHashTable_OrderedHashMap_2 {
     pub unsafe fn HasKey(isolate: *mut Isolate, table: Tagged_OrderedHashMap, key: Tagged_Object) -> bool {
         let entry = Self::FindEntry(table.op_arrow() as *mut Self, isolate, key);
@@ -871,6 +914,13 @@ impl OrderedHashTable_OrderedHashMap_2 {
 impl OrderedHashTable_OrderedHashSet_1 {
     pub unsafe fn HasKey(isolate: *mut Isolate, table: Tagged_OrderedHashSet, key: Tagged_Object) -> bool {
         let entry = Self::FindEntry(table.op_arrow() as *mut Self, isolate, key);
+        entry.is_found()
+    }
+}
+
+impl OrderedHashTable_OrderedNameDictionary_3 {
+    pub unsafe fn HasKey(isolate: *mut Isolate, table: Tagged_OrderedNameDictionary, key: Tagged_Object) -> bool {
+        let entry = OrderedNameDictionary::FindEntry_Isolate(table.op_arrow(), isolate, key);
         entry.is_found()
     }
 }
@@ -901,6 +951,31 @@ impl OrderedHashTable_OrderedHashMap_2 {
 }
 
 impl OrderedHashTable_OrderedHashSet_1 {
+    pub unsafe fn FindEntry(this: *mut Self, isolate: *mut Isolate, key: Tagged_Object) -> InternalIndex {
+        if Self::NumberOfElements(this) == 0 {
+            // This is not just an optimization but also ensures that we do the right
+            // thing if Capacity() == 0
+            return InternalIndex::NotFound();
+        }
+        let hash = Object::GetHash(key);
+        // If the object does not have an identity hash, it was never used as a key
+        if IsUndefined(hash) {
+            return InternalIndex::NotFound();
+        }
+        // Walk the chain in the bucket to find the key.
+        let mut raw_entry = Self::HashToEntryRaw(this, Smi::ToInt(hash));
+        while raw_entry != Self::kNotFound {
+            let candidate_key = Self::KeyAt(this, InternalIndex::new(raw_entry as usize));
+            if Object::SameValueZero(candidate_key, key) {
+                return InternalIndex::new(raw_entry as usize);
+            }
+            raw_entry = Self::NextChainEntryRaw(this, raw_entry);
+        }
+        InternalIndex::NotFound()
+    }
+}
+
+impl OrderedHashTable_OrderedNameDictionary_3 {
     pub unsafe fn FindEntry(this: *mut Self, isolate: *mut Isolate, key: Tagged_Object) -> InternalIndex {
         if Self::NumberOfElements(this) == 0 {
             // This is not just an optimization but also ensures that we do the right
@@ -1130,7 +1205,6 @@ impl OrderedHashSet {
                 } else {
                     rt::check!(IsName(key), V8_Fatal, c"IsName(key)");
                 }
-            } else if convert == get_keys_conversion::kNoNumbers {
             }
             TaggedArrayBase_FixedArray_Object::set(
                 result.op_arrow().op_arrow() as *mut TaggedArrayBase_FixedArray_Object,
@@ -2927,6 +3001,28 @@ impl SmallOrderedNameDictionary {
     }
 }
 
+impl SmallOrderedHashTableImpl_SmallOrderedHashMap {
+    pub unsafe fn Shrink(isolate: *mut Isolate, table: Handle_SmallOrderedHashMap) -> Handle_SmallOrderedHashMap {
+        let nof = Self::NumberOfElements(table.op_arrow().op_arrow() as *const Self);
+        let capacity = Self::Capacity(table.op_arrow().op_arrow() as *const Self);
+        if nof >= capacity >> 2 {
+            return table;
+        }
+        SmallOrderedHashMap::Rehash(isolate, table, capacity / 2)
+    }
+}
+
+impl SmallOrderedHashTableImpl_SmallOrderedHashSet {
+    pub unsafe fn Shrink(isolate: *mut Isolate, table: Handle_SmallOrderedHashSet) -> Handle_SmallOrderedHashSet {
+        let nof = Self::NumberOfElements(table.op_arrow().op_arrow() as *const Self);
+        let capacity = Self::Capacity(table.op_arrow().op_arrow() as *const Self);
+        if nof >= capacity >> 2 {
+            return table;
+        }
+        SmallOrderedHashSet::Rehash(isolate, table, capacity / 2)
+    }
+}
+
 impl SmallOrderedHashTableImpl_SmallOrderedNameDictionary {
     pub unsafe fn Shrink(
         isolate: *mut Isolate,
@@ -4297,6 +4393,10 @@ impl OrderedHashTable_OrderedHashMap_2 {
 }
 
 impl OrderedHashTable_OrderedHashSet_1 {
+    pub const kClearedTableSentinel: i32 = -1;
+}
+
+impl OrderedHashTable_OrderedNameDictionary_3 {
     pub const kClearedTableSentinel: i32 = -1;
 }
 

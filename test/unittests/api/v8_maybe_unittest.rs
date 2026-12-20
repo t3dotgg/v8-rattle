@@ -175,7 +175,7 @@ impl MaybeTest_AllowMovableTypes_Test {
             }
         }
         let mut m4 = Just_Movable(rt::zeroed!(Movable));
-        let mm = Maybe_Movable::FromJust(&raw mut m4);
+        Maybe_Movable::FromJust(&raw mut m4);
     }
 }
 

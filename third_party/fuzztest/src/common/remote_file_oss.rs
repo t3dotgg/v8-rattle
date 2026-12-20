@@ -584,8 +584,8 @@ pub unsafe fn RemoteMkdir(ret: *mut Status, path: string_view) {
     {
         rt::temp!(t_1, path);
         path::ctor_string_view_void(t_1.p(), path, path::auto_format);
-        create_directories_error_code_ref(t_1.live(), &raw mut error)
-    };
+        create_directories_error_code_ref(t_1.live(), &raw mut error);
+    }
     if error.to_bool() {
         {
             let mut t_5 = rt::room!(AlphaNum);
@@ -989,14 +989,14 @@ pub unsafe fn RemotePathDelete(ret: *mut Status, path: string_view, recursively:
         {
             rt::temp!(t_1, path);
             path::ctor_string_view_void(t_1.p(), path, path::auto_format);
-            remove_all(t_1.live(), &raw mut error)
-        };
+            remove_all(t_1.live(), &raw mut error);
+        }
     } else {
         {
             rt::temp!(t_2, path);
             path::ctor_string_view_void(t_2.p(), path, path::auto_format);
-            remove(t_2.live(), &raw mut error)
-        };
+            remove(t_2.live(), &raw mut error);
+        }
     }
     if error.to_bool() {
         {

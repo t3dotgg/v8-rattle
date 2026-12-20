@@ -240,9 +240,6 @@ impl ScriptCompiler_Source {
     }
 }
 
-pub static ExternalSourceStreamBase_TYPE_INFO: rt::Const<rt::TypeInfo> =
-    rt::Const::new(rt::TypeInfo::new(c"N2v814ScriptCompiler24ExternalSourceStreamBaseE"));
-
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ScriptCompiler_ExternalSourceStreamBase_vtable {
@@ -260,7 +257,7 @@ pub static ScriptCompiler_ExternalSourceStreamBase_VTABLE: rt::Const<(
     rt::VTable<ScriptCompiler_ExternalSourceStreamBase_vtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: ExternalSourceStreamBase_TYPE_INFO.p(),
+    type_info: std::ptr::null(),
     slots: ScriptCompiler_ExternalSourceStreamBase_vtable {
         destroy: ScriptCompiler_ExternalSourceStreamBase::dtor,
         delete: |p0| unsafe {
@@ -279,10 +276,6 @@ impl ScriptCompiler_ExternalSourceStreamBase {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {}
 }
-
-pub static ExternalSourceStream_TYPE_INFO: rt::Const<rt::TypeInfo<*const rt::TypeInfo>> = rt::Const::new(
-    rt::TypeInfo::with_base(c"N2v814ScriptCompiler20ExternalSourceStreamE", ExternalSourceStreamBase_TYPE_INFO.p()),
-);
 
 // *
 // For streaming incomplete script data to V8. The embedder should implement a
@@ -305,7 +298,7 @@ pub static ScriptCompiler_ExternalSourceStream_VTABLE: rt::Const<(
     rt::VTable<ScriptCompiler_ExternalSourceStream_vtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: ExternalSourceStream_TYPE_INFO.p() as *const rt::TypeInfo,
+    type_info: std::ptr::null(),
     slots: ScriptCompiler_ExternalSourceStream_vtable {
         destroy: ScriptCompiler_ExternalSourceStream::dtor,
         delete: |p0| unsafe {
@@ -329,12 +322,6 @@ impl ScriptCompiler_ExternalSourceStream {
         ScriptCompiler_ExternalSourceStreamBase::dtor(this as *mut ScriptCompiler_ExternalSourceStreamBase);
     }
 }
-
-pub static FlexibleExternalSourceStream_TYPE_INFO: rt::Const<rt::TypeInfo<*const rt::TypeInfo>> =
-    rt::Const::new(rt::TypeInfo::with_base(
-        c"N2v814ScriptCompiler28FlexibleExternalSourceStreamE",
-        ExternalSourceStreamBase_TYPE_INFO.p(),
-    ));
 
 // *
 // For streaming incomplete UTF16-decoded script data to V8 where each chunk
@@ -364,7 +351,7 @@ pub static ScriptCompiler_FlexibleExternalSourceStream_VTABLE: rt::Const<(
     rt::VTable<ScriptCompiler_FlexibleExternalSourceStream_vtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: FlexibleExternalSourceStream_TYPE_INFO.p() as *const rt::TypeInfo,
+    type_info: std::ptr::null(),
     slots: ScriptCompiler_FlexibleExternalSourceStream_vtable {
         destroy: ScriptCompiler_FlexibleExternalSourceStream::dtor,
         delete: |p0| unsafe {

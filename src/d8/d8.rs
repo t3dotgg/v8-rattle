@@ -45,12 +45,12 @@ use crate::include::v8_isolate::{
 };
 use crate::include::v8_json::JSON;
 use crate::include::v8_local_handle::{
-    EscapableHandleScope, HandleScope, LocalVector_Message, LocalVector_Module, LocalVector_Value, Local_Array,
-    Local_ArrayBuffer, Local_ArrayBufferBase, Local_ArrayBufferView, Local_Context, Local_Data, Local_External,
-    Local_FixedArray, Local_Function, Local_FunctionTemplate, Local_Message, Local_Module, Local_ModuleRequest,
-    Local_Name, Local_Number, Local_Object, Local_ObjectTemplate, Local_Primitive, Local_PrimitiveArray, Local_Promise,
-    Local_Resolver, Local_SharedArrayBuffer, Local_Signature, Local_String_, Local_Symbol, Local_UnboundScript,
-    Local_Value, Local_WasmModuleObject, MaybeLocal_Context, MaybeLocal_Function, MaybeLocal_Module, MaybeLocal_Object,
+    EscapableHandleScope, HandleScope, LocalVector_Message, LocalVector_Value, Local_Array, Local_ArrayBuffer,
+    Local_ArrayBufferBase, Local_ArrayBufferView, Local_Context, Local_Data, Local_External, Local_FixedArray,
+    Local_Function, Local_FunctionTemplate, Local_Message, Local_Module, Local_ModuleRequest, Local_Name, Local_Number,
+    Local_Object, Local_ObjectTemplate, Local_Primitive, Local_PrimitiveArray, Local_Promise, Local_Resolver,
+    Local_SharedArrayBuffer, Local_Signature, Local_String_, Local_Symbol, Local_UnboundScript, Local_Value,
+    Local_WasmModuleObject, MaybeLocal_Context, MaybeLocal_Function, MaybeLocal_Module, MaybeLocal_Object,
     MaybeLocal_ObjectTemplate, MaybeLocal_Promise, MaybeLocal_Resolver, MaybeLocal_SharedArrayBuffer,
     MaybeLocal_String_, MaybeLocal_UnboundScript, MaybeLocal_Value, MaybeLocal_WasmModuleObject, SealHandleScope,
     v8_Local_Script_c65f6, v8_Local_Script_dacc5, v8_MaybeLocal_Script_d6e5f,
@@ -204,7 +204,7 @@ use crate::src::copies::lib::__optional::optional::{
     __optional_storage_base_string_view, optional_DisallowSandboxAccess, optional_ScriptOrigin, optional_string_view,
 };
 use crate::src::copies::lib::__ostream::basic_ostream::endl_i8_char_traits_i8;
-use crate::src::copies::lib::__utility::pair::{get_0_e4f4, get_1_89fb, pair_cca7};
+use crate::src::copies::lib::__utility::pair::{get_1_89fb, pair_cca7};
 use crate::src::copies::lib::__vector::vector::{
     __Cr_vector_shared_ptr_BackingStore_3182a, vector_CompiledWasmModule, vector_Global_ArrayBuffer,
     vector_WasmFunction, vector_const_i8_ptr, vector_i32, vector_u32,
@@ -1308,8 +1308,8 @@ impl Shell {
             ScriptCompiler_CachedData::ctor(p_2, cache, length, ScriptCompiler_CachedData::BufferOwned);
             *t_4.p() = unique_ptr_CachedData::new_default_delete_CachedData_0_CachedData_ptr(p_2);
             let a_3 = t_4.live();
-            unique_ptr_CachedData::op_assign(map_6c33::op_index(Shell_cached_code_map_.p(), key), a_3)
-        };
+            unique_ptr_CachedData::op_assign(map_6c33::op_index(Shell_cached_code_map_.p(), key), a_3);
+        }
     }
 }
 
@@ -1675,29 +1675,29 @@ impl Shell {
         if (*Shell_options.p()).streaming_compile.to_bool() {
             let mut source_stream = unique_ptr_CompileSourceStream::new_ffd7();
             let _source_stream = rt::guard(&raw mut source_stream);
-            let mut encoding: ScriptCompiler_StreamedSource_Encoding = 0;
-            if Shell_Source::type_(source) == shell_source_type::kString {
-                unique_ptr_CompileSourceStream::op_assign_15bb(
-                    &raw mut source_stream,
-                    &mut rt::scoped(make_unique_7533(isolate, Shell_Source::string(source))).0,
-                );
-                encoding = ScriptCompiler_StreamedSource::TWO_BYTE;
-            } else {
-                let mut file_stream = make_unique_FileSourceStream_ce65(isolate, Shell_Source::filename(source));
-                let _file_stream = rt::guard(&raw mut file_stream);
-                if !FileSourceStream::IsValid(file_stream.op_arrow()) {
-                    let i_isolate = isolate as *mut crate::src::execution::isolate::Isolate;
-                    if crate::src::execution::isolate::Isolate::has_pending_message(i_isolate) {
-                        crate::src::execution::isolate::Isolate::ReportPendingMessages(i_isolate, true);
+            let encoding: ScriptCompiler_StreamedSource_Encoding =
+                if Shell_Source::type_(source) == shell_source_type::kString {
+                    unique_ptr_CompileSourceStream::op_assign_15bb(
+                        &raw mut source_stream,
+                        &mut rt::scoped(make_unique_7533(isolate, Shell_Source::string(source))).0,
+                    );
+                    ScriptCompiler_StreamedSource::TWO_BYTE
+                } else {
+                    let mut file_stream = make_unique_FileSourceStream_ce65(isolate, Shell_Source::filename(source));
+                    let _file_stream = rt::guard(&raw mut file_stream);
+                    if !FileSourceStream::IsValid(file_stream.op_arrow()) {
+                        let i_isolate = isolate as *mut crate::src::execution::isolate::Isolate;
+                        if crate::src::execution::isolate::Isolate::has_pending_message(i_isolate) {
+                            crate::src::execution::isolate::Isolate::ReportPendingMessages(i_isolate, true);
+                        }
+                        return MaybeLocal_Module::new();
                     }
-                    return MaybeLocal_Module::new();
-                }
-                unique_ptr_CompileSourceStream::op_assign_FileSourceStream_e074(
-                    &raw mut source_stream,
-                    &raw mut file_stream,
-                );
-                encoding = ScriptCompiler_StreamedSource::UTF8;
-            }
+                    unique_ptr_CompileSourceStream::op_assign_FileSourceStream_e074(
+                        &raw mut source_stream,
+                        &raw mut file_stream,
+                    );
+                    ScriptCompiler_StreamedSource::UTF8
+                };
             rt::local!(streamed_source, ScriptCompiler_StreamedSource);
             ScriptCompiler_StreamedSource::ctor_unique_ptr_ExternalSourceStream(
                 streamed_source,
@@ -1771,29 +1771,29 @@ impl Shell {
         if (*Shell_options.p()).streaming_compile.to_bool() {
             let mut source_stream = unique_ptr_CompileSourceStream::new_ffd7();
             let _source_stream = rt::guard(&raw mut source_stream);
-            let mut encoding: ScriptCompiler_StreamedSource_Encoding = 0;
-            if Shell_Source::type_(source) == shell_source_type::kString {
-                unique_ptr_CompileSourceStream::op_assign_15bb(
-                    &raw mut source_stream,
-                    &mut rt::scoped(make_unique_7533(isolate, Shell_Source::string(source))).0,
-                );
-                encoding = ScriptCompiler_StreamedSource::TWO_BYTE;
-            } else {
-                let mut file_stream = make_unique_FileSourceStream_ce65(isolate, Shell_Source::filename(source));
-                let _file_stream = rt::guard(&raw mut file_stream);
-                if !FileSourceStream::IsValid(file_stream.op_arrow()) {
-                    let i_isolate = isolate as *mut crate::src::execution::isolate::Isolate;
-                    if crate::src::execution::isolate::Isolate::has_pending_message(i_isolate) {
-                        crate::src::execution::isolate::Isolate::ReportPendingMessages(i_isolate, true);
+            let encoding: ScriptCompiler_StreamedSource_Encoding =
+                if Shell_Source::type_(source) == shell_source_type::kString {
+                    unique_ptr_CompileSourceStream::op_assign_15bb(
+                        &raw mut source_stream,
+                        &mut rt::scoped(make_unique_7533(isolate, Shell_Source::string(source))).0,
+                    );
+                    ScriptCompiler_StreamedSource::TWO_BYTE
+                } else {
+                    let mut file_stream = make_unique_FileSourceStream_ce65(isolate, Shell_Source::filename(source));
+                    let _file_stream = rt::guard(&raw mut file_stream);
+                    if !FileSourceStream::IsValid(file_stream.op_arrow()) {
+                        let i_isolate = isolate as *mut crate::src::execution::isolate::Isolate;
+                        if crate::src::execution::isolate::Isolate::has_pending_message(i_isolate) {
+                            crate::src::execution::isolate::Isolate::ReportPendingMessages(i_isolate, true);
+                        }
+                        return v8_MaybeLocal_Script_d6e5f::new();
                     }
-                    return v8_MaybeLocal_Script_d6e5f::new();
-                }
-                unique_ptr_CompileSourceStream::op_assign_FileSourceStream_e074(
-                    &raw mut source_stream,
-                    &raw mut file_stream,
-                );
-                encoding = ScriptCompiler_StreamedSource::UTF8;
-            }
+                    unique_ptr_CompileSourceStream::op_assign_FileSourceStream_e074(
+                        &raw mut source_stream,
+                        &raw mut file_stream,
+                    );
+                    ScriptCompiler_StreamedSource::UTF8
+                };
             rt::local!(streamed_source, ScriptCompiler_StreamedSource);
             ScriptCompiler_StreamedSource::ctor_unique_ptr_ExternalSourceStream(
                 streamed_source,
@@ -2437,8 +2437,8 @@ impl Shell {
             string::__Cr_op_assign_string_ref_7549b(
                 &raw mut (*CppGCManaged_ModuleEmbedderData_Ptr::op_arrow(&raw mut module_data)).origin,
                 a_2,
-            )
-        };
+            );
+        }
         if ShellOptions_DisallowReassignment_CodeCacheOptions_1::to_CodeCacheOptions(
             &raw const (*Shell_options.p()).code_cache_options,
         ) == ShellOptions::kProduceCache
@@ -2568,8 +2568,8 @@ pub unsafe fn NormalizePath(ret: *mut string, path: *const string, dir_name: *co
                 },
                 path,
             );
-            string::__Cr_op_assign_string_ref_7549b(absolute_path, t_1.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(absolute_path, t_1.live());
+        }
     }
     replace___wrap_iter_i8_ptr_i8(string::begin(absolute_path), string::end(absolute_path), &92, &(b'/' as i8));
     let mut segments = vector_string::__Cr_new_5aa64();
@@ -2804,8 +2804,8 @@ impl Shell {
                         c"\n    imported by ".as_ptr(),
                         &raw const referrer_specifier,
                     );
-                    op_shl_i8_char_traits_i8_allocator_i8(msg as *mut ostream, t_1.live())
-                };
+                    op_shl_i8_char_traits_i8_allocator_i8(msg as *mut ostream, t_1.live());
+                }
             }
             ThrowError(isolate, ostringstream::view(msg));
             return MaybeLocal_Object::new();
@@ -2945,8 +2945,8 @@ impl Shell {
                                     module_specifier,
                                     c".mjs".as_ptr(),
                                 );
-                                string::__Cr_op_assign_string_ref_7549b(&raw mut fallback_file_name, t_1.live())
-                            };
+                                string::__Cr_op_assign_string_ref_7549b(&raw mut fallback_file_name, t_1.live());
+                            }
                             source_text =
                                 Self::ReadFile_Isolate_ptr(isolate, string::c_str(&raw const fallback_file_name), true);
                         }
@@ -3011,8 +3011,8 @@ impl Shell {
                         c"\n    imported by ".as_ptr(),
                         &raw const referrer_specifier,
                     );
-                    op_shl_i8_char_traits_i8_allocator_i8(msg as *mut ostream, t_2.live())
-                };
+                    op_shl_i8_char_traits_i8_allocator_i8(msg as *mut ostream, t_2.live());
+                }
             }
             ThrowError(isolate, ostringstream::view(msg));
             return MaybeLocal_Module::new();
@@ -4260,7 +4260,6 @@ impl Shell {
             rt::local!(parts, pair_cca7);
             Module::GetStalledTopLevelAwaitMessages(parts, Local_Module::op_arrow(&raw const root_module), isolate);
             let unused_ = rt::guard(parts);
-            let stalled_modules: *mut LocalVector_Module = get_0_e4f4(parts);
             let stalled_messages: *mut LocalVector_Message = get_1_89fb(parts);
             if LocalVector_Message::size(stalled_messages) > 0 {
                 let message = *LocalVector_Message::op_index(stalled_messages, 0);
@@ -4591,8 +4590,8 @@ impl PerIsolateData {
                     t_3.live()
                 },
             );
-            map_fd8b::emplace_713c(&raw mut (*this).worker_message_callbacks_, worker, t_1.live())
-        };
+            map_fd8b::emplace_713c(&raw mut (*this).worker_message_callbacks_, worker, t_1.live());
+        }
     }
 
     pub unsafe fn GetWorkerOnMessage(
@@ -4906,8 +4905,8 @@ impl Shell {
         {
             rt::temp!(t_3, string);
             ostringstream::str__const(t_3.p(), msg);
-            ThrowError(isolate, string::to_string_view(t_3.live()))
-        };
+            ThrowError(isolate, string::to_string_view(t_3.live()));
+        }
         false
     }
 
@@ -5645,8 +5644,8 @@ impl Shell {
         {
             rt::temp!(t_2, string);
             ReadFile__IO_FILE_ptr(t_2.p(), log_file, &raw mut exists, true);
-            string::__Cr_op_assign_string_ref_7549b(raw_log, t_2.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(raw_log, t_2.live());
+        }
         Fclose(log_file);
         if !exists {
             ThrowError_25(isolate, c"Unable to read log file.".as_ptr() as *const [i8; 25]);
@@ -5883,9 +5882,9 @@ impl Shell {
             }
             i = i.wrapping_add(1);
         }
-        let mut buffer = Local_ArrayBuffer::new();
         let pair = ValueSerializer::Release(serializer);
-        buffer = ArrayBuffer::New_usize(isolate, pair.second, backing_store_initialization_mode::kZeroInitialized);
+        let buffer: Local_ArrayBuffer =
+            ArrayBuffer::New_usize(isolate, pair.second, backing_store_initialization_mode::kZeroInitialized);
         rt::memcpy(
             BackingStore::Data(
                 rt::scoped(ArrayBufferBase::GetBackingStore(
@@ -6232,8 +6231,8 @@ impl Shell {
             pair_Global_Function_Global_Context::op_assign(
                 map_Isolate_ptr_32c4::op_index(Shell_profiler_end_callback_.p(), &raw const isolate),
                 a_2,
-            )
-        };
+            );
+        }
     }
 
     pub unsafe fn HasOnProfileEndListener(isolate: *mut Isolate) -> bool {
@@ -6293,11 +6292,11 @@ impl Shell {
 
     pub unsafe fn TriggerOnProfileEndListener(isolate: *mut Isolate, profile: *mut string) {
         rt::check!(Self::HasOnProfileEndListener(isolate), V8_Fatal, c"HasOnProfileEndListener(isolate)");
-        let mut callback = Local_Function::new();
-        let mut context = Local_Context::new();
         let mut argv: [Local_Value; 1] = [Local_Value::new_String_(MaybeLocal_String_::ToLocalChecked(
             &mut String_::NewFromUtf8(isolate, string::c_str(profile), new_string_type::kNormal, -1),
         ))];
+        let callback: Local_Function;
+        let context: Local_Context;
         {
             let _lock_guard = rt::scoped(MutexGuard::new(Shell_profiler_end_callback_lock_.p()));
             let callback_pair: *mut pair_Global_Function_Global_Context =
@@ -6392,7 +6391,7 @@ impl Shell {
         if !SafeUtf8Value::to_bool(file_name) {
             return;
         }
-        let mut file = std::ptr::null_mut::<_IO_FILE>();
+        let file: *mut _IO_FILE;
         if FunctionCallbackInfo_Value::Length(info) == 2
             && (Value::IsArrayBuffer(Local_Value::op_arrow(&FunctionCallbackInfo_Value::op_index(info, 1)))
                 || Value::IsArrayBufferView(Local_Value::op_arrow(&FunctionCallbackInfo_Value::op_index(info, 1))))
@@ -6402,8 +6401,8 @@ impl Shell {
                 ThrowError_19(isolate, c"Error opening file".as_ptr() as *const [i8; 19]);
                 return;
             }
-            let mut data = std::ptr::null_mut::<rt::c_void>();
-            let mut length: usize = 0;
+            let data: *mut rt::c_void;
+            let length: usize;
             if Value::IsArrayBuffer(Local_Value::op_arrow(&FunctionCallbackInfo_Value::op_index(info, 1))) {
                 let buffer = Local_ArrayBuffer::Cast_Value(FunctionCallbackInfo_Value::op_index(info, 1));
                 length = ArrayBufferBase::ByteLength(
@@ -7138,7 +7137,7 @@ impl OnMessageFromWorkerTask {
                 value,
             ));
             let mut argv: [Local_Value; 1] = [Local_Value::new_Object(event)];
-            let result = Function::Call(
+            Function::Call(
                 Local_Function::op_arrow(&raw const onmessage_fun),
                 context,
                 Local_Value::new_Object(global),
@@ -10165,8 +10164,8 @@ pub unsafe fn WriteWasmLcovData(isolate: *mut Isolate, file: *const i8) {
                                         ToSTLString(t_5.p(), isolate, function_name);
                                         t_5.live()
                                     },
-                                )
-                            };
+                                );
+                            }
                         } else {
                             op_shl_char_traits_i8_i8_ptr(
                                 ostream::op_shl_i32(
@@ -10304,8 +10303,8 @@ impl Shell {
                     ostream::__Cr_op_shl_fn_54236(
                         op_shl_i8_char_traits_i8_allocator_i8(sink as *mut ostream, t_2.live()),
                         Some(endl_i8_char_traits_i8),
-                    )
-                };
+                    );
+                }
                 let mut lines = vector_u32::new();
                 let _lines = rt::guard(&raw mut lines);
                 let mut j: usize = 0;
@@ -10342,8 +10341,8 @@ impl Shell {
                                             ToSTLString(t_4.p(), isolate, function_name);
                                             t_4.live()
                                         },
-                                    )
-                                };
+                                    );
+                                }
                             } else {
                                 op_shl_char_traits_i8_i8_ptr(
                                     ostream::op_shl_i32(
@@ -10569,8 +10568,8 @@ impl Shell {
                     },
                 ),
                 c"\n".as_ptr(),
-            )
-        };
+            );
+        }
         {
             rt::temp!(t_3, string);
             rt::temp!(t_4, string);
@@ -10602,8 +10601,8 @@ impl Shell {
                     },
                 ),
                 c"\n".as_ptr(),
-            )
-        };
+            );
+        }
         {
             rt::temp!(t_5, string);
             rt::temp!(t_6, string);
@@ -10625,8 +10624,8 @@ impl Shell {
                     },
                 ),
                 c"\n".as_ptr(),
-            )
-        };
+            );
+        }
         for pair in rt::each(
             vector_pair_string_Counter_ptr::begin(counters).__i_,
             vector_pair_string_Counter_ptr::end(counters).__i_,
@@ -10779,10 +10778,7 @@ impl FuzzerMonitor {
     }
 
     #[inline(never)]
-    pub unsafe fn UseOfUninitializedValue() {
-        let uninitialized = rt::room!([i32; 1]);
-        if uninitialized[0] != 0 {}
-    }
+    pub unsafe fn UseOfUninitializedValue() { let uninitialized = rt::room!([i32; 1]); }
 }
 
 impl Shell {
@@ -10906,8 +10902,8 @@ impl Shell {
             {
                 rt::temp!(t_1, string);
                 ostringstream::str__const(t_1.p(), error_msg);
-                ThrowError(isolate, string::to_string_view(t_1.live()))
-            };
+                ThrowError(isolate, string::to_string_view(t_1.live()));
+            }
             return;
         }
         let buffer = ArrayBuffer::New_usize(
@@ -11057,7 +11053,7 @@ impl Shell {
         loop {
             let mut global_result = Global_Value::new();
             let _global_result = rt::guard(&raw mut global_result);
-            let mut success = false;
+            let mut success: bool;
             {
                 let _scope_2 = rt::scoped(HandleScope::new(isolate));
                 rt::local!(context_scope, Context_Scope);
@@ -11823,15 +11819,15 @@ pub unsafe fn SplitBundle(content: *const string, parts: *mut vector_BundlePart)
             {
                 rt::temp!(t_1, string);
                 string::substr(t_1.p(), content, pos, usize::MAX);
-                string::__Cr_op_assign_string_ref_7549b(header, t_1.live())
-            };
+                string::__Cr_op_assign_string_ref_7549b(header, t_1.live());
+            }
             pos = string::length(content);
         } else {
             {
                 rt::temp!(t_2, string);
                 string::substr(t_2.p(), content, pos, nl_pos.wrapping_sub(pos));
-                string::__Cr_op_assign_string_ref_7549b(header, t_2.live())
-            };
+                string::__Cr_op_assign_string_ref_7549b(header, t_2.live());
+            }
             if !string::empty(header) && *string::back(header) == 13 {
                 string::pop_back(header);
             }
@@ -11919,8 +11915,8 @@ pub unsafe fn TryExecuteBundle(
                             usize::MAX,
                         );
                         t_4.live()
-                    })
-                };
+                    });
+                }
             } else {
                 {
                     rt::temp!(t_7, string);
@@ -11943,8 +11939,8 @@ pub unsafe fn TryExecuteBundle(
                             c".mjs".as_ptr(),
                         );
                         t_5.live()
-                    })
-                };
+                    });
+                }
             }
             rt::local!(normalized_name, string);
             {
@@ -12113,8 +12109,8 @@ impl SourceGroup {
                             t_1.p(),
                             &raw const (*Shell_options.p()).cwd,
                         );
-                        Shell::ChangeWorkingDirectory(t_1.live(), true)
-                    };
+                        Shell::ChangeWorkingDirectory(t_1.live(), true);
+                    }
                     break 'next;
                 }
                 if strcmp(arg, c"-e".as_ptr()) == 0 && i.wrapping_add(1) < (*this).end_offset_ {
@@ -12825,7 +12821,7 @@ impl Worker {
                 value,
             ));
             let mut argv: [Local_Value; 1] = [Local_Value::new_Object(event)];
-            let result = Function::Call(
+            Function::Call(
                 Local_Function::op_arrow(&raw const onmessage_fun),
                 context,
                 Local_Value::new_Object(global),
@@ -12934,11 +12930,10 @@ impl Worker {
             }
             if !(*this).context_.base.base.IsEmpty() {
                 {
-                    let mut success = false;
                     rt::local!(realm_scope, PerIsolateData_RealmScope);
                     PerIsolateData_RealmScope::ctor(realm_scope, (*this).isolate_, &raw const (*this).context_);
                     let _realm_scope = rt::guard(realm_scope);
-                    {
+                    let mut success: bool = {
                         let _scope_2 = rt::scoped(HandleScope::new((*this).isolate_));
                         let mut context =
                             PersistentBase_Context::Get(&raw const (*this).context_.base, (*this).isolate_);
@@ -13059,20 +13054,19 @@ impl Worker {
                             new_string_type::kNormal,
                             -1,
                         ));
-                        success = Shell::ExecuteSource(
+                        Shell::ExecuteSource(
                             (*this).isolate_,
                             &Shell_Source::FromString(source),
                             file_name,
                             Shell::kReportExceptions,
                             std::ptr::null_mut::<Global_Value>(),
-                        );
-                    }
+                        )
+                    };
                     if !Shell::FinishExecuting((*this).isolate_, &raw const (*this).context_) {
                         success = false;
                     }
                     if success {
-                        let mut handler_present = false;
-                        {
+                        let handler_present: bool = {
                             let _scope_3 = rt::scoped(HandleScope::new((*this).isolate_));
                             let mut context =
                                 PersistentBase_Context::Get(&raw const (*this).context_.base, (*this).isolate_);
@@ -13091,10 +13085,9 @@ impl Worker {
                                 )),
                             );
                             let mut onmessage = Local_Value::new();
-                            handler_present =
-                                MaybeLocal_Value::ToLocal_Value(&raw const maybe_onmessage, &raw mut onmessage)
-                                    && Value::IsFunction(Local_Value::op_arrow(&raw const onmessage));
-                        }
+                            MaybeLocal_Value::ToLocal_Value(&raw const maybe_onmessage, &raw mut onmessage)
+                                && Value::IsFunction(Local_Value::op_arrow(&raw const onmessage))
+                        };
                         if handler_present {
                             // Now wait for messages.
                             Self::ProcessMessages(this);
@@ -13488,8 +13481,8 @@ impl Shell {
                         ShellOptions_DisallowReassignment_string_0::op_assign(
                             &raw mut (*Shell_options.p()).cwd,
                             t_1.live(),
-                        )
-                    };
+                        );
+                    }
                     if flag_value == *argv.offset(i as isize) {
                         // Clear the separate path arg to simplify late -C checks.
                         *argv.offset(i as isize) = std::ptr::null_mut::<i8>();
@@ -14830,8 +14823,8 @@ impl Serializer {
             __Cr_vector_shared_ptr_BackingStore_3182a::op_assign(
                 &raw mut (*(*this).data_.op_arrow()).shared_immutable_backing_stores_,
                 a_3,
-            )
-        };
+            );
+        }
         Just_bool_148(true)
     }
 
@@ -15570,7 +15563,7 @@ impl Shell {
             loop {
                 result = 0;
                 if (*Shell_options.p()).trace_enabled.to_bool() {
-                    let mut trace_config = std::ptr::null_mut::<TraceConfig>();
+                    let trace_config: *mut TraceConfig;
                     if !ShellOptions_DisallowReassignment_const_i8_ptr_0::to_i8_ptr(
                         &raw const (*Shell_options.p()).trace_config,
                     )
@@ -15627,8 +15620,8 @@ impl Shell {
                                 t_2.live()
                             },
                             unique_ptr_DiscardedSamplesDelegate::new_a231(std::ptr::null_mut::<rt::c_void>()),
-                        )
-                    };
+                        );
+                    }
                 }
                 if (*v8_flags.p()).stress_runs.to_i32() > 0 {
                     ShellOptions_DisallowReassignment_i32_0::op_assign(

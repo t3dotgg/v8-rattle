@@ -1563,22 +1563,21 @@ impl MathXsumTest_BignumVerificationSmoke_Test_TestBody_Lambda {
             }
         }
         let cmp = Bignum::Compare(pos, neg);
-        let mut res = 0.0f64;
-        if cmp == 0 {
-            res = 0.0;
+        let res: f64 = if cmp == 0 {
+            0.0
         } else if cmp > 0 {
             rt::local!(diff, Bignum);
             Bignum::ctor(diff);
             Bignum::AssignBignum(diff, pos);
             Bignum::SubtractBignum(diff, neg);
-            res = BignumToDouble(diff, false);
+            BignumToDouble(diff, false)
         } else {
             rt::local!(diff, Bignum);
             Bignum::ctor(diff);
             Bignum::AssignBignum(diff, neg);
             Bignum::SubtractBignum(diff, pos);
-            res = BignumToDouble(diff, true);
-        }
+            BignumToDouble(diff, true)
+        };
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             CmpHelperFloatingPointEQ_f64(&raw mut gtest_ar, c"expected".as_ptr(), c"res".as_ptr(), expected, res);
@@ -1674,23 +1673,22 @@ impl MathXsumTest_FuzzAgainstBignum_Test {
                 }
             }
             let result_s = Xsum::Round(sacc);
-            let mut result_ref = 0.0f64;
             let cmp = Bignum::Compare(pos_sum, neg_sum);
-            if cmp == 0 {
-                result_ref = 0.0;
+            let result_ref: f64 = if cmp == 0 {
+                0.0
             } else if cmp > 0 {
                 rt::local!(diff, Bignum);
                 Bignum::ctor(diff);
                 Bignum::AssignBignum(diff, pos_sum);
                 Bignum::SubtractBignum(diff, neg_sum);
-                result_ref = BignumToDouble(diff, false);
+                BignumToDouble(diff, false)
             } else {
                 rt::local!(diff, Bignum);
                 Bignum::ctor(diff);
                 Bignum::AssignBignum(diff, neg_sum);
                 Bignum::SubtractBignum(diff, pos_sum);
-                result_ref = BignumToDouble(diff, true);
-            }
+                BignumToDouble(diff, true)
+            };
             if abs_f64(result_s) < 1e-300 && abs_f64(result_ref) < 1e-300 {
                 continue;
             }

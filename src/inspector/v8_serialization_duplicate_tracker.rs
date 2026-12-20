@@ -54,8 +54,8 @@ impl V8SerializationDuplicateTracker {
                         t_1.live()
                     },
                     type_,
-                )
-            };
+                );
+            }
             {
                 rt::temp!(t_2, String16);
                 DictionaryValue::setString(

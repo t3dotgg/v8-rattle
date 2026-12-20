@@ -80,7 +80,6 @@ use crate::src::codegen::interface_descriptors::{
     WriteBarrierDescriptor, stack_argument_order,
 };
 use crate::src::codegen::label::{Label, Label_Distance};
-use crate::src::codegen::register_base::RegisterBase_Register_16;
 use crate::src::codegen::x64::assembler_x64::{
     Operand, kEqual, kGreaterThanEqual, kLessThan, kLessThanEqual, kNotEqual, kNotZero, kUnsignedGreaterThan,
     kUnsignedLessThanEqual, kZero,
@@ -12565,14 +12564,13 @@ impl BaselineCompiler {
 
     pub unsafe fn VisitStaLookupSlot(this: *mut Self) {
         let flags = Self::Flag8(this, 1);
-        let mut function_id: Runtime_FunctionId = 0;
-        if (flags & BitField_LanguageMode_0_1_u8::kMask as u32) != 0 {
-            function_id = Runtime::kStoreLookupSlot_Strict;
+        let function_id: Runtime_FunctionId = if (flags & BitField_LanguageMode_0_1_u8::kMask as u32) != 0 {
+            Runtime::kStoreLookupSlot_Strict
         } else if (flags & BitField_bool_1_1_u8::kMask as u32) != 0 {
-            function_id = Runtime::kStoreLookupSlot_SloppyHoisting;
+            Runtime::kStoreLookupSlot_SloppyHoisting
         } else {
-            function_id = Runtime::kStoreLookupSlot_Sloppy;
-        }
+            Runtime::kStoreLookupSlot_Sloppy
+        };
         Self::CallRuntime_Handle_Name_Register(
             this,
             function_id,
@@ -17586,9 +17584,9 @@ impl BaselineCompiler {
     pub unsafe fn VisitJumpLoop(this: *mut Self) {
         let mut osr_armed = Label::new();
         let mut osr_not_armed = Label::new();
-        let mut feedback_vector = RegisterBase_Register_16::no_reg();
-        let mut osr_state = RegisterBase_Register_16::no_reg();
         let loop_depth = BytecodeArrayIterator::GetImmediateOperand(Self::iterator(this), 1);
+        let feedback_vector: Register;
+        let osr_state: Register;
         {
             rt::local!(temps, BaselineAssembler_ScratchRegisterScope);
             BaselineAssembler_ScratchRegisterScope::ctor(temps, &raw mut (*this).basm_);

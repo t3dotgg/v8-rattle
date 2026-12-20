@@ -194,10 +194,8 @@ pub unsafe fn TestPropertyHandler() {
         V8_Fatal,
         c"env->Global()->Set(env.local(), v8_str(\"Fun\"), fun).FromJust()"
     );
-    let mut getter = v8_Local_Script_c65f6::new();
-    let mut setter = v8_Local_Script_c65f6::new();
     // check function instance accessors
-    getter = v8_compile(c"var obj = new Fun(); obj.instance_foo;".as_ptr());
+    let mut getter: v8_Local_Script_c65f6 = v8_compile(c"var obj = new Fun(); obj.instance_foo;".as_ptr());
     for _ in 0..4i32 {
         let _cmp = CmpEQImpl_i32_i32(
             900,
@@ -215,7 +213,7 @@ pub unsafe fn TestPropertyHandler() {
             c"900 == getter->Run(env.local()) .ToLocalChecked() ->Int32Value(env.local()) .FromJust()"
         );
     }
-    setter = v8_compile(c"obj.instance_foo = 901;".as_ptr());
+    let mut setter: v8_Local_Script_c65f6 = v8_compile(c"obj.instance_foo = 901;".as_ptr());
     for _ in 0..4i32 {
         let _cmp = CmpEQImpl_i32_i32(
             901,
@@ -1299,8 +1297,7 @@ pub unsafe fn TestRegress1054726() {
     rt::check!(Maybe_bool::FromJust(&mut Object::Set_Local_Context_Local_Value_Local_Value(Local_Object::op_arrow(&Context::Global(LocalContext::op_arrow(env))), LocalContext::local(env), Local_Value::new_String_(v8_str(c"obj".as_ptr())), Local_Value::new_Object(MaybeLocal_Object::ToLocalChecked(&mut ObjectTemplate::NewInstance(Local_ObjectTemplate::op_arrow(&raw const obj), LocalContext::local(env)))))), V8_Fatal, c"env->Global() ->Set(env.local(), v8_str(\"obj\"), obj->NewInstance(env.local()).ToLocalChecked()) .FromJust()");
     // Use the throwing property setter/getter in a loop to force
     // the accessor ICs to be initialized.
-    let mut result = Local_Value::new();
-    result = MaybeLocal_Value::ToLocalChecked(&mut Script::Run(
+    let mut result: Local_Value = MaybeLocal_Value::ToLocalChecked(&mut Script::Run(
         v8_Local_Script_c65f6::op_arrow(&v8_MaybeLocal_Script_d6e5f::ToLocalChecked(&mut Script::Compile(
             LocalContext::local(env),
             v8_str(

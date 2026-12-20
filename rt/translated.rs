@@ -1,6 +1,6 @@
 //! What only the output of cpp2rt uses: tables of virtual functions, and variables of libraries.
 
-use crate::{Global, TypeInfo, c_void};
+use crate::{Global, Made, MadeConst, TypeInfo, c_void, made, made_const};
 
 /// A table of virtual functions as C++ lays it out: the pointer in an object goes to `slots`.
 #[repr(C)]
@@ -54,9 +54,9 @@ impl<T> Extern<T> {
     }
 
     #[inline(always)]
-    pub fn p(&self) -> *mut T {
-        let known = unsafe { crate::atomic_load_undivided(self.known.p()) };
-        if known.is_null() { self.find() } else { known }
+    pub fn p(&self) -> Made<T> {
+        let known = unsafe { crate::atomic_load_undivided(crate::Pointer::address(self.known.p())) };
+        made(if known.is_null() { self.find() } else { known })
     }
 
     // Several threads may do this at once, and find the same.
@@ -80,8 +80,8 @@ impl<T> ExternConst<T> {
     }
 
     #[inline]
-    pub fn p(&self) -> *const T {
-        self.0.p().cast_const()
+    pub fn p(&self) -> MadeConst<T> {
+        self.0.p()
     }
 }
 
@@ -99,8 +99,8 @@ impl<T> ExternLocal<T> {
     }
 
     #[inline]
-    pub fn p(&self) -> *mut T {
-        unsafe { (self.address)().cast::<T>() }
+    pub fn p(&self) -> Made<T> {
+        made(unsafe { (self.address)().cast::<T>() })
     }
 }
 
@@ -112,12 +112,12 @@ unsafe impl<T> Sync for InSection<T> {}
 
 impl<T> InSection<T> {
     /// `all` has every constant of the section.
-    pub const fn new<Element, const N: usize>(all: *const [Element; N], index: usize) -> Self {
-        InSection(unsafe { all.cast::<Element>().add(index).cast() })
+    pub const fn new<Element, const N: usize>(all: MadeConst<[Element; N]>, index: usize) -> Self {
+        InSection(unsafe { crate::pointer::plain(all).cast::<Element>().add(index).cast() })
     }
 
     #[inline(always)]
-    pub fn p(&self) -> *const T {
-        self.0
+    pub fn p(&self) -> MadeConst<T> {
+        made_const(self.0)
     }
 }

@@ -437,8 +437,8 @@ pub unsafe fn CheckDebugSideTable(
                     );
                     t_1.live()
                 },
-            )
-        };
+            );
+        }
     }
     let _cmp = CmpEQImpl_4c22(expected_entries, &raw const entries);
     rt::check!(_cmp, V8_Fatal, c"expected_entries == entries");

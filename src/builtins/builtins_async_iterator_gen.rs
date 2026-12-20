@@ -359,8 +359,7 @@ impl AsyncFromSyncBuiltinsAssembler {
             ));
         // 6. Let valueWrapper be PromiseResolve(%Promise%, « value »).
         //    IfAbruptRejectPromise(valueWrapper, promiseCapability).
-        let mut value_wrapper = TNode_Object::new();
-        {
+        let value_wrapper: TNode_Object = {
             rt::local!(handler, ScopedExceptionHandler);
             ScopedExceptionHandler::ctor_CodeAssemblerLabel_ptr(
                 handler,
@@ -369,14 +368,14 @@ impl AsyncFromSyncBuiltinsAssembler {
                 var_exception,
             );
             let _handler_2 = rt::guard(handler);
-            value_wrapper = CodeAssembler::CallBuiltin_Object_c77c(
+            CodeAssembler::CallBuiltin_Object_c77c(
                 &raw mut (*this).base.base.base.base_CodeAssembler,
                 builtin::PromiseResolve,
                 TNode_Object::new_NativeContext(native_context),
                 promise_fun,
                 value,
-            );
-        }
+            )
+        };
         // 10. Let onFulfilled be CreateBuiltinFunction(unwrap, 1, "", « »).
         let on_fulfilled =
             AsyncBuiltinsAssembler::CreateUnwrapClosure(this as *mut AsyncBuiltinsAssembler, native_context, done);
@@ -385,12 +384,11 @@ impl AsyncFromSyncBuiltinsAssembler {
         // 13. Else,
         //   [...]
         //   b. Let onRejected be CreateBuiltinFunction(closeIterator, 1, "", « »).
-        let mut on_rejected = TNode_Object::new();
-        if close_on_rejection == Self::kCloseOnRejection {
+        let on_rejected: TNode_Object = if close_on_rejection == Self::kCloseOnRejection {
             {
                 rt::temp!(t_3, __Cr_function_fn_64ad2);
                 rt::temp!(t_4, __Cr_function_fn_64ad2);
-                on_rejected = CodeStubAssembler::Select_Object(
+                CodeStubAssembler::Select_Object(
                     &raw mut (*this).base.base.base,
                     CodeStubAssembler::IsTrue(
                         &raw mut (*this).base.base.base,
@@ -420,13 +418,11 @@ impl AsyncFromSyncBuiltinsAssembler {
                         t_4.live()
                     },
                     branch_hint::kNone,
-                );
+                )
             }
         } else {
-            on_rejected = TNode_Object::new_ReadOnly_Undefined(CodeStubAssembler::UndefinedConstant(
-                &raw mut (*this).base.base.base,
-            ));
-        }
+            TNode_Object::new_ReadOnly_Undefined(CodeStubAssembler::UndefinedConstant(&raw mut (*this).base.base.base))
+        };
         // 14. Perform ! PerformPromiseThen(valueWrapper,
         //     onFulfilled, onRejected, promiseCapability).
         CodeStubArguments::PopAndReturn(

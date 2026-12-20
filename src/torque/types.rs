@@ -203,8 +203,8 @@ impl Type {
                 op_shl_i8_char_traits_i8_allocator_i8((result as *mut u8).add(16) as *mut ostream, {
                     rt::ok!(((**(this as *const *const Type_vtable)).SimpleNameImpl)(t_1.p(), this));
                     t_1.live()
-                })
-            };
+                });
+            }
             if MaybeSpecializationKey::to_bool(Self::GetSpecializedFrom(this)) {
                 let range_1: *const vector_const_Type_ptr =
                     &raw const (*MaybeSpecializationKey::op_arrow_const(Self::GetSpecializedFrom(this)))
@@ -221,8 +221,8 @@ impl Type {
                                 rt::ok!(Self::SimpleName(t_2.p(), t));
                                 t_2.live()
                             },
-                        )
-                    };
+                        );
+                    }
                 }
             }
             stringstream::str__const(ret, result);
@@ -361,8 +361,8 @@ impl Type {
                     },
                     c"' requires a constexpr representation".as_ptr() as *const [i8; 38],
                 );
-                t_1.live()
-            };
+                t_1.live();
+            }
             string::ctor_0(ret, rt::EMPTY.as_ptr(), rt::zeroed!(allocator_i8));
             return;
         }
@@ -685,8 +685,8 @@ impl BuiltinPointerType {
                         rt::ok!(Type::SimpleName(t_1.p(), t));
                         t_1.live()
                     },
-                )
-            };
+                );
+            }
         }
         {
             rt::temp!(t_2, string);
@@ -696,8 +696,8 @@ impl BuiltinPointerType {
                     rt::ok!(Type::SimpleName(t_2.p(), (*this).return_type_));
                     t_2.live()
                 },
-            )
-        };
+            );
+        }
         stringstream::str__const(ret, result);
     }
 }
@@ -742,8 +742,8 @@ impl UnionType {
                 op_shl_i8_char_traits_i8_allocator_i8((result as *mut u8).add(16) as *mut ostream, {
                     rt::ok!(Type::SimpleName(t_1.p(), t));
                     t_1.live()
-                })
-            };
+                });
+            }
             __tree_const_iterator_const_Type_ptr_01d5::op_inc(&raw mut begin_1);
         }
         stringstream::str__const(ret, result);
@@ -762,8 +762,8 @@ impl UnionType {
                     set_string::__Cr_insert_string_ref_7deed(names, {
                         rt::ok!(Type::GetGeneratedTNodeTypeName(t_1.p(), u));
                         t_1.live()
-                    })
-                };
+                    });
+                }
                 __tree_const_iterator_const_Type_ptr_01d5::op_inc(&raw mut begin_1);
             }
         } else {
@@ -772,8 +772,8 @@ impl UnionType {
                 set_string::__Cr_insert_string_ref_7deed(names, {
                     rt::ok!(Type::GetGeneratedTNodeTypeName(t_2.p(), t));
                     t_2.live()
-                })
-            };
+                });
+            }
         }
     }
 
@@ -884,8 +884,8 @@ impl UnionType {
                     set_string::__Cr_insert_string_ref_7deed(names, {
                         rt::ok!(((**(u as *const *const Type_vtable)).GetConstexprGeneratedTypeName)(t_1.p(), u));
                         t_1.live()
-                    })
-                };
+                    });
+                }
                 __tree_const_iterator_const_Type_ptr_01d5::op_inc(&raw mut begin_1);
             }
         } else {
@@ -894,8 +894,8 @@ impl UnionType {
                 set_string::__Cr_insert_string_ref_7deed(names, {
                     rt::ok!(((**(t as *const *const Type_vtable)).GetConstexprGeneratedTypeName)(t_2.p(), t));
                     t_2.live()
-                })
-            };
+                });
+            }
         }
     }
 
@@ -1235,8 +1235,8 @@ impl StructType {
                         AggregateType::name(this as *const AggregateType),
                     );
                     t_2.live()
-                })
-            };
+                });
+            }
         } else {
             {
                 rt::temp!(t_5, string);
@@ -1251,8 +1251,8 @@ impl StructType {
                         t_4.live()
                     });
                     t_3.live()
-                })
-            };
+                });
+            }
         }
     }
 
@@ -1373,8 +1373,8 @@ impl Type {
                 op_shl_i8_char_traits_i8_allocator_i8((s as *mut u8).add(16) as *mut ostream, {
                     rt::ok!(Self::ToString(t_1.p(), t));
                     t_1.live()
-                })
-            };
+                });
+            }
             first = false;
         }
         op_shl_char_traits_i8_i8_ptr((s as *mut u8).add(16) as *mut ostream, c">".as_ptr());
@@ -1423,8 +1423,8 @@ impl AggregateType {
                     string::__Cr_ctor_string_ref_366d5(&raw mut (*v_2).name, name);
                     t_1.live()
                 },
-            )
-        };
+            );
+        }
         if vector_Method_ptr::empty(&raw const result) && !Type::parent(this as *const Type).is_null() {
             let mut aggregate_parent = Type::AggregateSupertype(Type::parent(this as *const Type));
             if aggregate_parent.to_bool() {
@@ -1596,8 +1596,8 @@ impl ClassType {
                 vector_Field::op_assign(ret, {
                     rt::ok!(Self::ComputeAllFields(t_1.p(), super_class));
                     t_1.live()
-                })
-            };
+                });
+            }
         }
         let fields: *const vector_Field = rt::ok!(AggregateType::fields(this as *const AggregateType));
         vector_Field::insert___wrap_iter_const_Field_ptr_0(
@@ -1694,18 +1694,18 @@ pub unsafe fn ComputeSlotKindsHelper(
                 ),
             );
         } else {
-            let mut kind: ObjectSlotKind = 0;
-            if ((**(type_ as *const *const Type_vtable)).IsSubtypeOf)(type_, TypeOracle::GetObjectType()) {
-                if (*field).custom_weak_marking {
-                    kind = object_slot_kind::kCustomWeakPointer;
+            let kind: ObjectSlotKind =
+                if ((**(type_ as *const *const Type_vtable)).IsSubtypeOf)(type_, TypeOracle::GetObjectType()) {
+                    if (*field).custom_weak_marking {
+                        object_slot_kind::kCustomWeakPointer
+                    } else {
+                        object_slot_kind::kStrongPointer
+                    }
+                } else if ((**(type_ as *const *const Type_vtable)).IsSubtypeOf)(type_, TypeOracle::GetTaggedType()) {
+                    object_slot_kind::kMaybeObjectPointer
                 } else {
-                    kind = object_slot_kind::kStrongPointer;
-                }
-            } else if ((**(type_ as *const *const Type_vtable)).IsSubtypeOf)(type_, TypeOracle::GetTaggedType()) {
-                kind = object_slot_kind::kMaybeObjectPointer;
-            } else {
-                kind = object_slot_kind::kNoPointer;
-            }
+                    object_slot_kind::kNoPointer
+                };
             *vector_ObjectSlotKind::at(slots, slot_index) = kind;
         }
         offset = offset.wrapping_add(field_size);
@@ -2131,8 +2131,8 @@ impl ClassType {
         };
         let mut statements = vector_Statement_ptr::new();
         let _statements = rt::guard(&raw mut statements);
-        let mut offset_expression: *mut Expression = std::ptr::null_mut::<Expression>();
         let parameter = MakeNode_810f(parameter_identifier);
+        let mut offset_expression: *mut Expression;
         if (*field).offset.base.base.base.base.base.__Cr_has_value_const_ae4cb() {
             offset_expression = MakeNode_f263(IntegerLiteral::new_usize(*optional_usize::__Cr_op_deref_const_9e2d4(
                 &raw const (*field).offset,
@@ -2243,8 +2243,8 @@ impl ClassType {
                 tuple_usize_ref___ignore_type_ref::op_assign_usize_string_0_853(
                     &mut tie_usize_const___ignore_type(&raw mut previous_element_size, ignore_.p()),
                     a_13,
-                )
-            };
+                );
+            }
             let previous_element_size_expression =
                 MakeNode_f263(IntegerLiteral::new_usize(previous_element_size)) as *mut Expression;
             // previous.length
@@ -2670,15 +2670,15 @@ impl Signature {
                 vector_const_Type_ptr::__Cr_op_assign_vector_const_Type_ptr_ref_72ad9(compare_types, {
                     Self::GetExplicitTypes(t_1.p(), this);
                     t_1.live()
-                })
-            };
+                });
+            }
             {
                 rt::temp!(t_2, vector_const_Type_ptr);
                 vector_const_Type_ptr::__Cr_op_assign_vector_const_Type_ptr_ref_72ad9(other_compare_types, {
                     Self::GetExplicitTypes(t_2.p(), other);
                     t_2.live()
-                })
-            };
+                });
+            }
         }
         if !(op_eq_const_Type_ptr_2185(compare_types, other_compare_types)
             && (*this).parameter_types.var_args == (*other).parameter_types.var_args
@@ -2895,46 +2895,45 @@ impl Type {
 
 impl AbstractType {
     pub unsafe fn AlignmentLog2(this: *const Self) -> usize {
-        let mut alignment: usize = 0;
-        if this as *const Type == rt::ok!(TypeOracle::GetTaggedType()) {
-            alignment = TargetArchitecture::TaggedSize();
+        let mut alignment: usize = if this as *const Type == rt::ok!(TypeOracle::GetTaggedType()) {
+            TargetArchitecture::TaggedSize()
         } else if this as *const Type == rt::ok!(TypeOracle::GetRawPtrType()) {
-            alignment = TargetArchitecture::RawPtrSize();
+            TargetArchitecture::RawPtrSize()
         } else if this as *const Type == rt::ok!(TypeOracle::GetExternalPointerType()) {
-            alignment = TargetArchitecture::ExternalPointerSize();
+            TargetArchitecture::ExternalPointerSize()
         } else if this as *const Type == rt::ok!(TypeOracle::GetCppHeapPointerType()) {
-            alignment = TargetArchitecture::CppHeapPointerSize();
+            TargetArchitecture::CppHeapPointerSize()
         } else if this as *const Type == rt::ok!(TypeOracle::GetTrustedPointerType()) {
-            alignment = TargetArchitecture::TrustedPointerSize();
+            TargetArchitecture::TrustedPointerSize()
         } else if this as *const Type == rt::ok!(TypeOracle::GetProtectedPointerType()) {
-            alignment = TargetArchitecture::ProtectedPointerSize();
+            TargetArchitecture::ProtectedPointerSize()
         } else if this as *const Type == rt::ok!(TypeOracle::GetVoidType()) {
-            alignment = 1;
+            1
         } else if this as *const Type == rt::ok!(TypeOracle::GetInt8Type()) {
-            alignment = kUInt8Size as usize;
+            kUInt8Size as usize
         } else if this as *const Type == rt::ok!(TypeOracle::GetUint8Type()) {
-            alignment = kUInt8Size as usize;
+            kUInt8Size as usize
         } else if this as *const Type == rt::ok!(TypeOracle::GetInt16Type()) {
-            alignment = kUInt16Size as usize;
+            kUInt16Size as usize
         } else if this as *const Type == rt::ok!(TypeOracle::GetUint16Type()) {
-            alignment = kUInt16Size as usize;
+            kUInt16Size as usize
         } else if this as *const Type == rt::ok!(TypeOracle::GetInt32Type()) {
-            alignment = kInt32Size as usize;
+            kInt32Size as usize
         } else if this as *const Type == rt::ok!(TypeOracle::GetUint32Type()) {
-            alignment = kInt32Size as usize;
+            kInt32Size as usize
         } else if this as *const Type == rt::ok!(TypeOracle::GetFloat64Type()) {
-            alignment = kDoubleSize as usize;
+            kDoubleSize as usize
         } else if this as *const Type == rt::ok!(TypeOracle::GetInt64Type()) {
-            alignment = kInt64Size as usize;
+            kInt64Size as usize
         } else if this as *const Type == rt::ok!(TypeOracle::GetUint64Type()) {
-            alignment = kUInt64Size as usize;
+            kUInt64Size as usize
         } else if this as *const Type == rt::ok!(TypeOracle::GetIntPtrType()) {
-            alignment = TargetArchitecture::RawPtrSize();
+            TargetArchitecture::RawPtrSize()
         } else if this as *const Type == rt::ok!(TypeOracle::GetUIntPtrType()) {
-            alignment = TargetArchitecture::RawPtrSize();
+            TargetArchitecture::RawPtrSize()
         } else {
             return rt::ok!(Type::AlignmentLog2(this as *const Type));
-        }
+        };
         alignment = alignment.min(TargetArchitecture::TaggedSize());
         WhichPowerOfTwo_usize(alignment) as usize
     }
@@ -3006,8 +3005,8 @@ impl Field {
                             t_2.live()
                         },
                         (*this).pos,
-                    )
-                };
+                    );
+                }
             }
         }
     }
@@ -3017,7 +3016,7 @@ pub unsafe fn SizeOf(ret: *mut optional_tuple_usize_string, type_: *const Type) 
     rt::local!(size_string, string);
     string::ctor(size_string);
     let _size_string = rt::guard(size_string);
-    let mut size: usize = 0;
+    let size: usize;
     if ((**(type_ as *const *const Type_vtable)).IsSubtypeOf)(type_, rt::ok!(TypeOracle::GetTaggedType())) {
         size = TargetArchitecture::TaggedSize();
         string::op_assign_i8_ptr(size_string, c"kTaggedSize".as_ptr());
@@ -3099,8 +3098,8 @@ pub unsafe fn SizeOf(ret: *mut optional_tuple_usize_string, type_: *const Type) 
                     string::__Cr_op_assign_string_ref_7549b(size_string, {
                         to_string_usize(t_1.p(), size);
                         t_1.live()
-                    })
-                };
+                    });
+                }
             }
         } else {
             *ret = optional_tuple_usize_string::new();
@@ -3227,8 +3226,8 @@ impl Type {
                                 field_type
                             ));
                             t_3.live()
-                        })
-                    };
+                        });
+                    }
                 }
             }
             op_shl_char_traits_i8_i8_ptr((result as *mut u8).add(16) as *mut ostream, c">".as_ptr());
@@ -3273,8 +3272,8 @@ impl Type {
                         op_shl_i8_char_traits_i8_allocator_i8((result as *mut u8).add(16) as *mut ostream, {
                             rt::ok!(((**(field_type as *const *const Type_vtable)).GetDebugType)(t_1.p(), field_type));
                             t_1.live()
-                        })
-                    };
+                        });
+                    }
                 }
             }
             op_shl_char_traits_i8_i8_ptr((result as *mut u8).add(16) as *mut ostream, c">".as_ptr());
@@ -3922,8 +3921,8 @@ impl TopType {
                     t_2.live()
                 });
                 t_1.live()
-            })
-        };
+            });
+        }
         stringstream::str__const(ret, s);
     }
 
@@ -5374,8 +5373,8 @@ pub unsafe fn op_shl(os: *mut ostream, t: *const Type) -> *mut ostream {
         op_shl_i8_char_traits_i8_allocator_i8(os, {
             rt::ok!(Type::ToString(t_1.p(), t));
             t_1.live()
-        })
-    };
+        });
+    }
     os
 }
 

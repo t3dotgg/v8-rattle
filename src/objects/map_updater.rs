@@ -63,7 +63,6 @@ use crate::src::objects::property_details::{
 use crate::src::objects::string::String_;
 use crate::src::objects::tagged::{Tagged_FieldType, Tagged_Map, Tagged_Name, Tagged_Object, Tagged_Symbol};
 use crate::src::objects::transitions::TransitionsAccessor;
-use crate::src::roots::roots::ReadOnlyRoots;
 use crate::src::utils::ostreams::OFStream;
 
 #[inline]
@@ -1190,14 +1189,12 @@ impl MapUpdater {
                 rt::local!(d, Descriptor);
                 Descriptor::ctor(d);
                 let is_in_object: bool = current_field_index < in_object_field_count;
-                let mut offset_in_words: i32 = 0;
-                if is_in_object {
-                    offset_in_words = target_in_object_start.wrapping_add(current_field_index);
+                let offset_in_words: i32 = if is_in_object {
+                    target_in_object_start.wrapping_add(current_field_index)
                 } else {
-                    offset_in_words =
-                        PropertyArray::OffsetOfElementAt(current_field_index.wrapping_sub(in_object_field_count))
-                            / kTaggedSize;
-                }
+                    PropertyArray::OffsetOfElementAt(current_field_index.wrapping_sub(in_object_field_count))
+                        / kTaggedSize
+                };
                 if next_kind == property_kind::kData {
                     *d = Descriptor::DataField_DirectHandle_Name_FieldStorageLocation_Property(
                         key,
@@ -1248,14 +1245,12 @@ impl MapUpdater {
                 rt::local!(d, Descriptor);
                 Descriptor::ctor(d);
                 let is_in_object: bool = current_field_index < in_object_field_count;
-                let mut offset_in_words: i32 = 0;
-                if is_in_object {
-                    offset_in_words = target_in_object_start.wrapping_add(current_field_index);
+                let offset_in_words: i32 = if is_in_object {
+                    target_in_object_start.wrapping_add(current_field_index)
                 } else {
-                    offset_in_words =
-                        PropertyArray::OffsetOfElementAt(current_field_index.wrapping_sub(in_object_field_count))
-                            / kTaggedSize;
-                }
+                    PropertyArray::OffsetOfElementAt(current_field_index.wrapping_sub(in_object_field_count))
+                        / kTaggedSize
+                };
                 if next_kind == property_kind::kData {
                     *d = Descriptor::DataField_DirectHandle_Name_FieldStorageLocation_Property(
                         key,
@@ -1633,7 +1628,6 @@ impl MapUpdater {
         rt::local!(sidestep_transition, SmallVector_Tagged_Map_16);
         SmallVector_Tagged_Map_16::ctor(sidestep_transition);
         let _sidestep_transition = rt::guard(sidestep_transition);
-        let roots = ReadOnlyRoots::new_Isolate_ptr(isolate);
         let mut i: usize = 0;
         while i < SmallVector_Tagged_Map_64::size(backlog) {
             let current = *SmallVector_Tagged_Map_64::op_index(backlog, i);

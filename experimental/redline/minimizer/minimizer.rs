@@ -19,9 +19,7 @@ use crate::experimental::redline::copies::lib::__memory::unique_ptr::{
     make_unique_DataflowReducer_0, make_unique_ExpressionSimplifier_0, make_unique_ListTrimmer_0,
     make_unique_StatementRemover_0, make_unique_Truncator_0, make_unique_Unwrapper_0, unique_ptr_Reducer,
 };
-use crate::experimental::redline::copies::lib::__utility::pair::{
-    get_0_const_usize_vector_usize, get_1_const_usize_vector_usize,
-};
+use crate::experimental::redline::copies::lib::__utility::pair::get_1_const_usize_vector_usize;
 use crate::experimental::redline::copies::lib::__vector::vector::{
     __Cr_vector_Slot_9e558, vector_Binding_ptr, vector_Expression_ptr, vector_Identifier_ptr, vector_Node_ptr,
     vector_Reducer_ptr, vector_Statement_ptr, vector_SwitchCase_ptr, vector_VariableDeclarator_ptr,
@@ -1012,7 +1010,6 @@ impl DataflowReducer {
         let end_3 = map_usize_vector_usize::end(by_root);
         while op_ne___map_iterator_f24c_ref(begin_3, end_3) {
             let parts_2: *mut pair_const_usize_vector_usize = __map_iterator_f24c::op_deref(&raw const begin_3);
-            let root: *const usize = get_0_const_usize_vector_usize(parts_2);
             let part: *mut vector_usize = get_1_const_usize_vector_usize(parts_2);
             vector_vector_usize::push_back(ret, part);
             __map_iterator_f24c::op_inc(&raw mut begin_3);
@@ -1420,10 +1417,10 @@ impl Unwrapper {
                 BodyStatements((*n).body, vector_vector_Statement_ptr::back(out));
             }
             node_kind::kForInStatement | node_kind::kForOfStatement => {
-                let mut left = std::ptr::null_mut::<Node>();
-                let mut right = std::ptr::null_mut::<Expression>();
-                let mut body = std::ptr::null_mut::<Statement>();
                 let fi = Node::As_ForInStatement(statement as *mut Node);
+                let left: *mut Node;
+                let right: *mut Expression;
+                let body: *mut Statement;
                 if !fi.is_null() {
                     left = (*fi).left;
                     right = (*fi).right;

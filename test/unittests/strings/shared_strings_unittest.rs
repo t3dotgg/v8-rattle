@@ -2351,7 +2351,7 @@ impl Regress1424955ClientIsolateThread {
             // out of work.
             let _isolate_scope = rt::scoped(Isolate_Scope::new((*this).client_isolate_));
             let _handle_scope = rt::scoped(HandleScope::new(i_client));
-            let array = FactoryBase_Factory::NewFixedArray(
+            FactoryBase_Factory::NewFixedArray(
                 factory as *mut FactoryBase_Factory,
                 64,
                 allocation_type::kOld,
@@ -2655,12 +2655,11 @@ impl ClientIsolateThreadForConservativePinningScope {
             // The main isolate's conservative stack visitor will find this on the
             // client isolate's stack, so `object` will be retained and not move
             // during GC.
-            let mut object_address: usize = 0;
             // Use a `Global` to check whether `object` is actually retained. There
             // should be no other references to it.
             let mut global = Global_String_::new();
             let _global = rt::guard(&raw mut global);
-            {
+            let object_address: usize = {
                 let _nested_handle_scope = rt::scoped(HandleScope::new(i_client));
                 let shared_string = FactoryBase_Factory::NewStringFromAsciiChecked(
                     factory as *mut FactoryBase_Factory,
@@ -2680,8 +2679,8 @@ impl ClientIsolateThreadForConservativePinningScope {
                     &Utils::ToLocal_Handle_String_(shared_string),
                 );
                 PersistentBase_String_::SetWeak(&raw mut global.base);
-                object_address = HeapObject::address(&raw const (*shared_string.op_arrow().op_arrow()).base.base.base);
-            }
+                HeapObject::address(&raw const (*shared_string.op_arrow().op_arrow()).base.base.base)
+            };
             rt::check!(!global.base.base.IsEmpty(), V8_Fatal, c"!global.IsEmpty()");
             rt::check!(PersistentBase_String_::IsWeak(&raw const global.base), V8_Fatal, c"global.IsWeak()");
             Heap::CollectGarbageShared(

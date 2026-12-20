@@ -239,8 +239,8 @@ impl Scope {
                 vector_Declarable_ptr::op_assign(ret, {
                     rt::ok!(Self::Lookup(t_2.p(), Declarable::ParentScope(this as *const Declarable), name));
                     t_2.live()
-                })
-            };
+                });
+            }
         }
         {
             let mut range_1 = rt::room!(vector_Declarable_ptr);
@@ -2707,8 +2707,8 @@ impl GenericDeclarable_const_Type_ptr_f4d5 {
                         Self::generic_parameters(this)
                     ));
                     t_1.live()
-                })
-            };
+                });
+            }
         }
         optional_vector_TypeConstraint::op_deref(&raw mut (*this).constraints_)
     }
@@ -2727,8 +2727,8 @@ impl GenericDeclarable_Callable_ptr_6e9c {
                         Self::generic_parameters(this)
                     ));
                     t_1.live()
-                })
-            };
+                });
+            }
         }
         optional_vector_TypeConstraint::op_deref(&raw mut (*this).constraints_)
     }

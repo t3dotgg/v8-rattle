@@ -122,16 +122,15 @@ use crate::src::torque::copies::lib::__memory::unique_ptr::{
     unique_ptr_cd7f, unique_ptr_d980, unique_ptr_e913, unique_ptr_eec5, unique_ptr_f4d1,
 };
 use crate::src::torque::copies::lib::__type_traits::make_transparent::{
-    __as_transparent_9c97, __as_transparent_CppInclude_less_CppInclude_0, __as_transparent_SourceId_255f,
-    __as_transparent_SourceId_4be6, __as_transparent_SourceId_791f, __as_transparent_SourceId_850f,
-    __as_transparent_SourceId_e545, __as_transparent_SourceId_less_SourceId_0, __as_transparent_c9bf,
-    __as_transparent_const_Item_ptr_bde2, __as_transparent_ed58, __as_transparent_fn_d6e7,
-    __as_transparent_string_09fd, __as_transparent_string_2b69, __as_transparent_string_33f3,
-    __as_transparent_string_55d2, __as_transparent_string_69fb, __as_transparent_string_7320,
-    __as_transparent_string_8f00, __as_transparent_string_96a3, __as_transparent_string_a409,
-    __as_transparent_string_aaab, __as_transparent_string_c394, __as_transparent_string_ca28,
-    __as_transparent_string_cf54, __as_transparent_string_cf93, __as_transparent_string_d9b5,
-    __as_transparent_string_less_string_0,
+    __as_transparent_CppInclude_less_CppInclude_0, __as_transparent_SourceId_255f, __as_transparent_SourceId_4be6,
+    __as_transparent_SourceId_791f, __as_transparent_SourceId_850f, __as_transparent_SourceId_e545,
+    __as_transparent_SourceId_less_SourceId_0, __as_transparent_c9bf, __as_transparent_const_Item_ptr_bde2,
+    __as_transparent_ed58, __as_transparent_fn_d6e7, __as_transparent_string_09fd, __as_transparent_string_2b69,
+    __as_transparent_string_33f3, __as_transparent_string_55d2, __as_transparent_string_69fb,
+    __as_transparent_string_7320, __as_transparent_string_8f00, __as_transparent_string_96a3,
+    __as_transparent_string_a409, __as_transparent_string_aaab, __as_transparent_string_c394,
+    __as_transparent_string_ca28, __as_transparent_string_cf54, __as_transparent_string_cf93,
+    __as_transparent_string_d9b5,
 };
 use crate::src::torque::copies::lib::__utility::lazy_synth_three_way_comparator::{
     __lazy_compare_result_TypeLess_214e, __lazy_compare_result_ebe4, __lazy_compare_result_less_48ef,
@@ -1837,7 +1836,6 @@ impl __tree_node_destructor_ee89 {
 impl __tree_node_destructor_e750 {
     #[inline]
     pub unsafe fn call(this: *mut Self, __p: *mut __tree_node_const_Item_ptr_void_ptr) {
-        if (*this).__value_constructed {}
         if !__p.is_null() {
             allocator_traits_22f4::deallocate((*this).__na_, __p, 1);
         }
@@ -1847,7 +1845,6 @@ impl __tree_node_destructor_e750 {
 impl __tree_node_destructor_3025 {
     #[inline]
     pub unsafe fn call(this: *mut Self, __p: *mut __tree_node_const_Type_ptr_void_ptr) {
-        if (*this).__value_constructed {}
         if !__p.is_null() {
             allocator_traits_9095::deallocate((*this).__na_, __p, 1);
         }
@@ -2151,7 +2148,6 @@ impl __tree_node_destructor_86ad {
 impl __tree_node_destructor_5419 {
     #[inline]
     pub unsafe fn call(this: *mut Self, __p: *mut __tree_node_c5c5) {
-        if (*this).__value_constructed {}
         if !__p.is_null() {
             allocator_traits_c9ca::deallocate((*this).__na_, __p, 1);
         }
@@ -2176,7 +2172,6 @@ impl __tree_node_destructor_46a8 {
 impl __tree_node_destructor_ee89 {
     #[inline]
     pub unsafe fn call(this: *mut Self, __p: *mut __tree_node_SourceId_void_ptr) {
-        if (*this).__value_constructed {}
         if !__p.is_null() {
             allocator_traits_b079::deallocate((*this).__na_, __p, 1);
         }
@@ -5180,13 +5175,6 @@ impl __tree_1cc0 {
     #[inline]
     pub unsafe fn value_comp(this: *mut Self) -> *mut __map_value_compare_SourceId_9b0e {
         this as *mut __map_value_compare_SourceId_9b0e
-    }
-}
-
-impl __tree_a362 {
-    #[inline]
-    pub unsafe fn value_comp(this: *mut Self) -> *mut less_pair_TorqueMacro_ptr_SourceId {
-        this as *mut less_pair_TorqueMacro_ptr_SourceId
     }
 }
 
@@ -8840,7 +8828,6 @@ impl __tree_d4a6 {
     #[inline]
     pub unsafe fn find_string(this: *mut Self, __key: *const string) -> __tree_iterator_e890 {
         let mut parts = Self::__find_equal_string(this, __key);
-        let dummy: *mut *mut __tree_end_node___tree_node_base_void_ptr_ptr = get_0_fbfa(&raw mut parts);
         let match_: *mut *mut __tree_node_base_void_ptr = get_1_179b(&raw mut parts);
         if (*match_).is_null() {
             return Self::end(this);
@@ -8853,7 +8840,6 @@ impl __tree_d938 {
     #[inline]
     pub unsafe fn find_string(this: *mut Self, __key: *const string) -> __tree_iterator_346a {
         let mut parts = Self::__find_equal_string(this, __key);
-        let dummy: *mut *mut __tree_end_node___tree_node_base_void_ptr_ptr = get_0_fbfa(&raw mut parts);
         let match_: *mut *mut __tree_node_base_void_ptr = get_1_179b(&raw mut parts);
         if (*match_).is_null() {
             return Self::end(this);
@@ -8866,7 +8852,6 @@ impl __tree_b174 {
     #[inline]
     pub unsafe fn find_string(this: *mut Self, __key: *const string) -> __tree_iterator_40c8 {
         let mut parts = Self::__find_equal_string(this, __key);
-        let dummy: *mut *mut __tree_end_node___tree_node_base_void_ptr_ptr = get_0_fbfa(&raw mut parts);
         let match_: *mut *mut __tree_node_base_void_ptr = get_1_179b(&raw mut parts);
         if (*match_).is_null() {
             return Self::end(this);
@@ -8879,7 +8864,6 @@ impl __tree_0a60 {
     #[inline]
     pub unsafe fn find_string(this: *mut Self, __key: *const string) -> __tree_iterator_ec79 {
         let mut parts = Self::__find_equal_string(this, __key);
-        let dummy: *mut *mut __tree_end_node___tree_node_base_void_ptr_ptr = get_0_fbfa(&raw mut parts);
         let match_: *mut *mut __tree_node_base_void_ptr = get_1_179b(&raw mut parts);
         if (*match_).is_null() {
             return Self::end(this);
@@ -8892,7 +8876,6 @@ impl __tree_d516 {
     #[inline]
     pub unsafe fn find_string(this: *mut Self, __key: *const string) -> __tree_iterator_9871 {
         let mut parts = Self::__find_equal_string(this, __key);
-        let dummy: *mut *mut __tree_end_node___tree_node_base_void_ptr_ptr = get_0_fbfa(&raw mut parts);
         let match_: *mut *mut __tree_node_base_void_ptr = get_1_179b(&raw mut parts);
         if (*match_).is_null() {
             return Self::end(this);
@@ -8905,7 +8888,6 @@ impl __tree_5261 {
     #[inline]
     pub unsafe fn find_string(this: *mut Self, __key: *const string) -> __tree_iterator_f613 {
         let mut parts = Self::__find_equal_string(this, __key);
-        let dummy: *mut *mut __tree_end_node___tree_node_base_void_ptr_ptr = get_0_fbfa(&raw mut parts);
         let match_: *mut *mut __tree_node_base_void_ptr = get_1_179b(&raw mut parts);
         if (*match_).is_null() {
             return Self::end(this);
@@ -8918,7 +8900,6 @@ impl __tree_87d0 {
     #[inline]
     pub unsafe fn find_string(this: *mut Self, __key: *const string) -> __tree_iterator_bffd {
         let mut parts = Self::__find_equal_string(this, __key);
-        let dummy: *mut *mut __tree_end_node___tree_node_base_void_ptr_ptr = get_0_fbfa(&raw mut parts);
         let match_: *mut *mut __tree_node_base_void_ptr = get_1_179b(&raw mut parts);
         if (*match_).is_null() {
             return Self::end(this);
@@ -8934,7 +8915,6 @@ impl __tree_07ad {
         __key: *const DefinitionLocation,
     ) -> __Cr___tree_iterator_0cf1_e0cf1 {
         let mut parts = Self::__find_equal_DefinitionLocation(this, __key);
-        let dummy: *mut *mut __tree_end_node___tree_node_base_void_ptr_ptr = get_0_fbfa(&raw mut parts);
         let match_: *mut *mut __tree_node_base_void_ptr = get_1_179b(&raw mut parts);
         if (*match_).is_null() {
             return Self::end(this);
@@ -8947,7 +8927,6 @@ impl __tree_7288 {
     #[inline]
     pub unsafe fn find_SourceId(this: *mut Self, __key: *const SourceId) -> __tree_iterator_0c0b {
         let mut parts = Self::__find_equal_SourceId(this, __key);
-        let dummy: *mut *mut __tree_end_node___tree_node_base_void_ptr_ptr = get_0_fbfa(&raw mut parts);
         let match_: *mut *mut __tree_node_base_void_ptr = get_1_179b(&raw mut parts);
         if (*match_).is_null() {
             return Self::end(this);
@@ -8960,7 +8939,6 @@ impl __tree_1cc0 {
     #[inline]
     pub unsafe fn find_SourceId(this: *mut Self, __key: *const SourceId) -> __tree_iterator_da91 {
         let mut parts = Self::__find_equal_SourceId(this, __key);
-        let dummy: *mut *mut __tree_end_node___tree_node_base_void_ptr_ptr = get_0_fbfa(&raw mut parts);
         let match_: *mut *mut __tree_node_base_void_ptr = get_1_179b(&raw mut parts);
         if (*match_).is_null() {
             return Self::end(this);
@@ -8973,7 +8951,6 @@ impl __tree_d4a6 {
     #[inline]
     pub unsafe fn find_string_const(this: *const Self, __key: *const string) -> __tree_const_iterator_7228 {
         let mut parts = Self::__find_equal_string_const(this, __key);
-        let dummy: *mut *mut __tree_end_node___tree_node_base_void_ptr_ptr = get_0_fbfa(&raw mut parts);
         let match_: *mut *mut __tree_node_base_void_ptr = get_1_179b(&raw mut parts);
         if (*match_).is_null() {
             return Self::end_const(this);
@@ -8986,7 +8963,6 @@ impl __tree_77e3 {
     #[inline]
     pub unsafe fn find_string(this: *const Self, __key: *const string) -> __tree_const_iterator_723c {
         let mut parts = Self::__find_equal_string_const(this, __key);
-        let dummy: *mut *mut __tree_end_node___tree_node_base_void_ptr_ptr = get_0_fbfa(&raw mut parts);
         let match_: *mut *mut __tree_node_base_void_ptr = get_1_179b(&raw mut parts);
         if (*match_).is_null() {
             return Self::end(this);
@@ -8999,7 +8975,6 @@ impl __tree_2d39 {
     #[inline]
     pub unsafe fn find_string_const(this: *const Self, __key: *const string) -> __tree_const_iterator_4a92 {
         let mut parts = Self::__find_equal_string_const(this, __key);
-        let dummy: *mut *mut __tree_end_node___tree_node_base_void_ptr_ptr = get_0_fbfa(&raw mut parts);
         let match_: *mut *mut __tree_node_base_void_ptr = get_1_179b(&raw mut parts);
         if (*match_).is_null() {
             return Self::end_const(this);
@@ -9012,7 +8987,6 @@ impl __tree_1b91 {
     #[inline]
     pub unsafe fn find_string(this: *const Self, __key: *const string) -> __tree_const_iterator_aed7 {
         let mut parts = Self::__find_equal_string_const(this, __key);
-        let dummy: *mut *mut __tree_end_node___tree_node_base_void_ptr_ptr = get_0_fbfa(&raw mut parts);
         let match_: *mut *mut __tree_node_base_void_ptr = get_1_179b(&raw mut parts);
         if (*match_).is_null() {
             return Self::end(this);
@@ -9025,7 +8999,6 @@ impl __tree_5310 {
     #[inline]
     pub unsafe fn find_i8_array(this: *const Self, __key: *const [i8; 7]) -> __tree_const_iterator_22d6 {
         let mut parts = Self::__Cr___find_equal_i8_array_i8_array_ref_const_1437_88628(this, __key);
-        let dummy: *mut *mut __tree_end_node___tree_node_base_void_ptr_ptr = get_0_fbfa(&raw mut parts);
         let match_: *mut *mut __tree_node_base_void_ptr = get_1_179b(&raw mut parts);
         if (*match_).is_null() {
             return Self::end(this);
@@ -9036,7 +9009,6 @@ impl __tree_5310 {
     #[inline]
     pub unsafe fn find_string(this: *const Self, __key: *const string) -> __tree_const_iterator_22d6 {
         let mut parts = Self::__Cr___find_equal_string_string_ref_const_1437_c9c14(this, __key);
-        let dummy: *mut *mut __tree_end_node___tree_node_base_void_ptr_ptr = get_0_fbfa(&raw mut parts);
         let match_: *mut *mut __tree_node_base_void_ptr = get_1_179b(&raw mut parts);
         if (*match_).is_null() {
             return Self::end(this);
@@ -9052,7 +9024,6 @@ impl __tree_string_f36e {
         __key: *const string,
     ) -> __tree_const_iterator_string_3d7e {
         let mut parts = Self::__Cr___find_equal_string_string_ref_const_1437_16da1(this, __key);
-        let dummy: *mut *mut __tree_end_node___tree_node_base_void_ptr_ptr = get_0_fbfa(&raw mut parts);
         let match_: *mut *mut __tree_node_base_void_ptr = get_1_179b(&raw mut parts);
         if (*match_).is_null() {
             return Self::__Cr_end_const_76506(this);
@@ -10492,7 +10463,7 @@ impl __tree_d4a6 {
         (*this).__size_ = (*__t).__size_;
         __map_value_compare_string_b5f7::op_assign(
             this as *mut __map_value_compare_string_b5f7,
-            *(__t as *mut __map_value_compare_string_b5f7),
+            __t as *mut __map_value_compare_string_b5f7,
         );
         if (*this).__size_ == 0 {
             (*this).__begin_node_ = Self::__end_node(this);
@@ -10514,7 +10485,7 @@ impl __tree_7288 {
         (*this).__size_ = (*__t).__size_;
         __map_value_compare_SourceId_a540::op_assign(
             this as *mut __map_value_compare_SourceId_a540,
-            *(__t as *mut __map_value_compare_SourceId_a540),
+            __t as *mut __map_value_compare_SourceId_a540,
         );
         if (*this).__size_ == 0 {
             (*this).__begin_node_ = Self::__end_node(this);
@@ -10536,7 +10507,7 @@ impl __tree_789d {
         (*this).__size_ = (*__t).__size_;
         __map_value_compare_SourceId_7336::op_assign(
             this as *mut __map_value_compare_SourceId_7336,
-            *(__t as *mut __map_value_compare_SourceId_7336),
+            __t as *mut __map_value_compare_SourceId_7336,
         );
         if (*this).__size_ == 0 {
             (*this).__begin_node_ = Self::__end_node(this);
@@ -11643,8 +11614,6 @@ impl __tree_a362 {
             return pair_552f::new_542c(end, &raw mut (*end).__left_);
         }
         let mut node_ptr = Self::__root_ptr(this);
-        let transparent = __as_transparent_9c97(*Self::value_comp(this));
-        let comp = __lazy_synth_three_way_comparator_less_251b::new(transparent);
         loop {
             let comp_res = __lazy_synth_three_way_comparator_less_251b::call(*__v, *__tree_node_c5c5::__get_value(nd));
             if comp_res.__Cr___less_const_b941e() {
@@ -11674,8 +11643,6 @@ impl __tree_string_f36e {
             return pair_552f::new_542c(end, &raw mut (*end).__left_);
         }
         let mut node_ptr = Self::__Cr___root_ptr_const_7ab65(this);
-        let transparent = __as_transparent_string_less_string_0(*Self::__Cr_value_comp_e2231(this));
-        let comp = __lazy_synth_three_way_comparator_less_string_string::__Cr_new_less_ref_d5727(transparent);
         loop {
             let comp_res = __lazy_synth_three_way_comparator_less_string_string::__Cr_call_string_ref_string_ref_f3111(
                 __v,

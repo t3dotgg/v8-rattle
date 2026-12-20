@@ -760,7 +760,6 @@ impl TypeInferenceAnalysis {
             SnapshotTable_Type::Set(&raw mut (*this).table_, key, result_type);
             *GrowingOpIndexSidetable_Type::op_index(&raw mut (*this).types_, index) = result_type;
         }
-        if !is_fallback_for_unsupported_operation {}
     }
 
     #[inline]

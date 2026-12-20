@@ -132,8 +132,8 @@ impl ToExponentAndMantissa_Lambda {
             string::op_add_assign_string_ref((*this).mantissa, {
                 StrFormat(t_1.p(), c"%g".as_ptr(), rt::va!(v));
                 t_1.live()
-            })
-        };
+            });
+        }
     }
 }
 

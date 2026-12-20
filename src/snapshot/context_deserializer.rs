@@ -144,13 +144,12 @@ impl ContextDeserializer {
                 isolate,
             )),
         );
-        let mut result = DirectHandle_Object::new();
         // There's no code deserialized here. If this assert fires then that's
         // changed and logging should be added to notify the profiler et al. of
         // the new code, which also has to be flushed from instruction cache.
-        result = DirectHandle_Object::new_HeapObject_DirectHandle_HeapObject(Deserializer_Isolate::ReadObject(
-            this as *mut Deserializer_Isolate,
-        ));
+        let result: DirectHandle_Object = DirectHandle_Object::new_HeapObject_DirectHandle_HeapObject(
+            Deserializer_Isolate::ReadObject(this as *mut Deserializer_Isolate),
+        );
         Deserializer_Isolate::DeserializeDeferredObjects(this as *mut Deserializer_Isolate);
         Self::DeserializeEmbedderFields(
             this,

@@ -194,8 +194,8 @@ impl TruncationProcessor {
                         {
                             rt::temp!(t_1, StdoutStream);
                             StdoutStream::ctor(t_1.p());
-                            ostream::__Cr_op_shl_fn_54236(op_shl_StdoutStream_PrintNodeBrief_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_c313f(op_shl_StdoutStream_PrintNodeBrief_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_87c52(op_shl_StdoutStream_PrintNodeBrief_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_c313f(op_shl_StdoutStream_i32_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_daee8(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_0adf0(t_1.live(), c"[maglev-truncation] ".as_ptr() as *const [i8; 21]), c"unwrapping input ".as_ptr() as *const [i8; 18]), i), c" of ".as_ptr() as *const [i8; 5]), &PrintNodeBrief::new(node)), c" from ".as_ptr() as *const [i8; 7]), &PrintNodeBrief::new(&raw const (*input).base.base)), c" to ".as_ptr() as *const [i8; 5]), &PrintNodeBrief::new(&raw const (*unwrapped).base.base)) as *mut ostream, Some(endl_i8_char_traits_i8))
-                        };
+                            ostream::__Cr_op_shl_fn_54236(op_shl_StdoutStream_PrintNodeBrief_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_c313f(op_shl_StdoutStream_PrintNodeBrief_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_87c52(op_shl_StdoutStream_PrintNodeBrief_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_c313f(op_shl_StdoutStream_i32_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_daee8(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_0adf0(t_1.live(), c"[maglev-truncation] ".as_ptr() as *const [i8; 21]), c"unwrapping input ".as_ptr() as *const [i8; 18]), i), c" of ".as_ptr() as *const [i8; 5]), &PrintNodeBrief::new(node)), c" from ".as_ptr() as *const [i8; 7]), &PrintNodeBrief::new(&raw const (*input).base.base)), c" to ".as_ptr() as *const [i8; 5]), &PrintNodeBrief::new(&raw const (*unwrapped).base.base)) as *mut ostream, Some(endl_i8_char_traits_i8));
+                        }
                     }
                     NodeBase::change_input(node, i, unwrapped);
                 }
@@ -301,8 +301,8 @@ impl TruncationProcessor {
                     {
                         rt::temp!(t_1, StdoutStream);
                         StdoutStream::ctor(t_1.p());
-                        ostream::__Cr_op_shl_fn_54236(op_shl_StdoutStream_PrintNodeBrief_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_c313f(op_shl_StdoutStream_PrintNodeBrief_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_c313f(op_shl_StdoutStream_i32_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_daee8(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_0adf0(t_1.live(), c"[maglev-truncation] ".as_ptr() as *const [i8; 21]), c"converting input ".as_ptr() as *const [i8; 18]), i), c" of ".as_ptr() as *const [i8; 5]), &PrintNodeBrief::new(&raw const (*node).base.base)), c" to ".as_ptr() as *const [i8; 5]), &PrintNodeBrief::new(&raw const (*converted_input).base.base)) as *mut ostream, Some(endl_i8_char_traits_i8))
-                    };
+                        ostream::__Cr_op_shl_fn_54236(op_shl_StdoutStream_PrintNodeBrief_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_c313f(op_shl_StdoutStream_PrintNodeBrief_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_c313f(op_shl_StdoutStream_i32_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_daee8(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_0adf0(t_1.live(), c"[maglev-truncation] ".as_ptr() as *const [i8; 21]), c"converting input ".as_ptr() as *const [i8; 18]), i), c" of ".as_ptr() as *const [i8; 5]), &PrintNodeBrief::new(&raw const (*node).base.base)), c" to ".as_ptr() as *const [i8; 5]), &PrintNodeBrief::new(&raw const (*converted_input).base.base)) as *mut ostream, Some(endl_i8_char_traits_i8));
+                    }
                 }
                 NodeBase::change_input(&raw mut (*node).base.base, i, converted_input);
             }
@@ -374,8 +374,8 @@ impl TruncationProcessor {
                     {
                         rt::temp!(t_1, StdoutStream);
                         StdoutStream::ctor(t_1.p());
-                        ostream::__Cr_op_shl_fn_54236(op_shl_StdoutStream_PrintNodeBrief_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_c313f(op_shl_StdoutStream_PrintNodeBrief_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_c313f(op_shl_StdoutStream_i32_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_daee8(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_0adf0(t_1.live(), c"[maglev-truncation] ".as_ptr() as *const [i8; 21]), c"truncating input ".as_ptr() as *const [i8; 18]), i), c" of ".as_ptr() as *const [i8; 5]), &PrintNodeBrief::new(&raw const (*node).base.base)), c" to ".as_ptr() as *const [i8; 5]), &PrintNodeBrief::new(&raw const (*truncated).base.base)) as *mut ostream, Some(endl_i8_char_traits_i8))
-                    };
+                        ostream::__Cr_op_shl_fn_54236(op_shl_StdoutStream_PrintNodeBrief_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_c313f(op_shl_StdoutStream_PrintNodeBrief_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_c313f(op_shl_StdoutStream_i32_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_daee8(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_0adf0(t_1.live(), c"[maglev-truncation] ".as_ptr() as *const [i8; 21]), c"truncating input ".as_ptr() as *const [i8; 18]), i), c" of ".as_ptr() as *const [i8; 5]), &PrintNodeBrief::new(&raw const (*node).base.base)), c" to ".as_ptr() as *const [i8; 5]), &PrintNodeBrief::new(&raw const (*truncated).base.base)) as *mut ostream, Some(endl_i8_char_traits_i8));
+                    }
                 }
                 NodeBase::change_input(&raw mut (*node).base.base, i, truncated);
             }
@@ -401,8 +401,8 @@ impl TruncationProcessor {
                             &PrintNodeBrief::new(&raw const (*node).base.base),
                         ) as *mut ostream,
                         Some(endl_i8_char_traits_i8),
-                    )
-                };
+                    );
+                }
             }
             NodeBase::OverwriteWithIdentityTo(&raw mut (*node).base.base, Self::GetTruncatedInt32Input(this, node, 0));
             return process_result::kRemove;
@@ -427,8 +427,8 @@ impl TruncationProcessor {
                         DoubleToInt32(constant),
                     ) as *mut ostream,
                     Some(endl_i8_char_traits_i8),
-                )
-            };
+                );
+            }
         }
         MaglevReducer_TruncationProcessor::GetInt32Constant(&raw mut (*this).reducer_, DoubleToInt32(constant))
             as *mut ValueNode
@@ -16475,8 +16475,8 @@ impl TruncationProcessor {
                                 OpcodeToString(NodeBase::opcode_of_Int32Add),
                             ) as *mut ostream,
                             Some(endl_i8_char_traits_i8),
-                        )
-                    };
+                        );
+                    }
                 }
                 NodeBase::OverwriteWith_Int32Add(&raw mut (*node).base.base.base.base.base.base.base);
             }
@@ -16534,8 +16534,8 @@ impl TruncationProcessor {
                                 OpcodeToString(NodeBase::opcode_of_Int32Add),
                             ) as *mut ostream,
                             Some(endl_i8_char_traits_i8),
-                        )
-                    };
+                        );
+                    }
                 }
                 NodeBase::OverwriteWith_Int32Add(&raw mut (*node).base.base.base.base.base.base.base);
             }
@@ -16593,8 +16593,8 @@ impl TruncationProcessor {
                                 OpcodeToString(NodeBase::opcode_of_Int32Divide),
                             ) as *mut ostream,
                             Some(endl_i8_char_traits_i8),
-                        )
-                    };
+                        );
+                    }
                 }
                 NodeBase::OverwriteWith_Int32Divide(&raw mut (*node).base.base.base.base.base.base.base);
             }
@@ -16652,8 +16652,8 @@ impl TruncationProcessor {
                                 OpcodeToString(NodeBase::opcode_of_Int32Multiply),
                             ) as *mut ostream,
                             Some(endl_i8_char_traits_i8),
-                        )
-                    };
+                        );
+                    }
                 }
                 NodeBase::OverwriteWith_Int32Multiply(&raw mut (*node).base.base.base.base.base.base.base);
             }
@@ -16711,8 +16711,8 @@ impl TruncationProcessor {
                                 OpcodeToString(NodeBase::opcode_of_Int32Subtract),
                             ) as *mut ostream,
                             Some(endl_i8_char_traits_i8),
-                        )
-                    };
+                        );
+                    }
                 }
                 NodeBase::OverwriteWith_Int32Subtract(&raw mut (*node).base.base.base.base.base.base.base);
             }
@@ -16766,8 +16766,8 @@ impl TruncationProcessor {
                             c" to Int32Add".as_ptr() as *const [i8; 13],
                         ) as *mut ostream,
                         Some(endl_i8_char_traits_i8),
-                    )
-                };
+                    );
+                }
             }
             NodeBase::OverwriteWith(
                 &raw mut (*node).base.base.base.base.base.base.base,
@@ -16794,8 +16794,8 @@ impl TruncationProcessor {
                             c" to Int32Subtract".as_ptr() as *const [i8; 18],
                         ) as *mut ostream,
                         Some(endl_i8_char_traits_i8),
-                    )
-                };
+                    );
+                }
             }
             NodeBase::OverwriteWith(
                 &raw mut (*node).base.base.base.base.base.base.base,
@@ -16833,8 +16833,8 @@ impl TruncationProcessor {
                             c" to Int32Add".as_ptr() as *const [i8; 13],
                         ) as *mut ostream,
                         Some(endl_i8_char_traits_i8),
-                    )
-                };
+                    );
+                }
             }
             NodeBase::OverwriteWith(
                 &raw mut (*node).base.base.base.base.base.base.base,
@@ -16861,8 +16861,8 @@ impl TruncationProcessor {
                             c" to Int32Subtract".as_ptr() as *const [i8; 18],
                         ) as *mut ostream,
                         Some(endl_i8_char_traits_i8),
-                    )
-                };
+                    );
+                }
             }
             NodeBase::OverwriteWith(
                 &raw mut (*node).base.base.base.base.base.base.base,
@@ -16907,8 +16907,8 @@ impl TruncationProcessor {
                         c" to Int32Multiply".as_ptr() as *const [i8; 18],
                     ) as *mut ostream,
                     Some(endl_i8_char_traits_i8),
-                )
-            };
+                );
+            }
         }
         NodeBase::OverwriteWith(
             &raw mut (*node).base.base.base.base.base.base.base,
@@ -16946,8 +16946,8 @@ impl TruncationProcessor {
                                 c" with left input".as_ptr() as *const [i8; 17],
                             ) as *mut ostream,
                             Some(endl_i8_char_traits_i8),
-                        )
-                    };
+                        );
+                    }
                 }
                 NodeBase::OverwriteWithIdentityTo(
                     &raw mut (*node).base.base.base.base.base.base.base,
@@ -16979,8 +16979,8 @@ impl TruncationProcessor {
                             c" with right input".as_ptr() as *const [i8; 18],
                         ) as *mut ostream,
                         Some(endl_i8_char_traits_i8),
-                    )
-                };
+                    );
+                }
             }
             NodeBase::OverwriteWithIdentityTo(
                 &raw mut (*node).base.base.base.base.base.base.base,
@@ -17020,8 +17020,8 @@ impl TruncationProcessor {
                                 c" with left input".as_ptr() as *const [i8; 17],
                             ) as *mut ostream,
                             Some(endl_i8_char_traits_i8),
-                        )
-                    };
+                        );
+                    }
                 }
                 NodeBase::OverwriteWithIdentityTo(
                     &raw mut (*node).base.base.base.base.base.base.base,
@@ -17053,8 +17053,8 @@ impl TruncationProcessor {
                             c" with right input".as_ptr() as *const [i8; 18],
                         ) as *mut ostream,
                         Some(endl_i8_char_traits_i8),
-                    )
-                };
+                    );
+                }
             }
             NodeBase::OverwriteWithIdentityTo(
                 &raw mut (*node).base.base.base.base.base.base.base,
@@ -17094,8 +17094,8 @@ impl TruncationProcessor {
                                 c" with left input".as_ptr() as *const [i8; 17],
                             ) as *mut ostream,
                             Some(endl_i8_char_traits_i8),
-                        )
-                    };
+                        );
+                    }
                 }
                 NodeBase::OverwriteWithIdentityTo(
                     &raw mut (*node).base.base.base.base.base.base.base,
@@ -17127,8 +17127,8 @@ impl TruncationProcessor {
                             c" with right input".as_ptr() as *const [i8; 18],
                         ) as *mut ostream,
                         Some(endl_i8_char_traits_i8),
-                    )
-                };
+                    );
+                }
             }
             NodeBase::OverwriteWithIdentityTo(
                 &raw mut (*node).base.base.base.base.base.base.base,
@@ -17168,8 +17168,8 @@ impl TruncationProcessor {
                                 c" with left input".as_ptr() as *const [i8; 17],
                             ) as *mut ostream,
                             Some(endl_i8_char_traits_i8),
-                        )
-                    };
+                        );
+                    }
                 }
                 NodeBase::OverwriteWithIdentityTo(
                     &raw mut (*node).base.base.base.base.base.base.base,
@@ -17201,8 +17201,8 @@ impl TruncationProcessor {
                             c" with right input".as_ptr() as *const [i8; 18],
                         ) as *mut ostream,
                         Some(endl_i8_char_traits_i8),
-                    )
-                };
+                    );
+                }
             }
             NodeBase::OverwriteWithIdentityTo(
                 &raw mut (*node).base.base.base.base.base.base.base,
@@ -17242,8 +17242,8 @@ impl TruncationProcessor {
                                 c" with left input".as_ptr() as *const [i8; 17],
                             ) as *mut ostream,
                             Some(endl_i8_char_traits_i8),
-                        )
-                    };
+                        );
+                    }
                 }
                 NodeBase::OverwriteWithIdentityTo(
                     &raw mut (*node).base.base.base.base.base.base.base,
@@ -17275,8 +17275,8 @@ impl TruncationProcessor {
                             c" with right input".as_ptr() as *const [i8; 18],
                         ) as *mut ostream,
                         Some(endl_i8_char_traits_i8),
-                    )
-                };
+                    );
+                }
             }
             NodeBase::OverwriteWithIdentityTo(
                 &raw mut (*node).base.base.base.base.base.base.base,
@@ -17316,8 +17316,8 @@ impl TruncationProcessor {
                                 c" with left input".as_ptr() as *const [i8; 17],
                             ) as *mut ostream,
                             Some(endl_i8_char_traits_i8),
-                        )
-                    };
+                        );
+                    }
                 }
                 NodeBase::OverwriteWithIdentityTo(
                     &raw mut (*node).base.base.base.base.base.base,
@@ -17349,8 +17349,8 @@ impl TruncationProcessor {
                             c" with right input".as_ptr() as *const [i8; 18],
                         ) as *mut ostream,
                         Some(endl_i8_char_traits_i8),
-                    )
-                };
+                    );
+                }
             }
             NodeBase::OverwriteWithIdentityTo(
                 &raw mut (*node).base.base.base.base.base.base,

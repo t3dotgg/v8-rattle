@@ -353,32 +353,13 @@ impl vector_SharedLibraryAddress {
     }
 }
 
-impl vector_pair_string_string {
+impl vector_usize {
     //
     // [vector.capacity], capacity
     //
     #[inline]
-    pub unsafe fn __Cr_size_const_df553(this: *const Self) -> usize {
-        __vector_layout_3c0c::__Cr___size_const_96b1b(&raw const (*this).__layout_)
-    }
-}
-
-impl vector_string {
-    #[inline]
-    pub unsafe fn __Cr_size_const_63bba(this: *const Self) -> usize {
-        __vector_layout_string_allocator_string::__Cr___size_const_7225a(&raw const (*this).__layout_)
-    }
-}
-
-impl vector_usize {
-    #[inline]
     pub unsafe fn __Cr_size_const_9a6d6(this: *const Self) -> usize {
         __vector_layout_usize_allocator_usize::__Cr___size_const_0ae37(&raw const (*this).__layout_)
-    }
-
-    #[inline]
-    pub unsafe fn __Cr_size_const_9308f(this: *const Self) -> usize {
-        __vector_layout_usize_allocator_usize::__Cr___size_const_31e9e(&raw const (*this).__layout_)
     }
 }
 
@@ -635,7 +616,6 @@ impl vector_usize {
 impl vector_pair_string_string {
     #[inline]
     pub unsafe fn __Cr_clear_cca5c(this: *mut Self) {
-        let old_size = Self::__Cr_size_const_df553(this);
         Self::__Cr___base_destruct_at_end_pair_string_string_ptr_bcaae(
             this,
             __vector_layout_3c0c::__Cr___begin_ptr_c3423(&raw mut (*this).__layout_),
@@ -646,7 +626,6 @@ impl vector_pair_string_string {
 impl vector_string {
     #[inline]
     pub unsafe fn __Cr_clear_34037(this: *mut Self) {
-        let old_size = Self::__Cr_size_const_63bba(this);
         Self::__Cr___base_destruct_at_end_string_ptr_f3cce(
             this,
             __vector_layout_string_allocator_string::__Cr___begin_ptr_c23b3(&raw mut (*this).__layout_),
@@ -657,7 +636,6 @@ impl vector_string {
 impl vector_usize {
     #[inline]
     pub unsafe fn __Cr_clear_64e73(this: *mut Self) {
-        let old_size = Self::__Cr_size_const_9308f(this);
         Self::__Cr___base_destruct_at_end_usize_ptr_2eea2(
             this,
             __vector_layout_usize_allocator_usize::__Cr___begin_ptr_67342(&raw mut (*this).__layout_),
@@ -668,7 +646,6 @@ impl vector_usize {
 impl vector_MemoryRegion {
     #[inline]
     pub unsafe fn clear(this: *mut Self) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(this, __vector_layout_MemoryRegion_e210::__begin_ptr(&raw mut (*this).__layout_));
     }
 }
@@ -676,7 +653,6 @@ impl vector_MemoryRegion {
 impl vector_SharedLibraryAddress {
     #[inline]
     pub unsafe fn clear(this: *mut Self) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(this, __vector_layout_b587::__begin_ptr(&raw mut (*this).__layout_));
     }
 }
@@ -744,7 +720,6 @@ impl vector_SharedLibraryAddress {
 impl vector_usize {
     #[inline]
     pub unsafe fn __destruct_at_end(this: *mut Self, __new_last: *mut usize) {
-        let old_size = Self::__Cr_size_const_9a6d6(this);
         Self::__Cr___base_destruct_at_end_usize_ptr_d1fa1(this, __new_last);
     }
 }
@@ -868,7 +843,6 @@ impl vector_pair_string_string__ConstructTransaction {
             &raw mut (*(*this).__v_).__layout_,
             (*this).__pos_,
         );
-        if (*this).__pos_ as *const pair_string_string != (*this).__new_end_ {}
     }
 }
 
@@ -879,7 +853,6 @@ impl vector_string__ConstructTransaction {
             &raw mut (*(*this).__v_).__layout_,
             (*this).__pos_,
         );
-        if (*this).__pos_ as *const string != (*this).__new_end_ {}
     }
 }
 
@@ -890,7 +863,6 @@ impl vector_usize__ConstructTransaction {
             &raw mut (*(*this).__v_).__layout_,
             (*this).__pos_,
         );
-        if (*this).__pos_ as *const usize != (*this).__new_end_ {}
     }
 }
 
@@ -901,7 +873,6 @@ impl vector_MemoryRegion__ConstructTransaction {
             &raw mut (*(*this).__v_).__layout_,
             (*this).__pos_,
         );
-        if (*this).__pos_ as *const MemoryRegion != (*this).__new_end_ {}
     }
 }
 
@@ -909,7 +880,6 @@ impl vector_SharedLibraryAddress__ConstructTransaction {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         __vector_layout_b587::__set_bound_using_pointer(&raw mut (*(*this).__v_).__layout_, (*this).__pos_);
-        if (*this).__pos_ as *const OS_SharedLibraryAddress != (*this).__new_end_ {}
     }
 }
 
@@ -953,9 +923,7 @@ impl vector_string {
 impl vector_usize {
     #[inline]
     pub unsafe fn __Cr___base_destruct_at_end_usize_ptr_d1fa1(this: *mut Self, __new_last: *mut usize) {
-        let mut soon_to_be_end =
-            __vector_layout_usize_allocator_usize::__Cr___end_ptr_77ebe(&raw mut (*this).__layout_);
-        soon_to_be_end = __new_last;
+        let soon_to_be_end: *mut usize = __new_last;
         __vector_layout_usize_allocator_usize::__Cr___set_bound_using_pointer_usize_ptr_23d7a(
             &raw mut (*this).__layout_,
             __new_last,
@@ -964,9 +932,7 @@ impl vector_usize {
 
     #[inline]
     pub unsafe fn __Cr___base_destruct_at_end_usize_ptr_2eea2(this: *mut Self, __new_last: *mut usize) {
-        let mut soon_to_be_end =
-            __vector_layout_usize_allocator_usize::__Cr___end_ptr_7917f(&raw mut (*this).__layout_);
-        soon_to_be_end = __new_last;
+        let soon_to_be_end: *mut usize = __new_last;
         __vector_layout_usize_allocator_usize::__Cr___set_bound_using_pointer_usize_ptr_64cfc(
             &raw mut (*this).__layout_,
             __new_last,
@@ -977,8 +943,7 @@ impl vector_usize {
 impl vector_MemoryRegion {
     #[inline]
     pub unsafe fn __base_destruct_at_end(this: *mut Self, __new_last: *mut MemoryRegion) {
-        let mut soon_to_be_end = __vector_layout_MemoryRegion_e210::__end_ptr(&raw mut (*this).__layout_);
-        soon_to_be_end = __new_last;
+        let soon_to_be_end: *mut MemoryRegion = __new_last;
         __vector_layout_MemoryRegion_e210::__set_bound_using_pointer(&raw mut (*this).__layout_, __new_last);
     }
 }

@@ -58,8 +58,8 @@ impl BenchmarkReporter {
         {
             rt::temp!(t_1, string);
             LocalDateTimeString(t_1.p());
-            op_shl_char_traits_i8_i8_ptr(op_shl_i8_char_traits_i8_allocator_i8(Out, t_1.live()), c"\n".as_ptr())
-        };
+            op_shl_char_traits_i8_i8_ptr(op_shl_i8_char_traits_i8_allocator_i8(Out, t_1.live()), c"\n".as_ptr());
+        }
         if !(*BenchmarkReporter_Context_executable_name.p()).is_null() {
             op_shl_char_traits_i8_i8_ptr(
                 op_shl_char_traits_i8_i8_ptr(
@@ -137,8 +137,8 @@ impl BenchmarkReporter {
                         c"%.2f".as_ptr(),
                         rt::va!(*__wrap_iter_const_f64_ptr::op_post_inc(&raw mut It, 0).op_deref()),
                     );
-                    op_shl_i8_char_traits_i8_allocator_i8(Out, t_2.live())
-                };
+                    op_shl_i8_char_traits_i8_allocator_i8(Out, t_2.live());
+                }
                 if !op_eq___wrap_iter_const_f64_ptr_ref(It, vector_f64::end_const(&raw const (*info).load_avg)) {
                     op_shl_char_traits_i8_i8_ptr(Out, c", ".as_ptr());
                 }
@@ -198,8 +198,8 @@ impl BenchmarkReporter_Run {
             {
                 rt::temp!(t_1, string);
                 op_add_i8_char_traits_i8_allocator_i8(t_1.p(), c"_".as_ptr(), &raw const (*this).aggregate_name);
-                string::op_add_assign_string_ref(ret, t_1.live())
-            };
+                string::op_add_assign_string_ref(ret, t_1.live());
+            }
         }
         _name.forget();
     }
@@ -231,8 +231,8 @@ impl BenchmarkReporter {
             {
                 rt::temp!(t_1, string);
                 BenchmarkName::str_(t_1.p(), BenchmarkInstance::name(benchmark));
-                op_shl_char_traits_i8_i8_ptr(op_shl_i8_char_traits_i8_allocator_i8(out, t_1.live()), c"\n".as_ptr())
-            };
+                op_shl_char_traits_i8_i8_ptr(op_shl_i8_char_traits_i8_allocator_i8(out, t_1.live()), c"\n".as_ptr());
+            }
         }
     }
 }

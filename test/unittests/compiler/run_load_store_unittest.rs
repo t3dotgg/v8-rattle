@@ -3762,7 +3762,7 @@ impl RunLoadStoreTest {
             TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
         );
         let _m = rt::guard(m);
-        let mut ap1 = std::ptr::null_mut::<Node>();
+        let ap1: *mut Node;
         if t == kAligned {
             let a = RawMachineAssembler::LoadFromPointer(
                 &raw mut (*m).base_RawMachineAssembler,
@@ -3842,7 +3842,7 @@ impl RunLoadStoreTest {
             TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
         );
         let _m = rt::guard(m);
-        let mut ap1 = std::ptr::null_mut::<Node>();
+        let ap1: *mut Node;
         if t == kAligned {
             let a = RawMachineAssembler::LoadFromPointer(
                 &raw mut (*m).base_RawMachineAssembler,

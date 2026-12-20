@@ -929,7 +929,6 @@ impl WasmLoadEliminationAnalyzer {
             ) {
                 let mut parts_3 = *at_5;
                 let phi_idx: *mut OpIndex = get_0_OpIndex_OpIndex(&raw mut parts_3);
-                let backup: *mut OpIndex = get_1_OpIndex_OpIndex(&raw mut parts_3);
                 *FixedOpIndexSidetable_OpIndex::op_index(&raw mut (*this).replacements_, *phi_idx) = OpIndex::Invalid();
             }
         }
@@ -1643,8 +1642,8 @@ impl WasmMemoryContentTable {
             {
                 rt::local!(t_1, __Cr_pair_const_OpIndex_BaseData_6c8c3);
                 __Cr_pair_const_OpIndex_BaseData_6c8c3::ctor_OpIndex_ref_BaseData_0(t_1, base, &raw mut data);
-                unordered_map_OpIndex_BaseData_1ecf::insert(&raw mut (*this).base_keys_.base, t_1)
-            };
+                unordered_map_OpIndex_BaseData_1ecf::insert(&raw mut (*this).base_keys_.base, t_1);
+            }
         }
         // Inserting in {offset_keys_}.
         let offset = (*turboshaft_SnapshotTableKey_OpIndex_KeyData_dc0a6::data(&raw mut key)).mem.offset;
@@ -1660,8 +1659,8 @@ impl WasmMemoryContentTable {
             {
                 rt::local!(t_2, pair_const_i32_71f1);
                 pair_const_i32_71f1::ctor_i32_ref_a5b8(t_2, offset, &raw mut list);
-                unordered_map_i32_a4c7::insert(&raw mut (*this).offset_keys_.base, t_2)
-            };
+                unordered_map_i32_a4c7::insert(&raw mut (*this).offset_keys_.base, t_2);
+            }
         }
     }
 

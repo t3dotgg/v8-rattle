@@ -123,14 +123,13 @@ impl StringForwardingTable_Record {
     #[inline]
     pub unsafe fn raw_hash(this: *const Self, cage_base: PtrComprCageBase) -> u32 {
         let hash_or_string = Self::ForwardStringObjectOrHash(this, cage_base);
-        let mut raw_hash: u32 = 0;
-        if IsHeapObject(hash_or_string) {
-            raw_hash =
-                Name::RawHash(Cast_String__Object_Tagged(hash_or_string, SourceLocation::CurrentIfDebug()).op_arrow()
-                    as *mut Name);
+        let raw_hash: u32 = if IsHeapObject(hash_or_string) {
+            Name::RawHash(
+                Cast_String__Object_Tagged(hash_or_string, SourceLocation::CurrentIfDebug()).op_arrow() as *mut Name
+            )
         } else {
-            raw_hash = hash_or_string.base.ptr() as u32;
-        }
+            hash_or_string.base.ptr() as u32
+        };
         raw_hash
     }
 

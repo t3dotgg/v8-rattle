@@ -63,8 +63,8 @@ pub unsafe fn FormatStatsTable(ret: *mut string, title: string_view, components:
                     (s.time_us / 1000) as u64
                 ),
             );
-            string::op_add_assign_string_ref(ret, t_1.live())
-        };
+            string::op_add_assign_string_ref(ret, t_1.live());
+        }
     }
     _out.forget();
 }

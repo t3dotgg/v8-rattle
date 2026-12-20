@@ -682,8 +682,7 @@ pub unsafe fn UnescapeSlow_u8(
     }
     let first_part = Factory::NewProperSubString(Isolate::factory(isolate), string, 0, start_index as u32);
     let mut dest_position: i32 = 0;
-    let mut second_part = Handle_String_::new();
-    if one_byte {
+    let second_part: Handle_String_ = if one_byte {
         let dest: Handle_SeqOneByteString = FactoryBase_Factory::NewRawOneByteString(
             Isolate::factory(isolate) as *mut FactoryBase_Factory,
             unescaped_length as u32,
@@ -704,7 +703,7 @@ pub unsafe fn UnescapeSlow_u8(
             i = i.wrapping_add(step as u32);
             dest_position = dest_position.wrapping_add(1);
         }
-        second_part = Handle_String_::new_SeqOneByteString(dest);
+        Handle_String_::new_SeqOneByteString(dest)
     } else {
         let dest: Handle_SeqTwoByteString = FactoryBase_Factory::NewRawTwoByteString(
             Isolate::factory(isolate) as *mut FactoryBase_Factory,
@@ -726,8 +725,8 @@ pub unsafe fn UnescapeSlow_u8(
             i = i.wrapping_add(step as u32);
             dest_position = dest_position.wrapping_add(1);
         }
-        second_part = Handle_String_::new_SeqTwoByteString(dest);
-    }
+        Handle_String_::new_SeqTwoByteString(dest)
+    };
     FactoryBase_Factory::NewConsString_Handle(
         Isolate::factory(isolate) as *mut FactoryBase_Factory,
         first_part,
@@ -757,8 +756,7 @@ pub unsafe fn UnescapeSlow_u16(
     }
     let first_part = Factory::NewProperSubString(Isolate::factory(isolate), string, 0, start_index as u32);
     let mut dest_position: i32 = 0;
-    let mut second_part = Handle_String_::new();
-    if one_byte {
+    let second_part: Handle_String_ = if one_byte {
         let dest: Handle_SeqOneByteString = FactoryBase_Factory::NewRawOneByteString(
             Isolate::factory(isolate) as *mut FactoryBase_Factory,
             unescaped_length as u32,
@@ -779,7 +777,7 @@ pub unsafe fn UnescapeSlow_u16(
             i = i.wrapping_add(step as u32);
             dest_position = dest_position.wrapping_add(1);
         }
-        second_part = Handle_String_::new_SeqOneByteString(dest);
+        Handle_String_::new_SeqOneByteString(dest)
     } else {
         let dest: Handle_SeqTwoByteString = FactoryBase_Factory::NewRawTwoByteString(
             Isolate::factory(isolate) as *mut FactoryBase_Factory,
@@ -801,8 +799,8 @@ pub unsafe fn UnescapeSlow_u16(
             i = i.wrapping_add(step as u32);
             dest_position = dest_position.wrapping_add(1);
         }
-        second_part = Handle_String_::new_SeqTwoByteString(dest);
-    }
+        Handle_String_::new_SeqTwoByteString(dest)
+    };
     FactoryBase_Factory::NewConsString_Handle(
         Isolate::factory(isolate) as *mut FactoryBase_Factory,
         first_part,

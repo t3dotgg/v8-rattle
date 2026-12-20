@@ -116,8 +116,8 @@ pub unsafe fn RunOrFail(
         {
             rt::temp!(t_1, string);
             op_add_i8_char_traits_i8_allocator_i8(t_1.p(), c"execution failed: ".as_ptr(), error);
-            Checker::Check(checker, name, false, t_1.live())
-        };
+            Checker::Check(checker, name, false, t_1.live());
+        }
         return false;
     }
     true
@@ -187,8 +187,8 @@ pub unsafe fn RunD8FlagProfileChecks(checker: *mut Checker) {
                 string::ctor_0(t_4.p(), rt::EMPTY.as_ptr(), rt::zeroed!(allocator_i8));
                 t_4.live()
             },
-        )
-    };
+        );
+    }
     // Turbolev builds its graph with the Maglev graph builder, so it also reads
     // the Maglev assertions and the allowed --no-maglev- flags. Only Turbolev
     // reads --maglev-range-analysis.
@@ -282,8 +282,8 @@ pub unsafe fn RunD8FlagProfileChecks(checker: *mut Checker) {
                 string::ctor_0(t_10.p(), rt::EMPTY.as_ptr(), rt::zeroed!(allocator_i8));
                 t_10.live()
             },
-        )
-    };
+        );
+    }
     let mut turbolev_only = rt::room!(string);
     RunD8FlagProfileChecks_Lambda_87::call(
         &raw mut turbolev_only,
@@ -353,8 +353,8 @@ pub unsafe fn RunD8FlagProfileChecks(checker: *mut Checker) {
                             {
                                 rt::temp!(t_12, string);
                                 op_add_i8_char_traits_i8_allocator_i8(t_12.p(), c"two ".as_ptr(), &raw const name);
-                                string::__Cr_op_assign_string_ref_7549b(bad_draw, t_12.live())
-                            };
+                                string::__Cr_op_assign_string_ref_7549b(bad_draw, t_12.live());
+                            }
                         } else if op_eq_i8_char_traits_i8_allocator_i8(
                             &raw const name,
                             c"--max-inlined-bytecode-size".as_ptr(),
@@ -373,8 +373,8 @@ pub unsafe fn RunD8FlagProfileChecks(checker: *mut Checker) {
                                     flag,
                                     c" without a smaller --max-inlined-bytecode-size".as_ptr(),
                                 );
-                                string::__Cr_op_assign_string_ref_7549b(bad_draw, t_13.live())
-                            };
+                                string::__Cr_op_assign_string_ref_7549b(bad_draw, t_13.live());
+                            }
                         } else if op_eq_i8_char_traits_i8_allocator_i8(
                             &raw const name,
                             c"--scavenger-chaos-mode".as_ptr(),
@@ -392,8 +392,8 @@ pub unsafe fn RunD8FlagProfileChecks(checker: *mut Checker) {
                                     flag,
                                     c" without --scavenger-chaos-mode".as_ptr(),
                                 );
-                                string::__Cr_op_assign_string_ref_7549b(bad_draw, t_14.live())
-                            };
+                                string::__Cr_op_assign_string_ref_7549b(bad_draw, t_14.live());
+                            }
                         }
                     }
                     if string::empty(bad_draw) {
@@ -614,8 +614,8 @@ pub unsafe fn RunD8FlagProfileChecks(checker: *mut Checker) {
                 );
                 t_28.live()
             },
-        )
-    };
+        );
+    }
     // --maglev-as-top-tier turns off Turbofan and Turbolev, and turns on Maglev.
     // Like Fuzzilli, the Maglev profile draws it only with a fixed
     // --no-turbofan. A fixed or drawn --turbofan, --turbolev or --no-maglev
@@ -721,8 +721,8 @@ pub unsafe fn RunD8FlagProfileChecks(checker: *mut Checker) {
                 StringPrintf(t_41.p(), c"no fixed flag %d, --no-turbofan %d, --turbolev %d, --no-maglev %d, --disable-optimizing-compilers %d, drawn %d".as_ptr(), rt::va!(top_no_fixed, top_no_turbofan, top_turbolev, top_no_maglev, top_disabled, if drawn_removed { 1i32 } else { 0i32 }));
                 t_41.live()
             },
-        )
-    };
+        );
+    }
 }
 
 #[repr(C)]
@@ -951,8 +951,8 @@ pub unsafe fn RunCrashSignatureChecks(checker: *mut Checker) {
                 );
                 t_3.live()
             },
-        )
-    };
+        );
+    }
     Checker::Check(
         checker,
         c"crash signature: a stack overflow names its recursion".as_ptr(),
@@ -1025,8 +1025,8 @@ impl RunCrashSignatureChecks_Lambda_317 {
         {
             rt::temp!(t_1, string);
             RunCrashSignatureChecks_Lambda_314::call(t_1.p(), (*this).frame, top);
-            string::op_add_assign_string_ref(text, t_1.live())
-        };
+            string::op_add_assign_string_ref(text, t_1.live());
+        }
         let mut cycle: [*const i8; 3] =
             [c"_ZN2v88internal3FooEv".as_ptr(), c"_ZN2v88internal3BarEv".as_ptr(), c"_ZN2v88internal3BazEv".as_ptr()];
         for i in 0..depth {
@@ -1037,8 +1037,8 @@ impl RunCrashSignatureChecks_Lambda_317 {
                     (*this).frame,
                     *(&raw mut cycle as *mut *const i8).offset((i % 3) as isize),
                 );
-                string::op_add_assign_string_ref(text, t_2.live())
-            };
+                string::op_add_assign_string_ref(text, t_2.live());
+            }
         }
         op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3690(ret, text, c"[end of stack trace]\n".as_ptr());
     }
@@ -1120,8 +1120,8 @@ pub unsafe fn RunReprlBundleChecks(checker: *mut Checker) {
                 string::ctor_0(t_9.p(), rt::EMPTY.as_ptr(), rt::zeroed!(allocator_i8));
                 t_9.live()
             },
-        )
-    };
+        );
+    }
     {
         rt::temp!(t_10, string);
         rt::temp!(t_12, [string; 1]);
@@ -1155,8 +1155,8 @@ pub unsafe fn RunReprlBundleChecks(checker: *mut Checker) {
                 string::ctor_0(t_14.p(), rt::EMPTY.as_ptr(), rt::zeroed!(allocator_i8));
                 t_14.live()
             },
-        )
-    };
+        );
+    }
 }
 
 // Offline: the coverage header (experimental/redline/d8/cov.h) on synthetic
@@ -1266,8 +1266,8 @@ pub unsafe fn RunCoverageHeaderChecks(checker: *mut Checker) {
                     );
                     t_3.live()
                 },
-            )
-        };
+            );
+        }
         // The bitmap starts after the header.
         let bits: *mut u8 = shm.offset(kHeaderSize as isize);
         *bits.offset((5i32 / 8) as isize) |= (1u32 << (5i32 % 8)) as u8;
@@ -1303,8 +1303,8 @@ pub unsafe fn RunCoverageHeaderChecks(checker: *mut Checker) {
                     );
                     t_6.live()
                 },
-            )
-        };
+            );
+        }
         // A new target process with other edges is another binary.
         let mut other = header;
         other.num_edges = 91;
@@ -1359,8 +1359,8 @@ pub unsafe fn RunCoverageHeaderChecks(checker: *mut Checker) {
                 string::c_str(t_8.live()),
                 bad_fd >= 0 && !CoverageMap::FinishInitialization(fresh.op_arrow(), reason),
                 reason,
-            )
-        };
+            );
+        }
     }
     munmap(mapping, CoverageMap::kShmSize);
 }
@@ -1386,8 +1386,8 @@ pub unsafe fn RunCoverageCounterChecks(checker: *mut Checker) {
         Checker::Check(checker, c"coverage counters: AFL bucket table".as_ptr(), buckets_ok, {
             string::ctor_0(t_1.p(), rt::EMPTY.as_ptr(), rt::zeroed!(allocator_i8));
             t_1.live()
-        })
-    };
+        });
+    }
     rt::local!(error, string);
     string::ctor(error);
     let _error = rt::guard(error);
@@ -1494,8 +1494,8 @@ pub unsafe fn RunCoverageCounterChecks(checker: *mut Checker) {
                     );
                     t_4.live()
                 },
-            )
-        };
+            );
+        }
         let mut counters: *mut u8 = shm.offset(kHeaderSize as isize);
         *counters.add(5) = 3;
         *counters.add(50) = 1;
@@ -1537,8 +1537,8 @@ pub unsafe fn RunCoverageCounterChecks(checker: *mut Checker) {
                     );
                     t_6.live()
                 },
-            )
-        };
+            );
+        }
         // Several counters in one 8-byte word. Also a watched edge in the middle
         // of the optimized region: watched edge 10, bucket 4 for a count of 9.
         CoverageMap::ClearBitmap(map.op_arrow());
@@ -1578,8 +1578,8 @@ pub unsafe fn RunCoverageCounterChecks(checker: *mut Checker) {
                     );
                     t_9.live()
                 },
-            )
-        };
+            );
+        }
         // Crash deduplication counts only the edges. Edge 100 and the bucket
         // features of edge 5 (101 to 108) are in the same 8-byte word.
         let mut shared = SharedCoverage::new();
@@ -1685,8 +1685,8 @@ pub unsafe fn RunCoverageCounterChecks(checker: *mut Checker) {
                     );
                     t_12.live()
                 },
-            )
-        };
+            );
+        }
         CoverageMap::ClearBitmap(map.op_arrow());
         *counters.add(5) = 3;
         *counters.add(50) = 1;
@@ -1789,8 +1789,8 @@ pub unsafe fn RunCoverageCounterChecks(checker: *mut Checker) {
                     );
                     t_17.live()
                 },
-            )
-        };
+            );
+        }
         // A focus on code edges 40 to 60. The focus edges, the target edges and
         // the buckets of the targets are in the focus. Optimized code features are
         // excluded by default and included when optimized_in_focus is true.
@@ -1952,8 +1952,8 @@ pub unsafe fn RunCoverageCounterChecks(checker: *mut Checker) {
                     );
                     t_30.live()
                 },
-            )
-        };
+            );
+        }
         // Target features stay active in the rarity scheduler past rare_edge_limit.
         // Slow programs get less energy than fast ones, and partner picks favour
         // target programs in change-based fuzzing.
@@ -2169,8 +2169,8 @@ pub unsafe fn RunCoverageCounterChecks(checker: *mut Checker) {
                     );
                     t_45.live()
                 },
-            )
-        };
+            );
+        }
         rt::local!(base_flags, vector_string);
         {
             rt::temp!(t_46, [string; 6]);
@@ -2301,8 +2301,8 @@ pub unsafe fn RunCoverageCounterChecks(checker: *mut Checker) {
                     );
                     t_50.live()
                 },
-            )
-        };
+            );
+        }
         let formula_ok: bool = abs_f64(EffectiveTargetGuidedChance(0, 0) - 0.75) < 1e-9
             && abs_f64(EffectiveTargetGuidedChance(3, 3) - 0.75) < 1e-9
             && abs_f64(EffectiveTargetGuidedChance(4, 0) - 0.75) < 1e-9
@@ -2313,11 +2313,16 @@ pub unsafe fn RunCoverageCounterChecks(checker: *mut Checker) {
             && abs_f64(EffectiveTargetGuidedChance(20, 20) - 0.0) < 1e-9;
         {
             rt::temp!(t_51, string);
-            Checker::Check(checker, c"d8 flags: EffectiveTargetGuidedChance warmup and scaling".as_ptr(), formula_ok, {
-                string::ctor_0(t_51.p(), rt::EMPTY.as_ptr(), rt::zeroed!(allocator_i8));
-                t_51.live()
-            })
-        };
+            Checker::Check(
+                checker,
+                c"d8 flags: EffectiveTargetGuidedChance warmup and scaling".as_ptr(),
+                formula_ok,
+                {
+                    string::ctor_0(t_51.p(), rt::EMPTY.as_ptr(), rt::zeroed!(allocator_i8));
+                    t_51.live()
+                },
+            );
+        }
         let count_sentinel_draws = RunCoverageCounterChecks_Lambda_793 { _empty: 0 };
         let tunable_reg: *mut TunableRegistry = TunableRegistry::Instance();
         rt::local!(tunable_err, string);
@@ -2365,8 +2370,8 @@ pub unsafe fn RunCoverageCounterChecks(checker: *mut Checker) {
                     );
                     t_52.live()
                 },
-            )
-        };
+            );
+        }
         // DrawD8Flags gives the d8 flags of the configuration to the new draws
         // and to the combined draws. A fixed --single-threaded thus removes
         // --stress-concurrent-inlining from all draws. A fixed
@@ -2407,8 +2412,8 @@ pub unsafe fn RunCoverageCounterChecks(checker: *mut Checker) {
             vector_string::op_assign_initializer_list_string(
                 &raw mut (*st_cfg).target.args,
                 initializer_list_string { __begin_: t_53.live() as *const string, __size_: 2 },
-            )
-        };
+            );
+        }
         rt::local!(st_fuzzer, Fuzzer);
         {
             rt::temp!(t_55, FuzzConfig);
@@ -2507,8 +2512,8 @@ pub unsafe fn RunCoverageCounterChecks(checker: *mut Checker) {
                     );
                     t_61.live()
                 },
-            )
-        };
+            );
+        }
         rt::local!(min_check, Minimizer);
         Minimizer::ctor(min_check, MinimizerOptions::new());
         let _min_check = rt::guard(min_check);
@@ -2568,8 +2573,8 @@ pub unsafe fn RunCoverageCounterChecks(checker: *mut Checker) {
                     );
                     t_64.live()
                 },
-            )
-        };
+            );
+        }
     }
     munmap(mapping, CoverageMap::kShmSize);
 }
@@ -2626,8 +2631,8 @@ impl RunCoverageCounterChecks_Lambda_577 {
                     ),
                 );
                 t_1.live()
-            })
-        };
+            });
+        }
     }
 }
 
@@ -2842,8 +2847,8 @@ pub unsafe fn RunCoverageBitsChecks(checker: *mut Checker) {
                     );
                     t_2.live()
                 },
-            )
-        };
+            );
+        }
     }
     munmap(mapping, CoverageMap::kShmSize);
 }
@@ -2881,8 +2886,8 @@ pub unsafe fn RunSelftest(flags: *const Flags) -> i32 {
                     rt::zeroed!(allocator_i8),
                 );
                 t_2.live()
-            })
-        };
+            });
+        }
     } else {
         RunSelectionChecks(
             &raw mut checker,
@@ -2913,8 +2918,8 @@ pub unsafe fn RunSelftest(flags: *const Flags) -> i32 {
                 TargetOptions::CommandLine(t_3.p(), target);
                 t_3.live()
             })),
-        )
-    };
+        );
+    }
     let mut runner = ScriptRunner::Create(target, 0, error);
     let _runner = rt::guard(&raw mut runner);
     if !Checker::Check(
@@ -2968,8 +2973,8 @@ pub unsafe fn RunSelftest(flags: *const Flags) -> i32 {
                         (*region).first.wrapping_add((*region).count).wrapping_sub(1)
                     ),
                 );
-                string::op_add_assign_string_ref(regions, t_5.live())
-            };
+                string::op_add_assign_string_ref(regions, t_5.live());
+            }
             i = i.wrapping_add(1);
         }
         {
@@ -3020,8 +3025,8 @@ pub unsafe fn RunSelftest(flags: *const Flags) -> i32 {
                     Describe(t_9.p(), &raw const (*result).execution);
                     t_9.live()
                 },
-            )
-        };
+            );
+        }
     }
     if {
         rt::temp!(t_10, string);
@@ -3046,8 +3051,8 @@ pub unsafe fn RunSelftest(flags: *const Flags) -> i32 {
                     Describe(t_11.p(), &raw const (*result).execution);
                     t_11.live()
                 },
-            )
-        };
+            );
+        }
     }
     if {
         rt::temp!(t_12, string);
@@ -3072,8 +3077,8 @@ pub unsafe fn RunSelftest(flags: *const Flags) -> i32 {
                     Describe(t_13.p(), &raw const (*result).execution);
                     t_13.live()
                 },
-            )
-        };
+            );
+        }
     }
     // Output channels.
     if {
@@ -3132,8 +3137,8 @@ pub unsafe fn RunSelftest(flags: *const Flags) -> i32 {
                     );
                     t_15.live()
                 },
-            )
-        };
+            );
+        }
     }
     if {
         rt::temp!(t_19, string);
@@ -3192,8 +3197,8 @@ pub unsafe fn RunSelftest(flags: *const Flags) -> i32 {
                     c"\"".as_ptr(),
                 );
                 t_20.live()
-            })
-        };
+            });
+        }
     }
     if {
         rt::temp!(t_24, string);
@@ -3231,8 +3236,8 @@ pub unsafe fn RunSelftest(flags: *const Flags) -> i32 {
                     );
                     t_25.live()
                 },
-            )
-        };
+            );
+        }
     }
     if {
         rt::temp!(t_27, string);
@@ -3271,8 +3276,8 @@ pub unsafe fn RunSelftest(flags: *const Flags) -> i32 {
                     );
                     t_28.live()
                 },
-            )
-        };
+            );
+        }
     }
     // Timeouts.
     let timeout_us: usize = 300 * 1000;
@@ -3309,8 +3314,8 @@ pub unsafe fn RunSelftest(flags: *const Flags) -> i32 {
                     );
                     t_30.live()
                 },
-            )
-        };
+            );
+        }
     } else {
         Checker::Check(&raw mut checker, c"infinite loop times out".as_ptr(), false, error);
     }
@@ -3337,8 +3342,8 @@ pub unsafe fn RunSelftest(flags: *const Flags) -> i32 {
                     Describe(t_34.p(), &raw const (*result).execution);
                     t_34.live()
                 },
-            )
-        };
+            );
+        }
     }
     // Crashes.
     for c in rt::each_in(RunSelftest_crash_cases.p()) {
@@ -3358,8 +3363,8 @@ pub unsafe fn RunSelftest(flags: *const Flags) -> i32 {
                 Checker::Check(&raw mut checker, string::c_str(name), crashed, {
                     Describe(t_35.p(), &raw const (*result).execution);
                     t_35.live()
-                })
-            };
+                });
+            }
         } else {
             {
                 rt::temp!(t_38, string);
@@ -3412,8 +3417,8 @@ pub unsafe fn RunSelftest(flags: *const Flags) -> i32 {
                         Describe(t_41.p(), &raw const (*result).execution);
                         t_41.live()
                     },
-                )
-            };
+                );
+            }
         }
     }
     // Coverage.
@@ -3450,8 +3455,8 @@ pub unsafe fn RunSelftest(flags: *const Flags) -> i32 {
                     );
                     t_43.live()
                 },
-            )
-        };
+            );
+        }
     }
     if {
         rt::temp!(t_44, string);
@@ -3481,8 +3486,8 @@ pub unsafe fn RunSelftest(flags: *const Flags) -> i32 {
                     );
                     t_45.live()
                 },
-            )
-        };
+            );
+        }
     }
     if {
         rt::temp!(t_46, string);
@@ -3512,8 +3517,8 @@ pub unsafe fn RunSelftest(flags: *const Flags) -> i32 {
                     );
                     t_47.live()
                 },
-            )
-        };
+            );
+        }
     }
     if {
         rt::temp!(t_48, string);
@@ -3544,8 +3549,8 @@ pub unsafe fn RunSelftest(flags: *const Flags) -> i32 {
                     );
                     t_49.live()
                 },
-            )
-        };
+            );
+        }
     }
     // Determinism of edges across runs. V8 is not deterministic at the edge
     // level: GC timing, tiering decisions and concurrent compiler threads make
@@ -3632,8 +3637,8 @@ pub unsafe fn RunSelftest(flags: *const Flags) -> i32 {
                         StringPrintf(t_53.p(), c"%.1f%%".as_ptr(), rt::va!(stable_pct));
                         t_53.live()
                     },
-                )
-            };
+                );
+            }
         }
     }
     // Respawning.
@@ -3659,8 +3664,8 @@ pub unsafe fn RunSelftest(flags: *const Flags) -> i32 {
                 StringPrintf(t_54.p(), c"%llu spawns in %d runs".as_ptr(), rt::va!(spawns as u64, runs));
                 t_54.live()
             },
-        )
-    };
+        );
+    }
     // Random flags (randomize_d8_flags): a new target process gets new
     // flags, except while the flags are pinned.
     {
@@ -3689,8 +3694,8 @@ pub unsafe fn RunSelftest(flags: *const Flags) -> i32 {
             {
                 rt::temp!(t_55, vector_string);
                 ReprlChild::CurrentArgs(t_55.p(), ScriptRunner::child(random_runner.op_arrow()));
-                vector_string::__Cr_op_assign_vector_string_ref_03688(&raw mut first, t_55.live())
-            };
+                vector_string::__Cr_op_assign_vector_string_ref_03688(&raw mut first, t_55.live());
+            }
             RunSelftest_Lambda_1285::call(&raw const respawn, &raw mut second);
             ReprlChild::Pin(ScriptRunner::child(random_runner.op_arrow()), true);
             RunSelftest_Lambda_1285::call(&raw const respawn, &raw mut pinned);
@@ -3724,8 +3729,8 @@ pub unsafe fn RunSelftest(flags: *const Flags) -> i32 {
                     }
                     t_56.live()
                 },
-            )
-        };
+            );
+        }
         // A respawn while pinned keeps the flags. Then Pin(false) kills the
         // target, because its flags ran max_execs_before_respawn runs, and the
         // next target draws new flags.
@@ -3752,8 +3757,8 @@ pub unsafe fn RunSelftest(flags: *const Flags) -> i32 {
             {
                 rt::temp!(t_57, vector_string);
                 ReprlChild::CurrentArgs(t_57.p(), ScriptRunner::child(random_runner.op_arrow()));
-                vector_string::__Cr_op_assign_vector_string_ref_03688(&raw mut kept, t_57.live())
-            };
+                vector_string::__Cr_op_assign_vector_string_ref_03688(&raw mut kept, t_57.live());
+            }
             ReprlChild::Pin(ScriptRunner::child(random_runner.op_arrow()), false);
             killed = !ReprlChild::is_running(ScriptRunner::child(random_runner.op_arrow()));
             ok =
@@ -3766,8 +3771,8 @@ pub unsafe fn RunSelftest(flags: *const Flags) -> i32 {
             {
                 rt::temp!(t_58, vector_string);
                 ReprlChild::CurrentArgs(t_58.p(), ScriptRunner::child(random_runner.op_arrow()));
-                vector_string::__Cr_op_assign_vector_string_ref_03688(&raw mut renewed, t_58.live())
-            };
+                vector_string::__Cr_op_assign_vector_string_ref_03688(&raw mut renewed, t_58.live());
+            }
         }
         {
             rt::temp!(t_59, string);
@@ -3791,8 +3796,8 @@ pub unsafe fn RunSelftest(flags: *const Flags) -> i32 {
                     }
                     t_59.live()
                 },
-            )
-        };
+            );
+        }
     }
     // Speed (informational).
     if speed_runs > 0 {
@@ -3910,8 +3915,8 @@ impl RunSelftest_Lambda_1285 {
         {
             rt::temp!(t_1, vector_string);
             ReprlChild::CurrentArgs(t_1.p(), ScriptRunner::child((*(*this).random_runner).op_arrow()));
-            vector_string::__Cr_op_assign_vector_string_ref_03688(args, t_1.live())
-        };
+            vector_string::__Cr_op_assign_vector_string_ref_03688(args, t_1.live());
+        }
     }
 }
 

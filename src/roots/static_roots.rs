@@ -2097,7 +2097,11 @@ static TABLE: [u32; 1032] = [
 ];
 
 pub unsafe fn AddressOf(index: RootIndex) -> u32 {
-    if IS_OUT_OF_DATE { (*Isolate::roots_table(Isolate::Current())).roots_[index as usize] as u32 } else { TABLE[index as usize] }
+    if IS_OUT_OF_DATE {
+        (*Isolate::roots_table(Isolate::Current())).roots_[index as usize] as u32
+    } else {
+        TABLE[index as usize]
+    }
 }
 
 pub unsafe fn AreOutOfDate() -> bool { IS_OUT_OF_DATE }

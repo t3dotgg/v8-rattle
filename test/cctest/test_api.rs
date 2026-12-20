@@ -91,8 +91,8 @@ use crate::include::v8_local_handle::{
 use crate::include::v8_locker::{Locker, Unlocker};
 use crate::include::v8_maybe::{
     Just_PropertyAttribute_148, Just_bool_148, Just_isize, Just_usize_148, Maybe_PropertyAttribute, Maybe_bool,
-    Maybe_f64, Maybe_i32, Maybe_isize, Maybe_string, Maybe_u32, Maybe_usize, Nothing_bool, Nothing_f64, Nothing_i32,
-    Nothing_isize, Nothing_u32, Nothing_usize,
+    Maybe_f64, Maybe_i32, Maybe_isize, Maybe_string, Maybe_u32, Maybe_usize, Maybe_void, Nothing_bool, Nothing_f64,
+    Nothing_i32, Nothing_isize, Nothing_u32, Nothing_usize,
 };
 use crate::include::v8_message::{Message, ScriptOrigin};
 use crate::include::v8_metrics::{
@@ -369,7 +369,7 @@ use crate::test_::cctest::copies::include::cppgc::persistent::{
 use crate::test_::cctest::copies::include::v8_local_handle::Local_Template;
 use crate::test_::cctest::copies::include::v8_maybe::{
     Just_Local_BigInt, Just_f32, Just_mutrtcvoid, Maybe_Local_BigInt, Maybe_f32, Maybe_mutrtcvoid,
-    Nothing_Local_BigInt, Nothing_f32, Nothing_mutrtcvoid, Nothing_void,
+    Nothing_Local_BigInt, Nothing_f32, Nothing_mutrtcvoid,
 };
 use crate::test_::cctest::copies::include::v8_persistent_handle::Persistent_Script;
 use crate::test_::cctest::copies::include::v8_traced_handle::{BasicTracedReference_Data, TracedReference_Data};
@@ -539,8 +539,7 @@ pub unsafe fn Returns42(info: *const FunctionCallbackInfo_Value) {
 
 pub unsafe fn TestHandles() {
     let _scope = rt::scoped(HandleScope::new(CcTest::isolate()));
-    let mut local_env = Local_Context::new();
-    {
+    let local_env: Local_Context = {
         rt::local!(env, LocalContext);
         LocalContext::ctor(
             env,
@@ -549,8 +548,8 @@ pub unsafe fn TestHandles() {
             Local_Value::new(),
         );
         let _env = rt::guard(env);
-        local_env = LocalContext::local(env);
-    }
+        LocalContext::local(env)
+    };
     rt::check!(!local_env.base.base.IsEmpty(), V8_Fatal, c"!local_env.IsEmpty()");
     Context::Enter(Local_Context::op_arrow(&raw const local_env));
     let undef = Undefined(CcTest::isolate());
@@ -2698,7 +2697,7 @@ pub unsafe fn TestScavengeExternalString() {
     FlagValue_bool::Set(&raw mut (*v8_flags.p()).stress_compaction, false);
     FlagValue_bool::Set(&raw mut (*v8_flags.p()).gc_global, false);
     let mut dispose_count: i32 = 0;
-    let mut in_young_generation: bool = false;
+    let in_young_generation: bool;
     {
         let _scope = rt::scoped(HandleScope::new(CcTest::isolate()));
         let two_byte_string = AsciiToTwoByteString(c"test string".as_ptr());
@@ -2764,7 +2763,7 @@ pub unsafe fn TestScavengeExternalOneByteString() {
     FlagValue_bool::Set(&raw mut (*v8_flags.p()).stress_compaction, false);
     FlagValue_bool::Set(&raw mut (*v8_flags.p()).gc_global, false);
     let mut dispose_count: i32 = 0;
-    let mut in_young_generation: bool = false;
+    let in_young_generation: bool;
     {
         let _scope = rt::scoped(HandleScope::new(CcTest::isolate()));
         let one_byte_string: *const i8 = c"test string".as_ptr();
@@ -3683,8 +3682,7 @@ pub unsafe fn TestSimpleCallback_fn(callback: Option<unsafe fn(*const FunctionCa
         V8_Fatal,
         c"(*env) ->Global() ->Set(env.local(), v8_str(\"callback_object\"), object) .FromJust()"
     );
-    let mut script = v8_Local_Script_c65f6::new();
-    script = v8_compile(c"callback_object.callback(17)".as_ptr());
+    let mut script: v8_Local_Script_c65f6 = v8_compile(c"callback_object.callback(17)".as_ptr());
     for _ in 0..30i32 {
         let _cmp = CmpEQImpl_i32_i32(51424, v8_run_int32value(script));
         rt::check!(_cmp, V8_Fatal, c"51424 == v8_run_int32value(script)");
@@ -7038,23 +7036,20 @@ pub unsafe fn TestObjectTemplateInheritedWithPrototype(mode: ObjectInstantiation
     );
     // Perform several iterations to trigger creation from cached boilerplate.
     for i in 0..3i32 {
-        let mut instance = Local_Object::new();
-        match mode {
-            ObjectTemplate_NewInstance => {
-                instance = MaybeLocal_Object::ToLocalChecked(&mut ObjectTemplate::NewInstance(
-                    Local_ObjectTemplate::op_arrow(&raw const templ),
-                    LocalContext::local(env),
-                ));
-            }
+        let instance: Local_Object = match mode {
+            ObjectTemplate_NewInstance => MaybeLocal_Object::ToLocalChecked(&mut ObjectTemplate::NewInstance(
+                Local_ObjectTemplate::op_arrow(&raw const templ),
+                LocalContext::local(env),
+            )),
             Constructor_GetFunction_NewInstance => {
                 let function_B = MaybeLocal_Function::ToLocalChecked(&mut FunctionTemplate::GetFunction(
                     Local_FunctionTemplate::op_arrow(&raw const fun_B),
                     LocalContext::local(env),
                 ));
-                instance = MaybeLocal_Object::ToLocalChecked(&mut Function::NewInstance(
+                MaybeLocal_Object::ToLocalChecked(&mut Function::NewInstance(
                     Local_Function::op_arrow(&raw const function_B),
                     LocalContext::local(env),
-                ));
+                ))
             }
             Constructor_GetFunction_New => {
                 let function_B = MaybeLocal_Function::ToLocalChecked(&mut FunctionTemplate::GetFunction(
@@ -7073,15 +7068,13 @@ pub unsafe fn TestObjectTemplateInheritedWithPrototype(mode: ObjectInstantiation
                         c"env->Global() ->Set(env.local(), class_name, function_B) .FromJust()"
                     );
                 }
-                instance = MaybeLocal_Object::ToLocalChecked(&mut Value::ToObject(
+                MaybeLocal_Object::ToLocalChecked(&mut Value::ToObject(
                     Local_Value::op_arrow(&CompileRun(c"new B()".as_ptr())),
                     LocalContext::local(env),
-                ));
+                ))
             }
-            _ => {
-                rt::fatal!(V8_Fatal, c"unreachable code");
-            }
-        }
+            _ => rt::fatal!(V8_Fatal, c"unreachable code"),
+        };
         rt::check!(
             Value::StrictEquals(
                 Local_String_::op_arrow(&raw const class_name) as *const Value,
@@ -7329,17 +7322,16 @@ pub unsafe fn TestObjectTemplateInheritedWithoutInstanceTemplate(mode: ObjectIns
     FunctionTemplate::Inherit(Local_FunctionTemplate::op_arrow(&raw const fun_B), fun_A);
     // Perform several iterations to trigger creation from cached boilerplate.
     for i in 0..3i32 {
-        let mut instance = Local_Object::new();
-        match mode {
+        let instance: Local_Object = match mode {
             Constructor_GetFunction_NewInstance => {
                 let function_B = MaybeLocal_Function::ToLocalChecked(&mut FunctionTemplate::GetFunction(
                     Local_FunctionTemplate::op_arrow(&raw const fun_B),
                     LocalContext::local(env),
                 ));
-                instance = MaybeLocal_Object::ToLocalChecked(&mut Function::NewInstance(
+                MaybeLocal_Object::ToLocalChecked(&mut Function::NewInstance(
                     Local_Function::op_arrow(&raw const function_B),
                     LocalContext::local(env),
-                ));
+                ))
             }
             Constructor_GetFunction_New => {
                 let function_B = MaybeLocal_Function::ToLocalChecked(&mut FunctionTemplate::GetFunction(
@@ -7358,15 +7350,13 @@ pub unsafe fn TestObjectTemplateInheritedWithoutInstanceTemplate(mode: ObjectIns
                         c"env->Global() ->Set(env.local(), class_name, function_B) .FromJust()"
                     );
                 }
-                instance = MaybeLocal_Object::ToLocalChecked(&mut Value::ToObject(
+                MaybeLocal_Object::ToLocalChecked(&mut Value::ToObject(
                     Local_Value::op_arrow(&CompileRun(c"new B()".as_ptr())),
                     LocalContext::local(env),
-                ));
+                ))
             }
-            _ => {
-                rt::fatal!(V8_Fatal, c"unreachable code");
-            }
-        }
+            _ => rt::fatal!(V8_Fatal, c"unreachable code"),
+        };
         rt::check!(
             Value::StrictEquals(
                 Local_String_::op_arrow(&raw const class_name) as *const Value,
@@ -10654,15 +10644,14 @@ pub unsafe fn GlobalProxyIdentityHash(set_in_js: bool) {
         V8_Fatal,
         c"env->Global() ->Set(env.local(), v8_str(\"global\"), global_proxy) .FromJust()"
     );
-    let mut hash1: i32 = 0;
-    if set_in_js {
+    let hash1: i32 = if set_in_js {
         CompileRun(c"var m = new Set(); m.add(global);".as_ptr());
         let original_hash = crate::src::objects::objects::Object::GetHash(i_global_proxy.op_deref());
         rt::check!(IsSmi_Tagged_Object(original_hash), V8_Fatal, c"IsSmi(original_hash)");
-        hash1 = Smi::ToInt(original_hash);
+        Smi::ToInt(original_hash)
     } else {
-        hash1 = crate::src::objects::objects::Object::GetOrCreateHash(i_global_proxy.op_deref(), i_isolate).value();
-    }
+        crate::src::objects::objects::Object::GetOrCreateHash(i_global_proxy.op_deref(), i_isolate).value()
+    };
     // Hash should be retained after being detached.
     Context::DetachGlobal(LocalContext::op_arrow(env));
     let hash2 = Object::GetIdentityHash(Local_Object::op_arrow(&raw const global_proxy));
@@ -13230,8 +13219,8 @@ pub unsafe fn TestGlobal() {
             {
                 rt::temp!(t_1, Global_String_);
                 Global_String_::Pass(t_1.p(), &raw mut copy);
-                Global_String_::op_assign_String_(&raw mut unique, t_1.live())
-            };
+                Global_String_::op_assign_String_(&raw mut unique, t_1.live());
+            }
         }
         // Test ctor via Pass
         {
@@ -13255,8 +13244,8 @@ pub unsafe fn TestGlobal() {
             {
                 rt::temp!(t_2, Global_String_);
                 Global_String_::Pass(t_2.p(), &raw mut copy);
-                Global_String_::op_assign_String_(&raw mut unique, t_2.live())
-            };
+                Global_String_::op_assign_String_(&raw mut unique, t_2.live());
+            }
         }
         // Test pass through function call
         {
@@ -13284,8 +13273,8 @@ pub unsafe fn TestGlobal() {
             {
                 rt::temp!(t_4, Global_String_);
                 Global_String_::Pass(t_4.p(), &raw mut copy);
-                Global_String_::op_assign_String_(&raw mut unique, t_4.live())
-            };
+                Global_String_::op_assign_String_(&raw mut unique, t_4.live());
+            }
         }
         let _cmp =
             CmpEQImpl_usize_usize(initial_handle_count.wrapping_add(1), GlobalHandles::handles_count(global_handles));
@@ -13772,8 +13761,8 @@ pub unsafe fn TestGlobalValueMap_25b0() {
             let t_2: i32 = 7;
             rt::temp!(t_1, Global_Object);
             GlobalValueMap_i32_Object_96e1::Set(t_1.p(), map, &raw const t_2, expected);
-            t_1.live()
-        };
+            t_1.live();
+        }
         let _cmp = CmpEQImpl_i32_i32(
             1,
             PersistentValueMapBase_i32_Object_e257::Size(map as *mut PersistentValueMapBase_i32_Object_e257) as i32,
@@ -13824,15 +13813,15 @@ pub unsafe fn TestGlobalValueMap_25b0() {
                 map as *mut PersistentValueMapBase_i32_Object_e257,
                 7,
             );
-            Global_Object::op_assign_Object(&raw mut removed, t_3.live())
-        };
+            Global_Object::op_assign_Object(&raw mut removed, t_3.live());
+        }
         rt::check!(removed.base.base.IsEmpty(), V8_Fatal, c"removed.IsEmpty()");
         {
             let t_5: i32 = 8;
             rt::temp!(t_4, Global_Object);
             GlobalValueMap_i32_Object_96e1::Set(t_4.p(), map, &raw const t_5, expected);
-            t_4.live()
-        };
+            t_4.live();
+        }
         let _cmp = CmpEQImpl_i32_i32(
             1,
             PersistentValueMapBase_i32_Object_e257::Size(map as *mut PersistentValueMapBase_i32_Object_e257) as i32,
@@ -13842,8 +13831,8 @@ pub unsafe fn TestGlobalValueMap_25b0() {
             let t_7: i32 = 8;
             rt::temp!(t_6, Global_Object);
             GlobalValueMap_i32_Object_96e1::Set(t_6.p(), map, &raw const t_7, expected);
-            t_6.live()
-        };
+            t_6.live();
+        }
         let _cmp = CmpEQImpl_i32_i32(
             1,
             PersistentValueMapBase_i32_Object_e257::Size(map as *mut PersistentValueMapBase_i32_Object_e257) as i32,
@@ -13865,8 +13854,8 @@ pub unsafe fn TestGlobalValueMap_25b0() {
                 },
                 &raw mut ref_,
             );
-            Global_Object::op_assign_Object(&raw mut removed, t_8.live())
-        };
+            Global_Object::op_assign_Object(&raw mut removed, t_8.live());
+        }
         let _cmp = CmpEQImpl_i32_i32(
             1,
             PersistentValueMapBase_i32_Object_e257::Size(map as *mut PersistentValueMapBase_i32_Object_e257) as i32,
@@ -13914,8 +13903,8 @@ pub unsafe fn TestGlobalValueMap_25b0() {
             let t_12: i32 = 9;
             rt::temp!(t_11, Global_Object);
             GlobalValueMap_i32_Object_96e1::Set(t_11.p(), map, &raw const t_12, value);
-            t_11.live()
-        };
+            t_11.live();
+        }
         PersistentValueMapBase_i32_Object_e257::Clear(map as *mut PersistentValueMapBase_i32_Object_e257);
     }
     let _cmp = CmpEQImpl_i32_i32(
@@ -13968,8 +13957,8 @@ pub unsafe fn TestGlobalValueMap_StdGlobalValueMap_i32_Object() {
                 &raw const t_2,
                 expected,
             );
-            t_1.live()
-        };
+            t_1.live();
+        }
         let _cmp = CmpEQImpl_i32_i32(1, PersistentValueMapBase_i32_Object_c852::Size(&raw mut (*map).base.base) as i32);
         rt::check!(_cmp, V8_Fatal, c"1 == static_cast<int>(map.Size())");
         obj = PersistentValueMapBase_i32_Object_c852::Get(&raw mut (*map).base.base, 7);
@@ -14005,8 +13994,8 @@ pub unsafe fn TestGlobalValueMap_StdGlobalValueMap_i32_Object() {
         {
             rt::temp!(t_3, Global_Object);
             PersistentValueMapBase_i32_Object_c852::Remove(t_3.p(), &raw mut (*map).base.base, 7);
-            Global_Object::op_assign_Object(&raw mut removed, t_3.live())
-        };
+            Global_Object::op_assign_Object(&raw mut removed, t_3.live());
+        }
         rt::check!(removed.base.base.IsEmpty(), V8_Fatal, c"removed.IsEmpty()");
         {
             let t_5: i32 = 8;
@@ -14017,8 +14006,8 @@ pub unsafe fn TestGlobalValueMap_StdGlobalValueMap_i32_Object() {
                 &raw const t_5,
                 expected,
             );
-            t_4.live()
-        };
+            t_4.live();
+        }
         let _cmp = CmpEQImpl_i32_i32(1, PersistentValueMapBase_i32_Object_c852::Size(&raw mut (*map).base.base) as i32);
         rt::check!(_cmp, V8_Fatal, c"1 == static_cast<int>(map.Size())");
         {
@@ -14030,8 +14019,8 @@ pub unsafe fn TestGlobalValueMap_StdGlobalValueMap_i32_Object() {
                 &raw const t_7,
                 expected,
             );
-            t_6.live()
-        };
+            t_6.live();
+        }
         let _cmp = CmpEQImpl_i32_i32(1, PersistentValueMapBase_i32_Object_c852::Size(&raw mut (*map).base.base) as i32);
         rt::check!(_cmp, V8_Fatal, c"1 == static_cast<int>(map.Size())");
         let mut ref_ = PersistentValueMapBase_i32_Object_c852_PersistentValueReference::new();
@@ -14050,8 +14039,8 @@ pub unsafe fn TestGlobalValueMap_StdGlobalValueMap_i32_Object() {
                 },
                 &raw mut ref_,
             );
-            Global_Object::op_assign_Object(&raw mut removed, t_8.live())
-        };
+            Global_Object::op_assign_Object(&raw mut removed, t_8.live());
+        }
         let _cmp = CmpEQImpl_i32_i32(1, PersistentValueMapBase_i32_Object_c852::Size(&raw mut (*map).base.base) as i32);
         rt::check!(_cmp, V8_Fatal, c"1 == static_cast<int>(map.Size())");
         rt::check!(
@@ -14098,8 +14087,8 @@ pub unsafe fn TestGlobalValueMap_StdGlobalValueMap_i32_Object() {
                 &raw const t_12,
                 value,
             );
-            t_11.live()
-        };
+            t_11.live();
+        }
         PersistentValueMapBase_i32_Object_c852::Clear(&raw mut (*map).base.base);
     }
     let _cmp = CmpEQImpl_i32_i32(0, PersistentValueMapBase_i32_Object_c852::Size(&raw mut (*map).base.base) as i32);
@@ -14175,8 +14164,8 @@ pub unsafe fn TestVectorOfGlobals() {
     {
         rt::temp!(t_1, Global_Object);
         Global_Object::Pass(t_1.p(), &raw mut obj3);
-        vector_Global_Object::emplace_back_Global_Object(&raw mut vector, t_1.live())
-    };
+        vector_Global_Object::emplace_back_Global_Object(&raw mut vector, t_1.live());
+    }
     vector_Global_Object::emplace_back_Isolate_ptr_ref_Local_Object_ref(
         &raw mut vector,
         &raw mut isolate,
@@ -16543,13 +16532,12 @@ pub unsafe fn TestArray_New_FromVector() {
     );
     let _context = rt::guard(context);
     let _scope = rt::scoped(HandleScope::new(LocalContext::isolate(context)));
-    let mut array = Local_Array::new();
     let mut numbers = to_array_Local_Value_3(&mut [
         Local_Value::new_Number(v8_num(1.0)),
         Local_Value::new_Number(v8_num(2.0)),
         Local_Value::new_Number(v8_num(3.0)),
     ]);
-    array = Array::New_Local_Value_ptr(
+    let array: Local_Array = Array::New_Local_Value_ptr(
         LocalContext::isolate(context),
         array_Local_Value_3::data(&raw mut numbers),
         array_Local_Value_3::size(&raw const numbers),
@@ -16646,16 +16634,15 @@ pub unsafe fn TestArray_New_FromCallback_Success() {
     );
     let _context = rt::guard(context);
     let _scope = rt::scoped(HandleScope::new(LocalContext::isolate(context)));
-    let mut maybe_array = MaybeLocal_Array::new();
     let mut array = Local_Array::new();
     CreateElementFactory::Prepare(usize::MAX);
-    {
+    let maybe_array: MaybeLocal_Array = {
         rt::temp!(t_1, __Cr_function_fn_3bd7d);
-        maybe_array = Array::New_Local_Context(LocalContext::local(context), 7, {
+        Array::New_Local_Context(LocalContext::local(context), 7, {
             __Cr_function_fn_3bd7d::ctor_fn_void(t_1.p(), Some(CreateElementFactory::CreateElement));
             t_1.live()
-        });
-    }
+        })
+    };
     rt::check!(
         MaybeLocal_Array::ToLocal_Array(&raw const maybe_array, &raw mut array),
         V8_Fatal,
@@ -16716,19 +16703,18 @@ pub unsafe fn TestArray_New_FromCallback_Exception() {
     );
     let _context = rt::guard(context);
     let _scope = rt::scoped(HandleScope::new(LocalContext::isolate(context)));
-    let mut maybe_array = MaybeLocal_Array::new();
     let mut array = Local_Array::new();
     CreateElementFactory::Prepare(17);
     rt::local!(try_catch, TryCatch);
     TryCatch::ctor(try_catch, LocalContext::isolate(context));
     let _try_catch = rt::guard(try_catch);
-    {
+    let maybe_array: MaybeLocal_Array = {
         rt::temp!(t_1, __Cr_function_fn_3bd7d);
-        maybe_array = Array::New_Local_Context(LocalContext::local(context), 23, {
+        Array::New_Local_Context(LocalContext::local(context), 23, {
             __Cr_function_fn_3bd7d::ctor_fn_void(t_1.p(), Some(CreateElementFactory::CreateElement));
             t_1.live()
-        });
-    }
+        })
+    };
     rt::check!(
         !MaybeLocal_Array::ToLocal_Array(&raw const maybe_array, &raw mut array),
         V8_Fatal,
@@ -17967,9 +17953,8 @@ pub unsafe fn TestIntegerType() {
     );
     let _env = rt::guard(env);
     let _scope = rt::scoped(HandleScope::new(LocalContext::isolate(env)));
-    let mut result = Local_Value::new();
     // Small positive integer
-    result = CompileRun(c"42;".as_ptr());
+    let mut result: Local_Value = CompileRun(c"42;".as_ptr());
     rt::check!(Value::IsNumber(Local_Value::op_arrow(&raw const result)), V8_Fatal, c"result->IsNumber()");
     let _cmp = CmpEQImpl_i32_isize(42, Integer::Value(Local_Integer::op_arrow(&result.As_Integer())));
     rt::check!(_cmp, V8_Fatal, c"42 == result.As<v8::Integer>()->Value()");
@@ -18335,8 +18320,8 @@ pub unsafe fn check_custom_error_message(message: Local_Message, data: Local_Val
                 );
                 t_1.live()
             })),
-        )
-    };
+        );
+    }
     rt::check!(
         Maybe_bool::FromJust(&mut Value::Equals(
             Local_String_::op_arrow(&Message::Get(Local_Message::op_arrow(&raw const message))) as *const Value,
@@ -23230,8 +23215,8 @@ pub unsafe fn IndependentWeakHandle(global_gc: bool, interlinked: bool) {
     let _object_a = rt::guard(&raw mut object_a);
     let mut object_b = FlagAndPersistent::new();
     let _object_b = rt::guard(&raw mut object_b);
-    let mut big_heap_size: usize = 0;
-    let mut big_array_size: usize = 0;
+    let big_heap_size: usize;
+    let big_array_size: usize;
     {
         let context = Context::New(
             iso,
@@ -23414,10 +23399,10 @@ pub unsafe fn InternalFieldCallback(global_gc: bool) {
     let _env = rt::guard(env);
     let isolate = LocalContext::isolate(env);
     let _scope = rt::scoped(HandleScope::new(isolate));
-    let mut t1 = std::ptr::null_mut::<Trivial>();
-    let mut t2 = std::ptr::null_mut::<Trivial2>();
     let mut handle = Persistent_Object::new();
     let _handle = rt::guard(&raw mut handle);
+    let mut t1: *mut Trivial;
+    let mut t2: *mut Trivial2;
     {
         let templ = FunctionTemplate::New(
             isolate,
@@ -25545,7 +25530,7 @@ pub unsafe fn TestUtf16MissingTrailing() {
         i = i.wrapping_add(4);
     }
     // Now invoke the decoder without last 3 bytes
-    let str_ = MaybeLocal_String_::ToLocalChecked(&mut String_::NewFromUtf8(
+    MaybeLocal_String_::ToLocalChecked(&mut String_::NewFromUtf8(
         LocalContext::isolate(context),
         buffer as *const i8,
         new_string_type::kNormal,
@@ -26660,7 +26645,7 @@ pub unsafe fn TestSecurityChecksForPrototypeChain() {
     );
     // Change context to be able to get to the Object function in the
     // other context without hitting the security checks.
-    let mut other_object = Local_Value::new();
+    let other_object: Local_Value;
     {
         rt::local!(context_scope, Context_Scope);
         Context_Scope::ctor(context_scope, other);
@@ -27680,8 +27665,7 @@ pub unsafe fn TestDetachedAccesses() {
     // with the same security token. Otherwise `env1.get_x()` or `env1.this_x()`
     // would throw access check failure exception.
     Context::SetSecurityToken(Local_Context::op_arrow(&raw const env2), foo);
-    let mut result = Local_Value::new();
-    result = CompileRun(c"bound_x()".as_ptr());
+    let mut result: Local_Value = CompileRun(c"bound_x()".as_ptr());
     rt::check!(
         Maybe_bool::FromJust(&mut Value::Equals(
             Local_String_::op_arrow(&v8_str(c"env2_x".as_ptr())) as *const Value,
@@ -28073,11 +28057,10 @@ pub unsafe fn TestAccessControl() {
     ExpectObject(c"Object.getOwnPropertyDescriptor(other, '42').set".as_ptr(), el_setter);
     ExpectUndefined(c"Object.getOwnPropertyDescriptor(other, '42').value".as_ptr());
     *allowed_access.p() = false;
-    let mut value = Local_Value::new();
     // Enumeration doesn't enumerate accessors from inaccessible objects in
     // the prototype chain even if the accessors are in themselves accessible.
     // Enumeration doesn't throw, it silently ignores what it can't access.
-    value = CompileRun(c"(function() {  var obj = { '__proto__': other };  try {    for (var p in obj) {      if (p == 'blocked_js_prop' ||          p == 'blocked_js_prop') {        return false;      }    }    return true;  } catch (e) {    return false;  }})()".as_ptr());
+    let value: Local_Value = CompileRun(c"(function() {  var obj = { '__proto__': other };  try {    for (var p in obj) {      if (p == 'blocked_js_prop' ||          p == 'blocked_js_prop') {        return false;      }    }    return true;  } catch (e) {    return false;  }})()".as_ptr());
     rt::check!(Value::IsTrue(Local_Value::op_arrow(&raw const value)), V8_Fatal, c"value->IsTrue()");
     rt::check!(Maybe_bool::FromJust(&mut Object::Set_Local_Context_Local_Value_Local_Value(Local_Object::op_arrow(&raw const global1), context1, Local_Value::new_String_(v8_str(c"checked_object".as_ptr())), Local_Value::new_Object(MaybeLocal_Object::ToLocalChecked(&mut ObjectTemplate::NewInstance(Local_ObjectTemplate::op_arrow(&raw const global_template), context1))))), V8_Fatal, c"global1->Set(context1, v8_str(\"checked_object\"), global_template->NewInstance(context1).ToLocalChecked()) .FromJust()");
     *allowed_access.p() = true;
@@ -28440,10 +28423,9 @@ pub unsafe fn TestAccessControlIC() {
         V8_Fatal,
         c"global1->Set(context1, v8_str(\"obj\"), object).FromJust()"
     );
-    let mut value = Local_Value::new();
     // Check that the named access-control function is called every time.
     CompileRun(c"function testProp(obj) {  for (var i = 0; i < 10; i++) obj.prop = 1;  for (var j = 0; j < 10; j++) obj.prop;  return obj.prop}".as_ptr());
-    value = CompileRun(c"testProp(obj)".as_ptr());
+    let mut value: Local_Value = CompileRun(c"testProp(obj)".as_ptr());
     rt::check!(Value::IsNumber(Local_Value::op_arrow(&raw const value)), V8_Fatal, c"value->IsNumber()");
     let _cmp = CmpEQImpl_i32_i32(
         1,
@@ -28843,7 +28825,6 @@ pub unsafe fn start_register_test_ContextScriptExecutionCallback() {
 pub unsafe fn TestGlobalObjectInstanceProperties() {
     let isolate = CcTest::isolate();
     let _handle_scope = rt::scoped(HandleScope::new(isolate));
-    let mut global_object = Local_Value::new();
     let t = FunctionTemplate::New(
         isolate,
         None,
@@ -28901,6 +28882,7 @@ pub unsafe fn TestGlobalObjectInstanceProperties() {
     // The script to check how TurboFan compiles missing global function
     // invocations.  function g is not defined and should throw on call.
     let script: *const i8 = c"function wrapper(call) {  var x = 0, y = 1;  for (var i = 0; i < 1000; i++) {    x += i * 100;    y += i * 100;  }  if (call) g();}for (var i = 0; i < 17; i++) wrapper(false);var thrown = 0;try { wrapper(true); } catch (e) { thrown = 1; };thrown".as_ptr();
+    let global_object: Local_Value;
     {
         rt::local!(env, LocalContext);
         LocalContext::ctor(env, std::ptr::null_mut::<ExtensionConfiguration>(), instance_template, Local_Value::new());
@@ -29181,7 +29163,6 @@ pub unsafe fn start_register_test_ObjectGetOwnPropertyNames() {
 pub unsafe fn TestCallKnownGlobalReceiver() {
     let isolate = CcTest::isolate();
     let _handle_scope = rt::scoped(HandleScope::new(isolate));
-    let mut global_object = Local_Value::new();
     let t = FunctionTemplate::New(
         isolate,
         None,
@@ -29203,7 +29184,8 @@ pub unsafe fn TestCallKnownGlobalReceiver() {
     // from arguments evaluation and to force CallIC to take
     // CallIC_Miss code path that can't cope with global proxy.
     let script: *const i8 = c"function bar(x, y) { try { } finally { } }function baz(x) { try { } finally { } }function bom(x) { try { } finally { } }function foo(x) { bar([x], bom(2)); }for (var i = 0; i < 10000; i++) foo(1);foo".as_ptr();
-    let mut foo = Local_Value::new();
+    let global_object: Local_Value;
+    let foo: Local_Value;
     {
         rt::local!(env, LocalContext);
         LocalContext::ctor(env, std::ptr::null_mut::<ExtensionConfiguration>(), instance_template, Local_Value::new());
@@ -31470,9 +31452,8 @@ pub unsafe fn TestCallAsFunction() {
         rt::local!(try_catch, TryCatch);
         TryCatch::ctor(try_catch, isolate);
         let _try_catch = rt::guard(try_catch);
-        let mut value = Local_Value::new();
         rt::check!(!TryCatch::HasCaught(try_catch), V8_Fatal, c"!try_catch.HasCaught()");
-        value = CompileRun(c"obj(42)".as_ptr());
+        let mut value: Local_Value = CompileRun(c"obj(42)".as_ptr());
         rt::check!(!TryCatch::HasCaught(try_catch), V8_Fatal, c"!try_catch.HasCaught()");
         let _cmp = CmpEQImpl_i32_i32(
             42,
@@ -31582,7 +31563,7 @@ pub unsafe fn TestCallAsFunction() {
             0,
             0,
         );
-        let instance_template = FunctionTemplate::InstanceTemplate(Local_FunctionTemplate::op_arrow(&raw const t));
+        FunctionTemplate::InstanceTemplate(Local_FunctionTemplate::op_arrow(&raw const t));
         let instance = MaybeLocal_Object::ToLocalChecked(&mut Function::NewInstance(
             Local_Function::op_arrow(&MaybeLocal_Function::ToLocalChecked(&mut FunctionTemplate::GetFunction(
                 Local_FunctionTemplate::op_arrow(&raw const t),
@@ -31603,10 +31584,9 @@ pub unsafe fn TestCallAsFunction() {
         rt::local!(try_catch, TryCatch);
         TryCatch::ctor(try_catch, isolate);
         let _try_catch_2 = rt::guard(try_catch);
-        let mut value = Local_Value::new();
         rt::check!(!TryCatch::HasCaught(try_catch), V8_Fatal, c"!try_catch.HasCaught()");
         // Call an object without call-as-function handler through the JS
-        value = CompileRun(c"obj2(28)".as_ptr());
+        let mut value: Local_Value = CompileRun(c"obj2(28)".as_ptr());
         rt::check!(value.base.base.IsEmpty(), V8_Fatal, c"value.IsEmpty()");
         rt::check!(TryCatch::HasCaught(try_catch), V8_Fatal, c"try_catch.HasCaught()");
         rt::local!(exception_value1, String__Utf8Value);
@@ -31683,10 +31663,9 @@ pub unsafe fn TestCallAsFunction() {
         rt::local!(try_catch, TryCatch);
         TryCatch::ctor(try_catch, isolate);
         let _try_catch_3 = rt::guard(try_catch);
-        let mut value = Local_Value::new();
         rt::check!(!TryCatch::HasCaught(try_catch), V8_Fatal, c"!try_catch.HasCaught()");
         // Catch the exception which is thrown by call-as-function handler
-        value = CompileRun(c"obj3(22)".as_ptr());
+        let mut value: Local_Value = CompileRun(c"obj3(22)".as_ptr());
         rt::check!(TryCatch::HasCaught(try_catch), V8_Fatal, c"try_catch.HasCaught()");
         rt::local!(exception_value1, String__Utf8Value);
         String__Utf8Value::ctor(exception_value1, isolate, TryCatch::Exception(try_catch));
@@ -32198,7 +32177,7 @@ pub unsafe fn Recurse(isolate: *mut Isolate, depth: i32, iterations: i32) -> i32
         return HandleScope::NumberOfHandles(isolate);
     }
     for _ in 0..iterations {
-        let n = Local_Number::new_Integer(Integer::New(isolate, 42));
+        Local_Number::new_Integer(Integer::New(isolate, 42));
     }
     Recurse(isolate, depth.wrapping_sub(1), iterations)
 }
@@ -32221,7 +32200,7 @@ pub unsafe fn TestHandleIteration() {
         let _cmp = CmpEQImpl_i32_i32(0, HandleScope::NumberOfHandles(isolate));
         rt::check!(_cmp, V8_Fatal, c"0 == v8::HandleScope::NumberOfHandles(isolate)");
         for i in 0..TestHandleIteration_kIterations {
-            let n = Local_Number::new_Integer(Integer::New(CcTest::isolate(), 42));
+            Local_Number::new_Integer(Integer::New(CcTest::isolate(), 42));
             let _cmp = CmpEQImpl_i32_i32(i.wrapping_add(1), HandleScope::NumberOfHandles(isolate));
             rt::check!(_cmp, V8_Fatal, c"i + 1 == v8::HandleScope::NumberOfHandles(isolate)");
         }
@@ -32230,7 +32209,7 @@ pub unsafe fn TestHandleIteration() {
         {
             let _scope2 = rt::scoped(HandleScope::new(CcTest::isolate()));
             for j in 0..TestHandleIteration_kIterations {
-                let n = Local_Number::new_Integer(Integer::New(CcTest::isolate(), 42));
+                Local_Number::new_Integer(Integer::New(CcTest::isolate(), 42));
                 let _cmp = CmpEQImpl_i32_i32(
                     j.wrapping_add(1).wrapping_add(TestHandleIteration_kIterations),
                     HandleScope::NumberOfHandles(isolate),
@@ -32896,7 +32875,7 @@ pub unsafe fn TestCallICFastApi_TrivialSignature() {
         Local_Data::new_FunctionTemplate(method_templ),
         None_,
     );
-    let templ = FunctionTemplate::InstanceTemplate(Local_FunctionTemplate::op_arrow(&raw const fun_templ));
+    FunctionTemplate::InstanceTemplate(Local_FunctionTemplate::op_arrow(&raw const fun_templ));
     rt::local!(context, LocalContext);
     LocalContext::ctor(
         context,
@@ -34315,7 +34294,7 @@ pub unsafe fn DefaultConstructHandler(info: *const FunctionCallbackInfo_Value) {
     rt::local!(context_scope, Context_Scope);
     Context_Scope::ctor(context_scope, context);
     let _context_scope = rt::guard(context_scope);
-    let instance = Function::NewInstance_i32(
+    Function::NewInstance_i32(
         Local_Function::op_arrow(&MaybeLocal_Function::ToLocalChecked(&mut Function::New(
             context,
             Some(EmptyHandler),
@@ -34335,7 +34314,7 @@ pub unsafe fn NoSideEffectConstructHandler(info: *const FunctionCallbackInfo_Val
     rt::local!(context_scope, Context_Scope);
     Context_Scope::ctor(context_scope, context);
     let _context_scope = rt::guard(context_scope);
-    let instance = Function::NewInstanceWithSideEffectType(
+    Function::NewInstanceWithSideEffectType(
         Local_Function::op_arrow(&MaybeLocal_Function::ToLocalChecked(&mut Function::New(
             context,
             Some(EmptyHandler),
@@ -34358,7 +34337,7 @@ pub unsafe fn NoSideEffectAndSideEffectConstructHandler(info: *const FunctionCal
     let _context_scope = rt::guard(context_scope);
     // Constructs an instance in a side-effect-free way, followed by another with
     // side effects.
-    let instance = Function::NewInstanceWithSideEffectType(
+    Function::NewInstanceWithSideEffectType(
         Local_Function::op_arrow(&MaybeLocal_Function::ToLocalChecked(&mut Function::New(
             context,
             Some(EmptyHandler),
@@ -34372,7 +34351,7 @@ pub unsafe fn NoSideEffectAndSideEffectConstructHandler(info: *const FunctionCal
         std::ptr::null_mut::<Local_Value>(),
         side_effect_type::kHasNoSideEffect,
     );
-    let instance2 = Function::NewInstance_i32(
+    Function::NewInstance_i32(
         Local_Function::op_arrow(&MaybeLocal_Function::ToLocalChecked(&mut Function::New(
             context,
             Some(EmptyHandler),
@@ -34972,8 +34951,7 @@ pub unsafe fn TestObjectProtoToStringES6() {
         V8_Fatal,
         c"value->IsString() && value->Equals(context.local(), v8_str(\"[object MyClassToStringTag]\")) .FromJust()"
     );
-    let mut object = Local_Value::new();
-    object = CompileRun(c"new Array()".as_ptr());
+    let mut object: Local_Value = CompileRun(c"new Array()".as_ptr());
     rt::check!(
         Maybe_bool::FromJust(&mut Object::Set_Local_Context_Local_Value_Local_Value(
             Local_Object::op_arrow(&object.As_Object()),
@@ -37414,8 +37392,7 @@ pub unsafe fn ThrowInJS(args: *const FunctionCallbackInfo_Value) {
         Locker::ctor(nested_locker, isolate);
         let _nested_locker = rt::guard(nested_locker);
         let _scope = rt::scoped(HandleScope::new(isolate));
-        let mut exception = Local_Value::new();
-        {
+        let exception: Local_Value = {
             rt::local!(try_catch, TryCatch);
             TryCatch::ctor(try_catch, isolate);
             let _try_catch = rt::guard(try_catch);
@@ -37425,8 +37402,8 @@ pub unsafe fn ThrowInJS(args: *const FunctionCallbackInfo_Value) {
             // Make sure to wrap the exception in a new handle because
             // the handle returned from the TryCatch is destroyed
             // when the TryCatch is destroyed.
-            exception = Local_Value::New_Local_Value(isolate, TryCatch::Exception(try_catch));
-        }
+            Local_Value::New_Local_Value(isolate, TryCatch::Exception(try_catch))
+        };
         Isolate::ThrowException(FunctionCallbackInfo_Value::GetIsolate(args), exception);
     }
 }
@@ -39109,9 +39086,8 @@ pub unsafe fn TestTryCatchSourceInfo() {
     let isolate = LocalContext::isolate(context);
     let _scope = rt::scoped(HandleScope::new(isolate));
     let source = v8_str(c"function Foo() {\n  return Bar();\n}\n\nfunction Bar() {\n  return Baz();\n}\n\nfunction Baz() {\n  throw 'nirk';\n}\n\nFoo();\n".as_ptr());
-    let mut script = v8_Local_Script_c65f6::new();
     let mut resource_name: *const i8 = c"test.js".as_ptr();
-    script = CompileWithOrigin_Local_String__i8_ptr_bool(source, resource_name, false);
+    let mut script: v8_Local_Script_c65f6 = CompileWithOrigin_Local_String__i8_ptr_bool(source, resource_name, false);
     CheckTryCatchSourceInfo(script, resource_name, 0);
     resource_name = c"test1.js".as_ptr();
     rt::local!(origin1, ScriptOrigin);
@@ -41325,7 +41301,6 @@ pub unsafe fn TestDefineProperty() {
     let _env = rt::guard(env);
     let isolate = LocalContext::isolate(env);
     let _handle_scope = rt::scoped(HandleScope::new(isolate));
-    let mut p = Local_Name::new();
     CompileRun(c"var a = {};var b = [];Object.defineProperty(a, 'v1', {value: 23});Object.defineProperty(a, 'v2', {value: 23, configurable: true});".as_ptr());
     let obj = Local_Object::Cast_Value(MaybeLocal_Value::ToLocalChecked(&mut Object::Get_Local_Context_Local_Value(
         Local_Object::op_arrow(&Context::Global(LocalContext::op_arrow(env))),
@@ -41340,6 +41315,7 @@ pub unsafe fn TestDefineProperty() {
     rt::local!(desc, PropertyDescriptor);
     PropertyDescriptor::ctor_Local_Value(desc, Local_Value::new_Number(v8_num(42.0)));
     let _desc = rt::guard(desc);
+    let mut p: Local_Name;
     {
         // Cannot change a non-configurable property.
         p = Local_Name::new_String_(v8_str(c"v1".as_ptr()));
@@ -44710,7 +44686,7 @@ pub unsafe fn start_register_test_SetStackLimit() {
 }
 
 pub unsafe fn TestSetStackLimitInThread() {
-    let mut set_limit: usize = 0;
+    let set_limit: usize;
     {
         rt::local!(locker, Locker);
         Locker::ctor(locker, CcTest::isolate());
@@ -44980,7 +44956,7 @@ pub unsafe fn TestGetHeapSpaceStatistics() {
     // Force allocation in LO_SPACE and TRUSTED_LO_SPACE so that every space has
     // non-zero size.
     let i_isolate = isolate as *mut crate::src::execution::isolate::Isolate;
-    let unused = Factory::TryNewFixedArray(
+    Factory::TryNewFixedArray(
         crate::src::execution::isolate::Isolate::factory(i_isolate),
         (512i32 * 1024) as u32,
         allocation_type::kOld,
@@ -45079,35 +45055,35 @@ pub unsafe fn TestGetHeapTotalAllocatedBytes() {
         HeapStatistics::ctor(heap_stats_before);
         Isolate::GetHeapStatistics(isolate, heap_stats_before);
         let initial_allocated = HeapStatistics::total_allocated_bytes(heap_stats_before);
-        let young_alloc = Factory::TryNewFixedArray(
+        Factory::TryNewFixedArray(
             crate::src::execution::isolate::Isolate::factory(i_isolate),
             number_of_elements,
             allocation_type::kYoung,
         );
-        let old_alloc = Factory::TryNewFixedArray(
+        Factory::TryNewFixedArray(
             crate::src::execution::isolate::Isolate::factory(i_isolate),
             number_of_elements,
             allocation_type::kOld,
         );
-        let trusted_alloc = FactoryBase_Factory::NewTrustedFixedArray(
+        FactoryBase_Factory::NewTrustedFixedArray(
             crate::src::execution::isolate::Isolate::factory(i_isolate) as *mut FactoryBase_Factory,
             number_of_elements,
             allocation_type::kTrusted,
         );
-        let old_lo_alloc = Factory::TryNewFixedArray(
+        Factory::TryNewFixedArray(
             crate::src::execution::isolate::Isolate::factory(i_isolate),
             lo_number_of_elements,
             allocation_type::kOld,
         );
         {
             let _inner_handle_scope = rt::scoped(HandleScope::new(isolate));
-            let young_lo_alloc = Factory::TryNewFixedArray(
+            Factory::TryNewFixedArray(
                 crate::src::execution::isolate::Isolate::factory(i_isolate),
                 lo_number_of_elements,
                 allocation_type::kYoung,
             );
         }
-        let trusted_lo_alloc = FactoryBase_Factory::NewTrustedFixedArray(
+        FactoryBase_Factory::NewTrustedFixedArray(
             crate::src::execution::isolate::Isolate::factory(i_isolate) as *mut FactoryBase_Factory,
             lo_number_of_elements,
             allocation_type::kTrusted,
@@ -45187,17 +45163,17 @@ pub unsafe fn TestGetHeapTotalAllocatedBytesSharedSpaces() {
         let lo_allocation_size: u32 = 1048584;
         let expected_allocation_size: u32 =
             allocation_size.wrapping_add(trusted_allocation_size).wrapping_add(lo_allocation_size);
-        let shared_alloc = Factory::TryNewFixedArray(
+        Factory::TryNewFixedArray(
             crate::src::execution::isolate::Isolate::factory(i_isolate),
             number_of_elements,
             allocation_type::kSharedOld,
         );
-        let shared_trusted_alloc = FactoryBase_Factory::NewTrustedFixedArray(
+        FactoryBase_Factory::NewTrustedFixedArray(
             crate::src::execution::isolate::Isolate::factory(i_isolate) as *mut FactoryBase_Factory,
             number_of_elements,
             allocation_type::kTrusted,
         );
-        let shared_lo_alloc = Factory::TryNewFixedArray(
+        Factory::TryNewFixedArray(
             crate::src::execution::isolate::Isolate::factory(i_isolate),
             lo_number_of_elements,
             allocation_type::kSharedOld,
@@ -45554,7 +45530,7 @@ pub unsafe fn TestExternalStringCollectedAtTearDown() {
             rt::operator_new(size_of::<TestOneByteResource>()) as *mut TestOneByteResource,
             TestOneByteResource::new(StrDup(s), &raw mut destroyed, 0),
         );
-        let ring = MaybeLocal_String_::ToLocalChecked(&mut String_::NewExternalOneByte(
+        MaybeLocal_String_::ToLocalChecked(&mut String_::NewExternalOneByte(
             isolate,
             inscription as *mut String__ExternalOneByteStringResource,
         ));
@@ -45851,7 +45827,7 @@ pub unsafe fn SpaghettiIncident(args: *const FunctionCallbackInfo_Value) {
     rt::local!(tc, TryCatch);
     TryCatch::ctor(tc, FunctionCallbackInfo_Value::GetIsolate(args));
     let _tc = rt::guard(tc);
-    let str_ = Value::ToString(
+    Value::ToString(
         Local_Value::op_arrow(&FunctionCallbackInfo_Value::op_index(args, 0)),
         Isolate::GetCurrentContext(FunctionCallbackInfo_Value::GetIsolate(args)),
     );
@@ -47220,8 +47196,7 @@ pub unsafe fn TestSetterOnConstructorPrototype() {
     let _context = rt::guard(context);
     rt::check!(Maybe_bool::FromJust(&mut Object::Set_Local_Context_Local_Value_Local_Value(Local_Object::op_arrow(&Context::Global(LocalContext::op_arrow(context))), LocalContext::local(context), Local_Value::new_String_(v8_str(c"P".as_ptr())), Local_Value::new_Object(MaybeLocal_Object::ToLocalChecked(&mut ObjectTemplate::NewInstance(Local_ObjectTemplate::op_arrow(&raw const templ), LocalContext::local(context)))))), V8_Fatal, c"context->Global() ->Set(context.local(), v8_str(\"P\"), templ->NewInstance(context.local()).ToLocalChecked()) .FromJust()");
     CompileRun(c"function C1() {  this.x = 23;};C1.prototype = P;function C2() {  this.x = 23};C2.prototype = { };C2.prototype.__proto__ = P;".as_ptr());
-    let mut script = v8_Local_Script_c65f6::new();
-    script = v8_compile(c"new C1();".as_ptr());
+    let mut script: v8_Local_Script_c65f6 = v8_compile(c"new C1();".as_ptr());
     for _ in 0..10i32 {
         let c1 = Local_Object::Cast_Value(MaybeLocal_Value::ToLocalChecked(&mut Script::Run(
             v8_Local_Script_c65f6::op_arrow(&raw const script),
@@ -47366,8 +47341,7 @@ pub unsafe fn TestInterceptorOnConstructorPrototype() {
     let _context = rt::guard(context);
     rt::check!(Maybe_bool::FromJust(&mut Object::Set_Local_Context_Local_Value_Local_Value(Local_Object::op_arrow(&Context::Global(LocalContext::op_arrow(context))), LocalContext::local(context), Local_Value::new_String_(v8_str(c"P".as_ptr())), Local_Value::new_Object(MaybeLocal_Object::ToLocalChecked(&mut ObjectTemplate::NewInstance(Local_ObjectTemplate::op_arrow(&raw const templ), LocalContext::local(context)))))), V8_Fatal, c"context->Global() ->Set(context.local(), v8_str(\"P\"), templ->NewInstance(context.local()).ToLocalChecked()) .FromJust()");
     CompileRun(c"function C1() {  this.x = 23;};C1.prototype = P;function C2() {  this.x = 23};C2.prototype = { };C2.prototype.__proto__ = P;".as_ptr());
-    let mut script = v8_Local_Script_c65f6::new();
-    script = v8_compile(c"new C1();".as_ptr());
+    let mut script: v8_Local_Script_c65f6 = v8_compile(c"new C1();".as_ptr());
     for _ in 0..10i32 {
         let c1 = Local_Object::Cast_Value(MaybeLocal_Value::ToLocalChecked(&mut Script::Run(
             v8_Local_Script_c65f6::op_arrow(&raw const script),
@@ -47469,7 +47443,6 @@ pub unsafe fn TestRegress618() {
     let _context = rt::guard(context);
     let isolate = LocalContext::isolate(context);
     let _scope = rt::scoped(HandleScope::new(isolate));
-    let mut script = v8_Local_Script_c65f6::new();
     // Use a simple object as prototype.
     let prototype = Object::New(isolate);
     Maybe_bool::FromJust(&mut Object::Set_Local_Context_Local_Value_Local_Value(
@@ -47490,7 +47463,7 @@ pub unsafe fn TestRegress618() {
     );
     // This compile will add the code to the compilation cache.
     CompileRun(source);
-    script = v8_compile(c"new C1();".as_ptr());
+    let mut script: v8_Local_Script_c65f6 = v8_compile(c"new C1();".as_ptr());
     // Allow enough iterations for the inobject slack tracking logic
     // to finalize instance size and install the fast construct stub.
     for _ in 0..256i32 {
@@ -47857,7 +47830,6 @@ pub unsafe fn TestContainsOnlyOneByte() {
     // Make a buffer long enough that it won't automatically be converted.
     let length: i32 = 512;
     // Ensure word aligned assignment.
-    let aligned_length = ((length as usize).wrapping_mul(size_of::<usize>()) / size_of::<u16>()) as i32;
     let mut aligned_contents =
         unique_ptr_usize_array::new_usize_ptr_89ed(rt::operator_new(size_of::<[usize; 2048]>()) as *mut usize);
     let _aligned_contents = rt::guard(&raw mut aligned_contents);
@@ -48672,7 +48644,7 @@ pub unsafe fn TestIsolateDifferentContexts() {
     CreateTestParams(create_params);
     let _create_params = rt::guard(create_params);
     let isolate = Isolate::New(create_params);
-    let mut context = Local_Context::new();
+    let mut context: Local_Context;
     {
         let _isolate_scope = rt::scoped(Isolate_Scope::new(isolate));
         let _handle_scope = rt::scoped(HandleScope::new(isolate));
@@ -49693,8 +49665,8 @@ pub unsafe fn TestCreationContext() {
         0,
         0,
     );
-    let mut object1 = Local_Object::new();
-    let mut func1 = Local_Function::new();
+    let object1: Local_Object;
+    let func1: Local_Function;
     {
         rt::local!(scope, Context_Scope);
         Context_Scope::ctor(scope, context1);
@@ -49705,8 +49677,8 @@ pub unsafe fn TestCreationContext() {
             context1,
         ));
     }
-    let mut object2 = Local_Object::new();
-    let mut func2 = Local_Function::new();
+    let object2: Local_Object;
+    let func2: Local_Function;
     {
         rt::local!(scope, Context_Scope);
         Context_Scope::ctor(scope, context2);
@@ -49717,8 +49689,8 @@ pub unsafe fn TestCreationContext() {
             context2,
         ));
     }
-    let mut instance1 = Local_Object::new();
-    let mut instance2 = Local_Object::new();
+    let instance1: Local_Object;
+    let instance2: Local_Object;
     {
         rt::local!(scope, Context_Scope);
         Context_Scope::ctor(scope, context3);
@@ -50160,13 +50132,12 @@ pub unsafe fn TestCreationContextOfJsFunction() {
         DeserializeAPIWrapperCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
     );
     InstallContextId(context, 1);
-    let mut function = Local_Object::new();
-    {
+    let function: Local_Object = {
         rt::local!(scope, Context_Scope);
         Context_Scope::ctor(scope, context);
         let _scope = rt::guard(scope);
-        function = CompileRun(c"function foo() {}; foo".as_ptr()).As_Object();
-    }
+        CompileRun(c"function foo() {}; foo".as_ptr()).As_Object()
+    };
     let other_context = Context::New(
         CcTest::isolate(),
         std::ptr::null_mut::<ExtensionConfiguration>(),
@@ -50243,15 +50214,14 @@ pub unsafe fn TestCreationContextOfJsBoundFunction() {
         DeserializeAPIWrapperCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
     );
     InstallContextId(context2, 2);
-    let mut target_function = Local_Function::new();
-    {
+    let target_function: Local_Function = {
         rt::local!(scope, Context_Scope);
         Context_Scope::ctor(scope, context1);
         let _scope = rt::guard(scope);
-        target_function = CompileRun(c"function foo() {}; foo".as_ptr()).As_Function();
-    }
-    let mut bound_function1 = Local_Function::new();
-    let mut bound_function2 = Local_Function::new();
+        CompileRun(c"function foo() {}; foo".as_ptr()).As_Function()
+    };
+    let bound_function1: Local_Function;
+    let bound_function2: Local_Function;
     {
         rt::local!(scope, Context_Scope);
         Context_Scope::ctor(scope, context2);
@@ -53278,20 +53248,19 @@ pub unsafe fn TestRegress808911() {
         DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
         DeserializeAPIWrapperCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
     );
-    let mut function = Local_Function::new();
-    {
+    let function: Local_Function = {
         rt::local!(context_scope, Context_Scope);
         Context_Scope::ctor(context_scope, context1);
         let _context_scope = rt::guard(context_scope);
-        function = MaybeLocal_Function::ToLocalChecked(&mut Function::New(
+        MaybeLocal_Function::ToLocalChecked(&mut Function::New(
             context1,
             Some(Regress808911_CurrentContextWrapper),
             Local_Data::new(),
             0,
             constructor_behavior::kAllow,
             side_effect_type::kHasSideEffect,
-        ));
-    }
+        ))
+    };
     let context2 = Context::New(
         isolate,
         std::ptr::null_mut::<ExtensionConfiguration>(),
@@ -57749,7 +57718,6 @@ impl ApiCallOptimizationChecker {
         let isolate = CcTest::isolate();
         let _scope = rt::scoped(HandleScope::new(isolate));
         // Build a template for signature checks.
-        let mut signature_template = Local_ObjectTemplate::new();
         let mut signature = Local_Signature::new();
         let parent_template = FunctionTemplate::New(
             isolate,
@@ -57788,7 +57756,7 @@ impl ApiCallOptimizationChecker {
             }
             _ => {}
         }
-        signature_template =
+        let signature_template: Local_ObjectTemplate =
             FunctionTemplate::InstanceTemplate(Local_FunctionTemplate::op_arrow(&raw const function_template));
         // Global object must pass checks.
         let context = Context::New(
@@ -62752,10 +62720,8 @@ pub unsafe fn StreamingWithIsolateScriptCache(run_gc: bool) {
         false,
         Local_Data::new(),
     );
-    let mut first_function_untyped = Local_Value::new();
-    let mut first_function = DirectHandle_JSFunction::new();
-    let mut second_function = DirectHandle_JSFunction::new();
     // Run the script using streaming.
+    let first_function_untyped: Local_Value;
     {
         rt::local!(env, LocalContext);
         LocalContext::ctor(
@@ -62826,7 +62792,7 @@ pub unsafe fn StreamingWithIsolateScriptCache(run_gc: bool) {
             ));
         }
     }
-    first_function = Cast_JSFunction_Object_DirectHandle(
+    let first_function: DirectHandle_JSFunction = Cast_JSFunction_Object_DirectHandle(
         Utils::OpenDirectHandle_Data_ptr(
             Local_Value::op_deref(&raw const first_function_untyped) as *const Data,
             false,
@@ -62834,7 +62800,7 @@ pub unsafe fn StreamingWithIsolateScriptCache(run_gc: bool) {
         SourceLocation::CurrentIfDebug(),
     );
     // Run the same script in another Context without streaming.
-    {
+    let second_function: DirectHandle_JSFunction = {
         rt::local!(env, LocalContext);
         LocalContext::ctor(
             env,
@@ -62876,11 +62842,11 @@ pub unsafe fn StreamingWithIsolateScriptCache(run_gc: bool) {
             v8_Local_Script_c65f6::op_arrow(&raw const script),
             LocalContext::local(env),
         ));
-        second_function = Cast_JSFunction_Object_DirectHandle(
+        Cast_JSFunction_Object_DirectHandle(
             Utils::OpenDirectHandle_Data_ptr(Local_Value::op_deref(&raw const result) as *const Data, false),
             SourceLocation::CurrentIfDebug(),
-        );
-    }
+        )
+    };
     let _cmp = CmpEQImpl_7a1b(
         JSFunction::shared(first_function.op_arrow().op_arrow().op_arrow()),
         JSFunction::shared(second_function.op_arrow().op_arrow().op_arrow()),
@@ -62936,9 +62902,8 @@ pub unsafe fn TestCodeCache() {
     let _create_params = rt::guard(create_params);
     let source: *const i8 = c"Math.sqrt(4)".as_ptr();
     let origin: *const i8 = c"code cache test".as_ptr();
-    let mut cache = std::ptr::null_mut::<ScriptCompiler_CachedData>();
     let isolate1 = Isolate::New(create_params);
-    {
+    let cache: *mut ScriptCompiler_CachedData = {
         let _iscope = rt::scoped(Isolate_Scope::new(isolate1));
         let _scope = rt::scoped(HandleScope::new(isolate1));
         let context = Context::New(
@@ -62977,16 +62942,14 @@ pub unsafe fn TestCodeCache() {
         );
         let _script_source = rt::guard(&raw mut script_source);
         let option: ScriptCompiler_CompileOptions = ScriptCompiler::kNoCompileOptions;
-        let mut script = v8_MaybeLocal_Script_d6e5f::ToLocalChecked(&mut ScriptCompiler::Compile(
+        let script = v8_MaybeLocal_Script_d6e5f::ToLocalChecked(&mut ScriptCompiler::Compile(
             context,
             &raw mut script_source,
             option,
             ScriptCompiler::kNoCacheNoReason,
         ));
-        cache = ScriptCompiler::CreateCodeCache(Script::GetUnboundScript(v8_Local_Script_c65f6::op_arrow(
-            &raw const script,
-        )));
-    }
+        ScriptCompiler::CreateCodeCache(Script::GetUnboundScript(v8_Local_Script_c65f6::op_arrow(&raw const script)))
+    };
     Isolate::Dispose(isolate1);
     let isolate2 = Isolate::New(create_params);
     {
@@ -63028,18 +62991,17 @@ pub unsafe fn TestCodeCache() {
         );
         let _script_source_2 = rt::guard(&raw mut script_source);
         let option: ScriptCompiler_CompileOptions = ScriptCompiler::kConsumeCodeCache;
-        let mut script = v8_Local_Script_c65f6::new();
-        {
+        let script: v8_Local_Script_c65f6 = {
             rt::local!(no_compile, DisallowCompilation);
             DisallowCompilation::ctor_Isolate_ptr(no_compile, isolate2 as *mut crate::src::execution::isolate::Isolate);
             let _no_compile = rt::guard(no_compile);
-            script = v8_MaybeLocal_Script_d6e5f::ToLocalChecked(&mut ScriptCompiler::Compile(
+            v8_MaybeLocal_Script_d6e5f::ToLocalChecked(&mut ScriptCompiler::Compile(
                 context,
                 &raw mut script_source,
                 option,
                 ScriptCompiler::kNoCacheNoReason,
-            ));
-        }
+            ))
+        };
         let _cmp = CmpEQImpl_i32_i32(
             2,
             Maybe_i32::FromJust(&mut Value::Int32Value(
@@ -63338,9 +63300,8 @@ pub unsafe fn TestModuleCodeCache() {
     let _create_params = rt::guard(create_params);
     let origin: *const i8 = c"code cache test".as_ptr();
     let source: *const i8 = c"export default 5; export const a = 10; function f() { return 42; } (function() { globalThis.Result = f(); })();".as_ptr();
-    let mut cache = std::ptr::null_mut::<ScriptCompiler_CachedData>();
     let isolate = Isolate::New(create_params);
-    {
+    let cache: *mut ScriptCompiler_CachedData = {
         let _iscope = rt::scoped(Isolate_Scope::new(isolate));
         let _scope = rt::scoped(HandleScope::new(isolate));
         let context = Context::New(
@@ -63356,7 +63317,7 @@ pub unsafe fn TestModuleCodeCache() {
         rt::local!(cscope, Context_Scope);
         Context_Scope::ctor(cscope, context);
         let _cscope = rt::guard(cscope);
-        let mut module = CompileAndInstantiateModule(isolate, context, origin, source);
+        let module = CompileAndInstantiateModule(isolate, context, origin, source);
         // Fetch the shared function info before evaluation.
         let unbound_module_script = Module::GetUnboundModuleScript(Local_Module::op_arrow(&raw const module));
         // Evaluate for possible lazy compilation.
@@ -63389,8 +63350,8 @@ pub unsafe fn TestModuleCodeCache() {
         rt::check!(_cmp, V8_Fatal, c"42 == context->Global() ->Get(context, v8_str(\"Result\")) .ToLocalChecked() ->Int32Value(context) .FromJust()");
         // Now create the cache. Note that it is freed, obscurely, when
         // ScriptCompiler::Source goes out of scope below.
-        cache = ScriptCompiler::CreateCodeCache_Local_UnboundModuleScript(unbound_module_script);
-    }
+        ScriptCompiler::CreateCodeCache_Local_UnboundModuleScript(unbound_module_script)
+    };
     Isolate::Dispose(isolate);
     // Test that the cache is consumed and execution still works.
     let isolate = Isolate::New(create_params);
@@ -63410,13 +63371,12 @@ pub unsafe fn TestModuleCodeCache() {
         rt::local!(cscope, Context_Scope);
         Context_Scope::ctor(cscope, context);
         let _cscope_2 = rt::guard(cscope);
-        let mut module = Local_Module::new();
-        {
+        let module: Local_Module = {
             rt::local!(no_compile, DisallowCompilation);
             DisallowCompilation::ctor_Isolate_ptr(no_compile, isolate as *mut crate::src::execution::isolate::Isolate);
             let _no_compile = rt::guard(no_compile);
-            module = CompileAndInstantiateModuleFromCache(isolate, context, origin, source, cache);
-        }
+            CompileAndInstantiateModuleFromCache(isolate, context, origin, source, cache)
+        };
         let completion_value = Local_Value::new_Promise(MaybeLocal_Promise::ToLocalChecked(&mut Module::Evaluate(
             Local_Module::op_arrow(&raw const module),
             context,
@@ -63642,7 +63602,7 @@ pub unsafe fn TestCreateSyntheticModuleGC() {
     let mut export_names = to_array_Local_String__1(&mut [v8_str(c"default".as_ptr())]);
     let module_name = v8_str(c"CreateSyntheticModule-TestSyntheticModuleGC".as_ptr());
     for _ in 0..200i32 {
-        let module = Module::v8_CreateSyntheticModule_Isolate_ptr_Local_String__span_const_Local_Stri_8176e(
+        Module::v8_CreateSyntheticModule_Isolate_ptr_Local_String__span_const_Local_Stri_8176e(
             isolate,
             module_name,
             &span_const_Local_String_::new_Local_String__1(&raw mut export_names),
@@ -63693,14 +63653,13 @@ pub unsafe fn TestCreateSyntheticModuleGCName() {
     rt::local!(cscope, Context_Scope);
     Context_Scope::ctor(cscope, context);
     let _cscope = rt::guard(cscope);
-    let mut module = Local_Module::new();
-    {
+    let module: Local_Module = {
         rt::local!(inner_scope, EscapableHandleScope);
         EscapableHandleScope::ctor(inner_scope, isolate);
         let _inner_scope = rt::guard(inner_scope);
         let mut export_names = to_array_Local_String__1(&mut [v8_str(c"default".as_ptr())]);
         let module_name = v8_str(c"CreateSyntheticModuleGCName-TestSyntheticModule".as_ptr());
-        module = EscapableHandleScope::Escape_Module(
+        EscapableHandleScope::Escape_Module(
             inner_scope,
             Module::v8_CreateSyntheticModule_Isolate_ptr_Local_String__span_const_Local_Stri_8176e(
                 isolate,
@@ -63709,8 +63668,8 @@ pub unsafe fn TestCreateSyntheticModuleGCName() {
                 Some(UnexpectedSyntheticModuleEvaluationStepsCallback_plain),
                 Local_Data::new(),
             ),
-        );
-    }
+        )
+    };
     InvokeMajorGC(CcTest::heap());
 }
 
@@ -63870,7 +63829,7 @@ pub unsafe fn TestSyntheticModuleSetMissingExport() {
         Utils::OpenDirectHandle_Module_ptr(Local_Module::op_deref(&raw const module), false),
         SourceLocation::CurrentIfDebug(),
     );
-    let exports = DirectHandle_ObjectHashTable::new_Tagged_ObjectHashTable(
+    DirectHandle_ObjectHashTable::new_Tagged_ObjectHashTable(
         crate::src::objects::module::Module::exports(
             i_module.op_arrow().op_arrow().op_arrow() as *const crate::src::objects::module::Module
         ),
@@ -64737,9 +64696,8 @@ pub unsafe fn TestCodeCacheModuleScriptMismatch() {
     let _create_params = rt::guard(create_params);
     let origin: *const i8 = c"code cache test".as_ptr();
     let source: *const i8 = c"42".as_ptr();
-    let mut cache = std::ptr::null_mut::<ScriptCompiler_CachedData>();
     let isolate = Isolate::New(create_params);
-    {
+    let cache: *mut ScriptCompiler_CachedData = {
         let _iscope = rt::scoped(Isolate_Scope::new(isolate));
         let _scope = rt::scoped(HandleScope::new(isolate));
         let context = Context::New(
@@ -64776,8 +64734,8 @@ pub unsafe fn TestCodeCacheModuleScriptMismatch() {
         );
         // Now create the cache. Note that it is freed, obscurely, when
         // ScriptCompiler::Source goes out of scope below.
-        cache = ScriptCompiler::CreateCodeCache_Local_UnboundModuleScript(unbound_module_script);
-    }
+        ScriptCompiler::CreateCodeCache_Local_UnboundModuleScript(unbound_module_script)
+    };
     Isolate::Dispose(isolate);
     // Test that the cache is not consumed when source is compiled as a script.
     let isolate = Isolate::New(create_params);
@@ -64865,9 +64823,8 @@ pub unsafe fn TestCodeCacheScriptModuleMismatch() {
     let _create_params = rt::guard(create_params);
     let origin: *const i8 = c"code cache test".as_ptr();
     let source: *const i8 = c"42".as_ptr();
-    let mut cache = std::ptr::null_mut::<ScriptCompiler_CachedData>();
     let isolate = Isolate::New(create_params);
-    {
+    let cache: *mut ScriptCompiler_CachedData = {
         let _iscope = rt::scoped(Isolate_Scope::new(isolate));
         let _scope = rt::scoped(HandleScope::new(isolate));
         let context = Context::New(
@@ -64912,10 +64869,8 @@ pub unsafe fn TestCodeCacheScriptModuleMismatch() {
             option,
             ScriptCompiler::kNoCacheNoReason,
         ));
-        cache = ScriptCompiler::CreateCodeCache(Script::GetUnboundScript(v8_Local_Script_c65f6::op_arrow(
-            &raw const script,
-        )));
-    }
+        ScriptCompiler::CreateCodeCache(Script::GetUnboundScript(v8_Local_Script_c65f6::op_arrow(&raw const script)))
+    };
     Isolate::Dispose(isolate);
     // Test that the cache is not consumed when source is compiled as a module.
     let isolate = Isolate::New(create_params);
@@ -65877,14 +65832,13 @@ pub unsafe fn TestApiSourceMapURLTakesPrecedenceOverMagicComment() {
                         false,
                         Local_Data::new(),
                     );
-                    let mut script = v8_Local_Script_c65f6::new();
-                    if streaming {
-                        script = v8_MaybeLocal_Script_d6e5f::ToLocalChecked(&mut CompileStreamedScript(
+                    let script: v8_Local_Script_c65f6 = if streaming {
+                        v8_MaybeLocal_Script_d6e5f::ToLocalChecked(&mut CompileStreamedScript(
                             env,
                             &raw mut chunks as *mut *const i8,
                             v8_str(string::c_str(&raw const source)),
                             origin,
-                        ));
+                        ))
                     } else {
                         let mut script_source =
                             ScriptCompiler_Source::new_Local_String__ScriptOrigin_ref_CachedData_ptr_C(
@@ -65894,13 +65848,13 @@ pub unsafe fn TestApiSourceMapURLTakesPrecedenceOverMagicComment() {
                                 std::ptr::null_mut::<ScriptCompiler_ConsumeCodeCacheTask>(),
                             );
                         let _script_source = rt::guard(&raw mut script_source);
-                        script = v8_MaybeLocal_Script_d6e5f::ToLocalChecked(&mut ScriptCompiler::Compile(
+                        v8_MaybeLocal_Script_d6e5f::ToLocalChecked(&mut ScriptCompiler::Compile(
                             LocalContext::local(env),
                             &raw mut script_source,
                             ScriptCompiler::kNoCompileOptions,
                             ScriptCompiler::kNoCacheNoReason,
-                        ));
-                    }
+                        ))
+                    };
                     rt::local!(url, String__Utf8Value);
                     String__Utf8Value::ctor(
                         url,
@@ -66542,7 +66496,7 @@ pub unsafe fn TestSealHandleScope() {
     SealHandleScope::ctor(seal, isolate);
     let _seal = rt::guard(seal);
     // Should fail
-    let obj = Object::New(isolate);
+    Object::New(isolate);
 }
 
 pub static register_test_SealHandleScope: rt::Global<CcTest> = rt::Global::zeroed();
@@ -66578,7 +66532,7 @@ pub unsafe fn TestSealHandleScopeNested() {
     {
         let _inner_handle_scope = rt::scoped(HandleScope::new(isolate));
         // Should work
-        let obj = Object::New(isolate);
+        Object::New(isolate);
     }
 }
 
@@ -69827,9 +69781,7 @@ pub unsafe fn TestDeterministicRandomNumberGeneration() {
     let _scope = rt::scoped(HandleScope::new(CcTest::isolate()));
     let previous_seed: i32 = (*v8_flags.p()).random_seed.to_i32();
     FlagValue_i32::Set(&raw mut (*v8_flags.p()).random_seed, 1234);
-    let mut first_value = 0.0f64;
-    let mut second_value = 0.0f64;
-    {
+    let first_value: f64 = {
         let context = Context::New(
             CcTest::isolate(),
             std::ptr::null_mut::<ExtensionConfiguration>(),
@@ -69844,12 +69796,12 @@ pub unsafe fn TestDeterministicRandomNumberGeneration() {
         Context_Scope::ctor(context_scope, context);
         let _context_scope = rt::guard(context_scope);
         let result = CompileRun(c"Math.random();".as_ptr());
-        first_value = Number::Value(Local_Number::op_arrow(&MaybeLocal_Number::ToLocalChecked(&mut Value::ToNumber(
+        Number::Value(Local_Number::op_arrow(&MaybeLocal_Number::ToLocalChecked(&mut Value::ToNumber(
             Local_Value::op_arrow(&raw const result),
             context,
-        ))));
-    }
-    {
+        ))))
+    };
+    let second_value: f64 = {
         let context = Context::New(
             CcTest::isolate(),
             std::ptr::null_mut::<ExtensionConfiguration>(),
@@ -69864,11 +69816,11 @@ pub unsafe fn TestDeterministicRandomNumberGeneration() {
         Context_Scope::ctor(context_scope, context);
         let _context_scope_2 = rt::guard(context_scope);
         let result = CompileRun(c"Math.random();".as_ptr());
-        second_value = Number::Value(Local_Number::op_arrow(&MaybeLocal_Number::ToLocalChecked(&mut Value::ToNumber(
+        Number::Value(Local_Number::op_arrow(&MaybeLocal_Number::ToLocalChecked(&mut Value::ToNumber(
             Local_Value::op_arrow(&raw const result),
             context,
-        ))));
-    }
+        ))))
+    };
     let _cmp = CmpEQImpl_f64_f64(first_value, second_value);
     rt::check!(_cmp, V8_Fatal, c"first_value == second_value");
     FlagValue_i32::Set(&raw mut (*v8_flags.p()).random_seed, previous_seed);
@@ -71845,8 +71797,8 @@ pub unsafe fn TestPersistentValueMap() {
             },
             value,
         );
-        t_1.live()
-    };
+        t_1.live();
+    }
 }
 
 pub static register_test_PersistentValueMap: rt::Global<CcTest> = rt::Global::zeroed();
@@ -83171,9 +83123,9 @@ pub unsafe fn start_register_test_FastApiCallsFromWasm() {
 pub unsafe fn TestRecorder_GetContext() {
     // Set up isolate and context.
     let iso = CcTest::isolate();
-    let mut original_id = Recorder_ContextId::new();
     let mut ids = vector_ContextId::new();
     let _ids = rt::guard(&raw mut ids);
+    let original_id: Recorder_ContextId;
     {
         let _scope = rt::scoped(HandleScope::new(iso));
         let context = Context::New(
@@ -83393,7 +83345,6 @@ pub unsafe fn TestTriggerMainThreadMetricsEvent() {
         function_count: 0,
         wall_clock_duration_in_us: -1,
     };
-    let mut context_id = Recorder_ContextId::new();
     let mut recorder = make_shared_MetricsRecorder_7164(iso);
     let _recorder = rt::guard(&raw mut recorder);
     Isolate::SetMetricsRecorder(
@@ -83405,6 +83356,7 @@ pub unsafe fn TestTriggerMainThreadMetricsEvent() {
         )
         .0,
     );
+    let context_id: Recorder_ContextId;
     {
         let _scope = rt::scoped(HandleScope::new(iso));
         let context = Context::New(
@@ -83483,7 +83435,6 @@ pub unsafe fn TestTriggerDelayedMainThreadMetricsEvent() {
         function_count: 0,
         wall_clock_duration_in_us: -1,
     };
-    let mut context_id = Recorder_ContextId::new();
     let mut recorder = make_shared_MetricsRecorder_7164(iso);
     let _recorder = rt::guard(&raw mut recorder);
     Isolate::SetMetricsRecorder(
@@ -83495,6 +83446,7 @@ pub unsafe fn TestTriggerDelayedMainThreadMetricsEvent() {
         )
         .0,
     );
+    let context_id: Recorder_ContextId;
     {
         let _scope = rt::scoped(HandleScope::new(iso));
         let context = Context::New(
@@ -85676,7 +85628,6 @@ pub unsafe fn TestDeepFreezeIncompatibleTypes() {
         let isolate = LocalContext::isolate(env);
         let _scope = rt::scoped(HandleScope::new(isolate));
         let context = LocalContext::local(env);
-        let mut maybe_success = Nothing_void();
         CompileRun_Local_Context_i8_ptr(
             context,
             (*(&raw mut test_cases as *mut TestDeepFreezeIncompatibleTypes_Struct).offset(idx as isize)).script,
@@ -85684,7 +85635,7 @@ pub unsafe fn TestDeepFreezeIncompatibleTypes() {
         rt::local!(tc, TryCatch);
         TryCatch::ctor(tc, isolate);
         let _tc = rt::guard(tc);
-        maybe_success = Context::DeepFreeze(
+        let maybe_success: Maybe_void = Context::DeepFreeze(
             Local_Context::op_arrow(&raw const context),
             std::ptr::null_mut::<Context_DeepFreezeDelegate>(),
         );
@@ -85752,7 +85703,6 @@ pub unsafe fn TestDeepFreezeIsFrozen() {
         let isolate = LocalContext::isolate(env);
         let _scope = rt::scoped(HandleScope::new(isolate));
         let context = LocalContext::local(env);
-        let mut maybe_success = Nothing_void();
         rt::local!(tc, TryCatch);
         TryCatch::ctor(tc, isolate);
         let _tc = rt::guard(tc);
@@ -85762,7 +85712,7 @@ pub unsafe fn TestDeepFreezeIsFrozen() {
         );
         rt::check!(!status.IsEmpty(), V8_Fatal, c"!status.IsEmpty()");
         rt::check!(!TryCatch::HasCaught(tc), V8_Fatal, c"!tc.HasCaught()");
-        maybe_success = Context::DeepFreeze(
+        let maybe_success: Maybe_void = Context::DeepFreeze(
             Local_Context::op_arrow(&raw const context),
             std::ptr::null_mut::<Context_DeepFreezeDelegate>(),
         );
@@ -85841,13 +85791,12 @@ pub unsafe fn TestDeepFreezeAllowsSyntax() {
         let isolate = LocalContext::isolate(env);
         let _scope = rt::scoped(HandleScope::new(isolate));
         let context = LocalContext::local(env);
-        let mut maybe_success = Nothing_void();
         let status = CompileRun_Local_Context_i8_ptr(
             context,
             (*(&raw mut test_cases as *mut TestDeepFreezeAllowsSyntax_Struct).offset(idx as isize)).script,
         );
         rt::check!(!status.IsEmpty(), V8_Fatal, c"!status.IsEmpty()");
-        maybe_success = Context::DeepFreeze(
+        let maybe_success: Maybe_void = Context::DeepFreeze(
             Local_Context::op_arrow(&raw const context),
             std::ptr::null_mut::<Context_DeepFreezeDelegate>(),
         );
@@ -87363,36 +87312,20 @@ pub unsafe fn TestLocalCasts() {
     let isolate = LocalContext::isolate(context);
     let _scope = rt::scoped(HandleScope::new(isolate));
     // Cast v8::Local<v8::String>.
-    let str_ = v8_str(c"foo".as_ptr());
+    v8_str(c"foo".as_ptr());
     // Implicit up-casts.
-    let val = Local_Value::new_String_(str_);
-    let data = Local_Data::new_String_(str_);
     // Implicit cast and up-casts to MaybeLocal.
-    let maybe_str = MaybeLocal_String_::new_String_(str_);
-    let maybe_val = MaybeLocal_Value::new_String_(str_);
-    let maybe_data = MaybeLocal_Data::new_String_(str_);
     // Equivalent casts and explicit down-casts.
     // Cast v8::MaybeLocal<v8::String>.
-    let maybe_str = MaybeLocal_String_::new_String_(v8_str(c"foo".as_ptr()));
+    MaybeLocal_String_::new_String_(v8_str(c"foo".as_ptr()));
     // Implicit up-casts.
-    let maybe_val = MaybeLocal_Value::new_String__MaybeLocal_String_(maybe_str);
-    let maybe_data = MaybeLocal_Data::new_String__MaybeLocal_String_(maybe_str);
     // Equivalent casts and explicit down-casts.
     // Cast an empty v8::Local<v8::String>.
-    let no_str = Local_String_::new();
     // Implicit up-casts.
-    let no_val = Local_Value::new_String_(no_str);
-    let no_data = Local_Data::new_String_(no_str);
     // Implicit cast and up-casts to MaybeLocal.
-    let no_maybe_str = MaybeLocal_String_::new_String_(no_str);
-    let no_maybe_val = MaybeLocal_Value::new_String_(no_str);
-    let no_maybe_data = MaybeLocal_Data::new_String_(no_str);
     // Equivalent casts and explicit down-casts.
     // Cast an empty v8::MaybeLocal<v8::String>.
-    let no_str = MaybeLocal_String_::new();
     // Implicit up-casts.
-    let no_val = MaybeLocal_Value::new_String__MaybeLocal_String_(no_str);
-    let no_data = MaybeLocal_Data::new_String__MaybeLocal_String_(no_str);
     // Equivalent casts and explicit down-casts.
 }
 

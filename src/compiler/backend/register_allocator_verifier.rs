@@ -22,9 +22,9 @@ use crate::src::copies::base::logging::{
     CmpEQImpl_3d2c, CmpLTImpl_i32_usize, CmpNEImpl_ConstraintType_ConstraintType, CmpNEImpl_i32_i32,
 };
 use crate::src::copies::lib::__ostream::basic_ostream::endl_i8_char_traits_i8;
-use crate::src::copies::lib::__tree::{__tree_const_iterator_RpoNumber_8633, op_ne___tree_const_iterator_a023_ref};
+use crate::src::copies::lib::__tree::op_ne___tree_const_iterator_a023_ref;
 use crate::src::copies::lib::__utility::pair::{
-    get_0_3554, get_0_bde3, get_1_3c4c, get_1_6ef1, make_pair_337a, make_pair_8c7a, make_pair_8db0,
+    get_0_3554, get_1_3c4c, get_1_6ef1, make_pair_337a, make_pair_8c7a, make_pair_8db0,
     make_pair_InstructionOperand_ref_i32_ref, make_pair_b603, pair_1e97, pair_const_PendingAssessment_ptr_i32,
 };
 use crate::src::copies::lib::map::{
@@ -727,8 +727,8 @@ impl RegisterAllocatorVerifier {
                                         &raw mut operand,
                                     );
                                     make_pair_b603(operand, a_2)
-                                })
-                            };
+                                });
+                            }
                         } else if InstructionOperand::IsAnyStackSlot(&raw const operand)
                             && LocationOperand::cast_InstructionOperand_ref(&raw const operand).NumStackSlots()
                                 > LocationOperand::cast_InstructionOperand_ref(
@@ -882,7 +882,6 @@ impl RegisterAllocatorVerifier {
                         // the inner one never being used - other than for carrying the value.
                         let next = PendingAssessment::cast(contribution) as *const PendingAssessment;
                         let mut parts_2 = set_RpoNumber_271b::insert(seen as *mut set_RpoNumber_271b, &raw const pred);
-                        let it: *mut __tree_const_iterator_RpoNumber_8633 = get_0_bde3(&raw mut parts_2);
                         let inserted: *mut bool = get_1_6ef1(&raw mut parts_2);
                         if *inserted {
                             queue_b848::push(

@@ -288,7 +288,7 @@ impl Heap {
             MarkerBase::FinishMarking((*this).base_HeapBase.marker_.op_arrow(), (*this).config_.stack_state);
         }
         unique_ptr_MarkerBase::reset(&raw mut (*this).base_HeapBase.marker_, std::ptr::null_mut::<MarkerBase>());
-        let bytes_allocated_in_prefinalizers = HeapBase::ExecutePreFinalizers(this as *mut HeapBase);
+        HeapBase::ExecutePreFinalizers(this as *mut HeapBase);
         HeapBase::ResetRememberedSet(this as *mut HeapBase);
         HeapBase::FilterSampledObjects(this as *mut HeapBase);
         rt::local!(no_gc, NoGarbageCollectionScope);

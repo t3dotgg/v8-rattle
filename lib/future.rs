@@ -180,7 +180,6 @@ impl __assoc_state_i32 {
     pub unsafe fn dtor(this: *mut Self) { __assoc_sub_state::dtor(this as *mut __assoc_sub_state); }
 
     pub unsafe fn __on_zero_shared(this: *mut Self) {
-        if ((*this).__state_ & __assoc_sub_state::__constructed) != 0 {}
         if !this.is_null() {
             ((**(this as *const *const __assoc_state_i32_vtable)).delete)(this);
         }

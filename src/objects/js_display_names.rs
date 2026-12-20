@@ -149,8 +149,8 @@ pub unsafe fn IsUnicodeScriptSubtag(value: *const string) -> bool {
     {
         rt::temp!(t_1, Locale);
         build(t_1.p(), setScript(builder, StringPiece::new_string_ref(value)), &raw mut status);
-        t_1.live()
-    };
+        t_1.live();
+    }
     U_SUCCESS(status) != 0
 }
 
@@ -165,8 +165,8 @@ pub unsafe fn IsUnicodeRegionSubtag(value: *const string) -> bool {
     {
         rt::temp!(t_1, Locale);
         build(t_1.p(), setRegion(builder, StringPiece::new_string_ref(value)), &raw mut status);
-        t_1.live()
-    };
+        t_1.live();
+    }
     U_SUCCESS(status) != 0
 }
 
@@ -1352,7 +1352,7 @@ impl JSDisplayNames {
             isolate,
         ));
         let language_display = Self::LanguageDisplayAsString(display_names.op_arrow().op_arrow().op_arrow(), isolate);
-        let maybe_create_locale = JSReceiver::CreateDataProperty_Isolate_ptr_DirectHandle_JSReceiver_DirectHandl(
+        JSReceiver::CreateDataProperty_Isolate_ptr_DirectHandle_JSReceiver_DirectHandl(
             isolate,
             DirectHandle_JSReceiver::new_JSObject_DirectHandle_JSObject(options),
             DirectHandle_Name::new_InternalizedString(FactoryBase_Factory::locale_string(
@@ -1361,7 +1361,7 @@ impl JSDisplayNames {
             DirectHandle_Object::new_String__DirectHandle_String_(locale),
             Just_ShouldThrow_148(kDontThrow),
         );
-        let maybe_create_style = JSReceiver::CreateDataProperty_Isolate_ptr_DirectHandle_JSReceiver_DirectHandl(
+        JSReceiver::CreateDataProperty_Isolate_ptr_DirectHandle_JSReceiver_DirectHandl(
             isolate,
             DirectHandle_JSReceiver::new_JSObject_DirectHandle_JSObject(options),
             DirectHandle_Name::new_InternalizedString(FactoryBase_Factory::style_string(
@@ -1370,7 +1370,7 @@ impl JSDisplayNames {
             DirectHandle_Object::new_String__DirectHandle_String_(style),
             Just_ShouldThrow_148(kDontThrow),
         );
-        let maybe_create_type = JSReceiver::CreateDataProperty_Isolate_ptr_DirectHandle_JSReceiver_DirectHandl(
+        JSReceiver::CreateDataProperty_Isolate_ptr_DirectHandle_JSReceiver_DirectHandl(
             isolate,
             DirectHandle_JSReceiver::new_JSObject_DirectHandle_JSObject(options),
             DirectHandle_Name::new_InternalizedString(FactoryBase_Factory::type_string(
@@ -1379,7 +1379,7 @@ impl JSDisplayNames {
             DirectHandle_Object::new_String__DirectHandle_String_(type_),
             Just_ShouldThrow_148(kDontThrow),
         );
-        let maybe_create_fallback = JSReceiver::CreateDataProperty_Isolate_ptr_DirectHandle_JSReceiver_DirectHandl(
+        JSReceiver::CreateDataProperty_Isolate_ptr_DirectHandle_JSReceiver_DirectHandl(
             isolate,
             DirectHandle_JSReceiver::new_JSObject_DirectHandle_JSObject(options),
             DirectHandle_Name::new_InternalizedString(FactoryBase_Factory::fallback_string(
@@ -1394,16 +1394,15 @@ impl JSDisplayNames {
             ((**(this_5 as *const *const DisplayNamesInternal_vtable)).type_)(this_5)
         }) == 0
         {
-            let maybe_create_language_display =
-                JSReceiver::CreateDataProperty_Isolate_ptr_DirectHandle_JSReceiver_DirectHandl(
-                    isolate,
-                    DirectHandle_JSReceiver::new_JSObject_DirectHandle_JSObject(options),
-                    DirectHandle_Name::new_InternalizedString(FactoryBase_Factory::languageDisplay_string(
-                        factory as *mut FactoryBase_Factory,
-                    )),
-                    DirectHandle_Object::new_String__DirectHandle_String_(language_display),
-                    Just_ShouldThrow_148(kDontThrow),
-                );
+            JSReceiver::CreateDataProperty_Isolate_ptr_DirectHandle_JSReceiver_DirectHandl(
+                isolate,
+                DirectHandle_JSReceiver::new_JSObject_DirectHandle_JSObject(options),
+                DirectHandle_Name::new_InternalizedString(FactoryBase_Factory::languageDisplay_string(
+                    factory as *mut FactoryBase_Factory,
+                )),
+                DirectHandle_Object::new_String__DirectHandle_String_(language_display),
+                Just_ShouldThrow_148(kDontThrow),
+            );
         }
         options
     }

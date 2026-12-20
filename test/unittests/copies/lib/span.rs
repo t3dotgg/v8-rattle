@@ -1072,12 +1072,12 @@ impl span_u8_128 {
 
 impl span_u32_0 {
     #[inline]
-    pub unsafe fn begin(self) -> __wrap_iter_u32_ptr { __wrap_iter_u32_ptr::new_u32_ptr(self.data()) }
+    pub unsafe fn begin(self) -> __wrap_iter_u32_ptr { __wrap_iter_u32_ptr::new(self.data()) }
 }
 
 impl span_u32_128 {
     #[inline]
-    pub unsafe fn begin(self) -> __wrap_iter_u32_ptr { __wrap_iter_u32_ptr::new_u32_ptr(self.data()) }
+    pub unsafe fn begin(self) -> __wrap_iter_u32_ptr { __wrap_iter_u32_ptr::new(self.data()) }
 }
 
 impl span_u64_0 {
@@ -1272,12 +1272,12 @@ impl span_u8_128 {
 
 impl span_u32_0 {
     #[inline]
-    pub unsafe fn end(self) -> __wrap_iter_u32_ptr { __wrap_iter_u32_ptr::new_u32_ptr(self.data().add(self.size())) }
+    pub unsafe fn end(self) -> __wrap_iter_u32_ptr { __wrap_iter_u32_ptr::new(self.data().add(self.size())) }
 }
 
 impl span_u32_128 {
     #[inline]
-    pub unsafe fn end(self) -> __wrap_iter_u32_ptr { __wrap_iter_u32_ptr::new_u32_ptr(self.data().add(self.size())) }
+    pub unsafe fn end(self) -> __wrap_iter_u32_ptr { __wrap_iter_u32_ptr::new(self.data().add(self.size())) }
 }
 
 impl span_u64_0 {
@@ -3046,7 +3046,7 @@ impl span_i8 {
 
 impl span_u32 {
     #[inline]
-    pub unsafe fn begin(self) -> __wrap_iter_u32_ptr { __wrap_iter_u32_ptr::new_u32_ptr(self.data()) }
+    pub unsafe fn begin(self) -> __wrap_iter_u32_ptr { __wrap_iter_u32_ptr::new(self.data()) }
 }
 
 impl span_u64 {
@@ -3176,7 +3176,7 @@ impl span_i8 {
 
 impl span_u32 {
     #[inline]
-    pub unsafe fn end(self) -> __wrap_iter_u32_ptr { __wrap_iter_u32_ptr::new_u32_ptr(self.data().add(self.size())) }
+    pub unsafe fn end(self) -> __wrap_iter_u32_ptr { __wrap_iter_u32_ptr::new(self.data().add(self.size())) }
 }
 
 impl span_u64 {

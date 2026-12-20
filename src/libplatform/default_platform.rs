@@ -340,8 +340,8 @@ impl DefaultPlatform {
                 );
                 let a_2 = t_3.live();
                 *t_4.p() = make_pair_Isolate_ptr_ref_ecac(isolate, a_2);
-                map_Isolate_ptr_b792::insert_3221(&raw mut (*this).foreground_task_runner_map_, t_4.live())
-            };
+                map_Isolate_ptr_b792::insert_3221(&raw mut (*this).foreground_task_runner_map_, t_4.live());
+            }
         }
         shared_ptr_TaskRunner::new_DefaultForegroundTaskRunner_0(*map_Isolate_ptr_b792::op_index(
             &raw mut (*this).foreground_task_runner_map_,

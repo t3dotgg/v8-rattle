@@ -713,7 +713,6 @@ impl vector_CodeAssemblerLabel_ptr {
 impl vector_unique_ptr_CodeAssemblerLabel {
     #[inline]
     pub unsafe fn clear(this: *mut Self) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(this, __vector_layout_6c8f::__begin_ptr(&raw mut (*this).__layout_));
     }
 }
@@ -721,7 +720,6 @@ impl vector_unique_ptr_CodeAssemblerLabel {
 impl vector_unique_ptr_Block {
     #[inline]
     pub unsafe fn clear(this: *mut Self) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(
             this,
             __vector_layout_unique_ptr_Block_90da::__begin_ptr(&raw mut (*this).__layout_),
@@ -732,7 +730,6 @@ impl vector_unique_ptr_Block {
 impl vector_unique_ptr_Handler {
     #[inline]
     pub unsafe fn clear(this: *mut Self) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(this, __vector_layout_0ac3::__begin_ptr(&raw mut (*this).__layout_));
     }
 }
@@ -740,7 +737,6 @@ impl vector_unique_ptr_Handler {
 impl vector_CodeAssemblerLabel_ptr {
     #[inline]
     pub unsafe fn clear(this: *mut Self) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(this, __vector_layout_1819::__begin_ptr(&raw mut (*this).__layout_));
     }
 }
@@ -961,7 +957,6 @@ impl vector_unique_ptr_CodeAssemblerLabel__ConstructTransaction {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         __vector_layout_6c8f::__set_bound_using_pointer(&raw mut (*(*this).__v_).__layout_, (*this).__pos_);
-        if (*this).__pos_ as *const unique_ptr_CodeAssemblerLabel != (*this).__new_end_ {}
     }
 }
 
@@ -972,7 +967,6 @@ impl vector_unique_ptr_Block__ConstructTransaction {
             &raw mut (*(*this).__v_).__layout_,
             (*this).__pos_,
         );
-        if (*this).__pos_ as *const unique_ptr_Block != (*this).__new_end_ {}
     }
 }
 
@@ -980,7 +974,6 @@ impl vector_unique_ptr_Handler__ConstructTransaction {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         __vector_layout_0ac3::__set_bound_using_pointer(&raw mut (*(*this).__v_).__layout_, (*this).__pos_);
-        if (*this).__pos_ as *const unique_ptr_Handler != (*this).__new_end_ {}
     }
 }
 
@@ -988,7 +981,6 @@ impl vector_CodeAssemblerLabel_ptr__ConstructTransaction {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         __vector_layout_1819::__set_bound_using_pointer(&raw mut (*(*this).__v_).__layout_, (*this).__pos_);
-        if (*this).__pos_ as *const *mut CodeAssemblerLabel != (*this).__new_end_ {}
     }
 }
 
@@ -1040,8 +1032,7 @@ impl vector_unique_ptr_Handler {
 impl vector_CodeAssemblerLabel_ptr {
     #[inline]
     pub unsafe fn __base_destruct_at_end(this: *mut Self, __new_last: *mut *mut CodeAssemblerLabel) {
-        let mut soon_to_be_end = __vector_layout_1819::__end_ptr(&raw mut (*this).__layout_);
-        soon_to_be_end = __new_last;
+        let soon_to_be_end: *mut *mut CodeAssemblerLabel = __new_last;
         __vector_layout_1819::__set_bound_using_pointer(&raw mut (*this).__layout_, __new_last);
     }
 }

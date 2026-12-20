@@ -113,11 +113,10 @@ impl TypeOracle {
         if specialization.to_bool() {
             *optional_const_Type_ptr::__Cr_op_deref_e21cc(&raw mut specialization)
         } else {
-            let mut type_: *const Type = std::ptr::null::<Type>();
             // AddSpecialization can raise an error, which should be reported in the
             // scope of the code requesting the specialization, not the generic type's
             // parent scope, hence the following block.
-            {
+            let type_: *const Type = {
                 let requester_scope = *ContextualVariable_CurrentScope_Scope_ptr::Get();
                 rt::local!(generic_scope, ContextualVariable_CurrentScope_Scope_ptr_Scope);
                 ContextualVariable_CurrentScope_Scope_ptr_Scope::ctor_Scope_ptr(
@@ -128,7 +127,7 @@ impl TypeOracle {
                 {
                     rt::temp!(t_1, SpecializationKey_GenericType);
                     rt::temp!(t_3, MaybeSpecializationKey);
-                    type_ = rt::ok!(TypeVisitor::ComputeType_TypeDeclaration_ptr(
+                    rt::ok!(TypeVisitor::ComputeType_TypeDeclaration_ptr(
                         GenericDeclarable_const_Type_ptr_f4d5::declaration(
                             generic_type as *const GenericDeclarable_const_Type_ptr_f4d5
                         ),
@@ -145,9 +144,9 @@ impl TypeOracle {
                             t_3.live()
                         },
                         requester_scope
-                    ));
+                    ))
                 }
-            }
+            };
             rt::ok!(GenericDeclarable_const_Type_ptr_f4d5::AddSpecialization(
                 generic_type as *mut GenericDeclarable_const_Type_ptr_f4d5,
                 arg_types,

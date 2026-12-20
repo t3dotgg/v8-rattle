@@ -167,9 +167,6 @@ impl Use {
 
     #[inline]
     pub unsafe fn new_WasmDetectedFeatures(p1: *mut WasmDetectedFeatures) -> Self { Self { _empty: 0 } }
-
-    #[inline]
-    pub unsafe fn new_void_ptr(p1: *mut *mut rt::c_void) -> Self { Self { _empty: 0 } }
 }
 
 // Return the largest multiple of m which is <= x.

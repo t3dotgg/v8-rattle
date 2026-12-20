@@ -2986,7 +2986,7 @@ impl PreParserTest_ProducingAndConsumingByteData_Test {
         let data_in_zone = PreparseDataBuilder_ByteData::CopyToZone(&raw mut bytes, zone, 0);
         let mut bytes_for_reading = BaseConsumedPreparseData_ZoneVectorWrapper_ByteData::new();
         let wrapper = ZoneVectorWrapper::new_ZoneVector_u8_ptr(ZonePreparseData::byte_data(data_in_zone));
-        let reading_scope = BaseConsumedPreparseData_ZoneVectorWrapper_ByteData_ReadingScope::new_ByteData_ptr(
+        BaseConsumedPreparseData_ZoneVectorWrapper_ByteData_ReadingScope::new_ByteData_ptr(
             &raw mut bytes_for_reading,
             wrapper,
         );
@@ -3131,7 +3131,7 @@ impl PreParserTest_ProducingAndConsumingByteData_Test {
         let _cmp = CmpEQImpl_i32_i32(PreparseData::children_length(data_on_heap.op_arrow().op_arrow().op_arrow()), 0);
         rt::check!(_cmp, V8_Fatal, c"data_on_heap->children_length() == 0");
         let mut bytes_for_reading = BaseConsumedPreparseData_Tagged_PreparseData_ByteData::new();
-        let reading_scope = BaseConsumedPreparseData_Tagged_PreparseData_ByteData_ReadingScope::new_ByteData_ptr(
+        BaseConsumedPreparseData_Tagged_PreparseData_ByteData_ReadingScope::new_ByteData_ptr(
             &raw mut bytes_for_reading,
             data_on_heap.op_deref(),
         );

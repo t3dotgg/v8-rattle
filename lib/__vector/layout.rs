@@ -354,20 +354,7 @@ impl __vector_layout_b587 {
     }
 }
 
-impl __vector_layout_3c0c {
-    #[inline]
-    pub unsafe fn __Cr___size_const_96b1b(this: *const Self) -> usize { (*this).__size_ }
-}
-
-impl __vector_layout_string_allocator_string {
-    #[inline]
-    pub unsafe fn __Cr___size_const_7225a(this: *const Self) -> usize { (*this).__size_ }
-}
-
 impl __vector_layout_usize_allocator_usize {
-    #[inline]
-    pub unsafe fn __Cr___size_const_31e9e(this: *const Self) -> usize { (*this).__size_ }
-
     #[inline]
     pub unsafe fn __Cr___size_const_0ae37(this: *const Self) -> usize { (*this).__size_ }
 }
@@ -440,9 +427,6 @@ impl __vector_layout_string_allocator_string {
 impl __vector_layout_usize_allocator_usize {
     #[inline]
     pub unsafe fn __Cr___end_ptr_77ebe(this: *mut Self) -> *mut usize { (*this).__begin_.add((*this).__size_) }
-
-    #[inline]
-    pub unsafe fn __Cr___end_ptr_7917f(this: *mut Self) -> *mut usize { (*this).__begin_.add((*this).__size_) }
 }
 
 impl __vector_layout_MemoryRegion_e210 {

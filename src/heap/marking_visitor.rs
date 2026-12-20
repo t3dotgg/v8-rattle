@@ -914,7 +914,6 @@ impl MarkingVisitorBase_ConcurrentMarkingVisitor {
         let mut slot = start;
         while slot.base.op_lt(end.base) {
             'next: {
-                let mut object = Tagged_Object::new();
                 let optional_object =
                     HeapVisitor_ConcurrentMarkingVisitor::GetObjectFilterReadOnlyAndSmiFast_CompressedObjectSlot(
                         this as *const HeapVisitor_ConcurrentMarkingVisitor,
@@ -923,7 +922,7 @@ impl MarkingVisitorBase_ConcurrentMarkingVisitor {
                 if !optional_object.to_bool() {
                     break 'next;
                 }
-                object = *optional_Tagged_Object::op_deref_const(&raw const optional_object);
+                let object: Tagged_Object = *optional_Tagged_Object::op_deref_const(&raw const optional_object);
                 let mut heap_object = Tagged_HeapObject::new();
                 if object.base.GetHeapObjectIfStrong(&raw mut heap_object) {
                     // If the reference changes concurrently from strong to weak, the write
@@ -957,9 +956,8 @@ impl MarkingVisitorBase_ConcurrentMarkingVisitor {
     ) {
         let mut slot = start;
         while slot.base.base.op_lt(end.base.base) {
-            let mut object = Tagged_MaybeObject::new();
             // The fast check doesn't support the trusted cage, so skip it.
-            object = slot.base.Relaxed_Load();
+            let object: Tagged_MaybeObject = slot.base.Relaxed_Load();
             let mut heap_object = Tagged_HeapObject::new();
             if object.base.GetHeapObjectIfStrong(&raw mut heap_object) {
                 // If the reference changes concurrently from strong to weak, the write
@@ -1033,7 +1031,6 @@ impl MarkingVisitorBase_MainMarkingVisitor {
         let mut slot = start;
         while slot.base.op_lt(end.base) {
             'next: {
-                let mut object = Tagged_Object::new();
                 let optional_object =
                     HeapVisitor_MainMarkingVisitor::GetObjectFilterReadOnlyAndSmiFast_CompressedObjectSlot(
                         this as *const HeapVisitor_MainMarkingVisitor,
@@ -1042,7 +1039,7 @@ impl MarkingVisitorBase_MainMarkingVisitor {
                 if !optional_object.to_bool() {
                     break 'next;
                 }
-                object = *optional_Tagged_Object::op_deref_const(&raw const optional_object);
+                let object: Tagged_Object = *optional_Tagged_Object::op_deref_const(&raw const optional_object);
                 let mut heap_object = Tagged_HeapObject::new();
                 if object.base.GetHeapObjectIfStrong(&raw mut heap_object) {
                     // If the reference changes concurrently from strong to weak, the write
@@ -1076,9 +1073,8 @@ impl MarkingVisitorBase_MainMarkingVisitor {
     ) {
         let mut slot = start;
         while slot.base.base.op_lt(end.base.base) {
-            let mut object = Tagged_MaybeObject::new();
             // The fast check doesn't support the trusted cage, so skip it.
-            object = slot.base.Relaxed_Load();
+            let object: Tagged_MaybeObject = slot.base.Relaxed_Load();
             let mut heap_object = Tagged_HeapObject::new();
             if object.base.GetHeapObjectIfStrong(&raw mut heap_object) {
                 // If the reference changes concurrently from strong to weak, the write
@@ -1103,7 +1099,7 @@ impl MarkingVisitorBase_ConcurrentMarkingVisitor {
     ) {
         let object: Tagged_Object = slot.base.Relaxed_Load();
         let mut heap_object = Tagged_HeapObject::new();
-        if object.base.GetHeapObject_Tagged_HeapObject_ptr(&raw mut heap_object) {
+        if object.base.GetHeapObject_Tagged_HeapObject_ptr_const(&raw mut heap_object) {
             Self::ProcessStrongHeapObject_InstructionStreamSlot(this, host, slot, heap_object);
         }
     }
@@ -1116,7 +1112,7 @@ impl MarkingVisitorBase_ConcurrentMarkingVisitor {
     ) {
         let object: Tagged_Object = slot.base.Relaxed_Load();
         let mut heap_object = Tagged_HeapObject::new();
-        if object.base.GetHeapObject_Tagged_HeapObject_ptr(&raw mut heap_object) {
+        if object.base.GetHeapObject_Tagged_HeapObject_ptr_const(&raw mut heap_object) {
             Self::ProcessStrongHeapObject_ProtectedPointerSlot(this, host, slot, heap_object);
         }
     }
@@ -1131,7 +1127,7 @@ impl MarkingVisitorBase_MainMarkingVisitor {
     ) {
         let object: Tagged_Object = slot.base.Relaxed_Load();
         let mut heap_object = Tagged_HeapObject::new();
-        if object.base.GetHeapObject_Tagged_HeapObject_ptr(&raw mut heap_object) {
+        if object.base.GetHeapObject_Tagged_HeapObject_ptr_const(&raw mut heap_object) {
             Self::ProcessStrongHeapObject_InstructionStreamSlot(this, host, slot, heap_object);
         }
     }
@@ -1144,7 +1140,7 @@ impl MarkingVisitorBase_MainMarkingVisitor {
     ) {
         let object: Tagged_Object = slot.base.Relaxed_Load();
         let mut heap_object = Tagged_HeapObject::new();
-        if object.base.GetHeapObject_Tagged_HeapObject_ptr(&raw mut heap_object) {
+        if object.base.GetHeapObject_Tagged_HeapObject_ptr_const(&raw mut heap_object) {
             Self::ProcessStrongHeapObject_ProtectedPointerSlot(this, host, slot, heap_object);
         }
     }
@@ -1258,8 +1254,8 @@ impl MarkingVisitorBase_ConcurrentMarkingVisitor {
     #[inline(always)]
     pub unsafe fn VisitExternalPointer(this: *mut Self, host: Tagged_HeapObject, slot: ExternalPointerSlot) {
         let handle: u32 = slot.Relaxed_LoadHandle();
-        let mut table = std::ptr::null_mut::<ExternalPointerTable>();
-        let mut space = std::ptr::null_mut::<ExternalPointerTable_Space>();
+        let table: *mut ExternalPointerTable;
+        let space: *mut ExternalPointerTable_Space;
         if IsSharedExternalPointerType(slot.tag_range()) {
             table = (*this).shared_external_pointer_table_;
             space = (*this).shared_external_pointer_space_;
@@ -1301,8 +1297,8 @@ impl MarkingVisitorBase_MainMarkingVisitor {
     #[inline(always)]
     pub unsafe fn VisitExternalPointer(this: *mut Self, host: Tagged_HeapObject, slot: ExternalPointerSlot) {
         let handle: u32 = slot.Relaxed_LoadHandle();
-        let mut table = std::ptr::null_mut::<ExternalPointerTable>();
-        let mut space = std::ptr::null_mut::<ExternalPointerTable_Space>();
+        let table: *mut ExternalPointerTable;
+        let space: *mut ExternalPointerTable_Space;
         if IsSharedExternalPointerType(slot.tag_range()) {
             table = (*this).shared_external_pointer_table_;
             space = (*this).shared_external_pointer_space_;
@@ -2101,8 +2097,8 @@ impl MarkingVisitorBase_ConcurrentMarkingVisitor {
         let size = FixedArray_BodyDescriptor::SizeOf(map, object.base) as usize;
         let chunk = MarkingProgressTracker::GetNextChunkToMark(progress_tracker);
         let total_chunks = MarkingProgressTracker::TotalNumberOfChunks(progress_tracker);
-        let mut start: usize = 0;
-        let mut end: usize = 0;
+        let start: usize;
+        let end: usize;
         if chunk == 0 {
             // We just started marking the fixed array. Push the total number of chunks
             // to the marking worklist and publish it so that other markers can
@@ -2170,8 +2166,8 @@ impl MarkingVisitorBase_MainMarkingVisitor {
         let size = FixedArray_BodyDescriptor::SizeOf(map, object.base) as usize;
         let chunk = MarkingProgressTracker::GetNextChunkToMark(progress_tracker);
         let total_chunks = MarkingProgressTracker::TotalNumberOfChunks(progress_tracker);
-        let mut start: usize = 0;
-        let mut end: usize = 0;
+        let start: usize;
+        let end: usize;
         if chunk == 0 {
             // We just started marking the fixed array. Push the total number of chunks
             // to the marking worklist and publish it so that other markers can

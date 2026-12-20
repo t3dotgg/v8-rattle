@@ -408,8 +408,8 @@ impl StoreStoreEliminationReducerTest_MergeObjectInitialzationStore_Test_TestBod
         {
             rt::temp!(t_1, string);
             string::ctor_0(t_1.p(), c"store0".as_ptr(), rt::zeroed!(allocator_i8));
-            TestInstance::Capture(Asm, store0, t_1.live())
-        };
+            TestInstance::Capture(Asm, store0, t_1.live());
+        }
         AssemblerOpInterface_ad9f::Store(
             &raw mut (*TestInstance::call(Asm)).base_VariableReducer_c677.base.base.base.base,
             param0,
@@ -425,8 +425,8 @@ impl StoreStoreEliminationReducerTest_MergeObjectInitialzationStore_Test_TestBod
         {
             rt::temp!(t_2, string);
             string::ctor_0(t_2.p(), c"store1".as_ptr(), rt::zeroed!(allocator_i8));
-            TestInstance::Capture(Asm, store1, t_2.live())
-        };
+            TestInstance::Capture(Asm, store1, t_2.live());
+        }
         AssemblerOpInterface_ad9f::Return(
             &raw mut (*TestInstance::call(Asm)).base_VariableReducer_c677.base.base.base.base,
             param0,

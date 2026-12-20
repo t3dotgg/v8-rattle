@@ -82754,7 +82754,7 @@ impl ConcurrentHeapVisitor_b4e6 {
         // guaranteed but we must re-read the map and check whether the string has
         // transitioned.
         let map = HeapObject::map(&raw const (*object.op_arrow()).base.base.base.base);
-        let mut size: u32 = 0;
+        let size: u32;
         match Map::visitor_id(map.op_arrow()) {
             kVisitExternalString => {
                 HeapVisitor_58ab::VisitMapPointerIfNeeded_37(&raw mut (*visitor).base.base.base, object.base);
@@ -82821,7 +82821,7 @@ impl ConcurrentHeapVisitor_b4e6 {
         // guaranteed but we must re-read the map and check whether the string has
         // transitioned.
         let map = HeapObject::map(&raw const (*object.op_arrow()).base.base.base.base.base);
-        let mut size: u32 = 0;
+        let size: u32;
         match Map::visitor_id(map.op_arrow()) {
             kVisitExternalString => {
                 HeapVisitor_58ab::VisitMapPointerIfNeeded_37(&raw mut (*visitor).base.base.base, object.base);
@@ -82888,7 +82888,7 @@ impl ConcurrentHeapVisitor_b4e6 {
         // guaranteed but we must re-read the map and check whether the string has
         // transitioned.
         let map = HeapObject::map(&raw const (*object.op_arrow()).base.base.base.base);
-        let mut size: u32 = 0;
+        let size: u32;
         match Map::visitor_id(map.op_arrow()) {
             kVisitExternalString => {
                 HeapVisitor_58ab::VisitMapPointerIfNeeded_37(&raw mut (*visitor).base.base.base, object.base);
@@ -82957,7 +82957,7 @@ impl ConcurrentHeapVisitor_ConcurrentMarkingVisitor {
         // guaranteed but we must re-read the map and check whether the string has
         // transitioned.
         let map = HeapObject::map(&raw const (*object.op_arrow()).base.base.base.base);
-        let mut size: u32 = 0;
+        let size: u32;
         match Map::visitor_id(map.op_arrow()) {
             kVisitExternalString => {
                 HeapVisitor_ConcurrentMarkingVisitor::VisitMapPointerIfNeeded_37(
@@ -83039,7 +83039,7 @@ impl ConcurrentHeapVisitor_ConcurrentMarkingVisitor {
         // guaranteed but we must re-read the map and check whether the string has
         // transitioned.
         let map = HeapObject::map(&raw const (*object.op_arrow()).base.base.base.base.base);
-        let mut size: u32 = 0;
+        let size: u32;
         match Map::visitor_id(map.op_arrow()) {
             kVisitExternalString => {
                 HeapVisitor_ConcurrentMarkingVisitor::VisitMapPointerIfNeeded_37(
@@ -83121,7 +83121,7 @@ impl ConcurrentHeapVisitor_ConcurrentMarkingVisitor {
         // guaranteed but we must re-read the map and check whether the string has
         // transitioned.
         let map = HeapObject::map(&raw const (*object.op_arrow()).base.base.base.base);
-        let mut size: u32 = 0;
+        let size: u32;
         match Map::visitor_id(map.op_arrow()) {
             kVisitExternalString => {
                 HeapVisitor_ConcurrentMarkingVisitor::VisitMapPointerIfNeeded_37(
@@ -83205,7 +83205,7 @@ impl ConcurrentHeapVisitor_YoungGenerationMarkingVisitor_1 {
         // guaranteed but we must re-read the map and check whether the string has
         // transitioned.
         let map = HeapObject::map(&raw const (*object.op_arrow()).base.base.base.base);
-        let mut size: u32 = 0;
+        let size: u32;
         match Map::visitor_id(map.op_arrow()) {
             kVisitExternalString => {
                 HeapVisitor_YoungGenerationMarkingVisitor_1::VisitMapPointerIfNeeded_37(
@@ -83287,7 +83287,7 @@ impl ConcurrentHeapVisitor_YoungGenerationMarkingVisitor_1 {
         // guaranteed but we must re-read the map and check whether the string has
         // transitioned.
         let map = HeapObject::map(&raw const (*object.op_arrow()).base.base.base.base.base);
-        let mut size: u32 = 0;
+        let size: u32;
         match Map::visitor_id(map.op_arrow()) {
             kVisitExternalString => {
                 HeapVisitor_YoungGenerationMarkingVisitor_1::VisitMapPointerIfNeeded_37(
@@ -83369,7 +83369,7 @@ impl ConcurrentHeapVisitor_YoungGenerationMarkingVisitor_1 {
         // guaranteed but we must re-read the map and check whether the string has
         // transitioned.
         let map = HeapObject::map(&raw const (*object.op_arrow()).base.base.base.base);
-        let mut size: u32 = 0;
+        let size: u32;
         match Map::visitor_id(map.op_arrow()) {
             kVisitExternalString => {
                 HeapVisitor_YoungGenerationMarkingVisitor_1::VisitMapPointerIfNeeded_37(

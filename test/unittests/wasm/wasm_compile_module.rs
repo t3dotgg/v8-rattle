@@ -65,8 +65,8 @@ impl WasmCompileHelper {
                 },
                 string_view::__Cr_new_41bb1(),
                 MaybeDirectHandle_Map::new(),
-            )
-        };
+            );
+        }
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(ErrorThrower::error(thrower)),

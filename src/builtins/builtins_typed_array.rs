@@ -1040,11 +1040,10 @@ pub unsafe fn ArrayBufferSetFromBase64_const_i8_ptr(
     output_length: *mut usize,
 ) -> result {
     *output_length = array_length;
-    let mut simd_result = result::new();
-    if *SharedFlag::to_bool_ref(&JSArrayBuffer::is_shared(
+    let simd_result: result = if *SharedFlag::to_bool_ref(&JSArrayBuffer::is_shared(
         JSArrayBufferView::buffer(typed_array.op_arrow().op_arrow().op_arrow() as *const JSArrayBufferView).op_arrow(),
     )) {
-        simd_result = atomic_base64_to_binary_safe(
+        atomic_base64_to_binary_safe(
             input_vector,
             input_length,
             JSTypedArray::DataPtr(typed_array.op_arrow().op_arrow().op_arrow()) as *mut i8,
@@ -1052,9 +1051,9 @@ pub unsafe fn ArrayBufferSetFromBase64_const_i8_ptr(
             alphabet,
             last_chunk_handling,
             true,
-        );
+        )
     } else {
-        simd_result = base64_to_binary_safe(
+        base64_to_binary_safe(
             input_vector,
             input_length,
             JSTypedArray::DataPtr(typed_array.op_arrow().op_arrow().op_arrow()) as *mut i8,
@@ -1062,8 +1061,8 @@ pub unsafe fn ArrayBufferSetFromBase64_const_i8_ptr(
             alphabet,
             last_chunk_handling,
             true,
-        );
-    }
+        )
+    };
     simd_result
 }
 
@@ -1077,11 +1076,10 @@ pub unsafe fn ArrayBufferSetFromBase64_const_u16_ptr(
     output_length: *mut usize,
 ) -> result {
     *output_length = array_length;
-    let mut simd_result = result::new();
-    if *SharedFlag::to_bool_ref(&JSArrayBuffer::is_shared(
+    let simd_result: result = if *SharedFlag::to_bool_ref(&JSArrayBuffer::is_shared(
         JSArrayBufferView::buffer(typed_array.op_arrow().op_arrow().op_arrow() as *const JSArrayBufferView).op_arrow(),
     )) {
-        simd_result = atomic_base64_to_binary_safe_u16_ptr(
+        atomic_base64_to_binary_safe_u16_ptr(
             input_vector,
             input_length,
             JSTypedArray::DataPtr(typed_array.op_arrow().op_arrow().op_arrow()) as *mut i8,
@@ -1089,9 +1087,9 @@ pub unsafe fn ArrayBufferSetFromBase64_const_u16_ptr(
             alphabet,
             last_chunk_handling,
             true,
-        );
+        )
     } else {
-        simd_result = base64_to_binary_safe_u16_ptr(
+        base64_to_binary_safe_u16_ptr(
             input_vector,
             input_length,
             JSTypedArray::DataPtr(typed_array.op_arrow().op_arrow().op_arrow()) as *mut i8,
@@ -1099,8 +1097,8 @@ pub unsafe fn ArrayBufferSetFromBase64_const_u16_ptr(
             alphabet,
             last_chunk_handling,
             true,
-        );
-    }
+        )
+    };
     simd_result
 }
 
@@ -1152,12 +1150,12 @@ pub unsafe fn Builtin_Impl_Uint8ArrayFromBase64(args: BuiltinArguments, isolate:
         );
     }
     // 9. Let result be ? FromBase64(string, alphabet, lastChunkHandling).
-    let mut input_length: usize = 0;
     let mut output_length: usize = 0;
     let mut simd_result = result::new();
     let mut buffer = DirectHandle_JSArrayBuffer::new();
     let mut output = unique_ptr_i8_array::new_default_delete_i8_array_0();
     let _output = rt::guard(&raw mut output);
+    let input_length: usize;
     {
         let no_gc = DisallowGarbageCollection::new();
         let mut input_content = rt::room!(String__FlatContent);
@@ -1419,9 +1417,9 @@ pub unsafe fn Builtin_Impl_Uint8ArrayPrototypeSetFromBase64(
     // 16. Let written be the length of bytes.
     // 17. NOTE: FromBase64 does not invoke any user code, so the ArrayBuffer
     //     backing into cannot have been detached or shrunk.
-    let mut input_length: usize = 0;
     let mut output_length: usize = 0;
-    let mut simd_result = result::new();
+    let input_length: usize;
+    let simd_result: result;
     {
         let no_gc = DisallowGarbageCollection::new();
         let mut input_content = rt::room!(String__FlatContent);
@@ -1701,24 +1699,23 @@ pub unsafe fn Builtin_Impl_Uint8ArrayPrototypeToBase64(args: BuiltinArguments, i
         );
     }
     let no_gc = DisallowGarbageCollection::new();
-    let mut simd_result_size: usize = 0;
-    if *SharedFlag::to_bool_ref(&JSArrayBuffer::is_shared(
+    let simd_result_size: usize = if *SharedFlag::to_bool_ref(&JSArrayBuffer::is_shared(
         JSArrayBufferView::buffer(&raw const (*uint8array.op_arrow().op_arrow()).base.base).op_arrow(),
     )) {
-        simd_result_size = atomic_binary_to_base64(
+        atomic_binary_to_base64(
             JSTypedArray::DataPtr(uint8array.op_arrow().op_arrow() as *mut JSTypedArray) as *const i8,
             length,
             SeqOneByteString::GetChars(output.op_arrow().op_arrow().op_arrow(), no_gc) as *mut i8,
             alphabet,
-        );
+        )
     } else {
-        simd_result_size = binary_to_base64(
+        binary_to_base64(
             JSTypedArray::DataPtr(uint8array.op_arrow().op_arrow() as *mut JSTypedArray) as *const i8,
             length,
             SeqOneByteString::GetChars(output.op_arrow().op_arrow().op_arrow(), no_gc) as *mut i8,
             alphabet,
-        );
-    }
+        )
+    };
     // output_length is the correct length of the output, with padding or
     // without padding, so we do not need to modify the output based on
     // padding here.
@@ -1816,8 +1813,7 @@ pub unsafe fn Builtin_Impl_Uint8ArrayFromHex(args: BuiltinArguments, isolate: *m
             false,
         );
     }
-    let mut result = false;
-    {
+    let result: bool = {
         let no_gc = DisallowGarbageCollection::new();
         let mut input_content = rt::room!(String__FlatContent);
         String_::GetFlatContent(
@@ -1827,22 +1823,22 @@ pub unsafe fn Builtin_Impl_Uint8ArrayFromHex(args: BuiltinArguments, isolate: *m
         );
         if String__FlatContent::IsOneByte(&raw const input_content) {
             let input_vector = String__FlatContent::ToOneByteVector(&raw const input_content);
-            result = ArrayBufferFromHex_const_u8(
+            ArrayBufferFromHex_const_u8(
                 &raw const input_vector,
                 SharedFlag::base_new_bool_ref_758fd(false),
                 JSArrayBuffer::backing_store(buffer.op_arrow().op_arrow().op_arrow()) as *mut u8,
                 output_length,
-            );
+            )
         } else {
             let input_vector = String__FlatContent::ToUC16Vector(&raw const input_content);
-            result = ArrayBufferFromHex_const_u16(
+            ArrayBufferFromHex_const_u16(
                 &raw const input_vector,
                 SharedFlag::base_new_bool_ref_758fd(false),
                 JSArrayBuffer::backing_store(buffer.op_arrow().op_arrow().op_arrow()) as *mut u8,
                 output_length,
-            );
+            )
         }
-    }
+    };
     if !result {
         let isolate___4 = isolate;
         return Isolate::Throw(
@@ -2023,8 +2019,7 @@ pub unsafe fn Builtin_Impl_Uint8ArrayPrototypeSetFromHex(
     // into cannot have been detached or shrunk.
     // 11. Assert: written ≤ byteLength.
     // 12. Perform SetUint8ArrayBytes(into, bytes).
-    let mut result = false;
-    {
+    let result: bool = {
         let no_gc = DisallowGarbageCollection::new();
         let mut input_content = rt::room!(String__FlatContent);
         String_::GetFlatContent(
@@ -2034,7 +2029,7 @@ pub unsafe fn Builtin_Impl_Uint8ArrayPrototypeSetFromHex(
         );
         if String__FlatContent::IsOneByte(&raw const input_content) {
             let input_vector = String__FlatContent::ToOneByteVector(&raw const input_content);
-            result = ArrayBufferFromHex_const_u8(
+            ArrayBufferFromHex_const_u8(
                 &raw const input_vector,
                 JSArrayBuffer::is_shared(
                     JSArrayBufferView::buffer(uint8array.op_arrow().op_arrow().op_arrow() as *const JSArrayBufferView)
@@ -2042,10 +2037,10 @@ pub unsafe fn Builtin_Impl_Uint8ArrayPrototypeSetFromHex(
                 ),
                 JSTypedArray::DataPtr(uint8array.op_arrow().op_arrow().op_arrow()) as *mut u8,
                 output_length,
-            );
+            )
         } else {
             let input_vector = String__FlatContent::ToUC16Vector(&raw const input_content);
-            result = ArrayBufferFromHex_const_u16(
+            ArrayBufferFromHex_const_u16(
                 &raw const input_vector,
                 JSArrayBuffer::is_shared(
                     JSArrayBufferView::buffer(uint8array.op_arrow().op_arrow().op_arrow() as *const JSArrayBufferView)
@@ -2053,9 +2048,9 @@ pub unsafe fn Builtin_Impl_Uint8ArrayPrototypeSetFromHex(
                 ),
                 JSTypedArray::DataPtr(uint8array.op_arrow().op_arrow().op_arrow()) as *mut u8,
                 output_length,
-            );
+            )
         }
-    }
+    };
     // 13. If result.[[Error]] is not none, then
     //     a. Throw result.[[Error]].
     if !result {

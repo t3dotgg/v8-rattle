@@ -5,15 +5,10 @@
 // From src/handles/handles.h
 
 use crate::src::handles::handles::{
-    DirectHandle_AccessorInfo, DirectHandle_HeapObject, DirectHandle_InterceptorInfo, DirectHandle_SwissNameDictionary,
-    DirectHandle_Union_String__Undefined, HandleBase, Handle_AccessorInfo, Handle_HeapObject, Handle_InterceptorInfo,
-    Handle_InternalizedString, Handle_SwissNameDictionary, Handle_Symbol, Handle_Union_String__Undefined,
+    DirectHandle_HeapObject, DirectHandle_InterceptorInfo, DirectHandle_SwissNameDictionary,
+    DirectHandle_Union_String__Undefined, Handle_HeapObject, Handle_InterceptorInfo, Handle_InternalizedString,
+    Handle_SwissNameDictionary, Handle_Symbol, Handle_Union_String__Undefined,
 };
-
-impl Handle_AccessorInfo {
-    #[inline(always)]
-    pub unsafe fn new() -> Self { Self { base: HandleBase::new(std::ptr::null_mut::<usize>()) } }
-}
 
 impl Handle_HeapObject {
     // Constructor for handling automatic up casting.
@@ -26,11 +21,6 @@ impl Handle_HeapObject {
 
     #[inline(always)]
     pub unsafe fn new_Symbol(handle: Handle_Symbol) -> Self { Self { base: handle.base } }
-}
-
-impl DirectHandle_AccessorInfo {
-    #[inline(always)]
-    pub unsafe fn new() -> Self { Self { handle_: Handle_AccessorInfo::new() } }
 }
 
 impl DirectHandle_HeapObject {

@@ -1180,15 +1180,10 @@ impl vector_JoinableThread_ptr {
     }
 }
 
-impl vector_4d61 {
+impl vector_DynamicScriptCompiledEvent {
     //
     // [vector.capacity], capacity
     //
-    #[inline]
-    pub unsafe fn size(this: *const Self) -> usize { __vector_layout_1010::__size(&raw const (*this).__layout_) }
-}
-
-impl vector_DynamicScriptCompiledEvent {
     #[inline]
     pub unsafe fn size(this: *const Self) -> usize { __vector_layout_f4aa::__size(&raw const (*this).__layout_) }
 }
@@ -1203,13 +1198,6 @@ impl vector_const_RegisterThreadedTest_ptr {
     pub unsafe fn size(this: *const Self) -> usize { __vector_layout_8646::__size(&raw const (*this).__layout_) }
 }
 
-impl vector_pair_u32_i32 {
-    #[inline]
-    pub unsafe fn size(this: *const Self) -> usize {
-        __vector_layout_pair_u32_i32_3cb9::__size(&raw const (*this).__layout_)
-    }
-}
-
 impl vector_unique_ptr_MockTraceObject {
     #[inline]
     pub unsafe fn size(this: *const Self) -> usize { __vector_layout_4b69::__size(&raw const (*this).__layout_) }
@@ -1220,13 +1208,6 @@ impl vector_unique_ptr_ApiTestFuzzer {
     pub unsafe fn size(this: *const Self) -> usize { __vector_layout_28da::__size(&raw const (*this).__layout_) }
 }
 
-impl vector_ScriptData {
-    #[inline]
-    pub unsafe fn size(this: *const Self) -> usize {
-        __vector_layout_ScriptData_allocator_ScriptData::__size(&raw const (*this).__layout_)
-    }
-}
-
 impl vector_ScriptIdAndContext {
     #[inline]
     pub unsafe fn size(this: *const Self) -> usize { __vector_layout_4c18::__size(&raw const (*this).__layout_) }
@@ -1235,6 +1216,11 @@ impl vector_ScriptIdAndContext {
 impl vector_DirectHandleUnchecked_FixedArray {
     #[inline]
     pub unsafe fn size(this: *const Self) -> usize { __vector_layout_e3ad::__size(&raw const (*this).__layout_) }
+}
+
+impl vector_LocalUnchecked_Object {
+    #[inline]
+    pub unsafe fn size(this: *const Self) -> usize { __vector_layout_13d1::__size(&raw const (*this).__layout_) }
 }
 
 impl vector_SymbolVectorElem {
@@ -2242,7 +2228,6 @@ impl __Cr_vector_Node_ptr_71f02 {
 impl vector_4d61 {
     #[inline]
     pub unsafe fn clear(this: *mut Self) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(this, __vector_layout_1010::__begin_ptr(&raw mut (*this).__layout_));
     }
 }
@@ -2250,7 +2235,6 @@ impl vector_4d61 {
 impl vector_DynamicScriptCompiledEvent {
     #[inline]
     pub unsafe fn clear(this: *mut Self) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(this, __vector_layout_f4aa::__begin_ptr(&raw mut (*this).__layout_));
     }
 }
@@ -2258,7 +2242,6 @@ impl vector_DynamicScriptCompiledEvent {
 impl vector_PersistentScriptData {
     #[inline]
     pub unsafe fn clear(this: *mut Self) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(this, __vector_layout_b097::__begin_ptr(&raw mut (*this).__layout_));
     }
 }
@@ -2266,7 +2249,6 @@ impl vector_PersistentScriptData {
 impl vector_const_RegisterThreadedTest_ptr {
     #[inline]
     pub unsafe fn clear(this: *mut Self) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(this, __vector_layout_8646::__begin_ptr(&raw mut (*this).__layout_));
     }
 }
@@ -2274,7 +2256,6 @@ impl vector_const_RegisterThreadedTest_ptr {
 impl vector_pair_u32_i32 {
     #[inline]
     pub unsafe fn clear(this: *mut Self) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(this, __vector_layout_pair_u32_i32_3cb9::__begin_ptr(&raw mut (*this).__layout_));
     }
 }
@@ -2282,7 +2263,6 @@ impl vector_pair_u32_i32 {
 impl vector_unique_ptr_MockTraceObject {
     #[inline]
     pub unsafe fn clear(this: *mut Self) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(this, __vector_layout_4b69::__begin_ptr(&raw mut (*this).__layout_));
     }
 }
@@ -2290,7 +2270,6 @@ impl vector_unique_ptr_MockTraceObject {
 impl vector_unique_ptr_ApiTestFuzzer {
     #[inline]
     pub unsafe fn clear(this: *mut Self) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(this, __vector_layout_28da::__begin_ptr(&raw mut (*this).__layout_));
     }
 }
@@ -2298,7 +2277,6 @@ impl vector_unique_ptr_ApiTestFuzzer {
 impl vector_ScriptData {
     #[inline]
     pub unsafe fn clear(this: *mut Self) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(
             this,
             __vector_layout_ScriptData_allocator_ScriptData::__begin_ptr(&raw mut (*this).__layout_),
@@ -2309,7 +2287,6 @@ impl vector_ScriptData {
 impl vector_ScriptIdAndContext {
     #[inline]
     pub unsafe fn clear(this: *mut Self) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(this, __vector_layout_4c18::__begin_ptr(&raw mut (*this).__layout_));
     }
 }
@@ -2317,7 +2294,6 @@ impl vector_ScriptIdAndContext {
 impl vector_SymbolVectorElem {
     #[inline]
     pub unsafe fn clear(this: *mut Self) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(
             this,
             __vector_layout_SymbolVectorElem_3c05::__begin_ptr(&raw mut (*this).__layout_),
@@ -2328,7 +2304,6 @@ impl vector_SymbolVectorElem {
 impl vector_JoinableThread_ptr {
     #[inline]
     pub unsafe fn clear(this: *mut Self) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(this, __vector_layout_ca6a::__begin_ptr(&raw mut (*this).__layout_));
     }
 }
@@ -2336,7 +2311,6 @@ impl vector_JoinableThread_ptr {
 impl vector_ContextId {
     #[inline]
     pub unsafe fn clear(this: *mut Self) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(
             this,
             __vector_layout_ContextId_allocator_ContextId::__begin_ptr(&raw mut (*this).__layout_),
@@ -2699,7 +2673,6 @@ impl vector_JoinableThread_ptr {
 impl vector_const_CpuProfileNode_ptr {
     #[inline]
     pub unsafe fn __destruct_at_end(this: *mut Self, __new_last: *mut *const CpuProfileNode) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(this, __new_last);
     }
 }
@@ -2707,7 +2680,6 @@ impl vector_const_CpuProfileNode_ptr {
 impl __Cr_vector_Node_ptr_71f02 {
     #[inline]
     pub unsafe fn __destruct_at_end(this: *mut Self, __new_last: *mut *mut AllocationProfile_Node) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(this, __new_last);
     }
 }
@@ -2715,7 +2687,6 @@ impl __Cr_vector_Node_ptr_71f02 {
 impl vector_ScriptIdAndContext {
     #[inline]
     pub unsafe fn __destruct_at_end(this: *mut Self, __new_last: *mut StackTrace_ScriptIdAndContext) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(this, __new_last);
     }
 }
@@ -2723,7 +2694,6 @@ impl vector_ScriptIdAndContext {
 impl ProfileStackTrace {
     #[inline]
     pub unsafe fn __destruct_at_end(this: *mut Self, __new_last: *mut CodeEntryAndPosition) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(this, __new_last);
     }
 }
@@ -2731,7 +2701,6 @@ impl ProfileStackTrace {
 impl vector_HeapEntry_ptr {
     #[inline]
     pub unsafe fn __destruct_at_end(this: *mut Self, __new_last: *mut *mut HeapEntry) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(this, __new_last);
     }
 }
@@ -3130,7 +3099,6 @@ impl vector_4d61__ConstructTransaction {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         __vector_layout_1010::__set_bound_using_pointer(&raw mut (*(*this).__v_).__layout_, (*this).__pos_);
-        if (*this).__pos_ as *const DefineNamedOwnICInterceptorConfig != (*this).__new_end_ {}
     }
 }
 
@@ -3138,7 +3106,6 @@ impl vector_DynamicScriptCompiledEvent__ConstructTransaction {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         __vector_layout_f4aa::__set_bound_using_pointer(&raw mut (*(*this).__v_).__layout_, (*this).__pos_);
-        if (*this).__pos_ as *const DynamicScriptCompiledEvent != (*this).__new_end_ {}
     }
 }
 
@@ -3146,7 +3113,6 @@ impl vector_PersistentScriptData__ConstructTransaction {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         __vector_layout_b097::__set_bound_using_pointer(&raw mut (*(*this).__v_).__layout_, (*this).__pos_);
-        if (*this).__pos_ as *const PersistentScriptData != (*this).__new_end_ {}
     }
 }
 
@@ -3154,7 +3120,6 @@ impl vector_const_RegisterThreadedTest_ptr__ConstructTransaction {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         __vector_layout_8646::__set_bound_using_pointer(&raw mut (*(*this).__v_).__layout_, (*this).__pos_);
-        if (*this).__pos_ as *const *const RegisterThreadedTest != (*this).__new_end_ {}
     }
 }
 
@@ -3165,7 +3130,6 @@ impl vector_pair_u32_i32__ConstructTransaction {
             &raw mut (*(*this).__v_).__layout_,
             (*this).__pos_,
         );
-        if (*this).__pos_ as *const pair_u32_i32 != (*this).__new_end_ {}
     }
 }
 
@@ -3173,7 +3137,6 @@ impl vector_unique_ptr_MockTraceObject__ConstructTransaction {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         __vector_layout_4b69::__set_bound_using_pointer(&raw mut (*(*this).__v_).__layout_, (*this).__pos_);
-        if (*this).__pos_ as *const unique_ptr_MockTraceObject != (*this).__new_end_ {}
     }
 }
 
@@ -3181,7 +3144,6 @@ impl vector_unique_ptr_ApiTestFuzzer__ConstructTransaction {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         __vector_layout_28da::__set_bound_using_pointer(&raw mut (*(*this).__v_).__layout_, (*this).__pos_);
-        if (*this).__pos_ as *const unique_ptr_ApiTestFuzzer != (*this).__new_end_ {}
     }
 }
 
@@ -3192,7 +3154,6 @@ impl vector_ScriptData__ConstructTransaction {
             &raw mut (*(*this).__v_).__layout_,
             (*this).__pos_,
         );
-        if (*this).__pos_ as *const StackTrace_ScriptData != (*this).__new_end_ {}
     }
 }
 
@@ -3200,7 +3161,6 @@ impl vector_ScriptIdAndContext__ConstructTransaction {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         __vector_layout_4c18::__set_bound_using_pointer(&raw mut (*(*this).__v_).__layout_, (*this).__pos_);
-        if (*this).__pos_ as *const StackTrace_ScriptIdAndContext != (*this).__new_end_ {}
     }
 }
 
@@ -3208,7 +3168,6 @@ impl vector_DirectHandleUnchecked_FixedArray__ConstructTransaction {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         __vector_layout_e3ad::__set_bound_using_pointer(&raw mut (*(*this).__v_).__layout_, (*this).__pos_);
-        if (*this).__pos_ as *const DirectHandleUnchecked_FixedArray != (*this).__new_end_ {}
     }
 }
 
@@ -3216,7 +3175,6 @@ impl vector_LocalUnchecked_Object__ConstructTransaction {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         __vector_layout_13d1::__set_bound_using_pointer(&raw mut (*(*this).__v_).__layout_, (*this).__pos_);
-        if (*this).__pos_ as *const LocalUnchecked_Object != (*this).__new_end_ {}
     }
 }
 
@@ -3227,7 +3185,6 @@ impl vector_SymbolVectorElem__ConstructTransaction {
             &raw mut (*(*this).__v_).__layout_,
             (*this).__pos_,
         );
-        if (*this).__pos_ as *const RegexParser_SymbolVectorElem != (*this).__new_end_ {}
     }
 }
 
@@ -3235,7 +3192,6 @@ impl vector_JoinableThread_ptr__ConstructTransaction {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         __vector_layout_ca6a::__set_bound_using_pointer(&raw mut (*(*this).__v_).__layout_, (*this).__pos_);
-        if (*this).__pos_ as *const *mut JoinableThread != (*this).__new_end_ {}
     }
 }
 
@@ -3246,7 +3202,6 @@ impl vector_ContextId__ConstructTransaction {
             &raw mut (*(*this).__v_).__layout_,
             (*this).__pos_,
         );
-        if (*this).__pos_ as *const Recorder_ContextId != (*this).__new_end_ {}
     }
 }
 
@@ -3298,8 +3253,7 @@ impl vector_PersistentScriptData {
 impl vector_const_RegisterThreadedTest_ptr {
     #[inline]
     pub unsafe fn __base_destruct_at_end(this: *mut Self, __new_last: *mut *const RegisterThreadedTest) {
-        let mut soon_to_be_end = __vector_layout_8646::__end_ptr(&raw mut (*this).__layout_);
-        soon_to_be_end = __new_last;
+        let soon_to_be_end: *mut *const RegisterThreadedTest = __new_last;
         __vector_layout_8646::__set_bound_using_pointer(&raw mut (*this).__layout_, __new_last);
     }
 }
@@ -3307,8 +3261,7 @@ impl vector_const_RegisterThreadedTest_ptr {
 impl vector_pair_u32_i32 {
     #[inline]
     pub unsafe fn __base_destruct_at_end(this: *mut Self, __new_last: *mut pair_u32_i32) {
-        let mut soon_to_be_end = __vector_layout_pair_u32_i32_3cb9::__end_ptr(&raw mut (*this).__layout_);
-        soon_to_be_end = __new_last;
+        let soon_to_be_end: *mut pair_u32_i32 = __new_last;
         __vector_layout_pair_u32_i32_3cb9::__set_bound_using_pointer(&raw mut (*this).__layout_, __new_last);
     }
 }
@@ -3346,8 +3299,7 @@ impl vector_unique_ptr_ApiTestFuzzer {
 impl vector_ScriptData {
     #[inline]
     pub unsafe fn __base_destruct_at_end(this: *mut Self, __new_last: *mut StackTrace_ScriptData) {
-        let mut soon_to_be_end = __vector_layout_ScriptData_allocator_ScriptData::__end_ptr(&raw mut (*this).__layout_);
-        soon_to_be_end = __new_last;
+        let soon_to_be_end: *mut StackTrace_ScriptData = __new_last;
         __vector_layout_ScriptData_allocator_ScriptData::__set_bound_using_pointer(
             &raw mut (*this).__layout_,
             __new_last,
@@ -3358,8 +3310,7 @@ impl vector_ScriptData {
 impl vector_ScriptIdAndContext {
     #[inline]
     pub unsafe fn __base_destruct_at_end(this: *mut Self, __new_last: *mut StackTrace_ScriptIdAndContext) {
-        let mut soon_to_be_end = __vector_layout_4c18::__end_ptr(&raw mut (*this).__layout_);
-        soon_to_be_end = __new_last;
+        let soon_to_be_end: *mut StackTrace_ScriptIdAndContext = __new_last;
         __vector_layout_4c18::__set_bound_using_pointer(&raw mut (*this).__layout_, __new_last);
     }
 }
@@ -3382,8 +3333,7 @@ impl vector_SymbolVectorElem {
 impl vector_JoinableThread_ptr {
     #[inline]
     pub unsafe fn __base_destruct_at_end(this: *mut Self, __new_last: *mut *mut JoinableThread) {
-        let mut soon_to_be_end = __vector_layout_ca6a::__end_ptr(&raw mut (*this).__layout_);
-        soon_to_be_end = __new_last;
+        let soon_to_be_end: *mut *mut JoinableThread = __new_last;
         __vector_layout_ca6a::__set_bound_using_pointer(&raw mut (*this).__layout_, __new_last);
     }
 }
@@ -3391,8 +3341,7 @@ impl vector_JoinableThread_ptr {
 impl vector_ContextId {
     #[inline]
     pub unsafe fn __base_destruct_at_end(this: *mut Self, __new_last: *mut Recorder_ContextId) {
-        let mut soon_to_be_end = __vector_layout_ContextId_allocator_ContextId::__end_ptr(&raw mut (*this).__layout_);
-        soon_to_be_end = __new_last;
+        let soon_to_be_end: *mut Recorder_ContextId = __new_last;
         __vector_layout_ContextId_allocator_ContextId::__set_bound_using_pointer(
             &raw mut (*this).__layout_,
             __new_last,

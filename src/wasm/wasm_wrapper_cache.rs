@@ -526,8 +526,7 @@ impl WasmWrapperCache_ImportWrapperCacheKey {
         mut wrapper_handle: shared_ptr_WasmWrapperHandle,
     ) -> shared_ptr_WasmWrapperHandle {
         let _wrapper_handle = rt::guard(&raw mut wrapper_handle);
-        let mut wasm_code = std::ptr::null_mut::<WasmCode>();
-        {
+        let wasm_code: *mut WasmCode = {
             let mut cache_scope = WasmWrapperCache_ImportWrapperCacheKey_ModificationScope::new(this);
             let _cache_scope = rt::guard(&raw mut cache_scope);
             if !wrapper_handle.to_bool() {
@@ -558,15 +557,15 @@ impl WasmWrapperCache_ImportWrapperCacheKey {
             {
                 rt::temp!(t_1, WasmCompilationResult);
                 WasmCompilationResult::ctor_WasmCompilationResult_ref(t_1.p(), result);
-                wasm_code = WasmWrapperCache_ImportWrapperCacheKey_ModificationScope::AddWrapper(
+                WasmWrapperCache_ImportWrapperCacheKey_ModificationScope::AddWrapper(
                     &raw mut cache_scope,
                     t_1.live(),
                     code_kind,
                     CanonicalSig::signature_hash(cache_key.sig),
                     shared_ptr_WasmWrapperHandle::__Cr_new_shared_ptr_WasmWrapperHandle_ref_f6071(wrapper_handle),
-                );
+                )
             }
-        }
+        };
         // To avoid lock order inversion, code printing must happen after the
         // end of the {cache_scope}.
         WasmCode::MaybePrint(wasm_code);
@@ -598,8 +597,7 @@ impl WasmWrapperCache_StackEntryWrapperCacheKey {
         mut wrapper_handle: shared_ptr_WasmWrapperHandle,
     ) -> shared_ptr_WasmWrapperHandle {
         let _wrapper_handle = rt::guard(&raw mut wrapper_handle);
-        let mut wasm_code = std::ptr::null_mut::<WasmCode>();
-        {
+        let wasm_code: *mut WasmCode = {
             let mut cache_scope = WasmWrapperCache_StackEntryWrapperCacheKey_ModificationScope::new(this);
             let _cache_scope = rt::guard(&raw mut cache_scope);
             if !wrapper_handle.to_bool() {
@@ -630,15 +628,15 @@ impl WasmWrapperCache_StackEntryWrapperCacheKey {
             {
                 rt::temp!(t_1, WasmCompilationResult);
                 WasmCompilationResult::ctor_WasmCompilationResult_ref(t_1.p(), result);
-                wasm_code = WasmWrapperCache_StackEntryWrapperCacheKey_ModificationScope::AddWrapper(
+                WasmWrapperCache_StackEntryWrapperCacheKey_ModificationScope::AddWrapper(
                     &raw mut cache_scope,
                     t_1.live(),
                     code_kind,
                     CanonicalSig::signature_hash(cache_key.sig),
                     shared_ptr_WasmWrapperHandle::__Cr_new_shared_ptr_WasmWrapperHandle_ref_f6071(wrapper_handle),
-                );
+                )
             }
-        }
+        };
         // To avoid lock order inversion, code printing must happen after the
         // end of the {cache_scope}.
         WasmCode::MaybePrint(wasm_code);

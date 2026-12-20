@@ -656,41 +656,39 @@ impl RegExpPatternBuilder {
                 );
             }
             2 => {
-                {
-                    let mut t_1 = rt::room!([*const i8; 4]);
-                    let mut t_2 = rt::room!([*const i8; 3]);
-                    string::op_add_assign_i8_ptr(
-                        out,
-                        if (*this).unicode_ {
-                            Random::Pick_const_i8_ptr_initializer_list_const_i8_ptr(
-                                (*this).r_,
-                                initializer_list_const_i8_ptr {
-                                    __begin_: {
-                                        t_1 = [
-                                            c"\\u{1F600}".as_ptr(),
-                                            c"\\u0041".as_ptr(),
-                                            c"\\x7f".as_ptr(),
-                                            c"\\cJ".as_ptr(),
-                                        ];
-                                        &raw const t_1
-                                    } as *const *const i8,
-                                    __size_: 4,
-                                },
-                            )
-                        } else {
-                            Random::Pick_const_i8_ptr_initializer_list_const_i8_ptr(
-                                (*this).r_,
-                                initializer_list_const_i8_ptr {
-                                    __begin_: {
-                                        t_2 = [c"\\u0041".as_ptr(), c"\\x7f".as_ptr(), c"\\cJ".as_ptr()];
-                                        &raw const t_2
-                                    } as *const *const i8,
-                                    __size_: 3,
-                                },
-                            )
-                        },
-                    )
-                };
+                let mut t_1 = rt::room!([*const i8; 4]);
+                let mut t_2 = rt::room!([*const i8; 3]);
+                string::op_add_assign_i8_ptr(
+                    out,
+                    if (*this).unicode_ {
+                        Random::Pick_const_i8_ptr_initializer_list_const_i8_ptr(
+                            (*this).r_,
+                            initializer_list_const_i8_ptr {
+                                __begin_: {
+                                    t_1 = [
+                                        c"\\u{1F600}".as_ptr(),
+                                        c"\\u0041".as_ptr(),
+                                        c"\\x7f".as_ptr(),
+                                        c"\\cJ".as_ptr(),
+                                    ];
+                                    &raw const t_1
+                                } as *const *const i8,
+                                __size_: 4,
+                            },
+                        )
+                    } else {
+                        Random::Pick_const_i8_ptr_initializer_list_const_i8_ptr(
+                            (*this).r_,
+                            initializer_list_const_i8_ptr {
+                                __begin_: {
+                                    t_2 = [c"\\u0041".as_ptr(), c"\\x7f".as_ptr(), c"\\cJ".as_ptr()];
+                                    &raw const t_2
+                                } as *const *const i8,
+                                __size_: 3,
+                            },
+                        )
+                    },
+                );
             }
             _ => {
                 if (*this).unicode_ {
@@ -800,8 +798,8 @@ impl RegExpPatternBuilder {
                         },
                         c">".as_ptr(),
                     );
-                    string::op_add_assign_string_ref(out, t_1.live())
-                };
+                    string::op_add_assign_string_ref(out, t_1.live());
+                }
             }
         }
         Self::Disjunction(this, depth.wrapping_add(1), out);
@@ -829,8 +827,8 @@ impl RegExpPatternBuilder {
                     },
                     c">".as_ptr(),
                 );
-                string::op_add_assign_string_ref(out, t_1.live())
-            };
+                string::op_add_assign_string_ref(out, t_1.live());
+            }
         } else if (*this).groups_ > 0 {
             // In a group, so that a following digit does not extend the number.
             {
@@ -851,8 +849,8 @@ impl RegExpPatternBuilder {
                     },
                     c")".as_ptr(),
                 );
-                string::op_add_assign_string_ref(out, t_4.live())
-            };
+                string::op_add_assign_string_ref(out, t_4.live());
+            }
         } else {
             Self::Atom(this, out);
         }
@@ -1600,7 +1598,7 @@ impl CodeGen {
                 // A literal key: `{1: v}`, `{"a b": v}`, `{10n: v}`. These are not
                 // computed keys: the parser canonicalizes them while building the
                 // literal's boilerplate, a path identifier keys never take.
-                let mut literal_key: *mut Expression = std::ptr::null_mut::<Expression>();
+                let literal_key: *mut Expression;
                 match Random::Index(r, 3) {
                     0 => {
                         // A numeric key is a plain literal: no sign allowed.
@@ -2059,8 +2057,8 @@ impl CodeGen {
             {
                 rt::temp!(t_1, vector_JsType);
                 Self::ParameterTypes(t_1.p(), this, count);
-                vector_JsType::__Cr_op_assign_vector_JsType_ref_251ae(&raw mut param_types, t_1.live())
-            };
+                vector_JsType::__Cr_op_assign_vector_JsType_ref_251ae(&raw mut param_types, t_1.live());
+            }
             vector_JsType::__Cr_op_assign_vector_JsType_ref_babfe(types, &raw const param_types);
         } else {
             vector_JsType::assign(&raw mut param_types, count.max(0) as usize, &js_type::kUnknown);
@@ -2194,8 +2192,8 @@ impl CodeGen {
                     nested,
                     1i32.wrapping_add(Random::SmallCount(r, Tunable::AsInt(kFunctionMaxExtraStatements.p()), 0.5)),
                 );
-                vector_Statement_ptr::op_assign(&raw mut body, t_1.live())
-            };
+                vector_Statement_ptr::op_assign(&raw mut body, t_1.live());
+            }
         }
         if arrow && vector_Statement_ptr::empty(&raw const body) && !strict && Random::Coin(r) {
             let fn_ = ArrowExpr(
@@ -3061,8 +3059,8 @@ impl CodeGen {
             {
                 rt::temp!(t_2, vector_const_BuiltinGlobal_ptr);
                 Environment::ConstructorsOf(t_2.p(), Self::env(this), type_);
-                vector_const_BuiltinGlobal_ptr::op_assign(&raw mut candidates, t_2.live())
-            };
+                vector_const_BuiltinGlobal_ptr::op_assign(&raw mut candidates, t_2.live());
+            }
         }
         if vector_const_BuiltinGlobal_ptr::empty(&raw const candidates) {
             if type_ == js_type::kUnknown || type_ == js_type::kObject || type_ == js_type::kClass {

@@ -567,8 +567,7 @@ pub unsafe fn ResolveBoundJSFastApiFunction(
     callable: DirectHandle_JSReceiver,
 ) -> bool {
     let isolate = Isolate::Current();
-    let mut target = DirectHandle_JSFunction::new();
-    if IsJSBoundFunction_Tagged_HeapObject(callable.op_deref().base) {
+    let target: DirectHandle_JSFunction = if IsJSBoundFunction_Tagged_HeapObject(callable.op_deref().base) {
         let bound_target = Cast_JSBoundFunction_be18(callable, SourceLocation::CurrentIfDebug());
         // Nested bound functions and arguments not supported yet.
         if *SafeHeapObjectSize::base_value_a903e(&mut FixedArrayBase::ulength(
@@ -593,12 +592,12 @@ pub unsafe fn ResolveBoundJSFastApiFunction(
         if !IsJSFunction_Tagged_HeapObject(bound_target_function.op_deref().base) {
             return false;
         }
-        target = Cast_JSFunction_d281(bound_target_function, SourceLocation::CurrentIfDebug());
+        Cast_JSFunction_d281(bound_target_function, SourceLocation::CurrentIfDebug())
     } else if IsJSFunction_Tagged_HeapObject(callable.op_deref().base) {
-        target = Cast_JSFunction_d281(callable, SourceLocation::CurrentIfDebug());
+        Cast_JSFunction_d281(callable, SourceLocation::CurrentIfDebug())
     } else {
         return false;
-    }
+    };
     let shared = JSFunction::shared(target.op_arrow().op_arrow().op_arrow());
     if !SharedFunctionInfo::IsApiFunction(shared.op_arrow()) {
         return false;
@@ -2343,7 +2342,6 @@ impl InstanceBuilder {
                 &raw const (*(*this).module_).memories,
                 (*segment).memory_index as usize,
             );
-            let mut dest_offset: usize = 0;
             let result = EvaluateConstantExpression(
                 &raw mut (*this).init_expr_zone_,
                 (*segment).dest_addr,
@@ -2355,12 +2353,12 @@ impl InstanceBuilder {
             if MaybeMarkError(result, (*this).thrower_) {
                 return;
             }
-            if WasmMemory::is_memory64(dst_memory) {
+            let dest_offset: usize = if WasmMemory::is_memory64(dst_memory) {
                 let dest_offset_64 = WasmValue::to_u64(&to_value(result));
-                dest_offset = dest_offset_64.min(usize::MAX);
+                dest_offset_64.min(usize::MAX)
             } else {
-                dest_offset = WasmValue::to_u32(&to_value(result)) as usize;
-            }
+                WasmValue::to_u32(&to_value(result)) as usize
+            };
             let memory_size = WasmTrustedInstanceData::memory_size(
                 (*this).trusted_data_.op_arrow().op_arrow().op_arrow(),
                 (*segment).memory_index,
@@ -3929,8 +3927,7 @@ impl InstanceBuilder {
                         }
                     }
                     let mut buffer = Tagged_Union_ByteArray_FixedArray::new();
-                    let mut offset: u32 = 0;
-                    if (*global).mutability && (*global).imported {
+                    let mut offset: u32 = if (*global).mutability && (*global).imported {
                         buffer = Cast_45a6(
                             TaggedArrayBase_FixedArray_Object::get(
                                 WasmTrustedInstanceData::imported_mutable_globals_buffers(
@@ -3941,13 +3938,13 @@ impl InstanceBuilder {
                             ),
                             SourceLocation::CurrentIfDebug(),
                         );
-                        offset = FixedUInt32Array::get(
+                        FixedUInt32Array::get(
                             WasmTrustedInstanceData::imported_mutable_globals_offsets(
                                 (*this).trusted_data_.op_arrow().op_arrow().op_arrow(),
                             )
                             .op_arrow(),
                             (*global).mutable_imported_global_index,
-                        );
+                        )
                     } else if (*global).type_.base.is_ref() {
                         Tagged_Union_ByteArray_FixedArray::op_assign_FixedArray(
                             &raw mut buffer,
@@ -3955,9 +3952,7 @@ impl InstanceBuilder {
                                 (*this).trusted_data_.op_arrow().op_arrow().op_arrow(),
                             ),
                         );
-                        offset =
-                            TaggedArrayBase_FixedArray_Object::OffsetOfElementAt(*(*global).index_in_buffer() as i32)
-                                as u32;
+                        TaggedArrayBase_FixedArray_Object::OffsetOfElementAt(*(*global).index_in_buffer() as i32) as u32
                     } else {
                         Tagged_Union_ByteArray_FixedArray::op_assign_ByteArray(
                             &raw mut buffer,
@@ -3965,9 +3960,8 @@ impl InstanceBuilder {
                                 (*this).trusted_data_.op_arrow().op_arrow().op_arrow(),
                             ),
                         );
-                        offset = PrimitiveArrayBase_ByteArray_u8::OffsetOfElementAt(*(*global).index_in_buffer() as i32)
-                            as u32;
-                    }
+                        PrimitiveArrayBase_ByteArray_u8::OffsetOfElementAt(*(*global).index_in_buffer() as i32) as u32
+                    };
                     // Note: For mutable imported globals we store the offset adjusted for
                     // `kHeapObjectTag` (so it's an offset from the tagged address). This
                     // avoids having to subtract that on every access, making generated code
@@ -4146,7 +4140,7 @@ impl InstanceBuilder {
                 if !(*table).initial_value.is_set() {
                     break 'next;
                 }
-                let table_object = DirectHandle_WasmTableObject::new_Tagged_WasmTableObject(
+                let table_object = DirectHandle_WasmTableObject::new(
                     Cast_WasmTableObject_Object_Tagged(
                         TaggedArrayBase_FixedArray_Object::get(
                             WasmTrustedInstanceData::tables((*this).trusted_data_.op_arrow().op_arrow().op_arrow())
@@ -4323,8 +4317,7 @@ pub unsafe fn ConsumeElementSegmentEntry(
         Decoder::end(decoder),
     );
     let mut detected = WasmDetectedFeatures::new();
-    let mut result = variant_WasmValue_MessageTemplate::new_WasmValue_0();
-    {
+    let result: variant_WasmValue_MessageTemplate = {
         // We need a scope for the decoder because its destructor resets some Zone
         // elements, which has to be done before we reset the Zone afterwards.
         // We use FullValidationTag so we do not have to create another template
@@ -4351,16 +4344,16 @@ pub unsafe fn ConsumeElementSegmentEntry(
         );
         {
             let mut t_4 = rt::room!(WasmValue);
-            result = if ConstantExpressionInterface::has_error(WasmFullDecoder_a2bc::interface(full_decoder)) {
+            if ConstantExpressionInterface::has_error(WasmFullDecoder_a2bc::interface(full_decoder)) {
                 variant_WasmValue_MessageTemplate::new_MessageTemplate_c7e9(ConstantExpressionInterface::error(
                     WasmFullDecoder_a2bc::interface(full_decoder),
                 ))
             } else {
                 t_4 = ConstantExpressionInterface::computed_value(WasmFullDecoder_a2bc::interface(full_decoder));
                 variant_WasmValue_MessageTemplate::new_WasmValue_0_0_0_WasmValue_0_0(&raw mut t_4)
-            };
+            }
         }
-    }
+    };
     Zone::Reset(zone);
     result
 }
@@ -4497,7 +4490,6 @@ impl InstanceBuilder {
                 let table_index = (*elem_segment).table_index;
                 let table =
                     vector_WasmTable::op_index_const(&raw const (*(*this).module_).tables, table_index as usize);
-                let mut dest_offset: usize = 0;
                 let result = EvaluateConstantExpression(
                     &raw mut (*this).init_expr_zone_,
                     (*elem_segment).offset,
@@ -4509,14 +4501,14 @@ impl InstanceBuilder {
                 if MaybeMarkError(result, (*this).thrower_) {
                     return;
                 }
-                if WasmTable::is_table64(table) {
+                let dest_offset: usize = if WasmTable::is_table64(table) {
                     let dest_offset_64 = WasmValue::to_u64(&to_value(result));
-                    dest_offset = dest_offset_64.min(usize::MAX);
+                    dest_offset_64.min(usize::MAX)
                 } else {
-                    dest_offset = WasmValue::to_u32(&to_value(result)) as usize;
-                }
+                    WasmValue::to_u32(&to_value(result)) as usize
+                };
                 let count = (*elem_segment).element_count as usize;
-                let table_object = DirectHandle_WasmTableObject::new_Tagged_WasmTableObject(
+                let table_object = DirectHandle_WasmTableObject::new(
                     Cast_WasmTableObject_Object_Tagged(
                         TaggedArrayBase_FixedArray_Object::get(
                             WasmTrustedInstanceData::tables((*this).trusted_data_.op_arrow().op_arrow().op_arrow())

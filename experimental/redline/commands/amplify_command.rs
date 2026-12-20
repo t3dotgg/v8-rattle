@@ -116,8 +116,8 @@ pub unsafe fn RunAmplify(flags: *const Flags) -> i32 {
         {
             rt::temp!(t_2, string);
             string::ctor_string_view_0(t_2.p(), DefaultPrelude(), rt::zeroed!(allocator_i8));
-            string::__Cr_op_assign_string_ref_7549b(prelude, t_2.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(prelude, t_2.live());
+        }
     } else if !op_eq_i8_char_traits_i8_allocator_i8(prelude_flag, c"none".as_ptr())
         && !ReadFileToString(prelude_flag, prelude, error)
     {
@@ -181,8 +181,8 @@ pub unsafe fn RunAmplify(flags: *const Flags) -> i32 {
                 string::ctor_0(t_7.p(), rt::EMPTY.as_ptr(), rt::zeroed!(allocator_i8));
                 t_7.live()
             });
-            string::__Cr_op_assign_string_ref_7549b(&raw mut (*request).script_path, t_6.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(&raw mut (*request).script_path, t_6.live());
+        }
     } else {
         let mut tmpl: [i8; 31] = const { rt::chars(b"/tmp/redline_amplify_XXXXXX.js") };
         let fd = mkstemps(&raw mut tmpl as *mut i8, 3);
@@ -260,8 +260,8 @@ pub unsafe fn RunAmplify(flags: *const Flags) -> i32 {
         {
             rt::temp!(t_13, string);
             ReportStderr(t_13.p(), report);
-            string::__Cr_op_assign_string_ref_7549b(&raw mut (*request).stderr_text, t_13.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(&raw mut (*request).stderr_text, t_13.live());
+        }
         {
             rt::temp!(t_16, string);
             rt::temp!(t_15, string);
@@ -294,8 +294,8 @@ pub unsafe fn RunAmplify(flags: *const Flags) -> i32 {
                 ) as i32,
                 &raw const (*request).stderr_text,
             );
-            CrashSignature::redline_op_assign_CrashSignature_ref_144c6(&raw mut (*request).signature, t_14.live())
-        };
+            CrashSignature::redline_op_assign_CrashSignature_ref_144c6(&raw mut (*request).signature, t_14.live());
+        }
         rt::local!(recorded, string);
         {
             rt::temp!(t_19, string);
@@ -335,8 +335,8 @@ pub unsafe fn RunAmplify(flags: *const Flags) -> i32 {
         {
             rt::temp!(t_21, CrashSignature);
             CrashSignature::FromOutput(t_21.p(), (*first).signal, (*first).exit_code, &raw const (*first).stderr_text);
-            CrashSignature::redline_op_assign_CrashSignature_ref_144c6(&raw mut (*request).signature, t_21.live())
-        };
+            CrashSignature::redline_op_assign_CrashSignature_ref_144c6(&raw mut (*request).signature, t_21.live());
+        }
         string::__Cr_op_assign_string_ref_d0e05(&raw mut (*request).stderr_text, &raw const (*first).stderr_text);
     }
     rt::printf(
@@ -381,8 +381,8 @@ pub unsafe fn RunAmplify(flags: *const Flags) -> i32 {
                     });
                     t_25.live()
                 })),
-            )
-        };
+            );
+        }
     }
     if (*result).amplified { kExitOk } else { kExitFailure }
 }

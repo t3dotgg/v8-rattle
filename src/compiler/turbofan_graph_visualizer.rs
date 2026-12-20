@@ -61,14 +61,14 @@ use crate::src::compiler::turbofan_types::Type;
 use crate::src::copies::lib::__algorithm::replace::replace___wrap_iter_i8_ptr_i8;
 use crate::src::copies::lib::__optional::optional::{__Cr_optional_Type_d4014, optional_ModuleWireBytes};
 use crate::src::copies::lib::__ostream::basic_ostream::endl_i8_char_traits_i8;
-use crate::src::copies::lib::__utility::pair::{get_0_efdf, get_1_267a};
+use crate::src::copies::lib::__utility::pair::get_1_267a;
 use crate::src::copies::lib::__vector::vector::{
     vector_Handle_SharedFunctionInfo, vector_InlinedFunctionHolder, vector_WasmFunction, vector_i32, vector_u32,
 };
 use crate::src::copies::lib::array::array_i8_256;
 use crate::src::copies::lib::fstream::ofstream_vtable;
 use crate::src::copies::lib::stack::stack_Node_ptr_ZoneDeque_Node_ptr;
-use crate::src::copies::lib::unordered_map::{__hash_map_iterator_bed7, unordered_map_i32_usize};
+use crate::src::copies::lib::unordered_map::unordered_map_i32_usize;
 use crate::src::execution::isolate::Isolate;
 use crate::src::flags::flags::{FlagValues, v8_flags};
 use crate::src::handles::handles::{
@@ -236,8 +236,8 @@ pub unsafe fn JsonPrintBytecodeSource(
                 c"\\n".as_ptr(),
                 match_default,
             );
-            op_shl_i8_char_traits_i8_allocator_i8(os, t_1.live())
-        };
+            op_shl_i8_char_traits_i8_allocator_i8(os, t_1.live());
+        }
     }
     op_shl_char_traits_i8_i8_ptr(os, c"\"}".as_ptr());
 }
@@ -288,8 +288,8 @@ pub unsafe fn JsonPrintFunctionSource(
             {
                 rt::temp!(t_1, JSONEscaped);
                 JSONEscaped::ctor_ostringstream_ref(t_1.p(), escaped_name);
-                crate::src::base::string_format::op_shl(os, t_1.live())
-            };
+                crate::src::base::string_format::op_shl(os, t_1.live());
+            }
         }
         op_shl_char_traits_i8_i8_ptr(os, c"\"".as_ptr());
         start = SharedFunctionInfo::StartPosition(shared.op_arrow().op_arrow().op_arrow());
@@ -341,8 +341,8 @@ pub unsafe fn JsonPrintFunctionSource(
             {
                 rt::temp!(t_2, JSONEscaped);
                 JSONEscaped::ctor_ostringstream_ref(t_2.p(), str_);
-                crate::src::base::string_format::op_shl(os, t_2.live())
-            };
+                crate::src::base::string_format::op_shl(os, t_2.live());
+            }
         }
         op_shl_char_traits_i8_i8_ptr(os, c"\"".as_ptr());
     } else {
@@ -552,7 +552,6 @@ pub unsafe fn JsonPrintAllSourceWithPositionsWasm(
             &raw mut pos.inlinee_func_index,
             &mut vector_i32::size(&raw const sources),
         );
-        let unused_: *mut __hash_map_iterator_bed7 = get_0_efdf(&raw mut parts);
         let inserted: *mut bool = get_1_267a(&raw mut parts);
         if *inserted {
             // The function wasn't inlined yet. Add a new entry to the sources.
@@ -611,8 +610,8 @@ pub unsafe fn JsonPrintAllSourceWithPositionsWasm(
             {
                 rt::temp!(t_1, JSONEscaped);
                 JSONEscaped::ctor_ostringstream_ref(t_1.p(), wasm_str);
-                op_shl_char_traits_i8_i8_ptr(crate::src::base::string_format::op_shl(os, t_1.live()), c"\"}".as_ptr())
-            };
+                op_shl_char_traits_i8_i8_ptr(crate::src::base::string_format::op_shl(os, t_1.live()), c"\"}".as_ptr());
+            }
         }
         i = i.wrapping_add(1);
     }
@@ -951,8 +950,8 @@ impl JSONGraphWriter {
                     },
                 ),
                 c"\"".as_ptr(),
-            )
-        };
+            );
+        }
         let opcode = Node::opcode(node);
         if IrOpcode::IsPhiOpcode(opcode) {
             op_shl_char_traits_i8_i8_ptr(
@@ -1068,8 +1067,8 @@ impl JSONGraphWriter {
                         },
                     ),
                     c"\"".as_ptr(),
-                )
-            };
+                );
+            }
         }
         op_shl_char_traits_i8_i8_ptr((*this).os_, c"}".as_ptr());
     }
@@ -1094,20 +1093,19 @@ impl JSONGraphWriter {
         } else {
             op_shl_char_traits_i8_i8_ptr((*this).os_, c",\n".as_ptr());
         }
-        let mut edge_type: *const i8 = std::ptr::null::<i8>();
-        if index < NodeProperties::FirstValueIndex(from) {
-            edge_type = c"unknown".as_ptr();
+        let edge_type: *const i8 = if index < NodeProperties::FirstValueIndex(from) {
+            c"unknown".as_ptr()
         } else if index < NodeProperties::FirstContextIndex(from) {
-            edge_type = c"value".as_ptr();
+            c"value".as_ptr()
         } else if index < NodeProperties::FirstFrameStateIndex(from) {
-            edge_type = c"context".as_ptr();
+            c"context".as_ptr()
         } else if index < NodeProperties::FirstEffectIndex(from) {
-            edge_type = c"frame-state".as_ptr();
+            c"frame-state".as_ptr()
         } else if index < NodeProperties::FirstControlIndex(from) {
-            edge_type = c"effect".as_ptr();
+            c"effect".as_ptr()
         } else {
-            edge_type = c"control".as_ptr();
-        }
+            c"control".as_ptr()
+        };
         op_shl_char_traits_i8_i8_ptr(
             op_shl_char_traits_i8_i8_ptr(
                 op_shl_char_traits_i8_i8_ptr(

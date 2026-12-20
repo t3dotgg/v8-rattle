@@ -526,10 +526,9 @@ pub unsafe fn SubclassMembers(ret: *mut vector_Node_ptr, ctx: *mut GenContext, c
 pub unsafe fn GenImitation(ctx: *mut GenContext, cg: *mut CodeGen, out: *mut vector_Statement_ptr) -> bool {
     let r: *mut Random = GenContext::rng(ctx);
     let t = T(ctx);
-    let mut orig = string_view::__Cr_new_41bb1();
     let id = CodeGen::Variable(cg, js_type::kUnknown);
-    if !id.is_null() {
-        orig = (*id).name;
+    let orig: string_view = if !id.is_null() {
+        (*id).name
     } else {
         // Missing data is normal: imitate a new value.
         let value = CodeGen::Value(cg, js_type::kUnknown, 0);
@@ -542,8 +541,8 @@ pub unsafe fn GenImitation(ctx: *mut GenContext, cg: *mut CodeGen, out: *mut vec
                 string_view { __data_: c"v".as_ptr(), __size_: 1 },
             ),
         );
-        orig = LastDeclared(ctx);
-    }
+        LastDeclared(ctx)
+    };
     let type_ = TypeOf(ctx, orig);
     match KindOf(type_, r) {
         imitation_kind::kPrimitive => {
@@ -612,14 +611,13 @@ pub unsafe fn GenImitation(ctx: *mut GenContext, cg: *mut CodeGen, out: *mut vec
                 rt::local!(members, vector_Node_ptr);
                 SubclassMembers(members, ctx, cg);
                 let _members = rt::guard(members);
-                let mut cls: *mut Expression = std::ptr::null_mut::<Expression>();
-                if Random::Chance(r, Tunable::call(kImitationClassExpressionChance.p())) {
-                    cls = Class(
+                let cls: *mut Expression = if Random::Chance(r, Tunable::call(kImitationClassExpressionChance.p())) {
+                    Class(
                         t,
                         string_view { __data_: rt::EMPTY.as_ptr(), __size_: 0 },
                         super_class,
                         &mut rt::scoped(vector_Node_ptr::new_vector_Node_ptr_ref(members)).0,
-                    ) as *mut Expression;
+                    ) as *mut Expression
                 } else {
                     let name = Builder::FreshName((*ctx).builder, string_view { __data_: c"C".as_ptr(), __size_: 1 });
                     rt::local!(guarded, vector_Statement_ptr);
@@ -662,8 +660,8 @@ pub unsafe fn GenImitation(ctx: *mut GenContext, cg: *mut CodeGen, out: *mut vec
                         ) as *mut Statement,
                     );
                     GenContext::Declare(ctx, holder, js_type::kClass, false);
-                    cls = Id(t, holder) as *mut Expression;
-                }
+                    Id(t, holder) as *mut Expression
+                };
                 {
                     rt::temp!(t_4, vector_Expression_ptr);
                     CodeGen::DeclareMaybeGuarded(
@@ -717,11 +715,9 @@ pub unsafe fn GenImitation(ctx: *mut GenContext, cg: *mut CodeGen, out: *mut vec
         // Use the imitation where the original fits: a conversion, a property
         // load, a comparison or a call.
         let w = Id(t, LastDeclared(ctx)) as *mut Expression;
-        let mut use_: *mut Expression = std::ptr::null_mut::<Expression>();
-        match Random::Index(r, 4) {
+        let use_: *mut Expression = match Random::Index(r, 4) {
             0 => {
-                use_ = Binary(t, CodeGen::RandomArithmeticOp(r), w, CodeGen::Value(cg, js_type::kNumber, 1))
-                    as *mut Expression;
+                Binary(t, CodeGen::RandomArithmeticOp(r), w, CodeGen::Value(cg, js_type::kNumber, 1)) as *mut Expression
             }
             1 => {
                 let mut t_7 = rt::room!([string_view; 2]);
@@ -741,7 +737,7 @@ pub unsafe fn GenImitation(ctx: *mut GenContext, cg: *mut CodeGen, out: *mut vec
                         __size_: 2,
                     },
                 );
-                use_ = Template(t, t_5.live(), {
+                Template(t, t_5.live(), {
                     vector_Expression_ptr::ctor_initializer_list_Expression_ptr(
                         t_6.p(),
                         initializer_list_Expression_ptr {
@@ -753,15 +749,11 @@ pub unsafe fn GenImitation(ctx: *mut GenContext, cg: *mut CodeGen, out: *mut vec
                         },
                     );
                     t_6.live()
-                }) as *mut Expression;
+                }) as *mut Expression
             }
-            2 => {
-                use_ = CodeGen::Property(cg, w);
-            }
-            _ => {
-                use_ = Binary(t, CodeGen::RandomComparisonOp(r), w, Id(t, orig) as *mut Expression) as *mut Expression;
-            }
-        }
+            2 => CodeGen::Property(cg, w),
+            _ => Binary(t, CodeGen::RandomComparisonOp(r), w, Id(t, orig) as *mut Expression) as *mut Expression,
+        };
         CodeGen::DeclareMaybeGuarded(
             cg,
             out,
@@ -912,8 +904,7 @@ pub unsafe fn GenLiteralFactory(ctx: *mut GenContext, cg: *mut CodeGen, out: *mu
     let value = GenLiteralFactory_Lambda { params: &raw mut params, r, t: &raw mut t, inner: &raw mut inner };
     let fields: i32 =
         1i32.wrapping_add(Random::SmallCount(r, Tunable::AsInt(kLiteralFactoryMaxFields.p()).wrapping_sub(1), 0.5));
-    let mut literal: *mut Expression = std::ptr::null_mut::<Expression>();
-    if Random::Chance(r, Tunable::call(kLiteralFactoryArrayChance.p())) {
+    let literal: *mut Expression = if Random::Chance(r, Tunable::call(kLiteralFactoryArrayChance.p())) {
         let mut elements = vector_Expression_ptr::new();
         let _elements = rt::guard(&raw mut elements);
         for _ in 0..fields {
@@ -922,8 +913,8 @@ pub unsafe fn GenLiteralFactory(ctx: *mut GenContext, cg: *mut CodeGen, out: *mu
                 &mut GenLiteralFactory_Lambda::call(&raw const value),
             );
         }
-        literal = Array(t, &mut rt::scoped(vector_Expression_ptr::new_vector_Expression_ptr_ref(&raw mut elements)).0)
-            as *mut Expression;
+        Array(t, &mut rt::scoped(vector_Expression_ptr::new_vector_Expression_ptr_ref(&raw mut elements)).0)
+            as *mut Expression
     } else {
         let mut properties = vector_Node_ptr::new();
         let _properties = rt::guard(&raw mut properties);
@@ -947,9 +938,8 @@ pub unsafe fn GenLiteralFactory(ctx: *mut GenContext, cg: *mut CodeGen, out: *mu
                 &mut (Prop(t, key, GenLiteralFactory_Lambda::call(&raw const value)) as *mut Node),
             );
         }
-        literal = Object(t, &mut rt::scoped(vector_Node_ptr::new_vector_Node_ptr_ref(&raw mut properties)).0)
-            as *mut Expression;
-    }
+        Object(t, &mut rt::scoped(vector_Node_ptr::new_vector_Node_ptr_ref(&raw mut properties)).0) as *mut Expression
+    };
     vector_Statement_ptr::__Cr_push_back_Statement_ptr_ref_2c45e(body, &mut (Return(t, literal) as *mut Statement));
     {
         rt::temp!(t_1, vector_string_view);
@@ -970,8 +960,8 @@ pub unsafe fn GenLiteralFactory(ctx: *mut GenContext, cg: *mut CodeGen, out: *mu
                 false,
                 false,
             ) as *mut Statement,
-        )
-    };
+        );
+    }
     GenContext::Declare(ctx, name, js_type::kFunction, false);
     // The calls: a loop whose counter and the visible values are the
     // arguments.
@@ -1002,7 +992,7 @@ pub unsafe fn GenLiteralFactory(ctx: *mut GenContext, cg: *mut CodeGen, out: *mu
         Id(t, name) as *mut Expression,
         &mut rt::scoped(vector_Expression_ptr::new_vector_Expression_ptr_ref(&raw mut args)).0,
     ) as *mut Expression;
-    let mut loop_body: *mut Statement = std::ptr::null_mut::<Statement>();
+    let loop_body: *mut Statement;
     if Random::Chance(r, Tunable::call(kLiteralFactoryCollectChance.p())) {
         let results = Builder::FreshName((*ctx).builder, string_view { __data_: c"objs".as_ptr(), __size_: 4 });
         Push(
@@ -1062,8 +1052,8 @@ pub unsafe fn GenLiteralFactory(ctx: *mut GenContext, cg: *mut CodeGen, out: *mu
                     t_5.live()
                 }) as *mut Statement,
             ) as *mut Statement,
-        )
-    };
+        );
+    }
     true
 }
 
@@ -1489,8 +1479,8 @@ pub unsafe fn GenNumberChain(ctx: *mut GenContext, cg: *mut CodeGen, out: *mut v
                 false,
                 false,
             ) as *mut Statement,
-        )
-    };
+        );
+    }
     GenContext::Declare(ctx, fn_, js_type::kFunction, false);
     let call = GenNumberChain_Lambda_621 { params: &raw mut params, cg, r, ctx, t: &raw mut t, fn_: &raw mut fn_ };
     {
@@ -1514,8 +1504,8 @@ pub unsafe fn GenNumberChain(ctx: *mut GenContext, cg: *mut CodeGen, out: *mut v
                     t_3.live()
                 }) as *mut Expression,
             ),
-        )
-    };
+        );
+    }
     let mut i: i32 = 0;
     while i < Tunable::AsInt(kNumberChainWarmupCalls.p()) {
         Push(out, CodeGen::Stmt(cg, GenNumberChain_Lambda_621::call(&raw const call)));
@@ -1550,8 +1540,8 @@ pub unsafe fn GenNumberChain(ctx: *mut GenContext, cg: *mut CodeGen, out: *mut v
                     },
                 ) as *mut Expression,
             ),
-        )
-    };
+        );
+    }
     Push(
         out,
         CodeGen::Declare(
@@ -1867,8 +1857,8 @@ pub unsafe fn GenTryFinally(ctx: *mut GenContext, cg: *mut CodeGen, out: *mut ve
                 catch_ctx,
                 1i32.wrapping_add(Random::SmallCount(r, max_statements.wrapping_sub(1), 0.5)),
             );
-            vector_Statement_ptr::op_assign(&raw mut handler, t_4.live())
-        };
+            vector_Statement_ptr::op_assign(&raw mut handler, t_4.live());
+        }
     }
     Push(
         out,
@@ -2013,12 +2003,12 @@ pub unsafe fn GenComplexForLoop(ctx: *mut GenContext, cg: *mut CodeGen, out: *mu
     GenContext::Inner(inner, ctx, true, false);
     let _inner = rt::guard(inner);
     let mut init: *mut Node = std::ptr::null_mut::<Node>();
-    let mut test: *mut Expression = std::ptr::null_mut::<Expression>();
     let mut update: *mut Expression = std::ptr::null_mut::<Expression>();
     let mut prologue = vector_Statement_ptr::new();
     let _prologue = rt::guard(&raw mut prologue);
     let mut epilogue = vector_Statement_ptr::new();
     let _epilogue = rt::guard(&raw mut epilogue);
+    let mut test: *mut Expression;
     if Random::Chance(r, Tunable::call(kComplexForLoopNoVariableChance.p())) {
         // A counter before the loop, and `n--` as the test or the update.
         let counter = Builder::FreshName((*ctx).builder, string_view { __data_: c"n".as_ptr(), __size_: 1 });
@@ -2589,8 +2579,8 @@ pub unsafe fn GenLabeledLoops(ctx: *mut GenContext, cg: *mut CodeGen, out: *mut 
                 } else {
                     labeled
                 },
-            )
-        };
+            );
+        }
         return true;
     }
     // Nested labeled loops. The innermost loop has `break` and `continue`
@@ -3085,123 +3075,123 @@ pub unsafe fn HookUse(
     let r: *mut Random = GenContext::rng(ctx);
     let t = T(ctx);
     let o = Id(t, receiver) as *mut Expression;
-    let mut use_: *mut Expression = std::ptr::null_mut::<Expression>();
-    if op_eq_i8_char_traits_i8_1(name, string_view { __data_: c"iterator".as_ptr(), __size_: 8 }) {
-        {
-            let mut t_3 = rt::room!([*mut Expression; 1]);
-            rt::temp!(t_1, vector_Expression_ptr);
-            let mut t_4 = rt::room!([*mut Expression; 1]);
-            rt::temp!(t_2, vector_Expression_ptr);
-            use_ = if Random::Coin(r) {
-                vector_Expression_ptr::ctor_initializer_list_Expression_ptr(
-                    t_1.p(),
-                    initializer_list_Expression_ptr {
-                        __begin_: {
-                            t_3 = [Spread(t, o) as *mut Expression];
-                            &raw const t_3
-                        } as *const *mut Expression,
-                        __size_: 1,
-                    },
-                );
-                Array(t, t_1.live()) as *mut Expression
-            } else {
-                CallMethod(
-                    t,
-                    Id(t, string_view { __data_: c"Array".as_ptr(), __size_: 5 }) as *mut Expression,
-                    string_view { __data_: c"from".as_ptr(), __size_: 4 },
-                    {
-                        vector_Expression_ptr::ctor_initializer_list_Expression_ptr(
-                            t_2.p(),
-                            initializer_list_Expression_ptr {
-                                __begin_: {
-                                    t_4 = [o];
-                                    &raw const t_4
-                                } as *const *mut Expression,
-                                __size_: 1,
-                            },
-                        );
-                        t_2.live()
-                    },
-                ) as *mut Expression
-            };
-        }
-    } else if op_eq_i8_char_traits_i8_1(name, string_view { __data_: c"asyncIterator".as_ptr(), __size_: 13 }) {
-        {
-            let mut t_6 = rt::room!([*mut Expression; 1]);
-            rt::temp!(t_5, vector_Expression_ptr);
-            use_ = CallMethod(
-                t,
-                Id(t, string_view { __data_: c"Array".as_ptr(), __size_: 5 }) as *mut Expression,
-                string_view { __data_: c"fromAsync".as_ptr(), __size_: 9 },
-                {
+    let use_: *mut Expression =
+        if op_eq_i8_char_traits_i8_1(name, string_view { __data_: c"iterator".as_ptr(), __size_: 8 }) {
+            {
+                let mut t_3 = rt::room!([*mut Expression; 1]);
+                rt::temp!(t_1, vector_Expression_ptr);
+                let mut t_4 = rt::room!([*mut Expression; 1]);
+                rt::temp!(t_2, vector_Expression_ptr);
+                if Random::Coin(r) {
                     vector_Expression_ptr::ctor_initializer_list_Expression_ptr(
-                        t_5.p(),
+                        t_1.p(),
                         initializer_list_Expression_ptr {
                             __begin_: {
-                                t_6 = [o];
-                                &raw const t_6
+                                t_3 = [Spread(t, o) as *mut Expression];
+                                &raw const t_3
                             } as *const *mut Expression,
                             __size_: 1,
                         },
                     );
-                    t_5.live()
-                },
-            ) as *mut Expression;
-        }
-    } else if op_eq_i8_char_traits_i8_1(name, string_view { __data_: c"match".as_ptr(), __size_: 5 })
-        || op_eq_i8_char_traits_i8_1(name, string_view { __data_: c"matchAll".as_ptr(), __size_: 8 })
-        || op_eq_i8_char_traits_i8_1(name, string_view { __data_: c"replace".as_ptr(), __size_: 7 })
-        || op_eq_i8_char_traits_i8_1(name, string_view { __data_: c"search".as_ptr(), __size_: 6 })
-        || op_eq_i8_char_traits_i8_1(name, string_view { __data_: c"split".as_ptr(), __size_: 5 })
-    {
-        rt::local!(args, vector_Expression_ptr);
-        vector_Expression_ptr::ctor_initializer_list_Expression_ptr(
-            args,
-            initializer_list_Expression_ptr {
-                __begin_: &[o] as *const [*mut Expression; 1] as *const *mut Expression,
-                __size_: 1,
-            },
-        );
-        let _args = rt::guard(args);
-        if op_eq_i8_char_traits_i8_1(name, string_view { __data_: c"replace".as_ptr(), __size_: 7 }) {
-            vector_Expression_ptr::__Cr_push_back_Expression_ptr_ref_1345f(args, &mut CodeGen::String_(cg));
-        }
-        let method: *const i8 =
-            if op_eq_i8_char_traits_i8_1(name, string_view { __data_: c"match".as_ptr(), __size_: 5 })
-                && Random::Coin(r)
+                    Array(t, t_1.live()) as *mut Expression
+                } else {
+                    CallMethod(
+                        t,
+                        Id(t, string_view { __data_: c"Array".as_ptr(), __size_: 5 }) as *mut Expression,
+                        string_view { __data_: c"from".as_ptr(), __size_: 4 },
+                        {
+                            vector_Expression_ptr::ctor_initializer_list_Expression_ptr(
+                                t_2.p(),
+                                initializer_list_Expression_ptr {
+                                    __begin_: {
+                                        t_4 = [o];
+                                        &raw const t_4
+                                    } as *const *mut Expression,
+                                    __size_: 1,
+                                },
+                            );
+                            t_2.live()
+                        },
+                    ) as *mut Expression
+                }
+            }
+        } else if op_eq_i8_char_traits_i8_1(name, string_view { __data_: c"asyncIterator".as_ptr(), __size_: 13 }) {
             {
-                Random::Pick_const_i8_ptr_initializer_list_const_i8_ptr(
-                    r,
-                    initializer_list_const_i8_ptr {
-                        __begin_: &[c"startsWith".as_ptr(), c"includes".as_ptr(), c"endsWith".as_ptr()]
-                            as *const [*const i8; 3] as *const *const i8,
-                        __size_: 3,
+                let mut t_6 = rt::room!([*mut Expression; 1]);
+                rt::temp!(t_5, vector_Expression_ptr);
+                CallMethod(
+                    t,
+                    Id(t, string_view { __data_: c"Array".as_ptr(), __size_: 5 }) as *mut Expression,
+                    string_view { __data_: c"fromAsync".as_ptr(), __size_: 9 },
+                    {
+                        vector_Expression_ptr::ctor_initializer_list_Expression_ptr(
+                            t_5.p(),
+                            initializer_list_Expression_ptr {
+                                __begin_: {
+                                    t_6 = [o];
+                                    &raw const t_6
+                                } as *const *mut Expression,
+                                __size_: 1,
+                            },
+                        );
+                        t_5.live()
                     },
-                )
-            } else if op_eq_i8_char_traits_i8_1(name, string_view { __data_: c"match".as_ptr(), __size_: 5 }) {
-                c"match".as_ptr()
-            } else if op_eq_i8_char_traits_i8_1(name, string_view { __data_: c"matchAll".as_ptr(), __size_: 8 }) {
-                c"matchAll".as_ptr()
-            } else if op_eq_i8_char_traits_i8_1(name, string_view { __data_: c"replace".as_ptr(), __size_: 7 }) {
-                c"replace".as_ptr()
-            } else if op_eq_i8_char_traits_i8_1(name, string_view { __data_: c"search".as_ptr(), __size_: 6 }) {
-                c"search".as_ptr()
-            } else {
-                c"split".as_ptr()
-            };
-        use_ = CallMethod(
-            t,
-            CodeGen::String_(cg),
-            string_view::__Cr_new_i8_ptr_1bb49(method),
-            &mut rt::scoped(vector_Expression_ptr::new_vector_Expression_ptr_ref(args)).0,
-        ) as *mut Expression;
-    } else if op_eq_i8_char_traits_i8_1(name, string_view { __data_: c"hasInstance".as_ptr(), __size_: 11 }) {
-        use_ = Binary(t, binary_op::kInstanceof, CodeGen::Value(cg, js_type::kUnknown, 1), o) as *mut Expression;
-    } else if op_eq_i8_char_traits_i8_1(name, string_view { __data_: c"isConcatSpreadable".as_ptr(), __size_: 18 }) {
+                ) as *mut Expression
+            }
+        } else if op_eq_i8_char_traits_i8_1(name, string_view { __data_: c"match".as_ptr(), __size_: 5 })
+            || op_eq_i8_char_traits_i8_1(name, string_view { __data_: c"matchAll".as_ptr(), __size_: 8 })
+            || op_eq_i8_char_traits_i8_1(name, string_view { __data_: c"replace".as_ptr(), __size_: 7 })
+            || op_eq_i8_char_traits_i8_1(name, string_view { __data_: c"search".as_ptr(), __size_: 6 })
+            || op_eq_i8_char_traits_i8_1(name, string_view { __data_: c"split".as_ptr(), __size_: 5 })
         {
-            let mut t_8 = rt::room!([*mut Expression; 1]);
-            rt::temp!(t_7, vector_Expression_ptr);
-            use_ =
+            rt::local!(args, vector_Expression_ptr);
+            vector_Expression_ptr::ctor_initializer_list_Expression_ptr(
+                args,
+                initializer_list_Expression_ptr {
+                    __begin_: &[o] as *const [*mut Expression; 1] as *const *mut Expression,
+                    __size_: 1,
+                },
+            );
+            let _args = rt::guard(args);
+            if op_eq_i8_char_traits_i8_1(name, string_view { __data_: c"replace".as_ptr(), __size_: 7 }) {
+                vector_Expression_ptr::__Cr_push_back_Expression_ptr_ref_1345f(args, &mut CodeGen::String_(cg));
+            }
+            let method: *const i8 =
+                if op_eq_i8_char_traits_i8_1(name, string_view { __data_: c"match".as_ptr(), __size_: 5 })
+                    && Random::Coin(r)
+                {
+                    Random::Pick_const_i8_ptr_initializer_list_const_i8_ptr(
+                        r,
+                        initializer_list_const_i8_ptr {
+                            __begin_: &[c"startsWith".as_ptr(), c"includes".as_ptr(), c"endsWith".as_ptr()]
+                                as *const [*const i8; 3] as *const *const i8,
+                            __size_: 3,
+                        },
+                    )
+                } else if op_eq_i8_char_traits_i8_1(name, string_view { __data_: c"match".as_ptr(), __size_: 5 }) {
+                    c"match".as_ptr()
+                } else if op_eq_i8_char_traits_i8_1(name, string_view { __data_: c"matchAll".as_ptr(), __size_: 8 }) {
+                    c"matchAll".as_ptr()
+                } else if op_eq_i8_char_traits_i8_1(name, string_view { __data_: c"replace".as_ptr(), __size_: 7 }) {
+                    c"replace".as_ptr()
+                } else if op_eq_i8_char_traits_i8_1(name, string_view { __data_: c"search".as_ptr(), __size_: 6 }) {
+                    c"search".as_ptr()
+                } else {
+                    c"split".as_ptr()
+                };
+            CallMethod(
+                t,
+                CodeGen::String_(cg),
+                string_view::__Cr_new_i8_ptr_1bb49(method),
+                &mut rt::scoped(vector_Expression_ptr::new_vector_Expression_ptr_ref(args)).0,
+            ) as *mut Expression
+        } else if op_eq_i8_char_traits_i8_1(name, string_view { __data_: c"hasInstance".as_ptr(), __size_: 11 }) {
+            Binary(t, binary_op::kInstanceof, CodeGen::Value(cg, js_type::kUnknown, 1), o) as *mut Expression
+        } else if op_eq_i8_char_traits_i8_1(name, string_view { __data_: c"isConcatSpreadable".as_ptr(), __size_: 18 })
+        {
+            {
+                let mut t_8 = rt::room!([*mut Expression; 1]);
+                rt::temp!(t_7, vector_Expression_ptr);
                 CallMethod(t, CodeGen::ArrayLiteral(cg, 1), string_view { __data_: c"concat".as_ptr(), __size_: 6 }, {
                     vector_Expression_ptr::ctor_initializer_list_Expression_ptr(
                         t_7.p(),
@@ -3214,208 +3204,208 @@ pub unsafe fn HookUse(
                         },
                     );
                     t_7.live()
-                }) as *mut Expression;
-        }
-    } else if op_eq_i8_char_traits_i8_1(name, string_view { __data_: c"unscopables".as_ptr(), __size_: 11 }) {
-        if (*ctx).syntax.strict {
-            return std::ptr::null_mut::<Statement>();
-        }
-        let w = Tree::New_WithStatement(t, -1, -1);
-        (*w).object = o;
-        {
-            let mut t_10 = rt::room!([*mut Statement; 1]);
-            rt::temp!(t_9, vector_Statement_ptr);
-            vector_Statement_ptr::ctor_initializer_list_Statement_ptr(
-                t_9.p(),
-                initializer_list_Statement_ptr {
-                    __begin_: {
-                        t_10 = [CodeGen::Stmt(cg, Id(t, PlainName(cg)) as *mut Expression)];
-                        &raw const t_10
-                    } as *const *mut Statement,
-                    __size_: 1,
-                },
-            );
-            (*w).body = Block(t, t_9.live()) as *mut Statement;
-        }
-        return w as *mut Statement;
-    } else if op_eq_i8_char_traits_i8_1(name, string_view { __data_: c"species".as_ptr(), __size_: 7 }) {
-        use_ = CallMethod(
-            t,
-            o,
-            string_view::__Cr_new_i8_ptr_1bb49(Random::Pick_const_i8_ptr_initializer_list_const_i8_ptr(
-                r,
-                initializer_list_const_i8_ptr {
-                    __begin_: &[c"map".as_ptr(), c"filter".as_ptr(), c"slice".as_ptr(), c"concat".as_ptr()]
-                        as *const [*const i8; 4] as *const *const i8,
-                    __size_: 4,
-                },
-            )),
-            &mut rt::scoped(vector_Expression_ptr::new()).0,
-        ) as *mut Expression;
-    } else if op_eq_i8_char_traits_i8_1(name, string_view { __data_: c"toPrimitive".as_ptr(), __size_: 11 }) {
-        {
-            let mut t_13 = rt::room!([string_view; 2]);
-            rt::temp!(t_11, vector_string_view);
-            let mut t_14 = rt::room!([*mut Expression; 1]);
-            rt::temp!(t_12, vector_Expression_ptr);
-            use_ = if Random::Coin(r) {
-                Binary(t, binary_op::kAdd, o, CodeGen::Number(cg)) as *mut Expression
-            } else {
-                vector_string_view::ctor_initializer_list_string_view(
-                    t_11.p(),
-                    initializer_list_string_view {
+                }) as *mut Expression
+            }
+        } else if op_eq_i8_char_traits_i8_1(name, string_view { __data_: c"unscopables".as_ptr(), __size_: 11 }) {
+            if (*ctx).syntax.strict {
+                return std::ptr::null_mut::<Statement>();
+            }
+            let w = Tree::New_WithStatement(t, -1, -1);
+            (*w).object = o;
+            {
+                let mut t_10 = rt::room!([*mut Statement; 1]);
+                rt::temp!(t_9, vector_Statement_ptr);
+                vector_Statement_ptr::ctor_initializer_list_Statement_ptr(
+                    t_9.p(),
+                    initializer_list_Statement_ptr {
                         __begin_: {
-                            t_13 = [
-                                string_view { __data_: rt::EMPTY.as_ptr(), __size_: 0 },
-                                string_view { __data_: rt::EMPTY.as_ptr(), __size_: 0 },
-                            ];
-                            &raw const t_13
-                        } as *const string_view,
-                        __size_: 2,
+                            t_10 = [CodeGen::Stmt(cg, Id(t, PlainName(cg)) as *mut Expression)];
+                            &raw const t_10
+                        } as *const *mut Statement,
+                        __size_: 1,
                     },
                 );
-                Template(t, t_11.live(), {
-                    vector_Expression_ptr::ctor_initializer_list_Expression_ptr(
-                        t_12.p(),
-                        initializer_list_Expression_ptr {
+                (*w).body = Block(t, t_9.live()) as *mut Statement;
+            }
+            return w as *mut Statement;
+        } else if op_eq_i8_char_traits_i8_1(name, string_view { __data_: c"species".as_ptr(), __size_: 7 }) {
+            CallMethod(
+                t,
+                o,
+                string_view::__Cr_new_i8_ptr_1bb49(Random::Pick_const_i8_ptr_initializer_list_const_i8_ptr(
+                    r,
+                    initializer_list_const_i8_ptr {
+                        __begin_: &[c"map".as_ptr(), c"filter".as_ptr(), c"slice".as_ptr(), c"concat".as_ptr()]
+                            as *const [*const i8; 4] as *const *const i8,
+                        __size_: 4,
+                    },
+                )),
+                &mut rt::scoped(vector_Expression_ptr::new()).0,
+            ) as *mut Expression
+        } else if op_eq_i8_char_traits_i8_1(name, string_view { __data_: c"toPrimitive".as_ptr(), __size_: 11 }) {
+            {
+                let mut t_13 = rt::room!([string_view; 2]);
+                rt::temp!(t_11, vector_string_view);
+                let mut t_14 = rt::room!([*mut Expression; 1]);
+                rt::temp!(t_12, vector_Expression_ptr);
+                if Random::Coin(r) {
+                    Binary(t, binary_op::kAdd, o, CodeGen::Number(cg)) as *mut Expression
+                } else {
+                    vector_string_view::ctor_initializer_list_string_view(
+                        t_11.p(),
+                        initializer_list_string_view {
                             __begin_: {
-                                t_14 = [o];
-                                &raw const t_14
-                            } as *const *mut Expression,
-                            __size_: 1,
+                                t_13 = [
+                                    string_view { __data_: rt::EMPTY.as_ptr(), __size_: 0 },
+                                    string_view { __data_: rt::EMPTY.as_ptr(), __size_: 0 },
+                                ];
+                                &raw const t_13
+                            } as *const string_view,
+                            __size_: 2,
                         },
                     );
-                    t_12.live()
-                }) as *mut Expression
-            };
-        }
-    } else if op_eq_i8_char_traits_i8_1(name, string_view { __data_: c"toStringTag".as_ptr(), __size_: 11 }) {
-        {
-            let mut t_16 = rt::room!([*mut Expression; 1]);
-            rt::temp!(t_15, vector_Expression_ptr);
-            use_ = Call(
-                t,
-                Member(
+                    Template(t, t_11.live(), {
+                        vector_Expression_ptr::ctor_initializer_list_Expression_ptr(
+                            t_12.p(),
+                            initializer_list_Expression_ptr {
+                                __begin_: {
+                                    t_14 = [o];
+                                    &raw const t_14
+                                } as *const *mut Expression,
+                                __size_: 1,
+                            },
+                        );
+                        t_12.live()
+                    }) as *mut Expression
+                }
+            }
+        } else if op_eq_i8_char_traits_i8_1(name, string_view { __data_: c"toStringTag".as_ptr(), __size_: 11 }) {
+            {
+                let mut t_16 = rt::room!([*mut Expression; 1]);
+                rt::temp!(t_15, vector_Expression_ptr);
+                Call(
                     t,
                     Member(
                         t,
                         Member(
                             t,
-                            Id(t, string_view { __data_: c"Object".as_ptr(), __size_: 6 }) as *mut Expression,
-                            string_view { __data_: c"prototype".as_ptr(), __size_: 9 },
+                            Member(
+                                t,
+                                Id(t, string_view { __data_: c"Object".as_ptr(), __size_: 6 }) as *mut Expression,
+                                string_view { __data_: c"prototype".as_ptr(), __size_: 9 },
+                            ) as *mut Expression,
+                            string_view { __data_: c"toString".as_ptr(), __size_: 8 },
                         ) as *mut Expression,
-                        string_view { __data_: c"toString".as_ptr(), __size_: 8 },
+                        string_view { __data_: c"call".as_ptr(), __size_: 4 },
                     ) as *mut Expression,
-                    string_view { __data_: c"call".as_ptr(), __size_: 4 },
-                ) as *mut Expression,
-                {
-                    vector_Expression_ptr::ctor_initializer_list_Expression_ptr(
-                        t_15.p(),
-                        initializer_list_Expression_ptr {
-                            __begin_: {
-                                t_16 = [o];
-                                &raw const t_16
-                            } as *const *mut Expression,
-                            __size_: 1,
-                        },
-                    );
-                    t_15.live()
-                },
-            ) as *mut Expression;
-        }
-    } else if op_eq_i8_char_traits_i8_1(name, string_view { __data_: c"dispose".as_ptr(), __size_: 7 }) {
-        let d = Declare(
-            t,
-            variable_kind::kUsing,
-            Builder::FreshName((*ctx).builder, string_view { __data_: c"u".as_ptr(), __size_: 1 }),
-            o,
-        );
-        return {
-            let mut t_19 = rt::room!([*mut Statement; 1]);
-            rt::temp!(t_18, vector_Statement_ptr);
-            let mut t_20 = rt::room!([*mut Statement; 1]);
-            rt::temp!(t_17, vector_Statement_ptr);
-            rt::temp!(t_21, vector_Statement_ptr);
-            vector_Statement_ptr::ctor_initializer_list_Statement_ptr(
-                t_17.p(),
-                initializer_list_Statement_ptr {
-                    __begin_: {
-                        vector_Statement_ptr::ctor_initializer_list_Statement_ptr(
-                            t_18.p(),
-                            initializer_list_Statement_ptr {
+                    {
+                        vector_Expression_ptr::ctor_initializer_list_Expression_ptr(
+                            t_15.p(),
+                            initializer_list_Expression_ptr {
                                 __begin_: {
-                                    t_19 = [d as *mut Statement];
-                                    &raw const t_19
-                                } as *const *mut Statement,
+                                    t_16 = [o];
+                                    &raw const t_16
+                                } as *const *mut Expression,
                                 __size_: 1,
                             },
                         );
-                        t_20 = [Block(t, t_18.live()) as *mut Statement];
-                        &raw const t_20
-                    } as *const *mut Statement,
-                    __size_: 1,
-                },
-            );
-            Try(
+                        t_15.live()
+                    },
+                ) as *mut Expression
+            }
+        } else if op_eq_i8_char_traits_i8_1(name, string_view { __data_: c"dispose".as_ptr(), __size_: 7 }) {
+            let d = Declare(
                 t,
-                t_17.live(),
-                string_view { __data_: rt::EMPTY.as_ptr(), __size_: 0 },
-                {
-                    *t_21.p() = vector_Statement_ptr::new();
-                    t_21.live()
-                },
-                std::ptr::null_mut::<vector_Statement_ptr>(),
-            ) as *mut Statement
-        };
-    } else {
-        // asyncDispose
-        if !(*ctx).syntax.in_async || (*ctx).syntax.in_static_block {
-            return std::ptr::null_mut::<Statement>();
-        }
-        let d = Declare(
-            t,
-            variable_kind::kAwaitUsing,
-            Builder::FreshName((*ctx).builder, string_view { __data_: c"u".as_ptr(), __size_: 1 }),
-            o,
-        );
-        return {
-            let mut t_24 = rt::room!([*mut Statement; 1]);
-            rt::temp!(t_23, vector_Statement_ptr);
-            let mut t_25 = rt::room!([*mut Statement; 1]);
-            rt::temp!(t_22, vector_Statement_ptr);
-            rt::temp!(t_26, vector_Statement_ptr);
-            vector_Statement_ptr::ctor_initializer_list_Statement_ptr(
-                t_22.p(),
-                initializer_list_Statement_ptr {
-                    __begin_: {
-                        vector_Statement_ptr::ctor_initializer_list_Statement_ptr(
-                            t_23.p(),
-                            initializer_list_Statement_ptr {
-                                __begin_: {
-                                    t_24 = [d as *mut Statement];
-                                    &raw const t_24
-                                } as *const *mut Statement,
-                                __size_: 1,
-                            },
-                        );
-                        t_25 = [Block(t, t_23.live()) as *mut Statement];
-                        &raw const t_25
-                    } as *const *mut Statement,
-                    __size_: 1,
-                },
+                variable_kind::kUsing,
+                Builder::FreshName((*ctx).builder, string_view { __data_: c"u".as_ptr(), __size_: 1 }),
+                o,
             );
-            Try(
+            return {
+                let mut t_19 = rt::room!([*mut Statement; 1]);
+                rt::temp!(t_18, vector_Statement_ptr);
+                let mut t_20 = rt::room!([*mut Statement; 1]);
+                rt::temp!(t_17, vector_Statement_ptr);
+                rt::temp!(t_21, vector_Statement_ptr);
+                vector_Statement_ptr::ctor_initializer_list_Statement_ptr(
+                    t_17.p(),
+                    initializer_list_Statement_ptr {
+                        __begin_: {
+                            vector_Statement_ptr::ctor_initializer_list_Statement_ptr(
+                                t_18.p(),
+                                initializer_list_Statement_ptr {
+                                    __begin_: {
+                                        t_19 = [d as *mut Statement];
+                                        &raw const t_19
+                                    } as *const *mut Statement,
+                                    __size_: 1,
+                                },
+                            );
+                            t_20 = [Block(t, t_18.live()) as *mut Statement];
+                            &raw const t_20
+                        } as *const *mut Statement,
+                        __size_: 1,
+                    },
+                );
+                Try(
+                    t,
+                    t_17.live(),
+                    string_view { __data_: rt::EMPTY.as_ptr(), __size_: 0 },
+                    {
+                        *t_21.p() = vector_Statement_ptr::new();
+                        t_21.live()
+                    },
+                    std::ptr::null_mut::<vector_Statement_ptr>(),
+                ) as *mut Statement
+            };
+        } else {
+            // asyncDispose
+            if !(*ctx).syntax.in_async || (*ctx).syntax.in_static_block {
+                return std::ptr::null_mut::<Statement>();
+            }
+            let d = Declare(
                 t,
-                t_22.live(),
-                string_view { __data_: rt::EMPTY.as_ptr(), __size_: 0 },
-                {
-                    *t_26.p() = vector_Statement_ptr::new();
-                    t_26.live()
-                },
-                std::ptr::null_mut::<vector_Statement_ptr>(),
-            ) as *mut Statement
+                variable_kind::kAwaitUsing,
+                Builder::FreshName((*ctx).builder, string_view { __data_: c"u".as_ptr(), __size_: 1 }),
+                o,
+            );
+            return {
+                let mut t_24 = rt::room!([*mut Statement; 1]);
+                rt::temp!(t_23, vector_Statement_ptr);
+                let mut t_25 = rt::room!([*mut Statement; 1]);
+                rt::temp!(t_22, vector_Statement_ptr);
+                rt::temp!(t_26, vector_Statement_ptr);
+                vector_Statement_ptr::ctor_initializer_list_Statement_ptr(
+                    t_22.p(),
+                    initializer_list_Statement_ptr {
+                        __begin_: {
+                            vector_Statement_ptr::ctor_initializer_list_Statement_ptr(
+                                t_23.p(),
+                                initializer_list_Statement_ptr {
+                                    __begin_: {
+                                        t_24 = [d as *mut Statement];
+                                        &raw const t_24
+                                    } as *const *mut Statement,
+                                    __size_: 1,
+                                },
+                            );
+                            t_25 = [Block(t, t_23.live()) as *mut Statement];
+                            &raw const t_25
+                        } as *const *mut Statement,
+                        __size_: 1,
+                    },
+                );
+                Try(
+                    t,
+                    t_22.live(),
+                    string_view { __data_: rt::EMPTY.as_ptr(), __size_: 0 },
+                    {
+                        *t_26.p() = vector_Statement_ptr::new();
+                        t_26.live()
+                    },
+                    std::ptr::null_mut::<vector_Statement_ptr>(),
+                ) as *mut Statement
+            };
         };
-    }
     // The hook can throw, and the receiver may not fit the protocol.
     {
         let mut t_28 = rt::room!([*mut Statement; 1]);
@@ -3464,8 +3454,8 @@ pub unsafe fn GenSymbolHook(ctx: *mut GenContext, cg: *mut CodeGen, out: *mut ve
         }
     }
     if receiver.__Cr_empty_const_13357() {
-        let mut value: *mut Expression = std::ptr::null_mut::<Expression>();
         let mut type_: JsType = js_type::kObject;
+        let value: *mut Expression;
         match Random::Index(r, 4) {
             0 => {
                 value = CodeGen::ObjectLiteral(cg, 1);
@@ -3582,8 +3572,8 @@ pub unsafe fn GenSymbolHook(ctx: *mut GenContext, cg: *mut CodeGen, out: *mut ve
                     },
                     std::ptr::null_mut::<vector_Statement_ptr>(),
                 ) as *mut Statement,
-            )
-        };
+            );
+        }
     } else {
         {
             let mut t_8 = rt::room!([*mut Statement; 1]);
@@ -3619,8 +3609,8 @@ pub unsafe fn GenSymbolHook(ctx: *mut GenContext, cg: *mut CodeGen, out: *mut ve
                     },
                     std::ptr::null_mut::<vector_Statement_ptr>(),
                 ) as *mut Statement,
-            )
-        };
+            );
+        }
     }
     if Random::Chance(r, Tunable::call(kSymbolHookUseChance.p())) {
         let use_ = HookUse(ctx, cg, name, receiver);
@@ -3760,8 +3750,7 @@ pub unsafe fn HelperCallback(ctx: *mut GenContext, params: i32, returns_iterable
 pub unsafe fn GenIteratorChain(ctx: *mut GenContext, cg: *mut CodeGen, out: *mut vector_Statement_ptr) -> bool {
     let r: *mut Random = GenContext::rng(ctx);
     let t = T(ctx);
-    let mut chain: *mut Expression = std::ptr::null_mut::<Expression>();
-    if Random::Chance(r, Tunable::call(kIteratorChainZipChance.p())) {
+    let mut chain: *mut Expression = if Random::Chance(r, Tunable::call(kIteratorChainZipChance.p())) {
         let n: i32 = 1i32.wrapping_add(Random::Index(r, Tunable::AsInt(kIteratorChainMaxZipped.p()) as usize) as i32);
         let keyed = Random::Coin(r);
         let mut iterables = vector_Expression_ptr::new();
@@ -3847,17 +3836,17 @@ pub unsafe fn GenIteratorChain(ctx: *mut GenContext, cg: *mut CodeGen, out: *mut
                     as *mut Expression),
             );
         }
-        chain = CallMethod(
+        CallMethod(
             t,
             Id(t, string_view { __data_: c"Iterator".as_ptr(), __size_: 8 }) as *mut Expression,
             string_view::__Cr_new_i8_ptr_1bb49(if keyed { c"zipKeyed".as_ptr() } else { c"zip".as_ptr() }),
             &mut rt::scoped(vector_Expression_ptr::new_vector_Expression_ptr_ref(args)).0,
-        ) as *mut Expression;
+        ) as *mut Expression
     } else {
         {
             let mut t_4 = rt::room!([*mut Expression; 1]);
             rt::temp!(t_3, vector_Expression_ptr);
-            chain = CallMethod(
+            CallMethod(
                 t,
                 Id(t, string_view { __data_: c"Iterator".as_ptr(), __size_: 8 }) as *mut Expression,
                 string_view { __data_: c"from".as_ptr(), __size_: 4 },
@@ -3874,9 +3863,9 @@ pub unsafe fn GenIteratorChain(ctx: *mut GenContext, cg: *mut CodeGen, out: *mut
                     );
                     t_3.live()
                 },
-            ) as *mut Expression;
+            ) as *mut Expression
         }
-    }
+    };
     let steps = Random::SmallCount(r, Tunable::AsInt(kIteratorChainMaxSteps.p()), 0.5);
     for _ in 0..steps {
         match Random::Index(r, 5) {

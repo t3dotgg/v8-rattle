@@ -77,8 +77,8 @@ impl LiteralBuffer {
             {
                 rt::temp!(t_1, UniqueArray_u8);
                 UniqueArray_u8::NewForOverwrite(t_1.p(), Self::NewCapacity(this, new_content_size));
-                UniqueArray_u8::op_assign_u8(&raw mut new_store, t_1.live())
-            };
+                UniqueArray_u8::op_assign_u8(&raw mut new_store, t_1.live());
+            }
             dst_bytes = UniqueArray_u8::begin(&raw const new_store);
         }
         let src = UniqueArray_u8::begin(&raw const (*this).backing_store_);

@@ -101,8 +101,8 @@ pub unsafe fn CheckDeterminism(
                 {
                     rt::temp!(t_1, vector_u32);
                     CoverageMap::MissingEdges(t_1.p(), ScriptRunner::coverage(runner), new_edges);
-                    vector_u32::__Cr_op_assign_vector_u32_ref_1d971(&raw mut missing, t_1.live())
-                };
+                    vector_u32::__Cr_op_assign_vector_u32_ref_1d971(&raw mut missing, t_1.live());
+                }
             }
             if vector_u32::empty(&raw const missing) {
                 break 'next;
@@ -310,8 +310,8 @@ pub unsafe fn RunReplay(flags: *const Flags) -> i32 {
                 ),
                 string_view { __data_: c"wall_ms".as_ptr(), __size_: 7 },
                 WallClockNowMs(),
-            )
-        };
+            );
+        }
         JsonlWriter::Write(&raw mut events, header);
     }
     let stopwatch = Stopwatch::new();
@@ -456,8 +456,8 @@ pub unsafe fn RunReplay(flags: *const Flags) -> i32 {
         rt::printf(c"replay: %llu files (%llu unreadable): %llu succeeded, %llu failed, %llu crashed, %llu timed out\nreplay: %llu files found new edges; %llu edges found of %u (%.4f%%)%s\nreplay: %llu executions in %.1f s (%.1f execs/s, %.1f ms avg target time), %llu target spawns, %llu infrastructure failures\n".as_ptr(), rt::va!(totals.files as u64, totals.unreadable as u64, totals.succeeded as u64, totals.failed as u64, totals.crashed as u64, totals.timed_out as u64, totals.with_new_edges as u64, CoverageMap::found_edges(coverage) as u64, CoverageMap::num_edges(coverage), CoverageMap::coverage_fraction(coverage) * 100.0, if determinism > 0 {
             StringPrintf(t_7.p(), c" after dropping %llu non-deterministic edges".as_ptr(), rt::va!(totals.nondeterministic_edges as u64));
             string::c_str(t_7.live())
-        } else { rt::EMPTY.as_ptr() }, (*stats).executions as u64, wall_s, (*stats).executions as f64 / rt::max(wall_s, 1e-9f64), if (*stats).executions == 0 { 0.0f64 } else { (*stats).total_exec_time_us as f64 / (*stats).executions as f64 / 1000.0 }, ReprlChild::total_spawns(ScriptRunner::child(runner.op_arrow())) as u64, (*stats).infrastructure_failures as u64))
-    };
+        } else { rt::EMPTY.as_ptr() }, (*stats).executions as u64, wall_s, (*stats).executions as f64 / rt::max(wall_s, 1e-9f64), if (*stats).executions == 0 { 0.0f64 } else { (*stats).total_exec_time_us as f64 / (*stats).executions as f64 / 1000.0 }, ReprlChild::total_spawns(ScriptRunner::child(runner.op_arrow())) as u64, (*stats).infrastructure_failures as u64));
+    }
     if JsonlWriter::is_open(&raw const events) {
         rt::local!(summary, JsonObject);
         JsonObject::ctor(summary);

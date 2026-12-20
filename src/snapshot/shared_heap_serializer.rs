@@ -334,7 +334,7 @@ impl SharedHeapSerializer {
                 Cast_HeapObject_Object_Tagged(*vector_Tagged_Object::at(cache, i), SourceLocation::CurrentIfDebug()),
                 Serializer::isolate(this as *const Serializer),
             );
-            let cache_index = RootsSerializer::SerializeInObjectCache(this as *mut RootsSerializer, obj);
+            RootsSerializer::SerializeInObjectCache(this as *mut RootsSerializer, obj);
             i = i.wrapping_add(1);
         }
     }

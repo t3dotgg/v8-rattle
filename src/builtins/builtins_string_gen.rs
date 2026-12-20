@@ -2245,7 +2245,6 @@ impl StringBuiltinsAssembler {
         // Loop over the {lhs} and {rhs} strings to see if they are equal.
         let kBeginOffset: i32 = 11;
         let begin = CodeAssembler::IntPtrConstant(&raw mut (*this).base.base_CodeAssembler, kBeginOffset as isize);
-        let mut end = TNode_IntPtrT::new();
         rt::local!(var_offset, TypedCodeAssemblerVariable_IntPtrT);
         TypedCodeAssemblerVariable_IntPtrT::ctor_TNode_IntPtrT(
             var_offset,
@@ -2273,7 +2272,8 @@ impl StringBuiltinsAssembler {
         CodeAssemblerLabel::ctor(if_done, &raw mut (*this).base.base_CodeAssembler, CodeAssemblerLabel::kNonDeferred);
         let _if_done = rt::guard(if_done);
         let char_size: i32 = 1;
-        end = CodeAssembler::IntPtrAdd_TNode_IntPtrT(&raw mut (*this).base.base_CodeAssembler, begin, length);
+        let end: TNode_IntPtrT =
+            CodeAssembler::IntPtrAdd_TNode_IntPtrT(&raw mut (*this).base.base_CodeAssembler, begin, length);
         // Unrolled first iteration.
         CodeAssembler::GotoIf(
             &raw mut (*this).base.base_CodeAssembler,
@@ -2515,7 +2515,6 @@ impl StringBuiltinsAssembler {
         // Loop over the {lhs} and {rhs} strings to see if they are equal.
         let kBeginOffset: i32 = 11;
         let begin = CodeAssembler::IntPtrConstant(&raw mut (*this).base.base_CodeAssembler, kBeginOffset as isize);
-        let mut end = TNode_IntPtrT::new();
         rt::local!(var_offset, TypedCodeAssemblerVariable_IntPtrT);
         TypedCodeAssemblerVariable_IntPtrT::ctor_TNode_IntPtrT(
             var_offset,
@@ -2543,7 +2542,7 @@ impl StringBuiltinsAssembler {
         CodeAssemblerLabel::ctor(if_done, &raw mut (*this).base.base_CodeAssembler, CodeAssemblerLabel::kNonDeferred);
         let _if_done = rt::guard(if_done);
         let char_size: i32 = 2;
-        end = CodeAssembler::IntPtrAdd_TNode_IntPtrT(
+        let end: TNode_IntPtrT = CodeAssembler::IntPtrAdd_TNode_IntPtrT(
             &raw mut (*this).base.base_CodeAssembler,
             begin,
             CodeAssembler::IntPtrAdd_TNode_IntPtrT(&raw mut (*this).base.base_CodeAssembler, length, length),
@@ -6734,8 +6733,7 @@ impl StringBuiltinsAssembler {
                 &raw mut (*this).base.base_CodeAssembler,
             );
             let _var_cursor = rt::guard(var_cursor);
-            let mut raw_from = TNode_RawPtrT::new();
-            raw_from = from;
+            let raw_from: TNode_RawPtrT = from;
             rt::local!(first_loop, CodeAssemblerLabel);
             CodeAssemblerLabel::ctor_CodeAssemblerVariable_ptr(
                 first_loop,
@@ -7075,8 +7073,7 @@ impl StringBuiltinsAssembler {
                 &raw mut (*this).base.base_CodeAssembler,
             );
             let _var_cursor = rt::guard(var_cursor);
-            let mut raw_from = TNode_RawPtrT::new();
-            raw_from = CodeAssembler::ReinterpretCast_RawPtrT(
+            let raw_from: TNode_RawPtrT = CodeAssembler::ReinterpretCast_RawPtrT(
                 &raw mut (*this).base.base_CodeAssembler,
                 CodeAssembler::BitcastTaggedToWord(
                     &raw mut (*this).base.base_CodeAssembler,

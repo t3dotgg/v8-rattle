@@ -22,8 +22,6 @@ use rt::offset_of;
 
 pub static gNextCodeObject: rt::Global<usize> = rt::Global::new(0);
 
-pub const kEnableSlowChecks: bool = false;
-
 pub const kInitialCodeObjectSize: usize = 1024;
 
 pub const kCodeObjectGrowthFactor: usize = 2;
@@ -72,7 +70,6 @@ pub unsafe fn RegisterHandlerData(
     rt::local!(lock, MetadataLock);
     MetadataLock::ctor(lock);
     let _lock = rt::guard(lock);
-    if kEnableSlowChecks {}
     let i = *gNextCodeObject.p();
     // Explicitly convert std::numeric_limits<int>::max() to unsigned to avoid
     // compiler warnings about signed/unsigned comparisons. We aren't worried
@@ -118,7 +115,6 @@ pub unsafe fn RegisterHandlerData(
     *gNextCodeObject.p() = (*(*gCodeObjects.p()).add(i)).next_free;
     if i <= int_max {
         (*(*gCodeObjects.p()).add(i)).code_info = data;
-        if kEnableSlowChecks {}
         i as i32
     } else {
         rt::free(data as *mut rt::c_void);
@@ -131,7 +127,7 @@ pub unsafe fn ReleaseHandlerData(index: i32) {
         return;
     }
     // Remove the data from the global list if it's there.
-    let mut data: *mut CodeProtectionInfo = std::ptr::null_mut::<CodeProtectionInfo>();
+    let data: *mut CodeProtectionInfo;
     {
         let _active_guard = rt::scoped(TrapHandlerGuard::new());
         rt::local!(lock, MetadataLock);
@@ -141,7 +137,6 @@ pub unsafe fn ReleaseHandlerData(index: i32) {
         (*(*gCodeObjects.p()).offset(index as isize)).code_info = std::ptr::null_mut::<CodeProtectionInfo>();
         (*(*gCodeObjects.p()).offset(index as isize)).next_free = *gNextCodeObject.p();
         *gNextCodeObject.p() = index as usize;
-        if kEnableSlowChecks {}
     }
     rt::free(data as *mut rt::c_void);
 }

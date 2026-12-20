@@ -368,7 +368,7 @@ pub unsafe fn CreateDataPropertyForOptions(
     ));
     // This is a brand new JSObject that shouldn't already have the same
     // key so this shouldn't fail.
-    let maybe = JSReceiver::CreateDataProperty_Isolate_ptr_DirectHandle_JSReceiver_DirectHandl(
+    JSReceiver::CreateDataProperty_Isolate_ptr_DirectHandle_JSReceiver_DirectHandl(
         isolate,
         DirectHandle_JSReceiver::new_JSObject_DirectHandle_JSObject(options),
         DirectHandle_Name::new_String__DirectHandle_String_(key_str),

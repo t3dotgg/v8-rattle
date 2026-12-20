@@ -981,17 +981,7 @@ impl TNode_Object {
     pub unsafe fn new() -> Self { Self { node_: std::ptr::null_mut::<Node>() } }
 }
 
-impl TNode_Uint32T {
-    #[inline]
-    pub unsafe fn new() -> Self { Self { node_: std::ptr::null_mut::<Node>() } }
-}
-
 impl TNode_JSAny {
-    #[inline]
-    pub unsafe fn new() -> Self { Self { node_: std::ptr::null_mut::<Node>() } }
-}
-
-impl TNode_Number {
     #[inline]
     pub unsafe fn new() -> Self { Self { node_: std::ptr::null_mut::<Node>() } }
 }
@@ -1348,7 +1338,7 @@ impl TNode_JSArrayBufferView {
 
 impl TNode_JSDispatchHandleT {
     #[inline]
-    pub unsafe fn UncheckedCast(node: *mut Node) -> Self { Self::new_Node_ptr(node) }
+    pub unsafe fn UncheckedCast(node: *mut Node) -> Self { Self::new(node) }
 }
 
 impl TNode_JSFunction {
@@ -1473,7 +1463,7 @@ impl TNode_JSAny {
 
 impl TNode_Number {
     #[inline]
-    pub unsafe fn UncheckedCast(node: *mut Node) -> Self { Self::new_Node_ptr(node) }
+    pub unsafe fn UncheckedCast(node: *mut Node) -> Self { Self::new(node) }
 }
 
 impl TNode_UntaggedT {
@@ -1493,7 +1483,7 @@ impl TNode_Word64T {
 
 impl TNode_WordT {
     #[inline]
-    pub unsafe fn UncheckedCast(node: *mut Node) -> Self { Self::new_Node_ptr(node) }
+    pub unsafe fn UncheckedCast(node: *mut Node) -> Self { Self::new(node) }
 }
 
 impl TNode_BoolT {
@@ -1608,7 +1598,7 @@ impl TNode_JSArrayBufferView {
 
 impl TNode_JSDispatchHandleT {
     #[inline]
-    pub unsafe fn new_Node_ptr(node: *mut Node) -> Self { Self { node_: node } }
+    pub unsafe fn new(node: *mut Node) -> Self { Self { node_: node } }
 }
 
 impl TNode_JSFunction {
@@ -1733,7 +1723,7 @@ impl TNode_JSAny {
 
 impl TNode_Number {
     #[inline]
-    pub unsafe fn new_Node_ptr(node: *mut Node) -> Self { Self { node_: node } }
+    pub unsafe fn new(node: *mut Node) -> Self { Self { node_: node } }
 }
 
 impl TNode_UntaggedT {
@@ -1753,7 +1743,7 @@ impl TNode_Word64T {
 
 impl TNode_WordT {
     #[inline]
-    pub unsafe fn new_Node_ptr(node: *mut Node) -> Self { Self { node_: node } }
+    pub unsafe fn new(node: *mut Node) -> Self { Self { node_: node } }
 }
 
 // SloppyTNode<T> is a variant of TNode<T> and allows implicit casts from

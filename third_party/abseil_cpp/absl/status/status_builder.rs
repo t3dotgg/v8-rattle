@@ -258,8 +258,7 @@ impl StatusPrivateAccessorForStatusBuilder {
                 Status::new_StatusCode_string_view_SourceLocation(Status::code(status), message, SourceLocation::new());
             return;
         }
-        let mut rep = std::ptr::null_mut::<StatusRep>();
-        if Status::IsInlined((*status).rep_) {
+        let rep: *mut StatusRep = if Status::IsInlined((*status).rep_) {
             let p_1 = rt::operator_new(size_of::<StatusRep>()) as *mut StatusRep;
             StatusRep::ctor(
                 p_1,
@@ -267,15 +266,15 @@ impl StatusPrivateAccessorForStatusBuilder {
                 message,
                 unique_ptr_Payloads::new_default_delete_Payloads_0_mutrtcvoid(std::ptr::null_mut::<rt::c_void>()),
             );
-            rep = p_1;
+            p_1
         } else {
-            rep = StatusRep::Clone_(
+            StatusRep::Clone_(
                 Status::RepToPointer((*status).rep_),
                 optional_ref_string_view::new_string_view_ref(&raw mut message),
                 true,
                 true,
-            );
-        }
+            )
+        };
         *ret = Status::new_usize(Status::PointerToRep(rep));
     }
 
@@ -498,7 +497,6 @@ impl StatusBuilder {
         // __builtin_constant_p does not like it when it has non trivial expressions
         // in it, and `rep_==nullptr` is a user-defined operator.
         // Do it out of the builtin and pass the bool instead.
-        let is_empty = op_eq_Rep_default_delete_Rep((*this).rep_, std::ptr::null_mut::<rt::c_void>());
         false
     }
 
@@ -583,7 +581,7 @@ impl StatusBuilder {
             OkStatus(ret);
             return;
         }
-        let rep_not_null: bool = !op_eq_Rep_default_delete_Rep((*this).rep_, std::ptr::null_mut::<rt::c_void>());
+        op_eq_Rep_default_delete_Rep((*this).rep_, std::ptr::null_mut::<rt::c_void>());
         Self::CreateStatusAndConditionallyLog(ret, (*this).loc_, unique_ptr_Rep::new(&raw mut (*this).rep_));
         let _result = rt::guard(ret);
         // `rep_` is non-null if and only if the builder holds a non-OK status, and
@@ -591,7 +589,6 @@ impl StatusBuilder {
         // the optimizer so `StatusOr` constructors can elide their `!status.ok()`
         // check when converting from a known non-OK `StatusBuilder` (such as on the
         // `RETURN_IF_ERROR` error path).
-        let result_ok = Status::ok(ret);
         // Tell the compiler that `rep_` was not filled again even if `this` escaped.
         Self::AssumeEmpty(this);
         _result.forget();

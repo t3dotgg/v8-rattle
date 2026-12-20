@@ -1575,16 +1575,15 @@ pub unsafe fn AdjustStackPointerForTailCall(
     new_slot_above_sp: i32,
     allow_shrinkage: bool,
 ) {
-    let mut stack_slot_delta: i32 = 0;
-    if Instruction::HasCallDescriptorFlag(instr, CallDescriptor::kIsTailCallForTierUp) {
-        stack_slot_delta = Frame::GetTotalFrameSlotCount(FrameAccessState::frame(state))
+    let stack_slot_delta: i32 = if Instruction::HasCallDescriptorFlag(instr, CallDescriptor::kIsTailCallForTierUp) {
+        Frame::GetTotalFrameSlotCount(FrameAccessState::frame(state))
             .wrapping_sub(kReturnAddressStackSlotCount)
-            .wrapping_mul(-1);
+            .wrapping_mul(-1)
     } else {
         let current_sp_offset: i32 =
             FrameAccessState::GetSPToFPSlotCount(state).wrapping_add(CommonFrameConstants::kFixedSlotCountAboveFp);
-        stack_slot_delta = new_slot_above_sp.wrapping_sub(current_sp_offset);
-    }
+        new_slot_above_sp.wrapping_sub(current_sp_offset)
+    };
     if stack_slot_delta > 0 {
         MacroAssembler::AllocateStackSpace(assembler, stack_slot_delta.wrapping_mul(kSystemPointerSize));
         FrameAccessState::IncreaseSPDelta(state, stack_slot_delta);
@@ -2075,16 +2074,15 @@ impl CodeGenerator {
                     );
                     set_isolate_data_slots = set_isolate_data_slots::kNo;
                 }
-                let mut pc_offset: i32 = 0;
-                if HasImmediateInput(instr, 0) {
+                let pc_offset: i32 = if HasImmediateInput(instr, 0) {
                     let ref_ = InstructionOperandConverter::InputExternalReference(&raw mut i.base, 0);
-                    pc_offset = MacroAssembler::CallCFunction(
+                    MacroAssembler::CallCFunction(
                         Self::masm(this),
                         ref_,
                         num_gp_parameters.wrapping_add(num_fp_parameters),
                         set_isolate_data_slots,
                         &raw mut return_location,
-                    );
+                    )
                 } else {
                     // When the input is a register, we assume here that the target is
                     // always code that should be run in sandboxed execution mode (for
@@ -2094,15 +2092,15 @@ impl CodeGenerator {
                     // introduce dedicated opcodes for calling a register and switching the
                     // sandboxing mode.
                     let func: Register = i.base.InputRegister(0);
-                    pc_offset = MacroAssembler::CallCFunction_Register(
+                    MacroAssembler::CallCFunction_Register(
                         Self::masm(this),
                         func,
                         num_gp_parameters.wrapping_add(num_fp_parameters),
                         set_isolate_data_slots,
                         &raw mut return_location,
                         code_sandboxing_mode::kSandboxed,
-                    );
-                }
+                    )
+                };
                 Self::RecordSafepoint(this, Instruction::reference_map(instr), pc_offset);
                 if Instruction::HasCallDescriptorFlag(instr, CallDescriptor::kHasExceptionHandler) {
                     internal_ZoneVector_HandlerInfo_d90d7::push_back(
@@ -17687,7 +17685,6 @@ impl CodeGenerator {
                 .representation();
         let cc = FlagsConditionToCondition(condition);
         let use_apx_cmovcc = UseApxCmovcc();
-        if !use_apx_cmovcc {}
         let false_value_index: usize = Instruction::InputCount(instr).wrapping_sub(2);
         let last_input: usize = Instruction::InputCount(instr).wrapping_sub(1);
         if rep == machine_representation::kWord32 {

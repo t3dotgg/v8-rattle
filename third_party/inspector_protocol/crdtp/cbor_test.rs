@@ -6044,8 +6044,8 @@ impl EncodeDecodeBinaryTest_RoundtripsHelloWorld_Test {
                 CBORTokenizer::GetBinary(tokenizer).begin(),
                 CBORTokenizer::GetBinary(tokenizer).end(),
             );
-            vector_u8::__Cr_op_assign_vector_u8_ref_1d503(&raw mut decoded, t_15.live())
-        };
+            vector_u8::__Cr_op_assign_vector_u8_ref_1d503(&raw mut decoded, t_15.live());
+        }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {

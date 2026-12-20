@@ -230,9 +230,7 @@ impl deque_AsyncContext {
                     .as_ptr()
             )
         );
-        let old_sz = Self::size(this);
-        let a: *mut allocator_AsyncContext = Self::__alloc(this);
-        let p: usize = Self::size(this).wrapping_add((*this).__start_).wrapping_sub(1);
+        Self::size(this).wrapping_add((*this).__start_).wrapping_sub(1);
         let p_1 = Self::__size(this);
         *p_1 = (*p_1).wrapping_sub(1);
         Self::__maybe_remove_back_spare(this, true);

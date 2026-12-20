@@ -539,8 +539,8 @@ impl ProtocolTypeTraits_String16 {
             {
                 rt::temp!(t_1, String16);
                 StringUtil::fromUTF8(t_1.p(), str_.data(), str_.size());
-                String16::v8_inspector_op_assign_String16_ref_3cee2(value, t_1.live())
-            };
+                String16::v8_inspector_op_assign_String16_ref_3cee2(value, t_1.live());
+            }
             return true;
         }
         if CBORTokenizer::TokenTag(tokenizer) == cbor_token_tag::STRING16 {
@@ -548,8 +548,8 @@ impl ProtocolTypeTraits_String16 {
             {
                 rt::temp!(t_2, String16);
                 StringUtil::fromUTF16LE(t_2.p(), str_.data() as *const u16, str_.size() / 2);
-                String16::v8_inspector_op_assign_String16_ref_3cee2(value, t_2.live())
-            };
+                String16::v8_inspector_op_assign_String16_ref_3cee2(value, t_2.live());
+            }
             return true;
         }
         DeserializerState::RegisterError(state, error::BINDINGS_STRING_VALUE_EXPECTED);

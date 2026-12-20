@@ -72,14 +72,13 @@ impl AggregatedMemoryHistogram_MockHistogram {
                     let mut i: i32 = 0;
                     while i < kMaxSamples && end_ms <= current_ms + kEpsilon {
                         let end_value: f64 = (*this).last_value_ + (end_ms - (*this).last_ms_) * slope;
-                        let mut sample_value = 0.0f64;
-                        if i == 0 {
+                        let sample_value: f64 = if i == 0 {
                             // Take aggregate_value_ into account.
-                            sample_value = Self::Aggregate(this, end_ms, end_value);
+                            Self::Aggregate(this, end_ms, end_value)
                         } else {
                             // There is no aggregate_value_ for i > 0.
-                            sample_value = ((*this).last_value_ + end_value) / 2.0;
-                        }
+                            ((*this).last_value_ + end_value) / 2.0
+                        };
                         MockHistogram::AddSample((*this).backing_histogram_, rt::f64_to_i32(sample_value + 0.5));
                         (*this).last_value_ = end_value;
                         (*this).last_ms_ = end_ms;

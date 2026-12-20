@@ -125,8 +125,8 @@ impl WasmCapiTest {
                 });
                 t_2.live()
             });
-            unique_ptr_FuncType_destroyer::op_assign(&raw mut (*this).cpp_i_i_sig_, t_5.live())
-        };
+            unique_ptr_FuncType_destroyer::op_assign(&raw mut (*this).cpp_i_i_sig_, t_5.live());
+        }
     }
 
     #[inline]
@@ -140,8 +140,8 @@ impl WasmCapiTest {
             {
                 rt::temp!(t_1, Name);
                 Name::make_usize(t_1.p(), size, ZoneBuffer::begin(&raw const (*this).wire_bytes_) as *mut i8);
-                Name::op_assign(&raw mut (*this).binary_, t_1.live())
-            };
+                Name::op_assign(&raw mut (*this).binary_, t_1.live());
+            }
         }
         Module::validate((*this).store_.get(), &raw const (*this).binary_)
     }
@@ -157,8 +157,8 @@ impl WasmCapiTest {
             {
                 rt::temp!(t_1, Name);
                 Name::make_usize(t_1.p(), size, ZoneBuffer::begin(&raw const (*this).wire_bytes_) as *mut i8);
-                Name::op_assign(&raw mut (*this).binary_, t_1.live())
-            };
+                Name::op_assign(&raw mut (*this).binary_, t_1.live());
+            }
         }
         unique_ptr_Module_destroyer::op_assign(
             &raw mut (*this).module_,
@@ -182,8 +182,8 @@ impl WasmCapiTest {
         {
             rt::temp!(t_1, vec_unique_ptr_Extern_destroyer);
             Instance::exports(t_1.p(), (*this).instance_.op_arrow());
-            vec_unique_ptr_Extern_destroyer::op_assign(&raw mut (*this).exports_, t_1.live())
-        };
+            vec_unique_ptr_Extern_destroyer::op_assign(&raw mut (*this).exports_, t_1.live());
+        }
     }
 
     #[inline]

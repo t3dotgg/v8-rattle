@@ -161,8 +161,8 @@ impl FilePath {
                     rt::ptr_diff(last_sep.add(1), Self::c_str(this)) as usize,
                     rt::zeroed!(allocator_i8),
                 );
-                string::__Cr_op_assign_string_ref_7549b(dir, t_1.live())
-            };
+                string::__Cr_op_assign_string_ref_7549b(dir, t_1.live());
+            }
         } else {
             string::op_assign_i8_ptr(dir, kCurrentDirectoryString.p() as *const i8);
         }
@@ -203,8 +203,8 @@ impl FilePath {
                     },
                     extension,
                 );
-                string::__Cr_op_assign_string_ref_7549b(file, t_1.live())
-            };
+                string::__Cr_op_assign_string_ref_7549b(file, t_1.live());
+            }
         } else {
             {
                 rt::temp!(t_6, string);
@@ -241,8 +241,8 @@ impl FilePath {
                     },
                     extension,
                 );
-                string::__Cr_op_assign_string_ref_7549b(file, t_3.live())
-            };
+                string::__Cr_op_assign_string_ref_7549b(file, t_3.live());
+            }
         }
         {
             rt::temp!(t_9, string);

@@ -65,8 +65,8 @@ pub unsafe fn Stage2(env: *mut rt::c_void, args: *const vec_Val, results: *mut v
                     Trap::message(t_1.p(), trap.op_arrow());
                     t_1.live()
                 })),
-            )
-        };
+            );
+        }
     } else {
         rt::printf(c"Stage2: call successful\n".as_ptr(), rt::va!());
     }
@@ -91,8 +91,8 @@ pub unsafe fn Stage4_GC(
         rt::temp!(t_1, Val);
         Val::i32_(t_1.p(), Val::i32__const(vec_Val::op_index_const(args, 0)).wrapping_add(1));
         let a_2 = t_1.live();
-        Val::op_assign(vec_Val::op_index(results, 0), a_2)
-    };
+        Val::op_assign(vec_Val::op_index(results, 0), a_2);
+    }
     unique_ptr_Trap_destroyer::new_destroyer_0_mutrtcvoid(std::ptr::null_mut::<rt::c_void>())
 }
 
@@ -292,8 +292,8 @@ impl WasmCapiCallbacksTest_Trap_Test {
                     Trap::message(t_5.p(), trap.op_arrow());
                     t_5.live()
                 })),
-            )
-        };
+            );
+        }
     }
 
     #[inline]
@@ -629,8 +629,8 @@ pub unsafe fn FibonacciC(
             rt::temp!(t_1, Val);
             Val::i32_(t_1.p(), x);
             let a_2 = t_1.live();
-            Val::op_assign(vec_Val::op_index(results, 0), a_2)
-        };
+            Val::op_assign(vec_Val::op_index(results, 0), a_2);
+        }
         return unique_ptr_Trap_destroyer::new_destroyer_0_mutrtcvoid(std::ptr::null_mut::<rt::c_void>());
     }
     let self_ = env as *mut WasmCapiTest;
@@ -652,8 +652,8 @@ pub unsafe fn FibonacciC(
         rt::temp!(t_4, Val);
         Val::i32_(t_4.p(), x.wrapping_sub(2));
         let a_5 = t_4.live();
-        Val::op_assign(vec_Val::op_index(&raw mut recursive_args, 0), a_5)
-    };
+        Val::op_assign(vec_Val::op_index(&raw mut recursive_args, 0), a_5);
+    }
     unique_ptr_Trap_destroyer::op_assign_unique_ptr_Trap_destroyer_ref(
         &raw mut trap,
         &mut rt::scoped(Func::call(fibo_wasm, &raw const recursive_args, results)).0,
@@ -663,8 +663,8 @@ pub unsafe fn FibonacciC(
         rt::temp!(t_6, Val);
         Val::i32_(t_6.p(), x1.wrapping_add(x2));
         let a_7 = t_6.live();
-        Val::op_assign(vec_Val::op_index(results, 0), a_7)
-    };
+        Val::op_assign(vec_Val::op_index(results, 0), a_7);
+    }
     unique_ptr_Trap_destroyer::new_destroyer_0_mutrtcvoid(std::ptr::null_mut::<rt::c_void>())
 }
 
@@ -915,29 +915,29 @@ pub unsafe fn PlusOne(args: *const vec_Val, results: *mut vec_Val) -> unique_ptr
         rt::temp!(t_1, Val);
         Val::i32_(t_1.p(), a0.wrapping_add(1));
         let a_2 = t_1.live();
-        Val::op_assign(vec_Val::op_index(results, 0), a_2)
-    };
+        Val::op_assign(vec_Val::op_index(results, 0), a_2);
+    }
     let a1 = Val::i64_(vec_Val::op_index_const(args, 1));
     {
         rt::temp!(t_3, Val);
         Val::i64__isize(t_3.p(), a1.wrapping_add(1));
         let a_4 = t_3.live();
-        Val::op_assign(vec_Val::op_index(results, 1), a_4)
-    };
+        Val::op_assign(vec_Val::op_index(results, 1), a_4);
+    }
     let a2 = Val::f32__const(vec_Val::op_index_const(args, 2));
     {
         rt::temp!(t_5, Val);
         Val::f32_(t_5.p(), a2 + 1.0);
         let a_6 = t_5.live();
-        Val::op_assign(vec_Val::op_index(results, 2), a_6)
-    };
+        Val::op_assign(vec_Val::op_index(results, 2), a_6);
+    }
     let a3 = Val::f64__const(vec_Val::op_index_const(args, 3));
     {
         rt::temp!(t_7, Val);
         Val::f64_(t_7.p(), a3 + 1.0);
         let a_8 = t_7.live();
-        Val::op_assign(vec_Val::op_index(results, 3), a_8)
-    };
+        Val::op_assign(vec_Val::op_index(results, 3), a_8);
+    }
     {
         rt::temp!(t_11, unique_ptr_Ref_destroyer);
         rt::temp!(t_9, Val);
@@ -946,8 +946,8 @@ pub unsafe fn PlusOne(args: *const vec_Val, results: *mut vec_Val) -> unique_ptr
             t_11.live()
         });
         let a_10 = t_9.live();
-        Val::op_assign(vec_Val::op_index(results, 4), a_10)
-    };
+        Val::op_assign(vec_Val::op_index(results, 4), a_10);
+    }
     unique_ptr_Trap_destroyer::new_destroyer_0_mutrtcvoid(std::ptr::null_mut::<rt::c_void>())
 }
 
@@ -957,29 +957,29 @@ pub unsafe fn PlusOneWithManyArgs(args: *const vec_Val, results: *mut vec_Val) -
         rt::temp!(t_1, Val);
         Val::i32_(t_1.p(), a0.wrapping_add(1));
         let a_2 = t_1.live();
-        Val::op_assign(vec_Val::op_index(results, 0), a_2)
-    };
+        Val::op_assign(vec_Val::op_index(results, 0), a_2);
+    }
     let a1 = Val::i64_(vec_Val::op_index_const(args, 1));
     {
         rt::temp!(t_3, Val);
         Val::i64__isize(t_3.p(), a1.wrapping_add(1));
         let a_4 = t_3.live();
-        Val::op_assign(vec_Val::op_index(results, 1), a_4)
-    };
+        Val::op_assign(vec_Val::op_index(results, 1), a_4);
+    }
     let a2 = Val::f32__const(vec_Val::op_index_const(args, 2));
     {
         rt::temp!(t_5, Val);
         Val::f32_(t_5.p(), a2 + 1.0);
         let a_6 = t_5.live();
-        Val::op_assign(vec_Val::op_index(results, 2), a_6)
-    };
+        Val::op_assign(vec_Val::op_index(results, 2), a_6);
+    }
     let a3 = Val::f64__const(vec_Val::op_index_const(args, 3));
     {
         rt::temp!(t_7, Val);
         Val::f64_(t_7.p(), a3 + 1.0);
         let a_8 = t_7.live();
-        Val::op_assign(vec_Val::op_index(results, 3), a_8)
-    };
+        Val::op_assign(vec_Val::op_index(results, 3), a_8);
+    }
     {
         rt::temp!(t_11, unique_ptr_Ref_destroyer);
         rt::temp!(t_9, Val);
@@ -988,71 +988,71 @@ pub unsafe fn PlusOneWithManyArgs(args: *const vec_Val, results: *mut vec_Val) -
             t_11.live()
         });
         let a_10 = t_9.live();
-        Val::op_assign(vec_Val::op_index(results, 4), a_10)
-    };
+        Val::op_assign(vec_Val::op_index(results, 4), a_10);
+    }
     let a5 = Val::i32__const(vec_Val::op_index_const(args, 5));
     {
         rt::temp!(t_12, Val);
         Val::i32_(t_12.p(), a5.wrapping_add(1));
         let a_13 = t_12.live();
-        Val::op_assign(vec_Val::op_index(results, 5), a_13)
-    };
+        Val::op_assign(vec_Val::op_index(results, 5), a_13);
+    }
     let a6 = Val::i64_(vec_Val::op_index_const(args, 6));
     {
         rt::temp!(t_14, Val);
         Val::i64__isize(t_14.p(), a6.wrapping_add(1));
         let a_15 = t_14.live();
-        Val::op_assign(vec_Val::op_index(results, 6), a_15)
-    };
+        Val::op_assign(vec_Val::op_index(results, 6), a_15);
+    }
     let a7 = Val::f32__const(vec_Val::op_index_const(args, 7));
     {
         rt::temp!(t_16, Val);
         Val::f32_(t_16.p(), a7 + 1.0);
         let a_17 = t_16.live();
-        Val::op_assign(vec_Val::op_index(results, 7), a_17)
-    };
+        Val::op_assign(vec_Val::op_index(results, 7), a_17);
+    }
     let a8 = Val::f64__const(vec_Val::op_index_const(args, 8));
     {
         rt::temp!(t_18, Val);
         Val::f64_(t_18.p(), a8 + 1.0);
         let a_19 = t_18.live();
-        Val::op_assign(vec_Val::op_index(results, 8), a_19)
-    };
+        Val::op_assign(vec_Val::op_index(results, 8), a_19);
+    }
     let a9 = Val::i32__const(vec_Val::op_index_const(args, 9));
     {
         rt::temp!(t_20, Val);
         Val::i32_(t_20.p(), a9.wrapping_add(1));
         let a_21 = t_20.live();
-        Val::op_assign(vec_Val::op_index(results, 9), a_21)
-    };
+        Val::op_assign(vec_Val::op_index(results, 9), a_21);
+    }
     let a10 = Val::i64_(vec_Val::op_index_const(args, 10));
     {
         rt::temp!(t_22, Val);
         Val::i64__isize(t_22.p(), a10.wrapping_add(1));
         let a_23 = t_22.live();
-        Val::op_assign(vec_Val::op_index(results, 10), a_23)
-    };
+        Val::op_assign(vec_Val::op_index(results, 10), a_23);
+    }
     let a11 = Val::f32__const(vec_Val::op_index_const(args, 11));
     {
         rt::temp!(t_24, Val);
         Val::f32_(t_24.p(), a11 + 1.0);
         let a_25 = t_24.live();
-        Val::op_assign(vec_Val::op_index(results, 11), a_25)
-    };
+        Val::op_assign(vec_Val::op_index(results, 11), a_25);
+    }
     let a12 = Val::f64__const(vec_Val::op_index_const(args, 12));
     {
         rt::temp!(t_26, Val);
         Val::f64_(t_26.p(), a12 + 1.0);
         let a_27 = t_26.live();
-        Val::op_assign(vec_Val::op_index(results, 12), a_27)
-    };
+        Val::op_assign(vec_Val::op_index(results, 12), a_27);
+    }
     let a13 = Val::i32__const(vec_Val::op_index_const(args, 13));
     {
         rt::temp!(t_28, Val);
         Val::i32_(t_28.p(), a13.wrapping_add(1));
         let a_29 = t_28.live();
-        Val::op_assign(vec_Val::op_index(results, 13), a_29)
-    };
+        Val::op_assign(vec_Val::op_index(results, 13), a_29);
+    }
     unique_ptr_Trap_destroyer::new_destroyer_0_mutrtcvoid(std::ptr::null_mut::<rt::c_void>())
 }
 
@@ -2883,14 +2883,14 @@ pub unsafe fn EchoAndCheckFuncRef(args: *const vec_Val, results: *mut vec_Val) -
         rt::temp!(t_1, Val);
         Val::i32_(t_1.p(), if Val::ref_(vec_Val::op_index_const(args, 0)).is_null() { 1 } else { 0 });
         let a_2 = t_1.live();
-        Val::op_assign(vec_Val::op_index(results, 0), a_2)
-    };
+        Val::op_assign(vec_Val::op_index(results, 0), a_2);
+    }
     {
         rt::temp!(t_3, Val);
         Val::copy(t_3.p(), vec_Val::op_index_const(args, 0));
         let a_4 = t_3.live();
-        Val::op_assign(vec_Val::op_index(results, 1), a_4)
-    };
+        Val::op_assign(vec_Val::op_index(results, 1), a_4);
+    }
     unique_ptr_Trap_destroyer::new_destroyer_0_mutrtcvoid(std::ptr::null_mut::<rt::c_void>())
 }
 
@@ -2926,14 +2926,14 @@ pub unsafe fn EchoTwoRefs(args: *const vec_Val, results: *mut vec_Val) -> unique
         rt::temp!(t_4, Val);
         Val::copy(t_4.p(), vec_Val::op_index_const(args, 0));
         let a_5 = t_4.live();
-        Val::op_assign(vec_Val::op_index(results, 0), a_5)
-    };
+        Val::op_assign(vec_Val::op_index(results, 0), a_5);
+    }
     {
         rt::temp!(t_6, Val);
         Val::copy(t_6.p(), vec_Val::op_index_const(args, 1));
         let a_7 = t_6.live();
-        Val::op_assign(vec_Val::op_index(results, 1), a_7)
-    };
+        Val::op_assign(vec_Val::op_index(results, 1), a_7);
+    }
     unique_ptr_Trap_destroyer::new_destroyer_0_mutrtcvoid(std::ptr::null_mut::<rt::c_void>())
 }
 

@@ -9,8 +9,10 @@
 // From third_party/libc++/src/include/__utility/lazy_synth_three_way_comparator.h
 
 use crate::include::v8_isolate::Isolate_UseCounterFeature;
-use crate::lib::__functional::operations::less;
-use crate::lib::__utility::lazy_synth_three_way_comparator::__eager_compare_result;
+use crate::lib::__functional::operations::{less, less_string};
+use crate::lib::__utility::lazy_synth_three_way_comparator::{
+    __eager_compare_result, __lazy_synth_three_way_comparator_less_string_string_string,
+};
 use crate::lib::string::string;
 use crate::src::codegen::machine_type::MachineRepresentation;
 use crate::src::codegen::source_position_table::PositionTableEntry;
@@ -1075,6 +1077,11 @@ pub struct __lazy_synth_three_way_comparator_less_u16_u16 {
     pub _empty: u8,
 }
 
+impl __lazy_synth_three_way_comparator_less_string_string_string {
+    #[inline]
+    pub unsafe fn __Cr_new_less_string_ref_41528(p1: less_string) -> Self { Self { _empty: 0 } }
+}
+
 impl __Cr___lazy_synth_three_way_comparator_less_i8_array_string_0cc35 {
     #[inline]
     pub unsafe fn new(p1: less) -> Self { Self { _empty: 0 } }
@@ -1111,36 +1118,6 @@ impl __Cr___lazy_synth_three_way_comparator_less_i8_array_string_d6911 {
 }
 
 impl __Cr___lazy_synth_three_way_comparator_less_i8_array_string_27497 {
-    #[inline]
-    pub unsafe fn new(p1: less) -> Self { Self { _empty: 0 } }
-}
-
-impl __lazy_synth_three_way_comparator_less_f32_f32 {
-    #[inline]
-    pub unsafe fn new(p1: less) -> Self { Self { _empty: 0 } }
-}
-
-impl __lazy_synth_three_way_comparator_less_i64_i64 {
-    #[inline]
-    pub unsafe fn new(p1: less) -> Self { Self { _empty: 0 } }
-}
-
-impl __lazy_synth_three_way_comparator_less_i16_i16 {
-    #[inline]
-    pub unsafe fn new(p1: less) -> Self { Self { _empty: 0 } }
-}
-
-impl __lazy_synth_three_way_comparator_less_i8_i8 {
-    #[inline]
-    pub unsafe fn new(p1: less) -> Self { Self { _empty: 0 } }
-}
-
-impl __lazy_synth_three_way_comparator_less_u64_u64 {
-    #[inline]
-    pub unsafe fn new(p1: less) -> Self { Self { _empty: 0 } }
-}
-
-impl __lazy_synth_three_way_comparator_less_u16_u16 {
     #[inline]
     pub unsafe fn new(p1: less) -> Self { Self { _empty: 0 } }
 }

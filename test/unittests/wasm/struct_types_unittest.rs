@@ -153,7 +153,7 @@ impl StructTypesTest_Empty_Test {
                 }
             }
         }
-        let shared_builder = StructTypeBase_BuilderImpl_StructType_ValueType_Zone::new(
+        StructTypeBase_BuilderImpl_StructType_ValueType_Zone::new(
             TestWithZone::zone(this as *mut TestWithZone),
             0,
             false,

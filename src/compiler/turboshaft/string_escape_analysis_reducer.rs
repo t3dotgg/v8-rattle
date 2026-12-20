@@ -666,8 +666,7 @@ impl StringEscapeAnalysisReducer_6c3f {
         FrameStateData_Builder::ctor(builder);
         let _builder = rt::guard(builder);
         let mut it = FrameStateData::iterator((*input_frame_state).data, FrameStateOp::state_values(input_frame_state));
-        let mut deduplicator = std::ptr::null_mut::<StringEscapeAnalysisReducer_6c3f_Deduplicator>();
-        if (*input_frame_state).inlined {
+        let deduplicator: *mut StringEscapeAnalysisReducer_6c3f_Deduplicator = if (*input_frame_state).inlined {
             let parent_ig_index = FrameStateOp::parent_frame_state(input_frame_state);
             FrameStateData_Builder::AddParentFrameState(
                 builder,
@@ -677,19 +676,19 @@ impl StringEscapeAnalysisReducer_6c3f {
                     -1,
                 ),
             );
-            deduplicator = StringEscapeAnalysisReducer_6c3f_Deduplicator::clone(
+            StringEscapeAnalysisReducer_6c3f_Deduplicator::clone(
                 *SparseOpIndexSideTable_Deduplicator_ptr::op_index(
                     &raw mut (*this).deduplicators_,
                     parent_ig_index.base,
                 ),
                 Assembler_GraphVisitor_bef9::phase_zone(Self::Asm(this)),
-            );
+            )
         } else {
-            deduplicator = Zone::New_Deduplicator_Zone_ptr(
+            Zone::New_Deduplicator_Zone_ptr(
                 Assembler_GraphVisitor_bef9::phase_zone(Self::Asm(this)),
                 &mut Assembler_GraphVisitor_bef9::phase_zone(Self::Asm(this)),
-            );
-        }
+            )
+        };
         *SparseOpIndexSideTable_Deduplicator_ptr::op_index(&raw mut (*this).deduplicators_, ig_index) = deduplicator;
         // Closure
         Self::BuildFrameStateInput(this, builder, &raw mut it, deduplicator);

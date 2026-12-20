@@ -134,15 +134,14 @@ impl StringBuilder {
     pub unsafe fn Grow(this: *mut Self, requested: usize) {
         let used = Self::length(this);
         let required: usize = used.wrapping_add(requested);
-        let mut chunk_size: usize = 0;
-        if (*this).on_growth_ == Self::kKeepOldChunks {
+        let chunk_size: usize = if (*this).on_growth_ == Self::kKeepOldChunks {
             // Usually grow by kChunkSize, unless super-long lines need even more.
-            chunk_size = if required < Self::kChunkSize { Self::kChunkSize } else { required.wrapping_mul(2) };
+            if required < Self::kChunkSize { Self::kChunkSize } else { required.wrapping_mul(2) }
         } else {
             // When we only have one chunk, always (at least) double its size
             // when it grows, to minimize both wasted memory and growth effort.
-            chunk_size = required.wrapping_mul(2);
-        }
+            required.wrapping_mul(2)
+        };
         let new_chunk = rt::operator_new(rt::array_size::<i8>(chunk_size, 0)) as *mut i8;
         rt::memcpy(new_chunk as *mut rt::c_void, (*this).start_ as *const rt::c_void, used);
         if (*this).on_growth_ == Self::kKeepOldChunks {

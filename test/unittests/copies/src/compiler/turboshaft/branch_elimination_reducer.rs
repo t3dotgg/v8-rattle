@@ -1377,20 +1377,18 @@ impl BranchEliminationReducer_2711 {
                             // We won't learn anything new about the condition here.
                             break 'next;
                         }
-                        let mut condition_value = BranchEliminationReducer_2711_KnownCondition::new();
-                        if Block::index((*branch).if_true).valid() {
-                            condition_value = if Block::index((*branch).if_true).op_eq(Block::index(block)) {
-                                BranchEliminationReducer_2711_KnownCondition::NonZero()
-                            } else {
+                        let condition_value: BranchEliminationReducer_2711_KnownCondition =
+                            if Block::index((*branch).if_true).valid() {
+                                if Block::index((*branch).if_true).op_eq(Block::index(block)) {
+                                    BranchEliminationReducer_2711_KnownCondition::NonZero()
+                                } else {
+                                    BranchEliminationReducer_2711_KnownCondition::Zero()
+                                }
+                            } else if Block::index((*branch).if_false).op_eq(Block::index(block)) {
                                 BranchEliminationReducer_2711_KnownCondition::Zero()
-                            };
-                        } else {
-                            condition_value = if Block::index((*branch).if_false).op_eq(Block::index(block)) {
-                                BranchEliminationReducer_2711_KnownCondition::Zero()
                             } else {
                                 BranchEliminationReducer_2711_KnownCondition::NonZero()
                             };
-                        }
                         turboshaft_LayeredHashMap_V_Word32_KnownCondition_727fe::InsertNewKey(
                             &raw mut (*this).known_conditions_,
                             BranchOp::condition(branch),
@@ -1468,20 +1466,18 @@ impl BranchEliminationReducer_6d30 {
                             // We won't learn anything new about the condition here.
                             break 'next;
                         }
-                        let mut condition_value = BranchEliminationReducer_6d30_KnownCondition::new();
-                        if Block::index((*branch).if_true).valid() {
-                            condition_value = if Block::index((*branch).if_true).op_eq(Block::index(block)) {
-                                BranchEliminationReducer_6d30_KnownCondition::NonZero()
-                            } else {
+                        let condition_value: BranchEliminationReducer_6d30_KnownCondition =
+                            if Block::index((*branch).if_true).valid() {
+                                if Block::index((*branch).if_true).op_eq(Block::index(block)) {
+                                    BranchEliminationReducer_6d30_KnownCondition::NonZero()
+                                } else {
+                                    BranchEliminationReducer_6d30_KnownCondition::Zero()
+                                }
+                            } else if Block::index((*branch).if_false).op_eq(Block::index(block)) {
                                 BranchEliminationReducer_6d30_KnownCondition::Zero()
-                            };
-                        } else {
-                            condition_value = if Block::index((*branch).if_false).op_eq(Block::index(block)) {
-                                BranchEliminationReducer_6d30_KnownCondition::Zero()
                             } else {
                                 BranchEliminationReducer_6d30_KnownCondition::NonZero()
                             };
-                        }
                         turboshaft_LayeredHashMap_V_Word32_KnownCondition_5c616::InsertNewKey(
                             &raw mut (*this).known_conditions_,
                             BranchOp::condition(branch),

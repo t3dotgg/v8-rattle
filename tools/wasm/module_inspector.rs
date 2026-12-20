@@ -998,8 +998,8 @@ impl HexDumpModuleDis {
         {
             rt::temp!(t_3, Result__shared_ptr_WasmModule);
             ModuleDecoderImpl::DecodeModule(t_3.p(), &raw mut (*this).decoder_.base, kNoVerifyFunctions);
-            t_3.live()
-        };
+            t_3.live();
+        }
         Self::NextLine(this);
         op_shl_i8_ptr((*this).out_ as *mut StringBuilder, c"]".as_ptr());
         if (*this).total_bytes_ != (*this).wire_bytes_.length() {
@@ -2448,8 +2448,8 @@ impl FormatConverter {
                     istreambuf_iterator_i8::__Cr_new_istream_ref_f909f(input),
                     istreambuf_iterator_i8::__Cr_new_50368(),
                 );
-                vector_u8::__Cr_op_assign_vector_u8_ref_1d503(&raw mut (*this).raw_bytes_, t_1.live())
-            };
+                vector_u8::__Cr_op_assign_vector_u8_ref_1d503(&raw mut (*this).raw_bytes_, t_1.live());
+            }
             return true;
         }
         loop {
@@ -2575,19 +2575,18 @@ impl FormatConverter {
                 state = kAfterValue;
                 continue;
             }
-            let mut v: i32 = 0;
-            if c >= b'0' as i32 && c <= b'9' as i32 {
-                v = c.wrapping_sub(b'0' as i32);
+            let v: i32 = if c >= b'0' as i32 && c <= b'9' as i32 {
+                c.wrapping_sub(b'0' as i32)
             } else if state == kHex && (c | 0x20) >= b'a' as i32 && (c | 0x20) <= b'f' as i32 {
                 // Setting the "0x20" bit maps uppercase onto lowercase letters.
-                v = (c | 0x20).wrapping_sub(b'a' as i32).wrapping_add(10);
+                (c | 0x20).wrapping_sub(b'a' as i32).wrapping_add(10)
             } else {
                 return if c == -1 {
                     format_converter_parse_literal_result::kEOF
                 } else {
                     format_converter_parse_literal_result::kTryNext
                 };
-            }
+            };
             value = value.wrapping_mul(state as i32).wrapping_add(v);
             if value > 0xFF {
                 return format_converter_parse_literal_result::kTryNext;

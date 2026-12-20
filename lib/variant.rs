@@ -3594,9 +3594,6 @@ impl __variant_detail___alt_0_Wildcard_58f83 {
 
 impl __alt_0_WasmValue {
     #[inline]
-    pub unsafe fn new(p1: in_place_t) -> Self { Self { __value: WasmValue::new() } }
-
-    #[inline]
     pub unsafe fn new_WasmValue(p1: in_place_t, __args: *mut WasmValue) -> Self { Self { __value: *__args } }
 }
 
@@ -4379,9 +4376,6 @@ impl __union_0_0_WasmValue_MessageTemplate {
         *this.__tail() = __union_0_1_MessageTemplate::new_MessageTemplate(in_place_index_0, __args);
         this
     }
-
-    #[inline]
-    pub unsafe fn new(p1: in_place_index_t_0) -> Self { Self { __head: __alt_0_WasmValue::new(in_place) } }
 
     #[inline]
     pub unsafe fn new_WasmValue(p1: in_place_index_t_0, __args: *mut WasmValue) -> Self {
@@ -6476,11 +6470,6 @@ impl __base_0_WasmValue_MessageTemplate {
     }
 
     #[inline]
-    pub unsafe fn new_0(p1: in_place_index_t_0) -> Self {
-        Self { __data: __union_0_0_WasmValue_MessageTemplate::new(in_place_index_0), __index: 0 }
-    }
-
-    #[inline]
     pub unsafe fn new_1_MessageTemplate(p1: in_place_index_t_1, __args: MessageTemplate) -> Self {
         Self {
             __data: __union_0_0_WasmValue_MessageTemplate::new_1_MessageTemplate(in_place_index_1, __args),
@@ -7309,10 +7298,7 @@ pub struct __dtor_f374 {
 
 impl __dtor_f374 {
     #[inline]
-    pub unsafe fn new(p1: in_place_index_t_0) -> Self { Self { base: __base_0_WasmValue_MessageTemplate::new_0(p1) } }
-
-    #[inline]
-    pub unsafe fn new_WasmValue_ref(p1: in_place_index_t_0, p2: *mut WasmValue) -> Self {
+    pub unsafe fn new(p1: in_place_index_t_0, p2: *mut WasmValue) -> Self {
         Self { base: __base_0_WasmValue_MessageTemplate::new_0_WasmValue(p1, p2) }
     }
 
@@ -8622,12 +8608,7 @@ pub struct __ctor_df3d {
 
 impl __ctor_df3d {
     #[inline]
-    pub unsafe fn new(p1: in_place_index_t_0) -> Self { Self { base: __dtor_f374::new(p1) } }
-
-    #[inline]
-    pub unsafe fn new_WasmValue_ref(p1: in_place_index_t_0, p2: *mut WasmValue) -> Self {
-        Self { base: __dtor_f374::new_WasmValue_ref(p1, p2) }
-    }
+    pub unsafe fn new(p1: in_place_index_t_0, p2: *mut WasmValue) -> Self { Self { base: __dtor_f374::new(p1, p2) } }
 
     #[inline]
     pub unsafe fn new_in_place_index_t_1(p1: in_place_index_t_1, p2: MessageTemplate) -> Self {
@@ -8979,12 +8960,7 @@ pub struct __move_constructor_089a {
 
 impl __move_constructor_089a {
     #[inline]
-    pub unsafe fn new(p1: in_place_index_t_0) -> Self { Self { base: __ctor_df3d::new(p1) } }
-
-    #[inline]
-    pub unsafe fn new_WasmValue_ref(p1: in_place_index_t_0, p2: *mut WasmValue) -> Self {
-        Self { base: __ctor_df3d::new_WasmValue_ref(p1, p2) }
-    }
+    pub unsafe fn new(p1: in_place_index_t_0, p2: *mut WasmValue) -> Self { Self { base: __ctor_df3d::new(p1, p2) } }
 
     #[inline]
     pub unsafe fn new_in_place_index_t_1(p1: in_place_index_t_1, p2: MessageTemplate) -> Self {
@@ -9650,11 +9626,8 @@ pub struct __copy_constructor_87c6 {
 
 impl __copy_constructor_87c6 {
     #[inline]
-    pub unsafe fn new(p1: in_place_index_t_0) -> Self { Self { base: __move_constructor_089a::new(p1) } }
-
-    #[inline]
-    pub unsafe fn new_WasmValue_ref(p1: in_place_index_t_0, p2: *mut WasmValue) -> Self {
-        Self { base: __move_constructor_089a::new_WasmValue_ref(p1, p2) }
+    pub unsafe fn new(p1: in_place_index_t_0, p2: *mut WasmValue) -> Self {
+        Self { base: __move_constructor_089a::new(p1, p2) }
     }
 
     #[inline]
@@ -10617,11 +10590,8 @@ pub struct __assignment_5d3f {
 
 impl __assignment_5d3f {
     #[inline]
-    pub unsafe fn new(p1: in_place_index_t_0) -> Self { Self { base: __copy_constructor_87c6::new(p1) } }
-
-    #[inline]
-    pub unsafe fn new_WasmValue_ref(p1: in_place_index_t_0, p2: *mut WasmValue) -> Self {
-        Self { base: __copy_constructor_87c6::new_WasmValue_ref(p1, p2) }
+    pub unsafe fn new(p1: in_place_index_t_0, p2: *mut WasmValue) -> Self {
+        Self { base: __copy_constructor_87c6::new(p1, p2) }
     }
 
     #[inline]
@@ -11017,11 +10987,8 @@ pub struct __move_assignment_d3d8 {
 
 impl __move_assignment_d3d8 {
     #[inline]
-    pub unsafe fn new(p1: in_place_index_t_0) -> Self { Self { base: __assignment_5d3f::new(p1) } }
-
-    #[inline]
-    pub unsafe fn new_WasmValue_ref(p1: in_place_index_t_0, p2: *mut WasmValue) -> Self {
-        Self { base: __assignment_5d3f::new_WasmValue_ref(p1, p2) }
+    pub unsafe fn new(p1: in_place_index_t_0, p2: *mut WasmValue) -> Self {
+        Self { base: __assignment_5d3f::new(p1, p2) }
     }
 
     #[inline]
@@ -11688,11 +11655,8 @@ pub struct __copy_assignment_4d55 {
 
 impl __copy_assignment_4d55 {
     #[inline]
-    pub unsafe fn new(p1: in_place_index_t_0) -> Self { Self { base: __move_assignment_d3d8::new(p1) } }
-
-    #[inline]
-    pub unsafe fn new_WasmValue_ref(p1: in_place_index_t_0, p2: *mut WasmValue) -> Self {
-        Self { base: __move_assignment_d3d8::new_WasmValue_ref(p1, p2) }
+    pub unsafe fn new(p1: in_place_index_t_0, p2: *mut WasmValue) -> Self {
+        Self { base: __move_assignment_d3d8::new(p1, p2) }
     }
 
     #[inline]
@@ -12669,11 +12633,8 @@ pub struct __impl_WasmValue_MessageTemplate {
 
 impl __impl_WasmValue_MessageTemplate {
     #[inline]
-    pub unsafe fn new(p1: in_place_index_t_0) -> Self { Self { base: __copy_assignment_4d55::new(p1) } }
-
-    #[inline]
-    pub unsafe fn new_WasmValue_ref(p1: in_place_index_t_0, p2: *mut WasmValue) -> Self {
-        Self { base: __copy_assignment_4d55::new_WasmValue_ref(p1, p2) }
+    pub unsafe fn new(p1: in_place_index_t_0, p2: *mut WasmValue) -> Self {
+        Self { base: __copy_assignment_4d55::new(p1, p2) }
     }
 
     #[inline]
@@ -12910,13 +12871,6 @@ pub struct variant_Wildcard_OpIndex_cb55 {
 #[derive(Clone, Copy)]
 pub struct variant_WasmValue_MessageTemplate {
     pub __impl_: __impl_WasmValue_MessageTemplate,
-}
-
-impl variant_WasmValue_MessageTemplate {
-    #[inline]
-    pub unsafe fn new_WasmValue_0() -> Self {
-        Self { __impl_: __impl_WasmValue_MessageTemplate::new(in_place_index_0) }
-    }
 }
 
 impl variant_i32_pair_Register_ValueKind {
@@ -13347,7 +13301,7 @@ impl variant_WasmValue_MessageTemplate {
 
     #[inline]
     pub unsafe fn new_WasmValue_0_0_0_WasmValue_0_0(__arg: *mut WasmValue) -> Self {
-        Self { __impl_: __impl_WasmValue_MessageTemplate::new_WasmValue_ref(in_place_index_0, __arg) }
+        Self { __impl_: __impl_WasmValue_MessageTemplate::new(in_place_index_0, __arg) }
     }
 }
 

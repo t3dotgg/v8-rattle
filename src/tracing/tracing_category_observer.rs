@@ -46,7 +46,6 @@ impl TracingCategoryObserver {
     }
 
     pub unsafe fn OnTraceEnabled(this: *mut Self) {
-        let mut enabled: bool = false;
         let mut trace_event_unique_category_group_enabled48: *const u8 =
             Acquire_Load_isize(TracingCategoryObserver_OnTraceEnabled_trace_event_unique_atomic48.p()) as usize
                 as *const u8;
@@ -61,15 +60,15 @@ impl TracingCategoryObserver {
                 trace_event_unique_category_group_enabled48 as usize as isize,
             );
         }
-        if (Relaxed_Load_i8(trace_event_unique_category_group_enabled48 as *const i8) as i32
+        let mut enabled: bool = if (Relaxed_Load_i8(trace_event_unique_category_group_enabled48 as *const i8) as i32
             & (kEnabledForRecording_CategoryGroupEnabledFlags as i32
                 | kEnabledForEventCallback_CategoryGroupEnabledFlags as i32))
             != 0
         {
-            enabled = true;
+            true
         } else {
-            enabled = false;
-        }
+            false
+        };
         if enabled {
             __atomic_base_u32_1::fetch_or(
                 TracingFlags_runtime_stats.p() as *mut __atomic_base_u32_1,

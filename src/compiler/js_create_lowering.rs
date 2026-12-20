@@ -819,13 +819,12 @@ impl JSCreateLowering {
         }
         initial_map = maybe_initial_map.value();
         // Setup elements and properties.
-        let mut elements = std::ptr::null_mut::<Node>();
-        if capacity == 0 {
-            elements = JSGraph::EmptyFixedArrayConstant(Self::jsgraph(this)).to_Node_ptr();
+        let elements: *mut Node = if capacity == 0 {
+            JSGraph::EmptyFixedArrayConstant(Self::jsgraph(this)).to_Node_ptr()
         } else {
             effect = Self::AllocateElements(this, effect, control, elements_kind, capacity);
-            elements = effect;
-        }
+            effect
+        };
         // Perform the allocation of the actual JSArray object.
         let mut a = AllocationBuilder::new(Self::jsgraph(this), Self::broker(this), effect, control);
         AllocationBuilder::Allocate(
@@ -977,10 +976,10 @@ impl JSCreateLowering {
         // Tells whether we are protected by either the {site} or a protector cell to
         // do certain speculative optimizations. This mechanism protects against
         // deopt loops.
-        let mut can_speculate_call: bool = false;
         // Check if we have a feedback {site} on the {node}.
         let mut elements_kind =
             MapRef::elements_kind(OptionalMapRef_ArrowOperatorHelper::op_arrow(&mut initial_map.op_arrow()));
+        let can_speculate_call: bool;
         if site_ref.to_bool() {
             elements_kind = AllocationSiteRef::GetElementsKind(
                 OptionalAllocationSiteRef_ArrowOperatorHelper::op_arrow(&mut site_ref.op_arrow()),
@@ -1456,21 +1455,20 @@ impl JSCreateLowering {
         // This will likely first require GC support though.
         let feedback_cell_node =
             JSGraph::ConstantNoHole_ObjectRef(Self::jsgraph(this), feedback_cell.base.base, Self::broker(this));
-        let mut dispatch_handle = std::ptr::null_mut::<Node>();
-        if SharedFunctionInfoRef::HasBuiltinId(&raw const shared) {
+        let dispatch_handle: *mut Node = if SharedFunctionInfoRef::HasBuiltinId(&raw const shared) {
             // This uses a smi constant to store the static dispatch handle, since
             // currently we expect dispatch handles to be encoded as numbers in the
             // deopt metadata.
             // TODO(olivf): Dispatch handles should be supported in deopt metadata.
-            dispatch_handle = JSGraph::SmiConstant(
+            JSGraph::SmiConstant(
                 Self::jsgraph(this),
                 *JSDispatchHandle::base_value_29f3f(&mut Isolate::builtin_dispatch_handle_Builtin(
                     JSGraph::isolate(Self::jsgraph(this)),
                     SharedFunctionInfoRef::builtin_id(&raw const shared),
                 )) as i32,
-            );
+            )
         } else {
-            dispatch_handle = Effect::op_assign(
+            Effect::op_assign(
                 &raw mut effect,
                 TFGraph::NewNode_Node_ptr_Effect_Control(
                     Self::graph(this),
@@ -1482,8 +1480,8 @@ impl JSCreateLowering {
                     effect,
                     control,
                 ),
-            );
-        }
+            )
+        };
         // Emit code to allocate the JSFunction instance.
         let mut a = AllocationBuilder::new(
             Self::jsgraph(this),
@@ -2711,8 +2709,7 @@ impl JSCreateLowering {
                 {
                     (*access).const_field_info = ConstFieldInfo::None_();
                 }
-                let mut value = std::ptr::null_mut::<Node>();
-                if ObjectRef::IsJSObject(&raw const boilerplate_value) {
+                let value: *mut Node = if ObjectRef::IsJSObject(&raw const boilerplate_value) {
                     let boilerplate_object = ObjectRef::AsJSObject(&raw const boilerplate_value);
                     let mut maybe_value = Self::TryAllocateFastLiteral(
                         this,
@@ -2726,7 +2723,7 @@ impl JSCreateLowering {
                         return optional_Node_ptr::new();
                     }
                     effect = *optional_Node_ptr::value(&raw mut maybe_value);
-                    value = effect;
+                    effect
                 } else if property_details.representation().IsDouble() {
                     // Allocate a mutable or uninitialized HeapNumber and store the value
                     // into it.
@@ -2759,10 +2756,10 @@ impl JSCreateLowering {
                         JSGraph::ConstantNoHole(Self::jsgraph(this), number),
                     );
                     effect = AllocationBuilder::Finish(&raw mut builder);
-                    value = effect;
+                    effect
                 } else {
-                    value = JSGraph::ConstantMaybeHole(Self::jsgraph(this), boilerplate_value, Self::broker(this));
-                }
+                    JSGraph::ConstantMaybeHole(Self::jsgraph(this), boilerplate_value, Self::broker(this))
+                };
                 ZoneVector_pair_FieldAccess_Node_ptr::push_back(
                     &raw mut inobject_fields,
                     &mut make_pair_FieldAccess_ref_Node_ptr_ref(access, value),
@@ -2778,7 +2775,7 @@ impl JSCreateLowering {
             // enabled.
             let mut access =
                 AccessBuilder::ForJSObjectInObjectProperty(boilerplate_map, index, MachineType::AnyTagged());
-            let mut value = JSGraph::HeapConstantNoHole(
+            let value = JSGraph::HeapConstantNoHole(
                 Self::jsgraph(this),
                 Handle_HeapObject::new_Map(FactoryBase_Factory::one_pointer_filler_map(
                     Self::factory(this) as *mut FactoryBase_Factory

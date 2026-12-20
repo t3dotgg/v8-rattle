@@ -66,9 +66,9 @@ impl LocalHandleScope {
         this: *mut Self,
         handle_value: Handle_ClassBoilerplate,
     ) -> Handle_ClassBoilerplate {
-        let mut current = std::ptr::null_mut::<HandleScopeData>();
         let value: Tagged_ClassBoilerplate = handle_value.op_deref();
         // Throw away all handles in the current scope.
+        let current: *mut HandleScopeData;
         if LocalHeap::is_main_thread((*this).local_heap_) {
             current = Isolate::handle_scope_data(Heap::isolate(LocalHeap::heap((*this).local_heap_)));
             Self::CloseMainThreadScope((*this).local_heap_, (*this).prev_next_, (*this).prev_limit_);
@@ -89,9 +89,9 @@ impl LocalHandleScope {
         this: *mut Self,
         handle_value: DirectHandle_HeapObject,
     ) -> DirectHandle_HeapObject {
-        let mut current = std::ptr::null_mut::<HandleScopeData>();
         let value: Tagged_HeapObject = handle_value.op_deref();
         // Throw away all handles in the current scope.
+        let current: *mut HandleScopeData;
         if LocalHeap::is_main_thread((*this).local_heap_) {
             current = Isolate::handle_scope_data(Heap::isolate(LocalHeap::heap((*this).local_heap_)));
             Self::CloseMainThreadScope((*this).local_heap_, (*this).prev_next_, (*this).prev_limit_);

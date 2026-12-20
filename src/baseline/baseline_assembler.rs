@@ -211,7 +211,7 @@ impl BaselineAssembler {
         rt::local!(scratch_scope, BaselineAssembler_ScratchRegisterScope);
         BaselineAssembler_ScratchRegisterScope::ctor(scratch_scope, this);
         let _scratch_scope = rt::guard(scratch_scope);
-        let scratch = BaselineAssembler_ScratchRegisterScope::AcquireScratch(scratch_scope);
+        BaselineAssembler_ScratchRegisterScope::AcquireScratch(scratch_scope);
     }
 
     #[inline]

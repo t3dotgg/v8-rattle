@@ -3920,7 +3920,7 @@ pub static GetI128FromBigInt_kNSOutOfRange: rt::Const<[i8; 26]> =
 
 pub unsafe fn I128ToBigInt(isolate: *mut Isolate, ns: temporal_rs_I128Nanoseconds) -> MaybeDirectHandle_BigInt {
     let mut words = rt::room!([usize; 2]);
-    let mut sign_bit = false;
+    let sign_bit: bool;
     if (ns.high & kU64HighBitMask) != 0 {
         sign_bit = true;
         words[1] = ns.high & !kU64HighBitMask;
@@ -7973,8 +7973,8 @@ pub unsafe fn PrepareCalendarFields(
             {
                 rt::temp!(t_1, string);
                 String_::ToStdString(t_1.p(), era.op_arrow().op_arrow().op_arrow());
-                optional_string::__Cr_op_assign_string_0_string_ref_444_a15a3(&raw mut (*result).date.era, t_1.live())
-            };
+                optional_string::__Cr_op_assign_string_0_string_ref_444_a15a3(&raw mut (*result).date.era, t_1.live());
+            }
         }
     }
     if calendarUsesEras
@@ -11933,9 +11933,9 @@ impl JSTemporalDuration {
             );
             return MaybeDirectHandle_JSTemporalDuration::new(kNullMaybe);
         }
-        let mut round_to = DirectHandle_JSReceiver::new();
         let factory = Isolate::factory(isolate);
         // 4. If roundTo is a String, then
+        let round_to: DirectHandle_JSReceiver;
         if IsString(round_to_obj.op_deref()) {
             // a. Let paramString be roundTo.
             let param_string = Cast_String__Object_DirectHandle(round_to_obj, SourceLocation::CurrentIfDebug());
@@ -12100,9 +12100,9 @@ impl JSTemporalDuration {
             );
             return MaybeDirectHandle_Number::new(kNullMaybe);
         }
-        let mut total_of = DirectHandle_JSReceiver::new();
         let factory = Isolate::factory(isolate);
         // 4. If totalOf is a String, then
+        let total_of: DirectHandle_JSReceiver;
         if IsString(total_of_obj.op_deref()) {
             // a. Let paramString be totalOf.
             let param_string = Cast_String__Object_DirectHandle(total_of_obj, SourceLocation::CurrentIfDebug());
@@ -13791,9 +13791,9 @@ impl JSTemporalPlainDateTime {
             );
             return MaybeDirectHandle_JSTemporalPlainDateTime::new(kNullMaybe);
         }
-        let mut round_to = DirectHandle_JSReceiver::new();
         let factory = Isolate::factory(isolate);
         // 4. If roundTo is a String, then
+        let round_to: DirectHandle_JSReceiver;
         if IsString(round_to_obj.op_deref()) {
             // a. Let paramString be roundTo.
             let param_string = Cast_String__Object_DirectHandle(round_to_obj, SourceLocation::CurrentIfDebug());
@@ -15219,9 +15219,9 @@ impl JSTemporalPlainTime {
             );
             return MaybeDirectHandle_JSTemporalPlainTime::new(kNullMaybe);
         }
-        let mut round_to = DirectHandle_JSReceiver::new();
         let factory = Isolate::factory(isolate);
         // 4. If roundTo is a String, then
+        let round_to: DirectHandle_JSReceiver;
         if IsString(round_to_obj.op_deref()) {
             // a. Let paramString be roundTo.
             let param_string = Cast_String__Object_DirectHandle(round_to_obj, SourceLocation::CurrentIfDebug());
@@ -16355,9 +16355,9 @@ impl JSTemporalZonedDateTime {
             );
             return MaybeDirectHandle_JSTemporalZonedDateTime::new(kNullMaybe);
         }
-        let mut round_to = DirectHandle_JSReceiver::new();
         let factory = Isolate::factory(isolate);
         // 4. If roundTo is a String, then
+        let round_to: DirectHandle_JSReceiver;
         if IsString(round_to_obj.op_deref()) {
             // a. Let paramString be roundTo.
             let param_string = Cast_String__Object_DirectHandle(round_to_obj, SourceLocation::CurrentIfDebug());
@@ -16743,9 +16743,9 @@ impl JSTemporalZonedDateTime {
             );
             return MaybeDirectHandle_cb1e::new(kNullMaybe);
         }
-        let mut direction_param = DirectHandle_JSReceiver::new();
         let factory = Isolate::factory(isolate);
         // 5. If directionParam is a String, then
+        let direction_param: DirectHandle_JSReceiver;
         if IsString(direction_param_obj.op_deref()) {
             // a. a. Let paramString be directionParam.
             let param_string = Cast_String__Object_DirectHandle(direction_param_obj, SourceLocation::CurrentIfDebug());

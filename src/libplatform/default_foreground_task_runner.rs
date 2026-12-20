@@ -258,8 +258,8 @@ impl DefaultForegroundTaskRunner {
         {
             rt::temp!(t_1, vector_unique_ptr_Task);
             Self::MoveExpiredDelayedTasksLocked(t_1.p(), this);
-            vector_unique_ptr_Task::op_assign(&raw mut tasks_to_delete, t_1.live())
-        };
+            vector_unique_ptr_Task::op_assign(&raw mut tasks_to_delete, t_1.live());
+        }
         while !Self::HasPoppableTaskInQueue(this) {
             if wait_for_work == message_loop_behavior::kDoNotWait {
                 return __Cr_unique_ptr_Task_abff1::new_default_delete_Task_0();
@@ -346,7 +346,7 @@ impl DefaultForegroundTaskRunner {
                 priority_queue_DelayedEntry_4b47::top(&raw const (*this).delayed_task_queue_);
             let time_until_task: f64 = (*entry).timeout_time - now;
             if time_until_task > 0.0 {
-                let woken_up = ConditionVariable::WaitFor(
+                ConditionVariable::WaitFor(
                     &raw mut (*this).event_loop_control_,
                     &raw mut (*this).mutex_,
                     &TimeDelta::FromMicroseconds(rt::f64_to_isize(

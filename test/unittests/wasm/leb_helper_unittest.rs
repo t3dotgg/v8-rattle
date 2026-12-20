@@ -7,10 +7,7 @@
 use crate::lib::__memory::allocator::allocator_i8;
 use crate::lib::string::string;
 use crate::src::base::macros::{bit_cast_i32_u32, bit_cast_isize_usize};
-use crate::src::copies::lib::__utility::pair::{
-    get_0_i32_u32, get_0_isize_u32, get_0_u32_u32, get_0_usize_u32, get_1_i32_u32, get_1_isize_u32, get_1_u32_u32,
-    get_1_usize_u32,
-};
+use crate::src::copies::lib::__utility::pair::{get_0_i32_u32, get_0_isize_u32, get_0_u32_u32, get_0_usize_u32};
 use crate::src::wasm::decoder::{Decoder, Decoder_NoName};
 use crate::src::wasm::leb_helper::LEBHelper;
 use crate::test_::unittests::copies::lib::__memory::unique_ptr::{
@@ -936,7 +933,6 @@ pub unsafe fn CheckEncodeDecode_i32v(val: i32) {
         Decoder_NoName::new(c"signed LEB32".as_ptr()),
     );
     let result: *mut i32 = get_0_i32_u32(&raw mut parts);
-    let length: *mut u32 = get_1_i32_u32(&raw mut parts);
     {
         let mut gtest_ar = rt::room!(AssertionResult);
         EqHelper::Compare_i32_i32(&raw mut gtest_ar, c"val".as_ptr(), c"result".as_ptr(), &raw const val, result);
@@ -981,7 +977,6 @@ pub unsafe fn CheckEncodeDecode_u32v(val: u32) {
         Decoder_NoName::new(c"LEB32".as_ptr()),
     );
     let result: *mut u32 = get_0_u32_u32(&raw mut parts);
-    let length: *mut u32 = get_1_u32_u32(&raw mut parts);
     {
         let mut gtest_ar = rt::room!(AssertionResult);
         EqHelper::Compare_u32_u32(&raw mut gtest_ar, c"val".as_ptr(), c"result".as_ptr(), &raw const val, result);
@@ -1026,7 +1021,6 @@ pub unsafe fn CheckEncodeDecode_i64v(val: isize) {
         Decoder_NoName::new(c"signed LEB64".as_ptr()),
     );
     let result: *mut isize = get_0_isize_u32(&raw mut parts);
-    let length: *mut u32 = get_1_isize_u32(&raw mut parts);
     {
         let mut gtest_ar = rt::room!(AssertionResult);
         EqHelper::Compare(&raw mut gtest_ar, c"val".as_ptr(), c"result".as_ptr(), val, *result);
@@ -1071,7 +1065,6 @@ pub unsafe fn CheckEncodeDecode_u64v(val: usize) {
         Decoder_NoName::new(c"LEB64".as_ptr()),
     );
     let result: *mut usize = get_0_usize_u32(&raw mut parts);
-    let length: *mut u32 = get_1_usize_u32(&raw mut parts);
     {
         let mut gtest_ar = rt::room!(AssertionResult);
         EqHelper::Compare_usize_usize(&raw mut gtest_ar, c"val".as_ptr(), c"result".as_ptr(), &raw const val, result);

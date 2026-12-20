@@ -1276,35 +1276,33 @@ impl ParallelMoveResolver_Register_0 {
         target_needs_to_be_decompressed: bool,
     ) {
         // There shouldn't have been another move to this register already.
-        let needs_decompression: NeedsDecompression = kDoesNotNeedDecompression;
-        let mut targets = std::ptr::null_mut::<ParallelMoveResolver_Register_0_GapMoveTargets>();
-        if InstructionOperand::IsAnyRegister(&raw const source) {
-            let source_reg = ToRegisterT_Register(&raw const source);
-            if target_reg.base.op_eq(source_reg.base) {
+        let targets: *mut ParallelMoveResolver_Register_0_GapMoveTargets =
+            if InstructionOperand::IsAnyRegister(&raw const source) {
+                let source_reg = ToRegisterT_Register(&raw const source);
+                if target_reg.base.op_eq(source_reg.base) {
+                    return;
+                }
+                __Cr_array_GapMoveTargets_16_61236::op_index(
+                    &raw mut (*this).moves_from_register_,
+                    source_reg.base.code() as usize,
+                )
+            } else if InstructionOperand::IsAnyStackSlot(&raw const source) {
+                let source_slot = MaglevAssembler::GetFramePointerOffsetForStackSlot_AllocatedOperand_ref(
+                    (*this).masm_,
+                    AllocatedOperand::cast_InstructionOperand_ref(&raw const source),
+                );
+                raw_hash_map_28b6::op_index_i32_6f32(
+                    &raw mut (*this).moves_from_stack_slot_.base,
+                    &raw const source_slot,
+                )
+            } else {
+                *array_ValueNode_ptr_16::op_index(
+                    &raw mut (*this).materializing_register_moves_,
+                    target_reg.base.code() as usize,
+                ) = node;
                 return;
-            }
-            targets = __Cr_array_GapMoveTargets_16_61236::op_index(
-                &raw mut (*this).moves_from_register_,
-                source_reg.base.code() as usize,
-            );
-        } else if InstructionOperand::IsAnyStackSlot(&raw const source) {
-            let source_slot = MaglevAssembler::GetFramePointerOffsetForStackSlot_AllocatedOperand_ref(
-                (*this).masm_,
-                AllocatedOperand::cast_InstructionOperand_ref(&raw const source),
-            );
-            targets = raw_hash_map_28b6::op_index_i32_6f32(
-                &raw mut (*this).moves_from_stack_slot_.base,
-                &raw const source_slot,
-            );
-        } else {
-            *array_ValueNode_ptr_16::op_index(
-                &raw mut (*this).materializing_register_moves_,
-                target_reg.base.code() as usize,
-            ) = node;
-            return;
-        }
+            };
         RegListBase_Register::set(&raw mut (*targets).registers, target_reg);
-        if needs_decompression == kNeedsDecompression {}
     }
 }
 
@@ -1322,35 +1320,35 @@ impl ParallelMoveResolver_Register_1 {
         if target_needs_to_be_decompressed && !ValueNode::decompresses_tagged_result(node) {
             needs_decompression = kNeedsDecompression;
         }
-        let mut targets = std::ptr::null_mut::<ParallelMoveResolver_Register_1_GapMoveTargets>();
-        if InstructionOperand::IsAnyRegister(&raw const source) {
-            let source_reg = ToRegisterT_Register(&raw const source);
-            if target_reg.base.op_eq(source_reg.base) {
+        let targets: *mut ParallelMoveResolver_Register_1_GapMoveTargets =
+            if InstructionOperand::IsAnyRegister(&raw const source) {
+                let source_reg = ToRegisterT_Register(&raw const source);
+                if target_reg.base.op_eq(source_reg.base) {
+                    return;
+                }
+                __Cr_array_GapMoveTargets_16_122e2::op_index(
+                    &raw mut (*this).moves_from_register_,
+                    source_reg.base.code() as usize,
+                )
+            } else if InstructionOperand::IsAnyStackSlot(&raw const source) {
+                let source_slot = MaglevAssembler::GetFramePointerOffsetForStackSlot_AllocatedOperand_ref(
+                    (*this).masm_,
+                    AllocatedOperand::cast_InstructionOperand_ref(&raw const source),
+                );
+                raw_hash_map_643d::op_index_i32_428d(
+                    &raw mut (*this).moves_from_stack_slot_.base,
+                    &raw const source_slot,
+                )
+            } else {
+                if needs_decompression == kNeedsDecompression {
+                    ValueNode::SetTaggedResultNeedsDecompress(node);
+                }
+                *array_ValueNode_ptr_16::op_index(
+                    &raw mut (*this).materializing_register_moves_,
+                    target_reg.base.code() as usize,
+                ) = node;
                 return;
-            }
-            targets = __Cr_array_GapMoveTargets_16_122e2::op_index(
-                &raw mut (*this).moves_from_register_,
-                source_reg.base.code() as usize,
-            );
-        } else if InstructionOperand::IsAnyStackSlot(&raw const source) {
-            let source_slot = MaglevAssembler::GetFramePointerOffsetForStackSlot_AllocatedOperand_ref(
-                (*this).masm_,
-                AllocatedOperand::cast_InstructionOperand_ref(&raw const source),
-            );
-            targets = raw_hash_map_643d::op_index_i32_428d(
-                &raw mut (*this).moves_from_stack_slot_.base,
-                &raw const source_slot,
-            );
-        } else {
-            if needs_decompression == kNeedsDecompression {
-                ValueNode::SetTaggedResultNeedsDecompress(node);
-            }
-            *array_ValueNode_ptr_16::op_index(
-                &raw mut (*this).materializing_register_moves_,
-                target_reg.base.code() as usize,
-            ) = node;
-            return;
-        }
+            };
         RegListBase_Register::set(&raw mut (*targets).registers, target_reg);
         if needs_decompression == kNeedsDecompression {
             (*targets).needs_decompression = kNeedsDecompression;
@@ -1368,35 +1366,33 @@ impl ParallelMoveResolver_XMMRegister_0 {
         target_needs_to_be_decompressed: bool,
     ) {
         // There shouldn't have been another move to this register already.
-        let needs_decompression: NeedsDecompression = kDoesNotNeedDecompression;
-        let mut targets = std::ptr::null_mut::<ParallelMoveResolver_XMMRegister_0_GapMoveTargets>();
-        if InstructionOperand::IsAnyRegister(&raw const source) {
-            let source_reg = ToRegisterT_XMMRegister(&raw const source);
-            if target_reg.base.op_eq(source_reg.base) {
+        let targets: *mut ParallelMoveResolver_XMMRegister_0_GapMoveTargets =
+            if InstructionOperand::IsAnyRegister(&raw const source) {
+                let source_reg = ToRegisterT_XMMRegister(&raw const source);
+                if target_reg.base.op_eq(source_reg.base) {
+                    return;
+                }
+                __Cr_array_GapMoveTargets_16_2e1ba::op_index(
+                    &raw mut (*this).moves_from_register_,
+                    source_reg.base.code() as usize,
+                )
+            } else if InstructionOperand::IsAnyStackSlot(&raw const source) {
+                let source_slot = MaglevAssembler::GetFramePointerOffsetForStackSlot_AllocatedOperand_ref(
+                    (*this).masm_,
+                    AllocatedOperand::cast_InstructionOperand_ref(&raw const source),
+                );
+                raw_hash_map_764c::op_index_i32_e562(
+                    &raw mut (*this).moves_from_stack_slot_.base,
+                    &raw const source_slot,
+                )
+            } else {
+                *array_ValueNode_ptr_16::op_index(
+                    &raw mut (*this).materializing_register_moves_,
+                    target_reg.base.code() as usize,
+                ) = node;
                 return;
-            }
-            targets = __Cr_array_GapMoveTargets_16_2e1ba::op_index(
-                &raw mut (*this).moves_from_register_,
-                source_reg.base.code() as usize,
-            );
-        } else if InstructionOperand::IsAnyStackSlot(&raw const source) {
-            let source_slot = MaglevAssembler::GetFramePointerOffsetForStackSlot_AllocatedOperand_ref(
-                (*this).masm_,
-                AllocatedOperand::cast_InstructionOperand_ref(&raw const source),
-            );
-            targets = raw_hash_map_764c::op_index_i32_e562(
-                &raw mut (*this).moves_from_stack_slot_.base,
-                &raw const source_slot,
-            );
-        } else {
-            *array_ValueNode_ptr_16::op_index(
-                &raw mut (*this).materializing_register_moves_,
-                target_reg.base.code() as usize,
-            ) = node;
-            return;
-        }
+            };
         RegListBase_XMMRegister::set(&raw mut (*targets).registers, target_reg);
-        if needs_decompression == kNeedsDecompression {}
     }
 }
 
@@ -1411,35 +1407,34 @@ impl ParallelMoveResolver_Register_0 {
     ) {
         // There shouldn't have been another move to this stack slot already.
         let needs_decompression: NeedsDecompression = kDoesNotNeedDecompression;
-        let mut targets = std::ptr::null_mut::<ParallelMoveResolver_Register_0_GapMoveTargets>();
-        if InstructionOperand::IsAnyRegister(&raw const source) {
-            let source_reg = ToRegisterT_Register(&raw const source);
-            targets = __Cr_array_GapMoveTargets_16_61236::op_index(
-                &raw mut (*this).moves_from_register_,
-                source_reg.base.code() as usize,
-            );
-        } else if InstructionOperand::IsAnyStackSlot(&raw const source) {
-            let source_slot = MaglevAssembler::GetFramePointerOffsetForStackSlot_AllocatedOperand_ref(
-                (*this).masm_,
-                AllocatedOperand::cast_InstructionOperand_ref(&raw const source),
-            );
-            if source_slot == target_slot && needs_decompression == kDoesNotNeedDecompression {
+        let targets: *mut ParallelMoveResolver_Register_0_GapMoveTargets =
+            if InstructionOperand::IsAnyRegister(&raw const source) {
+                let source_reg = ToRegisterT_Register(&raw const source);
+                __Cr_array_GapMoveTargets_16_61236::op_index(
+                    &raw mut (*this).moves_from_register_,
+                    source_reg.base.code() as usize,
+                )
+            } else if InstructionOperand::IsAnyStackSlot(&raw const source) {
+                let source_slot = MaglevAssembler::GetFramePointerOffsetForStackSlot_AllocatedOperand_ref(
+                    (*this).masm_,
+                    AllocatedOperand::cast_InstructionOperand_ref(&raw const source),
+                );
+                if source_slot == target_slot && needs_decompression == kDoesNotNeedDecompression {
+                    return;
+                }
+                raw_hash_map_28b6::op_index_i32_6f32(
+                    &raw mut (*this).moves_from_stack_slot_.base,
+                    &raw const source_slot,
+                )
+            } else {
+                vector_pair_i32_ValueNode_ptr::emplace_back_i32_ref_ValueNode_ptr_ref(
+                    &raw mut (*this).materializing_stack_slot_moves_,
+                    &raw mut target_slot,
+                    &raw mut node,
+                );
                 return;
-            }
-            targets = raw_hash_map_28b6::op_index_i32_6f32(
-                &raw mut (*this).moves_from_stack_slot_.base,
-                &raw const source_slot,
-            );
-        } else {
-            vector_pair_i32_ValueNode_ptr::emplace_back_i32_ref_ValueNode_ptr_ref(
-                &raw mut (*this).materializing_stack_slot_moves_,
-                &raw mut target_slot,
-                &raw mut node,
-            );
-            return;
-        }
+            };
         SmallVector_i32_1::push_back(&raw mut (*targets).stack_slots, target_slot);
-        if needs_decompression == kNeedsDecompression {}
     }
 }
 
@@ -1457,36 +1452,36 @@ impl ParallelMoveResolver_Register_1 {
         if target_needs_to_be_decompressed && !ValueNode::decompresses_tagged_result(node) {
             needs_decompression = kNeedsDecompression;
         }
-        let mut targets = std::ptr::null_mut::<ParallelMoveResolver_Register_1_GapMoveTargets>();
-        if InstructionOperand::IsAnyRegister(&raw const source) {
-            let source_reg = ToRegisterT_Register(&raw const source);
-            targets = __Cr_array_GapMoveTargets_16_122e2::op_index(
-                &raw mut (*this).moves_from_register_,
-                source_reg.base.code() as usize,
-            );
-        } else if InstructionOperand::IsAnyStackSlot(&raw const source) {
-            let source_slot = MaglevAssembler::GetFramePointerOffsetForStackSlot_AllocatedOperand_ref(
-                (*this).masm_,
-                AllocatedOperand::cast_InstructionOperand_ref(&raw const source),
-            );
-            if source_slot == target_slot && needs_decompression == kDoesNotNeedDecompression {
+        let targets: *mut ParallelMoveResolver_Register_1_GapMoveTargets =
+            if InstructionOperand::IsAnyRegister(&raw const source) {
+                let source_reg = ToRegisterT_Register(&raw const source);
+                __Cr_array_GapMoveTargets_16_122e2::op_index(
+                    &raw mut (*this).moves_from_register_,
+                    source_reg.base.code() as usize,
+                )
+            } else if InstructionOperand::IsAnyStackSlot(&raw const source) {
+                let source_slot = MaglevAssembler::GetFramePointerOffsetForStackSlot_AllocatedOperand_ref(
+                    (*this).masm_,
+                    AllocatedOperand::cast_InstructionOperand_ref(&raw const source),
+                );
+                if source_slot == target_slot && needs_decompression == kDoesNotNeedDecompression {
+                    return;
+                }
+                raw_hash_map_643d::op_index_i32_428d(
+                    &raw mut (*this).moves_from_stack_slot_.base,
+                    &raw const source_slot,
+                )
+            } else {
+                if needs_decompression == kNeedsDecompression {
+                    ValueNode::SetTaggedResultNeedsDecompress(node);
+                }
+                vector_pair_i32_ValueNode_ptr::emplace_back_i32_ref_ValueNode_ptr_ref(
+                    &raw mut (*this).materializing_stack_slot_moves_,
+                    &raw mut target_slot,
+                    &raw mut node,
+                );
                 return;
-            }
-            targets = raw_hash_map_643d::op_index_i32_428d(
-                &raw mut (*this).moves_from_stack_slot_.base,
-                &raw const source_slot,
-            );
-        } else {
-            if needs_decompression == kNeedsDecompression {
-                ValueNode::SetTaggedResultNeedsDecompress(node);
-            }
-            vector_pair_i32_ValueNode_ptr::emplace_back_i32_ref_ValueNode_ptr_ref(
-                &raw mut (*this).materializing_stack_slot_moves_,
-                &raw mut target_slot,
-                &raw mut node,
-            );
-            return;
-        }
+            };
         SmallVector_i32_1::push_back(&raw mut (*targets).stack_slots, target_slot);
         if needs_decompression == kNeedsDecompression {
             (*targets).needs_decompression = kNeedsDecompression;
@@ -1505,35 +1500,34 @@ impl ParallelMoveResolver_XMMRegister_0 {
     ) {
         // There shouldn't have been another move to this stack slot already.
         let needs_decompression: NeedsDecompression = kDoesNotNeedDecompression;
-        let mut targets = std::ptr::null_mut::<ParallelMoveResolver_XMMRegister_0_GapMoveTargets>();
-        if InstructionOperand::IsAnyRegister(&raw const source) {
-            let source_reg = ToRegisterT_XMMRegister(&raw const source);
-            targets = __Cr_array_GapMoveTargets_16_2e1ba::op_index(
-                &raw mut (*this).moves_from_register_,
-                source_reg.base.code() as usize,
-            );
-        } else if InstructionOperand::IsAnyStackSlot(&raw const source) {
-            let source_slot = MaglevAssembler::GetFramePointerOffsetForStackSlot_AllocatedOperand_ref(
-                (*this).masm_,
-                AllocatedOperand::cast_InstructionOperand_ref(&raw const source),
-            );
-            if source_slot == target_slot && needs_decompression == kDoesNotNeedDecompression {
+        let targets: *mut ParallelMoveResolver_XMMRegister_0_GapMoveTargets =
+            if InstructionOperand::IsAnyRegister(&raw const source) {
+                let source_reg = ToRegisterT_XMMRegister(&raw const source);
+                __Cr_array_GapMoveTargets_16_2e1ba::op_index(
+                    &raw mut (*this).moves_from_register_,
+                    source_reg.base.code() as usize,
+                )
+            } else if InstructionOperand::IsAnyStackSlot(&raw const source) {
+                let source_slot = MaglevAssembler::GetFramePointerOffsetForStackSlot_AllocatedOperand_ref(
+                    (*this).masm_,
+                    AllocatedOperand::cast_InstructionOperand_ref(&raw const source),
+                );
+                if source_slot == target_slot && needs_decompression == kDoesNotNeedDecompression {
+                    return;
+                }
+                raw_hash_map_764c::op_index_i32_e562(
+                    &raw mut (*this).moves_from_stack_slot_.base,
+                    &raw const source_slot,
+                )
+            } else {
+                vector_pair_i32_ValueNode_ptr::emplace_back_i32_ref_ValueNode_ptr_ref(
+                    &raw mut (*this).materializing_stack_slot_moves_,
+                    &raw mut target_slot,
+                    &raw mut node,
+                );
                 return;
-            }
-            targets = raw_hash_map_764c::op_index_i32_e562(
-                &raw mut (*this).moves_from_stack_slot_.base,
-                &raw const source_slot,
-            );
-        } else {
-            vector_pair_i32_ValueNode_ptr::emplace_back_i32_ref_ValueNode_ptr_ref(
-                &raw mut (*this).materializing_stack_slot_moves_,
-                &raw mut target_slot,
-                &raw mut node,
-            );
-            return;
-        }
+            };
         SmallVector_i32_1::push_back(&raw mut (*targets).stack_slots, target_slot);
-        if needs_decompression == kNeedsDecompression {}
     }
 }
 
@@ -2474,11 +2468,10 @@ impl ParallelMoveResolver_Register_0 {
         targets: *mut ParallelMoveResolver_Register_0_GapMoveTargets,
     ) {
         // Cache the slot value on a register.
-        let mut register_with_slot_value = RegisterBase_Register_16::no_reg();
-        if !(*targets).registers.is_empty() {
+        let register_with_slot_value: Register = if !(*targets).registers.is_empty() {
             // If one of the targets is a register, we can move our value into it and
             // optimize the moves from this stack slot to always be via that register.
-            register_with_slot_value = RegListBase_Register::PopFirst(&raw mut (*targets).registers);
+            RegListBase_Register::PopFirst(&raw mut (*targets).registers)
         } else {
             // Otherwise, cache the slot value on the scratch register, clobbering it
             // if necessary.
@@ -2486,8 +2479,8 @@ impl ParallelMoveResolver_Register_0 {
                 Self::Push(this, (*this).scratch_);
                 (*this).scratch_has_cycle_start_ = false;
             }
-            register_with_slot_value = (*this).scratch_;
-        }
+            (*this).scratch_
+        };
         MaglevAssembler::Move_Register_StackSlot(
             Self::masm(this),
             register_with_slot_value,
@@ -2507,11 +2500,10 @@ impl ParallelMoveResolver_Register_1 {
         targets: *mut ParallelMoveResolver_Register_1_GapMoveTargets,
     ) {
         // Cache the slot value on a register.
-        let mut register_with_slot_value = RegisterBase_Register_16::no_reg();
-        if !(*targets).registers.is_empty() {
+        let register_with_slot_value: Register = if !(*targets).registers.is_empty() {
             // If one of the targets is a register, we can move our value into it and
             // optimize the moves from this stack slot to always be via that register.
-            register_with_slot_value = RegListBase_Register::PopFirst(&raw mut (*targets).registers);
+            RegListBase_Register::PopFirst(&raw mut (*targets).registers)
         } else {
             // Otherwise, cache the slot value on the scratch register, clobbering it
             // if necessary.
@@ -2519,8 +2511,8 @@ impl ParallelMoveResolver_Register_1 {
                 Self::Push(this, (*this).scratch_);
                 (*this).scratch_has_cycle_start_ = false;
             }
-            register_with_slot_value = (*this).scratch_;
-        }
+            (*this).scratch_
+        };
         MaglevAssembler::Move_Register_StackSlot(
             Self::masm(this),
             register_with_slot_value,
@@ -2551,11 +2543,10 @@ impl ParallelMoveResolver_XMMRegister_0 {
         targets: *mut ParallelMoveResolver_XMMRegister_0_GapMoveTargets,
     ) {
         // Cache the slot value on a register.
-        let mut register_with_slot_value = RegisterBase_XMMRegister_16::no_reg();
-        if !(*targets).registers.is_empty() {
+        let register_with_slot_value: XMMRegister = if !(*targets).registers.is_empty() {
             // If one of the targets is a register, we can move our value into it and
             // optimize the moves from this stack slot to always be via that register.
-            register_with_slot_value = RegListBase_XMMRegister::PopFirst(&raw mut (*targets).registers);
+            RegListBase_XMMRegister::PopFirst(&raw mut (*targets).registers)
         } else {
             // Otherwise, cache the slot value on the scratch register, clobbering it
             // if necessary.
@@ -2563,8 +2554,8 @@ impl ParallelMoveResolver_XMMRegister_0 {
                 Self::Push(this, (*this).scratch_);
                 (*this).scratch_has_cycle_start_ = false;
             }
-            register_with_slot_value = (*this).scratch_;
-        }
+            (*this).scratch_
+        };
         MaglevAssembler::Move_XMMRegister_StackSlot(
             Self::masm(this),
             register_with_slot_value,
@@ -52331,8 +52322,8 @@ impl MaglevCodeGenerator {
                             &raw const (*this).code_gen_state_,
                         )),
                     );
-                    SmallVector_Handle_Map_8::op_assign(&raw mut (*this).retained_maps_, t_1.live())
-                };
+                    SmallVector_Handle_Map_8::op_assign(&raw mut (*this).retained_maps_, t_1.live());
+                }
             }
         } else if (*v8_flags.p()).maglev_deopt_data_on_background.to_bool() {
             // Only do this if not --maglev-build-code-on-background, since that will do

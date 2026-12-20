@@ -11063,8 +11063,8 @@ impl TransformTupleValuesHelper_7e70_IterateOverTuple_tuple_const_i8_ptr_1 {
                     &mut back_insert_iterator_vector_Matcher_string_ref::op_post_inc(&raw mut out, 0),
                 ),
                 a_2,
-            )
-        };
+            );
+        }
         rt::zeroed!(TransformTupleValuesHelper_7e70_IterateOverTuple_tuple_const_i8_ptr_0).call(f, t, out)
     }
 }
@@ -11086,8 +11086,8 @@ impl TransformTupleValuesHelper_0320_IterateOverTuple_tuple_i32_i32_i32_i32_i32_
                     &mut back_insert_iterator_vector_Matcher_i32_ref::op_post_inc(&raw mut out, 0),
                 ),
                 a_2,
-            )
-        };
+            );
+        }
         rt::zeroed!(TransformTupleValuesHelper_0320_IterateOverTuple_tuple_i32_i32_i32_i32_i32_i32_0).call(f, t, out)
     }
 }
@@ -11109,8 +11109,8 @@ impl TransformTupleValuesHelper_0320_IterateOverTuple_tuple_i32_i32_i32_i32_i32_
                     &mut back_insert_iterator_vector_Matcher_i32_ref::op_post_inc(&raw mut out, 0),
                 ),
                 a_2,
-            )
-        };
+            );
+        }
         rt::zeroed!(TransformTupleValuesHelper_0320_IterateOverTuple_tuple_i32_i32_i32_i32_i32_i32_1).call(f, t, out)
     }
 }
@@ -11132,8 +11132,8 @@ impl TransformTupleValuesHelper_0320_IterateOverTuple_tuple_i32_i32_i32_i32_i32_
                     &mut back_insert_iterator_vector_Matcher_i32_ref::op_post_inc(&raw mut out, 0),
                 ),
                 a_2,
-            )
-        };
+            );
+        }
         rt::zeroed!(TransformTupleValuesHelper_0320_IterateOverTuple_tuple_i32_i32_i32_i32_i32_i32_2).call(f, t, out)
     }
 }
@@ -11155,8 +11155,8 @@ impl TransformTupleValuesHelper_0320_IterateOverTuple_tuple_i32_i32_i32_i32_i32_
                     &mut back_insert_iterator_vector_Matcher_i32_ref::op_post_inc(&raw mut out, 0),
                 ),
                 a_2,
-            )
-        };
+            );
+        }
         rt::zeroed!(TransformTupleValuesHelper_0320_IterateOverTuple_tuple_i32_i32_i32_i32_i32_i32_3).call(f, t, out)
     }
 }
@@ -11178,8 +11178,8 @@ impl TransformTupleValuesHelper_0320_IterateOverTuple_tuple_i32_i32_i32_i32_i32_
                     &mut back_insert_iterator_vector_Matcher_i32_ref::op_post_inc(&raw mut out, 0),
                 ),
                 a_2,
-            )
-        };
+            );
+        }
         rt::zeroed!(TransformTupleValuesHelper_0320_IterateOverTuple_tuple_i32_i32_i32_i32_i32_i32_4).call(f, t, out)
     }
 }
@@ -11201,8 +11201,8 @@ impl TransformTupleValuesHelper_0320_IterateOverTuple_tuple_i32_i32_i32_i32_i32_
                     &mut back_insert_iterator_vector_Matcher_i32_ref::op_post_inc(&raw mut out, 0),
                 ),
                 a_2,
-            )
-        };
+            );
+        }
         rt::zeroed!(TransformTupleValuesHelper_0320_IterateOverTuple_tuple_i32_i32_i32_i32_i32_i32_5).call(f, t, out)
     }
 }
@@ -11224,8 +11224,8 @@ impl TransformTupleValuesHelper_ad86_IterateOverTuple_tuple_i32_i32_i32_i32_i32_
                     &mut back_insert_iterator_vector_Matcher_u8_ref::op_post_inc(&raw mut out, 0),
                 ),
                 a_2,
-            )
-        };
+            );
+        }
         rt::zeroed!(TransformTupleValuesHelper_ad86_IterateOverTuple_tuple_i32_i32_i32_i32_i32_i32_0).call(f, t, out)
     }
 }
@@ -11247,8 +11247,8 @@ impl TransformTupleValuesHelper_ad86_IterateOverTuple_tuple_i32_i32_i32_i32_i32_
                     &mut back_insert_iterator_vector_Matcher_u8_ref::op_post_inc(&raw mut out, 0),
                 ),
                 a_2,
-            )
-        };
+            );
+        }
         rt::zeroed!(TransformTupleValuesHelper_ad86_IterateOverTuple_tuple_i32_i32_i32_i32_i32_i32_1).call(f, t, out)
     }
 }
@@ -11270,8 +11270,8 @@ impl TransformTupleValuesHelper_ad86_IterateOverTuple_tuple_i32_i32_i32_i32_i32_
                     &mut back_insert_iterator_vector_Matcher_u8_ref::op_post_inc(&raw mut out, 0),
                 ),
                 a_2,
-            )
-        };
+            );
+        }
         rt::zeroed!(TransformTupleValuesHelper_ad86_IterateOverTuple_tuple_i32_i32_i32_i32_i32_i32_2).call(f, t, out)
     }
 }
@@ -11293,8 +11293,8 @@ impl TransformTupleValuesHelper_ad86_IterateOverTuple_tuple_i32_i32_i32_i32_i32_
                     &mut back_insert_iterator_vector_Matcher_u8_ref::op_post_inc(&raw mut out, 0),
                 ),
                 a_2,
-            )
-        };
+            );
+        }
         rt::zeroed!(TransformTupleValuesHelper_ad86_IterateOverTuple_tuple_i32_i32_i32_i32_i32_i32_3).call(f, t, out)
     }
 }
@@ -11316,8 +11316,8 @@ impl TransformTupleValuesHelper_ad86_IterateOverTuple_tuple_i32_i32_i32_i32_i32_
                     &mut back_insert_iterator_vector_Matcher_u8_ref::op_post_inc(&raw mut out, 0),
                 ),
                 a_2,
-            )
-        };
+            );
+        }
         rt::zeroed!(TransformTupleValuesHelper_ad86_IterateOverTuple_tuple_i32_i32_i32_i32_i32_i32_4).call(f, t, out)
     }
 }
@@ -11339,8 +11339,8 @@ impl TransformTupleValuesHelper_ad86_IterateOverTuple_tuple_i32_i32_i32_i32_i32_
                     &mut back_insert_iterator_vector_Matcher_u8_ref::op_post_inc(&raw mut out, 0),
                 ),
                 a_2,
-            )
-        };
+            );
+        }
         rt::zeroed!(TransformTupleValuesHelper_ad86_IterateOverTuple_tuple_i32_i32_i32_i32_i32_i32_5).call(f, t, out)
     }
 }
@@ -11362,8 +11362,8 @@ impl TransformTupleValuesHelper_84ce_IterateOverTuple_tuple_i32_i32_i32_i32_1 {
                     &mut back_insert_iterator_vector_Matcher_i32_ref::op_post_inc(&raw mut out, 0),
                 ),
                 a_2,
-            )
-        };
+            );
+        }
         rt::zeroed!(TransformTupleValuesHelper_84ce_IterateOverTuple_tuple_i32_i32_i32_i32_0).call(f, t, out)
     }
 }
@@ -11385,8 +11385,8 @@ impl TransformTupleValuesHelper_84ce_IterateOverTuple_tuple_i32_i32_i32_i32_2 {
                     &mut back_insert_iterator_vector_Matcher_i32_ref::op_post_inc(&raw mut out, 0),
                 ),
                 a_2,
-            )
-        };
+            );
+        }
         rt::zeroed!(TransformTupleValuesHelper_84ce_IterateOverTuple_tuple_i32_i32_i32_i32_1).call(f, t, out)
     }
 }
@@ -11408,8 +11408,8 @@ impl TransformTupleValuesHelper_84ce_IterateOverTuple_tuple_i32_i32_i32_i32_3 {
                     &mut back_insert_iterator_vector_Matcher_i32_ref::op_post_inc(&raw mut out, 0),
                 ),
                 a_2,
-            )
-        };
+            );
+        }
         rt::zeroed!(TransformTupleValuesHelper_84ce_IterateOverTuple_tuple_i32_i32_i32_i32_2).call(f, t, out)
     }
 }
@@ -11431,8 +11431,8 @@ impl TransformTupleValuesHelper_84ce_IterateOverTuple_tuple_i32_i32_i32_i32_4 {
                     &mut back_insert_iterator_vector_Matcher_i32_ref::op_post_inc(&raw mut out, 0),
                 ),
                 a_2,
-            )
-        };
+            );
+        }
         rt::zeroed!(TransformTupleValuesHelper_84ce_IterateOverTuple_tuple_i32_i32_i32_i32_3).call(f, t, out)
     }
 }
@@ -11454,8 +11454,8 @@ impl TransformTupleValuesHelper_0cd7_IterateOverTuple_tuple_i32_i32_i32_i32_1 {
                     &mut back_insert_iterator_vector_Matcher_u32_ref::op_post_inc(&raw mut out, 0),
                 ),
                 a_2,
-            )
-        };
+            );
+        }
         rt::zeroed!(TransformTupleValuesHelper_0cd7_IterateOverTuple_tuple_i32_i32_i32_i32_0).call(f, t, out)
     }
 }
@@ -11477,8 +11477,8 @@ impl TransformTupleValuesHelper_0cd7_IterateOverTuple_tuple_i32_i32_i32_i32_2 {
                     &mut back_insert_iterator_vector_Matcher_u32_ref::op_post_inc(&raw mut out, 0),
                 ),
                 a_2,
-            )
-        };
+            );
+        }
         rt::zeroed!(TransformTupleValuesHelper_0cd7_IterateOverTuple_tuple_i32_i32_i32_i32_1).call(f, t, out)
     }
 }
@@ -11500,8 +11500,8 @@ impl TransformTupleValuesHelper_0cd7_IterateOverTuple_tuple_i32_i32_i32_i32_3 {
                     &mut back_insert_iterator_vector_Matcher_u32_ref::op_post_inc(&raw mut out, 0),
                 ),
                 a_2,
-            )
-        };
+            );
+        }
         rt::zeroed!(TransformTupleValuesHelper_0cd7_IterateOverTuple_tuple_i32_i32_i32_i32_2).call(f, t, out)
     }
 }
@@ -11523,8 +11523,8 @@ impl TransformTupleValuesHelper_0cd7_IterateOverTuple_tuple_i32_i32_i32_i32_4 {
                     &mut back_insert_iterator_vector_Matcher_u32_ref::op_post_inc(&raw mut out, 0),
                 ),
                 a_2,
-            )
-        };
+            );
+        }
         rt::zeroed!(TransformTupleValuesHelper_0cd7_IterateOverTuple_tuple_i32_i32_i32_i32_3).call(f, t, out)
     }
 }
@@ -11546,8 +11546,8 @@ impl TransformTupleValuesHelper_6d91_IterateOverTuple_tuple_i32_i32_i32_1 {
                     &mut back_insert_iterator_vector_Matcher_i32_ref::op_post_inc(&raw mut out, 0),
                 ),
                 a_2,
-            )
-        };
+            );
+        }
         rt::zeroed!(TransformTupleValuesHelper_6d91_IterateOverTuple_tuple_i32_i32_i32_0).call(f, t, out)
     }
 }
@@ -11569,8 +11569,8 @@ impl TransformTupleValuesHelper_6d91_IterateOverTuple_tuple_i32_i32_i32_2 {
                     &mut back_insert_iterator_vector_Matcher_i32_ref::op_post_inc(&raw mut out, 0),
                 ),
                 a_2,
-            )
-        };
+            );
+        }
         rt::zeroed!(TransformTupleValuesHelper_6d91_IterateOverTuple_tuple_i32_i32_i32_1).call(f, t, out)
     }
 }
@@ -11592,8 +11592,8 @@ impl TransformTupleValuesHelper_6d91_IterateOverTuple_tuple_i32_i32_i32_3 {
                     &mut back_insert_iterator_vector_Matcher_i32_ref::op_post_inc(&raw mut out, 0),
                 ),
                 a_2,
-            )
-        };
+            );
+        }
         rt::zeroed!(TransformTupleValuesHelper_6d91_IterateOverTuple_tuple_i32_i32_i32_2).call(f, t, out)
     }
 }
@@ -11615,8 +11615,8 @@ impl TransformTupleValuesHelper_c0f3_IterateOverTuple_tuple_i32_i32_i32_1 {
                     &mut back_insert_iterator_vector_Matcher_u8_ref::op_post_inc(&raw mut out, 0),
                 ),
                 a_2,
-            )
-        };
+            );
+        }
         rt::zeroed!(TransformTupleValuesHelper_c0f3_IterateOverTuple_tuple_i32_i32_i32_0).call(f, t, out)
     }
 }
@@ -11638,8 +11638,8 @@ impl TransformTupleValuesHelper_c0f3_IterateOverTuple_tuple_i32_i32_i32_2 {
                     &mut back_insert_iterator_vector_Matcher_u8_ref::op_post_inc(&raw mut out, 0),
                 ),
                 a_2,
-            )
-        };
+            );
+        }
         rt::zeroed!(TransformTupleValuesHelper_c0f3_IterateOverTuple_tuple_i32_i32_i32_1).call(f, t, out)
     }
 }
@@ -11661,8 +11661,8 @@ impl TransformTupleValuesHelper_c0f3_IterateOverTuple_tuple_i32_i32_i32_3 {
                     &mut back_insert_iterator_vector_Matcher_u8_ref::op_post_inc(&raw mut out, 0),
                 ),
                 a_2,
-            )
-        };
+            );
+        }
         rt::zeroed!(TransformTupleValuesHelper_c0f3_IterateOverTuple_tuple_i32_i32_i32_2).call(f, t, out)
     }
 }
@@ -11684,8 +11684,8 @@ impl TransformTupleValuesHelper_tuple_i32_i32_406f_IterateOverTuple_tuple_i32_i3
                     &mut back_insert_iterator_vector_Matcher_i32_ref::op_post_inc(&raw mut out, 0),
                 ),
                 a_2,
-            )
-        };
+            );
+        }
         rt::zeroed!(TransformTupleValuesHelper_tuple_i32_i32_406f_IterateOverTuple_tuple_i32_i32_0).call(f, t, out)
     }
 }
@@ -11707,8 +11707,8 @@ impl TransformTupleValuesHelper_tuple_i32_i32_406f_IterateOverTuple_tuple_i32_i3
                     &mut back_insert_iterator_vector_Matcher_i32_ref::op_post_inc(&raw mut out, 0),
                 ),
                 a_2,
-            )
-        };
+            );
+        }
         rt::zeroed!(TransformTupleValuesHelper_tuple_i32_i32_406f_IterateOverTuple_tuple_i32_i32_1).call(f, t, out)
     }
 }
@@ -11730,8 +11730,8 @@ impl TransformTupleValuesHelper_tuple_i32_1e54_IterateOverTuple_tuple_i32_1 {
                     &mut back_insert_iterator_vector_Matcher_i32_ref::op_post_inc(&raw mut out, 0),
                 ),
                 a_2,
-            )
-        };
+            );
+        }
         rt::zeroed!(TransformTupleValuesHelper_tuple_i32_1e54_IterateOverTuple_tuple_i32_0).call(f, t, out)
     }
 }
@@ -11753,8 +11753,8 @@ impl TransformTupleValuesHelper_tuple_mutrtcvoid_eb5e_IterateOverTuple_tuple_mut
                     &mut back_insert_iterator_vector_Matcher_Node_ptr_ref::op_post_inc(&raw mut out, 0),
                 ),
                 a_2,
-            )
-        };
+            );
+        }
         rt::zeroed!(TransformTupleValuesHelper_tuple_mutrtcvoid_eb5e_IterateOverTuple_tuple_mutrtcvoid_0)
             .call(f, t, out)
     }
@@ -11779,8 +11779,8 @@ impl TransformTupleValuesHelper_2823_IterateOverTuple_0966 {
             back_insert_iterator_eead::op_assign(
                 back_insert_iterator_eead::op_deref(&mut back_insert_iterator_eead::op_post_inc(&raw mut out, 0)),
                 a_2,
-            )
-        };
+            );
+        }
         rt::zeroed!(TransformTupleValuesHelper_2823_IterateOverTuple_a21e).call(f, t, out)
     }
 }
@@ -11804,8 +11804,8 @@ impl TransformTupleValuesHelper_2823_IterateOverTuple_4070 {
             back_insert_iterator_eead::op_assign(
                 back_insert_iterator_eead::op_deref(&mut back_insert_iterator_eead::op_post_inc(&raw mut out, 0)),
                 a_2,
-            )
-        };
+            );
+        }
         rt::zeroed!(TransformTupleValuesHelper_2823_IterateOverTuple_0966).call(f, t, out)
     }
 }
@@ -11825,8 +11825,8 @@ impl TransformTupleValuesHelper_72a0_IterateOverTuple_tuple_BasicBlock_ptr_1 {
             back_insert_iterator_eead::op_assign(
                 back_insert_iterator_eead::op_deref(&mut back_insert_iterator_eead::op_post_inc(&raw mut out, 0)),
                 a_2,
-            )
-        };
+            );
+        }
         rt::zeroed!(TransformTupleValuesHelper_72a0_IterateOverTuple_tuple_BasicBlock_ptr_0).call(f, t, out)
     }
 }
@@ -11848,8 +11848,8 @@ impl TransformTupleValuesHelper_462c_IterateOverTuple_ce19 {
                     &mut back_insert_iterator_vector_Matcher_Node_ptr_ref::op_post_inc(&raw mut out, 0),
                 ),
                 a_2,
-            )
-        };
+            );
+        }
         rt::zeroed!(TransformTupleValuesHelper_462c_IterateOverTuple_cacd).call(f, t, out)
     }
 }
@@ -11871,8 +11871,8 @@ impl TransformTupleValuesHelper_462c_IterateOverTuple_5638 {
                     &mut back_insert_iterator_vector_Matcher_Node_ptr_ref::op_post_inc(&raw mut out, 0),
                 ),
                 a_2,
-            )
-        };
+            );
+        }
         rt::zeroed!(TransformTupleValuesHelper_462c_IterateOverTuple_ce19).call(f, t, out)
     }
 }
@@ -11894,8 +11894,8 @@ impl TransformTupleValuesHelper_462c_IterateOverTuple_628a {
                     &mut back_insert_iterator_vector_Matcher_Node_ptr_ref::op_post_inc(&raw mut out, 0),
                 ),
                 a_2,
-            )
-        };
+            );
+        }
         rt::zeroed!(TransformTupleValuesHelper_462c_IterateOverTuple_5638).call(f, t, out)
     }
 }
@@ -11917,8 +11917,8 @@ impl TransformTupleValuesHelper_462c_IterateOverTuple_51a3 {
                     &mut back_insert_iterator_vector_Matcher_Node_ptr_ref::op_post_inc(&raw mut out, 0),
                 ),
                 a_2,
-            )
-        };
+            );
+        }
         rt::zeroed!(TransformTupleValuesHelper_462c_IterateOverTuple_628a).call(f, t, out)
     }
 }
@@ -11940,8 +11940,8 @@ impl TransformTupleValuesHelper_462c_IterateOverTuple_d8f6 {
                     &mut back_insert_iterator_vector_Matcher_Node_ptr_ref::op_post_inc(&raw mut out, 0),
                 ),
                 a_2,
-            )
-        };
+            );
+        }
         rt::zeroed!(TransformTupleValuesHelper_462c_IterateOverTuple_51a3).call(f, t, out)
     }
 }
@@ -11963,8 +11963,8 @@ impl TransformTupleValuesHelper_462c_IterateOverTuple_c042 {
                     &mut back_insert_iterator_vector_Matcher_Node_ptr_ref::op_post_inc(&raw mut out, 0),
                 ),
                 a_2,
-            )
-        };
+            );
+        }
         rt::zeroed!(TransformTupleValuesHelper_462c_IterateOverTuple_d8f6).call(f, t, out)
     }
 }
@@ -11986,8 +11986,8 @@ impl TransformTupleValuesHelper_ba40_IterateOverTuple_1757 {
                     &mut back_insert_iterator_vector_Matcher_Node_ptr_ref::op_post_inc(&raw mut out, 0),
                 ),
                 a_2,
-            )
-        };
+            );
+        }
         rt::zeroed!(TransformTupleValuesHelper_ba40_IterateOverTuple_221b).call(f, t, out)
     }
 }
@@ -12009,8 +12009,8 @@ impl TransformTupleValuesHelper_ba40_IterateOverTuple_9fd2 {
                     &mut back_insert_iterator_vector_Matcher_Node_ptr_ref::op_post_inc(&raw mut out, 0),
                 ),
                 a_2,
-            )
-        };
+            );
+        }
         rt::zeroed!(TransformTupleValuesHelper_ba40_IterateOverTuple_1757).call(f, t, out)
     }
 }
@@ -12032,8 +12032,8 @@ impl TransformTupleValuesHelper_ba40_IterateOverTuple_874e {
                     &mut back_insert_iterator_vector_Matcher_Node_ptr_ref::op_post_inc(&raw mut out, 0),
                 ),
                 a_2,
-            )
-        };
+            );
+        }
         rt::zeroed!(TransformTupleValuesHelper_ba40_IterateOverTuple_9fd2).call(f, t, out)
     }
 }
@@ -12055,8 +12055,8 @@ impl TransformTupleValuesHelper_ba40_IterateOverTuple_5b4b {
                     &mut back_insert_iterator_vector_Matcher_Node_ptr_ref::op_post_inc(&raw mut out, 0),
                 ),
                 a_2,
-            )
-        };
+            );
+        }
         rt::zeroed!(TransformTupleValuesHelper_ba40_IterateOverTuple_874e).call(f, t, out)
     }
 }
@@ -12078,8 +12078,8 @@ impl TransformTupleValuesHelper_ba40_IterateOverTuple_8b65 {
                     &mut back_insert_iterator_vector_Matcher_Node_ptr_ref::op_post_inc(&raw mut out, 0),
                 ),
                 a_2,
-            )
-        };
+            );
+        }
         rt::zeroed!(TransformTupleValuesHelper_ba40_IterateOverTuple_5b4b).call(f, t, out)
     }
 }
@@ -12101,8 +12101,8 @@ impl TransformTupleValuesHelper_a194_IterateOverTuple_171b {
                     &mut back_insert_iterator_vector_Matcher_Node_ptr_ref::op_post_inc(&raw mut out, 0),
                 ),
                 a_2,
-            )
-        };
+            );
+        }
         rt::zeroed!(TransformTupleValuesHelper_a194_IterateOverTuple_10a6).call(f, t, out)
     }
 }
@@ -12124,8 +12124,8 @@ impl TransformTupleValuesHelper_a194_IterateOverTuple_4e79 {
                     &mut back_insert_iterator_vector_Matcher_Node_ptr_ref::op_post_inc(&raw mut out, 0),
                 ),
                 a_2,
-            )
-        };
+            );
+        }
         rt::zeroed!(TransformTupleValuesHelper_a194_IterateOverTuple_171b).call(f, t, out)
     }
 }
@@ -12147,8 +12147,8 @@ impl TransformTupleValuesHelper_a194_IterateOverTuple_3ead {
                     &mut back_insert_iterator_vector_Matcher_Node_ptr_ref::op_post_inc(&raw mut out, 0),
                 ),
                 a_2,
-            )
-        };
+            );
+        }
         rt::zeroed!(TransformTupleValuesHelper_a194_IterateOverTuple_4e79).call(f, t, out)
     }
 }
@@ -12170,8 +12170,8 @@ impl TransformTupleValuesHelper_a194_IterateOverTuple_53de {
                     &mut back_insert_iterator_vector_Matcher_Node_ptr_ref::op_post_inc(&raw mut out, 0),
                 ),
                 a_2,
-            )
-        };
+            );
+        }
         rt::zeroed!(TransformTupleValuesHelper_a194_IterateOverTuple_3ead).call(f, t, out)
     }
 }
@@ -12193,8 +12193,8 @@ impl TransformTupleValuesHelper_2638_IterateOverTuple_d041 {
                     &mut back_insert_iterator_vector_Matcher_Node_ptr_ref::op_post_inc(&raw mut out, 0),
                 ),
                 a_2,
-            )
-        };
+            );
+        }
         rt::zeroed!(TransformTupleValuesHelper_2638_IterateOverTuple_32b9).call(f, t, out)
     }
 }
@@ -12216,8 +12216,8 @@ impl TransformTupleValuesHelper_2638_IterateOverTuple_1cf3 {
                     &mut back_insert_iterator_vector_Matcher_Node_ptr_ref::op_post_inc(&raw mut out, 0),
                 ),
                 a_2,
-            )
-        };
+            );
+        }
         rt::zeroed!(TransformTupleValuesHelper_2638_IterateOverTuple_d041).call(f, t, out)
     }
 }
@@ -12239,8 +12239,8 @@ impl TransformTupleValuesHelper_2638_IterateOverTuple_15ea {
                     &mut back_insert_iterator_vector_Matcher_Node_ptr_ref::op_post_inc(&raw mut out, 0),
                 ),
                 a_2,
-            )
-        };
+            );
+        }
         rt::zeroed!(TransformTupleValuesHelper_2638_IterateOverTuple_1cf3).call(f, t, out)
     }
 }
@@ -12262,8 +12262,8 @@ impl TransformTupleValuesHelper_dcb0_IterateOverTuple_tuple_Node_ptr_Node_ptr_1 
                     &mut back_insert_iterator_vector_Matcher_Node_ptr_ref::op_post_inc(&raw mut out, 0),
                 ),
                 a_2,
-            )
-        };
+            );
+        }
         rt::zeroed!(TransformTupleValuesHelper_dcb0_IterateOverTuple_tuple_Node_ptr_Node_ptr_0).call(f, t, out)
     }
 }
@@ -12285,8 +12285,8 @@ impl TransformTupleValuesHelper_dcb0_IterateOverTuple_tuple_Node_ptr_Node_ptr_2 
                     &mut back_insert_iterator_vector_Matcher_Node_ptr_ref::op_post_inc(&raw mut out, 0),
                 ),
                 a_2,
-            )
-        };
+            );
+        }
         rt::zeroed!(TransformTupleValuesHelper_dcb0_IterateOverTuple_tuple_Node_ptr_Node_ptr_1).call(f, t, out)
     }
 }
@@ -12308,8 +12308,8 @@ impl TransformTupleValuesHelper_tuple_Node_ptr_727d_IterateOverTuple_tuple_Node_
                     &mut back_insert_iterator_vector_Matcher_Node_ptr_ref::op_post_inc(&raw mut out, 0),
                 ),
                 a_2,
-            )
-        };
+            );
+        }
         rt::zeroed!(TransformTupleValuesHelper_tuple_Node_ptr_727d_IterateOverTuple_tuple_Node_ptr_0).call(f, t, out)
     }
 }
@@ -13357,8 +13357,8 @@ impl AllOfMatcherImpl_Node_ptr {
                                 },
                             ),
                             c")".as_ptr() as *const [i8; 2],
-                        )
-                    };
+                        );
+                    }
                 }
                 success = false;
                 continue;
@@ -13371,8 +13371,8 @@ impl AllOfMatcherImpl_Node_ptr {
                 {
                     rt::temp!(t_2, string);
                     Self::Describe(t_2.p(), this, matcher);
-                    string::__Cr_op_assign_string_ref_7549b(&raw mut explanation, t_2.live())
-                };
+                    string::__Cr_op_assign_string_ref_7549b(&raw mut explanation, t_2.live());
+                }
             }
             if string::empty(all_match_result) {
                 string::__Cr_op_assign_string_ref_d0e05(all_match_result, &raw const explanation);
@@ -14267,8 +14267,8 @@ impl AnyOfMatcherImpl_i32_ref {
                                 },
                             ),
                             c")".as_ptr() as *const [i8; 2],
-                        )
-                    };
+                        );
+                    }
                 }
                 return true;
             }
@@ -14280,8 +14280,8 @@ impl AnyOfMatcherImpl_i32_ref {
                 {
                     rt::temp!(t_2, string);
                     Self::DescribeNegation(t_2.p(), this, matcher);
-                    string::__Cr_op_assign_string_ref_7549b(&raw mut explanation, t_2.live())
-                };
+                    string::__Cr_op_assign_string_ref_7549b(&raw mut explanation, t_2.live());
+                }
             }
             if string::empty(no_match_result) {
                 string::__Cr_op_assign_string_ref_d0e05(no_match_result, &raw const explanation);
@@ -14349,8 +14349,8 @@ impl AnyOfMatcherImpl_string_ref {
                                 },
                             ),
                             c")".as_ptr() as *const [i8; 2],
-                        )
-                    };
+                        );
+                    }
                 }
                 return true;
             }
@@ -14362,8 +14362,8 @@ impl AnyOfMatcherImpl_string_ref {
                 {
                     rt::temp!(t_2, string);
                     Self::DescribeNegation(t_2.p(), this, matcher);
-                    string::__Cr_op_assign_string_ref_7549b(&raw mut explanation, t_2.live())
-                };
+                    string::__Cr_op_assign_string_ref_7549b(&raw mut explanation, t_2.live());
+                }
             }
             if string::empty(no_match_result) {
                 string::__Cr_op_assign_string_ref_d0e05(no_match_result, &raw const explanation);
@@ -14435,8 +14435,8 @@ impl AnyOfMatcherImpl_TryAbortResult_ref {
                                 },
                             ),
                             c")".as_ptr() as *const [i8; 2],
-                        )
-                    };
+                        );
+                    }
                 }
                 return true;
             }
@@ -14448,8 +14448,8 @@ impl AnyOfMatcherImpl_TryAbortResult_ref {
                 {
                     rt::temp!(t_2, string);
                     Self::DescribeNegation(t_2.p(), this, matcher);
-                    string::__Cr_op_assign_string_ref_7549b(&raw mut explanation, t_2.live())
-                };
+                    string::__Cr_op_assign_string_ref_7549b(&raw mut explanation, t_2.live());
+                }
             }
             if string::empty(no_match_result) {
                 string::__Cr_op_assign_string_ref_d0e05(no_match_result, &raw const explanation);
@@ -14517,8 +14517,8 @@ impl AnyOfMatcherImpl_Node_ptr_ref {
                                 },
                             ),
                             c")".as_ptr() as *const [i8; 2],
-                        )
-                    };
+                        );
+                    }
                 }
                 return true;
             }
@@ -14530,8 +14530,8 @@ impl AnyOfMatcherImpl_Node_ptr_ref {
                 {
                     rt::temp!(t_2, string);
                     Self::DescribeNegation(t_2.p(), this, matcher);
-                    string::__Cr_op_assign_string_ref_7549b(&raw mut explanation, t_2.live())
-                };
+                    string::__Cr_op_assign_string_ref_7549b(&raw mut explanation, t_2.live());
+                }
             }
             if string::empty(no_match_result) {
                 string::__Cr_op_assign_string_ref_d0e05(no_match_result, &raw const explanation);
@@ -15448,8 +15448,8 @@ impl PredicateFormatterFromMatcher_f64 {
                     StringMatchResultListener::str_(t_1.p(), listener);
                     t_1.live()
                 },
-            )
-        };
+            );
+        }
         {
             rt::temp!(t_2, AssertionResult);
             rt::temp!(t_3, string);
@@ -15521,8 +15521,8 @@ impl PredicateFormatterFromMatcher_i32 {
                     StringMatchResultListener::str_(t_1.p(), listener);
                     t_1.live()
                 },
-            )
-        };
+            );
+        }
         {
             rt::temp!(t_2, AssertionResult);
             rt::temp!(t_3, string);
@@ -15594,8 +15594,8 @@ impl PredicateFormatterFromMatcher_string {
                     StringMatchResultListener::str_(t_1.p(), listener);
                     t_1.live()
                 },
-            )
-        };
+            );
+        }
         {
             rt::temp!(t_2, AssertionResult);
             rt::temp!(t_3, string);
@@ -15667,8 +15667,8 @@ impl PredicateFormatterFromMatcher_BitEqMatcherP_f64 {
                     StringMatchResultListener::str_(t_1.p(), listener);
                     t_1.live()
                 },
-            )
-        };
+            );
+        }
         {
             rt::temp!(t_2, AssertionResult);
             rt::temp!(t_3, string);
@@ -15745,8 +15745,8 @@ impl PredicateFormatterFromMatcher_IsInt32MatcherP_i32 {
                     StringMatchResultListener::str_(t_1.p(), listener);
                     t_1.live()
                 },
-            )
-        };
+            );
+        }
         {
             rt::temp!(t_2, AssertionResult);
             rt::temp!(t_3, string);
@@ -15818,8 +15818,8 @@ impl PredicateFormatterFromMatcher_IsNaNMatcher {
                     StringMatchResultListener::str_(t_1.p(), listener);
                     t_1.live()
                 },
-            )
-        };
+            );
+        }
         {
             rt::temp!(t_2, AssertionResult);
             rt::temp!(t_3, string);
@@ -15896,8 +15896,8 @@ impl PredicateFormatterFromMatcher_IsStringMatcherP_const_i8_ptr {
                     StringMatchResultListener::str_(t_1.p(), listener);
                     t_1.live()
                 },
-            )
-        };
+            );
+        }
         {
             rt::temp!(t_2, AssertionResult);
             rt::temp!(t_3, string);
@@ -15974,8 +15974,8 @@ impl PredicateFormatterFromMatcher_IsUndefinedMatcher {
                     StringMatchResultListener::str_(t_1.p(), listener);
                     t_1.live()
                 },
-            )
-        };
+            );
+        }
         {
             rt::temp!(t_2, AssertionResult);
             rt::temp!(t_3, string);
@@ -16052,8 +16052,8 @@ impl PredicateFormatterFromMatcher_Matcher_Node_ptr {
                     StringMatchResultListener::str_(t_1.p(), listener);
                     t_1.live()
                 },
-            )
-        };
+            );
+        }
         {
             rt::temp!(t_2, AssertionResult);
             rt::temp!(t_3, string);
@@ -16128,8 +16128,8 @@ impl PredicateFormatterFromMatcher_Matcher_Node_ptr {
                     StringMatchResultListener::str_(t_1.p(), listener);
                     t_1.live()
                 },
-            )
-        };
+            );
+        }
         {
             rt::temp!(t_2, AssertionResult);
             rt::temp!(t_3, string);
@@ -16204,8 +16204,8 @@ impl PredicateFormatterFromMatcher_Matcher_Node_ptr {
                     StringMatchResultListener::str_(t_1.p(), listener);
                     t_1.live()
                 },
-            )
-        };
+            );
+        }
         {
             rt::temp!(t_2, AssertionResult);
             rt::temp!(t_3, string);
@@ -16280,8 +16280,8 @@ impl PredicateFormatterFromMatcher_Matcher_Node_ptr {
                     StringMatchResultListener::str_(t_1.p(), listener);
                     t_1.live()
                 },
-            )
-        };
+            );
+        }
         {
             rt::temp!(t_2, AssertionResult);
             rt::temp!(t_3, string);
@@ -16360,8 +16360,8 @@ impl PredicateFormatterFromMatcher_Matcher_Node_ptr {
                     StringMatchResultListener::str_(t_1.p(), listener);
                     t_1.live()
                 },
-            )
-        };
+            );
+        }
         {
             rt::temp!(t_2, AssertionResult);
             rt::temp!(t_3, string);
@@ -16436,8 +16436,8 @@ impl PredicateFormatterFromMatcher_Matcher_Node_ptr {
                     StringMatchResultListener::str_(t_1.p(), listener);
                     t_1.live()
                 },
-            )
-        };
+            );
+        }
         {
             rt::temp!(t_2, AssertionResult);
             rt::temp!(t_3, string);
@@ -16512,8 +16512,8 @@ impl PredicateFormatterFromMatcher_Matcher_Node_ptr {
                     StringMatchResultListener::str_(t_1.p(), listener);
                     t_1.live()
                 },
-            )
-        };
+            );
+        }
         {
             rt::temp!(t_2, AssertionResult);
             rt::temp!(t_3, string);
@@ -16589,8 +16589,8 @@ impl PredicateFormatterFromMatcher_Matcher_Node_ptr {
                     StringMatchResultListener::str_(t_1.p(), listener);
                     t_1.live()
                 },
-            )
-        };
+            );
+        }
         {
             rt::temp!(t_2, AssertionResult);
             rt::temp!(t_3, string);
@@ -16662,8 +16662,8 @@ impl PredicateFormatterFromMatcher_Matcher_Status {
                     StringMatchResultListener::str_(t_1.p(), listener);
                     t_1.live()
                 },
-            )
-        };
+            );
+        }
         {
             rt::temp!(t_2, AssertionResult);
             rt::temp!(t_3, string);
@@ -16735,8 +16735,8 @@ impl PredicateFormatterFromMatcher_e0ac {
                     StringMatchResultListener::str_(t_1.p(), listener);
                     t_1.live()
                 },
-            )
-        };
+            );
+        }
         {
             rt::temp!(t_2, AssertionResult);
             rt::temp!(t_3, string);
@@ -16808,8 +16808,8 @@ impl PredicateFormatterFromMatcher_3630 {
                     StringMatchResultListener::str_(t_1.p(), listener);
                     t_1.live()
                 },
-            )
-        };
+            );
+        }
         {
             rt::temp!(t_2, AssertionResult);
             rt::temp!(t_3, string);
@@ -16889,8 +16889,8 @@ impl PredicateFormatterFromMatcher_4ebf {
                     StringMatchResultListener::str_(t_1.p(), listener);
                     t_1.live()
                 },
-            )
-        };
+            );
+        }
         {
             rt::temp!(t_2, AssertionResult);
             rt::temp!(t_3, string);
@@ -16967,8 +16967,8 @@ impl PredicateFormatterFromMatcher_PolymorphicMatcher_IsNullMatcher {
                     StringMatchResultListener::str_(t_1.p(), listener);
                     t_1.live()
                 },
-            )
-        };
+            );
+        }
         {
             rt::temp!(t_2, AssertionResult);
             rt::temp!(t_3, string);
@@ -17044,8 +17044,8 @@ impl PredicateFormatterFromMatcher_PolymorphicMatcher_IsNullMatcher {
                     StringMatchResultListener::str_(t_1.p(), listener);
                     t_1.live()
                 },
-            )
-        };
+            );
+        }
         {
             rt::temp!(t_2, AssertionResult);
             rt::temp!(t_3, string);
@@ -17117,8 +17117,8 @@ impl PredicateFormatterFromMatcher_e2cd {
                     StringMatchResultListener::str_(t_1.p(), listener);
                     t_1.live()
                 },
-            )
-        };
+            );
+        }
         {
             rt::temp!(t_2, AssertionResult);
             rt::temp!(t_3, string);
@@ -17190,8 +17190,8 @@ impl PredicateFormatterFromMatcher_3f4f {
                     StringMatchResultListener::str_(t_1.p(), listener);
                     t_1.live()
                 },
-            )
-        };
+            );
+        }
         {
             rt::temp!(t_2, AssertionResult);
             rt::temp!(t_3, string);
@@ -17271,8 +17271,8 @@ impl PredicateFormatterFromMatcher_ContainsMatcher_Node_ptr {
                     StringMatchResultListener::str_(t_1.p(), listener);
                     t_1.live()
                 },
-            )
-        };
+            );
+        }
         {
             rt::temp!(t_2, AssertionResult);
             rt::temp!(t_3, string);
@@ -17342,8 +17342,8 @@ impl PredicateFormatterFromMatcher_ContainsMatcher_Node_ptr {
                     StringMatchResultListener::str_(t_1.p(), listener);
                     t_1.live()
                 },
-            )
-        };
+            );
+        }
         {
             rt::temp!(t_2, AssertionResult);
             rt::temp!(t_3, string);
@@ -17420,8 +17420,8 @@ impl PredicateFormatterFromMatcher_ElementsAreArrayMatcher_i32 {
                     StringMatchResultListener::str_(t_1.p(), listener);
                     t_1.live()
                 },
-            )
-        };
+            );
+        }
         {
             rt::temp!(t_2, AssertionResult);
             rt::temp!(t_3, string);
@@ -17497,8 +17497,8 @@ impl PredicateFormatterFromMatcher_ElementsAreArrayMatcher_i32 {
                     StringMatchResultListener::str_(t_1.p(), listener);
                     t_1.live()
                 },
-            )
-        };
+            );
+        }
         {
             rt::temp!(t_2, AssertionResult);
             rt::temp!(t_3, string);
@@ -17573,8 +17573,8 @@ impl PredicateFormatterFromMatcher_ElementsAreArrayMatcher_i32 {
                     StringMatchResultListener::str_(t_1.p(), listener);
                     t_1.live()
                 },
-            )
-        };
+            );
+        }
         {
             rt::temp!(t_2, AssertionResult);
             rt::temp!(t_3, string);
@@ -17655,8 +17655,8 @@ impl PredicateFormatterFromMatcher_ElementsAreArrayMatcher_u8 {
                     StringMatchResultListener::str_(t_1.p(), listener);
                     t_1.live()
                 },
-            )
-        };
+            );
+        }
         {
             rt::temp!(t_2, AssertionResult);
             rt::temp!(t_3, string);
@@ -17737,8 +17737,8 @@ impl PredicateFormatterFromMatcher_ElementsAreArrayMatcher_u16 {
                     StringMatchResultListener::str_(t_1.p(), listener);
                     t_1.live()
                 },
-            )
-        };
+            );
+        }
         {
             rt::temp!(t_2, AssertionResult);
             rt::temp!(t_3, string);
@@ -17815,8 +17815,8 @@ impl PredicateFormatterFromMatcher_ElementsAreArrayMatcher_Node_ptr {
                     StringMatchResultListener::str_(t_1.p(), listener);
                     t_1.live()
                 },
-            )
-        };
+            );
+        }
         {
             rt::temp!(t_2, AssertionResult);
             rt::temp!(t_3, string);
@@ -17893,8 +17893,8 @@ impl PredicateFormatterFromMatcher_ElementsAreMatcher_tuple {
                     StringMatchResultListener::str_(t_1.p(), listener);
                     t_1.live()
                 },
-            )
-        };
+            );
+        }
         {
             rt::temp!(t_2, AssertionResult);
             rt::temp!(t_3, string);
@@ -17969,8 +17969,8 @@ impl PredicateFormatterFromMatcher_ElementsAreMatcher_tuple {
                     StringMatchResultListener::str_(t_1.p(), listener);
                     t_1.live()
                 },
-            )
-        };
+            );
+        }
         {
             rt::temp!(t_2, AssertionResult);
             rt::temp!(t_3, string);
@@ -18047,8 +18047,8 @@ impl PredicateFormatterFromMatcher_c883 {
                     StringMatchResultListener::str_(t_1.p(), listener);
                     t_1.live()
                 },
-            )
-        };
+            );
+        }
         {
             rt::temp!(t_2, AssertionResult);
             rt::temp!(t_3, string);
@@ -18129,8 +18129,8 @@ impl PredicateFormatterFromMatcher_744d {
                     StringMatchResultListener::str_(t_1.p(), listener);
                     t_1.live()
                 },
-            )
-        };
+            );
+        }
         {
             rt::temp!(t_2, AssertionResult);
             rt::temp!(t_3, string);
@@ -18209,8 +18209,8 @@ impl PredicateFormatterFromMatcher_744d {
                     StringMatchResultListener::str_(t_1.p(), listener);
                     t_1.live()
                 },
-            )
-        };
+            );
+        }
         {
             rt::temp!(t_2, AssertionResult);
             rt::temp!(t_3, string);
@@ -18285,8 +18285,8 @@ impl PredicateFormatterFromMatcher_744d {
                     StringMatchResultListener::str_(t_1.p(), listener);
                     t_1.live()
                 },
-            )
-        };
+            );
+        }
         {
             rt::temp!(t_2, AssertionResult);
             rt::temp!(t_3, string);
@@ -18361,8 +18361,8 @@ impl PredicateFormatterFromMatcher_744d {
                     StringMatchResultListener::str_(t_1.p(), listener);
                     t_1.live()
                 },
-            )
-        };
+            );
+        }
         {
             rt::temp!(t_2, AssertionResult);
             rt::temp!(t_3, string);
@@ -18443,8 +18443,8 @@ impl PredicateFormatterFromMatcher_4e45 {
                     StringMatchResultListener::str_(t_1.p(), listener);
                     t_1.live()
                 },
-            )
-        };
+            );
+        }
         {
             rt::temp!(t_2, AssertionResult);
             rt::temp!(t_3, string);
@@ -18523,8 +18523,8 @@ impl PredicateFormatterFromMatcher_4e45 {
                     StringMatchResultListener::str_(t_1.p(), listener);
                     t_1.live()
                 },
-            )
-        };
+            );
+        }
         {
             rt::temp!(t_2, AssertionResult);
             rt::temp!(t_3, string);
@@ -18602,8 +18602,8 @@ impl PredicateFormatterFromMatcher_fe48 {
                     StringMatchResultListener::str_(t_1.p(), listener);
                     t_1.live()
                 },
-            )
-        };
+            );
+        }
         {
             rt::temp!(t_2, AssertionResult);
             rt::temp!(t_3, string);
@@ -18682,8 +18682,8 @@ impl PredicateFormatterFromMatcher_fe48 {
                     StringMatchResultListener::str_(t_1.p(), listener);
                     t_1.live()
                 },
-            )
-        };
+            );
+        }
         {
             rt::temp!(t_2, AssertionResult);
             rt::temp!(t_3, string);
@@ -18762,8 +18762,8 @@ impl PredicateFormatterFromMatcher_fe48 {
                     StringMatchResultListener::str_(t_1.p(), listener);
                     t_1.live()
                 },
-            )
-        };
+            );
+        }
         {
             rt::temp!(t_2, AssertionResult);
             rt::temp!(t_3, string);
@@ -18838,8 +18838,8 @@ impl PredicateFormatterFromMatcher_fe48 {
                     StringMatchResultListener::str_(t_1.p(), listener);
                     t_1.live()
                 },
-            )
-        };
+            );
+        }
         {
             rt::temp!(t_2, AssertionResult);
             rt::temp!(t_3, string);
@@ -18918,8 +18918,8 @@ impl PredicateFormatterFromMatcher_fe48 {
                     StringMatchResultListener::str_(t_1.p(), listener);
                     t_1.live()
                 },
-            )
-        };
+            );
+        }
         {
             rt::temp!(t_2, AssertionResult);
             rt::temp!(t_3, string);
@@ -18994,8 +18994,8 @@ impl PredicateFormatterFromMatcher_fe48 {
                     StringMatchResultListener::str_(t_1.p(), listener);
                     t_1.live()
                 },
-            )
-        };
+            );
+        }
         {
             rt::temp!(t_2, AssertionResult);
             rt::temp!(t_3, string);
@@ -19070,8 +19070,8 @@ impl PredicateFormatterFromMatcher_fe48 {
                     StringMatchResultListener::str_(t_1.p(), listener);
                     t_1.live()
                 },
-            )
-        };
+            );
+        }
         {
             rt::temp!(t_2, AssertionResult);
             rt::temp!(t_3, string);
@@ -19148,8 +19148,8 @@ impl PredicateFormatterFromMatcher_ElementsAreMatcher_tuple_i32_i32 {
                     StringMatchResultListener::str_(t_1.p(), listener);
                     t_1.live()
                 },
-            )
-        };
+            );
+        }
         {
             rt::temp!(t_2, AssertionResult);
             rt::temp!(t_3, string);
@@ -19225,8 +19225,8 @@ impl PredicateFormatterFromMatcher_ElementsAreMatcher_tuple_i32_i32 {
                     StringMatchResultListener::str_(t_1.p(), listener);
                     t_1.live()
                 },
-            )
-        };
+            );
+        }
         {
             rt::temp!(t_2, AssertionResult);
             rt::temp!(t_3, string);
@@ -19305,8 +19305,8 @@ impl PredicateFormatterFromMatcher_ElementsAreMatcher_tuple_i32_i32 {
                     StringMatchResultListener::str_(t_1.p(), listener);
                     t_1.live()
                 },
-            )
-        };
+            );
+        }
         {
             rt::temp!(t_2, AssertionResult);
             rt::temp!(t_3, string);
@@ -19381,8 +19381,8 @@ impl PredicateFormatterFromMatcher_ElementsAreMatcher_tuple_i32_i32 {
                     StringMatchResultListener::str_(t_1.p(), listener);
                     t_1.live()
                 },
-            )
-        };
+            );
+        }
         {
             rt::temp!(t_2, AssertionResult);
             rt::temp!(t_3, string);
@@ -19457,8 +19457,8 @@ impl PredicateFormatterFromMatcher_ElementsAreMatcher_tuple_i32_i32 {
                     StringMatchResultListener::str_(t_1.p(), listener);
                     t_1.live()
                 },
-            )
-        };
+            );
+        }
         {
             rt::temp!(t_2, AssertionResult);
             rt::temp!(t_3, string);
@@ -19533,8 +19533,8 @@ impl PredicateFormatterFromMatcher_ElementsAreMatcher_tuple_i32_i32 {
                     StringMatchResultListener::str_(t_1.p(), listener);
                     t_1.live()
                 },
-            )
-        };
+            );
+        }
         {
             rt::temp!(t_2, AssertionResult);
             rt::temp!(t_3, string);
@@ -19612,8 +19612,8 @@ impl PredicateFormatterFromMatcher_ElementsAreMatcher_tuple_i32 {
                     StringMatchResultListener::str_(t_1.p(), listener);
                     t_1.live()
                 },
-            )
-        };
+            );
+        }
         {
             rt::temp!(t_2, AssertionResult);
             rt::temp!(t_3, string);
@@ -19692,8 +19692,8 @@ impl PredicateFormatterFromMatcher_ElementsAreMatcher_tuple_i32 {
                     StringMatchResultListener::str_(t_1.p(), listener);
                     t_1.live()
                 },
-            )
-        };
+            );
+        }
         {
             rt::temp!(t_2, AssertionResult);
             rt::temp!(t_3, string);
@@ -19768,8 +19768,8 @@ impl PredicateFormatterFromMatcher_ElementsAreMatcher_tuple_i32 {
                     StringMatchResultListener::str_(t_1.p(), listener);
                     t_1.live()
                 },
-            )
-        };
+            );
+        }
         {
             rt::temp!(t_2, AssertionResult);
             rt::temp!(t_3, string);
@@ -19844,8 +19844,8 @@ impl PredicateFormatterFromMatcher_ElementsAreMatcher_tuple_i32 {
                     StringMatchResultListener::str_(t_1.p(), listener);
                     t_1.live()
                 },
-            )
-        };
+            );
+        }
         {
             rt::temp!(t_2, AssertionResult);
             rt::temp!(t_3, string);
@@ -19922,8 +19922,8 @@ impl PredicateFormatterFromMatcher_efc4 {
                     StringMatchResultListener::str_(t_1.p(), listener);
                     t_1.live()
                 },
-            )
-        };
+            );
+        }
         {
             rt::temp!(t_2, AssertionResult);
             rt::temp!(t_3, string);
@@ -20003,8 +20003,8 @@ impl PredicateFormatterFromMatcher_8d0f {
                     StringMatchResultListener::str_(t_1.p(), listener);
                     t_1.live()
                 },
-            )
-        };
+            );
+        }
         {
             rt::temp!(t_2, AssertionResult);
             rt::temp!(t_3, string);
@@ -20084,8 +20084,8 @@ impl PredicateFormatterFromMatcher_f3f0 {
                     StringMatchResultListener::str_(t_1.p(), listener);
                     t_1.live()
                 },
-            )
-        };
+            );
+        }
         {
             rt::temp!(t_2, AssertionResult);
             rt::temp!(t_3, string);
@@ -20162,8 +20162,8 @@ impl PredicateFormatterFromMatcher_f634 {
                     StringMatchResultListener::str_(t_1.p(), listener);
                     t_1.live()
                 },
-            )
-        };
+            );
+        }
         {
             rt::temp!(t_2, AssertionResult);
             rt::temp!(t_3, string);
@@ -20240,8 +20240,8 @@ impl PredicateFormatterFromMatcher_4900 {
                     StringMatchResultListener::str_(t_1.p(), listener);
                     t_1.live()
                 },
-            )
-        };
+            );
+        }
         {
             rt::temp!(t_2, AssertionResult);
             rt::temp!(t_3, string);
@@ -20318,8 +20318,8 @@ impl PredicateFormatterFromMatcher_b16a {
                     StringMatchResultListener::str_(t_1.p(), listener);
                     t_1.live()
                 },
-            )
-        };
+            );
+        }
         {
             rt::temp!(t_2, AssertionResult);
             rt::temp!(t_3, string);
@@ -20396,8 +20396,8 @@ impl PredicateFormatterFromMatcher_1700 {
                     StringMatchResultListener::str_(t_1.p(), listener);
                     t_1.live()
                 },
-            )
-        };
+            );
+        }
         {
             rt::temp!(t_2, AssertionResult);
             rt::temp!(t_3, string);
@@ -20478,8 +20478,8 @@ impl PredicateFormatterFromMatcher_eaba {
                     StringMatchResultListener::str_(t_1.p(), listener);
                     t_1.live()
                 },
-            )
-        };
+            );
+        }
         {
             rt::temp!(t_2, AssertionResult);
             rt::temp!(t_3, string);
@@ -20554,8 +20554,8 @@ impl PredicateFormatterFromMatcher_eaba {
                     StringMatchResultListener::str_(t_1.p(), listener);
                     t_1.live()
                 },
-            )
-        };
+            );
+        }
         {
             rt::temp!(t_2, AssertionResult);
             rt::temp!(t_3, string);
@@ -20636,8 +20636,8 @@ impl PredicateFormatterFromMatcher_3f99 {
                     StringMatchResultListener::str_(t_1.p(), listener);
                     t_1.live()
                 },
-            )
-        };
+            );
+        }
         {
             rt::temp!(t_2, AssertionResult);
             rt::temp!(t_3, string);
@@ -20712,8 +20712,8 @@ impl PredicateFormatterFromMatcher_3f99 {
                     StringMatchResultListener::str_(t_1.p(), listener);
                     t_1.live()
                 },
-            )
-        };
+            );
+        }
         {
             rt::temp!(t_2, AssertionResult);
             rt::temp!(t_3, string);
@@ -20783,8 +20783,8 @@ impl PredicateFormatterFromMatcher_3f99 {
                     StringMatchResultListener::str_(t_1.p(), listener);
                     t_1.live()
                 },
-            )
-        };
+            );
+        }
         {
             rt::temp!(t_2, AssertionResult);
             rt::temp!(t_3, string);
@@ -20856,8 +20856,8 @@ impl PredicateFormatterFromMatcher_EqMatcher_const_i8_ptr {
                     StringMatchResultListener::str_(t_1.p(), listener);
                     t_1.live()
                 },
-            )
-        };
+            );
+        }
         {
             rt::temp!(t_2, AssertionResult);
             rt::temp!(t_3, string);
@@ -20929,8 +20929,8 @@ impl PredicateFormatterFromMatcher_EqMatcher_string {
                     StringMatchResultListener::str_(t_1.p(), listener);
                     t_1.live()
                 },
-            )
-        };
+            );
+        }
         {
             rt::temp!(t_2, AssertionResult);
             rt::temp!(t_3, string);
@@ -21002,8 +21002,8 @@ impl PredicateFormatterFromMatcher_EqMatcher_u32 {
                     StringMatchResultListener::str_(t_1.p(), listener);
                     t_1.live()
                 },
-            )
-        };
+            );
+        }
         {
             rt::temp!(t_2, AssertionResult);
             rt::temp!(t_3, string);
@@ -21075,8 +21075,8 @@ impl PredicateFormatterFromMatcher_FloatingEqMatcher_f64 {
                     StringMatchResultListener::str_(t_1.p(), listener);
                     t_1.live()
                 },
-            )
-        };
+            );
+        }
         {
             rt::temp!(t_2, AssertionResult);
             rt::temp!(t_3, string);
@@ -21156,8 +21156,8 @@ impl PredicateFormatterFromMatcher_97e4 {
                     StringMatchResultListener::str_(t_1.p(), listener);
                     t_1.live()
                 },
-            )
-        };
+            );
+        }
         {
             rt::temp!(t_2, AssertionResult);
             rt::temp!(t_3, string);
@@ -21229,8 +21229,8 @@ impl PredicateFormatterFromMatcher_12cf {
                     StringMatchResultListener::str_(t_1.p(), listener);
                     t_1.live()
                 },
-            )
-        };
+            );
+        }
         {
             rt::temp!(t_2, AssertionResult);
             rt::temp!(t_3, string);
@@ -21302,8 +21302,8 @@ impl PredicateFormatterFromMatcher_9387 {
                     StringMatchResultListener::str_(t_1.p(), listener);
                     t_1.live()
                 },
-            )
-        };
+            );
+        }
         {
             rt::temp!(t_2, AssertionResult);
             rt::temp!(t_3, string);
@@ -21375,8 +21375,8 @@ impl PredicateFormatterFromMatcher_ee2c {
                     StringMatchResultListener::str_(t_1.p(), listener);
                     t_1.live()
                 },
-            )
-        };
+            );
+        }
         {
             rt::temp!(t_2, AssertionResult);
             rt::temp!(t_3, string);
@@ -21448,8 +21448,8 @@ impl PredicateFormatterFromMatcher_2e3d {
                     StringMatchResultListener::str_(t_1.p(), listener);
                     t_1.live()
                 },
-            )
-        };
+            );
+        }
         {
             rt::temp!(t_2, AssertionResult);
             rt::temp!(t_3, string);
@@ -21526,8 +21526,8 @@ impl PredicateFormatterFromMatcher_f383 {
                     StringMatchResultListener::str_(t_1.p(), listener);
                     t_1.live()
                 },
-            )
-        };
+            );
+        }
         {
             rt::temp!(t_2, AssertionResult);
             rt::temp!(t_3, string);
@@ -21605,8 +21605,8 @@ impl PredicateFormatterFromMatcher_4ab1 {
                     StringMatchResultListener::str_(t_1.p(), listener);
                     t_1.live()
                 },
-            )
-        };
+            );
+        }
         {
             rt::temp!(t_2, AssertionResult);
             rt::temp!(t_3, string);
@@ -21684,8 +21684,8 @@ impl PredicateFormatterFromMatcher_Node_ptr {
                     StringMatchResultListener::str_(t_1.p(), listener);
                     t_1.live()
                 },
-            )
-        };
+            );
+        }
         {
             rt::temp!(t_2, AssertionResult);
             rt::temp!(t_3, string);
@@ -24168,8 +24168,8 @@ impl ElementsAreMatcherImpl_span_const_i32_ref {
                         t_1.live()
                     }),
                     c" where\n".as_ptr(),
-                )
-            };
+                );
+            }
             let mut i: usize = 0;
             while i != Self::count(this) {
                 op_shl_char_traits_i8_i8_ptr(
@@ -24209,8 +24209,8 @@ impl ElementsAreMatcherImpl_span_i32_ref {
                         t_1.live()
                     }),
                     c" where\n".as_ptr(),
-                )
-            };
+                );
+            }
             let mut i: usize = 0;
             while i != Self::count(this) {
                 op_shl_char_traits_i8_i8_ptr(
@@ -24250,8 +24250,8 @@ impl ElementsAreMatcherImpl_vector_i32_ref {
                         t_1.live()
                     }),
                     c" where\n".as_ptr(),
-                )
-            };
+                );
+            }
             let mut i: usize = 0;
             while i != Self::count(this) {
                 op_shl_char_traits_i8_i8_ptr(
@@ -24291,8 +24291,8 @@ impl ElementsAreMatcherImpl_vector_string_ref {
                         t_1.live()
                     }),
                     c" where\n".as_ptr(),
-                )
-            };
+                );
+            }
             let mut i: usize = 0;
             while i != Self::count(this) {
                 op_shl_char_traits_i8_i8_ptr(
@@ -24333,8 +24333,8 @@ impl ElementsAreMatcherImpl_vector_u8_ref {
                         t_1.live()
                     }),
                     c" where\n".as_ptr(),
-                )
-            };
+                );
+            }
             let mut i: usize = 0;
             while i != Self::count(this) {
                 op_shl_char_traits_i8_i8_ptr(
@@ -24374,8 +24374,8 @@ impl ElementsAreMatcherImpl_vector_u16_ref {
                         t_1.live()
                     }),
                     c" where\n".as_ptr(),
-                )
-            };
+                );
+            }
             let mut i: usize = 0;
             while i != Self::count(this) {
                 op_shl_char_traits_i8_i8_ptr(
@@ -24415,8 +24415,8 @@ impl ElementsAreMatcherImpl_u32_array_ref {
                         t_1.live()
                     }),
                     c" where\n".as_ptr(),
-                )
-            };
+                );
+            }
             let mut i: usize = 0;
             while i != Self::count(this) {
                 op_shl_char_traits_i8_i8_ptr(
@@ -24456,8 +24456,8 @@ impl ElementsAreMatcherImpl_Vector_const_i32_ref {
                         t_1.live()
                     }),
                     c" where\n".as_ptr(),
-                )
-            };
+                );
+            }
             let mut i: usize = 0;
             while i != Self::count(this) {
                 op_shl_char_traits_i8_i8_ptr(
@@ -24497,8 +24497,8 @@ impl ElementsAreMatcherImpl_Vector_i32_ref {
                         t_1.live()
                     }),
                     c" where\n".as_ptr(),
-                )
-            };
+                );
+            }
             let mut i: usize = 0;
             while i != Self::count(this) {
                 op_shl_char_traits_i8_i8_ptr(
@@ -24539,8 +24539,8 @@ impl ElementsAreMatcherImpl_ZoneVector_BasicBlock_ptr_ref {
                         t_1.live()
                     }),
                     c" where\n".as_ptr(),
-                )
-            };
+                );
+            }
             let mut i: usize = 0;
             while i != Self::count(this) {
                 op_shl_char_traits_i8_i8_ptr(
@@ -24582,8 +24582,8 @@ impl ElementsAreMatcherImpl_BasicBlock_ref {
                         t_1.live()
                     }),
                     c" where\n".as_ptr(),
-                )
-            };
+                );
+            }
             let mut i: usize = 0;
             while i != Self::count(this) {
                 op_shl_char_traits_i8_i8_ptr(
@@ -24625,8 +24625,8 @@ impl ElementsAreMatcherImpl_Inputs_ref {
                         t_1.live()
                     }),
                     c" where\n".as_ptr(),
-                )
-            };
+                );
+            }
             let mut i: usize = 0;
             while i != Self::count(this) {
                 op_shl_char_traits_i8_i8_ptr(
@@ -24668,8 +24668,8 @@ impl ElementsAreMatcherImpl_Uses_ref {
                         t_1.live()
                     }),
                     c" where\n".as_ptr(),
-                )
-            };
+                );
+            }
             let mut i: usize = 0;
             while i != Self::count(this) {
                 op_shl_char_traits_i8_i8_ptr(
@@ -24710,8 +24710,8 @@ impl ElementsAreMatcherImpl_BitMask_u32_16_ref {
                         t_1.live()
                     }),
                     c" where\n".as_ptr(),
-                )
-            };
+                );
+            }
             let mut i: usize = 0;
             while i != Self::count(this) {
                 op_shl_char_traits_i8_i8_ptr(
@@ -24751,8 +24751,8 @@ impl ElementsAreMatcherImpl_BitMask_usize_8_3_ref {
                         t_1.live()
                     }),
                     c" where\n".as_ptr(),
-                )
-            };
+                );
+            }
             let mut i: usize = 0;
             while i != Self::count(this) {
                 op_shl_char_traits_i8_i8_ptr(
@@ -24788,8 +24788,8 @@ impl ElementsAreMatcherImpl_span_const_i32_ref {
                     t_1.live()
                 }),
                 c", or\n".as_ptr(),
-            )
-        };
+            );
+        }
         let mut i: usize = 0;
         while i != Self::count(this) {
             op_shl_char_traits_i8_i8_ptr(
@@ -24823,8 +24823,8 @@ impl ElementsAreMatcherImpl_span_i32_ref {
                     t_1.live()
                 }),
                 c", or\n".as_ptr(),
-            )
-        };
+            );
+        }
         let mut i: usize = 0;
         while i != Self::count(this) {
             op_shl_char_traits_i8_i8_ptr(
@@ -24858,8 +24858,8 @@ impl ElementsAreMatcherImpl_vector_i32_ref {
                     t_1.live()
                 }),
                 c", or\n".as_ptr(),
-            )
-        };
+            );
+        }
         let mut i: usize = 0;
         while i != Self::count(this) {
             op_shl_char_traits_i8_i8_ptr(
@@ -24893,8 +24893,8 @@ impl ElementsAreMatcherImpl_vector_string_ref {
                     t_1.live()
                 }),
                 c", or\n".as_ptr(),
-            )
-        };
+            );
+        }
         let mut i: usize = 0;
         while i != Self::count(this) {
             op_shl_char_traits_i8_i8_ptr(
@@ -24928,8 +24928,8 @@ impl ElementsAreMatcherImpl_vector_u8_ref {
                     t_1.live()
                 }),
                 c", or\n".as_ptr(),
-            )
-        };
+            );
+        }
         let mut i: usize = 0;
         while i != Self::count(this) {
             op_shl_char_traits_i8_i8_ptr(
@@ -24963,8 +24963,8 @@ impl ElementsAreMatcherImpl_vector_u16_ref {
                     t_1.live()
                 }),
                 c", or\n".as_ptr(),
-            )
-        };
+            );
+        }
         let mut i: usize = 0;
         while i != Self::count(this) {
             op_shl_char_traits_i8_i8_ptr(
@@ -24998,8 +24998,8 @@ impl ElementsAreMatcherImpl_u32_array_ref {
                     t_1.live()
                 }),
                 c", or\n".as_ptr(),
-            )
-        };
+            );
+        }
         let mut i: usize = 0;
         while i != Self::count(this) {
             op_shl_char_traits_i8_i8_ptr(
@@ -25033,8 +25033,8 @@ impl ElementsAreMatcherImpl_Vector_const_i32_ref {
                     t_1.live()
                 }),
                 c", or\n".as_ptr(),
-            )
-        };
+            );
+        }
         let mut i: usize = 0;
         while i != Self::count(this) {
             op_shl_char_traits_i8_i8_ptr(
@@ -25068,8 +25068,8 @@ impl ElementsAreMatcherImpl_Vector_i32_ref {
                     t_1.live()
                 }),
                 c", or\n".as_ptr(),
-            )
-        };
+            );
+        }
         let mut i: usize = 0;
         while i != Self::count(this) {
             op_shl_char_traits_i8_i8_ptr(
@@ -25103,8 +25103,8 @@ impl ElementsAreMatcherImpl_ZoneVector_BasicBlock_ptr_ref {
                     t_1.live()
                 }),
                 c", or\n".as_ptr(),
-            )
-        };
+            );
+        }
         let mut i: usize = 0;
         while i != Self::count(this) {
             op_shl_char_traits_i8_i8_ptr(
@@ -25139,8 +25139,8 @@ impl ElementsAreMatcherImpl_BasicBlock_ref {
                     t_1.live()
                 }),
                 c", or\n".as_ptr(),
-            )
-        };
+            );
+        }
         let mut i: usize = 0;
         while i != Self::count(this) {
             op_shl_char_traits_i8_i8_ptr(
@@ -25175,8 +25175,8 @@ impl ElementsAreMatcherImpl_Inputs_ref {
                     t_1.live()
                 }),
                 c", or\n".as_ptr(),
-            )
-        };
+            );
+        }
         let mut i: usize = 0;
         while i != Self::count(this) {
             op_shl_char_traits_i8_i8_ptr(
@@ -25211,8 +25211,8 @@ impl ElementsAreMatcherImpl_Uses_ref {
                     t_1.live()
                 }),
                 c", or\n".as_ptr(),
-            )
-        };
+            );
+        }
         let mut i: usize = 0;
         while i != Self::count(this) {
             op_shl_char_traits_i8_i8_ptr(
@@ -25247,8 +25247,8 @@ impl ElementsAreMatcherImpl_BitMask_u32_16_ref {
                     t_1.live()
                 }),
                 c", or\n".as_ptr(),
-            )
-        };
+            );
+        }
         let mut i: usize = 0;
         while i != Self::count(this) {
             op_shl_char_traits_i8_i8_ptr(
@@ -25282,8 +25282,8 @@ impl ElementsAreMatcherImpl_BitMask_usize_8_3_ref {
                     t_1.live()
                 }),
                 c", or\n".as_ptr(),
-            )
-        };
+            );
+        }
         let mut i: usize = 0;
         while i != Self::count(this) {
             op_shl_char_traits_i8_i8_ptr(
@@ -25322,7 +25322,7 @@ impl ElementsAreMatcherImpl_span_const_i32_ref {
         // the end of either the elements or the matchers, or until we find a
         // mismatch.
         while !op_eq___wrap_iter_const_i32_ptr_ref(it, (*stl_container).end()) && exam_pos != Self::count(this) {
-            let mut match_ = false;
+            let match_: bool;
             if listener_interested {
                 rt::local!(s, StringMatchResultListener);
                 StringMatchResultListener::ctor(s);
@@ -25340,8 +25340,8 @@ impl ElementsAreMatcherImpl_span_const_i32_ref {
                     string::__Cr_op_assign_string_ref_7549b(
                         vector_string::__Cr_op_index_usize_63c67(explanations, exam_pos),
                         a_2,
-                    )
-                };
+                    );
+                }
             } else {
                 match_ = MatcherBase_i32_ref::Matches(
                     vector_Matcher_i32_ref::op_index(&raw const (*this).matchers_, exam_pos)
@@ -25393,8 +25393,8 @@ impl ElementsAreMatcherImpl_span_const_i32_ref {
                             Self::Elements(t_3.p(), actual_count);
                             t_3.live()
                         },
-                    )
-                };
+                    );
+                }
             }
             return false;
         }
@@ -25437,8 +25437,8 @@ impl ElementsAreMatcherImpl_span_const_i32_ref {
                             },
                         ),
                         c") ".as_ptr() as *const [i8; 3],
-                    )
-                };
+                    );
+                }
                 MatcherBase_i32_ref::DescribeNegationTo(
                     vector_Matcher_i32_ref::op_index(&raw const (*this).matchers_, exam_pos)
                         as *const MatcherBase_i32_ref,
@@ -25507,7 +25507,7 @@ impl ElementsAreMatcherImpl_span_i32_ref {
         // the end of either the elements or the matchers, or until we find a
         // mismatch.
         while !op_eq___wrap_iter_i32_ptr_ref(it, (*stl_container).end()) && exam_pos != Self::count(this) {
-            let mut match_ = false;
+            let match_: bool;
             if listener_interested {
                 rt::local!(s, StringMatchResultListener);
                 StringMatchResultListener::ctor(s);
@@ -25525,8 +25525,8 @@ impl ElementsAreMatcherImpl_span_i32_ref {
                     string::__Cr_op_assign_string_ref_7549b(
                         vector_string::__Cr_op_index_usize_63c67(explanations, exam_pos),
                         a_2,
-                    )
-                };
+                    );
+                }
             } else {
                 match_ = MatcherBase_i32_ref::Matches(
                     vector_Matcher_i32_ref::op_index(&raw const (*this).matchers_, exam_pos)
@@ -25578,8 +25578,8 @@ impl ElementsAreMatcherImpl_span_i32_ref {
                             Self::Elements(t_3.p(), actual_count);
                             t_3.live()
                         },
-                    )
-                };
+                    );
+                }
             }
             return false;
         }
@@ -25622,8 +25622,8 @@ impl ElementsAreMatcherImpl_span_i32_ref {
                             },
                         ),
                         c") ".as_ptr() as *const [i8; 3],
-                    )
-                };
+                    );
+                }
                 MatcherBase_i32_ref::DescribeNegationTo(
                     vector_Matcher_i32_ref::op_index(&raw const (*this).matchers_, exam_pos)
                         as *const MatcherBase_i32_ref,
@@ -25694,7 +25694,7 @@ impl ElementsAreMatcherImpl_vector_i32_ref {
         while !op_eq___wrap_iter_const_i32_ptr_ref(it, vector_i32::end_const(stl_container))
             && exam_pos != Self::count(this)
         {
-            let mut match_ = false;
+            let match_: bool;
             if listener_interested {
                 rt::local!(s, StringMatchResultListener);
                 StringMatchResultListener::ctor(s);
@@ -25712,8 +25712,8 @@ impl ElementsAreMatcherImpl_vector_i32_ref {
                     string::__Cr_op_assign_string_ref_7549b(
                         vector_string::__Cr_op_index_usize_63c67(explanations, exam_pos),
                         a_2,
-                    )
-                };
+                    );
+                }
             } else {
                 match_ = MatcherBase_i32_ref::Matches(
                     vector_Matcher_i32_ref::op_index(&raw const (*this).matchers_, exam_pos)
@@ -25765,8 +25765,8 @@ impl ElementsAreMatcherImpl_vector_i32_ref {
                             Self::Elements(t_3.p(), actual_count);
                             t_3.live()
                         },
-                    )
-                };
+                    );
+                }
             }
             return false;
         }
@@ -25809,8 +25809,8 @@ impl ElementsAreMatcherImpl_vector_i32_ref {
                             },
                         ),
                         c") ".as_ptr() as *const [i8; 3],
-                    )
-                };
+                    );
+                }
                 MatcherBase_i32_ref::DescribeNegationTo(
                     vector_Matcher_i32_ref::op_index(&raw const (*this).matchers_, exam_pos)
                         as *const MatcherBase_i32_ref,
@@ -25881,7 +25881,7 @@ impl ElementsAreMatcherImpl_vector_string_ref {
         while !op_eq___wrap_iter_const_string_ptr_ref(it, vector_string::__Cr_end_const_a4519(stl_container))
             && exam_pos != Self::count(this)
         {
-            let mut match_ = false;
+            let match_: bool;
             if listener_interested {
                 rt::local!(s, StringMatchResultListener);
                 StringMatchResultListener::ctor(s);
@@ -25899,8 +25899,8 @@ impl ElementsAreMatcherImpl_vector_string_ref {
                     string::__Cr_op_assign_string_ref_7549b(
                         vector_string::__Cr_op_index_usize_63c67(explanations, exam_pos),
                         a_2,
-                    )
-                };
+                    );
+                }
             } else {
                 match_ = MatcherBase_string_ref::Matches(
                     vector_Matcher_string_ref::op_index(&raw const (*this).matchers_, exam_pos)
@@ -25952,8 +25952,8 @@ impl ElementsAreMatcherImpl_vector_string_ref {
                             Self::Elements(t_3.p(), actual_count);
                             t_3.live()
                         },
-                    )
-                };
+                    );
+                }
             }
             return false;
         }
@@ -25996,8 +25996,8 @@ impl ElementsAreMatcherImpl_vector_string_ref {
                             },
                         ),
                         c") ".as_ptr() as *const [i8; 3],
-                    )
-                };
+                    );
+                }
                 MatcherBase_string_ref::DescribeNegationTo(
                     vector_Matcher_string_ref::op_index(&raw const (*this).matchers_, exam_pos)
                         as *const MatcherBase_string_ref,
@@ -26068,7 +26068,7 @@ impl ElementsAreMatcherImpl_vector_u8_ref {
         while !op_eq___wrap_iter_const_u8_ptr_ref(it, vector_u8::end_const(stl_container))
             && exam_pos != Self::count(this)
         {
-            let mut match_ = false;
+            let match_: bool;
             if listener_interested {
                 rt::local!(s, StringMatchResultListener);
                 StringMatchResultListener::ctor(s);
@@ -26086,8 +26086,8 @@ impl ElementsAreMatcherImpl_vector_u8_ref {
                     string::__Cr_op_assign_string_ref_7549b(
                         vector_string::__Cr_op_index_usize_63c67(explanations, exam_pos),
                         a_2,
-                    )
-                };
+                    );
+                }
             } else {
                 match_ = MatcherBase_u8_ref::Matches(
                     vector_Matcher_u8_ref::op_index(&raw const (*this).matchers_, exam_pos)
@@ -26139,8 +26139,8 @@ impl ElementsAreMatcherImpl_vector_u8_ref {
                             Self::Elements(t_3.p(), actual_count);
                             t_3.live()
                         },
-                    )
-                };
+                    );
+                }
             }
             return false;
         }
@@ -26183,8 +26183,8 @@ impl ElementsAreMatcherImpl_vector_u8_ref {
                             },
                         ),
                         c") ".as_ptr() as *const [i8; 3],
-                    )
-                };
+                    );
+                }
                 MatcherBase_u8_ref::DescribeNegationTo(
                     vector_Matcher_u8_ref::op_index(&raw const (*this).matchers_, exam_pos)
                         as *const MatcherBase_u8_ref,
@@ -26257,7 +26257,7 @@ impl ElementsAreMatcherImpl_vector_u16_ref {
             __Cr_vector_u16_afb8d::end_const(stl_container),
         ) && exam_pos != Self::count(this)
         {
-            let mut match_ = false;
+            let match_: bool;
             if listener_interested {
                 rt::local!(s, StringMatchResultListener);
                 StringMatchResultListener::ctor(s);
@@ -26275,8 +26275,8 @@ impl ElementsAreMatcherImpl_vector_u16_ref {
                     string::__Cr_op_assign_string_ref_7549b(
                         vector_string::__Cr_op_index_usize_63c67(explanations, exam_pos),
                         a_2,
-                    )
-                };
+                    );
+                }
             } else {
                 match_ = MatcherBase_u16_ref::Matches(
                     vector_Matcher_u16_ref::op_index(&raw const (*this).matchers_, exam_pos)
@@ -26331,8 +26331,8 @@ impl ElementsAreMatcherImpl_vector_u16_ref {
                             Self::Elements(t_3.p(), actual_count);
                             t_3.live()
                         },
-                    )
-                };
+                    );
+                }
             }
             return false;
         }
@@ -26375,8 +26375,8 @@ impl ElementsAreMatcherImpl_vector_u16_ref {
                             },
                         ),
                         c") ".as_ptr() as *const [i8; 3],
-                    )
-                };
+                    );
+                }
                 MatcherBase_u16_ref::DescribeNegationTo(
                     vector_Matcher_u16_ref::op_index(&raw const (*this).matchers_, exam_pos)
                         as *const MatcherBase_u16_ref,
@@ -26447,7 +26447,7 @@ impl ElementsAreMatcherImpl_u32_array_ref {
         // the end of either the elements or the matchers, or until we find a
         // mismatch.
         while it != NativeArray_u32::end(&raw const stl_container) && exam_pos != Self::count(this) {
-            let mut match_ = false;
+            let match_: bool;
             if listener_interested {
                 rt::local!(s, StringMatchResultListener);
                 StringMatchResultListener::ctor(s);
@@ -26465,8 +26465,8 @@ impl ElementsAreMatcherImpl_u32_array_ref {
                     string::__Cr_op_assign_string_ref_7549b(
                         vector_string::__Cr_op_index_usize_63c67(explanations, exam_pos),
                         a_2,
-                    )
-                };
+                    );
+                }
             } else {
                 match_ = MatcherBase_u32_ref::Matches(
                     vector_Matcher_u32_ref::op_index(&raw const (*this).matchers_, exam_pos)
@@ -26518,8 +26518,8 @@ impl ElementsAreMatcherImpl_u32_array_ref {
                             Self::Elements(t_3.p(), actual_count);
                             t_3.live()
                         },
-                    )
-                };
+                    );
+                }
             }
             return false;
         }
@@ -26562,8 +26562,8 @@ impl ElementsAreMatcherImpl_u32_array_ref {
                             },
                         ),
                         c") ".as_ptr() as *const [i8; 3],
-                    )
-                };
+                    );
+                }
                 MatcherBase_u32_ref::DescribeNegationTo(
                     vector_Matcher_u32_ref::op_index(&raw const (*this).matchers_, exam_pos)
                         as *const MatcherBase_u32_ref,
@@ -26632,7 +26632,7 @@ impl ElementsAreMatcherImpl_Vector_const_i32_ref {
         // the end of either the elements or the matchers, or until we find a
         // mismatch.
         while it != (*stl_container).end() && exam_pos != Self::count(this) {
-            let mut match_ = false;
+            let match_: bool;
             if listener_interested {
                 rt::local!(s, StringMatchResultListener);
                 StringMatchResultListener::ctor(s);
@@ -26650,8 +26650,8 @@ impl ElementsAreMatcherImpl_Vector_const_i32_ref {
                     string::__Cr_op_assign_string_ref_7549b(
                         vector_string::__Cr_op_index_usize_63c67(explanations, exam_pos),
                         a_2,
-                    )
-                };
+                    );
+                }
             } else {
                 match_ = MatcherBase_i32_ref::Matches(
                     vector_Matcher_i32_ref::op_index(&raw const (*this).matchers_, exam_pos)
@@ -26703,8 +26703,8 @@ impl ElementsAreMatcherImpl_Vector_const_i32_ref {
                             Self::Elements(t_3.p(), actual_count);
                             t_3.live()
                         },
-                    )
-                };
+                    );
+                }
             }
             return false;
         }
@@ -26747,8 +26747,8 @@ impl ElementsAreMatcherImpl_Vector_const_i32_ref {
                             },
                         ),
                         c") ".as_ptr() as *const [i8; 3],
-                    )
-                };
+                    );
+                }
                 MatcherBase_i32_ref::DescribeNegationTo(
                     vector_Matcher_i32_ref::op_index(&raw const (*this).matchers_, exam_pos)
                         as *const MatcherBase_i32_ref,
@@ -26817,7 +26817,7 @@ impl ElementsAreMatcherImpl_Vector_i32_ref {
         // the end of either the elements or the matchers, or until we find a
         // mismatch.
         while it != (*stl_container).end() && exam_pos != Self::count(this) {
-            let mut match_ = false;
+            let match_: bool;
             if listener_interested {
                 rt::local!(s, StringMatchResultListener);
                 StringMatchResultListener::ctor(s);
@@ -26835,8 +26835,8 @@ impl ElementsAreMatcherImpl_Vector_i32_ref {
                     string::__Cr_op_assign_string_ref_7549b(
                         vector_string::__Cr_op_index_usize_63c67(explanations, exam_pos),
                         a_2,
-                    )
-                };
+                    );
+                }
             } else {
                 match_ = MatcherBase_i32_ref::Matches(
                     vector_Matcher_i32_ref::op_index(&raw const (*this).matchers_, exam_pos)
@@ -26888,8 +26888,8 @@ impl ElementsAreMatcherImpl_Vector_i32_ref {
                             Self::Elements(t_3.p(), actual_count);
                             t_3.live()
                         },
-                    )
-                };
+                    );
+                }
             }
             return false;
         }
@@ -26932,8 +26932,8 @@ impl ElementsAreMatcherImpl_Vector_i32_ref {
                             },
                         ),
                         c") ".as_ptr() as *const [i8; 3],
-                    )
-                };
+                    );
+                }
                 MatcherBase_i32_ref::DescribeNegationTo(
                     vector_Matcher_i32_ref::op_index(&raw const (*this).matchers_, exam_pos)
                         as *const MatcherBase_i32_ref,
@@ -27003,7 +27003,7 @@ impl ElementsAreMatcherImpl_ZoneVector_BasicBlock_ptr_ref {
         // mismatch.
         while it != internal_ZoneVector_BasicBlock_ptr_6b328::end_const(stl_container) && exam_pos != Self::count(this)
         {
-            let mut match_ = false;
+            let match_: bool;
             if listener_interested {
                 rt::local!(s, StringMatchResultListener);
                 StringMatchResultListener::ctor(s);
@@ -27021,8 +27021,8 @@ impl ElementsAreMatcherImpl_ZoneVector_BasicBlock_ptr_ref {
                     string::__Cr_op_assign_string_ref_7549b(
                         vector_string::__Cr_op_index_usize_63c67(explanations, exam_pos),
                         a_2,
-                    )
-                };
+                    );
+                }
             } else {
                 match_ = MatcherBase_BasicBlock_ptr_ref::Matches(
                     vector_Matcher_BasicBlock_ptr_ref::op_index(&raw const (*this).matchers_, exam_pos)
@@ -27074,8 +27074,8 @@ impl ElementsAreMatcherImpl_ZoneVector_BasicBlock_ptr_ref {
                             Self::Elements(t_3.p(), actual_count);
                             t_3.live()
                         },
-                    )
-                };
+                    );
+                }
             }
             return false;
         }
@@ -27121,8 +27121,8 @@ impl ElementsAreMatcherImpl_ZoneVector_BasicBlock_ptr_ref {
                             },
                         ),
                         c") ".as_ptr() as *const [i8; 3],
-                    )
-                };
+                    );
+                }
                 MatcherBase_BasicBlock_ptr_ref::DescribeNegationTo(
                     vector_Matcher_BasicBlock_ptr_ref::op_index(&raw const (*this).matchers_, exam_pos)
                         as *const MatcherBase_BasicBlock_ptr_ref,
@@ -27191,7 +27191,7 @@ impl ElementsAreMatcherImpl_BasicBlock_ref {
         // the end of either the elements or the matchers, or until we find a
         // mismatch.
         while it != BasicBlock::end_const(stl_container) && exam_pos != Self::count(this) {
-            let mut match_ = false;
+            let match_: bool;
             if listener_interested {
                 rt::local!(s, StringMatchResultListener);
                 StringMatchResultListener::ctor(s);
@@ -27209,8 +27209,8 @@ impl ElementsAreMatcherImpl_BasicBlock_ref {
                     string::__Cr_op_assign_string_ref_7549b(
                         vector_string::__Cr_op_index_usize_63c67(explanations, exam_pos),
                         a_2,
-                    )
-                };
+                    );
+                }
             } else {
                 match_ = MatcherBase_Node_ptr_ref::Matches(
                     vector_Matcher_Node_ptr_ref::op_index(&raw const (*this).matchers_, exam_pos)
@@ -27262,8 +27262,8 @@ impl ElementsAreMatcherImpl_BasicBlock_ref {
                             Self::Elements(t_3.p(), actual_count);
                             t_3.live()
                         },
-                    )
-                };
+                    );
+                }
             }
             return false;
         }
@@ -27306,8 +27306,8 @@ impl ElementsAreMatcherImpl_BasicBlock_ref {
                             },
                         ),
                         c") ".as_ptr() as *const [i8; 3],
-                    )
-                };
+                    );
+                }
                 MatcherBase_Node_ptr_ref::DescribeNegationTo(
                     vector_Matcher_Node_ptr_ref::op_index(&raw const (*this).matchers_, exam_pos)
                         as *const MatcherBase_Node_ptr_ref,
@@ -27376,7 +27376,7 @@ impl ElementsAreMatcherImpl_Inputs_ref {
         // the end of either the elements or the matchers, or until we find a
         // mismatch.
         while it.op_ne((*stl_container).end()) && exam_pos != Self::count(this) {
-            let mut match_ = false;
+            let match_: bool;
             if listener_interested {
                 rt::local!(s, StringMatchResultListener);
                 StringMatchResultListener::ctor(s);
@@ -27394,8 +27394,8 @@ impl ElementsAreMatcherImpl_Inputs_ref {
                     string::__Cr_op_assign_string_ref_7549b(
                         vector_string::__Cr_op_index_usize_63c67(explanations, exam_pos),
                         a_2,
-                    )
-                };
+                    );
+                }
             } else {
                 match_ = MatcherBase_Node_ptr_ref::Matches(
                     vector_Matcher_Node_ptr_ref::op_index(&raw const (*this).matchers_, exam_pos)
@@ -27447,8 +27447,8 @@ impl ElementsAreMatcherImpl_Inputs_ref {
                             Self::Elements(t_3.p(), actual_count);
                             t_3.live()
                         },
-                    )
-                };
+                    );
+                }
             }
             return false;
         }
@@ -27495,8 +27495,8 @@ impl ElementsAreMatcherImpl_Inputs_ref {
                             },
                         ),
                         c") ".as_ptr() as *const [i8; 3],
-                    )
-                };
+                    );
+                }
                 MatcherBase_Node_ptr_ref::DescribeNegationTo(
                     vector_Matcher_Node_ptr_ref::op_index(&raw const (*this).matchers_, exam_pos)
                         as *const MatcherBase_Node_ptr_ref,
@@ -27565,7 +27565,7 @@ impl ElementsAreMatcherImpl_Uses_ref {
         // the end of either the elements or the matchers, or until we find a
         // mismatch.
         while it.op_ne((*stl_container).end()) && exam_pos != Self::count(this) {
-            let mut match_ = false;
+            let match_: bool;
             if listener_interested {
                 rt::local!(s, StringMatchResultListener);
                 StringMatchResultListener::ctor(s);
@@ -27583,8 +27583,8 @@ impl ElementsAreMatcherImpl_Uses_ref {
                     string::__Cr_op_assign_string_ref_7549b(
                         vector_string::__Cr_op_index_usize_63c67(explanations, exam_pos),
                         a_2,
-                    )
-                };
+                    );
+                }
             } else {
                 match_ = MatcherBase_Node_ptr_ref::Matches(
                     vector_Matcher_Node_ptr_ref::op_index(&raw const (*this).matchers_, exam_pos)
@@ -27636,8 +27636,8 @@ impl ElementsAreMatcherImpl_Uses_ref {
                             Self::Elements(t_3.p(), actual_count);
                             t_3.live()
                         },
-                    )
-                };
+                    );
+                }
             }
             return false;
         }
@@ -27684,8 +27684,8 @@ impl ElementsAreMatcherImpl_Uses_ref {
                             },
                         ),
                         c") ".as_ptr() as *const [i8; 3],
-                    )
-                };
+                    );
+                }
                 MatcherBase_Node_ptr_ref::DescribeNegationTo(
                     vector_Matcher_Node_ptr_ref::op_index(&raw const (*this).matchers_, exam_pos)
                         as *const MatcherBase_Node_ptr_ref,
@@ -27754,7 +27754,7 @@ impl ElementsAreMatcherImpl_BitMask_u32_16_ref {
         // the end of either the elements or the matchers, or until we find a
         // mismatch.
         while op_ne(it, (*stl_container).end()) && exam_pos != Self::count(this) {
-            let mut match_ = false;
+            let match_: bool;
             if listener_interested {
                 rt::local!(s, StringMatchResultListener);
                 StringMatchResultListener::ctor(s);
@@ -27772,8 +27772,8 @@ impl ElementsAreMatcherImpl_BitMask_u32_16_ref {
                     string::__Cr_op_assign_string_ref_7549b(
                         vector_string::__Cr_op_index_usize_63c67(explanations, exam_pos),
                         a_2,
-                    )
-                };
+                    );
+                }
             } else {
                 match_ = MatcherBase_i32_ref::Matches(
                     vector_Matcher_i32_ref::op_index(&raw const (*this).matchers_, exam_pos)
@@ -27825,8 +27825,8 @@ impl ElementsAreMatcherImpl_BitMask_u32_16_ref {
                             Self::Elements(t_3.p(), actual_count);
                             t_3.live()
                         },
-                    )
-                };
+                    );
+                }
             }
             return false;
         }
@@ -27873,8 +27873,8 @@ impl ElementsAreMatcherImpl_BitMask_u32_16_ref {
                             },
                         ),
                         c") ".as_ptr() as *const [i8; 3],
-                    )
-                };
+                    );
+                }
                 MatcherBase_i32_ref::DescribeNegationTo(
                     vector_Matcher_i32_ref::op_index(&raw const (*this).matchers_, exam_pos)
                         as *const MatcherBase_i32_ref,
@@ -27945,7 +27945,7 @@ impl ElementsAreMatcherImpl_BitMask_usize_8_3_ref {
         while crate::test_::unittests::copies::src::objects::swiss_hash_table_helpers::op_ne(it, (*stl_container).end())
             && exam_pos != Self::count(this)
         {
-            let mut match_ = false;
+            let match_: bool;
             if listener_interested {
                 rt::local!(s, StringMatchResultListener);
                 StringMatchResultListener::ctor(s);
@@ -27963,8 +27963,8 @@ impl ElementsAreMatcherImpl_BitMask_usize_8_3_ref {
                     string::__Cr_op_assign_string_ref_7549b(
                         vector_string::__Cr_op_index_usize_63c67(explanations, exam_pos),
                         a_2,
-                    )
-                };
+                    );
+                }
             } else {
                 match_ = MatcherBase_i32_ref::Matches(
                     vector_Matcher_i32_ref::op_index(&raw const (*this).matchers_, exam_pos)
@@ -28017,8 +28017,8 @@ impl ElementsAreMatcherImpl_BitMask_usize_8_3_ref {
                             Self::Elements(t_3.p(), actual_count);
                             t_3.live()
                         },
-                    )
-                };
+                    );
+                }
             }
             return false;
         }
@@ -28065,8 +28065,8 @@ impl ElementsAreMatcherImpl_BitMask_usize_8_3_ref {
                             },
                         ),
                         c") ".as_ptr() as *const [i8; 3],
-                    )
-                };
+                    );
+                }
                 MatcherBase_i32_ref::DescribeNegationTo(
                     vector_Matcher_i32_ref::op_index(&raw const (*this).matchers_, exam_pos)
                         as *const MatcherBase_i32_ref,

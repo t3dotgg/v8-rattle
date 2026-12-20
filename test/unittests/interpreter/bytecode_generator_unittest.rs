@@ -205,8 +205,8 @@ pub unsafe fn LoadGoldenFile(ret: *mut GoldenFile, golden_path: *const path) {
         BytecodeExpectationsHeaderOptions::interpreter_op_assign_BytecodeExpectationsHeaderOptions_ref_a922f(
             &raw mut (*ret).header,
             t_1.live(),
-        )
-    };
+        );
+    }
     rt::local!(snippet, string);
     string::ctor(snippet);
     let _snippet = rt::guard(snippet);
@@ -454,13 +454,13 @@ pub unsafe fn CompareTexts(generated: *const string, expected: *const string, go
         {
             rt::temp!(t_9, string);
             trim(t_9.p(), generated_line);
-            t_9.live()
-        };
+            t_9.live();
+        }
         {
             rt::temp!(t_10, string);
             trim(t_10.p(), expected_line);
-            t_10.live()
-        };
+            t_10.live();
+        }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_string_string(
@@ -746,8 +746,8 @@ impl BytecodeGeneratorTest_ExpectationNonEmpty_Test {
             {
                 rt::temp!(t_1, string);
                 trim(t_1.p(), expectation);
-                t_1.live()
-            };
+                t_1.live();
+            }
             rt::check!(!string::empty(expectation), V8_Fatal, c"!expectation.empty()");
         }
     }

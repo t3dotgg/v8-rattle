@@ -1506,9 +1506,7 @@ impl CppHeap {
         );
         // Check that previous cycle metrics for the same collection type have been
         // reported.
-        if !Self::GetMetricRecorder(this).is_null() {
-            if collection_type == collection_type::kMajor {}
-        }
+        if !Self::GetMetricRecorder(this).is_null() {}
         if HeapBase::generational_gc_supported(this as *const HeapBase)
             && *optional_CollectionType::op_deref(&raw mut (*this).collection_type_) == collection_type::kMajor
         {
@@ -1785,8 +1783,7 @@ impl CppHeap {
         // The allocated bytes counter in v8 was reset to the current marked bytes, so
         // any pending allocated bytes updates should be discarded.
         (*this).buffered_allocated_bytes_ = 0;
-        let mut bytes_allocated_in_prefinalizers: usize = 0;
-        {
+        let bytes_allocated_in_prefinalizers: usize = {
             // Pre-finalizers may reset `TracedReference`s of objects that are about to
             // be destroyed, either directly or through some method they invoke. Traced
             // nodes of dead references have already been reclaimed in
@@ -1800,8 +1797,8 @@ impl CppHeap {
             if !(*this).isolate_.is_null() {
                 optional_3a38::emplace_Isolate_ref_0(&raw mut global_handles_scope, (*this).isolate_);
             }
-            bytes_allocated_in_prefinalizers = HeapBase::ExecutePreFinalizers(this as *mut HeapBase);
-        }
+            HeapBase::ExecutePreFinalizers(this as *mut HeapBase)
+        };
         HeapBase::ResetRememberedSet(this as *mut HeapBase);
         // We can reset the remembered set on each GC because surviving Oilpan objects
         // are immediately considered old.
@@ -1811,16 +1808,14 @@ impl CppHeap {
             rt::local!(no_gc, NoGarbageCollectionScope);
             NoGarbageCollectionScope::ctor(no_gc, &raw mut (*this).base_HeapBase.base_HeapHandle);
             let _no_gc = rt::guard(no_gc);
-            let mut compactable_space_handling: SweepingConfig_CompactableSpaceHandling = 0;
-            {
+            let compactable_space_handling: SweepingConfig_CompactableSpaceHandling = {
                 let mut global_handles_scope = optional_3a38::new();
                 let _global_handles_scope_2 = rt::guard(&raw mut global_handles_scope);
                 if !(*this).isolate_.is_null() {
                     optional_3a38::emplace_Isolate_ref_0(&raw mut global_handles_scope, (*this).isolate_);
                 }
-                compactable_space_handling =
-                    Compactor::CompactSpacesIfEnabled(&raw mut (*this).base_HeapBase.compactor_);
-            }
+                Compactor::CompactSpacesIfEnabled(&raw mut (*this).base_HeapBase.compactor_)
+            };
             let sweeping_config = SweepingConfig {
                 sweeping_type: Self::SelectSweepingType(this),
                 compactable_space_handling,

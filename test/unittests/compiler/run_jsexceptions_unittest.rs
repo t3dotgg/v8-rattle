@@ -200,9 +200,8 @@ impl RunJSExceptionsTest_ThrowMessagePosition_Test {
             *RunJSExceptionsTest_ThrowMessagePosition_Test_TestBody_src.p(),
             0,
         );
-        let mut message = Local_Message::new();
         let context = Isolate::GetCurrentContext(v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate));
-        message = FunctionTester::CheckThrowsReturnMessage_DirectHandle_Object(
+        let mut message: Local_Message = FunctionTester::CheckThrowsReturnMessage_DirectHandle_Object(
             T,
             DirectHandle_Object::new_Object(FunctionTester::NewNumber(T, 1.0)),
             DirectHandle_Object::new_Object(FunctionTester::undefined(T)),
@@ -345,10 +344,9 @@ impl RunJSExceptionsTest_ThrowMessageDirectly_Test {
             *RunJSExceptionsTest_ThrowMessageDirectly_Test_TestBody_src.p(),
             0,
         );
-        let mut message = Local_Message::new();
         let context = Isolate::GetCurrentContext(v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate));
         let t = Just_bool_148(true);
-        message = FunctionTester::CheckThrowsReturnMessage_DirectHandle_Object(
+        let mut message: Local_Message = FunctionTester::CheckThrowsReturnMessage_DirectHandle_Object(
             T,
             DirectHandle_Object::new_Object(FunctionTester::false_value(T)),
             DirectHandle_Object::new_String_(FunctionTester::NewString(T, c"Wat?".as_ptr())),
@@ -497,10 +495,9 @@ impl RunJSExceptionsTest_ThrowMessageIndirectly_Test {
             *RunJSExceptionsTest_ThrowMessageIndirectly_Test_TestBody_src.p(),
             0,
         );
-        let mut message = Local_Message::new();
         let context = Isolate::GetCurrentContext(v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate));
         let t = Just_bool_148(true);
-        message = FunctionTester::CheckThrowsReturnMessage_DirectHandle_Object(
+        let mut message: Local_Message = FunctionTester::CheckThrowsReturnMessage_DirectHandle_Object(
             T,
             DirectHandle_Object::new_Object(FunctionTester::false_value(T)),
             DirectHandle_Object::new_String_(FunctionTester::NewString(T, c"Wat?".as_ptr())),

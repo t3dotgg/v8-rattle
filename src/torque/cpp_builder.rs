@@ -42,8 +42,8 @@ impl Function {
                         &raw const (*this).description_,
                     ),
                     c"\n".as_ptr(),
-                )
-            };
+                );
+            }
         }
         {
             rt::temp!(t_2, string);
@@ -59,15 +59,15 @@ impl Function {
                     (*this).pos_,
                 ),
                 c"\n".as_ptr(),
-            )
-        };
+            );
+        }
         {
             rt::temp!(t_3, string);
             op_shl_i8_char_traits_i8_allocator_i8(stream, {
                 string::ctor_0_usize(t_3.p(), indentation as usize, b' ' as i8, rt::zeroed!(allocator_i8));
                 t_3.live()
-            })
-        };
+            });
+        }
         if Self::IsExport(this) {
             op_shl_char_traits_i8_i8_ptr(stream, c"V8_EXPORT_PRIVATE ".as_ptr());
         }
@@ -177,8 +177,8 @@ impl Function {
                     (*this).pos_,
                 ),
                 c"\n".as_ptr(),
-            )
-        };
+            );
+        }
         rt::local!(scope, string);
         string::ctor(scope);
         let _scope = rt::guard(scope);
@@ -188,8 +188,8 @@ impl Function {
                 string::__Cr_op_assign_string_ref_7549b(scope, {
                     Class::GetName(t_2.p(), (*this).owning_class_);
                     t_2.live()
-                })
-            };
+                });
+            }
             let mut class_template_parameters = rt::room!(vector_TemplateParameter);
             Class::GetTemplateParameters(&raw mut class_template_parameters, (*this).owning_class_);
             let _class_template_parameters = rt::guard(&raw mut class_template_parameters);
@@ -199,8 +199,8 @@ impl Function {
                     op_shl_i8_char_traits_i8_allocator_i8(stream, {
                         string::ctor_0_usize(t_3.p(), indentation as usize, b' ' as i8, rt::zeroed!(allocator_i8));
                         t_3.live()
-                    })
-                };
+                    });
+                }
                 op_shl_char_traits_i8_i8_ptr(stream, c"template<".as_ptr());
                 string::op_add_assign(scope, b'<' as i8);
                 let mut first: bool = true;
@@ -248,8 +248,8 @@ impl Function {
                     c" ".as_ptr(),
                 ),
                 scope,
-            )
-        };
+            );
+        }
         let begin = ostream::tellp(stream);
         op_shl_i8_char_traits_i8_allocator_i8(stream, &raw const (*this).name_);
         let end = ostream::tellp(stream);
@@ -292,8 +292,8 @@ impl Function {
             op_shl_i8_char_traits_i8_allocator_i8(stream, {
                 string::ctor_0_usize(t_1.p(), indentation as usize, b' ' as i8, rt::zeroed!(allocator_i8));
                 t_1.live()
-            })
-        };
+            });
+        }
         op_shl_char_traits_i8_i8_ptr(stream, c"}\n\n".as_ptr());
     }
 }

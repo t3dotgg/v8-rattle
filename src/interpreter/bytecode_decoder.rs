@@ -440,8 +440,8 @@ impl BytecodeDecoder {
         {
             rt::temp!(t_1, string);
             Bytecodes::ToString_OperandScale(t_1.p(), bytecode, operand_scale, c".".as_ptr());
-            op_shl_i8_char_traits_i8_allocator_i8(os, t_1.live())
-        };
+            op_shl_i8_char_traits_i8_allocator_i8(os, t_1.live());
+        }
         // Operands for the debug break are from the original instruction.
         if Bytecodes::IsDebugBreak(bytecode) {
             return os;
@@ -578,8 +578,8 @@ impl BytecodeDecoder {
                     {
                         rt::temp!(t_2, string);
                         Register::ToString(t_2.p(), &raw const reg);
-                        op_shl_i8_char_traits_i8_allocator_i8(os, t_2.live())
-                    };
+                        op_shl_i8_char_traits_i8_allocator_i8(os, t_2.live());
+                    }
                 }
                 operand_type::kRegOutTriple => {
                     let reg_list = Self::DecodeRegisterListOperand(operand_start, 3, op_type, operand_scale);
@@ -604,8 +604,8 @@ impl BytecodeDecoder {
                                 });
                                 t_4.live()
                             },
-                        )
-                    };
+                        );
+                    }
                 }
                 operand_type::kRegOutPair | operand_type::kRegPair => {
                     let reg_list = Self::DecodeRegisterListOperand(operand_start, 2, op_type, operand_scale);
@@ -630,8 +630,8 @@ impl BytecodeDecoder {
                                 });
                                 t_8.live()
                             },
-                        )
-                    };
+                        );
+                    }
                 }
                 operand_type::kRegOutList | operand_type::kRegList => {
                     let reg_count_offset = Bytecodes::GetOperandOffset(bytecode, i.wrapping_add(1), operand_scale);
@@ -660,8 +660,8 @@ impl BytecodeDecoder {
                                 });
                                 t_12.live()
                             },
-                        )
-                    };
+                        );
+                    }
                     i = i.wrapping_add(1);
                 }
                 operand_type::kNone | operand_type::kRegCount => {

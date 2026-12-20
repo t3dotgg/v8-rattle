@@ -44,13 +44,11 @@ pub unsafe fn WriteDirectiveOrSeparator(
     current_line_length: i32,
     directive: DataDirective,
 ) -> i32 {
-    let mut printed_chars: i32 = 0;
-    if current_line_length == 0 {
-        printed_chars =
-            ((**(w as *const *const PlatformEmbeddedFileWriterBase_vtable)).IndentedDataDirective)(w, directive);
+    let printed_chars: i32 = if current_line_length == 0 {
+        ((**(w as *const *const PlatformEmbeddedFileWriterBase_vtable)).IndentedDataDirective)(w, directive)
     } else {
-        printed_chars = rt::fprintf(PlatformEmbeddedFileWriterBase::fp(w), c",".as_ptr(), rt::va!());
-    }
+        rt::fprintf(PlatformEmbeddedFileWriterBase::fp(w), c",".as_ptr(), rt::va!())
+    };
     current_line_length.wrapping_add(printed_chars)
 }
 
@@ -211,8 +209,8 @@ impl EmbeddedFileWriter {
                         {
                             rt::temp!(t_2, string);
                             string::substr(t_2.p(), dir, 0, pos);
-                            string::__Cr_op_assign_string_ref_7549b(dir, t_2.live())
-                        };
+                            string::__Cr_op_assign_string_ref_7549b(dir, t_2.live());
+                        }
                     }
                     rt::fprintf(PlatformEmbeddedFileWriterBase::fp(w), c"%s\n".as_ptr(), rt::va!(string::c_str(dir)));
                 } else {
@@ -397,8 +395,8 @@ impl EmbeddedFileWriter {
                     Self::EmbeddedBlobCodeSymbol(t_1.p(), this);
                     t_1.live()
                 })),
-            )
-        };
+            );
+        }
         rt::fprintf(fp, c"  .long %u\n".as_ptr(), rt::va!(EmbeddedData::code_size(blob)));
         let mut string_offset: i32 = 3;
         for embedded_index in 0..crate::builtin_definitions::COUNT as u32 {

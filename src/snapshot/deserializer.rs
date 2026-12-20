@@ -24,7 +24,6 @@ use crate::src::base::vector::{
 };
 use crate::src::builtins::builtins::{Builtin, Builtins};
 use crate::src::codegen::external_reference_table::ExternalReferenceTable;
-use crate::src::common::assert_scope::DisallowGarbageCollection;
 use crate::src::common::globals::{
     AllocationAlignment, AllocationHint, AllocationType, GarbageCollector, HeapObjectReferenceType,
     IsSharedAllocationType, allocation_type, heap_object_reference_type, kCppHeapPointerSlotSize, kDontThrow,
@@ -1118,93 +1117,36 @@ impl Deserializer_Isolate {
         );
         rt::check!(_cmp, V8_Fatal, c"expected == source_.Get()");
         if (*v8_flags.p()).trace_deserialization.to_bool() {
-            let mut name = std::ptr::null::<i8>();
-            match tag {
-                VisitorSynchronization::kBootstrapper => {
-                    name = c"(Bootstrapper)".as_ptr();
-                }
-                VisitorSynchronization::kBuiltins => {
-                    name = c"(Builtins)".as_ptr();
-                }
-                VisitorSynchronization::kClientHeap => {
-                    name = c"(Client heap)".as_ptr();
-                }
-                VisitorSynchronization::kCodeFlusher => {
-                    name = c"(Code flusher)".as_ptr();
-                }
-                VisitorSynchronization::kCompilationCache => {
-                    name = c"(Compilation cache)".as_ptr();
-                }
-                VisitorSynchronization::kDebug => {
-                    name = c"(Debugger)".as_ptr();
-                }
-                VisitorSynchronization::kExtensions => {
-                    name = c"(Extensions)".as_ptr();
-                }
-                VisitorSynchronization::kEternalHandles => {
-                    name = c"(Eternal handles)".as_ptr();
-                }
-                VisitorSynchronization::kExternalStringsTable => {
-                    name = c"(External strings)".as_ptr();
-                }
-                VisitorSynchronization::kGlobalHandles => {
-                    name = c"(Global handles)".as_ptr();
-                }
-                VisitorSynchronization::kHandleScope => {
-                    name = c"(Handle scope)".as_ptr();
-                }
-                VisitorSynchronization::kIdentityMap => {
-                    name = c"(Identity map)".as_ptr();
-                }
-                VisitorSynchronization::kMicroTasks => {
-                    name = c"(Micro tasks)".as_ptr();
-                }
-                VisitorSynchronization::kReadOnlyRootList => {
-                    name = c"(Read-only roots)".as_ptr();
-                }
-                VisitorSynchronization::kRelocatable => {
-                    name = c"(Relocatable)".as_ptr();
-                }
-                VisitorSynchronization::kRetainMaps => {
-                    name = c"(Retain maps)".as_ptr();
-                }
-                VisitorSynchronization::kSharedHeapObjectCache => {
-                    name = c"(Shareable object cache)".as_ptr();
-                }
-                VisitorSynchronization::kSmiRootList => {
-                    name = c"(Smi roots)".as_ptr();
-                }
-                VisitorSynchronization::kStackRoots => {
-                    name = c"(Stack roots)".as_ptr();
-                }
-                VisitorSynchronization::kStartupObjectCache => {
-                    name = c"(Startup object cache)".as_ptr();
-                }
-                VisitorSynchronization::kStringTable => {
-                    name = c"(Internalized strings)".as_ptr();
-                }
-                VisitorSynchronization::kStrongRootList => {
-                    name = c"(Strong root list)".as_ptr();
-                }
-                VisitorSynchronization::kStrongRoots => {
-                    name = c"(Strong roots)".as_ptr();
-                }
-                VisitorSynchronization::kThreadManager => {
-                    name = c"(Thread manager)".as_ptr();
-                }
-                VisitorSynchronization::kTracedHandles => {
-                    name = c"(Traced handles)".as_ptr();
-                }
-                VisitorSynchronization::kWeakRoots => {
-                    name = c"(Weak roots)".as_ptr();
-                }
-                VisitorSynchronization::kWriteBarrier => {
-                    name = c"(Write barrier)".as_ptr();
-                }
-                _ => {
-                    name = c"(!unknown!)".as_ptr();
-                }
-            }
+            let name: *const i8 = match tag {
+                VisitorSynchronization::kBootstrapper => c"(Bootstrapper)".as_ptr(),
+                VisitorSynchronization::kBuiltins => c"(Builtins)".as_ptr(),
+                VisitorSynchronization::kClientHeap => c"(Client heap)".as_ptr(),
+                VisitorSynchronization::kCodeFlusher => c"(Code flusher)".as_ptr(),
+                VisitorSynchronization::kCompilationCache => c"(Compilation cache)".as_ptr(),
+                VisitorSynchronization::kDebug => c"(Debugger)".as_ptr(),
+                VisitorSynchronization::kExtensions => c"(Extensions)".as_ptr(),
+                VisitorSynchronization::kEternalHandles => c"(Eternal handles)".as_ptr(),
+                VisitorSynchronization::kExternalStringsTable => c"(External strings)".as_ptr(),
+                VisitorSynchronization::kGlobalHandles => c"(Global handles)".as_ptr(),
+                VisitorSynchronization::kHandleScope => c"(Handle scope)".as_ptr(),
+                VisitorSynchronization::kIdentityMap => c"(Identity map)".as_ptr(),
+                VisitorSynchronization::kMicroTasks => c"(Micro tasks)".as_ptr(),
+                VisitorSynchronization::kReadOnlyRootList => c"(Read-only roots)".as_ptr(),
+                VisitorSynchronization::kRelocatable => c"(Relocatable)".as_ptr(),
+                VisitorSynchronization::kRetainMaps => c"(Retain maps)".as_ptr(),
+                VisitorSynchronization::kSharedHeapObjectCache => c"(Shareable object cache)".as_ptr(),
+                VisitorSynchronization::kSmiRootList => c"(Smi roots)".as_ptr(),
+                VisitorSynchronization::kStackRoots => c"(Stack roots)".as_ptr(),
+                VisitorSynchronization::kStartupObjectCache => c"(Startup object cache)".as_ptr(),
+                VisitorSynchronization::kStringTable => c"(Internalized strings)".as_ptr(),
+                VisitorSynchronization::kStrongRootList => c"(Strong root list)".as_ptr(),
+                VisitorSynchronization::kStrongRoots => c"(Strong roots)".as_ptr(),
+                VisitorSynchronization::kThreadManager => c"(Thread manager)".as_ptr(),
+                VisitorSynchronization::kTracedHandles => c"(Traced handles)".as_ptr(),
+                VisitorSynchronization::kWeakRoots => c"(Weak roots)".as_ptr(),
+                VisitorSynchronization::kWriteBarrier => c"(Write barrier)".as_ptr(),
+                _ => c"(!unknown!)".as_ptr(),
+            };
             PrintF(c"Synchronize %d %s\n".as_ptr(), rt::va!(tag as i32, name));
         }
     }
@@ -1218,93 +1160,36 @@ impl Deserializer_LocalIsolate {
         );
         rt::check!(_cmp, V8_Fatal, c"expected == source_.Get()");
         if (*v8_flags.p()).trace_deserialization.to_bool() {
-            let mut name = std::ptr::null::<i8>();
-            match tag {
-                VisitorSynchronization::kBootstrapper => {
-                    name = c"(Bootstrapper)".as_ptr();
-                }
-                VisitorSynchronization::kBuiltins => {
-                    name = c"(Builtins)".as_ptr();
-                }
-                VisitorSynchronization::kClientHeap => {
-                    name = c"(Client heap)".as_ptr();
-                }
-                VisitorSynchronization::kCodeFlusher => {
-                    name = c"(Code flusher)".as_ptr();
-                }
-                VisitorSynchronization::kCompilationCache => {
-                    name = c"(Compilation cache)".as_ptr();
-                }
-                VisitorSynchronization::kDebug => {
-                    name = c"(Debugger)".as_ptr();
-                }
-                VisitorSynchronization::kExtensions => {
-                    name = c"(Extensions)".as_ptr();
-                }
-                VisitorSynchronization::kEternalHandles => {
-                    name = c"(Eternal handles)".as_ptr();
-                }
-                VisitorSynchronization::kExternalStringsTable => {
-                    name = c"(External strings)".as_ptr();
-                }
-                VisitorSynchronization::kGlobalHandles => {
-                    name = c"(Global handles)".as_ptr();
-                }
-                VisitorSynchronization::kHandleScope => {
-                    name = c"(Handle scope)".as_ptr();
-                }
-                VisitorSynchronization::kIdentityMap => {
-                    name = c"(Identity map)".as_ptr();
-                }
-                VisitorSynchronization::kMicroTasks => {
-                    name = c"(Micro tasks)".as_ptr();
-                }
-                VisitorSynchronization::kReadOnlyRootList => {
-                    name = c"(Read-only roots)".as_ptr();
-                }
-                VisitorSynchronization::kRelocatable => {
-                    name = c"(Relocatable)".as_ptr();
-                }
-                VisitorSynchronization::kRetainMaps => {
-                    name = c"(Retain maps)".as_ptr();
-                }
-                VisitorSynchronization::kSharedHeapObjectCache => {
-                    name = c"(Shareable object cache)".as_ptr();
-                }
-                VisitorSynchronization::kSmiRootList => {
-                    name = c"(Smi roots)".as_ptr();
-                }
-                VisitorSynchronization::kStackRoots => {
-                    name = c"(Stack roots)".as_ptr();
-                }
-                VisitorSynchronization::kStartupObjectCache => {
-                    name = c"(Startup object cache)".as_ptr();
-                }
-                VisitorSynchronization::kStringTable => {
-                    name = c"(Internalized strings)".as_ptr();
-                }
-                VisitorSynchronization::kStrongRootList => {
-                    name = c"(Strong root list)".as_ptr();
-                }
-                VisitorSynchronization::kStrongRoots => {
-                    name = c"(Strong roots)".as_ptr();
-                }
-                VisitorSynchronization::kThreadManager => {
-                    name = c"(Thread manager)".as_ptr();
-                }
-                VisitorSynchronization::kTracedHandles => {
-                    name = c"(Traced handles)".as_ptr();
-                }
-                VisitorSynchronization::kWeakRoots => {
-                    name = c"(Weak roots)".as_ptr();
-                }
-                VisitorSynchronization::kWriteBarrier => {
-                    name = c"(Write barrier)".as_ptr();
-                }
-                _ => {
-                    name = c"(!unknown!)".as_ptr();
-                }
-            }
+            let name: *const i8 = match tag {
+                VisitorSynchronization::kBootstrapper => c"(Bootstrapper)".as_ptr(),
+                VisitorSynchronization::kBuiltins => c"(Builtins)".as_ptr(),
+                VisitorSynchronization::kClientHeap => c"(Client heap)".as_ptr(),
+                VisitorSynchronization::kCodeFlusher => c"(Code flusher)".as_ptr(),
+                VisitorSynchronization::kCompilationCache => c"(Compilation cache)".as_ptr(),
+                VisitorSynchronization::kDebug => c"(Debugger)".as_ptr(),
+                VisitorSynchronization::kExtensions => c"(Extensions)".as_ptr(),
+                VisitorSynchronization::kEternalHandles => c"(Eternal handles)".as_ptr(),
+                VisitorSynchronization::kExternalStringsTable => c"(External strings)".as_ptr(),
+                VisitorSynchronization::kGlobalHandles => c"(Global handles)".as_ptr(),
+                VisitorSynchronization::kHandleScope => c"(Handle scope)".as_ptr(),
+                VisitorSynchronization::kIdentityMap => c"(Identity map)".as_ptr(),
+                VisitorSynchronization::kMicroTasks => c"(Micro tasks)".as_ptr(),
+                VisitorSynchronization::kReadOnlyRootList => c"(Read-only roots)".as_ptr(),
+                VisitorSynchronization::kRelocatable => c"(Relocatable)".as_ptr(),
+                VisitorSynchronization::kRetainMaps => c"(Retain maps)".as_ptr(),
+                VisitorSynchronization::kSharedHeapObjectCache => c"(Shareable object cache)".as_ptr(),
+                VisitorSynchronization::kSmiRootList => c"(Smi roots)".as_ptr(),
+                VisitorSynchronization::kStackRoots => c"(Stack roots)".as_ptr(),
+                VisitorSynchronization::kStartupObjectCache => c"(Startup object cache)".as_ptr(),
+                VisitorSynchronization::kStringTable => c"(Internalized strings)".as_ptr(),
+                VisitorSynchronization::kStrongRootList => c"(Strong root list)".as_ptr(),
+                VisitorSynchronization::kStrongRoots => c"(Strong roots)".as_ptr(),
+                VisitorSynchronization::kThreadManager => c"(Thread manager)".as_ptr(),
+                VisitorSynchronization::kTracedHandles => c"(Traced handles)".as_ptr(),
+                VisitorSynchronization::kWeakRoots => c"(Weak roots)".as_ptr(),
+                VisitorSynchronization::kWriteBarrier => c"(Write barrier)".as_ptr(),
+                _ => c"(!unknown!)".as_ptr(),
+            };
             PrintF(c"Synchronize %d %s\n".as_ptr(), rt::va!(tag as i32, name));
         }
     }
@@ -1422,8 +1307,8 @@ impl Deserializer_Isolate {
                 *t_2.p() = vector_Handle_HeapObject::new();
                 t_2.live()
             });
-            vector_Handle_HeapObject::op_assign(&raw mut (*this).untrusted_back_refs_, t_1.live())
-        };
+            vector_Handle_HeapObject::op_assign(&raw mut (*this).untrusted_back_refs_, t_1.live());
+        }
         (*this).num_fixed_back_refs_ = 0;
         let mut trusted_exports = DirectHandleVector_HeapObject::new_Isolate(Self::isolate(this));
         let _trusted_exports = rt::guard(&raw mut trusted_exports);
@@ -1468,8 +1353,8 @@ impl Deserializer_LocalIsolate {
                 *t_2.p() = vector_Handle_HeapObject::new();
                 t_2.live()
             });
-            vector_Handle_HeapObject::op_assign(&raw mut (*this).untrusted_back_refs_, t_1.live())
-        };
+            vector_Handle_HeapObject::op_assign(&raw mut (*this).untrusted_back_refs_, t_1.live());
+        }
         (*this).num_fixed_back_refs_ = 0;
         let mut trusted_exports = DirectHandleVector_HeapObject::new_LocalIsolate(Self::isolate(this));
         let _trusted_exports = rt::guard(&raw mut trusted_exports);
@@ -1627,8 +1512,8 @@ pub unsafe fn ComputeRawHashField_LocalIsolate(isolate: *mut LocalIsolate, strin
         Name::EnsureHash_SharedStringAccessGuardIfNeeded_ref(string.op_arrow() as *mut Name, {
             SharedStringAccessGuardIfNeeded::ctor_LocalIsolate_ptr(t_1.p(), isolate);
             t_1.live()
-        })
-    };
+        });
+    }
     Name::raw_hash_field(string.op_arrow() as *const Name)
 }
 
@@ -1821,7 +1706,6 @@ impl Deserializer_Isolate {
         mut obj: Handle_HeapObject,
         space: SnapshotSpace,
     ) {
-        let no_gc = DisallowGarbageCollection::new();
         let raw_map: Tagged_Map = map.op_deref();
         let instance_type = Map::instance_type(raw_map.op_arrow());
         let raw_obj: Tagged_HeapObject = obj.op_deref();
@@ -2001,7 +1885,6 @@ impl Deserializer_LocalIsolate {
         mut obj: Handle_HeapObject,
         space: SnapshotSpace,
     ) {
-        let no_gc = DisallowGarbageCollection::new();
         let raw_map: Tagged_Map = map.op_deref();
         let instance_type = Map::instance_type(raw_map.op_arrow());
         let raw_obj: Tagged_HeapObject = obj.op_deref();
@@ -6010,7 +5893,7 @@ impl Deserializer_Isolate {
             let mut page_size: usize = 0;
             let mut initial_pages: usize = 0;
             let mut max_pages: usize = 0;
-            let result = JSArrayBuffer::GetResizableBackingStorePageConfiguration(
+            JSArrayBuffer::GetResizableBackingStorePageConfiguration(
                 std::ptr::null_mut::<Isolate>(),
                 byte_length as usize,
                 max_byte_length as usize,
@@ -6089,7 +5972,7 @@ impl Deserializer_Isolate {
             let mut page_size: usize = 0;
             let mut initial_pages: usize = 0;
             let mut max_pages: usize = 0;
-            let result = JSArrayBuffer::GetResizableBackingStorePageConfiguration(
+            JSArrayBuffer::GetResizableBackingStorePageConfiguration(
                 std::ptr::null_mut::<Isolate>(),
                 byte_length as usize,
                 max_byte_length as usize,
@@ -6168,7 +6051,7 @@ impl Deserializer_Isolate {
             let mut page_size: usize = 0;
             let mut initial_pages: usize = 0;
             let mut max_pages: usize = 0;
-            let result = JSArrayBuffer::GetResizableBackingStorePageConfiguration(
+            JSArrayBuffer::GetResizableBackingStorePageConfiguration(
                 std::ptr::null_mut::<Isolate>(),
                 byte_length as usize,
                 max_byte_length as usize,
@@ -6249,7 +6132,7 @@ impl Deserializer_LocalIsolate {
             let mut page_size: usize = 0;
             let mut initial_pages: usize = 0;
             let mut max_pages: usize = 0;
-            let result = JSArrayBuffer::GetResizableBackingStorePageConfiguration(
+            JSArrayBuffer::GetResizableBackingStorePageConfiguration(
                 std::ptr::null_mut::<Isolate>(),
                 byte_length as usize,
                 max_byte_length as usize,
@@ -6328,7 +6211,7 @@ impl Deserializer_LocalIsolate {
             let mut page_size: usize = 0;
             let mut initial_pages: usize = 0;
             let mut max_pages: usize = 0;
-            let result = JSArrayBuffer::GetResizableBackingStorePageConfiguration(
+            JSArrayBuffer::GetResizableBackingStorePageConfiguration(
                 std::ptr::null_mut::<Isolate>(),
                 byte_length as usize,
                 max_byte_length as usize,
@@ -6407,7 +6290,7 @@ impl Deserializer_LocalIsolate {
             let mut page_size: usize = 0;
             let mut initial_pages: usize = 0;
             let mut max_pages: usize = 0;
-            let result = JSArrayBuffer::GetResizableBackingStorePageConfiguration(
+            JSArrayBuffer::GetResizableBackingStorePageConfiguration(
                 std::ptr::null_mut::<Isolate>(),
                 byte_length as usize,
                 max_byte_length as usize,

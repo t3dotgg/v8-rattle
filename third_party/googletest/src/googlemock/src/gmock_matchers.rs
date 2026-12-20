@@ -74,8 +74,8 @@ pub unsafe fn FormatMatcherDescription(
                 JoinAsKeyValueTuple(t_2.p(), param_names, param_values);
                 t_2.live()
             });
-            string::op_add_assign_string_ref(result, t_1.live())
-        };
+            string::op_add_assign_string_ref(result, t_1.live());
+        }
     }
     {
         rt::temp!(t_3, string);
@@ -240,8 +240,8 @@ impl MaxBipartiteMatchState {
                             c", left_[ilhs]: ".as_ptr(),
                         ),
                         *vector_usize::__Cr_op_index_usize_9ebea(&raw mut (*this).left_, ilhs),
-                    )
-                };
+                    );
+                }
             }
             // 'seen' initialized to 'graph_->RhsSize()' copies of 0.
             vector_i8::assign(&raw mut seen, MatchMatrix::RhsSize((*this).graph_), &0);
@@ -439,8 +439,8 @@ impl UnorderedElementsAreMatcherImplBase {
                                 t_1.live()
                             }),
                             c" and that element ".as_ptr(),
-                        )
-                    };
+                        );
+                    }
                     let this_2 = *vector_b99f::op_index(&raw const (*this).matcher_describers_, 0);
                     ((**(this_2 as *const *const MatcherDescriberInterface_vtable)).DescribeTo)(this_2, os);
                     return;
@@ -453,8 +453,8 @@ impl UnorderedElementsAreMatcherImplBase {
                             t_3.live()
                         }),
                         c" and there exists some permutation of elements such that:\n".as_ptr(),
-                    )
-                };
+                    );
+                }
             }
             UnorderedMatcherRequire::Superset => {
                 op_shl_char_traits_i8_i8_ptr(
@@ -519,8 +519,8 @@ impl UnorderedElementsAreMatcherImplBase {
                                 },
                             ),
                             c" that ".as_ptr(),
-                        )
-                    };
+                        );
+                    }
                     let this_3 = *vector_b99f::op_index(&raw const (*this).matcher_describers_, 0);
                     ((**(this_3 as *const *const MatcherDescriberInterface_vtable)).DescribeNegationTo)(this_3, os);
                     return;
@@ -533,8 +533,8 @@ impl UnorderedElementsAreMatcherImplBase {
                             t_4.live()
                         }),
                         c", or there exists no permutation of elements such that:\n".as_ptr(),
-                    )
-                };
+                    );
+                }
             }
             UnorderedMatcherRequire::Superset => {
                 op_shl_char_traits_i8_i8_ptr(
@@ -609,8 +609,8 @@ impl UnorderedElementsAreMatcherImplBase {
                             },
                         ),
                         c"\n".as_ptr() as *const [i8; 2],
-                    )
-                };
+                    );
+                }
             }
         }
         let mut result: bool = !is_exact_match_with_size_discrepency;

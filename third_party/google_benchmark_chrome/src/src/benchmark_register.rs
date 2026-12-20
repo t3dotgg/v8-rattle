@@ -300,23 +300,23 @@ impl Benchmark {
         {
             rt::temp!(t_1, string);
             string::ctor_0(t_1.p(), c"mean".as_ptr(), rt::zeroed!(allocator_i8));
-            Self::ComputeStatistics(this, t_1.live(), Some(StatisticsMean), kTime)
-        };
+            Self::ComputeStatistics(this, t_1.live(), Some(StatisticsMean), kTime);
+        }
         {
             rt::temp!(t_2, string);
             string::ctor_0(t_2.p(), c"median".as_ptr(), rt::zeroed!(allocator_i8));
-            Self::ComputeStatistics(this, t_2.live(), Some(StatisticsMedian), kTime)
-        };
+            Self::ComputeStatistics(this, t_2.live(), Some(StatisticsMedian), kTime);
+        }
         {
             rt::temp!(t_3, string);
             string::ctor_0(t_3.p(), c"stddev".as_ptr(), rt::zeroed!(allocator_i8));
-            Self::ComputeStatistics(this, t_3.live(), Some(StatisticsStdDev), kTime)
-        };
+            Self::ComputeStatistics(this, t_3.live(), Some(StatisticsStdDev), kTime);
+        }
         {
             rt::temp!(t_4, string);
             string::ctor_0(t_4.p(), c"cv".as_ptr(), rt::zeroed!(allocator_i8));
-            Self::ComputeStatistics(this, t_4.live(), Some(StatisticsCV), kPercentage)
-        };
+            Self::ComputeStatistics(this, t_4.live(), Some(StatisticsCV), kPercentage);
+        }
     }
 
     pub unsafe fn dtor(this: *mut Self) {
@@ -476,8 +476,8 @@ impl Benchmark {
             vector_string::op_assign_initializer_list_string(
                 &raw mut (*this).arg_names_,
                 initializer_list_string { __begin_: t_1.live() as *const string, __size_: 1 },
-            )
-        };
+            );
+        }
         this
     }
 

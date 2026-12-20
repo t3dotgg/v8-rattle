@@ -22,7 +22,6 @@ use crate::src::base::small_vector::{
     SmallVector_V_Word32_2,
 };
 use crate::src::base::strong_alias::{CanThrow, LazyDeoptOnThrow, SharedFlag};
-use crate::src::base::template_utils::tuple_drop_1_tuple_bool_ref;
 use crate::src::base::vector::{
     VectorOf_OpIndex_OpIndex_ptr, VectorOf_SmallVector_OpIndex_8_ref, VectorOf_SmallVector_V_Any_8_ref,
     VectorOf_SmallVector_V_BigInt_2_ref, VectorOf_SmallVector_V_Boolean_2_ref, VectorOf_SmallVector_V_Float64_2_ref,
@@ -120,8 +119,8 @@ use crate::src::compiler::turboshaft::index::{
 };
 use crate::src::compiler::turboshaft::operation_matcher::OperationMatcher;
 use crate::src::compiler::turboshaft::operations::{
-    AllocateOp, BranchOp, CallOp, CatchBlockBeginOp, ChangeOp, ChangeOp_Assumption, ChangeOp_Kind, CheckExceptionOp,
-    CommentOp, ComparisonOp, ComparisonOp_Kind, ConstantOp, ConstantOp_Kind, ConstantOp_Storage,
+    AllocateOp, BranchOp, ChangeOp, ChangeOp_Assumption, ChangeOp_Kind, CheckExceptionOp, CommentOp, ComparisonOp,
+    ComparisonOp_Kind, ConstantOp, ConstantOp_Kind, ConstantOp_Storage,
     ConvertUntaggedToJSPrimitiveOp_InputInterpretation, ConvertUntaggedToJSPrimitiveOp_JSPrimitiveKind, DidntThrowOp,
     EffectHandler, FloatBinopOp, FloatBinopOp_Kind, FloatUnaryOp, FloatUnaryOp_Kind, FrameConstantOp,
     FrameConstantOp_Kind, FrameStateOp, GotoOp, LoadExternalPointerOp, LoadOp, LoadOp_Kind, LoadRootRegisterOp,
@@ -1376,7 +1375,6 @@ impl LabelBase_0 {
         data: *mut LabelBase_0_BlockData,
         p3: integer_sequence_usize,
     ) -> tuple {
-        let predecessor_count = Block::PredecessorCount((*data).block) as usize;
         // If this label has no values, we don't need any Phis.
         rt::zeroed!(tuple)
     }
@@ -1389,7 +1387,6 @@ impl LabelBase_1 {
         data: *mut LabelBase_1_BlockData,
         p3: integer_sequence_usize,
     ) -> tuple {
-        let predecessor_count = Block::PredecessorCount((*data).block) as usize;
         // If this label has no values, we don't need any Phis.
         rt::zeroed!(tuple)
     }
@@ -1670,7 +1667,6 @@ impl LoopLabel {
         if *get_0_bool(&raw mut bind_result) {
             // Now we build a jump from this block to the loop header.
             // Remove the "bound"-flag from the beginning of the tuple.
-            let values = tuple_drop_1_tuple_bool_ref(&raw mut bind_result);
             AssemblerOpInterface_4a7d::Goto(
                 &raw mut (*assembler).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base,
                 (*this).loop_header_data_.block,
@@ -1691,7 +1687,6 @@ impl LoopLabel {
         data: *mut LabelBase_1_BlockData,
         p3: integer_sequence_usize,
     ) -> tuple {
-        let predecessor_count = Block::PredecessorCount((*data).block) as usize;
         // If this label has no values, we don't need any Phis.
         rt::zeroed!(tuple)
     }
@@ -3792,8 +3787,7 @@ impl GraphEmitter_b11c {
         args_3: AllocationAlignment,
     ) -> OpIndex {
         let result = Graph::next_operation_index(Assembler_e670::output_graph(Self::Asm(this)));
-        let op: *mut AllocateOp =
-            Graph::Add_AllocateOp_6230(Assembler_e670::output_graph(Self::Asm(this)), args, args_2, args_3);
+        Graph::Add_AllocateOp_6230(Assembler_e670::output_graph(Self::Asm(this)), args, args_2, args_3);
         *GrowingOpIndexSidetable_OpIndex::op_index(
             Graph::operation_origins(Assembler_e670::output_graph(Self::Asm(this))),
             result,
@@ -3825,8 +3819,7 @@ impl GraphEmitter_b11c {
         args_4: BranchHint,
     ) -> OpIndex {
         let result = Graph::next_operation_index(Assembler_e670::output_graph(Self::Asm(this)));
-        let op: *mut BranchOp =
-            Graph::Add_BranchOp_2bdb(Assembler_e670::output_graph(Self::Asm(this)), args, args_2, args_3, args_4);
+        Graph::Add_BranchOp_2bdb(Assembler_e670::output_graph(Self::Asm(this)), args, args_2, args_3, args_4);
         *GrowingOpIndexSidetable_OpIndex::op_index(
             Graph::operation_origins(Assembler_e670::output_graph(Self::Asm(this))),
             result,
@@ -3859,8 +3852,7 @@ impl GraphEmitter_b11c {
         args_5: OpEffects,
     ) -> OpIndex {
         let result = Graph::next_operation_index(Assembler_e670::output_graph(Self::Asm(this)));
-        let op: *mut CallOp =
-            Graph::Add_CallOp_4e46(Assembler_e670::output_graph(Self::Asm(this)), args, args_2, args_3, args_4, args_5);
+        Graph::Add_CallOp_4e46(Assembler_e670::output_graph(Self::Asm(this)), args, args_2, args_3, args_4, args_5);
         *GrowingOpIndexSidetable_OpIndex::op_index(
             Graph::operation_origins(Assembler_e670::output_graph(Self::Asm(this))),
             result,
@@ -3886,7 +3878,7 @@ impl GraphEmitter_b11c {
     #[inline]
     pub unsafe fn Emit_CatchBlockBeginOp(this: *mut Self) -> OpIndex {
         let result = Graph::next_operation_index(Assembler_e670::output_graph(Self::Asm(this)));
-        let op: *mut CatchBlockBeginOp = Graph::Add_CatchBlockBeginOp(Assembler_e670::output_graph(Self::Asm(this)));
+        Graph::Add_CatchBlockBeginOp(Assembler_e670::output_graph(Self::Asm(this)));
         *GrowingOpIndexSidetable_OpIndex::op_index(
             Graph::operation_origins(Assembler_e670::output_graph(Self::Asm(this))),
             result,
@@ -3919,14 +3911,7 @@ impl GraphEmitter_b11c {
         args_5: WordRepresentation,
     ) -> OpIndex {
         let result = Graph::next_operation_index(Assembler_e670::output_graph(Self::Asm(this)));
-        let op: *mut ChangeOp = Graph::Add_ChangeOp_5301(
-            Assembler_e670::output_graph(Self::Asm(this)),
-            args,
-            args_2,
-            args_3,
-            args_4,
-            args_5,
-        );
+        Graph::Add_ChangeOp_5301(Assembler_e670::output_graph(Self::Asm(this)), args, args_2, args_3, args_4, args_5);
         *GrowingOpIndexSidetable_OpIndex::op_index(
             Graph::operation_origins(Assembler_e670::output_graph(Self::Asm(this))),
             result,
@@ -3959,14 +3944,7 @@ impl GraphEmitter_b11c {
         args_5: FloatRepresentation,
     ) -> OpIndex {
         let result = Graph::next_operation_index(Assembler_e670::output_graph(Self::Asm(this)));
-        let op: *mut ChangeOp = Graph::Add_ChangeOp_b974(
-            Assembler_e670::output_graph(Self::Asm(this)),
-            args,
-            args_2,
-            args_3,
-            args_4,
-            args_5,
-        );
+        Graph::Add_ChangeOp_b974(Assembler_e670::output_graph(Self::Asm(this)), args, args_2, args_3, args_4, args_5);
         *GrowingOpIndexSidetable_OpIndex::op_index(
             Graph::operation_origins(Assembler_e670::output_graph(Self::Asm(this))),
             result,
@@ -3999,14 +3977,7 @@ impl GraphEmitter_b11c {
         args_5: WordRepresentation,
     ) -> OpIndex {
         let result = Graph::next_operation_index(Assembler_e670::output_graph(Self::Asm(this)));
-        let op: *mut ChangeOp = Graph::Add_ChangeOp_01d1(
-            Assembler_e670::output_graph(Self::Asm(this)),
-            args,
-            args_2,
-            args_3,
-            args_4,
-            args_5,
-        );
+        Graph::Add_ChangeOp_01d1(Assembler_e670::output_graph(Self::Asm(this)), args, args_2, args_3, args_4, args_5);
         *GrowingOpIndexSidetable_OpIndex::op_index(
             Graph::operation_origins(Assembler_e670::output_graph(Self::Asm(this))),
             result,
@@ -4038,13 +4009,7 @@ impl GraphEmitter_b11c {
         args_4: Vector_EffectHandler,
     ) -> OpIndex {
         let result = Graph::next_operation_index(Assembler_e670::output_graph(Self::Asm(this)));
-        let op: *mut CheckExceptionOp = Graph::Add_CheckExceptionOp_07ee(
-            Assembler_e670::output_graph(Self::Asm(this)),
-            args,
-            args_2,
-            args_3,
-            args_4,
-        );
+        Graph::Add_CheckExceptionOp_07ee(Assembler_e670::output_graph(Self::Asm(this)), args, args_2, args_3, args_4);
         *GrowingOpIndexSidetable_OpIndex::op_index(
             Graph::operation_origins(Assembler_e670::output_graph(Self::Asm(this))),
             result,
@@ -4070,7 +4035,7 @@ impl GraphEmitter_b11c {
     #[inline]
     pub unsafe fn Emit_CommentOp_const_i8_ptr(this: *mut Self, args: *const i8) -> OpIndex {
         let result = Graph::next_operation_index(Assembler_e670::output_graph(Self::Asm(this)));
-        let op: *mut CommentOp = Graph::Add_CommentOp_const_i8_ptr(Assembler_e670::output_graph(Self::Asm(this)), args);
+        Graph::Add_CommentOp_const_i8_ptr(Assembler_e670::output_graph(Self::Asm(this)), args);
         *GrowingOpIndexSidetable_OpIndex::op_index(
             Graph::operation_origins(Assembler_e670::output_graph(Self::Asm(this))),
             result,
@@ -4102,8 +4067,7 @@ impl GraphEmitter_b11c {
         args_4: FloatRepresentation,
     ) -> OpIndex {
         let result = Graph::next_operation_index(Assembler_e670::output_graph(Self::Asm(this)));
-        let op: *mut ComparisonOp =
-            Graph::Add_ComparisonOp_afec(Assembler_e670::output_graph(Self::Asm(this)), args, args_2, args_3, args_4);
+        Graph::Add_ComparisonOp_afec(Assembler_e670::output_graph(Self::Asm(this)), args, args_2, args_3, args_4);
         *GrowingOpIndexSidetable_OpIndex::op_index(
             Graph::operation_origins(Assembler_e670::output_graph(Self::Asm(this))),
             result,
@@ -4135,8 +4099,7 @@ impl GraphEmitter_b11c {
         args_4: RegisterRepresentation,
     ) -> OpIndex {
         let result = Graph::next_operation_index(Assembler_e670::output_graph(Self::Asm(this)));
-        let op: *mut ComparisonOp =
-            Graph::Add_ComparisonOp_6c8a(Assembler_e670::output_graph(Self::Asm(this)), args, args_2, args_3, args_4);
+        Graph::Add_ComparisonOp_6c8a(Assembler_e670::output_graph(Self::Asm(this)), args, args_2, args_3, args_4);
         *GrowingOpIndexSidetable_OpIndex::op_index(
             Graph::operation_origins(Assembler_e670::output_graph(Self::Asm(this))),
             result,
@@ -4168,8 +4131,7 @@ impl GraphEmitter_b11c {
         args_4: WordRepresentation,
     ) -> OpIndex {
         let result = Graph::next_operation_index(Assembler_e670::output_graph(Self::Asm(this)));
-        let op: *mut ComparisonOp =
-            Graph::Add_ComparisonOp_ff6e(Assembler_e670::output_graph(Self::Asm(this)), args, args_2, args_3, args_4);
+        Graph::Add_ComparisonOp_ff6e(Assembler_e670::output_graph(Self::Asm(this)), args, args_2, args_3, args_4);
         *GrowingOpIndexSidetable_OpIndex::op_index(
             Graph::operation_origins(Assembler_e670::output_graph(Self::Asm(this))),
             result,
@@ -4195,8 +4157,7 @@ impl GraphEmitter_b11c {
     #[inline]
     pub unsafe fn Emit_ConstantOp_Kind_usize(this: *mut Self, args: ConstantOp_Kind, args_2: usize) -> OpIndex {
         let result = Graph::next_operation_index(Assembler_e670::output_graph(Self::Asm(this)));
-        let op: *mut ConstantOp =
-            Graph::Add_ConstantOp_Kind_usize(Assembler_e670::output_graph(Self::Asm(this)), args, args_2);
+        Graph::Add_ConstantOp_Kind_usize(Assembler_e670::output_graph(Self::Asm(this)), args, args_2);
         *GrowingOpIndexSidetable_OpIndex::op_index(
             Graph::operation_origins(Assembler_e670::output_graph(Self::Asm(this))),
             result,
@@ -4226,8 +4187,7 @@ impl GraphEmitter_b11c {
         args_2: ExternalReference,
     ) -> OpIndex {
         let result = Graph::next_operation_index(Assembler_e670::output_graph(Self::Asm(this)));
-        let op: *mut ConstantOp =
-            Graph::Add_ConstantOp_Kind_b73d(Assembler_e670::output_graph(Self::Asm(this)), args, args_2);
+        Graph::Add_ConstantOp_Kind_b73d(Assembler_e670::output_graph(Self::Asm(this)), args, args_2);
         *GrowingOpIndexSidetable_OpIndex::op_index(
             Graph::operation_origins(Assembler_e670::output_graph(Self::Asm(this))),
             result,
@@ -4253,8 +4213,7 @@ impl GraphEmitter_b11c {
     #[inline]
     pub unsafe fn Emit_ConstantOp_Kind_Float32(this: *mut Self, args: ConstantOp_Kind, args_2: Float32) -> OpIndex {
         let result = Graph::next_operation_index(Assembler_e670::output_graph(Self::Asm(this)));
-        let op: *mut ConstantOp =
-            Graph::Add_ConstantOp_Kind_Float32(Assembler_e670::output_graph(Self::Asm(this)), args, args_2);
+        Graph::Add_ConstantOp_Kind_Float32(Assembler_e670::output_graph(Self::Asm(this)), args, args_2);
         *GrowingOpIndexSidetable_OpIndex::op_index(
             Graph::operation_origins(Assembler_e670::output_graph(Self::Asm(this))),
             result,
@@ -4280,8 +4239,7 @@ impl GraphEmitter_b11c {
     #[inline]
     pub unsafe fn Emit_ConstantOp_Kind_Float64(this: *mut Self, args: ConstantOp_Kind, args_2: Float64) -> OpIndex {
         let result = Graph::next_operation_index(Assembler_e670::output_graph(Self::Asm(this)));
-        let op: *mut ConstantOp =
-            Graph::Add_ConstantOp_Kind_Float64(Assembler_e670::output_graph(Self::Asm(this)), args, args_2);
+        Graph::Add_ConstantOp_Kind_Float64(Assembler_e670::output_graph(Self::Asm(this)), args, args_2);
         *GrowingOpIndexSidetable_OpIndex::op_index(
             Graph::operation_origins(Assembler_e670::output_graph(Self::Asm(this))),
             result,
@@ -4311,8 +4269,7 @@ impl GraphEmitter_b11c {
         args_2: Tagged_Smi,
     ) -> OpIndex {
         let result = Graph::next_operation_index(Assembler_e670::output_graph(Self::Asm(this)));
-        let op: *mut ConstantOp =
-            Graph::Add_ConstantOp_Kind_Tagged_Smi(Assembler_e670::output_graph(Self::Asm(this)), args, args_2);
+        Graph::Add_ConstantOp_Kind_Tagged_Smi(Assembler_e670::output_graph(Self::Asm(this)), args, args_2);
         *GrowingOpIndexSidetable_OpIndex::op_index(
             Graph::operation_origins(Assembler_e670::output_graph(Self::Asm(this))),
             result,
@@ -4342,8 +4299,7 @@ impl GraphEmitter_b11c {
         args_2: ConstantOp_Storage,
     ) -> OpIndex {
         let result = Graph::next_operation_index(Assembler_e670::output_graph(Self::Asm(this)));
-        let op: *mut ConstantOp =
-            Graph::Add_ConstantOp_Kind_Storage(Assembler_e670::output_graph(Self::Asm(this)), args, args_2);
+        Graph::Add_ConstantOp_Kind_Storage(Assembler_e670::output_graph(Self::Asm(this)), args, args_2);
         *GrowingOpIndexSidetable_OpIndex::op_index(
             Graph::operation_origins(Assembler_e670::output_graph(Self::Asm(this))),
             result,
@@ -4375,8 +4331,7 @@ impl GraphEmitter_b11c {
         args_4: OpEffects,
     ) -> OpIndex {
         let result = Graph::next_operation_index(Assembler_e670::output_graph(Self::Asm(this)));
-        let op: *mut DidntThrowOp =
-            Graph::Add_DidntThrowOp_b9b1(Assembler_e670::output_graph(Self::Asm(this)), args, args_2, args_3, args_4);
+        Graph::Add_DidntThrowOp_b9b1(Assembler_e670::output_graph(Self::Asm(this)), args, args_2, args_3, args_4);
         *GrowingOpIndexSidetable_OpIndex::op_index(
             Graph::operation_origins(Assembler_e670::output_graph(Self::Asm(this))),
             result,
@@ -4408,8 +4363,7 @@ impl GraphEmitter_b11c {
         args_4: FloatRepresentation,
     ) -> OpIndex {
         let result = Graph::next_operation_index(Assembler_e670::output_graph(Self::Asm(this)));
-        let op: *mut FloatBinopOp =
-            Graph::Add_FloatBinopOp_e595(Assembler_e670::output_graph(Self::Asm(this)), args, args_2, args_3, args_4);
+        Graph::Add_FloatBinopOp_e595(Assembler_e670::output_graph(Self::Asm(this)), args, args_2, args_3, args_4);
         *GrowingOpIndexSidetable_OpIndex::op_index(
             Graph::operation_origins(Assembler_e670::output_graph(Self::Asm(this))),
             result,
@@ -4440,8 +4394,7 @@ impl GraphEmitter_b11c {
         args_3: FloatRepresentation,
     ) -> OpIndex {
         let result = Graph::next_operation_index(Assembler_e670::output_graph(Self::Asm(this)));
-        let op: *mut FloatUnaryOp =
-            Graph::Add_FloatUnaryOp_2f8a(Assembler_e670::output_graph(Self::Asm(this)), args, args_2, args_3);
+        Graph::Add_FloatUnaryOp_2f8a(Assembler_e670::output_graph(Self::Asm(this)), args, args_2, args_3);
         *GrowingOpIndexSidetable_OpIndex::op_index(
             Graph::operation_origins(Assembler_e670::output_graph(Self::Asm(this))),
             result,
@@ -4467,8 +4420,7 @@ impl GraphEmitter_b11c {
     #[inline]
     pub unsafe fn Emit_FrameConstantOp_Kind(this: *mut Self, args: FrameConstantOp_Kind) -> OpIndex {
         let result = Graph::next_operation_index(Assembler_e670::output_graph(Self::Asm(this)));
-        let op: *mut FrameConstantOp =
-            Graph::Add_FrameConstantOp_Kind(Assembler_e670::output_graph(Self::Asm(this)), args);
+        Graph::Add_FrameConstantOp_Kind(Assembler_e670::output_graph(Self::Asm(this)), args);
         *GrowingOpIndexSidetable_OpIndex::op_index(
             Graph::operation_origins(Assembler_e670::output_graph(Self::Asm(this))),
             result,
@@ -4499,8 +4451,7 @@ impl GraphEmitter_b11c {
         args_3: *const FrameStateData,
     ) -> OpIndex {
         let result = Graph::next_operation_index(Assembler_e670::output_graph(Self::Asm(this)));
-        let op: *mut FrameStateOp =
-            Graph::Add_FrameStateOp_40c9(Assembler_e670::output_graph(Self::Asm(this)), args, args_2, args_3);
+        Graph::Add_FrameStateOp_40c9(Assembler_e670::output_graph(Self::Asm(this)), args, args_2, args_3);
         *GrowingOpIndexSidetable_OpIndex::op_index(
             Graph::operation_origins(Assembler_e670::output_graph(Self::Asm(this))),
             result,
@@ -4526,8 +4477,7 @@ impl GraphEmitter_b11c {
     #[inline]
     pub unsafe fn Emit_GotoOp_Block_ptr_bool(this: *mut Self, args: *mut Block, args_2: bool) -> OpIndex {
         let result = Graph::next_operation_index(Assembler_e670::output_graph(Self::Asm(this)));
-        let op: *mut GotoOp =
-            Graph::Add_GotoOp_Block_ptr_bool(Assembler_e670::output_graph(Self::Asm(this)), args, args_2);
+        Graph::Add_GotoOp_Block_ptr_bool(Assembler_e670::output_graph(Self::Asm(this)), args, args_2);
         *GrowingOpIndexSidetable_OpIndex::op_index(
             Graph::operation_origins(Assembler_e670::output_graph(Self::Asm(this))),
             result,
@@ -4553,8 +4503,7 @@ impl GraphEmitter_b11c {
     #[inline]
     pub unsafe fn Emit_ae0b(this: *mut Self, args: ShadowyOpIndex, args_2: ExternalPointerTag) -> OpIndex {
         let result = Graph::next_operation_index(Assembler_e670::output_graph(Self::Asm(this)));
-        let op: *mut LoadExternalPointerOp =
-            Graph::Add_05a2(Assembler_e670::output_graph(Self::Asm(this)), args, args_2);
+        Graph::Add_05a2(Assembler_e670::output_graph(Self::Asm(this)), args, args_2);
         *GrowingOpIndexSidetable_OpIndex::op_index(
             Graph::operation_origins(Assembler_e670::output_graph(Self::Asm(this))),
             result,
@@ -4589,7 +4538,7 @@ impl GraphEmitter_b11c {
         args_7: u8,
     ) -> OpIndex {
         let result = Graph::next_operation_index(Assembler_e670::output_graph(Self::Asm(this)));
-        let op: *mut LoadOp = Graph::Add_LoadOp_4509(
+        Graph::Add_LoadOp_4509(
             Assembler_e670::output_graph(Self::Asm(this)),
             args,
             args_2,
@@ -4624,7 +4573,7 @@ impl GraphEmitter_b11c {
     #[inline]
     pub unsafe fn Emit_LoadRootRegisterOp(this: *mut Self) -> OpIndex {
         let result = Graph::next_operation_index(Assembler_e670::output_graph(Self::Asm(this)));
-        let op: *mut LoadRootRegisterOp = Graph::Add_LoadRootRegisterOp(Assembler_e670::output_graph(Self::Asm(this)));
+        Graph::Add_LoadRootRegisterOp(Assembler_e670::output_graph(Self::Asm(this)));
         *GrowingOpIndexSidetable_OpIndex::op_index(
             Graph::operation_origins(Assembler_e670::output_graph(Self::Asm(this))),
             result,
@@ -4650,7 +4599,7 @@ impl GraphEmitter_b11c {
     #[inline]
     pub unsafe fn Emit_MakeTupleOp_9d3e(this: *mut Self, args: ShadowyOpIndexVectorWrapper) -> OpIndex {
         let result = Graph::next_operation_index(Assembler_e670::output_graph(Self::Asm(this)));
-        let op: *mut MakeTupleOp = Graph::Add_MakeTupleOp_0bb2(Assembler_e670::output_graph(Self::Asm(this)), args);
+        Graph::Add_MakeTupleOp_0bb2(Assembler_e670::output_graph(Self::Asm(this)), args);
         *GrowingOpIndexSidetable_OpIndex::op_index(
             Graph::operation_origins(Assembler_e670::output_graph(Self::Asm(this))),
             result,
@@ -4682,8 +4631,7 @@ impl GraphEmitter_b11c {
         args_4: WordRepresentation,
     ) -> OpIndex {
         let result = Graph::next_operation_index(Assembler_e670::output_graph(Self::Asm(this)));
-        let op: *mut OverflowCheckedBinopOp =
-            Graph::Add_3be6(Assembler_e670::output_graph(Self::Asm(this)), args, args_2, args_3, args_4);
+        Graph::Add_3be6(Assembler_e670::output_graph(Self::Asm(this)), args, args_2, args_3, args_4);
         *GrowingOpIndexSidetable_OpIndex::op_index(
             Graph::operation_origins(Assembler_e670::output_graph(Self::Asm(this))),
             result,
@@ -4714,8 +4662,7 @@ impl GraphEmitter_b11c {
         args_3: *const i8,
     ) -> OpIndex {
         let result = Graph::next_operation_index(Assembler_e670::output_graph(Self::Asm(this)));
-        let op: *mut ParameterOp =
-            Graph::Add_ParameterOp_i32_4e11(Assembler_e670::output_graph(Self::Asm(this)), args, args_2, args_3);
+        Graph::Add_ParameterOp_i32_4e11(Assembler_e670::output_graph(Self::Asm(this)), args, args_2, args_3);
         *GrowingOpIndexSidetable_OpIndex::op_index(
             Graph::operation_origins(Assembler_e670::output_graph(Self::Asm(this))),
             result,
@@ -4745,8 +4692,7 @@ impl GraphEmitter_b11c {
         args_2: RegisterRepresentation,
     ) -> OpIndex {
         let result = Graph::next_operation_index(Assembler_e670::output_graph(Self::Asm(this)));
-        let op: *mut PendingLoopPhiOp =
-            Graph::Add_PendingLoopPhiOp_6376(Assembler_e670::output_graph(Self::Asm(this)), args, args_2);
+        Graph::Add_PendingLoopPhiOp_6376(Assembler_e670::output_graph(Self::Asm(this)), args, args_2);
         *GrowingOpIndexSidetable_OpIndex::op_index(
             Graph::operation_origins(Assembler_e670::output_graph(Self::Asm(this))),
             result,
@@ -4776,7 +4722,7 @@ impl GraphEmitter_b11c {
         args_2: RegisterRepresentation,
     ) -> OpIndex {
         let result = Graph::next_operation_index(Assembler_e670::output_graph(Self::Asm(this)));
-        let op: *mut PhiOp = Graph::Add_PhiOp_bf7b(Assembler_e670::output_graph(Self::Asm(this)), args, args_2);
+        Graph::Add_PhiOp_bf7b(Assembler_e670::output_graph(Self::Asm(this)), args, args_2);
         *GrowingOpIndexSidetable_OpIndex::op_index(
             Graph::operation_origins(Assembler_e670::output_graph(Self::Asm(this))),
             result,
@@ -4807,8 +4753,7 @@ impl GraphEmitter_b11c {
         args_3: RegisterRepresentation,
     ) -> OpIndex {
         let result = Graph::next_operation_index(Assembler_e670::output_graph(Self::Asm(this)));
-        let op: *mut ProjectionOp =
-            Graph::Add_ProjectionOp_dff8(Assembler_e670::output_graph(Self::Asm(this)), args, args_2, args_3);
+        Graph::Add_ProjectionOp_dff8(Assembler_e670::output_graph(Self::Asm(this)), args, args_2, args_3);
         *GrowingOpIndexSidetable_OpIndex::op_index(
             Graph::operation_origins(Assembler_e670::output_graph(Self::Asm(this))),
             result,
@@ -4834,8 +4779,7 @@ impl GraphEmitter_b11c {
     #[inline]
     pub unsafe fn Emit_RttCanonOp_a3f1(this: *mut Self, args: ShadowyOpIndex, args_2: ModuleTypeIndex) -> OpIndex {
         let result = Graph::next_operation_index(Assembler_e670::output_graph(Self::Asm(this)));
-        let op: *mut RttCanonOp =
-            Graph::Add_RttCanonOp_27af(Assembler_e670::output_graph(Self::Asm(this)), args, args_2);
+        Graph::Add_RttCanonOp_27af(Assembler_e670::output_graph(Self::Asm(this)), args, args_2);
         *GrowingOpIndexSidetable_OpIndex::op_index(
             Graph::operation_origins(Assembler_e670::output_graph(Self::Asm(this))),
             result,
@@ -4867,8 +4811,7 @@ impl GraphEmitter_b11c {
         args_4: WordRepresentation,
     ) -> OpIndex {
         let result = Graph::next_operation_index(Assembler_e670::output_graph(Self::Asm(this)));
-        let op: *mut ShiftOp =
-            Graph::Add_ShiftOp_383d(Assembler_e670::output_graph(Self::Asm(this)), args, args_2, args_3, args_4);
+        Graph::Add_ShiftOp_383d(Assembler_e670::output_graph(Self::Asm(this)), args, args_2, args_3, args_4);
         *GrowingOpIndexSidetable_OpIndex::op_index(
             Graph::operation_origins(Assembler_e670::output_graph(Self::Asm(this))),
             result,
@@ -4907,7 +4850,7 @@ impl GraphEmitter_b11c {
         args_11: TrustedPointerTag,
     ) -> OpIndex {
         let result = Graph::next_operation_index(Assembler_e670::output_graph(Self::Asm(this)));
-        let op: *mut StoreOp = Graph::Add_StoreOp_8b5d(
+        Graph::Add_StoreOp_8b5d(
             Assembler_e670::output_graph(Self::Asm(this)),
             args,
             args_2,
@@ -4952,13 +4895,7 @@ impl GraphEmitter_b11c {
         args_4: TaggedBitcastOp_Kind,
     ) -> OpIndex {
         let result = Graph::next_operation_index(Assembler_e670::output_graph(Self::Asm(this)));
-        let op: *mut TaggedBitcastOp = Graph::Add_TaggedBitcastOp_7361(
-            Assembler_e670::output_graph(Self::Asm(this)),
-            args,
-            args_2,
-            args_3,
-            args_4,
-        );
+        Graph::Add_TaggedBitcastOp_7361(Assembler_e670::output_graph(Self::Asm(this)), args, args_2, args_3, args_4);
         *GrowingOpIndexSidetable_OpIndex::op_index(
             Graph::operation_origins(Assembler_e670::output_graph(Self::Asm(this))),
             result,
@@ -4989,8 +4926,7 @@ impl GraphEmitter_b11c {
         args_3: *const TSCallDescriptor,
     ) -> OpIndex {
         let result = Graph::next_operation_index(Assembler_e670::output_graph(Self::Asm(this)));
-        let op: *mut TailCallOp =
-            Graph::Add_TailCallOp_3127(Assembler_e670::output_graph(Self::Asm(this)), args, args_2, args_3);
+        Graph::Add_TailCallOp_3127(Assembler_e670::output_graph(Self::Asm(this)), args, args_2, args_3);
         *GrowingOpIndexSidetable_OpIndex::op_index(
             Graph::operation_origins(Assembler_e670::output_graph(Self::Asm(this))),
             result,
@@ -5016,7 +4952,7 @@ impl GraphEmitter_b11c {
     #[inline]
     pub unsafe fn Emit_UnreachableOp(this: *mut Self) -> OpIndex {
         let result = Graph::next_operation_index(Assembler_e670::output_graph(Self::Asm(this)));
-        let op: *mut UnreachableOp = Graph::Add_UnreachableOp(Assembler_e670::output_graph(Self::Asm(this)));
+        Graph::Add_UnreachableOp(Assembler_e670::output_graph(Self::Asm(this)));
         *GrowingOpIndexSidetable_OpIndex::op_index(
             Graph::operation_origins(Assembler_e670::output_graph(Self::Asm(this))),
             result,
@@ -5048,8 +4984,7 @@ impl GraphEmitter_b11c {
         args_4: WordRepresentation,
     ) -> OpIndex {
         let result = Graph::next_operation_index(Assembler_e670::output_graph(Self::Asm(this)));
-        let op: *mut WordBinopOp =
-            Graph::Add_WordBinopOp_8ab2(Assembler_e670::output_graph(Self::Asm(this)), args, args_2, args_3, args_4);
+        Graph::Add_WordBinopOp_8ab2(Assembler_e670::output_graph(Self::Asm(this)), args, args_2, args_3, args_4);
         *GrowingOpIndexSidetable_OpIndex::op_index(
             Graph::operation_origins(Assembler_e670::output_graph(Self::Asm(this))),
             result,
@@ -5622,11 +5557,6 @@ impl ReducerBase_d13f {
     pub unsafe fn ReduceCatchBlockBegin(this: *mut Self) -> V_Object {
         let current_block = Assembler_e670::current_block(Self::Asm(this));
         if Block::IsBranchTarget(current_block) {
-            let check_op: *const CheckExceptionOp =
-                Operation::Cast_CheckExceptionOp(Block::turboshaft_LastOperation_Graph_ref_const_70277(
-                    Block::LastPredecessor(current_block),
-                    Assembler_e670::output_graph(Self::Asm(this)),
-                ));
             return V_Object::new_OpIndex(GraphEmitter_b11c::ReduceCatchBlockBegin(this as *mut GraphEmitter_b11c));
         }
         rt::local!(phi_inputs, SmallVector_OpIndex_8);
@@ -7973,8 +7903,8 @@ impl AssemblerOpInterface_4a7d {
                         SourceLocation::ToString(t_1.p(), &raw const message.loc);
                         t_1.live()
                     },
-                )
-            };
+                );
+            }
         }
         {
             rt::temp!(t_2, string);
@@ -9600,7 +9530,7 @@ impl AssemblerOpInterface_4a7d {
         let to_bind_reachable: bool = to_bind_last_pred != Block::LastPredecessor(to_bind);
         let other_reachable: bool = other_last_pred != Block::LastPredecessor(other);
         let status = (other_reachable as i32 | ((to_bind_reachable as i32) << 1)) as ConditionalGotoStatus;
-        let bind_status = Assembler_e670::Bind(Self::Asm(this), to_bind, SourceLocation::CurrentIfDebug());
+        Assembler_e670::Bind(Self::Asm(this), to_bind, SourceLocation::CurrentIfDebug());
         status
     }
 }
@@ -9746,7 +9676,7 @@ impl Assembler_e670 {
 
     #[inline(always)]
     pub unsafe fn BindReachable(this: *mut Self, block: *mut Block) {
-        let bound = Self::Bind(this, block, SourceLocation::CurrentIfDebug());
+        Self::Bind(this, block, SourceLocation::CurrentIfDebug());
     }
 
     // Every loop should be finalized once, after it is certain that no backedge

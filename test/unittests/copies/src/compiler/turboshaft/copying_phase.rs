@@ -92861,8 +92861,7 @@ impl GraphVisitor_cea6 {
                     Assembler_GraphVisitor_d67f::input_graph(Self::Asm(this)),
                     index,
                 )) {
-                    let mut new_index = OpIndex::new();
-                    new_index = Self::VisitOpNoMappingUpdate_0(this, index, input_block);
+                    let new_index: OpIndex = Self::VisitOpNoMappingUpdate_0(this, index, input_block);
                     SmallVector_OpIndex_64::push_back(new_phi_values, new_index);
                     if Assembler_GraphVisitor_d67f::current_block(Self::Asm(this)).is_null() {
                         // A reducer has detected, based on the Phis of the block that were
@@ -92953,10 +92952,9 @@ impl GraphVisitor_cea6 {
                     Assembler_GraphVisitor_d67f::input_graph(Self::Asm(this)),
                     index,
                 )) {
-                    let mut new_index = OpIndex::new();
                     // This Phi has been cloned/inlined, and has thus now a single
                     // predecessor, and shouldn't be a Phi anymore.
-                    new_index = Self::MapToNewGraph_0(
+                    let new_index: OpIndex = Self::MapToNewGraph_0(
                         this,
                         Operation::input(
                             Graph::Get_const(Assembler_GraphVisitor_d67f::input_graph(Self::Asm(this)), index),
@@ -93107,8 +93105,7 @@ impl GraphVisitor_e067 {
                     Assembler_GraphVisitor_edd0::input_graph(Self::Asm(this)),
                     index,
                 )) {
-                    let mut new_index = OpIndex::new();
-                    new_index = Self::VisitOpNoMappingUpdate_0(this, index, input_block);
+                    let new_index: OpIndex = Self::VisitOpNoMappingUpdate_0(this, index, input_block);
                     SmallVector_OpIndex_64::push_back(new_phi_values, new_index);
                     if Assembler_GraphVisitor_edd0::current_block(Self::Asm(this)).is_null() {
                         // A reducer has detected, based on the Phis of the block that were
@@ -93199,10 +93196,9 @@ impl GraphVisitor_e067 {
                     Assembler_GraphVisitor_edd0::input_graph(Self::Asm(this)),
                     index,
                 )) {
-                    let mut new_index = OpIndex::new();
                     // This Phi has been cloned/inlined, and has thus now a single
                     // predecessor, and shouldn't be a Phi anymore.
-                    new_index = Self::MapToNewGraph_0(
+                    let new_index: OpIndex = Self::MapToNewGraph_0(
                         this,
                         Operation::input(
                             Graph::Get_const(Assembler_GraphVisitor_edd0::input_graph(Self::Asm(this)), index),
@@ -93353,8 +93349,7 @@ impl GraphVisitor_a699 {
                     Assembler_GraphVisitor_1320::input_graph(Self::Asm(this)),
                     index,
                 )) {
-                    let mut new_index = OpIndex::new();
-                    new_index = Self::VisitOpNoMappingUpdate_0(this, index, input_block);
+                    let new_index: OpIndex = Self::VisitOpNoMappingUpdate_0(this, index, input_block);
                     SmallVector_OpIndex_64::push_back(new_phi_values, new_index);
                     if Assembler_GraphVisitor_1320::current_block(Self::Asm(this)).is_null() {
                         // A reducer has detected, based on the Phis of the block that were
@@ -93445,10 +93440,9 @@ impl GraphVisitor_a699 {
                     Assembler_GraphVisitor_1320::input_graph(Self::Asm(this)),
                     index,
                 )) {
-                    let mut new_index = OpIndex::new();
                     // This Phi has been cloned/inlined, and has thus now a single
                     // predecessor, and shouldn't be a Phi anymore.
-                    new_index = Self::MapToNewGraph_0(
+                    let new_index: OpIndex = Self::MapToNewGraph_0(
                         this,
                         Operation::input(
                             Graph::Get_const(Assembler_GraphVisitor_1320::input_graph(Self::Asm(this)), index),
@@ -93599,8 +93593,7 @@ impl GraphVisitor_2609 {
                     Assembler_GraphVisitor_7f3a::input_graph(Self::Asm(this)),
                     index,
                 )) {
-                    let mut new_index = OpIndex::new();
-                    new_index = Self::VisitOpNoMappingUpdate_0(this, index, input_block);
+                    let new_index: OpIndex = Self::VisitOpNoMappingUpdate_0(this, index, input_block);
                     SmallVector_OpIndex_64::push_back(new_phi_values, new_index);
                     if Assembler_GraphVisitor_7f3a::current_block(Self::Asm(this)).is_null() {
                         // A reducer has detected, based on the Phis of the block that were
@@ -93691,10 +93684,9 @@ impl GraphVisitor_2609 {
                     Assembler_GraphVisitor_7f3a::input_graph(Self::Asm(this)),
                     index,
                 )) {
-                    let mut new_index = OpIndex::new();
                     // This Phi has been cloned/inlined, and has thus now a single
                     // predecessor, and shouldn't be a Phi anymore.
-                    new_index = Self::MapToNewGraph_0(
+                    let new_index: OpIndex = Self::MapToNewGraph_0(
                         this,
                         Operation::input(
                             Graph::Get_const(Assembler_GraphVisitor_7f3a::input_graph(Self::Asm(this)), index),
@@ -93845,8 +93837,7 @@ impl GraphVisitor_4e79 {
                     Assembler_GraphVisitor_f4d1::input_graph(Self::Asm(this)),
                     index,
                 )) {
-                    let mut new_index = OpIndex::new();
-                    new_index = Self::VisitOpNoMappingUpdate_0(this, index, input_block);
+                    let new_index: OpIndex = Self::VisitOpNoMappingUpdate_0(this, index, input_block);
                     SmallVector_OpIndex_64::push_back(new_phi_values, new_index);
                     if Assembler_GraphVisitor_f4d1::current_block(Self::Asm(this)).is_null() {
                         // A reducer has detected, based on the Phis of the block that were
@@ -93937,10 +93928,9 @@ impl GraphVisitor_4e79 {
                     Assembler_GraphVisitor_f4d1::input_graph(Self::Asm(this)),
                     index,
                 )) {
-                    let mut new_index = OpIndex::new();
                     // This Phi has been cloned/inlined, and has thus now a single
                     // predecessor, and shouldn't be a Phi anymore.
-                    new_index = Self::MapToNewGraph_0(
+                    let new_index: OpIndex = Self::MapToNewGraph_0(
                         this,
                         Operation::input(
                             Graph::Get_const(Assembler_GraphVisitor_f4d1::input_graph(Self::Asm(this)), index),
@@ -94091,8 +94081,7 @@ impl GraphVisitor_2a23 {
                     Assembler_GraphVisitor_f472::input_graph(Self::Asm(this)),
                     index,
                 )) {
-                    let mut new_index = OpIndex::new();
-                    new_index = Self::VisitOpNoMappingUpdate_0(this, index, input_block);
+                    let new_index: OpIndex = Self::VisitOpNoMappingUpdate_0(this, index, input_block);
                     SmallVector_OpIndex_64::push_back(new_phi_values, new_index);
                     if Assembler_GraphVisitor_f472::current_block(Self::Asm(this)).is_null() {
                         // A reducer has detected, based on the Phis of the block that were
@@ -94183,10 +94172,9 @@ impl GraphVisitor_2a23 {
                     Assembler_GraphVisitor_f472::input_graph(Self::Asm(this)),
                     index,
                 )) {
-                    let mut new_index = OpIndex::new();
                     // This Phi has been cloned/inlined, and has thus now a single
                     // predecessor, and shouldn't be a Phi anymore.
-                    new_index = Self::MapToNewGraph_0(
+                    let new_index: OpIndex = Self::MapToNewGraph_0(
                         this,
                         Operation::input(
                             Graph::Get_const(Assembler_GraphVisitor_f472::input_graph(Self::Asm(this)), index),
@@ -94337,8 +94325,7 @@ impl GraphVisitor_a230 {
                     Assembler_GraphVisitor_accf::input_graph(Self::Asm(this)),
                     index,
                 )) {
-                    let mut new_index = OpIndex::new();
-                    new_index = Self::VisitOpNoMappingUpdate_0(this, index, input_block);
+                    let new_index: OpIndex = Self::VisitOpNoMappingUpdate_0(this, index, input_block);
                     SmallVector_OpIndex_64::push_back(new_phi_values, new_index);
                     if Assembler_GraphVisitor_accf::current_block(Self::Asm(this)).is_null() {
                         // A reducer has detected, based on the Phis of the block that were
@@ -94429,10 +94416,9 @@ impl GraphVisitor_a230 {
                     Assembler_GraphVisitor_accf::input_graph(Self::Asm(this)),
                     index,
                 )) {
-                    let mut new_index = OpIndex::new();
                     // This Phi has been cloned/inlined, and has thus now a single
                     // predecessor, and shouldn't be a Phi anymore.
-                    new_index = Self::MapToNewGraph_0(
+                    let new_index: OpIndex = Self::MapToNewGraph_0(
                         this,
                         Operation::input(
                             Graph::Get_const(Assembler_GraphVisitor_accf::input_graph(Self::Asm(this)), index),
@@ -94583,8 +94569,7 @@ impl GraphVisitor_3294 {
                     Assembler_GraphVisitor_fe30::input_graph(Self::Asm(this)),
                     index,
                 )) {
-                    let mut new_index = OpIndex::new();
-                    new_index = Self::VisitOpNoMappingUpdate_0(this, index, input_block);
+                    let new_index: OpIndex = Self::VisitOpNoMappingUpdate_0(this, index, input_block);
                     SmallVector_OpIndex_64::push_back(new_phi_values, new_index);
                     if Assembler_GraphVisitor_fe30::current_block(Self::Asm(this)).is_null() {
                         // A reducer has detected, based on the Phis of the block that were
@@ -94675,10 +94660,9 @@ impl GraphVisitor_3294 {
                     Assembler_GraphVisitor_fe30::input_graph(Self::Asm(this)),
                     index,
                 )) {
-                    let mut new_index = OpIndex::new();
                     // This Phi has been cloned/inlined, and has thus now a single
                     // predecessor, and shouldn't be a Phi anymore.
-                    new_index = Self::MapToNewGraph_0(
+                    let new_index: OpIndex = Self::MapToNewGraph_0(
                         this,
                         Operation::input(
                             Graph::Get_const(Assembler_GraphVisitor_fe30::input_graph(Self::Asm(this)), index),
@@ -94832,8 +94816,7 @@ impl GraphVisitor_d639 {
                     Assembler_GraphVisitor_LoopPeelingReducer::input_graph(Self::Asm(this)),
                     index,
                 )) {
-                    let mut new_index = OpIndex::new();
-                    new_index = Self::VisitOpNoMappingUpdate_0(this, index, input_block);
+                    let new_index: OpIndex = Self::VisitOpNoMappingUpdate_0(this, index, input_block);
                     SmallVector_OpIndex_64::push_back(new_phi_values, new_index);
                     if Assembler_GraphVisitor_LoopPeelingReducer::current_block(Self::Asm(this)).is_null() {
                         // A reducer has detected, based on the Phis of the block that were
@@ -94927,10 +94910,9 @@ impl GraphVisitor_d639 {
                     Assembler_GraphVisitor_LoopPeelingReducer::input_graph(Self::Asm(this)),
                     index,
                 )) {
-                    let mut new_index = OpIndex::new();
                     // This Phi has been cloned/inlined, and has thus now a single
                     // predecessor, and shouldn't be a Phi anymore.
-                    new_index = Self::MapToNewGraph_0(
+                    let new_index: OpIndex = Self::MapToNewGraph_0(
                         this,
                         Operation::input(
                             Graph::Get_const(
@@ -95084,8 +95066,7 @@ impl GraphVisitor_24f2 {
                     Assembler_GraphVisitor_04bb::input_graph(Self::Asm(this)),
                     index,
                 )) {
-                    let mut new_index = OpIndex::new();
-                    new_index = Self::VisitOpNoMappingUpdate_0(this, index, input_block);
+                    let new_index: OpIndex = Self::VisitOpNoMappingUpdate_0(this, index, input_block);
                     SmallVector_OpIndex_64::push_back(new_phi_values, new_index);
                     if Assembler_GraphVisitor_04bb::current_block(Self::Asm(this)).is_null() {
                         // A reducer has detected, based on the Phis of the block that were
@@ -95176,10 +95157,9 @@ impl GraphVisitor_24f2 {
                     Assembler_GraphVisitor_04bb::input_graph(Self::Asm(this)),
                     index,
                 )) {
-                    let mut new_index = OpIndex::new();
                     // This Phi has been cloned/inlined, and has thus now a single
                     // predecessor, and shouldn't be a Phi anymore.
-                    new_index = Self::MapToNewGraph_0(
+                    let new_index: OpIndex = Self::MapToNewGraph_0(
                         this,
                         Operation::input(
                             Graph::Get_const(Assembler_GraphVisitor_04bb::input_graph(Self::Asm(this)), index),
@@ -95330,8 +95310,7 @@ impl GraphVisitor_161e {
                     Assembler_GraphVisitor_01e4::input_graph(Self::Asm(this)),
                     index,
                 )) {
-                    let mut new_index = OpIndex::new();
-                    new_index = Self::VisitOpNoMappingUpdate_0(this, index, input_block);
+                    let new_index: OpIndex = Self::VisitOpNoMappingUpdate_0(this, index, input_block);
                     SmallVector_OpIndex_64::push_back(new_phi_values, new_index);
                     if Assembler_GraphVisitor_01e4::current_block(Self::Asm(this)).is_null() {
                         // A reducer has detected, based on the Phis of the block that were
@@ -95422,10 +95401,9 @@ impl GraphVisitor_161e {
                     Assembler_GraphVisitor_01e4::input_graph(Self::Asm(this)),
                     index,
                 )) {
-                    let mut new_index = OpIndex::new();
                     // This Phi has been cloned/inlined, and has thus now a single
                     // predecessor, and shouldn't be a Phi anymore.
-                    new_index = Self::MapToNewGraph_0(
+                    let new_index: OpIndex = Self::MapToNewGraph_0(
                         this,
                         Operation::input(
                             Graph::Get_const(Assembler_GraphVisitor_01e4::input_graph(Self::Asm(this)), index),
@@ -95576,8 +95554,7 @@ impl GraphVisitor_f4f1 {
                     Assembler_GraphVisitor_4f84::input_graph(Self::Asm(this)),
                     index,
                 )) {
-                    let mut new_index = OpIndex::new();
-                    new_index = Self::VisitOpNoMappingUpdate_0(this, index, input_block);
+                    let new_index: OpIndex = Self::VisitOpNoMappingUpdate_0(this, index, input_block);
                     SmallVector_OpIndex_64::push_back(new_phi_values, new_index);
                     if Assembler_GraphVisitor_4f84::current_block(Self::Asm(this)).is_null() {
                         // A reducer has detected, based on the Phis of the block that were
@@ -95668,10 +95645,9 @@ impl GraphVisitor_f4f1 {
                     Assembler_GraphVisitor_4f84::input_graph(Self::Asm(this)),
                     index,
                 )) {
-                    let mut new_index = OpIndex::new();
                     // This Phi has been cloned/inlined, and has thus now a single
                     // predecessor, and shouldn't be a Phi anymore.
-                    new_index = Self::MapToNewGraph_0(
+                    let new_index: OpIndex = Self::MapToNewGraph_0(
                         this,
                         Operation::input(
                             Graph::Get_const(Assembler_GraphVisitor_4f84::input_graph(Self::Asm(this)), index),
@@ -95822,8 +95798,7 @@ impl GraphVisitor_eef9 {
                     Assembler_GraphVisitor_79d5::input_graph(Self::Asm(this)),
                     index,
                 )) {
-                    let mut new_index = OpIndex::new();
-                    new_index = Self::VisitOpNoMappingUpdate_0(this, index, input_block);
+                    let new_index: OpIndex = Self::VisitOpNoMappingUpdate_0(this, index, input_block);
                     SmallVector_OpIndex_64::push_back(new_phi_values, new_index);
                     if Assembler_GraphVisitor_79d5::current_block(Self::Asm(this)).is_null() {
                         // A reducer has detected, based on the Phis of the block that were
@@ -95914,10 +95889,9 @@ impl GraphVisitor_eef9 {
                     Assembler_GraphVisitor_79d5::input_graph(Self::Asm(this)),
                     index,
                 )) {
-                    let mut new_index = OpIndex::new();
                     // This Phi has been cloned/inlined, and has thus now a single
                     // predecessor, and shouldn't be a Phi anymore.
-                    new_index = Self::MapToNewGraph_0(
+                    let new_index: OpIndex = Self::MapToNewGraph_0(
                         this,
                         Operation::input(
                             Graph::Get_const(Assembler_GraphVisitor_79d5::input_graph(Self::Asm(this)), index),
@@ -96068,8 +96042,7 @@ impl GraphVisitor_4c4c {
                     Assembler_GraphVisitor_d259::input_graph(Self::Asm(this)),
                     index,
                 )) {
-                    let mut new_index = OpIndex::new();
-                    new_index = Self::VisitOpNoMappingUpdate_0(this, index, input_block);
+                    let new_index: OpIndex = Self::VisitOpNoMappingUpdate_0(this, index, input_block);
                     SmallVector_OpIndex_64::push_back(new_phi_values, new_index);
                     if Assembler_GraphVisitor_d259::current_block(Self::Asm(this)).is_null() {
                         // A reducer has detected, based on the Phis of the block that were
@@ -96160,10 +96133,9 @@ impl GraphVisitor_4c4c {
                     Assembler_GraphVisitor_d259::input_graph(Self::Asm(this)),
                     index,
                 )) {
-                    let mut new_index = OpIndex::new();
                     // This Phi has been cloned/inlined, and has thus now a single
                     // predecessor, and shouldn't be a Phi anymore.
-                    new_index = Self::MapToNewGraph_0(
+                    let new_index: OpIndex = Self::MapToNewGraph_0(
                         this,
                         Operation::input(
                             Graph::Get_const(Assembler_GraphVisitor_d259::input_graph(Self::Asm(this)), index),
@@ -96456,8 +96428,6 @@ impl GraphVisitor_cea6 {
         let current_block = Assembler_GraphVisitor_d67f::current_block(Self::Asm(this));
         Assembler_GraphVisitor_d67f::SetCurrentOrigin(Self::Asm(this), index);
         Block::SetOrigin(current_block, input_block);
-        let first_output_index =
-            Graph::next_operation_index(Assembler_GraphVisitor_d67f::output_graph(Self::Asm(this)));
         let op: *const Operation = Graph::Get_const(Assembler_GraphVisitor_d67f::input_graph(Self::Asm(this)), index);
         if ShouldSkipOperation(op) {
             return OpIndex::Invalid();
@@ -98251,7 +98221,7 @@ impl GraphVisitor_cea6 {
                 new_index = UniformReducerAdapter_45ad::ReduceInputGraphGenericBinop(
                     &raw mut (*Self::Asm(this)).base_GraphVisitor_cea6.base.base.base.base.base.base,
                     index,
-                    Operation::Cast_GenericBinopOp_const(op),
+                    Operation::Cast_GenericBinopOp(op),
                 );
             }
             opcode::kGenericUnop => {
@@ -98261,7 +98231,7 @@ impl GraphVisitor_cea6 {
                 new_index = UniformReducerAdapter_45ad::ReduceInputGraphGenericUnop(
                     &raw mut (*Self::Asm(this)).base_GraphVisitor_cea6.base.base.base.base.base.base,
                     index,
-                    Operation::Cast_GenericUnopOp_const(op),
+                    Operation::Cast_GenericUnopOp(op),
                 );
             }
             opcode::kStringLocaleCompareIntl => {
@@ -98271,7 +98241,7 @@ impl GraphVisitor_cea6 {
                 new_index = UniformReducerAdapter_45ad::ReduceInputGraphStringLocaleCompareIntl(
                     &raw mut (*Self::Asm(this)).base_GraphVisitor_cea6.base.base.base.base.base.base,
                     index,
-                    Operation::Cast_StringLocaleCompareIntlOp_const(op),
+                    Operation::Cast_StringLocaleCompareIntlOp(op),
                 );
             }
             opcode::kStringToCaseIntl => {
@@ -98281,7 +98251,7 @@ impl GraphVisitor_cea6 {
                 new_index = UniformReducerAdapter_45ad::ReduceInputGraphStringToCaseIntl(
                     &raw mut (*Self::Asm(this)).base_GraphVisitor_cea6.base.base.base.base.base.base,
                     index,
-                    Operation::Cast_StringToCaseIntlOp_const(op),
+                    Operation::Cast_StringToCaseIntlOp(op),
                 );
             }
             opcode::kToNumberOrNumeric => {
@@ -98291,7 +98261,7 @@ impl GraphVisitor_cea6 {
                 new_index = UniformReducerAdapter_45ad::ReduceInputGraphToNumberOrNumeric(
                     &raw mut (*Self::Asm(this)).base_GraphVisitor_cea6.base.base.base.base.base.base,
                     index,
-                    Operation::Cast_ToNumberOrNumericOp_const(op),
+                    Operation::Cast_ToNumberOrNumericOp(op),
                 );
             }
             opcode::kLoadDictionaryField => {
@@ -98301,7 +98271,7 @@ impl GraphVisitor_cea6 {
                 new_index = UniformReducerAdapter_45ad::ReduceInputGraphLoadDictionaryField(
                     &raw mut (*Self::Asm(this)).base_GraphVisitor_cea6.base.base.base.base.base.base,
                     index,
-                    Operation::Cast_LoadDictionaryFieldOp_const(op),
+                    Operation::Cast_LoadDictionaryFieldOp(op),
                 );
             }
             opcode::kAllocate => {
@@ -98356,8 +98326,6 @@ impl GraphVisitor_e067 {
         let current_block = Assembler_GraphVisitor_edd0::current_block(Self::Asm(this));
         Assembler_GraphVisitor_edd0::SetCurrentOrigin(Self::Asm(this), index);
         Block::SetOrigin(current_block, input_block);
-        let first_output_index =
-            Graph::next_operation_index(Assembler_GraphVisitor_edd0::output_graph(Self::Asm(this)));
         let op: *const Operation = Graph::Get_const(Assembler_GraphVisitor_edd0::input_graph(Self::Asm(this)), index);
         if ShouldSkipOperation(op) {
             return OpIndex::Invalid();
@@ -100151,7 +100119,7 @@ impl GraphVisitor_e067 {
                 new_index = UniformReducerAdapter_cbd2::ReduceInputGraphGenericBinop(
                     &raw mut (*Self::Asm(this)).base_GraphVisitor_e067.base.base.base.base.base.base.base,
                     index,
-                    Operation::Cast_GenericBinopOp_const(op),
+                    Operation::Cast_GenericBinopOp(op),
                 );
             }
             opcode::kGenericUnop => {
@@ -100161,7 +100129,7 @@ impl GraphVisitor_e067 {
                 new_index = UniformReducerAdapter_cbd2::ReduceInputGraphGenericUnop(
                     &raw mut (*Self::Asm(this)).base_GraphVisitor_e067.base.base.base.base.base.base.base,
                     index,
-                    Operation::Cast_GenericUnopOp_const(op),
+                    Operation::Cast_GenericUnopOp(op),
                 );
             }
             opcode::kStringLocaleCompareIntl => {
@@ -100171,7 +100139,7 @@ impl GraphVisitor_e067 {
                 new_index = UniformReducerAdapter_cbd2::ReduceInputGraphStringLocaleCompareIntl(
                     &raw mut (*Self::Asm(this)).base_GraphVisitor_e067.base.base.base.base.base.base.base,
                     index,
-                    Operation::Cast_StringLocaleCompareIntlOp_const(op),
+                    Operation::Cast_StringLocaleCompareIntlOp(op),
                 );
             }
             opcode::kStringToCaseIntl => {
@@ -100181,7 +100149,7 @@ impl GraphVisitor_e067 {
                 new_index = UniformReducerAdapter_cbd2::ReduceInputGraphStringToCaseIntl(
                     &raw mut (*Self::Asm(this)).base_GraphVisitor_e067.base.base.base.base.base.base.base,
                     index,
-                    Operation::Cast_StringToCaseIntlOp_const(op),
+                    Operation::Cast_StringToCaseIntlOp(op),
                 );
             }
             opcode::kToNumberOrNumeric => {
@@ -100191,7 +100159,7 @@ impl GraphVisitor_e067 {
                 new_index = UniformReducerAdapter_cbd2::ReduceInputGraphToNumberOrNumeric(
                     &raw mut (*Self::Asm(this)).base_GraphVisitor_e067.base.base.base.base.base.base.base,
                     index,
-                    Operation::Cast_ToNumberOrNumericOp_const(op),
+                    Operation::Cast_ToNumberOrNumericOp(op),
                 );
             }
             opcode::kLoadDictionaryField => {
@@ -100201,7 +100169,7 @@ impl GraphVisitor_e067 {
                 new_index = UniformReducerAdapter_cbd2::ReduceInputGraphLoadDictionaryField(
                     &raw mut (*Self::Asm(this)).base_GraphVisitor_e067.base.base.base.base.base.base.base,
                     index,
-                    Operation::Cast_LoadDictionaryFieldOp_const(op),
+                    Operation::Cast_LoadDictionaryFieldOp(op),
                 );
             }
             opcode::kAllocate => {
@@ -100256,8 +100224,6 @@ impl GraphVisitor_a699 {
         let current_block = Assembler_GraphVisitor_1320::current_block(Self::Asm(this));
         Assembler_GraphVisitor_1320::SetCurrentOrigin(Self::Asm(this), index);
         Block::SetOrigin(current_block, input_block);
-        let first_output_index =
-            Graph::next_operation_index(Assembler_GraphVisitor_1320::output_graph(Self::Asm(this)));
         let op: *const Operation = Graph::Get_const(Assembler_GraphVisitor_1320::input_graph(Self::Asm(this)), index);
         if ShouldSkipOperation(op) {
             return OpIndex::Invalid();
@@ -102053,7 +102019,7 @@ impl GraphVisitor_a699 {
                 new_index = UniformReducerAdapter_ca78::ReduceInputGraphGenericBinop(
                     &raw mut (*Self::Asm(this)).base_GraphVisitor_a699.base.base.base.base.base,
                     index,
-                    Operation::Cast_GenericBinopOp_const(op),
+                    Operation::Cast_GenericBinopOp(op),
                 );
             }
             opcode::kGenericUnop => {
@@ -102063,7 +102029,7 @@ impl GraphVisitor_a699 {
                 new_index = UniformReducerAdapter_ca78::ReduceInputGraphGenericUnop(
                     &raw mut (*Self::Asm(this)).base_GraphVisitor_a699.base.base.base.base.base,
                     index,
-                    Operation::Cast_GenericUnopOp_const(op),
+                    Operation::Cast_GenericUnopOp(op),
                 );
             }
             opcode::kStringLocaleCompareIntl => {
@@ -102073,7 +102039,7 @@ impl GraphVisitor_a699 {
                 new_index = UniformReducerAdapter_ca78::ReduceInputGraphStringLocaleCompareIntl(
                     &raw mut (*Self::Asm(this)).base_GraphVisitor_a699.base.base.base.base.base,
                     index,
-                    Operation::Cast_StringLocaleCompareIntlOp_const(op),
+                    Operation::Cast_StringLocaleCompareIntlOp(op),
                 );
             }
             opcode::kStringToCaseIntl => {
@@ -102083,7 +102049,7 @@ impl GraphVisitor_a699 {
                 new_index = UniformReducerAdapter_ca78::ReduceInputGraphStringToCaseIntl(
                     &raw mut (*Self::Asm(this)).base_GraphVisitor_a699.base.base.base.base.base,
                     index,
-                    Operation::Cast_StringToCaseIntlOp_const(op),
+                    Operation::Cast_StringToCaseIntlOp(op),
                 );
             }
             opcode::kToNumberOrNumeric => {
@@ -102093,7 +102059,7 @@ impl GraphVisitor_a699 {
                 new_index = UniformReducerAdapter_ca78::ReduceInputGraphToNumberOrNumeric(
                     &raw mut (*Self::Asm(this)).base_GraphVisitor_a699.base.base.base.base.base,
                     index,
-                    Operation::Cast_ToNumberOrNumericOp_const(op),
+                    Operation::Cast_ToNumberOrNumericOp(op),
                 );
             }
             opcode::kLoadDictionaryField => {
@@ -102103,7 +102069,7 @@ impl GraphVisitor_a699 {
                 new_index = UniformReducerAdapter_ca78::ReduceInputGraphLoadDictionaryField(
                     &raw mut (*Self::Asm(this)).base_GraphVisitor_a699.base.base.base.base.base,
                     index,
-                    Operation::Cast_LoadDictionaryFieldOp_const(op),
+                    Operation::Cast_LoadDictionaryFieldOp(op),
                 );
             }
             opcode::kAllocate => {
@@ -102158,8 +102124,6 @@ impl GraphVisitor_2609 {
         let current_block = Assembler_GraphVisitor_7f3a::current_block(Self::Asm(this));
         Assembler_GraphVisitor_7f3a::SetCurrentOrigin(Self::Asm(this), index);
         Block::SetOrigin(current_block, input_block);
-        let first_output_index =
-            Graph::next_operation_index(Assembler_GraphVisitor_7f3a::output_graph(Self::Asm(this)));
         let op: *const Operation = Graph::Get_const(Assembler_GraphVisitor_7f3a::input_graph(Self::Asm(this)), index);
         if ShouldSkipOperation(op) {
             return OpIndex::Invalid();
@@ -103955,7 +103919,7 @@ impl GraphVisitor_2609 {
                 new_index = UniformReducerAdapter_ef05::ReduceInputGraphGenericBinop(
                     &raw mut (*Self::Asm(this)).base_GraphVisitor_2609.base.base.base.base.base.base,
                     index,
-                    Operation::Cast_GenericBinopOp_const(op),
+                    Operation::Cast_GenericBinopOp(op),
                 );
             }
             opcode::kGenericUnop => {
@@ -103965,7 +103929,7 @@ impl GraphVisitor_2609 {
                 new_index = UniformReducerAdapter_ef05::ReduceInputGraphGenericUnop(
                     &raw mut (*Self::Asm(this)).base_GraphVisitor_2609.base.base.base.base.base.base,
                     index,
-                    Operation::Cast_GenericUnopOp_const(op),
+                    Operation::Cast_GenericUnopOp(op),
                 );
             }
             opcode::kStringLocaleCompareIntl => {
@@ -103975,7 +103939,7 @@ impl GraphVisitor_2609 {
                 new_index = UniformReducerAdapter_ef05::ReduceInputGraphStringLocaleCompareIntl(
                     &raw mut (*Self::Asm(this)).base_GraphVisitor_2609.base.base.base.base.base.base,
                     index,
-                    Operation::Cast_StringLocaleCompareIntlOp_const(op),
+                    Operation::Cast_StringLocaleCompareIntlOp(op),
                 );
             }
             opcode::kStringToCaseIntl => {
@@ -103985,7 +103949,7 @@ impl GraphVisitor_2609 {
                 new_index = UniformReducerAdapter_ef05::ReduceInputGraphStringToCaseIntl(
                     &raw mut (*Self::Asm(this)).base_GraphVisitor_2609.base.base.base.base.base.base,
                     index,
-                    Operation::Cast_StringToCaseIntlOp_const(op),
+                    Operation::Cast_StringToCaseIntlOp(op),
                 );
             }
             opcode::kToNumberOrNumeric => {
@@ -103995,7 +103959,7 @@ impl GraphVisitor_2609 {
                 new_index = UniformReducerAdapter_ef05::ReduceInputGraphToNumberOrNumeric(
                     &raw mut (*Self::Asm(this)).base_GraphVisitor_2609.base.base.base.base.base.base,
                     index,
-                    Operation::Cast_ToNumberOrNumericOp_const(op),
+                    Operation::Cast_ToNumberOrNumericOp(op),
                 );
             }
             opcode::kLoadDictionaryField => {
@@ -104005,7 +103969,7 @@ impl GraphVisitor_2609 {
                 new_index = UniformReducerAdapter_ef05::ReduceInputGraphLoadDictionaryField(
                     &raw mut (*Self::Asm(this)).base_GraphVisitor_2609.base.base.base.base.base.base,
                     index,
-                    Operation::Cast_LoadDictionaryFieldOp_const(op),
+                    Operation::Cast_LoadDictionaryFieldOp(op),
                 );
             }
             opcode::kAllocate => {
@@ -104060,8 +104024,6 @@ impl GraphVisitor_4e79 {
         let current_block = Assembler_GraphVisitor_f4d1::current_block(Self::Asm(this));
         Assembler_GraphVisitor_f4d1::SetCurrentOrigin(Self::Asm(this), index);
         Block::SetOrigin(current_block, input_block);
-        let first_output_index =
-            Graph::next_operation_index(Assembler_GraphVisitor_f4d1::output_graph(Self::Asm(this)));
         let op: *const Operation = Graph::Get_const(Assembler_GraphVisitor_f4d1::input_graph(Self::Asm(this)), index);
         if ShouldSkipOperation(op) {
             return OpIndex::Invalid();
@@ -105855,7 +105817,7 @@ impl GraphVisitor_4e79 {
                 new_index = UniformReducerAdapter_96cf::ReduceInputGraphGenericBinop(
                     &raw mut (*Self::Asm(this)).base_GraphVisitor_4e79.base.base.base.base.base,
                     index,
-                    Operation::Cast_GenericBinopOp_const(op),
+                    Operation::Cast_GenericBinopOp(op),
                 );
             }
             opcode::kGenericUnop => {
@@ -105865,7 +105827,7 @@ impl GraphVisitor_4e79 {
                 new_index = UniformReducerAdapter_96cf::ReduceInputGraphGenericUnop(
                     &raw mut (*Self::Asm(this)).base_GraphVisitor_4e79.base.base.base.base.base,
                     index,
-                    Operation::Cast_GenericUnopOp_const(op),
+                    Operation::Cast_GenericUnopOp(op),
                 );
             }
             opcode::kStringLocaleCompareIntl => {
@@ -105875,7 +105837,7 @@ impl GraphVisitor_4e79 {
                 new_index = UniformReducerAdapter_96cf::ReduceInputGraphStringLocaleCompareIntl(
                     &raw mut (*Self::Asm(this)).base_GraphVisitor_4e79.base.base.base.base.base,
                     index,
-                    Operation::Cast_StringLocaleCompareIntlOp_const(op),
+                    Operation::Cast_StringLocaleCompareIntlOp(op),
                 );
             }
             opcode::kStringToCaseIntl => {
@@ -105885,7 +105847,7 @@ impl GraphVisitor_4e79 {
                 new_index = UniformReducerAdapter_96cf::ReduceInputGraphStringToCaseIntl(
                     &raw mut (*Self::Asm(this)).base_GraphVisitor_4e79.base.base.base.base.base,
                     index,
-                    Operation::Cast_StringToCaseIntlOp_const(op),
+                    Operation::Cast_StringToCaseIntlOp(op),
                 );
             }
             opcode::kToNumberOrNumeric => {
@@ -105895,7 +105857,7 @@ impl GraphVisitor_4e79 {
                 new_index = UniformReducerAdapter_96cf::ReduceInputGraphToNumberOrNumeric(
                     &raw mut (*Self::Asm(this)).base_GraphVisitor_4e79.base.base.base.base.base,
                     index,
-                    Operation::Cast_ToNumberOrNumericOp_const(op),
+                    Operation::Cast_ToNumberOrNumericOp(op),
                 );
             }
             opcode::kLoadDictionaryField => {
@@ -105905,7 +105867,7 @@ impl GraphVisitor_4e79 {
                 new_index = UniformReducerAdapter_96cf::ReduceInputGraphLoadDictionaryField(
                     &raw mut (*Self::Asm(this)).base_GraphVisitor_4e79.base.base.base.base.base,
                     index,
-                    Operation::Cast_LoadDictionaryFieldOp_const(op),
+                    Operation::Cast_LoadDictionaryFieldOp(op),
                 );
             }
             opcode::kAllocate => {
@@ -105960,8 +105922,6 @@ impl GraphVisitor_2a23 {
         let current_block = Assembler_GraphVisitor_f472::current_block(Self::Asm(this));
         Assembler_GraphVisitor_f472::SetCurrentOrigin(Self::Asm(this), index);
         Block::SetOrigin(current_block, input_block);
-        let first_output_index =
-            Graph::next_operation_index(Assembler_GraphVisitor_f472::output_graph(Self::Asm(this)));
         let op: *const Operation = Graph::Get_const(Assembler_GraphVisitor_f472::input_graph(Self::Asm(this)), index);
         if ShouldSkipOperation(op) {
             return OpIndex::Invalid();
@@ -107755,7 +107715,7 @@ impl GraphVisitor_2a23 {
                 new_index = UniformReducerAdapter_898c::ReduceInputGraphGenericBinop(
                     &raw mut (*Self::Asm(this)).base_GraphVisitor_2a23.base.base.base.base.base.base,
                     index,
-                    Operation::Cast_GenericBinopOp_const(op),
+                    Operation::Cast_GenericBinopOp(op),
                 );
             }
             opcode::kGenericUnop => {
@@ -107765,7 +107725,7 @@ impl GraphVisitor_2a23 {
                 new_index = UniformReducerAdapter_898c::ReduceInputGraphGenericUnop(
                     &raw mut (*Self::Asm(this)).base_GraphVisitor_2a23.base.base.base.base.base.base,
                     index,
-                    Operation::Cast_GenericUnopOp_const(op),
+                    Operation::Cast_GenericUnopOp(op),
                 );
             }
             opcode::kStringLocaleCompareIntl => {
@@ -107775,7 +107735,7 @@ impl GraphVisitor_2a23 {
                 new_index = UniformReducerAdapter_898c::ReduceInputGraphStringLocaleCompareIntl(
                     &raw mut (*Self::Asm(this)).base_GraphVisitor_2a23.base.base.base.base.base.base,
                     index,
-                    Operation::Cast_StringLocaleCompareIntlOp_const(op),
+                    Operation::Cast_StringLocaleCompareIntlOp(op),
                 );
             }
             opcode::kStringToCaseIntl => {
@@ -107785,7 +107745,7 @@ impl GraphVisitor_2a23 {
                 new_index = UniformReducerAdapter_898c::ReduceInputGraphStringToCaseIntl(
                     &raw mut (*Self::Asm(this)).base_GraphVisitor_2a23.base.base.base.base.base.base,
                     index,
-                    Operation::Cast_StringToCaseIntlOp_const(op),
+                    Operation::Cast_StringToCaseIntlOp(op),
                 );
             }
             opcode::kToNumberOrNumeric => {
@@ -107795,7 +107755,7 @@ impl GraphVisitor_2a23 {
                 new_index = UniformReducerAdapter_898c::ReduceInputGraphToNumberOrNumeric(
                     &raw mut (*Self::Asm(this)).base_GraphVisitor_2a23.base.base.base.base.base.base,
                     index,
-                    Operation::Cast_ToNumberOrNumericOp_const(op),
+                    Operation::Cast_ToNumberOrNumericOp(op),
                 );
             }
             opcode::kLoadDictionaryField => {
@@ -107805,7 +107765,7 @@ impl GraphVisitor_2a23 {
                 new_index = UniformReducerAdapter_898c::ReduceInputGraphLoadDictionaryField(
                     &raw mut (*Self::Asm(this)).base_GraphVisitor_2a23.base.base.base.base.base.base,
                     index,
-                    Operation::Cast_LoadDictionaryFieldOp_const(op),
+                    Operation::Cast_LoadDictionaryFieldOp(op),
                 );
             }
             opcode::kAllocate => {
@@ -107860,8 +107820,6 @@ impl GraphVisitor_a230 {
         let current_block = Assembler_GraphVisitor_accf::current_block(Self::Asm(this));
         Assembler_GraphVisitor_accf::SetCurrentOrigin(Self::Asm(this), index);
         Block::SetOrigin(current_block, input_block);
-        let first_output_index =
-            Graph::next_operation_index(Assembler_GraphVisitor_accf::output_graph(Self::Asm(this)));
         let op: *const Operation = Graph::Get_const(Assembler_GraphVisitor_accf::input_graph(Self::Asm(this)), index);
         if ShouldSkipOperation(op) {
             return OpIndex::Invalid();
@@ -109656,7 +109614,7 @@ impl GraphVisitor_a230 {
                 new_index = UniformReducerAdapter_c8d0::ReduceInputGraphGenericBinop(
                     &raw mut (*Self::Asm(this)).base_GraphVisitor_a230.base.base.base.base.base.base,
                     index,
-                    Operation::Cast_GenericBinopOp_const(op),
+                    Operation::Cast_GenericBinopOp(op),
                 );
             }
             opcode::kGenericUnop => {
@@ -109666,7 +109624,7 @@ impl GraphVisitor_a230 {
                 new_index = UniformReducerAdapter_c8d0::ReduceInputGraphGenericUnop(
                     &raw mut (*Self::Asm(this)).base_GraphVisitor_a230.base.base.base.base.base.base,
                     index,
-                    Operation::Cast_GenericUnopOp_const(op),
+                    Operation::Cast_GenericUnopOp(op),
                 );
             }
             opcode::kStringLocaleCompareIntl => {
@@ -109676,7 +109634,7 @@ impl GraphVisitor_a230 {
                 new_index = UniformReducerAdapter_c8d0::ReduceInputGraphStringLocaleCompareIntl(
                     &raw mut (*Self::Asm(this)).base_GraphVisitor_a230.base.base.base.base.base.base,
                     index,
-                    Operation::Cast_StringLocaleCompareIntlOp_const(op),
+                    Operation::Cast_StringLocaleCompareIntlOp(op),
                 );
             }
             opcode::kStringToCaseIntl => {
@@ -109686,7 +109644,7 @@ impl GraphVisitor_a230 {
                 new_index = UniformReducerAdapter_c8d0::ReduceInputGraphStringToCaseIntl(
                     &raw mut (*Self::Asm(this)).base_GraphVisitor_a230.base.base.base.base.base.base,
                     index,
-                    Operation::Cast_StringToCaseIntlOp_const(op),
+                    Operation::Cast_StringToCaseIntlOp(op),
                 );
             }
             opcode::kToNumberOrNumeric => {
@@ -109696,7 +109654,7 @@ impl GraphVisitor_a230 {
                 new_index = UniformReducerAdapter_c8d0::ReduceInputGraphToNumberOrNumeric(
                     &raw mut (*Self::Asm(this)).base_GraphVisitor_a230.base.base.base.base.base.base,
                     index,
-                    Operation::Cast_ToNumberOrNumericOp_const(op),
+                    Operation::Cast_ToNumberOrNumericOp(op),
                 );
             }
             opcode::kLoadDictionaryField => {
@@ -109706,7 +109664,7 @@ impl GraphVisitor_a230 {
                 new_index = UniformReducerAdapter_c8d0::ReduceInputGraphLoadDictionaryField(
                     &raw mut (*Self::Asm(this)).base_GraphVisitor_a230.base.base.base.base.base.base,
                     index,
-                    Operation::Cast_LoadDictionaryFieldOp_const(op),
+                    Operation::Cast_LoadDictionaryFieldOp(op),
                 );
             }
             opcode::kAllocate => {
@@ -109761,8 +109719,6 @@ impl GraphVisitor_3294 {
         let current_block = Assembler_GraphVisitor_fe30::current_block(Self::Asm(this));
         Assembler_GraphVisitor_fe30::SetCurrentOrigin(Self::Asm(this), index);
         Block::SetOrigin(current_block, input_block);
-        let first_output_index =
-            Graph::next_operation_index(Assembler_GraphVisitor_fe30::output_graph(Self::Asm(this)));
         let op: *const Operation = Graph::Get_const(Assembler_GraphVisitor_fe30::input_graph(Self::Asm(this)), index);
         if ShouldSkipOperation(op) {
             return OpIndex::Invalid();
@@ -111556,7 +111512,7 @@ impl GraphVisitor_3294 {
                 new_index = UniformReducerAdapter_1313::ReduceInputGraphGenericBinop(
                     &raw mut (*Self::Asm(this)).base_GraphVisitor_3294.base.base.base.base.base.base,
                     index,
-                    Operation::Cast_GenericBinopOp_const(op),
+                    Operation::Cast_GenericBinopOp(op),
                 );
             }
             opcode::kGenericUnop => {
@@ -111566,7 +111522,7 @@ impl GraphVisitor_3294 {
                 new_index = UniformReducerAdapter_1313::ReduceInputGraphGenericUnop(
                     &raw mut (*Self::Asm(this)).base_GraphVisitor_3294.base.base.base.base.base.base,
                     index,
-                    Operation::Cast_GenericUnopOp_const(op),
+                    Operation::Cast_GenericUnopOp(op),
                 );
             }
             opcode::kStringLocaleCompareIntl => {
@@ -111576,7 +111532,7 @@ impl GraphVisitor_3294 {
                 new_index = UniformReducerAdapter_1313::ReduceInputGraphStringLocaleCompareIntl(
                     &raw mut (*Self::Asm(this)).base_GraphVisitor_3294.base.base.base.base.base.base,
                     index,
-                    Operation::Cast_StringLocaleCompareIntlOp_const(op),
+                    Operation::Cast_StringLocaleCompareIntlOp(op),
                 );
             }
             opcode::kStringToCaseIntl => {
@@ -111586,7 +111542,7 @@ impl GraphVisitor_3294 {
                 new_index = UniformReducerAdapter_1313::ReduceInputGraphStringToCaseIntl(
                     &raw mut (*Self::Asm(this)).base_GraphVisitor_3294.base.base.base.base.base.base,
                     index,
-                    Operation::Cast_StringToCaseIntlOp_const(op),
+                    Operation::Cast_StringToCaseIntlOp(op),
                 );
             }
             opcode::kToNumberOrNumeric => {
@@ -111596,7 +111552,7 @@ impl GraphVisitor_3294 {
                 new_index = UniformReducerAdapter_1313::ReduceInputGraphToNumberOrNumeric(
                     &raw mut (*Self::Asm(this)).base_GraphVisitor_3294.base.base.base.base.base.base,
                     index,
-                    Operation::Cast_ToNumberOrNumericOp_const(op),
+                    Operation::Cast_ToNumberOrNumericOp(op),
                 );
             }
             opcode::kLoadDictionaryField => {
@@ -111606,7 +111562,7 @@ impl GraphVisitor_3294 {
                 new_index = UniformReducerAdapter_1313::ReduceInputGraphLoadDictionaryField(
                     &raw mut (*Self::Asm(this)).base_GraphVisitor_3294.base.base.base.base.base.base,
                     index,
-                    Operation::Cast_LoadDictionaryFieldOp_const(op),
+                    Operation::Cast_LoadDictionaryFieldOp(op),
                 );
             }
             opcode::kAllocate => {
@@ -111661,8 +111617,6 @@ impl GraphVisitor_d639 {
         let current_block = Assembler_GraphVisitor_LoopPeelingReducer::current_block(Self::Asm(this));
         Assembler_GraphVisitor_LoopPeelingReducer::SetCurrentOrigin(Self::Asm(this), index);
         Block::SetOrigin(current_block, input_block);
-        let first_output_index =
-            Graph::next_operation_index(Assembler_GraphVisitor_LoopPeelingReducer::output_graph(Self::Asm(this)));
         let op: *const Operation =
             Graph::Get_const(Assembler_GraphVisitor_LoopPeelingReducer::input_graph(Self::Asm(this)), index);
         if ShouldSkipOperation(op) {
@@ -113459,7 +113413,7 @@ impl GraphVisitor_d639 {
                 new_index = UniformReducerAdapter_1add::ReduceInputGraphGenericBinop(
                     &raw mut (*Self::Asm(this)).base_GraphVisitor_d639.base.base.base.base.base.base,
                     index,
-                    Operation::Cast_GenericBinopOp_const(op),
+                    Operation::Cast_GenericBinopOp(op),
                 );
             }
             opcode::kGenericUnop => {
@@ -113469,7 +113423,7 @@ impl GraphVisitor_d639 {
                 new_index = UniformReducerAdapter_1add::ReduceInputGraphGenericUnop(
                     &raw mut (*Self::Asm(this)).base_GraphVisitor_d639.base.base.base.base.base.base,
                     index,
-                    Operation::Cast_GenericUnopOp_const(op),
+                    Operation::Cast_GenericUnopOp(op),
                 );
             }
             opcode::kStringLocaleCompareIntl => {
@@ -113479,7 +113433,7 @@ impl GraphVisitor_d639 {
                 new_index = UniformReducerAdapter_1add::ReduceInputGraphStringLocaleCompareIntl(
                     &raw mut (*Self::Asm(this)).base_GraphVisitor_d639.base.base.base.base.base.base,
                     index,
-                    Operation::Cast_StringLocaleCompareIntlOp_const(op),
+                    Operation::Cast_StringLocaleCompareIntlOp(op),
                 );
             }
             opcode::kStringToCaseIntl => {
@@ -113489,7 +113443,7 @@ impl GraphVisitor_d639 {
                 new_index = UniformReducerAdapter_1add::ReduceInputGraphStringToCaseIntl(
                     &raw mut (*Self::Asm(this)).base_GraphVisitor_d639.base.base.base.base.base.base,
                     index,
-                    Operation::Cast_StringToCaseIntlOp_const(op),
+                    Operation::Cast_StringToCaseIntlOp(op),
                 );
             }
             opcode::kToNumberOrNumeric => {
@@ -113499,7 +113453,7 @@ impl GraphVisitor_d639 {
                 new_index = UniformReducerAdapter_1add::ReduceInputGraphToNumberOrNumeric(
                     &raw mut (*Self::Asm(this)).base_GraphVisitor_d639.base.base.base.base.base.base,
                     index,
-                    Operation::Cast_ToNumberOrNumericOp_const(op),
+                    Operation::Cast_ToNumberOrNumericOp(op),
                 );
             }
             opcode::kLoadDictionaryField => {
@@ -113509,7 +113463,7 @@ impl GraphVisitor_d639 {
                 new_index = UniformReducerAdapter_1add::ReduceInputGraphLoadDictionaryField(
                     &raw mut (*Self::Asm(this)).base_GraphVisitor_d639.base.base.base.base.base.base,
                     index,
-                    Operation::Cast_LoadDictionaryFieldOp_const(op),
+                    Operation::Cast_LoadDictionaryFieldOp(op),
                 );
             }
             opcode::kAllocate => {
@@ -113565,8 +113519,6 @@ impl GraphVisitor_24f2 {
         let current_block = Assembler_GraphVisitor_04bb::current_block(Self::Asm(this));
         Assembler_GraphVisitor_04bb::SetCurrentOrigin(Self::Asm(this), index);
         Block::SetOrigin(current_block, input_block);
-        let first_output_index =
-            Graph::next_operation_index(Assembler_GraphVisitor_04bb::output_graph(Self::Asm(this)));
         let op: *const Operation = Graph::Get_const(Assembler_GraphVisitor_04bb::input_graph(Self::Asm(this)), index);
         if ShouldSkipOperation(op) {
             return OpIndex::Invalid();
@@ -115360,7 +115312,7 @@ impl GraphVisitor_24f2 {
                 new_index = UniformReducerAdapter_97a1::ReduceInputGraphGenericBinop(
                     &raw mut (*Self::Asm(this)).base_GraphVisitor_24f2.base.base.base.base.base.base,
                     index,
-                    Operation::Cast_GenericBinopOp_const(op),
+                    Operation::Cast_GenericBinopOp(op),
                 );
             }
             opcode::kGenericUnop => {
@@ -115370,7 +115322,7 @@ impl GraphVisitor_24f2 {
                 new_index = UniformReducerAdapter_97a1::ReduceInputGraphGenericUnop(
                     &raw mut (*Self::Asm(this)).base_GraphVisitor_24f2.base.base.base.base.base.base,
                     index,
-                    Operation::Cast_GenericUnopOp_const(op),
+                    Operation::Cast_GenericUnopOp(op),
                 );
             }
             opcode::kStringLocaleCompareIntl => {
@@ -115380,7 +115332,7 @@ impl GraphVisitor_24f2 {
                 new_index = UniformReducerAdapter_97a1::ReduceInputGraphStringLocaleCompareIntl(
                     &raw mut (*Self::Asm(this)).base_GraphVisitor_24f2.base.base.base.base.base.base,
                     index,
-                    Operation::Cast_StringLocaleCompareIntlOp_const(op),
+                    Operation::Cast_StringLocaleCompareIntlOp(op),
                 );
             }
             opcode::kStringToCaseIntl => {
@@ -115390,7 +115342,7 @@ impl GraphVisitor_24f2 {
                 new_index = UniformReducerAdapter_97a1::ReduceInputGraphStringToCaseIntl(
                     &raw mut (*Self::Asm(this)).base_GraphVisitor_24f2.base.base.base.base.base.base,
                     index,
-                    Operation::Cast_StringToCaseIntlOp_const(op),
+                    Operation::Cast_StringToCaseIntlOp(op),
                 );
             }
             opcode::kToNumberOrNumeric => {
@@ -115400,7 +115352,7 @@ impl GraphVisitor_24f2 {
                 new_index = UniformReducerAdapter_97a1::ReduceInputGraphToNumberOrNumeric(
                     &raw mut (*Self::Asm(this)).base_GraphVisitor_24f2.base.base.base.base.base.base,
                     index,
-                    Operation::Cast_ToNumberOrNumericOp_const(op),
+                    Operation::Cast_ToNumberOrNumericOp(op),
                 );
             }
             opcode::kLoadDictionaryField => {
@@ -115410,7 +115362,7 @@ impl GraphVisitor_24f2 {
                 new_index = UniformReducerAdapter_97a1::ReduceInputGraphLoadDictionaryField(
                     &raw mut (*Self::Asm(this)).base_GraphVisitor_24f2.base.base.base.base.base.base,
                     index,
-                    Operation::Cast_LoadDictionaryFieldOp_const(op),
+                    Operation::Cast_LoadDictionaryFieldOp(op),
                 );
             }
             opcode::kAllocate => {
@@ -115465,8 +115417,6 @@ impl GraphVisitor_161e {
         let current_block = Assembler_GraphVisitor_01e4::current_block(Self::Asm(this));
         Assembler_GraphVisitor_01e4::SetCurrentOrigin(Self::Asm(this), index);
         Block::SetOrigin(current_block, input_block);
-        let first_output_index =
-            Graph::next_operation_index(Assembler_GraphVisitor_01e4::output_graph(Self::Asm(this)));
         let op: *const Operation = Graph::Get_const(Assembler_GraphVisitor_01e4::input_graph(Self::Asm(this)), index);
         if ShouldSkipOperation(op) {
             return OpIndex::Invalid();
@@ -117260,7 +117210,7 @@ impl GraphVisitor_161e {
                 new_index = UniformReducerAdapter_8c77::ReduceInputGraphGenericBinop(
                     &raw mut (*Self::Asm(this)).base_GraphVisitor_161e.base.base.base.base.base.base,
                     index,
-                    Operation::Cast_GenericBinopOp_const(op),
+                    Operation::Cast_GenericBinopOp(op),
                 );
             }
             opcode::kGenericUnop => {
@@ -117270,7 +117220,7 @@ impl GraphVisitor_161e {
                 new_index = UniformReducerAdapter_8c77::ReduceInputGraphGenericUnop(
                     &raw mut (*Self::Asm(this)).base_GraphVisitor_161e.base.base.base.base.base.base,
                     index,
-                    Operation::Cast_GenericUnopOp_const(op),
+                    Operation::Cast_GenericUnopOp(op),
                 );
             }
             opcode::kStringLocaleCompareIntl => {
@@ -117280,7 +117230,7 @@ impl GraphVisitor_161e {
                 new_index = UniformReducerAdapter_8c77::ReduceInputGraphStringLocaleCompareIntl(
                     &raw mut (*Self::Asm(this)).base_GraphVisitor_161e.base.base.base.base.base.base,
                     index,
-                    Operation::Cast_StringLocaleCompareIntlOp_const(op),
+                    Operation::Cast_StringLocaleCompareIntlOp(op),
                 );
             }
             opcode::kStringToCaseIntl => {
@@ -117290,7 +117240,7 @@ impl GraphVisitor_161e {
                 new_index = UniformReducerAdapter_8c77::ReduceInputGraphStringToCaseIntl(
                     &raw mut (*Self::Asm(this)).base_GraphVisitor_161e.base.base.base.base.base.base,
                     index,
-                    Operation::Cast_StringToCaseIntlOp_const(op),
+                    Operation::Cast_StringToCaseIntlOp(op),
                 );
             }
             opcode::kToNumberOrNumeric => {
@@ -117300,7 +117250,7 @@ impl GraphVisitor_161e {
                 new_index = UniformReducerAdapter_8c77::ReduceInputGraphToNumberOrNumeric(
                     &raw mut (*Self::Asm(this)).base_GraphVisitor_161e.base.base.base.base.base.base,
                     index,
-                    Operation::Cast_ToNumberOrNumericOp_const(op),
+                    Operation::Cast_ToNumberOrNumericOp(op),
                 );
             }
             opcode::kLoadDictionaryField => {
@@ -117310,7 +117260,7 @@ impl GraphVisitor_161e {
                 new_index = UniformReducerAdapter_8c77::ReduceInputGraphLoadDictionaryField(
                     &raw mut (*Self::Asm(this)).base_GraphVisitor_161e.base.base.base.base.base.base,
                     index,
-                    Operation::Cast_LoadDictionaryFieldOp_const(op),
+                    Operation::Cast_LoadDictionaryFieldOp(op),
                 );
             }
             opcode::kAllocate => {
@@ -117365,8 +117315,6 @@ impl GraphVisitor_f4f1 {
         let current_block = Assembler_GraphVisitor_4f84::current_block(Self::Asm(this));
         Assembler_GraphVisitor_4f84::SetCurrentOrigin(Self::Asm(this), index);
         Block::SetOrigin(current_block, input_block);
-        let first_output_index =
-            Graph::next_operation_index(Assembler_GraphVisitor_4f84::output_graph(Self::Asm(this)));
         let op: *const Operation = Graph::Get_const(Assembler_GraphVisitor_4f84::input_graph(Self::Asm(this)), index);
         if ShouldSkipOperation(op) {
             return OpIndex::Invalid();
@@ -119160,7 +119108,7 @@ impl GraphVisitor_f4f1 {
                 new_index = UniformReducerAdapter_1d3d::ReduceInputGraphGenericBinop(
                     &raw mut (*Self::Asm(this)).base_GraphVisitor_f4f1.base.base.base.base.base.base,
                     index,
-                    Operation::Cast_GenericBinopOp_const(op),
+                    Operation::Cast_GenericBinopOp(op),
                 );
             }
             opcode::kGenericUnop => {
@@ -119170,7 +119118,7 @@ impl GraphVisitor_f4f1 {
                 new_index = UniformReducerAdapter_1d3d::ReduceInputGraphGenericUnop(
                     &raw mut (*Self::Asm(this)).base_GraphVisitor_f4f1.base.base.base.base.base.base,
                     index,
-                    Operation::Cast_GenericUnopOp_const(op),
+                    Operation::Cast_GenericUnopOp(op),
                 );
             }
             opcode::kStringLocaleCompareIntl => {
@@ -119180,7 +119128,7 @@ impl GraphVisitor_f4f1 {
                 new_index = UniformReducerAdapter_1d3d::ReduceInputGraphStringLocaleCompareIntl(
                     &raw mut (*Self::Asm(this)).base_GraphVisitor_f4f1.base.base.base.base.base.base,
                     index,
-                    Operation::Cast_StringLocaleCompareIntlOp_const(op),
+                    Operation::Cast_StringLocaleCompareIntlOp(op),
                 );
             }
             opcode::kStringToCaseIntl => {
@@ -119190,7 +119138,7 @@ impl GraphVisitor_f4f1 {
                 new_index = UniformReducerAdapter_1d3d::ReduceInputGraphStringToCaseIntl(
                     &raw mut (*Self::Asm(this)).base_GraphVisitor_f4f1.base.base.base.base.base.base,
                     index,
-                    Operation::Cast_StringToCaseIntlOp_const(op),
+                    Operation::Cast_StringToCaseIntlOp(op),
                 );
             }
             opcode::kToNumberOrNumeric => {
@@ -119200,7 +119148,7 @@ impl GraphVisitor_f4f1 {
                 new_index = UniformReducerAdapter_1d3d::ReduceInputGraphToNumberOrNumeric(
                     &raw mut (*Self::Asm(this)).base_GraphVisitor_f4f1.base.base.base.base.base.base,
                     index,
-                    Operation::Cast_ToNumberOrNumericOp_const(op),
+                    Operation::Cast_ToNumberOrNumericOp(op),
                 );
             }
             opcode::kLoadDictionaryField => {
@@ -119210,7 +119158,7 @@ impl GraphVisitor_f4f1 {
                 new_index = UniformReducerAdapter_1d3d::ReduceInputGraphLoadDictionaryField(
                     &raw mut (*Self::Asm(this)).base_GraphVisitor_f4f1.base.base.base.base.base.base,
                     index,
-                    Operation::Cast_LoadDictionaryFieldOp_const(op),
+                    Operation::Cast_LoadDictionaryFieldOp(op),
                 );
             }
             opcode::kAllocate => {
@@ -119265,8 +119213,6 @@ impl GraphVisitor_eef9 {
         let current_block = Assembler_GraphVisitor_79d5::current_block(Self::Asm(this));
         Assembler_GraphVisitor_79d5::SetCurrentOrigin(Self::Asm(this), index);
         Block::SetOrigin(current_block, input_block);
-        let first_output_index =
-            Graph::next_operation_index(Assembler_GraphVisitor_79d5::output_graph(Self::Asm(this)));
         let op: *const Operation = Graph::Get_const(Assembler_GraphVisitor_79d5::input_graph(Self::Asm(this)), index);
         if ShouldSkipOperation(op) {
             return OpIndex::Invalid();
@@ -121060,7 +121006,7 @@ impl GraphVisitor_eef9 {
                 new_index = UniformReducerAdapter_81df::ReduceInputGraphGenericBinop(
                     &raw mut (*Self::Asm(this)).base_GraphVisitor_eef9.base.base.base.base.base.base,
                     index,
-                    Operation::Cast_GenericBinopOp_const(op),
+                    Operation::Cast_GenericBinopOp(op),
                 );
             }
             opcode::kGenericUnop => {
@@ -121070,7 +121016,7 @@ impl GraphVisitor_eef9 {
                 new_index = UniformReducerAdapter_81df::ReduceInputGraphGenericUnop(
                     &raw mut (*Self::Asm(this)).base_GraphVisitor_eef9.base.base.base.base.base.base,
                     index,
-                    Operation::Cast_GenericUnopOp_const(op),
+                    Operation::Cast_GenericUnopOp(op),
                 );
             }
             opcode::kStringLocaleCompareIntl => {
@@ -121080,7 +121026,7 @@ impl GraphVisitor_eef9 {
                 new_index = UniformReducerAdapter_81df::ReduceInputGraphStringLocaleCompareIntl(
                     &raw mut (*Self::Asm(this)).base_GraphVisitor_eef9.base.base.base.base.base.base,
                     index,
-                    Operation::Cast_StringLocaleCompareIntlOp_const(op),
+                    Operation::Cast_StringLocaleCompareIntlOp(op),
                 );
             }
             opcode::kStringToCaseIntl => {
@@ -121090,7 +121036,7 @@ impl GraphVisitor_eef9 {
                 new_index = UniformReducerAdapter_81df::ReduceInputGraphStringToCaseIntl(
                     &raw mut (*Self::Asm(this)).base_GraphVisitor_eef9.base.base.base.base.base.base,
                     index,
-                    Operation::Cast_StringToCaseIntlOp_const(op),
+                    Operation::Cast_StringToCaseIntlOp(op),
                 );
             }
             opcode::kToNumberOrNumeric => {
@@ -121100,7 +121046,7 @@ impl GraphVisitor_eef9 {
                 new_index = UniformReducerAdapter_81df::ReduceInputGraphToNumberOrNumeric(
                     &raw mut (*Self::Asm(this)).base_GraphVisitor_eef9.base.base.base.base.base.base,
                     index,
-                    Operation::Cast_ToNumberOrNumericOp_const(op),
+                    Operation::Cast_ToNumberOrNumericOp(op),
                 );
             }
             opcode::kLoadDictionaryField => {
@@ -121110,7 +121056,7 @@ impl GraphVisitor_eef9 {
                 new_index = UniformReducerAdapter_81df::ReduceInputGraphLoadDictionaryField(
                     &raw mut (*Self::Asm(this)).base_GraphVisitor_eef9.base.base.base.base.base.base,
                     index,
-                    Operation::Cast_LoadDictionaryFieldOp_const(op),
+                    Operation::Cast_LoadDictionaryFieldOp(op),
                 );
             }
             opcode::kAllocate => {
@@ -121165,8 +121111,6 @@ impl GraphVisitor_4c4c {
         let current_block = Assembler_GraphVisitor_d259::current_block(Self::Asm(this));
         Assembler_GraphVisitor_d259::SetCurrentOrigin(Self::Asm(this), index);
         Block::SetOrigin(current_block, input_block);
-        let first_output_index =
-            Graph::next_operation_index(Assembler_GraphVisitor_d259::output_graph(Self::Asm(this)));
         let op: *const Operation = Graph::Get_const(Assembler_GraphVisitor_d259::input_graph(Self::Asm(this)), index);
         if ShouldSkipOperation(op) {
             return OpIndex::Invalid();
@@ -122960,7 +122904,7 @@ impl GraphVisitor_4c4c {
                 new_index = UniformReducerAdapter_09ef::ReduceInputGraphGenericBinop(
                     &raw mut (*Self::Asm(this)).base_GraphVisitor_4c4c.base.base.base.base.base.base,
                     index,
-                    Operation::Cast_GenericBinopOp_const(op),
+                    Operation::Cast_GenericBinopOp(op),
                 );
             }
             opcode::kGenericUnop => {
@@ -122970,7 +122914,7 @@ impl GraphVisitor_4c4c {
                 new_index = UniformReducerAdapter_09ef::ReduceInputGraphGenericUnop(
                     &raw mut (*Self::Asm(this)).base_GraphVisitor_4c4c.base.base.base.base.base.base,
                     index,
-                    Operation::Cast_GenericUnopOp_const(op),
+                    Operation::Cast_GenericUnopOp(op),
                 );
             }
             opcode::kStringLocaleCompareIntl => {
@@ -122980,7 +122924,7 @@ impl GraphVisitor_4c4c {
                 new_index = UniformReducerAdapter_09ef::ReduceInputGraphStringLocaleCompareIntl(
                     &raw mut (*Self::Asm(this)).base_GraphVisitor_4c4c.base.base.base.base.base.base,
                     index,
-                    Operation::Cast_StringLocaleCompareIntlOp_const(op),
+                    Operation::Cast_StringLocaleCompareIntlOp(op),
                 );
             }
             opcode::kStringToCaseIntl => {
@@ -122990,7 +122934,7 @@ impl GraphVisitor_4c4c {
                 new_index = UniformReducerAdapter_09ef::ReduceInputGraphStringToCaseIntl(
                     &raw mut (*Self::Asm(this)).base_GraphVisitor_4c4c.base.base.base.base.base.base,
                     index,
-                    Operation::Cast_StringToCaseIntlOp_const(op),
+                    Operation::Cast_StringToCaseIntlOp(op),
                 );
             }
             opcode::kToNumberOrNumeric => {
@@ -123000,7 +122944,7 @@ impl GraphVisitor_4c4c {
                 new_index = UniformReducerAdapter_09ef::ReduceInputGraphToNumberOrNumeric(
                     &raw mut (*Self::Asm(this)).base_GraphVisitor_4c4c.base.base.base.base.base.base,
                     index,
-                    Operation::Cast_ToNumberOrNumericOp_const(op),
+                    Operation::Cast_ToNumberOrNumericOp(op),
                 );
             }
             opcode::kLoadDictionaryField => {
@@ -123010,7 +122954,7 @@ impl GraphVisitor_4c4c {
                 new_index = UniformReducerAdapter_09ef::ReduceInputGraphLoadDictionaryField(
                     &raw mut (*Self::Asm(this)).base_GraphVisitor_4c4c.base.base.base.base.base.base,
                     index,
-                    Operation::Cast_LoadDictionaryFieldOp_const(op),
+                    Operation::Cast_LoadDictionaryFieldOp(op),
                 );
             }
             opcode::kAllocate => {
@@ -126124,68 +126068,49 @@ impl GraphVisitor_cea6 {
             Assembler_GraphVisitor_d67f::input_graph(Self::Asm(this)),
             DidntThrowOp::throwing_operation(op),
         );
-        let mut result = OpIndex::new();
-        match (*throwing_operation).opcode {
-            opcode::kGenericBinop => {
-                result = UniformReducerAdapter_45ad::ReduceInputGraphGenericBinop(
-                    &raw mut (*Self::Asm(this)).base_GraphVisitor_cea6.base.base.base.base.base.base,
-                    DidntThrowOp::throwing_operation(op),
-                    Operation::Cast_GenericBinopOp_const(throwing_operation),
-                );
-            }
-            opcode::kGenericUnop => {
-                result = UniformReducerAdapter_45ad::ReduceInputGraphGenericUnop(
-                    &raw mut (*Self::Asm(this)).base_GraphVisitor_cea6.base.base.base.base.base.base,
-                    DidntThrowOp::throwing_operation(op),
-                    Operation::Cast_GenericUnopOp_const(throwing_operation),
-                );
-            }
-            opcode::kStringLocaleCompareIntl => {
-                result = UniformReducerAdapter_45ad::ReduceInputGraphStringLocaleCompareIntl(
-                    &raw mut (*Self::Asm(this)).base_GraphVisitor_cea6.base.base.base.base.base.base,
-                    DidntThrowOp::throwing_operation(op),
-                    Operation::Cast_StringLocaleCompareIntlOp_const(throwing_operation),
-                );
-            }
-            opcode::kStringToCaseIntl => {
-                result = UniformReducerAdapter_45ad::ReduceInputGraphStringToCaseIntl(
-                    &raw mut (*Self::Asm(this)).base_GraphVisitor_cea6.base.base.base.base.base.base,
-                    DidntThrowOp::throwing_operation(op),
-                    Operation::Cast_StringToCaseIntlOp_const(throwing_operation),
-                );
-            }
-            opcode::kToNumberOrNumeric => {
-                result = UniformReducerAdapter_45ad::ReduceInputGraphToNumberOrNumeric(
-                    &raw mut (*Self::Asm(this)).base_GraphVisitor_cea6.base.base.base.base.base.base,
-                    DidntThrowOp::throwing_operation(op),
-                    Operation::Cast_ToNumberOrNumericOp_const(throwing_operation),
-                );
-            }
-            opcode::kLoadDictionaryField => {
-                result = UniformReducerAdapter_45ad::ReduceInputGraphLoadDictionaryField(
-                    &raw mut (*Self::Asm(this)).base_GraphVisitor_cea6.base.base.base.base.base.base,
-                    DidntThrowOp::throwing_operation(op),
-                    Operation::Cast_LoadDictionaryFieldOp_const(throwing_operation),
-                );
-            }
-            opcode::kCall => {
-                result = UniformReducerAdapter_45ad::ReduceInputGraphCall(
-                    &raw mut (*Self::Asm(this)).base_GraphVisitor_cea6.base.base.base.base.base.base,
-                    DidntThrowOp::throwing_operation(op),
-                    Operation::Cast_CallOp_const(throwing_operation),
-                );
-            }
-            opcode::kFastApiCall => {
-                result = UniformReducerAdapter_45ad::ReduceInputGraphFastApiCall(
-                    &raw mut (*Self::Asm(this)).base_GraphVisitor_cea6.base.base.base.base.base.base,
-                    DidntThrowOp::throwing_operation(op),
-                    Operation::Cast_FastApiCallOp_const(throwing_operation),
-                );
-            }
-            _ => {
-                rt::fatal!(V8_Fatal, c"unreachable code");
-            }
-        }
+        let result: OpIndex = match (*throwing_operation).opcode {
+            opcode::kGenericBinop => UniformReducerAdapter_45ad::ReduceInputGraphGenericBinop(
+                &raw mut (*Self::Asm(this)).base_GraphVisitor_cea6.base.base.base.base.base.base,
+                DidntThrowOp::throwing_operation(op),
+                Operation::Cast_GenericBinopOp(throwing_operation),
+            ),
+            opcode::kGenericUnop => UniformReducerAdapter_45ad::ReduceInputGraphGenericUnop(
+                &raw mut (*Self::Asm(this)).base_GraphVisitor_cea6.base.base.base.base.base.base,
+                DidntThrowOp::throwing_operation(op),
+                Operation::Cast_GenericUnopOp(throwing_operation),
+            ),
+            opcode::kStringLocaleCompareIntl => UniformReducerAdapter_45ad::ReduceInputGraphStringLocaleCompareIntl(
+                &raw mut (*Self::Asm(this)).base_GraphVisitor_cea6.base.base.base.base.base.base,
+                DidntThrowOp::throwing_operation(op),
+                Operation::Cast_StringLocaleCompareIntlOp(throwing_operation),
+            ),
+            opcode::kStringToCaseIntl => UniformReducerAdapter_45ad::ReduceInputGraphStringToCaseIntl(
+                &raw mut (*Self::Asm(this)).base_GraphVisitor_cea6.base.base.base.base.base.base,
+                DidntThrowOp::throwing_operation(op),
+                Operation::Cast_StringToCaseIntlOp(throwing_operation),
+            ),
+            opcode::kToNumberOrNumeric => UniformReducerAdapter_45ad::ReduceInputGraphToNumberOrNumeric(
+                &raw mut (*Self::Asm(this)).base_GraphVisitor_cea6.base.base.base.base.base.base,
+                DidntThrowOp::throwing_operation(op),
+                Operation::Cast_ToNumberOrNumericOp(throwing_operation),
+            ),
+            opcode::kLoadDictionaryField => UniformReducerAdapter_45ad::ReduceInputGraphLoadDictionaryField(
+                &raw mut (*Self::Asm(this)).base_GraphVisitor_cea6.base.base.base.base.base.base,
+                DidntThrowOp::throwing_operation(op),
+                Operation::Cast_LoadDictionaryFieldOp(throwing_operation),
+            ),
+            opcode::kCall => UniformReducerAdapter_45ad::ReduceInputGraphCall(
+                &raw mut (*Self::Asm(this)).base_GraphVisitor_cea6.base.base.base.base.base.base,
+                DidntThrowOp::throwing_operation(op),
+                Operation::Cast_CallOp_const(throwing_operation),
+            ),
+            opcode::kFastApiCall => UniformReducerAdapter_45ad::ReduceInputGraphFastApiCall(
+                &raw mut (*Self::Asm(this)).base_GraphVisitor_cea6.base.base.base.base.base.base,
+                DidntThrowOp::throwing_operation(op),
+                Operation::Cast_FastApiCallOp_const(throwing_operation),
+            ),
+            _ => rt::fatal!(V8_Fatal, c"unreachable code"),
+        };
         result
     }
 }
@@ -126197,68 +126122,49 @@ impl GraphVisitor_e067 {
             Assembler_GraphVisitor_edd0::input_graph(Self::Asm(this)),
             DidntThrowOp::throwing_operation(op),
         );
-        let mut result = OpIndex::new();
-        match (*throwing_operation).opcode {
-            opcode::kGenericBinop => {
-                result = UniformReducerAdapter_cbd2::ReduceInputGraphGenericBinop(
-                    &raw mut (*Self::Asm(this)).base_GraphVisitor_e067.base.base.base.base.base.base.base,
-                    DidntThrowOp::throwing_operation(op),
-                    Operation::Cast_GenericBinopOp_const(throwing_operation),
-                );
-            }
-            opcode::kGenericUnop => {
-                result = UniformReducerAdapter_cbd2::ReduceInputGraphGenericUnop(
-                    &raw mut (*Self::Asm(this)).base_GraphVisitor_e067.base.base.base.base.base.base.base,
-                    DidntThrowOp::throwing_operation(op),
-                    Operation::Cast_GenericUnopOp_const(throwing_operation),
-                );
-            }
-            opcode::kStringLocaleCompareIntl => {
-                result = UniformReducerAdapter_cbd2::ReduceInputGraphStringLocaleCompareIntl(
-                    &raw mut (*Self::Asm(this)).base_GraphVisitor_e067.base.base.base.base.base.base.base,
-                    DidntThrowOp::throwing_operation(op),
-                    Operation::Cast_StringLocaleCompareIntlOp_const(throwing_operation),
-                );
-            }
-            opcode::kStringToCaseIntl => {
-                result = UniformReducerAdapter_cbd2::ReduceInputGraphStringToCaseIntl(
-                    &raw mut (*Self::Asm(this)).base_GraphVisitor_e067.base.base.base.base.base.base.base,
-                    DidntThrowOp::throwing_operation(op),
-                    Operation::Cast_StringToCaseIntlOp_const(throwing_operation),
-                );
-            }
-            opcode::kToNumberOrNumeric => {
-                result = UniformReducerAdapter_cbd2::ReduceInputGraphToNumberOrNumeric(
-                    &raw mut (*Self::Asm(this)).base_GraphVisitor_e067.base.base.base.base.base.base.base,
-                    DidntThrowOp::throwing_operation(op),
-                    Operation::Cast_ToNumberOrNumericOp_const(throwing_operation),
-                );
-            }
-            opcode::kLoadDictionaryField => {
-                result = UniformReducerAdapter_cbd2::ReduceInputGraphLoadDictionaryField(
-                    &raw mut (*Self::Asm(this)).base_GraphVisitor_e067.base.base.base.base.base.base.base,
-                    DidntThrowOp::throwing_operation(op),
-                    Operation::Cast_LoadDictionaryFieldOp_const(throwing_operation),
-                );
-            }
-            opcode::kCall => {
-                result = UniformReducerAdapter_cbd2::ReduceInputGraphCall(
-                    &raw mut (*Self::Asm(this)).base_GraphVisitor_e067.base.base.base.base.base.base.base,
-                    DidntThrowOp::throwing_operation(op),
-                    Operation::Cast_CallOp_const(throwing_operation),
-                );
-            }
-            opcode::kFastApiCall => {
-                result = UniformReducerAdapter_cbd2::ReduceInputGraphFastApiCall(
-                    &raw mut (*Self::Asm(this)).base_GraphVisitor_e067.base.base.base.base.base.base.base,
-                    DidntThrowOp::throwing_operation(op),
-                    Operation::Cast_FastApiCallOp_const(throwing_operation),
-                );
-            }
-            _ => {
-                rt::fatal!(V8_Fatal, c"unreachable code");
-            }
-        }
+        let result: OpIndex = match (*throwing_operation).opcode {
+            opcode::kGenericBinop => UniformReducerAdapter_cbd2::ReduceInputGraphGenericBinop(
+                &raw mut (*Self::Asm(this)).base_GraphVisitor_e067.base.base.base.base.base.base.base,
+                DidntThrowOp::throwing_operation(op),
+                Operation::Cast_GenericBinopOp(throwing_operation),
+            ),
+            opcode::kGenericUnop => UniformReducerAdapter_cbd2::ReduceInputGraphGenericUnop(
+                &raw mut (*Self::Asm(this)).base_GraphVisitor_e067.base.base.base.base.base.base.base,
+                DidntThrowOp::throwing_operation(op),
+                Operation::Cast_GenericUnopOp(throwing_operation),
+            ),
+            opcode::kStringLocaleCompareIntl => UniformReducerAdapter_cbd2::ReduceInputGraphStringLocaleCompareIntl(
+                &raw mut (*Self::Asm(this)).base_GraphVisitor_e067.base.base.base.base.base.base.base,
+                DidntThrowOp::throwing_operation(op),
+                Operation::Cast_StringLocaleCompareIntlOp(throwing_operation),
+            ),
+            opcode::kStringToCaseIntl => UniformReducerAdapter_cbd2::ReduceInputGraphStringToCaseIntl(
+                &raw mut (*Self::Asm(this)).base_GraphVisitor_e067.base.base.base.base.base.base.base,
+                DidntThrowOp::throwing_operation(op),
+                Operation::Cast_StringToCaseIntlOp(throwing_operation),
+            ),
+            opcode::kToNumberOrNumeric => UniformReducerAdapter_cbd2::ReduceInputGraphToNumberOrNumeric(
+                &raw mut (*Self::Asm(this)).base_GraphVisitor_e067.base.base.base.base.base.base.base,
+                DidntThrowOp::throwing_operation(op),
+                Operation::Cast_ToNumberOrNumericOp(throwing_operation),
+            ),
+            opcode::kLoadDictionaryField => UniformReducerAdapter_cbd2::ReduceInputGraphLoadDictionaryField(
+                &raw mut (*Self::Asm(this)).base_GraphVisitor_e067.base.base.base.base.base.base.base,
+                DidntThrowOp::throwing_operation(op),
+                Operation::Cast_LoadDictionaryFieldOp(throwing_operation),
+            ),
+            opcode::kCall => UniformReducerAdapter_cbd2::ReduceInputGraphCall(
+                &raw mut (*Self::Asm(this)).base_GraphVisitor_e067.base.base.base.base.base.base.base,
+                DidntThrowOp::throwing_operation(op),
+                Operation::Cast_CallOp_const(throwing_operation),
+            ),
+            opcode::kFastApiCall => UniformReducerAdapter_cbd2::ReduceInputGraphFastApiCall(
+                &raw mut (*Self::Asm(this)).base_GraphVisitor_e067.base.base.base.base.base.base.base,
+                DidntThrowOp::throwing_operation(op),
+                Operation::Cast_FastApiCallOp_const(throwing_operation),
+            ),
+            _ => rt::fatal!(V8_Fatal, c"unreachable code"),
+        };
         result
     }
 }
@@ -126270,68 +126176,49 @@ impl GraphVisitor_a699 {
             Assembler_GraphVisitor_1320::input_graph(Self::Asm(this)),
             DidntThrowOp::throwing_operation(op),
         );
-        let mut result = OpIndex::new();
-        match (*throwing_operation).opcode {
-            opcode::kGenericBinop => {
-                result = UniformReducerAdapter_ca78::ReduceInputGraphGenericBinop(
-                    &raw mut (*Self::Asm(this)).base_GraphVisitor_a699.base.base.base.base.base,
-                    DidntThrowOp::throwing_operation(op),
-                    Operation::Cast_GenericBinopOp_const(throwing_operation),
-                );
-            }
-            opcode::kGenericUnop => {
-                result = UniformReducerAdapter_ca78::ReduceInputGraphGenericUnop(
-                    &raw mut (*Self::Asm(this)).base_GraphVisitor_a699.base.base.base.base.base,
-                    DidntThrowOp::throwing_operation(op),
-                    Operation::Cast_GenericUnopOp_const(throwing_operation),
-                );
-            }
-            opcode::kStringLocaleCompareIntl => {
-                result = UniformReducerAdapter_ca78::ReduceInputGraphStringLocaleCompareIntl(
-                    &raw mut (*Self::Asm(this)).base_GraphVisitor_a699.base.base.base.base.base,
-                    DidntThrowOp::throwing_operation(op),
-                    Operation::Cast_StringLocaleCompareIntlOp_const(throwing_operation),
-                );
-            }
-            opcode::kStringToCaseIntl => {
-                result = UniformReducerAdapter_ca78::ReduceInputGraphStringToCaseIntl(
-                    &raw mut (*Self::Asm(this)).base_GraphVisitor_a699.base.base.base.base.base,
-                    DidntThrowOp::throwing_operation(op),
-                    Operation::Cast_StringToCaseIntlOp_const(throwing_operation),
-                );
-            }
-            opcode::kToNumberOrNumeric => {
-                result = UniformReducerAdapter_ca78::ReduceInputGraphToNumberOrNumeric(
-                    &raw mut (*Self::Asm(this)).base_GraphVisitor_a699.base.base.base.base.base,
-                    DidntThrowOp::throwing_operation(op),
-                    Operation::Cast_ToNumberOrNumericOp_const(throwing_operation),
-                );
-            }
-            opcode::kLoadDictionaryField => {
-                result = UniformReducerAdapter_ca78::ReduceInputGraphLoadDictionaryField(
-                    &raw mut (*Self::Asm(this)).base_GraphVisitor_a699.base.base.base.base.base,
-                    DidntThrowOp::throwing_operation(op),
-                    Operation::Cast_LoadDictionaryFieldOp_const(throwing_operation),
-                );
-            }
-            opcode::kCall => {
-                result = UniformReducerAdapter_ca78::ReduceInputGraphCall(
-                    &raw mut (*Self::Asm(this)).base_GraphVisitor_a699.base.base.base.base.base,
-                    DidntThrowOp::throwing_operation(op),
-                    Operation::Cast_CallOp_const(throwing_operation),
-                );
-            }
-            opcode::kFastApiCall => {
-                result = UniformReducerAdapter_ca78::ReduceInputGraphFastApiCall(
-                    &raw mut (*Self::Asm(this)).base_GraphVisitor_a699.base.base.base.base.base,
-                    DidntThrowOp::throwing_operation(op),
-                    Operation::Cast_FastApiCallOp_const(throwing_operation),
-                );
-            }
-            _ => {
-                rt::fatal!(V8_Fatal, c"unreachable code");
-            }
-        }
+        let result: OpIndex = match (*throwing_operation).opcode {
+            opcode::kGenericBinop => UniformReducerAdapter_ca78::ReduceInputGraphGenericBinop(
+                &raw mut (*Self::Asm(this)).base_GraphVisitor_a699.base.base.base.base.base,
+                DidntThrowOp::throwing_operation(op),
+                Operation::Cast_GenericBinopOp(throwing_operation),
+            ),
+            opcode::kGenericUnop => UniformReducerAdapter_ca78::ReduceInputGraphGenericUnop(
+                &raw mut (*Self::Asm(this)).base_GraphVisitor_a699.base.base.base.base.base,
+                DidntThrowOp::throwing_operation(op),
+                Operation::Cast_GenericUnopOp(throwing_operation),
+            ),
+            opcode::kStringLocaleCompareIntl => UniformReducerAdapter_ca78::ReduceInputGraphStringLocaleCompareIntl(
+                &raw mut (*Self::Asm(this)).base_GraphVisitor_a699.base.base.base.base.base,
+                DidntThrowOp::throwing_operation(op),
+                Operation::Cast_StringLocaleCompareIntlOp(throwing_operation),
+            ),
+            opcode::kStringToCaseIntl => UniformReducerAdapter_ca78::ReduceInputGraphStringToCaseIntl(
+                &raw mut (*Self::Asm(this)).base_GraphVisitor_a699.base.base.base.base.base,
+                DidntThrowOp::throwing_operation(op),
+                Operation::Cast_StringToCaseIntlOp(throwing_operation),
+            ),
+            opcode::kToNumberOrNumeric => UniformReducerAdapter_ca78::ReduceInputGraphToNumberOrNumeric(
+                &raw mut (*Self::Asm(this)).base_GraphVisitor_a699.base.base.base.base.base,
+                DidntThrowOp::throwing_operation(op),
+                Operation::Cast_ToNumberOrNumericOp(throwing_operation),
+            ),
+            opcode::kLoadDictionaryField => UniformReducerAdapter_ca78::ReduceInputGraphLoadDictionaryField(
+                &raw mut (*Self::Asm(this)).base_GraphVisitor_a699.base.base.base.base.base,
+                DidntThrowOp::throwing_operation(op),
+                Operation::Cast_LoadDictionaryFieldOp(throwing_operation),
+            ),
+            opcode::kCall => UniformReducerAdapter_ca78::ReduceInputGraphCall(
+                &raw mut (*Self::Asm(this)).base_GraphVisitor_a699.base.base.base.base.base,
+                DidntThrowOp::throwing_operation(op),
+                Operation::Cast_CallOp_const(throwing_operation),
+            ),
+            opcode::kFastApiCall => UniformReducerAdapter_ca78::ReduceInputGraphFastApiCall(
+                &raw mut (*Self::Asm(this)).base_GraphVisitor_a699.base.base.base.base.base,
+                DidntThrowOp::throwing_operation(op),
+                Operation::Cast_FastApiCallOp_const(throwing_operation),
+            ),
+            _ => rt::fatal!(V8_Fatal, c"unreachable code"),
+        };
         result
     }
 }
@@ -126343,68 +126230,49 @@ impl GraphVisitor_2609 {
             Assembler_GraphVisitor_7f3a::input_graph(Self::Asm(this)),
             DidntThrowOp::throwing_operation(op),
         );
-        let mut result = OpIndex::new();
-        match (*throwing_operation).opcode {
-            opcode::kGenericBinop => {
-                result = UniformReducerAdapter_ef05::ReduceInputGraphGenericBinop(
-                    &raw mut (*Self::Asm(this)).base_GraphVisitor_2609.base.base.base.base.base.base,
-                    DidntThrowOp::throwing_operation(op),
-                    Operation::Cast_GenericBinopOp_const(throwing_operation),
-                );
-            }
-            opcode::kGenericUnop => {
-                result = UniformReducerAdapter_ef05::ReduceInputGraphGenericUnop(
-                    &raw mut (*Self::Asm(this)).base_GraphVisitor_2609.base.base.base.base.base.base,
-                    DidntThrowOp::throwing_operation(op),
-                    Operation::Cast_GenericUnopOp_const(throwing_operation),
-                );
-            }
-            opcode::kStringLocaleCompareIntl => {
-                result = UniformReducerAdapter_ef05::ReduceInputGraphStringLocaleCompareIntl(
-                    &raw mut (*Self::Asm(this)).base_GraphVisitor_2609.base.base.base.base.base.base,
-                    DidntThrowOp::throwing_operation(op),
-                    Operation::Cast_StringLocaleCompareIntlOp_const(throwing_operation),
-                );
-            }
-            opcode::kStringToCaseIntl => {
-                result = UniformReducerAdapter_ef05::ReduceInputGraphStringToCaseIntl(
-                    &raw mut (*Self::Asm(this)).base_GraphVisitor_2609.base.base.base.base.base.base,
-                    DidntThrowOp::throwing_operation(op),
-                    Operation::Cast_StringToCaseIntlOp_const(throwing_operation),
-                );
-            }
-            opcode::kToNumberOrNumeric => {
-                result = UniformReducerAdapter_ef05::ReduceInputGraphToNumberOrNumeric(
-                    &raw mut (*Self::Asm(this)).base_GraphVisitor_2609.base.base.base.base.base.base,
-                    DidntThrowOp::throwing_operation(op),
-                    Operation::Cast_ToNumberOrNumericOp_const(throwing_operation),
-                );
-            }
-            opcode::kLoadDictionaryField => {
-                result = UniformReducerAdapter_ef05::ReduceInputGraphLoadDictionaryField(
-                    &raw mut (*Self::Asm(this)).base_GraphVisitor_2609.base.base.base.base.base.base,
-                    DidntThrowOp::throwing_operation(op),
-                    Operation::Cast_LoadDictionaryFieldOp_const(throwing_operation),
-                );
-            }
-            opcode::kCall => {
-                result = UniformReducerAdapter_ef05::ReduceInputGraphCall(
-                    &raw mut (*Self::Asm(this)).base_GraphVisitor_2609.base.base.base.base.base.base,
-                    DidntThrowOp::throwing_operation(op),
-                    Operation::Cast_CallOp_const(throwing_operation),
-                );
-            }
-            opcode::kFastApiCall => {
-                result = UniformReducerAdapter_ef05::ReduceInputGraphFastApiCall(
-                    &raw mut (*Self::Asm(this)).base_GraphVisitor_2609.base.base.base.base.base.base,
-                    DidntThrowOp::throwing_operation(op),
-                    Operation::Cast_FastApiCallOp_const(throwing_operation),
-                );
-            }
-            _ => {
-                rt::fatal!(V8_Fatal, c"unreachable code");
-            }
-        }
+        let result: OpIndex = match (*throwing_operation).opcode {
+            opcode::kGenericBinop => UniformReducerAdapter_ef05::ReduceInputGraphGenericBinop(
+                &raw mut (*Self::Asm(this)).base_GraphVisitor_2609.base.base.base.base.base.base,
+                DidntThrowOp::throwing_operation(op),
+                Operation::Cast_GenericBinopOp(throwing_operation),
+            ),
+            opcode::kGenericUnop => UniformReducerAdapter_ef05::ReduceInputGraphGenericUnop(
+                &raw mut (*Self::Asm(this)).base_GraphVisitor_2609.base.base.base.base.base.base,
+                DidntThrowOp::throwing_operation(op),
+                Operation::Cast_GenericUnopOp(throwing_operation),
+            ),
+            opcode::kStringLocaleCompareIntl => UniformReducerAdapter_ef05::ReduceInputGraphStringLocaleCompareIntl(
+                &raw mut (*Self::Asm(this)).base_GraphVisitor_2609.base.base.base.base.base.base,
+                DidntThrowOp::throwing_operation(op),
+                Operation::Cast_StringLocaleCompareIntlOp(throwing_operation),
+            ),
+            opcode::kStringToCaseIntl => UniformReducerAdapter_ef05::ReduceInputGraphStringToCaseIntl(
+                &raw mut (*Self::Asm(this)).base_GraphVisitor_2609.base.base.base.base.base.base,
+                DidntThrowOp::throwing_operation(op),
+                Operation::Cast_StringToCaseIntlOp(throwing_operation),
+            ),
+            opcode::kToNumberOrNumeric => UniformReducerAdapter_ef05::ReduceInputGraphToNumberOrNumeric(
+                &raw mut (*Self::Asm(this)).base_GraphVisitor_2609.base.base.base.base.base.base,
+                DidntThrowOp::throwing_operation(op),
+                Operation::Cast_ToNumberOrNumericOp(throwing_operation),
+            ),
+            opcode::kLoadDictionaryField => UniformReducerAdapter_ef05::ReduceInputGraphLoadDictionaryField(
+                &raw mut (*Self::Asm(this)).base_GraphVisitor_2609.base.base.base.base.base.base,
+                DidntThrowOp::throwing_operation(op),
+                Operation::Cast_LoadDictionaryFieldOp(throwing_operation),
+            ),
+            opcode::kCall => UniformReducerAdapter_ef05::ReduceInputGraphCall(
+                &raw mut (*Self::Asm(this)).base_GraphVisitor_2609.base.base.base.base.base.base,
+                DidntThrowOp::throwing_operation(op),
+                Operation::Cast_CallOp_const(throwing_operation),
+            ),
+            opcode::kFastApiCall => UniformReducerAdapter_ef05::ReduceInputGraphFastApiCall(
+                &raw mut (*Self::Asm(this)).base_GraphVisitor_2609.base.base.base.base.base.base,
+                DidntThrowOp::throwing_operation(op),
+                Operation::Cast_FastApiCallOp_const(throwing_operation),
+            ),
+            _ => rt::fatal!(V8_Fatal, c"unreachable code"),
+        };
         result
     }
 }
@@ -126416,68 +126284,49 @@ impl GraphVisitor_4e79 {
             Assembler_GraphVisitor_f4d1::input_graph(Self::Asm(this)),
             DidntThrowOp::throwing_operation(op),
         );
-        let mut result = OpIndex::new();
-        match (*throwing_operation).opcode {
-            opcode::kGenericBinop => {
-                result = UniformReducerAdapter_96cf::ReduceInputGraphGenericBinop(
-                    &raw mut (*Self::Asm(this)).base_GraphVisitor_4e79.base.base.base.base.base,
-                    DidntThrowOp::throwing_operation(op),
-                    Operation::Cast_GenericBinopOp_const(throwing_operation),
-                );
-            }
-            opcode::kGenericUnop => {
-                result = UniformReducerAdapter_96cf::ReduceInputGraphGenericUnop(
-                    &raw mut (*Self::Asm(this)).base_GraphVisitor_4e79.base.base.base.base.base,
-                    DidntThrowOp::throwing_operation(op),
-                    Operation::Cast_GenericUnopOp_const(throwing_operation),
-                );
-            }
-            opcode::kStringLocaleCompareIntl => {
-                result = UniformReducerAdapter_96cf::ReduceInputGraphStringLocaleCompareIntl(
-                    &raw mut (*Self::Asm(this)).base_GraphVisitor_4e79.base.base.base.base.base,
-                    DidntThrowOp::throwing_operation(op),
-                    Operation::Cast_StringLocaleCompareIntlOp_const(throwing_operation),
-                );
-            }
-            opcode::kStringToCaseIntl => {
-                result = UniformReducerAdapter_96cf::ReduceInputGraphStringToCaseIntl(
-                    &raw mut (*Self::Asm(this)).base_GraphVisitor_4e79.base.base.base.base.base,
-                    DidntThrowOp::throwing_operation(op),
-                    Operation::Cast_StringToCaseIntlOp_const(throwing_operation),
-                );
-            }
-            opcode::kToNumberOrNumeric => {
-                result = UniformReducerAdapter_96cf::ReduceInputGraphToNumberOrNumeric(
-                    &raw mut (*Self::Asm(this)).base_GraphVisitor_4e79.base.base.base.base.base,
-                    DidntThrowOp::throwing_operation(op),
-                    Operation::Cast_ToNumberOrNumericOp_const(throwing_operation),
-                );
-            }
-            opcode::kLoadDictionaryField => {
-                result = UniformReducerAdapter_96cf::ReduceInputGraphLoadDictionaryField(
-                    &raw mut (*Self::Asm(this)).base_GraphVisitor_4e79.base.base.base.base.base,
-                    DidntThrowOp::throwing_operation(op),
-                    Operation::Cast_LoadDictionaryFieldOp_const(throwing_operation),
-                );
-            }
-            opcode::kCall => {
-                result = UniformReducerAdapter_96cf::ReduceInputGraphCall(
-                    &raw mut (*Self::Asm(this)).base_GraphVisitor_4e79.base.base.base.base.base,
-                    DidntThrowOp::throwing_operation(op),
-                    Operation::Cast_CallOp_const(throwing_operation),
-                );
-            }
-            opcode::kFastApiCall => {
-                result = UniformReducerAdapter_96cf::ReduceInputGraphFastApiCall(
-                    &raw mut (*Self::Asm(this)).base_GraphVisitor_4e79.base.base.base.base.base,
-                    DidntThrowOp::throwing_operation(op),
-                    Operation::Cast_FastApiCallOp_const(throwing_operation),
-                );
-            }
-            _ => {
-                rt::fatal!(V8_Fatal, c"unreachable code");
-            }
-        }
+        let result: OpIndex = match (*throwing_operation).opcode {
+            opcode::kGenericBinop => UniformReducerAdapter_96cf::ReduceInputGraphGenericBinop(
+                &raw mut (*Self::Asm(this)).base_GraphVisitor_4e79.base.base.base.base.base,
+                DidntThrowOp::throwing_operation(op),
+                Operation::Cast_GenericBinopOp(throwing_operation),
+            ),
+            opcode::kGenericUnop => UniformReducerAdapter_96cf::ReduceInputGraphGenericUnop(
+                &raw mut (*Self::Asm(this)).base_GraphVisitor_4e79.base.base.base.base.base,
+                DidntThrowOp::throwing_operation(op),
+                Operation::Cast_GenericUnopOp(throwing_operation),
+            ),
+            opcode::kStringLocaleCompareIntl => UniformReducerAdapter_96cf::ReduceInputGraphStringLocaleCompareIntl(
+                &raw mut (*Self::Asm(this)).base_GraphVisitor_4e79.base.base.base.base.base,
+                DidntThrowOp::throwing_operation(op),
+                Operation::Cast_StringLocaleCompareIntlOp(throwing_operation),
+            ),
+            opcode::kStringToCaseIntl => UniformReducerAdapter_96cf::ReduceInputGraphStringToCaseIntl(
+                &raw mut (*Self::Asm(this)).base_GraphVisitor_4e79.base.base.base.base.base,
+                DidntThrowOp::throwing_operation(op),
+                Operation::Cast_StringToCaseIntlOp(throwing_operation),
+            ),
+            opcode::kToNumberOrNumeric => UniformReducerAdapter_96cf::ReduceInputGraphToNumberOrNumeric(
+                &raw mut (*Self::Asm(this)).base_GraphVisitor_4e79.base.base.base.base.base,
+                DidntThrowOp::throwing_operation(op),
+                Operation::Cast_ToNumberOrNumericOp(throwing_operation),
+            ),
+            opcode::kLoadDictionaryField => UniformReducerAdapter_96cf::ReduceInputGraphLoadDictionaryField(
+                &raw mut (*Self::Asm(this)).base_GraphVisitor_4e79.base.base.base.base.base,
+                DidntThrowOp::throwing_operation(op),
+                Operation::Cast_LoadDictionaryFieldOp(throwing_operation),
+            ),
+            opcode::kCall => UniformReducerAdapter_96cf::ReduceInputGraphCall(
+                &raw mut (*Self::Asm(this)).base_GraphVisitor_4e79.base.base.base.base.base,
+                DidntThrowOp::throwing_operation(op),
+                Operation::Cast_CallOp_const(throwing_operation),
+            ),
+            opcode::kFastApiCall => UniformReducerAdapter_96cf::ReduceInputGraphFastApiCall(
+                &raw mut (*Self::Asm(this)).base_GraphVisitor_4e79.base.base.base.base.base,
+                DidntThrowOp::throwing_operation(op),
+                Operation::Cast_FastApiCallOp_const(throwing_operation),
+            ),
+            _ => rt::fatal!(V8_Fatal, c"unreachable code"),
+        };
         result
     }
 }
@@ -126489,68 +126338,49 @@ impl GraphVisitor_2a23 {
             Assembler_GraphVisitor_f472::input_graph(Self::Asm(this)),
             DidntThrowOp::throwing_operation(op),
         );
-        let mut result = OpIndex::new();
-        match (*throwing_operation).opcode {
-            opcode::kGenericBinop => {
-                result = UniformReducerAdapter_898c::ReduceInputGraphGenericBinop(
-                    &raw mut (*Self::Asm(this)).base_GraphVisitor_2a23.base.base.base.base.base.base,
-                    DidntThrowOp::throwing_operation(op),
-                    Operation::Cast_GenericBinopOp_const(throwing_operation),
-                );
-            }
-            opcode::kGenericUnop => {
-                result = UniformReducerAdapter_898c::ReduceInputGraphGenericUnop(
-                    &raw mut (*Self::Asm(this)).base_GraphVisitor_2a23.base.base.base.base.base.base,
-                    DidntThrowOp::throwing_operation(op),
-                    Operation::Cast_GenericUnopOp_const(throwing_operation),
-                );
-            }
-            opcode::kStringLocaleCompareIntl => {
-                result = UniformReducerAdapter_898c::ReduceInputGraphStringLocaleCompareIntl(
-                    &raw mut (*Self::Asm(this)).base_GraphVisitor_2a23.base.base.base.base.base.base,
-                    DidntThrowOp::throwing_operation(op),
-                    Operation::Cast_StringLocaleCompareIntlOp_const(throwing_operation),
-                );
-            }
-            opcode::kStringToCaseIntl => {
-                result = UniformReducerAdapter_898c::ReduceInputGraphStringToCaseIntl(
-                    &raw mut (*Self::Asm(this)).base_GraphVisitor_2a23.base.base.base.base.base.base,
-                    DidntThrowOp::throwing_operation(op),
-                    Operation::Cast_StringToCaseIntlOp_const(throwing_operation),
-                );
-            }
-            opcode::kToNumberOrNumeric => {
-                result = UniformReducerAdapter_898c::ReduceInputGraphToNumberOrNumeric(
-                    &raw mut (*Self::Asm(this)).base_GraphVisitor_2a23.base.base.base.base.base.base,
-                    DidntThrowOp::throwing_operation(op),
-                    Operation::Cast_ToNumberOrNumericOp_const(throwing_operation),
-                );
-            }
-            opcode::kLoadDictionaryField => {
-                result = UniformReducerAdapter_898c::ReduceInputGraphLoadDictionaryField(
-                    &raw mut (*Self::Asm(this)).base_GraphVisitor_2a23.base.base.base.base.base.base,
-                    DidntThrowOp::throwing_operation(op),
-                    Operation::Cast_LoadDictionaryFieldOp_const(throwing_operation),
-                );
-            }
-            opcode::kCall => {
-                result = UniformReducerAdapter_898c::ReduceInputGraphCall(
-                    &raw mut (*Self::Asm(this)).base_GraphVisitor_2a23.base.base.base.base.base.base,
-                    DidntThrowOp::throwing_operation(op),
-                    Operation::Cast_CallOp_const(throwing_operation),
-                );
-            }
-            opcode::kFastApiCall => {
-                result = UniformReducerAdapter_898c::ReduceInputGraphFastApiCall(
-                    &raw mut (*Self::Asm(this)).base_GraphVisitor_2a23.base.base.base.base.base.base,
-                    DidntThrowOp::throwing_operation(op),
-                    Operation::Cast_FastApiCallOp_const(throwing_operation),
-                );
-            }
-            _ => {
-                rt::fatal!(V8_Fatal, c"unreachable code");
-            }
-        }
+        let result: OpIndex = match (*throwing_operation).opcode {
+            opcode::kGenericBinop => UniformReducerAdapter_898c::ReduceInputGraphGenericBinop(
+                &raw mut (*Self::Asm(this)).base_GraphVisitor_2a23.base.base.base.base.base.base,
+                DidntThrowOp::throwing_operation(op),
+                Operation::Cast_GenericBinopOp(throwing_operation),
+            ),
+            opcode::kGenericUnop => UniformReducerAdapter_898c::ReduceInputGraphGenericUnop(
+                &raw mut (*Self::Asm(this)).base_GraphVisitor_2a23.base.base.base.base.base.base,
+                DidntThrowOp::throwing_operation(op),
+                Operation::Cast_GenericUnopOp(throwing_operation),
+            ),
+            opcode::kStringLocaleCompareIntl => UniformReducerAdapter_898c::ReduceInputGraphStringLocaleCompareIntl(
+                &raw mut (*Self::Asm(this)).base_GraphVisitor_2a23.base.base.base.base.base.base,
+                DidntThrowOp::throwing_operation(op),
+                Operation::Cast_StringLocaleCompareIntlOp(throwing_operation),
+            ),
+            opcode::kStringToCaseIntl => UniformReducerAdapter_898c::ReduceInputGraphStringToCaseIntl(
+                &raw mut (*Self::Asm(this)).base_GraphVisitor_2a23.base.base.base.base.base.base,
+                DidntThrowOp::throwing_operation(op),
+                Operation::Cast_StringToCaseIntlOp(throwing_operation),
+            ),
+            opcode::kToNumberOrNumeric => UniformReducerAdapter_898c::ReduceInputGraphToNumberOrNumeric(
+                &raw mut (*Self::Asm(this)).base_GraphVisitor_2a23.base.base.base.base.base.base,
+                DidntThrowOp::throwing_operation(op),
+                Operation::Cast_ToNumberOrNumericOp(throwing_operation),
+            ),
+            opcode::kLoadDictionaryField => UniformReducerAdapter_898c::ReduceInputGraphLoadDictionaryField(
+                &raw mut (*Self::Asm(this)).base_GraphVisitor_2a23.base.base.base.base.base.base,
+                DidntThrowOp::throwing_operation(op),
+                Operation::Cast_LoadDictionaryFieldOp(throwing_operation),
+            ),
+            opcode::kCall => UniformReducerAdapter_898c::ReduceInputGraphCall(
+                &raw mut (*Self::Asm(this)).base_GraphVisitor_2a23.base.base.base.base.base.base,
+                DidntThrowOp::throwing_operation(op),
+                Operation::Cast_CallOp_const(throwing_operation),
+            ),
+            opcode::kFastApiCall => UniformReducerAdapter_898c::ReduceInputGraphFastApiCall(
+                &raw mut (*Self::Asm(this)).base_GraphVisitor_2a23.base.base.base.base.base.base,
+                DidntThrowOp::throwing_operation(op),
+                Operation::Cast_FastApiCallOp_const(throwing_operation),
+            ),
+            _ => rt::fatal!(V8_Fatal, c"unreachable code"),
+        };
         result
     }
 }
@@ -126562,68 +126392,49 @@ impl GraphVisitor_a230 {
             Assembler_GraphVisitor_accf::input_graph(Self::Asm(this)),
             DidntThrowOp::throwing_operation(op),
         );
-        let mut result = OpIndex::new();
-        match (*throwing_operation).opcode {
-            opcode::kGenericBinop => {
-                result = UniformReducerAdapter_c8d0::ReduceInputGraphGenericBinop(
-                    &raw mut (*Self::Asm(this)).base_GraphVisitor_a230.base.base.base.base.base.base,
-                    DidntThrowOp::throwing_operation(op),
-                    Operation::Cast_GenericBinopOp_const(throwing_operation),
-                );
-            }
-            opcode::kGenericUnop => {
-                result = UniformReducerAdapter_c8d0::ReduceInputGraphGenericUnop(
-                    &raw mut (*Self::Asm(this)).base_GraphVisitor_a230.base.base.base.base.base.base,
-                    DidntThrowOp::throwing_operation(op),
-                    Operation::Cast_GenericUnopOp_const(throwing_operation),
-                );
-            }
-            opcode::kStringLocaleCompareIntl => {
-                result = UniformReducerAdapter_c8d0::ReduceInputGraphStringLocaleCompareIntl(
-                    &raw mut (*Self::Asm(this)).base_GraphVisitor_a230.base.base.base.base.base.base,
-                    DidntThrowOp::throwing_operation(op),
-                    Operation::Cast_StringLocaleCompareIntlOp_const(throwing_operation),
-                );
-            }
-            opcode::kStringToCaseIntl => {
-                result = UniformReducerAdapter_c8d0::ReduceInputGraphStringToCaseIntl(
-                    &raw mut (*Self::Asm(this)).base_GraphVisitor_a230.base.base.base.base.base.base,
-                    DidntThrowOp::throwing_operation(op),
-                    Operation::Cast_StringToCaseIntlOp_const(throwing_operation),
-                );
-            }
-            opcode::kToNumberOrNumeric => {
-                result = UniformReducerAdapter_c8d0::ReduceInputGraphToNumberOrNumeric(
-                    &raw mut (*Self::Asm(this)).base_GraphVisitor_a230.base.base.base.base.base.base,
-                    DidntThrowOp::throwing_operation(op),
-                    Operation::Cast_ToNumberOrNumericOp_const(throwing_operation),
-                );
-            }
-            opcode::kLoadDictionaryField => {
-                result = UniformReducerAdapter_c8d0::ReduceInputGraphLoadDictionaryField(
-                    &raw mut (*Self::Asm(this)).base_GraphVisitor_a230.base.base.base.base.base.base,
-                    DidntThrowOp::throwing_operation(op),
-                    Operation::Cast_LoadDictionaryFieldOp_const(throwing_operation),
-                );
-            }
-            opcode::kCall => {
-                result = UniformReducerAdapter_c8d0::ReduceInputGraphCall(
-                    &raw mut (*Self::Asm(this)).base_GraphVisitor_a230.base.base.base.base.base.base,
-                    DidntThrowOp::throwing_operation(op),
-                    Operation::Cast_CallOp_const(throwing_operation),
-                );
-            }
-            opcode::kFastApiCall => {
-                result = UniformReducerAdapter_c8d0::ReduceInputGraphFastApiCall(
-                    &raw mut (*Self::Asm(this)).base_GraphVisitor_a230.base.base.base.base.base.base,
-                    DidntThrowOp::throwing_operation(op),
-                    Operation::Cast_FastApiCallOp_const(throwing_operation),
-                );
-            }
-            _ => {
-                rt::fatal!(V8_Fatal, c"unreachable code");
-            }
-        }
+        let result: OpIndex = match (*throwing_operation).opcode {
+            opcode::kGenericBinop => UniformReducerAdapter_c8d0::ReduceInputGraphGenericBinop(
+                &raw mut (*Self::Asm(this)).base_GraphVisitor_a230.base.base.base.base.base.base,
+                DidntThrowOp::throwing_operation(op),
+                Operation::Cast_GenericBinopOp(throwing_operation),
+            ),
+            opcode::kGenericUnop => UniformReducerAdapter_c8d0::ReduceInputGraphGenericUnop(
+                &raw mut (*Self::Asm(this)).base_GraphVisitor_a230.base.base.base.base.base.base,
+                DidntThrowOp::throwing_operation(op),
+                Operation::Cast_GenericUnopOp(throwing_operation),
+            ),
+            opcode::kStringLocaleCompareIntl => UniformReducerAdapter_c8d0::ReduceInputGraphStringLocaleCompareIntl(
+                &raw mut (*Self::Asm(this)).base_GraphVisitor_a230.base.base.base.base.base.base,
+                DidntThrowOp::throwing_operation(op),
+                Operation::Cast_StringLocaleCompareIntlOp(throwing_operation),
+            ),
+            opcode::kStringToCaseIntl => UniformReducerAdapter_c8d0::ReduceInputGraphStringToCaseIntl(
+                &raw mut (*Self::Asm(this)).base_GraphVisitor_a230.base.base.base.base.base.base,
+                DidntThrowOp::throwing_operation(op),
+                Operation::Cast_StringToCaseIntlOp(throwing_operation),
+            ),
+            opcode::kToNumberOrNumeric => UniformReducerAdapter_c8d0::ReduceInputGraphToNumberOrNumeric(
+                &raw mut (*Self::Asm(this)).base_GraphVisitor_a230.base.base.base.base.base.base,
+                DidntThrowOp::throwing_operation(op),
+                Operation::Cast_ToNumberOrNumericOp(throwing_operation),
+            ),
+            opcode::kLoadDictionaryField => UniformReducerAdapter_c8d0::ReduceInputGraphLoadDictionaryField(
+                &raw mut (*Self::Asm(this)).base_GraphVisitor_a230.base.base.base.base.base.base,
+                DidntThrowOp::throwing_operation(op),
+                Operation::Cast_LoadDictionaryFieldOp(throwing_operation),
+            ),
+            opcode::kCall => UniformReducerAdapter_c8d0::ReduceInputGraphCall(
+                &raw mut (*Self::Asm(this)).base_GraphVisitor_a230.base.base.base.base.base.base,
+                DidntThrowOp::throwing_operation(op),
+                Operation::Cast_CallOp_const(throwing_operation),
+            ),
+            opcode::kFastApiCall => UniformReducerAdapter_c8d0::ReduceInputGraphFastApiCall(
+                &raw mut (*Self::Asm(this)).base_GraphVisitor_a230.base.base.base.base.base.base,
+                DidntThrowOp::throwing_operation(op),
+                Operation::Cast_FastApiCallOp_const(throwing_operation),
+            ),
+            _ => rt::fatal!(V8_Fatal, c"unreachable code"),
+        };
         result
     }
 }
@@ -126635,68 +126446,49 @@ impl GraphVisitor_3294 {
             Assembler_GraphVisitor_fe30::input_graph(Self::Asm(this)),
             DidntThrowOp::throwing_operation(op),
         );
-        let mut result = OpIndex::new();
-        match (*throwing_operation).opcode {
-            opcode::kGenericBinop => {
-                result = UniformReducerAdapter_1313::ReduceInputGraphGenericBinop(
-                    &raw mut (*Self::Asm(this)).base_GraphVisitor_3294.base.base.base.base.base.base,
-                    DidntThrowOp::throwing_operation(op),
-                    Operation::Cast_GenericBinopOp_const(throwing_operation),
-                );
-            }
-            opcode::kGenericUnop => {
-                result = UniformReducerAdapter_1313::ReduceInputGraphGenericUnop(
-                    &raw mut (*Self::Asm(this)).base_GraphVisitor_3294.base.base.base.base.base.base,
-                    DidntThrowOp::throwing_operation(op),
-                    Operation::Cast_GenericUnopOp_const(throwing_operation),
-                );
-            }
-            opcode::kStringLocaleCompareIntl => {
-                result = UniformReducerAdapter_1313::ReduceInputGraphStringLocaleCompareIntl(
-                    &raw mut (*Self::Asm(this)).base_GraphVisitor_3294.base.base.base.base.base.base,
-                    DidntThrowOp::throwing_operation(op),
-                    Operation::Cast_StringLocaleCompareIntlOp_const(throwing_operation),
-                );
-            }
-            opcode::kStringToCaseIntl => {
-                result = UniformReducerAdapter_1313::ReduceInputGraphStringToCaseIntl(
-                    &raw mut (*Self::Asm(this)).base_GraphVisitor_3294.base.base.base.base.base.base,
-                    DidntThrowOp::throwing_operation(op),
-                    Operation::Cast_StringToCaseIntlOp_const(throwing_operation),
-                );
-            }
-            opcode::kToNumberOrNumeric => {
-                result = UniformReducerAdapter_1313::ReduceInputGraphToNumberOrNumeric(
-                    &raw mut (*Self::Asm(this)).base_GraphVisitor_3294.base.base.base.base.base.base,
-                    DidntThrowOp::throwing_operation(op),
-                    Operation::Cast_ToNumberOrNumericOp_const(throwing_operation),
-                );
-            }
-            opcode::kLoadDictionaryField => {
-                result = UniformReducerAdapter_1313::ReduceInputGraphLoadDictionaryField(
-                    &raw mut (*Self::Asm(this)).base_GraphVisitor_3294.base.base.base.base.base.base,
-                    DidntThrowOp::throwing_operation(op),
-                    Operation::Cast_LoadDictionaryFieldOp_const(throwing_operation),
-                );
-            }
-            opcode::kCall => {
-                result = UniformReducerAdapter_1313::ReduceInputGraphCall(
-                    &raw mut (*Self::Asm(this)).base_GraphVisitor_3294.base.base.base.base.base.base,
-                    DidntThrowOp::throwing_operation(op),
-                    Operation::Cast_CallOp_const(throwing_operation),
-                );
-            }
-            opcode::kFastApiCall => {
-                result = UniformReducerAdapter_1313::ReduceInputGraphFastApiCall(
-                    &raw mut (*Self::Asm(this)).base_GraphVisitor_3294.base.base.base.base.base.base,
-                    DidntThrowOp::throwing_operation(op),
-                    Operation::Cast_FastApiCallOp_const(throwing_operation),
-                );
-            }
-            _ => {
-                rt::fatal!(V8_Fatal, c"unreachable code");
-            }
-        }
+        let result: OpIndex = match (*throwing_operation).opcode {
+            opcode::kGenericBinop => UniformReducerAdapter_1313::ReduceInputGraphGenericBinop(
+                &raw mut (*Self::Asm(this)).base_GraphVisitor_3294.base.base.base.base.base.base,
+                DidntThrowOp::throwing_operation(op),
+                Operation::Cast_GenericBinopOp(throwing_operation),
+            ),
+            opcode::kGenericUnop => UniformReducerAdapter_1313::ReduceInputGraphGenericUnop(
+                &raw mut (*Self::Asm(this)).base_GraphVisitor_3294.base.base.base.base.base.base,
+                DidntThrowOp::throwing_operation(op),
+                Operation::Cast_GenericUnopOp(throwing_operation),
+            ),
+            opcode::kStringLocaleCompareIntl => UniformReducerAdapter_1313::ReduceInputGraphStringLocaleCompareIntl(
+                &raw mut (*Self::Asm(this)).base_GraphVisitor_3294.base.base.base.base.base.base,
+                DidntThrowOp::throwing_operation(op),
+                Operation::Cast_StringLocaleCompareIntlOp(throwing_operation),
+            ),
+            opcode::kStringToCaseIntl => UniformReducerAdapter_1313::ReduceInputGraphStringToCaseIntl(
+                &raw mut (*Self::Asm(this)).base_GraphVisitor_3294.base.base.base.base.base.base,
+                DidntThrowOp::throwing_operation(op),
+                Operation::Cast_StringToCaseIntlOp(throwing_operation),
+            ),
+            opcode::kToNumberOrNumeric => UniformReducerAdapter_1313::ReduceInputGraphToNumberOrNumeric(
+                &raw mut (*Self::Asm(this)).base_GraphVisitor_3294.base.base.base.base.base.base,
+                DidntThrowOp::throwing_operation(op),
+                Operation::Cast_ToNumberOrNumericOp(throwing_operation),
+            ),
+            opcode::kLoadDictionaryField => UniformReducerAdapter_1313::ReduceInputGraphLoadDictionaryField(
+                &raw mut (*Self::Asm(this)).base_GraphVisitor_3294.base.base.base.base.base.base,
+                DidntThrowOp::throwing_operation(op),
+                Operation::Cast_LoadDictionaryFieldOp(throwing_operation),
+            ),
+            opcode::kCall => UniformReducerAdapter_1313::ReduceInputGraphCall(
+                &raw mut (*Self::Asm(this)).base_GraphVisitor_3294.base.base.base.base.base.base,
+                DidntThrowOp::throwing_operation(op),
+                Operation::Cast_CallOp_const(throwing_operation),
+            ),
+            opcode::kFastApiCall => UniformReducerAdapter_1313::ReduceInputGraphFastApiCall(
+                &raw mut (*Self::Asm(this)).base_GraphVisitor_3294.base.base.base.base.base.base,
+                DidntThrowOp::throwing_operation(op),
+                Operation::Cast_FastApiCallOp_const(throwing_operation),
+            ),
+            _ => rt::fatal!(V8_Fatal, c"unreachable code"),
+        };
         result
     }
 }
@@ -126708,68 +126500,49 @@ impl GraphVisitor_d639 {
             Assembler_GraphVisitor_LoopPeelingReducer::input_graph(Self::Asm(this)),
             DidntThrowOp::throwing_operation(op),
         );
-        let mut result = OpIndex::new();
-        match (*throwing_operation).opcode {
-            opcode::kGenericBinop => {
-                result = UniformReducerAdapter_1add::ReduceInputGraphGenericBinop(
-                    &raw mut (*Self::Asm(this)).base_GraphVisitor_d639.base.base.base.base.base.base,
-                    DidntThrowOp::throwing_operation(op),
-                    Operation::Cast_GenericBinopOp_const(throwing_operation),
-                );
-            }
-            opcode::kGenericUnop => {
-                result = UniformReducerAdapter_1add::ReduceInputGraphGenericUnop(
-                    &raw mut (*Self::Asm(this)).base_GraphVisitor_d639.base.base.base.base.base.base,
-                    DidntThrowOp::throwing_operation(op),
-                    Operation::Cast_GenericUnopOp_const(throwing_operation),
-                );
-            }
-            opcode::kStringLocaleCompareIntl => {
-                result = UniformReducerAdapter_1add::ReduceInputGraphStringLocaleCompareIntl(
-                    &raw mut (*Self::Asm(this)).base_GraphVisitor_d639.base.base.base.base.base.base,
-                    DidntThrowOp::throwing_operation(op),
-                    Operation::Cast_StringLocaleCompareIntlOp_const(throwing_operation),
-                );
-            }
-            opcode::kStringToCaseIntl => {
-                result = UniformReducerAdapter_1add::ReduceInputGraphStringToCaseIntl(
-                    &raw mut (*Self::Asm(this)).base_GraphVisitor_d639.base.base.base.base.base.base,
-                    DidntThrowOp::throwing_operation(op),
-                    Operation::Cast_StringToCaseIntlOp_const(throwing_operation),
-                );
-            }
-            opcode::kToNumberOrNumeric => {
-                result = UniformReducerAdapter_1add::ReduceInputGraphToNumberOrNumeric(
-                    &raw mut (*Self::Asm(this)).base_GraphVisitor_d639.base.base.base.base.base.base,
-                    DidntThrowOp::throwing_operation(op),
-                    Operation::Cast_ToNumberOrNumericOp_const(throwing_operation),
-                );
-            }
-            opcode::kLoadDictionaryField => {
-                result = UniformReducerAdapter_1add::ReduceInputGraphLoadDictionaryField(
-                    &raw mut (*Self::Asm(this)).base_GraphVisitor_d639.base.base.base.base.base.base,
-                    DidntThrowOp::throwing_operation(op),
-                    Operation::Cast_LoadDictionaryFieldOp_const(throwing_operation),
-                );
-            }
-            opcode::kCall => {
-                result = UniformReducerAdapter_1add::ReduceInputGraphCall(
-                    &raw mut (*Self::Asm(this)).base_GraphVisitor_d639.base.base.base.base.base.base,
-                    DidntThrowOp::throwing_operation(op),
-                    Operation::Cast_CallOp_const(throwing_operation),
-                );
-            }
-            opcode::kFastApiCall => {
-                result = UniformReducerAdapter_1add::ReduceInputGraphFastApiCall(
-                    &raw mut (*Self::Asm(this)).base_GraphVisitor_d639.base.base.base.base.base.base,
-                    DidntThrowOp::throwing_operation(op),
-                    Operation::Cast_FastApiCallOp_const(throwing_operation),
-                );
-            }
-            _ => {
-                rt::fatal!(V8_Fatal, c"unreachable code");
-            }
-        }
+        let result: OpIndex = match (*throwing_operation).opcode {
+            opcode::kGenericBinop => UniformReducerAdapter_1add::ReduceInputGraphGenericBinop(
+                &raw mut (*Self::Asm(this)).base_GraphVisitor_d639.base.base.base.base.base.base,
+                DidntThrowOp::throwing_operation(op),
+                Operation::Cast_GenericBinopOp(throwing_operation),
+            ),
+            opcode::kGenericUnop => UniformReducerAdapter_1add::ReduceInputGraphGenericUnop(
+                &raw mut (*Self::Asm(this)).base_GraphVisitor_d639.base.base.base.base.base.base,
+                DidntThrowOp::throwing_operation(op),
+                Operation::Cast_GenericUnopOp(throwing_operation),
+            ),
+            opcode::kStringLocaleCompareIntl => UniformReducerAdapter_1add::ReduceInputGraphStringLocaleCompareIntl(
+                &raw mut (*Self::Asm(this)).base_GraphVisitor_d639.base.base.base.base.base.base,
+                DidntThrowOp::throwing_operation(op),
+                Operation::Cast_StringLocaleCompareIntlOp(throwing_operation),
+            ),
+            opcode::kStringToCaseIntl => UniformReducerAdapter_1add::ReduceInputGraphStringToCaseIntl(
+                &raw mut (*Self::Asm(this)).base_GraphVisitor_d639.base.base.base.base.base.base,
+                DidntThrowOp::throwing_operation(op),
+                Operation::Cast_StringToCaseIntlOp(throwing_operation),
+            ),
+            opcode::kToNumberOrNumeric => UniformReducerAdapter_1add::ReduceInputGraphToNumberOrNumeric(
+                &raw mut (*Self::Asm(this)).base_GraphVisitor_d639.base.base.base.base.base.base,
+                DidntThrowOp::throwing_operation(op),
+                Operation::Cast_ToNumberOrNumericOp(throwing_operation),
+            ),
+            opcode::kLoadDictionaryField => UniformReducerAdapter_1add::ReduceInputGraphLoadDictionaryField(
+                &raw mut (*Self::Asm(this)).base_GraphVisitor_d639.base.base.base.base.base.base,
+                DidntThrowOp::throwing_operation(op),
+                Operation::Cast_LoadDictionaryFieldOp(throwing_operation),
+            ),
+            opcode::kCall => UniformReducerAdapter_1add::ReduceInputGraphCall(
+                &raw mut (*Self::Asm(this)).base_GraphVisitor_d639.base.base.base.base.base.base,
+                DidntThrowOp::throwing_operation(op),
+                Operation::Cast_CallOp_const(throwing_operation),
+            ),
+            opcode::kFastApiCall => UniformReducerAdapter_1add::ReduceInputGraphFastApiCall(
+                &raw mut (*Self::Asm(this)).base_GraphVisitor_d639.base.base.base.base.base.base,
+                DidntThrowOp::throwing_operation(op),
+                Operation::Cast_FastApiCallOp_const(throwing_operation),
+            ),
+            _ => rt::fatal!(V8_Fatal, c"unreachable code"),
+        };
         result
     }
 }
@@ -126781,68 +126554,49 @@ impl GraphVisitor_24f2 {
             Assembler_GraphVisitor_04bb::input_graph(Self::Asm(this)),
             DidntThrowOp::throwing_operation(op),
         );
-        let mut result = OpIndex::new();
-        match (*throwing_operation).opcode {
-            opcode::kGenericBinop => {
-                result = UniformReducerAdapter_97a1::ReduceInputGraphGenericBinop(
-                    &raw mut (*Self::Asm(this)).base_GraphVisitor_24f2.base.base.base.base.base.base,
-                    DidntThrowOp::throwing_operation(op),
-                    Operation::Cast_GenericBinopOp_const(throwing_operation),
-                );
-            }
-            opcode::kGenericUnop => {
-                result = UniformReducerAdapter_97a1::ReduceInputGraphGenericUnop(
-                    &raw mut (*Self::Asm(this)).base_GraphVisitor_24f2.base.base.base.base.base.base,
-                    DidntThrowOp::throwing_operation(op),
-                    Operation::Cast_GenericUnopOp_const(throwing_operation),
-                );
-            }
-            opcode::kStringLocaleCompareIntl => {
-                result = UniformReducerAdapter_97a1::ReduceInputGraphStringLocaleCompareIntl(
-                    &raw mut (*Self::Asm(this)).base_GraphVisitor_24f2.base.base.base.base.base.base,
-                    DidntThrowOp::throwing_operation(op),
-                    Operation::Cast_StringLocaleCompareIntlOp_const(throwing_operation),
-                );
-            }
-            opcode::kStringToCaseIntl => {
-                result = UniformReducerAdapter_97a1::ReduceInputGraphStringToCaseIntl(
-                    &raw mut (*Self::Asm(this)).base_GraphVisitor_24f2.base.base.base.base.base.base,
-                    DidntThrowOp::throwing_operation(op),
-                    Operation::Cast_StringToCaseIntlOp_const(throwing_operation),
-                );
-            }
-            opcode::kToNumberOrNumeric => {
-                result = UniformReducerAdapter_97a1::ReduceInputGraphToNumberOrNumeric(
-                    &raw mut (*Self::Asm(this)).base_GraphVisitor_24f2.base.base.base.base.base.base,
-                    DidntThrowOp::throwing_operation(op),
-                    Operation::Cast_ToNumberOrNumericOp_const(throwing_operation),
-                );
-            }
-            opcode::kLoadDictionaryField => {
-                result = UniformReducerAdapter_97a1::ReduceInputGraphLoadDictionaryField(
-                    &raw mut (*Self::Asm(this)).base_GraphVisitor_24f2.base.base.base.base.base.base,
-                    DidntThrowOp::throwing_operation(op),
-                    Operation::Cast_LoadDictionaryFieldOp_const(throwing_operation),
-                );
-            }
-            opcode::kCall => {
-                result = UniformReducerAdapter_97a1::ReduceInputGraphCall(
-                    &raw mut (*Self::Asm(this)).base_GraphVisitor_24f2.base.base.base.base.base.base,
-                    DidntThrowOp::throwing_operation(op),
-                    Operation::Cast_CallOp_const(throwing_operation),
-                );
-            }
-            opcode::kFastApiCall => {
-                result = UniformReducerAdapter_97a1::ReduceInputGraphFastApiCall(
-                    &raw mut (*Self::Asm(this)).base_GraphVisitor_24f2.base.base.base.base.base.base,
-                    DidntThrowOp::throwing_operation(op),
-                    Operation::Cast_FastApiCallOp_const(throwing_operation),
-                );
-            }
-            _ => {
-                rt::fatal!(V8_Fatal, c"unreachable code");
-            }
-        }
+        let result: OpIndex = match (*throwing_operation).opcode {
+            opcode::kGenericBinop => UniformReducerAdapter_97a1::ReduceInputGraphGenericBinop(
+                &raw mut (*Self::Asm(this)).base_GraphVisitor_24f2.base.base.base.base.base.base,
+                DidntThrowOp::throwing_operation(op),
+                Operation::Cast_GenericBinopOp(throwing_operation),
+            ),
+            opcode::kGenericUnop => UniformReducerAdapter_97a1::ReduceInputGraphGenericUnop(
+                &raw mut (*Self::Asm(this)).base_GraphVisitor_24f2.base.base.base.base.base.base,
+                DidntThrowOp::throwing_operation(op),
+                Operation::Cast_GenericUnopOp(throwing_operation),
+            ),
+            opcode::kStringLocaleCompareIntl => UniformReducerAdapter_97a1::ReduceInputGraphStringLocaleCompareIntl(
+                &raw mut (*Self::Asm(this)).base_GraphVisitor_24f2.base.base.base.base.base.base,
+                DidntThrowOp::throwing_operation(op),
+                Operation::Cast_StringLocaleCompareIntlOp(throwing_operation),
+            ),
+            opcode::kStringToCaseIntl => UniformReducerAdapter_97a1::ReduceInputGraphStringToCaseIntl(
+                &raw mut (*Self::Asm(this)).base_GraphVisitor_24f2.base.base.base.base.base.base,
+                DidntThrowOp::throwing_operation(op),
+                Operation::Cast_StringToCaseIntlOp(throwing_operation),
+            ),
+            opcode::kToNumberOrNumeric => UniformReducerAdapter_97a1::ReduceInputGraphToNumberOrNumeric(
+                &raw mut (*Self::Asm(this)).base_GraphVisitor_24f2.base.base.base.base.base.base,
+                DidntThrowOp::throwing_operation(op),
+                Operation::Cast_ToNumberOrNumericOp(throwing_operation),
+            ),
+            opcode::kLoadDictionaryField => UniformReducerAdapter_97a1::ReduceInputGraphLoadDictionaryField(
+                &raw mut (*Self::Asm(this)).base_GraphVisitor_24f2.base.base.base.base.base.base,
+                DidntThrowOp::throwing_operation(op),
+                Operation::Cast_LoadDictionaryFieldOp(throwing_operation),
+            ),
+            opcode::kCall => UniformReducerAdapter_97a1::ReduceInputGraphCall(
+                &raw mut (*Self::Asm(this)).base_GraphVisitor_24f2.base.base.base.base.base.base,
+                DidntThrowOp::throwing_operation(op),
+                Operation::Cast_CallOp_const(throwing_operation),
+            ),
+            opcode::kFastApiCall => UniformReducerAdapter_97a1::ReduceInputGraphFastApiCall(
+                &raw mut (*Self::Asm(this)).base_GraphVisitor_24f2.base.base.base.base.base.base,
+                DidntThrowOp::throwing_operation(op),
+                Operation::Cast_FastApiCallOp_const(throwing_operation),
+            ),
+            _ => rt::fatal!(V8_Fatal, c"unreachable code"),
+        };
         result
     }
 }
@@ -126854,68 +126608,49 @@ impl GraphVisitor_161e {
             Assembler_GraphVisitor_01e4::input_graph(Self::Asm(this)),
             DidntThrowOp::throwing_operation(op),
         );
-        let mut result = OpIndex::new();
-        match (*throwing_operation).opcode {
-            opcode::kGenericBinop => {
-                result = UniformReducerAdapter_8c77::ReduceInputGraphGenericBinop(
-                    &raw mut (*Self::Asm(this)).base_GraphVisitor_161e.base.base.base.base.base.base,
-                    DidntThrowOp::throwing_operation(op),
-                    Operation::Cast_GenericBinopOp_const(throwing_operation),
-                );
-            }
-            opcode::kGenericUnop => {
-                result = UniformReducerAdapter_8c77::ReduceInputGraphGenericUnop(
-                    &raw mut (*Self::Asm(this)).base_GraphVisitor_161e.base.base.base.base.base.base,
-                    DidntThrowOp::throwing_operation(op),
-                    Operation::Cast_GenericUnopOp_const(throwing_operation),
-                );
-            }
-            opcode::kStringLocaleCompareIntl => {
-                result = UniformReducerAdapter_8c77::ReduceInputGraphStringLocaleCompareIntl(
-                    &raw mut (*Self::Asm(this)).base_GraphVisitor_161e.base.base.base.base.base.base,
-                    DidntThrowOp::throwing_operation(op),
-                    Operation::Cast_StringLocaleCompareIntlOp_const(throwing_operation),
-                );
-            }
-            opcode::kStringToCaseIntl => {
-                result = UniformReducerAdapter_8c77::ReduceInputGraphStringToCaseIntl(
-                    &raw mut (*Self::Asm(this)).base_GraphVisitor_161e.base.base.base.base.base.base,
-                    DidntThrowOp::throwing_operation(op),
-                    Operation::Cast_StringToCaseIntlOp_const(throwing_operation),
-                );
-            }
-            opcode::kToNumberOrNumeric => {
-                result = UniformReducerAdapter_8c77::ReduceInputGraphToNumberOrNumeric(
-                    &raw mut (*Self::Asm(this)).base_GraphVisitor_161e.base.base.base.base.base.base,
-                    DidntThrowOp::throwing_operation(op),
-                    Operation::Cast_ToNumberOrNumericOp_const(throwing_operation),
-                );
-            }
-            opcode::kLoadDictionaryField => {
-                result = UniformReducerAdapter_8c77::ReduceInputGraphLoadDictionaryField(
-                    &raw mut (*Self::Asm(this)).base_GraphVisitor_161e.base.base.base.base.base.base,
-                    DidntThrowOp::throwing_operation(op),
-                    Operation::Cast_LoadDictionaryFieldOp_const(throwing_operation),
-                );
-            }
-            opcode::kCall => {
-                result = UniformReducerAdapter_8c77::ReduceInputGraphCall(
-                    &raw mut (*Self::Asm(this)).base_GraphVisitor_161e.base.base.base.base.base.base,
-                    DidntThrowOp::throwing_operation(op),
-                    Operation::Cast_CallOp_const(throwing_operation),
-                );
-            }
-            opcode::kFastApiCall => {
-                result = UniformReducerAdapter_8c77::ReduceInputGraphFastApiCall(
-                    &raw mut (*Self::Asm(this)).base_GraphVisitor_161e.base.base.base.base.base.base,
-                    DidntThrowOp::throwing_operation(op),
-                    Operation::Cast_FastApiCallOp_const(throwing_operation),
-                );
-            }
-            _ => {
-                rt::fatal!(V8_Fatal, c"unreachable code");
-            }
-        }
+        let result: OpIndex = match (*throwing_operation).opcode {
+            opcode::kGenericBinop => UniformReducerAdapter_8c77::ReduceInputGraphGenericBinop(
+                &raw mut (*Self::Asm(this)).base_GraphVisitor_161e.base.base.base.base.base.base,
+                DidntThrowOp::throwing_operation(op),
+                Operation::Cast_GenericBinopOp(throwing_operation),
+            ),
+            opcode::kGenericUnop => UniformReducerAdapter_8c77::ReduceInputGraphGenericUnop(
+                &raw mut (*Self::Asm(this)).base_GraphVisitor_161e.base.base.base.base.base.base,
+                DidntThrowOp::throwing_operation(op),
+                Operation::Cast_GenericUnopOp(throwing_operation),
+            ),
+            opcode::kStringLocaleCompareIntl => UniformReducerAdapter_8c77::ReduceInputGraphStringLocaleCompareIntl(
+                &raw mut (*Self::Asm(this)).base_GraphVisitor_161e.base.base.base.base.base.base,
+                DidntThrowOp::throwing_operation(op),
+                Operation::Cast_StringLocaleCompareIntlOp(throwing_operation),
+            ),
+            opcode::kStringToCaseIntl => UniformReducerAdapter_8c77::ReduceInputGraphStringToCaseIntl(
+                &raw mut (*Self::Asm(this)).base_GraphVisitor_161e.base.base.base.base.base.base,
+                DidntThrowOp::throwing_operation(op),
+                Operation::Cast_StringToCaseIntlOp(throwing_operation),
+            ),
+            opcode::kToNumberOrNumeric => UniformReducerAdapter_8c77::ReduceInputGraphToNumberOrNumeric(
+                &raw mut (*Self::Asm(this)).base_GraphVisitor_161e.base.base.base.base.base.base,
+                DidntThrowOp::throwing_operation(op),
+                Operation::Cast_ToNumberOrNumericOp(throwing_operation),
+            ),
+            opcode::kLoadDictionaryField => UniformReducerAdapter_8c77::ReduceInputGraphLoadDictionaryField(
+                &raw mut (*Self::Asm(this)).base_GraphVisitor_161e.base.base.base.base.base.base,
+                DidntThrowOp::throwing_operation(op),
+                Operation::Cast_LoadDictionaryFieldOp(throwing_operation),
+            ),
+            opcode::kCall => UniformReducerAdapter_8c77::ReduceInputGraphCall(
+                &raw mut (*Self::Asm(this)).base_GraphVisitor_161e.base.base.base.base.base.base,
+                DidntThrowOp::throwing_operation(op),
+                Operation::Cast_CallOp_const(throwing_operation),
+            ),
+            opcode::kFastApiCall => UniformReducerAdapter_8c77::ReduceInputGraphFastApiCall(
+                &raw mut (*Self::Asm(this)).base_GraphVisitor_161e.base.base.base.base.base.base,
+                DidntThrowOp::throwing_operation(op),
+                Operation::Cast_FastApiCallOp_const(throwing_operation),
+            ),
+            _ => rt::fatal!(V8_Fatal, c"unreachable code"),
+        };
         result
     }
 }
@@ -126927,68 +126662,49 @@ impl GraphVisitor_f4f1 {
             Assembler_GraphVisitor_4f84::input_graph(Self::Asm(this)),
             DidntThrowOp::throwing_operation(op),
         );
-        let mut result = OpIndex::new();
-        match (*throwing_operation).opcode {
-            opcode::kGenericBinop => {
-                result = UniformReducerAdapter_1d3d::ReduceInputGraphGenericBinop(
-                    &raw mut (*Self::Asm(this)).base_GraphVisitor_f4f1.base.base.base.base.base.base,
-                    DidntThrowOp::throwing_operation(op),
-                    Operation::Cast_GenericBinopOp_const(throwing_operation),
-                );
-            }
-            opcode::kGenericUnop => {
-                result = UniformReducerAdapter_1d3d::ReduceInputGraphGenericUnop(
-                    &raw mut (*Self::Asm(this)).base_GraphVisitor_f4f1.base.base.base.base.base.base,
-                    DidntThrowOp::throwing_operation(op),
-                    Operation::Cast_GenericUnopOp_const(throwing_operation),
-                );
-            }
-            opcode::kStringLocaleCompareIntl => {
-                result = UniformReducerAdapter_1d3d::ReduceInputGraphStringLocaleCompareIntl(
-                    &raw mut (*Self::Asm(this)).base_GraphVisitor_f4f1.base.base.base.base.base.base,
-                    DidntThrowOp::throwing_operation(op),
-                    Operation::Cast_StringLocaleCompareIntlOp_const(throwing_operation),
-                );
-            }
-            opcode::kStringToCaseIntl => {
-                result = UniformReducerAdapter_1d3d::ReduceInputGraphStringToCaseIntl(
-                    &raw mut (*Self::Asm(this)).base_GraphVisitor_f4f1.base.base.base.base.base.base,
-                    DidntThrowOp::throwing_operation(op),
-                    Operation::Cast_StringToCaseIntlOp_const(throwing_operation),
-                );
-            }
-            opcode::kToNumberOrNumeric => {
-                result = UniformReducerAdapter_1d3d::ReduceInputGraphToNumberOrNumeric(
-                    &raw mut (*Self::Asm(this)).base_GraphVisitor_f4f1.base.base.base.base.base.base,
-                    DidntThrowOp::throwing_operation(op),
-                    Operation::Cast_ToNumberOrNumericOp_const(throwing_operation),
-                );
-            }
-            opcode::kLoadDictionaryField => {
-                result = UniformReducerAdapter_1d3d::ReduceInputGraphLoadDictionaryField(
-                    &raw mut (*Self::Asm(this)).base_GraphVisitor_f4f1.base.base.base.base.base.base,
-                    DidntThrowOp::throwing_operation(op),
-                    Operation::Cast_LoadDictionaryFieldOp_const(throwing_operation),
-                );
-            }
-            opcode::kCall => {
-                result = UniformReducerAdapter_1d3d::ReduceInputGraphCall(
-                    &raw mut (*Self::Asm(this)).base_GraphVisitor_f4f1.base.base.base.base.base.base,
-                    DidntThrowOp::throwing_operation(op),
-                    Operation::Cast_CallOp_const(throwing_operation),
-                );
-            }
-            opcode::kFastApiCall => {
-                result = UniformReducerAdapter_1d3d::ReduceInputGraphFastApiCall(
-                    &raw mut (*Self::Asm(this)).base_GraphVisitor_f4f1.base.base.base.base.base.base,
-                    DidntThrowOp::throwing_operation(op),
-                    Operation::Cast_FastApiCallOp_const(throwing_operation),
-                );
-            }
-            _ => {
-                rt::fatal!(V8_Fatal, c"unreachable code");
-            }
-        }
+        let result: OpIndex = match (*throwing_operation).opcode {
+            opcode::kGenericBinop => UniformReducerAdapter_1d3d::ReduceInputGraphGenericBinop(
+                &raw mut (*Self::Asm(this)).base_GraphVisitor_f4f1.base.base.base.base.base.base,
+                DidntThrowOp::throwing_operation(op),
+                Operation::Cast_GenericBinopOp(throwing_operation),
+            ),
+            opcode::kGenericUnop => UniformReducerAdapter_1d3d::ReduceInputGraphGenericUnop(
+                &raw mut (*Self::Asm(this)).base_GraphVisitor_f4f1.base.base.base.base.base.base,
+                DidntThrowOp::throwing_operation(op),
+                Operation::Cast_GenericUnopOp(throwing_operation),
+            ),
+            opcode::kStringLocaleCompareIntl => UniformReducerAdapter_1d3d::ReduceInputGraphStringLocaleCompareIntl(
+                &raw mut (*Self::Asm(this)).base_GraphVisitor_f4f1.base.base.base.base.base.base,
+                DidntThrowOp::throwing_operation(op),
+                Operation::Cast_StringLocaleCompareIntlOp(throwing_operation),
+            ),
+            opcode::kStringToCaseIntl => UniformReducerAdapter_1d3d::ReduceInputGraphStringToCaseIntl(
+                &raw mut (*Self::Asm(this)).base_GraphVisitor_f4f1.base.base.base.base.base.base,
+                DidntThrowOp::throwing_operation(op),
+                Operation::Cast_StringToCaseIntlOp(throwing_operation),
+            ),
+            opcode::kToNumberOrNumeric => UniformReducerAdapter_1d3d::ReduceInputGraphToNumberOrNumeric(
+                &raw mut (*Self::Asm(this)).base_GraphVisitor_f4f1.base.base.base.base.base.base,
+                DidntThrowOp::throwing_operation(op),
+                Operation::Cast_ToNumberOrNumericOp(throwing_operation),
+            ),
+            opcode::kLoadDictionaryField => UniformReducerAdapter_1d3d::ReduceInputGraphLoadDictionaryField(
+                &raw mut (*Self::Asm(this)).base_GraphVisitor_f4f1.base.base.base.base.base.base,
+                DidntThrowOp::throwing_operation(op),
+                Operation::Cast_LoadDictionaryFieldOp(throwing_operation),
+            ),
+            opcode::kCall => UniformReducerAdapter_1d3d::ReduceInputGraphCall(
+                &raw mut (*Self::Asm(this)).base_GraphVisitor_f4f1.base.base.base.base.base.base,
+                DidntThrowOp::throwing_operation(op),
+                Operation::Cast_CallOp_const(throwing_operation),
+            ),
+            opcode::kFastApiCall => UniformReducerAdapter_1d3d::ReduceInputGraphFastApiCall(
+                &raw mut (*Self::Asm(this)).base_GraphVisitor_f4f1.base.base.base.base.base.base,
+                DidntThrowOp::throwing_operation(op),
+                Operation::Cast_FastApiCallOp_const(throwing_operation),
+            ),
+            _ => rt::fatal!(V8_Fatal, c"unreachable code"),
+        };
         result
     }
 }
@@ -127000,68 +126716,49 @@ impl GraphVisitor_eef9 {
             Assembler_GraphVisitor_79d5::input_graph(Self::Asm(this)),
             DidntThrowOp::throwing_operation(op),
         );
-        let mut result = OpIndex::new();
-        match (*throwing_operation).opcode {
-            opcode::kGenericBinop => {
-                result = UniformReducerAdapter_81df::ReduceInputGraphGenericBinop(
-                    &raw mut (*Self::Asm(this)).base_GraphVisitor_eef9.base.base.base.base.base.base,
-                    DidntThrowOp::throwing_operation(op),
-                    Operation::Cast_GenericBinopOp_const(throwing_operation),
-                );
-            }
-            opcode::kGenericUnop => {
-                result = UniformReducerAdapter_81df::ReduceInputGraphGenericUnop(
-                    &raw mut (*Self::Asm(this)).base_GraphVisitor_eef9.base.base.base.base.base.base,
-                    DidntThrowOp::throwing_operation(op),
-                    Operation::Cast_GenericUnopOp_const(throwing_operation),
-                );
-            }
-            opcode::kStringLocaleCompareIntl => {
-                result = UniformReducerAdapter_81df::ReduceInputGraphStringLocaleCompareIntl(
-                    &raw mut (*Self::Asm(this)).base_GraphVisitor_eef9.base.base.base.base.base.base,
-                    DidntThrowOp::throwing_operation(op),
-                    Operation::Cast_StringLocaleCompareIntlOp_const(throwing_operation),
-                );
-            }
-            opcode::kStringToCaseIntl => {
-                result = UniformReducerAdapter_81df::ReduceInputGraphStringToCaseIntl(
-                    &raw mut (*Self::Asm(this)).base_GraphVisitor_eef9.base.base.base.base.base.base,
-                    DidntThrowOp::throwing_operation(op),
-                    Operation::Cast_StringToCaseIntlOp_const(throwing_operation),
-                );
-            }
-            opcode::kToNumberOrNumeric => {
-                result = UniformReducerAdapter_81df::ReduceInputGraphToNumberOrNumeric(
-                    &raw mut (*Self::Asm(this)).base_GraphVisitor_eef9.base.base.base.base.base.base,
-                    DidntThrowOp::throwing_operation(op),
-                    Operation::Cast_ToNumberOrNumericOp_const(throwing_operation),
-                );
-            }
-            opcode::kLoadDictionaryField => {
-                result = UniformReducerAdapter_81df::ReduceInputGraphLoadDictionaryField(
-                    &raw mut (*Self::Asm(this)).base_GraphVisitor_eef9.base.base.base.base.base.base,
-                    DidntThrowOp::throwing_operation(op),
-                    Operation::Cast_LoadDictionaryFieldOp_const(throwing_operation),
-                );
-            }
-            opcode::kCall => {
-                result = UniformReducerAdapter_81df::ReduceInputGraphCall(
-                    &raw mut (*Self::Asm(this)).base_GraphVisitor_eef9.base.base.base.base.base.base,
-                    DidntThrowOp::throwing_operation(op),
-                    Operation::Cast_CallOp_const(throwing_operation),
-                );
-            }
-            opcode::kFastApiCall => {
-                result = UniformReducerAdapter_81df::ReduceInputGraphFastApiCall(
-                    &raw mut (*Self::Asm(this)).base_GraphVisitor_eef9.base.base.base.base.base.base,
-                    DidntThrowOp::throwing_operation(op),
-                    Operation::Cast_FastApiCallOp_const(throwing_operation),
-                );
-            }
-            _ => {
-                rt::fatal!(V8_Fatal, c"unreachable code");
-            }
-        }
+        let result: OpIndex = match (*throwing_operation).opcode {
+            opcode::kGenericBinop => UniformReducerAdapter_81df::ReduceInputGraphGenericBinop(
+                &raw mut (*Self::Asm(this)).base_GraphVisitor_eef9.base.base.base.base.base.base,
+                DidntThrowOp::throwing_operation(op),
+                Operation::Cast_GenericBinopOp(throwing_operation),
+            ),
+            opcode::kGenericUnop => UniformReducerAdapter_81df::ReduceInputGraphGenericUnop(
+                &raw mut (*Self::Asm(this)).base_GraphVisitor_eef9.base.base.base.base.base.base,
+                DidntThrowOp::throwing_operation(op),
+                Operation::Cast_GenericUnopOp(throwing_operation),
+            ),
+            opcode::kStringLocaleCompareIntl => UniformReducerAdapter_81df::ReduceInputGraphStringLocaleCompareIntl(
+                &raw mut (*Self::Asm(this)).base_GraphVisitor_eef9.base.base.base.base.base.base,
+                DidntThrowOp::throwing_operation(op),
+                Operation::Cast_StringLocaleCompareIntlOp(throwing_operation),
+            ),
+            opcode::kStringToCaseIntl => UniformReducerAdapter_81df::ReduceInputGraphStringToCaseIntl(
+                &raw mut (*Self::Asm(this)).base_GraphVisitor_eef9.base.base.base.base.base.base,
+                DidntThrowOp::throwing_operation(op),
+                Operation::Cast_StringToCaseIntlOp(throwing_operation),
+            ),
+            opcode::kToNumberOrNumeric => UniformReducerAdapter_81df::ReduceInputGraphToNumberOrNumeric(
+                &raw mut (*Self::Asm(this)).base_GraphVisitor_eef9.base.base.base.base.base.base,
+                DidntThrowOp::throwing_operation(op),
+                Operation::Cast_ToNumberOrNumericOp(throwing_operation),
+            ),
+            opcode::kLoadDictionaryField => UniformReducerAdapter_81df::ReduceInputGraphLoadDictionaryField(
+                &raw mut (*Self::Asm(this)).base_GraphVisitor_eef9.base.base.base.base.base.base,
+                DidntThrowOp::throwing_operation(op),
+                Operation::Cast_LoadDictionaryFieldOp(throwing_operation),
+            ),
+            opcode::kCall => UniformReducerAdapter_81df::ReduceInputGraphCall(
+                &raw mut (*Self::Asm(this)).base_GraphVisitor_eef9.base.base.base.base.base.base,
+                DidntThrowOp::throwing_operation(op),
+                Operation::Cast_CallOp_const(throwing_operation),
+            ),
+            opcode::kFastApiCall => UniformReducerAdapter_81df::ReduceInputGraphFastApiCall(
+                &raw mut (*Self::Asm(this)).base_GraphVisitor_eef9.base.base.base.base.base.base,
+                DidntThrowOp::throwing_operation(op),
+                Operation::Cast_FastApiCallOp_const(throwing_operation),
+            ),
+            _ => rt::fatal!(V8_Fatal, c"unreachable code"),
+        };
         result
     }
 }
@@ -127073,68 +126770,49 @@ impl GraphVisitor_4c4c {
             Assembler_GraphVisitor_d259::input_graph(Self::Asm(this)),
             DidntThrowOp::throwing_operation(op),
         );
-        let mut result = OpIndex::new();
-        match (*throwing_operation).opcode {
-            opcode::kGenericBinop => {
-                result = UniformReducerAdapter_09ef::ReduceInputGraphGenericBinop(
-                    &raw mut (*Self::Asm(this)).base_GraphVisitor_4c4c.base.base.base.base.base.base,
-                    DidntThrowOp::throwing_operation(op),
-                    Operation::Cast_GenericBinopOp_const(throwing_operation),
-                );
-            }
-            opcode::kGenericUnop => {
-                result = UniformReducerAdapter_09ef::ReduceInputGraphGenericUnop(
-                    &raw mut (*Self::Asm(this)).base_GraphVisitor_4c4c.base.base.base.base.base.base,
-                    DidntThrowOp::throwing_operation(op),
-                    Operation::Cast_GenericUnopOp_const(throwing_operation),
-                );
-            }
-            opcode::kStringLocaleCompareIntl => {
-                result = UniformReducerAdapter_09ef::ReduceInputGraphStringLocaleCompareIntl(
-                    &raw mut (*Self::Asm(this)).base_GraphVisitor_4c4c.base.base.base.base.base.base,
-                    DidntThrowOp::throwing_operation(op),
-                    Operation::Cast_StringLocaleCompareIntlOp_const(throwing_operation),
-                );
-            }
-            opcode::kStringToCaseIntl => {
-                result = UniformReducerAdapter_09ef::ReduceInputGraphStringToCaseIntl(
-                    &raw mut (*Self::Asm(this)).base_GraphVisitor_4c4c.base.base.base.base.base.base,
-                    DidntThrowOp::throwing_operation(op),
-                    Operation::Cast_StringToCaseIntlOp_const(throwing_operation),
-                );
-            }
-            opcode::kToNumberOrNumeric => {
-                result = UniformReducerAdapter_09ef::ReduceInputGraphToNumberOrNumeric(
-                    &raw mut (*Self::Asm(this)).base_GraphVisitor_4c4c.base.base.base.base.base.base,
-                    DidntThrowOp::throwing_operation(op),
-                    Operation::Cast_ToNumberOrNumericOp_const(throwing_operation),
-                );
-            }
-            opcode::kLoadDictionaryField => {
-                result = UniformReducerAdapter_09ef::ReduceInputGraphLoadDictionaryField(
-                    &raw mut (*Self::Asm(this)).base_GraphVisitor_4c4c.base.base.base.base.base.base,
-                    DidntThrowOp::throwing_operation(op),
-                    Operation::Cast_LoadDictionaryFieldOp_const(throwing_operation),
-                );
-            }
-            opcode::kCall => {
-                result = UniformReducerAdapter_09ef::ReduceInputGraphCall(
-                    &raw mut (*Self::Asm(this)).base_GraphVisitor_4c4c.base.base.base.base.base.base,
-                    DidntThrowOp::throwing_operation(op),
-                    Operation::Cast_CallOp_const(throwing_operation),
-                );
-            }
-            opcode::kFastApiCall => {
-                result = UniformReducerAdapter_09ef::ReduceInputGraphFastApiCall(
-                    &raw mut (*Self::Asm(this)).base_GraphVisitor_4c4c.base.base.base.base.base.base,
-                    DidntThrowOp::throwing_operation(op),
-                    Operation::Cast_FastApiCallOp_const(throwing_operation),
-                );
-            }
-            _ => {
-                rt::fatal!(V8_Fatal, c"unreachable code");
-            }
-        }
+        let result: OpIndex = match (*throwing_operation).opcode {
+            opcode::kGenericBinop => UniformReducerAdapter_09ef::ReduceInputGraphGenericBinop(
+                &raw mut (*Self::Asm(this)).base_GraphVisitor_4c4c.base.base.base.base.base.base,
+                DidntThrowOp::throwing_operation(op),
+                Operation::Cast_GenericBinopOp(throwing_operation),
+            ),
+            opcode::kGenericUnop => UniformReducerAdapter_09ef::ReduceInputGraphGenericUnop(
+                &raw mut (*Self::Asm(this)).base_GraphVisitor_4c4c.base.base.base.base.base.base,
+                DidntThrowOp::throwing_operation(op),
+                Operation::Cast_GenericUnopOp(throwing_operation),
+            ),
+            opcode::kStringLocaleCompareIntl => UniformReducerAdapter_09ef::ReduceInputGraphStringLocaleCompareIntl(
+                &raw mut (*Self::Asm(this)).base_GraphVisitor_4c4c.base.base.base.base.base.base,
+                DidntThrowOp::throwing_operation(op),
+                Operation::Cast_StringLocaleCompareIntlOp(throwing_operation),
+            ),
+            opcode::kStringToCaseIntl => UniformReducerAdapter_09ef::ReduceInputGraphStringToCaseIntl(
+                &raw mut (*Self::Asm(this)).base_GraphVisitor_4c4c.base.base.base.base.base.base,
+                DidntThrowOp::throwing_operation(op),
+                Operation::Cast_StringToCaseIntlOp(throwing_operation),
+            ),
+            opcode::kToNumberOrNumeric => UniformReducerAdapter_09ef::ReduceInputGraphToNumberOrNumeric(
+                &raw mut (*Self::Asm(this)).base_GraphVisitor_4c4c.base.base.base.base.base.base,
+                DidntThrowOp::throwing_operation(op),
+                Operation::Cast_ToNumberOrNumericOp(throwing_operation),
+            ),
+            opcode::kLoadDictionaryField => UniformReducerAdapter_09ef::ReduceInputGraphLoadDictionaryField(
+                &raw mut (*Self::Asm(this)).base_GraphVisitor_4c4c.base.base.base.base.base.base,
+                DidntThrowOp::throwing_operation(op),
+                Operation::Cast_LoadDictionaryFieldOp(throwing_operation),
+            ),
+            opcode::kCall => UniformReducerAdapter_09ef::ReduceInputGraphCall(
+                &raw mut (*Self::Asm(this)).base_GraphVisitor_4c4c.base.base.base.base.base.base,
+                DidntThrowOp::throwing_operation(op),
+                Operation::Cast_CallOp_const(throwing_operation),
+            ),
+            opcode::kFastApiCall => UniformReducerAdapter_09ef::ReduceInputGraphFastApiCall(
+                &raw mut (*Self::Asm(this)).base_GraphVisitor_4c4c.base.base.base.base.base.base,
+                DidntThrowOp::throwing_operation(op),
+                Operation::Cast_FastApiCallOp_const(throwing_operation),
+            ),
+            _ => rt::fatal!(V8_Fatal, c"unreachable code"),
+        };
         result
     }
 }

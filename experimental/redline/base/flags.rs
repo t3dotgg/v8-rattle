@@ -90,8 +90,8 @@ impl Flags {
                     string::__Cr_op_assign_string_ref_7549b(
                         map_string_string_less::op_index(&raw mut (*ret).values_, t_3.live()),
                         a_2,
-                    )
-                };
+                    );
+                }
             } else if arg.__Cr_size_const_ed89c() > 3 && arg.__Cr_starts_with_i8_ptr_const_e23b3(c"no-".as_ptr()) {
                 {
                     rt::temp!(t_4, string);
@@ -103,8 +103,8 @@ impl Flags {
                     string::op_assign_i8_ptr(
                         map_string_string_less::op_index(&raw mut (*ret).values_, t_4.live()),
                         c"false".as_ptr(),
-                    )
-                };
+                    );
+                }
             } else {
                 {
                     rt::temp!(t_5, string);
@@ -112,8 +112,8 @@ impl Flags {
                     string::op_assign_i8_ptr(
                         map_string_string_less::op_index(&raw mut (*ret).values_, t_5.live()),
                         c"true".as_ptr(),
-                    )
-                };
+                    );
+                }
             }
         }
         _flags.forget();
@@ -272,7 +272,6 @@ impl Flags {
         while op_ne___map_const_iterator_4d8f_ref(begin_1, end_1) {
             let parts: *const pair_const_string_string = __map_const_iterator_4d8f::op_deref(&raw const begin_1);
             let name: *const string = get_0_const_string_string(parts);
-            let value: *const string = get_1_const_string_string(parts);
             if op_eq___tree_const_iterator_string_3d7e_ref(
                 set_string_less::find(&raw mut (*(this as *mut Self)).queried_, name),
                 set_string_less::end(&raw mut (*(this as *mut Self)).queried_),

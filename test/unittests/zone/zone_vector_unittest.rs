@@ -596,8 +596,8 @@ impl ZoneVectorTest {
                     &raw mut v1,
                     initializer_list_CopyAssignable { __begin_: t_4.live() as *const CopyAssignable, __size_: 3 },
                     &mut TestWithZone::zone(this as *mut TestWithZone),
-                )
-            };
+                );
+            }
             Self::CheckConsistency_CopyAssignable(
                 this,
                 optional_ZoneVector_CopyAssignable::value(&raw mut v1),
@@ -628,8 +628,8 @@ impl ZoneVectorTest {
                     &raw mut v1,
                     initializer_list_CopyAssignable { __begin_: t_6.live() as *const CopyAssignable, __size_: 3 },
                     &mut TestWithZone::zone(this as *mut TestWithZone),
-                )
-            };
+                );
+            }
             Self::CheckConsistency_CopyAssignable(
                 this,
                 optional_ZoneVector_CopyAssignable::value(&raw mut v1),
@@ -725,8 +725,8 @@ impl ZoneVectorTest {
                     &raw mut v1,
                     initializer_list_MoveAssignable { __begin_: t_4.live() as *const MoveAssignable, __size_: 3 },
                     &mut TestWithZone::zone(this as *mut TestWithZone),
-                )
-            };
+                );
+            }
             Self::CheckConsistency_MoveAssignable(
                 this,
                 optional_ZoneVector_MoveAssignable::value(&raw mut v1),
@@ -757,8 +757,8 @@ impl ZoneVectorTest {
                     &raw mut v1,
                     initializer_list_MoveAssignable { __begin_: t_6.live() as *const MoveAssignable, __size_: 3 },
                     &mut TestWithZone::zone(this as *mut TestWithZone),
-                )
-            };
+                );
+            }
             Self::CheckConsistency_MoveAssignable(
                 this,
                 optional_ZoneVector_MoveAssignable::value(&raw mut v1),
@@ -854,8 +854,8 @@ impl ZoneVectorTest {
                     &raw mut v1,
                     initializer_list_NotAssignable { __begin_: t_4.live() as *const NotAssignable, __size_: 3 },
                     &mut TestWithZone::zone(this as *mut TestWithZone),
-                )
-            };
+                );
+            }
             Self::CheckConsistency_NotAssignable(
                 this,
                 optional_ZoneVector_NotAssignable::value(&raw mut v1),
@@ -886,8 +886,8 @@ impl ZoneVectorTest {
                     &raw mut v1,
                     initializer_list_NotAssignable { __begin_: t_6.live() as *const NotAssignable, __size_: 3 },
                     &mut TestWithZone::zone(this as *mut TestWithZone),
-                )
-            };
+                );
+            }
             Self::CheckConsistency_NotAssignable(
                 this,
                 optional_ZoneVector_NotAssignable::value(&raw mut v1),
@@ -1335,22 +1335,22 @@ impl ZoneVectorTest {
                 ZoneVector_CopyAssignable::insert(&raw mut v, ZoneVector_CopyAssignable::at(&raw mut v, 0), 1, {
                     CopyAssignable::ctor(t_5.p(), 1);
                     t_5.live()
-                })
-            };
+                });
+            }
             {
                 rt::temp!(t_6, CopyAssignable);
                 ZoneVector_CopyAssignable::insert(&raw mut v, ZoneVector_CopyAssignable::at(&raw mut v, 2), 1, {
                     CopyAssignable::ctor(t_6.p(), 3);
                     t_6.live()
-                })
-            };
+                });
+            }
             {
                 rt::temp!(t_7, CopyAssignable);
                 ZoneVector_CopyAssignable::insert(&raw mut v, ZoneVector_CopyAssignable::end(&raw mut v), 1, {
                     CopyAssignable::ctor(t_7.p(), 5);
                     t_7.live()
-                })
-            };
+                });
+            }
             Self::CheckConsistency_CopyAssignable(
                 this,
                 &raw mut v,
@@ -1368,8 +1368,8 @@ impl ZoneVectorTest {
                 ZoneVector_CopyAssignable::insert(&raw mut v, ZoneVector_CopyAssignable::begin(&raw mut v), 1, {
                     CopyAssignable::ctor(t_8.p(), 5);
                     t_8.live()
-                })
-            };
+                });
+            }
             Self::CheckConsistency_CopyAssignable(
                 this,
                 &raw mut v,
@@ -1581,22 +1581,22 @@ impl ZoneVectorTest {
                 ZoneVector_MoveAssignable::insert(&raw mut v, ZoneVector_MoveAssignable::at(&raw mut v, 0), 1, {
                     MoveAssignable::ctor(t_5.p(), 1);
                     t_5.live()
-                })
-            };
+                });
+            }
             {
                 rt::temp!(t_6, MoveAssignable);
                 ZoneVector_MoveAssignable::insert(&raw mut v, ZoneVector_MoveAssignable::at(&raw mut v, 2), 1, {
                     MoveAssignable::ctor(t_6.p(), 3);
                     t_6.live()
-                })
-            };
+                });
+            }
             {
                 rt::temp!(t_7, MoveAssignable);
                 ZoneVector_MoveAssignable::insert(&raw mut v, ZoneVector_MoveAssignable::end(&raw mut v), 1, {
                     MoveAssignable::ctor(t_7.p(), 5);
                     t_7.live()
-                })
-            };
+                });
+            }
             Self::CheckConsistency_MoveAssignable(
                 this,
                 &raw mut v,
@@ -1614,8 +1614,8 @@ impl ZoneVectorTest {
                 ZoneVector_MoveAssignable::insert(&raw mut v, ZoneVector_MoveAssignable::begin(&raw mut v), 1, {
                     MoveAssignable::ctor(t_8.p(), 5);
                     t_8.live()
-                })
-            };
+                });
+            }
             Self::CheckConsistency_MoveAssignable(
                 this,
                 &raw mut v,
@@ -1827,22 +1827,22 @@ impl ZoneVectorTest {
                 ZoneVector_NotAssignable::insert(&raw mut v, ZoneVector_NotAssignable::at(&raw mut v, 0), 1, {
                     NotAssignable::ctor(t_5.p(), 1);
                     t_5.live()
-                })
-            };
+                });
+            }
             {
                 rt::temp!(t_6, NotAssignable);
                 ZoneVector_NotAssignable::insert(&raw mut v, ZoneVector_NotAssignable::at(&raw mut v, 2), 1, {
                     NotAssignable::ctor(t_6.p(), 3);
                     t_6.live()
-                })
-            };
+                });
+            }
             {
                 rt::temp!(t_7, NotAssignable);
                 ZoneVector_NotAssignable::insert(&raw mut v, ZoneVector_NotAssignable::end(&raw mut v), 1, {
                     NotAssignable::ctor(t_7.p(), 5);
                     t_7.live()
-                })
-            };
+                });
+            }
             Self::CheckConsistency_NotAssignable(
                 this,
                 &raw mut v,
@@ -1860,8 +1860,8 @@ impl ZoneVectorTest {
                 ZoneVector_NotAssignable::insert(&raw mut v, ZoneVector_NotAssignable::begin(&raw mut v), 1, {
                     NotAssignable::ctor(t_8.p(), 5);
                     t_8.live()
-                })
-            };
+                });
+            }
             Self::CheckConsistency_NotAssignable(
                 this,
                 &raw mut v,

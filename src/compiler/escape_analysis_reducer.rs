@@ -614,7 +614,7 @@ impl NodeHashCache_Constructor {
     }
 
     pub unsafe fn Get(this: *mut Self) -> *mut Node {
-        let mut node = std::ptr::null_mut::<Node>();
+        let mut node: *mut Node;
         if (*this).tmp_.is_null() {
             node = NodeHashCache::Query((*this).node_cache_, (*this).from_);
             if node.is_null() {

@@ -66,8 +66,8 @@ impl format_context {
             {
                 rt::temp!(t_1, locale);
                 __Cr_ctor_07354(t_1.p());
-                optional_locale::op_assign_locale_0(&raw mut (*this).__loc_, t_1.live())
-            };
+                optional_locale::op_assign_locale_0(&raw mut (*this).__loc_, t_1.live());
+            }
         }
         ctor_locale_ref(ret, optional_locale::op_deref(&raw mut (*this).__loc_));
     }

@@ -63,7 +63,6 @@ impl RE2_Set {
     pub unsafe fn op_assign(this: *mut Self, other: *mut Self) -> *mut Self {
         Self::dtor(this);
         Self::ctor(this, other);
-        this;
         this
     }
 
@@ -100,8 +99,8 @@ impl RE2_Set {
                 {
                     rt::temp!(t_2, string);
                     RegexpStatus::Text(t_2.p(), &raw const status);
-                    string::__Cr_op_assign_string_ref_7549b(error, t_2.live())
-                };
+                    string::__Cr_op_assign_string_ref_7549b(error, t_2.live());
+                }
             }
             if RE2_Options::log_errors(&raw const (*this).options_) {
                 {
@@ -154,8 +153,8 @@ impl RE2_Set {
                 &raw mut (*this).elem_,
                 t_5.live(),
                 &raw mut re,
-            )
-        };
+            );
+        }
         n
     }
 

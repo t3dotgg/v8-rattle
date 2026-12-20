@@ -176,7 +176,6 @@ impl NoDestructor_HashtablezSampler_PlacementImpl {
     pub unsafe fn ctor(this: *mut Self) {
         let p_1 = &raw mut (*this).space_ as *mut HashtablezSampler;
         HashtablezSampler::ctor(p_1);
-        p_1;
     }
 }
 
@@ -185,14 +184,12 @@ impl NoDestructor_string_PlacementImpl {
     pub unsafe fn ctor(this: *mut Self) {
         let p_1 = &raw mut (*this).space_ as *mut string;
         string::ctor(p_1);
-        p_1;
     }
 
     #[inline]
     pub unsafe fn ctor_i8_array_ref(this: *mut Self, args: *const [i8; 28]) {
         let p_1 = &raw mut (*this).space_ as *mut string;
         string::ctor_0(p_1, args as *const i8, rt::zeroed!(allocator_i8));
-        p_1;
     }
 
     #[inline]

@@ -523,8 +523,6 @@ impl deque_Block_ptr {
                     .as_ptr()
             )
         );
-        let old_sz = Self::size(this);
-        let a: *mut allocator_Block_ptr = Self::__alloc(this);
         let p_1 = Self::__size(this);
         *p_1 = (*p_1).wrapping_sub(1);
         (*this).__start_ = (*this).__start_.wrapping_add(1);
@@ -542,7 +540,6 @@ impl deque_string {
                     .as_ptr()
             )
         );
-        let old_sz = Self::__Cr_size_const_00b0c(this);
         let a: *mut allocator_string = Self::__Cr___alloc_15d60(this);
         let p: usize = Self::__Cr_size_const_00b0c(this).wrapping_add((*this).__start_).wrapping_sub(1);
         allocator_traits_allocator_string::__Cr_destroy_string_0_allocator_string_ref_string_ptr_372_d37c8(

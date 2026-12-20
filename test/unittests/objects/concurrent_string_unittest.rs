@@ -885,7 +885,6 @@ impl ConcurrentStringTest_InspectTwoByteExternalizing_Test {
         // Create an internalized two-byte string. Content includes a non-ASCII
         // char to keep the two-byte representation through internalization.
         let kLength: i32 = 13;
-        let mut two_bytes_string = Handle_String_::new();
         let raw: Handle_SeqTwoByteString = FactoryBase_Factory::NewRawTwoByteString(
             factory as *mut FactoryBase_Factory,
             kLength as u32,
@@ -899,7 +898,7 @@ impl ConcurrentStringTest_InspectTwoByteExternalizing_Test {
             ConcurrentStringTest_InspectTwoByteExternalizing_Test_TestBody_two_byte_array.p() as *const u16,
             kLength as usize,
         );
-        two_bytes_string = Handle_String_::new_SeqTwoByteString(raw);
+        let mut two_bytes_string: Handle_String_ = Handle_String_::new_SeqTwoByteString(raw);
         two_bytes_string = Factory::InternalizeString_String_(factory, two_bytes_string);
         {
             let mut gtest_are_ = AssertionResultExpectation {
@@ -2026,7 +2025,6 @@ impl ConcurrentStringTest_InspectTwoByteExternalizing_ThinString_Test {
         // Create an internalized two-byte string. Content includes a non-ASCII
         // char to keep the two-byte representation through internalization.
         let kLength: i32 = 13;
-        let mut thin_string = Handle_String_::new();
         let raw: Handle_SeqTwoByteString = FactoryBase_Factory::NewRawTwoByteString(
             factory as *mut FactoryBase_Factory,
             kLength as u32,
@@ -2040,7 +2038,7 @@ impl ConcurrentStringTest_InspectTwoByteExternalizing_ThinString_Test {
             ConcurrentStringTest_InspectTwoByteExternalizing_ThinString_Test_TestBody_two_byte_array.p() as *const u16,
             kLength as usize,
         );
-        thin_string = Handle_String_::new_SeqTwoByteString(raw);
+        let thin_string: Handle_String_ = Handle_String_::new_SeqTwoByteString(raw);
         let internalized_string =
             DirectHandle_String_::new_String_(Factory::InternalizeString_String_(factory, thin_string));
         {

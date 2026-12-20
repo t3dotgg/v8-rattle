@@ -5792,8 +5792,8 @@ impl TestChannel {
         {
             rt::temp!(t_1, vector_u8);
             Serializable::Serialize(t_1.p(), message.op_arrow());
-            vector_u8::__Cr_op_assign_vector_u8_ref_1d503(&raw mut (*this).cbor_, t_1.live())
-        };
+            vector_u8::__Cr_op_assign_vector_u8_ref_1d503(&raw mut (*this).cbor_, t_1.live());
+        }
     }
 
     #[inline]
@@ -5802,8 +5802,8 @@ impl TestChannel {
         {
             rt::temp!(t_1, vector_u8);
             Serializable::Serialize(t_1.p(), message.op_arrow());
-            vector_u8::__Cr_op_assign_vector_u8_ref_1d503(&raw mut (*this).cbor_, t_1.live())
-        };
+            vector_u8::__Cr_op_assign_vector_u8_ref_1d503(&raw mut (*this).cbor_, t_1.live());
+        }
     }
 
     #[inline]

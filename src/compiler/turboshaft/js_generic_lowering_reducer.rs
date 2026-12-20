@@ -27,7 +27,7 @@ use crate::src::compiler::turboshaft::operations::{
     object_is_op_input_assumptions, object_is_op_kind,
 };
 use crate::src::compiler::turboshaft::phase::PipelineData;
-use crate::src::copies::lib::tuple::{get_0_bool_V_Object, get_1_bool_V_Object, tuple_V_Object};
+use crate::src::copies::lib::tuple::{get_1_bool_V_Object, tuple_V_Object};
 use crate::src::execution::isolate::Isolate;
 use crate::src::objects::objects::{Object_Conversion, object_conversion};
 
@@ -871,7 +871,6 @@ impl JSGenericLoweringReducer_eca8 {
             done,
             SourceLocation::CurrentIfDebug(),
         );
-        let is_bound_87: *mut bool = get_0_bool_V_Object(&raw mut parts);
         let result: *mut V_Object = get_1_bool_V_Object(&raw mut parts);
         (*result).base
     }

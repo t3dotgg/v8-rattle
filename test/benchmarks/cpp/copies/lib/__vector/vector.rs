@@ -859,13 +859,6 @@ impl vector_Run {
     }
 }
 
-impl vector_BigO {
-    #[inline]
-    pub unsafe fn size(this: *const Self) -> usize {
-        __vector_layout_BigO_allocator_BigO::__size(&raw const (*this).__layout_)
-    }
-}
-
 impl vector_CacheInfo {
     #[inline]
     pub unsafe fn size(this: *const Self) -> usize {
@@ -1577,7 +1570,6 @@ impl vector_Run {
 
     #[inline]
     pub unsafe fn clear(this: *mut Self) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(this, __vector_layout_Run_allocator_Run::__begin_ptr(&raw mut (*this).__layout_));
     }
 }
@@ -1585,7 +1577,6 @@ impl vector_Run {
 impl vector_BigO {
     #[inline]
     pub unsafe fn clear(this: *mut Self) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(
             this,
             __vector_layout_BigO_allocator_BigO::__begin_ptr(&raw mut (*this).__layout_),
@@ -1596,7 +1587,6 @@ impl vector_BigO {
 impl vector_CacheInfo {
     #[inline]
     pub unsafe fn clear(this: *mut Self) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(
             this,
             __vector_layout_CacheInfo_allocator_CacheInfo::__begin_ptr(&raw mut (*this).__layout_),
@@ -1607,7 +1597,6 @@ impl vector_CacheInfo {
 impl vector_BenchmarkInstance {
     #[inline]
     pub unsafe fn clear(this: *mut Self) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(this, __vector_layout_3d6f::__begin_ptr(&raw mut (*this).__layout_));
     }
 }
@@ -1615,7 +1604,6 @@ impl vector_BenchmarkInstance {
 impl vector_BenchmarkRunner {
     #[inline]
     pub unsafe fn clear(this: *mut Self) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(
             this,
             __vector_layout_BenchmarkRunner_13a6::__begin_ptr(&raw mut (*this).__layout_),
@@ -1626,7 +1614,6 @@ impl vector_BenchmarkRunner {
 impl vector_Statistics {
     #[inline]
     pub unsafe fn clear(this: *mut Self) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(
             this,
             __vector_layout_Statistics_allocator_Statistics::__begin_ptr(&raw mut (*this).__layout_),
@@ -1637,7 +1624,6 @@ impl vector_Statistics {
 impl vector_unique_ptr_Benchmark {
     #[inline]
     pub unsafe fn clear(this: *mut Self) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(this, __vector_layout_f05f::__begin_ptr(&raw mut (*this).__layout_));
     }
 }
@@ -1645,7 +1631,6 @@ impl vector_unique_ptr_Benchmark {
 impl vector_vector_isize {
     #[inline]
     pub unsafe fn clear(this: *mut Self) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(this, __vector_layout_vector_isize_11af::__begin_ptr(&raw mut (*this).__layout_));
     }
 }
@@ -2088,7 +2073,6 @@ impl vector_Run__ConstructTransaction {
             &raw mut (*(*this).__v_).__layout_,
             (*this).__pos_,
         );
-        if (*this).__pos_ as *const BenchmarkReporter_Run != (*this).__new_end_ {}
     }
 }
 
@@ -2099,7 +2083,6 @@ impl vector_BigO__ConstructTransaction {
             &raw mut (*(*this).__v_).__layout_,
             (*this).__pos_,
         );
-        if (*this).__pos_ as *const BigO != (*this).__new_end_ {}
     }
 }
 
@@ -2110,7 +2093,6 @@ impl vector_CacheInfo__ConstructTransaction {
             &raw mut (*(*this).__v_).__layout_,
             (*this).__pos_,
         );
-        if (*this).__pos_ as *const CPUInfo_CacheInfo != (*this).__new_end_ {}
     }
 }
 
@@ -2118,7 +2100,6 @@ impl vector_BenchmarkInstance__ConstructTransaction {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         __vector_layout_3d6f::__set_bound_using_pointer(&raw mut (*(*this).__v_).__layout_, (*this).__pos_);
-        if (*this).__pos_ as *const BenchmarkInstance != (*this).__new_end_ {}
     }
 }
 
@@ -2129,7 +2110,6 @@ impl vector_BenchmarkRunner__ConstructTransaction {
             &raw mut (*(*this).__v_).__layout_,
             (*this).__pos_,
         );
-        if (*this).__pos_ as *const BenchmarkRunner != (*this).__new_end_ {}
     }
 }
 
@@ -2140,7 +2120,6 @@ impl vector_Statistics__ConstructTransaction {
             &raw mut (*(*this).__v_).__layout_,
             (*this).__pos_,
         );
-        if (*this).__pos_ as *const Statistics != (*this).__new_end_ {}
     }
 }
 
@@ -2148,7 +2127,6 @@ impl vector_unique_ptr_Benchmark__ConstructTransaction {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         __vector_layout_f05f::__set_bound_using_pointer(&raw mut (*(*this).__v_).__layout_, (*this).__pos_);
-        if (*this).__pos_ as *const unique_ptr_Benchmark != (*this).__new_end_ {}
     }
 }
 
@@ -2159,7 +2137,6 @@ impl vector_vector_isize__ConstructTransaction {
             &raw mut (*(*this).__v_).__layout_,
             (*this).__pos_,
         );
-        if (*this).__pos_ as *const vector_isize != (*this).__new_end_ {}
     }
 }
 
@@ -2181,8 +2158,7 @@ impl vector_Run {
 impl vector_BigO {
     #[inline]
     pub unsafe fn __base_destruct_at_end(this: *mut Self, __new_last: *mut BigO) {
-        let mut soon_to_be_end = __vector_layout_BigO_allocator_BigO::__end_ptr(&raw mut (*this).__layout_);
-        soon_to_be_end = __new_last;
+        let soon_to_be_end: *mut BigO = __new_last;
         __vector_layout_BigO_allocator_BigO::__set_bound_using_pointer(&raw mut (*this).__layout_, __new_last);
     }
 }

@@ -1068,7 +1068,6 @@ impl FlagValue_optional_string_3 {
         let ptr_value = __atomic_base_MaskedPointer_0::load(&raw const (*this).base.value.base, memory_order_acquire);
         if ptr_value.AllowsUnprotectedRead() {
             optional_string::__Cr_ctor_optional_string_ref_430f6(dst, ptr_value.Ptr() as *const optional_string);
-            dst;
             return true;
         }
         false
@@ -1081,7 +1080,6 @@ impl FlagValue_string_3 {
         let ptr_value = __atomic_base_MaskedPointer_0::load(&raw const (*this).base.value.base, memory_order_acquire);
         if ptr_value.AllowsUnprotectedRead() {
             string::__Cr_ctor_string_ref_366d5(dst, ptr_value.Ptr() as *const string);
-            dst;
             return true;
         }
         false
@@ -1815,8 +1813,8 @@ pub unsafe fn FlagOps_Duration(
             {
                 rt::temp!(t_2, string);
                 UnparseFlag_Duration(t_2.p(), *(v1 as *const Duration));
-                string::__Cr_op_assign_string_ref_7549b(v2 as *mut string, t_2.live())
-            };
+                string::__Cr_op_assign_string_ref_7549b(v2 as *mut string, t_2.live());
+            }
             return std::ptr::null_mut::<rt::c_void>();
         }
         flag_op::kValueOffset => {
@@ -1878,8 +1876,8 @@ pub unsafe fn FlagOps_bool(
             {
                 rt::temp!(t_2, string);
                 UnparseFlag_bool(t_2.p(), *(v1 as *const bool));
-                string::__Cr_op_assign_string_ref_7549b(v2 as *mut string, t_2.live())
-            };
+                string::__Cr_op_assign_string_ref_7549b(v2 as *mut string, t_2.live());
+            }
             return std::ptr::null_mut::<rt::c_void>();
         }
         flag_op::kValueOffset => {
@@ -1941,8 +1939,8 @@ pub unsafe fn FlagOps_TimeBudgetType(
             {
                 rt::temp!(t_2, string);
                 UnparseFlag_TimeBudgetType(t_2.p(), *(v1 as *const TimeBudgetType));
-                string::__Cr_op_assign_string_ref_7549b(v2 as *mut string, t_2.live())
-            };
+                string::__Cr_op_assign_string_ref_7549b(v2 as *mut string, t_2.live());
+            }
             return std::ptr::null_mut::<rt::c_void>();
         }
         flag_op::kValueOffset => {
@@ -2004,8 +2002,8 @@ pub unsafe fn FlagOps_optional_bool(
             {
                 rt::temp!(t_2, string);
                 UnparseFlag_optional_bool(t_2.p(), v1 as *const optional_bool);
-                string::__Cr_op_assign_string_ref_7549b(v2 as *mut string, t_2.live())
-            };
+                string::__Cr_op_assign_string_ref_7549b(v2 as *mut string, t_2.live());
+            }
             return std::ptr::null_mut::<rt::c_void>();
         }
         flag_op::kValueOffset => {
@@ -2053,7 +2051,6 @@ pub unsafe fn FlagOps_optional_string(
         flag_op::kCopyConstruct => {
             let p_1 = v2 as *mut optional_string;
             optional_string::__Cr_ctor_optional_string_ref_430f6(p_1, v1 as *const optional_string);
-            p_1;
             return std::ptr::null_mut::<rt::c_void>();
         }
         flag_op::kSizeof => return size_of::<optional_string>() as *mut rt::c_void,
@@ -2075,8 +2072,8 @@ pub unsafe fn FlagOps_optional_string(
             {
                 rt::temp!(t_2, string);
                 UnparseFlag_optional_string(t_2.p(), v1 as *const optional_string);
-                string::__Cr_op_assign_string_ref_7549b(v2 as *mut string, t_2.live())
-            };
+                string::__Cr_op_assign_string_ref_7549b(v2 as *mut string, t_2.live());
+            }
             return std::ptr::null_mut::<rt::c_void>();
         }
         flag_op::kValueOffset => {
@@ -2141,8 +2138,8 @@ pub unsafe fn FlagOps_optional_usize(
             {
                 rt::temp!(t_2, string);
                 UnparseFlag_optional_usize(t_2.p(), v1 as *const optional_usize);
-                string::__Cr_op_assign_string_ref_7549b(v2 as *mut string, t_2.live())
-            };
+                string::__Cr_op_assign_string_ref_7549b(v2 as *mut string, t_2.live());
+            }
             return std::ptr::null_mut::<rt::c_void>();
         }
         flag_op::kValueOffset => {
@@ -2187,7 +2184,6 @@ pub unsafe fn FlagOps_string(
         flag_op::kCopyConstruct => {
             let p_1 = v2 as *mut string;
             string::__Cr_ctor_string_ref_366d5(p_1, v1 as *const string);
-            p_1;
             return std::ptr::null_mut::<rt::c_void>();
         }
         flag_op::kSizeof => return size_of::<string>() as *mut rt::c_void,
@@ -2209,8 +2205,8 @@ pub unsafe fn FlagOps_string(
             {
                 rt::temp!(t_2, string);
                 UnparseFlag_string(t_2.p(), v1 as *const string);
-                string::__Cr_op_assign_string_ref_7549b(v2 as *mut string, t_2.live())
-            };
+                string::__Cr_op_assign_string_ref_7549b(v2 as *mut string, t_2.live());
+            }
             return std::ptr::null_mut::<rt::c_void>();
         }
         flag_op::kValueOffset => {
@@ -2272,8 +2268,8 @@ pub unsafe fn FlagOps_usize(
             {
                 rt::temp!(t_2, string);
                 UnparseFlag_usize(t_2.p(), *(v1 as *const usize));
-                string::__Cr_op_assign_string_ref_7549b(v2 as *mut string, t_2.live())
-            };
+                string::__Cr_op_assign_string_ref_7549b(v2 as *mut string, t_2.live());
+            }
             return std::ptr::null_mut::<rt::c_void>();
         }
         flag_op::kValueOffset => {

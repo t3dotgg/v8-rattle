@@ -1787,9 +1787,8 @@ impl FastCApiObject {
                 Number::New(isolate, result),
             );
         } else {
-            let mut clamped: i32 = i32::MAX;
-            if isnan_f64(checked_arg_dbl) || isnan_f64(real_arg) {
-                clamped = 0;
+            let clamped: i32 = if isnan_f64(checked_arg_dbl) || isnan_f64(real_arg) {
+                0
             } else {
                 let mut lower_bound: i32 = i32::MIN;
                 let mut upper_bound: i32 = i32::MAX;
@@ -1799,8 +1798,8 @@ impl FastCApiObject {
                 if upper_bound as f64 > kMaxSafeInteger {
                     upper_bound = rt::f64_to_i32(kMaxSafeInteger);
                 }
-                clamped = rt::f64_to_i32(rt::clamp(real_arg, lower_bound as f64, upper_bound as f64));
-            }
+                rt::f64_to_i32(rt::clamp(real_arg, lower_bound as f64, upper_bound as f64))
+            };
             ReturnValue_Value::Set_Number(
                 &mut FunctionCallbackInfo_Value::GetReturnValue(info),
                 Number::New_i32(isolate, clamped),
@@ -1851,9 +1850,8 @@ impl FastCApiObject {
                 Number::New(isolate, result),
             );
         } else {
-            let mut clamped: isize = isize::MAX;
-            if isnan_f64(checked_arg_dbl) || isnan_f64(real_arg) {
-                clamped = 0;
+            let clamped: isize = if isnan_f64(checked_arg_dbl) || isnan_f64(real_arg) {
+                0
             } else {
                 let mut lower_bound: isize = isize::MIN;
                 let mut upper_bound: isize = isize::MAX;
@@ -1863,8 +1861,8 @@ impl FastCApiObject {
                 if upper_bound as f64 > kMaxSafeInteger {
                     upper_bound = rt::f64_to_isize(kMaxSafeInteger);
                 }
-                clamped = rt::f64_to_isize(rt::clamp(real_arg, lower_bound as f64, upper_bound as f64));
-            }
+                rt::f64_to_isize(rt::clamp(real_arg, lower_bound as f64, upper_bound as f64))
+            };
             ReturnValue_Value::Set_Number(
                 &mut FunctionCallbackInfo_Value::GetReturnValue(info),
                 Number::New(isolate, clamped as f64),
@@ -1915,9 +1913,8 @@ impl FastCApiObject {
                 Number::New(isolate, result),
             );
         } else {
-            let mut clamped: u32 = u32::MAX;
-            if isnan_f64(checked_arg_dbl) || isnan_f64(real_arg) {
-                clamped = 0;
+            let clamped: u32 = if isnan_f64(checked_arg_dbl) || isnan_f64(real_arg) {
+                0
             } else {
                 let mut lower_bound: u32 = u32::MIN;
                 let mut upper_bound: u32 = u32::MAX;
@@ -1927,8 +1924,8 @@ impl FastCApiObject {
                 if upper_bound as f64 > kMaxSafeInteger {
                     upper_bound = rt::f64_to_u32(kMaxSafeInteger);
                 }
-                clamped = rt::f64_to_u32(rt::clamp(real_arg, lower_bound as f64, upper_bound as f64));
-            }
+                rt::f64_to_u32(rt::clamp(real_arg, lower_bound as f64, upper_bound as f64))
+            };
             ReturnValue_Value::Set_Number(
                 &mut FunctionCallbackInfo_Value::GetReturnValue(info),
                 Number::New_u32(isolate, clamped),
@@ -1979,9 +1976,8 @@ impl FastCApiObject {
                 Number::New(isolate, result),
             );
         } else {
-            let mut clamped: usize = usize::MAX;
-            if isnan_f64(checked_arg_dbl) || isnan_f64(real_arg) {
-                clamped = 0;
+            let clamped: usize = if isnan_f64(checked_arg_dbl) || isnan_f64(real_arg) {
+                0
             } else {
                 let mut lower_bound: usize = usize::MIN;
                 let mut upper_bound: usize = usize::MAX;
@@ -1991,8 +1987,8 @@ impl FastCApiObject {
                 if upper_bound as f64 > kMaxSafeInteger {
                     upper_bound = rt::f64_to_usize(kMaxSafeInteger);
                 }
-                clamped = rt::f64_to_usize(rt::clamp(real_arg, lower_bound as f64, upper_bound as f64));
-            }
+                rt::f64_to_usize(rt::clamp(real_arg, lower_bound as f64, upper_bound as f64))
+            };
             ReturnValue_Value::Set_Number(
                 &mut FunctionCallbackInfo_Value::GetReturnValue(info),
                 Number::New(isolate, clamped as f64),
@@ -2509,30 +2505,28 @@ impl FastCApiObject {
         }
         let value_a = FunctionCallbackInfo_Value::op_index(info, 0);
         let value_b = FunctionCallbackInfo_Value::op_index(info, 1);
-        let mut pointer_a = std::ptr::null_mut::<rt::c_void>();
-        if Value::IsNull(Local_Value::op_arrow(&raw const value_a)) {
-            pointer_a = std::ptr::null_mut::<rt::c_void>();
+        let pointer_a: *mut rt::c_void = if Value::IsNull(Local_Value::op_arrow(&raw const value_a)) {
+            std::ptr::null_mut::<rt::c_void>()
         } else if Value::IsExternal(Local_Value::op_arrow(&raw const value_a)) {
-            pointer_a = External::Value(Local_External::op_arrow(&value_a.As_External()), kFastAPIPointerTag);
+            External::Value(Local_External::op_arrow(&value_a.As_External()), kFastAPIPointerTag)
         } else {
             Isolate::ThrowError_44(
                 FunctionCallbackInfo_Value::GetIsolate(info),
                 c"Did not get an external as first parameter.".as_ptr() as *const [i8; 44],
             );
             return;
-        }
-        let mut pointer_b = std::ptr::null_mut::<rt::c_void>();
-        if Value::IsNull(Local_Value::op_arrow(&raw const value_b)) {
-            pointer_b = std::ptr::null_mut::<rt::c_void>();
+        };
+        let pointer_b: *mut rt::c_void = if Value::IsNull(Local_Value::op_arrow(&raw const value_b)) {
+            std::ptr::null_mut::<rt::c_void>()
         } else if Value::IsExternal(Local_Value::op_arrow(&raw const value_b)) {
-            pointer_b = External::Value(Local_External::op_arrow(&value_b.As_External()), kFastAPIPointerTag);
+            External::Value(Local_External::op_arrow(&value_b.As_External()), kFastAPIPointerTag)
         } else {
             Isolate::ThrowError_45(
                 FunctionCallbackInfo_Value::GetIsolate(info),
                 c"Did not get an external as second parameter.".as_ptr() as *const [i8; 45],
             );
             return;
-        }
+        };
         ReturnValue_Value::Set_bool(&mut FunctionCallbackInfo_Value::GetReturnValue(info), pointer_a == pointer_b);
     }
 
@@ -2661,26 +2655,24 @@ impl FastCApiObject {
         }
         let value_a = FunctionCallbackInfo_Value::op_index(info, 0);
         let value_b = FunctionCallbackInfo_Value::op_index(info, 1);
-        let mut a: isize = 0;
-        if Value::IsBigInt(Local_Value::op_arrow(&raw const value_a)) {
-            a = BigInt::Int64Value(Local_BigInt::op_arrow(&value_a.As_BigInt()), std::ptr::null_mut::<bool>());
+        let a: isize = if Value::IsBigInt(Local_Value::op_arrow(&raw const value_a)) {
+            BigInt::Int64Value(Local_BigInt::op_arrow(&value_a.As_BigInt()), std::ptr::null_mut::<bool>())
         } else {
             Isolate::ThrowError_41(
                 FunctionCallbackInfo_Value::GetIsolate(info),
                 c"Did not get a BigInt as first parameter.".as_ptr() as *const [i8; 41],
             );
             return;
-        }
-        let mut b: isize = 0;
-        if Value::IsBigInt(Local_Value::op_arrow(&raw const value_b)) {
-            b = BigInt::Int64Value(Local_BigInt::op_arrow(&value_b.As_BigInt()), std::ptr::null_mut::<bool>());
+        };
+        let b: isize = if Value::IsBigInt(Local_Value::op_arrow(&raw const value_b)) {
+            BigInt::Int64Value(Local_BigInt::op_arrow(&value_b.As_BigInt()), std::ptr::null_mut::<bool>())
         } else {
             Isolate::ThrowError_42(
                 FunctionCallbackInfo_Value::GetIsolate(info),
                 c"Did not get a BigInt as second parameter.".as_ptr() as *const [i8; 42],
             );
             return;
-        }
+        };
         ReturnValue_Value::Set_BigInt(
             &mut FunctionCallbackInfo_Value::GetReturnValue(info),
             BigInt::New(isolate, a.wrapping_add(b)),
@@ -2796,26 +2788,24 @@ impl FastCApiObject {
         }
         let value_a = FunctionCallbackInfo_Value::op_index(info, 0);
         let value_b = FunctionCallbackInfo_Value::op_index(info, 1);
-        let mut a: usize = 0;
-        if Value::IsBigInt(Local_Value::op_arrow(&raw const value_a)) {
-            a = BigInt::Uint64Value(Local_BigInt::op_arrow(&value_a.As_BigInt()), std::ptr::null_mut::<bool>());
+        let a: usize = if Value::IsBigInt(Local_Value::op_arrow(&raw const value_a)) {
+            BigInt::Uint64Value(Local_BigInt::op_arrow(&value_a.As_BigInt()), std::ptr::null_mut::<bool>())
         } else {
             Isolate::ThrowError_41(
                 FunctionCallbackInfo_Value::GetIsolate(info),
                 c"Did not get a BigInt as first parameter.".as_ptr() as *const [i8; 41],
             );
             return;
-        }
-        let mut b: usize = 0;
-        if Value::IsBigInt(Local_Value::op_arrow(&raw const value_b)) {
-            b = BigInt::Uint64Value(Local_BigInt::op_arrow(&value_b.As_BigInt()), std::ptr::null_mut::<bool>());
+        };
+        let b: usize = if Value::IsBigInt(Local_Value::op_arrow(&raw const value_b)) {
+            BigInt::Uint64Value(Local_BigInt::op_arrow(&value_b.As_BigInt()), std::ptr::null_mut::<bool>())
         } else {
             Isolate::ThrowError_42(
                 FunctionCallbackInfo_Value::GetIsolate(info),
                 c"Did not get a BigInt as second parameter.".as_ptr() as *const [i8; 42],
             );
             return;
-        }
+        };
         ReturnValue_Value::Set_BigInt(
             &mut FunctionCallbackInfo_Value::GetReturnValue(info),
             BigInt::NewFromUnsigned(isolate, a.wrapping_add(b)),

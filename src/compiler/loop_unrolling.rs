@@ -143,16 +143,15 @@ pub unsafe fn UnrollLoop(
                             // Uses within the loop will be LoopExitEffects and
                             // LoopExitValues. We need to create a phi from all loop
                             // iterations. Its merge will be the merge node for LoopExits.
-                            let mut phi_operator = std::ptr::null::<Operator>();
-                            if Node::opcode(use_) == IrOpcode::kLoopExitEffect {
-                                phi_operator = CommonOperatorBuilder::EffectPhi(common, iteration_count as i32);
+                            let phi_operator: *const Operator = if Node::opcode(use_) == IrOpcode::kLoopExitEffect {
+                                CommonOperatorBuilder::EffectPhi(common, iteration_count as i32)
                             } else {
-                                phi_operator = CommonOperatorBuilder::Phi(
+                                CommonOperatorBuilder::Phi(
                                     common,
                                     LoopExitValueRepresentationOf(Node::op(use_)),
                                     iteration_count as i32,
-                                );
-                            }
+                                )
+                            };
                             let phi_inputs = Zone::internal_AllocateArray_Node_ptr_Node_ptr_array_usize_115_42a0f(
                                 tmp_zone,
                                 iteration_count.wrapping_add(1) as usize,

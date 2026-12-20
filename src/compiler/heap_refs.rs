@@ -416,8 +416,8 @@ impl ObjectData {
                         c")".as_ptr() as *const [i8; 2],
                     ),
                     b'\n' as i8,
-                )
-            };
+                );
+            }
         }
         // It is safe to access read only heap objects and builtins from a
         // background thread. When we read fields of these objects, we may create
@@ -426,7 +426,6 @@ impl ObjectData {
         // read only root table or builtins table.
         // All other objects need to be canonicalized in a persistent handle scope.
         // See CanonicalPersistentHandle().
-        let isolate = JSHeapBroker::isolate(broker);
     }
 
     #[inline]
@@ -696,8 +695,8 @@ pub unsafe fn GetOwnFastConstantDataPropertyFromHeap(
                 ostream::__Cr_op_shl_fn_54236(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(op_shl_StdoutStream_i32_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_41f9f(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_90ec3(op_shl_StdoutStream_JSObjectRef_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_1b923(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_704e4(op_shl_StdoutStream_string_0(t_1.live(), {
                     JSHeapBroker::Trace(t_2.p(), broker);
                     t_2.live()
-                }), c"Missing ".as_ptr() as *const [i8; 9]), c"Map changed for ".as_ptr() as *const [i8; 17]), holder), c" (".as_ptr() as *const [i8; 3]), c"../../src/compiler/heap-refs.cc".as_ptr() as *const [i8; 32]), c":".as_ptr() as *const [i8; 2]), 348), c")".as_ptr() as *const [i8; 2]) as *mut ostream, Some(endl_i8_char_traits_i8))
-            };
+                }), c"Missing ".as_ptr() as *const [i8; 9]), c"Map changed for ".as_ptr() as *const [i8; 17]), holder), c" (".as_ptr() as *const [i8; 3]), c"../../src/compiler/heap-refs.cc".as_ptr() as *const [i8; 32]), c":".as_ptr() as *const [i8; 2]), 348), c")".as_ptr() as *const [i8; 2]) as *mut ostream, Some(endl_i8_char_traits_i8));
+            }
         }
         return optional_Tagged_Object::new();
     }
@@ -716,8 +715,8 @@ pub unsafe fn GetOwnFastConstantDataPropertyFromHeap(
                     ostream::__Cr_op_shl_fn_54236(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(op_shl_StdoutStream_i32_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_41f9f(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_90ec3(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_c80f4(op_shl_StdoutStream_JSObjectRef_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_c80f4(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_704e4(op_shl_StdoutStream_string_0(t_3.live(), {
                         JSHeapBroker::Trace(t_4.p(), broker);
                         t_4.live()
-                    }), c"Missing ".as_ptr() as *const [i8; 9]), c"Constant field in ".as_ptr() as *const [i8; 19]), holder), c" is unsafe to read".as_ptr() as *const [i8; 19]), c" (".as_ptr() as *const [i8; 3]), c"../../src/compiler/heap-refs.cc".as_ptr() as *const [i8; 32]), c":".as_ptr() as *const [i8; 2]), 362), c")".as_ptr() as *const [i8; 2]) as *mut ostream, Some(endl_i8_char_traits_i8))
-                };
+                    }), c"Missing ".as_ptr() as *const [i8; 9]), c"Constant field in ".as_ptr() as *const [i8; 19]), holder), c" is unsafe to read".as_ptr() as *const [i8; 19]), c" (".as_ptr() as *const [i8; 3]), c"../../src/compiler/heap-refs.cc".as_ptr() as *const [i8; 32]), c":".as_ptr() as *const [i8; 2]), 362), c")".as_ptr() as *const [i8; 2]) as *mut ostream, Some(endl_i8_char_traits_i8));
+                }
             }
             return optional_Tagged_Object::new();
         }
@@ -739,8 +738,8 @@ pub unsafe fn GetOwnFastConstantDataPropertyFromHeap(
                     ostream::__Cr_op_shl_fn_54236(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(op_shl_StdoutStream_i32_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_41f9f(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_90ec3(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(op_shl_StdoutStream_JSObjectRef_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_065ab(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_704e4(op_shl_StdoutStream_string_0(t_5.live(), {
                         JSHeapBroker::Trace(t_6.p(), broker);
                         t_6.live()
-                    }), c"Missing ".as_ptr() as *const [i8; 9]), c"Expected PropertyArray for backing store in ".as_ptr() as *const [i8; 45]), holder), c".".as_ptr() as *const [i8; 2]), c" (".as_ptr() as *const [i8; 3]), c"../../src/compiler/heap-refs.cc".as_ptr() as *const [i8; 32]), c":".as_ptr() as *const [i8; 2]), 375), c")".as_ptr() as *const [i8; 2]) as *mut ostream, Some(endl_i8_char_traits_i8))
-                };
+                    }), c"Missing ".as_ptr() as *const [i8; 9]), c"Expected PropertyArray for backing store in ".as_ptr() as *const [i8; 45]), holder), c".".as_ptr() as *const [i8; 2]), c" (".as_ptr() as *const [i8; 3]), c"../../src/compiler/heap-refs.cc".as_ptr() as *const [i8; 32]), c":".as_ptr() as *const [i8; 2]), 375), c")".as_ptr() as *const [i8; 2]) as *mut ostream, Some(endl_i8_char_traits_i8));
+                }
             }
             return optional_Tagged_Object::new();
         }
@@ -765,8 +764,8 @@ pub unsafe fn GetOwnFastConstantDataPropertyFromHeap(
                     ostream::__Cr_op_shl_fn_54236(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(op_shl_StdoutStream_i32_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_41f9f(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_90ec3(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_daee8(op_shl_StdoutStream_JSObjectRef_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_c80f4(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_704e4(op_shl_StdoutStream_string_0(t_7.live(), {
                         JSHeapBroker::Trace(t_8.p(), broker);
                         t_8.live()
-                    }), c"Missing ".as_ptr() as *const [i8; 9]), c"Backing store for ".as_ptr() as *const [i8; 19]), holder), c" not long enough.".as_ptr() as *const [i8; 18]), c" (".as_ptr() as *const [i8; 3]), c"../../src/compiler/heap-refs.cc".as_ptr() as *const [i8; 32]), c":".as_ptr() as *const [i8; 2]), 386), c")".as_ptr() as *const [i8; 2]) as *mut ostream, Some(endl_i8_char_traits_i8))
-                };
+                    }), c"Missing ".as_ptr() as *const [i8; 9]), c"Backing store for ".as_ptr() as *const [i8; 19]), holder), c" not long enough.".as_ptr() as *const [i8; 18]), c" (".as_ptr() as *const [i8; 3]), c"../../src/compiler/heap-refs.cc".as_ptr() as *const [i8; 32]), c":".as_ptr() as *const [i8; 2]), 386), c")".as_ptr() as *const [i8; 2]) as *mut ostream, Some(endl_i8_char_traits_i8));
+                }
             }
             return optional_Tagged_Object::new();
         }
@@ -813,8 +812,8 @@ pub unsafe fn GetOwnFastConstantDataPropertyFromHeap(
                         c")".as_ptr() as *const [i8; 2],
                     ) as *mut ostream,
                     Some(endl_i8_char_traits_i8),
-                )
-            };
+                );
+            }
         }
         return optional_Tagged_Object::new();
     }
@@ -842,8 +841,8 @@ pub unsafe fn GetOwnFastConstantDataPropertyFromHeap(
                 ostream::__Cr_op_shl_fn_54236(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(op_shl_StdoutStream_i32_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_41f9f(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_90ec3(op_shl_StdoutStream_const_i8_ptr_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_c80f4(op_shl_StdoutStream_Representation_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_3752a(op_shl_StdoutStream_JSObjectRef_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_b286a(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_704e4(op_shl_StdoutStream_string_0(t_11.live(), {
                     JSHeapBroker::Trace(t_12.p(), broker);
                     t_12.live()
-                }), c"Missing ".as_ptr() as *const [i8; 9]), c"Mismatched representation for ".as_ptr() as *const [i8; 31]), holder), c". Expected ".as_ptr() as *const [i8; 12]), &raw const representation), c", but object is a ".as_ptr() as *const [i8; 19]), repString), c" (".as_ptr() as *const [i8; 3]), c"../../src/compiler/heap-refs.cc".as_ptr() as *const [i8; 32]), c":".as_ptr() as *const [i8; 2]), 415), c")".as_ptr() as *const [i8; 2]) as *mut ostream, Some(endl_i8_char_traits_i8))
-            };
+                }), c"Missing ".as_ptr() as *const [i8; 9]), c"Mismatched representation for ".as_ptr() as *const [i8; 31]), holder), c". Expected ".as_ptr() as *const [i8; 12]), &raw const representation), c", but object is a ".as_ptr() as *const [i8; 19]), repString), c" (".as_ptr() as *const [i8; 3]), c"../../src/compiler/heap-refs.cc".as_ptr() as *const [i8; 32]), c":".as_ptr() as *const [i8; 2]), 415), c")".as_ptr() as *const [i8; 2]) as *mut ostream, Some(endl_i8_char_traits_i8));
+            }
         }
         return optional_Tagged_Object::new();
     }
@@ -857,7 +856,6 @@ pub unsafe fn GetOwnDictionaryPropertyFromHeap(
     receiver: DirectHandle_JSObject,
     dict_index: InternalIndex,
 ) -> OptionalObjectRef {
-    let mut constant = Handle_Object::new();
     // DictionaryPropertyAt will check that we are within the bounds of the
     // object.
     let mut maybe_constant =
@@ -865,7 +863,7 @@ pub unsafe fn GetOwnDictionaryPropertyFromHeap(
     if !maybe_constant.to_bool() {
         return OptionalObjectRef::new();
     }
-    constant = JSHeapBroker::CanonicalPersistentHandle_Object_Tagged_Object(
+    let constant: Handle_Object = JSHeapBroker::CanonicalPersistentHandle_Object_Tagged_Object(
         broker,
         *optional_Tagged_Object::value(&raw mut maybe_constant),
     );
@@ -1418,8 +1416,8 @@ impl JSFunctionData {
                     ostream::__Cr_op_shl_fn_54236(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(op_shl_StdoutStream_i32_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_41f9f(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_90ec3(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_c780d(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_704e4(op_shl_StdoutStream_string_0(t_1.live(), {
                         JSHeapBroker::Trace(t_2.p(), broker);
                         t_2.live()
-                    }), c"Missing ".as_ptr() as *const [i8; 9]), c"JSFunction::context".as_ptr() as *const [i8; 20]), c" (".as_ptr() as *const [i8; 3]), c"../../src/compiler/heap-refs.cc".as_ptr() as *const [i8; 32]), c":".as_ptr() as *const [i8; 2]), 828), c")".as_ptr() as *const [i8; 2]) as *mut ostream, Some(endl_i8_char_traits_i8))
-                };
+                    }), c"Missing ".as_ptr() as *const [i8; 9]), c"JSFunction::context".as_ptr() as *const [i8; 20]), c" (".as_ptr() as *const [i8; 3]), c"../../src/compiler/heap-refs.cc".as_ptr() as *const [i8; 32]), c":".as_ptr() as *const [i8; 2]), 828), c")".as_ptr() as *const [i8; 2]) as *mut ostream, Some(endl_i8_char_traits_i8));
+                }
             }
             return false;
         }
@@ -1442,8 +1440,8 @@ impl JSFunctionData {
                         ostream::__Cr_op_shl_fn_54236(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(op_shl_StdoutStream_i32_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_41f9f(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_90ec3(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_bec36(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_704e4(op_shl_StdoutStream_string_0(t_3.live(), {
                             JSHeapBroker::Trace(t_4.p(), broker);
                             t_4.live()
-                        }), c"Missing ".as_ptr() as *const [i8; 9]), c"JSFunction::prototype_or_initial_map".as_ptr() as *const [i8; 37]), c" (".as_ptr() as *const [i8; 3]), c"../../src/compiler/heap-refs.cc".as_ptr() as *const [i8; 32]), c":".as_ptr() as *const [i8; 2]), 838), c")".as_ptr() as *const [i8; 2]) as *mut ostream, Some(endl_i8_char_traits_i8))
-                    };
+                        }), c"Missing ".as_ptr() as *const [i8; 9]), c"JSFunction::prototype_or_initial_map".as_ptr() as *const [i8; 37]), c" (".as_ptr() as *const [i8; 3]), c"../../src/compiler/heap-refs.cc".as_ptr() as *const [i8; 32]), c":".as_ptr() as *const [i8; 2]), 838), c")".as_ptr() as *const [i8; 2]) as *mut ostream, Some(endl_i8_char_traits_i8));
+                    }
                 }
                 return false;
             }
@@ -1458,8 +1456,8 @@ impl JSFunctionData {
                         ostream::__Cr_op_shl_fn_54236(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(op_shl_StdoutStream_i32_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_41f9f(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_90ec3(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_cf692(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_704e4(op_shl_StdoutStream_string_0(t_5.live(), {
                             JSHeapBroker::Trace(t_6.p(), broker);
                             t_6.live()
-                        }), c"Missing ".as_ptr() as *const [i8; 9]), c"JSFunction::has_initial_map".as_ptr() as *const [i8; 28]), c" (".as_ptr() as *const [i8; 3]), c"../../src/compiler/heap-refs.cc".as_ptr() as *const [i8; 32]), c":".as_ptr() as *const [i8; 2]), 843), c")".as_ptr() as *const [i8; 2]) as *mut ostream, Some(endl_i8_char_traits_i8))
-                    };
+                        }), c"Missing ".as_ptr() as *const [i8; 9]), c"JSFunction::has_initial_map".as_ptr() as *const [i8; 28]), c" (".as_ptr() as *const [i8; 3]), c"../../src/compiler/heap-refs.cc".as_ptr() as *const [i8; 32]), c":".as_ptr() as *const [i8; 2]), 843), c")".as_ptr() as *const [i8; 2]) as *mut ostream, Some(endl_i8_char_traits_i8));
+                    }
                 }
                 return false;
             }
@@ -1475,8 +1473,8 @@ impl JSFunctionData {
                         ostream::__Cr_op_shl_fn_54236(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(op_shl_StdoutStream_i32_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_41f9f(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_90ec3(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_87038(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_704e4(op_shl_StdoutStream_string_0(t_7.live(), {
                             JSHeapBroker::Trace(t_8.p(), broker);
                             t_8.live()
-                        }), c"Missing ".as_ptr() as *const [i8; 9]), c"JSFunction::has_instance_prototype".as_ptr() as *const [i8; 35]), c" (".as_ptr() as *const [i8; 3]), c"../../src/compiler/heap-refs.cc".as_ptr() as *const [i8; 32]), c":".as_ptr() as *const [i8; 2]), 848), c")".as_ptr() as *const [i8; 2]) as *mut ostream, Some(endl_i8_char_traits_i8))
-                    };
+                        }), c"Missing ".as_ptr() as *const [i8; 9]), c"JSFunction::has_instance_prototype".as_ptr() as *const [i8; 35]), c" (".as_ptr() as *const [i8; 3]), c"../../src/compiler/heap-refs.cc".as_ptr() as *const [i8; 32]), c":".as_ptr() as *const [i8; 2]), 848), c")".as_ptr() as *const [i8; 2]) as *mut ostream, Some(endl_i8_char_traits_i8));
+                    }
                 }
                 return false;
             }
@@ -1497,8 +1495,8 @@ impl JSFunctionData {
                         ostream::__Cr_op_shl_fn_54236(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(op_shl_StdoutStream_i32_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_41f9f(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_90ec3(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_b1801(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_704e4(op_shl_StdoutStream_string_0(t_9.live(), {
                             JSHeapBroker::Trace(t_10.p(), broker);
                             t_10.live()
-                        }), c"Missing ".as_ptr() as *const [i8; 9]), c"JSFunction::initial_map".as_ptr() as *const [i8; 24]), c" (".as_ptr() as *const [i8; 3]), c"../../src/compiler/heap-refs.cc".as_ptr() as *const [i8; 32]), c":".as_ptr() as *const [i8; 2]), 859), c")".as_ptr() as *const [i8; 2]) as *mut ostream, Some(endl_i8_char_traits_i8))
-                    };
+                        }), c"Missing ".as_ptr() as *const [i8; 9]), c"JSFunction::initial_map".as_ptr() as *const [i8; 24]), c" (".as_ptr() as *const [i8; 3]), c"../../src/compiler/heap-refs.cc".as_ptr() as *const [i8; 32]), c":".as_ptr() as *const [i8; 2]), 859), c")".as_ptr() as *const [i8; 2]) as *mut ostream, Some(endl_i8_char_traits_i8));
+                    }
                 }
                 return false;
             }
@@ -1517,8 +1515,8 @@ impl JSFunctionData {
                         ostream::__Cr_op_shl_fn_54236(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(op_shl_StdoutStream_i32_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_41f9f(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_90ec3(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_ef8c4(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_704e4(op_shl_StdoutStream_string_0(t_11.live(), {
                             JSHeapBroker::Trace(t_12.p(), broker);
                             t_12.live()
-                        }), c"Missing ".as_ptr() as *const [i8; 9]), c"JSFunction::ComputeInstanceSizeWithMinSlack".as_ptr() as *const [i8; 44]), c" (".as_ptr() as *const [i8; 3]), c"../../src/compiler/heap-refs.cc".as_ptr() as *const [i8; 32]), c":".as_ptr() as *const [i8; 2]), 866), c")".as_ptr() as *const [i8; 2]) as *mut ostream, Some(endl_i8_char_traits_i8))
-                    };
+                        }), c"Missing ".as_ptr() as *const [i8; 9]), c"JSFunction::ComputeInstanceSizeWithMinSlack".as_ptr() as *const [i8; 44]), c" (".as_ptr() as *const [i8; 3]), c"../../src/compiler/heap-refs.cc".as_ptr() as *const [i8; 32]), c":".as_ptr() as *const [i8; 2]), 866), c")".as_ptr() as *const [i8; 2]) as *mut ostream, Some(endl_i8_char_traits_i8));
+                    }
                 }
                 return false;
             }
@@ -1539,8 +1537,8 @@ impl JSFunctionData {
                         ostream::__Cr_op_shl_fn_54236(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(op_shl_StdoutStream_i32_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_41f9f(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_90ec3(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_b286a(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_704e4(op_shl_StdoutStream_string_0(t_13.live(), {
                             JSHeapBroker::Trace(t_14.p(), broker);
                             t_14.live()
-                        }), c"Missing ".as_ptr() as *const [i8; 9]), c"JSFunction::instance_prototype".as_ptr() as *const [i8; 31]), c" (".as_ptr() as *const [i8; 3]), c"../../src/compiler/heap-refs.cc".as_ptr() as *const [i8; 32]), c":".as_ptr() as *const [i8; 2]), 876), c")".as_ptr() as *const [i8; 2]) as *mut ostream, Some(endl_i8_char_traits_i8))
-                    };
+                        }), c"Missing ".as_ptr() as *const [i8; 9]), c"JSFunction::instance_prototype".as_ptr() as *const [i8; 31]), c" (".as_ptr() as *const [i8; 3]), c"../../src/compiler/heap-refs.cc".as_ptr() as *const [i8; 32]), c":".as_ptr() as *const [i8; 2]), 876), c")".as_ptr() as *const [i8; 2]) as *mut ostream, Some(endl_i8_char_traits_i8));
+                    }
                 }
                 return false;
             }
@@ -1557,8 +1555,8 @@ impl JSFunctionData {
                     ostream::__Cr_op_shl_fn_54236(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(op_shl_StdoutStream_i32_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_41f9f(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_90ec3(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_2bdf0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_704e4(op_shl_StdoutStream_string_0(t_15.live(), {
                         JSHeapBroker::Trace(t_16.p(), broker);
                         t_16.live()
-                    }), c"Missing ".as_ptr() as *const [i8; 9]), c"JSFunction::PrototypeRequiresRuntimeLookup".as_ptr() as *const [i8; 43]), c" (".as_ptr() as *const [i8; 3]), c"../../src/compiler/heap-refs.cc".as_ptr() as *const [i8; 32]), c":".as_ptr() as *const [i8; 2]), 885), c")".as_ptr() as *const [i8; 2]) as *mut ostream, Some(endl_i8_char_traits_i8))
-                };
+                    }), c"Missing ".as_ptr() as *const [i8; 9]), c"JSFunction::PrototypeRequiresRuntimeLookup".as_ptr() as *const [i8; 43]), c" (".as_ptr() as *const [i8; 3]), c"../../src/compiler/heap-refs.cc".as_ptr() as *const [i8; 32]), c":".as_ptr() as *const [i8; 2]), 885), c")".as_ptr() as *const [i8; 2]) as *mut ostream, Some(endl_i8_char_traits_i8));
+                }
             }
             return false;
         }
@@ -1577,8 +1575,8 @@ impl JSFunctionData {
                     ostream::__Cr_op_shl_fn_54236(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(op_shl_StdoutStream_i32_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_41f9f(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_90ec3(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_9addd(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_704e4(op_shl_StdoutStream_string_0(t_17.live(), {
                         JSHeapBroker::Trace(t_18.p(), broker);
                         t_18.live()
-                    }), c"Missing ".as_ptr() as *const [i8; 9]), c"JSFunction::raw_feedback_cell".as_ptr() as *const [i8; 30]), c" (".as_ptr() as *const [i8; 3]), c"../../src/compiler/heap-refs.cc".as_ptr() as *const [i8; 32]), c":".as_ptr() as *const [i8; 2]), 891), c")".as_ptr() as *const [i8; 2]) as *mut ostream, Some(endl_i8_char_traits_i8))
-                };
+                    }), c"Missing ".as_ptr() as *const [i8; 9]), c"JSFunction::raw_feedback_cell".as_ptr() as *const [i8; 30]), c" (".as_ptr() as *const [i8; 3]), c"../../src/compiler/heap-refs.cc".as_ptr() as *const [i8; 32]), c":".as_ptr() as *const [i8; 2]), 891), c")".as_ptr() as *const [i8; 2]) as *mut ostream, Some(endl_i8_char_traits_i8));
+                }
             }
             return false;
         }
@@ -3070,8 +3068,8 @@ impl JSHeapBroker {
                     ostream::__Cr_op_shl_fn_54236(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(op_shl_StdoutStream_i32_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_41f9f(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_90ec3(op_shl_StdoutStream_Tagged_HeapObject_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_52c77(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_704e4(op_shl_StdoutStream_string_0(t_1.live(), {
                         Self::Trace(t_2.p(), this);
                         t_2.live()
-                    }), c"Missing ".as_ptr() as *const [i8; 9]), c"Object may be uninitialized ".as_ptr() as *const [i8; 29]), heap_object.op_deref()), c" (".as_ptr() as *const [i8; 3]), c"../../src/compiler/heap-refs.cc".as_ptr() as *const [i8; 32]), c":".as_ptr() as *const [i8; 2]), 1235), c")".as_ptr() as *const [i8; 2]) as *mut ostream, Some(endl_i8_char_traits_i8))
-                };
+                    }), c"Missing ".as_ptr() as *const [i8; 9]), c"Object may be uninitialized ".as_ptr() as *const [i8; 29]), heap_object.op_deref()), c" (".as_ptr() as *const [i8; 3]), c"../../src/compiler/heap-refs.cc".as_ptr() as *const [i8; 32]), c":".as_ptr() as *const [i8; 2]), 1235), c")".as_ptr() as *const [i8; 2]) as *mut ostream, Some(endl_i8_char_traits_i8));
+                }
             }
             rt::check!(!crash_on_error, V8_Fatal, c"Ref construction failed");
             return std::ptr::null_mut::<ObjectData>();
@@ -3086,501 +3084,500 @@ impl JSHeapBroker {
                 &mut kUnserializedReadOnlyHeapObject,
             );
         }
-        let mut object_data = std::ptr::null_mut::<ObjectData>();
         let mut instance_type = Map::instance_type(HeapObject::map(heap_object.op_arrow().op_arrow()).op_arrow());
-        if IsJSArray_InstanceType(instance_type) {
+        let object_data: *mut ObjectData = if IsJSArray_InstanceType(instance_type) {
             entry = RefsMap::InsertNew((*this).refs_, &object.base.address());
-            object_data = Zone::New_JSArrayData_7248(
+            Zone::New_JSArrayData_7248(
                 Self::zone(this),
                 &mut { this },
                 &mut &raw mut (*entry).value,
                 &raw mut instance_type,
                 &mut UncheckedCast_JSArray_Object(object),
                 &mut ObjectDataKindFor(ref_traits_JSArray::ref_serialization_kind),
-            ) as *mut ObjectData;
+            ) as *mut ObjectData
         } else if IsJSBoundFunction_InstanceType(instance_type) {
             entry = RefsMap::InsertNew((*this).refs_, &object.base.address());
-            object_data = Zone::New_3eae(
+            Zone::New_3eae(
                 Self::zone(this),
                 &mut { this },
                 &mut &raw mut (*entry).value,
                 &raw mut instance_type,
                 &mut UncheckedCast_JSBoundFunction_Object(object),
                 &mut ObjectDataKindFor(ref_traits_JSBoundFunction::ref_serialization_kind),
-            ) as *mut ObjectData;
+            ) as *mut ObjectData
         } else if IsJSDataView_InstanceType(instance_type) {
             entry = RefsMap::InsertNew((*this).refs_, &object.base.address());
-            object_data = Zone::New_JSDataViewData_6f27(
+            Zone::New_JSDataViewData_6f27(
                 Self::zone(this),
                 &mut { this },
                 &mut &raw mut (*entry).value,
                 &raw mut instance_type,
                 &mut UncheckedCast_JSDataView_Object(object),
                 &mut ObjectDataKindFor(ref_traits_JSDataView::ref_serialization_kind),
-            ) as *mut ObjectData;
+            ) as *mut ObjectData
         } else if IsJSFunction_InstanceType(instance_type) {
             entry = RefsMap::InsertNew((*this).refs_, &object.base.address());
-            object_data = Zone::New_JSFunctionData_cdbf(
+            Zone::New_JSFunctionData_cdbf(
                 Self::zone(this),
                 &mut { this },
                 &mut &raw mut (*entry).value,
                 &raw mut instance_type,
                 &mut UncheckedCast_JSFunction_Object(object),
                 &mut ObjectDataKindFor(ref_traits_JSFunction::ref_serialization_kind),
-            ) as *mut ObjectData;
+            ) as *mut ObjectData
         } else if IsJSFunctionWithoutPrototype_InstanceType(instance_type) {
             entry = RefsMap::InsertNew((*this).refs_, &object.base.address());
-            object_data = Zone::New_ba2e(
+            Zone::New_ba2e(
                 Self::zone(this),
                 &mut { this },
                 &mut &raw mut (*entry).value,
                 &raw mut instance_type,
                 &mut UncheckedCast_93e0(object),
                 &mut ObjectDataKindFor(ref_traits_JSFunctionWithoutPrototype::ref_serialization_kind),
-            ) as *mut ObjectData;
+            ) as *mut ObjectData
         } else if IsJSFunctionWithPrototype_InstanceType(instance_type) {
             entry = RefsMap::InsertNew((*this).refs_, &object.base.address());
-            object_data = Zone::New_d323(
+            Zone::New_d323(
                 Self::zone(this),
                 &mut { this },
                 &mut &raw mut (*entry).value,
                 &raw mut instance_type,
                 &mut UncheckedCast_JSFunctionWithPrototype_Object(object),
                 &mut ObjectDataKindFor(ref_traits_JSFunctionWithPrototype::ref_serialization_kind),
-            ) as *mut ObjectData;
+            ) as *mut ObjectData
         } else if IsJSGlobalObject_InstanceType(instance_type) {
             entry = RefsMap::InsertNew((*this).refs_, &object.base.address());
-            object_data = Zone::New_ac47(
+            Zone::New_ac47(
                 Self::zone(this),
                 &mut { this },
                 &mut &raw mut (*entry).value,
                 &raw mut instance_type,
                 &mut UncheckedCast_JSGlobalObject_Object(object),
                 &mut ObjectDataKindFor(ref_traits_JSGlobalObject::ref_serialization_kind),
-            ) as *mut ObjectData;
+            ) as *mut ObjectData
         } else if IsJSGlobalProxy_InstanceType(instance_type) {
             entry = RefsMap::InsertNew((*this).refs_, &object.base.address());
-            object_data = Zone::New_edcc(
+            Zone::New_edcc(
                 Self::zone(this),
                 &mut { this },
                 &mut &raw mut (*entry).value,
                 &raw mut instance_type,
                 &mut UncheckedCast_JSGlobalProxy_Object(object),
                 &mut ObjectDataKindFor(ref_traits_JSGlobalProxy::ref_serialization_kind),
-            ) as *mut ObjectData;
+            ) as *mut ObjectData
         } else if IsJSTypedArray_InstanceType(instance_type) {
             entry = RefsMap::InsertNew((*this).refs_, &object.base.address());
-            object_data = Zone::New_JSTypedArrayData_ff66(
+            Zone::New_JSTypedArrayData_ff66(
                 Self::zone(this),
                 &mut { this },
                 &mut &raw mut (*entry).value,
                 &raw mut instance_type,
                 &mut UncheckedCast_JSTypedArray_Object(object),
                 &mut ObjectDataKindFor(ref_traits_JSTypedArray::ref_serialization_kind),
-            ) as *mut ObjectData;
+            ) as *mut ObjectData
         } else if IsJSPrimitiveWrapper_InstanceType(instance_type) {
             entry = RefsMap::InsertNew((*this).refs_, &object.base.address());
-            object_data = Zone::New_f918(
+            Zone::New_f918(
                 Self::zone(this),
                 &mut { this },
                 &mut &raw mut (*entry).value,
                 &raw mut instance_type,
                 &mut UncheckedCast_JSPrimitiveWrapper_Object(object),
                 &mut ObjectDataKindFor(ref_traits_JSPrimitiveWrapper::ref_serialization_kind),
-            ) as *mut ObjectData;
+            ) as *mut ObjectData
         } else if IsNativeContext_InstanceType(instance_type) {
             entry = RefsMap::InsertNew((*this).refs_, &object.base.address());
-            object_data = Zone::New_ObjectData_6075(
+            Zone::New_ObjectData_6075(
                 Self::zone(this),
                 &mut { this },
                 &mut &raw mut (*entry).value,
                 &raw mut instance_type,
                 &mut UncheckedCast_NativeContext_Object(object),
                 &mut ObjectDataKindFor(ref_traits_NativeContext::ref_serialization_kind),
-            );
+            )
         } else if IsObjectBoilerplateDescription_InstanceType(instance_type) {
             entry = RefsMap::InsertNew((*this).refs_, &object.base.address());
-            object_data = Zone::New_ObjectData_acb5(
+            Zone::New_ObjectData_acb5(
                 Self::zone(this),
                 &mut { this },
                 &mut &raw mut (*entry).value,
                 &raw mut instance_type,
                 &mut UncheckedCast_80b9(object),
                 &mut ObjectDataKindFor(ref_traits_ObjectBoilerplateDescription::ref_serialization_kind),
-            );
+            )
         } else if IsScriptContextTable_InstanceType(instance_type) {
             entry = RefsMap::InsertNew((*this).refs_, &object.base.address());
-            object_data = Zone::New_1c1e(
+            Zone::New_1c1e(
                 Self::zone(this),
                 &mut { this },
                 &mut &raw mut (*entry).value,
                 &raw mut instance_type,
                 &mut UncheckedCast_ScriptContextTable_Object(object),
                 &mut ObjectDataKindFor(ref_traits_ScriptContextTable::ref_serialization_kind),
-            ) as *mut ObjectData;
+            ) as *mut ObjectData
         } else if IsInternalizedString_InstanceType(instance_type) {
             entry = RefsMap::InsertNew((*this).refs_, &object.base.address());
-            object_data = Zone::New_ObjectData_7c53(
+            Zone::New_ObjectData_7c53(
                 Self::zone(this),
                 &mut { this },
                 &mut &raw mut (*entry).value,
                 &raw mut instance_type,
                 &mut UncheckedCast_InternalizedString_Object(object),
                 &mut ObjectDataKindFor(ref_traits_InternalizedString::ref_serialization_kind),
-            );
+            )
         } else if IsFixedArray_InstanceType(instance_type) {
             entry = RefsMap::InsertNew((*this).refs_, &object.base.address());
-            object_data = Zone::New_FixedArrayData_dbc7(
+            Zone::New_FixedArrayData_dbc7(
                 Self::zone(this),
                 &mut { this },
                 &mut &raw mut (*entry).value,
                 &raw mut instance_type,
                 &mut UncheckedCast_FixedArray_Object(object),
                 &mut ObjectDataKindFor(ref_traits_FixedArray::ref_serialization_kind),
-            ) as *mut ObjectData;
+            ) as *mut ObjectData
         } else if IsFixedDoubleArray_InstanceType(instance_type) {
             entry = RefsMap::InsertNew((*this).refs_, &object.base.address());
-            object_data = Zone::New_ObjectData_da79(
+            Zone::New_ObjectData_da79(
                 Self::zone(this),
                 &mut { this },
                 &mut &raw mut (*entry).value,
                 &raw mut instance_type,
                 &mut UncheckedCast_FixedDoubleArray_Object(object),
                 &mut ObjectDataKindFor(ref_traits_FixedDoubleArray::ref_serialization_kind),
-            );
+            )
         } else if IsString_InstanceType(instance_type) {
             entry = RefsMap::InsertNew((*this).refs_, &object.base.address());
-            object_data = Zone::New_ObjectData_7623(
+            Zone::New_ObjectData_7623(
                 Self::zone(this),
                 &mut { this },
                 &mut &raw mut (*entry).value,
                 &raw mut instance_type,
                 &mut UncheckedCast_String__Object(object),
                 &mut ObjectDataKindFor(ref_traits_String_::ref_serialization_kind),
-            );
+            )
         } else if IsSymbol_InstanceType(instance_type) {
             entry = RefsMap::InsertNew((*this).refs_, &object.base.address());
-            object_data = Zone::New_ObjectData_d969(
+            Zone::New_ObjectData_d969(
                 Self::zone(this),
                 &mut { this },
                 &mut &raw mut (*entry).value,
                 &raw mut instance_type,
                 &mut UncheckedCast_Symbol_Object(object),
                 &mut ObjectDataKindFor(ref_traits_Symbol::ref_serialization_kind),
-            );
+            )
         } else if IsJSObject_InstanceType(instance_type) {
             entry = RefsMap::InsertNew((*this).refs_, &object.base.address());
-            object_data = Zone::New_JSObjectData_0315(
+            Zone::New_JSObjectData_0315(
                 Self::zone(this),
                 &mut { this },
                 &mut &raw mut (*entry).value,
                 &raw mut instance_type,
                 &mut UncheckedCast_JSObject_Object(object),
                 &mut ObjectDataKindFor(ref_traits_JSObject::ref_serialization_kind),
-            ) as *mut ObjectData;
+            ) as *mut ObjectData
         } else if IsJSProxy_InstanceType(instance_type) {
             entry = RefsMap::InsertNew((*this).refs_, &object.base.address());
-            object_data = Zone::New_JSProxyData_0b9b(
+            Zone::New_JSProxyData_0b9b(
                 Self::zone(this),
                 &mut { this },
                 &mut &raw mut (*entry).value,
                 &raw mut instance_type,
                 &mut UncheckedCast_JSProxy_Object(object),
                 &mut ObjectDataKindFor(ref_traits_JSProxy::ref_serialization_kind),
-            ) as *mut ObjectData;
+            ) as *mut ObjectData
         } else if IsAccessorInfo_InstanceType(instance_type) {
             entry = RefsMap::InsertNew((*this).refs_, &object.base.address());
-            object_data = Zone::New_ObjectData_75a4(
+            Zone::New_ObjectData_75a4(
                 Self::zone(this),
                 &mut { this },
                 &mut &raw mut (*entry).value,
                 &raw mut instance_type,
                 &mut UncheckedCast_AccessorInfo_Object(object),
                 &mut ObjectDataKindFor(ref_traits_AccessorInfo::ref_serialization_kind),
-            );
+            )
         } else if IsAllocationSite_InstanceType(instance_type) {
             entry = RefsMap::InsertNew((*this).refs_, &object.base.address());
-            object_data = Zone::New_ObjectData_52dd(
+            Zone::New_ObjectData_52dd(
                 Self::zone(this),
                 &mut { this },
                 &mut &raw mut (*entry).value,
                 &raw mut instance_type,
                 &mut UncheckedCast_AllocationSite_Object(object),
                 &mut ObjectDataKindFor(ref_traits_AllocationSite::ref_serialization_kind),
-            );
+            )
         } else if IsArrayBoilerplateDescription_InstanceType(instance_type) {
             entry = RefsMap::InsertNew((*this).refs_, &object.base.address());
-            object_data = Zone::New_ObjectData_cd16(
+            Zone::New_ObjectData_cd16(
                 Self::zone(this),
                 &mut { this },
                 &mut &raw mut (*entry).value,
                 &raw mut instance_type,
                 &mut UncheckedCast_6b63(object),
                 &mut ObjectDataKindFor(ref_traits_ArrayBoilerplateDescription::ref_serialization_kind),
-            );
+            )
         } else if IsBigInt_InstanceType(instance_type) {
             entry = RefsMap::InsertNew((*this).refs_, &object.base.address());
-            object_data = Zone::New_BigIntData_7a31(
+            Zone::New_BigIntData_7a31(
                 Self::zone(this),
                 &mut { this },
                 &mut &raw mut (*entry).value,
                 &raw mut instance_type,
                 &mut UncheckedCast_BigInt_Object(object),
                 &mut ObjectDataKindFor(ref_traits_BigInt::ref_serialization_kind),
-            ) as *mut ObjectData;
+            ) as *mut ObjectData
         } else if IsBytecodeArray_InstanceType(instance_type) {
             entry = RefsMap::InsertNew((*this).refs_, &object.base.address());
-            object_data = Zone::New_ObjectData_7cc5(
+            Zone::New_ObjectData_7cc5(
                 Self::zone(this),
                 &mut { this },
                 &mut &raw mut (*entry).value,
                 &raw mut instance_type,
                 &mut UncheckedCast_BytecodeArray_Object(object),
                 &mut ObjectDataKindFor(ref_traits_BytecodeArray::ref_serialization_kind),
-            );
+            )
         } else if IsCell_InstanceType(instance_type) {
             entry = RefsMap::InsertNew((*this).refs_, &object.base.address());
-            object_data = Zone::New_ObjectData_5c84(
+            Zone::New_ObjectData_5c84(
                 Self::zone(this),
                 &mut { this },
                 &mut &raw mut (*entry).value,
                 &raw mut instance_type,
                 &mut UncheckedCast_Cell_Object(object),
                 &mut ObjectDataKindFor(ref_traits_Cell::ref_serialization_kind),
-            );
+            )
         } else if IsCode_InstanceType(instance_type) {
             entry = RefsMap::InsertNew((*this).refs_, &object.base.address());
-            object_data = Zone::New_ObjectData_a5ac(
+            Zone::New_ObjectData_a5ac(
                 Self::zone(this),
                 &mut { this },
                 &mut &raw mut (*entry).value,
                 &raw mut instance_type,
                 &mut UncheckedCast_Code_Object(object),
                 &mut ObjectDataKindFor(ref_traits_Code::ref_serialization_kind),
-            );
+            )
         } else if IsContext_InstanceType(instance_type) {
             entry = RefsMap::InsertNew((*this).refs_, &object.base.address());
-            object_data = Zone::New_ObjectData_3c76(
+            Zone::New_ObjectData_3c76(
                 Self::zone(this),
                 &mut { this },
                 &mut &raw mut (*entry).value,
                 &raw mut instance_type,
                 &mut UncheckedCast_Context_Object(object),
                 &mut ObjectDataKindFor(ref_traits_Context::ref_serialization_kind),
-            );
+            )
         } else if IsDataHandler_InstanceType(instance_type) {
             entry = RefsMap::InsertNew((*this).refs_, &object.base.address());
-            object_data = Zone::New_ObjectData_cfcc(
+            Zone::New_ObjectData_cfcc(
                 Self::zone(this),
                 &mut { this },
                 &mut &raw mut (*entry).value,
                 &raw mut instance_type,
                 &mut UncheckedCast_DataHandler_Object(object),
                 &mut ObjectDataKindFor(ref_traits_DataHandler::ref_serialization_kind),
-            );
+            )
         } else if IsDescriptorArray_InstanceType(instance_type) {
             entry = RefsMap::InsertNew((*this).refs_, &object.base.address());
-            object_data = Zone::New_ObjectData_a773(
+            Zone::New_ObjectData_a773(
                 Self::zone(this),
                 &mut { this },
                 &mut &raw mut (*entry).value,
                 &raw mut instance_type,
                 &mut UncheckedCast_DescriptorArray_Object(object),
                 &mut ObjectDataKindFor(ref_traits_DescriptorArray::ref_serialization_kind),
-            );
+            )
         } else if IsFeedbackCell_InstanceType(instance_type) {
             entry = RefsMap::InsertNew((*this).refs_, &object.base.address());
-            object_data = Zone::New_ObjectData_7a9f(
+            Zone::New_ObjectData_7a9f(
                 Self::zone(this),
                 &mut { this },
                 &mut &raw mut (*entry).value,
                 &raw mut instance_type,
                 &mut UncheckedCast_FeedbackCell_Object(object),
                 &mut ObjectDataKindFor(ref_traits_FeedbackCell::ref_serialization_kind),
-            );
+            )
         } else if IsFeedbackVector_InstanceType(instance_type) {
             entry = RefsMap::InsertNew((*this).refs_, &object.base.address());
-            object_data = Zone::New_ObjectData_c64a(
+            Zone::New_ObjectData_c64a(
                 Self::zone(this),
                 &mut { this },
                 &mut &raw mut (*entry).value,
                 &raw mut instance_type,
                 &mut UncheckedCast_FeedbackVector_Object(object),
                 &mut ObjectDataKindFor(ref_traits_FeedbackVector::ref_serialization_kind),
-            );
+            )
         } else if IsFixedArrayBase_InstanceType(instance_type) {
             entry = RefsMap::InsertNew((*this).refs_, &object.base.address());
-            object_data = Zone::New_1c1b(
+            Zone::New_1c1b(
                 Self::zone(this),
                 &mut { this },
                 &mut &raw mut (*entry).value,
                 &raw mut instance_type,
                 &mut UncheckedCast_FixedArrayBase_Object(object),
                 &mut ObjectDataKindFor(ref_traits_FixedArrayBase::ref_serialization_kind),
-            ) as *mut ObjectData;
+            ) as *mut ObjectData
         } else if IsFunctionTemplateInfo_InstanceType(instance_type) {
             entry = RefsMap::InsertNew((*this).refs_, &object.base.address());
-            object_data = Zone::New_ObjectData_abaf(
+            Zone::New_ObjectData_abaf(
                 Self::zone(this),
                 &mut { this },
                 &mut &raw mut (*entry).value,
                 &raw mut instance_type,
                 &mut UncheckedCast_FunctionTemplateInfo_Object(object),
                 &mut ObjectDataKindFor(ref_traits_FunctionTemplateInfo::ref_serialization_kind),
-            );
+            )
         } else if IsHeapNumber_InstanceType(instance_type) {
             entry = RefsMap::InsertNew((*this).refs_, &object.base.address());
-            object_data = Zone::New_ObjectData_93f6(
+            Zone::New_ObjectData_93f6(
                 Self::zone(this),
                 &mut { this },
                 &mut &raw mut (*entry).value,
                 &raw mut instance_type,
                 &mut UncheckedCast_HeapNumber_Object(object),
                 &mut ObjectDataKindFor(ref_traits_HeapNumber::ref_serialization_kind),
-            );
+            )
         } else if IsUninitializedHeapNumber_InstanceType(instance_type) {
             entry = RefsMap::InsertNew((*this).refs_, &object.base.address());
-            object_data = Zone::New_ObjectData_d445(
+            Zone::New_ObjectData_d445(
                 Self::zone(this),
                 &mut { this },
                 &mut &raw mut (*entry).value,
                 &raw mut instance_type,
                 &mut UncheckedCast_UninitializedHeapNumber_Object(object),
                 &mut ObjectDataKindFor(ref_traits_UninitializedHeapNumber::ref_serialization_kind),
-            );
+            )
         } else if IsContextCell_InstanceType(instance_type) {
             entry = RefsMap::InsertNew((*this).refs_, &object.base.address());
-            object_data = Zone::New_ObjectData_c7ed(
+            Zone::New_ObjectData_c7ed(
                 Self::zone(this),
                 &mut { this },
                 &mut &raw mut (*entry).value,
                 &raw mut instance_type,
                 &mut UncheckedCast_ContextCell_Object(object),
                 &mut ObjectDataKindFor(ref_traits_ContextCell::ref_serialization_kind),
-            );
+            )
         } else if IsJSReceiver_InstanceType(instance_type) {
             entry = RefsMap::InsertNew((*this).refs_, &object.base.address());
-            object_data = Zone::New_JSReceiverData_1523(
+            Zone::New_JSReceiverData_1523(
                 Self::zone(this),
                 &mut { this },
                 &mut &raw mut (*entry).value,
                 &raw mut instance_type,
                 &mut UncheckedCast_JSReceiver_Object(object),
                 &mut ObjectDataKindFor(ref_traits_JSReceiver::ref_serialization_kind),
-            ) as *mut ObjectData;
+            ) as *mut ObjectData
         } else if IsMap_InstanceType(instance_type) {
             entry = RefsMap::InsertNew((*this).refs_, &object.base.address());
-            object_data = Zone::New_MapData_5ee6(
+            Zone::New_MapData_5ee6(
                 Self::zone(this),
                 &mut { this },
                 &mut &raw mut (*entry).value,
                 &raw mut instance_type,
                 &mut UncheckedCast_Map_Object(object),
                 &mut ObjectDataKindFor(ref_traits_Map::ref_serialization_kind),
-            ) as *mut ObjectData;
+            ) as *mut ObjectData
         } else if IsName_InstanceType(instance_type) {
             entry = RefsMap::InsertNew((*this).refs_, &object.base.address());
-            object_data = Zone::New_ObjectData_aaed(
+            Zone::New_ObjectData_aaed(
                 Self::zone(this),
                 &mut { this },
                 &mut &raw mut (*entry).value,
                 &raw mut instance_type,
                 &mut UncheckedCast_Name_Object(object),
                 &mut ObjectDataKindFor(ref_traits_Name::ref_serialization_kind),
-            );
+            )
         } else if IsPropertyCell_InstanceType(instance_type) {
             entry = RefsMap::InsertNew((*this).refs_, &object.base.address());
-            object_data = Zone::New_PropertyCellData_e02e(
+            Zone::New_PropertyCellData_e02e(
                 Self::zone(this),
                 &mut { this },
                 &mut &raw mut (*entry).value,
                 &raw mut instance_type,
                 &mut UncheckedCast_PropertyCell_Object(object),
                 &mut ObjectDataKindFor(ref_traits_PropertyCell::ref_serialization_kind),
-            ) as *mut ObjectData;
+            ) as *mut ObjectData
         } else if IsRegExpBoilerplateDescription_InstanceType(instance_type) {
             entry = RefsMap::InsertNew((*this).refs_, &object.base.address());
-            object_data = Zone::New_ObjectData_6f10(
+            Zone::New_ObjectData_6f10(
                 Self::zone(this),
                 &mut { this },
                 &mut &raw mut (*entry).value,
                 &raw mut instance_type,
                 &mut UncheckedCast_e032(object),
                 &mut ObjectDataKindFor(ref_traits_RegExpBoilerplateDescription::ref_serialization_kind),
-            );
+            )
         } else if IsScopeInfo_InstanceType(instance_type) {
             entry = RefsMap::InsertNew((*this).refs_, &object.base.address());
-            object_data = Zone::New_ObjectData_a07d(
+            Zone::New_ObjectData_a07d(
                 Self::zone(this),
                 &mut { this },
                 &mut &raw mut (*entry).value,
                 &raw mut instance_type,
                 &mut UncheckedCast_ScopeInfo_Object(object),
                 &mut ObjectDataKindFor(ref_traits_ScopeInfo::ref_serialization_kind),
-            );
+            )
         } else if IsSharedFunctionInfo_InstanceType(instance_type) {
             entry = RefsMap::InsertNew((*this).refs_, &object.base.address());
-            object_data = Zone::New_ObjectData_04df(
+            Zone::New_ObjectData_04df(
                 Self::zone(this),
                 &mut { this },
                 &mut &raw mut (*entry).value,
                 &raw mut instance_type,
                 &mut UncheckedCast_SharedFunctionInfo_Object(object),
                 &mut ObjectDataKindFor(ref_traits_SharedFunctionInfo::ref_serialization_kind),
-            );
+            )
         } else if IsSourceTextModule_InstanceType(instance_type) {
             entry = RefsMap::InsertNew((*this).refs_, &object.base.address());
-            object_data = Zone::New_ObjectData_5374(
+            Zone::New_ObjectData_5374(
                 Self::zone(this),
                 &mut { this },
                 &mut &raw mut (*entry).value,
                 &raw mut instance_type,
                 &mut UncheckedCast_SourceTextModule_Object(object),
                 &mut ObjectDataKindFor(ref_traits_SourceTextModule::ref_serialization_kind),
-            );
+            )
         } else if IsTemplateObjectDescription_InstanceType(instance_type) {
             entry = RefsMap::InsertNew((*this).refs_, &object.base.address());
-            object_data = Zone::New_ObjectData_8acf(
+            Zone::New_ObjectData_8acf(
                 Self::zone(this),
                 &mut { this },
                 &mut &raw mut (*entry).value,
                 &raw mut instance_type,
                 &mut UncheckedCast_TemplateObjectDescription_Object(object),
                 &mut ObjectDataKindFor(ref_traits_TemplateObjectDescription::ref_serialization_kind),
-            );
+            )
         } else if IsTuple2_InstanceType(instance_type) {
             entry = RefsMap::InsertNew((*this).refs_, &object.base.address());
-            object_data = Zone::New_ObjectData_2511(
+            Zone::New_ObjectData_2511(
                 Self::zone(this),
                 &mut { this },
                 &mut &raw mut (*entry).value,
                 &raw mut instance_type,
                 &mut UncheckedCast_Tuple2_Object(object),
                 &mut ObjectDataKindFor(ref_traits_Tuple2::ref_serialization_kind),
-            );
+            )
         } else if IsWeakHomomorphicFixedArray_InstanceType(instance_type) {
             entry = RefsMap::InsertNew((*this).refs_, &object.base.address());
-            object_data = Zone::New_ObjectData_8af3(
+            Zone::New_ObjectData_8af3(
                 Self::zone(this),
                 &mut { this },
                 &mut &raw mut (*entry).value,
                 &raw mut instance_type,
                 &mut UncheckedCast_WeakHomomorphicFixedArray_Object(object),
                 &mut ObjectDataKindFor(ref_traits_WeakHomomorphicFixedArray::ref_serialization_kind),
-            );
+            )
         } else if crate::src::objects::instance_type::IsHeapObject(instance_type) {
             entry = RefsMap::InsertNew((*this).refs_, &object.base.address());
-            object_data = Zone::New_HeapObjectData_b27c(
+            Zone::New_HeapObjectData_b27c(
                 Self::zone(this),
                 &mut { this },
                 &mut &raw mut (*entry).value,
                 &raw mut instance_type,
                 &mut UncheckedCast_HeapObject_Object(object),
                 &mut ObjectDataKindFor(ref_traits_HeapObject::ref_serialization_kind),
-            ) as *mut ObjectData;
+            ) as *mut ObjectData
         } else {
-            rt::fatal!(V8_Fatal, c"unreachable code");
-        }
+            rt::fatal!(V8_Fatal, c"unreachable code")
+        };
         Self::DrainJSFunctionCacheWorklist(this);
         object_data
     }
@@ -5439,8 +5436,8 @@ impl MapRef {
                     ostream::__Cr_op_shl_fn_54236(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(op_shl_StdoutStream_i32_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_41f9f(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_90ec3(op_shl_StdoutStream_MapRef_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_b1801(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_704e4(op_shl_StdoutStream_string_0(t_1.live(), {
                         JSHeapBroker::Trace(t_2.p(), broker);
                         t_2.live()
-                    }), c"Missing ".as_ptr() as *const [i8; 9]), c"MapRef::AsElementsKind ".as_ptr() as *const [i8; 24]), *this), c" (".as_ptr() as *const [i8; 3]), c"../../src/compiler/heap-refs.cc".as_ptr() as *const [i8; 32]), c":".as_ptr() as *const [i8; 2]), 1405), c")".as_ptr() as *const [i8; 2]) as *mut ostream, Some(endl_i8_char_traits_i8))
-                };
+                    }), c"Missing ".as_ptr() as *const [i8; 9]), c"MapRef::AsElementsKind ".as_ptr() as *const [i8; 24]), *this), c" (".as_ptr() as *const [i8; 3]), c"../../src/compiler/heap-refs.cc".as_ptr() as *const [i8; 32]), c":".as_ptr() as *const [i8; 2]), 1405), c")".as_ptr() as *const [i8; 2]) as *mut ostream, Some(endl_i8_char_traits_i8));
+                }
             }
             return OptionalMapRef::new();
         }
@@ -5576,7 +5573,6 @@ impl JSObjectRef {
         index: FieldIndex,
     ) -> OptionalObjectRef {
         rt::check!(index.is_inobject(), V8_Fatal, c"index.is_inobject()");
-        let mut value = Handle_Object::new();
         let current_map = HeapObject::map_AcquireLoadTag(
             &raw const (*Self::object(this).op_arrow().op_arrow()).base.base,
             kAcquireLoad,
@@ -5597,8 +5593,8 @@ impl JSObjectRef {
                     ostream::__Cr_op_shl_fn_54236(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(op_shl_StdoutStream_i32_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_41f9f(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_90ec3(op_shl_StdoutStream_JSObjectRef_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_b1801(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_704e4(op_shl_StdoutStream_string_0(t_1.live(), {
                         JSHeapBroker::Trace(t_2.p(), broker);
                         t_2.live()
-                    }), c"Missing ".as_ptr() as *const [i8; 9]), c"Map change detected in ".as_ptr() as *const [i8; 24]), *this), c" (".as_ptr() as *const [i8; 3]), c"../../src/compiler/heap-refs.cc".as_ptr() as *const [i8; 32]), c":".as_ptr() as *const [i8; 2]), 1521), c")".as_ptr() as *const [i8; 2]) as *mut ostream, Some(endl_i8_char_traits_i8))
-                };
+                    }), c"Missing ".as_ptr() as *const [i8; 9]), c"Map change detected in ".as_ptr() as *const [i8; 24]), *this), c" (".as_ptr() as *const [i8; 3]), c"../../src/compiler/heap-refs.cc".as_ptr() as *const [i8; 32]), c":".as_ptr() as *const [i8; 2]), 1521), c")".as_ptr() as *const [i8; 2]) as *mut ostream, Some(endl_i8_char_traits_i8));
+                }
             }
             return OptionalObjectRef::new();
         }
@@ -5613,12 +5609,12 @@ impl JSObjectRef {
                     ostream::__Cr_op_shl_fn_54236(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(op_shl_StdoutStream_i32_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_41f9f(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_90ec3(op_shl_StdoutStream_JSObjectRef_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_87038(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_704e4(op_shl_StdoutStream_string_0(t_3.live(), {
                         JSHeapBroker::Trace(t_4.p(), broker);
                         t_4.live()
-                    }), c"Missing ".as_ptr() as *const [i8; 9]), c"Unable to safely read property in ".as_ptr() as *const [i8; 35]), *this), c" (".as_ptr() as *const [i8; 3]), c"../../src/compiler/heap-refs.cc".as_ptr() as *const [i8; 32]), c":".as_ptr() as *const [i8; 2]), 1529), c")".as_ptr() as *const [i8; 2]) as *mut ostream, Some(endl_i8_char_traits_i8))
-                };
+                    }), c"Missing ".as_ptr() as *const [i8; 9]), c"Unable to safely read property in ".as_ptr() as *const [i8; 35]), *this), c" (".as_ptr() as *const [i8; 3]), c"../../src/compiler/heap-refs.cc".as_ptr() as *const [i8; 32]), c":".as_ptr() as *const [i8; 2]), 1529), c")".as_ptr() as *const [i8; 2]) as *mut ostream, Some(endl_i8_char_traits_i8));
+                }
             }
             return OptionalObjectRef::new();
         }
-        value = JSHeapBroker::CanonicalPersistentHandle_Object_Tagged_Object(
+        let value: Handle_Object = JSHeapBroker::CanonicalPersistentHandle_Object_Tagged_Object(
             broker,
             *optional_Tagged_Object::value(&raw mut maybe_value),
         );
@@ -5709,8 +5705,8 @@ impl StringRef {
                     ostream::__Cr_op_shl_fn_54236(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(op_shl_StdoutStream_i32_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_41f9f(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_90ec3(op_shl_StdoutStream_u32_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_44d40(op_shl_StdoutStream_StringRef_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_cab26(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_704e4(op_shl_StdoutStream_string_0(t_1.live(), {
                         JSHeapBroker::Trace(t_2.p(), broker);
                         t_2.live()
-                    }), c"Missing ".as_ptr() as *const [i8; 9]), c"StringRef::GetCharAsStringOrUndefined on ".as_ptr() as *const [i8; 42]), *this), c" at index ".as_ptr() as *const [i8; 11]), index), c" (".as_ptr() as *const [i8; 3]), c"../../src/compiler/heap-refs.cc".as_ptr() as *const [i8; 32]), c":".as_ptr() as *const [i8; 2]), 1589), c")".as_ptr() as *const [i8; 2]) as *mut ostream, Some(endl_i8_char_traits_i8))
-                };
+                    }), c"Missing ".as_ptr() as *const [i8; 9]), c"StringRef::GetCharAsStringOrUndefined on ".as_ptr() as *const [i8; 42]), *this), c" at index ".as_ptr() as *const [i8; 11]), index), c" (".as_ptr() as *const [i8; 3]), c"../../src/compiler/heap-refs.cc".as_ptr() as *const [i8; 32]), c":".as_ptr() as *const [i8; 2]), 1589), c")".as_ptr() as *const [i8; 2]) as *mut ostream, Some(endl_i8_char_traits_i8));
+                }
             }
             return OptionalObjectRef::new();
         }
@@ -5746,8 +5742,8 @@ impl StringRef {
                     ostream::__Cr_op_shl_fn_54236(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(op_shl_StdoutStream_i32_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_41f9f(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_90ec3(op_shl_StdoutStream_StringRef_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_b573e(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_704e4(op_shl_StdoutStream_string_0(t_1.live(), {
                         JSHeapBroker::Trace(t_2.p(), broker);
                         t_2.live()
-                    }), c"Missing ".as_ptr() as *const [i8; 9]), c"content for kNeverSerialized unsupported string kind ".as_ptr() as *const [i8; 54]), *this), c" (".as_ptr() as *const [i8; 3]), c"../../src/compiler/heap-refs.cc".as_ptr() as *const [i8; 32]), c":".as_ptr() as *const [i8; 2]), 1616), c")".as_ptr() as *const [i8; 2]) as *mut ostream, Some(endl_i8_char_traits_i8))
-                };
+                    }), c"Missing ".as_ptr() as *const [i8; 9]), c"content for kNeverSerialized unsupported string kind ".as_ptr() as *const [i8; 54]), *this), c" (".as_ptr() as *const [i8; 3]), c"../../src/compiler/heap-refs.cc".as_ptr() as *const [i8; 32]), c":".as_ptr() as *const [i8; 2]), 1616), c")".as_ptr() as *const [i8; 2]) as *mut ostream, Some(endl_i8_char_traits_i8));
+                }
             }
             optional_Handle_String_::new(nullopt)
         } else {
@@ -5773,8 +5769,8 @@ impl StringRef {
                     ostream::__Cr_op_shl_fn_54236(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(op_shl_StdoutStream_i32_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_41f9f(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_90ec3(op_shl_StdoutStream_StringRef_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_187f2(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_704e4(op_shl_StdoutStream_string_0(t_1.live(), {
                         JSHeapBroker::Trace(t_2.p(), broker);
                         t_2.live()
-                    }), c"Missing ".as_ptr() as *const [i8; 9]), c"get char for kNeverSerialized unsupported string kind ".as_ptr() as *const [i8; 55]), *this), c" (".as_ptr() as *const [i8; 3]), c"../../src/compiler/heap-refs.cc".as_ptr() as *const [i8; 32]), c":".as_ptr() as *const [i8; 2]), 1634), c")".as_ptr() as *const [i8; 2]) as *mut ostream, Some(endl_i8_char_traits_i8))
-                };
+                    }), c"Missing ".as_ptr() as *const [i8; 9]), c"get char for kNeverSerialized unsupported string kind ".as_ptr() as *const [i8; 55]), *this), c" (".as_ptr() as *const [i8; 3]), c"../../src/compiler/heap-refs.cc".as_ptr() as *const [i8; 32]), c":".as_ptr() as *const [i8; 2]), 1634), c")".as_ptr() as *const [i8; 2]) as *mut ostream, Some(endl_i8_char_traits_i8));
+                }
             }
             return optional_u16::new_nullopt_t(nullopt);
         }
@@ -5801,8 +5797,8 @@ impl StringRef {
                     ostream::__Cr_op_shl_fn_54236(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(op_shl_StdoutStream_i32_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_41f9f(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_90ec3(op_shl_StdoutStream_StringRef_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_564b0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_704e4(op_shl_StdoutStream_string_0(t_1.live(), {
                         JSHeapBroker::Trace(t_2.p(), broker);
                         t_2.live()
-                    }), c"Missing ".as_ptr() as *const [i8; 9]), c"number for kNeverSerialized unsupported string kind ".as_ptr() as *const [i8; 53]), *this), c" (".as_ptr() as *const [i8; 3]), c"../../src/compiler/heap-refs.cc".as_ptr() as *const [i8; 32]), c":".as_ptr() as *const [i8; 2]), 1651), c")".as_ptr() as *const [i8; 2]) as *mut ostream, Some(endl_i8_char_traits_i8))
-                };
+                    }), c"Missing ".as_ptr() as *const [i8; 9]), c"number for kNeverSerialized unsupported string kind ".as_ptr() as *const [i8; 53]), *this), c" (".as_ptr() as *const [i8; 3]), c"../../src/compiler/heap-refs.cc".as_ptr() as *const [i8; 32]), c":".as_ptr() as *const [i8; 2]), 1651), c")".as_ptr() as *const [i8; 2]) as *mut ostream, Some(endl_i8_char_traits_i8));
+                }
             }
             return optional_f64::new_nullopt_t(nullopt);
         }
@@ -5823,8 +5819,8 @@ impl StringRef {
                     ostream::__Cr_op_shl_fn_54236(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(op_shl_StdoutStream_i32_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_41f9f(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_90ec3(op_shl_StdoutStream_StringRef_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_a53a4(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_704e4(op_shl_StdoutStream_string_0(t_1.live(), {
                         JSHeapBroker::Trace(t_2.p(), broker);
                         t_2.live()
-                    }), c"Missing ".as_ptr() as *const [i8; 9]), c"toInt for kNeverSerialized unsupported string kind ".as_ptr() as *const [i8; 52]), *this), c" (".as_ptr() as *const [i8; 3]), c"../../src/compiler/heap-refs.cc".as_ptr() as *const [i8; 32]), c":".as_ptr() as *const [i8; 2]), 1661), c")".as_ptr() as *const [i8; 2]) as *mut ostream, Some(endl_i8_char_traits_i8))
-                };
+                    }), c"Missing ".as_ptr() as *const [i8; 9]), c"toInt for kNeverSerialized unsupported string kind ".as_ptr() as *const [i8; 52]), *this), c" (".as_ptr() as *const [i8; 3]), c"../../src/compiler/heap-refs.cc".as_ptr() as *const [i8; 32]), c":".as_ptr() as *const [i8; 2]), 1661), c")".as_ptr() as *const [i8; 2]) as *mut ostream, Some(endl_i8_char_traits_i8));
+                }
             }
             return optional_f64::new_nullopt_t(nullopt);
         }
@@ -5864,8 +5860,7 @@ impl ArrayBoilerplateDescriptionRef {
 
 impl FixedArrayRef {
     pub unsafe fn TryGet(this: *const Self, broker: *mut JSHeapBroker, i: u32) -> OptionalObjectRef {
-        let mut value = Handle_Object::new();
-        value = JSHeapBroker::CanonicalPersistentHandle_Object_Tagged_Object(
+        let value: Handle_Object = JSHeapBroker::CanonicalPersistentHandle_Object_Tagged_Object(
             broker,
             TaggedArrayBase_FixedArray_Object::get_AcquireLoadTag(
                 Self::object(this).op_arrow().op_arrow() as *const TaggedArrayBase_FixedArray_Object,
@@ -6255,7 +6250,6 @@ impl FunctionTemplateInfoRef {
         {
             return not_found;
         }
-        let mut expected_receiver_type = DirectHandle_FunctionTemplateInfo::new();
         let signature = FunctionTemplateInfo::signature(Self::object(this).op_arrow().op_arrow()).base;
         if IsUndefined_Tagged_HeapObject(signature) {
             return HolderLookupResult::new(
@@ -6263,12 +6257,13 @@ impl FunctionTemplateInfoRef {
                 OptionalJSObjectRef::new_nullopt_t(nullopt),
             );
         }
-        expected_receiver_type = DirectHandle_FunctionTemplateInfo::new_FunctionTemplateInfo(
-            JSHeapBroker::CanonicalPersistentHandle_FunctionTemplateInfo(
-                broker,
-                Cast_26ba(signature, SourceLocation::CurrentIfDebug()),
-            ),
-        );
+        let expected_receiver_type: DirectHandle_FunctionTemplateInfo =
+            DirectHandle_FunctionTemplateInfo::new_FunctionTemplateInfo(
+                JSHeapBroker::CanonicalPersistentHandle_FunctionTemplateInfo(
+                    broker,
+                    Cast_26ba(signature, SourceLocation::CurrentIfDebug()),
+                ),
+            );
         if FunctionTemplateInfo::IsTemplateFor(
             expected_receiver_type.op_arrow().op_arrow().op_arrow(),
             MapRef::object(&raw const receiver_map).op_deref(),
@@ -6379,18 +6374,17 @@ impl SharedFunctionInfoRef {
 
     pub unsafe fn GetBytecodeArray(this: *const Self, broker: *mut JSHeapBroker) -> BytecodeArrayRef {
         rt::check!(Self::HasBytecodeArray(this), V8_Fatal, c"HasBytecodeArray()");
-        let mut bytecode_array = Tagged_BytecodeArray::new();
-        if !JSHeapBroker::IsMainThread(broker) {
-            bytecode_array = SharedFunctionInfo::GetBytecodeArray_LocalIsolate(
+        let bytecode_array: Tagged_BytecodeArray = if !JSHeapBroker::IsMainThread(broker) {
+            SharedFunctionInfo::GetBytecodeArray_LocalIsolate(
                 Self::object(this).op_arrow().op_arrow(),
                 JSHeapBroker::local_isolate(broker),
-            );
+            )
         } else {
-            bytecode_array = SharedFunctionInfo::GetBytecodeArray_Isolate(
+            SharedFunctionInfo::GetBytecodeArray_Isolate(
                 Self::object(this).op_arrow().op_arrow(),
                 JSHeapBroker::isolate(broker),
-            );
-        }
+            )
+        };
         MakeRefAssumeMemoryFence_BytecodeArray(broker, bytecode_array)
     }
 
@@ -7577,8 +7571,8 @@ impl JSObjectRef {
                     ostream::__Cr_op_shl_fn_54236(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(op_shl_StdoutStream_i32_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_41f9f(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_90ec3(op_shl_StdoutStream_u32_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_44d40(op_shl_StdoutStream_JSObjectRef_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_67ee3(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_704e4(op_shl_StdoutStream_string_0(t_1.live(), {
                         JSHeapBroker::Trace(t_2.p(), broker);
                         t_2.live()
-                    }), c"Missing ".as_ptr() as *const [i8; 9]), c"JSObject::GetOwnConstantElement on ".as_ptr() as *const [i8; 36]), *this), c" at index ".as_ptr() as *const [i8; 11]), index), c" (".as_ptr() as *const [i8; 3]), c"../../src/compiler/heap-refs.cc".as_ptr() as *const [i8; 32]), c":".as_ptr() as *const [i8; 2]), 2363), c")".as_ptr() as *const [i8; 2]) as *mut ostream, Some(endl_i8_char_traits_i8))
-                };
+                    }), c"Missing ".as_ptr() as *const [i8; 9]), c"JSObject::GetOwnConstantElement on ".as_ptr() as *const [i8; 36]), *this), c" at index ".as_ptr() as *const [i8; 11]), index), c" (".as_ptr() as *const [i8; 3]), c"../../src/compiler/heap-refs.cc".as_ptr() as *const [i8; 32]), c":".as_ptr() as *const [i8; 2]), 2363), c")".as_ptr() as *const [i8; 2]) as *mut ostream, Some(endl_i8_char_traits_i8));
+                }
             }
             return optional_Tagged_Object::new();
         } else if result == ConcurrentLookupIterator::kNotPresent {
@@ -7971,7 +7965,7 @@ impl ObjectRef {
 
 impl AccessorInfoRef {
     pub unsafe fn object(this: *const Self) -> Handle_AccessorInfo {
-        Handle_AccessorInfo::new_usize_ptr((*(*this).base.base.data_).object().base.address() as *mut usize)
+        Handle_AccessorInfo::new((*(*this).base.base.data_).object().base.address() as *mut usize)
     }
 }
 
@@ -8153,9 +8147,7 @@ impl JSObjectRef {
 
 impl JSPrimitiveWrapperRef {
     pub unsafe fn object(this: *const Self) -> Handle_JSPrimitiveWrapper {
-        Handle_JSPrimitiveWrapper::new_usize_ptr(
-            (*(*this).base.base.base.base.data_).object().base.address() as *mut usize
-        )
+        Handle_JSPrimitiveWrapper::new((*(*this).base.base.base.base.data_).object().base.address() as *mut usize)
     }
 }
 

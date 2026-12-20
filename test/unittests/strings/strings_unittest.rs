@@ -4269,15 +4269,13 @@ impl StringsTest_TrivialSlice_Test {
         let _scope = rt::scoped(HandleScope::new(WithIsolateMixin_TestWithPlatform::v8_isolate(
             this as *const WithIsolateMixin_TestWithPlatform,
         )));
-        let mut result = Local_Value::new();
-        let mut string = Handle_String_::new();
         let init: *const i8 = c"var str = 'abcdefghijklmnopqrstuvwxyz';".as_ptr();
         let check: *const i8 = c"str.slice(0,26)".as_ptr();
         let crosscheck: *const i8 = c"str.slice(1,25)".as_ptr();
         v8_TestWithIsolate::RunJS(this as *mut v8_TestWithIsolate, init);
-        result = v8_TestWithIsolate::RunJS(this as *mut v8_TestWithIsolate, check);
+        let mut result: Local_Value = v8_TestWithIsolate::RunJS(this as *mut v8_TestWithIsolate, check);
         rt::check!(Value::IsString(Local_Value::op_arrow(&raw const result)), V8_Fatal, c"result->IsString()");
-        string = Utils::OpenHandle_String__ptr(
+        let mut string: Handle_String_ = Utils::OpenHandle_String__ptr(
             crate::include::v8_primitive::String_::Cast(Local_Value::op_deref(&raw const result) as *mut Data),
             false,
         );
@@ -4404,15 +4402,13 @@ impl StringsTest_SliceFromSlice_Test {
         let _scope = rt::scoped(HandleScope::new(WithIsolateMixin_TestWithPlatform::v8_isolate(
             this as *const WithIsolateMixin_TestWithPlatform,
         )));
-        let mut result = Local_Value::new();
-        let mut string = DirectHandle_String_::new();
         let init: *const i8 = c"var str = 'abcdefghijklmnopqrstuvwxyz';".as_ptr();
         let slice: *const i8 = c"var slice = ''; slice = str.slice(1,-1); slice".as_ptr();
         let slice_from_slice: *const i8 = c"slice.slice(1,-1);".as_ptr();
         v8_TestWithIsolate::RunJS(this as *mut v8_TestWithIsolate, init);
-        result = v8_TestWithIsolate::RunJS(this as *mut v8_TestWithIsolate, slice);
+        let mut result: Local_Value = v8_TestWithIsolate::RunJS(this as *mut v8_TestWithIsolate, slice);
         rt::check!(Value::IsString(Local_Value::op_arrow(&raw const result)), V8_Fatal, c"result->IsString()");
-        string = Utils::OpenDirectHandle_String__ptr(
+        let mut string: DirectHandle_String_ = Utils::OpenDirectHandle_String__ptr(
             crate::include::v8_primitive::String_::Cast(Local_Value::op_deref(&raw const result) as *mut Data),
             false,
         );

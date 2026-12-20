@@ -1751,8 +1751,8 @@ impl Decoder {
         {
             rt::temp!(t_1, WasmError);
             WasmError::ctor(t_1.p());
-            WasmError::op_assign(&raw mut (*this).error_, t_1.live())
-        };
+            WasmError::op_assign(&raw mut (*this).error_, t_1.live());
+        }
     }
 
     #[inline]
@@ -1831,8 +1831,8 @@ impl Decoder {
                 string::ctor_i8_ptr(t_2.p(), array_i8_256::data(buffer), len as usize, rt::zeroed!(allocator_i8));
                 t_2.live()
             });
-            WasmError::op_assign(&raw mut (*this).error_, t_1.live())
-        };
+            WasmError::op_assign(&raw mut (*this).error_, t_1.live());
+        }
         ((**(this as *const *const Decoder_vtable)).onFirstError)(this);
     }
 
@@ -2381,8 +2381,6 @@ impl Decoder {
         // If any of bytes 0..3 terminates, no extra-bits check is needed:
         // substitute 0 (always valid) so both length-overflow (byte 4 bit 7) and
         // extra-bits validation collapse into a single branchless check.
-        let last_byte = if terminators as u32 != 0 { 0i32 } else { (word >> 32) as u8 as i32 } as u8;
-        let valid = Self::is_valid_leb_last_byte_32_0(last_byte);
         true
     }
 
@@ -2415,8 +2413,6 @@ impl Decoder {
         // If any of bytes 0..3 terminates, no extra-bits check is needed:
         // substitute 0 (always valid) so both length-overflow (byte 4 bit 7) and
         // extra-bits validation collapse into a single branchless check.
-        let last_byte = if terminators as u32 != 0 { 0i32 } else { (word >> 32) as u8 as i32 } as u8;
-        let valid = Self::is_valid_leb_last_byte_32_1(last_byte);
         true
     }
 
@@ -2435,8 +2431,6 @@ impl Decoder {
         // If any of bytes 0..3 terminates, no extra-bits check is needed:
         // substitute 0 (always valid) so both length-overflow (byte 4 bit 7) and
         // extra-bits validation collapse into a single branchless check.
-        let last_byte = if terminators as u32 != 0 { 0i32 } else { (word >> 32) as u8 as i32 } as u8;
-        let valid = Self::is_valid_leb_last_byte_33_1(last_byte);
         true
     }
 
@@ -3225,7 +3219,6 @@ impl Decoder {
                 pc = pc.add(1);
                 continue;
             }
-            if is_last_byte {}
             // Clamps to 0 when the final byte already reaches the MSB of IntType
             // (e.g. 5th byte of int32_t or 10th byte of int64_t).
             let sign_ext_shift: i32 = ((8 * size_of::<i32>()) as i32).wrapping_sub(shift).wrapping_sub(7).max(0);
@@ -3353,7 +3346,6 @@ impl Decoder {
                 pc = pc.add(1);
                 continue;
             }
-            if is_last_byte {}
             // Clamps to 0 when the final byte already reaches the MSB of IntType
             // (e.g. 5th byte of int32_t or 10th byte of int64_t).
             let sign_ext_shift: i32 = ((8 * size_of::<isize>()) as i32).wrapping_sub(shift).wrapping_sub(7).max(0);
@@ -3385,7 +3377,6 @@ impl Decoder {
                 pc = pc.add(1);
                 continue;
             }
-            if is_last_byte {}
             // Clamps to 0 when the final byte already reaches the MSB of IntType
             // (e.g. 5th byte of int32_t or 10th byte of int64_t).
             let sign_ext_shift: i32 = ((8 * size_of::<isize>()) as i32).wrapping_sub(shift).wrapping_sub(7).max(0);
@@ -3512,7 +3503,6 @@ impl Decoder {
                 pc = pc.add(1);
                 continue;
             }
-            if is_last_byte {}
             return pair_u32_u32::new_u32_u32_0(result, byte_index.wrapping_add(1) as u32);
         }
         rt::fatal!(V8_Fatal, c"unreachable code")
@@ -3582,7 +3572,6 @@ impl Decoder {
                 pc = pc.add(1);
                 continue;
             }
-            if is_last_byte {}
             return pair_usize_u32::new_usize_u32_0(result, byte_index.wrapping_add(1) as u32);
         }
         rt::fatal!(V8_Fatal, c"unreachable code")

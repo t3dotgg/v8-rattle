@@ -7,10 +7,7 @@
 use crate::lib::__atomic::atomic::{__atomic_base_usize_0, __atomic_base_usize_1, atomic_usize};
 use crate::src::common::globals::AllocationSpace;
 use crate::src::heap::heap::Heap;
-use crate::src::utils::allocation::{Malloced, Malloced_TYPE_INFO};
-
-pub static BaseSpace_TYPE_INFO: rt::Const<rt::TypeInfo<*const rt::TypeInfo>> =
-    rt::Const::new(rt::TypeInfo::with_base(c"N2v88internal9BaseSpaceE", Malloced_TYPE_INFO.p()));
+use crate::src::utils::allocation::Malloced;
 
 // ----------------------------------------------------------------------------
 // BaseSpace is the abstract superclass for all allocation spaces.
@@ -36,7 +33,7 @@ pub struct BaseSpace {
 
 pub static BaseSpace_VTABLE: rt::Const<(rt::VTable<BaseSpace_vtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: BaseSpace_TYPE_INFO.p() as *const rt::TypeInfo,
+    type_info: std::ptr::null(),
     slots: BaseSpace_vtable {
         CommittedMemory: BaseSpace::CommittedMemory,
         CommittedPhysicalMemory: |p0| rt::pure_virtual(),

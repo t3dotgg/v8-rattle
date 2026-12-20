@@ -204,8 +204,8 @@ pub unsafe fn DeserializeTypeFeedback(decoder: *mut Decoder, module: *const Wasm
                 UniqueArray_CallSiteFeedback::op_assign_CallSiteFeedback(
                     &raw mut function_feedback.feedback_vector,
                     t_1.live(),
-                )
-            };
+                );
+            }
             for feedback in rt::each(
                 UniqueArray_CallSiteFeedback::begin(&raw const function_feedback.feedback_vector),
                 UniqueArray_CallSiteFeedback::end(&raw const function_feedback.feedback_vector),
@@ -242,8 +242,8 @@ pub unsafe fn DeserializeTypeFeedback(decoder: *mut Decoder, module: *const Wasm
             {
                 rt::temp!(t_4, UniqueArray_u32);
                 UniqueArray_u32::NewForOverwrite(t_4.p(), num_call_targets as usize);
-                UniqueArray_u32::op_assign_u32(&raw mut function_feedback.call_targets, t_4.live())
-            };
+                UniqueArray_u32::op_assign_u32(&raw mut function_feedback.call_targets, t_4.live());
+            }
             for call_target in rt::each(
                 UniqueArray_u32::begin(&raw const function_feedback.call_targets),
                 UniqueArray_u32::end(&raw const function_feedback.call_targets),

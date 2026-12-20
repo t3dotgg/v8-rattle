@@ -1389,8 +1389,8 @@ impl JSONEscaped {
         {
             rt::temp!(t_1, string);
             ostringstream::str__const(t_1.p(), s);
-            string::__Cr_op_assign_string_ref_7549b(&raw mut (*this).str_, t_1.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(&raw mut (*this).str_, t_1.live());
+        }
     }
 
     #[inline]
@@ -1403,8 +1403,8 @@ impl JSONEscaped {
         {
             rt::temp!(t_1, string);
             ostringstream::str__const(t_1.p(), s);
-            string::__Cr_op_assign_string_ref_7549b(&raw mut (*this).str_, t_1.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(&raw mut (*this).str_, t_1.live());
+        }
     }
 
     #[inline]
@@ -1417,8 +1417,8 @@ impl JSONEscaped {
         {
             rt::temp!(t_1, string);
             ostringstream::str__const(t_1.p(), s);
-            string::__Cr_op_assign_string_ref_7549b(&raw mut (*this).str_, t_1.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(&raw mut (*this).str_, t_1.live());
+        }
     }
 
     #[inline]

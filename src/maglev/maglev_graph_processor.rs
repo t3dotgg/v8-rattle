@@ -62048,8 +62048,8 @@ impl GraphProcessor_f0e2 {
                 internal_ZoneVector_Node_ptr_61005::internal_op_assign_ZoneVector_Node_ptr_ref_f08cf(
                     &raw mut tail_nodes,
                     t_1,
-                )
-            };
+                );
+            }
         }
         // Redirect `block`'s control flow to the subgraph entry. The original
         // control becomes the exit block's control.
@@ -62115,8 +62115,8 @@ impl GraphProcessor_dcf7 {
                 internal_ZoneVector_Node_ptr_61005::internal_op_assign_ZoneVector_Node_ptr_ref_f08cf(
                     &raw mut tail_nodes,
                     t_1,
-                )
-            };
+                );
+            }
         }
         // Redirect `block`'s control flow to the subgraph entry. The original
         // control becomes the exit block's control.
@@ -62182,8 +62182,8 @@ impl GraphProcessor_acf3 {
                 internal_ZoneVector_Node_ptr_61005::internal_op_assign_ZoneVector_Node_ptr_ref_f08cf(
                     &raw mut tail_nodes,
                     t_1,
-                )
-            };
+                );
+            }
         }
         // Redirect `block`'s control flow to the subgraph entry. The original
         // control becomes the exit block's control.

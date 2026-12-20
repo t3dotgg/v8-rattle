@@ -408,8 +408,8 @@ pub unsafe fn main_(argc: i32, argv: *mut *const i8) -> i32 {
             },
             ios_base::out,
         );
-        op_shl_ofstream_const_i8_ptr_0(t_1.live(), HeapObjectLayouts())
-    };
+        op_shl_ofstream_const_i8_ptr_0(t_1.live(), HeapObjectLayouts());
+    }
     {
         rt::temp!(t_4, string);
         rt::temp!(t_3, ofstream);
@@ -425,8 +425,8 @@ pub unsafe fn main_(argc: i32, argv: *mut *const i8) -> i32 {
             },
             ios_base::out,
         );
-        op_shl_ofstream_const_i8_ptr_0(t_3.live(), HeapObjectInstanceTypes())
-    };
+        op_shl_ofstream_const_i8_ptr_0(t_3.live(), HeapObjectInstanceTypes());
+    }
     {
         rt::temp!(t_6, string);
         rt::temp!(t_5, ofstream);
@@ -442,8 +442,8 @@ pub unsafe fn main_(argc: i32, argv: *mut *const i8) -> i32 {
             },
             ios_base::out,
         );
-        op_shl_ofstream_const_i8_ptr_0(t_5.live(), HeapObjectInstanceTypesInRust())
-    };
+        op_shl_ofstream_const_i8_ptr_0(t_5.live(), HeapObjectInstanceTypesInRust());
+    }
     0
 }
 

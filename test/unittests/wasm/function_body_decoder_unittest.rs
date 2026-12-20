@@ -29,7 +29,7 @@ use crate::src::common::globals::{kMaxInt, kMaxUInt8, kMinInt};
 use crate::src::copies::base::logging::CmpGEImpl_i32_usize;
 use crate::src::copies::base::macros::{bit_cast_i32_f32, bit_cast_u32_f32};
 use crate::src::copies::lib::__algorithm::replace::replace___wrap_iter_i8_ptr_i8;
-use crate::src::copies::lib::__utility::pair::{get_0_HeapType_u32, get_1_HeapType_u32};
+use crate::src::copies::lib::__utility::pair::get_0_HeapType_u32;
 use crate::src::copies::lib::__vector::vector::{
     vector_TypeDefinition, vector_WasmElemSegment, vector_WasmFunction, vector_WasmGlobal, vector_WasmMemory,
     vector_WasmTable, vector_WasmTag, vector_u8,
@@ -42,9 +42,8 @@ use crate::src::wasm::canonical_types::{GetTypeCanonicalizer, TypeCanonicalizer}
 use crate::src::wasm::constant_expression::ConstantExpression;
 use crate::src::wasm::decoder::Decoder;
 use crate::src::wasm::function_body_decoder::{
-    BodyLocalDecls, BytecodeIterator, BytecodeIterator_iterator_base, BytecodeIterator_offset_iterator,
-    BytecodeIterator_opcode_iterator, FunctionBody, OpcodeLength, ValidateAndDecodeLocalDeclsForTesting,
-    ValidateFunctionBody,
+    BodyLocalDecls, BytecodeIterator, BytecodeIterator_iterator_base, BytecodeIterator_opcode_iterator, FunctionBody,
+    OpcodeLength, ValidateAndDecodeLocalDeclsForTesting, ValidateFunctionBody,
 };
 use crate::src::wasm::function_body_decoder_impl::{
     BranchTableImmediate, BranchTableIterator_FullValidationTag, SimdLaneImmediate, ValueBase_FullValidationTag,
@@ -32804,9 +32803,6 @@ impl FunctionBodyDecoderTest_MultiTableCallIndirect_Test {
             30,
             address_type::kI32,
         );
-        let mut sig_types: [ValueType; 3] =
-            [kWasmExternRef.base.to_ValueType(), kWasmFuncRef.base.to_ValueType(), kWasmI32.to_ValueType()];
-        let sig = FunctionSig::new(0, 3, &raw mut sig_types as *const ValueType);
         let sig_index =
             TestModuleBuilder::AddSignature(&raw mut (*this).base.builder, TestSignatures::i_v(), kNoSuperType)
                 .base
@@ -61636,7 +61632,6 @@ impl TypeReaderTest {
             &raw mut (*this).detected_features_,
         );
         let heap_type: *mut HeapType = get_0_HeapType_u32(&raw mut parts);
-        let length: *mut u32 = get_1_HeapType_u32(&raw mut parts);
         *heap_type
     }
 }
@@ -64333,7 +64328,6 @@ impl BytecodeIteratorTest_ForeachTwice_Test {
         let mut begin_1 = iterator_range_opcode_iterator::begin(&raw const range_1);
         let end_1 = iterator_range_opcode_iterator::end(&raw const range_1);
         while !begin_1.base.op_eq(end_1.base) {
-            let opcode = BytecodeIterator_opcode_iterator::op_deref(&raw mut begin_1);
             count = count.wrapping_add(1);
             BytecodeIterator_iterator_base::op_inc(&raw mut begin_1.base);
         }
@@ -64363,7 +64357,6 @@ impl BytecodeIteratorTest_ForeachTwice_Test {
         let mut begin_2 = iterator_range_opcode_iterator::begin(&raw const range_2);
         let end_2 = iterator_range_opcode_iterator::end(&raw const range_2);
         while !begin_2.base.op_eq(end_2.base) {
-            let opcode = BytecodeIterator_opcode_iterator::op_deref(&raw mut begin_2);
             count = count.wrapping_add(1);
             BytecodeIterator_iterator_base::op_inc(&raw mut begin_2.base);
         }
@@ -64506,7 +64499,6 @@ impl BytecodeIteratorTest_ForeachOffset_Test {
         let mut begin_1 = iterator_range_offset_iterator::begin(&raw const range_1);
         let end_1 = iterator_range_offset_iterator::end(&raw const range_1);
         while !begin_1.base.op_eq(end_1.base) {
-            let offset = BytecodeIterator_offset_iterator::op_deref(&raw mut begin_1);
             count = count.wrapping_add(1);
             BytecodeIterator_iterator_base::op_inc(&raw mut begin_1.base);
         }
@@ -64536,7 +64528,6 @@ impl BytecodeIteratorTest_ForeachOffset_Test {
         let mut begin_2 = iterator_range_offset_iterator::begin(&raw const range_2);
         let end_2 = iterator_range_offset_iterator::end(&raw const range_2);
         while !begin_2.base.op_eq(end_2.base) {
-            let offset = BytecodeIterator_offset_iterator::op_deref(&raw mut begin_2);
             count = count.wrapping_add(1);
             BytecodeIterator_iterator_base::op_inc(&raw mut begin_2.base);
         }
@@ -65039,7 +65030,7 @@ pub unsafe fn gtest_MemoryTypesFunctionBodyDecoderTestOnBothMemoryTypes_EvalGene
     ret: *mut string,
     info: *const TestParamInfo_AddressType,
 ) {
-    if AlwaysFalse() {}
+    AlwaysFalse();
     PrintAddressType(ret, *info);
 }
 
@@ -66819,7 +66810,7 @@ pub unsafe fn gtest_Table64TestsFunctionBodyDecoderTestTable64_EvalGenerateName_
     ret: *mut string,
     info: *const TestParamInfo_AddressType,
 ) {
-    if AlwaysFalse() {}
+    AlwaysFalse();
     PrintAddressType(ret, *info);
 }
 
@@ -72212,7 +72203,7 @@ pub unsafe fn gtest_SharedAtomicsTestFunctionBodyDecoderTestAtomicInvalid_EvalGe
     ret: *mut string,
     info: *const TestParamInfo_tuple_ValueType_bool_SharedFlag,
 ) {
-    if AlwaysFalse() {}
+    AlwaysFalse();
     PrintAtomicGetInvalidParams(ret, *info);
 }
 
@@ -72899,7 +72890,7 @@ pub unsafe fn gtest_SharedAtomicsTestFunctionBodyDecoderTestAtomicInvalidPacked_
     ret: *mut string,
     info: *const TestParamInfo_tuple_ValueType_SharedFlag,
 ) {
-    if AlwaysFalse() {}
+    AlwaysFalse();
     PrintAtomicGetPackedInvalidParams(ret, *info);
 }
 
@@ -73501,7 +73492,7 @@ pub unsafe fn gtest_SharedAtomicsTestFunctionBodyDecoderTestAtomicRMWInvalid_Eva
     ret: *mut string,
     info: *const TestParamInfo_tuple_ValueType_bool_SharedFlag,
 ) {
-    if AlwaysFalse() {}
+    AlwaysFalse();
     PrintAtomicGetInvalidParams(ret, *info);
 }
 

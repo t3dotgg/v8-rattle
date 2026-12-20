@@ -96,8 +96,8 @@ impl ZoneInfo64Provider {
                 unique_ptr_Provider::op_assign_unique_ptr_Provider_ref(
                     &raw mut (*this).provider,
                     optional_unique_ptr_Provider::value(t_1.live()),
-                )
-            };
+                );
+            }
         } else {
             unique_ptr_Provider::op_assign_unique_ptr_Provider_ref(
                 &raw mut (*this).provider,

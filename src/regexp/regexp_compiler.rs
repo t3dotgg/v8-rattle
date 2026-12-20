@@ -1221,9 +1221,9 @@ pub unsafe fn EmitUseLookupTable(
 ) {
     // Assert that everything is on one kTableSize page.
     rt::local!(templ, [i8; 128]);
-    let mut on_bit_set = std::ptr::null_mut::<Label>();
-    let mut on_bit_clear = std::ptr::null_mut::<Label>();
-    let mut bit: i32 = 0;
+    let on_bit_set: *mut Label;
+    let on_bit_clear: *mut Label;
+    let mut bit: i32;
     if even_label == fall_through {
         on_bit_set = odd_label;
         on_bit_clear = even_label;
@@ -5170,7 +5170,6 @@ impl ChoiceNode {
             // epilogue can be reduced or omitted entirely; see DrainMode and
             // ChooseFixedLengthLoopDrainMode.  Covers /\s+$/, /\w+\b=/, /[abc]*d/.
             let drain_mode = ChooseFixedLengthLoopDrainMode(this, trace);
-            if drain_mode != drain_mode::kFull {}
             trace = Self::EmitFixedLengthLoop(
                 this,
                 compiler,
@@ -6831,14 +6830,13 @@ impl ChoiceNode {
                 Zone::New_Label(Node::zone(this as *const Node));
         }
         // Bits the preload can produce (mirrors Node::EmitQuickCheck's masking).
-        let mut load_mask: u32 = 0;
-        if preload_characters == 1 {
-            load_mask = CharMask(Compiler::one_byte(compiler));
+        let load_mask: u32 = if preload_characters == 1 {
+            CharMask(Compiler::one_byte(compiler))
         } else if preload_characters == 2 && Compiler::one_byte(compiler) {
-            load_mask = 0xffff;
+            0xffff
         } else {
-            load_mask = 0xffffffff;
-        }
+            0xffffffff
+        };
         // The bits on which the group values differ select the group; the
         // remaining value bits are common to all groups.  When there are enough
         // groups and the differing bits span a small window, dispatch through a

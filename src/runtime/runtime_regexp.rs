@@ -686,24 +686,23 @@ impl CompiledReplacement {
                     capture_name_map = IrRegExpData::capture_name_map(re_data.op_arrow());
                 }
             }
-            let mut simple = false;
-            if String__FlatContent::IsOneByte(&raw const content) {
-                simple = Self::ParseReplacementPattern_const_u8(
+            let simple: bool = if String__FlatContent::IsOneByte(&raw const content) {
+                Self::ParseReplacementPattern_const_u8(
                     this,
                     String__FlatContent::ToOneByteVector(&raw const content),
                     capture_name_map,
                     capture_count,
                     subject_length,
-                );
+                )
             } else {
-                simple = Self::ParseReplacementPattern_const_u16(
+                Self::ParseReplacementPattern_const_u16(
                     this,
                     String__FlatContent::ToUC16Vector(&raw const content),
                     capture_name_map,
                     capture_count,
                     subject_length,
-                );
-            }
+                )
+            };
             if simple {
                 return true;
             }
@@ -1055,12 +1054,7 @@ pub unsafe fn StringReplaceGlobalAtomRegExpWithString_SeqOneByteString(
         .wrapping_sub(pattern_len as isize)
         .wrapping_mul(vector_i32::size(indices) as isize)
         .wrapping_add(subject_len as isize);
-    let mut result_len: i32 = 0;
-    if result_len_64 > String_::kMaxLength as isize {
-        result_len = kMaxInt;
-    } else {
-        result_len = result_len_64 as i32;
-    }
+    let result_len: i32 = if result_len_64 > String_::kMaxLength as isize { kMaxInt } else { result_len_64 as i32 };
     if result_len == 0 {
         return Tagged_Union_ExceptionHole_String_::new_ReadOnly_InternalizedString(
             ReadOnlyRoots::new_Isolate_ptr(isolate).empty_string(),
@@ -1068,22 +1062,21 @@ pub unsafe fn StringReplaceGlobalAtomRegExpWithString_SeqOneByteString(
     }
     let mut subject_pos: i32 = 0;
     let mut result_pos: i32 = 0;
-    let mut maybe_res = MaybeDirectHandle_SeqString::new();
-    if SeqOneByteString::kHasOneByteEncoding {
-        maybe_res = MaybeDirectHandle_SeqString::new_SeqOneByteString(FactoryBase_Factory::NewRawOneByteString(
+    let maybe_res: MaybeDirectHandle_SeqString = if SeqOneByteString::kHasOneByteEncoding {
+        MaybeDirectHandle_SeqString::new_SeqOneByteString(FactoryBase_Factory::NewRawOneByteString(
             Isolate::factory(isolate) as *mut FactoryBase_Factory,
             result_len as u32,
             allocation_type::kYoung,
             AllocationHint::new(),
-        ));
+        ))
     } else {
-        maybe_res = MaybeDirectHandle_SeqString::new_SeqTwoByteString(FactoryBase_Factory::NewRawTwoByteString(
+        MaybeDirectHandle_SeqString::new_SeqTwoByteString(FactoryBase_Factory::NewRawTwoByteString(
             Isolate::factory(isolate) as *mut FactoryBase_Factory,
             result_len as u32,
             allocation_type::kYoung,
             AllocationHint::new(),
-        ));
-    }
+        ))
+    };
     let mut untyped_res = DirectHandle_SeqString::new();
     let isolate__ = isolate;
     if !maybe_res.To_SeqString(&raw mut untyped_res) {
@@ -1155,12 +1148,7 @@ pub unsafe fn StringReplaceGlobalAtomRegExpWithString_SeqTwoByteString(
         .wrapping_sub(pattern_len as isize)
         .wrapping_mul(vector_i32::size(indices) as isize)
         .wrapping_add(subject_len as isize);
-    let mut result_len: i32 = 0;
-    if result_len_64 > String_::kMaxLength as isize {
-        result_len = kMaxInt;
-    } else {
-        result_len = result_len_64 as i32;
-    }
+    let result_len: i32 = if result_len_64 > String_::kMaxLength as isize { kMaxInt } else { result_len_64 as i32 };
     if result_len == 0 {
         return Tagged_Union_ExceptionHole_String_::new_ReadOnly_InternalizedString(
             ReadOnlyRoots::new_Isolate_ptr(isolate).empty_string(),
@@ -1168,22 +1156,21 @@ pub unsafe fn StringReplaceGlobalAtomRegExpWithString_SeqTwoByteString(
     }
     let mut subject_pos: i32 = 0;
     let mut result_pos: i32 = 0;
-    let mut maybe_res = MaybeDirectHandle_SeqString::new();
-    if SeqTwoByteString::kHasOneByteEncoding {
-        maybe_res = MaybeDirectHandle_SeqString::new_SeqOneByteString(FactoryBase_Factory::NewRawOneByteString(
+    let maybe_res: MaybeDirectHandle_SeqString = if SeqTwoByteString::kHasOneByteEncoding {
+        MaybeDirectHandle_SeqString::new_SeqOneByteString(FactoryBase_Factory::NewRawOneByteString(
             Isolate::factory(isolate) as *mut FactoryBase_Factory,
             result_len as u32,
             allocation_type::kYoung,
             AllocationHint::new(),
-        ));
+        ))
     } else {
-        maybe_res = MaybeDirectHandle_SeqString::new_SeqTwoByteString(FactoryBase_Factory::NewRawTwoByteString(
+        MaybeDirectHandle_SeqString::new_SeqTwoByteString(FactoryBase_Factory::NewRawTwoByteString(
             Isolate::factory(isolate) as *mut FactoryBase_Factory,
             result_len as u32,
             allocation_type::kYoung,
             AllocationHint::new(),
-        ));
-    }
+        ))
+    };
     let mut untyped_res = DirectHandle_SeqString::new();
     let isolate__ = isolate;
     if !maybe_res.To_SeqString(&raw mut untyped_res) {
@@ -1413,9 +1400,8 @@ pub unsafe fn StringReplaceGlobalRegExpWithEmptyString_SeqOneByteString(
             ReadOnlyRoots::new_Isolate_ptr(isolate).empty_string(),
         );
     }
-    let mut answer = DirectHandle_SeqOneByteString::new();
-    if SeqOneByteString::kHasOneByteEncoding {
-        answer = DirectHandle_SeqOneByteString::new_SeqOneByteString(Cast_SeqOneByteString_73cd(
+    let answer: DirectHandle_SeqOneByteString = if SeqOneByteString::kHasOneByteEncoding {
+        DirectHandle_SeqOneByteString::new_SeqOneByteString(Cast_SeqOneByteString_73cd(
             FactoryBase_Factory::NewRawOneByteString(
                 Isolate::factory(isolate) as *mut FactoryBase_Factory,
                 new_length as u32,
@@ -1424,9 +1410,9 @@ pub unsafe fn StringReplaceGlobalRegExpWithEmptyString_SeqOneByteString(
             )
             .ToHandleChecked(),
             SourceLocation::CurrentIfDebug(),
-        ));
+        ))
     } else {
-        answer = DirectHandle_SeqOneByteString::new_SeqOneByteString(Cast_SeqOneByteString_3ec4(
+        DirectHandle_SeqOneByteString::new_SeqOneByteString(Cast_SeqOneByteString_3ec4(
             FactoryBase_Factory::NewRawTwoByteString(
                 Isolate::factory(isolate) as *mut FactoryBase_Factory,
                 new_length as u32,
@@ -1435,8 +1421,8 @@ pub unsafe fn StringReplaceGlobalRegExpWithEmptyString_SeqOneByteString(
             )
             .ToHandleChecked(),
             SourceLocation::CurrentIfDebug(),
-        ));
-    }
+        ))
+    };
     let mut prev: i32 = 0;
     let mut position: i32 = 0;
     loop {
@@ -1551,9 +1537,8 @@ pub unsafe fn StringReplaceGlobalRegExpWithEmptyString_SeqTwoByteString(
             ReadOnlyRoots::new_Isolate_ptr(isolate).empty_string(),
         );
     }
-    let mut answer = DirectHandle_SeqTwoByteString::new();
-    if SeqTwoByteString::kHasOneByteEncoding {
-        answer = DirectHandle_SeqTwoByteString::new_SeqTwoByteString(Cast_SeqTwoByteString_cd3a(
+    let answer: DirectHandle_SeqTwoByteString = if SeqTwoByteString::kHasOneByteEncoding {
+        DirectHandle_SeqTwoByteString::new_SeqTwoByteString(Cast_SeqTwoByteString_cd3a(
             FactoryBase_Factory::NewRawOneByteString(
                 Isolate::factory(isolate) as *mut FactoryBase_Factory,
                 new_length as u32,
@@ -1562,9 +1547,9 @@ pub unsafe fn StringReplaceGlobalRegExpWithEmptyString_SeqTwoByteString(
             )
             .ToHandleChecked(),
             SourceLocation::CurrentIfDebug(),
-        ));
+        ))
     } else {
-        answer = DirectHandle_SeqTwoByteString::new_SeqTwoByteString(Cast_SeqTwoByteString_a3f8(
+        DirectHandle_SeqTwoByteString::new_SeqTwoByteString(Cast_SeqTwoByteString_a3f8(
             FactoryBase_Factory::NewRawTwoByteString(
                 Isolate::factory(isolate) as *mut FactoryBase_Factory,
                 new_length as u32,
@@ -1573,8 +1558,8 @@ pub unsafe fn StringReplaceGlobalRegExpWithEmptyString_SeqTwoByteString(
             )
             .ToHandleChecked(),
             SourceLocation::CurrentIfDebug(),
-        ));
-    }
+        ))
+    };
     let mut prev: i32 = 0;
     let mut position: i32 = 0;
     loop {
@@ -2659,7 +2644,7 @@ pub unsafe fn SearchRegExpMultiple_0(
         {
             // Avoid accumulating new handles inside loop.
             let _temp_scope = rt::scoped(HandleScope::new(isolate));
-            let mut match_ = DirectHandle_String_::new();
+            let match_: DirectHandle_String_;
             if !first {
                 match_ = DirectHandle_String_::new_String_(Factory::NewProperSubString(
                     Isolate::factory(isolate),
@@ -2779,8 +2764,8 @@ pub unsafe fn SearchRegExpMultiple_1(
     let capture_count = RegExpData::capture_count(regexp_data.op_arrow().op_arrow().op_arrow());
     let subject_length = String_::length(subject.op_arrow().op_arrow().op_arrow()) as i32;
     // has_capture can only be true for IrRegExp.
-    let mut re_data = DirectHandle_IrRegExpData::new();
-    re_data = TrustedCast_IrRegExpData_2832(regexp_data, SourceLocation::CurrentIfDebug());
+    let re_data: DirectHandle_IrRegExpData =
+        TrustedCast_IrRegExpData_2832(regexp_data, SourceLocation::CurrentIfDebug());
     let has_named_captures: bool = IrRegExpData::has_capture_name_map(re_data.op_arrow().op_arrow().op_arrow());
     if subject_length > SearchRegExpMultiple_1_kMinLengthToCache {
         let mut last_match_cache = Tagged_FixedArray::new();
@@ -2856,7 +2841,7 @@ pub unsafe fn SearchRegExpMultiple_1(
         {
             // Avoid accumulating new handles inside loop.
             let _temp_scope = rt::scoped(HandleScope::new(isolate));
-            let mut match_ = DirectHandle_String_::new();
+            let match_: DirectHandle_String_;
             if !first {
                 match_ = DirectHandle_String_::new_String_(Factory::NewProperSubString(
                     Isolate::factory(isolate),
@@ -3230,12 +3215,11 @@ pub unsafe fn __RT_impl_Runtime_RegExpExecMultiple(args: RuntimeArguments, isola
         V8_Fatal,
         c"regexp->flags() & JSRegExp::kGlobal"
     );
-    let mut result = Tagged_e1bc::new();
-    if RegExpData::capture_count(regexp_data.op_arrow().op_arrow().op_arrow()) == 0 {
-        result = SearchRegExpMultiple_0(isolate, subject, regexp, regexp_data, last_match_info);
+    let result: Tagged_e1bc = if RegExpData::capture_count(regexp_data.op_arrow().op_arrow().op_arrow()) == 0 {
+        SearchRegExpMultiple_0(isolate, subject, regexp, regexp_data, last_match_info)
     } else {
-        result = SearchRegExpMultiple_1(isolate, subject, regexp, regexp_data, last_match_info);
-    }
+        SearchRegExpMultiple_1(isolate, subject, regexp, regexp_data, last_match_info)
+    };
     Tagged_Object::new_TaggedImpl_1_usize(result.base.base)
 }
 
@@ -3539,7 +3523,6 @@ pub unsafe fn __RT_impl_Runtime_RegExpSplit(args: RuntimeArguments, isolate: *mu
             );
         }
     }
-    let mut splitter = DirectHandle_JSReceiver::new();
     let mut ctor_args = array_DirectHandle_Object_2 {
         __elems_: [
             DirectHandle_Object::new_JSReceiver_DirectHandle_JSReceiver(recv),
@@ -3560,7 +3543,8 @@ pub unsafe fn __RT_impl_Runtime_RegExpSplit(args: RuntimeArguments, isolate: *mu
             ReadOnlyRoots::new_Isolate_ptr(isolate___5).exception().base.base.base,
         );
     }
-    splitter = Cast_JSReceiver_Object_DirectHandle(splitter_obj, SourceLocation::CurrentIfDebug());
+    let splitter: DirectHandle_JSReceiver =
+        Cast_JSReceiver_Object_DirectHandle(splitter_obj, SourceLocation::CurrentIfDebug());
     if IsJSRegExp_Tagged_HeapObject(splitter.op_deref().base) {
         let splitter_flags = JSRegExp::flags(
             Cast_JSRegExp_JSReceiver_Tagged(splitter.op_deref(), SourceLocation::CurrentIfDebug()).op_arrow(),
@@ -3840,7 +3824,6 @@ pub unsafe fn __RT_impl_Runtime_RegExpReplaceRT(args: RuntimeArguments, isolate:
         return result.op_deref();
     }
     let length = String_::length(string.op_arrow().op_arrow().op_arrow());
-    let mut global: bool = false;
     let mut fullUnicode: bool = false;
     let mut flags_obj = DirectHandle_Object::new();
     let mut flag_str = DirectHandle_String_::new();
@@ -3865,6 +3848,7 @@ pub unsafe fn __RT_impl_Runtime_RegExpReplaceRT(args: RuntimeArguments, isolate:
         );
     }
     flag_str = String_::Flatten_String__DirectHandle(isolate, flag_str, allocation_type::kYoung);
+    let global: bool;
     {
         let no_gc = DisallowGarbageCollection::new();
         let mut flat_flag = rt::room!(String__FlatContent);
@@ -4795,10 +4779,10 @@ pub unsafe fn __RT_impl_Runtime_RegExpMatchGlobalAtom(args: RuntimeArguments, is
         SourceLocation::CurrentIfDebug(),
     ));
     // Initialized below.
-    let mut pattern_handle = DirectHandle_String_::new();
-    let mut pattern_length: i32 = 0;
     let mut number_of_matches: u32 = 0;
     let mut last_match_index: i32 = -1;
+    let pattern_handle: DirectHandle_String_;
+    let pattern_length: i32;
     {
         let no_gc = DisallowGarbageCollection::new();
         let regexp: Tagged_JSRegExp = regexp_handle.op_deref();

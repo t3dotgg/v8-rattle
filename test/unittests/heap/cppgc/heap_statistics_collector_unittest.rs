@@ -2585,8 +2585,8 @@ impl HeapStatisticsCollectorTest_BriefStatisticsWithoutDiscardingOnNormalPage_Te
                     as *mut HeapBase,
                 HeapStatistics::kBrief,
             );
-            HeapStatistics::op_assign(brief_stats, t_13.live())
-        };
+            HeapStatistics::op_assign(brief_stats, t_13.live());
+        }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_u32_usize(

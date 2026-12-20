@@ -1434,7 +1434,6 @@ impl __hash_node_destructor_83fd {
 impl __hash_node_destructor_c2f3 {
     #[inline]
     pub unsafe fn call(this: *mut Self, __p: *mut __hash_node_f514) {
-        if (*this).__value_constructed {}
         if !__p.is_null() {
             allocator_traits_66d2::deallocate((*this).__na_, __p, 1);
         }
@@ -1460,7 +1459,6 @@ impl __hash_node_destructor_c543 {
 impl __hash_node_destructor_38be {
     #[inline]
     pub unsafe fn call(this: *mut Self, __p: *mut __hash_node_DynamicImportData_ptr_void_ptr) {
-        if (*this).__value_constructed {}
         if !__p.is_null() {
             allocator_traits_4199::deallocate((*this).__na_, __p, 1);
         }

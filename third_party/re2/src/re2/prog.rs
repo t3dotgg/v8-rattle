@@ -203,8 +203,8 @@ pub unsafe fn ProgToString(ret: *mut string, prog: *mut Prog, q: *mut SparseSet)
                     t_2.live()
                 },
             );
-            string::op_add_assign_string_ref(ret, t_1.live())
-        };
+            string::op_add_assign_string_ref(ret, t_1.live());
+        }
         AddToQueue(q, Prog_Inst::out(ip));
         if Prog_Inst::opcode(ip) == kInstAlt || Prog_Inst::opcode(ip) == kInstAltMatch {
             AddToQueue(q, Prog_Inst::out1(ip));
@@ -237,8 +237,8 @@ pub unsafe fn FlattenedProgToString(ret: *mut string, prog: *mut Prog, start: i3
                         t_2.live()
                     },
                 );
-                string::op_add_assign_string_ref(ret, t_1.live())
-            };
+                string::op_add_assign_string_ref(ret, t_1.live());
+            }
         } else {
             {
                 let mut t_6 = rt::room!(FormatSpecTemplate_655355_524292);
@@ -256,8 +256,8 @@ pub unsafe fn FlattenedProgToString(ret: *mut string, prog: *mut Prog, start: i3
                         t_5.live()
                     },
                 );
-                string::op_add_assign_string_ref(ret, t_4.live())
-            };
+                string::op_add_assign_string_ref(ret, t_4.live());
+            }
         }
         id = id.wrapping_add(1);
     }
@@ -312,8 +312,8 @@ impl Prog {
                     &raw const hi,
                     &raw const b,
                 );
-                string::op_add_assign_string_ref(ret, t_1.live())
-            };
+                string::op_add_assign_string_ref(ret, t_1.live());
+            }
             c = c.wrapping_add(1);
         }
         _map.forget();

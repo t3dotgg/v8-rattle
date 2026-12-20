@@ -1802,8 +1802,8 @@ pub unsafe fn TestCurrentScriptIdsAndContexts_FollowsEval() {
             t_2 = StackTrace_ScriptIdAndContext { id: expected_id, context: LocalContext::local(context) };
             &raw const t_2
         });
-        vector_ScriptIdAndContext::op_assign(expectedFrames.p(), t_1.live())
-    };
+        vector_ScriptIdAndContext::op_assign(expectedFrames.p(), t_1.live());
+    }
     MaybeLocal_Value::ToLocalChecked(&mut Script::Run(
         v8_Local_Script_c65f6::op_arrow(&raw const script),
         LocalContext::local(context),
@@ -1868,8 +1868,8 @@ pub unsafe fn TestCurrentScriptIdsAndContexts_FollowsNewFunction() {
             t_2 = StackTrace_ScriptIdAndContext { id: expected_id, context: LocalContext::local(context) };
             &raw const t_2
         });
-        vector_ScriptIdAndContext::op_assign(expectedFrames.p(), t_1.live())
-    };
+        vector_ScriptIdAndContext::op_assign(expectedFrames.p(), t_1.live());
+    }
     MaybeLocal_Value::ToLocalChecked(&mut Script::Run(
         v8_Local_Script_c65f6::op_arrow(&raw const script),
         LocalContext::local(context),
@@ -1937,8 +1937,8 @@ pub unsafe fn TestCurrentScriptIdsAndContexts_FollowsNestedEval() {
             t_2 = StackTrace_ScriptIdAndContext { id: expected_id, context: LocalContext::local(context) };
             &raw const t_2
         });
-        vector_ScriptIdAndContext::op_assign(expectedFrames.p(), t_1.live())
-    };
+        vector_ScriptIdAndContext::op_assign(expectedFrames.p(), t_1.live());
+    }
     MaybeLocal_Value::ToLocalChecked(&mut Script::Run(
         v8_Local_Script_c65f6::op_arrow(&raw const script),
         LocalContext::local(context),
@@ -1994,10 +1994,10 @@ pub unsafe fn TestCurrentScriptIdsAndContexts_CrossContextScripting() {
     let shared_token = v8_str(c"https://example.com".as_ptr());
     Context::SetSecurityToken(LocalContext::op_arrow(context_a), Local_Value::new_String_(shared_token));
     Context::SetSecurityToken(LocalContext::op_arrow(context_b), Local_Value::new_String_(shared_token));
-    let mut actor_function = Local_Function::new();
-    let mut script_a_id: i32 = -1;
     // Define a method in the first context, that will later be called from the
     // second.
+    let actor_function: Local_Function;
+    let script_a_id: i32;
     {
         rt::local!(context_scope, Context_Scope);
         Context_Scope::ctor(context_scope, LocalContext::local(context_a));
@@ -2018,8 +2018,8 @@ pub unsafe fn TestCurrentScriptIdsAndContexts_CrossContextScripting() {
         ))
         .As_Function();
     }
-    let mut script_b_id: i32 = -1;
     // The second context's script, which calls into the first.
+    let script_b_id: i32;
     {
         rt::local!(context_scope, Context_Scope);
         Context_Scope::ctor(context_scope, LocalContext::local(context_b));
@@ -2115,8 +2115,8 @@ pub unsafe fn TestCurrentScriptIdsAndContexts_FrameLimit() {
             t_2 = StackTrace_ScriptIdAndContext { id: expected_id, context: LocalContext::local(context) };
             &raw const t_2
         });
-        vector_ScriptIdAndContext::op_assign(expectedFrames.p(), t_1.live())
-    };
+        vector_ScriptIdAndContext::op_assign(expectedFrames.p(), t_1.live());
+    }
     MaybeLocal_Value::ToLocalChecked(&mut Script::Run(
         v8_Local_Script_c65f6::op_arrow(&raw const script),
         LocalContext::local(context),
@@ -2230,8 +2230,8 @@ pub unsafe fn TestCurrentScriptIdsAndContexts_SkipsBuiltins() {
             t_2 = StackTrace_ScriptIdAndContext { id: expected_id, context: LocalContext::local(context) };
             &raw const t_2
         });
-        vector_ScriptIdAndContext::op_assign(expectedFrames.p(), t_1.live())
-    };
+        vector_ScriptIdAndContext::op_assign(expectedFrames.p(), t_1.live());
+    }
     MaybeLocal_Value::ToLocalChecked(&mut Script::Run(
         v8_Local_Script_c65f6::op_arrow(&raw const script),
         LocalContext::local(context),
@@ -2293,8 +2293,8 @@ pub unsafe fn TestCurrentScriptIdsAndContexts_BoundFunction() {
             t_2 = StackTrace_ScriptIdAndContext { id: expected_id, context: LocalContext::local(context) };
             &raw const t_2
         });
-        vector_ScriptIdAndContext::op_assign(expectedFrames.p(), t_1.live())
-    };
+        vector_ScriptIdAndContext::op_assign(expectedFrames.p(), t_1.live());
+    }
     MaybeLocal_Value::ToLocalChecked(&mut Script::Run(
         v8_Local_Script_c65f6::op_arrow(&raw const script),
         LocalContext::local(context),
@@ -2743,10 +2743,10 @@ pub unsafe fn TestCurrentScriptData_CrossContextScripting() {
     let shared_token = v8_str(c"https://example.com".as_ptr());
     Context::SetSecurityToken(LocalContext::op_arrow(context_a), Local_Value::new_String_(shared_token));
     Context::SetSecurityToken(LocalContext::op_arrow(context_b), Local_Value::new_String_(shared_token));
-    let mut actor_function = Local_Function::new();
-    let mut script_a_id: i32 = -1;
     // Define a method in the first context, that will later be called from the
     // second.
+    let actor_function: Local_Function;
+    let script_a_id: i32;
     {
         rt::local!(context_scope, Context_Scope);
         Context_Scope::ctor(context_scope, LocalContext::local(context_a));
@@ -2767,8 +2767,8 @@ pub unsafe fn TestCurrentScriptData_CrossContextScripting() {
         ))
         .As_Function();
     }
-    let mut script_b_id: i32 = -1;
     // The second context's script, which calls into the first.
+    let script_b_id: i32;
     {
         rt::local!(context_scope, Context_Scope);
         Context_Scope::ctor(context_scope, LocalContext::local(context_b));

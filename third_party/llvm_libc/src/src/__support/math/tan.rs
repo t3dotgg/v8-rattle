@@ -166,9 +166,9 @@ pub unsafe fn tan(x: f64) -> f64 {
     let xbits = FPBits_f64::new_f64_0(x);
     let x_e: u16 = xbits.base.get_biased_exponent();
     let mut y = NumberPair_f64::new();
-    let mut k: u32 = 0;
     let mut range_reduction_large = LargeRangeReduction::new();
     // |x| < 2^16
+    let k: u32;
     if (x_e as i32) < FPStorage_2::EXP_BIAS + 16 {
         // |x| < 2^-7
         if (x_e as i32) < FPStorage_2::EXP_BIAS - 7 {

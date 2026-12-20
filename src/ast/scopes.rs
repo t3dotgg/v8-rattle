@@ -1295,7 +1295,7 @@ impl DeclarationScope {
                 if !should_hoist {
                     break 'next;
                 }
-                let mut var = std::ptr::null_mut::<Variable>();
+                let var: *mut Variable;
                 if !factory.is_null() {
                     let pos: i32 = (*sloppy_block_function).base.base.position();
                     let mut ok: bool = true;
@@ -1707,12 +1707,11 @@ impl DeclarationScope {
         ast_value_factory: *mut AstValueFactory,
         position: i32,
     ) -> *mut Variable {
-        let mut var = std::ptr::null_mut::<Variable>();
-        if mode == variable_mode::kTemporary {
-            var = Scope::NewTemporary(this as *mut Scope, name);
+        let var: *mut Variable = if mode == variable_mode::kTemporary {
+            Scope::NewTemporary(this as *mut Scope, name)
         } else {
-            var = Scope::LookupLocal(this as *mut Scope, name);
-        }
+            Scope::LookupLocal(this as *mut Scope, name)
+        };
         Self::set_has_rest(this, is_rest);
         Variable::set_initializer_position(var, position);
         ZoneList_Variable_ptr::Add(&raw mut (*this).params_, var, Scope::zone(this as *const Scope));
@@ -2536,8 +2535,8 @@ impl DeclarationScope {
             {
                 let mut t_1 = rt::room!(VariableMap);
                 VariableMap::ctor(&raw mut t_1, AstValueFactory::single_parse_zone(ast_value_factory));
-                VariableMap::op_assign(&raw mut (*this).base.variables_, &raw mut t_1)
-            };
+                VariableMap::op_assign(&raw mut (*this).base.variables_, &raw mut t_1);
+            }
             if !IsArrowFunction((*this).function_kind_) {
                 Self::set_has_simple_parameters(this, true);
                 Self::DeclareDefaultFunctionVariables(this, ast_value_factory);
@@ -2964,8 +2963,7 @@ impl Scope {
 
     pub unsafe fn ResolveVariable(this: *mut Self, proxy: *mut VariableProxy) {
         let mut access_position: i32 = (*proxy).base.base.position();
-        let mut var = std::ptr::null_mut::<Variable>();
-        if VariableProxy::is_home_object(proxy) {
+        let var: *mut Variable = if VariableProxy::is_home_object(proxy) {
             // VariableProxies of the home object cannot be resolved like a normal
             // variable. Consider the case of a super.property usage in heritage
             // position:
@@ -2980,28 +2978,27 @@ impl Scope {
             // object scope instead of the current scope.
             let scope = Self::GetHomeObjectScope(this);
             if (*scope).scope_info_.base.is_null() {
-                var = Self::Lookup_0(
+                Self::Lookup_0(
                     proxy,
                     scope,
                     std::ptr::null_mut::<Self>(),
                     &raw mut access_position,
                     std::ptr::null_mut::<Self>(),
                     false,
-                );
+                )
             } else {
-                var =
-                    Self::Lookup_1(proxy, scope, std::ptr::null_mut::<Self>(), &raw mut access_position, scope, false);
+                Self::Lookup_1(proxy, scope, std::ptr::null_mut::<Self>(), &raw mut access_position, scope, false)
             }
         } else {
-            var = Self::Lookup_0(
+            Self::Lookup_0(
                 proxy,
                 this,
                 std::ptr::null_mut::<Self>(),
                 &raw mut access_position,
                 std::ptr::null_mut::<Self>(),
                 false,
-            );
-        }
+            )
+        };
         Self::ResolveTo(this, proxy, var, access_position);
     }
 }
@@ -3756,19 +3753,18 @@ impl DeclarationScope {
                     if maybe_info.base.IsWeak() {
                         let info =
                             Tagged_Object::new_TaggedImpl_1_usize(maybe_info.base.GetHeapObjectAssumeWeak().base);
-                        let mut scope_info = Tagged_ScopeInfo::new();
-                        if Is_SharedFunctionInfo_Object(info) {
+                        let mut scope_info: Tagged_ScopeInfo = if Is_SharedFunctionInfo_Object(info) {
                             let sfi = Cast_SharedFunctionInfo_Object_Tagged(info, SourceLocation::CurrentIfDebug());
                             if SharedFunctionInfo::HasScopeInfo(sfi.op_arrow()) {
-                                scope_info = SharedFunctionInfo::scope_info(sfi.op_arrow());
+                                SharedFunctionInfo::scope_info(sfi.op_arrow())
                             } else if SharedFunctionInfo::HasOuterScopeInfo(sfi.op_arrow()) {
-                                scope_info = SharedFunctionInfo::GetOuterScopeInfo(sfi.op_arrow());
+                                SharedFunctionInfo::GetOuterScopeInfo(sfi.op_arrow())
                             } else {
                                 break 'next;
                             }
                         } else {
-                            scope_info = Cast_ScopeInfo_Object_Tagged(info, SourceLocation::CurrentIfDebug());
-                        }
+                            Cast_ScopeInfo_Object_Tagged(info, SourceLocation::CurrentIfDebug())
+                        };
                         loop {
                             if scope_info.base.base.op_eq_1_usize(outer.base.base) {
                                 break;
@@ -4029,19 +4025,18 @@ impl DeclarationScope {
                     if maybe_info.base.IsWeak() {
                         let info =
                             Tagged_Object::new_TaggedImpl_1_usize(maybe_info.base.GetHeapObjectAssumeWeak().base);
-                        let mut scope_info = Tagged_ScopeInfo::new();
-                        if Is_SharedFunctionInfo_Object(info) {
+                        let mut scope_info: Tagged_ScopeInfo = if Is_SharedFunctionInfo_Object(info) {
                             let sfi = Cast_SharedFunctionInfo_Object_Tagged(info, SourceLocation::CurrentIfDebug());
                             if SharedFunctionInfo::HasScopeInfo(sfi.op_arrow()) {
-                                scope_info = SharedFunctionInfo::scope_info(sfi.op_arrow());
+                                SharedFunctionInfo::scope_info(sfi.op_arrow())
                             } else if SharedFunctionInfo::HasOuterScopeInfo(sfi.op_arrow()) {
-                                scope_info = SharedFunctionInfo::GetOuterScopeInfo(sfi.op_arrow());
+                                SharedFunctionInfo::GetOuterScopeInfo(sfi.op_arrow())
                             } else {
                                 break 'next;
                             }
                         } else {
-                            scope_info = Cast_ScopeInfo_Object_Tagged(info, SourceLocation::CurrentIfDebug());
-                        }
+                            Cast_ScopeInfo_Object_Tagged(info, SourceLocation::CurrentIfDebug())
+                        };
                         loop {
                             if scope_info.base.base.op_eq_1_usize(outer.base.base) {
                                 break;
@@ -5309,8 +5304,8 @@ impl DeclarationScope {
         {
             rt::local!(t_1, VariableMap);
             VariableMap::ctor_VariableMap_ref(t_1, &raw const (*this).base.variables_, zone);
-            VariableMap::op_assign(&raw mut (*this).base.variables_, t_1)
-        };
+            VariableMap::op_assign(&raw mut (*this).base.variables_, t_1);
+        }
     }
 
     #[inline]

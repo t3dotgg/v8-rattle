@@ -229,8 +229,8 @@ impl WasmError {
         {
             rt::temp!(t_1, string);
             Self::FormatError(t_1.p(), format, &raw mut args as *mut __va_list_tag);
-            string::__Cr_op_assign_string_ref_7549b(&raw mut (*this).message_, t_1.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(&raw mut (*this).message_, t_1.live());
+        }
     }
 
     #[inline]

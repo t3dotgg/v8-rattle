@@ -20739,18 +20739,12 @@ impl ZoneVector_const_Block_ptr {
 
 impl ZoneVector_pair_u32_ValueType {
     #[inline]
-    pub unsafe fn pop_back(this: *mut Self) {
-        (*this).end_ = (*this).end_.sub(1);
-        (*this).end_;
-    }
+    pub unsafe fn pop_back(this: *mut Self) { (*this).end_ = (*this).end_.sub(1); }
 }
 
 impl ZoneVector_Tagged_SourceTextModule {
     #[inline]
-    pub unsafe fn pop_back(this: *mut Self) {
-        (*this).end_ = (*this).end_.sub(1);
-        (*this).end_;
-    }
+    pub unsafe fn pop_back(this: *mut Self) { (*this).end_ = (*this).end_.sub(1); }
 }
 
 impl ZoneVector_LiveRange_ptr {
@@ -20770,10 +20764,7 @@ impl internal_ZoneVector_Node_ptr_45226 {
 
 impl ZoneVector_StackNode {
     #[inline]
-    pub unsafe fn pop_back(this: *mut Self) {
-        (*this).end_ = (*this).end_.sub(1);
-        (*this).end_;
-    }
+    pub unsafe fn pop_back(this: *mut Self) { (*this).end_ = (*this).end_.sub(1); }
 }
 
 impl ZoneVector_Block_ptr {
@@ -20783,194 +20774,122 @@ impl ZoneVector_Block_ptr {
 
 impl internal_ZoneVector_BlockToClone_5e331 {
     #[inline]
-    pub unsafe fn pop_back(this: *mut Self) {
-        (*this).end_ = (*this).end_.sub(1);
-        (*this).end_;
-    }
+    pub unsafe fn pop_back(this: *mut Self) { (*this).end_ = (*this).end_.sub(1); }
 }
 
 impl internal_ZoneVector_BlockToClone_2587f {
     #[inline]
-    pub unsafe fn pop_back(this: *mut Self) {
-        (*this).end_ = (*this).end_.sub(1);
-        (*this).end_;
-    }
+    pub unsafe fn pop_back(this: *mut Self) { (*this).end_ = (*this).end_.sub(1); }
 }
 
 impl internal_ZoneVector_BlockToClone_6afd2 {
     #[inline]
-    pub unsafe fn pop_back(this: *mut Self) {
-        (*this).end_ = (*this).end_.sub(1);
-        (*this).end_;
-    }
+    pub unsafe fn pop_back(this: *mut Self) { (*this).end_ = (*this).end_.sub(1); }
 }
 
 impl internal_ZoneVector_BlockToClone_36e3e {
     #[inline]
-    pub unsafe fn pop_back(this: *mut Self) {
-        (*this).end_ = (*this).end_.sub(1);
-        (*this).end_;
-    }
+    pub unsafe fn pop_back(this: *mut Self) { (*this).end_ = (*this).end_.sub(1); }
 }
 
 impl internal_ZoneVector_BlockToClone_e1374 {
     #[inline]
-    pub unsafe fn pop_back(this: *mut Self) {
-        (*this).end_ = (*this).end_.sub(1);
-        (*this).end_;
-    }
+    pub unsafe fn pop_back(this: *mut Self) { (*this).end_ = (*this).end_.sub(1); }
 }
 
 impl internal_ZoneVector_BlockToClone_94b69 {
     #[inline]
-    pub unsafe fn pop_back(this: *mut Self) {
-        (*this).end_ = (*this).end_.sub(1);
-        (*this).end_;
-    }
+    pub unsafe fn pop_back(this: *mut Self) { (*this).end_ = (*this).end_.sub(1); }
 }
 
 impl internal_ZoneVector_BlockToClone_635d4 {
     #[inline]
-    pub unsafe fn pop_back(this: *mut Self) {
-        (*this).end_ = (*this).end_.sub(1);
-        (*this).end_;
-    }
+    pub unsafe fn pop_back(this: *mut Self) { (*this).end_ = (*this).end_.sub(1); }
 }
 
 impl internal_ZoneVector_BlockToClone_11de1 {
     #[inline]
-    pub unsafe fn pop_back(this: *mut Self) {
-        (*this).end_ = (*this).end_.sub(1);
-        (*this).end_;
-    }
+    pub unsafe fn pop_back(this: *mut Self) { (*this).end_ = (*this).end_.sub(1); }
 }
 
 impl internal_ZoneVector_BlockToClone_7881b {
     #[inline]
-    pub unsafe fn pop_back(this: *mut Self) {
-        (*this).end_ = (*this).end_.sub(1);
-        (*this).end_;
-    }
+    pub unsafe fn pop_back(this: *mut Self) { (*this).end_ = (*this).end_.sub(1); }
 }
 
 impl internal_ZoneVector_BlockToClone_83a7b {
     #[inline]
-    pub unsafe fn pop_back(this: *mut Self) {
-        (*this).end_ = (*this).end_.sub(1);
-        (*this).end_;
-    }
+    pub unsafe fn pop_back(this: *mut Self) { (*this).end_ = (*this).end_.sub(1); }
 }
 
 impl internal_ZoneVector_BlockToClone_47b21 {
     #[inline]
-    pub unsafe fn pop_back(this: *mut Self) {
-        (*this).end_ = (*this).end_.sub(1);
-        (*this).end_;
-    }
+    pub unsafe fn pop_back(this: *mut Self) { (*this).end_ = (*this).end_.sub(1); }
 }
 
 impl internal_ZoneVector_BlockToClone_b85d2 {
     #[inline]
-    pub unsafe fn pop_back(this: *mut Self) {
-        (*this).end_ = (*this).end_.sub(1);
-        (*this).end_;
-    }
+    pub unsafe fn pop_back(this: *mut Self) { (*this).end_ = (*this).end_.sub(1); }
 }
 
 impl internal_ZoneVector_BlockToClone_27bf8 {
     #[inline]
-    pub unsafe fn pop_back(this: *mut Self) {
-        (*this).end_ = (*this).end_.sub(1);
-        (*this).end_;
-    }
+    pub unsafe fn pop_back(this: *mut Self) { (*this).end_ = (*this).end_.sub(1); }
 }
 
 impl internal_ZoneVector_BlockToClone_6ceec {
     #[inline]
-    pub unsafe fn pop_back(this: *mut Self) {
-        (*this).end_ = (*this).end_.sub(1);
-        (*this).end_;
-    }
+    pub unsafe fn pop_back(this: *mut Self) { (*this).end_ = (*this).end_.sub(1); }
 }
 
 impl internal_ZoneVector_BlockToClone_d3e63 {
     #[inline]
-    pub unsafe fn pop_back(this: *mut Self) {
-        (*this).end_ = (*this).end_.sub(1);
-        (*this).end_;
-    }
+    pub unsafe fn pop_back(this: *mut Self) { (*this).end_ = (*this).end_.sub(1); }
 }
 
 impl internal_ZoneVector_BlockToClone_8caad {
     #[inline]
-    pub unsafe fn pop_back(this: *mut Self) {
-        (*this).end_ = (*this).end_.sub(1);
-        (*this).end_;
-    }
+    pub unsafe fn pop_back(this: *mut Self) { (*this).end_ = (*this).end_.sub(1); }
 }
 
 impl internal_ZoneVector_BlockToClone_d84ea {
     #[inline]
-    pub unsafe fn pop_back(this: *mut Self) {
-        (*this).end_ = (*this).end_.sub(1);
-        (*this).end_;
-    }
+    pub unsafe fn pop_back(this: *mut Self) { (*this).end_ = (*this).end_.sub(1); }
 }
 
 impl internal_ZoneVector_BlockToClone_10d8f {
     #[inline]
-    pub unsafe fn pop_back(this: *mut Self) {
-        (*this).end_ = (*this).end_.sub(1);
-        (*this).end_;
-    }
+    pub unsafe fn pop_back(this: *mut Self) { (*this).end_ = (*this).end_.sub(1); }
 }
 
 impl internal_ZoneVector_BlockToClone_c9148 {
     #[inline]
-    pub unsafe fn pop_back(this: *mut Self) {
-        (*this).end_ = (*this).end_.sub(1);
-        (*this).end_;
-    }
+    pub unsafe fn pop_back(this: *mut Self) { (*this).end_ = (*this).end_.sub(1); }
 }
 
 impl internal_ZoneVector_BlockToClone_a2cc6 {
     #[inline]
-    pub unsafe fn pop_back(this: *mut Self) {
-        (*this).end_ = (*this).end_.sub(1);
-        (*this).end_;
-    }
+    pub unsafe fn pop_back(this: *mut Self) { (*this).end_ = (*this).end_.sub(1); }
 }
 
 impl internal_ZoneVector_BlockToClone_4f3f7 {
     #[inline]
-    pub unsafe fn pop_back(this: *mut Self) {
-        (*this).end_ = (*this).end_.sub(1);
-        (*this).end_;
-    }
+    pub unsafe fn pop_back(this: *mut Self) { (*this).end_ = (*this).end_.sub(1); }
 }
 
 impl internal_ZoneVector_BlockToClone_0ade8 {
     #[inline]
-    pub unsafe fn pop_back(this: *mut Self) {
-        (*this).end_ = (*this).end_.sub(1);
-        (*this).end_;
-    }
+    pub unsafe fn pop_back(this: *mut Self) { (*this).end_ = (*this).end_.sub(1); }
 }
 
 impl internal_ZoneVector_BlockToClone_e4e5f {
     #[inline]
-    pub unsafe fn pop_back(this: *mut Self) {
-        (*this).end_ = (*this).end_.sub(1);
-        (*this).end_;
-    }
+    pub unsafe fn pop_back(this: *mut Self) { (*this).end_ = (*this).end_.sub(1); }
 }
 
 impl internal_ZoneVector_BlockToClone_7eb9d {
     #[inline]
-    pub unsafe fn pop_back(this: *mut Self) {
-        (*this).end_ = (*this).end_.sub(1);
-        (*this).end_;
-    }
+    pub unsafe fn pop_back(this: *mut Self) { (*this).end_ = (*this).end_.sub(1); }
 }
 
 impl internal_ZoneVector_Entry_ptr_c0d0a {
@@ -20990,26 +20909,17 @@ impl internal_ZoneVector_Entry_ptr_9a3d8 {
 
 impl ZoneVector_OpIndex {
     #[inline]
-    pub unsafe fn pop_back(this: *mut Self) {
-        (*this).end_ = (*this).end_.sub(1);
-        (*this).end_;
-    }
+    pub unsafe fn pop_back(this: *mut Self) { (*this).end_ = (*this).end_.sub(1); }
 }
 
 impl internal_ZoneVector_Variable_8b273 {
     #[inline]
-    pub unsafe fn pop_back(this: *mut Self) {
-        (*this).end_ = (*this).end_.sub(1);
-        (*this).end_;
-    }
+    pub unsafe fn pop_back(this: *mut Self) { (*this).end_ = (*this).end_.sub(1); }
 }
 
 impl ZoneVector_622f {
     #[inline]
-    pub unsafe fn pop_back(this: *mut Self) {
-        (*this).end_ = (*this).end_.sub(1);
-        (*this).end_;
-    }
+    pub unsafe fn pop_back(this: *mut Self) { (*this).end_ = (*this).end_.sub(1); }
 }
 
 impl internal_ZoneVector_SpecialRPOStackFrame_17c42 {
@@ -21117,10 +21027,7 @@ impl internal_ZoneVector_Entry_ptr_55ffc {
 
 impl ZoneVector_LoopHeader {
     #[inline]
-    pub unsafe fn pop_back(this: *mut Self) {
-        (*this).end_ = (*this).end_.sub(1);
-        (*this).end_;
-    }
+    pub unsafe fn pop_back(this: *mut Self) { (*this).end_ = (*this).end_.sub(1); }
 }
 
 impl ZoneVector_MaglevCallSiteInfo_ptr {
@@ -21130,18 +21037,12 @@ impl ZoneVector_MaglevCallSiteInfo_ptr {
 
 impl MaglevPeelableLoops {
     #[inline]
-    pub unsafe fn pop_back(this: *mut Self) {
-        (*this).end_ = (*this).end_.sub(1);
-        (*this).end_;
-    }
+    pub unsafe fn pop_back(this: *mut Self) { (*this).end_ = (*this).end_.sub(1); }
 }
 
 impl ZoneVector_WorkItem {
     #[inline]
-    pub unsafe fn pop_back(this: *mut Self) {
-        (*this).end_ = (*this).end_.sub(1);
-        (*this).end_;
-    }
+    pub unsafe fn pop_back(this: *mut Self) { (*this).end_ = (*this).end_.sub(1); }
 }
 
 impl ZoneVector_PhiRewire {
@@ -21924,7 +21825,6 @@ impl ZoneVector_ZoneVector_MapRef {
         let ptr: *mut ZoneVector_MapRef = (*this).end_;
         (*this).end_ = ptr.add(1);
         ZoneVector_MapRef::internal_ctor_ZoneVector_MapRef_ref_d0a23(ptr, args);
-        ptr;
         ptr
     }
 }
@@ -22078,7 +21978,6 @@ impl internal_ZoneVector_LoopInfo_d2fd3 {
             *args_6,
             *args_7,
         );
-        ptr;
         ptr
     }
 }
@@ -22090,7 +21989,6 @@ impl ZoneVector_Loop {
         let ptr: *mut LoopTree_Loop = (*this).end_;
         (*this).end_ = ptr.add(1);
         LoopTree_Loop::ctor(ptr, args);
-        ptr;
         ptr
     }
 }
@@ -22138,7 +22036,6 @@ impl ZoneVector_PropertyAccessInfo {
         let ptr: *mut PropertyAccessInfo = (*this).end_;
         (*this).end_ = ptr.add(1);
         PropertyAccessInfo::compiler_ctor_PropertyAccessInfo_ref_8bb63(ptr, args);
-        ptr;
         ptr
     }
 }
@@ -22702,8 +22599,7 @@ impl internal_ZoneVector_SpecialRPOStackFrame_17c42 {
                 SmallVector_Block_ptr_4::ctor_SmallVector_Block_ptr_4_ref(t_3.p(), args_3);
                 t_3.live()
             });
-            ptr
-        };
+        }
         ptr
     }
 }
@@ -23252,7 +23148,6 @@ impl ZoneVector_WasmDataSegment {
         let ptr: *mut WasmModuleBuilder_WasmDataSegment = (*this).end_;
         (*this).end_ = ptr.add(1);
         WasmModuleBuilder_WasmDataSegment::wasm_ctor_WasmDataSegment_ref_d946f(ptr, args);
-        ptr;
         ptr
     }
 }
@@ -23308,7 +23203,6 @@ impl ZoneVector_WasmElemSegment {
         let ptr: *mut WasmModuleBuilder_WasmElemSegment = (*this).end_;
         (*this).end_ = ptr.add(1);
         WasmModuleBuilder_WasmElemSegment::ctor(ptr, args);
-        ptr;
         ptr
     }
 }
@@ -23503,7 +23397,7 @@ impl internal_ZoneVector_Node_ptr_45226 {
         mut first: Node_Uses_const_iterator,
         last: Node_Uses_const_iterator,
     ) -> *mut *mut Node {
-        let mut position = std::ptr::null_mut::<*mut Node>();
+        let position: *mut *mut Node;
         if pos == Self::end(this) as *const *mut Node {
             position = (*this).end_;
             while first.op_ne(last) {
@@ -41344,7 +41238,6 @@ impl internal_ZoneVector_BasicBlock_ptr_6b328 {
     ) -> *mut *mut crate::src::compiler::schedule::BasicBlock {
         let position = first as *mut *mut crate::src::compiler::schedule::BasicBlock;
         Self::MovingOverwrite(this, position, position.add(count), Self::end(this));
-        let old_end = Self::end(this);
         (*this).end_ = (*this).end_.offset((count as isize).wrapping_neg());
         position
     }
@@ -41359,7 +41252,6 @@ impl ZoneVector_GraphDecorator_ptr {
     ) -> *mut *mut GraphDecorator {
         let position = first as *mut *mut GraphDecorator;
         Self::MovingOverwrite(this, position, position.add(count), Self::end(this));
-        let old_end = Self::end(this);
         (*this).end_ = (*this).end_.offset((count as isize).wrapping_neg());
         position
     }
@@ -41370,7 +41262,6 @@ impl ZoneVector_LiveRange_ptr {
     pub unsafe fn erase_usize(this: *mut Self, first: *const *mut LiveRange, count: usize) -> *mut *mut LiveRange {
         let position = first as *mut *mut LiveRange;
         Self::MovingOverwrite(this, position, position.add(count), Self::end(this));
-        let old_end = Self::end(this);
         (*this).end_ = (*this).end_.offset((count as isize).wrapping_neg());
         position
     }
@@ -41381,7 +41272,6 @@ impl ZoneVector_MapRef {
     pub unsafe fn erase(this: *mut Self, first: *const MapRef, count: usize) -> *mut MapRef {
         let position = first as *mut MapRef;
         Self::MovingOverwrite(this, position, position.add(count), Self::end(this));
-        let old_end = Self::end(this);
         (*this).end_ = (*this).end_.offset((count as isize).wrapping_neg());
         position
     }
@@ -41392,7 +41282,6 @@ impl internal_ZoneVector_Node_ptr_45226 {
     pub unsafe fn erase_usize(this: *mut Self, first: *const *mut Node, count: usize) -> *mut *mut Node {
         let position = first as *mut *mut Node;
         Self::MovingOverwrite(this, position, position.add(count), Self::end(this));
-        let old_end = Self::end(this);
         (*this).end_ = (*this).end_.offset((count as isize).wrapping_neg());
         position
     }
@@ -41403,7 +41292,6 @@ impl ZoneVector_SpillRange_ptr {
     pub unsafe fn erase(this: *mut Self, first: *const *mut SpillRange, count: usize) -> *mut *mut SpillRange {
         let position = first as *mut *mut SpillRange;
         Self::MovingOverwrite(this, position, position.add(count), Self::end(this));
-        let old_end = Self::end(this);
         (*this).end_ = (*this).end_.offset((count as isize).wrapping_neg());
         position
     }
@@ -42180,7 +42068,6 @@ impl ZoneVector_ZoneVector_bool {
         args: *mut ZoneVector_bool,
     ) {
         ZoneVector_bool::ctor(target, args);
-        target;
     }
 }
 
@@ -42192,7 +42079,6 @@ impl ZoneVector_ZoneVector_LiveRange_ptr {
         args: *mut ZoneVector_LiveRange_ptr,
     ) {
         ZoneVector_LiveRange_ptr::ctor(target, args);
-        target;
     }
 }
 
@@ -42204,7 +42090,6 @@ impl ZoneVector_ZoneVector_MapRef {
         args: *const ZoneVector_MapRef,
     ) {
         ZoneVector_MapRef::internal_ctor_ZoneVector_MapRef_ref_28f17(target, args);
-        target;
     }
 
     #[inline]
@@ -42214,7 +42099,6 @@ impl ZoneVector_ZoneVector_MapRef {
         args: *mut ZoneVector_MapRef,
     ) {
         ZoneVector_MapRef::internal_ctor_ZoneVector_MapRef_ref_28f17(target, args);
-        target;
     }
 
     #[inline]
@@ -42224,7 +42108,6 @@ impl ZoneVector_ZoneVector_MapRef {
         args: *mut ZoneVector_MapRef,
     ) {
         ZoneVector_MapRef::internal_ctor_ZoneVector_MapRef_ref_d0a23(target, args);
-        target;
     }
 }
 
@@ -42243,7 +42126,6 @@ impl ZoneVector_ZoneVector_OpIndex {
         args: *mut ZoneVector_OpIndex,
     ) {
         ZoneVector_OpIndex::ctor(target, args);
-        target;
     }
 }
 
@@ -42348,7 +42230,6 @@ impl ZoneVector_ElementAccessInfo {
         args: *const ElementAccessInfo,
     ) {
         ElementAccessInfo::compiler_ctor_ElementAccessInfo_ref_b2bd2(target, args);
-        target;
     }
 
     #[inline]
@@ -42358,7 +42239,6 @@ impl ZoneVector_ElementAccessInfo {
         args: *mut ElementAccessInfo,
     ) {
         ElementAccessInfo::compiler_ctor_ElementAccessInfo_ref_e5dbb(target, args);
-        target;
     }
 }
 
@@ -42489,7 +42369,6 @@ impl internal_ZoneVector_LoopInfo_d2fd3 {
     #[inline]
     pub unsafe fn emplace_at_LoopInfo(this: *mut Self, target: *mut LoopInfo, args: *mut LoopInfo) {
         LoopInfo::ctor(target, args);
-        target;
     }
 }
 
@@ -42504,7 +42383,6 @@ impl ZoneVector_Loop {
     #[inline]
     pub unsafe fn emplace_at_Loop(this: *mut Self, target: *mut LoopTree_Loop, args: *mut LoopTree_Loop) {
         LoopTree_Loop::ctor(target, args);
-        target;
     }
 }
 
@@ -42605,7 +42483,6 @@ impl ZoneVector_PropertyAccessInfo {
         args: *const PropertyAccessInfo,
     ) {
         PropertyAccessInfo::compiler_ctor_PropertyAccessInfo_ref_68478(target, args);
-        target;
     }
 
     #[inline]
@@ -42615,7 +42492,6 @@ impl ZoneVector_PropertyAccessInfo {
         args: *mut PropertyAccessInfo,
     ) {
         PropertyAccessInfo::compiler_ctor_PropertyAccessInfo_ref_68478(target, args);
-        target;
     }
 
     #[inline]
@@ -42625,7 +42501,6 @@ impl ZoneVector_PropertyAccessInfo {
         args: *mut PropertyAccessInfo,
     ) {
         PropertyAccessInfo::compiler_ctor_PropertyAccessInfo_ref_8bb63(target, args);
-        target;
     }
 }
 
@@ -43216,7 +43091,6 @@ impl internal_ZoneVector_LoopInfo_c4d53 {
         args: *const TurboshaftSpecialRPONumberer_LoopInfo,
     ) {
         TurboshaftSpecialRPONumberer_LoopInfo::turboshaft_ctor_LoopInfo_ref_8a743(target, args);
-        target;
     }
 
     #[inline]
@@ -43226,7 +43100,6 @@ impl internal_ZoneVector_LoopInfo_c4d53 {
         args: *mut TurboshaftSpecialRPONumberer_LoopInfo,
     ) {
         TurboshaftSpecialRPONumberer_LoopInfo::turboshaft_ctor_LoopInfo_ref_98742(target, args);
-        target;
     }
 }
 
@@ -43238,16 +43111,12 @@ impl internal_ZoneVector_SpecialRPOStackFrame_17c42 {
         args: *mut TurboshaftSpecialRPONumberer_SpecialRPOStackFrame,
     ) {
         TurboshaftSpecialRPONumberer_SpecialRPOStackFrame::ctor(target, args);
-        target;
     }
 }
 
 impl ZoneVector_Type {
     #[inline]
-    pub unsafe fn emplace_at(this: *mut Self, target: *mut Type) {
-        Type::ctor(target);
-        target;
-    }
+    pub unsafe fn emplace_at(this: *mut Self, target: *mut Type) { Type::ctor(target); }
 
     #[inline]
     pub unsafe fn internal_emplace_at_Type_ref_Type_ptr_Type_ref_594_52c40(
@@ -43461,7 +43330,6 @@ impl ZoneVector_WasmDataSegment {
         args: *mut WasmModuleBuilder_WasmDataSegment,
     ) {
         WasmModuleBuilder_WasmDataSegment::wasm_ctor_WasmDataSegment_ref_d946f(target, args);
-        target;
     }
 }
 
@@ -43473,7 +43341,6 @@ impl ZoneVector_WasmElemSegment {
         args: *mut WasmModuleBuilder_WasmElemSegment,
     ) {
         WasmModuleBuilder_WasmElemSegment::ctor(target, args);
-        target;
     }
 }
 
@@ -49023,41 +48890,30 @@ impl ZoneMapInit_5405 {
 
 impl ZoneMapInit_ZoneMap_MoveKey_Dummy {
     #[inline]
-    pub unsafe fn call(self, map: *mut ZoneMap_MoveKey_Dummy) {
-        ZoneMap_MoveKey_Dummy::ctor(map, self.zone_);
-        map;
-    }
+    pub unsafe fn call(self, map: *mut ZoneMap_MoveKey_Dummy) { ZoneMap_MoveKey_Dummy::ctor(map, self.zone_); }
 }
 
 impl ZoneMapInit_ZoneMap_MoveKey_usize {
     #[inline]
-    pub unsafe fn call(self, map: *mut ZoneMap_MoveKey_usize) {
-        ZoneMap_MoveKey_usize::ctor(map, self.zone_);
-        map;
-    }
+    pub unsafe fn call(self, map: *mut ZoneMap_MoveKey_usize) { ZoneMap_MoveKey_usize::ctor(map, self.zone_); }
 }
 
 impl ZoneMapInit_40cb {
     #[inline]
     pub unsafe fn call(self, map: *mut ZoneMap_TopLevelLiveRange_ptr_Dummy) {
         ZoneMap_TopLevelLiveRange_ptr_Dummy::ctor(map, self.zone_);
-        map;
     }
 }
 
 impl ZoneMapInit_d4c9 {
     #[inline]
-    pub unsafe fn call(self, map: *mut ZoneMap_f56d) {
-        ZoneMap_f56d::ctor(map, self.zone_);
-        map;
-    }
+    pub unsafe fn call(self, map: *mut ZoneMap_f56d) { ZoneMap_f56d::ctor(map, self.zone_); }
 }
 
 impl ZoneMapInit_5405 {
     #[inline]
     pub unsafe fn call(self, map: *mut ZoneMap_TopLevelLiveRange_ptr_i32) {
         ZoneMap_TopLevelLiveRange_ptr_i32::ctor(map, self.zone_);
-        map;
     }
 }
 

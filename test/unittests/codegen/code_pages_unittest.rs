@@ -1389,8 +1389,7 @@ impl CodePagesTest_LargeCodeObject_Test {
         desc.unwinding_info = std::ptr::null_mut::<u8>();
         desc.unwinding_info_size = 0;
         desc.origin = std::ptr::null_mut::<Assembler>();
-        let mut stale_code_address: usize = 0;
-        {
+        let stale_code_address: usize = {
             let _scope = rt::scoped(HandleScope::new(v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate)));
             let foo_code: DirectHandle_Code = {
                 rt::local!(t_5, Factory_CodeBuilder);
@@ -1402,7 +1401,7 @@ impl CodePagesTest_LargeCodeObject_Test {
                 );
                 DirectHandle_Code::new_Code(Factory_CodeBuilder::Build(t_5))
             };
-            let foo_istream = DirectHandle_InstructionStream::new_Tagged_InstructionStream(
+            let foo_istream = DirectHandle_InstructionStream::new(
                 Code::instruction_stream(foo_code.op_arrow().op_arrow().op_arrow()),
                 v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
             );
@@ -1528,9 +1527,8 @@ impl CodePagesTest_LargeCodeObject_Test {
                     }
                 }
             }
-            stale_code_address =
-                HeapObject::address(&raw const (*foo_istream.op_arrow().op_arrow().op_arrow()).base.base);
-        }
+            HeapObject::address(&raw const (*foo_istream.op_arrow().op_arrow().op_arrow()).base.base)
+        };
         // Delete the large code object.
         {
             // The resource may not be reclaimed because of conservative stack scanning.
@@ -2002,7 +2000,6 @@ impl CodePagesTest_LargeCodeObjectWithSignalHandler_Test {
         desc.unwinding_info = std::ptr::null_mut::<u8>();
         desc.unwinding_info_size = 0;
         desc.origin = std::ptr::null_mut::<Assembler>();
-        let mut stale_code_address: usize = 0;
         rt::local!(signal_sender, SignalSender);
         SignalSender::ctor(signal_sender, v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate));
         let _signal_sender = rt::guard(signal_sender);
@@ -2018,7 +2015,7 @@ impl CodePagesTest_LargeCodeObjectWithSignalHandler_Test {
         SamplingThread::ctor(sampling_thread, signal_sender);
         let _sampling_thread = rt::guard(sampling_thread);
         Thread::StartSynchronously(sampling_thread as *mut Thread);
-        {
+        let stale_code_address: usize = {
             let _scope = rt::scoped(HandleScope::new(v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate)));
             let foo_code: DirectHandle_Code = {
                 rt::local!(t_5, Factory_CodeBuilder);
@@ -2030,7 +2027,7 @@ impl CodePagesTest_LargeCodeObjectWithSignalHandler_Test {
                 );
                 DirectHandle_Code::new_Code(Factory_CodeBuilder::Build(t_5))
             };
-            let foo_istream = DirectHandle_InstructionStream::new_Tagged_InstructionStream(
+            let foo_istream = DirectHandle_InstructionStream::new(
                 Code::instruction_stream(foo_code.op_arrow().op_arrow().op_arrow()),
                 v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
             );
@@ -2166,9 +2163,8 @@ impl CodePagesTest_LargeCodeObjectWithSignalHandler_Test {
                     }
                 }
             }
-            stale_code_address =
-                HeapObject::address(&raw const (*foo_istream.op_arrow().op_arrow().op_arrow()).base.base);
-        }
+            HeapObject::address(&raw const (*foo_istream.op_arrow().op_arrow().op_arrow()).base.base)
+        };
         // Start async sampling again to detect threading issues.
         Thread::StartSynchronously(sampling_thread as *mut Thread);
         // Delete the large code object.
@@ -2426,10 +2422,7 @@ impl CodePagesTest_Sorted_Test {
         {
             let _outer_scope =
                 rt::scoped(HandleScope::new(v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate)));
-            let mut code1 = Handle_InstructionStream::new();
-            let mut code3 = Handle_InstructionStream::new();
-            let mut code2_address: usize = 0;
-            {
+            let code1: Handle_InstructionStream = {
                 rt::local!(t_5, Factory_CodeBuilder);
                 Factory_CodeBuilder::ctor(
                     t_5,
@@ -2437,11 +2430,11 @@ impl CodePagesTest_Sorted_Test {
                     &raw const desc,
                     code_kind::FOR_TESTING,
                 );
-                code1 = handle_InstructionStream(
+                handle_InstructionStream(
                     Code::instruction_stream(Factory_CodeBuilder::Build(t_5).op_arrow().op_arrow()),
                     v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
-                );
-            }
+                )
+            };
             {
                 let mut gtest_are_ = AssertionResultExpectation {
                     assertion_result: AssertionResult::new_bool_0(Heap::InSpace(
@@ -2482,6 +2475,8 @@ impl CodePagesTest_Sorted_Test {
                     }
                 }
             }
+            let mut code3: Handle_InstructionStream;
+            let code2_address: usize;
             {
                 let mut scope = HandleScope::new(v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate));
                 let _scope = rt::guard(&raw mut scope);
@@ -2495,7 +2490,7 @@ impl CodePagesTest_Sorted_Test {
                         &raw const desc,
                         code_kind::FOR_TESTING,
                     );
-                    DirectHandle_InstructionStream::new_Tagged_InstructionStream(
+                    DirectHandle_InstructionStream::new(
                         Code::instruction_stream(Factory_CodeBuilder::Build(t_10).op_arrow().op_arrow()),
                         v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
                     )

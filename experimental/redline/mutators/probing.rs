@@ -415,13 +415,13 @@ impl ProbingMutator {
                 {
                     rt::temp!(t_4, string);
                     StringPrintf(t_4.p(), c"p%u".as_ptr(), rt::va!((Random::Next(r) % 100000) as u32));
-                    string::__Cr_op_assign_string_ref_7549b(&raw mut (*probe).id, t_4.live())
-                };
+                    string::__Cr_op_assign_string_ref_7549b(&raw mut (*probe).id, t_4.live());
+                }
                 {
                     rt::temp!(t_5, string);
                     string::ctor_string_view_0(t_5.p(), (*target).name, rt::zeroed!(allocator_i8));
-                    string::__Cr_op_assign_string_ref_7549b(&raw mut (*probe).variable, t_5.live())
-                };
+                    string::__Cr_op_assign_string_ref_7549b(&raw mut (*probe).variable, t_5.live());
+                }
                 vector_pair_Slot_Statement_ptr::emplace_back_Slot_ref_Statement_ptr(
                     &raw mut insertions,
                     slot,
@@ -462,8 +462,8 @@ impl ProbingMutator {
             {
                 rt::temp!(t_6, string);
                 op_add_i8_char_traits_i8_allocator_i8(t_6.p(), c" ".as_ptr(), &raw const (*p).variable);
-                string::op_add_assign_string_ref(&raw mut (*ctx).detail, t_6.live())
-            };
+                string::op_add_assign_string_ref(&raw mut (*ctx).detail, t_6.live());
+            }
         }
         true
     }
@@ -946,8 +946,8 @@ impl ProbingMutator {
                             },
                             &raw const (*hit).key,
                         );
-                        string::op_add_assign_string_ref(description, t_7.live())
-                    };
+                        string::op_add_assign_string_ref(description, t_7.live());
+                    }
                 }
                 if !vector_Statement_ptr::empty(&raw const replacement) {
                     applied = applied.wrapping_add(1);
@@ -962,8 +962,8 @@ impl ProbingMutator {
             {
                 rt::temp!(t_11, string);
                 op_add_i8_char_traits_i8_allocator_i8(t_11.p(), c"installed ".as_ptr(), description);
-                string::__Cr_op_assign_string_ref_7549b(detail, t_11.live())
-            };
+                string::__Cr_op_assign_string_ref_7549b(detail, t_11.live());
+            }
         }
         applied
     }

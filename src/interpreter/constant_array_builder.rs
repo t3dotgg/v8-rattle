@@ -571,8 +571,8 @@ impl ConstantArrayBuilder {
 
     pub unsafe fn CommitReservedEntry(this: *mut Self, operand_size: OperandSize, value: Tagged_Smi) -> usize {
         Self::DiscardReservedEntry(this, operand_size);
-        let mut index: usize = 0;
         let entry = map_Tagged_Smi_u32_a618::find(&raw mut (*this).smi_map_.base, &raw const value);
+        let mut index: usize;
         if op_eq___map_iterator_d8a7_ref(entry, map_Tagged_Smi_u32_a618::end(&raw mut (*this).smi_map_.base)) {
             index = Self::AllocateReservedEntry(this, value) as usize;
         } else {

@@ -1108,7 +1108,7 @@ pub unsafe fn LiteralMethod(
         name = RandomMemberMethodName(r);
     }
     let mut computed: bool = false;
-    let mut key: *mut Expression = std::ptr::null_mut::<Expression>();
+    let key: *mut Expression;
     if Random::Chance(r, Tunable::call(kLiteralComputedChance.p())) {
         key = ComputedKey(ctx, cg);
         computed = true;
@@ -1172,8 +1172,8 @@ pub unsafe fn LiteralMethod(
                 std::ptr::null_mut::<vector_string_view>(),
                 std::ptr::null_mut::<vector_JsType>(),
             );
-            vector_Expression_ptr::op_assign(&raw mut params, t_3.live())
-        };
+            vector_Expression_ptr::op_assign(&raw mut params, t_3.live());
+        }
     } else if kind == kSetter {
         param = Builder::FreshName((*ctx).builder, string_view { __data_: c"v".as_ptr(), __size_: 1 });
         GenContext::Declare(nested, param, js_type::kUnknown, false);
@@ -1284,7 +1284,7 @@ pub const kSetter: LiteralMethod_Enum = 2;
 pub unsafe fn LiteralPrototype(ctx: *mut GenContext, cg: *mut CodeGen, depth: i32) -> *mut Node {
     let r: *mut Random = GenContext::rng(ctx);
     let t = GenContext::tree(ctx);
-    let mut value: *mut Expression = std::ptr::null_mut::<Expression>();
+    let mut value: *mut Expression;
     if Random::Chance(r, Tunable::call(kLiteralProtoNullChance.p())) {
         value = Null(t) as *mut Expression;
     } else {
@@ -1677,23 +1677,22 @@ pub unsafe fn GenPrivateAccess(ctx: *mut GenContext, cg: *mut CodeGen, mut out: 
         }
         1 => {
             let target = PrivateMember(t, receiver, name.name) as *mut Expression;
-            let mut store: *mut Expression = std::ptr::null_mut::<Expression>();
-            if name.readable && Random::Chance(r, Tunable::call(kPrivateAccessUpdateChance.p())) {
-                store = if Random::Coin(r) {
-                    Update(
-                        t,
-                        if Random::Coin(r) { update_op::kIncrement } else { update_op::kDecrement },
-                        Random::Coin(r),
-                        target,
-                    ) as *mut Expression
+            let store: *mut Expression =
+                if name.readable && Random::Chance(r, Tunable::call(kPrivateAccessUpdateChance.p())) {
+                    if Random::Coin(r) {
+                        Update(
+                            t,
+                            if Random::Coin(r) { update_op::kIncrement } else { update_op::kDecrement },
+                            Random::Coin(r),
+                            target,
+                        ) as *mut Expression
+                    } else {
+                        Assign(t, target, CodeGen::Value(cg, js_type::kNumber, 0), CodeGen::RandomCompoundAssignOp(r))
+                            as *mut Expression
+                    }
                 } else {
-                    Assign(t, target, CodeGen::Value(cg, js_type::kNumber, 0), CodeGen::RandomCompoundAssignOp(r))
-                        as *mut Expression
+                    Assign(t, target, CodeGen::Value(cg, js_type::kUnknown, 0), assign_op::kAssign) as *mut Expression
                 };
-            } else {
-                store =
-                    Assign(t, target, CodeGen::Value(cg, js_type::kUnknown, 0), assign_op::kAssign) as *mut Expression;
-            }
             GenPrivateAccess_Lambda::call(&raw const guarded, CodeGen::Stmt(cg, store), guard);
             true
         }
@@ -1962,9 +1961,9 @@ pub unsafe fn SuperMethodCall(ctx: *mut GenContext, cg: *mut CodeGen, out: *mut 
     let r: *mut Random = GenContext::rng(ctx);
     let t = GenContext::tree(ctx);
     let common = Random::Chance(r, Tunable::call(kSuperAccessCommonMethodChance.p()));
-    let mut name = string_view::__Cr_new_41bb1();
     let mut args = vector_Expression_ptr::new();
     let _args = rt::guard(&raw mut args);
+    let name: string_view;
     if common {
         let method: *const CommonMethod =
             (kCommonMethods.p() as *const CommonMethod).add(Random::Index(r, size_CommonMethod_6(kCommonMethods.p())));
@@ -1982,8 +1981,8 @@ pub unsafe fn SuperMethodCall(ctx: *mut GenContext, cg: *mut CodeGen, out: *mut 
         {
             rt::temp!(t_1, vector_Expression_ptr);
             CodeGen::Arguments_i32(t_1.p(), cg, 0, Tunable::AsInt(kSuperAccessMaxArgs.p()));
-            vector_Expression_ptr::op_assign(&raw mut args, t_1.live())
-        };
+            vector_Expression_ptr::op_assign(&raw mut args, t_1.live());
+        }
     }
     let call = Call(
         t,
@@ -2461,8 +2460,7 @@ pub unsafe fn GenLiteralMember(ctx: *mut GenContext, cg: *mut CodeGen, out: *mut
         }
         __wrap_iter_const_Node_ptr_ptr::op_inc(&raw mut begin_1);
     }
-    let mut member: *mut Node = std::ptr::null_mut::<Node>();
-    match {
+    let member: *mut Node = match {
         let mut t_2 = rt::room!([f64; 5]);
         rt::temp!(t_1, vector_f64);
         vector_f64::ctor_initializer_list_f64(
@@ -2494,34 +2492,31 @@ pub unsafe fn GenLiteralMember(ctx: *mut GenContext, cg: *mut CodeGen, out: *mut
             {
                 return false;
             }
-            member = Prop_Expression_ptr(t, key, CodeGen::Value(cg, js_type::kUnknown, 1), computed) as *mut Node;
+            Prop_Expression_ptr(t, key, CodeGen::Value(cg, js_type::kUnknown, 1), computed) as *mut Node
         }
         1 => {
             let mut settings = LiteralMemberSettings::new();
             settings.depth = 1;
             settings.getter_chance = Tunable::call(kLiteralMemberGetterChance.p());
             settings.max_extra_statements = Tunable::AsInt(kLiteralMemberMaxExtraStatements.p());
-            member = LiteralMethod(ctx, cg, RandomMemberPropertyName(r), &raw const settings);
+            LiteralMethod(ctx, cg, RandomMemberPropertyName(r), &raw const settings)
         }
         2 => {
             let key = CodeGen::Variable(cg, js_type::kUnknown);
             if key.is_null() {
                 return false;
             }
-            member = Prop_Expression_ptr(t, key as *mut Expression, CodeGen::Value(cg, js_type::kUnknown, 1), true)
-                as *mut Node;
+            Prop_Expression_ptr(t, key as *mut Expression, CodeGen::Value(cg, js_type::kUnknown, 1), true) as *mut Node
         }
         3 => {
             let source = CodeGen::Variable(cg, js_type::kObject);
             if source.is_null() {
                 return false;
             }
-            member = &raw mut (*Spread(t, source as *mut Expression)).base.base;
+            &raw mut (*Spread(t, source as *mut Expression)).base.base
         }
-        _ => {
-            member = LiteralPrototype(ctx, cg, 1);
-        }
-    }
+        _ => LiteralPrototype(ctx, cg, 1),
+    };
     vector_Node_ptr::__Cr_push_back_Node_ptr_ref_8e021((*ctx).member_out, &raw const member);
     true
 }

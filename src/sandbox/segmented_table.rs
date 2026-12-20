@@ -464,8 +464,8 @@ impl SegmentedTableBase {
             ((**((*this).vas_ as *const *const VirtualAddressSpace_vtable)).SetName)((*this).vas_, {
                 string::ctor_0(t_2.p(), *kPointerTableAddressSpaceName.p(), rt::zeroed!(allocator_i8));
                 t_2.live()
-            })
-        };
+            });
+        }
         (*this).base_ = VirtualAddressSpace::base((*this).vas_) as *mut rt::c_void;
         if read_only_reservation_size != 0 {
             (*this).read_only_reservation_size_ = read_only_reservation_size;

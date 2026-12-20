@@ -106,12 +106,6 @@ pub struct State_StateIterator {
     pub parent_: *mut State,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct State_StateIterator_Value {
-    pub _empty: u8,
-}
-
 impl State_StateIterator {
     #[inline(always)]
     pub unsafe fn new() -> Self { Self { cached_: 0, parent_: std::ptr::null_mut::<State>() } }
@@ -120,9 +114,6 @@ impl State_StateIterator {
     pub unsafe fn new_State_ptr(st: *mut State) -> Self {
         Self { cached_: if State::skipped(st) { 0 } else { (*st).max_iterations }, parent_: st }
     }
-
-    #[inline(always)]
-    pub unsafe fn op_deref(self) -> State_StateIterator_Value { rt::zeroed!(State_StateIterator_Value) }
 
     #[inline(always)]
     pub unsafe fn op_inc(this: *mut Self) -> *mut Self {

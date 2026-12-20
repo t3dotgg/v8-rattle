@@ -173,8 +173,8 @@ impl WasmCompilationUnit {
                         {
                             rt::temp!(t_2, WasmCompilationResult);
                             ExecuteLiftoffCompilation(t_2.p(), env, &raw const func_body, &raw const options);
-                            WasmCompilationResult::op_assign(ret, t_2.live())
-                        };
+                            WasmCompilationResult::op_assign(ret, t_2.live());
+                        }
                         if WasmCompilationResult::succeeded(ret) {
                             break 'switch;
                         }
@@ -196,8 +196,8 @@ impl WasmCompilationUnit {
                 {
                     rt::temp!(t_3, WasmCompilationResult);
                     ExecuteTurboshaftWasmCompilation(t_3.p(), env, &raw mut data, detected, counter_updates);
-                    WasmCompilationResult::op_assign(ret, t_3.live())
-                };
+                    WasmCompilationResult::op_assign(ret, t_3.live());
+                }
                 // In exceptional cases it can happen that compilation requests for
                 // debugging end up being executed by Turbofan, e.g. if Liftoff bails out
                 // because of unsupported features or the --wasm-tier-mask-for-testing is
@@ -257,13 +257,7 @@ impl WasmCompilationUnit {
         function: *const WasmFunction,
         tier: ExecutionTier,
     ) {
-        let wire_bytes = ModuleWireBytes::new(NativeModule::wire_bytes(native_module));
-        let function_body = FunctionBody::new(
-            (*function).sig,
-            (*function).code.offset(),
-            wire_bytes.start().offset((*function).code.offset() as isize),
-            wire_bytes.start().offset((*function).code.end_offset() as isize),
-        );
+        ModuleWireBytes::new(NativeModule::wire_bytes(native_module));
         let mut unit = Self::new((*function).func_index as i32, tier, kNotForDebugging, kAlreadyValidated);
         let mut env = CompilationEnv::ForModule(native_module);
         let _env = rt::guard(&raw mut env);

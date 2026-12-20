@@ -864,13 +864,13 @@ pub unsafe fn ContextForSlot(
     {
         rt::temp!(t_1, Builder_Context);
         Builder::ContextAtSlot(t_1.p(), b, slot);
-        Builder_Context::redline_op_assign_Context_ref_bc580(&raw mut (*ret).syntax, t_1.live())
-    };
+        Builder_Context::redline_op_assign_Context_ref_bc580(&raw mut (*ret).syntax, t_1.live());
+    }
     {
         rt::temp!(t_2, vector_Variable);
         Builder::VisibleAtSlot(t_2.p(), b, slot);
-        vector_Variable::__Cr_op_assign_vector_Variable_ref_9842c(&raw mut (*ret).visible, t_2.live())
-    };
+        vector_Variable::__Cr_op_assign_vector_Variable_ref_9842c(&raw mut (*ret).visible, t_2.live());
+    }
     _gen.forget();
 }
 
@@ -885,13 +885,13 @@ pub unsafe fn ContextForNode(ret: *mut GenContext, b: *mut Builder, node: *mut N
     {
         rt::temp!(t_1, Builder_Context);
         Builder::ContextAt(t_1.p(), b, node);
-        Builder_Context::redline_op_assign_Context_ref_bc580(&raw mut (*ret).syntax, t_1.live())
-    };
+        Builder_Context::redline_op_assign_Context_ref_bc580(&raw mut (*ret).syntax, t_1.live());
+    }
     {
         rt::temp!(t_2, vector_Variable);
         Builder::VisibleAt(t_2.p(), b, node);
-        vector_Variable::__Cr_op_assign_vector_Variable_ref_9842c(&raw mut (*ret).visible, t_2.live())
-    };
+        vector_Variable::__Cr_op_assign_vector_Variable_ref_9842c(&raw mut (*ret).visible, t_2.live());
+    }
     _gen.forget();
 }
 
@@ -922,8 +922,8 @@ pub unsafe fn Describe(ret: *mut string, node: *mut Node) {
                 },
                 c"...".as_ptr(),
             );
-            string::__Cr_op_assign_string_ref_7549b(ret, t_1.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(ret, t_1.live());
+        }
     }
     for c in rt::each(string::begin(ret).__i_, string::end(ret).__i_) {
         if *c as u8 == b'\n' {
@@ -1211,8 +1211,8 @@ impl OperationMutator {
                         },
                         OperatorText_BinaryOp(op),
                     );
-                    string::__Cr_op_assign_string_ref_7549b(&raw mut (*ctx).detail, t_1.live())
-                };
+                    string::__Cr_op_assign_string_ref_7549b(&raw mut (*ctx).detail, t_1.live());
+                }
                 (*e).op = op;
                 true
             }
@@ -1251,8 +1251,8 @@ impl OperationMutator {
                         },
                         OperatorText_LogicalOp(op),
                     );
-                    string::__Cr_op_assign_string_ref_7549b(&raw mut (*ctx).detail, t_5.live())
-                };
+                    string::__Cr_op_assign_string_ref_7549b(&raw mut (*ctx).detail, t_5.live());
+                }
                 (*e).op = op;
                 true
             }
@@ -1300,8 +1300,8 @@ impl OperationMutator {
                         },
                         OperatorText(op),
                     );
-                    string::__Cr_op_assign_string_ref_7549b(&raw mut (*ctx).detail, t_9.live())
-                };
+                    string::__Cr_op_assign_string_ref_7549b(&raw mut (*ctx).detail, t_9.live());
+                }
                 (*e).op = op;
                 true
             }
@@ -1361,41 +1361,24 @@ impl OperationMutator {
                         },
                         OperatorText_AssignOp(op),
                     );
-                    string::__Cr_op_assign_string_ref_7549b(&raw mut (*ctx).detail, t_13.live())
-                };
+                    string::__Cr_op_assign_string_ref_7549b(&raw mut (*ctx).detail, t_13.live());
+                }
                 (*e).op = op;
                 true
             }
             node_kind::kNumericLiteral => {
                 let n = Node::Cast_NumericLiteral(node);
                 let old = (*n).value;
-                let mut v = 0.0f64;
-                match Random::Index(r, 8) {
-                    0 => {
-                        v = old + 1.0;
-                    }
-                    1 => {
-                        v = old - 1.0;
-                    }
-                    2 => {
-                        v = -old;
-                    }
-                    3 => {
-                        v = old * 2.0;
-                    }
-                    4 => {
-                        v = *Random::Pick_f64(r, Environment::numbers((*ctx).env));
-                    }
-                    5 => {
-                        v = Random::Range(r, 0, Tunable::AsInt(kOperationRandomNumberMax.p()) as isize) as f64;
-                    }
-                    6 => {
-                        v = old / 2.0;
-                    }
-                    _ => {
-                        v = (Random::Next(r) >> 32) as f64;
-                    }
-                }
+                let mut v: f64 = match Random::Index(r, 8) {
+                    0 => old + 1.0,
+                    1 => old - 1.0,
+                    2 => -old,
+                    3 => old * 2.0,
+                    4 => *Random::Pick_f64(r, Environment::numbers((*ctx).env)),
+                    5 => Random::Range(r, 0, Tunable::AsInt(kOperationRandomNumberMax.p()) as isize) as f64,
+                    6 => old / 2.0,
+                    _ => (Random::Next(r) >> 32) as f64,
+                };
                 if v == old {
                     return false;
                 }
@@ -1422,8 +1405,8 @@ impl OperationMutator {
                 {
                     rt::temp!(t_17, string);
                     StringPrintf(t_17.p(), c"number %g -> %g".as_ptr(), rt::va!(old, v));
-                    string::__Cr_op_assign_string_ref_7549b(&raw mut (*ctx).detail, t_17.live())
-                };
+                    string::__Cr_op_assign_string_ref_7549b(&raw mut (*ctx).detail, t_17.live());
+                }
                 true
             }
             node_kind::kBooleanLiteral => {
@@ -1471,61 +1454,47 @@ impl OperationMutator {
                 } else {
                     match Random::Index(r, 5) {
                         0 => {
-                            {
-                                let t_21: allocator_i8 = rt::zeroed!(allocator_i8);
-                                rt::temp!(t_18, string);
-                                string::__Cr_op_assign_string_ref_7549b(v, {
-                                    let p_19 = Random::Pick_string_view(r, Environment::strings((*ctx).env));
-                                    string::ctor_string_view_0(t_18.p(), *p_19, t_21);
-                                    t_18.live()
-                                })
-                            };
+                            let t_21: allocator_i8 = rt::zeroed!(allocator_i8);
+                            rt::temp!(t_18, string);
+                            string::__Cr_op_assign_string_ref_7549b(v, {
+                                let p_19 = Random::Pick_string_view(r, Environment::strings((*ctx).env));
+                                string::ctor_string_view_0(t_18.p(), *p_19, t_21);
+                                t_18.live()
+                            });
                         }
                         1 => {
-                            {
-                                let t_25: allocator_i8 = rt::zeroed!(allocator_i8);
-                                rt::temp!(t_22, string);
-                                string::__Cr_op_assign_string_ref_7549b(v, {
-                                    let p_23 = Random::Pick_string_view(r, Environment::property_names((*ctx).env));
-                                    string::ctor_string_view_0(t_22.p(), *p_23, t_25);
-                                    t_22.live()
-                                })
-                            };
+                            let t_25: allocator_i8 = rt::zeroed!(allocator_i8);
+                            rt::temp!(t_22, string);
+                            string::__Cr_op_assign_string_ref_7549b(v, {
+                                let p_23 = Random::Pick_string_view(r, Environment::property_names((*ctx).env));
+                                string::ctor_string_view_0(t_22.p(), *p_23, t_25);
+                                t_22.live()
+                            });
                         }
                         2 => {
-                            {
-                                rt::temp!(t_26, string);
-                                string::__Cr_op_assign_string_ref_7549b(v, {
-                                    op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3667(
-                                        t_26.p(),
-                                        old,
-                                        old,
-                                    );
-                                    t_26.live()
-                                })
-                            };
+                            rt::temp!(t_26, string);
+                            string::__Cr_op_assign_string_ref_7549b(v, {
+                                op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3667(t_26.p(), old, old);
+                                t_26.live()
+                            });
                         }
                         3 => {
-                            {
-                                rt::temp!(t_27, string);
-                                string::__Cr_op_assign_string_ref_7549b(v, {
-                                    string::substr(t_27.p(), old, 0, string::size(old) / 2);
-                                    t_27.live()
-                                })
-                            };
+                            rt::temp!(t_27, string);
+                            string::__Cr_op_assign_string_ref_7549b(v, {
+                                string::substr(t_27.p(), old, 0, string::size(old) / 2);
+                                t_27.live()
+                            });
                         }
                         _ => {
-                            {
-                                rt::temp!(t_28, string);
-                                string::__Cr_op_assign_string_ref_7549b(v, {
-                                    op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3690(
-                                        t_28.p(),
-                                        old,
-                                        c"x".as_ptr(),
-                                    );
-                                    t_28.live()
-                                })
-                            };
+                            rt::temp!(t_28, string);
+                            string::__Cr_op_assign_string_ref_7549b(v, {
+                                op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3690(
+                                    t_28.p(),
+                                    old,
+                                    c"x".as_ptr(),
+                                );
+                                t_28.live()
+                            });
                         }
                     }
                 }
@@ -1597,8 +1566,8 @@ impl OperationMutator {
                         },
                         c"\"".as_ptr(),
                     );
-                    string::__Cr_op_assign_string_ref_7549b(&raw mut (*ctx).detail, t_29.live())
-                };
+                    string::__Cr_op_assign_string_ref_7549b(&raw mut (*ctx).detail, t_29.live());
+                }
                 true
             }
             node_kind::kMemberExpression => {
@@ -1658,8 +1627,8 @@ impl OperationMutator {
                             t_41.live()
                         },
                     );
-                    string::__Cr_op_assign_string_ref_7549b(&raw mut (*ctx).detail, t_37.live())
-                };
+                    string::__Cr_op_assign_string_ref_7549b(&raw mut (*ctx).detail, t_37.live());
+                }
                 true
             }
             node_kind::kRegExpLiteral => {
@@ -1702,8 +1671,8 @@ impl OperationMutator {
                         },
                         flags,
                     );
-                    string::__Cr_op_assign_string_ref_7549b(&raw mut (*ctx).detail, t_42.live())
-                };
+                    string::__Cr_op_assign_string_ref_7549b(&raw mut (*ctx).detail, t_42.live());
+                }
                 (*re).regexp_flags = Tree::Intern(t, string::to_string_view(flags));
                 true
             }
@@ -1982,8 +1951,8 @@ impl InputMutator {
                                 },
                                 c" -> literal".as_ptr(),
                             );
-                            string::__Cr_op_assign_string_ref_7549b(&raw mut (*ctx).detail, t_3.live())
-                        };
+                            string::__Cr_op_assign_string_ref_7549b(&raw mut (*ctx).detail, t_3.live());
+                        }
                         return true;
                     }
                     break 'next;
@@ -2030,8 +1999,8 @@ impl InputMutator {
                             t_9.live()
                         },
                     );
-                    string::__Cr_op_assign_string_ref_7549b(&raw mut (*ctx).detail, t_5.live())
-                };
+                    string::__Cr_op_assign_string_ref_7549b(&raw mut (*ctx).detail, t_5.live());
+                }
                 (*id).name = Tree::Intern(Builder::tree(b), (*choice).name);
                 Builder::Invalidate(b);
                 return true;
@@ -2243,8 +2212,8 @@ impl RemoveMutator {
                         },
                         c"`".as_ptr(),
                     );
-                    string::__Cr_op_assign_string_ref_7549b(&raw mut (*ctx).detail, t_4.live())
-                };
+                    string::__Cr_op_assign_string_ref_7549b(&raw mut (*ctx).detail, t_4.live());
+                }
                 Builder::Remove(b, slot);
                 return true;
             }
@@ -2579,8 +2548,8 @@ impl InsertMutator {
         {
             rt::temp!(t_3, string);
             op_add_i8_char_traits_i8_allocator_i8(t_3.p(), c"inserted ".as_ptr(), names);
-            string::__Cr_op_assign_string_ref_7549b(&raw mut (*ctx).detail, t_3.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(&raw mut (*ctx).detail, t_3.live());
+        }
         true
     }
 
@@ -2627,8 +2596,8 @@ impl InsertMutator {
                 c"inserted member ".as_ptr(),
                 Component::name(g as *const Component),
             );
-            string::__Cr_op_assign_string_ref_7549b(&raw mut (*ctx).detail, t_1.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(&raw mut (*ctx).detail, t_1.live());
+        }
         true
     }
 
@@ -2992,10 +2961,10 @@ impl ExpressionMutator {
                 let _gen = rt::guard(gen_);
                 let mut cg = CodeGen::new(gen_);
                 let type_ = Builder::GuessType_Expression_ptr(e);
-                let mut replacement: *mut Expression = std::ptr::null_mut::<Expression>();
                 rt::local!(how, string);
                 string::ctor(how);
                 let _how = rt::guard(how);
+                let replacement: *mut Expression;
                 match Random::Index(r, 10) {
                     0 | 1 | 2 => {
                         let v = CodeGen::Variable(&raw mut cg, type_);
@@ -3562,8 +3531,8 @@ impl ExpressionMutator {
                         },
                         c"` -> accessor defineProperty".as_ptr(),
                     );
-                    string::__Cr_op_assign_string_ref_7549b(&raw mut (*ctx).detail, t_7.live())
-                };
+                    string::__Cr_op_assign_string_ref_7549b(&raw mut (*ctx).detail, t_7.live());
+                }
                 true
             }
             node_kind::kProperty => {
@@ -3612,8 +3581,8 @@ impl ExpressionMutator {
                             },
                             c"` -> getter".as_ptr(),
                         );
-                        string::__Cr_op_assign_string_ref_7549b(&raw mut (*ctx).detail, t_9.live())
-                    };
+                        string::__Cr_op_assign_string_ref_7549b(&raw mut (*ctx).detail, t_9.live());
+                    }
                     return true;
                 }
                 if (*prop).key == (*prop).value && (*(*prop).key).base.Is_Identifier() {
@@ -3621,7 +3590,7 @@ impl ExpressionMutator {
                 }
                 let old_val = (*prop).value;
                 let is_get = Random::Chance(r, Tunable::call(kExpressionAccessorGetterChance.p()));
-                let mut acc_fn: *mut FunctionExpression = std::ptr::null_mut::<FunctionExpression>();
+                let acc_fn: *mut FunctionExpression;
                 if is_get {
                     rt::local!(g_ctx, GenContext);
                     GenContext::Nested(g_ctx, gen_, true, false, false, false);
@@ -3711,8 +3680,8 @@ impl ExpressionMutator {
                             c"` -> setter".as_ptr() as *const [i8; 12]
                         } as *const i8,
                     );
-                    string::__Cr_op_assign_string_ref_7549b(&raw mut (*ctx).detail, t_14.live())
-                };
+                    string::__Cr_op_assign_string_ref_7549b(&raw mut (*ctx).detail, t_14.live());
+                }
                 true
             }
             node_kind::kMethodDefinition => {
@@ -3758,8 +3727,8 @@ impl ExpressionMutator {
                         },
                         c"` -> getter".as_ptr(),
                     );
-                    string::__Cr_op_assign_string_ref_7549b(&raw mut (*ctx).detail, t_16.live())
-                };
+                    string::__Cr_op_assign_string_ref_7549b(&raw mut (*ctx).detail, t_16.live());
+                }
                 true
             }
             node_kind::kPropertyDefinition => {
@@ -3768,8 +3737,7 @@ impl ExpressionMutator {
                 Describe(old, f as *mut Node);
                 let _old_4 = rt::guard(old);
                 let is_get = Random::Chance(r, Tunable::call(kExpressionAccessorGetterChance.p()));
-                let mut acc_fn: *mut FunctionExpression = std::ptr::null_mut::<FunctionExpression>();
-                if is_get {
+                let mut acc_fn: *mut FunctionExpression = if is_get {
                     rt::local!(g_ctx, GenContext);
                     GenContext::Nested(g_ctx, gen_, true, false, false, false);
                     let _g_ctx_5 = rt::guard(g_ctx);
@@ -3787,14 +3755,14 @@ impl ExpressionMutator {
                         g_body,
                         &mut (Return(t, ret_val) as *mut Statement),
                     );
-                    acc_fn = Function(
+                    Function(
                         t,
                         string_view { __data_: rt::EMPTY.as_ptr(), __size_: 0 },
                         &mut rt::scoped(vector_string_view::new()).0,
                         &mut rt::scoped(vector_Statement_ptr::new_vector_Statement_ptr_ref(g_body)).0,
                         false,
                         false,
-                    );
+                    )
                 } else {
                     let param = Builder::FreshName(b, string_view { __data_: c"v".as_ptr(), __size_: 1 });
                     rt::local!(s_ctx, GenContext);
@@ -3815,7 +3783,7 @@ impl ExpressionMutator {
                         let mut t_19 = rt::room!([string_view; 1]);
                         rt::temp!(t_18, vector_string_view);
                         rt::temp!(t_20, vector_Statement_ptr);
-                        acc_fn = Function(
+                        Function(
                             t,
                             string_view { __data_: rt::EMPTY.as_ptr(), __size_: 0 },
                             {
@@ -3837,9 +3805,9 @@ impl ExpressionMutator {
                             },
                             false,
                             false,
-                        );
+                        )
                     }
-                }
+                };
                 let m = ClassMethod_Expression_ptr(
                     t,
                     (*f).key,
@@ -3866,8 +3834,8 @@ impl ExpressionMutator {
                             c"` -> setter".as_ptr() as *const [i8; 12]
                         } as *const i8,
                     );
-                    string::__Cr_op_assign_string_ref_7549b(&raw mut (*ctx).detail, t_21.live())
-                };
+                    string::__Cr_op_assign_string_ref_7549b(&raw mut (*ctx).detail, t_21.live());
+                }
                 true
             }
             _ => false,
@@ -4047,10 +4015,10 @@ impl WrapMutator {
                 ContextForSlot(gen_, b, &raw const slot, ctx);
                 let _gen = rt::guard(gen_);
                 let mut cg = CodeGen::new(gen_);
-                let mut wrapper: *mut Statement = std::ptr::null_mut::<Statement>();
                 rt::local!(how, string);
                 string::ctor(how);
                 let _how = rt::guard(how);
+                let wrapper: *mut Statement;
                 match Random::Index(r, 8) {
                     0 | 1 => {
                         let counter = Builder::FreshName(b, string_view { __data_: c"i".as_ptr(), __size_: 1 });
@@ -4215,8 +4183,8 @@ impl WrapMutator {
                         },
                         how,
                     );
-                    string::__Cr_op_assign_string_ref_7549b(&raw mut (*ctx).detail, t_13.live())
-                };
+                    string::__Cr_op_assign_string_ref_7549b(&raw mut (*ctx).detail, t_13.live());
+                }
                 return true;
             }
             attempt = attempt.wrapping_add(1);
@@ -4378,8 +4346,8 @@ impl DuplicateMutator {
                         },
                         c"`".as_ptr(),
                     );
-                    string::__Cr_op_assign_string_ref_7549b(&raw mut (*ctx).detail, t_1.live())
-                };
+                    string::__Cr_op_assign_string_ref_7549b(&raw mut (*ctx).detail, t_1.live());
+                }
                 return true;
             }
             attempt = attempt.wrapping_add(1);
@@ -4558,8 +4526,8 @@ impl ReorderMutator {
                         },
                         (*c).base.kind_name(),
                     );
-                    string::__Cr_op_assign_string_ref_7549b(&raw mut (*ctx).detail, t_7.live())
-                };
+                    string::__Cr_op_assign_string_ref_7549b(&raw mut (*ctx).detail, t_7.live());
+                }
                 return true;
             }
             attempt = attempt.wrapping_add(1);
@@ -4741,8 +4709,8 @@ impl CallMutator {
                                 string::ctor_string_view_0(t_5.p(), (*f).name, rt::zeroed!(allocator_i8));
                                 t_5.live()
                             });
-                            string::__Cr_op_assign_string_ref_7549b(&raw mut (*ctx).detail, t_4.live())
-                        };
+                            string::__Cr_op_assign_string_ref_7549b(&raw mut (*ctx).detail, t_4.live());
+                        }
                         *callee = f as *mut Expression;
                     }
                     4 => {
@@ -5446,8 +5414,8 @@ impl SpliceMutator {
                     declared
                 ),
             );
-            string::__Cr_op_assign_string_ref_7549b(&raw mut (*ctx).detail, t_2.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(&raw mut (*ctx).detail, t_2.live());
+        }
         true
     }
 }
@@ -5870,8 +5838,8 @@ impl CombineMutator {
                     c"combined as IIFE (%zu statements)".as_ptr(),
                     rt::va!(vector_Statement_ptr::size(&raw const (*donor_root).body)),
                 );
-                string::__Cr_op_assign_string_ref_7549b(&raw mut (*ctx).detail, t_1.live())
-            };
+                string::__Cr_op_assign_string_ref_7549b(&raw mut (*ctx).detail, t_1.live());
+            }
             return true;
         }
         // Flat merge into the top level, renaming clashing top-level bindings.
@@ -5935,8 +5903,8 @@ impl CombineMutator {
                 c"combined flat (%zu statements, %d renamed)".as_ptr(),
                 rt::va!(vector_Statement_ptr::size(&raw const statements), renamed),
             );
-            string::__Cr_op_assign_string_ref_7549b(&raw mut (*ctx).detail, t_2.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(&raw mut (*ctx).detail, t_2.live());
+        }
         true
     }
 }

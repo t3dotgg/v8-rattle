@@ -660,9 +660,9 @@ pub unsafe fn FastDtoa(
     length: *mut i32,
     decimal_point: *mut i32,
 ) -> bool {
-    let mut result: bool = false;
     let mut outptr: *mut i8 = buffer.data();
     let mut decimal_exponent: i32 = 0;
+    let result: bool;
     match mode {
         FAST_DTOA_SHORTEST => {
             result = Grisu3(v, &raw mut outptr, &raw mut decimal_exponent);

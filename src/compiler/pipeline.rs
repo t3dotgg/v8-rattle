@@ -1562,7 +1562,6 @@ impl PipelineCompilationJob {
             Counters::runtime_call_stats(Isolate::counters(isolate)),
         ));
         let mut code = Handle_Code::new();
-        let mut context = DirectHandle_NativeContext::new();
         let mut turboshaft_pipeline = crate::src::compiler::turboshaft::pipelines::Pipeline::new(
             &raw mut (*optional_PipelineState::op_arrow(&raw mut (*this).state_)).turboshaft_data,
             kNoLinkage,
@@ -1582,7 +1581,7 @@ impl PipelineCompilationJob {
             }
             return CompilationJob::FAILED;
         }
-        context = DirectHandle_NativeContext::new_Tagged_NativeContext(
+        let context: DirectHandle_NativeContext = DirectHandle_NativeContext::new_Tagged_NativeContext(
             OptimizedCompilationInfo::native_context(TurbofanCompilationJob::compilation_info(
                 this as *const TurbofanCompilationJob,
             )),
@@ -3375,19 +3374,14 @@ impl VerifyGraphPhase {
         untyped: bool,
         values_only: bool,
     ) {
-        let mut code_type: Verifier_CodeType = 0;
-        match OptimizedCompilationInfo::code_kind(TFPipelineData::info(data)) {
+        let code_type: Verifier_CodeType = match OptimizedCompilationInfo::code_kind(TFPipelineData::info(data)) {
             code_kind::WASM_FUNCTION
             | code_kind::WASM_TO_CAPI_FUNCTION
             | code_kind::WASM_TO_JS_FUNCTION
             | code_kind::JS_TO_WASM_FUNCTION
-            | code_kind::C_WASM_ENTRY => {
-                code_type = Verifier::kWasm;
-            }
-            _ => {
-                code_type = Verifier::kDefault;
-            }
-        }
+            | code_kind::C_WASM_ENTRY => Verifier::kWasm,
+            _ => Verifier::kDefault,
+        };
         Verifier::Run(
             TFPipelineData::graph(data),
             if !untyped { Verifier::TYPED } else { Verifier::UNTYPED },
@@ -6098,7 +6092,7 @@ impl CodeAssemblerCompilationJob {
             // Work around that the PersistentHandlesScope inside CompilationHandleScope
             // requires there to be at least one handle.
             let _handle_scope = rt::scoped(HandleScope::new(isolate));
-            let dummy = DirectHandle_Object::new_Tagged_Object_Isolate_ptr(
+            DirectHandle_Object::new_Tagged_Object_Isolate_ptr(
                 Tagged_Object::new_TaggedImpl_1_usize(
                     ReadOnlyRoots::new(Isolate::heap(isolate)).empty_string().base.base.base,
                 ),
@@ -6364,7 +6358,7 @@ impl TurboshaftAssemblerBuiltinCompilationJob {
             // Work around that the PersistentHandlesScope inside CompilationHandleScope
             // requires there to be at least one handle.
             let _handle_scope = rt::scoped(HandleScope::new(isolate));
-            let dummy = DirectHandle_Object::new_Tagged_Object_Isolate_ptr(
+            DirectHandle_Object::new_Tagged_Object_Isolate_ptr(
                 Tagged_Object::new_TaggedImpl_1_usize(
                     ReadOnlyRoots::new(Isolate::heap(isolate)).empty_string().base.base.base,
                 ),
@@ -7083,13 +7077,13 @@ pub unsafe fn WrapperCompilationResult(
     {
         rt::temp!(t_1, UniqueArray_u8);
         CodeGenerator::GetSourcePositionTable(t_1.p(), code_generator);
-        UniqueArray_u8::op_assign_u8(&raw mut (*ret).source_positions, t_1.live())
-    };
+        UniqueArray_u8::op_assign_u8(&raw mut (*ret).source_positions, t_1.live());
+    }
     {
         rt::temp!(t_2, UniqueArray_u8);
         CodeGenerator::GetTrappingInstructionsData(t_2.p(), code_generator);
-        UniqueArray_u8::op_assign_u8(&raw mut (*ret).trapping_instructions_data, t_2.live())
-    };
+        UniqueArray_u8::op_assign_u8(&raw mut (*ret).trapping_instructions_data, t_2.live());
+    }
     (*ret).frame_slot_count = Frame::GetTotalFrameSlotCount(CodeGenerator::frame(code_generator)) as u32;
     (*ret).tagged_parameter_slots = CallDescriptor::GetTaggedParameterSlots(call_descriptor);
     (*ret).result_tier = execution_tier::kTurbofan;
@@ -7161,21 +7155,12 @@ impl Pipeline {
         rt::local!(zone, Zone);
         Zone::ctor(zone, WasmEngine::allocator(wasm_engine), c"GenerateCodeForWasmNativeStubFromTurboshaft".as_ptr());
         let _zone = rt::guard(zone);
-        let mut call_kind: WasmCallKind = 0;
-        match wrapper_info.code_kind {
-            code_kind::WASM_TO_JS_FUNCTION => {
-                call_kind = kWasmImportWrapper;
-            }
-            code_kind::WASM_TO_CAPI_FUNCTION => {
-                call_kind = kWasmCapiFunction;
-            }
-            code_kind::WASM_STACK_ENTRY => {
-                call_kind = kWasmContinuation;
-            }
-            _ => {
-                rt::fatal!(V8_Fatal, c"unreachable code");
-            }
-        }
+        let call_kind: WasmCallKind = match wrapper_info.code_kind {
+            code_kind::WASM_TO_JS_FUNCTION => kWasmImportWrapper,
+            code_kind::WASM_TO_CAPI_FUNCTION => kWasmCapiFunction,
+            code_kind::WASM_STACK_ENTRY => kWasmContinuation,
+            _ => rt::fatal!(V8_Fatal, c"unreachable code"),
+        };
         let mut call_descriptor = GetWasmCallDescriptor_CanonicalValueType(
             zone,
             sig as *const Signature_CanonicalValueType,
@@ -7685,29 +7670,29 @@ impl Pipeline {
         {
             rt::temp!(t_1, UniqueArray_u8);
             CodeGenerator::GetSourcePositionTable(t_1.p(), code_generator);
-            UniqueArray_u8::op_assign_u8(&raw mut (*ret).source_positions, t_1.live())
-        };
+            UniqueArray_u8::op_assign_u8(&raw mut (*ret).source_positions, t_1.live());
+        }
         {
             rt::temp!(t_2, UniqueArray_u8);
             SerializeInliningPositions(t_2.p(), &raw const inlining_positions);
-            UniqueArray_u8::op_assign_u8(&raw mut (*ret).inlining_positions, t_2.live())
-        };
+            UniqueArray_u8::op_assign_u8(&raw mut (*ret).inlining_positions, t_2.live());
+        }
         {
             rt::temp!(t_3, UniqueArray_u8);
             CodeGenerator::GetTrappingInstructionsData(t_3.p(), code_generator);
-            UniqueArray_u8::op_assign_u8(&raw mut (*ret).trapping_instructions_data, t_3.live())
-        };
+            UniqueArray_u8::op_assign_u8(&raw mut (*ret).trapping_instructions_data, t_3.live());
+        }
         {
             rt::temp!(t_4, UniqueArray_u8);
             CodeGenerator::GenerateWasmDeoptimizationData(t_4.p(), code_generator);
-            UniqueArray_u8::op_assign_u8(&raw mut (*ret).deopt_data, t_4.live())
-        };
+            UniqueArray_u8::op_assign_u8(&raw mut (*ret).deopt_data, t_4.live());
+        }
         (*ret).result_tier = execution_tier::kTurbofan;
         {
             rt::temp!(t_5, UniqueArray_u8);
             CodeGenerator::GenerateWasmEffectHandlers(t_5.p(), code_generator);
-            UniqueArray_u8::op_assign_u8(&raw mut (*ret).effect_handlers, t_5.live())
-        };
+            UniqueArray_u8::op_assign_u8(&raw mut (*ret).effect_handlers, t_5.live());
+        }
         if OptimizedCompilationInfo::trace_turbo_json(TFPipelineData::info(data)) {
             rt::local!(json_of, TurboJsonFile);
             TurboJsonFile::ctor(json_of, TFPipelineData::info(data), ios_base::app);
@@ -7765,8 +7750,8 @@ impl Pipeline {
                 ostream::__Cr_op_shl_fn_54236(op_shl_StdoutStream_i8_ptr_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_87c52(op_shl_StdoutStream_i32_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_44d40(op_shl_StdoutStream_usize_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_cf692(op_shl_StdoutStream_usize_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_b56d1(op_shl_StdoutStream_usize_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_68a7a(op_shl_StdoutStream_isize_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_2eb80(op_shl_StdoutStream_i32_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(op_shl_StdoutStream_const_void_ptr_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_c80f4(t_6.live(), c"Compiled function ".as_ptr() as *const [i8; 19]), module as *const rt::c_void), c"#".as_ptr() as *const [i8; 2]), (*compilation_data).func_index), c" using TurboFan, took ".as_ptr() as *const [i8; 23]), TimeDelta::InMicroseconds(&raw const time)), c" μs and ".as_ptr() as *const [i8; 10]), ZoneStats::GetMaxAllocatedBytes(zone_stats)), c" / ".as_ptr() as *const [i8; 4]), ZoneStats::GetTotalAllocatedBytes(zone_stats)), c" max/total bytes; bodysize ".as_ptr() as *const [i8; 28]), WasmCompilationData::body_size(compilation_data)), c" codesize ".as_ptr() as *const [i8; 11]), codesize), c" name ".as_ptr() as *const [i8; 7]), (*{
                     *t_7.p() = OptimizedCompilationInfo::GetDebugName(TFPipelineData::info(data));
                     t_7.live()
-                }).get()) as *mut ostream, Some(endl_i8_char_traits_i8))
-            };
+                }).get()) as *mut ostream, Some(endl_i8_char_traits_i8));
+            }
         }
         if WasmCompilationData::body_size(compilation_data) >= (100 * KB) as usize {
             let zone_bytes = ZoneStats::GetMaxAllocatedBytes(zone_stats);
@@ -7784,16 +7769,15 @@ impl Pipeline {
         // potentially deopt, so that the statistics of having x functions that
         // deopted at least once becomes more meaningful.
         if !UniqueArray_u8::empty(&raw const (*ret).deopt_data) {
-            let mut is_first_tierup: bool = false;
-            {
+            let is_first_tierup: bool = {
                 let feedback: *const TypeFeedbackStorage = &raw const (*(module as *mut WasmModule)).type_feedback;
                 let _mutex_guard =
                     rt::scoped(MutexGuard::new(&raw mut (*(feedback as *mut TypeFeedbackStorage)).mutex));
-                is_first_tierup = !unordered_map_u32_u32::contains(
+                !unordered_map_u32_u32::contains(
                     &raw const (*feedback).deopt_count_for_function,
                     &((*compilation_data).func_index as u32),
-                );
-            }
+                )
+            };
             if is_first_tierup {
                 DelayedCounterUpdates::AddSample(
                     counter_updates,
@@ -8224,24 +8208,24 @@ impl Pipeline_GenerateWasmCodeForTesting_Lambda {
         {
             rt::temp!(t_1, UniqueArray_u8);
             CodeGenerator::GetSourcePositionTable(t_1.p(), code_generator);
-            UniqueArray_u8::op_assign_u8(&raw mut (*ret).source_positions, t_1.live())
-        };
+            UniqueArray_u8::op_assign_u8(&raw mut (*ret).source_positions, t_1.live());
+        }
         {
             rt::temp!(t_2, UniqueArray_u8);
             CodeGenerator::GetTrappingInstructionsData(t_2.p(), code_generator);
-            UniqueArray_u8::op_assign_u8(&raw mut (*ret).trapping_instructions_data, t_2.live())
-        };
+            UniqueArray_u8::op_assign_u8(&raw mut (*ret).trapping_instructions_data, t_2.live());
+        }
         {
             rt::temp!(t_3, UniqueArray_u8);
             CodeGenerator::GenerateWasmDeoptimizationData(t_3.p(), code_generator);
-            UniqueArray_u8::op_assign_u8(&raw mut (*ret).deopt_data, t_3.live())
-        };
+            UniqueArray_u8::op_assign_u8(&raw mut (*ret).deopt_data, t_3.live());
+        }
         (*ret).result_tier = execution_tier::kTurbofan;
         {
             rt::temp!(t_4, UniqueArray_u8);
             CodeGenerator::GenerateWasmEffectHandlers(t_4.p(), code_generator);
-            UniqueArray_u8::op_assign_u8(&raw mut (*ret).effect_handlers, t_4.live())
-        };
+            UniqueArray_u8::op_assign_u8(&raw mut (*ret).effect_handlers, t_4.live());
+        }
         _result.forget();
     }
 }

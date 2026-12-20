@@ -921,8 +921,8 @@ impl Storage_Payload_1_allocator_Payload {
     #[inline(never)]
     pub unsafe fn InitFrom(this: *mut Self, other: *const Self) {
         let n = Self::GetSize(other);
-        let mut src = std::ptr::null::<Payload>();
-        let mut dst = std::ptr::null_mut::<Payload>();
+        let src: *const Payload;
+        let dst: *mut Payload;
         if !Self::GetIsAllocated(other) {
             dst = Self::GetInlinedData(this);
             src = Self::GetInlinedData_const(other);

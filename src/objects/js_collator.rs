@@ -179,7 +179,7 @@ pub unsafe fn CreateDataPropertyForOptions_i8_ptr(
     ));
     // This is a brand new JSObject that shouldn't already have the same
     // key so this shouldn't fail.
-    let maybe = JSReceiver::CreateDataProperty_Isolate_ptr_DirectHandle_JSReceiver_DirectHandl(
+    JSReceiver::CreateDataProperty_Isolate_ptr_DirectHandle_JSReceiver_DirectHandl(
         isolate,
         DirectHandle_JSReceiver::new_JSObject_DirectHandle_JSObject(options),
         DirectHandle_Name::new_String__DirectHandle_String_(key),
@@ -200,7 +200,7 @@ pub unsafe fn CreateDataPropertyForOptions(
     ));
     // This is a brand new JSObject that shouldn't already have the same
     // key so this shouldn't fail.
-    let maybe = JSReceiver::CreateDataProperty_Isolate_ptr_DirectHandle_JSReceiver_DirectHandl(
+    JSReceiver::CreateDataProperty_Isolate_ptr_DirectHandle_JSReceiver_DirectHandl(
         isolate,
         DirectHandle_JSReceiver::new_JSObject_DirectHandle_JSObject(options),
         DirectHandle_Name::new_String__DirectHandle_String_(key),
@@ -228,24 +228,24 @@ impl JSCollator {
             UCOL_NUMERIC_COLLATION,
             &raw mut status,
         ) == UCOL_ON;
-        let mut case_first: *const i8 = std::ptr::null::<i8>();
         status = U_ZERO_ERROR;
         let this_2 = Managed_Collator_Ptr::op_arrow(&raw mut icu_collator) as *const Collator;
-        match ((**(this_2 as *const *const Collator_vtable)).getAttribute)(this_2, UCOL_CASE_FIRST, &raw mut status) {
-            UCOL_LOWER_FIRST => {
-                case_first = c"lower".as_ptr();
-            }
-            UCOL_UPPER_FIRST => {
-                case_first = c"upper".as_ptr();
-            }
-            _ => {
-                case_first = c"false".as_ptr();
-            }
-        }
-        let mut sensitivity: *const i8 = std::ptr::null::<i8>();
+        let case_first: *const i8 = match ((**(this_2 as *const *const Collator_vtable)).getAttribute)(
+            this_2,
+            UCOL_CASE_FIRST,
+            &raw mut status,
+        ) {
+            UCOL_LOWER_FIRST => c"lower".as_ptr(),
+            UCOL_UPPER_FIRST => c"upper".as_ptr(),
+            _ => c"false".as_ptr(),
+        };
         status = U_ZERO_ERROR;
         let this_3 = Managed_Collator_Ptr::op_arrow(&raw mut icu_collator) as *const Collator;
-        match ((**(this_3 as *const *const Collator_vtable)).getAttribute)(this_3, UCOL_STRENGTH, &raw mut status) {
+        let sensitivity: *const i8 = match ((**(this_3 as *const *const Collator_vtable)).getAttribute)(
+            this_3,
+            UCOL_STRENGTH,
+            &raw mut status,
+        ) {
             UCOL_PRIMARY => {
                 status = U_ZERO_ERROR;
                 // case level: true + s1 -> case, s1 -> base.
@@ -257,26 +257,20 @@ impl JSCollator {
                         &raw mut status,
                     )
                 {
-                    sensitivity = c"case".as_ptr();
+                    c"case".as_ptr()
                 } else {
-                    sensitivity = c"base".as_ptr();
+                    c"base".as_ptr()
                 }
             }
-            UCOL_SECONDARY => {
-                sensitivity = c"accent".as_ptr();
-            }
-            UCOL_TERTIARY => {
-                sensitivity = c"variant".as_ptr();
-            }
+            UCOL_SECONDARY => c"accent".as_ptr(),
+            UCOL_TERTIARY => c"variant".as_ptr(),
             UCOL_QUATERNARY => {
                 // We shouldn't get quaternary and identical from ICU, but if we do
                 // put them into variant.
-                sensitivity = c"variant".as_ptr();
+                c"variant".as_ptr()
             }
-            _ => {
-                sensitivity = c"variant".as_ptr();
-            }
-        }
+            _ => c"variant".as_ptr(),
+        };
         status = U_ZERO_ERROR;
         let this_5 = Managed_Collator_Ptr::op_arrow(&raw mut icu_collator) as *const Collator;
         let ignore_punctuation: bool = ((**(this_5 as *const *const Collator_vtable)).getAttribute)(
@@ -347,8 +341,8 @@ impl JSCollator {
                         Intl::ToLanguageTag(t_10.p(), new_icu_locale);
                         t_10.live()
                     });
-                    string::__Cr_op_assign_string_ref_7549b(locale, t_9.live())
-                };
+                    string::__Cr_op_assign_string_ref_7549b(locale, t_9.live());
+                }
             } else {
                 collation = string::c_str(&raw const collation_value);
                 {
@@ -358,8 +352,8 @@ impl JSCollator {
                         Intl::ToLanguageTag(t_12.p(), icu_locale);
                         t_12.live()
                     });
-                    string::__Cr_op_assign_string_ref_7549b(locale, t_11.live())
-                };
+                    string::__Cr_op_assign_string_ref_7549b(locale, t_11.live());
+                }
             }
         } else {
             // Find the default collator of the locale
@@ -392,8 +386,8 @@ impl JSCollator {
                     Intl::ToLanguageTag(t_15.p(), icu_locale);
                     t_15.live()
                 });
-                string::__Cr_op_assign_string_ref_7549b(locale, t_14.live())
-            };
+                string::__Cr_op_assign_string_ref_7549b(locale, t_14.live());
+            }
         }
         // If the collator return the locale differ from what got requested, we stored
         // it in the collator->locale. Otherwise, we just use the one from the
@@ -405,7 +399,7 @@ impl JSCollator {
                 Self::locale(collator.op_arrow().op_arrow().op_arrow()),
                 isolate,
             );
-            let maybe = JSReceiver::CreateDataProperty_Isolate_ptr_DirectHandle_JSReceiver_DirectHandl(
+            JSReceiver::CreateDataProperty_Isolate_ptr_DirectHandle_JSReceiver_DirectHandl(
                 isolate,
                 DirectHandle_JSReceiver::new_JSObject_DirectHandle_JSObject(options),
                 DirectHandle_Name::new_InternalizedString(FactoryBase_Factory::locale_string(
@@ -599,8 +593,8 @@ impl JSCollator {
             {
                 rt::temp!(t_1, string);
                 String_::ToStdString(t_1.p(), collation_str.op_arrow().op_arrow().op_arrow());
-                string::__Cr_op_assign_string_ref_7549b(collation_stdstr, t_1.live())
-            };
+                string::__Cr_op_assign_string_ref_7549b(collation_stdstr, t_1.live());
+            }
             // 1. If _collation_ does not match the Unicode Locale Identifier `type`
             // nonterminal, throw a *RangeError* exception.
             if !JSLocale::Is38AlphaNumList(string::to_string_view(collation_stdstr)) {
@@ -1110,8 +1104,8 @@ impl CollatorAvailableLocales {
         {
             rt::temp!(t_3, set_string);
             Intl::BuildLocaleSet(t_3.p(), &raw const locales, c"icudt78l-coll".as_ptr(), std::ptr::null::<i8>());
-            set_string::__Cr_op_assign_set_string_ref_a9546(&raw mut (*this).set_, t_3.live())
-        };
+            set_string::__Cr_op_assign_set_string_ref_a9546(&raw mut (*this).set_, t_3.live());
+        }
     }
 
     #[inline]

@@ -71,14 +71,13 @@ pub unsafe fn TestStubCacheOffsetCalculation(table: StubCache_Table) {
         SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_ff1f9.p() }),
     );
     let primary_offset = AccessorAssembler::StubCachePrimaryOffsetForTesting(m, name, map);
-    let mut result = TNode_IntPtrT::new();
-    if table == StubCache::kPrimary {
-        result = primary_offset;
+    let result: TNode_IntPtrT = if table == StubCache::kPrimary {
+        primary_offset
     } else {
         let _cmp = CmpEQImpl_Table_Table(StubCache::kSecondary, table);
         rt::check!(_cmp, V8_Fatal, c"StubCache::kSecondary == table");
-        result = AccessorAssembler::StubCacheSecondaryOffsetForTesting(m, name, map);
-    }
+        AccessorAssembler::StubCacheSecondaryOffsetForTesting(m, name, map)
+    };
     CodeAssembler::Return_TNode_Object(
         &raw mut (*m).base.base_CodeAssembler,
         TNode_Object::new_Smi(CodeStubAssembler::SmiTag(m as *mut CodeStubAssembler, result)),
@@ -136,14 +135,13 @@ pub unsafe fn TestStubCacheOffsetCalculation(table: StubCache_Table) {
         let mut map_index: usize = 0;
         while map_index < size_of::<[i8; 10]>() {
             let map = *(&raw mut maps as *mut Handle_Map).add(map_index);
-            let mut expected_result: i32 = 0;
             let primary_offset = StubCache::PrimaryOffsetForTesting(name.op_deref(), map.op_deref());
-            if table == StubCache::kPrimary {
-                expected_result = primary_offset;
+            let expected_result: i32 = if table == StubCache::kPrimary {
+                primary_offset
             } else {
-                expected_result = StubCache::SecondaryOffsetForTesting(name.op_deref(), map.op_deref());
-            }
-            let mut result = DirectHandle_Object::new_Object(
+                StubCache::SecondaryOffsetForTesting(name.op_deref(), map.op_deref())
+            };
+            let result = DirectHandle_Object::new_Object(
                 FunctionTester::Call_Handle_Name_Handle_Map(ft, name, map).ToHandleChecked(),
             );
             let expected = Smi::FromInt(expected_result & Smi::kMaxValue);
@@ -277,7 +275,7 @@ pub unsafe fn TestTryProbeStubCache() {
             1,
             SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_99f31.p() }),
         );
-        let mut name = CodeAssembler::Parameter_Name(
+        let name = CodeAssembler::Parameter_Name(
             &raw mut (*m).base.base_CodeAssembler,
             2,
             SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_70143.p() }),
@@ -362,8 +360,7 @@ pub unsafe fn TestTryProbeStubCache() {
     let factory = Isolate::factory(isolate);
     // Generate some number of names.
     for _ in 0..StubCache::kPrimaryTableSize / 7 {
-        let mut name = Handle_Name::new();
-        match RandomNumberGenerator::NextInt_i32(rand_gen, 3) {
+        let name: Handle_Name = match RandomNumberGenerator::NextInt_i32(rand_gen, 3) {
             0 => {
                 // Generate string.
                 rt::local!(ss, stringstream);
@@ -382,10 +379,10 @@ pub unsafe fn TestTryProbeStubCache() {
                 {
                     rt::temp!(t_1, string);
                     stringstream::str__const(t_1.p(), ss);
-                    name = Handle_Name::new_String_(Factory::InternalizeUtf8String(
+                    Handle_Name::new_String_(Factory::InternalizeUtf8String(
                         factory,
                         string_view::__Cr_new_i8_ptr_1bb49(string::c_str(t_1.live())),
-                    ));
+                    ))
                 }
             }
             1 => {
@@ -400,20 +397,18 @@ pub unsafe fn TestTryProbeStubCache() {
                 {
                     rt::temp!(t_2, string);
                     stringstream::str__const(t_2.p(), ss);
-                    name = Handle_Name::new_String_(Factory::InternalizeUtf8String(
+                    Handle_Name::new_String_(Factory::InternalizeUtf8String(
                         factory,
                         string_view::__Cr_new_i8_ptr_1bb49(string::c_str(t_2.live())),
-                    ));
+                    ))
                 }
             }
             2 => {
                 // Generate symbol.
-                name = Handle_Name::new_Symbol(Factory::NewSymbol(factory, allocation_type::kOld));
+                Handle_Name::new_Symbol(Factory::NewSymbol(factory, allocation_type::kOld))
             }
-            _ => {
-                rt::fatal!(V8_Fatal, c"unreachable code");
-            }
-        }
+            _ => rt::fatal!(V8_Fatal, c"unreachable code"),
+        };
         vector_Handle_Name::__Cr_push_back_Handle_Name_ref_937fe(&raw mut names, &raw const name);
     }
     // Generate some number of receiver maps and receivers.
@@ -440,7 +435,7 @@ pub unsafe fn TestTryProbeStubCache() {
     let N: i32 = StubCache::kPrimaryTableSize + StubCache::kSecondaryTableSize;
     for _ in 0..N {
         let index = RandomNumberGenerator::NextInt(rand_gen);
-        let mut name = DirectHandle_Name::new_Name(*vector_Handle_Name::op_index(
+        let name = DirectHandle_Name::new_Name(*vector_Handle_Name::op_index(
             &raw mut names,
             rt::rem(index as usize, vector_Handle_Name::size(&raw const names)),
         ));
@@ -464,7 +459,7 @@ pub unsafe fn TestTryProbeStubCache() {
     let mut queried_non_existing: bool = false;
     for _ in 0..N {
         let index = RandomNumberGenerator::NextInt(rand_gen);
-        let mut name = *vector_Handle_Name::op_index(
+        let name = *vector_Handle_Name::op_index(
             &raw mut names,
             rt::rem(index as usize, vector_Handle_Name::size(&raw const names)),
         );
@@ -493,7 +488,7 @@ pub unsafe fn TestTryProbeStubCache() {
     for _ in 0..N {
         let index1 = RandomNumberGenerator::NextInt(rand_gen);
         let index2 = RandomNumberGenerator::NextInt(rand_gen);
-        let mut name = *vector_Handle_Name::op_index(
+        let name = *vector_Handle_Name::op_index(
             &raw mut names,
             rt::rem(index1 as usize, vector_Handle_Name::size(&raw const names)),
         );

@@ -80,15 +80,12 @@ impl LateLoadEliminationReducer_4396 {
                     -1,
                 );
                 // The replacement might itself be a load that int32-truncated.
-                if LateLoadEliminationAnalyzer::GetReplacement(&raw mut (*this).analyzer_, replacement_ig_index)
-                    .IsTaggedLoadToInt32Load()
-                {}
+                LateLoadEliminationAnalyzer::GetReplacement(&raw mut (*this).analyzer_, replacement_ig_index)
+                    .IsTaggedLoadToInt32Load();
                 return replacement_idx;
             } else if replacement.IsTaggedLoadToInt32Load() {
-                let mut loaded_rep = (*load).loaded_rep;
-                let mut result_rep = (*load).result_rep;
-                loaded_rep = MemoryRepresentation::Int32();
-                result_rep = RegisterRepresentation::Word32();
+                let loaded_rep: MemoryRepresentation = MemoryRepresentation::Int32();
+                let result_rep: RegisterRepresentation = RegisterRepresentation::Word32();
                 return AssemblerOpInterface_52c4::Load(
                     &raw mut (*Self::Asm(this)).base_GraphVisitor_a230.base.base.base.base.base.base.base,
                     GraphVisitor_a230::MapToNewGraph_0(

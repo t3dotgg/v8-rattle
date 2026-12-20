@@ -477,8 +477,8 @@ impl SetupIsolateDelegate {
                     (*v8_flags.p()).dump_builtins_hashes_to_file.to_i8_ptr(),
                     ios_base::trunc,
                 );
-                t_1.live()
-            };
+                t_1.live();
+            }
         }
         Self::PopulateWithPlaceholders(isolate);
         // Create a scope for the handles in the builtins.

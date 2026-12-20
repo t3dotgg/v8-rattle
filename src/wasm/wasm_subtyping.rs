@@ -1095,14 +1095,13 @@ pub unsafe fn Union(type1: ValueType, type2: ValueType, module: *const WasmModul
             module,
         );
     }
-    let mut result_type: HeapType = kWasmBottom.to_HeapType();
-    if heap1.base.is_abstract_ref() {
-        result_type = CommonAncestorWithAbstract(heap1, heap2);
+    let result_type: HeapType = if heap1.base.is_abstract_ref() {
+        CommonAncestorWithAbstract(heap1, heap2)
     } else if heap2.base.is_abstract_ref() {
-        result_type = CommonAncestorWithAbstract(heap2, heap1);
+        CommonAncestorWithAbstract(heap2, heap1)
     } else {
-        result_type = CommonAncestor(heap1, heap2, module);
-    }
+        CommonAncestor(heap1, heap2, module)
+    };
     if result_type.base.is_top() {
         return TypeInModule::new_ValueType(kWasmTop.base.to_ValueType(), module);
     }

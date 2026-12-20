@@ -13,7 +13,6 @@ use crate::lib::__memory::allocator::allocator_i8;
 use crate::lib::source_location::source_location;
 use crate::lib::string::string;
 use crate::lib::string_view::string_view;
-use crate::src::base::macros::Use;
 use crate::src::copies::lib::__memory::unique_ptr::unique_ptr_Marker;
 use crate::src::heap::cppgc_internal::heap::Heap;
 use crate::src::heap::cppgc_internal::heap_object_header::HeapObjectHeader;
@@ -3719,9 +3718,6 @@ impl ConservativeTracerTest_TraceConservativelyInConstructionObject_Test {
                 },
             ),
         );
-        {
-            let unused_tmp_array_for_use_macro: [Use; 1] = [Use::new_632a(&raw mut gced)];
-        }
         TestWithHeap::ConservativeGC(&raw mut (*this).base.base);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
@@ -3927,9 +3923,6 @@ impl ConservativeTracerTest_TraceConservativelyStack_Test {
                 &ConservativeTracerTest_TraceConservativelyStack_Test_TestBody_Lambda { this_: this },
             ),
         );
-        {
-            let unused_tmp_array_for_use_macro: [Use; 1] = [Use::new_9b15(&raw mut members)];
-        }
         TestWithHeap::ConservativeGC(&raw mut (*this).base.base);
         {
             let mut gtest_ar = rt::room!(AssertionResult);

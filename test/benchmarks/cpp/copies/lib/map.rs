@@ -11,11 +11,11 @@
 
 use crate::include::v8_persistent_handle::Global_ObjectTemplate;
 use crate::lib::__functional::operations::{less, less_i32, less_string};
-use crate::lib::__tree::{__tree_2d39, __tree_end_node___tree_node_base_void_ptr_ptr, __tree_node_base_void_ptr};
+use crate::lib::__tree::{__tree_2d39, __tree_node_base_void_ptr};
 use crate::lib::__utility::lazy_synth_three_way_comparator::{
     __eager_compare_result, __lazy_synth_three_way_comparator_less_string_string,
 };
-use crate::lib::__utility::pair::{get_0_8344, get_1_a892, pair_36a0};
+use crate::lib::__utility::pair::{get_1_a892, pair_36a0};
 use crate::lib::__utility::piecewise_construct::piecewise_construct_;
 use crate::lib::map::map_string_string;
 use crate::lib::stdexcept::__Cr___throw_out_of_range_i8_ptr_e8486;
@@ -90,14 +90,20 @@ pub struct __map_value_compare_string_7a42 {
 
 impl __map_value_compare_string_7a42 {
     #[inline]
-    pub unsafe fn __Cr_op_assign___map_value_compare_string_7a42_ref_59c1b(this: *mut Self, mut p1: Self) -> *mut Self {
-        less_string::__Cr_op_assign_less_string_ref_d7e1e(this as *mut less_string, *(&raw mut p1 as *mut less_string));
+    pub unsafe fn __Cr_op_assign___map_value_compare_string_7a42_ref_e0686(
+        this: *mut Self,
+        p1: *const Self,
+    ) -> *mut Self {
+        less_string::__Cr_op_assign_less_string_ref_42fd2(this as *mut less_string, *(p1 as *const less_string));
         this
     }
 
     #[inline]
-    pub unsafe fn __Cr_op_assign___map_value_compare_string_7a42_ref_e0686(this: *mut Self, mut p1: Self) -> *mut Self {
-        less_string::__Cr_op_assign_less_string_ref_42fd2(this as *mut less_string, *(&raw mut p1 as *mut less_string));
+    pub unsafe fn __Cr_op_assign___map_value_compare_string_7a42_ref_59c1b(
+        this: *mut Self,
+        p1: *mut Self,
+    ) -> *mut Self {
+        less_string::__Cr_op_assign_less_string_ref_d7e1e(this as *mut less_string, *(p1 as *mut less_string));
         this
     }
 }
@@ -616,7 +622,6 @@ impl UserCounters {
     #[inline]
     pub unsafe fn at_i8_array_ref_0(this: *const Self, __arg: *const [i8; 17]) -> *const Counter {
         let mut parts = __tree_b5b3::__find_equal_i8_array_const(&raw const (*this).__tree_, __arg);
-        let dummy: *mut *mut __tree_end_node___tree_node_base_void_ptr_ptr = get_0_8344(&raw mut parts);
         let child: *mut *mut __tree_node_base_void_ptr = get_1_a892(&raw mut parts);
         if (*child).is_null() {
             __Cr___throw_out_of_range_i8_ptr_e8486(c"map::at:  key not found".as_ptr());

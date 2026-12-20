@@ -324,8 +324,8 @@ impl State {
                     CheckHandler::GetLog(t_1.live())
                 },
                 c"the commonly accessed members of State must fit in the first cache line".as_ptr() as *const [i8; 72],
-            )
-        };
+            );
+        }
     }
 
     pub unsafe fn PauseTimingImpl(this: *mut Self) {
@@ -1134,7 +1134,7 @@ pub unsafe fn ValidateNoASLRPersonalitySticks(argv0: *mut i8) -> bool {
         close(pipefd[0]);
         // Build test argument on stack (safe before exec)
         rt::local!(test_arg, [i8; 64]);
-        let test_arg_len: i32 = rt::snprintf(
+        rt::snprintf(
             test_arg as *mut i8,
             size_of::<[i8; 64]>(),
             c"%s%d".as_ptr(),

@@ -422,8 +422,8 @@ impl HeapLimits {
         let external_growing_factor: f64 =
             rt::min(global_growing_factor, (*v8_flags.p()).external_memory_max_growing_factor.value());
         let global_consumed_bytes_at_last_gc = Self::GlobalConsumedBytesAtLastGC(this);
-        let mut computed_old_generation_allocation_limit: usize = 0;
-        let mut computed_global_allocation_limit: usize = 0;
+        let computed_old_generation_allocation_limit: usize;
+        let computed_global_allocation_limit: usize;
         if (*v8_flags.p()).sqrt_allocation_limits.to_bool() {
             let limit_factor = SqrtAllocationLimitFactorFromGrowingMode(mode);
             computed_old_generation_allocation_limit = MemoryController_V8HeapTrait::ComputeSqrtLimit(

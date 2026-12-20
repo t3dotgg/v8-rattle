@@ -2,9 +2,6 @@
 
 use crate::src::compiler::code_assembler::CodeAssemblerState;
 
-pub static TorqueGeneratedExportedMacrosAssembler_TYPE_INFO: rt::Const<rt::TypeInfo> =
-    rt::Const::new(rt::TypeInfo::new(c"N2v88internal38TorqueGeneratedExportedMacrosAssemblerE"));
-
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct TorqueGeneratedExportedMacrosAssembler {

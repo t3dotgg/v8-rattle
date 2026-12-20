@@ -26,9 +26,7 @@ use crate::src::copies::lib::__hash_table::{
 };
 use crate::src::copies::lib::__iterator::wrap_iter::__wrap_iter_const_Tagged_HeapObject_ptr;
 use crate::src::copies::lib::__optional::optional::{optional_AllocationType, optional_Tagged_HeapObject};
-use crate::src::copies::lib::__utility::pair::{
-    get_0_2fbd, get_0_const_u32_u32, get_0_f34b, get_1_5873, get_1_6482, get_1_const_u32_u32,
-};
+use crate::src::copies::lib::__utility::pair::{get_0_const_u32_u32, get_0_f34b, get_1_5873, get_1_6482};
 use crate::src::copies::lib::__vector::vector::vector_Tagged_HeapObject;
 use crate::src::copies::lib::unordered_map::{
     __hash_map_const_iterator_88bd, __hash_map_iterator_95a2, op_eq___hash_map_const_iterator_88bd_ref,
@@ -288,7 +286,6 @@ impl Committee {
             promo_recommendation::kPromote => {}
             promo_recommendation::kReject => {
                 let parts = unordered_set_21b2::insert(&raw mut (*this).promo_rejected_, &raw const o);
-                let it: *const __hash_const_iterator_d0c6 = get_0_2fbd(&raw const parts);
                 let inserted: *const bool = get_1_6482(&raw const parts);
                 if (*v8_flags.p()).trace_read_only_promotion.to_bool() && *inserted {
                     Self::LogRejectedPromotionForFailedPredicate(o);
@@ -312,7 +309,6 @@ impl Committee {
         VisitObject((*this).isolate_, o, &raw mut v as *mut ObjectVisitor);
         if !Committee_CandidateVisitor::all_slots_are_promo_candidates(&raw const v) {
             let parts_2 = unordered_set_21b2::insert(&raw mut (*this).promo_rejected_, &raw const o);
-            let it: *const __hash_const_iterator_d0c6 = get_0_2fbd(&raw const parts_2);
             let inserted: *const bool = get_1_6482(&raw const parts_2);
             if (*v8_flags.p()).trace_read_only_promotion.to_bool() && *inserted {
                 Self::LogRejectedPromotionForInvalidSubgraph(
@@ -1062,7 +1058,6 @@ impl ReadOnlyPromotionImpl {
         let end_1 = unordered_map_b4e5::end(moves);
         while !op_eq___hash_map_const_iterator_88bd_ref(begin_1, end_1) {
             let mut parts = *begin_1.op_deref();
-            let src: *const Tagged_HeapObject = get_0_f34b(&raw mut parts);
             let dst: *mut Tagged_HeapObject = get_1_5873(&raw mut parts);
             VisitObject(isolate, *dst, v as *mut ObjectVisitor);
             __hash_map_const_iterator_88bd::op_inc(&raw mut begin_1);
@@ -1125,7 +1120,6 @@ impl ReadOnlyPromotionImpl {
         while !op_eq___hash_map_const_iterator_88bd_ref(begin_1, end_1) {
             let mut parts = *begin_1.op_deref();
             let src: *const Tagged_HeapObject = get_0_f34b(&raw mut parts);
-            let dst: *mut Tagged_HeapObject = get_1_5873(&raw mut parts);
             rt::check!(!HeapLayout::InReadOnlySpace(*src), V8_Fatal, c"!HeapLayout::InReadOnlySpace(src)");
             Heap::CreateFillerObjectAt(
                 Isolate::heap(isolate),
@@ -1403,7 +1397,6 @@ impl ReadOnlyPromotionImpl_UpdatePointersVisitor {
         let end_1 = unordered_map_b4e5::end(range_1);
         while !op_eq___hash_map_const_iterator_88bd_ref(begin_1, end_1) {
             let mut parts = *begin_1.op_deref();
-            let _src: *const Tagged_HeapObject = get_0_f34b(&raw mut parts);
             let dst: *mut Tagged_HeapObject = get_1_5873(&raw mut parts);
             unordered_set_21b2::emplace_Tagged_HeapObject_ref(&raw mut (*this).promoted_objects_, dst);
             if IsExposedTrustedObject(*dst) {
@@ -1484,17 +1477,16 @@ impl ReadOnlyPromotionImpl_UpdatePointersVisitor {
         // table entries, allocate a new entry (in
         // read_only_external_pointer_space) now.
         let slot_value = ExternalPointerSlot::load(&raw mut slot, IsolateForSandbox::new_Isolate((*this).isolate_));
-        let mut tag: ExternalPointerTag = 0;
         // `slot` can have a tag range, but for slot.init below we need an exact
         // tag. Therefore we load the actual tag of the slot. However, we do that
         // only if there is actually a value stored in the slot. If not, then the
         // slot is uninitialized, and so far code with tag ranges only handles
         // initialized slots. Therefore we can use the exact tag of the slot.
-        if slot_value != 0 {
-            tag = ExternalPointerSlot::load_tag(&raw mut slot, IsolateForSandbox::new_Isolate((*this).isolate_));
+        let tag: ExternalPointerTag = if slot_value != 0 {
+            ExternalPointerSlot::load_tag(&raw mut slot, IsolateForSandbox::new_Isolate((*this).isolate_))
         } else {
-            tag = slot.exact_tag();
-        }
+            slot.exact_tag()
+        };
         ExternalPointerSlot::init(
             &raw mut slot,
             IsolateForSandbox::new_Isolate((*this).isolate_),
@@ -1560,7 +1552,6 @@ impl ReadOnlyPromotionImpl_UpdatePointersVisitor {
         while !op_eq___hash_map_iterator_95a2_ref(begin_1, end_1) {
             let mut parts = *begin_1.op_deref();
             let old_handle: *const u32 = get_0_const_u32_u32(&raw mut parts);
-            let _new_handle: *mut u32 = get_1_const_u32_u32(&raw mut parts);
             TrustedPointerTable::Zap(tpt, *old_handle);
             __hash_map_iterator_95a2::op_inc(&raw mut begin_1);
         }

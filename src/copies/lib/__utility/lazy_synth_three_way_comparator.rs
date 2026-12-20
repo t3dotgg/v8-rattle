@@ -9,7 +9,7 @@
 // From third_party/libc++/src/include/__utility/lazy_synth_three_way_comparator.h
 
 use crate::include::v8_isolate::Isolate;
-use crate::lib::__functional::operations::{less, less_i32, less_string};
+use crate::lib::__functional::operations::{less, less_i32};
 use crate::lib::__memory::shared_ptr::shared_ptr_NativeModule;
 use crate::lib::__utility::default_three_way_comparator::{
     __default_three_way_comparator_i8_array_string, __default_three_way_comparator_string_string,
@@ -48,8 +48,8 @@ use crate::src::compiler::turboshaft::index::OpIndex;
 use crate::src::compiler::turboshaft::loop_finder::LoopFinder_BlockCmp;
 use crate::src::compiler::turboshaft::wasm_revec_reducer::{StoreInfoCompare, StoreLoadInfo_StoreOp};
 use crate::src::copies::lib::__functional::operations::{
-    less_Builtin, less_Key, less_OpIndex, less_const_MemoryChunk_ptr, less_const_u8_ptr, less_string_view, less_u16,
-    less_u32, less_usize, less_void_ptr, less_void_ptr_ptr,
+    less_Builtin, less_Key, less_OpIndex, less_const_MemoryChunk_ptr, less_const_u8_ptr, less_u32, less_usize,
+    less_void_ptr, less_void_ptr_ptr,
 };
 use crate::src::copies::lib::__utility::default_three_way_comparator::{
     __default_three_way_comparator_363a, __default_three_way_comparator_5aae, __default_three_way_comparator_7439,
@@ -3810,24 +3810,9 @@ pub struct __lazy_synth_three_way_comparator_less_usize_usize {
     pub _empty: u8,
 }
 
-impl __lazy_synth_three_way_comparator_less_u16_u16_u16 {
-    #[inline]
-    pub unsafe fn new(p1: less_u16) -> Self { Self { _empty: 0 } }
-}
-
 impl __lazy_synth_three_way_comparator_less_i32_i32_i32 {
     #[inline]
     pub unsafe fn new(p1: less_i32) -> Self { Self { _empty: 0 } }
-}
-
-impl __lazy_synth_three_way_comparator_less_string_string_string {
-    #[inline]
-    pub unsafe fn __Cr_new_less_string_ref_41528(p1: less_string) -> Self { Self { _empty: 0 } }
-}
-
-impl __lazy_synth_three_way_comparator_less_string_view_d620 {
-    #[inline]
-    pub unsafe fn new(p1: less_string_view) -> Self { Self { _empty: 0 } }
 }
 
 impl __lazy_synth_three_way_comparator_less_u32_u32_u32 {
@@ -3840,19 +3825,9 @@ impl __lazy_synth_three_way_comparator_less_usize_usize_usize {
     pub unsafe fn new(p1: less_usize) -> Self { Self { _empty: 0 } }
 }
 
-impl __lazy_synth_three_way_comparator_less_u16_u16 {
-    #[inline]
-    pub unsafe fn new(p1: less) -> Self { Self { _empty: 0 } }
-}
-
 impl __lazy_synth_three_way_comparator_less_i8_array_string {
     #[inline]
     pub unsafe fn __Cr_new_less_ref_82a73(p1: less) -> Self { Self { _empty: 0 } }
-}
-
-impl __lazy_synth_three_way_comparator_less_const_i8_ptr_string {
-    #[inline]
-    pub unsafe fn new(p1: less) -> Self { Self { _empty: 0 } }
 }
 
 impl __lazy_synth_three_way_comparator_less_const_string_const_string {
@@ -3895,27 +3870,12 @@ impl __lazy_synth_three_way_comparator_less_ef18 {
     pub unsafe fn new(p1: less) -> Self { Self { _empty: 0 } }
 }
 
-impl __lazy_synth_three_way_comparator_less_40fe {
-    #[inline]
-    pub unsafe fn new(p1: less) -> Self { Self { _empty: 0 } }
-}
-
 impl __lazy_synth_three_way_comparator_less_string_view_const_string {
     #[inline]
     pub unsafe fn new(p1: less) -> Self { Self { _empty: 0 } }
 }
 
-impl __lazy_synth_three_way_comparator_less_string_view_string_view {
-    #[inline]
-    pub unsafe fn new(p1: less) -> Self { Self { _empty: 0 } }
-}
-
 impl __lazy_synth_three_way_comparator_less_7024 {
-    #[inline]
-    pub unsafe fn new(p1: less) -> Self { Self { _empty: 0 } }
-}
-
-impl __lazy_synth_three_way_comparator_less_f28c {
     #[inline]
     pub unsafe fn new(p1: less) -> Self { Self { _empty: 0 } }
 }

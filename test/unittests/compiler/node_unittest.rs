@@ -6994,7 +6994,7 @@ impl NodeTest_NullAllInputs_Test {
         for i in 0..2i32 {
             let n0 = TFGraph::NewNode(graph, kOp0.p());
             let n1 = TFGraph::NewNode_Node_ptr(graph, kOp1.p(), n0);
-            let mut n2 = std::ptr::null_mut::<Node>();
+            let n2: *mut Node;
             if i == 0 {
                 n2 = TFGraph::NewNode_Node_ptr_Node_ptr(graph, kOp2.p(), n0, n1);
                 let mut array: [*mut Node; 2] = [n0, n1];

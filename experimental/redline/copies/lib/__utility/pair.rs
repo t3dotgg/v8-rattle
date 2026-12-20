@@ -2568,11 +2568,6 @@ pub unsafe fn make_pair_vector_usize_ptr_ref_bool_ref(
 
 impl __get_pair_0 {
     #[inline]
-    pub unsafe fn get_const_usize_vector_usize(__p: *mut pair_const_usize_vector_usize) -> *const usize {
-        &raw const (*__p).first
-    }
-
-    #[inline]
     pub unsafe fn get_Slot_Statement_ptr(__p: *mut pair_Slot_Statement_ptr) -> *mut Builder_Slot {
         &raw mut (*__p).first
     }
@@ -2608,11 +2603,6 @@ impl __get_pair_0 {
 
     #[inline]
     pub unsafe fn get_const_string_usize(__p: *const pair_const_string_usize) -> *const string {
-        &raw const (*__p).first
-    }
-
-    #[inline]
-    pub unsafe fn get_const_usize_SignatureInfo(__p: *const pair_const_usize_SignatureInfo) -> *const usize {
         &raw const (*__p).first
     }
 
@@ -2717,11 +2707,6 @@ impl __get_pair_1 {
 }
 
 #[inline]
-pub unsafe fn get_0_const_usize_vector_usize(__p: *mut pair_const_usize_vector_usize) -> *const usize {
-    __get_pair_0::get_const_usize_vector_usize(__p)
-}
-
-#[inline]
 pub unsafe fn get_0_Slot_Statement_ptr(__p: *mut pair_Slot_Statement_ptr) -> *mut Builder_Slot {
     __get_pair_0::get_Slot_Statement_ptr(__p)
 }
@@ -2768,11 +2753,6 @@ pub unsafe fn get_0_const_string_map_string_usize(__p: *const pair_const_string_
 #[inline]
 pub unsafe fn get_0_const_string_usize(__p: *const pair_const_string_usize) -> *const string {
     __get_pair_0::get_const_string_usize(__p)
-}
-
-#[inline]
-pub unsafe fn get_0_const_usize_SignatureInfo(__p: *const pair_const_usize_SignatureInfo) -> *const usize {
-    __get_pair_0::get_const_usize_SignatureInfo(__p)
 }
 
 #[inline]

@@ -101,8 +101,8 @@ pub unsafe fn ProcessOne(
         {
             rt::temp!(t_1, string);
             ParseError::ToString(t_1.p(), error);
-            string::__Cr_op_assign_string_ref_7549b(&raw mut (*ret).message, t_1.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(&raw mut (*ret).message, t_1.live());
+        }
         _outcome.forget();
         return;
     }
@@ -183,8 +183,8 @@ pub unsafe fn ProcessOne(
                     ParseError::ToString(t_3.p(), reparse_error);
                     t_3.live()
                 });
-                string::__Cr_op_assign_string_ref_7549b(&raw mut (*ret).message, t_2.live())
-            };
+                string::__Cr_op_assign_string_ref_7549b(&raw mut (*ret).message, t_2.live());
+            }
             _outcome.forget();
             return;
         }
@@ -227,8 +227,8 @@ pub unsafe fn ProcessOne(
                         })
                     ),
                 );
-                string::__Cr_op_assign_string_ref_7549b(&raw mut (*ret).message, t_4.live())
-            };
+                string::__Cr_op_assign_string_ref_7549b(&raw mut (*ret).message, t_4.live());
+            }
         }
         if CountNodes(Tree::root(second.op_arrow()) as *const Node) != (*ret).nodes && (*ret).fixpoint {
             Log(

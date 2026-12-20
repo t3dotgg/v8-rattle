@@ -558,9 +558,9 @@ pub unsafe fn Compare(mut A: Digits, mut B: Digits) -> i32 {
 #[inline(always)]
 pub unsafe fn Add_Digits(Z: RWDigits, X: Digits, Y: Digits) -> usize {
     let (X, Y) = if X.len_ < Y.len_ { (Y, X) } else { (X, Y) };
-    let (z, x) = (Z.base.digits_, X.digits_);
+    let (z, x) = (at(Z.base.digits_), at(X.digits_));
     let (xn, yn, zn) = (X.len_ as usize, Y.len_ as usize, Z.base.len_ as usize);
-    let (mut carry, mut top) = add_digits(z, x, Y.digits_, yn);
+    let (mut carry, mut top) = add_digits(z, x, at(Y.digits_), yn);
     let mut i = yn;
     while i < xn {
         (top, carry) = get(x, i).overflowing_add(carry as usize);
@@ -578,9 +578,9 @@ pub unsafe fn Add_Digits(Z: RWDigits, X: Digits, Y: Digits) -> usize {
 // Z := X - Y, where X is not less. Returns Z's top digit.
 #[inline(always)]
 pub unsafe fn Subtract_Digits(Z: RWDigits, X: Digits, Y: Digits) -> usize {
-    let (z, x) = (Z.base.digits_, X.digits_);
+    let (z, x) = (at(Z.base.digits_), at(X.digits_));
     let (xn, yn) = (X.len_ as usize, Y.len_ as usize);
-    let (mut borrow, mut top) = subtract_digits(z, x, Y.digits_, yn);
+    let (mut borrow, mut top) = subtract_digits(z, x, at(Y.digits_), yn);
     let mut i = yn;
     while i < xn {
         (top, borrow) = get(x, i).overflowing_sub(borrow as usize);
@@ -718,39 +718,39 @@ pub unsafe fn Subtract(mut X: RWDigits, y: usize) {
 // Z += X. Returns the "carry" (0 or 1) after adding all of X's digits.
 #[inline]
 pub unsafe fn InplaceAddAndReturnCarry(Z: RWDigits, X: Digits) -> usize {
-    add_digits(Z.base.digits_, Z.base.digits_, X.digits_, X.len_ as usize).0 as usize
+    add_digits(at(Z.base.digits_), at(Z.base.digits_), at(X.digits_), X.len_ as usize).0 as usize
 }
 
 // Z -= X. Returns the "borrow" (0 or 1) after subtracting all of X's digits.
 #[inline]
 pub unsafe fn InplaceSubAndReturnBorrow(Z: RWDigits, X: Digits) -> usize {
-    subtract_digits(Z.base.digits_, Z.base.digits_, X.digits_, X.len_ as usize).0 as usize
+    subtract_digits(at(Z.base.digits_), at(Z.base.digits_), at(X.digits_), X.len_ as usize).0 as usize
 }
 
 // These add exactly Y's digits to the matching digits in X, storing the
 // result in (part of) Z, and return the carry/borrow.
 #[inline]
 pub unsafe fn AddAndReturnCarry(Z: RWDigits, X: Digits, Y: Digits) -> usize {
-    add_digits(Z.base.digits_, X.digits_, Y.digits_, Y.len_ as usize).0 as usize
+    add_digits(at(Z.base.digits_), at(X.digits_), at(Y.digits_), Y.len_ as usize).0 as usize
 }
 
 #[inline]
 pub unsafe fn SubtractAndReturnBorrow(Z: RWDigits, X: Digits, Y: Digits) -> usize {
-    subtract_digits(Z.base.digits_, X.digits_, Y.digits_, Y.len_ as usize).0 as usize
+    subtract_digits(at(Z.base.digits_), at(X.digits_), at(Y.digits_), Y.len_ as usize).0 as usize
 }
 
 // Z := X * y, where y is a single digit. Returns Z's top digit.
 #[inline]
 pub unsafe fn MultiplySingle(Z: RWDigits, X: Digits, y: usize) -> usize {
-    let (z, n) = (Z.base.digits_, X.len_ as usize);
-    let top = multiply_by_1::<false>(z, X.digits_, n, y);
+    let (z, n) = (at(Z.base.digits_), X.len_ as usize);
+    let top = multiply_by_1::<false>(z, at(X.digits_), n, y);
     clear_rest(z, n.wrapping_add(1), Z.base.len_ as usize, top)
 }
 
 // Z := X * Y. Returns Z's top digit. Takes the digits of Y in blocks of four: what is left over of the sum are four digits then, which stay in registers.
 #[inline]
 pub unsafe fn MultiplySchoolbook(Z: RWDigits, X: Digits, Y: Digits) -> usize {
-    let (z, x, y) = (Z.base.digits_, X.digits_, Y.digits_);
+    let (z, x, y) = (at(Z.base.digits_), at(X.digits_), at(Y.digits_));
     let (xn, yn) = (X.len_ as usize, Y.len_ as usize);
     let top = if xn == 4 && yn == 4 {
         multiply_4_by_4(z, x, y)
@@ -771,16 +771,24 @@ pub unsafe fn MultiplySchoolbook(Z: RWDigits, X: Digits, Y: Digits) -> usize {
 // accumulated error is bounded by 2 * B^(start_position + 1).
 #[inline(always)]
 pub unsafe fn MultiplySpecialHigh(Z: RWDigits, X: Digits, Y: Digits, start_position: u32) {
-    let (z, xn, yn) = (Z.base.digits_, X.len_ as usize, Y.len_ as usize);
+    let (z, xn, yn) = (at(Z.base.digits_), X.len_ as usize, Y.len_ as usize);
     let end = xn.wrapping_add(yn).wrapping_sub(1);
-    let top = multiply_columns(z, X.digits_, xn, Y.digits_, yn, start_position as usize, end);
+    let top = multiply_columns(z, at(X.digits_), xn, at(Y.digits_), yn, start_position as usize, end);
     set(z, end, top);
 }
 
 // For the needs of {CachedMod}, computes only the low Z.len() digits of X*Y.
 #[inline(always)]
 pub unsafe fn MultiplySpecialLow(Z: RWDigits, X: Digits, Y: Digits) {
-    multiply_columns(Z.base.digits_, X.digits_, X.len_ as usize, Y.digits_, Y.len_ as usize, 0, Z.base.len_ as usize);
+    multiply_columns(
+        at(Z.base.digits_),
+        at(X.digits_),
+        X.len_ as usize,
+        at(Y.digits_),
+        Y.len_ as usize,
+        0,
+        Z.base.len_ as usize,
+    );
 }
 
 #[inline]
@@ -810,8 +818,8 @@ pub unsafe fn MultiplySmall(Z: *mut RWDigits, X: *mut Digits, Y: *mut Digits) ->
 #[inline]
 pub unsafe fn DivideSingle(mut Q: RWDigits, remainder: *mut usize, mut A: Digits, b: usize) -> usize {
     let mut rem: usize = 0;
-    let mut top: usize = 0;
     let length = Digits::len(&raw mut A);
+    let mut top: usize;
     if Digits::op_index(&raw mut A, length.wrapping_sub(1)) >= b {
         let mut i: u32 = length.wrapping_sub(1);
         top = digit_div(rem, Digits::op_index(&raw mut A, i), b, &raw mut rem);
@@ -962,7 +970,7 @@ impl Processor {
     #[inline(always)]
     pub unsafe fn CachedModFold(this: *mut Self, R: *mut RWDigits, A: *mut Digits, c: usize) -> usize {
         let B = *Self::GetCachedDivisor(this);
-        let (r, a, b) = ((*R).base.digits_, (*A).digits_, B.digits_);
+        let (r, a, b) = (at((*R).base.digits_), at((*A).digits_), at(B.digits_));
         // A is always at least n digits: the only caller is {BigIntModulusImpl},
         // which returns early when |x| < |y|.
         let (n, a_len) = (B.len_ as usize, (*A).len_ as usize);
@@ -1565,6 +1573,10 @@ pub unsafe fn AsUintN_Pos(Z: RWDigits, X: Digits, n: u32) { TruncateToNBits(Z, X
 
 #[inline]
 pub unsafe fn AsUintN_Neg(Z: RWDigits, X: Digits, n: u32) { TruncateAndSubFromPowerOfTwo(Z, X, n); }
+
+/// The address in a pointer of the translated code, which is a `*mut T` or an `rt::Ptr<T>`.
+#[inline(always)]
+fn at(digits: impl rt::Pointer<Of = usize>) -> *mut usize { rt::Pointer::address(digits) }
 
 // Digits are only aligned as the object is that they are in, to 4 bytes.
 #[inline(always)]

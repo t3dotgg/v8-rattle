@@ -1126,8 +1126,8 @@ impl absl_log_uniform_int_distribution_i8_b9bb7 {
             return 0;
         }
         let d: i32 = e.wrapping_sub(1);
-        let mut base_e: u8 = 0;
-        let mut top_e: u8 = 0;
+        let base_e: u8;
+        let top_e: u8;
         if (*p).base() == 2 {
             base_e = 1i32.wrapping_shl(d as u32) as u8;
             top_e = if e >= 8 { u8::MAX as i32 } else { 1i32.wrapping_shl(e as u32).wrapping_sub(1) } as u8;
@@ -1166,8 +1166,8 @@ impl log_uniform_int_distribution {
             return 0;
         }
         let d: i32 = e.wrapping_sub(1);
-        let mut base_e: u32 = 0;
-        let mut top_e: u32 = 0;
+        let base_e: u32;
+        let top_e: u32;
         if log_uniform_int_distribution_param_type::base(p) == 2 {
             base_e = 1u32.wrapping_shl(d as u32);
             top_e = if e >= 32 { u32::MAX } else { 1u32.wrapping_shl(e as u32).wrapping_sub(1) };
@@ -1212,8 +1212,8 @@ impl log_uniform_int_distribution_i64 {
             return 0;
         }
         let d: i32 = e.wrapping_sub(1);
-        let mut base_e: usize = 0;
-        let mut top_e: usize = 0;
+        let base_e: usize;
+        let top_e: usize;
         if log_uniform_int_distribution_i64_param_type::base(p) == 2 {
             base_e = 1usize.wrapping_shl(d as u32);
             top_e = if e >= 64 { usize::MAX } else { 1usize.wrapping_shl(e as u32).wrapping_sub(1) };
@@ -1260,8 +1260,8 @@ impl log_uniform_int_distribution_isize {
             return 0;
         }
         let d: i32 = e.wrapping_sub(1);
-        let mut base_e: usize = 0;
-        let mut top_e: usize = 0;
+        let base_e: usize;
+        let top_e: usize;
         if log_uniform_int_distribution_isize_param_type::base(p) == 2 {
             base_e = 1usize.wrapping_shl(d as u32);
             top_e = if e >= 64 { usize::MAX } else { 1usize.wrapping_shl(e as u32).wrapping_sub(1) };
@@ -1308,8 +1308,8 @@ impl log_uniform_int_distribution_i16 {
             return 0;
         }
         let d: i32 = e.wrapping_sub(1);
-        let mut base_e: u16 = 0;
-        let mut top_e: u16 = 0;
+        let base_e: u16;
+        let top_e: u16;
         if (*p).base() == 2 {
             base_e = 1i32.wrapping_shl(d as u32) as u16;
             top_e = if e >= 16 { u16::MAX as i32 } else { 1i32.wrapping_shl(e as u32).wrapping_sub(1) } as u16;
@@ -1348,8 +1348,8 @@ impl absl_log_uniform_int_distribution_i8_58397 {
             return 0;
         }
         let d: i32 = e.wrapping_sub(1);
-        let mut base_e: u8 = 0;
-        let mut top_e: u8 = 0;
+        let base_e: u8;
+        let top_e: u8;
         if (*p).base() == 2 {
             base_e = 1i32.wrapping_shl(d as u32) as u8;
             top_e = if e >= 8 { u8::MAX as i32 } else { 1i32.wrapping_shl(e as u32).wrapping_sub(1) } as u8;
@@ -1388,8 +1388,8 @@ impl log_uniform_int_distribution_u8 {
             return 0;
         }
         let d: i32 = e.wrapping_sub(1);
-        let mut base_e: u8 = 0;
-        let mut top_e: u8 = 0;
+        let base_e: u8;
+        let top_e: u8;
         if (*p).base() == 2 {
             base_e = 1i32.wrapping_shl(d as u32) as u8;
             top_e = if e >= 8 { u8::MAX as i32 } else { 1i32.wrapping_shl(e as u32).wrapping_sub(1) } as u8;
@@ -1425,8 +1425,8 @@ impl log_uniform_int_distribution_u32 {
             return 0;
         }
         let d: i32 = e.wrapping_sub(1);
-        let mut base_e: u32 = 0;
-        let mut top_e: u32 = 0;
+        let base_e: u32;
+        let top_e: u32;
         if log_uniform_int_distribution_u32_param_type::base(p) == 2 {
             base_e = 1u32.wrapping_shl(d as u32);
             top_e = if e >= 32 { u32::MAX } else { 1u32.wrapping_shl(e as u32).wrapping_sub(1) };
@@ -1470,8 +1470,8 @@ impl log_uniform_int_distribution_u64 {
             return 0;
         }
         let d: i32 = e.wrapping_sub(1);
-        let mut base_e: usize = 0;
-        let mut top_e: usize = 0;
+        let base_e: usize;
+        let top_e: usize;
         if log_uniform_int_distribution_u64_param_type::base(p) == 2 {
             base_e = 1usize.wrapping_shl(d as u32);
             top_e = if e >= 64 { usize::MAX } else { 1usize.wrapping_shl(e as u32).wrapping_sub(1) };
@@ -1518,8 +1518,8 @@ impl log_uniform_int_distribution_usize {
             return 0;
         }
         let d: i32 = e.wrapping_sub(1);
-        let mut base_e: usize = 0;
-        let mut top_e: usize = 0;
+        let base_e: usize;
+        let top_e: usize;
         if log_uniform_int_distribution_usize_param_type::base(p) == 2 {
             base_e = 1usize.wrapping_shl(d as u32);
             top_e = if e >= 64 { usize::MAX } else { 1usize.wrapping_shl(e as u32).wrapping_sub(1) };
@@ -1563,8 +1563,8 @@ impl log_uniform_int_distribution_u16 {
             return 0;
         }
         let d: i32 = e.wrapping_sub(1);
-        let mut base_e: u16 = 0;
-        let mut top_e: u16 = 0;
+        let base_e: u16;
+        let top_e: u16;
         if (*p).base() == 2 {
             base_e = 1i32.wrapping_shl(d as u32) as u16;
             top_e = if e >= 16 { u16::MAX as i32 } else { 1i32.wrapping_shl(e as u32).wrapping_sub(1) } as u16;

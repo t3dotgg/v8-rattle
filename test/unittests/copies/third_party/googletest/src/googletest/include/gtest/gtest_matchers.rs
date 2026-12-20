@@ -6208,8 +6208,8 @@ impl MatcherBase_i8_ptr_ref {
                 op_shl_char_traits_i8_i8_ptr(
                     GTestLog::GetStream(t_1.live()),
                     c"Condition vtable_ != nullptr failed. ".as_ptr(),
-                )
-            };
+                );
+            }
         }
         rt::known((*(*this).vtable_).match_and_explain)(this, x, listener)
     }
@@ -6234,8 +6234,8 @@ impl MatcherBase_EmbedderStackState_ref {
                 op_shl_char_traits_i8_i8_ptr(
                     GTestLog::GetStream(t_1.live()),
                     c"Condition vtable_ != nullptr failed. ".as_ptr(),
-                )
-            };
+                );
+            }
         }
         rt::known((*(*this).vtable_).match_and_explain)(this, x, listener)
     }
@@ -6256,8 +6256,8 @@ impl MatcherBase_f64_ref {
                 op_shl_char_traits_i8_i8_ptr(
                     GTestLog::GetStream(t_1.live()),
                     c"Condition vtable_ != nullptr failed. ".as_ptr(),
-                )
-            };
+                );
+            }
         }
         rt::known((*(*this).vtable_).match_and_explain)(this, x, listener)
     }
@@ -6278,8 +6278,8 @@ impl MatcherBase_i32_ref {
                 op_shl_char_traits_i8_i8_ptr(
                     GTestLog::GetStream(t_1.live()),
                     c"Condition vtable_ != nullptr failed. ".as_ptr(),
-                )
-            };
+                );
+            }
         }
         rt::known((*(*this).vtable_).match_and_explain)(this, x, listener)
     }
@@ -6304,8 +6304,8 @@ impl MatcherBase_map_UseCounterFeature_i32_ref {
                 op_shl_char_traits_i8_i8_ptr(
                     GTestLog::GetStream(t_1.live()),
                     c"Condition vtable_ != nullptr failed. ".as_ptr(),
-                )
-            };
+                );
+            }
         }
         rt::known((*(*this).vtable_).match_and_explain)(this, x, listener)
     }
@@ -6330,8 +6330,8 @@ impl MatcherBase_dd2b {
                 op_shl_char_traits_i8_i8_ptr(
                     GTestLog::GetStream(t_1.live()),
                     c"Condition vtable_ != nullptr failed. ".as_ptr(),
-                )
-            };
+                );
+            }
         }
         rt::known((*(*this).vtable_).match_and_explain)(this, x, listener)
     }
@@ -6356,8 +6356,8 @@ impl MatcherBase_span_const_i32_ref {
                 op_shl_char_traits_i8_i8_ptr(
                     GTestLog::GetStream(t_1.live()),
                     c"Condition vtable_ != nullptr failed. ".as_ptr(),
-                )
-            };
+                );
+            }
         }
         rt::known((*(*this).vtable_).match_and_explain)(this, x, listener)
     }
@@ -6378,8 +6378,8 @@ impl MatcherBase_span_i32_ref {
                 op_shl_char_traits_i8_i8_ptr(
                     GTestLog::GetStream(t_1.live()),
                     c"Condition vtable_ != nullptr failed. ".as_ptr(),
-                )
-            };
+                );
+            }
         }
         rt::known((*(*this).vtable_).match_and_explain)(this, x, listener)
     }
@@ -6400,8 +6400,8 @@ impl MatcherBase_tuple_ref {
                 op_shl_char_traits_i8_i8_ptr(
                     GTestLog::GetStream(t_1.live()),
                     c"Condition vtable_ != nullptr failed. ".as_ptr(),
-                )
-            };
+                );
+            }
         }
         rt::known((*(*this).vtable_).match_and_explain)(this, x, listener)
     }
@@ -6426,8 +6426,8 @@ impl MatcherBase_tuple_EmbedderStackState_ref {
                 op_shl_char_traits_i8_i8_ptr(
                     GTestLog::GetStream(t_1.live()),
                     c"Condition vtable_ != nullptr failed. ".as_ptr(),
-                )
-            };
+                );
+            }
         }
         rt::known((*(*this).vtable_).match_and_explain)(this, x, listener)
     }
@@ -6452,8 +6452,8 @@ impl MatcherBase_tuple_GCConfig_ref {
                 op_shl_char_traits_i8_i8_ptr(
                     GTestLog::GetStream(t_1.live()),
                     c"Condition vtable_ != nullptr failed. ".as_ptr(),
-                )
-            };
+                );
+            }
         }
         rt::known((*(*this).vtable_).match_and_explain)(this, x, listener)
     }
@@ -6474,8 +6474,8 @@ impl MatcherBase_tuple_f64_ref {
                 op_shl_char_traits_i8_i8_ptr(
                     GTestLog::GetStream(t_1.live()),
                     c"Condition vtable_ != nullptr failed. ".as_ptr(),
-                )
-            };
+                );
+            }
         }
         rt::known((*(*this).vtable_).match_and_explain)(this, x, listener)
     }
@@ -6496,8 +6496,8 @@ impl MatcherBase_eea0 {
                 op_shl_char_traits_i8_i8_ptr(
                     GTestLog::GetStream(t_1.live()),
                     c"Condition vtable_ != nullptr failed. ".as_ptr(),
-                )
-            };
+                );
+            }
         }
         rt::known((*(*this).vtable_).match_and_explain)(this, x, listener)
     }
@@ -6522,8 +6522,8 @@ impl MatcherBase_81dc {
                 op_shl_char_traits_i8_i8_ptr(
                     GTestLog::GetStream(t_1.live()),
                     c"Condition vtable_ != nullptr failed. ".as_ptr(),
-                )
-            };
+                );
+            }
         }
         rt::known((*(*this).vtable_).match_and_explain)(this, x, listener)
     }
@@ -6548,8 +6548,8 @@ impl MatcherBase_7554 {
                 op_shl_char_traits_i8_i8_ptr(
                     GTestLog::GetStream(t_1.live()),
                     c"Condition vtable_ != nullptr failed. ".as_ptr(),
-                )
-            };
+                );
+            }
         }
         rt::known((*(*this).vtable_).match_and_explain)(this, x, listener)
     }
@@ -6574,8 +6574,8 @@ impl MatcherBase_tuple_usize_ref {
                 op_shl_char_traits_i8_i8_ptr(
                     GTestLog::GetStream(t_1.live()),
                     c"Condition vtable_ != nullptr failed. ".as_ptr(),
-                )
-            };
+                );
+            }
         }
         rt::known((*(*this).vtable_).match_and_explain)(this, x, listener)
     }
@@ -6600,8 +6600,8 @@ impl MatcherBase_tuple_Isolate_ptr_u32_ref {
                 op_shl_char_traits_i8_i8_ptr(
                     GTestLog::GetStream(t_1.live()),
                     c"Condition vtable_ != nullptr failed. ".as_ptr(),
-                )
-            };
+                );
+            }
         }
         rt::known((*(*this).vtable_).match_and_explain)(this, x, listener)
     }
@@ -6626,8 +6626,8 @@ impl MatcherBase_d8e1 {
                 op_shl_char_traits_i8_i8_ptr(
                     GTestLog::GetStream(t_1.live()),
                     c"Condition vtable_ != nullptr failed. ".as_ptr(),
-                )
-            };
+                );
+            }
         }
         rt::known((*(*this).vtable_).match_and_explain)(this, x, listener)
     }
@@ -6652,8 +6652,8 @@ impl MatcherBase_c2c4 {
                 op_shl_char_traits_i8_i8_ptr(
                     GTestLog::GetStream(t_1.live()),
                     c"Condition vtable_ != nullptr failed. ".as_ptr(),
-                )
-            };
+                );
+            }
         }
         rt::known((*(*this).vtable_).match_and_explain)(this, x, listener)
     }
@@ -6678,8 +6678,8 @@ impl MatcherBase_tuple_Isolate_ptr_ref {
                 op_shl_char_traits_i8_i8_ptr(
                     GTestLog::GetStream(t_1.live()),
                     c"Condition vtable_ != nullptr failed. ".as_ptr(),
-                )
-            };
+                );
+            }
         }
         rt::known((*(*this).vtable_).match_and_explain)(this, x, listener)
     }
@@ -6704,8 +6704,8 @@ impl MatcherBase_tuple_FunctionRef_fn_ref {
                 op_shl_char_traits_i8_i8_ptr(
                     GTestLog::GetStream(t_1.live()),
                     c"Condition vtable_ != nullptr failed. ".as_ptr(),
-                )
-            };
+                );
+            }
         }
         rt::known((*(*this).vtable_).match_and_explain)(this, x, listener)
     }
@@ -6730,8 +6730,8 @@ impl MatcherBase_tuple_Node_ptr_Node_ptr_u32_ref {
                 op_shl_char_traits_i8_i8_ptr(
                     GTestLog::GetStream(t_1.live()),
                     c"Condition vtable_ != nullptr failed. ".as_ptr(),
-                )
-            };
+                );
+            }
         }
         rt::known((*(*this).vtable_).match_and_explain)(this, x, listener)
     }
@@ -6756,8 +6756,8 @@ impl MatcherBase_cd6b {
                 op_shl_char_traits_i8_i8_ptr(
                     GTestLog::GetStream(t_1.live()),
                     c"Condition vtable_ != nullptr failed. ".as_ptr(),
-                )
-            };
+                );
+            }
         }
         rt::known((*(*this).vtable_).match_and_explain)(this, x, listener)
     }
@@ -6782,8 +6782,8 @@ impl MatcherBase_tuple_Node_ptr_Node_ptr_ref {
                 op_shl_char_traits_i8_i8_ptr(
                     GTestLog::GetStream(t_1.live()),
                     c"Condition vtable_ != nullptr failed. ".as_ptr(),
-                )
-            };
+                );
+            }
         }
         rt::known((*(*this).vtable_).match_and_explain)(this, x, listener)
     }
@@ -6808,8 +6808,8 @@ impl MatcherBase_tuple_Node_ptr_ref {
                 op_shl_char_traits_i8_i8_ptr(
                     GTestLog::GetStream(t_1.live()),
                     c"Condition vtable_ != nullptr failed. ".as_ptr(),
-                )
-            };
+                );
+            }
         }
         rt::known((*(*this).vtable_).match_and_explain)(this, x, listener)
     }
@@ -6834,8 +6834,8 @@ impl MatcherBase_unique_ptr_Task_ref {
                 op_shl_char_traits_i8_i8_ptr(
                     GTestLog::GetStream(t_1.live()),
                     c"Condition vtable_ != nullptr failed. ".as_ptr(),
-                )
-            };
+                );
+            }
         }
         rt::known((*(*this).vtable_).match_and_explain)(this, x, listener)
     }
@@ -6860,8 +6860,8 @@ impl MatcherBase_unordered_set_string_ref {
                 op_shl_char_traits_i8_i8_ptr(
                     GTestLog::GetStream(t_1.live()),
                     c"Condition vtable_ != nullptr failed. ".as_ptr(),
-                )
-            };
+                );
+            }
         }
         rt::known((*(*this).vtable_).match_and_explain)(this, x, listener)
     }
@@ -6882,8 +6882,8 @@ impl MatcherBase_vector_i32_ref {
                 op_shl_char_traits_i8_i8_ptr(
                     GTestLog::GetStream(t_1.live()),
                     c"Condition vtable_ != nullptr failed. ".as_ptr(),
-                )
-            };
+                );
+            }
         }
         rt::known((*(*this).vtable_).match_and_explain)(this, x, listener)
     }
@@ -6908,8 +6908,8 @@ impl MatcherBase_vector_string_ref {
                 op_shl_char_traits_i8_i8_ptr(
                     GTestLog::GetStream(t_1.live()),
                     c"Condition vtable_ != nullptr failed. ".as_ptr(),
-                )
-            };
+                );
+            }
         }
         rt::known((*(*this).vtable_).match_and_explain)(this, x, listener)
     }
@@ -6930,8 +6930,8 @@ impl MatcherBase_vector_u8_ref {
                 op_shl_char_traits_i8_i8_ptr(
                     GTestLog::GetStream(t_1.live()),
                     c"Condition vtable_ != nullptr failed. ".as_ptr(),
-                )
-            };
+                );
+            }
         }
         rt::known((*(*this).vtable_).match_and_explain)(this, x, listener)
     }
@@ -6956,8 +6956,8 @@ impl MatcherBase_vector_u16_ref {
                 op_shl_char_traits_i8_i8_ptr(
                     GTestLog::GetStream(t_1.live()),
                     c"Condition vtable_ != nullptr failed. ".as_ptr(),
-                )
-            };
+                );
+            }
         }
         rt::known((*(*this).vtable_).match_and_explain)(this, x, listener)
     }
@@ -6978,8 +6978,8 @@ impl MatcherBase_u8_ref {
                 op_shl_char_traits_i8_i8_ptr(
                     GTestLog::GetStream(t_1.live()),
                     c"Condition vtable_ != nullptr failed. ".as_ptr(),
-                )
-            };
+                );
+            }
         }
         rt::known((*(*this).vtable_).match_and_explain)(this, x, listener)
     }
@@ -7000,8 +7000,8 @@ impl MatcherBase_u32_ref {
                 op_shl_char_traits_i8_i8_ptr(
                     GTestLog::GetStream(t_1.live()),
                     c"Condition vtable_ != nullptr failed. ".as_ptr(),
-                )
-            };
+                );
+            }
         }
         rt::known((*(*this).vtable_).match_and_explain)(this, x, listener)
     }
@@ -7022,8 +7022,8 @@ impl MatcherBase_u32_array_ref {
                 op_shl_char_traits_i8_i8_ptr(
                     GTestLog::GetStream(t_1.live()),
                     c"Condition vtable_ != nullptr failed. ".as_ptr(),
-                )
-            };
+                );
+            }
         }
         rt::known((*(*this).vtable_).match_and_explain)(this, x, listener)
     }
@@ -7044,8 +7044,8 @@ impl MatcherBase_usize_ref {
                 op_shl_char_traits_i8_i8_ptr(
                     GTestLog::GetStream(t_1.live()),
                     c"Condition vtable_ != nullptr failed. ".as_ptr(),
-                )
-            };
+                );
+            }
         }
         rt::known((*(*this).vtable_).match_and_explain)(this, x, listener)
     }
@@ -7066,8 +7066,8 @@ impl MatcherBase_u16_ref {
                 op_shl_char_traits_i8_i8_ptr(
                     GTestLog::GetStream(t_1.live()),
                     c"Condition vtable_ != nullptr failed. ".as_ptr(),
-                )
-            };
+                );
+            }
         }
         rt::known((*(*this).vtable_).match_and_explain)(this, x, listener)
     }
@@ -7092,8 +7092,8 @@ impl MatcherBase_Local_Value_ref {
                 op_shl_char_traits_i8_i8_ptr(
                     GTestLog::GetStream(t_1.live()),
                     c"Condition vtable_ != nullptr failed. ".as_ptr(),
-                )
-            };
+                );
+            }
         }
         rt::known((*(*this).vtable_).match_and_explain)(this, x, listener)
     }
@@ -7118,8 +7118,8 @@ impl MatcherBase_SourceLocation_ref {
                 op_shl_char_traits_i8_i8_ptr(
                     GTestLog::GetStream(t_1.live()),
                     c"Condition vtable_ != nullptr failed. ".as_ptr(),
-                )
-            };
+                );
+            }
         }
         rt::known((*(*this).vtable_).match_and_explain)(this, x, listener)
     }
@@ -7144,8 +7144,8 @@ impl MatcherBase_Vector_const_i32_ref {
                 op_shl_char_traits_i8_i8_ptr(
                     GTestLog::GetStream(t_1.live()),
                     c"Condition vtable_ != nullptr failed. ".as_ptr(),
-                )
-            };
+                );
+            }
         }
         rt::known((*(*this).vtable_).match_and_explain)(this, x, listener)
     }
@@ -7166,8 +7166,8 @@ impl MatcherBase_Vector_i32_ref {
                 op_shl_char_traits_i8_i8_ptr(
                     GTestLog::GetStream(t_1.live()),
                     c"Condition vtable_ != nullptr failed. ".as_ptr(),
-                )
-            };
+                );
+            }
         }
         rt::known((*(*this).vtable_).match_and_explain)(this, x, listener)
     }
@@ -7192,8 +7192,8 @@ impl MatcherBase_TNode_Context_ref {
                 op_shl_char_traits_i8_i8_ptr(
                     GTestLog::GetStream(t_1.live()),
                     c"Condition vtable_ != nullptr failed. ".as_ptr(),
-                )
-            };
+                );
+            }
         }
         rt::known((*(*this).vtable_).match_and_explain)(this, x, listener)
     }
@@ -7218,8 +7218,8 @@ impl MatcherBase_TNode_Int32T_ref {
                 op_shl_char_traits_i8_i8_ptr(
                     GTestLog::GetStream(t_1.live()),
                     c"Condition vtable_ != nullptr failed. ".as_ptr(),
-                )
-            };
+                );
+            }
         }
         rt::known((*(*this).vtable_).match_and_explain)(this, x, listener)
     }
@@ -7244,8 +7244,8 @@ impl MatcherBase_TNode_IntPtrT_ref {
                 op_shl_char_traits_i8_i8_ptr(
                     GTestLog::GetStream(t_1.live()),
                     c"Condition vtable_ != nullptr failed. ".as_ptr(),
-                )
-            };
+                );
+            }
         }
         rt::known((*(*this).vtable_).match_and_explain)(this, x, listener)
     }
@@ -7270,8 +7270,8 @@ impl MatcherBase_TNode_Object_ref {
                 op_shl_char_traits_i8_i8_ptr(
                     GTestLog::GetStream(t_1.live()),
                     c"Condition vtable_ != nullptr failed. ".as_ptr(),
-                )
-            };
+                );
+            }
         }
         rt::known((*(*this).vtable_).match_and_explain)(this, x, listener)
     }
@@ -7292,8 +7292,8 @@ impl MatcherBase_TNode_Smi_ref {
                 op_shl_char_traits_i8_i8_ptr(
                     GTestLog::GetStream(t_1.live()),
                     c"Condition vtable_ != nullptr failed. ".as_ptr(),
-                )
-            };
+                );
+            }
         }
         rt::known((*(*this).vtable_).match_and_explain)(this, x, listener)
     }
@@ -7318,8 +7318,8 @@ impl MatcherBase_TNode_Uint32T_ref {
                 op_shl_char_traits_i8_i8_ptr(
                     GTestLog::GetStream(t_1.live()),
                     c"Condition vtable_ != nullptr failed. ".as_ptr(),
-                )
-            };
+                );
+            }
         }
         rt::known((*(*this).vtable_).match_and_explain)(this, x, listener)
     }
@@ -7344,8 +7344,8 @@ impl MatcherBase_TNode_UintPtrT_ref {
                 op_shl_char_traits_i8_i8_ptr(
                     GTestLog::GetStream(t_1.live()),
                     c"Condition vtable_ != nullptr failed. ".as_ptr(),
-                )
-            };
+                );
+            }
         }
         rt::known((*(*this).vtable_).match_and_explain)(this, x, listener)
     }
@@ -7370,8 +7370,8 @@ impl MatcherBase_TryAbortResult_ref {
                 op_shl_char_traits_i8_i8_ptr(
                     GTestLog::GetStream(t_1.live()),
                     c"Condition vtable_ != nullptr failed. ".as_ptr(),
-                )
-            };
+                );
+            }
         }
         rt::known((*(*this).vtable_).match_and_explain)(this, x, listener)
     }
@@ -7396,8 +7396,8 @@ impl MatcherBase_ZoneVector_BasicBlock_ptr_ref {
                 op_shl_char_traits_i8_i8_ptr(
                     GTestLog::GetStream(t_1.live()),
                     c"Condition vtable_ != nullptr failed. ".as_ptr(),
-                )
-            };
+                );
+            }
         }
         rt::known((*(*this).vtable_).match_and_explain)(this, x, listener)
     }
@@ -7422,8 +7422,8 @@ impl MatcherBase_ZoneVector_Node_ptr_ref {
                 op_shl_char_traits_i8_i8_ptr(
                     GTestLog::GetStream(t_1.live()),
                     c"Condition vtable_ != nullptr failed. ".as_ptr(),
-                )
-            };
+                );
+            }
         }
         rt::known((*(*this).vtable_).match_and_explain)(this, x, listener)
     }
@@ -7444,8 +7444,8 @@ impl MatcherBase_BasicBlock_ref {
                 op_shl_char_traits_i8_i8_ptr(
                     GTestLog::GetStream(t_1.live()),
                     c"Condition vtable_ != nullptr failed. ".as_ptr(),
-                )
-            };
+                );
+            }
         }
         rt::known((*(*this).vtable_).match_and_explain)(this, x, listener)
     }
@@ -7470,8 +7470,8 @@ impl MatcherBase_const_CallDescriptor_ptr {
                 op_shl_char_traits_i8_i8_ptr(
                     GTestLog::GetStream(t_1.live()),
                     c"Condition vtable_ != nullptr failed. ".as_ptr(),
-                )
-            };
+                );
+            }
         }
         rt::known((*(*this).vtable_).match_and_explain)(this, x, listener)
     }
@@ -7496,8 +7496,8 @@ impl MatcherBase_Inputs_ref {
                 op_shl_char_traits_i8_i8_ptr(
                     GTestLog::GetStream(t_1.live()),
                     c"Condition vtable_ != nullptr failed. ".as_ptr(),
-                )
-            };
+                );
+            }
         }
         rt::known((*(*this).vtable_).match_and_explain)(this, x, listener)
     }
@@ -7518,8 +7518,8 @@ impl MatcherBase_Uses_ref {
                 op_shl_char_traits_i8_i8_ptr(
                     GTestLog::GetStream(t_1.live()),
                     c"Condition vtable_ != nullptr failed. ".as_ptr(),
-                )
-            };
+                );
+            }
         }
         rt::known((*(*this).vtable_).match_and_explain)(this, x, listener)
     }
@@ -7544,8 +7544,8 @@ impl MatcherBase_BitMask_u32_16_ref {
                 op_shl_char_traits_i8_i8_ptr(
                     GTestLog::GetStream(t_1.live()),
                     c"Condition vtable_ != nullptr failed. ".as_ptr(),
-                )
-            };
+                );
+            }
         }
         rt::known((*(*this).vtable_).match_and_explain)(this, x, listener)
     }
@@ -7570,8 +7570,8 @@ impl MatcherBase_BitMask_usize_8_3_ref {
                 op_shl_char_traits_i8_i8_ptr(
                     GTestLog::GetStream(t_1.live()),
                     c"Condition vtable_ != nullptr failed. ".as_ptr(),
-                )
-            };
+                );
+            }
         }
         rt::known((*(*this).vtable_).match_and_explain)(this, x, listener)
     }
@@ -7592,8 +7592,8 @@ impl MatcherBase_Status_ref {
                 op_shl_char_traits_i8_i8_ptr(
                     GTestLog::GetStream(t_1.live()),
                     c"Condition vtable_ != nullptr failed. ".as_ptr(),
-                )
-            };
+                );
+            }
         }
         rt::known((*(*this).vtable_).match_and_explain)(this, x, listener)
     }
@@ -7618,8 +7618,8 @@ impl MatcherBase_EmbedderStackState {
                 op_shl_char_traits_i8_i8_ptr(
                     GTestLog::GetStream(t_1.live()),
                     c"Condition vtable_ != nullptr failed. ".as_ptr(),
-                )
-            };
+                );
+            }
         }
         rt::known((*(*this).vtable_).match_and_explain)(this, x, listener)
     }
@@ -7640,8 +7640,8 @@ impl MatcherBase_GCConfig {
                 op_shl_char_traits_i8_i8_ptr(
                     GTestLog::GetStream(t_1.live()),
                     c"Condition vtable_ != nullptr failed. ".as_ptr(),
-                )
-            };
+                );
+            }
         }
         rt::known((*(*this).vtable_).match_and_explain)(this, x, listener)
     }
@@ -7662,8 +7662,8 @@ impl MatcherBase_f64 {
                 op_shl_char_traits_i8_i8_ptr(
                     GTestLog::GetStream(t_1.live()),
                     c"Condition vtable_ != nullptr failed. ".as_ptr(),
-                )
-            };
+                );
+            }
         }
         rt::known((*(*this).vtable_).match_and_explain)(this, x, listener)
     }
@@ -7684,8 +7684,8 @@ impl MatcherBase_f32 {
                 op_shl_char_traits_i8_i8_ptr(
                     GTestLog::GetStream(t_1.live()),
                     c"Condition vtable_ != nullptr failed. ".as_ptr(),
-                )
-            };
+                );
+            }
         }
         rt::known((*(*this).vtable_).match_and_explain)(this, x, listener)
     }
@@ -7706,8 +7706,8 @@ impl MatcherBase_i32 {
                 op_shl_char_traits_i8_i8_ptr(
                     GTestLog::GetStream(t_1.live()),
                     c"Condition vtable_ != nullptr failed. ".as_ptr(),
-                )
-            };
+                );
+            }
         }
         rt::known((*(*this).vtable_).match_and_explain)(this, x, listener)
     }
@@ -7728,8 +7728,8 @@ impl MatcherBase_isize {
                 op_shl_char_traits_i8_i8_ptr(
                     GTestLog::GetStream(t_1.live()),
                     c"Condition vtable_ != nullptr failed. ".as_ptr(),
-                )
-            };
+                );
+            }
         }
         rt::known((*(*this).vtable_).match_and_explain)(this, x, listener)
     }
@@ -7754,8 +7754,8 @@ impl MatcherBase_unique_ptr_IdleTask {
                 op_shl_char_traits_i8_i8_ptr(
                     GTestLog::GetStream(t_1.live()),
                     c"Condition vtable_ != nullptr failed. ".as_ptr(),
-                )
-            };
+                );
+            }
         }
         rt::known((*(*this).vtable_).match_and_explain)(this, x, listener)
     }
@@ -7780,8 +7780,8 @@ impl MatcherBase_unique_ptr_Task {
                 op_shl_char_traits_i8_i8_ptr(
                     GTestLog::GetStream(t_1.live()),
                     c"Condition vtable_ != nullptr failed. ".as_ptr(),
-                )
-            };
+                );
+            }
         }
         rt::known((*(*this).vtable_).match_and_explain)(this, x, listener)
     }
@@ -7802,8 +7802,8 @@ impl MatcherBase_u32 {
                 op_shl_char_traits_i8_i8_ptr(
                     GTestLog::GetStream(t_1.live()),
                     c"Condition vtable_ != nullptr failed. ".as_ptr(),
-                )
-            };
+                );
+            }
         }
         rt::known((*(*this).vtable_).match_and_explain)(this, x, listener)
     }
@@ -7824,8 +7824,8 @@ impl MatcherBase_usize {
                 op_shl_char_traits_i8_i8_ptr(
                     GTestLog::GetStream(t_1.live()),
                     c"Condition vtable_ != nullptr failed. ".as_ptr(),
-                )
-            };
+                );
+            }
         }
         rt::known((*(*this).vtable_).match_and_explain)(this, x, listener)
     }
@@ -7850,8 +7850,8 @@ impl MatcherBase_Isolate_ptr {
                 op_shl_char_traits_i8_i8_ptr(
                     GTestLog::GetStream(t_1.live()),
                     c"Condition vtable_ != nullptr failed. ".as_ptr(),
-                )
-            };
+                );
+            }
         }
         rt::known((*(*this).vtable_).match_and_explain)(this, x, listener)
     }
@@ -7876,8 +7876,8 @@ impl MatcherBase_Local_Object {
                 op_shl_char_traits_i8_i8_ptr(
                     GTestLog::GetStream(t_1.live()),
                     c"Condition vtable_ != nullptr failed. ".as_ptr(),
-                )
-            };
+                );
+            }
         }
         rt::known((*(*this).vtable_).match_and_explain)(this, x, listener)
     }
@@ -7902,8 +7902,8 @@ impl MatcherBase_Local_SharedArrayBuffer {
                 op_shl_char_traits_i8_i8_ptr(
                     GTestLog::GetStream(t_1.live()),
                     c"Condition vtable_ != nullptr failed. ".as_ptr(),
-                )
-            };
+                );
+            }
         }
         rt::known((*(*this).vtable_).match_and_explain)(this, x, listener)
     }
@@ -7928,8 +7928,8 @@ impl MatcherBase_FunctionRef_fn {
                 op_shl_char_traits_i8_i8_ptr(
                     GTestLog::GetStream(t_1.live()),
                     c"Condition vtable_ != nullptr failed. ".as_ptr(),
-                )
-            };
+                );
+            }
         }
         rt::known((*(*this).vtable_).match_and_explain)(this, x, listener)
     }
@@ -7954,8 +7954,8 @@ impl MatcherBase_ExternalReference {
                 op_shl_char_traits_i8_i8_ptr(
                     GTestLog::GetStream(t_1.live()),
                     c"Condition vtable_ != nullptr failed. ".as_ptr(),
-                )
-            };
+                );
+            }
         }
         rt::known((*(*this).vtable_).match_and_explain)(this, x, listener)
     }
@@ -7980,8 +7980,8 @@ impl MatcherBase_Handle_HeapObject {
                 op_shl_char_traits_i8_i8_ptr(
                     GTestLog::GetStream(t_1.live()),
                     c"Condition vtable_ != nullptr failed. ".as_ptr(),
-                )
-            };
+                );
+            }
         }
         rt::known((*(*this).vtable_).match_and_explain)(this, x, listener)
     }
@@ -8006,8 +8006,8 @@ impl MatcherBase_MachineRepresentation {
                 op_shl_char_traits_i8_i8_ptr(
                     GTestLog::GetStream(t_1.live()),
                     c"Condition vtable_ != nullptr failed. ".as_ptr(),
-                )
-            };
+                );
+            }
         }
         rt::known((*(*this).vtable_).match_and_explain)(this, x, listener)
     }
@@ -8032,8 +8032,8 @@ impl MatcherBase_MachineType {
                 op_shl_char_traits_i8_i8_ptr(
                     GTestLog::GetStream(t_1.live()),
                     c"Condition vtable_ != nullptr failed. ".as_ptr(),
-                )
-            };
+                );
+            }
         }
         rt::known((*(*this).vtable_).match_and_explain)(this, x, listener)
     }
@@ -8058,8 +8058,8 @@ impl MatcherBase_BasicBlock_ptr_ref {
                 op_shl_char_traits_i8_i8_ptr(
                     GTestLog::GetStream(t_1.live()),
                     c"Condition vtable_ != nullptr failed. ".as_ptr(),
-                )
-            };
+                );
+            }
         }
         rt::known((*(*this).vtable_).match_and_explain)(this, x, listener)
     }
@@ -8084,8 +8084,8 @@ impl MatcherBase_ContextAccess {
                 op_shl_char_traits_i8_i8_ptr(
                     GTestLog::GetStream(t_1.live()),
                     c"Condition vtable_ != nullptr failed. ".as_ptr(),
-                )
-            };
+                );
+            }
         }
         rt::known((*(*this).vtable_).match_and_explain)(this, x, listener)
     }
@@ -8110,8 +8110,8 @@ impl MatcherBase_ElementAccess {
                 op_shl_char_traits_i8_i8_ptr(
                     GTestLog::GetStream(t_1.live()),
                     c"Condition vtable_ != nullptr failed. ".as_ptr(),
-                )
-            };
+                );
+            }
         }
         rt::known((*(*this).vtable_).match_and_explain)(this, x, listener)
     }
@@ -8136,8 +8136,8 @@ impl MatcherBase_FieldAccess {
                 op_shl_char_traits_i8_i8_ptr(
                     GTestLog::GetStream(t_1.live()),
                     c"Condition vtable_ != nullptr failed. ".as_ptr(),
-                )
-            };
+                );
+            }
         }
         rt::known((*(*this).vtable_).match_and_explain)(this, x, listener)
     }
@@ -8162,8 +8162,8 @@ impl MatcherBase_IfValueParameters {
                 op_shl_char_traits_i8_i8_ptr(
                     GTestLog::GetStream(t_1.live()),
                     c"Condition vtable_ != nullptr failed. ".as_ptr(),
-                )
-            };
+                );
+            }
         }
         rt::known((*(*this).vtable_).match_and_explain)(this, x, listener)
     }
@@ -8184,8 +8184,8 @@ impl MatcherBase_Node_ptr {
                 op_shl_char_traits_i8_i8_ptr(
                     GTestLog::GetStream(t_1.live()),
                     c"Condition vtable_ != nullptr failed. ".as_ptr(),
-                )
-            };
+                );
+            }
         }
         rt::known((*(*this).vtable_).match_and_explain)(this, x, listener)
     }
@@ -8206,8 +8206,8 @@ impl MatcherBase_Node_ptr_ref {
                 op_shl_char_traits_i8_i8_ptr(
                     GTestLog::GetStream(t_1.live()),
                     c"Condition vtable_ != nullptr failed. ".as_ptr(),
-                )
-            };
+                );
+            }
         }
         rt::known((*(*this).vtable_).match_and_explain)(this, x, listener)
     }
@@ -8232,8 +8232,8 @@ impl MatcherBase_NumberOperationHint {
                 op_shl_char_traits_i8_i8_ptr(
                     GTestLog::GetStream(t_1.live()),
                     c"Condition vtable_ != nullptr failed. ".as_ptr(),
-                )
-            };
+                );
+            }
         }
         rt::known((*(*this).vtable_).match_and_explain)(this, x, listener)
     }
@@ -8258,8 +8258,8 @@ impl MatcherBase_ObjectAccess {
                 op_shl_char_traits_i8_i8_ptr(
                     GTestLog::GetStream(t_1.live()),
                     c"Condition vtable_ != nullptr failed. ".as_ptr(),
-                )
-            };
+                );
+            }
         }
         rt::known((*(*this).vtable_).match_and_explain)(this, x, listener)
     }
@@ -8284,8 +8284,8 @@ impl MatcherBase_StackSlotRepresentation {
                 op_shl_char_traits_i8_i8_ptr(
                     GTestLog::GetStream(t_1.live()),
                     c"Condition vtable_ != nullptr failed. ".as_ptr(),
-                )
-            };
+                );
+            }
         }
         rt::known((*(*this).vtable_).match_and_explain)(this, x, listener)
     }
@@ -8310,8 +8310,8 @@ impl MatcherBase_StoreRepresentation {
                 op_shl_char_traits_i8_i8_ptr(
                     GTestLog::GetStream(t_1.live()),
                     c"Condition vtable_ != nullptr failed. ".as_ptr(),
-                )
-            };
+                );
+            }
         }
         rt::known((*(*this).vtable_).match_and_explain)(this, x, listener)
     }
@@ -8332,8 +8332,8 @@ impl MatcherBase_Status {
                 op_shl_char_traits_i8_i8_ptr(
                     GTestLog::GetStream(t_1.live()),
                     c"Condition vtable_ != nullptr failed. ".as_ptr(),
-                )
-            };
+                );
+            }
         }
         rt::known((*(*this).vtable_).match_and_explain)(this, x, listener)
     }
@@ -8977,8 +8977,8 @@ impl MatcherBase_i8_ptr_ref {
                 op_shl_char_traits_i8_i8_ptr(
                     GTestLog::GetStream(t_1.live()),
                     c"Condition vtable_ != nullptr failed. ".as_ptr(),
-                )
-            };
+                );
+            }
         }
         rt::known((*(*this).vtable_).describe)(this, os, false);
     }
@@ -8999,8 +8999,8 @@ impl MatcherBase_EmbedderStackState_ref {
                 op_shl_char_traits_i8_i8_ptr(
                     GTestLog::GetStream(t_1.live()),
                     c"Condition vtable_ != nullptr failed. ".as_ptr(),
-                )
-            };
+                );
+            }
         }
         rt::known((*(*this).vtable_).describe)(this, os, false);
     }
@@ -9021,8 +9021,8 @@ impl MatcherBase_f64_ref {
                 op_shl_char_traits_i8_i8_ptr(
                     GTestLog::GetStream(t_1.live()),
                     c"Condition vtable_ != nullptr failed. ".as_ptr(),
-                )
-            };
+                );
+            }
         }
         rt::known((*(*this).vtable_).describe)(this, os, false);
     }
@@ -9043,8 +9043,8 @@ impl MatcherBase_i32_ref {
                 op_shl_char_traits_i8_i8_ptr(
                     GTestLog::GetStream(t_1.live()),
                     c"Condition vtable_ != nullptr failed. ".as_ptr(),
-                )
-            };
+                );
+            }
         }
         rt::known((*(*this).vtable_).describe)(this, os, false);
     }
@@ -9065,8 +9065,8 @@ impl MatcherBase_map_UseCounterFeature_i32_ref {
                 op_shl_char_traits_i8_i8_ptr(
                     GTestLog::GetStream(t_1.live()),
                     c"Condition vtable_ != nullptr failed. ".as_ptr(),
-                )
-            };
+                );
+            }
         }
         rt::known((*(*this).vtable_).describe)(this, os, false);
     }
@@ -9087,8 +9087,8 @@ impl MatcherBase_dd2b {
                 op_shl_char_traits_i8_i8_ptr(
                     GTestLog::GetStream(t_1.live()),
                     c"Condition vtable_ != nullptr failed. ".as_ptr(),
-                )
-            };
+                );
+            }
         }
         rt::known((*(*this).vtable_).describe)(this, os, false);
     }
@@ -9109,8 +9109,8 @@ impl MatcherBase_span_const_i32_ref {
                 op_shl_char_traits_i8_i8_ptr(
                     GTestLog::GetStream(t_1.live()),
                     c"Condition vtable_ != nullptr failed. ".as_ptr(),
-                )
-            };
+                );
+            }
         }
         rt::known((*(*this).vtable_).describe)(this, os, false);
     }
@@ -9131,8 +9131,8 @@ impl MatcherBase_span_i32_ref {
                 op_shl_char_traits_i8_i8_ptr(
                     GTestLog::GetStream(t_1.live()),
                     c"Condition vtable_ != nullptr failed. ".as_ptr(),
-                )
-            };
+                );
+            }
         }
         rt::known((*(*this).vtable_).describe)(this, os, false);
     }
@@ -9153,8 +9153,8 @@ impl MatcherBase_tuple_ref {
                 op_shl_char_traits_i8_i8_ptr(
                     GTestLog::GetStream(t_1.live()),
                     c"Condition vtable_ != nullptr failed. ".as_ptr(),
-                )
-            };
+                );
+            }
         }
         rt::known((*(*this).vtable_).describe)(this, os, false);
     }
@@ -9175,8 +9175,8 @@ impl MatcherBase_tuple_EmbedderStackState_ref {
                 op_shl_char_traits_i8_i8_ptr(
                     GTestLog::GetStream(t_1.live()),
                     c"Condition vtable_ != nullptr failed. ".as_ptr(),
-                )
-            };
+                );
+            }
         }
         rt::known((*(*this).vtable_).describe)(this, os, false);
     }
@@ -9197,8 +9197,8 @@ impl MatcherBase_tuple_GCConfig_ref {
                 op_shl_char_traits_i8_i8_ptr(
                     GTestLog::GetStream(t_1.live()),
                     c"Condition vtable_ != nullptr failed. ".as_ptr(),
-                )
-            };
+                );
+            }
         }
         rt::known((*(*this).vtable_).describe)(this, os, false);
     }
@@ -9219,8 +9219,8 @@ impl MatcherBase_tuple_f64_ref {
                 op_shl_char_traits_i8_i8_ptr(
                     GTestLog::GetStream(t_1.live()),
                     c"Condition vtable_ != nullptr failed. ".as_ptr(),
-                )
-            };
+                );
+            }
         }
         rt::known((*(*this).vtable_).describe)(this, os, false);
     }
@@ -9241,8 +9241,8 @@ impl MatcherBase_eea0 {
                 op_shl_char_traits_i8_i8_ptr(
                     GTestLog::GetStream(t_1.live()),
                     c"Condition vtable_ != nullptr failed. ".as_ptr(),
-                )
-            };
+                );
+            }
         }
         rt::known((*(*this).vtable_).describe)(this, os, false);
     }
@@ -9263,8 +9263,8 @@ impl MatcherBase_81dc {
                 op_shl_char_traits_i8_i8_ptr(
                     GTestLog::GetStream(t_1.live()),
                     c"Condition vtable_ != nullptr failed. ".as_ptr(),
-                )
-            };
+                );
+            }
         }
         rt::known((*(*this).vtable_).describe)(this, os, false);
     }
@@ -9285,8 +9285,8 @@ impl MatcherBase_7554 {
                 op_shl_char_traits_i8_i8_ptr(
                     GTestLog::GetStream(t_1.live()),
                     c"Condition vtable_ != nullptr failed. ".as_ptr(),
-                )
-            };
+                );
+            }
         }
         rt::known((*(*this).vtable_).describe)(this, os, false);
     }
@@ -9307,8 +9307,8 @@ impl MatcherBase_tuple_usize_ref {
                 op_shl_char_traits_i8_i8_ptr(
                     GTestLog::GetStream(t_1.live()),
                     c"Condition vtable_ != nullptr failed. ".as_ptr(),
-                )
-            };
+                );
+            }
         }
         rt::known((*(*this).vtable_).describe)(this, os, false);
     }
@@ -9329,8 +9329,8 @@ impl MatcherBase_tuple_Isolate_ptr_u32_ref {
                 op_shl_char_traits_i8_i8_ptr(
                     GTestLog::GetStream(t_1.live()),
                     c"Condition vtable_ != nullptr failed. ".as_ptr(),
-                )
-            };
+                );
+            }
         }
         rt::known((*(*this).vtable_).describe)(this, os, false);
     }
@@ -9351,8 +9351,8 @@ impl MatcherBase_d8e1 {
                 op_shl_char_traits_i8_i8_ptr(
                     GTestLog::GetStream(t_1.live()),
                     c"Condition vtable_ != nullptr failed. ".as_ptr(),
-                )
-            };
+                );
+            }
         }
         rt::known((*(*this).vtable_).describe)(this, os, false);
     }
@@ -9373,8 +9373,8 @@ impl MatcherBase_c2c4 {
                 op_shl_char_traits_i8_i8_ptr(
                     GTestLog::GetStream(t_1.live()),
                     c"Condition vtable_ != nullptr failed. ".as_ptr(),
-                )
-            };
+                );
+            }
         }
         rt::known((*(*this).vtable_).describe)(this, os, false);
     }
@@ -9395,8 +9395,8 @@ impl MatcherBase_tuple_Isolate_ptr_ref {
                 op_shl_char_traits_i8_i8_ptr(
                     GTestLog::GetStream(t_1.live()),
                     c"Condition vtable_ != nullptr failed. ".as_ptr(),
-                )
-            };
+                );
+            }
         }
         rt::known((*(*this).vtable_).describe)(this, os, false);
     }
@@ -9417,8 +9417,8 @@ impl MatcherBase_tuple_FunctionRef_fn_ref {
                 op_shl_char_traits_i8_i8_ptr(
                     GTestLog::GetStream(t_1.live()),
                     c"Condition vtable_ != nullptr failed. ".as_ptr(),
-                )
-            };
+                );
+            }
         }
         rt::known((*(*this).vtable_).describe)(this, os, false);
     }
@@ -9439,8 +9439,8 @@ impl MatcherBase_tuple_Node_ptr_Node_ptr_u32_ref {
                 op_shl_char_traits_i8_i8_ptr(
                     GTestLog::GetStream(t_1.live()),
                     c"Condition vtable_ != nullptr failed. ".as_ptr(),
-                )
-            };
+                );
+            }
         }
         rt::known((*(*this).vtable_).describe)(this, os, false);
     }
@@ -9461,8 +9461,8 @@ impl MatcherBase_cd6b {
                 op_shl_char_traits_i8_i8_ptr(
                     GTestLog::GetStream(t_1.live()),
                     c"Condition vtable_ != nullptr failed. ".as_ptr(),
-                )
-            };
+                );
+            }
         }
         rt::known((*(*this).vtable_).describe)(this, os, false);
     }
@@ -9483,8 +9483,8 @@ impl MatcherBase_tuple_Node_ptr_Node_ptr_ref {
                 op_shl_char_traits_i8_i8_ptr(
                     GTestLog::GetStream(t_1.live()),
                     c"Condition vtable_ != nullptr failed. ".as_ptr(),
-                )
-            };
+                );
+            }
         }
         rt::known((*(*this).vtable_).describe)(this, os, false);
     }
@@ -9505,8 +9505,8 @@ impl MatcherBase_tuple_Node_ptr_ref {
                 op_shl_char_traits_i8_i8_ptr(
                     GTestLog::GetStream(t_1.live()),
                     c"Condition vtable_ != nullptr failed. ".as_ptr(),
-                )
-            };
+                );
+            }
         }
         rt::known((*(*this).vtable_).describe)(this, os, false);
     }
@@ -9527,8 +9527,8 @@ impl MatcherBase_unique_ptr_Task_ref {
                 op_shl_char_traits_i8_i8_ptr(
                     GTestLog::GetStream(t_1.live()),
                     c"Condition vtable_ != nullptr failed. ".as_ptr(),
-                )
-            };
+                );
+            }
         }
         rt::known((*(*this).vtable_).describe)(this, os, false);
     }
@@ -9549,8 +9549,8 @@ impl MatcherBase_unordered_set_string_ref {
                 op_shl_char_traits_i8_i8_ptr(
                     GTestLog::GetStream(t_1.live()),
                     c"Condition vtable_ != nullptr failed. ".as_ptr(),
-                )
-            };
+                );
+            }
         }
         rt::known((*(*this).vtable_).describe)(this, os, false);
     }
@@ -9571,8 +9571,8 @@ impl MatcherBase_vector_i32_ref {
                 op_shl_char_traits_i8_i8_ptr(
                     GTestLog::GetStream(t_1.live()),
                     c"Condition vtable_ != nullptr failed. ".as_ptr(),
-                )
-            };
+                );
+            }
         }
         rt::known((*(*this).vtable_).describe)(this, os, false);
     }
@@ -9593,8 +9593,8 @@ impl MatcherBase_vector_string_ref {
                 op_shl_char_traits_i8_i8_ptr(
                     GTestLog::GetStream(t_1.live()),
                     c"Condition vtable_ != nullptr failed. ".as_ptr(),
-                )
-            };
+                );
+            }
         }
         rt::known((*(*this).vtable_).describe)(this, os, false);
     }
@@ -9615,8 +9615,8 @@ impl MatcherBase_vector_u8_ref {
                 op_shl_char_traits_i8_i8_ptr(
                     GTestLog::GetStream(t_1.live()),
                     c"Condition vtable_ != nullptr failed. ".as_ptr(),
-                )
-            };
+                );
+            }
         }
         rt::known((*(*this).vtable_).describe)(this, os, false);
     }
@@ -9637,8 +9637,8 @@ impl MatcherBase_vector_u16_ref {
                 op_shl_char_traits_i8_i8_ptr(
                     GTestLog::GetStream(t_1.live()),
                     c"Condition vtable_ != nullptr failed. ".as_ptr(),
-                )
-            };
+                );
+            }
         }
         rt::known((*(*this).vtable_).describe)(this, os, false);
     }
@@ -9659,8 +9659,8 @@ impl MatcherBase_u8_ref {
                 op_shl_char_traits_i8_i8_ptr(
                     GTestLog::GetStream(t_1.live()),
                     c"Condition vtable_ != nullptr failed. ".as_ptr(),
-                )
-            };
+                );
+            }
         }
         rt::known((*(*this).vtable_).describe)(this, os, false);
     }
@@ -9681,8 +9681,8 @@ impl MatcherBase_u32_ref {
                 op_shl_char_traits_i8_i8_ptr(
                     GTestLog::GetStream(t_1.live()),
                     c"Condition vtable_ != nullptr failed. ".as_ptr(),
-                )
-            };
+                );
+            }
         }
         rt::known((*(*this).vtable_).describe)(this, os, false);
     }
@@ -9703,8 +9703,8 @@ impl MatcherBase_u32_array_ref {
                 op_shl_char_traits_i8_i8_ptr(
                     GTestLog::GetStream(t_1.live()),
                     c"Condition vtable_ != nullptr failed. ".as_ptr(),
-                )
-            };
+                );
+            }
         }
         rt::known((*(*this).vtable_).describe)(this, os, false);
     }
@@ -9725,8 +9725,8 @@ impl MatcherBase_usize_ref {
                 op_shl_char_traits_i8_i8_ptr(
                     GTestLog::GetStream(t_1.live()),
                     c"Condition vtable_ != nullptr failed. ".as_ptr(),
-                )
-            };
+                );
+            }
         }
         rt::known((*(*this).vtable_).describe)(this, os, false);
     }
@@ -9747,8 +9747,8 @@ impl MatcherBase_u16_ref {
                 op_shl_char_traits_i8_i8_ptr(
                     GTestLog::GetStream(t_1.live()),
                     c"Condition vtable_ != nullptr failed. ".as_ptr(),
-                )
-            };
+                );
+            }
         }
         rt::known((*(*this).vtable_).describe)(this, os, false);
     }
@@ -9769,8 +9769,8 @@ impl MatcherBase_Local_Value_ref {
                 op_shl_char_traits_i8_i8_ptr(
                     GTestLog::GetStream(t_1.live()),
                     c"Condition vtable_ != nullptr failed. ".as_ptr(),
-                )
-            };
+                );
+            }
         }
         rt::known((*(*this).vtable_).describe)(this, os, false);
     }
@@ -9791,8 +9791,8 @@ impl MatcherBase_SourceLocation_ref {
                 op_shl_char_traits_i8_i8_ptr(
                     GTestLog::GetStream(t_1.live()),
                     c"Condition vtable_ != nullptr failed. ".as_ptr(),
-                )
-            };
+                );
+            }
         }
         rt::known((*(*this).vtable_).describe)(this, os, false);
     }
@@ -9813,8 +9813,8 @@ impl MatcherBase_Vector_const_i32_ref {
                 op_shl_char_traits_i8_i8_ptr(
                     GTestLog::GetStream(t_1.live()),
                     c"Condition vtable_ != nullptr failed. ".as_ptr(),
-                )
-            };
+                );
+            }
         }
         rt::known((*(*this).vtable_).describe)(this, os, false);
     }
@@ -9835,8 +9835,8 @@ impl MatcherBase_Vector_i32_ref {
                 op_shl_char_traits_i8_i8_ptr(
                     GTestLog::GetStream(t_1.live()),
                     c"Condition vtable_ != nullptr failed. ".as_ptr(),
-                )
-            };
+                );
+            }
         }
         rt::known((*(*this).vtable_).describe)(this, os, false);
     }
@@ -9857,8 +9857,8 @@ impl MatcherBase_TNode_Context_ref {
                 op_shl_char_traits_i8_i8_ptr(
                     GTestLog::GetStream(t_1.live()),
                     c"Condition vtable_ != nullptr failed. ".as_ptr(),
-                )
-            };
+                );
+            }
         }
         rt::known((*(*this).vtable_).describe)(this, os, false);
     }
@@ -9879,8 +9879,8 @@ impl MatcherBase_TNode_Int32T_ref {
                 op_shl_char_traits_i8_i8_ptr(
                     GTestLog::GetStream(t_1.live()),
                     c"Condition vtable_ != nullptr failed. ".as_ptr(),
-                )
-            };
+                );
+            }
         }
         rt::known((*(*this).vtable_).describe)(this, os, false);
     }
@@ -9901,8 +9901,8 @@ impl MatcherBase_TNode_IntPtrT_ref {
                 op_shl_char_traits_i8_i8_ptr(
                     GTestLog::GetStream(t_1.live()),
                     c"Condition vtable_ != nullptr failed. ".as_ptr(),
-                )
-            };
+                );
+            }
         }
         rt::known((*(*this).vtable_).describe)(this, os, false);
     }
@@ -9923,8 +9923,8 @@ impl MatcherBase_TNode_Object_ref {
                 op_shl_char_traits_i8_i8_ptr(
                     GTestLog::GetStream(t_1.live()),
                     c"Condition vtable_ != nullptr failed. ".as_ptr(),
-                )
-            };
+                );
+            }
         }
         rt::known((*(*this).vtable_).describe)(this, os, false);
     }
@@ -9945,8 +9945,8 @@ impl MatcherBase_TNode_Smi_ref {
                 op_shl_char_traits_i8_i8_ptr(
                     GTestLog::GetStream(t_1.live()),
                     c"Condition vtable_ != nullptr failed. ".as_ptr(),
-                )
-            };
+                );
+            }
         }
         rt::known((*(*this).vtable_).describe)(this, os, false);
     }
@@ -9967,8 +9967,8 @@ impl MatcherBase_TNode_Uint32T_ref {
                 op_shl_char_traits_i8_i8_ptr(
                     GTestLog::GetStream(t_1.live()),
                     c"Condition vtable_ != nullptr failed. ".as_ptr(),
-                )
-            };
+                );
+            }
         }
         rt::known((*(*this).vtable_).describe)(this, os, false);
     }
@@ -9989,8 +9989,8 @@ impl MatcherBase_TNode_UintPtrT_ref {
                 op_shl_char_traits_i8_i8_ptr(
                     GTestLog::GetStream(t_1.live()),
                     c"Condition vtable_ != nullptr failed. ".as_ptr(),
-                )
-            };
+                );
+            }
         }
         rt::known((*(*this).vtable_).describe)(this, os, false);
     }
@@ -10011,8 +10011,8 @@ impl MatcherBase_TryAbortResult_ref {
                 op_shl_char_traits_i8_i8_ptr(
                     GTestLog::GetStream(t_1.live()),
                     c"Condition vtable_ != nullptr failed. ".as_ptr(),
-                )
-            };
+                );
+            }
         }
         rt::known((*(*this).vtable_).describe)(this, os, false);
     }
@@ -10033,8 +10033,8 @@ impl MatcherBase_ZoneVector_BasicBlock_ptr_ref {
                 op_shl_char_traits_i8_i8_ptr(
                     GTestLog::GetStream(t_1.live()),
                     c"Condition vtable_ != nullptr failed. ".as_ptr(),
-                )
-            };
+                );
+            }
         }
         rt::known((*(*this).vtable_).describe)(this, os, false);
     }
@@ -10055,8 +10055,8 @@ impl MatcherBase_ZoneVector_Node_ptr_ref {
                 op_shl_char_traits_i8_i8_ptr(
                     GTestLog::GetStream(t_1.live()),
                     c"Condition vtable_ != nullptr failed. ".as_ptr(),
-                )
-            };
+                );
+            }
         }
         rt::known((*(*this).vtable_).describe)(this, os, false);
     }
@@ -10077,8 +10077,8 @@ impl MatcherBase_BasicBlock_ref {
                 op_shl_char_traits_i8_i8_ptr(
                     GTestLog::GetStream(t_1.live()),
                     c"Condition vtable_ != nullptr failed. ".as_ptr(),
-                )
-            };
+                );
+            }
         }
         rt::known((*(*this).vtable_).describe)(this, os, false);
     }
@@ -10099,8 +10099,8 @@ impl MatcherBase_const_CallDescriptor_ptr {
                 op_shl_char_traits_i8_i8_ptr(
                     GTestLog::GetStream(t_1.live()),
                     c"Condition vtable_ != nullptr failed. ".as_ptr(),
-                )
-            };
+                );
+            }
         }
         rt::known((*(*this).vtable_).describe)(this, os, false);
     }
@@ -10121,8 +10121,8 @@ impl MatcherBase_Inputs_ref {
                 op_shl_char_traits_i8_i8_ptr(
                     GTestLog::GetStream(t_1.live()),
                     c"Condition vtable_ != nullptr failed. ".as_ptr(),
-                )
-            };
+                );
+            }
         }
         rt::known((*(*this).vtable_).describe)(this, os, false);
     }
@@ -10143,8 +10143,8 @@ impl MatcherBase_Uses_ref {
                 op_shl_char_traits_i8_i8_ptr(
                     GTestLog::GetStream(t_1.live()),
                     c"Condition vtable_ != nullptr failed. ".as_ptr(),
-                )
-            };
+                );
+            }
         }
         rt::known((*(*this).vtable_).describe)(this, os, false);
     }
@@ -10165,8 +10165,8 @@ impl MatcherBase_BitMask_u32_16_ref {
                 op_shl_char_traits_i8_i8_ptr(
                     GTestLog::GetStream(t_1.live()),
                     c"Condition vtable_ != nullptr failed. ".as_ptr(),
-                )
-            };
+                );
+            }
         }
         rt::known((*(*this).vtable_).describe)(this, os, false);
     }
@@ -10187,8 +10187,8 @@ impl MatcherBase_BitMask_usize_8_3_ref {
                 op_shl_char_traits_i8_i8_ptr(
                     GTestLog::GetStream(t_1.live()),
                     c"Condition vtable_ != nullptr failed. ".as_ptr(),
-                )
-            };
+                );
+            }
         }
         rt::known((*(*this).vtable_).describe)(this, os, false);
     }
@@ -10209,8 +10209,8 @@ impl MatcherBase_Status_ref {
                 op_shl_char_traits_i8_i8_ptr(
                     GTestLog::GetStream(t_1.live()),
                     c"Condition vtable_ != nullptr failed. ".as_ptr(),
-                )
-            };
+                );
+            }
         }
         rt::known((*(*this).vtable_).describe)(this, os, false);
     }
@@ -10231,8 +10231,8 @@ impl MatcherBase_EmbedderStackState {
                 op_shl_char_traits_i8_i8_ptr(
                     GTestLog::GetStream(t_1.live()),
                     c"Condition vtable_ != nullptr failed. ".as_ptr(),
-                )
-            };
+                );
+            }
         }
         rt::known((*(*this).vtable_).describe)(this, os, false);
     }
@@ -10253,8 +10253,8 @@ impl MatcherBase_GCConfig {
                 op_shl_char_traits_i8_i8_ptr(
                     GTestLog::GetStream(t_1.live()),
                     c"Condition vtable_ != nullptr failed. ".as_ptr(),
-                )
-            };
+                );
+            }
         }
         rt::known((*(*this).vtable_).describe)(this, os, false);
     }
@@ -10275,8 +10275,8 @@ impl MatcherBase_f64 {
                 op_shl_char_traits_i8_i8_ptr(
                     GTestLog::GetStream(t_1.live()),
                     c"Condition vtable_ != nullptr failed. ".as_ptr(),
-                )
-            };
+                );
+            }
         }
         rt::known((*(*this).vtable_).describe)(this, os, false);
     }
@@ -10297,8 +10297,8 @@ impl MatcherBase_f32 {
                 op_shl_char_traits_i8_i8_ptr(
                     GTestLog::GetStream(t_1.live()),
                     c"Condition vtable_ != nullptr failed. ".as_ptr(),
-                )
-            };
+                );
+            }
         }
         rt::known((*(*this).vtable_).describe)(this, os, false);
     }
@@ -10319,8 +10319,8 @@ impl MatcherBase_i32 {
                 op_shl_char_traits_i8_i8_ptr(
                     GTestLog::GetStream(t_1.live()),
                     c"Condition vtable_ != nullptr failed. ".as_ptr(),
-                )
-            };
+                );
+            }
         }
         rt::known((*(*this).vtable_).describe)(this, os, false);
     }
@@ -10341,8 +10341,8 @@ impl MatcherBase_isize {
                 op_shl_char_traits_i8_i8_ptr(
                     GTestLog::GetStream(t_1.live()),
                     c"Condition vtable_ != nullptr failed. ".as_ptr(),
-                )
-            };
+                );
+            }
         }
         rt::known((*(*this).vtable_).describe)(this, os, false);
     }
@@ -10363,8 +10363,8 @@ impl MatcherBase_unique_ptr_IdleTask {
                 op_shl_char_traits_i8_i8_ptr(
                     GTestLog::GetStream(t_1.live()),
                     c"Condition vtable_ != nullptr failed. ".as_ptr(),
-                )
-            };
+                );
+            }
         }
         rt::known((*(*this).vtable_).describe)(this, os, false);
     }
@@ -10385,8 +10385,8 @@ impl MatcherBase_unique_ptr_Task {
                 op_shl_char_traits_i8_i8_ptr(
                     GTestLog::GetStream(t_1.live()),
                     c"Condition vtable_ != nullptr failed. ".as_ptr(),
-                )
-            };
+                );
+            }
         }
         rt::known((*(*this).vtable_).describe)(this, os, false);
     }
@@ -10407,8 +10407,8 @@ impl MatcherBase_u32 {
                 op_shl_char_traits_i8_i8_ptr(
                     GTestLog::GetStream(t_1.live()),
                     c"Condition vtable_ != nullptr failed. ".as_ptr(),
-                )
-            };
+                );
+            }
         }
         rt::known((*(*this).vtable_).describe)(this, os, false);
     }
@@ -10429,8 +10429,8 @@ impl MatcherBase_usize {
                 op_shl_char_traits_i8_i8_ptr(
                     GTestLog::GetStream(t_1.live()),
                     c"Condition vtable_ != nullptr failed. ".as_ptr(),
-                )
-            };
+                );
+            }
         }
         rt::known((*(*this).vtable_).describe)(this, os, false);
     }
@@ -10451,8 +10451,8 @@ impl MatcherBase_Isolate_ptr {
                 op_shl_char_traits_i8_i8_ptr(
                     GTestLog::GetStream(t_1.live()),
                     c"Condition vtable_ != nullptr failed. ".as_ptr(),
-                )
-            };
+                );
+            }
         }
         rt::known((*(*this).vtable_).describe)(this, os, false);
     }
@@ -10473,8 +10473,8 @@ impl MatcherBase_Local_Object {
                 op_shl_char_traits_i8_i8_ptr(
                     GTestLog::GetStream(t_1.live()),
                     c"Condition vtable_ != nullptr failed. ".as_ptr(),
-                )
-            };
+                );
+            }
         }
         rt::known((*(*this).vtable_).describe)(this, os, false);
     }
@@ -10495,8 +10495,8 @@ impl MatcherBase_Local_SharedArrayBuffer {
                 op_shl_char_traits_i8_i8_ptr(
                     GTestLog::GetStream(t_1.live()),
                     c"Condition vtable_ != nullptr failed. ".as_ptr(),
-                )
-            };
+                );
+            }
         }
         rt::known((*(*this).vtable_).describe)(this, os, false);
     }
@@ -10517,8 +10517,8 @@ impl MatcherBase_FunctionRef_fn {
                 op_shl_char_traits_i8_i8_ptr(
                     GTestLog::GetStream(t_1.live()),
                     c"Condition vtable_ != nullptr failed. ".as_ptr(),
-                )
-            };
+                );
+            }
         }
         rt::known((*(*this).vtable_).describe)(this, os, false);
     }
@@ -10539,8 +10539,8 @@ impl MatcherBase_ExternalReference {
                 op_shl_char_traits_i8_i8_ptr(
                     GTestLog::GetStream(t_1.live()),
                     c"Condition vtable_ != nullptr failed. ".as_ptr(),
-                )
-            };
+                );
+            }
         }
         rt::known((*(*this).vtable_).describe)(this, os, false);
     }
@@ -10561,8 +10561,8 @@ impl MatcherBase_Handle_HeapObject {
                 op_shl_char_traits_i8_i8_ptr(
                     GTestLog::GetStream(t_1.live()),
                     c"Condition vtable_ != nullptr failed. ".as_ptr(),
-                )
-            };
+                );
+            }
         }
         rt::known((*(*this).vtable_).describe)(this, os, false);
     }
@@ -10583,8 +10583,8 @@ impl MatcherBase_MachineRepresentation {
                 op_shl_char_traits_i8_i8_ptr(
                     GTestLog::GetStream(t_1.live()),
                     c"Condition vtable_ != nullptr failed. ".as_ptr(),
-                )
-            };
+                );
+            }
         }
         rt::known((*(*this).vtable_).describe)(this, os, false);
     }
@@ -10605,8 +10605,8 @@ impl MatcherBase_MachineType {
                 op_shl_char_traits_i8_i8_ptr(
                     GTestLog::GetStream(t_1.live()),
                     c"Condition vtable_ != nullptr failed. ".as_ptr(),
-                )
-            };
+                );
+            }
         }
         rt::known((*(*this).vtable_).describe)(this, os, false);
     }
@@ -10627,8 +10627,8 @@ impl MatcherBase_BasicBlock_ptr_ref {
                 op_shl_char_traits_i8_i8_ptr(
                     GTestLog::GetStream(t_1.live()),
                     c"Condition vtable_ != nullptr failed. ".as_ptr(),
-                )
-            };
+                );
+            }
         }
         rt::known((*(*this).vtable_).describe)(this, os, false);
     }
@@ -10649,8 +10649,8 @@ impl MatcherBase_ContextAccess {
                 op_shl_char_traits_i8_i8_ptr(
                     GTestLog::GetStream(t_1.live()),
                     c"Condition vtable_ != nullptr failed. ".as_ptr(),
-                )
-            };
+                );
+            }
         }
         rt::known((*(*this).vtable_).describe)(this, os, false);
     }
@@ -10671,8 +10671,8 @@ impl MatcherBase_ElementAccess {
                 op_shl_char_traits_i8_i8_ptr(
                     GTestLog::GetStream(t_1.live()),
                     c"Condition vtable_ != nullptr failed. ".as_ptr(),
-                )
-            };
+                );
+            }
         }
         rt::known((*(*this).vtable_).describe)(this, os, false);
     }
@@ -10693,8 +10693,8 @@ impl MatcherBase_FieldAccess {
                 op_shl_char_traits_i8_i8_ptr(
                     GTestLog::GetStream(t_1.live()),
                     c"Condition vtable_ != nullptr failed. ".as_ptr(),
-                )
-            };
+                );
+            }
         }
         rt::known((*(*this).vtable_).describe)(this, os, false);
     }
@@ -10715,8 +10715,8 @@ impl MatcherBase_IfValueParameters {
                 op_shl_char_traits_i8_i8_ptr(
                     GTestLog::GetStream(t_1.live()),
                     c"Condition vtable_ != nullptr failed. ".as_ptr(),
-                )
-            };
+                );
+            }
         }
         rt::known((*(*this).vtable_).describe)(this, os, false);
     }
@@ -10737,8 +10737,8 @@ impl MatcherBase_Node_ptr {
                 op_shl_char_traits_i8_i8_ptr(
                     GTestLog::GetStream(t_1.live()),
                     c"Condition vtable_ != nullptr failed. ".as_ptr(),
-                )
-            };
+                );
+            }
         }
         rt::known((*(*this).vtable_).describe)(this, os, false);
     }
@@ -10759,8 +10759,8 @@ impl MatcherBase_Node_ptr_ref {
                 op_shl_char_traits_i8_i8_ptr(
                     GTestLog::GetStream(t_1.live()),
                     c"Condition vtable_ != nullptr failed. ".as_ptr(),
-                )
-            };
+                );
+            }
         }
         rt::known((*(*this).vtable_).describe)(this, os, false);
     }
@@ -10781,8 +10781,8 @@ impl MatcherBase_NumberOperationHint {
                 op_shl_char_traits_i8_i8_ptr(
                     GTestLog::GetStream(t_1.live()),
                     c"Condition vtable_ != nullptr failed. ".as_ptr(),
-                )
-            };
+                );
+            }
         }
         rt::known((*(*this).vtable_).describe)(this, os, false);
     }
@@ -10803,8 +10803,8 @@ impl MatcherBase_ObjectAccess {
                 op_shl_char_traits_i8_i8_ptr(
                     GTestLog::GetStream(t_1.live()),
                     c"Condition vtable_ != nullptr failed. ".as_ptr(),
-                )
-            };
+                );
+            }
         }
         rt::known((*(*this).vtable_).describe)(this, os, false);
     }
@@ -10825,8 +10825,8 @@ impl MatcherBase_StackSlotRepresentation {
                 op_shl_char_traits_i8_i8_ptr(
                     GTestLog::GetStream(t_1.live()),
                     c"Condition vtable_ != nullptr failed. ".as_ptr(),
-                )
-            };
+                );
+            }
         }
         rt::known((*(*this).vtable_).describe)(this, os, false);
     }
@@ -10847,8 +10847,8 @@ impl MatcherBase_StoreRepresentation {
                 op_shl_char_traits_i8_i8_ptr(
                     GTestLog::GetStream(t_1.live()),
                     c"Condition vtable_ != nullptr failed. ".as_ptr(),
-                )
-            };
+                );
+            }
         }
         rt::known((*(*this).vtable_).describe)(this, os, false);
     }
@@ -10869,8 +10869,8 @@ impl MatcherBase_Status {
                 op_shl_char_traits_i8_i8_ptr(
                     GTestLog::GetStream(t_1.live()),
                     c"Condition vtable_ != nullptr failed. ".as_ptr(),
-                )
-            };
+                );
+            }
         }
         rt::known((*(*this).vtable_).describe)(this, os, false);
     }
@@ -10892,8 +10892,8 @@ impl MatcherBase_i8_ptr_ref {
                 op_shl_char_traits_i8_i8_ptr(
                     GTestLog::GetStream(t_1.live()),
                     c"Condition vtable_ != nullptr failed. ".as_ptr(),
-                )
-            };
+                );
+            }
         }
         rt::known((*(*this).vtable_).describe)(this, os, true);
     }
@@ -10914,8 +10914,8 @@ impl MatcherBase_EmbedderStackState_ref {
                 op_shl_char_traits_i8_i8_ptr(
                     GTestLog::GetStream(t_1.live()),
                     c"Condition vtable_ != nullptr failed. ".as_ptr(),
-                )
-            };
+                );
+            }
         }
         rt::known((*(*this).vtable_).describe)(this, os, true);
     }
@@ -10936,8 +10936,8 @@ impl MatcherBase_f64_ref {
                 op_shl_char_traits_i8_i8_ptr(
                     GTestLog::GetStream(t_1.live()),
                     c"Condition vtable_ != nullptr failed. ".as_ptr(),
-                )
-            };
+                );
+            }
         }
         rt::known((*(*this).vtable_).describe)(this, os, true);
     }
@@ -10958,8 +10958,8 @@ impl MatcherBase_i32_ref {
                 op_shl_char_traits_i8_i8_ptr(
                     GTestLog::GetStream(t_1.live()),
                     c"Condition vtable_ != nullptr failed. ".as_ptr(),
-                )
-            };
+                );
+            }
         }
         rt::known((*(*this).vtable_).describe)(this, os, true);
     }
@@ -10980,8 +10980,8 @@ impl MatcherBase_map_UseCounterFeature_i32_ref {
                 op_shl_char_traits_i8_i8_ptr(
                     GTestLog::GetStream(t_1.live()),
                     c"Condition vtable_ != nullptr failed. ".as_ptr(),
-                )
-            };
+                );
+            }
         }
         rt::known((*(*this).vtable_).describe)(this, os, true);
     }
@@ -11002,8 +11002,8 @@ impl MatcherBase_dd2b {
                 op_shl_char_traits_i8_i8_ptr(
                     GTestLog::GetStream(t_1.live()),
                     c"Condition vtable_ != nullptr failed. ".as_ptr(),
-                )
-            };
+                );
+            }
         }
         rt::known((*(*this).vtable_).describe)(this, os, true);
     }
@@ -11024,8 +11024,8 @@ impl MatcherBase_span_const_i32_ref {
                 op_shl_char_traits_i8_i8_ptr(
                     GTestLog::GetStream(t_1.live()),
                     c"Condition vtable_ != nullptr failed. ".as_ptr(),
-                )
-            };
+                );
+            }
         }
         rt::known((*(*this).vtable_).describe)(this, os, true);
     }
@@ -11046,8 +11046,8 @@ impl MatcherBase_span_i32_ref {
                 op_shl_char_traits_i8_i8_ptr(
                     GTestLog::GetStream(t_1.live()),
                     c"Condition vtable_ != nullptr failed. ".as_ptr(),
-                )
-            };
+                );
+            }
         }
         rt::known((*(*this).vtable_).describe)(this, os, true);
     }
@@ -11068,8 +11068,8 @@ impl MatcherBase_tuple_ref {
                 op_shl_char_traits_i8_i8_ptr(
                     GTestLog::GetStream(t_1.live()),
                     c"Condition vtable_ != nullptr failed. ".as_ptr(),
-                )
-            };
+                );
+            }
         }
         rt::known((*(*this).vtable_).describe)(this, os, true);
     }
@@ -11090,8 +11090,8 @@ impl MatcherBase_tuple_EmbedderStackState_ref {
                 op_shl_char_traits_i8_i8_ptr(
                     GTestLog::GetStream(t_1.live()),
                     c"Condition vtable_ != nullptr failed. ".as_ptr(),
-                )
-            };
+                );
+            }
         }
         rt::known((*(*this).vtable_).describe)(this, os, true);
     }
@@ -11112,8 +11112,8 @@ impl MatcherBase_tuple_GCConfig_ref {
                 op_shl_char_traits_i8_i8_ptr(
                     GTestLog::GetStream(t_1.live()),
                     c"Condition vtable_ != nullptr failed. ".as_ptr(),
-                )
-            };
+                );
+            }
         }
         rt::known((*(*this).vtable_).describe)(this, os, true);
     }
@@ -11134,8 +11134,8 @@ impl MatcherBase_tuple_f64_ref {
                 op_shl_char_traits_i8_i8_ptr(
                     GTestLog::GetStream(t_1.live()),
                     c"Condition vtable_ != nullptr failed. ".as_ptr(),
-                )
-            };
+                );
+            }
         }
         rt::known((*(*this).vtable_).describe)(this, os, true);
     }
@@ -11156,8 +11156,8 @@ impl MatcherBase_eea0 {
                 op_shl_char_traits_i8_i8_ptr(
                     GTestLog::GetStream(t_1.live()),
                     c"Condition vtable_ != nullptr failed. ".as_ptr(),
-                )
-            };
+                );
+            }
         }
         rt::known((*(*this).vtable_).describe)(this, os, true);
     }
@@ -11178,8 +11178,8 @@ impl MatcherBase_81dc {
                 op_shl_char_traits_i8_i8_ptr(
                     GTestLog::GetStream(t_1.live()),
                     c"Condition vtable_ != nullptr failed. ".as_ptr(),
-                )
-            };
+                );
+            }
         }
         rt::known((*(*this).vtable_).describe)(this, os, true);
     }
@@ -11200,8 +11200,8 @@ impl MatcherBase_7554 {
                 op_shl_char_traits_i8_i8_ptr(
                     GTestLog::GetStream(t_1.live()),
                     c"Condition vtable_ != nullptr failed. ".as_ptr(),
-                )
-            };
+                );
+            }
         }
         rt::known((*(*this).vtable_).describe)(this, os, true);
     }
@@ -11222,8 +11222,8 @@ impl MatcherBase_tuple_usize_ref {
                 op_shl_char_traits_i8_i8_ptr(
                     GTestLog::GetStream(t_1.live()),
                     c"Condition vtable_ != nullptr failed. ".as_ptr(),
-                )
-            };
+                );
+            }
         }
         rt::known((*(*this).vtable_).describe)(this, os, true);
     }
@@ -11244,8 +11244,8 @@ impl MatcherBase_tuple_Isolate_ptr_u32_ref {
                 op_shl_char_traits_i8_i8_ptr(
                     GTestLog::GetStream(t_1.live()),
                     c"Condition vtable_ != nullptr failed. ".as_ptr(),
-                )
-            };
+                );
+            }
         }
         rt::known((*(*this).vtable_).describe)(this, os, true);
     }
@@ -11266,8 +11266,8 @@ impl MatcherBase_d8e1 {
                 op_shl_char_traits_i8_i8_ptr(
                     GTestLog::GetStream(t_1.live()),
                     c"Condition vtable_ != nullptr failed. ".as_ptr(),
-                )
-            };
+                );
+            }
         }
         rt::known((*(*this).vtable_).describe)(this, os, true);
     }
@@ -11288,8 +11288,8 @@ impl MatcherBase_c2c4 {
                 op_shl_char_traits_i8_i8_ptr(
                     GTestLog::GetStream(t_1.live()),
                     c"Condition vtable_ != nullptr failed. ".as_ptr(),
-                )
-            };
+                );
+            }
         }
         rt::known((*(*this).vtable_).describe)(this, os, true);
     }
@@ -11310,8 +11310,8 @@ impl MatcherBase_tuple_Isolate_ptr_ref {
                 op_shl_char_traits_i8_i8_ptr(
                     GTestLog::GetStream(t_1.live()),
                     c"Condition vtable_ != nullptr failed. ".as_ptr(),
-                )
-            };
+                );
+            }
         }
         rt::known((*(*this).vtable_).describe)(this, os, true);
     }
@@ -11332,8 +11332,8 @@ impl MatcherBase_tuple_FunctionRef_fn_ref {
                 op_shl_char_traits_i8_i8_ptr(
                     GTestLog::GetStream(t_1.live()),
                     c"Condition vtable_ != nullptr failed. ".as_ptr(),
-                )
-            };
+                );
+            }
         }
         rt::known((*(*this).vtable_).describe)(this, os, true);
     }
@@ -11354,8 +11354,8 @@ impl MatcherBase_tuple_Node_ptr_Node_ptr_u32_ref {
                 op_shl_char_traits_i8_i8_ptr(
                     GTestLog::GetStream(t_1.live()),
                     c"Condition vtable_ != nullptr failed. ".as_ptr(),
-                )
-            };
+                );
+            }
         }
         rt::known((*(*this).vtable_).describe)(this, os, true);
     }
@@ -11376,8 +11376,8 @@ impl MatcherBase_cd6b {
                 op_shl_char_traits_i8_i8_ptr(
                     GTestLog::GetStream(t_1.live()),
                     c"Condition vtable_ != nullptr failed. ".as_ptr(),
-                )
-            };
+                );
+            }
         }
         rt::known((*(*this).vtable_).describe)(this, os, true);
     }
@@ -11398,8 +11398,8 @@ impl MatcherBase_tuple_Node_ptr_Node_ptr_ref {
                 op_shl_char_traits_i8_i8_ptr(
                     GTestLog::GetStream(t_1.live()),
                     c"Condition vtable_ != nullptr failed. ".as_ptr(),
-                )
-            };
+                );
+            }
         }
         rt::known((*(*this).vtable_).describe)(this, os, true);
     }
@@ -11420,8 +11420,8 @@ impl MatcherBase_tuple_Node_ptr_ref {
                 op_shl_char_traits_i8_i8_ptr(
                     GTestLog::GetStream(t_1.live()),
                     c"Condition vtable_ != nullptr failed. ".as_ptr(),
-                )
-            };
+                );
+            }
         }
         rt::known((*(*this).vtable_).describe)(this, os, true);
     }
@@ -11442,8 +11442,8 @@ impl MatcherBase_unique_ptr_Task_ref {
                 op_shl_char_traits_i8_i8_ptr(
                     GTestLog::GetStream(t_1.live()),
                     c"Condition vtable_ != nullptr failed. ".as_ptr(),
-                )
-            };
+                );
+            }
         }
         rt::known((*(*this).vtable_).describe)(this, os, true);
     }
@@ -11464,8 +11464,8 @@ impl MatcherBase_unordered_set_string_ref {
                 op_shl_char_traits_i8_i8_ptr(
                     GTestLog::GetStream(t_1.live()),
                     c"Condition vtable_ != nullptr failed. ".as_ptr(),
-                )
-            };
+                );
+            }
         }
         rt::known((*(*this).vtable_).describe)(this, os, true);
     }
@@ -11486,8 +11486,8 @@ impl MatcherBase_vector_i32_ref {
                 op_shl_char_traits_i8_i8_ptr(
                     GTestLog::GetStream(t_1.live()),
                     c"Condition vtable_ != nullptr failed. ".as_ptr(),
-                )
-            };
+                );
+            }
         }
         rt::known((*(*this).vtable_).describe)(this, os, true);
     }
@@ -11508,8 +11508,8 @@ impl MatcherBase_vector_string_ref {
                 op_shl_char_traits_i8_i8_ptr(
                     GTestLog::GetStream(t_1.live()),
                     c"Condition vtable_ != nullptr failed. ".as_ptr(),
-                )
-            };
+                );
+            }
         }
         rt::known((*(*this).vtable_).describe)(this, os, true);
     }
@@ -11530,8 +11530,8 @@ impl MatcherBase_vector_u8_ref {
                 op_shl_char_traits_i8_i8_ptr(
                     GTestLog::GetStream(t_1.live()),
                     c"Condition vtable_ != nullptr failed. ".as_ptr(),
-                )
-            };
+                );
+            }
         }
         rt::known((*(*this).vtable_).describe)(this, os, true);
     }
@@ -11552,8 +11552,8 @@ impl MatcherBase_vector_u16_ref {
                 op_shl_char_traits_i8_i8_ptr(
                     GTestLog::GetStream(t_1.live()),
                     c"Condition vtable_ != nullptr failed. ".as_ptr(),
-                )
-            };
+                );
+            }
         }
         rt::known((*(*this).vtable_).describe)(this, os, true);
     }
@@ -11574,8 +11574,8 @@ impl MatcherBase_u8_ref {
                 op_shl_char_traits_i8_i8_ptr(
                     GTestLog::GetStream(t_1.live()),
                     c"Condition vtable_ != nullptr failed. ".as_ptr(),
-                )
-            };
+                );
+            }
         }
         rt::known((*(*this).vtable_).describe)(this, os, true);
     }
@@ -11596,8 +11596,8 @@ impl MatcherBase_u32_ref {
                 op_shl_char_traits_i8_i8_ptr(
                     GTestLog::GetStream(t_1.live()),
                     c"Condition vtable_ != nullptr failed. ".as_ptr(),
-                )
-            };
+                );
+            }
         }
         rt::known((*(*this).vtable_).describe)(this, os, true);
     }
@@ -11618,8 +11618,8 @@ impl MatcherBase_u32_array_ref {
                 op_shl_char_traits_i8_i8_ptr(
                     GTestLog::GetStream(t_1.live()),
                     c"Condition vtable_ != nullptr failed. ".as_ptr(),
-                )
-            };
+                );
+            }
         }
         rt::known((*(*this).vtable_).describe)(this, os, true);
     }
@@ -11640,8 +11640,8 @@ impl MatcherBase_usize_ref {
                 op_shl_char_traits_i8_i8_ptr(
                     GTestLog::GetStream(t_1.live()),
                     c"Condition vtable_ != nullptr failed. ".as_ptr(),
-                )
-            };
+                );
+            }
         }
         rt::known((*(*this).vtable_).describe)(this, os, true);
     }
@@ -11662,8 +11662,8 @@ impl MatcherBase_u16_ref {
                 op_shl_char_traits_i8_i8_ptr(
                     GTestLog::GetStream(t_1.live()),
                     c"Condition vtable_ != nullptr failed. ".as_ptr(),
-                )
-            };
+                );
+            }
         }
         rt::known((*(*this).vtable_).describe)(this, os, true);
     }
@@ -11684,8 +11684,8 @@ impl MatcherBase_Local_Value_ref {
                 op_shl_char_traits_i8_i8_ptr(
                     GTestLog::GetStream(t_1.live()),
                     c"Condition vtable_ != nullptr failed. ".as_ptr(),
-                )
-            };
+                );
+            }
         }
         rt::known((*(*this).vtable_).describe)(this, os, true);
     }
@@ -11706,8 +11706,8 @@ impl MatcherBase_SourceLocation_ref {
                 op_shl_char_traits_i8_i8_ptr(
                     GTestLog::GetStream(t_1.live()),
                     c"Condition vtable_ != nullptr failed. ".as_ptr(),
-                )
-            };
+                );
+            }
         }
         rt::known((*(*this).vtable_).describe)(this, os, true);
     }
@@ -11728,8 +11728,8 @@ impl MatcherBase_Vector_const_i32_ref {
                 op_shl_char_traits_i8_i8_ptr(
                     GTestLog::GetStream(t_1.live()),
                     c"Condition vtable_ != nullptr failed. ".as_ptr(),
-                )
-            };
+                );
+            }
         }
         rt::known((*(*this).vtable_).describe)(this, os, true);
     }
@@ -11750,8 +11750,8 @@ impl MatcherBase_Vector_i32_ref {
                 op_shl_char_traits_i8_i8_ptr(
                     GTestLog::GetStream(t_1.live()),
                     c"Condition vtable_ != nullptr failed. ".as_ptr(),
-                )
-            };
+                );
+            }
         }
         rt::known((*(*this).vtable_).describe)(this, os, true);
     }
@@ -11772,8 +11772,8 @@ impl MatcherBase_TNode_Context_ref {
                 op_shl_char_traits_i8_i8_ptr(
                     GTestLog::GetStream(t_1.live()),
                     c"Condition vtable_ != nullptr failed. ".as_ptr(),
-                )
-            };
+                );
+            }
         }
         rt::known((*(*this).vtable_).describe)(this, os, true);
     }
@@ -11794,8 +11794,8 @@ impl MatcherBase_TNode_Int32T_ref {
                 op_shl_char_traits_i8_i8_ptr(
                     GTestLog::GetStream(t_1.live()),
                     c"Condition vtable_ != nullptr failed. ".as_ptr(),
-                )
-            };
+                );
+            }
         }
         rt::known((*(*this).vtable_).describe)(this, os, true);
     }
@@ -11816,8 +11816,8 @@ impl MatcherBase_TNode_IntPtrT_ref {
                 op_shl_char_traits_i8_i8_ptr(
                     GTestLog::GetStream(t_1.live()),
                     c"Condition vtable_ != nullptr failed. ".as_ptr(),
-                )
-            };
+                );
+            }
         }
         rt::known((*(*this).vtable_).describe)(this, os, true);
     }
@@ -11838,8 +11838,8 @@ impl MatcherBase_TNode_Object_ref {
                 op_shl_char_traits_i8_i8_ptr(
                     GTestLog::GetStream(t_1.live()),
                     c"Condition vtable_ != nullptr failed. ".as_ptr(),
-                )
-            };
+                );
+            }
         }
         rt::known((*(*this).vtable_).describe)(this, os, true);
     }
@@ -11860,8 +11860,8 @@ impl MatcherBase_TNode_Smi_ref {
                 op_shl_char_traits_i8_i8_ptr(
                     GTestLog::GetStream(t_1.live()),
                     c"Condition vtable_ != nullptr failed. ".as_ptr(),
-                )
-            };
+                );
+            }
         }
         rt::known((*(*this).vtable_).describe)(this, os, true);
     }
@@ -11882,8 +11882,8 @@ impl MatcherBase_TNode_Uint32T_ref {
                 op_shl_char_traits_i8_i8_ptr(
                     GTestLog::GetStream(t_1.live()),
                     c"Condition vtable_ != nullptr failed. ".as_ptr(),
-                )
-            };
+                );
+            }
         }
         rt::known((*(*this).vtable_).describe)(this, os, true);
     }
@@ -11904,8 +11904,8 @@ impl MatcherBase_TNode_UintPtrT_ref {
                 op_shl_char_traits_i8_i8_ptr(
                     GTestLog::GetStream(t_1.live()),
                     c"Condition vtable_ != nullptr failed. ".as_ptr(),
-                )
-            };
+                );
+            }
         }
         rt::known((*(*this).vtable_).describe)(this, os, true);
     }
@@ -11926,8 +11926,8 @@ impl MatcherBase_TryAbortResult_ref {
                 op_shl_char_traits_i8_i8_ptr(
                     GTestLog::GetStream(t_1.live()),
                     c"Condition vtable_ != nullptr failed. ".as_ptr(),
-                )
-            };
+                );
+            }
         }
         rt::known((*(*this).vtable_).describe)(this, os, true);
     }
@@ -11948,8 +11948,8 @@ impl MatcherBase_ZoneVector_BasicBlock_ptr_ref {
                 op_shl_char_traits_i8_i8_ptr(
                     GTestLog::GetStream(t_1.live()),
                     c"Condition vtable_ != nullptr failed. ".as_ptr(),
-                )
-            };
+                );
+            }
         }
         rt::known((*(*this).vtable_).describe)(this, os, true);
     }
@@ -11970,8 +11970,8 @@ impl MatcherBase_ZoneVector_Node_ptr_ref {
                 op_shl_char_traits_i8_i8_ptr(
                     GTestLog::GetStream(t_1.live()),
                     c"Condition vtable_ != nullptr failed. ".as_ptr(),
-                )
-            };
+                );
+            }
         }
         rt::known((*(*this).vtable_).describe)(this, os, true);
     }
@@ -11992,8 +11992,8 @@ impl MatcherBase_BasicBlock_ref {
                 op_shl_char_traits_i8_i8_ptr(
                     GTestLog::GetStream(t_1.live()),
                     c"Condition vtable_ != nullptr failed. ".as_ptr(),
-                )
-            };
+                );
+            }
         }
         rt::known((*(*this).vtable_).describe)(this, os, true);
     }
@@ -12014,8 +12014,8 @@ impl MatcherBase_const_CallDescriptor_ptr {
                 op_shl_char_traits_i8_i8_ptr(
                     GTestLog::GetStream(t_1.live()),
                     c"Condition vtable_ != nullptr failed. ".as_ptr(),
-                )
-            };
+                );
+            }
         }
         rt::known((*(*this).vtable_).describe)(this, os, true);
     }
@@ -12036,8 +12036,8 @@ impl MatcherBase_Inputs_ref {
                 op_shl_char_traits_i8_i8_ptr(
                     GTestLog::GetStream(t_1.live()),
                     c"Condition vtable_ != nullptr failed. ".as_ptr(),
-                )
-            };
+                );
+            }
         }
         rt::known((*(*this).vtable_).describe)(this, os, true);
     }
@@ -12058,8 +12058,8 @@ impl MatcherBase_Uses_ref {
                 op_shl_char_traits_i8_i8_ptr(
                     GTestLog::GetStream(t_1.live()),
                     c"Condition vtable_ != nullptr failed. ".as_ptr(),
-                )
-            };
+                );
+            }
         }
         rt::known((*(*this).vtable_).describe)(this, os, true);
     }
@@ -12080,8 +12080,8 @@ impl MatcherBase_BitMask_u32_16_ref {
                 op_shl_char_traits_i8_i8_ptr(
                     GTestLog::GetStream(t_1.live()),
                     c"Condition vtable_ != nullptr failed. ".as_ptr(),
-                )
-            };
+                );
+            }
         }
         rt::known((*(*this).vtable_).describe)(this, os, true);
     }
@@ -12102,8 +12102,8 @@ impl MatcherBase_BitMask_usize_8_3_ref {
                 op_shl_char_traits_i8_i8_ptr(
                     GTestLog::GetStream(t_1.live()),
                     c"Condition vtable_ != nullptr failed. ".as_ptr(),
-                )
-            };
+                );
+            }
         }
         rt::known((*(*this).vtable_).describe)(this, os, true);
     }
@@ -12124,8 +12124,8 @@ impl MatcherBase_Status_ref {
                 op_shl_char_traits_i8_i8_ptr(
                     GTestLog::GetStream(t_1.live()),
                     c"Condition vtable_ != nullptr failed. ".as_ptr(),
-                )
-            };
+                );
+            }
         }
         rt::known((*(*this).vtable_).describe)(this, os, true);
     }
@@ -12146,8 +12146,8 @@ impl MatcherBase_EmbedderStackState {
                 op_shl_char_traits_i8_i8_ptr(
                     GTestLog::GetStream(t_1.live()),
                     c"Condition vtable_ != nullptr failed. ".as_ptr(),
-                )
-            };
+                );
+            }
         }
         rt::known((*(*this).vtable_).describe)(this, os, true);
     }
@@ -12168,8 +12168,8 @@ impl MatcherBase_GCConfig {
                 op_shl_char_traits_i8_i8_ptr(
                     GTestLog::GetStream(t_1.live()),
                     c"Condition vtable_ != nullptr failed. ".as_ptr(),
-                )
-            };
+                );
+            }
         }
         rt::known((*(*this).vtable_).describe)(this, os, true);
     }
@@ -12190,8 +12190,8 @@ impl MatcherBase_f64 {
                 op_shl_char_traits_i8_i8_ptr(
                     GTestLog::GetStream(t_1.live()),
                     c"Condition vtable_ != nullptr failed. ".as_ptr(),
-                )
-            };
+                );
+            }
         }
         rt::known((*(*this).vtable_).describe)(this, os, true);
     }
@@ -12212,8 +12212,8 @@ impl MatcherBase_f32 {
                 op_shl_char_traits_i8_i8_ptr(
                     GTestLog::GetStream(t_1.live()),
                     c"Condition vtable_ != nullptr failed. ".as_ptr(),
-                )
-            };
+                );
+            }
         }
         rt::known((*(*this).vtable_).describe)(this, os, true);
     }
@@ -12234,8 +12234,8 @@ impl MatcherBase_i32 {
                 op_shl_char_traits_i8_i8_ptr(
                     GTestLog::GetStream(t_1.live()),
                     c"Condition vtable_ != nullptr failed. ".as_ptr(),
-                )
-            };
+                );
+            }
         }
         rt::known((*(*this).vtable_).describe)(this, os, true);
     }
@@ -12256,8 +12256,8 @@ impl MatcherBase_isize {
                 op_shl_char_traits_i8_i8_ptr(
                     GTestLog::GetStream(t_1.live()),
                     c"Condition vtable_ != nullptr failed. ".as_ptr(),
-                )
-            };
+                );
+            }
         }
         rt::known((*(*this).vtable_).describe)(this, os, true);
     }
@@ -12278,8 +12278,8 @@ impl MatcherBase_unique_ptr_IdleTask {
                 op_shl_char_traits_i8_i8_ptr(
                     GTestLog::GetStream(t_1.live()),
                     c"Condition vtable_ != nullptr failed. ".as_ptr(),
-                )
-            };
+                );
+            }
         }
         rt::known((*(*this).vtable_).describe)(this, os, true);
     }
@@ -12300,8 +12300,8 @@ impl MatcherBase_unique_ptr_Task {
                 op_shl_char_traits_i8_i8_ptr(
                     GTestLog::GetStream(t_1.live()),
                     c"Condition vtable_ != nullptr failed. ".as_ptr(),
-                )
-            };
+                );
+            }
         }
         rt::known((*(*this).vtable_).describe)(this, os, true);
     }
@@ -12322,8 +12322,8 @@ impl MatcherBase_u32 {
                 op_shl_char_traits_i8_i8_ptr(
                     GTestLog::GetStream(t_1.live()),
                     c"Condition vtable_ != nullptr failed. ".as_ptr(),
-                )
-            };
+                );
+            }
         }
         rt::known((*(*this).vtable_).describe)(this, os, true);
     }
@@ -12344,8 +12344,8 @@ impl MatcherBase_usize {
                 op_shl_char_traits_i8_i8_ptr(
                     GTestLog::GetStream(t_1.live()),
                     c"Condition vtable_ != nullptr failed. ".as_ptr(),
-                )
-            };
+                );
+            }
         }
         rt::known((*(*this).vtable_).describe)(this, os, true);
     }
@@ -12366,8 +12366,8 @@ impl MatcherBase_Isolate_ptr {
                 op_shl_char_traits_i8_i8_ptr(
                     GTestLog::GetStream(t_1.live()),
                     c"Condition vtable_ != nullptr failed. ".as_ptr(),
-                )
-            };
+                );
+            }
         }
         rt::known((*(*this).vtable_).describe)(this, os, true);
     }
@@ -12388,8 +12388,8 @@ impl MatcherBase_Local_Object {
                 op_shl_char_traits_i8_i8_ptr(
                     GTestLog::GetStream(t_1.live()),
                     c"Condition vtable_ != nullptr failed. ".as_ptr(),
-                )
-            };
+                );
+            }
         }
         rt::known((*(*this).vtable_).describe)(this, os, true);
     }
@@ -12410,8 +12410,8 @@ impl MatcherBase_Local_SharedArrayBuffer {
                 op_shl_char_traits_i8_i8_ptr(
                     GTestLog::GetStream(t_1.live()),
                     c"Condition vtable_ != nullptr failed. ".as_ptr(),
-                )
-            };
+                );
+            }
         }
         rt::known((*(*this).vtable_).describe)(this, os, true);
     }
@@ -12432,8 +12432,8 @@ impl MatcherBase_FunctionRef_fn {
                 op_shl_char_traits_i8_i8_ptr(
                     GTestLog::GetStream(t_1.live()),
                     c"Condition vtable_ != nullptr failed. ".as_ptr(),
-                )
-            };
+                );
+            }
         }
         rt::known((*(*this).vtable_).describe)(this, os, true);
     }
@@ -12454,8 +12454,8 @@ impl MatcherBase_ExternalReference {
                 op_shl_char_traits_i8_i8_ptr(
                     GTestLog::GetStream(t_1.live()),
                     c"Condition vtable_ != nullptr failed. ".as_ptr(),
-                )
-            };
+                );
+            }
         }
         rt::known((*(*this).vtable_).describe)(this, os, true);
     }
@@ -12476,8 +12476,8 @@ impl MatcherBase_Handle_HeapObject {
                 op_shl_char_traits_i8_i8_ptr(
                     GTestLog::GetStream(t_1.live()),
                     c"Condition vtable_ != nullptr failed. ".as_ptr(),
-                )
-            };
+                );
+            }
         }
         rt::known((*(*this).vtable_).describe)(this, os, true);
     }
@@ -12498,8 +12498,8 @@ impl MatcherBase_MachineRepresentation {
                 op_shl_char_traits_i8_i8_ptr(
                     GTestLog::GetStream(t_1.live()),
                     c"Condition vtable_ != nullptr failed. ".as_ptr(),
-                )
-            };
+                );
+            }
         }
         rt::known((*(*this).vtable_).describe)(this, os, true);
     }
@@ -12520,8 +12520,8 @@ impl MatcherBase_MachineType {
                 op_shl_char_traits_i8_i8_ptr(
                     GTestLog::GetStream(t_1.live()),
                     c"Condition vtable_ != nullptr failed. ".as_ptr(),
-                )
-            };
+                );
+            }
         }
         rt::known((*(*this).vtable_).describe)(this, os, true);
     }
@@ -12542,8 +12542,8 @@ impl MatcherBase_BasicBlock_ptr_ref {
                 op_shl_char_traits_i8_i8_ptr(
                     GTestLog::GetStream(t_1.live()),
                     c"Condition vtable_ != nullptr failed. ".as_ptr(),
-                )
-            };
+                );
+            }
         }
         rt::known((*(*this).vtable_).describe)(this, os, true);
     }
@@ -12564,8 +12564,8 @@ impl MatcherBase_ContextAccess {
                 op_shl_char_traits_i8_i8_ptr(
                     GTestLog::GetStream(t_1.live()),
                     c"Condition vtable_ != nullptr failed. ".as_ptr(),
-                )
-            };
+                );
+            }
         }
         rt::known((*(*this).vtable_).describe)(this, os, true);
     }
@@ -12586,8 +12586,8 @@ impl MatcherBase_ElementAccess {
                 op_shl_char_traits_i8_i8_ptr(
                     GTestLog::GetStream(t_1.live()),
                     c"Condition vtable_ != nullptr failed. ".as_ptr(),
-                )
-            };
+                );
+            }
         }
         rt::known((*(*this).vtable_).describe)(this, os, true);
     }
@@ -12608,8 +12608,8 @@ impl MatcherBase_FieldAccess {
                 op_shl_char_traits_i8_i8_ptr(
                     GTestLog::GetStream(t_1.live()),
                     c"Condition vtable_ != nullptr failed. ".as_ptr(),
-                )
-            };
+                );
+            }
         }
         rt::known((*(*this).vtable_).describe)(this, os, true);
     }
@@ -12630,8 +12630,8 @@ impl MatcherBase_IfValueParameters {
                 op_shl_char_traits_i8_i8_ptr(
                     GTestLog::GetStream(t_1.live()),
                     c"Condition vtable_ != nullptr failed. ".as_ptr(),
-                )
-            };
+                );
+            }
         }
         rt::known((*(*this).vtable_).describe)(this, os, true);
     }
@@ -12652,8 +12652,8 @@ impl MatcherBase_Node_ptr {
                 op_shl_char_traits_i8_i8_ptr(
                     GTestLog::GetStream(t_1.live()),
                     c"Condition vtable_ != nullptr failed. ".as_ptr(),
-                )
-            };
+                );
+            }
         }
         rt::known((*(*this).vtable_).describe)(this, os, true);
     }
@@ -12674,8 +12674,8 @@ impl MatcherBase_Node_ptr_ref {
                 op_shl_char_traits_i8_i8_ptr(
                     GTestLog::GetStream(t_1.live()),
                     c"Condition vtable_ != nullptr failed. ".as_ptr(),
-                )
-            };
+                );
+            }
         }
         rt::known((*(*this).vtable_).describe)(this, os, true);
     }
@@ -12696,8 +12696,8 @@ impl MatcherBase_NumberOperationHint {
                 op_shl_char_traits_i8_i8_ptr(
                     GTestLog::GetStream(t_1.live()),
                     c"Condition vtable_ != nullptr failed. ".as_ptr(),
-                )
-            };
+                );
+            }
         }
         rt::known((*(*this).vtable_).describe)(this, os, true);
     }
@@ -12718,8 +12718,8 @@ impl MatcherBase_ObjectAccess {
                 op_shl_char_traits_i8_i8_ptr(
                     GTestLog::GetStream(t_1.live()),
                     c"Condition vtable_ != nullptr failed. ".as_ptr(),
-                )
-            };
+                );
+            }
         }
         rt::known((*(*this).vtable_).describe)(this, os, true);
     }
@@ -12740,8 +12740,8 @@ impl MatcherBase_StackSlotRepresentation {
                 op_shl_char_traits_i8_i8_ptr(
                     GTestLog::GetStream(t_1.live()),
                     c"Condition vtable_ != nullptr failed. ".as_ptr(),
-                )
-            };
+                );
+            }
         }
         rt::known((*(*this).vtable_).describe)(this, os, true);
     }
@@ -12762,8 +12762,8 @@ impl MatcherBase_StoreRepresentation {
                 op_shl_char_traits_i8_i8_ptr(
                     GTestLog::GetStream(t_1.live()),
                     c"Condition vtable_ != nullptr failed. ".as_ptr(),
-                )
-            };
+                );
+            }
         }
         rt::known((*(*this).vtable_).describe)(this, os, true);
     }
@@ -12784,8 +12784,8 @@ impl MatcherBase_Status {
                 op_shl_char_traits_i8_i8_ptr(
                     GTestLog::GetStream(t_1.live()),
                     c"Condition vtable_ != nullptr failed. ".as_ptr(),
-                )
-            };
+                );
+            }
         }
         rt::known((*(*this).vtable_).describe)(this, os, true);
     }
@@ -37314,8 +37314,8 @@ impl Matcher_EmbedderStackState_ref {
                 t_2 = Eq_EmbedderStackState(value);
                 &raw mut t_2
             });
-            Self::op_assign(this, t_1.live())
-        };
+            Self::op_assign(this, t_1.live());
+        }
     }
 }
 
@@ -37330,8 +37330,8 @@ impl Matcher_f64_ref {
                 t_2 = Eq_f64(value);
                 &raw mut t_2
             });
-            Self::op_assign(this, t_1.live())
-        };
+            Self::op_assign(this, t_1.live());
+        }
     }
 }
 
@@ -37346,8 +37346,8 @@ impl Matcher_i32_ref {
                 t_2 = Eq_i32(value);
                 &raw mut t_2
             });
-            Self::op_assign(this, t_1.live())
-        };
+            Self::op_assign(this, t_1.live());
+        }
     }
 }
 
@@ -37362,8 +37362,8 @@ impl Matcher_f37d {
                 t_2 = Eq_pair_const_UseCounterFeature_i32(value);
                 &raw mut t_2
             });
-            Self::op_assign(this, t_1.live())
-        };
+            Self::op_assign(this, t_1.live());
+        }
     }
 }
 
@@ -37378,8 +37378,8 @@ impl Matcher_u8_ref {
                 t_2 = Eq_u8(value);
                 &raw mut t_2
             });
-            Self::op_assign(this, t_1.live())
-        };
+            Self::op_assign(this, t_1.live());
+        }
     }
 }
 
@@ -37394,8 +37394,8 @@ impl Matcher_u32_ref {
                 t_2 = Eq_u32(value);
                 &raw mut t_2
             });
-            Self::op_assign(this, t_1.live())
-        };
+            Self::op_assign(this, t_1.live());
+        }
     }
 }
 
@@ -37410,8 +37410,8 @@ impl Matcher_u16_ref {
                 t_2 = Eq_u16(value);
                 &raw mut t_2
             });
-            Self::op_assign(this, t_1.live())
-        };
+            Self::op_assign(this, t_1.live());
+        }
     }
 }
 
@@ -37426,8 +37426,8 @@ impl Matcher_f64 {
                 t_2 = Eq_f64(value);
                 &raw mut t_2
             });
-            Self::op_assign(this, t_1.live())
-        };
+            Self::op_assign(this, t_1.live());
+        }
     }
 }
 
@@ -37442,8 +37442,8 @@ impl Matcher_f32 {
                 t_2 = Eq_f32(value);
                 &raw mut t_2
             });
-            Self::op_assign(this, t_1.live())
-        };
+            Self::op_assign(this, t_1.live());
+        }
     }
 }
 
@@ -37458,8 +37458,8 @@ impl Matcher_i32 {
                 t_2 = Eq_i32(value);
                 &raw mut t_2
             });
-            Self::op_assign(this, t_1.live())
-        };
+            Self::op_assign(this, t_1.live());
+        }
     }
 }
 
@@ -37474,8 +37474,8 @@ impl Matcher_isize {
                 t_2 = Eq_isize(value);
                 &raw mut t_2
             });
-            Self::op_assign(this, t_1.live())
-        };
+            Self::op_assign(this, t_1.live());
+        }
     }
 }
 
@@ -37490,8 +37490,8 @@ impl Matcher_u32 {
                 t_2 = Eq_u32(value);
                 &raw mut t_2
             });
-            Self::op_assign(this, t_1.live())
-        };
+            Self::op_assign(this, t_1.live());
+        }
     }
 }
 
@@ -37506,8 +37506,8 @@ impl Matcher_usize {
                 t_2 = Eq_usize(value);
                 &raw mut t_2
             });
-            Self::op_assign(this, t_1.live())
-        };
+            Self::op_assign(this, t_1.live());
+        }
     }
 }
 
@@ -37522,8 +37522,8 @@ impl Matcher_Isolate_ptr {
                 t_2 = Eq_Isolate_ptr(value);
                 &raw mut t_2
             });
-            Self::op_assign(this, t_1.live())
-        };
+            Self::op_assign(this, t_1.live());
+        }
     }
 }
 
@@ -37538,8 +37538,8 @@ impl Matcher_Local_SharedArrayBuffer {
                 t_2 = Eq_Local_SharedArrayBuffer(value);
                 &raw mut t_2
             });
-            Self::op_assign(this, t_1.live())
-        };
+            Self::op_assign(this, t_1.live());
+        }
     }
 }
 
@@ -37554,8 +37554,8 @@ impl Matcher_ExternalReference {
                 t_2 = Eq_ExternalReference(value);
                 &raw mut t_2
             });
-            Self::op_assign(this, t_1.live())
-        };
+            Self::op_assign(this, t_1.live());
+        }
     }
 }
 
@@ -37570,8 +37570,8 @@ impl Matcher_Handle_HeapObject {
                 t_2 = Eq_Handle_HeapObject(value);
                 &raw mut t_2
             });
-            Self::op_assign(this, t_1.live())
-        };
+            Self::op_assign(this, t_1.live());
+        }
     }
 }
 
@@ -37586,8 +37586,8 @@ impl Matcher_MachineRepresentation {
                 t_2 = Eq_MachineRepresentation(value);
                 &raw mut t_2
             });
-            Self::op_assign(this, t_1.live())
-        };
+            Self::op_assign(this, t_1.live());
+        }
     }
 }
 
@@ -37602,8 +37602,8 @@ impl Matcher_MachineType {
                 t_2 = Eq_MachineType(value);
                 &raw mut t_2
             });
-            Self::op_assign(this, t_1.live())
-        };
+            Self::op_assign(this, t_1.live());
+        }
     }
 }
 
@@ -37618,8 +37618,8 @@ impl Matcher_BasicBlock_ptr_ref {
                 t_2 = Eq_BasicBlock_ptr(value);
                 &raw mut t_2
             });
-            Self::op_assign(this, t_1.live())
-        };
+            Self::op_assign(this, t_1.live());
+        }
     }
 }
 
@@ -37634,8 +37634,8 @@ impl Matcher_FieldAccess {
                 t_2 = Eq_FieldAccess(value);
                 &raw mut t_2
             });
-            Self::op_assign(this, t_1.live())
-        };
+            Self::op_assign(this, t_1.live());
+        }
     }
 }
 
@@ -37650,8 +37650,8 @@ impl Matcher_Node_ptr {
                 t_2 = Eq_Node_ptr(value);
                 &raw mut t_2
             });
-            Self::op_assign(this, t_1.live())
-        };
+            Self::op_assign(this, t_1.live());
+        }
     }
 }
 
@@ -37666,8 +37666,8 @@ impl Matcher_Node_ptr_ref {
                 t_2 = Eq_Node_ptr(value);
                 &raw mut t_2
             });
-            Self::op_assign(this, t_1.live())
-        };
+            Self::op_assign(this, t_1.live());
+        }
     }
 }
 
@@ -37682,8 +37682,8 @@ impl Matcher_NumberOperationHint {
                 t_2 = Eq_NumberOperationHint(value);
                 &raw mut t_2
             });
-            Self::op_assign(this, t_1.live())
-        };
+            Self::op_assign(this, t_1.live());
+        }
     }
 }
 
@@ -37698,8 +37698,8 @@ impl Matcher_StoreRepresentation {
                 t_2 = Eq_StoreRepresentation(value);
                 &raw mut t_2
             });
-            Self::op_assign(this, t_1.live())
-        };
+            Self::op_assign(this, t_1.live());
+        }
     }
 }
 
@@ -37714,8 +37714,8 @@ impl Matcher_Node_ptr {
                 t_2 = Eq_mutrtcvoid(std::ptr::null_mut::<rt::c_void>());
                 &raw mut t_2
             });
-            Self::op_assign(this, t_1.live())
-        };
+            Self::op_assign(this, t_1.live());
+        }
     }
 }
 
@@ -37730,7 +37730,7 @@ impl Matcher_Node_ptr_ref {
                 t_2 = Eq_mutrtcvoid(std::ptr::null_mut::<rt::c_void>());
                 &raw mut t_2
             });
-            Self::op_assign(this, t_1.live())
-        };
+            Self::op_assign(this, t_1.live());
+        }
     }
 }

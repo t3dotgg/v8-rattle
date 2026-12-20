@@ -146,8 +146,8 @@ pub unsafe fn RegisterFuzzTestAsGTest_GTest_TestAdaptor(
                     RegisterFuzzTestAsGTest_GTest_TestAdaptor_Lambda::ctor(t_1.p(), fixture_factory);
                     t_1.live()
                 },
-            )
-        };
+            );
+        }
         return;
     }
     rt::local!(regression_test_name, StatusOr_string);
@@ -197,8 +197,8 @@ pub unsafe fn RegisterFuzzTestAsGTest_GTest_TestAdaptor(
                 RegisterFuzzTestAsGTest_GTest_TestAdaptor_Lambda::ctor(t_3.p(), fixture_factory);
                 t_3.live()
             },
-        )
-    };
+        );
+    }
 }
 
 pub unsafe fn RegisterFuzzTestAsGTest_Test(
@@ -228,8 +228,8 @@ pub unsafe fn RegisterFuzzTestAsGTest_Test(
                     RegisterFuzzTestAsGTest_Test_Lambda::ctor(t_1.p(), fixture_factory);
                     t_1.live()
                 },
-            )
-        };
+            );
+        }
         return;
     }
     rt::local!(regression_test_name, StatusOr_string);
@@ -279,8 +279,8 @@ pub unsafe fn RegisterFuzzTestAsGTest_Test(
                 RegisterFuzzTestAsGTest_Test_Lambda::ctor(t_3.p(), fixture_factory);
                 t_3.live()
             },
-        )
-    };
+        );
+    }
 }
 
 #[repr(C)]
@@ -801,8 +801,8 @@ impl GTest_TestAdaptor {
             vector_string::__Cr_op_assign_vector_string_ref_03688(
                 &raw mut (*this).configuration_.fuzz_tests_in_current_shard,
                 t_1.live(),
-            )
-        };
+            );
+        }
         // We replay a reproducer in the same process to help debugging when
         // (1) we're replaying a single reproducer and (2) we're running locally.
         let running_locally: bool = getenv(c"FUZZTEST_RUNNING_UNDER_CI".as_ptr()).is_null();

@@ -12111,22 +12111,20 @@ impl BodyGen {
 
     #[inline]
     pub unsafe fn GetRandomGlobal(this: *mut Self, data: *mut DataRange, ensure_mutable: bool) -> BodyGen_Var {
-        let mut index: u32 = 0;
-        if ensure_mutable {
+        let index: u32 = if ensure_mutable {
             if vector_u8::empty(&raw const (*this).mutable_globals_) {
                 return BodyGen_Var::new();
             }
-            index = *vector_u8::op_index(
+            *vector_u8::op_index(
                 &raw mut (*this).mutable_globals_,
                 rt::rem(DataRange::get_u8(data) as usize, vector_u8::size(&raw const (*this).mutable_globals_)),
-            ) as u32;
+            ) as u32
         } else {
             if vector_ValueType::empty(&raw const (*this).globals_) {
                 return BodyGen_Var::new();
             }
-            index =
-                rt::rem(DataRange::get_u8(data) as usize, vector_ValueType::size(&raw const (*this).globals_)) as u32;
-        }
+            rt::rem(DataRange::get_u8(data) as usize, vector_ValueType::size(&raw const (*this).globals_)) as u32
+        };
         let type_ = *vector_ValueType::op_index(&raw mut (*this).globals_, index as usize);
         BodyGen_Var::new_u32(index, type_)
     }
@@ -12476,7 +12474,7 @@ impl BodyGen {
                 BodyGen_new_object_Lambda { _empty: 0 },
             );
             let has_descriptor = WasmModuleBuilder::HasDescriptor(mbuilder, index);
-            let mut opcode: WasmOpcode = 0;
+            let opcode: WasmOpcode;
             if new_default && can_be_defaultable {
                 opcode = if has_descriptor { kExprStructNewDefaultDesc } else { kExprStructNewDefault };
             } else {
@@ -12761,7 +12759,6 @@ impl BodyGen {
     pub unsafe fn table_size(this: *mut Self, data: *mut DataRange) {
         let mut parts = Self::select_random_table(this, data);
         let table_index: *mut i32 = get_0_i32_ValueType(&raw mut parts);
-        let unused_: *mut ValueType = get_1_i32_ValueType(&raw mut parts);
         Self::table_op(this, *table_index as u32, &mut rt::scoped(vector_ValueType::new()).0, data, kExprTableSize);
     }
 
@@ -13975,13 +13972,12 @@ impl BodyGen {
 
     #[inline]
     pub unsafe fn ref_get_desc(this: *mut Self, type_: HeapType, data: *mut DataRange, nullable: Nullability) -> bool {
-        let mut source = HeapType::new();
         let target_def: *const TypeDefinition =
             WasmModuleBuilder::GetType_Unsafe(WasmFunctionBuilder::builder((*this).builder_), type_.ref_index());
         if !TypeDefinition::is_descriptor(target_def) {
             return false;
         }
-        source = HeapType::Index(
+        let source: HeapType = HeapType::Index(
             (*target_def).describes,
             SharedFlag::base_new_bool_ref_758fd(false),
             ref_type_kind::kStruct,
@@ -14238,9 +14234,6 @@ impl BodyGen {
         let use_descriptor: bool = (config & 2) != 0;
         let source_is_nullable: bool = (config & 4) != 0;
         let mut target_is_nullable: bool = (config & 8) != 0;
-        let mut opcode: WasmOpcode = 0;
-        let mut source_type = HeapType::new();
-        let mut target_type = HeapType::new();
         rt::local!(fallthrough_types, SmallVector_ValueType_32);
         SmallVector_ValueType_32::ctor_span_const_ValueType(
             fallthrough_types,
@@ -14248,6 +14241,9 @@ impl BodyGen {
             rt::zeroed!(allocator_ValueType),
         );
         let _fallthrough_types = rt::guard(fallthrough_types);
+        let mut opcode: WasmOpcode;
+        let source_type: HeapType;
+        let target_type: HeapType;
         if br_on_success {
             opcode = kExprBrOnCast;
             source_type = Self::top_type(this, break_type.heap_type());
@@ -17733,17 +17729,19 @@ impl BodyGen {
                 if random < num_types {
                     // Using `HeapType(random)` here relies on the assumption that struct
                     // and array types come before signatures.
-                    let mut kind: RefTypeKind = ref_type_kind::kOther;
-                    if WasmModuleBuilder::IsArrayType(WasmFunctionBuilder::builder((*this).builder_), random as u32) {
-                        kind = ref_type_kind::kArray;
+                    let kind: RefTypeKind = if WasmModuleBuilder::IsArrayType(
+                        WasmFunctionBuilder::builder((*this).builder_),
+                        random as u32,
+                    ) {
+                        ref_type_kind::kArray
                     } else if WasmModuleBuilder::IsStructType(
                         WasmFunctionBuilder::builder((*this).builder_),
                         random as u32,
                     ) {
-                        kind = ref_type_kind::kStruct;
+                        ref_type_kind::kStruct
                     } else {
-                        rt::fatal!(V8_Fatal, c"unreachable code");
-                    }
+                        rt::fatal!(V8_Fatal, c"unreachable code")
+                    };
                     Self::GenerateRef_HeapType(
                         this,
                         HeapType::Index(
@@ -18375,16 +18373,13 @@ impl ModuleGen {
             // Recgroups are more interesting than non-recgroups, so in 50% of cases
             // we want a recgroup to start right away.
             let mut diceroll = DataRange::get_u8((*this).module_range_);
-            let mut group_start: u8 = 0;
-            if diceroll < 128 {
-                group_start = current_type_index;
+            let group_start: u8 = if diceroll < 128 {
+                current_type_index
             } else {
-                group_start = (rt::rem(
-                    diceroll as i32,
-                    (*this).num_types_.wrapping_sub(current_type_index as i32).wrapping_add(1),
-                ) as u8)
-                    .wrapping_add(current_type_index);
-            }
+                (rt::rem(diceroll as i32, (*this).num_types_.wrapping_sub(current_type_index as i32).wrapping_add(1))
+                    as u8)
+                    .wrapping_add(current_type_index)
+            };
             current_type_index = group_start;
             if (group_start as i32) < (*this).num_types_ {
                 // If we did not reach the end of the types, pick a random group size.
@@ -18392,13 +18387,11 @@ impl ModuleGen {
                 // types in them are more interesting, so in 50% of cases we want the
                 // recgroup to extend all the way to the end.
                 diceroll = DataRange::get_u8((*this).module_range_);
-                let mut group_size: u8 = 0;
-                if diceroll < 128 {
-                    group_size = ((*this).num_types_ as u8).wrapping_sub(group_start);
+                let group_size: u8 = if diceroll < 128 {
+                    ((*this).num_types_ as u8).wrapping_sub(group_start)
                 } else {
-                    group_size = rt::rem(diceroll as i32, (*this).num_types_.wrapping_sub(group_start as i32))
-                        .wrapping_add(1) as u8;
-                }
+                    rt::rem(diceroll as i32, (*this).num_types_.wrapping_sub(group_start as i32)).wrapping_add(1) as u8
+                };
                 let mut i = group_start;
                 while (i as i32) < (group_start as i32).wrapping_add(group_size as i32) {
                     map_u8_u8::emplace_u8_ref_i32(
@@ -19286,8 +19279,8 @@ impl ModuleGen {
                     WasmModuleBuilder::AddElementSegment((*this).builder_, {
                         WasmModuleBuilder_WasmElemSegment::ctor(t_1, segment);
                         t_1
-                    })
-                };
+                    });
+                }
             }
         }
     }
@@ -19839,8 +19832,8 @@ pub unsafe fn GenerateRandomWasmModule(
         {
             rt::temp!(t_1, map_u8_u8);
             ModuleGen::GenerateRandomRecursiveGroups(t_1.p(), &raw mut gen_module);
-            map_u8_u8::op_assign(explicit_rec_groups, t_1.live())
-        };
+            map_u8_u8::op_assign(explicit_rec_groups, t_1.live());
+        }
         // Add randomly generated structs.
         ModuleGen::GenerateRandomStructs(&raw mut gen_module, explicit_rec_groups, &raw mut struct_types);
         // Add randomly generated arrays.
@@ -20540,8 +20533,8 @@ pub unsafe fn GenerateWasmModuleForDeopt(
             {
                 rt::temp!(t_2, vector_ValueType);
                 GenerateTypes(t_2.p(), options, range, num_types as u32);
-                vector_ValueType::op_assign(return_types, t_2.live())
-            };
+                vector_ValueType::op_assign(return_types, t_2.live());
+            }
         }
         let inlinee_sig: *const FunctionSig = {
             rt::temp!(t_3, vector_ValueType);
@@ -20624,8 +20617,8 @@ pub unsafe fn GenerateWasmModuleForDeopt(
     {
         rt::local!(t_4, WasmModuleBuilder_WasmElemSegment);
         WasmModuleBuilder_WasmElemSegment::ctor(t_4, segment);
-        WasmModuleBuilder::AddElementSegment(builder, t_4)
-    };
+        WasmModuleBuilder::AddElementSegment(builder, t_4);
+    }
     ModuleGen::GenerateRandomTables(
         &raw mut gen_module,
         &raw const array_types,
@@ -20970,10 +20963,7 @@ pub unsafe fn GenerateWasmModuleForRevec(zone: *mut Zone, data: Vector_const_u8)
         );
         let _gen_body = rt::guard(gen_body);
         let sig = WasmFunctionBuilder::signature(f);
-        let return_types = Vector_const_ValueType::new_ValueType_ptr(
-            FunctionSig::returns(sig).begin(),
-            FunctionSig::return_count(sig),
-        );
+        Vector_const_ValueType::new_ValueType_ptr(FunctionSig::returns(sig).begin(), FunctionSig::return_count(sig));
         BodyGen::InitializeNonDefaultableLocals(gen_body, &raw mut function_range);
         // Atomic operations need to be aligned exactly to their max alignment.
         let align = (DataRange::getPseudoRandom_u8_1(&raw mut function_range) as i32 % (4 + 1)) as u8;
@@ -20992,7 +20982,7 @@ pub unsafe fn GenerateWasmModuleForRevec(zone: *mut Zone, data: Vector_const_u8)
         DataRange::split(&raw mut first_data, &raw mut function_range);
         // === The first store. ===
         // Generate the index.
-        let mut index: u32 = 0;
+        let index: u32;
         if WasmModuleBuilder::IsMemory64(WasmFunctionBuilder::builder(f), kMemoryIndex0 as u32) {
             index = WasmFunctionBuilder::AddLocal(f, kWasmI64.to_ValueType());
             BodyGen::Generate_2(gen_body, &raw mut first_data);
@@ -21024,15 +21014,14 @@ pub unsafe fn GenerateWasmModuleForRevec(zone: *mut Zone, data: Vector_const_u8)
         WasmFunctionBuilder::EmitWithPrefix(f, kExprS128StoreMem);
         WasmFunctionBuilder::EmitU32V(f, (align | 0x40) as u32);
         WasmFunctionBuilder::EmitU32V(f, kMemoryIndex0 as u32);
-        let mut offset2: usize = 0;
         // offset + 16 shouldn't exceed the 32-bit range.
-        if !WasmModuleBuilder::IsMemory64(WasmFunctionBuilder::builder(f), kMemoryIndex0 as u32)
+        let offset2: usize = if !WasmModuleBuilder::IsMemory64(WasmFunctionBuilder::builder(f), kMemoryIndex0 as u32)
             && offset.wrapping_add(16) >= u32::MAX as usize
         {
-            offset2 = offset.wrapping_sub(16);
+            offset.wrapping_sub(16)
         } else {
-            offset2 = offset.wrapping_add(16);
-        }
+            offset.wrapping_add(16)
+        };
         WasmFunctionBuilder::EmitU64V(f, offset2);
         // int32_t main(int32_t, int32_t, int32_t)
         // S128 a = load(index + offset)

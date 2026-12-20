@@ -122,9 +122,6 @@ impl __vector_layout_LabelInfo_allocator_LabelInfo {
     }
 
     #[inline]
-    pub unsafe fn __size(this: *const Self) -> usize { (*this).__size_ }
-
-    #[inline]
     pub unsafe fn __capacity(this: *const Self) -> usize { (*this).__capacity_ }
 
     #[inline]

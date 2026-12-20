@@ -220,7 +220,7 @@ pub unsafe fn MinimalLeastSq_BigO(n: *const vector_isize, time: *const vector_f6
     GetNullLogInstance();
     GetNullLogInstance();
     GetNullLogInstance();
-    let mut best_fit = LeastSq::new();
+    let mut best_fit: LeastSq;
     if complexity == oAuto {
         rt::local!(fit_curves, vector_BigO);
         vector_BigO::ctor(
@@ -279,8 +279,8 @@ pub unsafe fn ComputeBigO(ret: *mut vector_Run, reports: *const vector_Run) {
             &mut ((*run).cpu_accumulated_time / (*run).iterations as f64),
         );
     }
-    let mut result_cpu = LeastSq::new();
     let mut result_real = LeastSq::new();
+    let result_cpu: LeastSq;
     if (*vector_Run::op_index(reports, 0)).complexity == oLambda {
         result_cpu =
             MinimalLeastSq(&raw const n, &raw const cpu_time, (*vector_Run::op_index(reports, 0)).complexity_lambda);

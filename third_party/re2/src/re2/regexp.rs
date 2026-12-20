@@ -701,8 +701,8 @@ impl RegexpStatus {
         {
             rt::temp!(t_1, string);
             Self::CodeText(t_1.p(), (*this).code_);
-            string::append_string_ref(ret, t_1.live())
-        };
+            string::append_string_ref(ret, t_1.live());
+        }
         string::append(ret, c": ".as_ptr());
         string::append_i8_ptr_usize(
             ret,
@@ -904,8 +904,8 @@ impl NamedCapturesWalker {
                         &raw mut t_3
                     });
                     t_2.live()
-                })
-            };
+                });
+            }
         }
         ignored
     }

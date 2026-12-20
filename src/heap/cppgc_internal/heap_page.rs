@@ -138,7 +138,7 @@ impl BasePage {
             } else {
                 (header as *const u8).add(HeapObjectHeader::AllocatedSize_1(header))
             };
-            let page_end = Self::PayloadEnd_const(this);
+            Self::PayloadEnd_const(this);
             while object_end as *const rt::c_void <= address {
                 ObjectStartBitmap::SetBit_1(bitmap, object_end);
                 header = object_end as *const HeapObjectHeader;
@@ -221,15 +221,14 @@ impl NormalPage {
         // invariant that memory is in the same state as it would be after sweeping.
         // This allows to return newly allocated pages to go into that LAB and back
         // into the free list.
-        let begin: *mut u8 = Self::PayloadStart(normal_page).add(size_of::<HeapObjectHeader>());
-        let size: usize = Self::PayloadSize().wrapping_sub(size_of::<HeapObjectHeader>());
+        Self::PayloadStart(normal_page).add(size_of::<HeapObjectHeader>());
+        Self::PayloadSize().wrapping_sub(size_of::<HeapObjectHeader>());
         normal_page
     }
 
     // static
     pub unsafe fn Destroy(page: *mut Self) {
         let heap: *mut HeapBase = BasePage::heap(page as *const BasePage);
-        let space: *const BaseSpace = BasePage::space(page as *const BasePage);
         Self::dtor(page);
         let backend = HeapBase::page_backend(heap);
         StatsCollector::NotifyFreedMemory(HeapBase::stats_collector(heap), kPageSize as isize);
@@ -369,14 +368,12 @@ impl BasePage {
 
     #[inline]
     pub unsafe fn IncrementMarkedBytes(this: *mut Self, value: usize) {
-        let old_marked_bytes =
-            __atomic_base_usize_1::fetch_add(&raw mut (*this).marked_bytes_.base, value, memory_order_relaxed);
+        __atomic_base_usize_1::fetch_add(&raw mut (*this).marked_bytes_.base, value, memory_order_relaxed);
     }
 
     #[inline]
     pub unsafe fn DecrementMarkedBytes(this: *mut Self, value: usize) {
-        let old_marked_bytes =
-            __atomic_base_usize_1::fetch_sub(&raw mut (*this).marked_bytes_.base, value, memory_order_relaxed);
+        __atomic_base_usize_1::fetch_sub(&raw mut (*this).marked_bytes_.base, value, memory_order_relaxed);
     }
 
     #[inline]
@@ -653,7 +650,7 @@ impl BasePage {
         } else {
             (header as *const u8).add(HeapObjectHeader::AllocatedSize_1(header))
         };
-        let page_end = Self::PayloadEnd_const(this);
+        Self::PayloadEnd_const(this);
         let lab: *const NormalPageSpace_LinearAllocationBuffer = NormalPageSpace::linear_allocation_buffer(
             NormalPageSpace::internal_From_BaseSpace_ref_23387(Self::space(this)),
         );
@@ -707,7 +704,7 @@ impl BasePage {
         } else {
             (header as *const u8).add(HeapObjectHeader::AllocatedSize_1(header))
         };
-        let page_end = Self::PayloadEnd_const(this);
+        Self::PayloadEnd_const(this);
         let lab: *const NormalPageSpace_LinearAllocationBuffer = NormalPageSpace::linear_allocation_buffer(
             NormalPageSpace::internal_From_BaseSpace_ref_23387(Self::space(this)),
         );

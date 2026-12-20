@@ -419,12 +419,11 @@ impl TypeVisitor {
             // Compute the maximum number of bits that could be used for a field of this
             // type. Booleans are a special case, not included in SizeOf, because their
             // runtime size is 32 bits but they should only occupy 1 bit as a bitfield.
-            let mut field_type_size: usize = 0;
-            if ((**(field_type as *const *const Type_vtable)).IsSubtypeOf)(
+            let field_type_size: usize = if ((**(field_type as *const *const Type_vtable)).IsSubtypeOf)(
                 field_type,
                 rt::ok!(TypeOracle::GetBoolType()),
             ) {
-                field_type_size = 1;
+                1
             } else {
                 rt::local!(opt_field_type_size, optional_tuple_usize_string);
                 rt::ok!(SizeOf(opt_field_type_size, field_type));
@@ -446,10 +445,10 @@ impl TypeVisitor {
                         }
                     }
                 }
-                field_type_size = 8usize.wrapping_mul(*get_0_usize_string(
-                    optional_tuple_usize_string::__Cr_op_deref_e1566(opt_field_type_size),
-                ));
-            }
+                8usize.wrapping_mul(*get_0_usize_string(optional_tuple_usize_string::__Cr_op_deref_e1566(
+                    opt_field_type_size,
+                )))
+            };
             if (*field).num_bits < 1 || (*field).num_bits as usize > field_type_size {
                 {
                     torque_ReportError_i8_array_ref_string_ref_i8_array_ref_string_ref_95_4c457(
@@ -564,8 +563,8 @@ impl TypeVisitor {
                 AggregateType::RegisterField(struct_type as *mut AggregateType, {
                     Field::torque_ctor_Field_ref_d44ae(t_2.p(), &raw const f);
                     t_2.live()
-                })
-            };
+                });
+            }
             // Offsets are assigned based on an assumption of no space between members.
             // This might lead to invalid alignment in some cases, but most structs are
             // never actually packed in memory together (they just represent a batch of
@@ -686,8 +685,8 @@ impl TypeVisitor {
                             t_4.live()
                         },
                         (*(decl as *mut AstNode)).pos,
-                    )
-                };
+                    );
+                }
             }
             if op_and_ClassFlags_ref_ClassFlag(flags, class_flag::kExport).to_i32() != 0
                 && !(ClassType::ShouldExport(super_class) || ClassType::IsExtern(super_class))
@@ -700,8 +699,8 @@ impl TypeVisitor {
                         &raw mut (*decl).base.name,
                         c" because superclass is neither @export or extern".as_ptr() as *const [i8; 49],
                     );
-                    t_5.live()
-                };
+                    t_5.live();
+                }
             }
         }
         if op_and_ClassFlags_ref_ClassFlag(flags, class_flag::kExport).to_i32() != 0
@@ -715,8 +714,8 @@ impl TypeVisitor {
                     &raw mut (*(*decl).base.name).value,
                     c"\" requires a layout but doesn't have one".as_ptr() as *const [i8; 41],
                 );
-                t_6.live()
-            };
+                t_6.live();
+            }
         }
         if op_and_ClassFlags_ref_ClassFlag(flags, class_flag::kExtern).to_i32() != 0 {
             if optional_string::__Cr_to_bool_const_cd2ea(&raw const (*decl).generates) {
@@ -737,8 +736,8 @@ impl TypeVisitor {
                             c"Unnecessary 'generates' clause for class ".as_ptr() as *const [i8; 42],
                             &raw mut (*(*decl).base.name).value,
                         );
-                        t_8.live()
-                    };
+                        t_8.live();
+                    }
                 }
                 string::__Cr_op_assign_string_ref_d0e05(generates, explicit_generates);
             }
@@ -749,8 +748,8 @@ impl TypeVisitor {
                         t_9.p(),
                         c"cannot export a class that is marked extern".as_ptr() as *const [i8; 44],
                     );
-                    t_9.live()
-                };
+                    t_9.live();
+                }
             }
         } else {
             if optional_string::__Cr_to_bool_const_cd2ea(&raw const (*decl).generates) {
@@ -769,8 +768,8 @@ impl TypeVisitor {
                             t_10.p(),
                             c"non-external classes must have defined layouts".as_ptr() as *const [i8; 47],
                         );
-                        t_10.live()
-                    };
+                        t_10.live();
+                    }
                 }
             }
         }
@@ -783,8 +782,8 @@ impl TypeVisitor {
                     t_11.p(),
                     c"non-extern Torque-defined classes must have unique instance types".as_ptr() as *const [i8; 66],
                 );
-                t_11.live()
-            };
+                t_11.live();
+            }
         }
         if op_and_ClassFlags_ref_ClassFlag(flags, class_flag::kHasSameInstanceTypeAsParent).to_i32() != 0
             && !(op_and_ClassFlags_ref_ClassFlag(flags, class_flag::kDoNotGenerateCast).to_i32() != 0
@@ -797,8 +796,8 @@ impl TypeVisitor {
                     c"classes that inherit their instance type must be annotated with @doNotGenerateCast".as_ptr()
                         as *const [i8; 83],
                 );
-                t_12.live()
-            };
+                t_12.live();
+            }
         }
         TypeOracle::GetClassType(super_type, &raw const (*(*decl).base.name).value, flags, generates, decl, alias)
     }
@@ -827,8 +826,8 @@ impl TypeVisitor {
             }
             let _qualified_name = rt::guard(qualified_name);
             let args: *mut vector_TypeExpression_ptr = &raw mut (*basic).generic_arguments;
-            let mut type_ = std::ptr::null::<Type>();
-            let mut pos = SourcePosition::Invalid();
+            let type_: *const Type;
+            let pos: SourcePosition;
             if vector_TypeExpression_ptr::empty(args) {
                 let alias = rt::ok!(Declarations::LookupTypeAlias(qualified_name));
                 type_ = rt::ok!(TypeAlias::type_(alias));
@@ -1101,8 +1100,8 @@ impl TypeVisitor {
                                     t_6.live()
                                 },
                                 (*field).pos,
-                            )
-                        };
+                            );
+                        }
                     }
                 } else {
                     ResidueClass::op_mul_assign(&raw mut field_size, &ResidueClass::Unknown());
@@ -1131,8 +1130,8 @@ impl TypeVisitor {
                             t_7.live()
                         },
                         (*field).pos,
-                    )
-                };
+                    );
+                }
             }
         }
         (*class_type).header_size_ = header_size;

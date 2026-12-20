@@ -1158,13 +1158,13 @@ impl TransitionsUninitializedTest_TransitionArray_InsertToBinarySearchSizeAfterR
         FlagScope_bool::ctor(allow_natives_syntax, &raw mut (*v8_flags.p()).allow_natives_syntax, true);
         let _allow_natives_syntax = rt::guard(allow_natives_syntax);
         DisableEmbeddedBlobRefcounting();
-        let mut blob = rt::room!(StartupData);
         let initial_size: i32 = TransitionArray::kMaxElementsForLinearSearch - 3;
         let final_size: i32 = TransitionArray::kMaxElementsForLinearSearch + 3;
         let mut allocator = unique_ptr_Allocator::new_default_delete_Allocator_0_Allocator_ptr(
             ArrayBuffer_Allocator::NewDefaultAllocator(),
         );
         let _allocator = rt::guard(&raw mut allocator);
+        let blob: StartupData;
         {
             rt::local!(testing_params, Isolate_CreateParams);
             Isolate_CreateParams::ctor(testing_params);
@@ -1551,13 +1551,13 @@ impl TransitionsUninitializedTest_TransitionArray_RehashNoDuplicatesWithinLinear
         FlagScope_bool::ctor(allow_natives_syntax, &raw mut (*v8_flags.p()).allow_natives_syntax, true);
         let _allow_natives_syntax = rt::guard(allow_natives_syntax);
         DisableEmbeddedBlobRefcounting();
-        let mut blob = rt::room!(StartupData);
         // Stay within linear search size.
         let initial_size: i32 = TransitionArray::kMaxElementsForLinearSearch / 2;
         let mut allocator = unique_ptr_Allocator::new_default_delete_Allocator_0_Allocator_ptr(
             ArrayBuffer_Allocator::NewDefaultAllocator(),
         );
         let _allocator = rt::guard(&raw mut allocator);
+        let blob: StartupData;
         {
             rt::local!(testing_params, Isolate_CreateParams);
             Isolate_CreateParams::ctor(testing_params);

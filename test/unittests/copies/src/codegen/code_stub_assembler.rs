@@ -23,8 +23,7 @@ impl CodeStubAssembler {
         rest: *mut CodeStubAssemblerTest_ShortCircuitLogicalOps_Test_TestBody_Lambda_183,
         rest_4: *mut CodeStubAssemblerTest_ShortCircuitLogicalOps_Test_TestBody_Lambda_184,
     ) -> TNode_BoolT {
-        let mut first_node = TNode_BoolT::new();
-        first_node = first;
+        let first_node: TNode_BoolT = first;
         {
             rt::temp!(t_1, __Cr_function_fn_a44ef);
             Self::LogicalOr(this, first_node, {
@@ -49,8 +48,7 @@ impl CodeStubAssembler {
         second: *mut CodeStubAssemblerTest_ShortCircuitLogicalOps_Test_TestBody_Lambda_183,
         rest: *mut CodeStubAssemblerTest_ShortCircuitLogicalOps_Test_TestBody_Lambda_184,
     ) -> TNode_BoolT {
-        let mut first_node = TNode_BoolT::new();
-        first_node = first;
+        let first_node: TNode_BoolT = first;
         {
             rt::temp!(t_1, __Cr_function_fn_a44ef);
             Self::LogicalOr(this, first_node, {
@@ -69,8 +67,7 @@ impl CodeStubAssembler {
         first: TNode_BoolT,
         second: *mut CodeStubAssemblerTest_ShortCircuitLogicalOps_Test_TestBody_Lambda_184,
     ) -> TNode_BoolT {
-        let mut first_node = TNode_BoolT::new();
-        first_node = first;
+        let first_node: TNode_BoolT = first;
         {
             rt::temp!(t_1, __Cr_function_fn_a44ef);
             Self::LogicalOr(this, first_node, {

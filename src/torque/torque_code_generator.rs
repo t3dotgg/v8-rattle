@@ -429,8 +429,8 @@ impl TorqueCodeGenerator {
         {
             rt::temp!(t_2, string);
             Stack_string::Pop(t_2.p(), stack);
-            t_2.live()
-        };
+            t_2.live();
+        }
     }
 
     pub unsafe fn EmitInstruction_DeleteRangeInstruction_ref(
@@ -593,8 +593,8 @@ impl TorqueCodeGenerator {
             map_DefinitionLocation_string::insert_pair_DefinitionLocation_string_0(&raw mut (*this).location_map_, {
                 make_pair_7d56(t_1.p(), definition, str_);
                 t_1.live()
-            })
-        };
+            });
+        }
     }
 
     #[inline]

@@ -535,8 +535,8 @@ impl PerfCountersMeasurement {
         {
             rt::temp!(t_1, PerfCounters);
             PerfCounters::Create(t_1.p(), counter_names);
-            PerfCounters::op_assign(&raw mut (*this).counters_, t_1.live())
-        };
+            PerfCounters::op_assign(&raw mut (*this).counters_, t_1.live());
+        }
     }
 }
 

@@ -18886,8 +18886,8 @@ pub unsafe fn __bitset_partition_partial_blocks__RangeAlgPolicy_bd18(
     __right_bitset: *mut usize,
 ) {
     let remaining_len: isize = rt::ptr_diff(*__lm1, *__first).wrapping_add(1);
-    let mut l_size: isize = 0;
-    let mut r_size: isize = 0;
+    let l_size: isize;
+    let r_size: isize;
     if *__left_bitset == 0 && *__right_bitset == 0 {
         l_size = remaining_len / 2;
         r_size = remaining_len.wrapping_sub(l_size);

@@ -583,7 +583,6 @@ impl BigInt_128_0 {
     #[inline]
     pub unsafe fn ctor_i32_void(this: *mut Self, mut v: i32) {
         (*this).val = array_usize_2 { Data: [0; 2] };
-        let T_SIZE: usize = size_of::<i32>() * 8;
         let is_neg: bool = v < 0;
         for i in 0..Self::WORD_COUNT {
             if v == 0 {
@@ -598,7 +597,6 @@ impl BigInt_128_0 {
     #[inline]
     pub unsafe fn ctor_u128_void(this: *mut Self, mut v: u128) {
         (*this).val = array_usize_2 { Data: [0; 2] };
-        let T_SIZE: usize = size_of::<u128>() * 8;
         let is_neg: bool = v < 0;
         for i in 0..Self::WORD_COUNT {
             if v == 0 {
@@ -613,7 +611,6 @@ impl BigInt_128_0 {
     #[inline]
     pub unsafe fn ctor_u32_void(this: *mut Self, mut v: u32) {
         (*this).val = array_usize_2 { Data: [0; 2] };
-        let T_SIZE: usize = size_of::<u32>() * 8;
         let is_neg: bool = v < 0;
         for i in 0..Self::WORD_COUNT {
             if v == 0 {
@@ -628,7 +625,6 @@ impl BigInt_128_0 {
     #[inline]
     pub unsafe fn ctor_usize_void(this: *mut Self, mut v: usize) {
         (*this).val = array_usize_2 { Data: [0; 2] };
-        let T_SIZE: usize = size_of::<usize>() * 8;
         let is_neg: bool = v < 0;
         for i in 0..Self::WORD_COUNT {
             if v == 0 {
@@ -645,7 +641,6 @@ impl BigInt_256_0 {
     #[inline]
     pub unsafe fn ctor_i32_void(this: *mut Self, mut v: i32) {
         (*this).val = array_usize_4 { Data: [0; 4] };
-        let T_SIZE: usize = size_of::<i32>() * 8;
         let is_neg: bool = v < 0;
         for i in 0..Self::WORD_COUNT {
             if v == 0 {
@@ -660,7 +655,6 @@ impl BigInt_256_0 {
     #[inline]
     pub unsafe fn ctor_usize_void(this: *mut Self, mut v: usize) {
         (*this).val = array_usize_4 { Data: [0; 4] };
-        let T_SIZE: usize = size_of::<usize>() * 8;
         let is_neg: bool = v < 0;
         for i in 0..Self::WORD_COUNT {
             if v == 0 {
@@ -677,7 +671,6 @@ impl BigInt_64_0 {
     #[inline]
     pub unsafe fn ctor_usize_void(this: *mut Self, mut v: usize) {
         (*this).val = array_usize_1 { Data: [0; 1] };
-        let T_SIZE: usize = size_of::<usize>() * 8;
         let is_neg: bool = v < 0;
         for i in 0..Self::WORD_COUNT {
             if v == 0 {
@@ -703,7 +696,6 @@ impl BigInt_256_0 {
 impl BigInt_128_0 {
     #[inline]
     pub unsafe fn to_usize(this: *const Self) -> usize {
-        let T_SIZE: usize = size_of::<usize>() * 8;
         let lo = *array_usize_2::op_index_const(&raw const (*this).val, 0);
         lo
     }
@@ -712,7 +704,6 @@ impl BigInt_128_0 {
 impl BigInt_256_0 {
     #[inline]
     pub unsafe fn to_usize(this: *const Self) -> usize {
-        let T_SIZE: usize = size_of::<usize>() * 8;
         let lo = *array_usize_4::op_index_const(&raw const (*this).val, 0);
         lo
     }

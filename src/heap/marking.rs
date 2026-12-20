@@ -413,7 +413,7 @@ impl MarkingBitmap {
         let start_index_mask = Self::IndexInCellMask(start_index);
         let end_cell_index = Self::IndexToCell(end_index);
         let end_index_mask = Self::IndexInCellMask(end_index);
-        let mut matching_mask: usize = 0;
+        let mut matching_mask: usize;
         if start_cell_index != end_cell_index {
             matching_mask = !start_index_mask.wrapping_sub(1);
             if (*Self::cells_const(this).offset(start_cell_index as isize) & matching_mask) != matching_mask {
@@ -441,7 +441,7 @@ impl MarkingBitmap {
         let start_index_mask = Self::IndexInCellMask(start_index);
         let end_cell_index = Self::IndexToCell(end_index);
         let end_index_mask = Self::IndexInCellMask(end_index);
-        let mut matching_mask: usize = 0;
+        let mut matching_mask: usize;
         if start_cell_index != end_cell_index {
             matching_mask = !start_index_mask.wrapping_sub(1);
             if (*Self::cells_const(this).offset(start_cell_index as isize) & matching_mask) != 0 {
@@ -574,7 +574,7 @@ impl MarkBit {
     /// Returns false if the object was marked already. In C++ that is `fetch_or`, whose result is looked at once more; here one loop does it.
     #[inline(always)]
     pub unsafe fn Set_1(this: *mut Self) -> bool {
-        let (cell, mask) = ((*this).cell_, (*this).mask_);
+        let (cell, mask) = (rt::Pointer::address((*this).cell_), (*this).mask_);
         if access_mode::NON_ATOMIC == access_mode::ATOMIC {
             return rt::atomic_set_bits(cell, mask, rt::RELAXED);
         }
@@ -589,7 +589,7 @@ impl MarkBit {
     /// Returns false if the object was marked already. In C++ that is `fetch_or`, whose result is looked at once more; here one loop does it.
     #[inline(always)]
     pub unsafe fn Set_0(this: *mut Self) -> bool {
-        let (cell, mask) = ((*this).cell_, (*this).mask_);
+        let (cell, mask) = (rt::Pointer::address((*this).cell_), (*this).mask_);
         if access_mode::ATOMIC == access_mode::ATOMIC {
             return rt::atomic_set_bits(cell, mask, rt::RELAXED);
         }

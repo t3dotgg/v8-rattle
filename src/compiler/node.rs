@@ -73,10 +73,6 @@ impl Node {
         mut inputs: *const *mut Self,
         has_extensible_inputs: bool,
     ) -> *mut Self {
-        let mut input_ptr = std::ptr::null_mut::<*mut Self>();
-        let mut use_ptr = std::ptr::null_mut::<Node_Use>();
-        let mut node = std::ptr::null_mut::<Self>();
-        let mut is_inline = false;
         // Verify that none of the inputs are {nullptr}.
         for i in 0..input_count {
             if (*inputs.offset(i as isize)).is_null() {
@@ -86,6 +82,10 @@ impl Node {
                 );
             }
         }
+        let input_ptr: *mut *mut Self;
+        let use_ptr: *mut Node_Use;
+        let node: *mut Self;
+        let is_inline: bool;
         if input_count > Self::kMaxInlineCapacity {
             // Allocate out-of-line inputs.
             let mut capacity: i32 =
@@ -180,7 +180,7 @@ impl Node {
         } else {
             // Append out-of-line input.
             let input_count = Self::InputCount(this);
-            let mut outline: *mut Node_OutOfLineInputs = std::ptr::null_mut::<Node_OutOfLineInputs>();
+            let mut outline: *mut Node_OutOfLineInputs;
             if inline_count != Self::kOutlineMarker {
                 // switch to out of line inputs.
                 outline = Node_OutOfLineInputs::New(zone, input_count.wrapping_mul(2).wrapping_add(3));

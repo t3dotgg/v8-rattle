@@ -1352,7 +1352,6 @@ impl __tree_28bb {
         __key: *const *mut WrapperTypeInfo,
     ) -> __tree_iterator_5fba {
         let mut parts = Self::__find_equal_WrapperTypeInfo_ptr(this, __key);
-        let dummy: *mut *mut __tree_end_node___tree_node_base_void_ptr_ptr = get_0_8344(&raw mut parts);
         let match_: *mut *mut __tree_node_base_void_ptr = get_1_a892(&raw mut parts);
         if (*match_).is_null() {
             return Self::end(this);
@@ -1365,7 +1364,6 @@ impl __tree_e2ee {
     #[inline]
     pub unsafe fn find_i32(this: *mut Self, __key: *const i32) -> __tree_iterator_a382 {
         let mut parts = Self::__find_equal_i32(this, __key);
-        let dummy: *mut *mut __tree_end_node___tree_node_base_void_ptr_ptr = get_0_8344(&raw mut parts);
         let match_: *mut *mut __tree_node_base_void_ptr = get_1_a892(&raw mut parts);
         if (*match_).is_null() {
             return Self::end(this);
@@ -1378,7 +1376,6 @@ impl __tree_4626 {
     #[inline]
     pub unsafe fn find_string(this: *mut Self, __key: *const string) -> __tree_iterator_c21f {
         let mut parts = Self::__find_equal_string(this, __key);
-        let dummy: *mut *mut __tree_end_node___tree_node_base_void_ptr_ptr = get_0_8344(&raw mut parts);
         let match_: *mut *mut __tree_node_base_void_ptr = get_1_a892(&raw mut parts);
         if (*match_).is_null() {
             return Self::end(this);
@@ -1391,7 +1388,6 @@ impl __tree_b5b3 {
     #[inline]
     pub unsafe fn find_string(this: *mut Self, __key: *const string) -> __tree_iterator_d769 {
         let mut parts = Self::__find_equal_string(this, __key);
-        let dummy: *mut *mut __tree_end_node___tree_node_base_void_ptr_ptr = get_0_8344(&raw mut parts);
         let match_: *mut *mut __tree_node_base_void_ptr = get_1_a892(&raw mut parts);
         if (*match_).is_null() {
             return Self::end(this);
@@ -1402,7 +1398,6 @@ impl __tree_b5b3 {
     #[inline]
     pub unsafe fn find_i8_array(this: *const Self, __key: *const [i8; 17]) -> __tree_const_iterator_f38d {
         let mut parts = Self::__find_equal_i8_array_const(this, __key);
-        let dummy: *mut *mut __tree_end_node___tree_node_base_void_ptr_ptr = get_0_8344(&raw mut parts);
         let match_: *mut *mut __tree_node_base_void_ptr = get_1_a892(&raw mut parts);
         if (*match_).is_null() {
             return Self::end_const(this);
@@ -1413,7 +1408,6 @@ impl __tree_b5b3 {
     #[inline]
     pub unsafe fn find_string_const(this: *const Self, __key: *const string) -> __tree_const_iterator_f38d {
         let mut parts = Self::__find_equal_string_const(this, __key);
-        let dummy: *mut *mut __tree_end_node___tree_node_base_void_ptr_ptr = get_0_8344(&raw mut parts);
         let match_: *mut *mut __tree_node_base_void_ptr = get_1_a892(&raw mut parts);
         if (*match_).is_null() {
             return Self::end_const(this);
@@ -1756,7 +1750,7 @@ impl __tree_b5b3 {
         }
         __map_value_compare_string_7a42::__Cr_op_assign___map_value_compare_string_7a42_ref_e0686(
             Self::value_comp(this),
-            *Self::value_comp_const(__t),
+            Self::value_comp_const(__t),
         );
         if (*this).__size_ != 0 {
             *Self::__root_ptr(this) =
@@ -1819,7 +1813,7 @@ impl __tree_b5b3 {
         (*this).__size_ = (*__t).__size_;
         __map_value_compare_string_7a42::__Cr_op_assign___map_value_compare_string_7a42_ref_59c1b(
             this as *mut __map_value_compare_string_7a42,
-            *(__t as *mut __map_value_compare_string_7a42),
+            __t as *mut __map_value_compare_string_7a42,
         );
         if (*this).__size_ == 0 {
             (*this).__begin_node_ = Self::__end_node(this);

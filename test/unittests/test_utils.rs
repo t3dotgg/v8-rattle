@@ -294,7 +294,6 @@ impl CrashKeyStore {
         while !op_eq___hash_map_const_iterator_adad_ref(begin_1, end_1) {
             let parts: *const pair_const_string_unique_ptr_Entry = begin_1.op_deref();
             let name: *const string = get_0_const_string_unique_ptr_Entry(parts);
-            let unused: *const unique_ptr_Entry = get_1_const_string_unique_ptr_Entry(parts);
             unordered_set_string::__Cr_insert_string_ref_26f79(ret, name);
             __hash_map_const_iterator_adad::op_inc(&raw mut begin_1);
         }
@@ -328,7 +327,6 @@ impl CrashKeyStore {
         let end_1 = unordered_map_string_unique_ptr_Entry::end(&raw mut (*this).entries_);
         while !op_eq___hash_map_iterator_bca2_ref(begin_1, end_1) {
             let parts: *const pair_const_string_unique_ptr_Entry = begin_1.op_deref();
-            let name: *const string = get_0_const_string_unique_ptr_Entry(parts);
             let entry_holder: *const unique_ptr_Entry = get_1_const_string_unique_ptr_Entry(parts);
             if (*entry_holder).get() == entry {
                 found = true;

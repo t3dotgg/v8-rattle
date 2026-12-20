@@ -114678,7 +114678,7 @@ pub unsafe fn RunLoadSplatRevecTest_i32_0(
     let mem_index: i32 = 64;
     let offset: u8 = 16;
     let address_type: AddressType = address_type::kI32;
-    let mut memory: *mut i32 = std::ptr::null_mut::<i32>();
+    let mut memory: *mut i32;
     {
         rt::local!(r, WasmRunner_i32_i32);
         WasmRunner_i32_i32::ctor(r, test_execution_tier::kTurbofan);
@@ -114951,7 +114951,7 @@ pub unsafe fn RunLoadSplatRevecTest_i32_1(
     let mem_index: i32 = 64;
     let offset: u8 = 16;
     let address_type: AddressType = address_type::kI64;
-    let mut memory: *mut i32 = std::ptr::null_mut::<i32>();
+    let mut memory: *mut i32;
     {
         rt::local!(r, WasmRunner_i32_isize);
         WasmRunner_i32_isize::ctor(r, test_execution_tier::kTurbofan);
@@ -115264,7 +115264,7 @@ pub unsafe fn RunLoadSplatRevecTest_isize_0(
     let mem_index: i32 = 64;
     let offset: u8 = 16;
     let address_type: AddressType = address_type::kI32;
-    let mut memory: *mut isize = std::ptr::null_mut::<isize>();
+    let mut memory: *mut isize;
     {
         rt::local!(r, WasmRunner_i32_i32);
         WasmRunner_i32_i32::ctor(r, test_execution_tier::kTurbofan);
@@ -115539,7 +115539,7 @@ pub unsafe fn RunLoadSplatRevecTest_isize_1(
     let mem_index: i32 = 64;
     let offset: u8 = 16;
     let address_type: AddressType = address_type::kI64;
-    let mut memory: *mut isize = std::ptr::null_mut::<isize>();
+    let mut memory: *mut isize;
     {
         rt::local!(r, WasmRunner_i32_isize);
         WasmRunner_i32_isize::ctor(r, test_execution_tier::kTurbofan);
@@ -115854,7 +115854,7 @@ pub unsafe fn RunLoadSplatRevecTest_i16_0(
     let mem_index: i32 = 64;
     let offset: u8 = 16;
     let address_type: AddressType = address_type::kI32;
-    let mut memory: *mut i16 = std::ptr::null_mut::<i16>();
+    let mut memory: *mut i16;
     {
         rt::local!(r, WasmRunner_i32_i32);
         WasmRunner_i32_i32::ctor(r, test_execution_tier::kTurbofan);
@@ -116127,7 +116127,7 @@ pub unsafe fn RunLoadSplatRevecTest_i16_1(
     let mem_index: i32 = 64;
     let offset: u8 = 16;
     let address_type: AddressType = address_type::kI64;
-    let mut memory: *mut i16 = std::ptr::null_mut::<i16>();
+    let mut memory: *mut i16;
     {
         rt::local!(r, WasmRunner_i32_isize);
         WasmRunner_i32_isize::ctor(r, test_execution_tier::kTurbofan);
@@ -116440,7 +116440,7 @@ pub unsafe fn RunLoadSplatRevecTest_i8_0(
     let mem_index: i32 = 64;
     let offset: u8 = 16;
     let address_type: AddressType = address_type::kI32;
-    let mut memory: *mut i8 = std::ptr::null_mut::<i8>();
+    let mut memory: *mut i8;
     {
         rt::local!(r, WasmRunner_i32_i32);
         WasmRunner_i32_i32::ctor(r, test_execution_tier::kTurbofan);
@@ -116713,7 +116713,7 @@ pub unsafe fn RunLoadSplatRevecTest_i8_1(
     let mem_index: i32 = 64;
     let offset: u8 = 16;
     let address_type: AddressType = address_type::kI64;
-    let mut memory: *mut i8 = std::ptr::null_mut::<i8>();
+    let mut memory: *mut i8;
     {
         rt::local!(r, WasmRunner_i32_isize);
         WasmRunner_i32_isize::ctor(r, test_execution_tier::kTurbofan);
@@ -117880,7 +117880,7 @@ impl RunWasmSimdTest_RunWasmTurbofan_S256ReorderedLoad32Splat_Test {
         let ___scope_wasm_revectorize34 = rt::guard(scope_wasm_revectorize34);
         let mem_index: i32 = 64;
         let offset: u8 = 16;
-        let mut memory: *mut i32 = std::ptr::null_mut::<i32>();
+        let mut memory: *mut i32;
         {
             rt::local!(r, WasmRunner_i32_i32);
             WasmRunner_i32_i32::ctor(r, test_execution_tier::kTurbofan);

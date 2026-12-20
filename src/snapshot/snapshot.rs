@@ -437,11 +437,11 @@ impl Snapshot {
         isolate: *mut Isolate,
         default_context: DirectHandle_Context,
     ) {
-        let mut serialized_data = rt::room!(StartupData);
         let mut auto_delete_serialized_data = unique_ptr_const_i8_array::new_default_delete_const_i8_array_0();
         let _auto_delete_serialized_data = rt::guard(&raw mut auto_delete_serialized_data);
         Heap::CollectAllAvailableGarbage(Isolate::heap(isolate), garbage_collection_reason::kSnapshotCreator);
         // Test serialization.
+        let mut serialized_data: StartupData;
         {
             let safepoint_kind: SafepointKind =
                 if Isolate::has_shared_space(isolate) { safepoint_kind::kGlobal } else { safepoint_kind::kIsolate };
@@ -1008,7 +1008,7 @@ impl SnapshotImpl {
         let _cmp = CmpLTImpl_u32_u32(index, num_contexts);
         rt::check!(_cmp, V8_Fatal, c"index < num_contexts");
         let context_offset = Self::ExtractContextOffset(data, index);
-        let mut next_context_offset: u32 = 0;
+        let next_context_offset: u32;
         if index == num_contexts.wrapping_sub(1) {
             next_context_offset = (*data).raw_size as u32;
         } else {
@@ -1412,22 +1412,22 @@ impl SnapshotCreatorImpl {
         let _scope = rt::scoped(HandleScope::new((*this).isolate_));
         let obj =
             DirectHandle_Object::new_Tagged_Object_Isolate_ptr(Tagged_Object::new_usize(object), (*this).isolate_);
-        let mut list = DirectHandle_ArrayList::new();
-        if !IsArrayList(crate::src::objects::contexts::Context::serialized_objects(
-            context.op_arrow().op_arrow().op_arrow() as *const crate::src::objects::contexts::Context,
-        )) {
-            list = ArrayList::New_Isolate((*this).isolate_, 1, allocation_type::kYoung);
-        } else {
-            list = direct_handle_ArrayList(
-                Cast_ArrayList_HeapObject_Tagged(
-                    crate::src::objects::contexts::Context::serialized_objects(
-                        context.op_arrow().op_arrow().op_arrow() as *const crate::src::objects::contexts::Context,
+        let mut list: DirectHandle_ArrayList =
+            if !IsArrayList(crate::src::objects::contexts::Context::serialized_objects(
+                context.op_arrow().op_arrow().op_arrow() as *const crate::src::objects::contexts::Context,
+            )) {
+                ArrayList::New_Isolate((*this).isolate_, 1, allocation_type::kYoung)
+            } else {
+                direct_handle_ArrayList(
+                    Cast_ArrayList_HeapObject_Tagged(
+                        crate::src::objects::contexts::Context::serialized_objects(
+                            context.op_arrow().op_arrow().op_arrow() as *const crate::src::objects::contexts::Context,
+                        ),
+                        SourceLocation::CurrentIfDebug(),
                     ),
-                    SourceLocation::CurrentIfDebug(),
-                ),
-                (*this).isolate_,
-            );
-        }
+                    (*this).isolate_,
+                )
+            };
         let index =
             *SafeHeapObjectSize::base_value_a903e(&mut ArrayList::ulength(list.op_arrow().op_arrow().op_arrow()))
                 as usize;
@@ -1448,18 +1448,18 @@ impl SnapshotCreatorImpl {
         let _scope = rt::scoped(HandleScope::new((*this).isolate_));
         let obj =
             DirectHandle_Object::new_Tagged_Object_Isolate_ptr(Tagged_Object::new_usize(object), (*this).isolate_);
-        let mut list = DirectHandle_ArrayList::new();
-        if !IsArrayList(Heap::serialized_objects(Isolate::heap((*this).isolate_))) {
-            list = ArrayList::New_Isolate((*this).isolate_, 1, allocation_type::kYoung);
-        } else {
-            list = direct_handle_ArrayList(
-                Cast_ArrayList_HeapObject_Tagged(
-                    Heap::serialized_objects(Isolate::heap((*this).isolate_)),
-                    SourceLocation::CurrentIfDebug(),
-                ),
-                (*this).isolate_,
-            );
-        }
+        let mut list: DirectHandle_ArrayList =
+            if !IsArrayList(Heap::serialized_objects(Isolate::heap((*this).isolate_))) {
+                ArrayList::New_Isolate((*this).isolate_, 1, allocation_type::kYoung)
+            } else {
+                direct_handle_ArrayList(
+                    Cast_ArrayList_HeapObject_Tagged(
+                        Heap::serialized_objects(Isolate::heap((*this).isolate_)),
+                        SourceLocation::CurrentIfDebug(),
+                    ),
+                    (*this).isolate_,
+                )
+            };
         let index =
             *SafeHeapObjectSize::base_value_a903e(&mut ArrayList::ulength(list.op_arrow().op_arrow().op_arrow()))
                 as usize;

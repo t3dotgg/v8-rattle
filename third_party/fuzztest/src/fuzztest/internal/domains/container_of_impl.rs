@@ -7396,8 +7396,8 @@ impl ContainerOfImplBase_7ef9 {
                         AggregateOfImpl_22b7::GetValue(t_1.p(), &raw const (*this).inner_, v);
                         t_1.live()
                     },
-                )
-            };
+                );
+            }
             __list_const_iterator_86c4::op_inc(&raw mut begin_1);
         }
         _result.forget();
@@ -7456,8 +7456,8 @@ impl ContainerOfImplBase_69ee {
                         Domain_Value::GetValue(t_1.p(), &raw const (*this).inner_, v);
                         t_1.live()
                     },
-                )
-            };
+                );
+            }
             __list_const_iterator_CopyableAny_void_ptr::op_inc(&raw mut begin_1);
         }
         _result.forget();
@@ -7633,8 +7633,8 @@ impl ContainerOfImplBase_db18 {
                         AggregateOfImpl_SourceModuleSpec_d111::GetValue(t_1.p(), &raw const (*this).inner_, v);
                         t_1.live()
                     },
-                )
-            };
+                );
+            }
             __list_const_iterator_1e47::op_inc(&raw mut begin_1);
         }
         _result.forget();
@@ -7741,8 +7741,8 @@ impl ContainerOfImplBase_4c63 {
                 vector_Module::insert(ret, __wrap_iter_const_Module_ptr::new_Module_ptr_0(vector_Module::end(ret)), {
                     Domain_Module::GetValue(t_1.p(), &raw const (*this).inner_, v);
                     t_1.live()
-                })
-            };
+                });
+            }
             __list_const_iterator_CopyableAny_void_ptr::op_inc(&raw mut begin_1);
         }
         _result.forget();
@@ -7767,8 +7767,8 @@ impl ContainerOfImplBase_7eda {
                         OneOfImpl_8399::GetValue(t_1.p(), &raw const (*this).inner_, v);
                         t_1.live()
                     },
-                )
-            };
+                );
+            }
             __list_const_iterator_5fba::op_inc(&raw mut begin_1);
         }
         _result.forget();
@@ -7793,8 +7793,8 @@ impl ContainerOfImplBase_3ae1 {
                         MapImpl_Lambda_4042::GetValue(t_1.p(), &raw const (*this).inner_, v);
                         t_1.live()
                     },
-                )
-            };
+                );
+            }
             __list_const_iterator_f75f::op_inc(&raw mut begin_1);
         }
         _result.forget();
@@ -14728,8 +14728,8 @@ impl SequenceContainerOfImplBase_b9c3 {
                         Domain_Value::Init(t_1.p(), &raw mut (*this).base.inner_, prng);
                         t_1.live()
                     },
-                )
-            };
+                );
+            }
         }
         _val.forget();
     }
@@ -15005,8 +15005,8 @@ impl SequenceContainerOfImplBase_8cc0 {
                 list_6dd3::insert(ret, __list_const_iterator_1e47::new(list_6dd3::end(ret)), {
                     AggregateOfImpl_SourceModuleSpec_d111::Init(t_1.p(), &raw mut (*this).base.inner_, prng);
                     t_1.live()
-                })
-            };
+                });
+            }
         }
         _val.forget();
     }
@@ -15099,8 +15099,8 @@ impl SequenceContainerOfImplBase_9b5e {
                         Domain_FuzzBinopOp::Init(t_1.p(), &raw mut (*this).base.inner_, prng);
                         t_1.live()
                     },
-                )
-            };
+                );
+            }
         }
         _val.forget();
     }
@@ -15160,8 +15160,8 @@ impl SequenceContainerOfImplBase_a286 {
                         Domain_Module::Init(t_1.p(), &raw mut (*this).base.inner_, prng);
                         t_1.live()
                     },
-                )
-            };
+                );
+            }
         }
         _val.forget();
     }
@@ -15188,8 +15188,8 @@ impl SequenceContainerOfImplBase_8242 {
                 list_24c3::insert(ret, __list_const_iterator_5fba::new(list_24c3::end(ret)), {
                     OneOfImpl_8399::Init(t_1.p(), &raw mut (*this).base.inner_, prng);
                     t_1.live()
-                })
-            };
+                });
+            }
         }
         _val.forget();
     }
@@ -15216,8 +15216,8 @@ impl SequenceContainerOfImplBase_a70e {
                 list_c7b7::insert(ret, __list_const_iterator_f75f::new(list_c7b7::end(ret)), {
                     MapImpl_Lambda_4042::Init(t_1.p(), &raw mut (*this).base.inner_, prng);
                     t_1.live()
-                })
-            };
+                });
+            }
         }
         _val.forget();
     }
@@ -17930,8 +17930,8 @@ impl SequenceContainerOfImplBase_b9c3 {
                     Domain_Value::Init(t_1.p(), &raw mut (*this).base.inner_, prng);
                     t_1.live()
                 },
-            )
-        };
+            );
+        }
     }
 }
 
@@ -18013,8 +18013,8 @@ impl SequenceContainerOfImplBase_8cc0 {
                     AggregateOfImpl_SourceModuleSpec_d111::Init(t_1.p(), &raw mut (*this).base.inner_, prng);
                     t_1.live()
                 },
-            )
-        };
+            );
+        }
     }
 }
 
@@ -18060,8 +18060,8 @@ impl SequenceContainerOfImplBase_9b5e {
                     Domain_FuzzBinopOp::Init(t_1.p(), &raw mut (*this).base.inner_, prng);
                     t_1.live()
                 },
-            )
-        };
+            );
+        }
     }
 }
 
@@ -18092,8 +18092,8 @@ impl SequenceContainerOfImplBase_a286 {
                     Domain_Module::Init(t_1.p(), &raw mut (*this).base.inner_, prng);
                     t_1.live()
                 },
-            )
-        };
+            );
+        }
     }
 }
 
@@ -18109,8 +18109,8 @@ impl SequenceContainerOfImplBase_8242 {
                     OneOfImpl_8399::Init(t_1.p(), &raw mut (*this).base.inner_, prng);
                     t_1.live()
                 },
-            )
-        };
+            );
+        }
     }
 }
 
@@ -18126,8 +18126,8 @@ impl SequenceContainerOfImplBase_a70e {
                     MapImpl_Lambda_4042::Init(t_1.p(), &raw mut (*this).base.inner_, prng);
                     t_1.live()
                 },
-            )
-        };
+            );
+        }
     }
 }
 

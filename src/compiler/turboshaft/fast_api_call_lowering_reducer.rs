@@ -52,8 +52,7 @@ use crate::src::compiler::write_barrier_kind::kMapWriteBarrier;
 use crate::src::copies::base::flags::{Flags_Property_u8, base_Flags_Flag_u32_e813d};
 use crate::src::copies::lib::initializer_list::initializer_list_OpIndex;
 use crate::src::copies::lib::tuple::{
-    get_0_bool_1102, get_0_bool_V_Float64, get_0_bool_V_HeapObject, get_0_bool_V_Word32, get_0_bool_V_Word64_1102,
-    get_1_bool_V_Float64, get_1_bool_V_HeapObject, get_1_bool_V_Word32, get_1_bool_V_Word64_1102,
+    get_0_bool_1102, get_1_bool_V_Float64, get_1_bool_V_HeapObject, get_1_bool_V_Word32, get_1_bool_V_Word64_1102,
     tuple_ConstOrV_Float64_f64, tuple_ConstOrV_Word32_u32, tuple_ConstOrV_Word64_usize, tuple_V_HeapObject,
 };
 use crate::src::execution::isolate_data_fields::isolate_field_id;
@@ -279,12 +278,11 @@ impl FastApiCallLoweringReducer_e5ed {
                 done,
                 &tuple_ConstOrV_Word32_u32::new_u32_ref_0(FastApiCallOp::kSuccessValue),
             );
-            let mut parts = AssemblerOpInterface_5af8::ControlFlowHelper_Bind_Label(
+            AssemblerOpInterface_5af8::ControlFlowHelper_Bind_Label(
                 &raw mut (*Self::Asm(this)).base_SelectLoweringReducer_a2e4.base.base.base.base.base.base.base,
                 trigger_exception,
                 SourceLocation::CurrentIfDebug(),
             );
-            let is_bound_126: *mut bool = get_0_bool_1102(&raw mut parts);
             if frame_state.base.valid() {
                 AssemblerOpInterface_5af8::CallRuntime_PropagateException(
                     &raw mut (*Self::Asm(this)).base_SelectLoweringReducer_a2e4.base.base.base.base.base.base.base,
@@ -340,7 +338,6 @@ impl FastApiCallLoweringReducer_e5ed {
             done,
             SourceLocation::CurrentIfDebug(),
         );
-        let is_bound_154: *mut bool = get_0_bool_V_Word32(&raw mut parts_3);
         let state: *mut V_Word32 = get_1_bool_V_Word32(&raw mut parts_3);
         AssemblerOpInterface_5af8::MakeTuple_OpIndex(
             &raw mut (*Self::Asm(this)).base_SelectLoweringReducer_a2e4.base.base.base.base.base.base.base,
@@ -739,7 +736,7 @@ impl FastApiCallLoweringReducer_1201 {
                 done,
                 &tuple_ConstOrV_Word32_u32::new_u32_ref_0(FastApiCallOp::kSuccessValue),
             );
-            let mut parts = AssemblerOpInterface_3260::ControlFlowHelper_Bind_Label(
+            AssemblerOpInterface_3260::ControlFlowHelper_Bind_Label(
                 &raw mut (*Self::Asm(this))
                     .base_GraphVisitor_cc5f
                     .base
@@ -762,7 +759,6 @@ impl FastApiCallLoweringReducer_1201 {
                 trigger_exception,
                 SourceLocation::CurrentIfDebug(),
             );
-            let is_bound_126: *mut bool = get_0_bool_1102(&raw mut parts);
             if frame_state.base.valid() {
                 AssemblerOpInterface_3260::CallRuntime_PropagateException(
                     &raw mut (*Self::Asm(this))
@@ -944,7 +940,6 @@ impl FastApiCallLoweringReducer_1201 {
             done,
             SourceLocation::CurrentIfDebug(),
         );
-        let is_bound_154: *mut bool = get_0_bool_V_Word32(&raw mut parts_3);
         let state: *mut V_Word32 = get_1_bool_V_Word32(&raw mut parts_3);
         AssemblerOpInterface_3260::MakeTuple_OpIndex(
             &raw mut (*Self::Asm(this))
@@ -1508,7 +1503,6 @@ impl FastApiCallLoweringReducer_e5ed {
                         done,
                         SourceLocation::CurrentIfDebug(),
                     );
-                    let is_bound_245: *mut bool = get_0_bool_V_Word64_1102(&raw mut parts);
                     let result: *mut V_Word64 = get_1_bool_V_Word64_1102(&raw mut parts);
                     (*result).base
                 }
@@ -2245,7 +2239,6 @@ impl FastApiCallLoweringReducer_1201 {
                         done,
                         SourceLocation::CurrentIfDebug(),
                     );
-                    let is_bound_245: *mut bool = get_0_bool_V_Word64_1102(&raw mut parts);
                     let result: *mut V_Word64 = get_1_bool_V_Word64_1102(&raw mut parts);
                     (*result).base
                 }
@@ -2550,8 +2543,8 @@ impl FastApiCallLoweringReducer_1201 {
 impl FastApiCallLoweringReducer_e5ed {
     #[inline]
     pub unsafe fn ClampFastCallArgument(this: *mut Self, argument: V_Float64, scalar_type: CTypeInfo_Type) -> OpIndex {
-        let mut min = 0.0f64;
-        let mut max = 0.0f64;
+        let min: f64;
+        let max: f64;
         match scalar_type {
             c_type_info_type::kInt32 => {
                 min = i32::MIN as f64;
@@ -2629,7 +2622,6 @@ impl FastApiCallLoweringReducer_e5ed {
             done,
             SourceLocation::CurrentIfDebug(),
         );
-        let is_bound_325: *mut bool = get_0_bool_V_Float64(&raw mut parts);
         let rounded_result: *mut V_Float64 = get_1_bool_V_Float64(&raw mut parts);
         match scalar_type {
             c_type_info_type::kInt32 => {
@@ -2668,8 +2660,8 @@ impl FastApiCallLoweringReducer_e5ed {
 impl FastApiCallLoweringReducer_1201 {
     #[inline]
     pub unsafe fn ClampFastCallArgument(this: *mut Self, argument: V_Float64, scalar_type: CTypeInfo_Type) -> OpIndex {
-        let mut min = 0.0f64;
-        let mut max = 0.0f64;
+        let min: f64;
+        let max: f64;
         match scalar_type {
             c_type_info_type::kInt32 => {
                 min = i32::MIN as f64;
@@ -2945,7 +2937,6 @@ impl FastApiCallLoweringReducer_1201 {
             done,
             SourceLocation::CurrentIfDebug(),
         );
-        let is_bound_325: *mut bool = get_0_bool_V_Float64(&raw mut parts);
         let rounded_result: *mut V_Float64 = get_1_bool_V_Float64(&raw mut parts);
         match scalar_type {
             c_type_info_type::kInt32 => {
@@ -3584,7 +3575,6 @@ impl FastApiCallLoweringReducer_e5ed {
             done,
             SourceLocation::CurrentIfDebug(),
         );
-        let is_bound_461: *mut bool = get_0_bool_V_HeapObject(&raw mut parts);
         let result: *mut V_HeapObject = get_1_bool_V_HeapObject(&raw mut parts);
         *result
     }
@@ -3986,7 +3976,6 @@ impl FastApiCallLoweringReducer_1201 {
             done,
             SourceLocation::CurrentIfDebug(),
         );
-        let is_bound_461: *mut bool = get_0_bool_V_HeapObject(&raw mut parts);
         let result: *mut V_HeapObject = get_1_bool_V_HeapObject(&raw mut parts);
         *result
     }

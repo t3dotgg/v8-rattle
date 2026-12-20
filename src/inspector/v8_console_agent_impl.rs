@@ -96,8 +96,8 @@ impl V8ConsoleAgentImpl {
         {
             rt::temp!(t_2, DispatchResponse);
             Self::enable(t_2.p(), this);
-            t_2.live()
-        };
+            t_2.live();
+        }
     }
 
     pub unsafe fn messageAdded(this: *mut Self, message: *mut V8ConsoleMessage) {

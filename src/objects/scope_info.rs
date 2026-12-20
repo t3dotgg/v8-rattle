@@ -1055,21 +1055,20 @@ impl ScopeInfo {
             ThreadedListBase_Variable_EmptyBase_Iterator_::op_inc(&raw mut begin_1);
         }
         // Determine use and location of the "this" binding if it is present.
-        let mut receiver_info: VariableAllocationInfo = 0;
-        if Scope::is_declaration_scope(scope)
+        let receiver_info: VariableAllocationInfo = if Scope::is_declaration_scope(scope)
             && DeclarationScope::has_this_declaration(Scope::AsDeclarationScope(scope))
         {
             let var = DeclarationScope::receiver(Scope::AsDeclarationScope(scope));
             if !Variable::is_used(var) {
-                receiver_info = variable_allocation_info::UNUSED;
+                variable_allocation_info::UNUSED
             } else if Variable::IsContextSlot(var) {
-                receiver_info = variable_allocation_info::CONTEXT;
+                variable_allocation_info::CONTEXT
             } else {
-                receiver_info = variable_allocation_info::STACK;
+                variable_allocation_info::STACK
             }
         } else {
-            receiver_info = variable_allocation_info::NONE;
-        }
+            variable_allocation_info::NONE
+        };
         // If the number of locals is small, we inline directly
         // in the scope info object.
         let has_inlined_local_names: bool = context_local_count < kScopeInfoMaxInlinedLocalNamesSize;
@@ -1078,27 +1077,26 @@ impl ScopeInfo {
         // TODO(cbruni): Don't always waste a field for the inferred name.
         let has_inferred_function_name = Scope::is_function_scope(scope);
         // Determine use and location of the function variable if it is present.
-        let mut function_name_info: VariableAllocationInfo = 0;
-        if Scope::is_function_scope(scope) {
+        let function_name_info: VariableAllocationInfo = if Scope::is_function_scope(scope) {
             if !DeclarationScope::function_var(Scope::AsDeclarationScope(scope)).is_null() {
                 let var = DeclarationScope::function_var(Scope::AsDeclarationScope(scope));
                 if !Variable::is_used(var) {
-                    function_name_info = variable_allocation_info::UNUSED;
+                    variable_allocation_info::UNUSED
                 } else if Variable::IsContextSlot(var) {
-                    function_name_info = variable_allocation_info::CONTEXT;
+                    variable_allocation_info::CONTEXT
                 } else {
-                    function_name_info = variable_allocation_info::STACK;
+                    variable_allocation_info::STACK
                 }
             } else {
                 // Always reserve space for the debug name in the scope info.
-                function_name_info = variable_allocation_info::UNUSED;
+                variable_allocation_info::UNUSED
             }
         } else if Scope::is_module_scope(scope) || Scope::is_script_scope(scope) || Scope::is_eval_scope(scope) {
             // Always reserve space for the debug name in the scope info.
-            function_name_info = variable_allocation_info::UNUSED;
+            variable_allocation_info::UNUSED
         } else {
-            function_name_info = variable_allocation_info::NONE;
-        }
+            variable_allocation_info::NONE
+        };
         let has_brand: bool = if Scope::is_class_scope(scope) {
             !ClassScope::brand(Scope::AsClassScope(scope)).is_null()
         } else {
@@ -1264,7 +1262,7 @@ impl ScopeInfo {
                                 WriteBarrierModeScope::op_deref(&raw mut mode),
                             );
                         } else {
-                            let new_table = NameToIndexHashTable::Add_Isolate(
+                            NameToIndexHashTable::Add_Isolate(
                                 isolate,
                                 local_names_hashtable,
                                 DirectHandle_Name::new_InternalizedString(Variable::name(var)),
@@ -1316,7 +1314,7 @@ impl ScopeInfo {
                         if has_module_vars_hashtable {
                             // The table was sized for module_vars_count entries, so Add()
                             // never reallocates (and thus never allocates under no_gc).
-                            let new_table = NameToIndexHashTable::Add_Isolate(
+                            NameToIndexHashTable::Add_Isolate(
                                 isolate,
                                 module_vars_hashtable,
                                 DirectHandle_Name::new_InternalizedString(Variable::name(var)),
@@ -1479,21 +1477,20 @@ impl ScopeInfo {
             ThreadedListBase_Variable_EmptyBase_Iterator_::op_inc(&raw mut begin_1);
         }
         // Determine use and location of the "this" binding if it is present.
-        let mut receiver_info: VariableAllocationInfo = 0;
-        if Scope::is_declaration_scope(scope)
+        let receiver_info: VariableAllocationInfo = if Scope::is_declaration_scope(scope)
             && DeclarationScope::has_this_declaration(Scope::AsDeclarationScope(scope))
         {
             let var = DeclarationScope::receiver(Scope::AsDeclarationScope(scope));
             if !Variable::is_used(var) {
-                receiver_info = variable_allocation_info::UNUSED;
+                variable_allocation_info::UNUSED
             } else if Variable::IsContextSlot(var) {
-                receiver_info = variable_allocation_info::CONTEXT;
+                variable_allocation_info::CONTEXT
             } else {
-                receiver_info = variable_allocation_info::STACK;
+                variable_allocation_info::STACK
             }
         } else {
-            receiver_info = variable_allocation_info::NONE;
-        }
+            variable_allocation_info::NONE
+        };
         // If the number of locals is small, we inline directly
         // in the scope info object.
         let has_inlined_local_names: bool = context_local_count < kScopeInfoMaxInlinedLocalNamesSize;
@@ -1502,27 +1499,26 @@ impl ScopeInfo {
         // TODO(cbruni): Don't always waste a field for the inferred name.
         let has_inferred_function_name = Scope::is_function_scope(scope);
         // Determine use and location of the function variable if it is present.
-        let mut function_name_info: VariableAllocationInfo = 0;
-        if Scope::is_function_scope(scope) {
+        let function_name_info: VariableAllocationInfo = if Scope::is_function_scope(scope) {
             if !DeclarationScope::function_var(Scope::AsDeclarationScope(scope)).is_null() {
                 let var = DeclarationScope::function_var(Scope::AsDeclarationScope(scope));
                 if !Variable::is_used(var) {
-                    function_name_info = variable_allocation_info::UNUSED;
+                    variable_allocation_info::UNUSED
                 } else if Variable::IsContextSlot(var) {
-                    function_name_info = variable_allocation_info::CONTEXT;
+                    variable_allocation_info::CONTEXT
                 } else {
-                    function_name_info = variable_allocation_info::STACK;
+                    variable_allocation_info::STACK
                 }
             } else {
                 // Always reserve space for the debug name in the scope info.
-                function_name_info = variable_allocation_info::UNUSED;
+                variable_allocation_info::UNUSED
             }
         } else if Scope::is_module_scope(scope) || Scope::is_script_scope(scope) || Scope::is_eval_scope(scope) {
             // Always reserve space for the debug name in the scope info.
-            function_name_info = variable_allocation_info::UNUSED;
+            variable_allocation_info::UNUSED
         } else {
-            function_name_info = variable_allocation_info::NONE;
-        }
+            variable_allocation_info::NONE
+        };
         let has_brand: bool = if Scope::is_class_scope(scope) {
             !ClassScope::brand(Scope::AsClassScope(scope)).is_null()
         } else {
@@ -1688,7 +1684,7 @@ impl ScopeInfo {
                                 WriteBarrierModeScope::op_deref(&raw mut mode),
                             );
                         } else {
-                            let new_table = NameToIndexHashTable::Add_LocalIsolate(
+                            NameToIndexHashTable::Add_LocalIsolate(
                                 isolate,
                                 local_names_hashtable,
                                 DirectHandle_Name::new_InternalizedString(Variable::name(var)),
@@ -1740,7 +1736,7 @@ impl ScopeInfo {
                         if has_module_vars_hashtable {
                             // The table was sized for module_vars_count entries, so Add()
                             // never reallocates (and thus never allocates under no_gc).
-                            let new_table = NameToIndexHashTable::Add_LocalIsolate(
+                            NameToIndexHashTable::Add_LocalIsolate(
                                 isolate,
                                 module_vars_hashtable,
                                 DirectHandle_Name::new_InternalizedString(Variable::name(var)),
@@ -2065,7 +2061,6 @@ impl ScopeInfo {
             Self::set(raw_scope_info.op_arrow(), index, Smi::zero());
             index = index.wrapping_add(1);
         }
-        if is_empty_function || is_native_context {}
         scope_info
     }
 

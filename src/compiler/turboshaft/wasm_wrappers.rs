@@ -93,8 +93,8 @@ use crate::src::copies::lib::__utility::pair::{
 };
 use crate::src::copies::lib::initializer_list::{initializer_list_OpIndex, initializer_list_const_OpIndex};
 use crate::src::copies::lib::tuple::{
-    get_0_bool_1102, get_0_bool_V_HeapObject, get_0_bool_V_Object, get_1_bool_V_HeapObject, get_1_bool_V_Object,
-    tuple_V_HeapObject, tuple_V_Object,
+    get_0_bool_1102, get_0_bool_V_HeapObject, get_1_bool_V_HeapObject, get_1_bool_V_Object, tuple_V_HeapObject,
+    tuple_V_Object,
 };
 use crate::src::deoptimizer::deoptimize_reason::deoptimize_reason;
 use crate::src::execution::frame_constants::TypedFrameConstants;
@@ -1405,7 +1405,7 @@ impl WasmWrapperTSGraphBuilder_7f7d {
                 &tuple_V_Object::new_OpIndex_ref_0(ret_),
             );
         }
-        let mut parts = AssemblerOpInterface_531a::ControlFlowHelper_Bind_Label(
+        AssemblerOpInterface_531a::ControlFlowHelper_Bind_Label(
             &raw mut (*WasmGraphBuilderBase_9559::Asm(this as *mut WasmGraphBuilderBase_9559))
                 .base_GraphVisitor_6ba4
                 .base
@@ -1420,7 +1420,6 @@ impl WasmWrapperTSGraphBuilder_7f7d {
             runtime,
             SourceLocation::CurrentIfDebug(),
         );
-        let is_bound_205: *mut bool = get_0_bool_1102(&raw mut parts);
         AssemblerOpInterface_531a::ControlFlowHelper_Goto_Label_Object(
             &raw mut (*WasmGraphBuilderBase_9559::Asm(this as *mut WasmGraphBuilderBase_9559))
                 .base_GraphVisitor_6ba4
@@ -1485,7 +1484,6 @@ impl WasmWrapperTSGraphBuilder_7f7d {
             done,
             SourceLocation::CurrentIfDebug(),
         );
-        let is_bound_209: *mut bool = get_0_bool_V_Object(&raw mut parts_2);
         let result: *mut V_Object = get_1_bool_V_Object(&raw mut parts_2);
         *result
     }
@@ -1961,7 +1959,7 @@ impl WasmWrapperTSGraphBuilder_f352 {
                 &tuple_V_Object::new_OpIndex_ref_0(ret_),
             );
         }
-        let mut parts = AssemblerOpInterface_5af8::ControlFlowHelper_Bind_Label(
+        AssemblerOpInterface_5af8::ControlFlowHelper_Bind_Label(
             &raw mut (*WasmGraphBuilderBase_e0c4::Asm(this as *mut WasmGraphBuilderBase_e0c4))
                 .base_SelectLoweringReducer_a2e4
                 .base
@@ -1974,7 +1972,6 @@ impl WasmWrapperTSGraphBuilder_f352 {
             runtime,
             SourceLocation::CurrentIfDebug(),
         );
-        let is_bound_205: *mut bool = get_0_bool_1102(&raw mut parts);
         AssemblerOpInterface_5af8::ControlFlowHelper_Goto_Label_Object(
             &raw mut (*WasmGraphBuilderBase_e0c4::Asm(this as *mut WasmGraphBuilderBase_e0c4))
                 .base_SelectLoweringReducer_a2e4
@@ -2029,7 +2026,6 @@ impl WasmWrapperTSGraphBuilder_f352 {
             done,
             SourceLocation::CurrentIfDebug(),
         );
-        let is_bound_209: *mut bool = get_0_bool_V_Object(&raw mut parts_2);
         let result: *mut V_Object = get_1_bool_V_Object(&raw mut parts_2);
         *result
     }
@@ -3578,8 +3574,7 @@ impl WasmWrapperTSGraphBuilder_f352 {
             MemoryRepresentation::TaggedPointer(),
             offset_of!(WasmImportData, callable_) as i32,
         ));
-        let mut call = OpIndex::Invalid();
-        match kind {
+        let mut call: OpIndex = match kind {
             import_call_kind::kJSFunction => {
                 let call_descriptor = Linkage::GetJSCallDescriptor_u16(
                     Assembler_3cdf::graph_zone(WasmGraphBuilderBase_e0c4::Asm(this as *mut WasmGraphBuilderBase_e0c4)),
@@ -3632,7 +3627,7 @@ impl WasmWrapperTSGraphBuilder_f352 {
                 pos = pos.wrapping_add(1);
                 *SmallVector_OpIndex_16::op_index(args, pos as usize) = callee_context.base;
                 pos = pos.wrapping_add(1);
-                call = AssemblerOpInterface_5af8::Call_AnyOrNone_OptionalV_LazyFrameState(
+                AssemblerOpInterface_5af8::Call_AnyOrNone_OptionalV_LazyFrameState(
                     &raw mut (*WasmGraphBuilderBase_e0c4::Asm(this as *mut WasmGraphBuilderBase_e0c4))
                         .base_SelectLoweringReducer_a2e4
                         .base
@@ -3648,7 +3643,7 @@ impl WasmWrapperTSGraphBuilder_f352 {
                     ts_call_descriptor,
                     OpEffects::new().CanCallAnything(),
                 )
-                .base;
+                .base
             }
             import_call_kind::kUseCallBuiltin => {
                 let target = WasmGraphBuilderBase_e0c4::GetBuiltinPointerTarget(
@@ -3692,7 +3687,7 @@ impl WasmWrapperTSGraphBuilder_f352 {
                 // callable JSObject, which can only be constructed by the runtime.
                 *SmallVector_OpIndex_16::op_index(args, pos as usize) = native_context.base;
                 pos = pos.wrapping_add(1);
-                call = AssemblerOpInterface_5af8::Call_AnyOrNone_OptionalV_LazyFrameState(
+                AssemblerOpInterface_5af8::Call_AnyOrNone_OptionalV_LazyFrameState(
                     &raw mut (*WasmGraphBuilderBase_e0c4::Asm(this as *mut WasmGraphBuilderBase_e0c4))
                         .base_SelectLoweringReducer_a2e4
                         .base
@@ -3708,12 +3703,10 @@ impl WasmWrapperTSGraphBuilder_f352 {
                     ts_call_descriptor,
                     OpEffects::new().CanCallAnything(),
                 )
-                .base;
+                .base
             }
-            _ => {
-                FatalNoSecurityImpact(*kUnimplementedCodeMessage.p(), rt::va!());
-            }
-        }
+            _ => FatalNoSecurityImpact(*kUnimplementedCodeMessage.p(), rt::va!()),
+        };
         if suspend == kSuspend {
             call = Self::BuildSuspend(
                 this,
@@ -4650,14 +4643,13 @@ impl WasmWrapperTSGraphBuilder_f352 {
         );
         let catch_block =
             Assembler_3cdf::NewBlock(WasmGraphBuilderBase_e0c4::Asm(this as *mut WasmGraphBuilderBase_e0c4));
-        let mut call = OpIndex::new();
-        {
+        let call: OpIndex = {
             let _scope = rt::scoped(CatchScopeImpl_10fa::new(
                 WasmGraphBuilderBase_e0c4::Asm(this as *mut WasmGraphBuilderBase_e0c4),
                 catch_block,
             ));
             let frame_state = OptionalV_LazyFrameState::Nullopt();
-            call = AssemblerOpInterface_5af8::Call_AnyOrNone_OptionalV_LazyFrameState(
+            AssemblerOpInterface_5af8::Call_AnyOrNone_OptionalV_LazyFrameState(
                 &raw mut (*WasmGraphBuilderBase_e0c4::Asm(this as *mut WasmGraphBuilderBase_e0c4))
                     .base_SelectLoweringReducer_a2e4
                     .base
@@ -4673,8 +4665,8 @@ impl WasmWrapperTSGraphBuilder_f352 {
                 descriptor,
                 OpEffects::new().CanCallAnything(),
             )
-            .base;
-        }
+            .base
+        };
         // Handle success: store the return value(s).
         let return_count =
             Signature_CanonicalValueType::return_count((*this).sig_ as *const Signature_CanonicalValueType);
@@ -4864,9 +4856,6 @@ impl WasmWrapperTSGraphBuilder_f352 {
             MemoryRepresentation::UintPtr(),
             0,
         );
-        let mut target = Tagged_JSFunction::new();
-        let mut target_node = V_JSFunction::new();
-        let mut receiver_node = V_Object::new();
         let callable_node = AssemblerOpInterface_5af8::LoadTaggedField_JSReceiver(
             &raw mut (*WasmGraphBuilderBase_e0c4::Asm(this as *mut WasmGraphBuilderBase_e0c4))
                 .base_SelectLoweringReducer_a2e4
@@ -4880,6 +4869,9 @@ impl WasmWrapperTSGraphBuilder_f352 {
             V_Object::new_WasmImportData(import_data),
             offset_of!(WasmImportData, callable_) as i32,
         );
+        let target: Tagged_JSFunction;
+        let target_node: V_JSFunction;
+        let receiver_node: V_Object;
         if IsJSBoundFunction_Tagged_HeapObject(callable.op_deref().base) {
             target = Cast_JSFunction_JSCallable_Tagged(
                 JSBoundFunction::bound_target_function(
@@ -6552,7 +6544,7 @@ impl WasmWrapperTSGraphBuilder_7f7d {
                 ConstOrV_Word32_u32::new_Word32(int_value),
             )),
         );
-        let mut parts = AssemblerOpInterface_531a::ControlFlowHelper_Bind_Label(
+        AssemblerOpInterface_531a::ControlFlowHelper_Bind_Label(
             &raw mut (*WasmGraphBuilderBase_9559::Asm(this as *mut WasmGraphBuilderBase_9559))
                 .base_GraphVisitor_6ba4
                 .base
@@ -6567,7 +6559,6 @@ impl WasmWrapperTSGraphBuilder_7f7d {
             not_i31,
             SourceLocation::CurrentIfDebug(),
         );
-        let is_bound_183: *mut bool = get_0_bool_1102(&raw mut parts);
     }
 }
 
@@ -6860,7 +6851,7 @@ impl WasmWrapperTSGraphBuilder_f352 {
                 ConstOrV_Word32_u32::new_Word32(int_value),
             )),
         );
-        let mut parts = AssemblerOpInterface_5af8::ControlFlowHelper_Bind_Label(
+        AssemblerOpInterface_5af8::ControlFlowHelper_Bind_Label(
             &raw mut (*WasmGraphBuilderBase_e0c4::Asm(this as *mut WasmGraphBuilderBase_e0c4))
                 .base_SelectLoweringReducer_a2e4
                 .base
@@ -6873,7 +6864,6 @@ impl WasmWrapperTSGraphBuilder_f352 {
             not_i31,
             SourceLocation::CurrentIfDebug(),
         );
-        let is_bound_183: *mut bool = get_0_bool_1102(&raw mut parts);
     }
 }
 
@@ -9765,15 +9755,14 @@ impl WasmWrapperTSGraphBuilder_7f7d {
                 &FeedbackSource::new(),
             );
         }
-        let mut target = OpIndex::new();
-        if Is64() {
-            target = Self::GetTargetForBuiltinCall(this, builtin::BigIntToI64).base;
+        let target: OpIndex = if Is64() {
+            Self::GetTargetForBuiltinCall(this, builtin::BigIntToI64).base
         } else {
             // On 32-bit platforms we already set the target to the
             // BigIntToI32Pair builtin here, so that we don't have to replace the
             // target in the int64-lowering.
-            target = Self::GetTargetForBuiltinCall(this, builtin::BigIntToI32Pair).base;
-        }
+            Self::GetTargetForBuiltinCall(this, builtin::BigIntToI32Pair).base
+        };
         // When inlining (caller_frame_state valid), the eager deopt above
         // guarantees the input is a BigInt, so the builtin cannot throw.
         // No frame state or lazy deopt needed for the call.
@@ -9857,15 +9846,14 @@ impl WasmWrapperTSGraphBuilder_f352 {
                 &FeedbackSource::new(),
             );
         }
-        let mut target = OpIndex::new();
-        if Is64() {
-            target = Self::GetTargetForBuiltinCall(this, builtin::BigIntToI64).base;
+        let target: OpIndex = if Is64() {
+            Self::GetTargetForBuiltinCall(this, builtin::BigIntToI64).base
         } else {
             // On 32-bit platforms we already set the target to the
             // BigIntToI32Pair builtin here, so that we don't have to replace the
             // target in the int64-lowering.
-            target = Self::GetTargetForBuiltinCall(this, builtin::BigIntToI32Pair).base;
-        }
+            Self::GetTargetForBuiltinCall(this, builtin::BigIntToI32Pair).base
+        };
         // When inlining (caller_frame_state valid), the eager deopt above
         // guarantees the input is a BigInt, so the builtin cannot throw.
         // No frame state or lazy deopt needed for the call.
@@ -10885,7 +10873,6 @@ impl WasmWrapperTSGraphBuilder_7f7d {
             done,
             SourceLocation::CurrentIfDebug(),
         );
-        let is_bound_739: *mut bool = get_0_bool_V_Object(&raw mut parts_6);
         let result: *mut V_Object = get_1_bool_V_Object(&raw mut parts_6);
         OptionalOpIndex::new_OpIndex((*result).base)
     }
@@ -11766,7 +11753,6 @@ impl WasmWrapperTSGraphBuilder_f352 {
             done,
             SourceLocation::CurrentIfDebug(),
         );
-        let is_bound_739: *mut bool = get_0_bool_V_Object(&raw mut parts_6);
         let result: *mut V_Object = get_1_bool_V_Object(&raw mut parts_6);
         OptionalOpIndex::new_OpIndex((*result).base)
     }

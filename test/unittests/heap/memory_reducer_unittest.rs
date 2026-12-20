@@ -166,8 +166,7 @@ impl MemoryReducer_FromDoneToDone_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         let mut state0 = MemoryReducer_State::CreateDone(1.0, 0);
-        let mut state1 = MemoryReducer_State::CreateDone(1.0, 0);
-        state1 = MemoryReducer::Step(&raw const state0, &TimerEventLowAllocationRate(0.0));
+        let mut state1: MemoryReducer_State = MemoryReducer::Step(&raw const state0, &TimerEventLowAllocationRate(0.0));
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_Id_Id(
@@ -418,8 +417,7 @@ impl MemoryReducer_FromDoneToWait_Test {
             return;
         }
         let mut state0 = MemoryReducer_State::CreateDone(1.0, 0);
-        let mut state1 = MemoryReducer_State::CreateDone(1.0, 0);
-        state1 = MemoryReducer::Step(
+        let mut state1: MemoryReducer_State = MemoryReducer::Step(
             &raw const state0,
             &MarkCompactEventGarbageLeft(2.0, *MemoryReducer_kCommittedMemoryDelta.p()),
         );
@@ -969,8 +967,7 @@ impl MemoryReducer_FromWaitToWait_Test {
             return;
         }
         let mut state0 = MemoryReducer_State::CreateWait(MemoryReducer::MaxNumberOfGCs().wrapping_sub(1), 1000.0, 1.0);
-        let mut state1 = MemoryReducer_State::CreateDone(1.0, 0);
-        state1 = MemoryReducer::Step(&raw const state0, &PossibleGarbageEvent(2e03));
+        let mut state1: MemoryReducer_State = MemoryReducer::Step(&raw const state0, &PossibleGarbageEvent(2e03));
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_Id_Id(
@@ -1843,8 +1840,7 @@ impl MemoryReducer_FromWaitToRun_Test {
             return;
         }
         let state0 = MemoryReducer_State::CreateWait(0, 1000.0, 1.0);
-        let mut state1 = MemoryReducer_State::CreateDone(1.0, 0);
-        state1 = MemoryReducer::Step(
+        let mut state1: MemoryReducer_State = MemoryReducer::Step(
             &raw const state0,
             &TimerEventLowAllocationRate(MemoryReducer_State::next_gc_start_ms(&raw const state0) + 1.0),
         );
@@ -2064,8 +2060,8 @@ impl MemoryReducer_FromWaitToDone_Test {
             return;
         }
         let state0 = MemoryReducer_State::CreateWait(MemoryReducer::MaxNumberOfGCs(), 0.0, 1.0);
-        let mut state1 = MemoryReducer_State::CreateDone(1.0, 0);
-        state1 = MemoryReducer::Step(&raw const state0, &TimerEventLowAllocationRate(2e03));
+        let mut state1: MemoryReducer_State =
+            MemoryReducer::Step(&raw const state0, &TimerEventLowAllocationRate(2e03));
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_Id_Id(
@@ -2330,8 +2326,8 @@ impl MemoryReducer_FromRunToRun_Test {
             return;
         }
         let state0 = MemoryReducer_State::CreateRun(1);
-        let mut state1 = MemoryReducer_State::CreateDone(1.0, 0);
-        state1 = MemoryReducer::Step(&raw const state0, &TimerEventLowAllocationRate(2e03));
+        let mut state1: MemoryReducer_State =
+            MemoryReducer::Step(&raw const state0, &TimerEventLowAllocationRate(2e03));
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_Id_Id(

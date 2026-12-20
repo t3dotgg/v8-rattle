@@ -543,7 +543,7 @@ impl Interpreter_Initialize_Lambda {
     pub unsafe fn call(this: *const Self, bytecode: Bytecode, operand_scale: OperandScale) {
         let builtin = BuiltinIndexFromBytecode(bytecode, operand_scale);
         let handler = Builtins::code((*this).builtins, builtin);
-        if Bytecodes::BytecodeHasHandler(bytecode, operand_scale) {}
+        Bytecodes::BytecodeHasHandler(bytecode, operand_scale);
         Interpreter::SetBytecodeHandler((*this).this_, bytecode, operand_scale, handler);
     }
 }

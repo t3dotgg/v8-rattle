@@ -1337,8 +1337,8 @@ impl JSHeapBroker {
                         c"Constructing heap broker".as_ptr() as *const [i8; 25],
                     ),
                     b'\n' as i8,
-                )
-            };
+                );
+            }
         }
     }
 
@@ -1403,8 +1403,8 @@ impl JSHeapBroker {
                         c"Stopping serialization".as_ptr() as *const [i8; 23],
                     ),
                     b'\n' as i8,
-                )
-            };
+                );
+            }
         }
         (*this).mode_ = Self::kSerialized;
     }
@@ -1426,8 +1426,8 @@ impl JSHeapBroker {
                         c"Retiring".as_ptr() as *const [i8; 9],
                     ),
                     b'\n' as i8,
-                )
-            };
+                );
+            }
         }
         (*this).mode_ = Self::kRetired;
     }
@@ -11703,8 +11703,8 @@ impl JSHeapBroker {
                 {
                     rt::local!(t_1, pair_const_MapRef_ZoneVector_MapRef);
                     pair_const_MapRef_ZoneVector_MapRef::ctor_MapRef_ref_5f96(t_1, map, &raw mut group);
-                    map_MapRef_3bac::insert(transition_groups as *mut map_MapRef_3bac, t_1)
-                };
+                    map_MapRef_3bac::insert(transition_groups as *mut map_MapRef_3bac, t_1);
+                }
             } else {
                 let target = MakeRefAssumeMemoryFence_Map_Tagged_Map(this, transition_target);
                 let mut new_group = ZoneVector_MapRef::new_usize(1, target, Self::zone(this));
@@ -11810,14 +11810,14 @@ impl JSHeapBroker {
                         map,
                     ),
                     b'\n' as i8,
-                )
-            };
+                );
+            }
         }
         {
             rt::local!(t_3, pair_454e);
             pair_454e::ctor_33e1(t_3, &raw mut target, ret);
-            unordered_map_e2e3::insert(&raw mut (*this).property_access_infos_.base, t_3)
-        };
+            unordered_map_e2e3::insert(&raw mut (*this).property_access_infos_.base, t_3);
+        }
     }
 }
 
@@ -16061,8 +16061,8 @@ impl TraceScope {
                         subject,
                     ),
                     b'\n' as i8,
-                )
-            };
+                );
+            }
         }
         JSHeapBroker::IncrementTracingIndentation(this.broker_);
         this
@@ -17141,8 +17141,8 @@ pub unsafe fn TryMakeRef_AllocationSite(
                 ostream::__Cr_op_shl_fn_54236(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(op_shl_StdoutStream_i32_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_67ee3(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_90ec3(op_shl_StdoutStream_Brief_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_377fb(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_704e4(op_shl_StdoutStream_string_0(t_1.live(), {
                     JSHeapBroker::Trace(t_2.p(), broker);
                     t_2.live()
-                }), c"Missing ".as_ptr() as *const [i8; 9]), c"ObjectData for ".as_ptr() as *const [i8; 16]), &Brief::new_1(object.base.base)), c" (".as_ptr() as *const [i8; 3]), c"../../src/compiler/js-heap-broker.h".as_ptr() as *const [i8; 36]), c":".as_ptr() as *const [i8; 2]), 639), c")".as_ptr() as *const [i8; 2]) as *mut ostream, Some(endl_i8_char_traits_i8))
-            };
+                }), c"Missing ".as_ptr() as *const [i8; 9]), c"ObjectData for ".as_ptr() as *const [i8; 16]), &Brief::new_1(object.base.base)), c" (".as_ptr() as *const [i8; 3]), c"../../src/compiler/js-heap-broker.h".as_ptr() as *const [i8; 36]), c":".as_ptr() as *const [i8; 2]), 639), c")".as_ptr() as *const [i8; 2]) as *mut ostream, Some(endl_i8_char_traits_i8));
+            }
         }
     }
     TryMakeRefFromData_AllocationSite(broker, data)
@@ -17163,8 +17163,8 @@ pub unsafe fn TryMakeRef_BytecodeArray_Tagged_BytecodeArray(
                 ostream::__Cr_op_shl_fn_54236(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(op_shl_StdoutStream_i32_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_67ee3(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_90ec3(op_shl_StdoutStream_Brief_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_377fb(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_704e4(op_shl_StdoutStream_string_0(t_1.live(), {
                     JSHeapBroker::Trace(t_2.p(), broker);
                     t_2.live()
-                }), c"Missing ".as_ptr() as *const [i8; 9]), c"ObjectData for ".as_ptr() as *const [i8; 16]), &Brief::new_1(object.base.base)), c" (".as_ptr() as *const [i8; 3]), c"../../src/compiler/js-heap-broker.h".as_ptr() as *const [i8; 36]), c":".as_ptr() as *const [i8; 2]), 639), c")".as_ptr() as *const [i8; 2]) as *mut ostream, Some(endl_i8_char_traits_i8))
-            };
+                }), c"Missing ".as_ptr() as *const [i8; 9]), c"ObjectData for ".as_ptr() as *const [i8; 16]), &Brief::new_1(object.base.base)), c" (".as_ptr() as *const [i8; 3]), c"../../src/compiler/js-heap-broker.h".as_ptr() as *const [i8; 36]), c":".as_ptr() as *const [i8; 2]), 639), c")".as_ptr() as *const [i8; 2]) as *mut ostream, Some(endl_i8_char_traits_i8));
+            }
         }
     }
     TryMakeRefFromData_BytecodeArray(broker, data)
@@ -17185,8 +17185,8 @@ pub unsafe fn TryMakeRef_Cell_Tagged_Cell(
                 ostream::__Cr_op_shl_fn_54236(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(op_shl_StdoutStream_i32_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_67ee3(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_90ec3(op_shl_StdoutStream_Brief_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_377fb(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_704e4(op_shl_StdoutStream_string_0(t_1.live(), {
                     JSHeapBroker::Trace(t_2.p(), broker);
                     t_2.live()
-                }), c"Missing ".as_ptr() as *const [i8; 9]), c"ObjectData for ".as_ptr() as *const [i8; 16]), &Brief::new_1(object.base.base)), c" (".as_ptr() as *const [i8; 3]), c"../../src/compiler/js-heap-broker.h".as_ptr() as *const [i8; 36]), c":".as_ptr() as *const [i8; 2]), 639), c")".as_ptr() as *const [i8; 2]) as *mut ostream, Some(endl_i8_char_traits_i8))
-            };
+                }), c"Missing ".as_ptr() as *const [i8; 9]), c"ObjectData for ".as_ptr() as *const [i8; 16]), &Brief::new_1(object.base.base)), c" (".as_ptr() as *const [i8; 3]), c"../../src/compiler/js-heap-broker.h".as_ptr() as *const [i8; 36]), c":".as_ptr() as *const [i8; 2]), 639), c")".as_ptr() as *const [i8; 2]) as *mut ostream, Some(endl_i8_char_traits_i8));
+            }
         }
     }
     TryMakeRefFromData_Cell(broker, data)
@@ -17207,8 +17207,8 @@ pub unsafe fn TryMakeRef_ClosureFeedbackCellArray_Tagged_ClosureFeedbackCellArra
                 ostream::__Cr_op_shl_fn_54236(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(op_shl_StdoutStream_i32_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_67ee3(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_90ec3(op_shl_StdoutStream_Brief_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_377fb(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_704e4(op_shl_StdoutStream_string_0(t_1.live(), {
                     JSHeapBroker::Trace(t_2.p(), broker);
                     t_2.live()
-                }), c"Missing ".as_ptr() as *const [i8; 9]), c"ObjectData for ".as_ptr() as *const [i8; 16]), &Brief::new_1(object.base.base)), c" (".as_ptr() as *const [i8; 3]), c"../../src/compiler/js-heap-broker.h".as_ptr() as *const [i8; 36]), c":".as_ptr() as *const [i8; 2]), 639), c")".as_ptr() as *const [i8; 2]) as *mut ostream, Some(endl_i8_char_traits_i8))
-            };
+                }), c"Missing ".as_ptr() as *const [i8; 9]), c"ObjectData for ".as_ptr() as *const [i8; 16]), &Brief::new_1(object.base.base)), c" (".as_ptr() as *const [i8; 3]), c"../../src/compiler/js-heap-broker.h".as_ptr() as *const [i8; 36]), c":".as_ptr() as *const [i8; 2]), 639), c")".as_ptr() as *const [i8; 2]) as *mut ostream, Some(endl_i8_char_traits_i8));
+            }
         }
     }
     TryMakeRefFromData_ClosureFeedbackCellArray(broker, data)
@@ -17229,8 +17229,8 @@ pub unsafe fn TryMakeRef_Code(
                 ostream::__Cr_op_shl_fn_54236(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(op_shl_StdoutStream_i32_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_67ee3(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_90ec3(op_shl_StdoutStream_Brief_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_377fb(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_704e4(op_shl_StdoutStream_string_0(t_1.live(), {
                     JSHeapBroker::Trace(t_2.p(), broker);
                     t_2.live()
-                }), c"Missing ".as_ptr() as *const [i8; 9]), c"ObjectData for ".as_ptr() as *const [i8; 16]), &Brief::new_1(object.base.base)), c" (".as_ptr() as *const [i8; 3]), c"../../src/compiler/js-heap-broker.h".as_ptr() as *const [i8; 36]), c":".as_ptr() as *const [i8; 2]), 639), c")".as_ptr() as *const [i8; 2]) as *mut ostream, Some(endl_i8_char_traits_i8))
-            };
+                }), c"Missing ".as_ptr() as *const [i8; 9]), c"ObjectData for ".as_ptr() as *const [i8; 16]), &Brief::new_1(object.base.base)), c" (".as_ptr() as *const [i8; 3]), c"../../src/compiler/js-heap-broker.h".as_ptr() as *const [i8; 36]), c":".as_ptr() as *const [i8; 2]), 639), c")".as_ptr() as *const [i8; 2]) as *mut ostream, Some(endl_i8_char_traits_i8));
+            }
         }
     }
     TryMakeRefFromData_Code(broker, data)
@@ -17251,8 +17251,8 @@ pub unsafe fn TryMakeRef_Context_Tagged_Context(
                 ostream::__Cr_op_shl_fn_54236(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(op_shl_StdoutStream_i32_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_67ee3(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_90ec3(op_shl_StdoutStream_Brief_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_377fb(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_704e4(op_shl_StdoutStream_string_0(t_1.live(), {
                     JSHeapBroker::Trace(t_2.p(), broker);
                     t_2.live()
-                }), c"Missing ".as_ptr() as *const [i8; 9]), c"ObjectData for ".as_ptr() as *const [i8; 16]), &Brief::new_1(object.base.base)), c" (".as_ptr() as *const [i8; 3]), c"../../src/compiler/js-heap-broker.h".as_ptr() as *const [i8; 36]), c":".as_ptr() as *const [i8; 2]), 639), c")".as_ptr() as *const [i8; 2]) as *mut ostream, Some(endl_i8_char_traits_i8))
-            };
+                }), c"Missing ".as_ptr() as *const [i8; 9]), c"ObjectData for ".as_ptr() as *const [i8; 16]), &Brief::new_1(object.base.base)), c" (".as_ptr() as *const [i8; 3]), c"../../src/compiler/js-heap-broker.h".as_ptr() as *const [i8; 36]), c":".as_ptr() as *const [i8; 2]), 639), c")".as_ptr() as *const [i8; 2]) as *mut ostream, Some(endl_i8_char_traits_i8));
+            }
         }
     }
     TryMakeRefFromData_Context(broker, data)
@@ -17273,8 +17273,8 @@ pub unsafe fn TryMakeRef_DescriptorArray_Tagged_DescriptorArray(
                 ostream::__Cr_op_shl_fn_54236(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(op_shl_StdoutStream_i32_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_67ee3(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_90ec3(op_shl_StdoutStream_Brief_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_377fb(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_704e4(op_shl_StdoutStream_string_0(t_1.live(), {
                     JSHeapBroker::Trace(t_2.p(), broker);
                     t_2.live()
-                }), c"Missing ".as_ptr() as *const [i8; 9]), c"ObjectData for ".as_ptr() as *const [i8; 16]), &Brief::new_1(object.base.base)), c" (".as_ptr() as *const [i8; 3]), c"../../src/compiler/js-heap-broker.h".as_ptr() as *const [i8; 36]), c":".as_ptr() as *const [i8; 2]), 639), c")".as_ptr() as *const [i8; 2]) as *mut ostream, Some(endl_i8_char_traits_i8))
-            };
+                }), c"Missing ".as_ptr() as *const [i8; 9]), c"ObjectData for ".as_ptr() as *const [i8; 16]), &Brief::new_1(object.base.base)), c" (".as_ptr() as *const [i8; 3]), c"../../src/compiler/js-heap-broker.h".as_ptr() as *const [i8; 36]), c":".as_ptr() as *const [i8; 2]), 639), c")".as_ptr() as *const [i8; 2]) as *mut ostream, Some(endl_i8_char_traits_i8));
+            }
         }
     }
     TryMakeRefFromData_DescriptorArray(broker, data)
@@ -17295,8 +17295,8 @@ pub unsafe fn TryMakeRef_FeedbackCell_Tagged_FeedbackCell(
                 ostream::__Cr_op_shl_fn_54236(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(op_shl_StdoutStream_i32_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_67ee3(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_90ec3(op_shl_StdoutStream_Brief_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_377fb(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_704e4(op_shl_StdoutStream_string_0(t_1.live(), {
                     JSHeapBroker::Trace(t_2.p(), broker);
                     t_2.live()
-                }), c"Missing ".as_ptr() as *const [i8; 9]), c"ObjectData for ".as_ptr() as *const [i8; 16]), &Brief::new_1(object.base.base)), c" (".as_ptr() as *const [i8; 3]), c"../../src/compiler/js-heap-broker.h".as_ptr() as *const [i8; 36]), c":".as_ptr() as *const [i8; 2]), 639), c")".as_ptr() as *const [i8; 2]) as *mut ostream, Some(endl_i8_char_traits_i8))
-            };
+                }), c"Missing ".as_ptr() as *const [i8; 9]), c"ObjectData for ".as_ptr() as *const [i8; 16]), &Brief::new_1(object.base.base)), c" (".as_ptr() as *const [i8; 3]), c"../../src/compiler/js-heap-broker.h".as_ptr() as *const [i8; 36]), c":".as_ptr() as *const [i8; 2]), 639), c")".as_ptr() as *const [i8; 2]) as *mut ostream, Some(endl_i8_char_traits_i8));
+            }
         }
     }
     TryMakeRefFromData_FeedbackCell(broker, data)
@@ -17317,8 +17317,8 @@ pub unsafe fn TryMakeRef_FixedArray_Tagged_FixedArray(
                 ostream::__Cr_op_shl_fn_54236(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(op_shl_StdoutStream_i32_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_67ee3(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_90ec3(op_shl_StdoutStream_Brief_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_377fb(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_704e4(op_shl_StdoutStream_string_0(t_1.live(), {
                     JSHeapBroker::Trace(t_2.p(), broker);
                     t_2.live()
-                }), c"Missing ".as_ptr() as *const [i8; 9]), c"ObjectData for ".as_ptr() as *const [i8; 16]), &Brief::new_1(object.base.base)), c" (".as_ptr() as *const [i8; 3]), c"../../src/compiler/js-heap-broker.h".as_ptr() as *const [i8; 36]), c":".as_ptr() as *const [i8; 2]), 639), c")".as_ptr() as *const [i8; 2]) as *mut ostream, Some(endl_i8_char_traits_i8))
-            };
+                }), c"Missing ".as_ptr() as *const [i8; 9]), c"ObjectData for ".as_ptr() as *const [i8; 16]), &Brief::new_1(object.base.base)), c" (".as_ptr() as *const [i8; 3]), c"../../src/compiler/js-heap-broker.h".as_ptr() as *const [i8; 36]), c":".as_ptr() as *const [i8; 2]), 639), c")".as_ptr() as *const [i8; 2]) as *mut ostream, Some(endl_i8_char_traits_i8));
+            }
         }
     }
     TryMakeRefFromData_FixedArray(broker, data)
@@ -17339,8 +17339,8 @@ pub unsafe fn TryMakeRef_FixedArrayBase(
                 ostream::__Cr_op_shl_fn_54236(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(op_shl_StdoutStream_i32_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_67ee3(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_90ec3(op_shl_StdoutStream_Brief_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_377fb(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_704e4(op_shl_StdoutStream_string_0(t_1.live(), {
                     JSHeapBroker::Trace(t_2.p(), broker);
                     t_2.live()
-                }), c"Missing ".as_ptr() as *const [i8; 9]), c"ObjectData for ".as_ptr() as *const [i8; 16]), &Brief::new_1(object.base.base)), c" (".as_ptr() as *const [i8; 3]), c"../../src/compiler/js-heap-broker.h".as_ptr() as *const [i8; 36]), c":".as_ptr() as *const [i8; 2]), 639), c")".as_ptr() as *const [i8; 2]) as *mut ostream, Some(endl_i8_char_traits_i8))
-            };
+                }), c"Missing ".as_ptr() as *const [i8; 9]), c"ObjectData for ".as_ptr() as *const [i8; 16]), &Brief::new_1(object.base.base)), c" (".as_ptr() as *const [i8; 3]), c"../../src/compiler/js-heap-broker.h".as_ptr() as *const [i8; 36]), c":".as_ptr() as *const [i8; 2]), 639), c")".as_ptr() as *const [i8; 2]) as *mut ostream, Some(endl_i8_char_traits_i8));
+            }
         }
     }
     TryMakeRefFromData_FixedArrayBase(broker, data)
@@ -17361,8 +17361,8 @@ pub unsafe fn TryMakeRef_FunctionTemplateInfo(
                 ostream::__Cr_op_shl_fn_54236(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(op_shl_StdoutStream_i32_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_67ee3(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_90ec3(op_shl_StdoutStream_Brief_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_377fb(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_704e4(op_shl_StdoutStream_string_0(t_1.live(), {
                     JSHeapBroker::Trace(t_2.p(), broker);
                     t_2.live()
-                }), c"Missing ".as_ptr() as *const [i8; 9]), c"ObjectData for ".as_ptr() as *const [i8; 16]), &Brief::new_1(object.base.base)), c" (".as_ptr() as *const [i8; 3]), c"../../src/compiler/js-heap-broker.h".as_ptr() as *const [i8; 36]), c":".as_ptr() as *const [i8; 2]), 639), c")".as_ptr() as *const [i8; 2]) as *mut ostream, Some(endl_i8_char_traits_i8))
-            };
+                }), c"Missing ".as_ptr() as *const [i8; 9]), c"ObjectData for ".as_ptr() as *const [i8; 16]), &Brief::new_1(object.base.base)), c" (".as_ptr() as *const [i8; 3]), c"../../src/compiler/js-heap-broker.h".as_ptr() as *const [i8; 36]), c":".as_ptr() as *const [i8; 2]), 639), c")".as_ptr() as *const [i8; 2]) as *mut ostream, Some(endl_i8_char_traits_i8));
+            }
         }
     }
     TryMakeRefFromData_FunctionTemplateInfo(broker, data)
@@ -17383,8 +17383,8 @@ pub unsafe fn TryMakeRef_HeapObject_Tagged_HeapObject(
                 ostream::__Cr_op_shl_fn_54236(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(op_shl_StdoutStream_i32_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_67ee3(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_90ec3(op_shl_StdoutStream_Brief_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_377fb(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_704e4(op_shl_StdoutStream_string_0(t_1.live(), {
                     JSHeapBroker::Trace(t_2.p(), broker);
                     t_2.live()
-                }), c"Missing ".as_ptr() as *const [i8; 9]), c"ObjectData for ".as_ptr() as *const [i8; 16]), &Brief::new_1(object.base)), c" (".as_ptr() as *const [i8; 3]), c"../../src/compiler/js-heap-broker.h".as_ptr() as *const [i8; 36]), c":".as_ptr() as *const [i8; 2]), 639), c")".as_ptr() as *const [i8; 2]) as *mut ostream, Some(endl_i8_char_traits_i8))
-            };
+                }), c"Missing ".as_ptr() as *const [i8; 9]), c"ObjectData for ".as_ptr() as *const [i8; 16]), &Brief::new_1(object.base)), c" (".as_ptr() as *const [i8; 3]), c"../../src/compiler/js-heap-broker.h".as_ptr() as *const [i8; 36]), c":".as_ptr() as *const [i8; 2]), 639), c")".as_ptr() as *const [i8; 2]) as *mut ostream, Some(endl_i8_char_traits_i8));
+            }
         }
     }
     TryMakeRefFromData_HeapObject(broker, data)
@@ -17405,8 +17405,8 @@ pub unsafe fn TryMakeRef_InternalizedString_Tagged_InternalizedString(
                 ostream::__Cr_op_shl_fn_54236(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(op_shl_StdoutStream_i32_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_67ee3(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_90ec3(op_shl_StdoutStream_Brief_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_377fb(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_704e4(op_shl_StdoutStream_string_0(t_1.live(), {
                     JSHeapBroker::Trace(t_2.p(), broker);
                     t_2.live()
-                }), c"Missing ".as_ptr() as *const [i8; 9]), c"ObjectData for ".as_ptr() as *const [i8; 16]), &Brief::new_1(object.base.base)), c" (".as_ptr() as *const [i8; 3]), c"../../src/compiler/js-heap-broker.h".as_ptr() as *const [i8; 36]), c":".as_ptr() as *const [i8; 2]), 639), c")".as_ptr() as *const [i8; 2]) as *mut ostream, Some(endl_i8_char_traits_i8))
-            };
+                }), c"Missing ".as_ptr() as *const [i8; 9]), c"ObjectData for ".as_ptr() as *const [i8; 16]), &Brief::new_1(object.base.base)), c" (".as_ptr() as *const [i8; 3]), c"../../src/compiler/js-heap-broker.h".as_ptr() as *const [i8; 36]), c":".as_ptr() as *const [i8; 2]), 639), c")".as_ptr() as *const [i8; 2]) as *mut ostream, Some(endl_i8_char_traits_i8));
+            }
         }
     }
     TryMakeRefFromData_InternalizedString(broker, data)
@@ -17427,8 +17427,8 @@ pub unsafe fn TryMakeRef_JSArray(
                 ostream::__Cr_op_shl_fn_54236(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(op_shl_StdoutStream_i32_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_67ee3(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_90ec3(op_shl_StdoutStream_Brief_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_377fb(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_704e4(op_shl_StdoutStream_string_0(t_1.live(), {
                     JSHeapBroker::Trace(t_2.p(), broker);
                     t_2.live()
-                }), c"Missing ".as_ptr() as *const [i8; 9]), c"ObjectData for ".as_ptr() as *const [i8; 16]), &Brief::new_1(object.base.base)), c" (".as_ptr() as *const [i8; 3]), c"../../src/compiler/js-heap-broker.h".as_ptr() as *const [i8; 36]), c":".as_ptr() as *const [i8; 2]), 639), c")".as_ptr() as *const [i8; 2]) as *mut ostream, Some(endl_i8_char_traits_i8))
-            };
+                }), c"Missing ".as_ptr() as *const [i8; 9]), c"ObjectData for ".as_ptr() as *const [i8; 16]), &Brief::new_1(object.base.base)), c" (".as_ptr() as *const [i8; 3]), c"../../src/compiler/js-heap-broker.h".as_ptr() as *const [i8; 36]), c":".as_ptr() as *const [i8; 2]), 639), c")".as_ptr() as *const [i8; 2]) as *mut ostream, Some(endl_i8_char_traits_i8));
+            }
         }
     }
     TryMakeRefFromData_JSArray(broker, data)
@@ -17449,8 +17449,8 @@ pub unsafe fn TryMakeRef_JSFunction_Tagged_JSFunction(
                 ostream::__Cr_op_shl_fn_54236(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(op_shl_StdoutStream_i32_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_67ee3(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_90ec3(op_shl_StdoutStream_Brief_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_377fb(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_704e4(op_shl_StdoutStream_string_0(t_1.live(), {
                     JSHeapBroker::Trace(t_2.p(), broker);
                     t_2.live()
-                }), c"Missing ".as_ptr() as *const [i8; 9]), c"ObjectData for ".as_ptr() as *const [i8; 16]), &Brief::new_1(object.base.base)), c" (".as_ptr() as *const [i8; 3]), c"../../src/compiler/js-heap-broker.h".as_ptr() as *const [i8; 36]), c":".as_ptr() as *const [i8; 2]), 639), c")".as_ptr() as *const [i8; 2]) as *mut ostream, Some(endl_i8_char_traits_i8))
-            };
+                }), c"Missing ".as_ptr() as *const [i8; 9]), c"ObjectData for ".as_ptr() as *const [i8; 16]), &Brief::new_1(object.base.base)), c" (".as_ptr() as *const [i8; 3]), c"../../src/compiler/js-heap-broker.h".as_ptr() as *const [i8; 36]), c":".as_ptr() as *const [i8; 2]), 639), c")".as_ptr() as *const [i8; 2]) as *mut ostream, Some(endl_i8_char_traits_i8));
+            }
         }
     }
     TryMakeRefFromData_JSFunction(broker, data)
@@ -17471,8 +17471,8 @@ pub unsafe fn TryMakeRef_JSGlobalObject(
                 ostream::__Cr_op_shl_fn_54236(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(op_shl_StdoutStream_i32_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_67ee3(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_90ec3(op_shl_StdoutStream_Brief_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_377fb(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_704e4(op_shl_StdoutStream_string_0(t_1.live(), {
                     JSHeapBroker::Trace(t_2.p(), broker);
                     t_2.live()
-                }), c"Missing ".as_ptr() as *const [i8; 9]), c"ObjectData for ".as_ptr() as *const [i8; 16]), &Brief::new_1(object.base.base)), c" (".as_ptr() as *const [i8; 3]), c"../../src/compiler/js-heap-broker.h".as_ptr() as *const [i8; 36]), c":".as_ptr() as *const [i8; 2]), 639), c")".as_ptr() as *const [i8; 2]) as *mut ostream, Some(endl_i8_char_traits_i8))
-            };
+                }), c"Missing ".as_ptr() as *const [i8; 9]), c"ObjectData for ".as_ptr() as *const [i8; 16]), &Brief::new_1(object.base.base)), c" (".as_ptr() as *const [i8; 3]), c"../../src/compiler/js-heap-broker.h".as_ptr() as *const [i8; 36]), c":".as_ptr() as *const [i8; 2]), 639), c")".as_ptr() as *const [i8; 2]) as *mut ostream, Some(endl_i8_char_traits_i8));
+            }
         }
     }
     TryMakeRefFromData_JSGlobalObject(broker, data)
@@ -17493,8 +17493,8 @@ pub unsafe fn TryMakeRef_JSGlobalProxy(
                 ostream::__Cr_op_shl_fn_54236(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(op_shl_StdoutStream_i32_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_67ee3(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_90ec3(op_shl_StdoutStream_Brief_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_377fb(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_704e4(op_shl_StdoutStream_string_0(t_1.live(), {
                     JSHeapBroker::Trace(t_2.p(), broker);
                     t_2.live()
-                }), c"Missing ".as_ptr() as *const [i8; 9]), c"ObjectData for ".as_ptr() as *const [i8; 16]), &Brief::new_1(object.base.base)), c" (".as_ptr() as *const [i8; 3]), c"../../src/compiler/js-heap-broker.h".as_ptr() as *const [i8; 36]), c":".as_ptr() as *const [i8; 2]), 639), c")".as_ptr() as *const [i8; 2]) as *mut ostream, Some(endl_i8_char_traits_i8))
-            };
+                }), c"Missing ".as_ptr() as *const [i8; 9]), c"ObjectData for ".as_ptr() as *const [i8; 16]), &Brief::new_1(object.base.base)), c" (".as_ptr() as *const [i8; 3]), c"../../src/compiler/js-heap-broker.h".as_ptr() as *const [i8; 36]), c":".as_ptr() as *const [i8; 2]), 639), c")".as_ptr() as *const [i8; 2]) as *mut ostream, Some(endl_i8_char_traits_i8));
+            }
         }
     }
     TryMakeRefFromData_JSGlobalProxy(broker, data)
@@ -17515,8 +17515,8 @@ pub unsafe fn TryMakeRef_JSObject_Tagged_JSObject(
                 ostream::__Cr_op_shl_fn_54236(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(op_shl_StdoutStream_i32_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_67ee3(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_90ec3(op_shl_StdoutStream_Brief_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_377fb(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_704e4(op_shl_StdoutStream_string_0(t_1.live(), {
                     JSHeapBroker::Trace(t_2.p(), broker);
                     t_2.live()
-                }), c"Missing ".as_ptr() as *const [i8; 9]), c"ObjectData for ".as_ptr() as *const [i8; 16]), &Brief::new_1(object.base.base)), c" (".as_ptr() as *const [i8; 3]), c"../../src/compiler/js-heap-broker.h".as_ptr() as *const [i8; 36]), c":".as_ptr() as *const [i8; 2]), 639), c")".as_ptr() as *const [i8; 2]) as *mut ostream, Some(endl_i8_char_traits_i8))
-            };
+                }), c"Missing ".as_ptr() as *const [i8; 9]), c"ObjectData for ".as_ptr() as *const [i8; 16]), &Brief::new_1(object.base.base)), c" (".as_ptr() as *const [i8; 3]), c"../../src/compiler/js-heap-broker.h".as_ptr() as *const [i8; 36]), c":".as_ptr() as *const [i8; 2]), 639), c")".as_ptr() as *const [i8; 2]) as *mut ostream, Some(endl_i8_char_traits_i8));
+            }
         }
     }
     TryMakeRefFromData_JSObject(broker, data)
@@ -17537,8 +17537,8 @@ pub unsafe fn TryMakeRef_Map_Tagged_Map(
                 ostream::__Cr_op_shl_fn_54236(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(op_shl_StdoutStream_i32_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_67ee3(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_90ec3(op_shl_StdoutStream_Brief_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_377fb(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_704e4(op_shl_StdoutStream_string_0(t_1.live(), {
                     JSHeapBroker::Trace(t_2.p(), broker);
                     t_2.live()
-                }), c"Missing ".as_ptr() as *const [i8; 9]), c"ObjectData for ".as_ptr() as *const [i8; 16]), &Brief::new_1(object.base.base)), c" (".as_ptr() as *const [i8; 3]), c"../../src/compiler/js-heap-broker.h".as_ptr() as *const [i8; 36]), c":".as_ptr() as *const [i8; 2]), 639), c")".as_ptr() as *const [i8; 2]) as *mut ostream, Some(endl_i8_char_traits_i8))
-            };
+                }), c"Missing ".as_ptr() as *const [i8; 9]), c"ObjectData for ".as_ptr() as *const [i8; 16]), &Brief::new_1(object.base.base)), c" (".as_ptr() as *const [i8; 3]), c"../../src/compiler/js-heap-broker.h".as_ptr() as *const [i8; 36]), c":".as_ptr() as *const [i8; 2]), 639), c")".as_ptr() as *const [i8; 2]) as *mut ostream, Some(endl_i8_char_traits_i8));
+            }
         }
     }
     TryMakeRefFromData_Map(broker, data)
@@ -17559,8 +17559,8 @@ pub unsafe fn TryMakeRef_Name_Tagged_Name(
                 ostream::__Cr_op_shl_fn_54236(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(op_shl_StdoutStream_i32_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_67ee3(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_90ec3(op_shl_StdoutStream_Brief_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_377fb(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_704e4(op_shl_StdoutStream_string_0(t_1.live(), {
                     JSHeapBroker::Trace(t_2.p(), broker);
                     t_2.live()
-                }), c"Missing ".as_ptr() as *const [i8; 9]), c"ObjectData for ".as_ptr() as *const [i8; 16]), &Brief::new_1(object.base.base)), c" (".as_ptr() as *const [i8; 3]), c"../../src/compiler/js-heap-broker.h".as_ptr() as *const [i8; 36]), c":".as_ptr() as *const [i8; 2]), 639), c")".as_ptr() as *const [i8; 2]) as *mut ostream, Some(endl_i8_char_traits_i8))
-            };
+                }), c"Missing ".as_ptr() as *const [i8; 9]), c"ObjectData for ".as_ptr() as *const [i8; 16]), &Brief::new_1(object.base.base)), c" (".as_ptr() as *const [i8; 3]), c"../../src/compiler/js-heap-broker.h".as_ptr() as *const [i8; 36]), c":".as_ptr() as *const [i8; 2]), 639), c")".as_ptr() as *const [i8; 2]) as *mut ostream, Some(endl_i8_char_traits_i8));
+            }
         }
     }
     TryMakeRefFromData_Name(broker, data)
@@ -17581,8 +17581,8 @@ pub unsafe fn TryMakeRef_NativeContext(
                 ostream::__Cr_op_shl_fn_54236(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(op_shl_StdoutStream_i32_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_67ee3(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_90ec3(op_shl_StdoutStream_Brief_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_377fb(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_704e4(op_shl_StdoutStream_string_0(t_1.live(), {
                     JSHeapBroker::Trace(t_2.p(), broker);
                     t_2.live()
-                }), c"Missing ".as_ptr() as *const [i8; 9]), c"ObjectData for ".as_ptr() as *const [i8; 16]), &Brief::new_1(object.base.base)), c" (".as_ptr() as *const [i8; 3]), c"../../src/compiler/js-heap-broker.h".as_ptr() as *const [i8; 36]), c":".as_ptr() as *const [i8; 2]), 639), c")".as_ptr() as *const [i8; 2]) as *mut ostream, Some(endl_i8_char_traits_i8))
-            };
+                }), c"Missing ".as_ptr() as *const [i8; 9]), c"ObjectData for ".as_ptr() as *const [i8; 16]), &Brief::new_1(object.base.base)), c" (".as_ptr() as *const [i8; 3]), c"../../src/compiler/js-heap-broker.h".as_ptr() as *const [i8; 36]), c":".as_ptr() as *const [i8; 2]), 639), c")".as_ptr() as *const [i8; 2]) as *mut ostream, Some(endl_i8_char_traits_i8));
+            }
         }
     }
     TryMakeRefFromData_NativeContext(broker, data)
@@ -17603,8 +17603,8 @@ pub unsafe fn TryMakeRef_Object_Tagged_Object(
                 ostream::__Cr_op_shl_fn_54236(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(op_shl_StdoutStream_i32_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_67ee3(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_90ec3(op_shl_StdoutStream_Brief_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_377fb(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_704e4(op_shl_StdoutStream_string_0(t_1.live(), {
                     JSHeapBroker::Trace(t_2.p(), broker);
                     t_2.live()
-                }), c"Missing ".as_ptr() as *const [i8; 9]), c"ObjectData for ".as_ptr() as *const [i8; 16]), &Brief::new_1(object.base)), c" (".as_ptr() as *const [i8; 3]), c"../../src/compiler/js-heap-broker.h".as_ptr() as *const [i8; 36]), c":".as_ptr() as *const [i8; 2]), 639), c")".as_ptr() as *const [i8; 2]) as *mut ostream, Some(endl_i8_char_traits_i8))
-            };
+                }), c"Missing ".as_ptr() as *const [i8; 9]), c"ObjectData for ".as_ptr() as *const [i8; 16]), &Brief::new_1(object.base)), c" (".as_ptr() as *const [i8; 3]), c"../../src/compiler/js-heap-broker.h".as_ptr() as *const [i8; 36]), c":".as_ptr() as *const [i8; 2]), 639), c")".as_ptr() as *const [i8; 2]) as *mut ostream, Some(endl_i8_char_traits_i8));
+            }
         }
     }
     TryMakeRefFromData_Object(broker, data)
@@ -17625,8 +17625,8 @@ pub unsafe fn TryMakeRef_PropertyCell_Tagged_PropertyCell(
                 ostream::__Cr_op_shl_fn_54236(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(op_shl_StdoutStream_i32_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_67ee3(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_90ec3(op_shl_StdoutStream_Brief_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_377fb(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_704e4(op_shl_StdoutStream_string_0(t_1.live(), {
                     JSHeapBroker::Trace(t_2.p(), broker);
                     t_2.live()
-                }), c"Missing ".as_ptr() as *const [i8; 9]), c"ObjectData for ".as_ptr() as *const [i8; 16]), &Brief::new_1(object.base.base)), c" (".as_ptr() as *const [i8; 3]), c"../../src/compiler/js-heap-broker.h".as_ptr() as *const [i8; 36]), c":".as_ptr() as *const [i8; 2]), 639), c")".as_ptr() as *const [i8; 2]) as *mut ostream, Some(endl_i8_char_traits_i8))
-            };
+                }), c"Missing ".as_ptr() as *const [i8; 9]), c"ObjectData for ".as_ptr() as *const [i8; 16]), &Brief::new_1(object.base.base)), c" (".as_ptr() as *const [i8; 3]), c"../../src/compiler/js-heap-broker.h".as_ptr() as *const [i8; 36]), c":".as_ptr() as *const [i8; 2]), 639), c")".as_ptr() as *const [i8; 2]) as *mut ostream, Some(endl_i8_char_traits_i8));
+            }
         }
     }
     TryMakeRefFromData_PropertyCell(broker, data)
@@ -17647,8 +17647,8 @@ pub unsafe fn TryMakeRef_RegExpBoilerplateDescription(
                 ostream::__Cr_op_shl_fn_54236(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(op_shl_StdoutStream_i32_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_67ee3(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_90ec3(op_shl_StdoutStream_Brief_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_377fb(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_704e4(op_shl_StdoutStream_string_0(t_1.live(), {
                     JSHeapBroker::Trace(t_2.p(), broker);
                     t_2.live()
-                }), c"Missing ".as_ptr() as *const [i8; 9]), c"ObjectData for ".as_ptr() as *const [i8; 16]), &Brief::new_1(object.base.base)), c" (".as_ptr() as *const [i8; 3]), c"../../src/compiler/js-heap-broker.h".as_ptr() as *const [i8; 36]), c":".as_ptr() as *const [i8; 2]), 639), c")".as_ptr() as *const [i8; 2]) as *mut ostream, Some(endl_i8_char_traits_i8))
-            };
+                }), c"Missing ".as_ptr() as *const [i8; 9]), c"ObjectData for ".as_ptr() as *const [i8; 16]), &Brief::new_1(object.base.base)), c" (".as_ptr() as *const [i8; 3]), c"../../src/compiler/js-heap-broker.h".as_ptr() as *const [i8; 36]), c":".as_ptr() as *const [i8; 2]), 639), c")".as_ptr() as *const [i8; 2]) as *mut ostream, Some(endl_i8_char_traits_i8));
+            }
         }
     }
     TryMakeRefFromData_RegExpBoilerplateDescription(broker, data)
@@ -17669,8 +17669,8 @@ pub unsafe fn TryMakeRef_ScopeInfo_Tagged_ScopeInfo(
                 ostream::__Cr_op_shl_fn_54236(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(op_shl_StdoutStream_i32_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_67ee3(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_90ec3(op_shl_StdoutStream_Brief_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_377fb(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_704e4(op_shl_StdoutStream_string_0(t_1.live(), {
                     JSHeapBroker::Trace(t_2.p(), broker);
                     t_2.live()
-                }), c"Missing ".as_ptr() as *const [i8; 9]), c"ObjectData for ".as_ptr() as *const [i8; 16]), &Brief::new_1(object.base.base)), c" (".as_ptr() as *const [i8; 3]), c"../../src/compiler/js-heap-broker.h".as_ptr() as *const [i8; 36]), c":".as_ptr() as *const [i8; 2]), 639), c")".as_ptr() as *const [i8; 2]) as *mut ostream, Some(endl_i8_char_traits_i8))
-            };
+                }), c"Missing ".as_ptr() as *const [i8; 9]), c"ObjectData for ".as_ptr() as *const [i8; 16]), &Brief::new_1(object.base.base)), c" (".as_ptr() as *const [i8; 3]), c"../../src/compiler/js-heap-broker.h".as_ptr() as *const [i8; 36]), c":".as_ptr() as *const [i8; 2]), 639), c")".as_ptr() as *const [i8; 2]) as *mut ostream, Some(endl_i8_char_traits_i8));
+            }
         }
     }
     TryMakeRefFromData_ScopeInfo(broker, data)
@@ -17691,8 +17691,8 @@ pub unsafe fn TryMakeRef_ScriptContextTable(
                 ostream::__Cr_op_shl_fn_54236(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(op_shl_StdoutStream_i32_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_67ee3(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_90ec3(op_shl_StdoutStream_Brief_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_377fb(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_704e4(op_shl_StdoutStream_string_0(t_1.live(), {
                     JSHeapBroker::Trace(t_2.p(), broker);
                     t_2.live()
-                }), c"Missing ".as_ptr() as *const [i8; 9]), c"ObjectData for ".as_ptr() as *const [i8; 16]), &Brief::new_1(object.base.base)), c" (".as_ptr() as *const [i8; 3]), c"../../src/compiler/js-heap-broker.h".as_ptr() as *const [i8; 36]), c":".as_ptr() as *const [i8; 2]), 639), c")".as_ptr() as *const [i8; 2]) as *mut ostream, Some(endl_i8_char_traits_i8))
-            };
+                }), c"Missing ".as_ptr() as *const [i8; 9]), c"ObjectData for ".as_ptr() as *const [i8; 16]), &Brief::new_1(object.base.base)), c" (".as_ptr() as *const [i8; 3]), c"../../src/compiler/js-heap-broker.h".as_ptr() as *const [i8; 36]), c":".as_ptr() as *const [i8; 2]), 639), c")".as_ptr() as *const [i8; 2]) as *mut ostream, Some(endl_i8_char_traits_i8));
+            }
         }
     }
     TryMakeRefFromData_ScriptContextTable(broker, data)
@@ -17713,8 +17713,8 @@ pub unsafe fn TryMakeRef_SharedFunctionInfo_Tagged_SharedFunctionInfo(
                 ostream::__Cr_op_shl_fn_54236(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(op_shl_StdoutStream_i32_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_67ee3(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_90ec3(op_shl_StdoutStream_Brief_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_377fb(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_704e4(op_shl_StdoutStream_string_0(t_1.live(), {
                     JSHeapBroker::Trace(t_2.p(), broker);
                     t_2.live()
-                }), c"Missing ".as_ptr() as *const [i8; 9]), c"ObjectData for ".as_ptr() as *const [i8; 16]), &Brief::new_1(object.base.base)), c" (".as_ptr() as *const [i8; 3]), c"../../src/compiler/js-heap-broker.h".as_ptr() as *const [i8; 36]), c":".as_ptr() as *const [i8; 2]), 639), c")".as_ptr() as *const [i8; 2]) as *mut ostream, Some(endl_i8_char_traits_i8))
-            };
+                }), c"Missing ".as_ptr() as *const [i8; 9]), c"ObjectData for ".as_ptr() as *const [i8; 16]), &Brief::new_1(object.base.base)), c" (".as_ptr() as *const [i8; 3]), c"../../src/compiler/js-heap-broker.h".as_ptr() as *const [i8; 36]), c":".as_ptr() as *const [i8; 2]), 639), c")".as_ptr() as *const [i8; 2]) as *mut ostream, Some(endl_i8_char_traits_i8));
+            }
         }
     }
     TryMakeRefFromData_SharedFunctionInfo(broker, data)
@@ -17735,8 +17735,8 @@ pub unsafe fn TryMakeRef_Smi(
                 ostream::__Cr_op_shl_fn_54236(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(op_shl_StdoutStream_i32_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_67ee3(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_90ec3(op_shl_StdoutStream_Brief_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_377fb(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_704e4(op_shl_StdoutStream_string_0(t_1.live(), {
                     JSHeapBroker::Trace(t_2.p(), broker);
                     t_2.live()
-                }), c"Missing ".as_ptr() as *const [i8; 9]), c"ObjectData for ".as_ptr() as *const [i8; 16]), &Brief::new_1(object.base)), c" (".as_ptr() as *const [i8; 3]), c"../../src/compiler/js-heap-broker.h".as_ptr() as *const [i8; 36]), c":".as_ptr() as *const [i8; 2]), 639), c")".as_ptr() as *const [i8; 2]) as *mut ostream, Some(endl_i8_char_traits_i8))
-            };
+                }), c"Missing ".as_ptr() as *const [i8; 9]), c"ObjectData for ".as_ptr() as *const [i8; 16]), &Brief::new_1(object.base)), c" (".as_ptr() as *const [i8; 3]), c"../../src/compiler/js-heap-broker.h".as_ptr() as *const [i8; 36]), c":".as_ptr() as *const [i8; 2]), 639), c")".as_ptr() as *const [i8; 2]) as *mut ostream, Some(endl_i8_char_traits_i8));
+            }
         }
     }
     TryMakeRefFromData_Smi(broker, data)
@@ -17757,8 +17757,8 @@ pub unsafe fn TryMakeRef_String__Tagged_String_(
                 ostream::__Cr_op_shl_fn_54236(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(op_shl_StdoutStream_i32_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_67ee3(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_90ec3(op_shl_StdoutStream_Brief_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_377fb(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_704e4(op_shl_StdoutStream_string_0(t_1.live(), {
                     JSHeapBroker::Trace(t_2.p(), broker);
                     t_2.live()
-                }), c"Missing ".as_ptr() as *const [i8; 9]), c"ObjectData for ".as_ptr() as *const [i8; 16]), &Brief::new_1(object.base.base)), c" (".as_ptr() as *const [i8; 3]), c"../../src/compiler/js-heap-broker.h".as_ptr() as *const [i8; 36]), c":".as_ptr() as *const [i8; 2]), 639), c")".as_ptr() as *const [i8; 2]) as *mut ostream, Some(endl_i8_char_traits_i8))
-            };
+                }), c"Missing ".as_ptr() as *const [i8; 9]), c"ObjectData for ".as_ptr() as *const [i8; 16]), &Brief::new_1(object.base.base)), c" (".as_ptr() as *const [i8; 3]), c"../../src/compiler/js-heap-broker.h".as_ptr() as *const [i8; 36]), c":".as_ptr() as *const [i8; 2]), 639), c")".as_ptr() as *const [i8; 2]) as *mut ostream, Some(endl_i8_char_traits_i8));
+            }
         }
     }
     TryMakeRefFromData_String_(broker, data)
@@ -17779,8 +17779,8 @@ pub unsafe fn TryMakeRef_JSCallable(
                 ostream::__Cr_op_shl_fn_54236(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(op_shl_StdoutStream_i32_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_67ee3(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_90ec3(op_shl_StdoutStream_Brief_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_377fb(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_704e4(op_shl_StdoutStream_string_0(t_1.live(), {
                     JSHeapBroker::Trace(t_2.p(), broker);
                     t_2.live()
-                }), c"Missing ".as_ptr() as *const [i8; 9]), c"ObjectData for ".as_ptr() as *const [i8; 16]), &Brief::new_1(object.base.base)), c" (".as_ptr() as *const [i8; 3]), c"../../src/compiler/js-heap-broker.h".as_ptr() as *const [i8; 36]), c":".as_ptr() as *const [i8; 2]), 639), c")".as_ptr() as *const [i8; 2]) as *mut ostream, Some(endl_i8_char_traits_i8))
-            };
+                }), c"Missing ".as_ptr() as *const [i8; 9]), c"ObjectData for ".as_ptr() as *const [i8; 16]), &Brief::new_1(object.base.base)), c" (".as_ptr() as *const [i8; 3]), c"../../src/compiler/js-heap-broker.h".as_ptr() as *const [i8; 36]), c":".as_ptr() as *const [i8; 2]), 639), c")".as_ptr() as *const [i8; 2]) as *mut ostream, Some(endl_i8_char_traits_i8));
+            }
         }
     }
     TryMakeRefFromData_JSCallable(broker, data)
@@ -17801,8 +17801,8 @@ pub unsafe fn TryMakeRef_JSPrototype(
                 ostream::__Cr_op_shl_fn_54236(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(op_shl_StdoutStream_i32_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_67ee3(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_90ec3(op_shl_StdoutStream_Brief_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_377fb(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_704e4(op_shl_StdoutStream_string_0(t_1.live(), {
                     JSHeapBroker::Trace(t_2.p(), broker);
                     t_2.live()
-                }), c"Missing ".as_ptr() as *const [i8; 9]), c"ObjectData for ".as_ptr() as *const [i8; 16]), &Brief::new_1(object.base.base)), c" (".as_ptr() as *const [i8; 3]), c"../../src/compiler/js-heap-broker.h".as_ptr() as *const [i8; 36]), c":".as_ptr() as *const [i8; 2]), 639), c")".as_ptr() as *const [i8; 2]) as *mut ostream, Some(endl_i8_char_traits_i8))
-            };
+                }), c"Missing ".as_ptr() as *const [i8; 9]), c"ObjectData for ".as_ptr() as *const [i8; 16]), &Brief::new_1(object.base.base)), c" (".as_ptr() as *const [i8; 3]), c"../../src/compiler/js-heap-broker.h".as_ptr() as *const [i8; 36]), c":".as_ptr() as *const [i8; 2]), 639), c")".as_ptr() as *const [i8; 2]) as *mut ostream, Some(endl_i8_char_traits_i8));
+            }
         }
     }
     TryMakeRefFromData_JSPrototype(broker, data)
@@ -17823,8 +17823,8 @@ pub unsafe fn TryMakeRef_Union_Smi_AllocationSite(
                 ostream::__Cr_op_shl_fn_54236(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(op_shl_StdoutStream_i32_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_67ee3(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_90ec3(op_shl_StdoutStream_Brief_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_377fb(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_704e4(op_shl_StdoutStream_string_0(t_1.live(), {
                     JSHeapBroker::Trace(t_2.p(), broker);
                     t_2.live()
-                }), c"Missing ".as_ptr() as *const [i8; 9]), c"ObjectData for ".as_ptr() as *const [i8; 16]), &Brief::new_1(object.base.base)), c" (".as_ptr() as *const [i8; 3]), c"../../src/compiler/js-heap-broker.h".as_ptr() as *const [i8; 36]), c":".as_ptr() as *const [i8; 2]), 639), c")".as_ptr() as *const [i8; 2]) as *mut ostream, Some(endl_i8_char_traits_i8))
-            };
+                }), c"Missing ".as_ptr() as *const [i8; 9]), c"ObjectData for ".as_ptr() as *const [i8; 16]), &Brief::new_1(object.base.base)), c" (".as_ptr() as *const [i8; 3]), c"../../src/compiler/js-heap-broker.h".as_ptr() as *const [i8; 36]), c":".as_ptr() as *const [i8; 2]), 639), c")".as_ptr() as *const [i8; 2]) as *mut ostream, Some(endl_i8_char_traits_i8));
+            }
         }
     }
     TryMakeRefFromData_Union_Smi_AllocationSite(broker, data)
@@ -17845,8 +17845,8 @@ pub unsafe fn TryMakeRef_0da7(
                 ostream::__Cr_op_shl_fn_54236(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(op_shl_StdoutStream_i32_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_67ee3(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_90ec3(op_shl_StdoutStream_Brief_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_377fb(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_704e4(op_shl_StdoutStream_string_0(t_1.live(), {
                     JSHeapBroker::Trace(t_2.p(), broker);
                     t_2.live()
-                }), c"Missing ".as_ptr() as *const [i8; 9]), c"ObjectData for ".as_ptr() as *const [i8; 16]), &Brief::new_1(object.base.base)), c" (".as_ptr() as *const [i8; 3]), c"../../src/compiler/js-heap-broker.h".as_ptr() as *const [i8; 36]), c":".as_ptr() as *const [i8; 2]), 639), c")".as_ptr() as *const [i8; 2]) as *mut ostream, Some(endl_i8_char_traits_i8))
-            };
+                }), c"Missing ".as_ptr() as *const [i8; 9]), c"ObjectData for ".as_ptr() as *const [i8; 16]), &Brief::new_1(object.base.base)), c" (".as_ptr() as *const [i8; 3]), c"../../src/compiler/js-heap-broker.h".as_ptr() as *const [i8; 36]), c":".as_ptr() as *const [i8; 2]), 639), c")".as_ptr() as *const [i8; 2]) as *mut ostream, Some(endl_i8_char_traits_i8));
+            }
         }
     }
     TryMakeRefFromData_f76c(broker, data)
@@ -17867,8 +17867,8 @@ pub unsafe fn TryMakeRef_JSAny(
                 ostream::__Cr_op_shl_fn_54236(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(op_shl_StdoutStream_i32_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_67ee3(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_90ec3(op_shl_StdoutStream_Brief_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_377fb(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_704e4(op_shl_StdoutStream_string_0(t_1.live(), {
                     JSHeapBroker::Trace(t_2.p(), broker);
                     t_2.live()
-                }), c"Missing ".as_ptr() as *const [i8; 9]), c"ObjectData for ".as_ptr() as *const [i8; 16]), &Brief::new_1(object.base.base)), c" (".as_ptr() as *const [i8; 3]), c"../../src/compiler/js-heap-broker.h".as_ptr() as *const [i8; 36]), c":".as_ptr() as *const [i8; 2]), 639), c")".as_ptr() as *const [i8; 2]) as *mut ostream, Some(endl_i8_char_traits_i8))
-            };
+                }), c"Missing ".as_ptr() as *const [i8; 9]), c"ObjectData for ".as_ptr() as *const [i8; 16]), &Brief::new_1(object.base.base)), c" (".as_ptr() as *const [i8; 3]), c"../../src/compiler/js-heap-broker.h".as_ptr() as *const [i8; 36]), c":".as_ptr() as *const [i8; 2]), 639), c")".as_ptr() as *const [i8; 2]) as *mut ostream, Some(endl_i8_char_traits_i8));
+            }
         }
     }
     TryMakeRefFromData_JSAny(broker, data)
@@ -17889,8 +17889,8 @@ pub unsafe fn TryMakeRef_Number(
                 ostream::__Cr_op_shl_fn_54236(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(op_shl_StdoutStream_i32_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_67ee3(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_90ec3(op_shl_StdoutStream_Brief_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_377fb(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_704e4(op_shl_StdoutStream_string_0(t_1.live(), {
                     JSHeapBroker::Trace(t_2.p(), broker);
                     t_2.live()
-                }), c"Missing ".as_ptr() as *const [i8; 9]), c"ObjectData for ".as_ptr() as *const [i8; 16]), &Brief::new_1(object.base.base)), c" (".as_ptr() as *const [i8; 3]), c"../../src/compiler/js-heap-broker.h".as_ptr() as *const [i8; 36]), c":".as_ptr() as *const [i8; 2]), 639), c")".as_ptr() as *const [i8; 2]) as *mut ostream, Some(endl_i8_char_traits_i8))
-            };
+                }), c"Missing ".as_ptr() as *const [i8; 9]), c"ObjectData for ".as_ptr() as *const [i8; 16]), &Brief::new_1(object.base.base)), c" (".as_ptr() as *const [i8; 3]), c"../../src/compiler/js-heap-broker.h".as_ptr() as *const [i8; 36]), c":".as_ptr() as *const [i8; 2]), 639), c")".as_ptr() as *const [i8; 2]) as *mut ostream, Some(endl_i8_char_traits_i8));
+            }
         }
     }
     TryMakeRefFromData_Number(broker, data)
@@ -17911,8 +17911,8 @@ pub unsafe fn TryMakeRef_7e22(
                 ostream::__Cr_op_shl_fn_54236(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(op_shl_StdoutStream_i32_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_67ee3(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_90ec3(op_shl_StdoutStream_Brief_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_377fb(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_704e4(op_shl_StdoutStream_string_0(t_1.live(), {
                     JSHeapBroker::Trace(t_2.p(), broker);
                     t_2.live()
-                }), c"Missing ".as_ptr() as *const [i8; 9]), c"ObjectData for ".as_ptr() as *const [i8; 16]), &Brief::new_1(object.base.base)), c" (".as_ptr() as *const [i8; 3]), c"../../src/compiler/js-heap-broker.h".as_ptr() as *const [i8; 36]), c":".as_ptr() as *const [i8; 2]), 639), c")".as_ptr() as *const [i8; 2]) as *mut ostream, Some(endl_i8_char_traits_i8))
-            };
+                }), c"Missing ".as_ptr() as *const [i8; 9]), c"ObjectData for ".as_ptr() as *const [i8; 16]), &Brief::new_1(object.base.base)), c" (".as_ptr() as *const [i8; 3]), c"../../src/compiler/js-heap-broker.h".as_ptr() as *const [i8; 36]), c":".as_ptr() as *const [i8; 2]), 639), c")".as_ptr() as *const [i8; 2]) as *mut ostream, Some(endl_i8_char_traits_i8));
+            }
         }
     }
     TryMakeRefFromData_b05e(broker, data)
@@ -17933,8 +17933,8 @@ pub unsafe fn TryMakeRef_Union_TheHole_JSObject(
                 ostream::__Cr_op_shl_fn_54236(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(op_shl_StdoutStream_i32_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_67ee3(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_90ec3(op_shl_StdoutStream_Brief_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_377fb(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_704e4(op_shl_StdoutStream_string_0(t_1.live(), {
                     JSHeapBroker::Trace(t_2.p(), broker);
                     t_2.live()
-                }), c"Missing ".as_ptr() as *const [i8; 9]), c"ObjectData for ".as_ptr() as *const [i8; 16]), &Brief::new_1(object.base.base)), c" (".as_ptr() as *const [i8; 3]), c"../../src/compiler/js-heap-broker.h".as_ptr() as *const [i8; 36]), c":".as_ptr() as *const [i8; 2]), 639), c")".as_ptr() as *const [i8; 2]) as *mut ostream, Some(endl_i8_char_traits_i8))
-            };
+                }), c"Missing ".as_ptr() as *const [i8; 9]), c"ObjectData for ".as_ptr() as *const [i8; 16]), &Brief::new_1(object.base.base)), c" (".as_ptr() as *const [i8; 3]), c"../../src/compiler/js-heap-broker.h".as_ptr() as *const [i8; 36]), c":".as_ptr() as *const [i8; 2]), 639), c")".as_ptr() as *const [i8; 2]) as *mut ostream, Some(endl_i8_char_traits_i8));
+            }
         }
     }
     TryMakeRefFromData_Union_TheHole_JSObject(broker, data)
@@ -17955,8 +17955,8 @@ pub unsafe fn TryMakeRef_3052(
                 ostream::__Cr_op_shl_fn_54236(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(op_shl_StdoutStream_i32_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_67ee3(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_90ec3(op_shl_StdoutStream_Brief_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_377fb(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_704e4(op_shl_StdoutStream_string_0(t_1.live(), {
                     JSHeapBroker::Trace(t_2.p(), broker);
                     t_2.live()
-                }), c"Missing ".as_ptr() as *const [i8; 9]), c"ObjectData for ".as_ptr() as *const [i8; 16]), &Brief::new_1(object.base.base)), c" (".as_ptr() as *const [i8; 3]), c"../../src/compiler/js-heap-broker.h".as_ptr() as *const [i8; 36]), c":".as_ptr() as *const [i8; 2]), 639), c")".as_ptr() as *const [i8; 2]) as *mut ostream, Some(endl_i8_char_traits_i8))
-            };
+                }), c"Missing ".as_ptr() as *const [i8; 9]), c"ObjectData for ".as_ptr() as *const [i8; 16]), &Brief::new_1(object.base.base)), c" (".as_ptr() as *const [i8; 3]), c"../../src/compiler/js-heap-broker.h".as_ptr() as *const [i8; 36]), c":".as_ptr() as *const [i8; 2]), 639), c")".as_ptr() as *const [i8; 2]) as *mut ostream, Some(endl_i8_char_traits_i8));
+            }
         }
     }
     TryMakeRefFromData_b35e(broker, data)
@@ -17977,8 +17977,8 @@ pub unsafe fn TryMakeRef_WeakHomomorphicFixedArray(
                 ostream::__Cr_op_shl_fn_54236(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(op_shl_StdoutStream_i32_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_67ee3(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_90ec3(op_shl_StdoutStream_Brief_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_377fb(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_704e4(op_shl_StdoutStream_string_0(t_1.live(), {
                     JSHeapBroker::Trace(t_2.p(), broker);
                     t_2.live()
-                }), c"Missing ".as_ptr() as *const [i8; 9]), c"ObjectData for ".as_ptr() as *const [i8; 16]), &Brief::new_1(object.base.base)), c" (".as_ptr() as *const [i8; 3]), c"../../src/compiler/js-heap-broker.h".as_ptr() as *const [i8; 36]), c":".as_ptr() as *const [i8; 2]), 639), c")".as_ptr() as *const [i8; 2]) as *mut ostream, Some(endl_i8_char_traits_i8))
-            };
+                }), c"Missing ".as_ptr() as *const [i8; 9]), c"ObjectData for ".as_ptr() as *const [i8; 16]), &Brief::new_1(object.base.base)), c" (".as_ptr() as *const [i8; 3]), c"../../src/compiler/js-heap-broker.h".as_ptr() as *const [i8; 36]), c":".as_ptr() as *const [i8; 2]), 639), c")".as_ptr() as *const [i8; 2]) as *mut ostream, Some(endl_i8_char_traits_i8));
+            }
         }
     }
     TryMakeRefFromData_WeakHomomorphicFixedArray(broker, data)
@@ -17999,8 +17999,8 @@ pub unsafe fn TryMakeRef_ArgumentsMarker(
                 ostream::__Cr_op_shl_fn_54236(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(op_shl_StdoutStream_i32_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_67ee3(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_90ec3(op_shl_StdoutStream_Brief_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_377fb(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_704e4(op_shl_StdoutStream_string_0(t_1.live(), {
                     JSHeapBroker::Trace(t_2.p(), broker);
                     t_2.live()
-                }), c"Missing ".as_ptr() as *const [i8; 9]), c"ObjectData for ".as_ptr() as *const [i8; 16]), &Brief::new_1(object.op_deref().base.base)), c" (".as_ptr() as *const [i8; 3]), c"../../src/compiler/js-heap-broker.h".as_ptr() as *const [i8; 36]), c":".as_ptr() as *const [i8; 2]), 652), c")".as_ptr() as *const [i8; 2]) as *mut ostream, Some(endl_i8_char_traits_i8))
-            };
+                }), c"Missing ".as_ptr() as *const [i8; 9]), c"ObjectData for ".as_ptr() as *const [i8; 16]), &Brief::new_1(object.op_deref().base.base)), c" (".as_ptr() as *const [i8; 3]), c"../../src/compiler/js-heap-broker.h".as_ptr() as *const [i8; 36]), c":".as_ptr() as *const [i8; 2]), 652), c")".as_ptr() as *const [i8; 2]) as *mut ostream, Some(endl_i8_char_traits_i8));
+            }
         }
     }
     TryMakeRefFromData_ArgumentsMarker(broker, data)
@@ -18021,8 +18021,8 @@ pub unsafe fn TryMakeRef_ArrayBoilerplateDescription(
                 ostream::__Cr_op_shl_fn_54236(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(op_shl_StdoutStream_i32_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_67ee3(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_90ec3(op_shl_StdoutStream_Brief_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_377fb(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_704e4(op_shl_StdoutStream_string_0(t_1.live(), {
                     JSHeapBroker::Trace(t_2.p(), broker);
                     t_2.live()
-                }), c"Missing ".as_ptr() as *const [i8; 9]), c"ObjectData for ".as_ptr() as *const [i8; 16]), &Brief::new_1(object.op_deref().base.base)), c" (".as_ptr() as *const [i8; 3]), c"../../src/compiler/js-heap-broker.h".as_ptr() as *const [i8; 36]), c":".as_ptr() as *const [i8; 2]), 652), c")".as_ptr() as *const [i8; 2]) as *mut ostream, Some(endl_i8_char_traits_i8))
-            };
+                }), c"Missing ".as_ptr() as *const [i8; 9]), c"ObjectData for ".as_ptr() as *const [i8; 16]), &Brief::new_1(object.op_deref().base.base)), c" (".as_ptr() as *const [i8; 3]), c"../../src/compiler/js-heap-broker.h".as_ptr() as *const [i8; 36]), c":".as_ptr() as *const [i8; 2]), 652), c")".as_ptr() as *const [i8; 2]) as *mut ostream, Some(endl_i8_char_traits_i8));
+            }
         }
     }
     TryMakeRefFromData_ArrayBoilerplateDescription(broker, data)
@@ -18043,8 +18043,8 @@ pub unsafe fn TryMakeRef_ArrayList(
                 ostream::__Cr_op_shl_fn_54236(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(op_shl_StdoutStream_i32_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_67ee3(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_90ec3(op_shl_StdoutStream_Brief_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_377fb(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_704e4(op_shl_StdoutStream_string_0(t_1.live(), {
                     JSHeapBroker::Trace(t_2.p(), broker);
                     t_2.live()
-                }), c"Missing ".as_ptr() as *const [i8; 9]), c"ObjectData for ".as_ptr() as *const [i8; 16]), &Brief::new_1(object.op_deref().base.base)), c" (".as_ptr() as *const [i8; 3]), c"../../src/compiler/js-heap-broker.h".as_ptr() as *const [i8; 36]), c":".as_ptr() as *const [i8; 2]), 652), c")".as_ptr() as *const [i8; 2]) as *mut ostream, Some(endl_i8_char_traits_i8))
-            };
+                }), c"Missing ".as_ptr() as *const [i8; 9]), c"ObjectData for ".as_ptr() as *const [i8; 16]), &Brief::new_1(object.op_deref().base.base)), c" (".as_ptr() as *const [i8; 3]), c"../../src/compiler/js-heap-broker.h".as_ptr() as *const [i8; 36]), c":".as_ptr() as *const [i8; 2]), 652), c")".as_ptr() as *const [i8; 2]) as *mut ostream, Some(endl_i8_char_traits_i8));
+            }
         }
     }
     TryMakeRefFromData_ArrayList(broker, data)
@@ -18065,8 +18065,8 @@ pub unsafe fn TryMakeRef_BasicBlockCountersMarker(
                 ostream::__Cr_op_shl_fn_54236(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(op_shl_StdoutStream_i32_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_67ee3(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_90ec3(op_shl_StdoutStream_Brief_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_377fb(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_704e4(op_shl_StdoutStream_string_0(t_1.live(), {
                     JSHeapBroker::Trace(t_2.p(), broker);
                     t_2.live()
-                }), c"Missing ".as_ptr() as *const [i8; 9]), c"ObjectData for ".as_ptr() as *const [i8; 16]), &Brief::new_1(object.op_deref().base.base)), c" (".as_ptr() as *const [i8; 3]), c"../../src/compiler/js-heap-broker.h".as_ptr() as *const [i8; 36]), c":".as_ptr() as *const [i8; 2]), 652), c")".as_ptr() as *const [i8; 2]) as *mut ostream, Some(endl_i8_char_traits_i8))
-            };
+                }), c"Missing ".as_ptr() as *const [i8; 9]), c"ObjectData for ".as_ptr() as *const [i8; 16]), &Brief::new_1(object.op_deref().base.base)), c" (".as_ptr() as *const [i8; 3]), c"../../src/compiler/js-heap-broker.h".as_ptr() as *const [i8; 36]), c":".as_ptr() as *const [i8; 2]), 652), c")".as_ptr() as *const [i8; 2]) as *mut ostream, Some(endl_i8_char_traits_i8));
+            }
         }
     }
     TryMakeRefFromData_BasicBlockCountersMarker(broker, data)
@@ -18087,8 +18087,8 @@ pub unsafe fn TryMakeRef_ByteArray(
                 ostream::__Cr_op_shl_fn_54236(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(op_shl_StdoutStream_i32_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_67ee3(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_90ec3(op_shl_StdoutStream_Brief_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_377fb(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_704e4(op_shl_StdoutStream_string_0(t_1.live(), {
                     JSHeapBroker::Trace(t_2.p(), broker);
                     t_2.live()
-                }), c"Missing ".as_ptr() as *const [i8; 9]), c"ObjectData for ".as_ptr() as *const [i8; 16]), &Brief::new_1(object.op_deref().base.base)), c" (".as_ptr() as *const [i8; 3]), c"../../src/compiler/js-heap-broker.h".as_ptr() as *const [i8; 36]), c":".as_ptr() as *const [i8; 2]), 652), c")".as_ptr() as *const [i8; 2]) as *mut ostream, Some(endl_i8_char_traits_i8))
-            };
+                }), c"Missing ".as_ptr() as *const [i8; 9]), c"ObjectData for ".as_ptr() as *const [i8; 16]), &Brief::new_1(object.op_deref().base.base)), c" (".as_ptr() as *const [i8; 3]), c"../../src/compiler/js-heap-broker.h".as_ptr() as *const [i8; 36]), c":".as_ptr() as *const [i8; 2]), 652), c")".as_ptr() as *const [i8; 2]) as *mut ostream, Some(endl_i8_char_traits_i8));
+            }
         }
     }
     TryMakeRefFromData_ByteArray(broker, data)
@@ -18109,8 +18109,8 @@ pub unsafe fn TryMakeRef_BytecodeArray(
                 ostream::__Cr_op_shl_fn_54236(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(op_shl_StdoutStream_i32_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_67ee3(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_90ec3(op_shl_StdoutStream_Brief_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_377fb(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_704e4(op_shl_StdoutStream_string_0(t_1.live(), {
                     JSHeapBroker::Trace(t_2.p(), broker);
                     t_2.live()
-                }), c"Missing ".as_ptr() as *const [i8; 9]), c"ObjectData for ".as_ptr() as *const [i8; 16]), &Brief::new_1(object.op_deref().base.base)), c" (".as_ptr() as *const [i8; 3]), c"../../src/compiler/js-heap-broker.h".as_ptr() as *const [i8; 36]), c":".as_ptr() as *const [i8; 2]), 652), c")".as_ptr() as *const [i8; 2]) as *mut ostream, Some(endl_i8_char_traits_i8))
-            };
+                }), c"Missing ".as_ptr() as *const [i8; 9]), c"ObjectData for ".as_ptr() as *const [i8; 16]), &Brief::new_1(object.op_deref().base.base)), c" (".as_ptr() as *const [i8; 3]), c"../../src/compiler/js-heap-broker.h".as_ptr() as *const [i8; 36]), c":".as_ptr() as *const [i8; 2]), 652), c")".as_ptr() as *const [i8; 2]) as *mut ostream, Some(endl_i8_char_traits_i8));
+            }
         }
     }
     TryMakeRefFromData_BytecodeArray(broker, data)
@@ -18131,8 +18131,8 @@ pub unsafe fn TryMakeRef_Cell(
                 ostream::__Cr_op_shl_fn_54236(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(op_shl_StdoutStream_i32_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_67ee3(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_90ec3(op_shl_StdoutStream_Brief_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_377fb(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_704e4(op_shl_StdoutStream_string_0(t_1.live(), {
                     JSHeapBroker::Trace(t_2.p(), broker);
                     t_2.live()
-                }), c"Missing ".as_ptr() as *const [i8; 9]), c"ObjectData for ".as_ptr() as *const [i8; 16]), &Brief::new_1(object.op_deref().base.base)), c" (".as_ptr() as *const [i8; 3]), c"../../src/compiler/js-heap-broker.h".as_ptr() as *const [i8; 36]), c":".as_ptr() as *const [i8; 2]), 652), c")".as_ptr() as *const [i8; 2]) as *mut ostream, Some(endl_i8_char_traits_i8))
-            };
+                }), c"Missing ".as_ptr() as *const [i8; 9]), c"ObjectData for ".as_ptr() as *const [i8; 16]), &Brief::new_1(object.op_deref().base.base)), c" (".as_ptr() as *const [i8; 3]), c"../../src/compiler/js-heap-broker.h".as_ptr() as *const [i8; 36]), c":".as_ptr() as *const [i8; 2]), 652), c")".as_ptr() as *const [i8; 2]) as *mut ostream, Some(endl_i8_char_traits_i8));
+            }
         }
     }
     TryMakeRefFromData_Cell(broker, data)
@@ -18153,8 +18153,8 @@ pub unsafe fn TryMakeRef_ClosureFeedbackCellArray(
                 ostream::__Cr_op_shl_fn_54236(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(op_shl_StdoutStream_i32_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_67ee3(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_90ec3(op_shl_StdoutStream_Brief_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_377fb(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_704e4(op_shl_StdoutStream_string_0(t_1.live(), {
                     JSHeapBroker::Trace(t_2.p(), broker);
                     t_2.live()
-                }), c"Missing ".as_ptr() as *const [i8; 9]), c"ObjectData for ".as_ptr() as *const [i8; 16]), &Brief::new_1(object.op_deref().base.base)), c" (".as_ptr() as *const [i8; 3]), c"../../src/compiler/js-heap-broker.h".as_ptr() as *const [i8; 36]), c":".as_ptr() as *const [i8; 2]), 652), c")".as_ptr() as *const [i8; 2]) as *mut ostream, Some(endl_i8_char_traits_i8))
-            };
+                }), c"Missing ".as_ptr() as *const [i8; 9]), c"ObjectData for ".as_ptr() as *const [i8; 16]), &Brief::new_1(object.op_deref().base.base)), c" (".as_ptr() as *const [i8; 3]), c"../../src/compiler/js-heap-broker.h".as_ptr() as *const [i8; 36]), c":".as_ptr() as *const [i8; 2]), 652), c")".as_ptr() as *const [i8; 2]) as *mut ostream, Some(endl_i8_char_traits_i8));
+            }
         }
     }
     TryMakeRefFromData_ClosureFeedbackCellArray(broker, data)
@@ -18175,8 +18175,8 @@ pub unsafe fn TryMakeRef_Context(
                 ostream::__Cr_op_shl_fn_54236(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(op_shl_StdoutStream_i32_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_67ee3(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_90ec3(op_shl_StdoutStream_Brief_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_377fb(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_704e4(op_shl_StdoutStream_string_0(t_1.live(), {
                     JSHeapBroker::Trace(t_2.p(), broker);
                     t_2.live()
-                }), c"Missing ".as_ptr() as *const [i8; 9]), c"ObjectData for ".as_ptr() as *const [i8; 16]), &Brief::new_1(object.op_deref().base.base)), c" (".as_ptr() as *const [i8; 3]), c"../../src/compiler/js-heap-broker.h".as_ptr() as *const [i8; 36]), c":".as_ptr() as *const [i8; 2]), 652), c")".as_ptr() as *const [i8; 2]) as *mut ostream, Some(endl_i8_char_traits_i8))
-            };
+                }), c"Missing ".as_ptr() as *const [i8; 9]), c"ObjectData for ".as_ptr() as *const [i8; 16]), &Brief::new_1(object.op_deref().base.base)), c" (".as_ptr() as *const [i8; 3]), c"../../src/compiler/js-heap-broker.h".as_ptr() as *const [i8; 36]), c":".as_ptr() as *const [i8; 2]), 652), c")".as_ptr() as *const [i8; 2]) as *mut ostream, Some(endl_i8_char_traits_i8));
+            }
         }
     }
     TryMakeRefFromData_Context(broker, data)
@@ -18197,8 +18197,8 @@ pub unsafe fn TryMakeRef_ContextCell(
                 ostream::__Cr_op_shl_fn_54236(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(op_shl_StdoutStream_i32_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_67ee3(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_90ec3(op_shl_StdoutStream_Brief_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_377fb(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_704e4(op_shl_StdoutStream_string_0(t_1.live(), {
                     JSHeapBroker::Trace(t_2.p(), broker);
                     t_2.live()
-                }), c"Missing ".as_ptr() as *const [i8; 9]), c"ObjectData for ".as_ptr() as *const [i8; 16]), &Brief::new_1(object.op_deref().base.base)), c" (".as_ptr() as *const [i8; 3]), c"../../src/compiler/js-heap-broker.h".as_ptr() as *const [i8; 36]), c":".as_ptr() as *const [i8; 2]), 652), c")".as_ptr() as *const [i8; 2]) as *mut ostream, Some(endl_i8_char_traits_i8))
-            };
+                }), c"Missing ".as_ptr() as *const [i8; 9]), c"ObjectData for ".as_ptr() as *const [i8; 16]), &Brief::new_1(object.op_deref().base.base)), c" (".as_ptr() as *const [i8; 3]), c"../../src/compiler/js-heap-broker.h".as_ptr() as *const [i8; 36]), c":".as_ptr() as *const [i8; 2]), 652), c")".as_ptr() as *const [i8; 2]) as *mut ostream, Some(endl_i8_char_traits_i8));
+            }
         }
     }
     TryMakeRefFromData_ContextCell(broker, data)
@@ -18219,8 +18219,8 @@ pub unsafe fn TryMakeRef_DescriptorArray(
                 ostream::__Cr_op_shl_fn_54236(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(op_shl_StdoutStream_i32_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_67ee3(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_90ec3(op_shl_StdoutStream_Brief_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_377fb(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_704e4(op_shl_StdoutStream_string_0(t_1.live(), {
                     JSHeapBroker::Trace(t_2.p(), broker);
                     t_2.live()
-                }), c"Missing ".as_ptr() as *const [i8; 9]), c"ObjectData for ".as_ptr() as *const [i8; 16]), &Brief::new_1(object.op_deref().base.base)), c" (".as_ptr() as *const [i8; 3]), c"../../src/compiler/js-heap-broker.h".as_ptr() as *const [i8; 36]), c":".as_ptr() as *const [i8; 2]), 652), c")".as_ptr() as *const [i8; 2]) as *mut ostream, Some(endl_i8_char_traits_i8))
-            };
+                }), c"Missing ".as_ptr() as *const [i8; 9]), c"ObjectData for ".as_ptr() as *const [i8; 16]), &Brief::new_1(object.op_deref().base.base)), c" (".as_ptr() as *const [i8; 3]), c"../../src/compiler/js-heap-broker.h".as_ptr() as *const [i8; 36]), c":".as_ptr() as *const [i8; 2]), 652), c")".as_ptr() as *const [i8; 2]) as *mut ostream, Some(endl_i8_char_traits_i8));
+            }
         }
     }
     TryMakeRefFromData_DescriptorArray(broker, data)
@@ -18241,8 +18241,8 @@ pub unsafe fn TryMakeRef_EnumCache(
                 ostream::__Cr_op_shl_fn_54236(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(op_shl_StdoutStream_i32_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_67ee3(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_90ec3(op_shl_StdoutStream_Brief_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_377fb(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_704e4(op_shl_StdoutStream_string_0(t_1.live(), {
                     JSHeapBroker::Trace(t_2.p(), broker);
                     t_2.live()
-                }), c"Missing ".as_ptr() as *const [i8; 9]), c"ObjectData for ".as_ptr() as *const [i8; 16]), &Brief::new_1(object.op_deref().base.base)), c" (".as_ptr() as *const [i8; 3]), c"../../src/compiler/js-heap-broker.h".as_ptr() as *const [i8; 36]), c":".as_ptr() as *const [i8; 2]), 652), c")".as_ptr() as *const [i8; 2]) as *mut ostream, Some(endl_i8_char_traits_i8))
-            };
+                }), c"Missing ".as_ptr() as *const [i8; 9]), c"ObjectData for ".as_ptr() as *const [i8; 16]), &Brief::new_1(object.op_deref().base.base)), c" (".as_ptr() as *const [i8; 3]), c"../../src/compiler/js-heap-broker.h".as_ptr() as *const [i8; 36]), c":".as_ptr() as *const [i8; 2]), 652), c")".as_ptr() as *const [i8; 2]) as *mut ostream, Some(endl_i8_char_traits_i8));
+            }
         }
     }
     TryMakeRefFromData_EnumCache(broker, data)
@@ -18263,8 +18263,8 @@ pub unsafe fn TryMakeRef_ExceptionHole(
                 ostream::__Cr_op_shl_fn_54236(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(op_shl_StdoutStream_i32_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_67ee3(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_90ec3(op_shl_StdoutStream_Brief_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_377fb(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_704e4(op_shl_StdoutStream_string_0(t_1.live(), {
                     JSHeapBroker::Trace(t_2.p(), broker);
                     t_2.live()
-                }), c"Missing ".as_ptr() as *const [i8; 9]), c"ObjectData for ".as_ptr() as *const [i8; 16]), &Brief::new_1(object.op_deref().base.base)), c" (".as_ptr() as *const [i8; 3]), c"../../src/compiler/js-heap-broker.h".as_ptr() as *const [i8; 36]), c":".as_ptr() as *const [i8; 2]), 652), c")".as_ptr() as *const [i8; 2]) as *mut ostream, Some(endl_i8_char_traits_i8))
-            };
+                }), c"Missing ".as_ptr() as *const [i8; 9]), c"ObjectData for ".as_ptr() as *const [i8; 16]), &Brief::new_1(object.op_deref().base.base)), c" (".as_ptr() as *const [i8; 3]), c"../../src/compiler/js-heap-broker.h".as_ptr() as *const [i8; 36]), c":".as_ptr() as *const [i8; 2]), 652), c")".as_ptr() as *const [i8; 2]) as *mut ostream, Some(endl_i8_char_traits_i8));
+            }
         }
     }
     TryMakeRefFromData_ExceptionHole(broker, data)
@@ -18285,8 +18285,8 @@ pub unsafe fn TryMakeRef_False(
                 ostream::__Cr_op_shl_fn_54236(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(op_shl_StdoutStream_i32_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_67ee3(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_90ec3(op_shl_StdoutStream_Brief_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_377fb(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_704e4(op_shl_StdoutStream_string_0(t_1.live(), {
                     JSHeapBroker::Trace(t_2.p(), broker);
                     t_2.live()
-                }), c"Missing ".as_ptr() as *const [i8; 9]), c"ObjectData for ".as_ptr() as *const [i8; 16]), &Brief::new_1(object.op_deref().base.base)), c" (".as_ptr() as *const [i8; 3]), c"../../src/compiler/js-heap-broker.h".as_ptr() as *const [i8; 36]), c":".as_ptr() as *const [i8; 2]), 652), c")".as_ptr() as *const [i8; 2]) as *mut ostream, Some(endl_i8_char_traits_i8))
-            };
+                }), c"Missing ".as_ptr() as *const [i8; 9]), c"ObjectData for ".as_ptr() as *const [i8; 16]), &Brief::new_1(object.op_deref().base.base)), c" (".as_ptr() as *const [i8; 3]), c"../../src/compiler/js-heap-broker.h".as_ptr() as *const [i8; 36]), c":".as_ptr() as *const [i8; 2]), 652), c")".as_ptr() as *const [i8; 2]) as *mut ostream, Some(endl_i8_char_traits_i8));
+            }
         }
     }
     TryMakeRefFromData_False(broker, data)
@@ -18307,8 +18307,8 @@ pub unsafe fn TryMakeRef_FeedbackCell(
                 ostream::__Cr_op_shl_fn_54236(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(op_shl_StdoutStream_i32_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_67ee3(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_90ec3(op_shl_StdoutStream_Brief_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_377fb(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_704e4(op_shl_StdoutStream_string_0(t_1.live(), {
                     JSHeapBroker::Trace(t_2.p(), broker);
                     t_2.live()
-                }), c"Missing ".as_ptr() as *const [i8; 9]), c"ObjectData for ".as_ptr() as *const [i8; 16]), &Brief::new_1(object.op_deref().base.base)), c" (".as_ptr() as *const [i8; 3]), c"../../src/compiler/js-heap-broker.h".as_ptr() as *const [i8; 36]), c":".as_ptr() as *const [i8; 2]), 652), c")".as_ptr() as *const [i8; 2]) as *mut ostream, Some(endl_i8_char_traits_i8))
-            };
+                }), c"Missing ".as_ptr() as *const [i8; 9]), c"ObjectData for ".as_ptr() as *const [i8; 16]), &Brief::new_1(object.op_deref().base.base)), c" (".as_ptr() as *const [i8; 3]), c"../../src/compiler/js-heap-broker.h".as_ptr() as *const [i8; 36]), c":".as_ptr() as *const [i8; 2]), 652), c")".as_ptr() as *const [i8; 2]) as *mut ostream, Some(endl_i8_char_traits_i8));
+            }
         }
     }
     TryMakeRefFromData_FeedbackCell(broker, data)
@@ -18329,8 +18329,8 @@ pub unsafe fn TryMakeRef_FeedbackMetadata(
                 ostream::__Cr_op_shl_fn_54236(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(op_shl_StdoutStream_i32_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_67ee3(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_90ec3(op_shl_StdoutStream_Brief_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_377fb(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_704e4(op_shl_StdoutStream_string_0(t_1.live(), {
                     JSHeapBroker::Trace(t_2.p(), broker);
                     t_2.live()
-                }), c"Missing ".as_ptr() as *const [i8; 9]), c"ObjectData for ".as_ptr() as *const [i8; 16]), &Brief::new_1(object.op_deref().base.base)), c" (".as_ptr() as *const [i8; 3]), c"../../src/compiler/js-heap-broker.h".as_ptr() as *const [i8; 36]), c":".as_ptr() as *const [i8; 2]), 652), c")".as_ptr() as *const [i8; 2]) as *mut ostream, Some(endl_i8_char_traits_i8))
-            };
+                }), c"Missing ".as_ptr() as *const [i8; 9]), c"ObjectData for ".as_ptr() as *const [i8; 16]), &Brief::new_1(object.op_deref().base.base)), c" (".as_ptr() as *const [i8; 3]), c"../../src/compiler/js-heap-broker.h".as_ptr() as *const [i8; 36]), c":".as_ptr() as *const [i8; 2]), 652), c")".as_ptr() as *const [i8; 2]) as *mut ostream, Some(endl_i8_char_traits_i8));
+            }
         }
     }
     TryMakeRefFromData_FeedbackMetadata(broker, data)
@@ -18351,8 +18351,8 @@ pub unsafe fn TryMakeRef_FixedArray(
                 ostream::__Cr_op_shl_fn_54236(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(op_shl_StdoutStream_i32_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_67ee3(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_90ec3(op_shl_StdoutStream_Brief_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_377fb(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_704e4(op_shl_StdoutStream_string_0(t_1.live(), {
                     JSHeapBroker::Trace(t_2.p(), broker);
                     t_2.live()
-                }), c"Missing ".as_ptr() as *const [i8; 9]), c"ObjectData for ".as_ptr() as *const [i8; 16]), &Brief::new_1(object.op_deref().base.base)), c" (".as_ptr() as *const [i8; 3]), c"../../src/compiler/js-heap-broker.h".as_ptr() as *const [i8; 36]), c":".as_ptr() as *const [i8; 2]), 652), c")".as_ptr() as *const [i8; 2]) as *mut ostream, Some(endl_i8_char_traits_i8))
-            };
+                }), c"Missing ".as_ptr() as *const [i8; 9]), c"ObjectData for ".as_ptr() as *const [i8; 16]), &Brief::new_1(object.op_deref().base.base)), c" (".as_ptr() as *const [i8; 3]), c"../../src/compiler/js-heap-broker.h".as_ptr() as *const [i8; 36]), c":".as_ptr() as *const [i8; 2]), 652), c")".as_ptr() as *const [i8; 2]) as *mut ostream, Some(endl_i8_char_traits_i8));
+            }
         }
     }
     TryMakeRefFromData_FixedArray(broker, data)
@@ -18373,8 +18373,8 @@ pub unsafe fn TryMakeRef_HashSeedWrapper(
                 ostream::__Cr_op_shl_fn_54236(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(op_shl_StdoutStream_i32_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_67ee3(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_90ec3(op_shl_StdoutStream_Brief_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_377fb(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_704e4(op_shl_StdoutStream_string_0(t_1.live(), {
                     JSHeapBroker::Trace(t_2.p(), broker);
                     t_2.live()
-                }), c"Missing ".as_ptr() as *const [i8; 9]), c"ObjectData for ".as_ptr() as *const [i8; 16]), &Brief::new_1(object.op_deref().base.base)), c" (".as_ptr() as *const [i8; 3]), c"../../src/compiler/js-heap-broker.h".as_ptr() as *const [i8; 36]), c":".as_ptr() as *const [i8; 2]), 652), c")".as_ptr() as *const [i8; 2]) as *mut ostream, Some(endl_i8_char_traits_i8))
-            };
+                }), c"Missing ".as_ptr() as *const [i8; 9]), c"ObjectData for ".as_ptr() as *const [i8; 16]), &Brief::new_1(object.op_deref().base.base)), c" (".as_ptr() as *const [i8; 3]), c"../../src/compiler/js-heap-broker.h".as_ptr() as *const [i8; 36]), c":".as_ptr() as *const [i8; 2]), 652), c")".as_ptr() as *const [i8; 2]) as *mut ostream, Some(endl_i8_char_traits_i8));
+            }
         }
     }
     TryMakeRefFromData_HashSeedWrapper(broker, data)
@@ -18395,8 +18395,8 @@ pub unsafe fn TryMakeRef_HashTableHole(
                 ostream::__Cr_op_shl_fn_54236(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(op_shl_StdoutStream_i32_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_67ee3(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_90ec3(op_shl_StdoutStream_Brief_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_377fb(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_704e4(op_shl_StdoutStream_string_0(t_1.live(), {
                     JSHeapBroker::Trace(t_2.p(), broker);
                     t_2.live()
-                }), c"Missing ".as_ptr() as *const [i8; 9]), c"ObjectData for ".as_ptr() as *const [i8; 16]), &Brief::new_1(object.op_deref().base.base)), c" (".as_ptr() as *const [i8; 3]), c"../../src/compiler/js-heap-broker.h".as_ptr() as *const [i8; 36]), c":".as_ptr() as *const [i8; 2]), 652), c")".as_ptr() as *const [i8; 2]) as *mut ostream, Some(endl_i8_char_traits_i8))
-            };
+                }), c"Missing ".as_ptr() as *const [i8; 9]), c"ObjectData for ".as_ptr() as *const [i8; 16]), &Brief::new_1(object.op_deref().base.base)), c" (".as_ptr() as *const [i8; 3]), c"../../src/compiler/js-heap-broker.h".as_ptr() as *const [i8; 36]), c":".as_ptr() as *const [i8; 2]), 652), c")".as_ptr() as *const [i8; 2]) as *mut ostream, Some(endl_i8_char_traits_i8));
+            }
         }
     }
     TryMakeRefFromData_HashTableHole(broker, data)
@@ -18417,8 +18417,8 @@ pub unsafe fn TryMakeRef_HeapNumber(
                 ostream::__Cr_op_shl_fn_54236(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(op_shl_StdoutStream_i32_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_67ee3(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_90ec3(op_shl_StdoutStream_Brief_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_377fb(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_704e4(op_shl_StdoutStream_string_0(t_1.live(), {
                     JSHeapBroker::Trace(t_2.p(), broker);
                     t_2.live()
-                }), c"Missing ".as_ptr() as *const [i8; 9]), c"ObjectData for ".as_ptr() as *const [i8; 16]), &Brief::new_1(object.op_deref().base.base)), c" (".as_ptr() as *const [i8; 3]), c"../../src/compiler/js-heap-broker.h".as_ptr() as *const [i8; 36]), c":".as_ptr() as *const [i8; 2]), 652), c")".as_ptr() as *const [i8; 2]) as *mut ostream, Some(endl_i8_char_traits_i8))
-            };
+                }), c"Missing ".as_ptr() as *const [i8; 9]), c"ObjectData for ".as_ptr() as *const [i8; 16]), &Brief::new_1(object.op_deref().base.base)), c" (".as_ptr() as *const [i8; 3]), c"../../src/compiler/js-heap-broker.h".as_ptr() as *const [i8; 36]), c":".as_ptr() as *const [i8; 2]), 652), c")".as_ptr() as *const [i8; 2]) as *mut ostream, Some(endl_i8_char_traits_i8));
+            }
         }
     }
     TryMakeRefFromData_HeapNumber(broker, data)
@@ -18439,8 +18439,8 @@ pub unsafe fn TryMakeRef_HeapObject(
                 ostream::__Cr_op_shl_fn_54236(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(op_shl_StdoutStream_i32_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_67ee3(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_90ec3(op_shl_StdoutStream_Brief_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_377fb(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_704e4(op_shl_StdoutStream_string_0(t_1.live(), {
                     JSHeapBroker::Trace(t_2.p(), broker);
                     t_2.live()
-                }), c"Missing ".as_ptr() as *const [i8; 9]), c"ObjectData for ".as_ptr() as *const [i8; 16]), &Brief::new_1(object.op_deref().base)), c" (".as_ptr() as *const [i8; 3]), c"../../src/compiler/js-heap-broker.h".as_ptr() as *const [i8; 36]), c":".as_ptr() as *const [i8; 2]), 652), c")".as_ptr() as *const [i8; 2]) as *mut ostream, Some(endl_i8_char_traits_i8))
-            };
+                }), c"Missing ".as_ptr() as *const [i8; 9]), c"ObjectData for ".as_ptr() as *const [i8; 16]), &Brief::new_1(object.op_deref().base)), c" (".as_ptr() as *const [i8; 3]), c"../../src/compiler/js-heap-broker.h".as_ptr() as *const [i8; 36]), c":".as_ptr() as *const [i8; 2]), 652), c")".as_ptr() as *const [i8; 2]) as *mut ostream, Some(endl_i8_char_traits_i8));
+            }
         }
     }
     TryMakeRefFromData_HeapObject(broker, data)
@@ -18461,8 +18461,8 @@ pub unsafe fn TryMakeRef_InterceptorInfo(
                 ostream::__Cr_op_shl_fn_54236(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(op_shl_StdoutStream_i32_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_67ee3(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_90ec3(op_shl_StdoutStream_Brief_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_377fb(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_704e4(op_shl_StdoutStream_string_0(t_1.live(), {
                     JSHeapBroker::Trace(t_2.p(), broker);
                     t_2.live()
-                }), c"Missing ".as_ptr() as *const [i8; 9]), c"ObjectData for ".as_ptr() as *const [i8; 16]), &Brief::new_1(object.op_deref().base.base)), c" (".as_ptr() as *const [i8; 3]), c"../../src/compiler/js-heap-broker.h".as_ptr() as *const [i8; 36]), c":".as_ptr() as *const [i8; 2]), 652), c")".as_ptr() as *const [i8; 2]) as *mut ostream, Some(endl_i8_char_traits_i8))
-            };
+                }), c"Missing ".as_ptr() as *const [i8; 9]), c"ObjectData for ".as_ptr() as *const [i8; 16]), &Brief::new_1(object.op_deref().base.base)), c" (".as_ptr() as *const [i8; 3]), c"../../src/compiler/js-heap-broker.h".as_ptr() as *const [i8; 36]), c":".as_ptr() as *const [i8; 2]), 652), c")".as_ptr() as *const [i8; 2]) as *mut ostream, Some(endl_i8_char_traits_i8));
+            }
         }
     }
     TryMakeRefFromData_InterceptorInfo(broker, data)
@@ -18483,8 +18483,8 @@ pub unsafe fn TryMakeRef_InternalizedString(
                 ostream::__Cr_op_shl_fn_54236(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(op_shl_StdoutStream_i32_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_67ee3(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_90ec3(op_shl_StdoutStream_Brief_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_377fb(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_704e4(op_shl_StdoutStream_string_0(t_1.live(), {
                     JSHeapBroker::Trace(t_2.p(), broker);
                     t_2.live()
-                }), c"Missing ".as_ptr() as *const [i8; 9]), c"ObjectData for ".as_ptr() as *const [i8; 16]), &Brief::new_1(object.op_deref().base.base)), c" (".as_ptr() as *const [i8; 3]), c"../../src/compiler/js-heap-broker.h".as_ptr() as *const [i8; 36]), c":".as_ptr() as *const [i8; 2]), 652), c")".as_ptr() as *const [i8; 2]) as *mut ostream, Some(endl_i8_char_traits_i8))
-            };
+                }), c"Missing ".as_ptr() as *const [i8; 9]), c"ObjectData for ".as_ptr() as *const [i8; 16]), &Brief::new_1(object.op_deref().base.base)), c" (".as_ptr() as *const [i8; 3]), c"../../src/compiler/js-heap-broker.h".as_ptr() as *const [i8; 36]), c":".as_ptr() as *const [i8; 2]), 652), c")".as_ptr() as *const [i8; 2]) as *mut ostream, Some(endl_i8_char_traits_i8));
+            }
         }
     }
     TryMakeRefFromData_InternalizedString(broker, data)
@@ -18505,8 +18505,8 @@ pub unsafe fn TryMakeRef_JSFunction(
                 ostream::__Cr_op_shl_fn_54236(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(op_shl_StdoutStream_i32_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_67ee3(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_90ec3(op_shl_StdoutStream_Brief_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_377fb(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_704e4(op_shl_StdoutStream_string_0(t_1.live(), {
                     JSHeapBroker::Trace(t_2.p(), broker);
                     t_2.live()
-                }), c"Missing ".as_ptr() as *const [i8; 9]), c"ObjectData for ".as_ptr() as *const [i8; 16]), &Brief::new_1(object.op_deref().base.base)), c" (".as_ptr() as *const [i8; 3]), c"../../src/compiler/js-heap-broker.h".as_ptr() as *const [i8; 36]), c":".as_ptr() as *const [i8; 2]), 652), c")".as_ptr() as *const [i8; 2]) as *mut ostream, Some(endl_i8_char_traits_i8))
-            };
+                }), c"Missing ".as_ptr() as *const [i8; 9]), c"ObjectData for ".as_ptr() as *const [i8; 16]), &Brief::new_1(object.op_deref().base.base)), c" (".as_ptr() as *const [i8; 3]), c"../../src/compiler/js-heap-broker.h".as_ptr() as *const [i8; 36]), c":".as_ptr() as *const [i8; 2]), 652), c")".as_ptr() as *const [i8; 2]) as *mut ostream, Some(endl_i8_char_traits_i8));
+            }
         }
     }
     TryMakeRefFromData_JSFunction(broker, data)
@@ -18527,8 +18527,8 @@ pub unsafe fn TryMakeRef_JSObject(
                 ostream::__Cr_op_shl_fn_54236(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(op_shl_StdoutStream_i32_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_67ee3(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_90ec3(op_shl_StdoutStream_Brief_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_377fb(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_704e4(op_shl_StdoutStream_string_0(t_1.live(), {
                     JSHeapBroker::Trace(t_2.p(), broker);
                     t_2.live()
-                }), c"Missing ".as_ptr() as *const [i8; 9]), c"ObjectData for ".as_ptr() as *const [i8; 16]), &Brief::new_1(object.op_deref().base.base)), c" (".as_ptr() as *const [i8; 3]), c"../../src/compiler/js-heap-broker.h".as_ptr() as *const [i8; 36]), c":".as_ptr() as *const [i8; 2]), 652), c")".as_ptr() as *const [i8; 2]) as *mut ostream, Some(endl_i8_char_traits_i8))
-            };
+                }), c"Missing ".as_ptr() as *const [i8; 9]), c"ObjectData for ".as_ptr() as *const [i8; 16]), &Brief::new_1(object.op_deref().base.base)), c" (".as_ptr() as *const [i8; 3]), c"../../src/compiler/js-heap-broker.h".as_ptr() as *const [i8; 36]), c":".as_ptr() as *const [i8; 2]), 652), c")".as_ptr() as *const [i8; 2]) as *mut ostream, Some(endl_i8_char_traits_i8));
+            }
         }
     }
     TryMakeRefFromData_JSObject(broker, data)
@@ -18549,8 +18549,8 @@ pub unsafe fn TryMakeRef_Map(
                 ostream::__Cr_op_shl_fn_54236(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(op_shl_StdoutStream_i32_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_67ee3(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_90ec3(op_shl_StdoutStream_Brief_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_377fb(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_704e4(op_shl_StdoutStream_string_0(t_1.live(), {
                     JSHeapBroker::Trace(t_2.p(), broker);
                     t_2.live()
-                }), c"Missing ".as_ptr() as *const [i8; 9]), c"ObjectData for ".as_ptr() as *const [i8; 16]), &Brief::new_1(object.op_deref().base.base)), c" (".as_ptr() as *const [i8; 3]), c"../../src/compiler/js-heap-broker.h".as_ptr() as *const [i8; 36]), c":".as_ptr() as *const [i8; 2]), 652), c")".as_ptr() as *const [i8; 2]) as *mut ostream, Some(endl_i8_char_traits_i8))
-            };
+                }), c"Missing ".as_ptr() as *const [i8; 9]), c"ObjectData for ".as_ptr() as *const [i8; 16]), &Brief::new_1(object.op_deref().base.base)), c" (".as_ptr() as *const [i8; 3]), c"../../src/compiler/js-heap-broker.h".as_ptr() as *const [i8; 36]), c":".as_ptr() as *const [i8; 2]), 652), c")".as_ptr() as *const [i8; 2]) as *mut ostream, Some(endl_i8_char_traits_i8));
+            }
         }
     }
     TryMakeRefFromData_Map(broker, data)
@@ -18571,8 +18571,8 @@ pub unsafe fn TryMakeRef_Name(
                 ostream::__Cr_op_shl_fn_54236(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(op_shl_StdoutStream_i32_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_67ee3(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_90ec3(op_shl_StdoutStream_Brief_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_377fb(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_704e4(op_shl_StdoutStream_string_0(t_1.live(), {
                     JSHeapBroker::Trace(t_2.p(), broker);
                     t_2.live()
-                }), c"Missing ".as_ptr() as *const [i8; 9]), c"ObjectData for ".as_ptr() as *const [i8; 16]), &Brief::new_1(object.op_deref().base.base)), c" (".as_ptr() as *const [i8; 3]), c"../../src/compiler/js-heap-broker.h".as_ptr() as *const [i8; 36]), c":".as_ptr() as *const [i8; 2]), 652), c")".as_ptr() as *const [i8; 2]) as *mut ostream, Some(endl_i8_char_traits_i8))
-            };
+                }), c"Missing ".as_ptr() as *const [i8; 9]), c"ObjectData for ".as_ptr() as *const [i8; 16]), &Brief::new_1(object.op_deref().base.base)), c" (".as_ptr() as *const [i8; 3]), c"../../src/compiler/js-heap-broker.h".as_ptr() as *const [i8; 36]), c":".as_ptr() as *const [i8; 2]), 652), c")".as_ptr() as *const [i8; 2]) as *mut ostream, Some(endl_i8_char_traits_i8));
+            }
         }
     }
     TryMakeRefFromData_Name(broker, data)
@@ -18593,8 +18593,8 @@ pub unsafe fn TryMakeRef_NameDictionary(
                 ostream::__Cr_op_shl_fn_54236(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(op_shl_StdoutStream_i32_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_67ee3(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_90ec3(op_shl_StdoutStream_Brief_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_377fb(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_704e4(op_shl_StdoutStream_string_0(t_1.live(), {
                     JSHeapBroker::Trace(t_2.p(), broker);
                     t_2.live()
-                }), c"Missing ".as_ptr() as *const [i8; 9]), c"ObjectData for ".as_ptr() as *const [i8; 16]), &Brief::new_1(object.op_deref().base.base)), c" (".as_ptr() as *const [i8; 3]), c"../../src/compiler/js-heap-broker.h".as_ptr() as *const [i8; 36]), c":".as_ptr() as *const [i8; 2]), 652), c")".as_ptr() as *const [i8; 2]) as *mut ostream, Some(endl_i8_char_traits_i8))
-            };
+                }), c"Missing ".as_ptr() as *const [i8; 9]), c"ObjectData for ".as_ptr() as *const [i8; 16]), &Brief::new_1(object.op_deref().base.base)), c" (".as_ptr() as *const [i8; 3]), c"../../src/compiler/js-heap-broker.h".as_ptr() as *const [i8; 36]), c":".as_ptr() as *const [i8; 2]), 652), c")".as_ptr() as *const [i8; 2]) as *mut ostream, Some(endl_i8_char_traits_i8));
+            }
         }
     }
     TryMakeRefFromData_NameDictionary(broker, data)
@@ -18615,8 +18615,8 @@ pub unsafe fn TryMakeRef_Null(
                 ostream::__Cr_op_shl_fn_54236(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(op_shl_StdoutStream_i32_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_67ee3(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_90ec3(op_shl_StdoutStream_Brief_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_377fb(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_704e4(op_shl_StdoutStream_string_0(t_1.live(), {
                     JSHeapBroker::Trace(t_2.p(), broker);
                     t_2.live()
-                }), c"Missing ".as_ptr() as *const [i8; 9]), c"ObjectData for ".as_ptr() as *const [i8; 16]), &Brief::new_1(object.op_deref().base.base)), c" (".as_ptr() as *const [i8; 3]), c"../../src/compiler/js-heap-broker.h".as_ptr() as *const [i8; 36]), c":".as_ptr() as *const [i8; 2]), 652), c")".as_ptr() as *const [i8; 2]) as *mut ostream, Some(endl_i8_char_traits_i8))
-            };
+                }), c"Missing ".as_ptr() as *const [i8; 9]), c"ObjectData for ".as_ptr() as *const [i8; 16]), &Brief::new_1(object.op_deref().base.base)), c" (".as_ptr() as *const [i8; 3]), c"../../src/compiler/js-heap-broker.h".as_ptr() as *const [i8; 36]), c":".as_ptr() as *const [i8; 2]), 652), c")".as_ptr() as *const [i8; 2]) as *mut ostream, Some(endl_i8_char_traits_i8));
+            }
         }
     }
     TryMakeRefFromData_Null(broker, data)
@@ -18637,8 +18637,8 @@ pub unsafe fn TryMakeRef_NumberDictionary(
                 ostream::__Cr_op_shl_fn_54236(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(op_shl_StdoutStream_i32_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_67ee3(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_90ec3(op_shl_StdoutStream_Brief_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_377fb(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_704e4(op_shl_StdoutStream_string_0(t_1.live(), {
                     JSHeapBroker::Trace(t_2.p(), broker);
                     t_2.live()
-                }), c"Missing ".as_ptr() as *const [i8; 9]), c"ObjectData for ".as_ptr() as *const [i8; 16]), &Brief::new_1(object.op_deref().base.base)), c" (".as_ptr() as *const [i8; 3]), c"../../src/compiler/js-heap-broker.h".as_ptr() as *const [i8; 36]), c":".as_ptr() as *const [i8; 2]), 652), c")".as_ptr() as *const [i8; 2]) as *mut ostream, Some(endl_i8_char_traits_i8))
-            };
+                }), c"Missing ".as_ptr() as *const [i8; 9]), c"ObjectData for ".as_ptr() as *const [i8; 16]), &Brief::new_1(object.op_deref().base.base)), c" (".as_ptr() as *const [i8; 3]), c"../../src/compiler/js-heap-broker.h".as_ptr() as *const [i8; 36]), c":".as_ptr() as *const [i8; 2]), 652), c")".as_ptr() as *const [i8; 2]) as *mut ostream, Some(endl_i8_char_traits_i8));
+            }
         }
     }
     TryMakeRefFromData_NumberDictionary(broker, data)
@@ -18659,8 +18659,8 @@ pub unsafe fn TryMakeRef_Object(
                 ostream::__Cr_op_shl_fn_54236(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(op_shl_StdoutStream_i32_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_67ee3(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_90ec3(op_shl_StdoutStream_Brief_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_377fb(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_704e4(op_shl_StdoutStream_string_0(t_1.live(), {
                     JSHeapBroker::Trace(t_2.p(), broker);
                     t_2.live()
-                }), c"Missing ".as_ptr() as *const [i8; 9]), c"ObjectData for ".as_ptr() as *const [i8; 16]), &Brief::new_1(object.op_deref().base)), c" (".as_ptr() as *const [i8; 3]), c"../../src/compiler/js-heap-broker.h".as_ptr() as *const [i8; 36]), c":".as_ptr() as *const [i8; 2]), 652), c")".as_ptr() as *const [i8; 2]) as *mut ostream, Some(endl_i8_char_traits_i8))
-            };
+                }), c"Missing ".as_ptr() as *const [i8; 9]), c"ObjectData for ".as_ptr() as *const [i8; 16]), &Brief::new_1(object.op_deref().base)), c" (".as_ptr() as *const [i8; 3]), c"../../src/compiler/js-heap-broker.h".as_ptr() as *const [i8; 36]), c":".as_ptr() as *const [i8; 2]), 652), c")".as_ptr() as *const [i8; 2]) as *mut ostream, Some(endl_i8_char_traits_i8));
+            }
         }
     }
     TryMakeRefFromData_Object(broker, data)
@@ -18681,8 +18681,8 @@ pub unsafe fn TryMakeRef_ObjectBoilerplateDescription(
                 ostream::__Cr_op_shl_fn_54236(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(op_shl_StdoutStream_i32_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_67ee3(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_90ec3(op_shl_StdoutStream_Brief_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_377fb(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_704e4(op_shl_StdoutStream_string_0(t_1.live(), {
                     JSHeapBroker::Trace(t_2.p(), broker);
                     t_2.live()
-                }), c"Missing ".as_ptr() as *const [i8; 9]), c"ObjectData for ".as_ptr() as *const [i8; 16]), &Brief::new_1(object.op_deref().base.base)), c" (".as_ptr() as *const [i8; 3]), c"../../src/compiler/js-heap-broker.h".as_ptr() as *const [i8; 36]), c":".as_ptr() as *const [i8; 2]), 652), c")".as_ptr() as *const [i8; 2]) as *mut ostream, Some(endl_i8_char_traits_i8))
-            };
+                }), c"Missing ".as_ptr() as *const [i8; 9]), c"ObjectData for ".as_ptr() as *const [i8; 16]), &Brief::new_1(object.op_deref().base.base)), c" (".as_ptr() as *const [i8; 3]), c"../../src/compiler/js-heap-broker.h".as_ptr() as *const [i8; 36]), c":".as_ptr() as *const [i8; 2]), 652), c")".as_ptr() as *const [i8; 2]) as *mut ostream, Some(endl_i8_char_traits_i8));
+            }
         }
     }
     TryMakeRefFromData_ObjectBoilerplateDescription(broker, data)
@@ -18703,8 +18703,8 @@ pub unsafe fn TryMakeRef_OptimizedOut(
                 ostream::__Cr_op_shl_fn_54236(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(op_shl_StdoutStream_i32_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_67ee3(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_90ec3(op_shl_StdoutStream_Brief_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_377fb(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_704e4(op_shl_StdoutStream_string_0(t_1.live(), {
                     JSHeapBroker::Trace(t_2.p(), broker);
                     t_2.live()
-                }), c"Missing ".as_ptr() as *const [i8; 9]), c"ObjectData for ".as_ptr() as *const [i8; 16]), &Brief::new_1(object.op_deref().base.base)), c" (".as_ptr() as *const [i8; 3]), c"../../src/compiler/js-heap-broker.h".as_ptr() as *const [i8; 36]), c":".as_ptr() as *const [i8; 2]), 652), c")".as_ptr() as *const [i8; 2]) as *mut ostream, Some(endl_i8_char_traits_i8))
-            };
+                }), c"Missing ".as_ptr() as *const [i8; 9]), c"ObjectData for ".as_ptr() as *const [i8; 16]), &Brief::new_1(object.op_deref().base.base)), c" (".as_ptr() as *const [i8; 3]), c"../../src/compiler/js-heap-broker.h".as_ptr() as *const [i8; 36]), c":".as_ptr() as *const [i8; 2]), 652), c")".as_ptr() as *const [i8; 2]) as *mut ostream, Some(endl_i8_char_traits_i8));
+            }
         }
     }
     TryMakeRefFromData_OptimizedOut(broker, data)
@@ -18725,8 +18725,8 @@ pub unsafe fn TryMakeRef_OrderedHashMap(
                 ostream::__Cr_op_shl_fn_54236(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(op_shl_StdoutStream_i32_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_67ee3(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_90ec3(op_shl_StdoutStream_Brief_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_377fb(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_704e4(op_shl_StdoutStream_string_0(t_1.live(), {
                     JSHeapBroker::Trace(t_2.p(), broker);
                     t_2.live()
-                }), c"Missing ".as_ptr() as *const [i8; 9]), c"ObjectData for ".as_ptr() as *const [i8; 16]), &Brief::new_1(object.op_deref().base.base)), c" (".as_ptr() as *const [i8; 3]), c"../../src/compiler/js-heap-broker.h".as_ptr() as *const [i8; 36]), c":".as_ptr() as *const [i8; 2]), 652), c")".as_ptr() as *const [i8; 2]) as *mut ostream, Some(endl_i8_char_traits_i8))
-            };
+                }), c"Missing ".as_ptr() as *const [i8; 9]), c"ObjectData for ".as_ptr() as *const [i8; 16]), &Brief::new_1(object.op_deref().base.base)), c" (".as_ptr() as *const [i8; 3]), c"../../src/compiler/js-heap-broker.h".as_ptr() as *const [i8; 36]), c":".as_ptr() as *const [i8; 2]), 652), c")".as_ptr() as *const [i8; 2]) as *mut ostream, Some(endl_i8_char_traits_i8));
+            }
         }
     }
     TryMakeRefFromData_OrderedHashMap(broker, data)
@@ -18747,8 +18747,8 @@ pub unsafe fn TryMakeRef_OrderedHashSet(
                 ostream::__Cr_op_shl_fn_54236(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(op_shl_StdoutStream_i32_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_67ee3(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_90ec3(op_shl_StdoutStream_Brief_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_377fb(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_704e4(op_shl_StdoutStream_string_0(t_1.live(), {
                     JSHeapBroker::Trace(t_2.p(), broker);
                     t_2.live()
-                }), c"Missing ".as_ptr() as *const [i8; 9]), c"ObjectData for ".as_ptr() as *const [i8; 16]), &Brief::new_1(object.op_deref().base.base)), c" (".as_ptr() as *const [i8; 3]), c"../../src/compiler/js-heap-broker.h".as_ptr() as *const [i8; 36]), c":".as_ptr() as *const [i8; 2]), 652), c")".as_ptr() as *const [i8; 2]) as *mut ostream, Some(endl_i8_char_traits_i8))
-            };
+                }), c"Missing ".as_ptr() as *const [i8; 9]), c"ObjectData for ".as_ptr() as *const [i8; 16]), &Brief::new_1(object.op_deref().base.base)), c" (".as_ptr() as *const [i8; 3]), c"../../src/compiler/js-heap-broker.h".as_ptr() as *const [i8; 36]), c":".as_ptr() as *const [i8; 2]), 652), c")".as_ptr() as *const [i8; 2]) as *mut ostream, Some(endl_i8_char_traits_i8));
+            }
         }
     }
     TryMakeRefFromData_OrderedHashSet(broker, data)
@@ -18769,8 +18769,8 @@ pub unsafe fn TryMakeRef_OrderedNameDictionary(
                 ostream::__Cr_op_shl_fn_54236(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(op_shl_StdoutStream_i32_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_67ee3(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_90ec3(op_shl_StdoutStream_Brief_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_377fb(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_704e4(op_shl_StdoutStream_string_0(t_1.live(), {
                     JSHeapBroker::Trace(t_2.p(), broker);
                     t_2.live()
-                }), c"Missing ".as_ptr() as *const [i8; 9]), c"ObjectData for ".as_ptr() as *const [i8; 16]), &Brief::new_1(object.op_deref().base.base)), c" (".as_ptr() as *const [i8; 3]), c"../../src/compiler/js-heap-broker.h".as_ptr() as *const [i8; 36]), c":".as_ptr() as *const [i8; 2]), 652), c")".as_ptr() as *const [i8; 2]) as *mut ostream, Some(endl_i8_char_traits_i8))
-            };
+                }), c"Missing ".as_ptr() as *const [i8; 9]), c"ObjectData for ".as_ptr() as *const [i8; 16]), &Brief::new_1(object.op_deref().base.base)), c" (".as_ptr() as *const [i8; 3]), c"../../src/compiler/js-heap-broker.h".as_ptr() as *const [i8; 36]), c":".as_ptr() as *const [i8; 2]), 652), c")".as_ptr() as *const [i8; 2]) as *mut ostream, Some(endl_i8_char_traits_i8));
+            }
         }
     }
     TryMakeRefFromData_OrderedNameDictionary(broker, data)
@@ -18791,8 +18791,8 @@ pub unsafe fn TryMakeRef_PromiseHole(
                 ostream::__Cr_op_shl_fn_54236(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(op_shl_StdoutStream_i32_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_67ee3(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_90ec3(op_shl_StdoutStream_Brief_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_377fb(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_704e4(op_shl_StdoutStream_string_0(t_1.live(), {
                     JSHeapBroker::Trace(t_2.p(), broker);
                     t_2.live()
-                }), c"Missing ".as_ptr() as *const [i8; 9]), c"ObjectData for ".as_ptr() as *const [i8; 16]), &Brief::new_1(object.op_deref().base.base)), c" (".as_ptr() as *const [i8; 3]), c"../../src/compiler/js-heap-broker.h".as_ptr() as *const [i8; 36]), c":".as_ptr() as *const [i8; 2]), 652), c")".as_ptr() as *const [i8; 2]) as *mut ostream, Some(endl_i8_char_traits_i8))
-            };
+                }), c"Missing ".as_ptr() as *const [i8; 9]), c"ObjectData for ".as_ptr() as *const [i8; 16]), &Brief::new_1(object.op_deref().base.base)), c" (".as_ptr() as *const [i8; 3]), c"../../src/compiler/js-heap-broker.h".as_ptr() as *const [i8; 36]), c":".as_ptr() as *const [i8; 2]), 652), c")".as_ptr() as *const [i8; 2]) as *mut ostream, Some(endl_i8_char_traits_i8));
+            }
         }
     }
     TryMakeRefFromData_PromiseHole(broker, data)
@@ -18813,8 +18813,8 @@ pub unsafe fn TryMakeRef_PropertyArray(
                 ostream::__Cr_op_shl_fn_54236(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(op_shl_StdoutStream_i32_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_67ee3(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_90ec3(op_shl_StdoutStream_Brief_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_377fb(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_704e4(op_shl_StdoutStream_string_0(t_1.live(), {
                     JSHeapBroker::Trace(t_2.p(), broker);
                     t_2.live()
-                }), c"Missing ".as_ptr() as *const [i8; 9]), c"ObjectData for ".as_ptr() as *const [i8; 16]), &Brief::new_1(object.op_deref().base.base)), c" (".as_ptr() as *const [i8; 3]), c"../../src/compiler/js-heap-broker.h".as_ptr() as *const [i8; 36]), c":".as_ptr() as *const [i8; 2]), 652), c")".as_ptr() as *const [i8; 2]) as *mut ostream, Some(endl_i8_char_traits_i8))
-            };
+                }), c"Missing ".as_ptr() as *const [i8; 9]), c"ObjectData for ".as_ptr() as *const [i8; 16]), &Brief::new_1(object.op_deref().base.base)), c" (".as_ptr() as *const [i8; 3]), c"../../src/compiler/js-heap-broker.h".as_ptr() as *const [i8; 36]), c":".as_ptr() as *const [i8; 2]), 652), c")".as_ptr() as *const [i8; 2]) as *mut ostream, Some(endl_i8_char_traits_i8));
+            }
         }
     }
     TryMakeRefFromData_PropertyArray(broker, data)
@@ -18835,8 +18835,8 @@ pub unsafe fn TryMakeRef_PropertyCell(
                 ostream::__Cr_op_shl_fn_54236(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(op_shl_StdoutStream_i32_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_67ee3(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_90ec3(op_shl_StdoutStream_Brief_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_377fb(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_704e4(op_shl_StdoutStream_string_0(t_1.live(), {
                     JSHeapBroker::Trace(t_2.p(), broker);
                     t_2.live()
-                }), c"Missing ".as_ptr() as *const [i8; 9]), c"ObjectData for ".as_ptr() as *const [i8; 16]), &Brief::new_1(object.op_deref().base.base)), c" (".as_ptr() as *const [i8; 3]), c"../../src/compiler/js-heap-broker.h".as_ptr() as *const [i8; 36]), c":".as_ptr() as *const [i8; 2]), 652), c")".as_ptr() as *const [i8; 2]) as *mut ostream, Some(endl_i8_char_traits_i8))
-            };
+                }), c"Missing ".as_ptr() as *const [i8; 9]), c"ObjectData for ".as_ptr() as *const [i8; 16]), &Brief::new_1(object.op_deref().base.base)), c" (".as_ptr() as *const [i8; 3]), c"../../src/compiler/js-heap-broker.h".as_ptr() as *const [i8; 36]), c":".as_ptr() as *const [i8; 2]), 652), c")".as_ptr() as *const [i8; 2]) as *mut ostream, Some(endl_i8_char_traits_i8));
+            }
         }
     }
     TryMakeRefFromData_PropertyCell(broker, data)
@@ -18857,8 +18857,8 @@ pub unsafe fn TryMakeRef_PropertyCellHole(
                 ostream::__Cr_op_shl_fn_54236(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(op_shl_StdoutStream_i32_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_67ee3(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_90ec3(op_shl_StdoutStream_Brief_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_377fb(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_704e4(op_shl_StdoutStream_string_0(t_1.live(), {
                     JSHeapBroker::Trace(t_2.p(), broker);
                     t_2.live()
-                }), c"Missing ".as_ptr() as *const [i8; 9]), c"ObjectData for ".as_ptr() as *const [i8; 16]), &Brief::new_1(object.op_deref().base.base)), c" (".as_ptr() as *const [i8; 3]), c"../../src/compiler/js-heap-broker.h".as_ptr() as *const [i8; 36]), c":".as_ptr() as *const [i8; 2]), 652), c")".as_ptr() as *const [i8; 2]) as *mut ostream, Some(endl_i8_char_traits_i8))
-            };
+                }), c"Missing ".as_ptr() as *const [i8; 9]), c"ObjectData for ".as_ptr() as *const [i8; 16]), &Brief::new_1(object.op_deref().base.base)), c" (".as_ptr() as *const [i8; 3]), c"../../src/compiler/js-heap-broker.h".as_ptr() as *const [i8; 36]), c":".as_ptr() as *const [i8; 2]), 652), c")".as_ptr() as *const [i8; 2]) as *mut ostream, Some(endl_i8_char_traits_i8));
+            }
         }
     }
     TryMakeRefFromData_PropertyCellHole(broker, data)
@@ -18879,8 +18879,8 @@ pub unsafe fn TryMakeRef_RegisteredSymbolTable(
                 ostream::__Cr_op_shl_fn_54236(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(op_shl_StdoutStream_i32_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_67ee3(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_90ec3(op_shl_StdoutStream_Brief_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_377fb(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_704e4(op_shl_StdoutStream_string_0(t_1.live(), {
                     JSHeapBroker::Trace(t_2.p(), broker);
                     t_2.live()
-                }), c"Missing ".as_ptr() as *const [i8; 9]), c"ObjectData for ".as_ptr() as *const [i8; 16]), &Brief::new_1(object.op_deref().base.base)), c" (".as_ptr() as *const [i8; 3]), c"../../src/compiler/js-heap-broker.h".as_ptr() as *const [i8; 36]), c":".as_ptr() as *const [i8; 2]), 652), c")".as_ptr() as *const [i8; 2]) as *mut ostream, Some(endl_i8_char_traits_i8))
-            };
+                }), c"Missing ".as_ptr() as *const [i8; 9]), c"ObjectData for ".as_ptr() as *const [i8; 16]), &Brief::new_1(object.op_deref().base.base)), c" (".as_ptr() as *const [i8; 3]), c"../../src/compiler/js-heap-broker.h".as_ptr() as *const [i8; 36]), c":".as_ptr() as *const [i8; 2]), 652), c")".as_ptr() as *const [i8; 2]) as *mut ostream, Some(endl_i8_char_traits_i8));
+            }
         }
     }
     TryMakeRefFromData_RegisteredSymbolTable(broker, data)
@@ -18901,8 +18901,8 @@ pub unsafe fn TryMakeRef_ScopeInfo(
                 ostream::__Cr_op_shl_fn_54236(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(op_shl_StdoutStream_i32_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_67ee3(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_90ec3(op_shl_StdoutStream_Brief_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_377fb(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_704e4(op_shl_StdoutStream_string_0(t_1.live(), {
                     JSHeapBroker::Trace(t_2.p(), broker);
                     t_2.live()
-                }), c"Missing ".as_ptr() as *const [i8; 9]), c"ObjectData for ".as_ptr() as *const [i8; 16]), &Brief::new_1(object.op_deref().base.base)), c" (".as_ptr() as *const [i8; 3]), c"../../src/compiler/js-heap-broker.h".as_ptr() as *const [i8; 36]), c":".as_ptr() as *const [i8; 2]), 652), c")".as_ptr() as *const [i8; 2]) as *mut ostream, Some(endl_i8_char_traits_i8))
-            };
+                }), c"Missing ".as_ptr() as *const [i8; 9]), c"ObjectData for ".as_ptr() as *const [i8; 16]), &Brief::new_1(object.op_deref().base.base)), c" (".as_ptr() as *const [i8; 3]), c"../../src/compiler/js-heap-broker.h".as_ptr() as *const [i8; 36]), c":".as_ptr() as *const [i8; 2]), 652), c")".as_ptr() as *const [i8; 2]) as *mut ostream, Some(endl_i8_char_traits_i8));
+            }
         }
     }
     TryMakeRefFromData_ScopeInfo(broker, data)
@@ -18923,8 +18923,8 @@ pub unsafe fn TryMakeRef_SelfReferenceMarker(
                 ostream::__Cr_op_shl_fn_54236(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(op_shl_StdoutStream_i32_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_67ee3(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_90ec3(op_shl_StdoutStream_Brief_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_377fb(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_704e4(op_shl_StdoutStream_string_0(t_1.live(), {
                     JSHeapBroker::Trace(t_2.p(), broker);
                     t_2.live()
-                }), c"Missing ".as_ptr() as *const [i8; 9]), c"ObjectData for ".as_ptr() as *const [i8; 16]), &Brief::new_1(object.op_deref().base.base)), c" (".as_ptr() as *const [i8; 3]), c"../../src/compiler/js-heap-broker.h".as_ptr() as *const [i8; 36]), c":".as_ptr() as *const [i8; 2]), 652), c")".as_ptr() as *const [i8; 2]) as *mut ostream, Some(endl_i8_char_traits_i8))
-            };
+                }), c"Missing ".as_ptr() as *const [i8; 9]), c"ObjectData for ".as_ptr() as *const [i8; 16]), &Brief::new_1(object.op_deref().base.base)), c" (".as_ptr() as *const [i8; 3]), c"../../src/compiler/js-heap-broker.h".as_ptr() as *const [i8; 36]), c":".as_ptr() as *const [i8; 2]), 652), c")".as_ptr() as *const [i8; 2]) as *mut ostream, Some(endl_i8_char_traits_i8));
+            }
         }
     }
     TryMakeRefFromData_SelfReferenceMarker(broker, data)
@@ -18945,8 +18945,8 @@ pub unsafe fn TryMakeRef_SharedFunctionInfo(
                 ostream::__Cr_op_shl_fn_54236(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(op_shl_StdoutStream_i32_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_67ee3(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_90ec3(op_shl_StdoutStream_Brief_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_377fb(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_704e4(op_shl_StdoutStream_string_0(t_1.live(), {
                     JSHeapBroker::Trace(t_2.p(), broker);
                     t_2.live()
-                }), c"Missing ".as_ptr() as *const [i8; 9]), c"ObjectData for ".as_ptr() as *const [i8; 16]), &Brief::new_1(object.op_deref().base.base)), c" (".as_ptr() as *const [i8; 3]), c"../../src/compiler/js-heap-broker.h".as_ptr() as *const [i8; 36]), c":".as_ptr() as *const [i8; 2]), 652), c")".as_ptr() as *const [i8; 2]) as *mut ostream, Some(endl_i8_char_traits_i8))
-            };
+                }), c"Missing ".as_ptr() as *const [i8; 9]), c"ObjectData for ".as_ptr() as *const [i8; 16]), &Brief::new_1(object.op_deref().base.base)), c" (".as_ptr() as *const [i8; 3]), c"../../src/compiler/js-heap-broker.h".as_ptr() as *const [i8; 36]), c":".as_ptr() as *const [i8; 2]), 652), c")".as_ptr() as *const [i8; 2]) as *mut ostream, Some(endl_i8_char_traits_i8));
+            }
         }
     }
     TryMakeRefFromData_SharedFunctionInfo(broker, data)
@@ -18967,8 +18967,8 @@ pub unsafe fn TryMakeRef_StaleRegister(
                 ostream::__Cr_op_shl_fn_54236(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(op_shl_StdoutStream_i32_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_67ee3(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_90ec3(op_shl_StdoutStream_Brief_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_377fb(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_704e4(op_shl_StdoutStream_string_0(t_1.live(), {
                     JSHeapBroker::Trace(t_2.p(), broker);
                     t_2.live()
-                }), c"Missing ".as_ptr() as *const [i8; 9]), c"ObjectData for ".as_ptr() as *const [i8; 16]), &Brief::new_1(object.op_deref().base.base)), c" (".as_ptr() as *const [i8; 3]), c"../../src/compiler/js-heap-broker.h".as_ptr() as *const [i8; 36]), c":".as_ptr() as *const [i8; 2]), 652), c")".as_ptr() as *const [i8; 2]) as *mut ostream, Some(endl_i8_char_traits_i8))
-            };
+                }), c"Missing ".as_ptr() as *const [i8; 9]), c"ObjectData for ".as_ptr() as *const [i8; 16]), &Brief::new_1(object.op_deref().base.base)), c" (".as_ptr() as *const [i8; 3]), c"../../src/compiler/js-heap-broker.h".as_ptr() as *const [i8; 36]), c":".as_ptr() as *const [i8; 2]), 652), c")".as_ptr() as *const [i8; 2]) as *mut ostream, Some(endl_i8_char_traits_i8));
+            }
         }
     }
     TryMakeRefFromData_StaleRegister(broker, data)
@@ -18989,8 +18989,8 @@ pub unsafe fn TryMakeRef_String_(
                 ostream::__Cr_op_shl_fn_54236(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(op_shl_StdoutStream_i32_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_67ee3(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_90ec3(op_shl_StdoutStream_Brief_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_377fb(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_704e4(op_shl_StdoutStream_string_0(t_1.live(), {
                     JSHeapBroker::Trace(t_2.p(), broker);
                     t_2.live()
-                }), c"Missing ".as_ptr() as *const [i8; 9]), c"ObjectData for ".as_ptr() as *const [i8; 16]), &Brief::new_1(object.op_deref().base.base)), c" (".as_ptr() as *const [i8; 3]), c"../../src/compiler/js-heap-broker.h".as_ptr() as *const [i8; 36]), c":".as_ptr() as *const [i8; 2]), 652), c")".as_ptr() as *const [i8; 2]) as *mut ostream, Some(endl_i8_char_traits_i8))
-            };
+                }), c"Missing ".as_ptr() as *const [i8; 9]), c"ObjectData for ".as_ptr() as *const [i8; 16]), &Brief::new_1(object.op_deref().base.base)), c" (".as_ptr() as *const [i8; 3]), c"../../src/compiler/js-heap-broker.h".as_ptr() as *const [i8; 36]), c":".as_ptr() as *const [i8; 2]), 652), c")".as_ptr() as *const [i8; 2]) as *mut ostream, Some(endl_i8_char_traits_i8));
+            }
         }
     }
     TryMakeRefFromData_String_(broker, data)
@@ -19011,8 +19011,8 @@ pub unsafe fn TryMakeRef_SwissNameDictionary(
                 ostream::__Cr_op_shl_fn_54236(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(op_shl_StdoutStream_i32_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_67ee3(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_90ec3(op_shl_StdoutStream_Brief_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_377fb(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_704e4(op_shl_StdoutStream_string_0(t_1.live(), {
                     JSHeapBroker::Trace(t_2.p(), broker);
                     t_2.live()
-                }), c"Missing ".as_ptr() as *const [i8; 9]), c"ObjectData for ".as_ptr() as *const [i8; 16]), &Brief::new_1(object.op_deref().base.base)), c" (".as_ptr() as *const [i8; 3]), c"../../src/compiler/js-heap-broker.h".as_ptr() as *const [i8; 36]), c":".as_ptr() as *const [i8; 2]), 652), c")".as_ptr() as *const [i8; 2]) as *mut ostream, Some(endl_i8_char_traits_i8))
-            };
+                }), c"Missing ".as_ptr() as *const [i8; 9]), c"ObjectData for ".as_ptr() as *const [i8; 16]), &Brief::new_1(object.op_deref().base.base)), c" (".as_ptr() as *const [i8; 3]), c"../../src/compiler/js-heap-broker.h".as_ptr() as *const [i8; 36]), c":".as_ptr() as *const [i8; 2]), 652), c")".as_ptr() as *const [i8; 2]) as *mut ostream, Some(endl_i8_char_traits_i8));
+            }
         }
     }
     TryMakeRefFromData_SwissNameDictionary(broker, data)
@@ -19033,8 +19033,8 @@ pub unsafe fn TryMakeRef_Symbol(
                 ostream::__Cr_op_shl_fn_54236(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(op_shl_StdoutStream_i32_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_67ee3(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_90ec3(op_shl_StdoutStream_Brief_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_377fb(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_704e4(op_shl_StdoutStream_string_0(t_1.live(), {
                     JSHeapBroker::Trace(t_2.p(), broker);
                     t_2.live()
-                }), c"Missing ".as_ptr() as *const [i8; 9]), c"ObjectData for ".as_ptr() as *const [i8; 16]), &Brief::new_1(object.op_deref().base.base)), c" (".as_ptr() as *const [i8; 3]), c"../../src/compiler/js-heap-broker.h".as_ptr() as *const [i8; 36]), c":".as_ptr() as *const [i8; 2]), 652), c")".as_ptr() as *const [i8; 2]) as *mut ostream, Some(endl_i8_char_traits_i8))
-            };
+                }), c"Missing ".as_ptr() as *const [i8; 9]), c"ObjectData for ".as_ptr() as *const [i8; 16]), &Brief::new_1(object.op_deref().base.base)), c" (".as_ptr() as *const [i8; 3]), c"../../src/compiler/js-heap-broker.h".as_ptr() as *const [i8; 36]), c":".as_ptr() as *const [i8; 2]), 652), c")".as_ptr() as *const [i8; 2]) as *mut ostream, Some(endl_i8_char_traits_i8));
+            }
         }
     }
     TryMakeRefFromData_Symbol(broker, data)
@@ -19055,8 +19055,8 @@ pub unsafe fn TryMakeRef_TdzHole(
                 ostream::__Cr_op_shl_fn_54236(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(op_shl_StdoutStream_i32_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_67ee3(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_90ec3(op_shl_StdoutStream_Brief_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_377fb(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_704e4(op_shl_StdoutStream_string_0(t_1.live(), {
                     JSHeapBroker::Trace(t_2.p(), broker);
                     t_2.live()
-                }), c"Missing ".as_ptr() as *const [i8; 9]), c"ObjectData for ".as_ptr() as *const [i8; 16]), &Brief::new_1(object.op_deref().base.base)), c" (".as_ptr() as *const [i8; 3]), c"../../src/compiler/js-heap-broker.h".as_ptr() as *const [i8; 36]), c":".as_ptr() as *const [i8; 2]), 652), c")".as_ptr() as *const [i8; 2]) as *mut ostream, Some(endl_i8_char_traits_i8))
-            };
+                }), c"Missing ".as_ptr() as *const [i8; 9]), c"ObjectData for ".as_ptr() as *const [i8; 16]), &Brief::new_1(object.op_deref().base.base)), c" (".as_ptr() as *const [i8; 3]), c"../../src/compiler/js-heap-broker.h".as_ptr() as *const [i8; 36]), c":".as_ptr() as *const [i8; 2]), 652), c")".as_ptr() as *const [i8; 2]) as *mut ostream, Some(endl_i8_char_traits_i8));
+            }
         }
     }
     TryMakeRefFromData_TdzHole(broker, data)
@@ -19077,8 +19077,8 @@ pub unsafe fn TryMakeRef_TemplateObjectDescription(
                 ostream::__Cr_op_shl_fn_54236(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(op_shl_StdoutStream_i32_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_67ee3(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_90ec3(op_shl_StdoutStream_Brief_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_377fb(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_704e4(op_shl_StdoutStream_string_0(t_1.live(), {
                     JSHeapBroker::Trace(t_2.p(), broker);
                     t_2.live()
-                }), c"Missing ".as_ptr() as *const [i8; 9]), c"ObjectData for ".as_ptr() as *const [i8; 16]), &Brief::new_1(object.op_deref().base.base)), c" (".as_ptr() as *const [i8; 3]), c"../../src/compiler/js-heap-broker.h".as_ptr() as *const [i8; 36]), c":".as_ptr() as *const [i8; 2]), 652), c")".as_ptr() as *const [i8; 2]) as *mut ostream, Some(endl_i8_char_traits_i8))
-            };
+                }), c"Missing ".as_ptr() as *const [i8; 9]), c"ObjectData for ".as_ptr() as *const [i8; 16]), &Brief::new_1(object.op_deref().base.base)), c" (".as_ptr() as *const [i8; 3]), c"../../src/compiler/js-heap-broker.h".as_ptr() as *const [i8; 36]), c":".as_ptr() as *const [i8; 2]), 652), c")".as_ptr() as *const [i8; 2]) as *mut ostream, Some(endl_i8_char_traits_i8));
+            }
         }
     }
     TryMakeRefFromData_TemplateObjectDescription(broker, data)
@@ -19099,8 +19099,8 @@ pub unsafe fn TryMakeRef_TerminationException(
                 ostream::__Cr_op_shl_fn_54236(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(op_shl_StdoutStream_i32_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_67ee3(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_90ec3(op_shl_StdoutStream_Brief_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_377fb(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_704e4(op_shl_StdoutStream_string_0(t_1.live(), {
                     JSHeapBroker::Trace(t_2.p(), broker);
                     t_2.live()
-                }), c"Missing ".as_ptr() as *const [i8; 9]), c"ObjectData for ".as_ptr() as *const [i8; 16]), &Brief::new_1(object.op_deref().base.base)), c" (".as_ptr() as *const [i8; 3]), c"../../src/compiler/js-heap-broker.h".as_ptr() as *const [i8; 36]), c":".as_ptr() as *const [i8; 2]), 652), c")".as_ptr() as *const [i8; 2]) as *mut ostream, Some(endl_i8_char_traits_i8))
-            };
+                }), c"Missing ".as_ptr() as *const [i8; 9]), c"ObjectData for ".as_ptr() as *const [i8; 16]), &Brief::new_1(object.op_deref().base.base)), c" (".as_ptr() as *const [i8; 3]), c"../../src/compiler/js-heap-broker.h".as_ptr() as *const [i8; 36]), c":".as_ptr() as *const [i8; 2]), 652), c")".as_ptr() as *const [i8; 2]) as *mut ostream, Some(endl_i8_char_traits_i8));
+            }
         }
     }
     TryMakeRefFromData_TerminationException(broker, data)
@@ -19121,8 +19121,8 @@ pub unsafe fn TryMakeRef_TheHole(
                 ostream::__Cr_op_shl_fn_54236(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(op_shl_StdoutStream_i32_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_67ee3(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_90ec3(op_shl_StdoutStream_Brief_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_377fb(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_704e4(op_shl_StdoutStream_string_0(t_1.live(), {
                     JSHeapBroker::Trace(t_2.p(), broker);
                     t_2.live()
-                }), c"Missing ".as_ptr() as *const [i8; 9]), c"ObjectData for ".as_ptr() as *const [i8; 16]), &Brief::new_1(object.op_deref().base.base)), c" (".as_ptr() as *const [i8; 3]), c"../../src/compiler/js-heap-broker.h".as_ptr() as *const [i8; 36]), c":".as_ptr() as *const [i8; 2]), 652), c")".as_ptr() as *const [i8; 2]) as *mut ostream, Some(endl_i8_char_traits_i8))
-            };
+                }), c"Missing ".as_ptr() as *const [i8; 9]), c"ObjectData for ".as_ptr() as *const [i8; 16]), &Brief::new_1(object.op_deref().base.base)), c" (".as_ptr() as *const [i8; 3]), c"../../src/compiler/js-heap-broker.h".as_ptr() as *const [i8; 36]), c":".as_ptr() as *const [i8; 2]), 652), c")".as_ptr() as *const [i8; 2]) as *mut ostream, Some(endl_i8_char_traits_i8));
+            }
         }
     }
     TryMakeRefFromData_TheHole(broker, data)
@@ -19143,8 +19143,8 @@ pub unsafe fn TryMakeRef_True(
                 ostream::__Cr_op_shl_fn_54236(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(op_shl_StdoutStream_i32_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_67ee3(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_90ec3(op_shl_StdoutStream_Brief_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_377fb(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_704e4(op_shl_StdoutStream_string_0(t_1.live(), {
                     JSHeapBroker::Trace(t_2.p(), broker);
                     t_2.live()
-                }), c"Missing ".as_ptr() as *const [i8; 9]), c"ObjectData for ".as_ptr() as *const [i8; 16]), &Brief::new_1(object.op_deref().base.base)), c" (".as_ptr() as *const [i8; 3]), c"../../src/compiler/js-heap-broker.h".as_ptr() as *const [i8; 36]), c":".as_ptr() as *const [i8; 2]), 652), c")".as_ptr() as *const [i8; 2]) as *mut ostream, Some(endl_i8_char_traits_i8))
-            };
+                }), c"Missing ".as_ptr() as *const [i8; 9]), c"ObjectData for ".as_ptr() as *const [i8; 16]), &Brief::new_1(object.op_deref().base.base)), c" (".as_ptr() as *const [i8; 3]), c"../../src/compiler/js-heap-broker.h".as_ptr() as *const [i8; 36]), c":".as_ptr() as *const [i8; 2]), 652), c")".as_ptr() as *const [i8; 2]) as *mut ostream, Some(endl_i8_char_traits_i8));
+            }
         }
     }
     TryMakeRefFromData_True(broker, data)
@@ -19165,8 +19165,8 @@ pub unsafe fn TryMakeRef_Undefined(
                 ostream::__Cr_op_shl_fn_54236(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(op_shl_StdoutStream_i32_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_67ee3(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_90ec3(op_shl_StdoutStream_Brief_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_377fb(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_704e4(op_shl_StdoutStream_string_0(t_1.live(), {
                     JSHeapBroker::Trace(t_2.p(), broker);
                     t_2.live()
-                }), c"Missing ".as_ptr() as *const [i8; 9]), c"ObjectData for ".as_ptr() as *const [i8; 16]), &Brief::new_1(object.op_deref().base.base)), c" (".as_ptr() as *const [i8; 3]), c"../../src/compiler/js-heap-broker.h".as_ptr() as *const [i8; 36]), c":".as_ptr() as *const [i8; 2]), 652), c")".as_ptr() as *const [i8; 2]) as *mut ostream, Some(endl_i8_char_traits_i8))
-            };
+                }), c"Missing ".as_ptr() as *const [i8; 9]), c"ObjectData for ".as_ptr() as *const [i8; 16]), &Brief::new_1(object.op_deref().base.base)), c" (".as_ptr() as *const [i8; 3]), c"../../src/compiler/js-heap-broker.h".as_ptr() as *const [i8; 36]), c":".as_ptr() as *const [i8; 2]), 652), c")".as_ptr() as *const [i8; 2]) as *mut ostream, Some(endl_i8_char_traits_i8));
+            }
         }
     }
     TryMakeRefFromData_Undefined(broker, data)
@@ -19187,8 +19187,8 @@ pub unsafe fn TryMakeRef_UninitializedHole(
                 ostream::__Cr_op_shl_fn_54236(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(op_shl_StdoutStream_i32_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_67ee3(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_90ec3(op_shl_StdoutStream_Brief_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_377fb(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_704e4(op_shl_StdoutStream_string_0(t_1.live(), {
                     JSHeapBroker::Trace(t_2.p(), broker);
                     t_2.live()
-                }), c"Missing ".as_ptr() as *const [i8; 9]), c"ObjectData for ".as_ptr() as *const [i8; 16]), &Brief::new_1(object.op_deref().base.base)), c" (".as_ptr() as *const [i8; 3]), c"../../src/compiler/js-heap-broker.h".as_ptr() as *const [i8; 36]), c":".as_ptr() as *const [i8; 2]), 652), c")".as_ptr() as *const [i8; 2]) as *mut ostream, Some(endl_i8_char_traits_i8))
-            };
+                }), c"Missing ".as_ptr() as *const [i8; 9]), c"ObjectData for ".as_ptr() as *const [i8; 16]), &Brief::new_1(object.op_deref().base.base)), c" (".as_ptr() as *const [i8; 3]), c"../../src/compiler/js-heap-broker.h".as_ptr() as *const [i8; 36]), c":".as_ptr() as *const [i8; 2]), 652), c")".as_ptr() as *const [i8; 2]) as *mut ostream, Some(endl_i8_char_traits_i8));
+            }
         }
     }
     TryMakeRefFromData_UninitializedHole(broker, data)
@@ -19209,8 +19209,8 @@ pub unsafe fn TryMakeRef_WasmNull(
                 ostream::__Cr_op_shl_fn_54236(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(op_shl_StdoutStream_i32_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_67ee3(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_90ec3(op_shl_StdoutStream_Brief_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_377fb(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_704e4(op_shl_StdoutStream_string_0(t_1.live(), {
                     JSHeapBroker::Trace(t_2.p(), broker);
                     t_2.live()
-                }), c"Missing ".as_ptr() as *const [i8; 9]), c"ObjectData for ".as_ptr() as *const [i8; 16]), &Brief::new_1(object.op_deref().base.base)), c" (".as_ptr() as *const [i8; 3]), c"../../src/compiler/js-heap-broker.h".as_ptr() as *const [i8; 36]), c":".as_ptr() as *const [i8; 2]), 652), c")".as_ptr() as *const [i8; 2]) as *mut ostream, Some(endl_i8_char_traits_i8))
-            };
+                }), c"Missing ".as_ptr() as *const [i8; 9]), c"ObjectData for ".as_ptr() as *const [i8; 16]), &Brief::new_1(object.op_deref().base.base)), c" (".as_ptr() as *const [i8; 3]), c"../../src/compiler/js-heap-broker.h".as_ptr() as *const [i8; 36]), c":".as_ptr() as *const [i8; 2]), 652), c")".as_ptr() as *const [i8; 2]) as *mut ostream, Some(endl_i8_char_traits_i8));
+            }
         }
     }
     TryMakeRefFromData_WasmNull(broker, data)
@@ -19231,8 +19231,8 @@ pub unsafe fn TryMakeRef_WeakArrayList(
                 ostream::__Cr_op_shl_fn_54236(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(op_shl_StdoutStream_i32_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_67ee3(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_90ec3(op_shl_StdoutStream_Brief_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_377fb(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_704e4(op_shl_StdoutStream_string_0(t_1.live(), {
                     JSHeapBroker::Trace(t_2.p(), broker);
                     t_2.live()
-                }), c"Missing ".as_ptr() as *const [i8; 9]), c"ObjectData for ".as_ptr() as *const [i8; 16]), &Brief::new_1(object.op_deref().base.base)), c" (".as_ptr() as *const [i8; 3]), c"../../src/compiler/js-heap-broker.h".as_ptr() as *const [i8; 36]), c":".as_ptr() as *const [i8; 2]), 652), c")".as_ptr() as *const [i8; 2]) as *mut ostream, Some(endl_i8_char_traits_i8))
-            };
+                }), c"Missing ".as_ptr() as *const [i8; 9]), c"ObjectData for ".as_ptr() as *const [i8; 16]), &Brief::new_1(object.op_deref().base.base)), c" (".as_ptr() as *const [i8; 3]), c"../../src/compiler/js-heap-broker.h".as_ptr() as *const [i8; 36]), c":".as_ptr() as *const [i8; 2]), 652), c")".as_ptr() as *const [i8; 2]) as *mut ostream, Some(endl_i8_char_traits_i8));
+            }
         }
     }
     TryMakeRefFromData_WeakArrayList(broker, data)
@@ -19253,8 +19253,8 @@ pub unsafe fn TryMakeRef_WeakFixedArray(
                 ostream::__Cr_op_shl_fn_54236(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(op_shl_StdoutStream_i32_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_67ee3(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_90ec3(op_shl_StdoutStream_Brief_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_377fb(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_704e4(op_shl_StdoutStream_string_0(t_1.live(), {
                     JSHeapBroker::Trace(t_2.p(), broker);
                     t_2.live()
-                }), c"Missing ".as_ptr() as *const [i8; 9]), c"ObjectData for ".as_ptr() as *const [i8; 16]), &Brief::new_1(object.op_deref().base.base)), c" (".as_ptr() as *const [i8; 3]), c"../../src/compiler/js-heap-broker.h".as_ptr() as *const [i8; 36]), c":".as_ptr() as *const [i8; 2]), 652), c")".as_ptr() as *const [i8; 2]) as *mut ostream, Some(endl_i8_char_traits_i8))
-            };
+                }), c"Missing ".as_ptr() as *const [i8; 9]), c"ObjectData for ".as_ptr() as *const [i8; 16]), &Brief::new_1(object.op_deref().base.base)), c" (".as_ptr() as *const [i8; 3]), c"../../src/compiler/js-heap-broker.h".as_ptr() as *const [i8; 36]), c":".as_ptr() as *const [i8; 2]), 652), c")".as_ptr() as *const [i8; 2]) as *mut ostream, Some(endl_i8_char_traits_i8));
+            }
         }
     }
     TryMakeRefFromData_WeakFixedArray(broker, data)

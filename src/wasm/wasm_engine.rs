@@ -81,9 +81,9 @@ use crate::src::copies::lib::__optional::optional::{
 };
 use crate::src::copies::lib::__ostream::basic_ostream::endl_i8_char_traits_i8;
 use crate::src::copies::lib::__utility::pair::{
-    get_0_012d, get_0_1ef4, get_0_44cd, get_0_5a6a, get_0_7ace, get_0_7e3e, get_0_843b, get_0_ee3e, get_1_2e8e,
-    get_1_4588, get_1_6af7, get_1_99a3, get_1_a198, get_1_b155, get_1_b378, get_1_fa93,
-    make_pair_NativeModule_ptr_5937, pair_01e1, pair_4b1c, pair_7c56, pair_8f31, pair_9527, pair_c629, pair_c823,
+    get_0_012d, get_0_44cd, get_0_7ace, get_0_843b, get_1_2e8e, get_1_4588, get_1_6af7, get_1_99a3, get_1_a198,
+    get_1_b155, get_1_b378, make_pair_NativeModule_ptr_5937, pair_01e1, pair_4b1c, pair_7c56, pair_8f31, pair_9527,
+    pair_c629, pair_c823,
 };
 use crate::src::copies::lib::__vector::vector::{
     vector_3722, vector_98fb, vector_WasmCode_ptr, vector_WasmFunction, vector_WeakScriptHandle,
@@ -754,9 +754,7 @@ impl NativeModuleCache {
             if op_eq___map_iterator_c526_ref(it, map_Key_20a9::end(&raw mut (*this).map_)) {
                 // Insert a {nullopt} entry to let other threads know that this
                 // {NativeModule} is already being created on another thread.
-                let mut parts = map_Key_20a9::emplace_Key_ref_nullopt_t_ref(&raw mut (*this).map_, key, nullopt_.p());
-                let iterator: *mut __map_iterator_c526 = get_0_5a6a(&raw mut parts);
-                let inserted: *mut bool = get_1_fa93(&raw mut parts);
+                map_Key_20a9::emplace_Key_ref_nullopt_t_ref(&raw mut (*this).map_, key, nullopt_.p());
                 return shared_ptr_NativeModule::new_mutrtcvoid(std::ptr::null_mut::<rt::c_void>());
             }
             if __optional_storage_base_weak_ptr_NativeModule::has_value(
@@ -882,8 +880,8 @@ impl NativeModuleCache {
                     &raw const t_3
                 },
             );
-            map_Key_20a9::erase(&raw mut (*this).map_, t_1.live())
-        };
+            map_Key_20a9::erase(&raw mut (*this).map_, t_1.live());
+        }
         rt::local!(key, NativeModuleCache_Key);
         {
             rt::temp!(t_4, CompileTimeImports);
@@ -915,13 +913,11 @@ impl NativeModuleCache {
             // The key now points to the new native module's owned copy of the bytes,
             // so that it stays valid until the native module is freed and erased from
             // the map.
-            let mut parts = map_Key_20a9::emplace_Key_ref_63d3(
+            map_Key_20a9::emplace_Key_ref_63d3(
                 &raw mut (*this).map_,
                 key,
                 &mut rt::scoped(optional_weak_ptr_NativeModule::new_shared_ptr_NativeModule_ref_0(native_module)).0,
             );
-            let iterator: *mut __map_iterator_c526 = get_0_5a6a(&raw mut parts);
-            let inserted: *mut bool = get_1_fa93(&raw mut parts);
         }
         ConditionVariable::NotifyAll(&raw mut (*this).cache_cv_);
         shared_ptr_NativeModule::__Cr_new_shared_ptr_NativeModule_ref_83802(&raw mut native_module)
@@ -957,8 +953,8 @@ impl NativeModuleCache {
                     &raw const t_3
                 },
             );
-            map_Key_20a9::erase(&raw mut (*this).map_, t_1.live())
-        };
+            map_Key_20a9::erase(&raw mut (*this).map_, t_1.live());
+        }
         ConditionVariable::NotifyAll(&raw mut (*this).cache_cv_);
     }
 
@@ -1078,7 +1074,6 @@ impl WasmEngine_IsolateInfo {
         let end_1 = unordered_map_NativeModule_ptr_c2ff::end(&raw mut (*this).scripts);
         while !op_eq___hash_map_iterator_61cd_ref(begin_1, end_1) {
             let parts: *mut pair_c823 = begin_1.op_deref();
-            let native_module: *const *mut NativeModule = get_0_1ef4(parts);
             let script_handles: *mut vector_WeakScriptHandle = get_1_99a3(parts);
             let range_2: *mut vector_WeakScriptHandle = script_handles;
             for script_handle in
@@ -1470,12 +1465,11 @@ impl WasmEngine {
             rt::local!(thrower, ErrorThrower);
             ErrorThrower::ctor(thrower, isolate, api_method_name_for_errors);
             let _thrower = rt::guard(thrower);
-            let mut module_object = MaybeDirectHandle_WasmModuleObject::new();
-            {
+            let module_object: MaybeDirectHandle_WasmModuleObject = {
                 rt::temp!(t_1, CompileTimeImports);
                 rt::temp!(t_2, UniqueArray_const_u8);
                 CompileTimeImports::wasm_ctor_CompileTimeImports_ref_30145(t_1.p(), compile_imports);
-                module_object = Self::SyncCompile(
+                Self::SyncCompile(
                     this,
                     isolate,
                     enabled,
@@ -1487,8 +1481,8 @@ impl WasmEngine {
                     },
                     string_view::__Cr_new_41bb1(),
                     MaybeDirectHandle_Map::new(),
-                );
-            }
+                )
+            };
             if ErrorThrower::error(thrower) {
                 let this_3 = resolver.op_arrow();
                 ((**(this_3 as *const *const CompilationResultResolver_vtable)).OnCompilationFailed)(
@@ -1820,7 +1814,7 @@ pub unsafe fn CreateWasmScript(
     // - wasm://wasm/<module name>-<hash> if a module name has been set, or
     // - wasm://wasm/<hash> otherwise.
     let module = NativeModule::module(native_module.op_arrow());
-    let mut url_str = DirectHandle_String_::new();
+    let mut url_str: DirectHandle_String_;
     if !source_url.__Cr_empty_const_13357() {
         url_str = DirectHandle_String_::new_String_(
             Factory::NewStringFromUtf8(Isolate::factory(isolate), source_url, allocation_type::kOld).ToHandleChecked(),
@@ -2002,7 +1996,7 @@ impl WasmEngine {
     ) -> DirectHandle_WasmModuleObject {
         let _shared_native_module = rt::guard(&raw mut shared_native_module);
         let native_module: *mut NativeModule = shared_native_module.get();
-        let wire_bytes = ModuleWireBytes::new(NativeModule::wire_bytes(native_module));
+        ModuleWireBytes::new(NativeModule::wire_bytes(native_module));
         let script = Self::GetOrCreateScript(this, isolate, &raw const shared_native_module, source_url);
         NativeModule::LogWasmCodes(native_module, isolate, script);
         let module_object = WasmModuleObject::New(isolate, script, MaybeDirectHandle_Map::new());
@@ -2071,7 +2065,6 @@ impl WasmEngine {
         while !op_eq___hash_map_iterator_356f_ref(begin_1, end_1) {
             let parts: *mut pair_7c56 = begin_1.op_deref();
             let native_module: *const *mut NativeModule = get_0_012d(parts);
-            let info: *mut unique_ptr_NativeModuleInfo = get_1_2e8e(parts);
             codesize_liftoff =
                 codesize_liftoff.wrapping_add(NativeModule::SumLiftoffCodeSizeForTesting(*native_module));
             __hash_map_iterator_356f::op_inc(&raw mut begin_1);
@@ -2163,8 +2156,8 @@ impl WasmEngine {
             unique_ptr_AsyncCompileJob::op_assign(
                 unordered_map_08be::op_index(&raw mut (*this).async_compile_jobs_, &raw const job),
                 a_4,
-            )
-        };
+            );
+        }
         job
     }
 
@@ -2477,7 +2470,6 @@ impl WasmEngine {
         let end_2 = unordered_map_NativeModule_ptr_b21d::end(range_2);
         while !op_eq___hash_map_iterator_e278_ref(begin_2, end_2) {
             let parts: *mut pair_8f31 = begin_2.op_deref();
-            let native_module: *const *mut NativeModule = get_0_7ace(parts);
             let code_to_log: *mut WasmEngine_IsolateInfo_CodeToLogPerModule = get_1_4588(parts);
             if !op_eq_NativeModule((*code_to_log).native_module, std::ptr::null_mut::<rt::c_void>()) {
                 set_shared_ptr_NativeModule::insert(
@@ -2987,7 +2979,7 @@ impl WasmEngine {
             compile_imports,
         );
         let _native_module = rt::guard(&raw mut native_module);
-        if native_module.to_bool() {}
+        native_module.to_bool();
         _native_module.forget();
         native_module
     }
@@ -3257,7 +3249,7 @@ impl WasmEngine {
 
     pub unsafe fn AddPotentiallyDeadCode(this: *mut Self, code: *mut WasmCode) {
         let _guard = rt::scoped(MutexGuard::new(&raw mut (*this).mutex_));
-        let added = unordered_set_WasmCode_ptr::__Cr_insert_WasmCode_ptr_ref_3fd47(
+        unordered_set_WasmCode_ptr::__Cr_insert_WasmCode_ptr_ref_3fd47(
             &raw mut (*this).potentially_dead_code_,
             &raw const code,
         );
@@ -3630,7 +3622,6 @@ impl WasmEngine {
         while !op_eq___hash_map_iterator_356f_ref(begin_1, end_1) {
             let parts: *const pair_7c56 = begin_1.op_deref();
             let native_module: *const *mut NativeModule = get_0_44cd(parts);
-            let native_module_info: *const unique_ptr_NativeModuleInfo = get_1_6af7(parts);
             CanonicalTypeNamesProvider::DecodeNames(target, *native_module);
             __hash_map_iterator_356f::op_inc(&raw mut begin_1);
         }
@@ -3661,7 +3652,6 @@ impl WasmEngine {
             let end_1 = unordered_map_Isolate_ptr_ab09::end_const(&raw const (*this).isolates_);
             while !op_eq___hash_map_const_iterator_3982_ref(begin_1, end_1) {
                 let parts: *const pair_c629 = begin_1.op_deref();
-                let isolate: *const *mut Isolate = get_0_7e3e(parts);
                 let isolate_info: *const unique_ptr_IsolateInfo = get_1_a198(parts);
                 result = result.wrapping_add(ContentSize_NativeModule_ptr_03d0(
                     &raw const (*(*isolate_info).op_arrow()).native_modules,
@@ -3673,7 +3663,6 @@ impl WasmEngine {
                 let end_2 = unordered_map_NativeModule_ptr_c2ff::end(range_2);
                 while !op_eq___hash_map_iterator_61cd_ref(begin_2, end_2) {
                     let parts_2: *const pair_c823 = begin_2.op_deref();
-                    let native_module: *const *mut NativeModule = get_0_ee3e(parts_2);
                     let script_handles: *const vector_WeakScriptHandle = get_1_b155(parts_2);
                     result = result.wrapping_add(ContentSize_WeakScriptHandle(script_handles));
                     __hash_map_iterator_61cd::op_inc(&raw mut begin_2);

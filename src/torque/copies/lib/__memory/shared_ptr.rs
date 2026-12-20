@@ -254,7 +254,6 @@ pub unsafe fn __allocate_shared_impl_d86c(
     let ___guard = rt::guard(guard);
     let p_1 = __allocation_guard_7845::__get(guard);
     __shared_ptr_emplace_ca6a::ctor_LocationReference_ref(p_1, __alloc, __args);
-    p_1;
     let control_block = __allocation_guard_7845::__release_ptr(guard);
     shared_ptr_LocationReference::__create_with_control_block_4432(
         __shared_ptr_emplace_ca6a::__get_elem(control_block),

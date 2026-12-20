@@ -328,7 +328,6 @@ impl AtomicValue_WithVoidStar_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         let mut a = AtomicValue_void_ptr::new(std::ptr::null_mut::<rt::c_void>());
-        let dummy = AtomicValue_void_ptr::new(std::ptr::null_mut::<rt::c_void>());
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_void(

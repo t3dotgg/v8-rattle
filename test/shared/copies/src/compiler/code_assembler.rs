@@ -70,8 +70,8 @@ impl CodeAssembler {
                     stringstream::str__const(t_2.p(), message);
                     t_2.live()
                 })),
-            )
-        };
+            );
+        }
         CodeAssembler_CheckedNode_Object_0::to_TNode_TransitionArray_TransitionArray(&mut Self::Cast(
             this,
             Self::UntypedParameter(this, value),

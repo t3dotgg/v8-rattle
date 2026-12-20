@@ -22,9 +22,7 @@ use crate::test_::benchmarks::cpp::cppgc::copies::include::cppgc::persistent::Ba
 use crate::test_::benchmarks::cpp::cppgc::copies::lib::__memory::unique_ptr::make_unique_BinaryTrees_V1_Benchmark_0;
 use crate::test_::benchmarks::cpp::cppgc::copies::lib::source_location::__Cr_source_location___impl_value_55df0;
 use crate::third_party::google_benchmark_chrome::src::include::benchmark::benchmark_api::{Benchmark, Fixture};
-use crate::third_party::google_benchmark_chrome::src::include::benchmark::state::{
-    State, State_StateIterator, State_StateIterator_Value,
-};
+use crate::third_party::google_benchmark_chrome::src::include::benchmark::state::{State, State_StateIterator};
 use crate::third_party::google_benchmark_chrome::src::src::benchmark_register::RegisterBenchmarkInternal;
 
 #[repr(C)]
@@ -259,7 +257,6 @@ impl BinaryTrees_V1_Benchmark {
         let mut begin_1 = State::begin(st);
         let end_1 = State::end(st);
         while begin_1.op_ne(&raw const end_1) {
-            let unused_: State_StateIterator_Value = begin_1.op_deref();
             RunBinaryTrees(BenchmarkWithHeap::heap(this as *const BenchmarkWithHeap));
             State_StateIterator::op_inc(&raw mut begin_1);
         }

@@ -217,8 +217,8 @@ impl WasmTracingTest {
             {
                 rt::temp!(t_1, string);
                 ostringstream::str__const(t_1.p(), memory_ss);
-                string::__Cr_op_assign_string_ref_7549b(&raw mut (*ret).memory_trace, t_1.live())
-            };
+                string::__Cr_op_assign_string_ref_7549b(&raw mut (*ret).memory_trace, t_1.live());
+            }
         }
         if should_trace_globals {
             rt::local!(global_ss, ostringstream);
@@ -233,8 +233,8 @@ impl WasmTracingTest {
             {
                 rt::temp!(t_2, string);
                 ostringstream::str__const(t_2.p(), global_ss);
-                string::__Cr_op_assign_string_ref_7549b(&raw mut (*ret).global_trace, t_2.live())
-            };
+                string::__Cr_op_assign_string_ref_7549b(&raw mut (*ret).global_trace, t_2.live());
+            }
         }
         (*traces).should_store_trace = false;
         _result.forget();

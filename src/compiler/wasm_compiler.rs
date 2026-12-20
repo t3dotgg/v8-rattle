@@ -135,8 +135,8 @@ pub unsafe fn TryWasmInlining(
                         c")".as_ptr() as *const [i8; 2],
                     ),
                     c"\n".as_ptr() as *const [i8; 2],
-                )
-            };
+                );
+            }
         }
         return false;
     }
@@ -151,8 +151,8 @@ pub unsafe fn TryWasmInlining(
                         c"- not inlining: function is imported".as_ptr() as *const [i8; 37],
                     ),
                     c"\n".as_ptr() as *const [i8; 2],
-                )
-            };
+                );
+            }
         }
         return false;
     }
@@ -167,8 +167,8 @@ pub unsafe fn TryWasmInlining(
                         c"- not inlining: module uses experimental 'shared' feature".as_ptr() as *const [i8; 58],
                     ),
                     c"\n".as_ptr() as *const [i8; 2],
-                )
-            };
+                );
+            }
         }
         return false;
     }
@@ -198,8 +198,8 @@ pub unsafe fn TryWasmInlining(
                     },
                 ),
                 c"\n".as_ptr() as *const [i8; 2],
-            )
-        };
+            );
+        }
     }
     result
 }
@@ -605,7 +605,7 @@ impl WasmWrapperGraphBuilder {
         if MachineOperatorBuilder::Is64(MachineGraph::machine((*this).mcgraph_)) {
             return;
         }
-        let r = Int64Lowering::new(
+        Int64Lowering::new(
             MachineGraph::graph((*this).mcgraph_),
             MachineGraph::machine((*this).mcgraph_),
             MachineGraph::common((*this).mcgraph_),
@@ -684,18 +684,19 @@ impl WasmWrapperGraphBuilder {
             implicit_arg,
             frame_state,
         );
-        let mut jsval = std::ptr::null_mut::<Node>();
-        if Signature_CanonicalValueType::return_count((*this).wrapper_sig_ as *const Signature_CanonicalValueType) == 0
-        {
-            jsval = Self::UndefinedValue(this);
-        } else if Signature_CanonicalValueType::return_count(
-            (*this).wrapper_sig_ as *const Signature_CanonicalValueType,
-        ) == 1
-        {
-            jsval = *SmallVector_Node_ptr_1::op_index(rets, 0);
-        } else {
-            rt::fatal!(V8_Fatal, c"unreachable code");
-        }
+        let jsval: *mut Node =
+            if Signature_CanonicalValueType::return_count((*this).wrapper_sig_ as *const Signature_CanonicalValueType)
+                == 0
+            {
+                Self::UndefinedValue(this)
+            } else if Signature_CanonicalValueType::return_count(
+                (*this).wrapper_sig_ as *const Signature_CanonicalValueType,
+            ) == 1
+            {
+                *SmallVector_Node_ptr_1::op_index(rets, 0)
+            } else {
+                rt::fatal!(V8_Fatal, c"unreachable code")
+            };
         jsval
     }
 
@@ -879,8 +880,8 @@ pub unsafe fn CompileWasmImportCallWrapper(
                     codesize,
                 ) as *mut ostream,
                 Some(endl_i8_char_traits_i8),
-            )
-        };
+            );
+        }
     }
     _result.forget();
 }
@@ -936,8 +937,8 @@ pub unsafe fn CompileWasmStackEntryWrapper(ret: *mut WasmCompilationResult, sig:
                     codesize,
                 ) as *mut ostream,
                 Some(endl_i8_char_traits_i8),
-            )
-        };
+            );
+        }
     }
     _result.forget();
 }

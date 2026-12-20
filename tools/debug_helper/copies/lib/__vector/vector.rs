@@ -886,7 +886,6 @@ impl vector_TypedObject {
 impl vector_unique_ptr_ObjectProperty {
     #[inline]
     pub unsafe fn clear(this: *mut Self) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(this, __vector_layout_f68f::__begin_ptr(&raw mut (*this).__layout_));
     }
 }
@@ -894,7 +893,6 @@ impl vector_unique_ptr_ObjectProperty {
 impl vector_unique_ptr_StructProperty {
     #[inline]
     pub unsafe fn clear(this: *mut Self) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(this, __vector_layout_20c7::__begin_ptr(&raw mut (*this).__layout_));
     }
 }
@@ -902,7 +900,6 @@ impl vector_unique_ptr_StructProperty {
 impl vector_ObjectProperty_ptr {
     #[inline]
     pub unsafe fn clear(this: *mut Self) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(this, __vector_layout_b478::__begin_ptr(&raw mut (*this).__layout_));
     }
 }
@@ -910,7 +907,6 @@ impl vector_ObjectProperty_ptr {
 impl vector_StructProperty_ptr {
     #[inline]
     pub unsafe fn clear(this: *mut Self) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(this, __vector_layout_eb90::__begin_ptr(&raw mut (*this).__layout_));
     }
 }
@@ -918,7 +914,6 @@ impl vector_StructProperty_ptr {
 impl vector_InstanceType {
     #[inline]
     pub unsafe fn clear(this: *mut Self) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(this, __vector_layout_InstanceType_3549::__begin_ptr(&raw mut (*this).__layout_));
     }
 }
@@ -926,7 +921,6 @@ impl vector_InstanceType {
 impl vector_TypedObject {
     #[inline]
     pub unsafe fn clear(this: *mut Self) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(this, __vector_layout_TypedObject_9409::__begin_ptr(&raw mut (*this).__layout_));
     }
 }
@@ -1151,7 +1145,6 @@ impl vector_unique_ptr_ObjectProperty__ConstructTransaction {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         __vector_layout_f68f::__set_bound_using_pointer(&raw mut (*(*this).__v_).__layout_, (*this).__pos_);
-        if (*this).__pos_ as *const unique_ptr_ObjectProperty != (*this).__new_end_ {}
     }
 }
 
@@ -1159,7 +1152,6 @@ impl vector_unique_ptr_StructProperty__ConstructTransaction {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         __vector_layout_20c7::__set_bound_using_pointer(&raw mut (*(*this).__v_).__layout_, (*this).__pos_);
-        if (*this).__pos_ as *const unique_ptr_StructProperty != (*this).__new_end_ {}
     }
 }
 
@@ -1167,7 +1159,6 @@ impl vector_ObjectProperty_ptr__ConstructTransaction {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         __vector_layout_b478::__set_bound_using_pointer(&raw mut (*(*this).__v_).__layout_, (*this).__pos_);
-        if (*this).__pos_ as *const *mut ObjectProperty != (*this).__new_end_ {}
     }
 }
 
@@ -1175,7 +1166,6 @@ impl vector_StructProperty_ptr__ConstructTransaction {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         __vector_layout_eb90::__set_bound_using_pointer(&raw mut (*(*this).__v_).__layout_, (*this).__pos_);
-        if (*this).__pos_ as *const *mut StructProperty != (*this).__new_end_ {}
     }
 }
 
@@ -1186,7 +1176,6 @@ impl vector_InstanceType__ConstructTransaction {
             &raw mut (*(*this).__v_).__layout_,
             (*this).__pos_,
         );
-        if (*this).__pos_ as *const InstanceType != (*this).__new_end_ {}
     }
 }
 
@@ -1194,7 +1183,6 @@ impl vector_TypedObject__ConstructTransaction {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         __vector_layout_TypedObject_9409::__set_bound_using_pointer(&raw mut (*(*this).__v_).__layout_, (*this).__pos_);
-        if (*this).__pos_ as *const TypedObject != (*this).__new_end_ {}
     }
 }
 
@@ -1231,8 +1219,7 @@ impl vector_unique_ptr_StructProperty {
 impl vector_ObjectProperty_ptr {
     #[inline]
     pub unsafe fn __base_destruct_at_end(this: *mut Self, __new_last: *mut *mut ObjectProperty) {
-        let mut soon_to_be_end = __vector_layout_b478::__end_ptr(&raw mut (*this).__layout_);
-        soon_to_be_end = __new_last;
+        let soon_to_be_end: *mut *mut ObjectProperty = __new_last;
         __vector_layout_b478::__set_bound_using_pointer(&raw mut (*this).__layout_, __new_last);
     }
 }
@@ -1240,8 +1227,7 @@ impl vector_ObjectProperty_ptr {
 impl vector_StructProperty_ptr {
     #[inline]
     pub unsafe fn __base_destruct_at_end(this: *mut Self, __new_last: *mut *mut StructProperty) {
-        let mut soon_to_be_end = __vector_layout_eb90::__end_ptr(&raw mut (*this).__layout_);
-        soon_to_be_end = __new_last;
+        let soon_to_be_end: *mut *mut StructProperty = __new_last;
         __vector_layout_eb90::__set_bound_using_pointer(&raw mut (*this).__layout_, __new_last);
     }
 }
@@ -1249,8 +1235,7 @@ impl vector_StructProperty_ptr {
 impl vector_InstanceType {
     #[inline]
     pub unsafe fn __base_destruct_at_end(this: *mut Self, __new_last: *mut InstanceType) {
-        let mut soon_to_be_end = __vector_layout_InstanceType_3549::__end_ptr(&raw mut (*this).__layout_);
-        soon_to_be_end = __new_last;
+        let soon_to_be_end: *mut InstanceType = __new_last;
         __vector_layout_InstanceType_3549::__set_bound_using_pointer(&raw mut (*this).__layout_, __new_last);
     }
 }

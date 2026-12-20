@@ -330,7 +330,7 @@ impl NodeProperties {
                     break 'next;
                 }
                 let use_: *mut Node = edge.from();
-                let mut index: usize = 0;
+                let index: usize;
                 match Node::opcode(use_) {
                     IrOpcode::kIfTrue => {
                         index = 0;

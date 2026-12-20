@@ -13,7 +13,7 @@ use crate::src::compiler::backend::instruction::{
 use crate::src::copies::lib::__utility::pair::{
     __Cr_get_0_iterator_bool_pair_iterator_bool_ref_610_77c8a,
     __Cr_get_1_iterator_bool_pair_iterator_bool_ref_610_1510a, get_0_const_MoveKey_Dummy, get_0_const_MoveKey_usize,
-    get_1_const_MoveKey_Dummy, get_1_const_MoveKey_usize,
+    get_1_const_MoveKey_usize,
 };
 use crate::src::copies::lib::__utility::swap::swap_ParallelMove_ptr;
 use crate::src::copies::lib::tuple::{op_eq_aa5d, tie_a4f4};
@@ -309,7 +309,6 @@ impl MoveOptimizer {
             ) {
                 let mut parts = *SmallMap_c691_iterator::op_deref(&raw const iter);
                 let move_: *const MoveKey = get_0_const_MoveKey_Dummy(&raw mut parts);
-                let unused_: *mut MoveOptimizer_MigrateMoves_Dummy = get_1_const_MoveKey_Dummy(&raw mut parts);
                 if src_cant_be.ContainsOpOrAlias(&raw const (*move_).source) {
                     OperandSet::InsertOp(&raw mut src_cant_be, &raw const (*move_).destination);
                     iter = SmallMap_c691::erase(move_candidates as *mut SmallMap_c691, &raw const iter);
@@ -427,8 +426,8 @@ impl MoveOptimizer {
         // We either have no moves, or, after swapping or compressing, we have
         // all the moves in the first gap position, and none in the second/end gap
         // position.
-        let first = *Instruction::parallel_moves(instruction).offset(Instruction::FIRST_GAP_POSITION as isize);
-        let last = *Instruction::parallel_moves(instruction).offset(Instruction::LAST_GAP_POSITION as isize);
+        Instruction::parallel_moves(instruction).offset(Instruction::FIRST_GAP_POSITION as isize);
+        Instruction::parallel_moves(instruction).offset(Instruction::LAST_GAP_POSITION as isize);
     }
 
     pub unsafe fn CompressBlock(this: *mut Self, block: *mut InstructionBlock) {
@@ -582,7 +581,6 @@ impl MoveOptimizer {
                 ) {
                     let mut parts_3 = *SmallMap_efe5_iterator::op_deref(&raw const iter);
                     let move_: *const MoveKey = get_0_const_MoveKey_usize(&raw mut parts_3);
-                    let count: *mut usize = get_1_const_MoveKey_usize(&raw mut parts_3);
                     if conflicting_srcs.ContainsOpOrAlias(&raw const (*move_).source) {
                         OperandSet::InsertOp(&raw mut conflicting_srcs, &raw const (*move_).destination);
                         iter = SmallMap_efe5::erase(move_map as *mut SmallMap_efe5, &raw const iter);

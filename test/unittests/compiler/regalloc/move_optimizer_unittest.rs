@@ -210,8 +210,8 @@ impl MoveOptimizerTest {
                         c"----- Instruction sequence before move optimization -----\n".as_ptr() as *const [i8; 59],
                     ),
                     InstructionSequenceTest::sequence(this as *mut InstructionSequenceTest),
-                )
-            };
+                );
+            }
         }
         rt::local!(move_optimizer, MoveOptimizer);
         MoveOptimizer::ctor(
@@ -230,8 +230,8 @@ impl MoveOptimizerTest {
                         c"----- Instruction sequence after move optimization -----\n".as_ptr() as *const [i8; 58],
                     ),
                     InstructionSequenceTest::sequence(this as *mut InstructionSequenceTest),
-                )
-            };
+                );
+            }
         }
     }
 

@@ -14761,8 +14761,8 @@ impl __assignment_a117 {
             {
                 rt::temp!(t_1, vector_Edge);
                 vector_Edge::ctor(t_1.p(), __arg);
-                Self::__emplace_1_vector_Edge(this, t_1.live())
-            };
+                Self::__emplace_1_vector_Edge(this, t_1.live());
+            }
         }
     }
 
@@ -14791,8 +14791,8 @@ impl __assignment_a117 {
             {
                 rt::temp!(t_1, vector_ASTNode);
                 vector_ASTNode::ctor(t_1.p(), __arg);
-                Self::__emplace_2_vector_ASTNode(this, t_1.live())
-            };
+                Self::__emplace_2_vector_ASTNode(this, t_1.live());
+            }
         }
     }
 

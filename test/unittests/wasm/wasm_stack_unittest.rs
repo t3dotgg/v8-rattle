@@ -102,8 +102,8 @@ pub unsafe fn PrintStackTrace(isolate: *mut Isolate, stack: Local_StackTrace) {
                     StackFrame::GetLineNumber(Local_StackFrame::op_arrow(&raw const frame)),
                     StackFrame::GetColumn(Local_StackFrame::op_arrow(&raw const frame))
                 ),
-            )
-        };
+            );
+        }
         i = i.wrapping_add(1);
     }
 }

@@ -21,9 +21,9 @@ use crate::src::objects::code::Code;
 use crate::src::zone::zone_containers::ZoneVector_Block_ptr;
 
 pub unsafe fn IsBuiltinCall(op: *const Operation, graph: *const Graph, called_builtin: *mut Builtin) -> bool {
-    let mut ts_descriptor = std::ptr::null::<TSCallDescriptor>();
-    let mut callee_index = V_CallTarget::new();
     let call_op = Operation::TryCast_CallOp_const(op);
+    let ts_descriptor: *const TSCallDescriptor;
+    let callee_index: V_CallTarget;
     if !call_op.is_null() {
         ts_descriptor = (*call_op).descriptor;
         callee_index = CallOp::callee(call_op);

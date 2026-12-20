@@ -337,9 +337,9 @@ impl PreParser {
             Scope::set_is_hoisted_in_context(function_scope as *mut Scope, true);
         }
         let function_literal_id = ParserBase_PreParser::GetNextInfoId(this as *mut ParserBase_PreParser);
-        let mut skippable_function: bool = false;
         // Start collecting data for a new function which might contain skippable
         // functions.
+        let skippable_function: bool;
         {
             let mut preparse_data_builder_scope = PreparseDataBuilder_DataGatheringScope::new(this);
             let _preparse_data_builder_scope = rt::guard(&raw mut preparse_data_builder_scope);
@@ -1383,15 +1383,6 @@ impl PreParserFactory {
     }
 
     #[inline]
-    pub unsafe fn NewCaseClause(
-        this: *mut Self,
-        label: *const PreParserExpression,
-        statements: PreParserScopedStatementList,
-    ) -> PreParserStatement {
-        PreParserStatement::Default_()
-    }
-
-    #[inline]
     pub unsafe fn NewForStatement(this: *mut Self, pos: i32) -> PreParserStatement { PreParserStatement::Iteration() }
 
     #[inline]
@@ -1484,11 +1475,6 @@ impl PreParserFuncNameInferrer {
 #[derive(Clone, Copy)]
 pub struct PreParserSourceRange {
     pub _empty: u8,
-}
-
-impl PreParserSourceRange {
-    #[inline]
-    pub unsafe fn new(start: i32, end: i32) -> Self { Self { _empty: 0 } }
 }
 
 #[repr(C)]

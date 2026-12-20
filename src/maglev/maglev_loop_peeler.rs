@@ -3959,8 +3959,8 @@ impl MaglevLoopPeeler {
                             header_offset,
                         ),
                         c": skip (infinite loop)".as_ptr() as *const [i8; 23],
-                    )
-                };
+                    );
+                }
             }
             *ret = optional_LoopInfo::new(nullopt);
             return;
@@ -3990,8 +3990,8 @@ impl MaglevLoopPeeler {
                                 header_offset,
                             ),
                             c": skip (not innermost)".as_ptr() as *const [i8; 23],
-                        )
-                    };
+                        );
+                    }
                 }
                 *ret = optional_LoopInfo::new(nullopt);
                 return;
@@ -4033,8 +4033,8 @@ impl MaglevLoopPeeler {
                                 header_offset,
                             ),
                             c": skip (catch block in loop body)".as_ptr() as *const [i8; 34],
-                        )
-                    };
+                        );
+                    }
                 }
                 *ret = optional_LoopInfo::new(nullopt);
                 return;
@@ -4076,8 +4076,8 @@ impl MaglevLoopPeeler {
                             header_offset,
                         ),
                         c": skip (no exit edges)".as_ptr() as *const [i8; 23],
-                    )
-                };
+                    );
+                }
             }
             *ret = optional_LoopInfo::new(nullopt);
             return;
@@ -4115,8 +4115,8 @@ impl MaglevLoopPeeler {
                                 header_offset,
                             ),
                             c": skip (exit target has phis)".as_ptr() as *const [i8; 30],
-                        )
-                    };
+                        );
+                    }
                 }
                 *ret = optional_LoopInfo::new(nullopt);
                 return;
@@ -4143,8 +4143,8 @@ impl MaglevLoopPeeler {
                                 header_offset,
                             ),
                             c": skip (multiple distinct no-phi exit targets)".as_ptr() as *const [i8; 47],
-                        )
-                    };
+                        );
+                    }
                 }
                 *ret = optional_LoopInfo::new(nullopt);
                 return;
@@ -4256,8 +4256,8 @@ impl MaglevLoopPeeler {
                                         OpcodeToString(NodeBase::opcode(node as *const NodeBase)),
                                     ),
                                     c")".as_ptr() as *const [i8; 2],
-                                )
-                            };
+                                );
+                            }
                         }
                         return false;
                     }
@@ -4290,8 +4290,8 @@ impl MaglevLoopPeeler {
                                     OpcodeToString(NodeBase::opcode(node as *const NodeBase)),
                                 ),
                                 c"untrackable side state)".as_ptr() as *const [i8; 24],
-                            )
-                        };
+                            );
+                        }
                     }
                     return false;
                 }
@@ -4324,8 +4324,8 @@ impl MaglevLoopPeeler {
                                     header_offset,
                                 ),
                                 c": skip (unsupported switch control node)".as_ptr() as *const [i8; 41],
-                            )
-                        };
+                            );
+                        }
                     }
                     return false;
                 }
@@ -4358,8 +4358,8 @@ impl MaglevLoopPeeler {
                                     header_offset,
                                 ),
                                 c": skip (unsupported throw with live catch block)".as_ptr() as *const [i8; 49],
-                            )
-                        };
+                            );
+                        }
                     }
                     return false;
                 }
@@ -4419,8 +4419,8 @@ impl MaglevLoopPeeler {
                                 header_offset,
                             ),
                             c": skip (body value used downstream)".as_ptr() as *const [i8; 36],
-                        )
-                    };
+                        );
+                    }
                 }
                 return false;
             }
@@ -4666,8 +4666,8 @@ impl MaglevLoopPeeler {
                         c" block(s), exits=".as_ptr() as *const [i8; 18],
                     ),
                     ZoneVector_ExitEdge::size(&raw const (*loop_).exits),
-                )
-            };
+                );
+            }
         }
     }
 
@@ -5105,7 +5105,7 @@ impl MaglevLoopPeeler {
         ) {
             let cloned_block = *raw_hash_map_9858::op_index_23dd(&raw mut (*ctx).block_map.base.base, &raw mut block);
             let control = BasicBlock::control_node(block);
-            let mut cloned_control: *mut ControlNode = std::ptr::null_mut::<ControlNode>();
+            let cloned_control: *mut ControlNode;
             if block == MaglevLoopPeeler_LoopInfo::backedge((*ctx).loop_) {
                 // Back-edge: original is JumpLoop. Replace with a CheckpointedJump (not a
                 // plain Jump) targeting the original loop header directly at predecessor
@@ -5171,20 +5171,19 @@ pub struct MaglevLoopPeeler_CloneLoopBodyControl_Lambda_985 {
 impl MaglevLoopPeeler_CloneLoopBodyControl_Lambda_985 {
     #[inline]
     pub unsafe fn call(this: *const Self, control: *mut ControlNode) -> *mut ControlNode {
-        let mut clone: *mut ControlNode = std::ptr::null_mut::<ControlNode>();
-        match NodeBase::opcode(control as *const NodeBase) {
+        let clone: *mut ControlNode = match NodeBase::opcode(control as *const NodeBase) {
             opcode::kSwitch => {
-                clone = &raw mut (*NodeBase::CloneRaw_Switch(
+                &raw mut (*NodeBase::CloneRaw_Switch(
                     NodeBase::Cast_Switch(control as *mut NodeBase),
                     MaglevLoopPeeler::zone((*this).this_),
                 ))
                 .base
                 .base
                 .base
-                .base;
+                .base
             }
             opcode::kBranchIfSmi => {
-                clone = &raw mut (*NodeBase::CloneRaw_BranchIfSmi(
+                &raw mut (*NodeBase::CloneRaw_BranchIfSmi(
                     NodeBase::Cast_BranchIfSmi(control as *mut NodeBase),
                     MaglevLoopPeeler::zone((*this).this_),
                 ))
@@ -5193,10 +5192,10 @@ impl MaglevLoopPeeler_CloneLoopBodyControl_Lambda_985 {
                 .base
                 .base
                 .base
-                .base;
+                .base
             }
             opcode::kBranchIfRootConstant => {
-                clone = &raw mut (*NodeBase::CloneRaw_BranchIfRootConstant(
+                &raw mut (*NodeBase::CloneRaw_BranchIfRootConstant(
                     NodeBase::Cast_BranchIfRootConstant(control as *mut NodeBase),
                     MaglevLoopPeeler::zone((*this).this_),
                 ))
@@ -5205,10 +5204,10 @@ impl MaglevLoopPeeler_CloneLoopBodyControl_Lambda_985 {
                 .base
                 .base
                 .base
-                .base;
+                .base
             }
             opcode::kBranchIfToBooleanTrue => {
-                clone = &raw mut (*NodeBase::CloneRaw_BranchIfToBooleanTrue(
+                &raw mut (*NodeBase::CloneRaw_BranchIfToBooleanTrue(
                     NodeBase::Cast_BranchIfToBooleanTrue(control as *mut NodeBase),
                     MaglevLoopPeeler::zone((*this).this_),
                 ))
@@ -5217,10 +5216,10 @@ impl MaglevLoopPeeler_CloneLoopBodyControl_Lambda_985 {
                 .base
                 .base
                 .base
-                .base;
+                .base
             }
             opcode::kBranchIfInt32ToBooleanTrue => {
-                clone = &raw mut (*NodeBase::CloneRaw_BranchIfInt32ToBooleanTrue(
+                &raw mut (*NodeBase::CloneRaw_BranchIfInt32ToBooleanTrue(
                     NodeBase::Cast_BranchIfInt32ToBooleanTrue(control as *mut NodeBase),
                     MaglevLoopPeeler::zone((*this).this_),
                 ))
@@ -5229,10 +5228,10 @@ impl MaglevLoopPeeler_CloneLoopBodyControl_Lambda_985 {
                 .base
                 .base
                 .base
-                .base;
+                .base
             }
             opcode::kBranchIfInt32BitwiseAndNonZero => {
-                clone = &raw mut (*NodeBase::CloneRaw_BranchIfInt32BitwiseAndNonZero(
+                &raw mut (*NodeBase::CloneRaw_BranchIfInt32BitwiseAndNonZero(
                     NodeBase::Cast_BranchIfInt32BitwiseAndNonZero(control as *mut NodeBase),
                     MaglevLoopPeeler::zone((*this).this_),
                 ))
@@ -5241,10 +5240,10 @@ impl MaglevLoopPeeler_CloneLoopBodyControl_Lambda_985 {
                 .base
                 .base
                 .base
-                .base;
+                .base
             }
             opcode::kBranchIfIntPtrToBooleanTrue => {
-                clone = &raw mut (*NodeBase::CloneRaw_BranchIfIntPtrToBooleanTrue(
+                &raw mut (*NodeBase::CloneRaw_BranchIfIntPtrToBooleanTrue(
                     NodeBase::Cast_BranchIfIntPtrToBooleanTrue(control as *mut NodeBase),
                     MaglevLoopPeeler::zone((*this).this_),
                 ))
@@ -5253,10 +5252,10 @@ impl MaglevLoopPeeler_CloneLoopBodyControl_Lambda_985 {
                 .base
                 .base
                 .base
-                .base;
+                .base
             }
             opcode::kBranchIfFloat64ToBooleanTrue => {
-                clone = &raw mut (*NodeBase::CloneRaw_BranchIfFloat64ToBooleanTrue(
+                &raw mut (*NodeBase::CloneRaw_BranchIfFloat64ToBooleanTrue(
                     NodeBase::Cast_BranchIfFloat64ToBooleanTrue(control as *mut NodeBase),
                     MaglevLoopPeeler::zone((*this).this_),
                 ))
@@ -5265,10 +5264,10 @@ impl MaglevLoopPeeler_CloneLoopBodyControl_Lambda_985 {
                 .base
                 .base
                 .base
-                .base;
+                .base
             }
             opcode::kBranchIfHoleyFloat64ToBooleanTrue => {
-                clone = &raw mut (*NodeBase::CloneRaw_8d6c(
+                &raw mut (*NodeBase::CloneRaw_8d6c(
                     NodeBase::Cast_fbe2(control as *mut NodeBase),
                     MaglevLoopPeeler::zone((*this).this_),
                 ))
@@ -5277,10 +5276,10 @@ impl MaglevLoopPeeler_CloneLoopBodyControl_Lambda_985 {
                 .base
                 .base
                 .base
-                .base;
+                .base
             }
             opcode::kBranchIfFloat64IsHole => {
-                clone = &raw mut (*NodeBase::CloneRaw_BranchIfFloat64IsHole(
+                &raw mut (*NodeBase::CloneRaw_BranchIfFloat64IsHole(
                     NodeBase::Cast_BranchIfFloat64IsHole(control as *mut NodeBase),
                     MaglevLoopPeeler::zone((*this).this_),
                 ))
@@ -5289,10 +5288,10 @@ impl MaglevLoopPeeler_CloneLoopBodyControl_Lambda_985 {
                 .base
                 .base
                 .base
-                .base;
+                .base
             }
             opcode::kBranchIfFloat64IsUndefinedOrHole => {
-                clone = &raw mut (*NodeBase::CloneRaw_BranchIfFloat64IsUndefinedOrHole(
+                &raw mut (*NodeBase::CloneRaw_BranchIfFloat64IsUndefinedOrHole(
                     NodeBase::Cast_BranchIfFloat64IsUndefinedOrHole(control as *mut NodeBase),
                     MaglevLoopPeeler::zone((*this).this_),
                 ))
@@ -5301,10 +5300,10 @@ impl MaglevLoopPeeler_CloneLoopBodyControl_Lambda_985 {
                 .base
                 .base
                 .base
-                .base;
+                .base
             }
             opcode::kBranchIfReferenceEqual => {
-                clone = &raw mut (*NodeBase::CloneRaw_BranchIfReferenceEqual(
+                &raw mut (*NodeBase::CloneRaw_BranchIfReferenceEqual(
                     NodeBase::Cast_BranchIfReferenceEqual(control as *mut NodeBase),
                     MaglevLoopPeeler::zone((*this).this_),
                 ))
@@ -5313,10 +5312,10 @@ impl MaglevLoopPeeler_CloneLoopBodyControl_Lambda_985 {
                 .base
                 .base
                 .base
-                .base;
+                .base
             }
             opcode::kBranchIfInt32Compare => {
-                clone = &raw mut (*NodeBase::CloneRaw_BranchIfInt32Compare(
+                &raw mut (*NodeBase::CloneRaw_BranchIfInt32Compare(
                     NodeBase::Cast_BranchIfInt32Compare(control as *mut NodeBase),
                     MaglevLoopPeeler::zone((*this).this_),
                 ))
@@ -5325,10 +5324,10 @@ impl MaglevLoopPeeler_CloneLoopBodyControl_Lambda_985 {
                 .base
                 .base
                 .base
-                .base;
+                .base
             }
             opcode::kBranchIfUint32Compare => {
-                clone = &raw mut (*NodeBase::CloneRaw_BranchIfUint32Compare(
+                &raw mut (*NodeBase::CloneRaw_BranchIfUint32Compare(
                     NodeBase::Cast_BranchIfUint32Compare(control as *mut NodeBase),
                     MaglevLoopPeeler::zone((*this).this_),
                 ))
@@ -5337,10 +5336,10 @@ impl MaglevLoopPeeler_CloneLoopBodyControl_Lambda_985 {
                 .base
                 .base
                 .base
-                .base;
+                .base
             }
             opcode::kBranchIfFloat64Compare => {
-                clone = &raw mut (*NodeBase::CloneRaw_BranchIfFloat64Compare(
+                &raw mut (*NodeBase::CloneRaw_BranchIfFloat64Compare(
                     NodeBase::Cast_BranchIfFloat64Compare(control as *mut NodeBase),
                     MaglevLoopPeeler::zone((*this).this_),
                 ))
@@ -5349,10 +5348,10 @@ impl MaglevLoopPeeler_CloneLoopBodyControl_Lambda_985 {
                 .base
                 .base
                 .base
-                .base;
+                .base
             }
             opcode::kBranchIfUndefinedOrNull => {
-                clone = &raw mut (*NodeBase::CloneRaw_BranchIfUndefinedOrNull(
+                &raw mut (*NodeBase::CloneRaw_BranchIfUndefinedOrNull(
                     NodeBase::Cast_BranchIfUndefinedOrNull(control as *mut NodeBase),
                     MaglevLoopPeeler::zone((*this).this_),
                 ))
@@ -5361,10 +5360,10 @@ impl MaglevLoopPeeler_CloneLoopBodyControl_Lambda_985 {
                 .base
                 .base
                 .base
-                .base;
+                .base
             }
             opcode::kBranchIfUndetectable => {
-                clone = &raw mut (*NodeBase::CloneRaw_BranchIfUndetectable(
+                &raw mut (*NodeBase::CloneRaw_BranchIfUndetectable(
                     NodeBase::Cast_BranchIfUndetectable(control as *mut NodeBase),
                     MaglevLoopPeeler::zone((*this).this_),
                 ))
@@ -5373,10 +5372,10 @@ impl MaglevLoopPeeler_CloneLoopBodyControl_Lambda_985 {
                 .base
                 .base
                 .base
-                .base;
+                .base
             }
             opcode::kBranchIfJSReceiver => {
-                clone = &raw mut (*NodeBase::CloneRaw_BranchIfJSReceiver(
+                &raw mut (*NodeBase::CloneRaw_BranchIfJSReceiver(
                     NodeBase::Cast_BranchIfJSReceiver(control as *mut NodeBase),
                     MaglevLoopPeeler::zone((*this).this_),
                 ))
@@ -5385,10 +5384,10 @@ impl MaglevLoopPeeler_CloneLoopBodyControl_Lambda_985 {
                 .base
                 .base
                 .base
-                .base;
+                .base
             }
             opcode::kBranchIfTypedArrayBounds => {
-                clone = &raw mut (*NodeBase::CloneRaw_BranchIfTypedArrayBounds(
+                &raw mut (*NodeBase::CloneRaw_BranchIfTypedArrayBounds(
                     NodeBase::Cast_BranchIfTypedArrayBounds(control as *mut NodeBase),
                     MaglevLoopPeeler::zone((*this).this_),
                 ))
@@ -5397,10 +5396,10 @@ impl MaglevLoopPeeler_CloneLoopBodyControl_Lambda_985 {
                 .base
                 .base
                 .base
-                .base;
+                .base
             }
             opcode::kJump => {
-                clone = &raw mut (*NodeBase::CloneRaw_Jump(
+                &raw mut (*NodeBase::CloneRaw_Jump(
                     NodeBase::Cast_Jump(control as *mut NodeBase),
                     MaglevLoopPeeler::zone((*this).this_),
                 ))
@@ -5408,10 +5407,10 @@ impl MaglevLoopPeeler_CloneLoopBodyControl_Lambda_985 {
                 .base
                 .base
                 .base
-                .base;
+                .base
             }
             opcode::kCheckpointedJump => {
-                clone = &raw mut (*NodeBase::CloneRaw_CheckpointedJump(
+                &raw mut (*NodeBase::CloneRaw_CheckpointedJump(
                     NodeBase::Cast_CheckpointedJump(control as *mut NodeBase),
                     MaglevLoopPeeler::zone((*this).this_),
                 ))
@@ -5419,10 +5418,10 @@ impl MaglevLoopPeeler_CloneLoopBodyControl_Lambda_985 {
                 .base
                 .base
                 .base
-                .base;
+                .base
             }
             opcode::kJumpLoop => {
-                clone = &raw mut (*NodeBase::CloneRaw_JumpLoop(
+                &raw mut (*NodeBase::CloneRaw_JumpLoop(
                     NodeBase::Cast_JumpLoop(control as *mut NodeBase),
                     MaglevLoopPeeler::zone((*this).this_),
                 ))
@@ -5430,10 +5429,10 @@ impl MaglevLoopPeeler_CloneLoopBodyControl_Lambda_985 {
                 .base
                 .base
                 .base
-                .base;
+                .base
             }
             opcode::kAbort => {
-                clone = &raw mut (*NodeBase::CloneRaw_Abort(
+                &raw mut (*NodeBase::CloneRaw_Abort(
                     NodeBase::Cast_Abort(control as *mut NodeBase),
                     MaglevLoopPeeler::zone((*this).this_),
                 ))
@@ -5441,10 +5440,10 @@ impl MaglevLoopPeeler_CloneLoopBodyControl_Lambda_985 {
                 .base
                 .base
                 .base
-                .base;
+                .base
             }
             opcode::kReturn => {
-                clone = &raw mut (*NodeBase::CloneRaw_Return(
+                &raw mut (*NodeBase::CloneRaw_Return(
                     NodeBase::Cast_Return(control as *mut NodeBase),
                     MaglevLoopPeeler::zone((*this).this_),
                 ))
@@ -5452,10 +5451,10 @@ impl MaglevLoopPeeler_CloneLoopBodyControl_Lambda_985 {
                 .base
                 .base
                 .base
-                .base;
+                .base
             }
             opcode::kDeopt => {
-                clone = &raw mut (*NodeBase::CloneRaw_Deopt(
+                &raw mut (*NodeBase::CloneRaw_Deopt(
                     NodeBase::Cast_Deopt(control as *mut NodeBase),
                     MaglevLoopPeeler::zone((*this).this_),
                 ))
@@ -5463,10 +5462,10 @@ impl MaglevLoopPeeler_CloneLoopBodyControl_Lambda_985 {
                 .base
                 .base
                 .base
-                .base;
+                .base
             }
             opcode::kThrow => {
-                clone = &raw mut (*NodeBase::CloneRaw_Throw(
+                &raw mut (*NodeBase::CloneRaw_Throw(
                     NodeBase::Cast_Throw(control as *mut NodeBase),
                     MaglevLoopPeeler::zone((*this).this_),
                 ))
@@ -5474,12 +5473,10 @@ impl MaglevLoopPeeler_CloneLoopBodyControl_Lambda_985 {
                 .base
                 .base
                 .base
-                .base;
+                .base
             }
-            _ => {
-                rt::fatal!(V8_Fatal, c"unreachable code");
-            }
-        }
+            _ => rt::fatal!(V8_Fatal, c"unreachable code"),
+        };
         rt::check!(!clone.is_null(), V8_Fatal, c"(clone) != nullptr");
         let mut i: i32 = 0;
         while i < NodeBase::input_count(clone as *const NodeBase) {
@@ -6196,8 +6193,8 @@ impl MaglevLoopPeeler {
                             c" size=".as_ptr() as *const [i8; 7],
                         ),
                         info.bytecode_size,
-                    )
-                };
+                    );
+                }
             }
             if info.header.is_null() || BasicBlock::is_dead(info.header) {
                 if (*MaglevCompilationInfo::flags(Tracer::info(&raw const (*this).tracer_))).trace_loop_peeling
@@ -6221,8 +6218,8 @@ impl MaglevLoopPeeler {
                                 info.loop_header_offset,
                             ),
                             c": skip (no matching loop header in post-inlining graph)".as_ptr() as *const [i8; 56],
-                        )
-                    };
+                        );
+                    }
                 }
                 continue;
             }

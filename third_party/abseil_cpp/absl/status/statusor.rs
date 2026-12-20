@@ -148,8 +148,8 @@ impl BadStatusOrAccess_InitWhat_Lambda {
                     },
                 );
                 t_1.live()
-            })
-        };
+            });
+        }
     }
 }
 
@@ -177,8 +177,8 @@ impl Helper {
                     c"../../third_party/abseil-cpp/absl/status/statusor.cc".as_ptr(),
                 ),
             );
-            Status::absl_op_assign_Status_ref_664f4(status, t_1.live())
-        };
+            Status::absl_op_assign_Status_ref_664f4(status, t_1.live());
+        }
     }
 
     pub unsafe fn Crash(status: *const Status) -> ! {

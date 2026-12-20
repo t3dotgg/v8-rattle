@@ -381,43 +381,43 @@ pub unsafe fn __RT_impl_Runtime_ArrayIncludes_Slow(args: RuntimeArguments, isola
         );
     }
     // Let len be ? ToLength(? Get(O, "length")).
-    let mut len: isize = 0;
-    if Map::instance_type(HeapObject::map(object.op_arrow().op_arrow().op_arrow() as *const HeapObject).op_arrow())
-        == instance_types::JS_ARRAY_TYPE
-    {
-        let mut len32: u32 = 0;
-        let success = Object::ToArrayLength(
-            JSArray::length(
-                Cast_JSArray_JSReceiver_Tagged(object.op_deref(), SourceLocation::CurrentIfDebug()).op_arrow(),
-            )
-            .base,
-            &raw mut len32,
-        );
-        len = len32 as isize;
-    } else {
-        let mut len_ = DirectHandle_Object::new();
-        let isolate___2 = isolate;
-        if !Object::GetProperty_Isolate_ptr(
-            isolate,
-            DirectHandle_JSAny::new_JSReceiver_DirectHandle_JSReceiver(object),
-            DirectHandle_Name::new_InternalizedString(FactoryBase_Factory::length_string(
-                Isolate::factory(isolate) as *mut FactoryBase_Factory
-            )),
-        )
-        .To_Object_DirectHandle_Object_ptr(&raw mut len_)
+    let len: isize =
+        if Map::instance_type(HeapObject::map(object.op_arrow().op_arrow().op_arrow() as *const HeapObject).op_arrow())
+            == instance_types::JS_ARRAY_TYPE
         {
-            return Tagged_Object::new_TaggedImpl_1_usize(
-                ReadOnlyRoots::new_Isolate_ptr(isolate___2).exception().base.base.base,
+            let mut len32: u32 = 0;
+            Object::ToArrayLength(
+                JSArray::length(
+                    Cast_JSArray_JSReceiver_Tagged(object.op_deref(), SourceLocation::CurrentIfDebug()).op_arrow(),
+                )
+                .base,
+                &raw mut len32,
             );
-        }
-        let isolate___3 = isolate;
-        if !Object::ToLength(isolate, len_).To_Object_DirectHandle_Object_ptr(&raw mut len_) {
-            return Tagged_Object::new_TaggedImpl_1_usize(
-                ReadOnlyRoots::new_Isolate_ptr(isolate___3).exception().base.base.base,
-            );
-        }
-        len = rt::f64_to_isize(Object::NumberValue_Tagged_Object(len_.op_deref()));
-    }
+            len32 as isize
+        } else {
+            let mut len_ = DirectHandle_Object::new();
+            let isolate___2 = isolate;
+            if !Object::GetProperty_Isolate_ptr(
+                isolate,
+                DirectHandle_JSAny::new_JSReceiver_DirectHandle_JSReceiver(object),
+                DirectHandle_Name::new_InternalizedString(FactoryBase_Factory::length_string(
+                    Isolate::factory(isolate) as *mut FactoryBase_Factory,
+                )),
+            )
+            .To_Object_DirectHandle_Object_ptr(&raw mut len_)
+            {
+                return Tagged_Object::new_TaggedImpl_1_usize(
+                    ReadOnlyRoots::new_Isolate_ptr(isolate___2).exception().base.base.base,
+                );
+            }
+            let isolate___3 = isolate;
+            if !Object::ToLength(isolate, len_).To_Object_DirectHandle_Object_ptr(&raw mut len_) {
+                return Tagged_Object::new_TaggedImpl_1_usize(
+                    ReadOnlyRoots::new_Isolate_ptr(isolate___3).exception().base.base.base,
+                );
+            }
+            rt::f64_to_isize(Object::NumberValue_Tagged_Object(len_.op_deref()))
+        };
     if len == 0 {
         return Tagged_Object::new_TaggedImpl_1_usize(
             ReadOnlyRoots::new_Isolate_ptr(isolate).false_value().base.base.base,
@@ -541,17 +541,16 @@ pub unsafe fn __RT_impl_Runtime_ArrayIndexOf(args: RuntimeArguments, isolate: *m
         );
     }
     // Let len be ? ToLength(? Get(O, "length")).
-    let mut len: isize = 0;
-    if IsJSArray_Tagged_HeapObject(object.op_deref().base) {
+    let len: isize = if IsJSArray_Tagged_HeapObject(object.op_deref().base) {
         let mut len32: u32 = 0;
-        let success = Object::ToArrayLength(
+        Object::ToArrayLength(
             JSArray::length(
                 Cast_JSArray_JSReceiver_Tagged(object.op_deref(), SourceLocation::CurrentIfDebug()).op_arrow(),
             )
             .base,
             &raw mut len32,
         );
-        len = len32 as isize;
+        len32 as isize
     } else {
         let mut len_ = DirectHandle_Object::new();
         let isolate___2 = isolate;
@@ -574,14 +573,13 @@ pub unsafe fn __RT_impl_Runtime_ArrayIndexOf(args: RuntimeArguments, isolate: *m
                 ReadOnlyRoots::new_Isolate_ptr(isolate___3).exception().base.base.base,
             );
         }
-        len = rt::f64_to_isize(Object::NumberValue_Tagged_Object(len_.op_deref()));
-    }
+        rt::f64_to_isize(Object::NumberValue_Tagged_Object(len_.op_deref()))
+    };
     if len == 0 {
         return Tagged_Object::new_TaggedImpl_1_usize(Smi::FromInt(-1).base);
     }
     // Let n be ? ToInteger(fromIndex). (If fromIndex is undefined, this step
     // produces the value 0.)
-    let mut start_from: isize = 0;
     let mut fp = 0.0f64;
     let isolate___4 = isolate;
     if !Maybe_f64::To(&Object::IntegerValue_Object_Handle(isolate, from_index), &raw mut fp) {
@@ -592,12 +590,8 @@ pub unsafe fn __RT_impl_Runtime_ArrayIndexOf(args: RuntimeArguments, isolate: *m
     if fp > len as f64 {
         return Tagged_Object::new_TaggedImpl_1_usize(Smi::FromInt(-1).base);
     }
-    if fp >= isize::MIN as f64 {
-        start_from = rt::f64_to_isize(fp);
-    } else {
-        start_from = isize::MIN;
-    }
-    let mut index: isize = 0;
+    let start_from: isize = if fp >= isize::MIN as f64 { rt::f64_to_isize(fp) } else { isize::MIN };
+    let mut index: isize;
     if start_from >= 0 {
         index = start_from;
     } else {

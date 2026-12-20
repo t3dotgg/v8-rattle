@@ -2478,8 +2478,8 @@ impl HeapSnapshotTest_RemovedObjectIsDroppedFromHeapObjectsMapOnGC_Test {
             Isolate::heap(v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate)),
         );
         let _no_stack_scanning = rt::guard(no_stack_scanning);
-        let mut tracked_address: usize = 0;
-        let mut tracked_id: u32 = 0;
+        let tracked_address: usize;
+        let tracked_id: u32;
         {
             let _scope = rt::scoped(HandleScope::new(v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate)));
             let tracked = Factory::NewJSObject(
@@ -2730,8 +2730,8 @@ impl HeapSnapshotTest_RemovedObjectIsDroppedFromHeapObjectsMapOnTakeHeapSnapshot
             Isolate::heap(v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate)),
         );
         let _no_stack_scanning = rt::guard(no_stack_scanning);
-        let mut tracked_address: usize = 0;
-        let mut tracked_id: u32 = 0;
+        let tracked_address: usize;
+        let tracked_id: u32;
         {
             let _scope = rt::scoped(HandleScope::new(v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate)));
             let tracked = Factory::NewJSObject(
@@ -9004,8 +9004,8 @@ impl HeapSnapshotTest_ScriptSourceStringsUntruncated_Test {
                 },
                 c"';".as_ptr(),
             );
-            v8_TestWithIsolate::RunJS(this as *mut v8_TestWithIsolate, string::c_str(t_5.live()))
-        };
+            v8_TestWithIsolate::RunJS(this as *mut v8_TestWithIsolate, string::c_str(t_5.live()));
+        }
         let snapshot = HeapSnapshotTest::TakeHeapSnapshot(this as *mut HeapSnapshotTest);
         let script_source_entry = GetEntryByName(
             snapshot,

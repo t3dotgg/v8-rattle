@@ -174,11 +174,11 @@ pub unsafe fn __inplace_merge_467a(
         //         [__middle, __m2) <  [__m1, __middle)
         //         [__m1, __middle) <= [__m2, __last)
         //     and __m1 or __m2 is in the middle of its range
-        let mut m1 = __wrap_iter_pair_usize_i32_ptr::new();
-        let mut m2 = __wrap_iter_pair_usize_i32_ptr::new();
-        let mut len11: isize = 0;
-        let mut len21: isize = 0;
         // binary search smaller range
+        let mut m1: __wrap_iter_pair_usize_i32_ptr;
+        let mut m2: __wrap_iter_pair_usize_i32_ptr;
+        let len11: isize;
+        let len21: isize;
         if __len1 < __len2 {
             len21 = __len2 / 2;
             m2 = __middle;

@@ -210,9 +210,6 @@ impl PauseAllocationObserversScope {
     }
 }
 
-pub static AllocationObserver_TYPE_INFO: rt::Const<rt::TypeInfo> =
-    rt::Const::new(rt::TypeInfo::new(c"N2v88internal18AllocationObserverE"));
-
 // Observer for allocations that is aware of LAB-based allocation.
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -233,7 +230,7 @@ pub struct AllocationObserver {
 pub static AllocationObserver_VTABLE: rt::Const<(rt::VTable<AllocationObserver_vtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: AllocationObserver_TYPE_INFO.p(),
+        type_info: std::ptr::null(),
         slots: AllocationObserver_vtable {
             destroy: AllocationObserver::dtor,
             delete: |p0| unsafe {

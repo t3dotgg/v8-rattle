@@ -588,8 +588,7 @@ impl ParsingTest {
             rt::check!(_cmp, V8_Fatal, c"i::PreParser::kPreParseSuccess == pre_parse_result");
         }
         // Parse the data
-        let mut function = std::ptr::null_mut::<FunctionLiteral>();
-        {
+        let function: *mut FunctionLiteral = {
             SetGlobalFlags(flags);
             let script = FactoryBase_Factory::NewScriptWithId(
                 factory as *mut FactoryBase_Factory,
@@ -614,8 +613,8 @@ impl ParsingTest {
                     c"!info.pending_error_handler()->has_pending_error()"
                 );
             }
-            function = ParseInfo::literal(info);
-        }
+            ParseInfo::literal(info)
+        };
         // Check that preparsing fails iff parsing fails.
         if function.is_null() {
             rt::check!(
@@ -6457,15 +6456,15 @@ impl ParsingTest_DiscardFunctionBody_Test {
                     as *mut AstNode)
                     as *const CallBase) as *mut AstNode);
                 let inner_scope = FunctionLiteral::scope(inner) as *mut Scope;
-                let mut fun: *mut FunctionLiteral = std::ptr::null_mut::<FunctionLiteral>();
-                if !ThreadedListBase_Declaration_EmptyBase::is_empty(Scope::declarations(inner_scope)) {
-                    fun = FunctionDeclaration::fun(AstNode::AsFunctionDeclaration(
-                        ThreadedListBase_Declaration_EmptyBase::AtForTest(Scope::declarations(inner_scope), 0)
-                            as *mut AstNode,
-                    ));
-                } else {
-                    rt::fatal!(V8_Fatal, c"unreachable code");
-                }
+                let fun: *mut FunctionLiteral =
+                    if !ThreadedListBase_Declaration_EmptyBase::is_empty(Scope::declarations(inner_scope)) {
+                        FunctionDeclaration::fun(AstNode::AsFunctionDeclaration(
+                            ThreadedListBase_Declaration_EmptyBase::AtForTest(Scope::declarations(inner_scope), 0)
+                                as *mut AstNode,
+                        ))
+                    } else {
+                        rt::fatal!(V8_Fatal, c"unreachable code")
+                    };
                 rt::check!(!FunctionLiteral::ShouldEagerCompile(fun), V8_Fatal, c"!fun->ShouldEagerCompile()");
             }
             i = i.wrapping_add(1);
@@ -16568,8 +16567,8 @@ pub unsafe fn wrap(ret: *mut Input, input: *mut Input) {
             },
             c" }".as_ptr(),
         );
-        string::__Cr_op_assign_string_ref_7549b(&raw mut (*ret).source, t_1.live())
-    };
+        string::__Cr_op_assign_string_ref_7549b(&raw mut (*ret).source, t_1.live());
+    }
     vector_u32::__Cr_push_back_u32_ref_6578c(&raw mut (*ret).location, &mut 0);
     for n in
         rt::values(vector_u32::begin(&raw mut (*input).location).__i_, vector_u32::end(&raw mut (*input).location).__i_)
@@ -45127,8 +45126,8 @@ impl ParsingTest_ObjectRestNegativeTestSlow_Test {
                     },
                     c"x, ".as_ptr(),
                 );
-                string::op_add_assign_string_ref(statement, t_1.live())
-            };
+                string::op_add_assign_string_ref(statement, t_1.live());
+            }
         }
         string::op_add_assign_i8_ptr(statement, c"...y".as_ptr());
         let mut statement_data: [*const i8; 2] = [string::c_str(statement), std::ptr::null::<i8>()];

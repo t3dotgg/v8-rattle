@@ -12,8 +12,8 @@
 use crate::lib::__functional::operations::{less, less_i32, less_string};
 use crate::lib::__memory::pointer_traits::pointer_traits_pair_const_string_string_ptr;
 use crate::lib::__tree::{
-    __tree_2d39, __tree_6eee, __tree_const_iterator_4a92, __tree_end_node___tree_node_base_void_ptr_ptr,
-    __tree_iterator_846b, __tree_iterator_98de, __tree_node_base_void_ptr,
+    __tree_2d39, __tree_6eee, __tree_const_iterator_4a92, __tree_iterator_846b, __tree_iterator_98de,
+    __tree_node_base_void_ptr,
 };
 use crate::lib::__utility::lazy_synth_three_way_comparator::{
     __eager_compare_result, __lazy_synth_three_way_comparator_less_i8_array_string,
@@ -71,8 +71,8 @@ use crate::src::torque::copies::lib::__utility::lazy_synth_three_way_comparator:
     __lazy_synth_three_way_comparator_less_d6fd, __lazy_synth_three_way_comparator_less_fn_fn,
 };
 use crate::src::torque::copies::lib::__utility::pair::{
-    get_0_fbfa, get_1_179b, pair_13c7, pair_26ba, pair_4759, pair_5042, pair_99d0, pair_DefinitionLocation_string,
-    pair_c128, pair_const_DefinitionLocation_string, pair_const_ExternMacro_ptr_string, pair_const_SourceId_0463,
+    get_1_179b, pair_13c7, pair_26ba, pair_4759, pair_5042, pair_99d0, pair_DefinitionLocation_string, pair_c128,
+    pair_const_DefinitionLocation_string, pair_const_ExternMacro_ptr_string, pair_const_SourceId_0463,
     pair_const_SourceId_10c5, pair_const_SourceId_4ea1, pair_const_SourceId_PerFileStreams,
     pair_const_SourceId_set_SourceId, pair_const_fn_Symbol, pair_const_i32_0c2c, pair_const_string_2a2a,
     pair_const_string_3e97, pair_const_string_61c3, pair_const_string_7ce9, pair_const_string_8989,
@@ -135,8 +135,8 @@ pub struct __map_value_compare_string_b5f7 {
 
 impl __map_value_compare_string_b5f7 {
     #[inline]
-    pub unsafe fn op_assign(this: *mut Self, mut p1: Self) -> *mut Self {
-        less_string::__Cr_op_assign_less_string_ref_d7e1e(this as *mut less_string, *(&raw mut p1 as *mut less_string));
+    pub unsafe fn op_assign(this: *mut Self, p1: *mut Self) -> *mut Self {
+        less_string::__Cr_op_assign_less_string_ref_d7e1e(this as *mut less_string, *(p1 as *mut less_string));
         this
     }
 }
@@ -329,8 +329,8 @@ pub struct __map_value_compare_SourceId_a540 {
 
 impl __map_value_compare_SourceId_a540 {
     #[inline]
-    pub unsafe fn op_assign(this: *mut Self, mut p1: Self) -> *mut Self {
-        less_SourceId::op_assign(this as *mut less_SourceId, *(&raw mut p1 as *mut less_SourceId));
+    pub unsafe fn op_assign(this: *mut Self, p1: *mut Self) -> *mut Self {
+        less_SourceId::op_assign(this as *mut less_SourceId, *(p1 as *mut less_SourceId));
         this
     }
 }
@@ -349,8 +349,8 @@ pub struct __map_value_compare_SourceId_7336 {
 
 impl __map_value_compare_SourceId_7336 {
     #[inline]
-    pub unsafe fn op_assign(this: *mut Self, mut p1: Self) -> *mut Self {
-        less_SourceId::op_assign(this as *mut less_SourceId, *(&raw mut p1 as *mut less_SourceId));
+    pub unsafe fn op_assign(this: *mut Self, p1: *mut Self) -> *mut Self {
+        less_SourceId::op_assign(this as *mut less_SourceId, *(p1 as *mut less_SourceId));
         this
     }
 }
@@ -3217,7 +3217,6 @@ impl JsonObject {
     ) -> *const JsonValue {
         let mut parts =
             __tree_5310::__Cr___find_equal_i8_array_i8_array_ref_const_1437_b29bf(&raw const (*this).__tree_, __arg);
-        let dummy: *mut *mut __tree_end_node___tree_node_base_void_ptr_ptr = get_0_fbfa(&raw mut parts);
         let child: *mut *mut __tree_node_base_void_ptr = get_1_179b(&raw mut parts);
         if (*child).is_null() {
             {
@@ -3235,7 +3234,6 @@ impl JsonObject {
     ) -> *const JsonValue {
         let mut parts =
             __tree_5310::__Cr___find_equal_i8_array_i8_array_ref_const_1437_c2552(&raw const (*this).__tree_, __arg);
-        let dummy: *mut *mut __tree_end_node___tree_node_base_void_ptr_ptr = get_0_fbfa(&raw mut parts);
         let child: *mut *mut __tree_node_base_void_ptr = get_1_179b(&raw mut parts);
         if (*child).is_null() {
             {
@@ -3253,7 +3251,6 @@ impl JsonObject {
     ) -> *const JsonValue {
         let mut parts =
             __tree_5310::__Cr___find_equal_i8_array_i8_array_ref_const_1437_1b880(&raw const (*this).__tree_, __arg);
-        let dummy: *mut *mut __tree_end_node___tree_node_base_void_ptr_ptr = get_0_fbfa(&raw mut parts);
         let child: *mut *mut __tree_node_base_void_ptr = get_1_179b(&raw mut parts);
         if (*child).is_null() {
             {
@@ -3271,7 +3268,6 @@ impl JsonObject {
     ) -> *const JsonValue {
         let mut parts =
             __tree_5310::__Cr___find_equal_i8_array_i8_array_ref_const_1437_1472b(&raw const (*this).__tree_, __arg);
-        let dummy: *mut *mut __tree_end_node___tree_node_base_void_ptr_ptr = get_0_fbfa(&raw mut parts);
         let child: *mut *mut __tree_node_base_void_ptr = get_1_179b(&raw mut parts);
         if (*child).is_null() {
             {
@@ -3289,7 +3285,6 @@ impl JsonObject {
     ) -> *const JsonValue {
         let mut parts =
             __tree_5310::__Cr___find_equal_i8_array_i8_array_ref_const_1437_88628(&raw const (*this).__tree_, __arg);
-        let dummy: *mut *mut __tree_end_node___tree_node_base_void_ptr_ptr = get_0_fbfa(&raw mut parts);
         let child: *mut *mut __tree_node_base_void_ptr = get_1_179b(&raw mut parts);
         if (*child).is_null() {
             {
@@ -3861,7 +3856,6 @@ impl JsonObject {
 impl map_const_ExternMacro_ptr_string {
     pub unsafe fn at(this: *mut Self, __k: *const *const ExternMacro) -> *mut string {
         let mut parts = __tree_34ed::__find_equal_const_ExternMacro_ptr(&raw mut (*this).__tree_, __k);
-        let dummy: *mut *mut __tree_end_node___tree_node_base_void_ptr_ptr = get_0_fbfa(&raw mut parts);
         let child: *mut *mut __tree_node_base_void_ptr = get_1_179b(&raw mut parts);
         if (*child).is_null() {
             {
@@ -3876,7 +3870,6 @@ impl map_const_ExternMacro_ptr_string {
 impl map_string_VisitResult {
     pub unsafe fn at(this: *const Self, __k: *const string) -> *const VisitResult {
         let mut parts = __tree_1b91::__find_equal_string_const(&raw const (*this).__tree_, __k);
-        let dummy: *mut *mut __tree_end_node___tree_node_base_void_ptr_ptr = get_0_fbfa(&raw mut parts);
         let child: *mut *mut __tree_node_base_void_ptr = get_1_179b(&raw mut parts);
         if (*child).is_null() {
             {

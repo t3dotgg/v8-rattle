@@ -923,6 +923,32 @@ impl Script {
         }
     }
 
+    pub unsafe fn InitLineEndsInternal_LocalIsolate(isolate: *mut LocalIsolate, script: DirectHandle_Script) {
+        let src_obj =
+            Tagged_Object::new_TaggedImpl_1_usize(Self::source(script.op_arrow().op_arrow().op_arrow()).base.base);
+        if !IsString(src_obj) {
+            Self::set_line_ends(
+                script.op_arrow().op_arrow().op_arrow(),
+                Tagged_Union_Smi_FixedArray::new_ReadOnly_FixedArray(
+                    ReadOnlyRoots::new_LocalIsolate_ptr(isolate).empty_fixed_array(),
+                ),
+                UPDATE_WRITE_BARRIER,
+            );
+        } else {
+            let src = DirectHandle_String_::new_Tagged_String__LocalIsolate_ptr(
+                Cast_String__Object_Tagged(src_obj, SourceLocation::CurrentIfDebug()),
+                isolate,
+            );
+            let array =
+                DirectHandle_FixedArray::new_FixedArray(String_::CalculateLineEnds_LocalIsolate(isolate, src, true));
+            Self::set_line_ends(
+                script.op_arrow().op_arrow().op_arrow(),
+                Tagged_Union_Smi_FixedArray::new_FixedArray(array.op_deref()),
+                UPDATE_WRITE_BARRIER,
+            );
+        }
+    }
+
     pub unsafe fn SetSource(isolate: *mut Isolate, script: DirectHandle_Script, source: DirectHandle_String_) {
         Self::set_source(
             script.op_arrow().op_arrow().op_arrow(),
@@ -1468,7 +1494,6 @@ impl Script {
                 return precomputed;
             }
         }
-        let mut src_text = DirectHandle_String_::new();
         let maybe_script_source =
             Tagged_Object::new_TaggedImpl_1_usize(Self::source(script.op_arrow().op_arrow().op_arrow()).base.base);
         if !IsString(maybe_script_source) {
@@ -1477,7 +1502,7 @@ impl Script {
             )
                 as *mut FactoryBase_Factory));
         }
-        src_text = direct_handle_String_(
+        let src_text: DirectHandle_String_ = direct_handle_String_(
             Cast_String__Object_Tagged(maybe_script_source, SourceLocation::CurrentIfDebug()),
             isolate,
         );

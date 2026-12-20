@@ -191,8 +191,8 @@ pub unsafe fn CheckDisassemblerOutput(module_bytes: Vector_const_u8, expected_ou
     {
         rt::temp!(t_6, string);
         regex_replace_regex_traits_i8_febd(t_6.p(), expected_output, comment_regex, rt::EMPTY.as_ptr(), match_default);
-        string::__Cr_op_assign_string_ref_7549b(expected_output, t_6.live())
-    };
+        string::__Cr_op_assign_string_ref_7549b(expected_output, t_6.live());
+    }
     let mut output_str = rt::room!(string);
     {
         rt::temp!(t_7, string);

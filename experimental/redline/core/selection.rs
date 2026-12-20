@@ -107,8 +107,8 @@ pub unsafe fn ValidateParams(
                 &raw const prefix,
                 c"\"params\" must be an object".as_ptr(),
             );
-            string::__Cr_op_assign_string_ref_7549b(error, t_3.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(error, t_3.live());
+        }
         return false;
     }
     let range_1: *const vector_pair_string_JsonValue = JsonValue::as_object(params);
@@ -146,8 +146,8 @@ pub unsafe fn ValidateParams(
                 {
                     rt::temp!(t_4, string);
                     JoinNames(t_4.p(), &raw const known);
-                    string::op_add_assign_string_ref(error, t_4.live())
-                };
+                    string::op_add_assign_string_ref(error, t_4.live());
+                }
                 string::op_add_assign(error, b')' as i8);
             }
             return false;
@@ -198,8 +198,8 @@ pub unsafe fn ReadWeightOverrides(
                     },
                     c"' must be a non-negative number".as_ptr(),
                 );
-                string::__Cr_op_assign_string_ref_7549b(error, t_1.live())
-            };
+                string::__Cr_op_assign_string_ref_7549b(error, t_1.live());
+            }
             return false;
         }
         vector_pair_string_f64::emplace_back_string_ref_f64(out, name, &mut JsonValue::as_number(value));
@@ -1127,8 +1127,8 @@ impl SelectorRegistry_const_Program {
         {
             rt::temp!(t_1, string);
             string::ctor_string_view_0(t_1.p(), name, rt::zeroed!(allocator_i8));
-            string::__Cr_op_assign_string_ref_7549b(&raw mut (*this).default_, t_1.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(&raw mut (*this).default_, t_1.live());
+        }
     }
 }
 
@@ -1138,8 +1138,8 @@ impl SelectorRegistry_Generator {
         {
             rt::temp!(t_1, string);
             string::ctor_string_view_0(t_1.p(), name, rt::zeroed!(allocator_i8));
-            string::__Cr_op_assign_string_ref_7549b(&raw mut (*this).default_, t_1.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(&raw mut (*this).default_, t_1.live());
+        }
     }
 }
 
@@ -1149,8 +1149,8 @@ impl SelectorRegistry_Mutator {
         {
             rt::temp!(t_1, string);
             string::ctor_string_view_0(t_1.p(), name, rt::zeroed!(allocator_i8));
-            string::__Cr_op_assign_string_ref_7549b(&raw mut (*this).default_, t_1.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(&raw mut (*this).default_, t_1.live());
+        }
     }
 }
 
@@ -1326,8 +1326,8 @@ impl SelectorRegistry_const_Program {
                     },
                     c")".as_ptr(),
                 );
-                string::__Cr_op_assign_string_ref_7549b(error, t_1.live())
-            };
+                string::__Cr_op_assign_string_ref_7549b(error, t_1.live());
+            }
             return unique_ptr_Selector_const_Program::new_8d6c(std::ptr::null_mut::<rt::c_void>());
         }
         if !ValidateParams(
@@ -1362,8 +1362,8 @@ impl SelectorRegistry_const_Program {
                     },
                     error,
                 );
-                string::__Cr_op_assign_string_ref_7549b(error, t_7.live())
-            };
+                string::__Cr_op_assign_string_ref_7549b(error, t_7.live());
+            }
         }
         _selector.forget();
         selector
@@ -1422,8 +1422,8 @@ impl SelectorRegistry_Generator {
                     },
                     c")".as_ptr(),
                 );
-                string::__Cr_op_assign_string_ref_7549b(error, t_1.live())
-            };
+                string::__Cr_op_assign_string_ref_7549b(error, t_1.live());
+            }
             return unique_ptr_Selector_Generator::new_f085(std::ptr::null_mut::<rt::c_void>());
         }
         if !ValidateParams(
@@ -1458,8 +1458,8 @@ impl SelectorRegistry_Generator {
                     },
                     error,
                 );
-                string::__Cr_op_assign_string_ref_7549b(error, t_7.live())
-            };
+                string::__Cr_op_assign_string_ref_7549b(error, t_7.live());
+            }
         }
         _selector.forget();
         selector
@@ -1518,8 +1518,8 @@ impl SelectorRegistry_Mutator {
                     },
                     c")".as_ptr(),
                 );
-                string::__Cr_op_assign_string_ref_7549b(error, t_1.live())
-            };
+                string::__Cr_op_assign_string_ref_7549b(error, t_1.live());
+            }
             return unique_ptr_Selector_Mutator::new_f0f6(std::ptr::null_mut::<rt::c_void>());
         }
         if !ValidateParams(
@@ -1554,8 +1554,8 @@ impl SelectorRegistry_Mutator {
                     },
                     error,
                 );
-                string::__Cr_op_assign_string_ref_7549b(error, t_7.live())
-            };
+                string::__Cr_op_assign_string_ref_7549b(error, t_7.live());
+            }
         }
         _selector.forget();
         selector
@@ -1573,8 +1573,6 @@ impl SelectorRegistry_const_Program {
             let parts: *const __Cr_pair_const_string_Entry_2a43b =
                 __map_const_iterator_6339::op_deref(&raw const begin_1);
             let name: *const string = __Cr_get_0_const_string_Entry_pair_const_string_Entry_ref_604_6adb5(parts);
-            let entry: *const SelectorRegistry_const_Program_Entry =
-                __Cr_get_1_const_string_Entry_pair_const_string_Entry_ref_604_574b2(parts);
             vector_string::__Cr_push_back_string_ref_ccded(ret, name);
             __map_const_iterator_6339::op_inc(&raw mut begin_1);
         }
@@ -1593,8 +1591,6 @@ impl SelectorRegistry_Generator {
             let parts: *const __Cr_pair_const_string_Entry_cdd78 =
                 __map_const_iterator_bdb0::op_deref(&raw const begin_1);
             let name: *const string = __Cr_get_0_const_string_Entry_pair_const_string_Entry_ref_604_77c53(parts);
-            let entry: *const SelectorRegistry_Generator_Entry =
-                __Cr_get_1_const_string_Entry_pair_const_string_Entry_ref_604_f30b9(parts);
             vector_string::__Cr_push_back_string_ref_ccded(ret, name);
             __map_const_iterator_bdb0::op_inc(&raw mut begin_1);
         }
@@ -1613,8 +1609,6 @@ impl SelectorRegistry_Mutator {
             let parts: *const __Cr_pair_const_string_Entry_90ce0 =
                 __map_const_iterator_5da5::op_deref(&raw const begin_1);
             let name: *const string = __Cr_get_0_const_string_Entry_pair_const_string_Entry_ref_604_a3e08(parts);
-            let entry: *const SelectorRegistry_Mutator_Entry =
-                __Cr_get_1_const_string_Entry_pair_const_string_Entry_ref_604_9b946(parts);
             vector_string::__Cr_push_back_string_ref_ccded(ret, name);
             __map_const_iterator_5da5::op_inc(&raw mut begin_1);
         }
@@ -1685,8 +1679,8 @@ impl SelectorRegistry_const_Program {
                     },
                     c"\n".as_ptr(),
                 );
-                string::op_add_assign_string_ref(ret, t_5.live())
-            };
+                string::op_add_assign_string_ref(ret, t_5.live());
+            }
             let range_2: *const vector_ParamSpec = &raw const (*entry).params;
             for p in rt::each(vector_ParamSpec::begin(range_2).__i_, vector_ParamSpec::end(range_2).__i_) {
                 {
@@ -1756,8 +1750,8 @@ impl SelectorRegistry_const_Program {
                         },
                         c"\n".as_ptr(),
                     );
-                    string::op_add_assign_string_ref(ret, t_9.live())
-                };
+                    string::op_add_assign_string_ref(ret, t_9.live());
+                }
             }
             __map_const_iterator_6339::op_inc(&raw mut begin_1);
         }
@@ -1828,8 +1822,8 @@ impl SelectorRegistry_Generator {
                     },
                     c"\n".as_ptr(),
                 );
-                string::op_add_assign_string_ref(ret, t_5.live())
-            };
+                string::op_add_assign_string_ref(ret, t_5.live());
+            }
             let range_2: *const vector_ParamSpec = &raw const (*entry).params;
             for p in rt::each(vector_ParamSpec::begin(range_2).__i_, vector_ParamSpec::end(range_2).__i_) {
                 {
@@ -1899,8 +1893,8 @@ impl SelectorRegistry_Generator {
                         },
                         c"\n".as_ptr(),
                     );
-                    string::op_add_assign_string_ref(ret, t_9.live())
-                };
+                    string::op_add_assign_string_ref(ret, t_9.live());
+                }
             }
             __map_const_iterator_bdb0::op_inc(&raw mut begin_1);
         }
@@ -1971,8 +1965,8 @@ impl SelectorRegistry_Mutator {
                     },
                     c"\n".as_ptr(),
                 );
-                string::op_add_assign_string_ref(ret, t_5.live())
-            };
+                string::op_add_assign_string_ref(ret, t_5.live());
+            }
             let range_2: *const vector_ParamSpec = &raw const (*entry).params;
             for p in rt::each(vector_ParamSpec::begin(range_2).__i_, vector_ParamSpec::end(range_2).__i_) {
                 {
@@ -2042,8 +2036,8 @@ impl SelectorRegistry_Mutator {
                         },
                         c"\n".as_ptr(),
                     );
-                    string::op_add_assign_string_ref(ret, t_9.live())
-                };
+                    string::op_add_assign_string_ref(ret, t_9.live());
+                }
             }
             __map_const_iterator_5da5::op_inc(&raw mut begin_1);
         }

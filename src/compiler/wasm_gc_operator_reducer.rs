@@ -718,7 +718,7 @@ impl WasmGCOperatorReducer {
             let null_succeeds: bool = (*OpParameter_WasmTypeCheckConfig(Node::op(node))).to.base.is_nullable();
             // Type cast will fail only on null.
             GraphAssembler::InitializeEffectControl(&raw mut (*this).gasm_.base, effect, control);
-            let mut condition = Self::SetType(
+            let condition = Self::SetType(
                 this,
                 if object_type.type_.base.is_nullable() && !null_succeeds {
                     WasmGraphAssembler::IsNotNull(&raw mut (*this).gasm_, object, object_type.type_)
@@ -739,23 +739,22 @@ impl WasmGCOperatorReducer {
         }
         if HeapTypesUnrelated(object_type.type_.heap_type(), rtt_type.type_.heap_type(), object_type.module) {
             let null_succeeds: bool = (*OpParameter_WasmTypeCheckConfig(Node::op(node))).to.base.is_nullable();
-            let mut condition: *mut Node = std::ptr::null_mut::<Node>();
-            if null_succeeds && object_type.type_.base.is_nullable() {
+            let condition: *mut Node = if null_succeeds && object_type.type_.base.is_nullable() {
                 // The cast only succeeds in case of null.
                 GraphAssembler::InitializeEffectControl(&raw mut (*this).gasm_.base, effect, control);
-                condition = Self::SetType(
+                Self::SetType(
                     this,
                     WasmGraphAssembler::IsNull(&raw mut (*this).gasm_, object, object_type.type_),
                     kWasmI32.to_ValueType(),
-                );
+                )
             } else {
                 // The cast never succeeds.
-                condition = Self::SetType(
+                Self::SetType(
                     this,
                     GraphAssembler::Int32Constant(&raw mut (*this).gasm_.base, 0),
                     kWasmI32.to_ValueType(),
-                );
-            }
+                )
+            };
             AdvancedReducer::ReplaceWithValue(
                 this as *mut AdvancedReducer,
                 node,
@@ -798,7 +797,7 @@ impl WasmGCOperatorReducer {
         if IsHeapSubtypeOf(object_type.type_.heap_type(), config.to.heap_type(), object_type.module) {
             // Type cast will fail only on null.
             GraphAssembler::InitializeEffectControl(&raw mut (*this).gasm_.base, effect, control);
-            let mut condition = Self::SetType(
+            let condition = Self::SetType(
                 this,
                 if object_type.type_.base.is_nullable() && !null_succeeds {
                     WasmGraphAssembler::IsNotNull(&raw mut (*this).gasm_, object, object_type.type_)
@@ -824,23 +823,22 @@ impl WasmGCOperatorReducer {
         if !implicit_internalize
             && HeapTypesUnrelated(object_type.type_.heap_type(), config.to.heap_type(), object_type.module)
         {
-            let mut condition: *mut Node = std::ptr::null_mut::<Node>();
-            if null_succeeds && object_type.type_.base.is_nullable() {
+            let condition: *mut Node = if null_succeeds && object_type.type_.base.is_nullable() {
                 // The cast only succeeds in case of null.
                 GraphAssembler::InitializeEffectControl(&raw mut (*this).gasm_.base, effect, control);
-                condition = Self::SetType(
+                Self::SetType(
                     this,
                     WasmGraphAssembler::IsNull(&raw mut (*this).gasm_, object, object_type.type_),
                     kWasmI32.to_ValueType(),
-                );
+                )
             } else {
                 // The cast never succeeds.
-                condition = Self::SetType(
+                Self::SetType(
                     this,
                     GraphAssembler::Int32Constant(&raw mut (*this).gasm_.base, 0),
                     kWasmI32.to_ValueType(),
-                );
-            }
+                )
+            };
             AdvancedReducer::ReplaceWithValue(
                 this as *mut AdvancedReducer,
                 node,

@@ -1852,7 +1852,7 @@ pub unsafe fn Execute(input: *const i8, multiline: bool, unicode: bool, is_one_b
         c"Execute".as_ptr(),
     );
     let _zone = rt::guard(zone);
-    let node = Compile(input, multiline, unicode, is_one_byte, zone);
+    Compile(input, multiline, unicode, is_one_byte, zone);
 }
 
 #[repr(C)]
@@ -3815,7 +3815,7 @@ impl RegExpTest_MacroAssemblerNativeRegisters_Test {
         );
         let _m = rt::guard(m);
         let mut foo_chars: [u16; 3] = [b'f' as u16, b'o' as u16, b'o' as u16];
-        let foo = Vector_const_u16::new_u16_ptr(&raw mut foo_chars as *const u16, 3);
+        Vector_const_u16::new_u16_ptr(&raw mut foo_chars as *const u16, 3);
         let mut fail = Label::new();
         let mut backtrack = Label::new();
         RegExpMacroAssemblerX64::WriteCurrentPositionToRegister(m, out1 as i32, 0);
@@ -6040,9 +6040,9 @@ impl RegExpTest_CharacterRangeMerge_Test {
         }
         rt::check!(CharacterRange::IsCanonical(&raw const l1), V8_Fatal, c"regexp::CharacterRange::IsCanonical(&l1)");
         rt::check!(CharacterRange::IsCanonical(&raw const l2), V8_Fatal, c"regexp::CharacterRange::IsCanonical(&l2)");
-        let first_only = ZoneList_CharacterRange::new(4, zone);
-        let second_only = ZoneList_CharacterRange::new(4, zone);
-        let both = ZoneList_CharacterRange::new(4, zone);
+        ZoneList_CharacterRange::new(4, zone);
+        ZoneList_CharacterRange::new(4, zone);
+        ZoneList_CharacterRange::new(4, zone);
     }
 }
 

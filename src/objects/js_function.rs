@@ -873,7 +873,7 @@ impl JSFunction {
     #[inline]
     pub unsafe fn initial_map(this: *const Self) -> Tagged_Map {
         let mut initial_map = Tagged_Map::new();
-        let succeeded = Self::TryGetInitialMap(this, &raw mut initial_map);
+        Self::TryGetInitialMap(this, &raw mut initial_map);
         initial_map
     }
 
@@ -933,14 +933,14 @@ impl JSFunction {
     #[inline]
     pub unsafe fn instance_prototype(this: *const Self) -> Tagged_JSReceiver {
         let mut pomd = JSFunction_PrototypeOrInitialMapData::new();
-        let succeeded = Self::TryGetPrototypeOrInitialMap(this, &raw mut pomd);
+        Self::TryGetPrototypeOrInitialMap(this, &raw mut pomd);
         Cast_JSReceiver_JSPrototype_Tagged(pomd.instance_prototype, SourceLocation::CurrentIfDebug())
     }
 
     #[inline]
     pub unsafe fn prototype(this: *const Self) -> Tagged_JSAny {
         let mut pomd = JSFunction_PrototypeOrInitialMapData::new();
-        let succeeded = Self::TryGetPrototypeOrInitialMap(this, &raw mut pomd);
+        Self::TryGetPrototypeOrInitialMap(this, &raw mut pomd);
         if pomd.has_non_instance_prototype {
             return pomd.non_instance_prototype;
         }
@@ -1917,7 +1917,7 @@ impl JSFunction {
             Self::closure_feedback_cell_array(function.op_arrow().op_arrow().op_arrow()),
             isolate,
         );
-        let feedback_vector = DirectHandle_FeedbackVector::new_FeedbackVector(FeedbackVector::New(
+        DirectHandle_FeedbackVector::new_FeedbackVector(FeedbackVector::New(
             isolate,
             shared,
             closure_feedback_cell_array,
@@ -2095,13 +2095,13 @@ pub unsafe fn SetInstancePrototype(
 impl JSFunction {
     pub unsafe fn SetPrototype(isolate: *mut Isolate, function: DirectHandle_JSFunction, value: DirectHandle_Object) {
         let mut old_initial_map = DirectHandle_Map::new();
-        let mut new_instance_prototype = DirectHandle_JSReceiver::new();
         // If the value is not a JSReceiver, switch to a Tuple2 mode where the
         // first field stores an initial map (if it exists) or an instance
         // prototype (the prototype used for constructing objects) and the second
         // field stores the non-instance prototype value. See
         // https://tc39.es/ecma262/#sec-ordinarycreatefromconstructor and
         // https://tc39.es/ecma262/#sec-getprototypefromconstructor.
+        let new_instance_prototype: DirectHandle_JSReceiver;
         if !IsJSReceiver(value.op_deref()) {
             let mut pomd = JSFunction_PrototypeOrInitialMapData::new();
             if Self::TryGetPrototypeOrInitialMap(function.op_arrow().op_arrow().op_arrow(), &raw mut pomd) {
@@ -2129,7 +2129,7 @@ impl JSFunction {
                 Self::GetIntrinsicDefaultProto(function.op_arrow().op_arrow().op_arrow()),
                 isolate,
             );
-            let mut new_prototype_or_initial_map = DirectHandle_HeapObject::new();
+            let new_prototype_or_initial_map: DirectHandle_HeapObject;
             if !old_initial_map.is_null()
                 && Map::prototype(old_initial_map.op_arrow().op_arrow().op_arrow())
                     .base
@@ -2289,20 +2289,19 @@ impl JSFunction {
         }
         // Create a new map with the size and number of in-object properties suggested
         // by the function.
-        let mut instance_type: InstanceType = 0;
-        if IsResumableFunction(SharedFunctionInfo::kind(
+        let instance_type: InstanceType = if IsResumableFunction(SharedFunctionInfo::kind(
             Self::shared(function.op_arrow().op_arrow().op_arrow()).op_arrow(),
         )) {
-            instance_type = if IsAsyncGeneratorFunction(SharedFunctionInfo::kind(
+            if IsAsyncGeneratorFunction(SharedFunctionInfo::kind(
                 Self::shared(function.op_arrow().op_arrow().op_arrow()).op_arrow(),
             )) {
                 instance_types::JS_ASYNC_GENERATOR_OBJECT_TYPE
             } else {
                 instance_types::JS_GENERATOR_OBJECT_TYPE
-            };
+            }
         } else {
-            instance_type = instance_types::JS_OBJECT_TYPE;
-        }
+            instance_types::JS_OBJECT_TYPE
+        };
         let mut instance_size: i32 = 0;
         let mut inobject_properties: i32 = 0;
         Self::CalculateInstanceSizeHelper(
@@ -2326,7 +2325,7 @@ impl JSFunction {
             allocation_type::kMap,
         );
         // Fetch or allocate prototype.
-        let mut prototype = DirectHandle_JSReceiver::new();
+        let prototype: DirectHandle_JSReceiver;
         if Self::has_instance_prototype(function.op_arrow().op_arrow().op_arrow()) {
             prototype =
                 direct_handle_JSReceiver(Self::instance_prototype(function.op_arrow().op_arrow().op_arrow()), isolate);

@@ -946,10 +946,10 @@ pub unsafe fn __RT_impl_Runtime_BenchMaglev(args: RuntimeArguments, isolate: *mu
     let _scope = rt::scoped(HandleScope::new(isolate));
     let function = RuntimeArguments::at_JSFunction(&raw const args, 0);
     let count = RuntimeArguments::smi_value_at(&raw const args, 1);
-    let mut code = DirectHandle_Code::new();
     let mut timer = ElapsedTimer::new();
     ElapsedTimer::Start(&raw mut timer);
-    code = DirectHandle_Code::new_Code(Maglev::Compile(isolate, function, BytecodeOffset::None_()).ToHandleChecked());
+    let code: DirectHandle_Code =
+        DirectHandle_Code::new_Code(Maglev::Compile(isolate, function, BytecodeOffset::None_()).ToHandleChecked());
     for _ in 1..count {
         let _handle_scope = rt::scoped(HandleScope::new(isolate));
         Maglev::Compile(isolate, function, BytecodeOffset::None_());
@@ -1589,7 +1589,7 @@ pub unsafe fn __RT_impl_Runtime_OptimizeOsr(args: RuntimeArguments, isolate: *mu
         Isolate::concurrent_recompilation_enabled(isolate) && (*v8_flags.p()).concurrent_osr.to_bool();
     let mut is_maglev: bool = false;
     if StackFrame::is_maglev(JavaScriptStackFrameIterator::frame(it) as *const StackFrame) || concurrent_osr {
-        let mut osr_offset = BytecodeOffset::None_();
+        let osr_offset: BytecodeOffset;
         if JavaScriptFrame::is_unoptimized(JavaScriptStackFrameIterator::frame(it)) {
             let frame = UnoptimizedJSFrame::internal_cast_StackFrame_ptr_dbdd3(
                 JavaScriptStackFrameIterator::frame(it) as *mut StackFrame
@@ -1631,7 +1631,7 @@ pub unsafe fn __RT_impl_Runtime_OptimizeOsr(args: RuntimeArguments, isolate: *mu
             FinalizeOptimization(isolate);
         }
         // Queue the job.
-        let unused_result = Compiler::CompileOptimizedOSR(
+        Compiler::CompileOptimizedOSR(
             isolate,
             function,
             osr_offset,
@@ -2128,7 +2128,6 @@ pub unsafe fn call_as_function(info: *const FunctionCallbackInfo_Value) {
     let context = crate::include::v8_isolate::Isolate::GetCurrentContext(isolate);
     let global = Context::Global(Local_Context::op_arrow(&raw const context));
     let target_function_name: Local_String_ = FunctionCallbackInfo_Value::DataV2(info).As_Value().As_String_();
-    let mut target = Local_Function::new();
     let mut result = Local_Value::new();
     if !MaybeLocal_Value::ToLocal_Value(
         &Object::Get_Local_Context_Local_Value(
@@ -2147,7 +2146,7 @@ pub unsafe fn call_as_function(info: *const FunctionCallbackInfo_Value) {
         );
         return;
     }
-    target = result.As_Function();
+    let target: Local_Function = result.As_Function();
     let argc = FunctionCallbackInfo_Value::Length(info);
     rt::local!(args, LocalVector_Value);
     LocalVector_Value::ctor(args, isolate, argc as usize);
@@ -2507,8 +2506,8 @@ pub unsafe fn __RT_impl_Runtime_TakeHeapSnapshot(args: RuntimeArguments, isolate
         {
             rt::temp!(t_1, string);
             string::ctor_0(t_1.p(), buffer.get(), rt::zeroed!(allocator_i8));
-            string::__Cr_op_assign_string_ref_7549b(filename, t_1.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(filename, t_1.live());
+        }
     }
     let heap_profiler = Heap::heap_profiler(Isolate::heap(isolate));
     {
@@ -3672,27 +3671,18 @@ pub unsafe fn __RT_impl_Runtime_RegexpTypeTag(args: RuntimeArguments, isolate: *
     }
     let regexp =
         Cast_JSRegExp_Object_Tagged(RuntimeArguments::op_index(&raw const args, 0), SourceLocation::CurrentIfDebug());
-    let mut type_str = std::ptr::null::<i8>();
-    if JSRegExp::has_data(regexp.op_arrow()) {
+    let type_str: *const i8 = if JSRegExp::has_data(regexp.op_arrow()) {
         match RegExpData::type_tag(
             JSRegExp::data(regexp.op_arrow(), IsolateForSandbox::new_Isolate(isolate)).op_arrow(),
         ) {
-            reg_exp_data_type::ATOM => {
-                type_str = c"ATOM".as_ptr();
-            }
-            reg_exp_data_type::IRREGEXP => {
-                type_str = c"IRREGEXP".as_ptr();
-            }
-            reg_exp_data_type::EXPERIMENTAL => {
-                type_str = c"EXPERIMENTAL".as_ptr();
-            }
-            _ => {
-                rt::fatal!(V8_Fatal, c"unreachable code");
-            }
+            reg_exp_data_type::ATOM => c"ATOM".as_ptr(),
+            reg_exp_data_type::IRREGEXP => c"IRREGEXP".as_ptr(),
+            reg_exp_data_type::EXPERIMENTAL => c"EXPERIMENTAL".as_ptr(),
+            _ => rt::fatal!(V8_Fatal, c"unreachable code"),
         }
     } else {
-        type_str = c"NOT_COMPILED".as_ptr();
-    }
+        c"NOT_COMPILED".as_ptr()
+    };
     Tagged_Object::new_TaggedImpl_1_usize(
         FactoryBase_Factory::NewStringFromAsciiChecked(
             Isolate::factory(isolate) as *mut FactoryBase_Factory,
@@ -6838,8 +6828,7 @@ pub unsafe fn __RT_impl_Runtime_ConsumeCodeCache(args: RuntimeArguments, isolate
         ),
     );
     let _cache = rt::guard(cache);
-    let mut maybe_shared = MaybeDirectHandle_SharedFunctionInfo::new();
-    {
+    let maybe_shared: MaybeDirectHandle_SharedFunctionInfo = {
         rt::local!(guarded_cache, GuardedCodeCacheForTesting);
         GuardedCodeCacheForTesting::ctor(guarded_cache, vector_u8::data(cache), vector_u8::size(cache) as i32);
         let _guarded_cache = rt::guard(guarded_cache);
@@ -6851,14 +6840,14 @@ pub unsafe fn __RT_impl_Runtime_ConsumeCodeCache(args: RuntimeArguments, isolate
         );
         let _cached_data = rt::guard(cached_data);
         let script_details = ScriptDetails::new();
-        maybe_shared = CodeSerializer::Deserialize(
+        CodeSerializer::Deserialize(
             isolate,
             cached_data,
             source,
             &raw const script_details,
             MaybeDirectHandle_Script::new(),
-        );
-    }
+        )
+    };
     let mut shared = DirectHandle_SharedFunctionInfo::new();
     if !maybe_shared.ToHandle_SharedFunctionInfo(&raw mut shared) {
         return Tagged_Object::new_TaggedImpl_1_usize(

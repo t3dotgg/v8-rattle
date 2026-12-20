@@ -1059,8 +1059,8 @@ impl DisassemblerX64 {
     }
 
     pub unsafe fn PrintImmediate(this: *mut Self, data: *mut u8, size: DisassemblerX64_OperandSize) -> i32 {
-        let mut value: isize = 0;
-        let mut count: i32 = 0;
+        let value: isize;
+        let count: i32;
         match size {
             Self::OPERAND_BYTE_SIZE => {
                 value = *data as isize;
@@ -1149,12 +1149,12 @@ impl DisassemblerX64 {
         let mut regop: i32 = 0;
         let mut rm: i32 = 0;
         Self::get_modrm(this, modrm, &raw mut mod_, &raw mut regop, &raw mut rm);
-        let mut advance: i32 = 0;
         let register_name: *const i8 = if (*this).byte_size_operand_ {
             Self::NameOfByteCPURegister(this, regop)
         } else {
             Self::NameOfCPURegister(this, regop)
         };
+        let advance: i32;
         match op_order {
             REG_OPER_OP_ORDER => {
                 Self::AppendToBuffer(
@@ -1328,40 +1328,25 @@ impl DisassemblerX64 {
         let mut rm: i32 = 0;
         Self::get_modrm(this, modrm, &raw mut mod_, &raw mut regop, &raw mut rm);
         regop &= 7;
-        let mut mnem: *const i8 = std::ptr::null::<i8>();
-        match regop {
-            0 => {
-                mnem = c"rol".as_ptr();
-            }
-            1 => {
-                mnem = c"ror".as_ptr();
-            }
-            2 => {
-                mnem = c"rcl".as_ptr();
-            }
-            3 => {
-                mnem = c"rcr".as_ptr();
-            }
-            4 => {
-                mnem = c"shl".as_ptr();
-            }
-            5 => {
-                mnem = c"shr".as_ptr();
-            }
-            7 => {
-                mnem = c"sar".as_ptr();
-            }
+        let mnem: *const i8 = match regop {
+            0 => c"rol".as_ptr(),
+            1 => c"ror".as_ptr(),
+            2 => c"rcl".as_ptr(),
+            3 => c"rcr".as_ptr(),
+            4 => c"shl".as_ptr(),
+            5 => c"shr".as_ptr(),
+            7 => c"sar".as_ptr(),
             _ => {
                 Self::UnimplementedInstruction(this);
                 return count.wrapping_add(1);
             }
-        }
+        };
         Self::AppendToBuffer(this, c"%s%c ".as_ptr(), rt::va!(mnem, Self::operand_size_code(this) as i32));
         count = count.wrapping_add(Self::PrintRightOperand(this, data.offset(count as isize)));
         if op == 0xD2 {
             Self::AppendToBuffer(this, c",cl".as_ptr(), rt::va!());
         } else {
-            let mut imm8: i32 = -1;
+            let imm8: i32;
             if op == 0xD0 {
                 imm8 = 1;
             } else {
@@ -6007,7 +5992,7 @@ impl DisassemblerX64 {
                     data = data.add(1);
                 }
                 MOVE_REG_INSTR => {
-                    let mut addr: *mut u8 = std::ptr::null_mut::<u8>();
+                    let addr: *mut u8;
                     match Self::operand_size(this) {
                         Self::OPERAND_WORD_SIZE => {
                             addr = Imm16(data.add(1)) as usize as *mut u8;
@@ -6045,7 +6030,7 @@ impl DisassemblerX64 {
                     data = data.add(5);
                 }
                 SHORT_IMMEDIATE_INSTR => {
-                    let mut imm: i32 = 0;
+                    let imm: i32;
                     if Self::operand_size(this) == Self::OPERAND_WORD_SIZE {
                         imm = Imm16(data.add(1)) as i32;
                         data = data.add(3);
@@ -6127,27 +6112,14 @@ impl DisassemblerX64 {
                     let mut regop: i32 = 0;
                     let mut rm: i32 = 0;
                     Self::get_modrm(this, *data, &raw mut mod_, &raw mut regop, &raw mut rm);
-                    let mut mnem: *const i8 = std::ptr::null::<i8>();
-                    match regop {
-                        0 => {
-                            mnem = c"inc".as_ptr();
-                        }
-                        1 => {
-                            mnem = c"dec".as_ptr();
-                        }
-                        2 => {
-                            mnem = c"call".as_ptr();
-                        }
-                        4 => {
-                            mnem = c"jmp".as_ptr();
-                        }
-                        6 => {
-                            mnem = c"push".as_ptr();
-                        }
-                        _ => {
-                            mnem = c"???".as_ptr();
-                        }
-                    }
+                    let mnem: *const i8 = match regop {
+                        0 => c"inc".as_ptr(),
+                        1 => c"dec".as_ptr(),
+                        2 => c"call".as_ptr(),
+                        4 => c"jmp".as_ptr(),
+                        6 => c"push".as_ptr(),
+                        _ => c"???".as_ptr(),
+                    };
                     if regop <= 1 {
                         Self::AppendToBuffer(
                             this,
@@ -6287,7 +6259,7 @@ impl DisassemblerX64 {
                     data = data.add(2);
                 }
                 169 => {
-                    let mut value: isize = 0;
+                    let value: isize;
                     match Self::operand_size(this) {
                         Self::OPERAND_WORD_SIZE => {
                             value = Imm16_U(data.add(1)) as isize;

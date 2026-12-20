@@ -219,8 +219,8 @@ impl MemoryAllocator {
                     alignment,
                     permissions,
                 );
-                VirtualMemory::op_assign(reservation, t_1.live())
-            };
+                VirtualMemory::op_assign(reservation, t_1.live());
+            }
             if !VirtualMemory::IsReserved(reservation) {
                 return HandleAllocationFailure(Isolate::heap((*this).isolate_), executable);
             }
@@ -537,8 +537,8 @@ impl MemoryAllocator {
             {
                 rt::temp!(t_1, optional_MemoryChunkAllocationResult);
                 Self::AllocateUninitializedPageFromDelayedOrPool(t_1.p(), this, space);
-                optional_MemoryChunkAllocationResult::op_assign(&raw mut chunk_info, t_1.live())
-            };
+                optional_MemoryChunkAllocationResult::op_assign(&raw mut chunk_info, t_1.live());
+            }
         }
         if !optional_MemoryChunkAllocationResult::to_bool(&raw const chunk_info) {
             {
@@ -552,19 +552,18 @@ impl MemoryAllocator {
                     page_size::kRegular,
                     AllocationHint::new(),
                 );
-                optional_MemoryChunkAllocationResult::op_assign(&raw mut chunk_info, t_2.live())
-            };
+                optional_MemoryChunkAllocationResult::op_assign(&raw mut chunk_info, t_2.live());
+            }
         }
         if !optional_MemoryChunkAllocationResult::to_bool(&raw const chunk_info) {
             return std::ptr::null_mut::<NormalPage>();
         }
-        let mut metadata = std::ptr::null_mut::<NormalPage>();
         let mut trusted_flags = Flags_Flag_usize::new();
         if (*optional_MemoryChunkAllocationResult::op_arrow(&raw mut chunk_info)).optional_metadata.is_null() {
             (*optional_MemoryChunkAllocationResult::op_arrow(&raw mut chunk_info)).optional_metadata =
                 rt::malloc(size_of::<NormalPage>());
         }
-        {
+        let metadata: *mut NormalPage = {
             rt::temp!(t_4, VirtualMemory);
             let p_3 = (*optional_MemoryChunkAllocationResult::op_arrow(&raw mut chunk_info)).optional_metadata
                 as *mut NormalPage;
@@ -585,17 +584,15 @@ impl MemoryAllocator {
                 executable,
                 &raw mut trusted_flags,
             );
-            metadata = p_3;
-        }
+            p_3
+        };
         if executable != 0 {
             let _scope = rt::scoped(RwxMemoryWriteScope::new(c"Initialize a new MemoryChunk.".as_ptr()));
             let p_5 = (*optional_MemoryChunkAllocationResult::op_arrow(&raw mut chunk_info)).chunk as *mut MemoryChunk;
             MemoryChunk::ctor(p_5, trusted_flags, metadata as *mut BasePage);
-            p_5;
         } else {
             let p_6 = (*optional_MemoryChunkAllocationResult::op_arrow(&raw mut chunk_info)).chunk as *mut MemoryChunk;
             MemoryChunk::ctor(p_6, trusted_flags, metadata as *mut BasePage);
-            p_6;
         }
         ((**(space as *const *const Space_vtable)).InitializePage)(space, metadata as *mut MutablePage);
         Self::RecordMemoryChunkCreated(this, metadata as *const BasePage);
@@ -646,7 +643,6 @@ impl MemoryAllocator {
         };
         let p_3 = (*optional_MemoryChunkAllocationResult::op_arrow(chunk_info)).chunk as *mut MemoryChunk;
         MemoryChunk::ctor(p_3, ReadOnlyPage::InitialFlags(metadata), metadata as *mut BasePage);
-        p_3;
         metadata
     }
 
@@ -678,8 +674,8 @@ impl MemoryAllocator {
             {
                 rt::temp!(t_1, optional_MemoryChunkAllocationResult);
                 Self::TryAllocateUninitializedLargePageFromPool(t_1.p(), this, space as *mut Space, object_size);
-                optional_MemoryChunkAllocationResult::op_assign(&raw mut chunk_info, t_1.live())
-            };
+                optional_MemoryChunkAllocationResult::op_assign(&raw mut chunk_info, t_1.live());
+            }
         }
         if !optional_MemoryChunkAllocationResult::to_bool(&raw const chunk_info) {
             {
@@ -693,19 +689,18 @@ impl MemoryAllocator {
                     page_size::kLarge,
                     hint,
                 );
-                optional_MemoryChunkAllocationResult::op_assign(&raw mut chunk_info, t_2.live())
-            };
+                optional_MemoryChunkAllocationResult::op_assign(&raw mut chunk_info, t_2.live());
+            }
         }
         if !optional_MemoryChunkAllocationResult::to_bool(&raw const chunk_info) {
             return std::ptr::null_mut::<LargePage>();
         }
-        let mut metadata = std::ptr::null_mut::<LargePage>();
         let mut trusted_flags = Flags_Flag_usize::new();
         if (*optional_MemoryChunkAllocationResult::op_arrow(&raw mut chunk_info)).optional_metadata.is_null() {
             (*optional_MemoryChunkAllocationResult::op_arrow(&raw mut chunk_info)).optional_metadata =
                 rt::malloc(size_of::<LargePage>());
         }
-        {
+        let metadata: *mut LargePage = {
             rt::temp!(t_4, VirtualMemory);
             let p_3 = (*optional_MemoryChunkAllocationResult::op_arrow(&raw mut chunk_info)).optional_metadata
                 as *mut LargePage;
@@ -726,17 +721,15 @@ impl MemoryAllocator {
                 executable,
                 &raw mut trusted_flags,
             );
-            metadata = p_3;
-        }
+            p_3
+        };
         if executable != 0 {
             let _scope = rt::scoped(RwxMemoryWriteScope::new(c"Initialize a new MemoryChunk.".as_ptr()));
             let p_5 = (*optional_MemoryChunkAllocationResult::op_arrow(&raw mut chunk_info)).chunk as *mut MemoryChunk;
             MemoryChunk::ctor(p_5, trusted_flags, metadata as *mut BasePage);
-            p_5;
         } else {
             let p_6 = (*optional_MemoryChunkAllocationResult::op_arrow(&raw mut chunk_info)).chunk as *mut MemoryChunk;
             MemoryChunk::ctor(p_6, trusted_flags, metadata as *mut BasePage);
-            p_6;
         }
         Self::RecordMemoryChunkCreated(this, metadata as *const BasePage);
         metadata
@@ -796,8 +789,8 @@ impl MemoryAllocator {
                 {
                     rt::temp!(t_1, PooledPage);
                     MemoryPool::CreatePooledPage(t_1.p(), Self::memory_pool(this), metadata);
-                    optional_Result_::op_assign_Result__0(&raw mut maybe_result, &mut PooledPage::ToResult(t_1.live()))
-                };
+                    optional_Result_::op_assign_Result__0(&raw mut maybe_result, &mut PooledPage::ToResult(t_1.live()));
+                }
             }
         }
         if !__optional_storage_base_Result_::has_value(&raw const maybe_result.base.base.base.base.base)
@@ -962,21 +955,18 @@ impl MemoryAllocator {
     pub unsafe fn RecordMemoryChunkCreated(this: *mut Self, metadata: *const BasePage) {
         let _guard = rt::scoped(MutexGuard::new(&raw mut (*this).chunks_mutex_));
         if BasePage::is_large(metadata) {
-            let result =
-                set_const_MemoryChunk_ptr::insert(&raw mut (*this).large_pages_, &mut BasePage::Chunk_const(metadata));
+            set_const_MemoryChunk_ptr::insert(&raw mut (*this).large_pages_, &mut BasePage::Chunk_const(metadata));
         } else {
-            let result =
-                unordered_set_c981::insert(&raw mut (*this).normal_pages_, &mut BasePage::Chunk_const(metadata));
+            unordered_set_c981::insert(&raw mut (*this).normal_pages_, &mut BasePage::Chunk_const(metadata));
         }
     }
 
     pub unsafe fn RecordMemoryChunkDestroyed(this: *mut Self, metadata: *const BasePage) {
         let _guard = rt::scoped(MutexGuard::new(&raw mut (*this).chunks_mutex_));
         if BasePage::is_large(metadata) {
-            let size =
-                set_const_MemoryChunk_ptr::erase(&raw mut (*this).large_pages_, &BasePage::Chunk_const(metadata));
+            set_const_MemoryChunk_ptr::erase(&raw mut (*this).large_pages_, &BasePage::Chunk_const(metadata));
         } else {
-            let size = unordered_set_c981::erase(&raw mut (*this).normal_pages_, &BasePage::Chunk_const(metadata));
+            unordered_set_c981::erase(&raw mut (*this).normal_pages_, &BasePage::Chunk_const(metadata));
         }
     }
 

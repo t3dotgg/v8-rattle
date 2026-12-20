@@ -398,8 +398,8 @@ impl JSONMaglevGraphWriter {
                         },
                     ),
                     c"\"".as_ptr(),
-                )
-            };
+                );
+            }
         }
         let provenance: *const MaglevGraphLabeller_Provenance =
             MaglevGraphLabeller::GetNodeProvenance((*this).labeller_, node);
@@ -1482,8 +1482,8 @@ pub unsafe fn JsonPrintFunctionSource(
             {
                 rt::temp!(t_1, JSONEscaped);
                 JSONEscaped::ctor_ostringstream_ref(t_1.p(), escaped_name);
-                crate::src::base::string_format::op_shl(os, t_1.live())
-            };
+                crate::src::base::string_format::op_shl(os, t_1.live());
+            }
         }
         op_shl_char_traits_i8_i8_ptr(os, c"\"".as_ptr());
         start = SharedFunctionInfo::StartPosition(shared.op_arrow().op_arrow().op_arrow());

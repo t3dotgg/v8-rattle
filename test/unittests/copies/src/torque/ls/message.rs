@@ -101,8 +101,8 @@ impl DocumentSymbolRequest {
                     t_3.live()
                 }),
                 a_2,
-            )
-        };
+            );
+        }
     }
 }
 
@@ -120,8 +120,8 @@ impl InitializeRequest {
                     t_3.live()
                 }),
                 a_2,
-            )
-        };
+            );
+        }
     }
 }
 
@@ -139,8 +139,8 @@ impl GotoDefinitionRequest {
                     t_3.live()
                 }),
                 a_2,
-            )
-        };
+            );
+        }
     }
 }
 
@@ -158,8 +158,8 @@ impl Request_bool {
                     t_3.live()
                 }),
                 a_2,
-            )
-        };
+            );
+        }
     }
 }
 
@@ -177,8 +177,8 @@ impl DocumentSymbolRequest {
                     t_3.live()
                 }),
                 a_2,
-            )
-        };
+            );
+        }
     }
 }
 
@@ -196,8 +196,8 @@ impl InitializeRequest {
                     t_3.live()
                 }),
                 a_2,
-            )
-        };
+            );
+        }
     }
 }
 
@@ -235,8 +235,8 @@ impl GotoDefinitionRequest {
                     t_3.live()
                 }),
                 a_2,
-            )
-        };
+            );
+        }
     }
 }
 

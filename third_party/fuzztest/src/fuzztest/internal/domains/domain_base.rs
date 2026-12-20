@@ -4572,8 +4572,8 @@ impl DomainBase_5c71 {
             {
                 rt::temp!(t_1, DomainModel_IndirectDomain_Value);
                 DomainModel_IndirectDomain_Value::ctor(t_1.p(), domain);
-                t_1.live()
-            };
+                t_1.live();
+            }
         }
         this
     }
@@ -4595,8 +4595,8 @@ impl DomainBase_57a8 {
             {
                 rt::temp!(t_1, DomainModel_OwningDomain_Value);
                 DomainModel_OwningDomain_Value::internal_ctor_OwningDomain_Value_ref_52d04(t_1.p(), domain);
-                t_1.live()
-            };
+                t_1.live();
+            }
         }
         this
     }
@@ -4619,8 +4619,8 @@ impl domain_implementor_DomainBase_0147_a0147 {
             {
                 rt::temp!(t_1, DomainModel_c559);
                 DomainModel_c559::ctor_AggregateOfImpl_array_i32_4_0_8b08_ref(t_1.p(), domain);
-                t_1.live()
-            };
+                t_1.live();
+            }
         }
         this
     }
@@ -4643,8 +4643,8 @@ impl DomainBase_f898 {
             {
                 rt::temp!(t_1, DomainModel_48b4);
                 DomainModel_48b4::ctor_AggregateOfImpl_array_u8_16_0_89f1_ref(t_1.p(), domain);
-                t_1.live()
-            };
+                t_1.live();
+            }
         }
         this
     }
@@ -4668,8 +4668,8 @@ impl DomainBase_8546 {
             {
                 rt::temp!(t_1, DomainModel_590e);
                 DomainModel_590e::ctor_AggregateOfImpl_array_Simd128_2_fa4c_ref(t_1.p(), domain);
-                t_1.live()
-            };
+                t_1.live();
+            }
         }
         this
     }
@@ -4692,8 +4692,8 @@ impl DomainBase_5722 {
             {
                 rt::temp!(t_1, DomainModel_7b95);
                 DomainModel_7b95::ctor_AggregateOfImpl_array_Simd128_3_fe02_ref(t_1.p(), domain);
-                t_1.live()
-            };
+                t_1.live();
+            }
         }
         this
     }
@@ -4716,8 +4716,8 @@ impl DomainBase_92b0 {
             {
                 rt::temp!(t_1, DomainModel_6656);
                 DomainModel_6656::ctor_AggregateOfImpl_array_Simd128_4_f915_ref(t_1.p(), domain);
-                t_1.live()
-            };
+                t_1.live();
+            }
         }
         this
     }
@@ -4740,8 +4740,8 @@ impl DomainBase_f0e4 {
             {
                 rt::temp!(t_1, DomainModel_0b4c);
                 DomainModel_0b4c::ctor_AggregateOfImpl_22b7_ref(t_1.p(), domain);
-                t_1.live()
-            };
+                t_1.live();
+            }
         }
         this
     }
@@ -4764,8 +4764,8 @@ impl DomainBase_dc40 {
             {
                 rt::temp!(t_1, DomainModel_cf5f);
                 DomainModel_cf5f::internal_ctor_AggregateOfImpl_a415_ref_4cd31(t_1.p(), domain);
-                t_1.live()
-            };
+                t_1.live();
+            }
         }
         this
     }
@@ -4788,8 +4788,8 @@ impl DomainBase_2360 {
             {
                 rt::temp!(t_1, DomainModel_dca2);
                 DomainModel_dca2::internal_ctor_AggregateOfImpl_daa3_ref_e3e3b(t_1.p(), domain);
-                t_1.live()
-            };
+                t_1.live();
+            }
         }
         this
     }
@@ -4812,8 +4812,8 @@ impl DomainBase_7ff8 {
             {
                 rt::temp!(t_1, DomainModel_f683);
                 DomainModel_f683::internal_ctor_AggregateOfImpl_tuple_i32_0_InRangeImpl_i32_ref_43e75(t_1.p(), domain);
-                t_1.live()
-            };
+                t_1.live();
+            }
         }
         this
     }
@@ -4835,8 +4835,8 @@ impl DomainBase_29c2 {
             {
                 rt::temp!(t_1, DomainModel_d200);
                 DomainModel_d200::internal_ctor_AggregateOfImpl_0eec_ref_51cbb(t_1.p(), domain);
-                t_1.live()
-            };
+                t_1.live();
+            }
         }
         this
     }
@@ -4859,8 +4859,8 @@ impl DomainBase_04c2 {
             {
                 rt::temp!(t_1, DomainModel_1ac2);
                 DomainModel_1ac2::internal_ctor_AggregateOfImpl_0700_ref_c3f3f(t_1.p(), domain);
-                t_1.live()
-            };
+                t_1.live();
+            }
         }
         this
     }
@@ -4882,8 +4882,8 @@ impl DomainBase_49a0 {
             {
                 rt::temp!(t_1, DomainModel_2a94);
                 DomainModel_2a94::internal_ctor_AggregateOfImpl_ef16_ref_71c6a(t_1.p(), domain);
-                t_1.live()
-            };
+                t_1.live();
+            }
         }
         this
     }
@@ -4905,8 +4905,8 @@ impl DomainBase_e618 {
             {
                 rt::temp!(t_1, DomainModel_7a6b);
                 DomainModel_7a6b::internal_ctor_AggregateOfImpl_fd18_ref_4cfad(t_1.p(), domain);
-                t_1.live()
-            };
+                t_1.live();
+            }
         }
         this
     }
@@ -4928,8 +4928,8 @@ impl DomainBase_2799 {
             {
                 rt::temp!(t_1, DomainModel_5309);
                 DomainModel_5309::internal_ctor_AggregateOfImpl_6a30_ref_7bb07(t_1.p(), domain);
-                t_1.live()
-            };
+                t_1.live();
+            }
         }
         this
     }
@@ -4952,8 +4952,8 @@ impl DomainBase_7be0 {
             {
                 rt::temp!(t_1, DomainModel_b4be);
                 DomainModel_b4be::internal_ctor_AggregateOfImpl_tuple_string_0_cf4a_ref_72751(t_1.p(), domain);
-                t_1.live()
-            };
+                t_1.live();
+            }
         }
         this
     }
@@ -4977,8 +4977,8 @@ impl DomainBase_0ac7 {
             {
                 rt::temp!(t_1, DomainModel_898a);
                 DomainModel_898a::internal_ctor_AggregateOfImpl_tuple_string_0_4be0_ref_20df6(t_1.p(), domain);
-                t_1.live()
-            };
+                t_1.live();
+            }
         }
         this
     }
@@ -5000,8 +5000,8 @@ impl DomainBase_052d {
             {
                 rt::temp!(t_1, DomainModel_b4c2);
                 DomainModel_b4c2::internal_ctor_AggregateOfImpl_85b5_ref_bf1cc(t_1.p(), domain);
-                t_1.live()
-            };
+                t_1.live();
+            }
         }
         this
     }
@@ -5023,8 +5023,8 @@ impl DomainBase_58c0 {
             {
                 rt::temp!(t_1, DomainModel_6ad8);
                 DomainModel_6ad8::internal_ctor_AggregateOfImpl_0512_ref_02950(t_1.p(), domain);
-                t_1.live()
-            };
+                t_1.live();
+            }
         }
         this
     }
@@ -5046,8 +5046,8 @@ impl DomainBase_adc5 {
             {
                 rt::temp!(t_1, DomainModel_007d);
                 DomainModel_007d::internal_ctor_AggregateOfImpl_c116_ref_2ce86(t_1.p(), domain);
-                t_1.live()
-            };
+                t_1.live();
+            }
         }
         this
     }
@@ -5069,8 +5069,8 @@ impl DomainBase_f3e1 {
             {
                 rt::temp!(t_1, DomainModel_0928);
                 DomainModel_0928::internal_ctor_AggregateOfImpl_a0e1_ref_7a380(t_1.p(), domain);
-                t_1.live()
-            };
+                t_1.live();
+            }
         }
         this
     }
@@ -5092,8 +5092,8 @@ impl DomainBase_4868 {
             {
                 rt::temp!(t_1, DomainModel_79cf);
                 DomainModel_79cf::internal_ctor_AggregateOfImpl_fdc7_ref_dd43c(t_1.p(), domain);
-                t_1.live()
-            };
+                t_1.live();
+            }
         }
         this
     }
@@ -5115,8 +5115,8 @@ impl DomainBase_10e0 {
             {
                 rt::temp!(t_1, DomainModel_97a3);
                 DomainModel_97a3::internal_ctor_AggregateOfImpl_501d_ref_39854(t_1.p(), domain);
-                t_1.live()
-            };
+                t_1.live();
+            }
         }
         this
     }
@@ -5138,8 +5138,8 @@ impl DomainBase_af1a {
             {
                 rt::temp!(t_1, DomainModel_2911);
                 DomainModel_2911::internal_ctor_AggregateOfImpl_860a_ref_7030f(t_1.p(), domain);
-                t_1.live()
-            };
+                t_1.live();
+            }
         }
         this
     }
@@ -5161,8 +5161,8 @@ impl DomainBase_b87e {
             {
                 rt::temp!(t_1, DomainModel_a950);
                 DomainModel_a950::internal_ctor_AggregateOfImpl_aa58_ref_1e4fc(t_1.p(), domain);
-                t_1.live()
-            };
+                t_1.live();
+            }
         }
         this
     }
@@ -5184,8 +5184,8 @@ impl DomainBase_d879 {
             {
                 rt::temp!(t_1, DomainModel_fb84);
                 DomainModel_fb84::internal_ctor_AggregateOfImpl_0be6_ref_c4486(t_1.p(), domain);
-                t_1.live()
-            };
+                t_1.live();
+            }
         }
         this
     }
@@ -5211,8 +5211,8 @@ impl DomainBase_cc43 {
             {
                 rt::temp!(t_1, DomainModel_ae4d);
                 DomainModel_ae4d::ctor_AggregateOfImpl_DriverActionSpec_3f17_ref(t_1.p(), domain);
-                t_1.live()
-            };
+                t_1.live();
+            }
         }
         this
     }
@@ -5237,8 +5237,8 @@ impl DomainBase_c587 {
             {
                 rt::temp!(t_1, DomainModel_7535);
                 DomainModel_7535::ctor_AggregateOfImpl_EdgeSpec_1_4dbe_ref(t_1.p(), domain);
-                t_1.live()
-            };
+                t_1.live();
+            }
         }
         this
     }
@@ -5261,8 +5261,8 @@ impl DomainBase_5a85 {
             {
                 rt::temp!(t_1, DomainModel_472d);
                 DomainModel_472d::ctor_AggregateOfImpl_ModuleGraphSpec_b23a_ref(t_1.p(), domain);
-                t_1.live()
-            };
+                t_1.live();
+            }
         }
         this
     }
@@ -5285,8 +5285,8 @@ impl DomainBase_1172 {
             {
                 rt::temp!(t_1, DomainModel_11ff);
                 DomainModel_11ff::ctor_AggregateOfImpl_SourceModuleSpec_d111_ref(t_1.p(), domain);
-                t_1.live()
-            };
+                t_1.live();
+            }
         }
         this
     }
@@ -5308,8 +5308,8 @@ impl DomainBase_1f4d {
             {
                 rt::temp!(t_1, DomainModel_b380);
                 DomainModel_b380::ctor_AggregateOfImpl_StmtSpec_1_041e_ref(t_1.p(), domain);
-                t_1.live()
-            };
+                t_1.live();
+            }
         }
         this
     }
@@ -5332,8 +5332,8 @@ impl DomainBase_ee4a {
             {
                 rt::temp!(t_1, DomainModel_429e);
                 DomainModel_429e::ctor_AggregateOfImpl_ThenExportSpec_1_e32b_ref(t_1.p(), domain);
-                t_1.live()
-            };
+                t_1.live();
+            }
         }
         this
     }
@@ -5355,8 +5355,8 @@ impl DomainBase_ab03 {
             {
                 rt::temp!(t_1, DomainModel_ff9a);
                 DomainModel_ff9a::ctor_AggregateOfImpl_ArrayType_1_e6c3_ref(t_1.p(), domain);
-                t_1.live()
-            };
+                t_1.live();
+            }
         }
         this
     }
@@ -5378,8 +5378,8 @@ impl DomainBase_7e63 {
             {
                 rt::temp!(t_1, DomainModel_0a89);
                 DomainModel_0a89::ctor_AggregateOfImpl_FieldType_1_661c_ref(t_1.p(), domain);
-                t_1.live()
-            };
+                t_1.live();
+            }
         }
         this
     }
@@ -5402,8 +5402,8 @@ impl DomainBase_2741 {
             {
                 rt::temp!(t_1, DomainModel_0d81);
                 DomainModel_0d81::ctor_AggregateOfImpl_FunctionType_1_8b68_ref(t_1.p(), domain);
-                t_1.live()
-            };
+                t_1.live();
+            }
         }
         this
     }
@@ -5425,8 +5425,8 @@ impl DomainBase_e3a6 {
             {
                 rt::temp!(t_1, DomainModel_6d25);
                 DomainModel_6d25::internal_ctor_AggregateOfImpl_Module_1_7774_ref_168ca(t_1.p(), domain);
-                t_1.live()
-            };
+                t_1.live();
+            }
         }
         this
     }
@@ -5449,8 +5449,8 @@ impl DomainBase_33c5 {
             {
                 rt::temp!(t_1, DomainModel_f274);
                 DomainModel_f274::ctor_AggregateOfImpl_NumType_1_7ad2_ref(t_1.p(), domain);
-                t_1.live()
-            };
+                t_1.live();
+            }
         }
         this
     }
@@ -5473,8 +5473,8 @@ impl DomainBase_0d2b {
             {
                 rt::temp!(t_1, DomainModel_f7be);
                 DomainModel_f7be::ctor_AggregateOfImpl_RecursionGroup_1_5817_ref(t_1.p(), domain);
-                t_1.live()
-            };
+                t_1.live();
+            }
         }
         this
     }
@@ -5496,8 +5496,8 @@ impl DomainBase_9550 {
             {
                 rt::temp!(t_1, DomainModel_527d);
                 DomainModel_527d::ctor_AggregateOfImpl_StructType_1_323a_ref(t_1.p(), domain);
-                t_1.live()
-            };
+                t_1.live();
+            }
         }
         this
     }
@@ -5519,8 +5519,8 @@ impl DomainBase_ArbitraryImpl_bool_bool {
             {
                 rt::temp!(t_1, DomainModel_ArbitraryImpl_bool);
                 DomainModel_ArbitraryImpl_bool::ctor(t_1.p(), domain);
-                t_1.live()
-            };
+                t_1.live();
+            }
         }
         this
     }
@@ -5542,8 +5542,8 @@ impl DomainBase_ArbitraryImpl_i8_i8 {
             {
                 rt::temp!(t_1, DomainModel_ArbitraryImpl_i8);
                 DomainModel_ArbitraryImpl_i8::ctor(t_1.p(), domain);
-                t_1.live()
-            };
+                t_1.live();
+            }
         }
         this
     }
@@ -5565,8 +5565,8 @@ impl DomainBase_ArbitraryImpl_f64_f64 {
             {
                 rt::temp!(t_1, DomainModel_ArbitraryImpl_f64);
                 DomainModel_ArbitraryImpl_f64::ctor(t_1.p(), domain);
-                t_1.live()
-            };
+                t_1.live();
+            }
         }
         this
     }
@@ -5588,8 +5588,8 @@ impl DomainBase_ArbitraryImpl_i32_i32 {
             {
                 rt::temp!(t_1, DomainModel_ArbitraryImpl_i32);
                 DomainModel_ArbitraryImpl_i32::ctor(t_1.p(), domain);
-                t_1.live()
-            };
+                t_1.live();
+            }
         }
         this
     }
@@ -5611,8 +5611,8 @@ impl DomainBase_ArbitraryImpl_u8_u8 {
             {
                 rt::temp!(t_1, DomainModel_ArbitraryImpl_u8);
                 DomainModel_ArbitraryImpl_u8::ctor(t_1.p(), domain);
-                t_1.live()
-            };
+                t_1.live();
+            }
         }
         this
     }
@@ -5634,8 +5634,8 @@ impl DomainBase_ArbitraryImpl_u32_u32 {
             {
                 rt::temp!(t_1, DomainModel_ArbitraryImpl_u32);
                 DomainModel_ArbitraryImpl_u32::ctor(t_1.p(), domain);
-                t_1.live()
-            };
+                t_1.live();
+            }
         }
         this
     }
@@ -5657,8 +5657,8 @@ impl DomainBase_ArbitraryImpl_u16_u16 {
             {
                 rt::temp!(t_1, DomainModel_ArbitraryImpl_u16);
                 DomainModel_ArbitraryImpl_u16::ctor(t_1.p(), domain);
-                t_1.live()
-            };
+                t_1.live();
+            }
         }
         this
     }
@@ -5682,8 +5682,8 @@ impl DomainBase_83d0 {
             {
                 rt::temp!(t_1, DomainModel_f511);
                 DomainModel_f511::ctor_AssociativeContainerOfImpl_map_string_Value_0029_ref(t_1.p(), domain);
-                t_1.live()
-            };
+                t_1.live();
+            }
         }
         this
     }
@@ -5706,8 +5706,8 @@ impl DomainBase_ee10 {
             {
                 rt::temp!(t_1, DomainModel_0fc3);
                 DomainModel_0fc3::ctor_AssociativeContainerOfImpl_set_i32_InRangeImpl_i32_ref(t_1.p(), domain);
-                t_1.live()
-            };
+                t_1.live();
+            }
         }
         this
     }
@@ -5729,8 +5729,8 @@ impl DomainBase_1128 {
             {
                 rt::temp!(t_1, DomainModel_BitFlagCombinationOfImpl_Flag);
                 DomainModel_BitFlagCombinationOfImpl_Flag::ctor(t_1.p(), domain);
-                t_1.live()
-            };
+                t_1.live();
+            }
         }
         this
     }
@@ -5753,8 +5753,8 @@ impl DomainBase_d061 {
             {
                 rt::temp!(t_1, DomainModel_ElementOfImpl_Value);
                 DomainModel_ElementOfImpl_Value::ctor(t_1.p(), domain);
-                t_1.live()
-            };
+                t_1.live();
+            }
         }
         this
     }
@@ -5777,8 +5777,8 @@ impl DomainBase_a74b {
             {
                 rt::temp!(t_1, DomainModel_ElementOfImpl_bool);
                 DomainModel_ElementOfImpl_bool::ctor(t_1.p(), domain);
-                t_1.live()
-            };
+                t_1.live();
+            }
         }
         this
     }
@@ -5801,8 +5801,8 @@ impl DomainBase_ElementOfImpl_i8_7875 {
             {
                 rt::temp!(t_1, DomainModel_ElementOfImpl_i8);
                 DomainModel_ElementOfImpl_i8::ctor(t_1.p(), domain);
-                t_1.live()
-            };
+                t_1.live();
+            }
         }
         this
     }
@@ -5825,8 +5825,8 @@ impl DomainBase_529d {
             {
                 rt::temp!(t_1, DomainModel_ElementOfImpl_i32);
                 DomainModel_ElementOfImpl_i32::ctor(t_1.p(), domain);
-                t_1.live()
-            };
+                t_1.live();
+            }
         }
         this
     }
@@ -5849,8 +5849,8 @@ impl DomainBase_f526 {
             {
                 rt::temp!(t_1, DomainModel_ElementOfImpl_vector_u8);
                 DomainModel_ElementOfImpl_vector_u8::ctor(t_1.p(), domain);
-                t_1.live()
-            };
+                t_1.live();
+            }
         }
         this
     }
@@ -5873,8 +5873,8 @@ impl DomainBase_0517 {
             {
                 rt::temp!(t_1, DomainModel_ElementOfImpl_vector_u16);
                 DomainModel_ElementOfImpl_vector_u16::ctor(t_1.p(), domain);
-                t_1.live()
-            };
+                t_1.live();
+            }
         }
         this
     }
@@ -5897,8 +5897,8 @@ impl DomainBase_603d {
             {
                 rt::temp!(t_1, DomainModel_ElementOfImpl_u32);
                 DomainModel_ElementOfImpl_u32::ctor(t_1.p(), domain);
-                t_1.live()
-            };
+                t_1.live();
+            }
         }
         this
     }
@@ -5921,8 +5921,8 @@ impl DomainBase_51e0 {
             {
                 rt::temp!(t_1, DomainModel_ElementOfImpl_DefaultExportKind);
                 DomainModel_ElementOfImpl_DefaultExportKind::ctor(t_1.p(), domain);
-                t_1.live()
-            };
+                t_1.live();
+            }
         }
         this
     }
@@ -5945,8 +5945,8 @@ impl DomainBase_317a {
             {
                 rt::temp!(t_1, DomainModel_ElementOfImpl_DriverActionKind);
                 DomainModel_ElementOfImpl_DriverActionKind::ctor(t_1.p(), domain);
-                t_1.live()
-            };
+                t_1.live();
+            }
         }
         this
     }
@@ -5969,8 +5969,8 @@ impl DomainBase_25d2 {
             {
                 rt::temp!(t_1, DomainModel_ElementOfImpl_EdgeKind);
                 DomainModel_ElementOfImpl_EdgeKind::ctor(t_1.p(), domain);
-                t_1.live()
-            };
+                t_1.live();
+            }
         }
         this
     }
@@ -5993,8 +5993,8 @@ impl DomainBase_345e {
             {
                 rt::temp!(t_1, DomainModel_ElementOfImpl_OpKind);
                 DomainModel_ElementOfImpl_OpKind::ctor(t_1.p(), domain);
-                t_1.live()
-            };
+                t_1.live();
+            }
         }
         this
     }
@@ -6017,8 +6017,8 @@ impl DomainBase_9756 {
             {
                 rt::temp!(t_1, DomainModel_40b4);
                 DomainModel_40b4::ctor_ElementOfImpl_SyntheticModuleKind_ref(t_1.p(), domain);
-                t_1.live()
-            };
+                t_1.live();
+            }
         }
         this
     }
@@ -6041,8 +6041,8 @@ impl DomainBase_6bb3 {
             {
                 rt::temp!(t_1, DomainModel_ElementOfImpl_ThenSettleKind);
                 DomainModel_ElementOfImpl_ThenSettleKind::ctor(t_1.p(), domain);
-                t_1.live()
-            };
+                t_1.live();
+            }
         }
         this
     }
@@ -6065,8 +6065,8 @@ impl DomainBase_f5fa {
             {
                 rt::temp!(t_1, DomainModel_ElementOfImpl_WrapperKind);
                 DomainModel_ElementOfImpl_WrapperKind::ctor(t_1.p(), domain);
-                t_1.live()
-            };
+                t_1.live();
+            }
         }
         this
     }
@@ -6089,8 +6089,8 @@ impl DomainBase_ed6c {
             {
                 rt::temp!(t_1, DomainModel_ElementOfImpl_SharedFlag);
                 DomainModel_ElementOfImpl_SharedFlag::ctor(t_1.p(), domain);
-                t_1.live()
-            };
+                t_1.live();
+            }
         }
         this
     }
@@ -6114,8 +6114,8 @@ impl DomainBase_89a5 {
             {
                 rt::temp!(t_1, DomainModel_7451);
                 DomainModel_7451::ctor_ElementOfImpl_FuzzExtMulPairwiseTree_ref(t_1.p(), domain);
-                t_1.live()
-            };
+                t_1.live();
+            }
         }
         this
     }
@@ -6138,8 +6138,8 @@ impl DomainBase_8c46 {
             {
                 rt::temp!(t_1, DomainModel_ElementOfImpl_GenericKind);
                 DomainModel_ElementOfImpl_GenericKind::ctor(t_1.p(), domain);
-                t_1.live()
-            };
+                t_1.live();
+            }
         }
         this
     }
@@ -6162,8 +6162,8 @@ impl DomainBase_86e0 {
             {
                 rt::temp!(t_1, DomainModel_ElementOfImpl_Nullability);
                 DomainModel_ElementOfImpl_Nullability::ctor(t_1.p(), domain);
-                t_1.live()
-            };
+                t_1.live();
+            }
         }
         this
     }
@@ -6186,8 +6186,8 @@ impl DomainBase_34b5 {
             {
                 rt::temp!(t_1, DomainModel_ElementOfImpl_ValueType);
                 DomainModel_ElementOfImpl_ValueType::ctor(t_1.p(), domain);
-                t_1.live()
-            };
+                t_1.live();
+            }
         }
         this
     }
@@ -6210,8 +6210,8 @@ impl DomainBase_13ac {
             {
                 rt::temp!(t_1, DomainModel_ElementOfImpl_WasmOpcode);
                 DomainModel_ElementOfImpl_WasmOpcode::ctor(t_1.p(), domain);
-                t_1.live()
-            };
+                t_1.live();
+            }
         }
         this
     }
@@ -6233,8 +6233,8 @@ impl DomainBase_8136 {
             {
                 rt::temp!(t_1, DomainModel_FilterImpl_vector_FuzzBinopOp);
                 DomainModel_FilterImpl_vector_FuzzBinopOp::ctor(t_1.p(), domain);
-                t_1.live()
-            };
+                t_1.live();
+            }
         }
         this
     }
@@ -6256,8 +6256,8 @@ impl DomainBase_FilterImpl_Flags_f0f9 {
             {
                 rt::temp!(t_1, DomainModel_FilterImpl_Flags);
                 DomainModel_FilterImpl_Flags::internal_ctor_FilterImpl_Flags_ref_6c633(t_1.p(), domain);
-                t_1.live()
-            };
+                t_1.live();
+            }
         }
         this
     }
@@ -6279,8 +6279,8 @@ impl DomainBase_InRangeImpl_i8_i8 {
             {
                 rt::temp!(t_1, DomainModel_InRangeImpl_i8);
                 DomainModel_InRangeImpl_i8::ctor(t_1.p(), domain);
-                t_1.live()
-            };
+                t_1.live();
+            }
         }
         this
     }
@@ -6302,8 +6302,8 @@ impl DomainBase_InRangeImpl_i32_i32 {
             {
                 rt::temp!(t_1, DomainModel_InRangeImpl_i32);
                 DomainModel_InRangeImpl_i32::ctor(t_1.p(), domain);
-                t_1.live()
-            };
+                t_1.live();
+            }
         }
         this
     }
@@ -6325,8 +6325,8 @@ impl DomainBase_InRangeImpl_u8_u8 {
             {
                 rt::temp!(t_1, DomainModel_InRangeImpl_u8);
                 DomainModel_InRangeImpl_u8::ctor(t_1.p(), domain);
-                t_1.live()
-            };
+                t_1.live();
+            }
         }
         this
     }
@@ -6348,8 +6348,8 @@ impl DomainBase_InRangeImpl_u32_u32 {
             {
                 rt::temp!(t_1, DomainModel_InRangeImpl_u32);
                 DomainModel_InRangeImpl_u32::ctor(t_1.p(), domain);
-                t_1.live()
-            };
+                t_1.live();
+            }
         }
         this
     }
@@ -6371,8 +6371,8 @@ impl DomainBase_InRegexpImpl_string_vector_Edge {
             {
                 rt::temp!(t_1, DomainModel_InRegexpImpl);
                 DomainModel_InRegexpImpl::ctor(t_1.p(), domain);
-                t_1.live()
-            };
+                t_1.live();
+            }
         }
         this
     }
@@ -6394,8 +6394,8 @@ impl DomainBase_2914 {
             {
                 rt::temp!(t_1, DomainModel_3259);
                 DomainModel_3259::internal_ctor_MapImpl_Lambda_ArbitraryImpl_bool_ref_c8c2b(t_1.p(), domain);
-                t_1.live()
-            };
+                t_1.live();
+            }
         }
         this
     }
@@ -6420,8 +6420,8 @@ impl DomainBase_0b2a {
                     t_1.p(),
                     domain,
                 );
-                t_1.live()
-            };
+                t_1.live();
+            }
         }
         this
     }
@@ -6444,8 +6444,8 @@ impl DomainBase_1879 {
             {
                 rt::temp!(t_1, DomainModel_a526);
                 DomainModel_a526::internal_ctor_MapImpl_Lambda_ArbitraryImpl_string_ref_a1979(t_1.p(), domain);
-                t_1.live()
-            };
+                t_1.live();
+            }
         }
         this
     }
@@ -6468,8 +6468,8 @@ impl DomainBase_8c57 {
             {
                 rt::temp!(t_1, DomainModel_114c);
                 DomainModel_114c::internal_ctor_MapImpl_Lambda_1679_ref_7896f(t_1.p(), domain);
-                t_1.live()
-            };
+                t_1.live();
+            }
         }
         this
     }
@@ -6492,8 +6492,8 @@ impl DomainBase_97b8 {
             {
                 rt::temp!(t_1, internal_DomainModel_MapImpl_Lambda_InRangeImpl_i8_7942a);
                 internal_DomainModel_MapImpl_Lambda_InRangeImpl_i8_7942a::ctor(t_1.p(), domain);
-                t_1.live()
-            };
+                t_1.live();
+            }
         }
         this
     }
@@ -6516,8 +6516,8 @@ impl DomainBase_2aef {
             {
                 rt::temp!(t_1, internal_DomainModel_MapImpl_Lambda_InRangeImpl_i8_432c9);
                 internal_DomainModel_MapImpl_Lambda_InRangeImpl_i8_432c9::ctor(t_1.p(), domain);
-                t_1.live()
-            };
+                t_1.live();
+            }
         }
         this
     }
@@ -6539,8 +6539,8 @@ impl DomainBase_8c62 {
             {
                 rt::temp!(t_1, DomainModel_4e3e);
                 DomainModel_4e3e::ctor_MapImpl_Lambda_06ff_ref(t_1.p(), domain);
-                t_1.live()
-            };
+                t_1.live();
+            }
         }
         this
     }
@@ -6562,8 +6562,8 @@ impl DomainBase_7676 {
             {
                 rt::temp!(t_1, DomainModel_cab9);
                 DomainModel_cab9::ctor_MapImpl_Lambda_3ac6_ref(t_1.p(), domain);
-                t_1.live()
-            };
+                t_1.live();
+            }
         }
         this
     }
@@ -6585,8 +6585,8 @@ impl DomainBase_dcb6 {
             {
                 rt::temp!(t_1, DomainModel_MapImpl_Lambda_InRangeImpl_i32);
                 DomainModel_MapImpl_Lambda_InRangeImpl_i32::ctor(t_1.p(), domain);
-                t_1.live()
-            };
+                t_1.live();
+            }
         }
         this
     }
@@ -6608,8 +6608,8 @@ impl DomainBase_b566 {
             {
                 rt::temp!(t_1, DomainModel_8281);
                 DomainModel_8281::ctor_MapImpl_Lambda_e246_ref(t_1.p(), domain);
-                t_1.live()
-            };
+                t_1.live();
+            }
         }
         this
     }
@@ -6631,8 +6631,8 @@ impl DomainBase_477f {
             {
                 rt::temp!(t_1, DomainModel_0997);
                 DomainModel_0997::ctor_MapImpl_Lambda_e38c_ref(t_1.p(), domain);
-                t_1.live()
-            };
+                t_1.live();
+            }
         }
         this
     }
@@ -6655,8 +6655,8 @@ impl DomainBase_8d27 {
             {
                 rt::temp!(t_1, DomainModel_ac3f);
                 DomainModel_ac3f::internal_ctor_MapImpl_Lambda_8872_ref_8e530(t_1.p(), domain);
-                t_1.live()
-            };
+                t_1.live();
+            }
         }
         this
     }
@@ -6678,8 +6678,8 @@ impl DomainBase_6998 {
             {
                 rt::temp!(t_1, DomainModel_aaca);
                 DomainModel_aaca::ctor_MapImpl_Lambda_3383_ref(t_1.p(), domain);
-                t_1.live()
-            };
+                t_1.live();
+            }
         }
         this
     }
@@ -6701,8 +6701,8 @@ impl DomainBase_0266 {
             {
                 rt::temp!(t_1, DomainModel_9461);
                 DomainModel_9461::ctor_MapImpl_Lambda_4042_ref(t_1.p(), domain);
-                t_1.live()
-            };
+                t_1.live();
+            }
         }
         this
     }
@@ -6724,8 +6724,8 @@ impl DomainBase_1a5a {
             {
                 rt::temp!(t_1, DomainModel_81fc);
                 DomainModel_81fc::ctor_MapImpl_Lambda_5faa_ref(t_1.p(), domain);
-                t_1.live()
-            };
+                t_1.live();
+            }
         }
         this
     }
@@ -6747,8 +6747,8 @@ impl DomainBase_9dba {
             {
                 rt::temp!(t_1, DomainModel_b34f);
                 DomainModel_b34f::ctor(t_1.p(), domain);
-                t_1.live()
-            };
+                t_1.live();
+            }
         }
         this
     }
@@ -6770,8 +6770,8 @@ impl DomainBase_dafb {
             {
                 rt::temp!(t_1, DomainModel_c58b);
                 DomainModel_c58b::ctor(t_1.p(), domain);
-                t_1.live()
-            };
+                t_1.live();
+            }
         }
         this
     }
@@ -6793,8 +6793,8 @@ impl DomainBase_b413 {
             {
                 rt::temp!(t_1, DomainModel_MapImpl_fn_Domain_Value);
                 DomainModel_MapImpl_fn_Domain_Value::ctor(t_1.p(), domain);
-                t_1.live()
-            };
+                t_1.live();
+            }
         }
         this
     }
@@ -6816,8 +6816,8 @@ impl DomainBase_5e44 {
             {
                 rt::temp!(t_1, DomainModel_2422);
                 DomainModel_2422::internal_ctor_OneOfImpl_Domain_Value_566e_ref_e4af4(t_1.p(), domain);
-                t_1.live()
-            };
+                t_1.live();
+            }
         }
         this
     }
@@ -6839,8 +6839,8 @@ impl DomainBase_bd3e {
             {
                 rt::temp!(t_1, DomainModel_d036);
                 DomainModel_d036::internal_ctor_OneOfImpl_Domain_Value_48b3_ref_e90db(t_1.p(), domain);
-                t_1.live()
-            };
+                t_1.live();
+            }
         }
         this
     }
@@ -6862,8 +6862,8 @@ impl DomainBase_9140 {
             {
                 rt::temp!(t_1, DomainModel_ec9b);
                 DomainModel_ec9b::ctor(t_1.p(), domain);
-                t_1.live()
-            };
+                t_1.live();
+            }
         }
         this
     }
@@ -6885,8 +6885,8 @@ impl DomainBase_9b20 {
             {
                 rt::temp!(t_1, DomainModel_9d28);
                 DomainModel_9d28::ctor(t_1.p(), domain);
-                t_1.live()
-            };
+                t_1.live();
+            }
         }
         this
     }
@@ -6908,8 +6908,8 @@ impl DomainBase_20f1 {
             {
                 rt::temp!(t_1, DomainModel_ee82);
                 DomainModel_ee82::ctor(t_1.p(), domain);
-                t_1.live()
-            };
+                t_1.live();
+            }
         }
         this
     }
@@ -6931,8 +6931,8 @@ impl DomainBase_35d0 {
             {
                 rt::temp!(t_1, DomainModel_4d70);
                 DomainModel_4d70::internal_ctor_OneOfImpl_9a48_ref_12ab5(t_1.p(), domain);
-                t_1.live()
-            };
+                t_1.live();
+            }
         }
         this
     }
@@ -6954,8 +6954,8 @@ impl DomainBase_e16f {
             {
                 rt::temp!(t_1, DomainModel_9ddf);
                 DomainModel_9ddf::internal_ctor_OneOfImpl_2674_ref_60bc7(t_1.p(), domain);
-                t_1.live()
-            };
+                t_1.live();
+            }
         }
         this
     }
@@ -6977,8 +6977,8 @@ impl DomainBase_4bd9 {
             {
                 rt::temp!(t_1, DomainModel_2b9d);
                 DomainModel_2b9d::ctor(t_1.p(), domain);
-                t_1.live()
-            };
+                t_1.live();
+            }
         }
         this
     }
@@ -7000,8 +7000,8 @@ impl DomainBase_37e8 {
             {
                 rt::temp!(t_1, DomainModel_a027);
                 DomainModel_a027::internal_ctor_OneOfImpl_9f26_ref_d53f9(t_1.p(), domain);
-                t_1.live()
-            };
+                t_1.live();
+            }
         }
         this
     }
@@ -7024,8 +7024,8 @@ impl DomainBase_b357 {
             {
                 rt::temp!(t_1, DomainModel_8aee);
                 DomainModel_8aee::ctor_OneOfImpl_InRangeImpl_i8_ElementOfImpl_i8_ref(t_1.p(), domain);
-                t_1.live()
-            };
+                t_1.live();
+            }
         }
         this
     }
@@ -7047,8 +7047,8 @@ impl DomainBase_e4a2 {
             {
                 rt::temp!(t_1, DomainModel_541f);
                 DomainModel_541f::ctor(t_1.p(), domain);
-                t_1.live()
-            };
+                t_1.live();
+            }
         }
         this
     }
@@ -7071,8 +7071,8 @@ impl DomainBase_4eac {
             {
                 rt::temp!(t_1, DomainModel_547c);
                 DomainModel_547c::internal_ctor_ReversibleMapImpl_Lambda_Lambda_ArbitraryImpl_u_c3268(t_1.p(), domain);
-                t_1.live()
-            };
+                t_1.live();
+            }
         }
         this
     }
@@ -7095,8 +7095,8 @@ impl DomainBase_4325 {
             {
                 rt::temp!(t_1, DomainModel_f34f);
                 DomainModel_f34f::internal_ctor_ReversibleMapImpl_Lambda_Lambda_6b8c_ref_aa1ed(t_1.p(), domain);
-                t_1.live()
-            };
+                t_1.live();
+            }
         }
         this
     }
@@ -7119,8 +7119,8 @@ impl DomainBase_9fdc {
             {
                 rt::temp!(t_1, DomainModel_c2e2);
                 DomainModel_c2e2::ctor_SequenceContainerOfImpl_string_ArbitraryImpl_i8_ref(t_1.p(), domain);
-                t_1.live()
-            };
+                t_1.live();
+            }
         }
         this
     }
@@ -7143,8 +7143,8 @@ impl DomainBase_1034 {
             {
                 rt::temp!(t_1, DomainModel_10b8);
                 DomainModel_10b8::ctor_SequenceContainerOfImpl_string_InRangeImpl_i8_ref(t_1.p(), domain);
-                t_1.live()
-            };
+                t_1.live();
+            }
         }
         this
     }
@@ -7167,8 +7167,8 @@ impl DomainBase_5dd0 {
             {
                 rt::temp!(t_1, DomainModel_8edc);
                 DomainModel_8edc::ctor_SequenceContainerOfImpl_vector_Value_Domain_Value_ref(t_1.p(), domain);
-                t_1.live()
-            };
+                t_1.live();
+            }
         }
         this
     }
@@ -7191,8 +7191,8 @@ impl DomainBase_ca60 {
             {
                 rt::temp!(t_1, DomainModel_4e12);
                 DomainModel_4e12::ctor_SequenceContainerOfImpl_vector_i32_InRangeImpl_i32_ref(t_1.p(), domain);
-                t_1.live()
-            };
+                t_1.live();
+            }
         }
         this
     }
@@ -7215,8 +7215,8 @@ impl DomainBase_1dfc {
             {
                 rt::temp!(t_1, DomainModel_1459);
                 DomainModel_1459::ctor_SequenceContainerOfImpl_vector_u8_ArbitraryImpl_u8_ref(t_1.p(), domain);
-                t_1.live()
-            };
+                t_1.live();
+            }
         }
         this
     }
@@ -7239,8 +7239,8 @@ impl DomainBase_5831 {
             {
                 rt::temp!(t_1, DomainModel_a504);
                 DomainModel_a504::ctor_SequenceContainerOfImpl_vector_u8_7bbb_ref(t_1.p(), domain);
-                t_1.live()
-            };
+                t_1.live();
+            }
         }
         this
     }
@@ -7263,8 +7263,8 @@ impl DomainBase_70c2 {
             {
                 rt::temp!(t_1, DomainModel_0c8b);
                 DomainModel_0c8b::ctor_SequenceContainerOfImpl_vector_u8_8317_ref(t_1.p(), domain);
-                t_1.live()
-            };
+                t_1.live();
+            }
         }
         this
     }
@@ -7287,8 +7287,8 @@ impl DomainBase_c53e {
             {
                 rt::temp!(t_1, DomainModel_93d6);
                 DomainModel_93d6::ctor_SequenceContainerOfImpl_vector_u16_ArbitraryImpl_u16_ref(t_1.p(), domain);
-                t_1.live()
-            };
+                t_1.live();
+            }
         }
         this
     }
@@ -7311,8 +7311,8 @@ impl DomainBase_b453 {
             {
                 rt::temp!(t_1, DomainModel_ad17);
                 DomainModel_ad17::ctor_SequenceContainerOfImpl_vector_u16_fd77_ref(t_1.p(), domain);
-                t_1.live()
-            };
+                t_1.live();
+            }
         }
         this
     }
@@ -7335,8 +7335,8 @@ impl DomainBase_861d {
             {
                 rt::temp!(t_1, DomainModel_e032);
                 DomainModel_e032::ctor_SequenceContainerOfImpl_vector_u16_fa3a_ref(t_1.p(), domain);
-                t_1.live()
-            };
+                t_1.live();
+            }
         }
         this
     }
@@ -7358,8 +7358,8 @@ impl DomainBase_0ed8 {
             {
                 rt::temp!(t_1, DomainModel_07bf);
                 DomainModel_07bf::ctor_SequenceContainerOfImpl_cccd_ref(t_1.p(), domain);
-                t_1.live()
-            };
+                t_1.live();
+            }
         }
         this
     }
@@ -7382,8 +7382,8 @@ impl DomainBase_5ae9 {
             {
                 rt::temp!(t_1, DomainModel_7c70);
                 DomainModel_7c70::ctor_SequenceContainerOfImpl_vector_EdgeSpec_0b25_ref(t_1.p(), domain);
-                t_1.live()
-            };
+                t_1.live();
+            }
         }
         this
     }
@@ -7405,8 +7405,8 @@ impl DomainBase_793b {
             {
                 rt::temp!(t_1, DomainModel_376d);
                 DomainModel_376d::ctor_SequenceContainerOfImpl_4edc_ref(t_1.p(), domain);
-                t_1.live()
-            };
+                t_1.live();
+            }
         }
         this
     }
@@ -7429,8 +7429,8 @@ impl DomainBase_e9ab {
             {
                 rt::temp!(t_1, DomainModel_1479);
                 DomainModel_1479::ctor_SequenceContainerOfImpl_vector_StmtSpec_3667_ref(t_1.p(), domain);
-                t_1.live()
-            };
+                t_1.live();
+            }
         }
         this
     }
@@ -7453,8 +7453,8 @@ impl DomainBase_e71a {
             {
                 rt::temp!(t_1, DomainModel_2da5);
                 DomainModel_2da5::ctor_SequenceContainerOfImpl_0fef_ref(t_1.p(), domain);
-                t_1.live()
-            };
+                t_1.live();
+            }
         }
         this
     }
@@ -7476,8 +7476,8 @@ impl domain_implementor_DomainBase_0147_00147 {
             {
                 rt::temp!(t_1, DomainModel_c857);
                 DomainModel_c857::internal_ctor_SequenceContainerOfImpl_a678_ref_08b23(t_1.p(), domain);
-                t_1.live()
-            };
+                t_1.live();
+            }
         }
         this
     }
@@ -7500,8 +7500,8 @@ impl DomainBase_fff4 {
             {
                 rt::temp!(t_1, DomainModel_b5f9);
                 DomainModel_b5f9::ctor_SequenceContainerOfImpl_vector_FieldType_ad7d_ref(t_1.p(), domain);
-                t_1.live()
-            };
+                t_1.live();
+            }
         }
         this
     }
@@ -7524,8 +7524,8 @@ impl DomainBase_8806 {
             {
                 rt::temp!(t_1, DomainModel_92da);
                 DomainModel_92da::ctor_SequenceContainerOfImpl_vector_Module_Domain_Module_ref(t_1.p(), domain);
-                t_1.live()
-            };
+                t_1.live();
+            }
         }
         this
     }
@@ -7547,8 +7547,8 @@ impl DomainBase_b825 {
             {
                 rt::temp!(t_1, DomainModel_01c2);
                 DomainModel_01c2::ctor_SequenceContainerOfImpl_6df2_ref(t_1.p(), domain);
-                t_1.live()
-            };
+                t_1.live();
+            }
         }
         this
     }
@@ -7571,8 +7571,8 @@ impl DomainBase_63e2 {
             {
                 rt::temp!(t_1, DomainModel_dcb0);
                 DomainModel_dcb0::ctor_SequenceContainerOfImpl_vector_SubType_db79_ref(t_1.p(), domain);
-                t_1.live()
-            };
+                t_1.live();
+            }
         }
         this
     }
@@ -7595,8 +7595,8 @@ impl DomainBase_d883 {
             {
                 rt::temp!(t_1, DomainModel_3120);
                 DomainModel_3120::ctor_SequenceContainerOfImpl_vector_ValType_dc8a_ref(t_1.p(), domain);
-                t_1.live()
-            };
+                t_1.live();
+            }
         }
         this
     }
@@ -7618,8 +7618,8 @@ impl DomainBase_d4a1 {
             {
                 rt::temp!(t_1, DomainModel_9227);
                 DomainModel_9227::ctor_VariantOfImpl_53a7_ref(t_1.p(), domain);
-                t_1.live()
-            };
+                t_1.live();
+            }
         }
         this
     }
@@ -7641,8 +7641,8 @@ impl DomainBase_af7a {
             {
                 rt::temp!(t_1, DomainModel_4f54);
                 DomainModel_4f54::ctor_VariantOfImpl_fd79_ref(t_1.p(), domain);
-                t_1.live()
-            };
+                t_1.live();
+            }
         }
         this
     }
@@ -7664,8 +7664,8 @@ impl DomainBase_9fc2 {
             {
                 rt::temp!(t_1, DomainModel_8087);
                 DomainModel_8087::ctor_VariantOfImpl_8c94_ref(t_1.p(), domain);
-                t_1.live()
-            };
+                t_1.live();
+            }
         }
         this
     }
@@ -7687,8 +7687,8 @@ impl DomainBase_21bd {
             {
                 rt::temp!(t_1, DomainModel_InGrammarImpl_PatternNode);
                 DomainModel_InGrammarImpl_PatternNode::ctor(t_1.p(), domain);
-                t_1.live()
-            };
+                t_1.live();
+            }
         }
         this
     }
@@ -23297,8 +23297,8 @@ impl domain_implementor_DomainBase_0147_a0147 {
             {
                 rt::temp!(t_1, vector_array_i32_4);
                 __Cr_invoke_function_fn_ref_function_fn_ref_28_81e69(t_1.p(), &raw mut (*this).seed_provider_);
-                Self::WithSeeds(this, t_1.live())
-            };
+                Self::WithSeeds(this, t_1.live());
+            }
             __Cr_function_fn_40b86::op_assign(&raw mut (*this).seed_provider_, std::ptr::null_mut::<rt::c_void>());
         }
         if vector_array_i32_4::empty(&raw const (*this).seeds_)
@@ -23323,8 +23323,8 @@ impl DomainBase_f898 {
             {
                 rt::temp!(t_1, vector_array_u8_16);
                 __Cr_invoke_function_fn_ref_function_fn_ref_28_2ccfa(t_1.p(), &raw mut (*this).seed_provider_);
-                Self::WithSeeds(this, t_1.live())
-            };
+                Self::WithSeeds(this, t_1.live());
+            }
             __Cr_function_fn_7a058::op_assign(&raw mut (*this).seed_provider_, std::ptr::null_mut::<rt::c_void>());
         }
         if vector_array_u8_16::empty(&raw const (*this).seeds_)
@@ -23350,8 +23350,8 @@ impl DomainBase_8546 {
             {
                 rt::temp!(t_1, vector_array_Simd128_2);
                 __Cr_invoke_function_fn_ref_function_fn_ref_28_d81f4(t_1.p(), &raw mut (*this).seed_provider_);
-                Self::WithSeeds(this, t_1.live())
-            };
+                Self::WithSeeds(this, t_1.live());
+            }
             __Cr_function_fn_b7fcd::op_assign(&raw mut (*this).seed_provider_, std::ptr::null_mut::<rt::c_void>());
         }
         if vector_tuple_CopyableAny_CopyableAny::empty(&raw const (*this).seeds_)
@@ -23378,8 +23378,8 @@ impl DomainBase_5722 {
             {
                 rt::temp!(t_1, vector_array_Simd128_3);
                 __Cr_invoke_function_fn_ref_function_fn_ref_28_c0e6b(t_1.p(), &raw mut (*this).seed_provider_);
-                Self::WithSeeds(this, t_1.live())
-            };
+                Self::WithSeeds(this, t_1.live());
+            }
             __Cr_function_fn_ec5b8::op_assign(&raw mut (*this).seed_provider_, std::ptr::null_mut::<rt::c_void>());
         }
         if vector_9bb9::empty(&raw const (*this).seeds_)
@@ -23402,8 +23402,8 @@ impl DomainBase_92b0 {
             {
                 rt::temp!(t_1, vector_array_Simd128_4);
                 __Cr_invoke_function_fn_ref_function_fn_ref_28_dddf3(t_1.p(), &raw mut (*this).seed_provider_);
-                Self::WithSeeds(this, t_1.live())
-            };
+                Self::WithSeeds(this, t_1.live());
+            }
             __Cr_function_fn_7f480::op_assign(&raw mut (*this).seed_provider_, std::ptr::null_mut::<rt::c_void>());
         }
         if vector_164e::empty(&raw const (*this).seeds_)
@@ -23430,8 +23430,8 @@ impl DomainBase_f0e4 {
             {
                 rt::temp!(t_1, vector_pair_string_Value);
                 __Cr_invoke_function_fn_ref_function_fn_ref_28_4bbbf(t_1.p(), &raw mut (*this).seed_provider_);
-                Self::WithSeeds(this, t_1.live())
-            };
+                Self::WithSeeds(this, t_1.live());
+            }
             __Cr_function_fn_5fb80::op_assign(&raw mut (*this).seed_provider_, std::ptr::null_mut::<rt::c_void>());
         }
         if vector_tuple_string_CopyableAny::empty(&raw const (*this).seeds_)
@@ -23465,8 +23465,8 @@ impl DomainBase_dc40 {
             {
                 rt::temp!(t_1, vector_tuple_i32_i32_vector_u8_bool);
                 __Cr_invoke_function_fn_ref_function_fn_ref_28_88257(t_1.p(), &raw mut (*this).seed_provider_);
-                Self::WithSeeds(this, t_1.live())
-            };
+                Self::WithSeeds(this, t_1.live());
+            }
             __Cr_function_fn_6741f::op_assign(&raw mut (*this).seed_provider_, std::ptr::null_mut::<rt::c_void>());
         }
         if vector_tuple_i32_i32_vector_u8_bool::empty(&raw const (*this).seeds_)
@@ -23497,8 +23497,8 @@ impl DomainBase_2360 {
             {
                 rt::temp!(t_1, vector_tuple_i32_i32_vector_u8);
                 __Cr_invoke_function_fn_ref_function_fn_ref_28_5d4b4(t_1.p(), &raw mut (*this).seed_provider_);
-                Self::WithSeeds(this, t_1.live())
-            };
+                Self::WithSeeds(this, t_1.live());
+            }
             __Cr_function_fn_924e7::op_assign(&raw mut (*this).seed_provider_, std::ptr::null_mut::<rt::c_void>());
         }
         if vector_tuple_i32_i32_vector_u8::empty(&raw const (*this).seeds_)
@@ -23528,8 +23528,8 @@ impl DomainBase_7ff8 {
             {
                 rt::temp!(t_1, vector_tuple_i32);
                 __Cr_invoke_function_fn_ref_function_fn_ref_28_d64b2(t_1.p(), &raw mut (*this).seed_provider_);
-                Self::WithSeeds(this, t_1.live())
-            };
+                Self::WithSeeds(this, t_1.live());
+            }
             __Cr_function_fn_21693::op_assign(&raw mut (*this).seed_provider_, std::ptr::null_mut::<rt::c_void>());
         }
         if vector_tuple_i32::empty(&raw const (*this).seeds_)
@@ -23551,8 +23551,8 @@ impl DomainBase_29c2 {
             {
                 rt::temp!(t_1, vector_3be4);
                 __Cr_invoke_function_fn_ref_function_fn_ref_28_c5597(t_1.p(), &raw mut (*this).seed_provider_);
-                Self::WithSeeds(this, t_1.live())
-            };
+                Self::WithSeeds(this, t_1.live());
+            }
             __Cr_function_fn_2c7c2::op_assign(&raw mut (*this).seed_provider_, std::ptr::null_mut::<rt::c_void>());
         }
         if vector_0e9d::empty(&raw const (*this).seeds_)
@@ -23575,8 +23575,8 @@ impl DomainBase_04c2 {
             {
                 rt::temp!(t_1, vector_tuple_set_i32_set_i32);
                 __Cr_invoke_function_fn_ref_function_fn_ref_28_25e12(t_1.p(), &raw mut (*this).seed_provider_);
-                Self::WithSeeds(this, t_1.live())
-            };
+                Self::WithSeeds(this, t_1.live());
+            }
             __Cr_function_fn_508a8::op_assign(&raw mut (*this).seed_provider_, std::ptr::null_mut::<rt::c_void>());
         }
         if vector_tuple_list_i32_list_i32::empty(&raw const (*this).seeds_)
@@ -23606,8 +23606,8 @@ impl DomainBase_49a0 {
             {
                 rt::temp!(t_1, vector_tuple_string_string);
                 __Cr_invoke_function_fn_ref_function_fn_ref_28_f688a(t_1.p(), &raw mut (*this).seed_provider_);
-                Self::WithSeeds(this, t_1.live())
-            };
+                Self::WithSeeds(this, t_1.live());
+            }
             __Cr_function_fn_13257::op_assign(&raw mut (*this).seed_provider_, std::ptr::null_mut::<rt::c_void>());
         }
         if vector_tuple_string_string::empty(&raw const (*this).seeds_)
@@ -23637,8 +23637,8 @@ impl DomainBase_e618 {
             {
                 rt::temp!(t_1, vector_tuple_string_Flags_vector_u8);
                 __Cr_invoke_function_fn_ref_function_fn_ref_28_2d3aa(t_1.p(), &raw mut (*this).seed_provider_);
-                Self::WithSeeds(this, t_1.live())
-            };
+                Self::WithSeeds(this, t_1.live());
+            }
             __Cr_function_fn_25896::op_assign(&raw mut (*this).seed_provider_, std::ptr::null_mut::<rt::c_void>());
         }
         if vector_7d3a::empty(&raw const (*this).seeds_)
@@ -23664,8 +23664,8 @@ impl DomainBase_2799 {
             {
                 rt::temp!(t_1, vector_tuple_string_Flags_vector_u16);
                 __Cr_invoke_function_fn_ref_function_fn_ref_28_0843d(t_1.p(), &raw mut (*this).seed_provider_);
-                Self::WithSeeds(this, t_1.live())
-            };
+                Self::WithSeeds(this, t_1.live());
+            }
             __Cr_function_fn_1c807::op_assign(&raw mut (*this).seed_provider_, std::ptr::null_mut::<rt::c_void>());
         }
         if vector_7d3a::empty(&raw const (*this).seeds_)
@@ -23691,8 +23691,8 @@ impl DomainBase_7be0 {
             {
                 rt::temp!(t_1, vector_tuple_string);
                 __Cr_invoke_function_fn_ref_function_fn_ref_28_f159e(t_1.p(), &raw mut (*this).seed_provider_);
-                Self::WithSeeds(this, t_1.live())
-            };
+                Self::WithSeeds(this, t_1.live());
+            }
             __Cr_function_fn_f9092::op_assign(&raw mut (*this).seed_provider_, std::ptr::null_mut::<rt::c_void>());
         }
         if vector_tuple_string::empty(&raw const (*this).seeds_)
@@ -23722,8 +23722,8 @@ impl DomainBase_0ac7 {
             {
                 rt::temp!(t_1, vector_tuple_string);
                 __Cr_invoke_function_fn_ref_function_fn_ref_28_f159e(t_1.p(), &raw mut (*this).seed_provider_);
-                Self::WithSeeds(this, t_1.live())
-            };
+                Self::WithSeeds(this, t_1.live());
+            }
             __Cr_function_fn_f9092::op_assign(&raw mut (*this).seed_provider_, std::ptr::null_mut::<rt::c_void>());
         }
         if vector_tuple_tuple_CopyableAny::empty(&raw const (*this).seeds_)
@@ -23752,8 +23752,8 @@ impl DomainBase_052d {
             {
                 rt::temp!(t_1, vector_tuple_vector_i32_i32);
                 __Cr_invoke_function_fn_ref_function_fn_ref_28_76725(t_1.p(), &raw mut (*this).seed_provider_);
-                Self::WithSeeds(this, t_1.live())
-            };
+                Self::WithSeeds(this, t_1.live());
+            }
             __Cr_function_fn_aac2a::op_assign(&raw mut (*this).seed_provider_, std::ptr::null_mut::<rt::c_void>());
         }
         if vector_tuple_vector_i32_i32::empty(&raw const (*this).seeds_)
@@ -23783,8 +23783,8 @@ impl DomainBase_58c0 {
             {
                 rt::temp!(t_1, vector_tuple_vector_Module);
                 __Cr_invoke_function_fn_ref_function_fn_ref_28_74701(t_1.p(), &raw mut (*this).seed_provider_);
-                Self::WithSeeds(this, t_1.live())
-            };
+                Self::WithSeeds(this, t_1.live());
+            }
             __Cr_function_fn_7fd3a::op_assign(&raw mut (*this).seed_provider_, std::ptr::null_mut::<rt::c_void>());
         }
         if vector_tuple_list_CopyableAny::empty(&raw const (*this).seeds_)
@@ -23814,8 +23814,8 @@ impl DomainBase_adc5 {
             {
                 rt::temp!(t_1, vector_tuple_ModuleGraphSpec);
                 __Cr_invoke_function_fn_ref_function_fn_ref_28_10116(t_1.p(), &raw mut (*this).seed_provider_);
-                Self::WithSeeds(this, t_1.live())
-            };
+                Self::WithSeeds(this, t_1.live());
+            }
             __Cr_function_fn_8029a::op_assign(&raw mut (*this).seed_provider_, std::ptr::null_mut::<rt::c_void>());
         }
         if vector_0429::empty(&raw const (*this).seeds_)
@@ -23841,8 +23841,8 @@ impl DomainBase_f3e1 {
             {
                 rt::temp!(t_1, vector_d8ff);
                 __Cr_invoke_function_fn_ref_function_fn_ref_28_f26b3(t_1.p(), &raw mut (*this).seed_provider_);
-                Self::WithSeeds(this, t_1.live())
-            };
+                Self::WithSeeds(this, t_1.live());
+            }
             __Cr_function_fn_09e12::op_assign(&raw mut (*this).seed_provider_, std::ptr::null_mut::<rt::c_void>());
         }
         if vector_ef34::empty(&raw const (*this).seeds_)
@@ -23865,8 +23865,8 @@ impl DomainBase_4868 {
             {
                 rt::temp!(t_1, vector_tuple_WasmOpcode_Float32_Float32);
                 __Cr_invoke_function_fn_ref_function_fn_ref_28_85d28(t_1.p(), &raw mut (*this).seed_provider_);
-                Self::WithSeeds(this, t_1.live())
-            };
+                Self::WithSeeds(this, t_1.live());
+            }
             __Cr_function_fn_89eef::op_assign(&raw mut (*this).seed_provider_, std::ptr::null_mut::<rt::c_void>());
         }
         if vector_70a6::empty(&raw const (*this).seeds_)
@@ -23890,8 +23890,8 @@ impl DomainBase_10e0 {
             {
                 rt::temp!(t_1, vector_tuple_WasmOpcode_Float32);
                 __Cr_invoke_function_fn_ref_function_fn_ref_28_74324(t_1.p(), &raw mut (*this).seed_provider_);
-                Self::WithSeeds(this, t_1.live())
-            };
+                Self::WithSeeds(this, t_1.live());
+            }
             __Cr_function_fn_44f5e::op_assign(&raw mut (*this).seed_provider_, std::ptr::null_mut::<rt::c_void>());
         }
         if vector_8c51::empty(&raw const (*this).seeds_)
@@ -23914,8 +23914,8 @@ impl DomainBase_af1a {
             {
                 rt::temp!(t_1, vector_5a2f);
                 __Cr_invoke_function_fn_ref_function_fn_ref_28_5c9d8(t_1.p(), &raw mut (*this).seed_provider_);
-                Self::WithSeeds(this, t_1.live())
-            };
+                Self::WithSeeds(this, t_1.live());
+            }
             __Cr_function_fn_00d74::op_assign(&raw mut (*this).seed_provider_, std::ptr::null_mut::<rt::c_void>());
         }
         if vector_a206::empty(&raw const (*this).seeds_)
@@ -23938,8 +23938,8 @@ impl DomainBase_b87e {
             {
                 rt::temp!(t_1, vector_71c5);
                 __Cr_invoke_function_fn_ref_function_fn_ref_28_ef8bc(t_1.p(), &raw mut (*this).seed_provider_);
-                Self::WithSeeds(this, t_1.live())
-            };
+                Self::WithSeeds(this, t_1.live());
+            }
             __Cr_function_fn_71819::op_assign(&raw mut (*this).seed_provider_, std::ptr::null_mut::<rt::c_void>());
         }
         if vector_7325::empty(&raw const (*this).seeds_)
@@ -23965,8 +23965,8 @@ impl DomainBase_d879 {
             {
                 rt::temp!(t_1, vector_b755);
                 __Cr_invoke_function_fn_ref_function_fn_ref_28_d82fb(t_1.p(), &raw mut (*this).seed_provider_);
-                Self::WithSeeds(this, t_1.live())
-            };
+                Self::WithSeeds(this, t_1.live());
+            }
             __Cr_function_fn_2a9a1::op_assign(&raw mut (*this).seed_provider_, std::ptr::null_mut::<rt::c_void>());
         }
         if vector_59b6::empty(&raw const (*this).seeds_)
@@ -23992,8 +23992,8 @@ impl DomainBase_cc43 {
             {
                 rt::temp!(t_1, vector_DriverActionSpec);
                 __Cr_invoke_function_fn_ref_function_fn_ref_28_36f9b(t_1.p(), &raw mut (*this).seed_provider_);
-                Self::WithSeeds(this, t_1.live())
-            };
+                Self::WithSeeds(this, t_1.live());
+            }
             __Cr_function_fn_43c87::op_assign(&raw mut (*this).seed_provider_, std::ptr::null_mut::<rt::c_void>());
         }
         if vector_tuple_ElementOfImplCorpusType_u8::empty(&raw const (*this).seeds_)
@@ -24022,8 +24022,8 @@ impl DomainBase_c587 {
             {
                 rt::temp!(t_1, vector_EdgeSpec);
                 __Cr_invoke_function_fn_ref_function_fn_ref_28_d6ede(t_1.p(), &raw mut (*this).seed_provider_);
-                Self::WithSeeds(this, t_1.live())
-            };
+                Self::WithSeeds(this, t_1.live());
+            }
             __Cr_function_fn_5cd72::op_assign(&raw mut (*this).seed_provider_, std::ptr::null_mut::<rt::c_void>());
         }
         if vector_tuple_u8_ElementOfImplCorpusType::empty(&raw const (*this).seeds_)
@@ -24049,8 +24049,8 @@ impl DomainBase_5a85 {
             {
                 rt::temp!(t_1, vector_ModuleGraphSpec);
                 __Cr_invoke_function_fn_ref_function_fn_ref_28_ba2eb(t_1.p(), &raw mut (*this).seed_provider_);
-                Self::WithSeeds(this, t_1.live())
-            };
+                Self::WithSeeds(this, t_1.live());
+            }
             __Cr_function_fn_594d3::op_assign(&raw mut (*this).seed_provider_, std::ptr::null_mut::<rt::c_void>());
         }
         if vector_c082::empty(&raw const (*this).seeds_)
@@ -24076,8 +24076,8 @@ impl DomainBase_1172 {
             {
                 rt::temp!(t_1, vector_SourceModuleSpec);
                 __Cr_invoke_function_fn_ref_function_fn_ref_28_c3d70(t_1.p(), &raw mut (*this).seed_provider_);
-                Self::WithSeeds(this, t_1.live())
-            };
+                Self::WithSeeds(this, t_1.live());
+            }
             __Cr_function_fn_2de8a::op_assign(&raw mut (*this).seed_provider_, std::ptr::null_mut::<rt::c_void>());
         }
         if vector_9887::empty(&raw const (*this).seeds_)
@@ -24103,8 +24103,8 @@ impl DomainBase_1f4d {
             {
                 rt::temp!(t_1, vector_StmtSpec);
                 __Cr_invoke_function_fn_ref_function_fn_ref_28_9feeb(t_1.p(), &raw mut (*this).seed_provider_);
-                Self::WithSeeds(this, t_1.live())
-            };
+                Self::WithSeeds(this, t_1.live());
+            }
             __Cr_function_fn_82b02::op_assign(&raw mut (*this).seed_provider_, std::ptr::null_mut::<rt::c_void>());
         }
         if vector_ef39::empty(&raw const (*this).seeds_)
@@ -24126,8 +24126,8 @@ impl DomainBase_ee4a {
             {
                 rt::temp!(t_1, vector_ThenExportSpec);
                 __Cr_invoke_function_fn_ref_function_fn_ref_28_6873d(t_1.p(), &raw mut (*this).seed_provider_);
-                Self::WithSeeds(this, t_1.live())
-            };
+                Self::WithSeeds(this, t_1.live());
+            }
             __Cr_function_fn_12df4::op_assign(&raw mut (*this).seed_provider_, std::ptr::null_mut::<rt::c_void>());
         }
         if vector_3270::empty(&raw const (*this).seeds_)
@@ -24149,8 +24149,8 @@ impl DomainBase_ab03 {
             {
                 rt::temp!(t_1, vector_ArrayType);
                 __Cr_invoke_function_fn_ref_function_fn_ref_28_2d291(t_1.p(), &raw mut (*this).seed_provider_);
-                Self::WithSeeds(this, t_1.live())
-            };
+                Self::WithSeeds(this, t_1.live());
+            }
             __Cr_function_fn_11944::op_assign(&raw mut (*this).seed_provider_, std::ptr::null_mut::<rt::c_void>());
         }
         if vector_e52f::empty(&raw const (*this).seeds_)
@@ -24172,8 +24172,8 @@ impl DomainBase_7e63 {
             {
                 rt::temp!(t_1, vector_FieldType);
                 __Cr_invoke_function_fn_ref_function_fn_ref_28_62739(t_1.p(), &raw mut (*this).seed_provider_);
-                Self::WithSeeds(this, t_1.live())
-            };
+                Self::WithSeeds(this, t_1.live());
+            }
             __Cr_function_fn_cae5d::op_assign(&raw mut (*this).seed_provider_, std::ptr::null_mut::<rt::c_void>());
         }
         if vector_d124::empty(&raw const (*this).seeds_)
@@ -24195,8 +24195,8 @@ impl DomainBase_2741 {
             {
                 rt::temp!(t_1, vector_FunctionType);
                 __Cr_invoke_function_fn_ref_function_fn_ref_28_9be1b(t_1.p(), &raw mut (*this).seed_provider_);
-                Self::WithSeeds(this, t_1.live())
-            };
+                Self::WithSeeds(this, t_1.live());
+            }
             __Cr_function_fn_92e3d::op_assign(&raw mut (*this).seed_provider_, std::ptr::null_mut::<rt::c_void>());
         }
         if vector_fd53::empty(&raw const (*this).seeds_)
@@ -24222,8 +24222,8 @@ impl DomainBase_e3a6 {
             {
                 rt::temp!(t_1, vector_Module);
                 __Cr_invoke_function_fn_ref_function_fn_ref_28_21110(t_1.p(), &raw mut (*this).seed_provider_);
-                Self::WithSeeds(this, t_1.live())
-            };
+                Self::WithSeeds(this, t_1.live());
+            }
             __Cr_function_fn_e64d7::op_assign(&raw mut (*this).seed_provider_, std::ptr::null_mut::<rt::c_void>());
         }
         if vector_891e::empty(&raw const (*this).seeds_)
@@ -24249,8 +24249,8 @@ impl DomainBase_33c5 {
             {
                 rt::temp!(t_1, vector_NumType);
                 __Cr_invoke_function_fn_ref_function_fn_ref_28_ca146(t_1.p(), &raw mut (*this).seed_provider_);
-                Self::WithSeeds(this, t_1.live())
-            };
+                Self::WithSeeds(this, t_1.live());
+            }
             __Cr_function_fn_8853e::op_assign(&raw mut (*this).seed_provider_, std::ptr::null_mut::<rt::c_void>());
         }
         if vector_tuple_ElementOfImplCorpusType::empty(&raw const (*this).seeds_)
@@ -24276,8 +24276,8 @@ impl DomainBase_0d2b {
             {
                 rt::temp!(t_1, vector_RecursionGroup);
                 __Cr_invoke_function_fn_ref_function_fn_ref_28_3ab5f(t_1.p(), &raw mut (*this).seed_provider_);
-                Self::WithSeeds(this, t_1.live())
-            };
+                Self::WithSeeds(this, t_1.live());
+            }
             __Cr_function_fn_bdad6::op_assign(&raw mut (*this).seed_provider_, std::ptr::null_mut::<rt::c_void>());
         }
         if vector_5554::empty(&raw const (*this).seeds_)
@@ -24303,8 +24303,8 @@ impl DomainBase_9550 {
             {
                 rt::temp!(t_1, vector_StructType);
                 __Cr_invoke_function_fn_ref_function_fn_ref_28_2a92a(t_1.p(), &raw mut (*this).seed_provider_);
-                Self::WithSeeds(this, t_1.live())
-            };
+                Self::WithSeeds(this, t_1.live());
+            }
             __Cr_function_fn_e01ca::op_assign(&raw mut (*this).seed_provider_, std::ptr::null_mut::<rt::c_void>());
         }
         if vector_82ca::empty(&raw const (*this).seeds_)
@@ -24330,8 +24330,8 @@ impl DomainBase_ArbitraryImpl_bool_bool {
             {
                 rt::temp!(t_1, vector_bool);
                 __Cr_invoke_function_fn_ref_function_fn_ref_28_342d3(t_1.p(), &raw mut (*this).seed_provider_);
-                Self::WithSeeds(this, t_1.live())
-            };
+                Self::WithSeeds(this, t_1.live());
+            }
             __Cr_function_fn_bfede::op_assign(&raw mut (*this).seed_provider_, std::ptr::null_mut::<rt::c_void>());
         }
         if vector_bool::empty(&raw const (*this).seeds_)
@@ -24356,8 +24356,8 @@ impl DomainBase_ArbitraryImpl_i8_i8 {
             {
                 rt::temp!(t_1, vector_i8);
                 __Cr_invoke_function_fn_ref_function_fn_ref_28_d798a(t_1.p(), &raw mut (*this).seed_provider_);
-                Self::WithSeeds(this, t_1.live())
-            };
+                Self::WithSeeds(this, t_1.live());
+            }
             __Cr_function_fn_5fa36::op_assign(&raw mut (*this).seed_provider_, std::ptr::null_mut::<rt::c_void>());
         }
         if vector_i8::empty(&raw const (*this).seeds_)
@@ -24382,8 +24382,8 @@ impl DomainBase_ArbitraryImpl_f64_f64 {
             {
                 rt::temp!(t_1, vector_f64);
                 __Cr_invoke_function_fn_ref_function_fn_ref_28_0dfc1(t_1.p(), &raw mut (*this).seed_provider_);
-                Self::WithSeeds(this, t_1.live())
-            };
+                Self::WithSeeds(this, t_1.live());
+            }
             __Cr_function_fn_bf88b::op_assign(&raw mut (*this).seed_provider_, std::ptr::null_mut::<rt::c_void>());
         }
         if vector_f64::empty(&raw const (*this).seeds_)
@@ -24408,8 +24408,8 @@ impl DomainBase_ArbitraryImpl_i32_i32 {
             {
                 rt::temp!(t_1, vector_i32);
                 __Cr_invoke_function_fn_ref_function_fn_ref_28_8df19(t_1.p(), &raw mut (*this).seed_provider_);
-                Self::WithSeeds(this, t_1.live())
-            };
+                Self::WithSeeds(this, t_1.live());
+            }
             __Cr_function_fn_55eb2::op_assign(&raw mut (*this).seed_provider_, std::ptr::null_mut::<rt::c_void>());
         }
         if vector_i32::empty(&raw const (*this).seeds_)
@@ -24434,8 +24434,8 @@ impl DomainBase_ArbitraryImpl_u8_u8 {
             {
                 rt::temp!(t_1, vector_u8);
                 __Cr_invoke_function_fn_ref_function_fn_ref_28_6bea9(t_1.p(), &raw mut (*this).seed_provider_);
-                Self::WithSeeds(this, t_1.live())
-            };
+                Self::WithSeeds(this, t_1.live());
+            }
             __Cr_function_fn_c4671::op_assign(&raw mut (*this).seed_provider_, std::ptr::null_mut::<rt::c_void>());
         }
         if vector_u8::empty(&raw const (*this).seeds_)
@@ -24460,8 +24460,8 @@ impl DomainBase_ArbitraryImpl_u32_u32 {
             {
                 rt::temp!(t_1, vector_u32);
                 __Cr_invoke_function_fn_ref_function_fn_ref_28_1be2c(t_1.p(), &raw mut (*this).seed_provider_);
-                Self::WithSeeds(this, t_1.live())
-            };
+                Self::WithSeeds(this, t_1.live());
+            }
             __Cr_function_fn_10e52::op_assign(&raw mut (*this).seed_provider_, std::ptr::null_mut::<rt::c_void>());
         }
         if vector_u32::empty(&raw const (*this).seeds_)
@@ -24486,8 +24486,8 @@ impl DomainBase_ArbitraryImpl_u16_u16 {
             {
                 rt::temp!(t_1, __Cr_vector_u16_afb8d);
                 __Cr_invoke_function_fn_ref_function_fn_ref_28_7e046(t_1.p(), &raw mut (*this).seed_provider_);
-                Self::WithSeeds(this, t_1.live())
-            };
+                Self::WithSeeds(this, t_1.live());
+            }
             __Cr_function_fn_0385b::op_assign(&raw mut (*this).seed_provider_, std::ptr::null_mut::<rt::c_void>());
         }
         if __Cr_vector_u16_afb8d::empty(&raw const (*this).seeds_)
@@ -24520,8 +24520,8 @@ impl DomainBase_83d0 {
             {
                 rt::temp!(t_1, vector_map_string_Value);
                 __Cr_invoke_function_fn_ref_function_fn_ref_28_62e60(t_1.p(), &raw mut (*this).seed_provider_);
-                Self::WithSeeds(this, t_1.live())
-            };
+                Self::WithSeeds(this, t_1.live());
+            }
             __Cr_function_fn_61ee7::op_assign(&raw mut (*this).seed_provider_, std::ptr::null_mut::<rt::c_void>());
         }
         if vector_list_tuple_string_CopyableAny::empty(&raw const (*this).seeds_)
@@ -24551,8 +24551,8 @@ impl DomainBase_ee10 {
             {
                 rt::temp!(t_1, vector_set_i32);
                 __Cr_invoke_function_fn_ref_function_fn_ref_28_bf76b(t_1.p(), &raw mut (*this).seed_provider_);
-                Self::WithSeeds(this, t_1.live())
-            };
+                Self::WithSeeds(this, t_1.live());
+            }
             __Cr_function_fn_cb320::op_assign(&raw mut (*this).seed_provider_, std::ptr::null_mut::<rt::c_void>());
         }
         if vector_list_i32::empty(&raw const (*this).seeds_)
@@ -24582,8 +24582,8 @@ impl DomainBase_1128 {
             {
                 rt::temp!(t_1, vector_Flag);
                 __Cr_invoke_function_fn_ref_function_fn_ref_28_aeb20(t_1.p(), &raw mut (*this).seed_provider_);
-                Self::WithSeeds(this, t_1.live())
-            };
+                Self::WithSeeds(this, t_1.live());
+            }
             __Cr_function_fn_4a4ba::op_assign(&raw mut (*this).seed_provider_, std::ptr::null_mut::<rt::c_void>());
         }
         if vector_Flag::empty(&raw const (*this).seeds_)
@@ -24605,8 +24605,8 @@ impl DomainBase_d061 {
             {
                 rt::temp!(t_1, __Cr_vector_Value_e452e);
                 __Cr_invoke_function_fn_ref_function_fn_ref_28_a3bcc(t_1.p(), &raw mut (*this).seed_provider_);
-                Self::WithSeeds(this, t_1.live())
-            };
+                Self::WithSeeds(this, t_1.live());
+            }
             __Cr_function_fn_77b17::op_assign(&raw mut (*this).seed_provider_, std::ptr::null_mut::<rt::c_void>());
         }
         if vector_ElementOfImplCorpusType::empty(&raw const (*this).seeds_)
@@ -24632,8 +24632,8 @@ impl DomainBase_a74b {
             {
                 rt::temp!(t_1, vector_bool);
                 __Cr_invoke_function_fn_ref_function_fn_ref_28_342d3(t_1.p(), &raw mut (*this).seed_provider_);
-                Self::WithSeeds(this, t_1.live())
-            };
+                Self::WithSeeds(this, t_1.live());
+            }
             __Cr_function_fn_bfede::op_assign(&raw mut (*this).seed_provider_, std::ptr::null_mut::<rt::c_void>());
         }
         if vector_ElementOfImplCorpusType::empty(&raw const (*this).seeds_)
@@ -24659,8 +24659,8 @@ impl DomainBase_ElementOfImpl_i8_7875 {
             {
                 rt::temp!(t_1, vector_i8);
                 __Cr_invoke_function_fn_ref_function_fn_ref_28_d798a(t_1.p(), &raw mut (*this).seed_provider_);
-                Self::WithSeeds(this, t_1.live())
-            };
+                Self::WithSeeds(this, t_1.live());
+            }
             __Cr_function_fn_5fa36::op_assign(&raw mut (*this).seed_provider_, std::ptr::null_mut::<rt::c_void>());
         }
         if vector_ElementOfImplCorpusType::empty(&raw const (*this).seeds_)
@@ -24689,8 +24689,8 @@ impl DomainBase_529d {
             {
                 rt::temp!(t_1, vector_i32);
                 __Cr_invoke_function_fn_ref_function_fn_ref_28_8df19(t_1.p(), &raw mut (*this).seed_provider_);
-                Self::WithSeeds(this, t_1.live())
-            };
+                Self::WithSeeds(this, t_1.live());
+            }
             __Cr_function_fn_55eb2::op_assign(&raw mut (*this).seed_provider_, std::ptr::null_mut::<rt::c_void>());
         }
         if vector_ElementOfImplCorpusType::empty(&raw const (*this).seeds_)
@@ -24716,8 +24716,8 @@ impl DomainBase_f526 {
             {
                 rt::temp!(t_1, vector_vector_u8);
                 __Cr_invoke_function_fn_ref_function_fn_ref_28_ad044(t_1.p(), &raw mut (*this).seed_provider_);
-                Self::WithSeeds(this, t_1.live())
-            };
+                Self::WithSeeds(this, t_1.live());
+            }
             __Cr_function_fn_44151::op_assign(&raw mut (*this).seed_provider_, std::ptr::null_mut::<rt::c_void>());
         }
         if vector_ElementOfImplCorpusType::empty(&raw const (*this).seeds_)
@@ -24743,8 +24743,8 @@ impl DomainBase_0517 {
             {
                 rt::temp!(t_1, vector_vector_u16);
                 __Cr_invoke_function_fn_ref_function_fn_ref_28_7cb55(t_1.p(), &raw mut (*this).seed_provider_);
-                Self::WithSeeds(this, t_1.live())
-            };
+                Self::WithSeeds(this, t_1.live());
+            }
             __Cr_function_fn_2293d::op_assign(&raw mut (*this).seed_provider_, std::ptr::null_mut::<rt::c_void>());
         }
         if vector_ElementOfImplCorpusType::empty(&raw const (*this).seeds_)
@@ -24770,8 +24770,8 @@ impl DomainBase_603d {
             {
                 rt::temp!(t_1, vector_u32);
                 __Cr_invoke_function_fn_ref_function_fn_ref_28_1be2c(t_1.p(), &raw mut (*this).seed_provider_);
-                Self::WithSeeds(this, t_1.live())
-            };
+                Self::WithSeeds(this, t_1.live());
+            }
             __Cr_function_fn_10e52::op_assign(&raw mut (*this).seed_provider_, std::ptr::null_mut::<rt::c_void>());
         }
         if vector_ElementOfImplCorpusType::empty(&raw const (*this).seeds_)
@@ -24797,8 +24797,8 @@ impl DomainBase_51e0 {
             {
                 rt::temp!(t_1, vector_DefaultExportKind);
                 __Cr_invoke_function_fn_ref_function_fn_ref_28_97dbb(t_1.p(), &raw mut (*this).seed_provider_);
-                Self::WithSeeds(this, t_1.live())
-            };
+                Self::WithSeeds(this, t_1.live());
+            }
             __Cr_function_fn_62f9f::op_assign(&raw mut (*this).seed_provider_, std::ptr::null_mut::<rt::c_void>());
         }
         if vector_ElementOfImplCorpusType::empty(&raw const (*this).seeds_)
@@ -24824,8 +24824,8 @@ impl DomainBase_317a {
             {
                 rt::temp!(t_1, vector_DriverActionKind);
                 __Cr_invoke_function_fn_ref_function_fn_ref_28_2b0d1(t_1.p(), &raw mut (*this).seed_provider_);
-                Self::WithSeeds(this, t_1.live())
-            };
+                Self::WithSeeds(this, t_1.live());
+            }
             __Cr_function_fn_2d327::op_assign(&raw mut (*this).seed_provider_, std::ptr::null_mut::<rt::c_void>());
         }
         if vector_ElementOfImplCorpusType::empty(&raw const (*this).seeds_)
@@ -24851,8 +24851,8 @@ impl DomainBase_25d2 {
             {
                 rt::temp!(t_1, vector_EdgeKind);
                 __Cr_invoke_function_fn_ref_function_fn_ref_28_92ed2(t_1.p(), &raw mut (*this).seed_provider_);
-                Self::WithSeeds(this, t_1.live())
-            };
+                Self::WithSeeds(this, t_1.live());
+            }
             __Cr_function_fn_2ba34::op_assign(&raw mut (*this).seed_provider_, std::ptr::null_mut::<rt::c_void>());
         }
         if vector_ElementOfImplCorpusType::empty(&raw const (*this).seeds_)
@@ -24878,8 +24878,8 @@ impl DomainBase_345e {
             {
                 rt::temp!(t_1, vector_OpKind);
                 __Cr_invoke_function_fn_ref_function_fn_ref_28_bae2b(t_1.p(), &raw mut (*this).seed_provider_);
-                Self::WithSeeds(this, t_1.live())
-            };
+                Self::WithSeeds(this, t_1.live());
+            }
             __Cr_function_fn_3fa76::op_assign(&raw mut (*this).seed_provider_, std::ptr::null_mut::<rt::c_void>());
         }
         if vector_ElementOfImplCorpusType::empty(&raw const (*this).seeds_)
@@ -24905,8 +24905,8 @@ impl DomainBase_9756 {
             {
                 rt::temp!(t_1, vector_SyntheticModuleKind);
                 __Cr_invoke_function_fn_ref_function_fn_ref_28_069db(t_1.p(), &raw mut (*this).seed_provider_);
-                Self::WithSeeds(this, t_1.live())
-            };
+                Self::WithSeeds(this, t_1.live());
+            }
             __Cr_function_fn_2ba40::op_assign(&raw mut (*this).seed_provider_, std::ptr::null_mut::<rt::c_void>());
         }
         if vector_ElementOfImplCorpusType::empty(&raw const (*this).seeds_)
@@ -24932,8 +24932,8 @@ impl DomainBase_6bb3 {
             {
                 rt::temp!(t_1, vector_ThenSettleKind);
                 __Cr_invoke_function_fn_ref_function_fn_ref_28_8fe40(t_1.p(), &raw mut (*this).seed_provider_);
-                Self::WithSeeds(this, t_1.live())
-            };
+                Self::WithSeeds(this, t_1.live());
+            }
             __Cr_function_fn_1b8f0::op_assign(&raw mut (*this).seed_provider_, std::ptr::null_mut::<rt::c_void>());
         }
         if vector_ElementOfImplCorpusType::empty(&raw const (*this).seeds_)
@@ -24959,8 +24959,8 @@ impl DomainBase_f5fa {
             {
                 rt::temp!(t_1, vector_WrapperKind);
                 __Cr_invoke_function_fn_ref_function_fn_ref_28_08853(t_1.p(), &raw mut (*this).seed_provider_);
-                Self::WithSeeds(this, t_1.live())
-            };
+                Self::WithSeeds(this, t_1.live());
+            }
             __Cr_function_fn_d1115::op_assign(&raw mut (*this).seed_provider_, std::ptr::null_mut::<rt::c_void>());
         }
         if vector_ElementOfImplCorpusType::empty(&raw const (*this).seeds_)
@@ -24986,8 +24986,8 @@ impl DomainBase_ed6c {
             {
                 rt::temp!(t_1, vector_SharedFlag);
                 __Cr_invoke_function_fn_ref_function_fn_ref_28_5258d(t_1.p(), &raw mut (*this).seed_provider_);
-                Self::WithSeeds(this, t_1.live())
-            };
+                Self::WithSeeds(this, t_1.live());
+            }
             __Cr_function_fn_6452c::op_assign(&raw mut (*this).seed_provider_, std::ptr::null_mut::<rt::c_void>());
         }
         if vector_ElementOfImplCorpusType::empty(&raw const (*this).seeds_)
@@ -25013,8 +25013,8 @@ impl DomainBase_89a5 {
             {
                 rt::temp!(t_1, vector_FuzzExtMulPairwiseTree);
                 __Cr_invoke_function_fn_ref_function_fn_ref_28_ba99a(t_1.p(), &raw mut (*this).seed_provider_);
-                Self::WithSeeds(this, t_1.live())
-            };
+                Self::WithSeeds(this, t_1.live());
+            }
             __Cr_function_fn_9b4b5::op_assign(&raw mut (*this).seed_provider_, std::ptr::null_mut::<rt::c_void>());
         }
         if vector_ElementOfImplCorpusType::empty(&raw const (*this).seeds_)
@@ -25040,8 +25040,8 @@ impl DomainBase_8c46 {
             {
                 rt::temp!(t_1, vector_GenericKind);
                 __Cr_invoke_function_fn_ref_function_fn_ref_28_ea491(t_1.p(), &raw mut (*this).seed_provider_);
-                Self::WithSeeds(this, t_1.live())
-            };
+                Self::WithSeeds(this, t_1.live());
+            }
             __Cr_function_fn_dbe90::op_assign(&raw mut (*this).seed_provider_, std::ptr::null_mut::<rt::c_void>());
         }
         if vector_ElementOfImplCorpusType::empty(&raw const (*this).seeds_)
@@ -25067,8 +25067,8 @@ impl DomainBase_86e0 {
             {
                 rt::temp!(t_1, vector_Nullability);
                 __Cr_invoke_function_fn_ref_function_fn_ref_28_19c4e(t_1.p(), &raw mut (*this).seed_provider_);
-                Self::WithSeeds(this, t_1.live())
-            };
+                Self::WithSeeds(this, t_1.live());
+            }
             __Cr_function_fn_4377f::op_assign(&raw mut (*this).seed_provider_, std::ptr::null_mut::<rt::c_void>());
         }
         if vector_ElementOfImplCorpusType::empty(&raw const (*this).seeds_)
@@ -25094,8 +25094,8 @@ impl DomainBase_34b5 {
             {
                 rt::temp!(t_1, vector_ValueType);
                 __Cr_invoke_function_fn_ref_function_fn_ref_28_4372f(t_1.p(), &raw mut (*this).seed_provider_);
-                Self::WithSeeds(this, t_1.live())
-            };
+                Self::WithSeeds(this, t_1.live());
+            }
             __Cr_function_fn_bccae::op_assign(&raw mut (*this).seed_provider_, std::ptr::null_mut::<rt::c_void>());
         }
         if vector_ElementOfImplCorpusType::empty(&raw const (*this).seeds_)
@@ -25121,8 +25121,8 @@ impl DomainBase_13ac {
             {
                 rt::temp!(t_1, vector_WasmOpcode);
                 __Cr_invoke_function_fn_ref_function_fn_ref_28_d9c74(t_1.p(), &raw mut (*this).seed_provider_);
-                Self::WithSeeds(this, t_1.live())
-            };
+                Self::WithSeeds(this, t_1.live());
+            }
             __Cr_function_fn_0a5cf::op_assign(&raw mut (*this).seed_provider_, std::ptr::null_mut::<rt::c_void>());
         }
         if vector_ElementOfImplCorpusType::empty(&raw const (*this).seeds_)
@@ -25148,8 +25148,8 @@ impl DomainBase_8136 {
             {
                 rt::temp!(t_1, vector_vector_FuzzBinopOp);
                 __Cr_invoke_function_fn_ref_function_fn_ref_28_2dda7(t_1.p(), &raw mut (*this).seed_provider_);
-                Self::WithSeeds(this, t_1.live())
-            };
+                Self::WithSeeds(this, t_1.live());
+            }
             __Cr_function_fn_46dd3::op_assign(&raw mut (*this).seed_provider_, std::ptr::null_mut::<rt::c_void>());
         }
         if vector_CopyableAny::empty(&raw const (*this).seeds_)
@@ -25172,8 +25172,8 @@ impl DomainBase_FilterImpl_Flags_f0f9 {
             {
                 rt::temp!(t_1, vector_Flags);
                 __Cr_invoke_function_fn_ref_function_fn_ref_28_069d1(t_1.p(), &raw mut (*this).seed_provider_);
-                Self::WithSeeds(this, t_1.live())
-            };
+                Self::WithSeeds(this, t_1.live());
+            }
             __Cr_function_fn_16e05::op_assign(&raw mut (*this).seed_provider_, std::ptr::null_mut::<rt::c_void>());
         }
         if vector_CopyableAny::empty(&raw const (*this).seeds_)
@@ -25199,8 +25199,8 @@ impl DomainBase_InRangeImpl_i8_i8 {
             {
                 rt::temp!(t_1, vector_i8);
                 __Cr_invoke_function_fn_ref_function_fn_ref_28_d798a(t_1.p(), &raw mut (*this).seed_provider_);
-                Self::WithSeeds(this, t_1.live())
-            };
+                Self::WithSeeds(this, t_1.live());
+            }
             __Cr_function_fn_5fa36::op_assign(&raw mut (*this).seed_provider_, std::ptr::null_mut::<rt::c_void>());
         }
         if vector_i8::empty(&raw const (*this).seeds_)
@@ -25225,8 +25225,8 @@ impl DomainBase_InRangeImpl_i32_i32 {
             {
                 rt::temp!(t_1, vector_i32);
                 __Cr_invoke_function_fn_ref_function_fn_ref_28_8df19(t_1.p(), &raw mut (*this).seed_provider_);
-                Self::WithSeeds(this, t_1.live())
-            };
+                Self::WithSeeds(this, t_1.live());
+            }
             __Cr_function_fn_55eb2::op_assign(&raw mut (*this).seed_provider_, std::ptr::null_mut::<rt::c_void>());
         }
         if vector_i32::empty(&raw const (*this).seeds_)
@@ -25251,8 +25251,8 @@ impl DomainBase_InRangeImpl_u8_u8 {
             {
                 rt::temp!(t_1, vector_u8);
                 __Cr_invoke_function_fn_ref_function_fn_ref_28_6bea9(t_1.p(), &raw mut (*this).seed_provider_);
-                Self::WithSeeds(this, t_1.live())
-            };
+                Self::WithSeeds(this, t_1.live());
+            }
             __Cr_function_fn_c4671::op_assign(&raw mut (*this).seed_provider_, std::ptr::null_mut::<rt::c_void>());
         }
         if vector_u8::empty(&raw const (*this).seeds_)
@@ -25277,8 +25277,8 @@ impl DomainBase_InRangeImpl_u32_u32 {
             {
                 rt::temp!(t_1, vector_u32);
                 __Cr_invoke_function_fn_ref_function_fn_ref_28_1be2c(t_1.p(), &raw mut (*this).seed_provider_);
-                Self::WithSeeds(this, t_1.live())
-            };
+                Self::WithSeeds(this, t_1.live());
+            }
             __Cr_function_fn_10e52::op_assign(&raw mut (*this).seed_provider_, std::ptr::null_mut::<rt::c_void>());
         }
         if vector_u32::empty(&raw const (*this).seeds_)
@@ -25303,8 +25303,8 @@ impl DomainBase_InRegexpImpl_string_vector_Edge {
             {
                 rt::temp!(t_1, vector_string);
                 __Cr_invoke_function_fn_ref_function_fn_ref_28_6d397(t_1.p(), &raw mut (*this).seed_provider_);
-                Self::WithSeeds(this, t_1.live())
-            };
+                Self::WithSeeds(this, t_1.live());
+            }
             __Cr_function_fn_53e4b::op_assign(&raw mut (*this).seed_provider_, std::ptr::null_mut::<rt::c_void>());
         }
         if vector_vector_Edge::empty(&raw const (*this).seeds_)
@@ -25337,8 +25337,8 @@ impl DomainBase_2914 {
             {
                 rt::temp!(t_1, __Cr_vector_Value_e452e);
                 __Cr_invoke_function_fn_ref_function_fn_ref_28_a3bcc(t_1.p(), &raw mut (*this).seed_provider_);
-                Self::WithSeeds(this, t_1.live())
-            };
+                Self::WithSeeds(this, t_1.live());
+            }
             __Cr_function_fn_77b17::op_assign(&raw mut (*this).seed_provider_, std::ptr::null_mut::<rt::c_void>());
         }
         if vector_tuple_bool::empty(&raw const (*this).seeds_)
@@ -25360,8 +25360,8 @@ impl DomainBase_0b2a {
             {
                 rt::temp!(t_1, __Cr_vector_Value_e452e);
                 __Cr_invoke_function_fn_ref_function_fn_ref_28_a3bcc(t_1.p(), &raw mut (*this).seed_provider_);
-                Self::WithSeeds(this, t_1.live())
-            };
+                Self::WithSeeds(this, t_1.live());
+            }
             __Cr_function_fn_77b17::op_assign(&raw mut (*this).seed_provider_, std::ptr::null_mut::<rt::c_void>());
         }
         if vector_tuple_f64::empty(&raw const (*this).seeds_)
@@ -25383,8 +25383,8 @@ impl DomainBase_1879 {
             {
                 rt::temp!(t_1, __Cr_vector_Value_e452e);
                 __Cr_invoke_function_fn_ref_function_fn_ref_28_a3bcc(t_1.p(), &raw mut (*this).seed_provider_);
-                Self::WithSeeds(this, t_1.live())
-            };
+                Self::WithSeeds(this, t_1.live());
+            }
             __Cr_function_fn_77b17::op_assign(&raw mut (*this).seed_provider_, std::ptr::null_mut::<rt::c_void>());
         }
         if vector_tuple_string::empty(&raw const (*this).seeds_)
@@ -25414,8 +25414,8 @@ impl DomainBase_8c57 {
             {
                 rt::temp!(t_1, vector_Flags);
                 __Cr_invoke_function_fn_ref_function_fn_ref_28_069d1(t_1.p(), &raw mut (*this).seed_provider_);
-                Self::WithSeeds(this, t_1.live())
-            };
+                Self::WithSeeds(this, t_1.live());
+            }
             __Cr_function_fn_16e05::op_assign(&raw mut (*this).seed_provider_, std::ptr::null_mut::<rt::c_void>());
         }
         if vector_tuple_variant_Flag_Flag::empty(&raw const (*this).seeds_)
@@ -25441,8 +25441,8 @@ impl DomainBase_97b8 {
             {
                 rt::temp!(t_1, vector_u8);
                 __Cr_invoke_function_fn_ref_function_fn_ref_28_6bea9(t_1.p(), &raw mut (*this).seed_provider_);
-                Self::WithSeeds(this, t_1.live())
-            };
+                Self::WithSeeds(this, t_1.live());
+            }
             __Cr_function_fn_c4671::op_assign(&raw mut (*this).seed_provider_, std::ptr::null_mut::<rt::c_void>());
         }
         if vector_tuple_i8::empty(&raw const (*this).seeds_)
@@ -25464,8 +25464,8 @@ impl DomainBase_2aef {
             {
                 rt::temp!(t_1, __Cr_vector_u16_afb8d);
                 __Cr_invoke_function_fn_ref_function_fn_ref_28_7e046(t_1.p(), &raw mut (*this).seed_provider_);
-                Self::WithSeeds(this, t_1.live())
-            };
+                Self::WithSeeds(this, t_1.live());
+            }
             __Cr_function_fn_0385b::op_assign(&raw mut (*this).seed_provider_, std::ptr::null_mut::<rt::c_void>());
         }
         if vector_tuple_i8::empty(&raw const (*this).seeds_)
@@ -25487,8 +25487,8 @@ impl DomainBase_8c62 {
             {
                 rt::temp!(t_1, vector_u8);
                 __Cr_invoke_function_fn_ref_function_fn_ref_28_6bea9(t_1.p(), &raw mut (*this).seed_provider_);
-                Self::WithSeeds(this, t_1.live())
-            };
+                Self::WithSeeds(this, t_1.live());
+            }
             __Cr_function_fn_c4671::op_assign(&raw mut (*this).seed_provider_, std::ptr::null_mut::<rt::c_void>());
         }
         if vector_7609::empty(&raw const (*this).seeds_)
@@ -25510,8 +25510,8 @@ impl DomainBase_7676 {
             {
                 rt::temp!(t_1, __Cr_vector_u16_afb8d);
                 __Cr_invoke_function_fn_ref_function_fn_ref_28_7e046(t_1.p(), &raw mut (*this).seed_provider_);
-                Self::WithSeeds(this, t_1.live())
-            };
+                Self::WithSeeds(this, t_1.live());
+            }
             __Cr_function_fn_0385b::op_assign(&raw mut (*this).seed_provider_, std::ptr::null_mut::<rt::c_void>());
         }
         if vector_7609::empty(&raw const (*this).seeds_)
@@ -25533,8 +25533,8 @@ impl DomainBase_dcb6 {
             {
                 rt::temp!(t_1, vector_bool);
                 __Cr_invoke_function_fn_ref_function_fn_ref_28_342d3(t_1.p(), &raw mut (*this).seed_provider_);
-                Self::WithSeeds(this, t_1.live())
-            };
+                Self::WithSeeds(this, t_1.live());
+            }
             __Cr_function_fn_bfede::op_assign(&raw mut (*this).seed_provider_, std::ptr::null_mut::<rt::c_void>());
         }
         if vector_tuple_i32::empty(&raw const (*this).seeds_)
@@ -25556,8 +25556,8 @@ impl DomainBase_b566 {
             {
                 rt::temp!(t_1, vector_FuzzExtMulPairwiseTree);
                 __Cr_invoke_function_fn_ref_function_fn_ref_28_ba99a(t_1.p(), &raw mut (*this).seed_provider_);
-                Self::WithSeeds(this, t_1.live())
-            };
+                Self::WithSeeds(this, t_1.live());
+            }
             __Cr_function_fn_9b4b5::op_assign(&raw mut (*this).seed_provider_, std::ptr::null_mut::<rt::c_void>());
         }
         if vector_e5dc::empty(&raw const (*this).seeds_)
@@ -25579,8 +25579,8 @@ impl DomainBase_477f {
             {
                 rt::temp!(t_1, vector_ValType);
                 __Cr_invoke_function_fn_ref_function_fn_ref_28_df857(t_1.p(), &raw mut (*this).seed_provider_);
-                Self::WithSeeds(this, t_1.live())
-            };
+                Self::WithSeeds(this, t_1.live());
+            }
             __Cr_function_fn_661e8::op_assign(&raw mut (*this).seed_provider_, std::ptr::null_mut::<rt::c_void>());
         }
         if vector_304f::empty(&raw const (*this).seeds_)
@@ -25602,8 +25602,8 @@ impl DomainBase_8d27 {
             {
                 rt::temp!(t_1, vector_FuzzBinopOp);
                 __Cr_invoke_function_fn_ref_function_fn_ref_28_d21bb(t_1.p(), &raw mut (*this).seed_provider_);
-                Self::WithSeeds(this, t_1.live())
-            };
+                Self::WithSeeds(this, t_1.live());
+            }
             __Cr_function_fn_55861::op_assign(&raw mut (*this).seed_provider_, std::ptr::null_mut::<rt::c_void>());
         }
         if vector_tuple_i32_i32_tuple_i32::empty(&raw const (*this).seeds_)
@@ -25629,8 +25629,8 @@ impl DomainBase_6998 {
             {
                 rt::temp!(t_1, vector_RefType);
                 __Cr_invoke_function_fn_ref_function_fn_ref_28_36ccc(t_1.p(), &raw mut (*this).seed_provider_);
-                Self::WithSeeds(this, t_1.live())
-            };
+                Self::WithSeeds(this, t_1.live());
+            }
             __Cr_function_fn_87629::op_assign(&raw mut (*this).seed_provider_, std::ptr::null_mut::<rt::c_void>());
         }
         if vector_934a::empty(&raw const (*this).seeds_)
@@ -25652,8 +25652,8 @@ impl DomainBase_0266 {
             {
                 rt::temp!(t_1, vector_SubType);
                 __Cr_invoke_function_fn_ref_function_fn_ref_28_aa880(t_1.p(), &raw mut (*this).seed_provider_);
-                Self::WithSeeds(this, t_1.live())
-            };
+                Self::WithSeeds(this, t_1.live());
+            }
             __Cr_function_fn_e3a5e::op_assign(&raw mut (*this).seed_provider_, std::ptr::null_mut::<rt::c_void>());
         }
         if vector_b57b::empty(&raw const (*this).seeds_)
@@ -25679,8 +25679,8 @@ impl DomainBase_1a5a {
             {
                 rt::temp!(t_1, vector_ValType);
                 __Cr_invoke_function_fn_ref_function_fn_ref_28_df857(t_1.p(), &raw mut (*this).seed_provider_);
-                Self::WithSeeds(this, t_1.live())
-            };
+                Self::WithSeeds(this, t_1.live());
+            }
             __Cr_function_fn_661e8::op_assign(&raw mut (*this).seed_provider_, std::ptr::null_mut::<rt::c_void>());
         }
         if vector_2619::empty(&raw const (*this).seeds_)
@@ -25702,8 +25702,8 @@ impl DomainBase_9dba {
             {
                 rt::temp!(t_1, __Cr_vector_Value_e452e);
                 __Cr_invoke_function_fn_ref_function_fn_ref_28_a3bcc(t_1.p(), &raw mut (*this).seed_provider_);
-                Self::WithSeeds(this, t_1.live())
-            };
+                Self::WithSeeds(this, t_1.live());
+            }
             __Cr_function_fn_77b17::op_assign(&raw mut (*this).seed_provider_, std::ptr::null_mut::<rt::c_void>());
         }
         if vector_e2f6::empty(&raw const (*this).seeds_)
@@ -25729,8 +25729,8 @@ impl DomainBase_dafb {
             {
                 rt::temp!(t_1, __Cr_vector_Value_e452e);
                 __Cr_invoke_function_fn_ref_function_fn_ref_28_a3bcc(t_1.p(), &raw mut (*this).seed_provider_);
-                Self::WithSeeds(this, t_1.live())
-            };
+                Self::WithSeeds(this, t_1.live());
+            }
             __Cr_function_fn_77b17::op_assign(&raw mut (*this).seed_provider_, std::ptr::null_mut::<rt::c_void>());
         }
         if vector_tuple_list_CopyableAny::empty(&raw const (*this).seeds_)
@@ -25760,8 +25760,8 @@ impl DomainBase_b413 {
             {
                 rt::temp!(t_1, vector_string);
                 __Cr_invoke_function_fn_ref_function_fn_ref_28_6d397(t_1.p(), &raw mut (*this).seed_provider_);
-                Self::WithSeeds(this, t_1.live())
-            };
+                Self::WithSeeds(this, t_1.live());
+            }
             __Cr_function_fn_53e4b::op_assign(&raw mut (*this).seed_provider_, std::ptr::null_mut::<rt::c_void>());
         }
         if vector_tuple_CopyableAny::empty(&raw const (*this).seeds_)
@@ -25788,8 +25788,8 @@ impl DomainBase_5e44 {
             {
                 rt::temp!(t_1, __Cr_vector_Value_e452e);
                 __Cr_invoke_function_fn_ref_function_fn_ref_28_a3bcc(t_1.p(), &raw mut (*this).seed_provider_);
-                Self::WithSeeds(this, t_1.live())
-            };
+                Self::WithSeeds(this, t_1.live());
+            }
             __Cr_function_fn_77b17::op_assign(&raw mut (*this).seed_provider_, std::ptr::null_mut::<rt::c_void>());
         }
         if vector_a57f::empty(&raw const (*this).seeds_)
@@ -25815,8 +25815,8 @@ impl DomainBase_bd3e {
             {
                 rt::temp!(t_1, __Cr_vector_Value_e452e);
                 __Cr_invoke_function_fn_ref_function_fn_ref_28_a3bcc(t_1.p(), &raw mut (*this).seed_provider_);
-                Self::WithSeeds(this, t_1.live())
-            };
+                Self::WithSeeds(this, t_1.live());
+            }
             __Cr_function_fn_77b17::op_assign(&raw mut (*this).seed_provider_, std::ptr::null_mut::<rt::c_void>());
         }
         if vector_27c8::empty(&raw const (*this).seeds_)
@@ -25842,8 +25842,8 @@ impl DomainBase_9140 {
             {
                 rt::temp!(t_1, vector_RecursionGroup);
                 __Cr_invoke_function_fn_ref_function_fn_ref_28_3ab5f(t_1.p(), &raw mut (*this).seed_provider_);
-                Self::WithSeeds(this, t_1.live())
-            };
+                Self::WithSeeds(this, t_1.live());
+            }
             __Cr_function_fn_bdad6::op_assign(&raw mut (*this).seed_provider_, std::ptr::null_mut::<rt::c_void>());
         }
         if vector_a416::empty(&raw const (*this).seeds_)
@@ -25869,8 +25869,8 @@ impl DomainBase_9b20 {
             {
                 rt::temp!(t_1, vector_Flag);
                 __Cr_invoke_function_fn_ref_function_fn_ref_28_aeb20(t_1.p(), &raw mut (*this).seed_provider_);
-                Self::WithSeeds(this, t_1.live())
-            };
+                Self::WithSeeds(this, t_1.live());
+            }
             __Cr_function_fn_4a4ba::op_assign(&raw mut (*this).seed_provider_, std::ptr::null_mut::<rt::c_void>());
         }
         if vector_variant_Flag_Flag::empty(&raw const (*this).seeds_)
@@ -25896,8 +25896,8 @@ impl DomainBase_20f1 {
             {
                 rt::temp!(t_1, vector_i32);
                 __Cr_invoke_function_fn_ref_function_fn_ref_28_8df19(t_1.p(), &raw mut (*this).seed_provider_);
-                Self::WithSeeds(this, t_1.live())
-            };
+                Self::WithSeeds(this, t_1.live());
+            }
             __Cr_function_fn_55eb2::op_assign(&raw mut (*this).seed_provider_, std::ptr::null_mut::<rt::c_void>());
         }
         if vector_7d2a::empty(&raw const (*this).seeds_)
@@ -25919,8 +25919,8 @@ impl DomainBase_35d0 {
             {
                 rt::temp!(t_1, vector_vector_u8);
                 __Cr_invoke_function_fn_ref_function_fn_ref_28_ad044(t_1.p(), &raw mut (*this).seed_provider_);
-                Self::WithSeeds(this, t_1.live())
-            };
+                Self::WithSeeds(this, t_1.live());
+            }
             __Cr_function_fn_44151::op_assign(&raw mut (*this).seed_provider_, std::ptr::null_mut::<rt::c_void>());
         }
         if vector_0d6f::empty(&raw const (*this).seeds_)
@@ -25946,8 +25946,8 @@ impl DomainBase_e16f {
             {
                 rt::temp!(t_1, vector_vector_u16);
                 __Cr_invoke_function_fn_ref_function_fn_ref_28_7cb55(t_1.p(), &raw mut (*this).seed_provider_);
-                Self::WithSeeds(this, t_1.live())
-            };
+                Self::WithSeeds(this, t_1.live());
+            }
             __Cr_function_fn_2293d::op_assign(&raw mut (*this).seed_provider_, std::ptr::null_mut::<rt::c_void>());
         }
         if vector_1f82::empty(&raw const (*this).seeds_)
@@ -25973,8 +25973,8 @@ impl DomainBase_4bd9 {
             {
                 rt::temp!(t_1, vector_u32);
                 __Cr_invoke_function_fn_ref_function_fn_ref_28_1be2c(t_1.p(), &raw mut (*this).seed_provider_);
-                Self::WithSeeds(this, t_1.live())
-            };
+                Self::WithSeeds(this, t_1.live());
+            }
             __Cr_function_fn_10e52::op_assign(&raw mut (*this).seed_provider_, std::ptr::null_mut::<rt::c_void>());
         }
         if vector_165a::empty(&raw const (*this).seeds_)
@@ -25996,8 +25996,8 @@ impl DomainBase_37e8 {
             {
                 rt::temp!(t_1, vector_FuzzExtMulPairwiseTree);
                 __Cr_invoke_function_fn_ref_function_fn_ref_28_ba99a(t_1.p(), &raw mut (*this).seed_provider_);
-                Self::WithSeeds(this, t_1.live())
-            };
+                Self::WithSeeds(this, t_1.live());
+            }
             __Cr_function_fn_9b4b5::op_assign(&raw mut (*this).seed_provider_, std::ptr::null_mut::<rt::c_void>());
         }
         if vector_536b::empty(&raw const (*this).seeds_)
@@ -26019,8 +26019,8 @@ impl DomainBase_b357 {
             {
                 rt::temp!(t_1, vector_i8);
                 __Cr_invoke_function_fn_ref_function_fn_ref_28_d798a(t_1.p(), &raw mut (*this).seed_provider_);
-                Self::WithSeeds(this, t_1.live())
-            };
+                Self::WithSeeds(this, t_1.live());
+            }
             __Cr_function_fn_5fa36::op_assign(&raw mut (*this).seed_provider_, std::ptr::null_mut::<rt::c_void>());
         }
         if vector_8556::empty(&raw const (*this).seeds_)
@@ -26042,8 +26042,8 @@ impl DomainBase_e4a2 {
             {
                 rt::temp!(t_1, vector_ValType);
                 __Cr_invoke_function_fn_ref_function_fn_ref_28_df857(t_1.p(), &raw mut (*this).seed_provider_);
-                Self::WithSeeds(this, t_1.live())
-            };
+                Self::WithSeeds(this, t_1.live());
+            }
             __Cr_function_fn_661e8::op_assign(&raw mut (*this).seed_provider_, std::ptr::null_mut::<rt::c_void>());
         }
         if vector_e284::empty(&raw const (*this).seeds_)
@@ -26065,8 +26065,8 @@ impl DomainBase_4eac {
             {
                 rt::temp!(t_1, vector_Float32);
                 __Cr_invoke_function_fn_ref_function_fn_ref_28_65985(t_1.p(), &raw mut (*this).seed_provider_);
-                Self::WithSeeds(this, t_1.live())
-            };
+                Self::WithSeeds(this, t_1.live());
+            }
             __Cr_function_fn_fe384::op_assign(&raw mut (*this).seed_provider_, std::ptr::null_mut::<rt::c_void>());
         }
         if vector_tuple_u32::empty(&raw const (*this).seeds_)
@@ -26088,8 +26088,8 @@ impl DomainBase_4325 {
             {
                 rt::temp!(t_1, vector_Simd128);
                 __Cr_invoke_function_fn_ref_function_fn_ref_28_ea3ce(t_1.p(), &raw mut (*this).seed_provider_);
-                Self::WithSeeds(this, t_1.live())
-            };
+                Self::WithSeeds(this, t_1.live());
+            }
             __Cr_function_fn_db2be::op_assign(&raw mut (*this).seed_provider_, std::ptr::null_mut::<rt::c_void>());
         }
         if vector_tuple_array_i32_4::empty(&raw const (*this).seeds_)
@@ -26115,8 +26115,8 @@ impl DomainBase_9fdc {
             {
                 rt::temp!(t_1, vector_string);
                 __Cr_invoke_function_fn_ref_function_fn_ref_28_6d397(t_1.p(), &raw mut (*this).seed_provider_);
-                Self::WithSeeds(this, t_1.live())
-            };
+                Self::WithSeeds(this, t_1.live());
+            }
             __Cr_function_fn_53e4b::op_assign(&raw mut (*this).seed_provider_, std::ptr::null_mut::<rt::c_void>());
         }
         if vector_string::__Cr_empty_const_18faa(&raw const (*this).seeds_)
@@ -26146,8 +26146,8 @@ impl DomainBase_1034 {
             {
                 rt::temp!(t_1, vector_string);
                 __Cr_invoke_function_fn_ref_function_fn_ref_28_6d397(t_1.p(), &raw mut (*this).seed_provider_);
-                Self::WithSeeds(this, t_1.live())
-            };
+                Self::WithSeeds(this, t_1.live());
+            }
             __Cr_function_fn_53e4b::op_assign(&raw mut (*this).seed_provider_, std::ptr::null_mut::<rt::c_void>());
         }
         if vector_string::__Cr_empty_const_18faa(&raw const (*this).seeds_)
@@ -26177,8 +26177,8 @@ impl DomainBase_5dd0 {
             {
                 rt::temp!(t_1, vector_vector_Value);
                 __Cr_invoke_function_fn_ref_function_fn_ref_28_79b1e(t_1.p(), &raw mut (*this).seed_provider_);
-                Self::WithSeeds(this, t_1.live())
-            };
+                Self::WithSeeds(this, t_1.live());
+            }
             __Cr_function_fn_c3274::op_assign(&raw mut (*this).seed_provider_, std::ptr::null_mut::<rt::c_void>());
         }
         if vector_list_CopyableAny::empty(&raw const (*this).seeds_)
@@ -26208,8 +26208,8 @@ impl DomainBase_ca60 {
             {
                 rt::temp!(t_1, vector_vector_i32);
                 __Cr_invoke_function_fn_ref_function_fn_ref_28_69084(t_1.p(), &raw mut (*this).seed_provider_);
-                Self::WithSeeds(this, t_1.live())
-            };
+                Self::WithSeeds(this, t_1.live());
+            }
             __Cr_function_fn_d075e::op_assign(&raw mut (*this).seed_provider_, std::ptr::null_mut::<rt::c_void>());
         }
         if vector_vector_i32::empty(&raw const (*this).seeds_)
@@ -26239,8 +26239,8 @@ impl DomainBase_1dfc {
             {
                 rt::temp!(t_1, vector_vector_u8);
                 __Cr_invoke_function_fn_ref_function_fn_ref_28_ad044(t_1.p(), &raw mut (*this).seed_provider_);
-                Self::WithSeeds(this, t_1.live())
-            };
+                Self::WithSeeds(this, t_1.live());
+            }
             __Cr_function_fn_44151::op_assign(&raw mut (*this).seed_provider_, std::ptr::null_mut::<rt::c_void>());
         }
         if vector_vector_u8::empty(&raw const (*this).seeds_)
@@ -26270,8 +26270,8 @@ impl DomainBase_5831 {
             {
                 rt::temp!(t_1, vector_vector_u8);
                 __Cr_invoke_function_fn_ref_function_fn_ref_28_ad044(t_1.p(), &raw mut (*this).seed_provider_);
-                Self::WithSeeds(this, t_1.live())
-            };
+                Self::WithSeeds(this, t_1.live());
+            }
             __Cr_function_fn_44151::op_assign(&raw mut (*this).seed_provider_, std::ptr::null_mut::<rt::c_void>());
         }
         if vector_list_tuple_i8::empty(&raw const (*this).seeds_)
@@ -26301,8 +26301,8 @@ impl DomainBase_70c2 {
             {
                 rt::temp!(t_1, vector_vector_u8);
                 __Cr_invoke_function_fn_ref_function_fn_ref_28_ad044(t_1.p(), &raw mut (*this).seed_provider_);
-                Self::WithSeeds(this, t_1.live())
-            };
+                Self::WithSeeds(this, t_1.live());
+            }
             __Cr_function_fn_44151::op_assign(&raw mut (*this).seed_provider_, std::ptr::null_mut::<rt::c_void>());
         }
         if vector_479f::empty(&raw const (*this).seeds_)
@@ -26328,8 +26328,8 @@ impl DomainBase_c53e {
             {
                 rt::temp!(t_1, vector_vector_u16);
                 __Cr_invoke_function_fn_ref_function_fn_ref_28_7cb55(t_1.p(), &raw mut (*this).seed_provider_);
-                Self::WithSeeds(this, t_1.live())
-            };
+                Self::WithSeeds(this, t_1.live());
+            }
             __Cr_function_fn_2293d::op_assign(&raw mut (*this).seed_provider_, std::ptr::null_mut::<rt::c_void>());
         }
         if vector_vector_u16::empty(&raw const (*this).seeds_)
@@ -26359,8 +26359,8 @@ impl DomainBase_b453 {
             {
                 rt::temp!(t_1, vector_vector_u16);
                 __Cr_invoke_function_fn_ref_function_fn_ref_28_7cb55(t_1.p(), &raw mut (*this).seed_provider_);
-                Self::WithSeeds(this, t_1.live())
-            };
+                Self::WithSeeds(this, t_1.live());
+            }
             __Cr_function_fn_2293d::op_assign(&raw mut (*this).seed_provider_, std::ptr::null_mut::<rt::c_void>());
         }
         if vector_list_tuple_i8::empty(&raw const (*this).seeds_)
@@ -26390,8 +26390,8 @@ impl DomainBase_861d {
             {
                 rt::temp!(t_1, vector_vector_u16);
                 __Cr_invoke_function_fn_ref_function_fn_ref_28_7cb55(t_1.p(), &raw mut (*this).seed_provider_);
-                Self::WithSeeds(this, t_1.live())
-            };
+                Self::WithSeeds(this, t_1.live());
+            }
             __Cr_function_fn_2293d::op_assign(&raw mut (*this).seed_provider_, std::ptr::null_mut::<rt::c_void>());
         }
         if vector_479f::empty(&raw const (*this).seeds_)
@@ -26418,8 +26418,8 @@ impl DomainBase_0ed8 {
             {
                 rt::temp!(t_1, vector_vector_DriverActionSpec);
                 __Cr_invoke_function_fn_ref_function_fn_ref_28_e07b6(t_1.p(), &raw mut (*this).seed_provider_);
-                Self::WithSeeds(this, t_1.live())
-            };
+                Self::WithSeeds(this, t_1.live());
+            }
             __Cr_function_fn_44904::op_assign(&raw mut (*this).seed_provider_, std::ptr::null_mut::<rt::c_void>());
         }
         if vector_ff05::empty(&raw const (*this).seeds_)
@@ -26445,8 +26445,8 @@ impl DomainBase_5ae9 {
             {
                 rt::temp!(t_1, vector_vector_EdgeSpec);
                 __Cr_invoke_function_fn_ref_function_fn_ref_28_61282(t_1.p(), &raw mut (*this).seed_provider_);
-                Self::WithSeeds(this, t_1.live())
-            };
+                Self::WithSeeds(this, t_1.live());
+            }
             __Cr_function_fn_8ea33::op_assign(&raw mut (*this).seed_provider_, std::ptr::null_mut::<rt::c_void>());
         }
         if vector_e374::empty(&raw const (*this).seeds_)
@@ -26473,8 +26473,8 @@ impl DomainBase_793b {
             {
                 rt::temp!(t_1, vector_vector_SourceModuleSpec);
                 __Cr_invoke_function_fn_ref_function_fn_ref_28_e7b3b(t_1.p(), &raw mut (*this).seed_provider_);
-                Self::WithSeeds(this, t_1.live())
-            };
+                Self::WithSeeds(this, t_1.live());
+            }
             __Cr_function_fn_b0ec5::op_assign(&raw mut (*this).seed_provider_, std::ptr::null_mut::<rt::c_void>());
         }
         if vector_e717::empty(&raw const (*this).seeds_)
@@ -26500,8 +26500,8 @@ impl DomainBase_e9ab {
             {
                 rt::temp!(t_1, vector_vector_StmtSpec);
                 __Cr_invoke_function_fn_ref_function_fn_ref_28_16faa(t_1.p(), &raw mut (*this).seed_provider_);
-                Self::WithSeeds(this, t_1.live())
-            };
+                Self::WithSeeds(this, t_1.live());
+            }
             __Cr_function_fn_6353b::op_assign(&raw mut (*this).seed_provider_, std::ptr::null_mut::<rt::c_void>());
         }
         if vector_a928::empty(&raw const (*this).seeds_)
@@ -26531,8 +26531,8 @@ impl DomainBase_e71a {
             {
                 rt::temp!(t_1, vector_vector_SyntheticModuleKind);
                 __Cr_invoke_function_fn_ref_function_fn_ref_28_2108b(t_1.p(), &raw mut (*this).seed_provider_);
-                Self::WithSeeds(this, t_1.live())
-            };
+                Self::WithSeeds(this, t_1.live());
+            }
             __Cr_function_fn_3ce79::op_assign(&raw mut (*this).seed_provider_, std::ptr::null_mut::<rt::c_void>());
         }
         if vector_list_ElementOfImplCorpusType::empty(&raw const (*this).seeds_)
@@ -26562,8 +26562,8 @@ impl domain_implementor_DomainBase_0147_00147 {
             {
                 rt::temp!(t_1, vector_vector_FuzzBinopOp);
                 __Cr_invoke_function_fn_ref_function_fn_ref_28_2dda7(t_1.p(), &raw mut (*this).seed_provider_);
-                Self::WithSeeds(this, t_1.live())
-            };
+                Self::WithSeeds(this, t_1.live());
+            }
             __Cr_function_fn_46dd3::op_assign(&raw mut (*this).seed_provider_, std::ptr::null_mut::<rt::c_void>());
         }
         if vector_list_CopyableAny::empty(&raw const (*this).seeds_)
@@ -26596,8 +26596,8 @@ impl DomainBase_fff4 {
             {
                 rt::temp!(t_1, vector_vector_FieldType);
                 __Cr_invoke_function_fn_ref_function_fn_ref_28_596fa(t_1.p(), &raw mut (*this).seed_provider_);
-                Self::WithSeeds(this, t_1.live())
-            };
+                Self::WithSeeds(this, t_1.live());
+            }
             __Cr_function_fn_cff63::op_assign(&raw mut (*this).seed_provider_, std::ptr::null_mut::<rt::c_void>());
         }
         if vector_4e46::empty(&raw const (*this).seeds_)
@@ -26623,8 +26623,8 @@ impl DomainBase_8806 {
             {
                 rt::temp!(t_1, vector_vector_Module);
                 __Cr_invoke_function_fn_ref_function_fn_ref_28_7417d(t_1.p(), &raw mut (*this).seed_provider_);
-                Self::WithSeeds(this, t_1.live())
-            };
+                Self::WithSeeds(this, t_1.live());
+            }
             __Cr_function_fn_af6cc::op_assign(&raw mut (*this).seed_provider_, std::ptr::null_mut::<rt::c_void>());
         }
         if vector_list_CopyableAny::empty(&raw const (*this).seeds_)
@@ -26654,8 +26654,8 @@ impl DomainBase_b825 {
             {
                 rt::temp!(t_1, vector_vector_RecursionGroup);
                 __Cr_invoke_function_fn_ref_function_fn_ref_28_6f8be(t_1.p(), &raw mut (*this).seed_provider_);
-                Self::WithSeeds(this, t_1.live())
-            };
+                Self::WithSeeds(this, t_1.live());
+            }
             __Cr_function_fn_12625::op_assign(&raw mut (*this).seed_provider_, std::ptr::null_mut::<rt::c_void>());
         }
         if vector_358e::empty(&raw const (*this).seeds_)
@@ -26681,8 +26681,8 @@ impl DomainBase_63e2 {
             {
                 rt::temp!(t_1, vector_vector_SubType);
                 __Cr_invoke_function_fn_ref_function_fn_ref_28_2902c(t_1.p(), &raw mut (*this).seed_provider_);
-                Self::WithSeeds(this, t_1.live())
-            };
+                Self::WithSeeds(this, t_1.live());
+            }
             __Cr_function_fn_bb03d::op_assign(&raw mut (*this).seed_provider_, std::ptr::null_mut::<rt::c_void>());
         }
         if vector_957a::empty(&raw const (*this).seeds_)
@@ -26708,8 +26708,8 @@ impl DomainBase_d883 {
             {
                 rt::temp!(t_1, vector_vector_ValType);
                 __Cr_invoke_function_fn_ref_function_fn_ref_28_a7dfe(t_1.p(), &raw mut (*this).seed_provider_);
-                Self::WithSeeds(this, t_1.live())
-            };
+                Self::WithSeeds(this, t_1.live());
+            }
             __Cr_function_fn_a9089::op_assign(&raw mut (*this).seed_provider_, std::ptr::null_mut::<rt::c_void>());
         }
         if vector_7d62::empty(&raw const (*this).seeds_)
@@ -26736,8 +26736,8 @@ impl DomainBase_d4a1 {
             {
                 rt::temp!(t_1, vector_variant_GenericKind_u32);
                 __Cr_invoke_function_fn_ref_function_fn_ref_28_e97c1(t_1.p(), &raw mut (*this).seed_provider_);
-                Self::WithSeeds(this, t_1.live())
-            };
+                Self::WithSeeds(this, t_1.live());
+            }
             __Cr_function_fn_0a013::op_assign(&raw mut (*this).seed_provider_, std::ptr::null_mut::<rt::c_void>());
         }
         if vector_165a::empty(&raw const (*this).seeds_)
@@ -26759,8 +26759,8 @@ impl DomainBase_af7a {
             {
                 rt::temp!(t_1, vector_6557);
                 __Cr_invoke_function_fn_ref_function_fn_ref_28_f8714(t_1.p(), &raw mut (*this).seed_provider_);
-                Self::WithSeeds(this, t_1.live())
-            };
+                Self::WithSeeds(this, t_1.live());
+            }
             __Cr_function_fn_2db7b::op_assign(&raw mut (*this).seed_provider_, std::ptr::null_mut::<rt::c_void>());
         }
         if vector_743c::empty(&raw const (*this).seeds_)
@@ -26787,8 +26787,8 @@ impl DomainBase_9fc2 {
             {
                 rt::temp!(t_1, vector_variant_NumType_RefType);
                 __Cr_invoke_function_fn_ref_function_fn_ref_28_a6b55(t_1.p(), &raw mut (*this).seed_provider_);
-                Self::WithSeeds(this, t_1.live())
-            };
+                Self::WithSeeds(this, t_1.live());
+            }
             __Cr_function_fn_d1912::op_assign(&raw mut (*this).seed_provider_, std::ptr::null_mut::<rt::c_void>());
         }
         if vector_a654::empty(&raw const (*this).seeds_)
@@ -26810,8 +26810,8 @@ impl DomainBase_21bd {
             {
                 rt::temp!(t_1, vector_string);
                 __Cr_invoke_function_fn_ref_function_fn_ref_28_6d397(t_1.p(), &raw mut (*this).seed_provider_);
-                Self::WithSeeds(this, t_1.live())
-            };
+                Self::WithSeeds(this, t_1.live());
+            }
             __Cr_function_fn_53e4b::op_assign(&raw mut (*this).seed_provider_, std::ptr::null_mut::<rt::c_void>());
         }
         if vector_ASTNode::empty(&raw const (*this).seeds_)
@@ -27899,8 +27899,8 @@ impl domain_implementor_DomainBase_0147_a0147 {
                     Status::ToString(t_1.p(), status, status_to_string_mode::kDefault);
                     t_1.live()
                 },
-            )
-        };
+            );
+        }
         AutodetectAggregatePrinter::PrintUserValue_array_i32_4(
             &mut AutodetectTypePrinter_array_i32_4(),
             seed,
@@ -27926,8 +27926,8 @@ impl DomainBase_f898 {
                     Status::ToString(t_1.p(), status, status_to_string_mode::kDefault);
                     t_1.live()
                 },
-            )
-        };
+            );
+        }
         AutodetectAggregatePrinter::PrintUserValue_array_u8_16(
             &mut AutodetectTypePrinter_array_u8_16(),
             seed,
@@ -27953,8 +27953,8 @@ impl DomainBase_8546 {
                     Status::ToString(t_1.p(), status, status_to_string_mode::kDefault);
                     t_1.live()
                 },
-            )
-        };
+            );
+        }
         AutodetectAggregatePrinter::PrintUserValue_array_Simd128_2(
             &mut AutodetectTypePrinter_array_Simd128_2(),
             seed,
@@ -27980,8 +27980,8 @@ impl DomainBase_5722 {
                     Status::ToString(t_1.p(), status, status_to_string_mode::kDefault);
                     t_1.live()
                 },
-            )
-        };
+            );
+        }
         AutodetectAggregatePrinter::PrintUserValue_array_Simd128_3(
             &mut AutodetectTypePrinter_array_Simd128_3(),
             seed,
@@ -28007,8 +28007,8 @@ impl DomainBase_92b0 {
                     Status::ToString(t_1.p(), status, status_to_string_mode::kDefault);
                     t_1.live()
                 },
-            )
-        };
+            );
+        }
         AutodetectAggregatePrinter::PrintUserValue_array_Simd128_4(
             &mut AutodetectTypePrinter_array_Simd128_4(),
             seed,
@@ -28034,8 +28034,8 @@ impl DomainBase_f0e4 {
                     Status::ToString(t_1.p(), status, status_to_string_mode::kDefault);
                     t_1.live()
                 },
-            )
-        };
+            );
+        }
         AutodetectAggregatePrinter::PrintUserValue_pair_string_Value(
             &mut AutodetectTypePrinter_pair_string_Value(),
             seed,
@@ -28061,8 +28061,8 @@ impl DomainBase_dc40 {
                     Status::ToString(t_1.p(), status, status_to_string_mode::kDefault);
                     t_1.live()
                 },
-            )
-        };
+            );
+        }
         AutodetectAggregatePrinter::PrintUserValue_tuple_i32_i32_vector_u8_bool(
             &mut AutodetectTypePrinter_tuple_i32_i32_vector_u8_bool(),
             seed,
@@ -28088,8 +28088,8 @@ impl DomainBase_2360 {
                     Status::ToString(t_1.p(), status, status_to_string_mode::kDefault);
                     t_1.live()
                 },
-            )
-        };
+            );
+        }
         AutodetectAggregatePrinter::PrintUserValue_tuple_i32_i32_vector_u8(
             &mut AutodetectTypePrinter_tuple_i32_i32_vector_u8(),
             seed,
@@ -28115,8 +28115,8 @@ impl DomainBase_7ff8 {
                     Status::ToString(t_1.p(), status, status_to_string_mode::kDefault);
                     t_1.live()
                 },
-            )
-        };
+            );
+        }
         AutodetectAggregatePrinter::PrintUserValue_tuple_i32(
             &mut AutodetectTypePrinter_tuple_i32(),
             seed,
@@ -28142,8 +28142,8 @@ impl DomainBase_29c2 {
                     Status::ToString(t_1.p(), status, status_to_string_mode::kDefault);
                     t_1.live()
                 },
-            )
-        };
+            );
+        }
         AutodetectAggregatePrinter::PrintUserValue_d3ad(
             &mut AutodetectTypePrinter_2db6(),
             seed,
@@ -28169,8 +28169,8 @@ impl DomainBase_04c2 {
                     Status::ToString(t_1.p(), status, status_to_string_mode::kDefault);
                     t_1.live()
                 },
-            )
-        };
+            );
+        }
         AutodetectAggregatePrinter::PrintUserValue_tuple_set_i32_set_i32(
             &mut AutodetectTypePrinter_tuple_set_i32_set_i32(),
             seed,
@@ -28196,8 +28196,8 @@ impl DomainBase_49a0 {
                     Status::ToString(t_1.p(), status, status_to_string_mode::kDefault);
                     t_1.live()
                 },
-            )
-        };
+            );
+        }
         AutodetectAggregatePrinter::PrintUserValue_tuple_string_string(
             &mut AutodetectTypePrinter_tuple_string_string(),
             seed,
@@ -28223,8 +28223,8 @@ impl DomainBase_e618 {
                     Status::ToString(t_1.p(), status, status_to_string_mode::kDefault);
                     t_1.live()
                 },
-            )
-        };
+            );
+        }
         AutodetectAggregatePrinter::PrintUserValue_tuple_string_Flags_vector_u8(
             &mut AutodetectTypePrinter_tuple_string_Flags_vector_u8(),
             seed,
@@ -28250,8 +28250,8 @@ impl DomainBase_2799 {
                     Status::ToString(t_1.p(), status, status_to_string_mode::kDefault);
                     t_1.live()
                 },
-            )
-        };
+            );
+        }
         AutodetectAggregatePrinter::PrintUserValue_tuple_string_Flags_vector_u16(
             &mut AutodetectTypePrinter_tuple_string_Flags_vector_u16(),
             seed,
@@ -28277,8 +28277,8 @@ impl DomainBase_7be0 {
                     Status::ToString(t_1.p(), status, status_to_string_mode::kDefault);
                     t_1.live()
                 },
-            )
-        };
+            );
+        }
         AutodetectAggregatePrinter::PrintUserValue_tuple_string(
             &mut AutodetectTypePrinter_tuple_string(),
             seed,
@@ -28304,8 +28304,8 @@ impl DomainBase_0ac7 {
                     Status::ToString(t_1.p(), status, status_to_string_mode::kDefault);
                     t_1.live()
                 },
-            )
-        };
+            );
+        }
         AutodetectAggregatePrinter::PrintUserValue_tuple_string(
             &mut AutodetectTypePrinter_tuple_string(),
             seed,
@@ -28331,8 +28331,8 @@ impl DomainBase_052d {
                     Status::ToString(t_1.p(), status, status_to_string_mode::kDefault);
                     t_1.live()
                 },
-            )
-        };
+            );
+        }
         AutodetectAggregatePrinter::PrintUserValue_tuple_vector_i32_i32(
             &mut AutodetectTypePrinter_tuple_vector_i32_i32(),
             seed,
@@ -28358,8 +28358,8 @@ impl DomainBase_58c0 {
                     Status::ToString(t_1.p(), status, status_to_string_mode::kDefault);
                     t_1.live()
                 },
-            )
-        };
+            );
+        }
         AutodetectAggregatePrinter::PrintUserValue_tuple_vector_Module(
             &mut AutodetectTypePrinter_tuple_vector_Module(),
             seed,
@@ -28385,8 +28385,8 @@ impl DomainBase_adc5 {
                     Status::ToString(t_1.p(), status, status_to_string_mode::kDefault);
                     t_1.live()
                 },
-            )
-        };
+            );
+        }
         AutodetectAggregatePrinter::PrintUserValue_tuple_ModuleGraphSpec(
             &mut AutodetectTypePrinter_tuple_ModuleGraphSpec(),
             seed,
@@ -28412,8 +28412,8 @@ impl DomainBase_f3e1 {
                     Status::ToString(t_1.p(), status, status_to_string_mode::kDefault);
                     t_1.live()
                 },
-            )
-        };
+            );
+        }
         AutodetectAggregatePrinter::PrintUserValue_403c(
             &mut AutodetectTypePrinter_34b9(),
             seed,
@@ -28439,8 +28439,8 @@ impl DomainBase_4868 {
                     Status::ToString(t_1.p(), status, status_to_string_mode::kDefault);
                     t_1.live()
                 },
-            )
-        };
+            );
+        }
         AutodetectAggregatePrinter::PrintUserValue_tuple_WasmOpcode_Float32_Float32(
             &mut AutodetectTypePrinter_tuple_WasmOpcode_Float32_Float32(),
             seed,
@@ -28466,8 +28466,8 @@ impl DomainBase_10e0 {
                     Status::ToString(t_1.p(), status, status_to_string_mode::kDefault);
                     t_1.live()
                 },
-            )
-        };
+            );
+        }
         AutodetectAggregatePrinter::PrintUserValue_tuple_WasmOpcode_Float32(
             &mut AutodetectTypePrinter_tuple_WasmOpcode_Float32(),
             seed,
@@ -28493,8 +28493,8 @@ impl DomainBase_af1a {
                     Status::ToString(t_1.p(), status, status_to_string_mode::kDefault);
                     t_1.live()
                 },
-            )
-        };
+            );
+        }
         AutodetectAggregatePrinter::PrintUserValue_664a(
             &mut AutodetectTypePrinter_28d7(),
             seed,
@@ -28520,8 +28520,8 @@ impl DomainBase_b87e {
                     Status::ToString(t_1.p(), status, status_to_string_mode::kDefault);
                     t_1.live()
                 },
-            )
-        };
+            );
+        }
         AutodetectAggregatePrinter::PrintUserValue_1ae5(
             &mut AutodetectTypePrinter_c092(),
             seed,
@@ -28547,8 +28547,8 @@ impl DomainBase_d879 {
                     Status::ToString(t_1.p(), status, status_to_string_mode::kDefault);
                     t_1.live()
                 },
-            )
-        };
+            );
+        }
         AutodetectAggregatePrinter::PrintUserValue_781a(
             &mut AutodetectTypePrinter_2181(),
             seed,
@@ -28574,8 +28574,8 @@ impl DomainBase_cc43 {
                     Status::ToString(t_1.p(), status, status_to_string_mode::kDefault);
                     t_1.live()
                 },
-            )
-        };
+            );
+        }
         CustomPrinter::PrintUserValue_DriverActionSpec_void(
             &mut AutodetectTypePrinter_DriverActionSpec(),
             seed,
@@ -28601,8 +28601,8 @@ impl DomainBase_c587 {
                     Status::ToString(t_1.p(), status, status_to_string_mode::kDefault);
                     t_1.live()
                 },
-            )
-        };
+            );
+        }
         CustomPrinter::PrintUserValue_EdgeSpec_void(
             &mut AutodetectTypePrinter_EdgeSpec(),
             seed,
@@ -28628,8 +28628,8 @@ impl DomainBase_5a85 {
                     Status::ToString(t_1.p(), status, status_to_string_mode::kDefault);
                     t_1.live()
                 },
-            )
-        };
+            );
+        }
         CustomPrinter::PrintUserValue_ModuleGraphSpec_void(
             &mut AutodetectTypePrinter_ModuleGraphSpec(),
             seed,
@@ -28655,8 +28655,8 @@ impl DomainBase_1172 {
                     Status::ToString(t_1.p(), status, status_to_string_mode::kDefault);
                     t_1.live()
                 },
-            )
-        };
+            );
+        }
         CustomPrinter::PrintUserValue_SourceModuleSpec_void(
             &mut AutodetectTypePrinter_SourceModuleSpec(),
             seed,
@@ -28682,8 +28682,8 @@ impl DomainBase_1f4d {
                     Status::ToString(t_1.p(), status, status_to_string_mode::kDefault);
                     t_1.live()
                 },
-            )
-        };
+            );
+        }
         CustomPrinter::PrintUserValue_StmtSpec_void(
             &mut AutodetectTypePrinter_StmtSpec(),
             seed,
@@ -28709,8 +28709,8 @@ impl DomainBase_ee4a {
                     Status::ToString(t_1.p(), status, status_to_string_mode::kDefault);
                     t_1.live()
                 },
-            )
-        };
+            );
+        }
         CustomPrinter::PrintUserValue_ThenExportSpec_void(
             &mut AutodetectTypePrinter_ThenExportSpec(),
             seed,
@@ -28736,8 +28736,8 @@ impl DomainBase_ab03 {
                     Status::ToString(t_1.p(), status, status_to_string_mode::kDefault);
                     t_1.live()
                 },
-            )
-        };
+            );
+        }
         AutodetectAggregatePrinter::PrintUserValue_ArrayType(
             &mut AutodetectTypePrinter_ArrayType(),
             seed,
@@ -28763,8 +28763,8 @@ impl DomainBase_7e63 {
                     Status::ToString(t_1.p(), status, status_to_string_mode::kDefault);
                     t_1.live()
                 },
-            )
-        };
+            );
+        }
         AutodetectAggregatePrinter::PrintUserValue_FieldType(
             &mut AutodetectTypePrinter_FieldType(),
             seed,
@@ -28790,8 +28790,8 @@ impl DomainBase_2741 {
                     Status::ToString(t_1.p(), status, status_to_string_mode::kDefault);
                     t_1.live()
                 },
-            )
-        };
+            );
+        }
         AutodetectAggregatePrinter::PrintUserValue_FunctionType(
             &mut AutodetectTypePrinter_FunctionType(),
             seed,
@@ -28817,8 +28817,8 @@ impl DomainBase_e3a6 {
                     Status::ToString(t_1.p(), status, status_to_string_mode::kDefault);
                     t_1.live()
                 },
-            )
-        };
+            );
+        }
         AutodetectAggregatePrinter::PrintUserValue_Module(
             &mut AutodetectTypePrinter_Module(),
             seed,
@@ -28844,8 +28844,8 @@ impl DomainBase_33c5 {
                     Status::ToString(t_1.p(), status, status_to_string_mode::kDefault);
                     t_1.live()
                 },
-            )
-        };
+            );
+        }
         AutodetectAggregatePrinter::PrintUserValue_NumType(
             &mut AutodetectTypePrinter_NumType(),
             seed,
@@ -28871,8 +28871,8 @@ impl DomainBase_0d2b {
                     Status::ToString(t_1.p(), status, status_to_string_mode::kDefault);
                     t_1.live()
                 },
-            )
-        };
+            );
+        }
         AutodetectAggregatePrinter::PrintUserValue_RecursionGroup(
             &mut AutodetectTypePrinter_RecursionGroup(),
             seed,
@@ -28898,8 +28898,8 @@ impl DomainBase_9550 {
                     Status::ToString(t_1.p(), status, status_to_string_mode::kDefault);
                     t_1.live()
                 },
-            )
-        };
+            );
+        }
         AutodetectAggregatePrinter::PrintUserValue_StructType(
             &mut AutodetectTypePrinter_StructType(),
             seed,
@@ -28925,8 +28925,8 @@ impl DomainBase_ArbitraryImpl_bool_bool {
                     Status::ToString(t_1.p(), status, status_to_string_mode::kDefault);
                     t_1.live()
                 },
-            )
-        };
+            );
+        }
         IntegralPrinter::PrintUserValue_bool(
             &AutodetectTypePrinter_bool(),
             *seed,
@@ -28952,8 +28952,8 @@ impl DomainBase_ArbitraryImpl_i8_i8 {
                     Status::ToString(t_1.p(), status, status_to_string_mode::kDefault);
                     t_1.live()
                 },
-            )
-        };
+            );
+        }
         IntegralPrinter::PrintUserValue(
             &AutodetectTypePrinter_i8(),
             *seed,
@@ -28979,8 +28979,8 @@ impl DomainBase_ArbitraryImpl_f64_f64 {
                     Status::ToString(t_1.p(), status, status_to_string_mode::kDefault);
                     t_1.live()
                 },
-            )
-        };
+            );
+        }
         FloatingPrinter::PrintUserValue_f64(
             &AutodetectTypePrinter_f64(),
             *seed,
@@ -29006,8 +29006,8 @@ impl DomainBase_ArbitraryImpl_i32_i32 {
                     Status::ToString(t_1.p(), status, status_to_string_mode::kDefault);
                     t_1.live()
                 },
-            )
-        };
+            );
+        }
         IntegralPrinter::PrintUserValue_i32(
             &AutodetectTypePrinter_i32(),
             *seed,
@@ -29033,8 +29033,8 @@ impl DomainBase_ArbitraryImpl_u8_u8 {
                     Status::ToString(t_1.p(), status, status_to_string_mode::kDefault);
                     t_1.live()
                 },
-            )
-        };
+            );
+        }
         IntegralPrinter::PrintUserValue_u8(
             &AutodetectTypePrinter_u8(),
             *seed,
@@ -29060,8 +29060,8 @@ impl DomainBase_ArbitraryImpl_u32_u32 {
                     Status::ToString(t_1.p(), status, status_to_string_mode::kDefault);
                     t_1.live()
                 },
-            )
-        };
+            );
+        }
         IntegralPrinter::PrintUserValue_u32(
             &AutodetectTypePrinter_u32(),
             *seed,
@@ -29087,8 +29087,8 @@ impl DomainBase_ArbitraryImpl_u16_u16 {
                     Status::ToString(t_1.p(), status, status_to_string_mode::kDefault);
                     t_1.live()
                 },
-            )
-        };
+            );
+        }
         IntegralPrinter::PrintUserValue_u16(
             &AutodetectTypePrinter_u16(),
             *seed,
@@ -29114,8 +29114,8 @@ impl DomainBase_83d0 {
                     Status::ToString(t_1.p(), status, status_to_string_mode::kDefault);
                     t_1.live()
                 },
-            )
-        };
+            );
+        }
         UnknownPrinter::PrintUserValue_map_string_Value(
             &mut AutodetectTypePrinter_map_string_Value(),
             seed,
@@ -29141,8 +29141,8 @@ impl DomainBase_ee10 {
                     Status::ToString(t_1.p(), status, status_to_string_mode::kDefault);
                     t_1.live()
                 },
-            )
-        };
+            );
+        }
         UnknownPrinter::PrintUserValue_set_i32(
             &mut AutodetectTypePrinter_set_i32(),
             seed,
@@ -29168,8 +29168,8 @@ impl DomainBase_1128 {
                     Status::ToString(t_1.p(), status, status_to_string_mode::kDefault);
                     t_1.live()
                 },
-            )
-        };
+            );
+        }
         IntegralPrinter::PrintUserValue_Flag(
             &AutodetectTypePrinter_Flag(),
             *seed,
@@ -29195,8 +29195,8 @@ impl DomainBase_d061 {
                     Status::ToString(t_1.p(), status, status_to_string_mode::kDefault);
                     t_1.live()
                 },
-            )
-        };
+            );
+        }
         UnknownPrinter::PrintUserValue_Value(
             &mut AutodetectTypePrinter_Value(),
             seed,
@@ -29222,8 +29222,8 @@ impl DomainBase_a74b {
                     Status::ToString(t_1.p(), status, status_to_string_mode::kDefault);
                     t_1.live()
                 },
-            )
-        };
+            );
+        }
         IntegralPrinter::PrintUserValue_bool(
             &AutodetectTypePrinter_bool(),
             *seed,
@@ -29249,8 +29249,8 @@ impl DomainBase_ElementOfImpl_i8_7875 {
                     Status::ToString(t_1.p(), status, status_to_string_mode::kDefault);
                     t_1.live()
                 },
-            )
-        };
+            );
+        }
         IntegralPrinter::PrintUserValue(
             &AutodetectTypePrinter_i8(),
             *seed,
@@ -29276,8 +29276,8 @@ impl DomainBase_529d {
                     Status::ToString(t_1.p(), status, status_to_string_mode::kDefault);
                     t_1.live()
                 },
-            )
-        };
+            );
+        }
         IntegralPrinter::PrintUserValue_i32(
             &AutodetectTypePrinter_i32(),
             *seed,
@@ -29303,8 +29303,8 @@ impl DomainBase_f526 {
                     Status::ToString(t_1.p(), status, status_to_string_mode::kDefault);
                     t_1.live()
                 },
-            )
-        };
+            );
+        }
         AutodetectTypePrinter_vector_u8().PrintUserValue_vector_u8(
             seed,
             FormatRawSink::new_ostream_void(cerr.p()),
@@ -29329,8 +29329,8 @@ impl DomainBase_0517 {
                     Status::ToString(t_1.p(), status, status_to_string_mode::kDefault);
                     t_1.live()
                 },
-            )
-        };
+            );
+        }
         UnknownPrinter::PrintUserValue_vector_u16(
             &mut AutodetectTypePrinter_vector_u16(),
             seed,
@@ -29356,8 +29356,8 @@ impl DomainBase_603d {
                     Status::ToString(t_1.p(), status, status_to_string_mode::kDefault);
                     t_1.live()
                 },
-            )
-        };
+            );
+        }
         IntegralPrinter::PrintUserValue_u32(
             &AutodetectTypePrinter_u32(),
             *seed,
@@ -29383,8 +29383,8 @@ impl DomainBase_51e0 {
                     Status::ToString(t_1.p(), status, status_to_string_mode::kDefault);
                     t_1.live()
                 },
-            )
-        };
+            );
+        }
         IntegralPrinter::PrintUserValue_DefaultExportKind(
             &AutodetectTypePrinter_DefaultExportKind(),
             *seed,
@@ -29410,8 +29410,8 @@ impl DomainBase_317a {
                     Status::ToString(t_1.p(), status, status_to_string_mode::kDefault);
                     t_1.live()
                 },
-            )
-        };
+            );
+        }
         IntegralPrinter::PrintUserValue_DriverActionKind(
             &AutodetectTypePrinter_DriverActionKind(),
             *seed,
@@ -29437,8 +29437,8 @@ impl DomainBase_25d2 {
                     Status::ToString(t_1.p(), status, status_to_string_mode::kDefault);
                     t_1.live()
                 },
-            )
-        };
+            );
+        }
         IntegralPrinter::PrintUserValue_EdgeKind(
             &AutodetectTypePrinter_EdgeKind(),
             *seed,
@@ -29464,8 +29464,8 @@ impl DomainBase_345e {
                     Status::ToString(t_1.p(), status, status_to_string_mode::kDefault);
                     t_1.live()
                 },
-            )
-        };
+            );
+        }
         IntegralPrinter::PrintUserValue_OpKind(
             &AutodetectTypePrinter_OpKind(),
             *seed,
@@ -29491,8 +29491,8 @@ impl DomainBase_9756 {
                     Status::ToString(t_1.p(), status, status_to_string_mode::kDefault);
                     t_1.live()
                 },
-            )
-        };
+            );
+        }
         IntegralPrinter::PrintUserValue_SyntheticModuleKind(
             &AutodetectTypePrinter_SyntheticModuleKind(),
             *seed,
@@ -29518,8 +29518,8 @@ impl DomainBase_6bb3 {
                     Status::ToString(t_1.p(), status, status_to_string_mode::kDefault);
                     t_1.live()
                 },
-            )
-        };
+            );
+        }
         IntegralPrinter::PrintUserValue_ThenSettleKind(
             &AutodetectTypePrinter_ThenSettleKind(),
             *seed,
@@ -29545,8 +29545,8 @@ impl DomainBase_f5fa {
                     Status::ToString(t_1.p(), status, status_to_string_mode::kDefault);
                     t_1.live()
                 },
-            )
-        };
+            );
+        }
         IntegralPrinter::PrintUserValue_WrapperKind(
             &AutodetectTypePrinter_WrapperKind(),
             *seed,
@@ -29572,8 +29572,8 @@ impl DomainBase_ed6c {
                     Status::ToString(t_1.p(), status, status_to_string_mode::kDefault);
                     t_1.live()
                 },
-            )
-        };
+            );
+        }
         UnknownPrinter::PrintUserValue_SharedFlag(
             &mut AutodetectTypePrinter_SharedFlag(),
             seed,
@@ -29599,8 +29599,8 @@ impl DomainBase_89a5 {
                     Status::ToString(t_1.p(), status, status_to_string_mode::kDefault);
                     t_1.live()
                 },
-            )
-        };
+            );
+        }
         AutodetectAggregatePrinter::PrintUserValue_FuzzExtMulPairwiseTree(
             &mut AutodetectTypePrinter_FuzzExtMulPairwiseTree(),
             seed,
@@ -29626,8 +29626,8 @@ impl DomainBase_8c46 {
                     Status::ToString(t_1.p(), status, status_to_string_mode::kDefault);
                     t_1.live()
                 },
-            )
-        };
+            );
+        }
         IntegralPrinter::PrintUserValue_GenericKind(
             &AutodetectTypePrinter_GenericKind(),
             *seed,
@@ -29653,8 +29653,8 @@ impl DomainBase_86e0 {
                     Status::ToString(t_1.p(), status, status_to_string_mode::kDefault);
                     t_1.live()
                 },
-            )
-        };
+            );
+        }
         IntegralPrinter::PrintUserValue_Nullability(
             &AutodetectTypePrinter_Nullability(),
             *seed,
@@ -29680,8 +29680,8 @@ impl DomainBase_34b5 {
                     Status::ToString(t_1.p(), status, status_to_string_mode::kDefault);
                     t_1.live()
                 },
-            )
-        };
+            );
+        }
         AutodetectAggregatePrinter::PrintUserValue_ValueType(
             &mut AutodetectTypePrinter_ValueType(),
             seed,
@@ -29707,8 +29707,8 @@ impl DomainBase_13ac {
                     Status::ToString(t_1.p(), status, status_to_string_mode::kDefault);
                     t_1.live()
                 },
-            )
-        };
+            );
+        }
         IntegralPrinter::PrintUserValue_WasmOpcode(
             &AutodetectTypePrinter_WasmOpcode(),
             *seed,
@@ -29734,8 +29734,8 @@ impl DomainBase_8136 {
                     Status::ToString(t_1.p(), status, status_to_string_mode::kDefault);
                     t_1.live()
                 },
-            )
-        };
+            );
+        }
         UnknownPrinter::PrintUserValue_vector_FuzzBinopOp(
             &mut AutodetectTypePrinter_vector_FuzzBinopOp(),
             seed,
@@ -29761,8 +29761,8 @@ impl DomainBase_FilterImpl_Flags_f0f9 {
                     Status::ToString(t_1.p(), status, status_to_string_mode::kDefault);
                     t_1.live()
                 },
-            )
-        };
+            );
+        }
         UnknownPrinter::PrintUserValue_Flags(
             &mut AutodetectTypePrinter_Flags(),
             seed,
@@ -29788,8 +29788,8 @@ impl DomainBase_InRangeImpl_i8_i8 {
                     Status::ToString(t_1.p(), status, status_to_string_mode::kDefault);
                     t_1.live()
                 },
-            )
-        };
+            );
+        }
         IntegralPrinter::PrintUserValue(
             &AutodetectTypePrinter_i8(),
             *seed,
@@ -29815,8 +29815,8 @@ impl DomainBase_InRangeImpl_i32_i32 {
                     Status::ToString(t_1.p(), status, status_to_string_mode::kDefault);
                     t_1.live()
                 },
-            )
-        };
+            );
+        }
         IntegralPrinter::PrintUserValue_i32(
             &AutodetectTypePrinter_i32(),
             *seed,
@@ -29842,8 +29842,8 @@ impl DomainBase_InRangeImpl_u8_u8 {
                     Status::ToString(t_1.p(), status, status_to_string_mode::kDefault);
                     t_1.live()
                 },
-            )
-        };
+            );
+        }
         IntegralPrinter::PrintUserValue_u8(
             &AutodetectTypePrinter_u8(),
             *seed,
@@ -29869,8 +29869,8 @@ impl DomainBase_InRangeImpl_u32_u32 {
                     Status::ToString(t_1.p(), status, status_to_string_mode::kDefault);
                     t_1.live()
                 },
-            )
-        };
+            );
+        }
         IntegralPrinter::PrintUserValue_u32(
             &AutodetectTypePrinter_u32(),
             *seed,
@@ -29896,8 +29896,8 @@ impl DomainBase_InRegexpImpl_string_vector_Edge {
                     Status::ToString(t_1.p(), status, status_to_string_mode::kDefault);
                     t_1.live()
                 },
-            )
-        };
+            );
+        }
         AutodetectTypePrinter_string().PrintUserValue_string(
             seed,
             FormatRawSink::new_ostream_void(cerr.p()),
@@ -29922,8 +29922,8 @@ impl DomainBase_2914 {
                     Status::ToString(t_1.p(), status, status_to_string_mode::kDefault);
                     t_1.live()
                 },
-            )
-        };
+            );
+        }
         UnknownPrinter::PrintUserValue_Value(
             &mut AutodetectTypePrinter_Value(),
             seed,
@@ -29949,8 +29949,8 @@ impl DomainBase_0b2a {
                     Status::ToString(t_1.p(), status, status_to_string_mode::kDefault);
                     t_1.live()
                 },
-            )
-        };
+            );
+        }
         UnknownPrinter::PrintUserValue_Value(
             &mut AutodetectTypePrinter_Value(),
             seed,
@@ -29976,8 +29976,8 @@ impl DomainBase_1879 {
                     Status::ToString(t_1.p(), status, status_to_string_mode::kDefault);
                     t_1.live()
                 },
-            )
-        };
+            );
+        }
         UnknownPrinter::PrintUserValue_Value(
             &mut AutodetectTypePrinter_Value(),
             seed,
@@ -30003,8 +30003,8 @@ impl DomainBase_8c57 {
                     Status::ToString(t_1.p(), status, status_to_string_mode::kDefault);
                     t_1.live()
                 },
-            )
-        };
+            );
+        }
         UnknownPrinter::PrintUserValue_Flags(
             &mut AutodetectTypePrinter_Flags(),
             seed,
@@ -30030,8 +30030,8 @@ impl DomainBase_97b8 {
                     Status::ToString(t_1.p(), status, status_to_string_mode::kDefault);
                     t_1.live()
                 },
-            )
-        };
+            );
+        }
         IntegralPrinter::PrintUserValue_u8(
             &AutodetectTypePrinter_u8(),
             *seed,
@@ -30057,8 +30057,8 @@ impl DomainBase_2aef {
                     Status::ToString(t_1.p(), status, status_to_string_mode::kDefault);
                     t_1.live()
                 },
-            )
-        };
+            );
+        }
         IntegralPrinter::PrintUserValue_u16(
             &AutodetectTypePrinter_u16(),
             *seed,
@@ -30084,8 +30084,8 @@ impl DomainBase_8c62 {
                     Status::ToString(t_1.p(), status, status_to_string_mode::kDefault);
                     t_1.live()
                 },
-            )
-        };
+            );
+        }
         IntegralPrinter::PrintUserValue_u8(
             &AutodetectTypePrinter_u8(),
             *seed,
@@ -30111,8 +30111,8 @@ impl DomainBase_7676 {
                     Status::ToString(t_1.p(), status, status_to_string_mode::kDefault);
                     t_1.live()
                 },
-            )
-        };
+            );
+        }
         IntegralPrinter::PrintUserValue_u16(
             &AutodetectTypePrinter_u16(),
             *seed,
@@ -30138,8 +30138,8 @@ impl DomainBase_dcb6 {
                     Status::ToString(t_1.p(), status, status_to_string_mode::kDefault);
                     t_1.live()
                 },
-            )
-        };
+            );
+        }
         IntegralPrinter::PrintUserValue_bool(
             &AutodetectTypePrinter_bool(),
             *seed,
@@ -30165,8 +30165,8 @@ impl DomainBase_b566 {
                     Status::ToString(t_1.p(), status, status_to_string_mode::kDefault);
                     t_1.live()
                 },
-            )
-        };
+            );
+        }
         AutodetectAggregatePrinter::PrintUserValue_FuzzExtMulPairwiseTree(
             &mut AutodetectTypePrinter_FuzzExtMulPairwiseTree(),
             seed,
@@ -30192,8 +30192,8 @@ impl DomainBase_477f {
                     Status::ToString(t_1.p(), status, status_to_string_mode::kDefault);
                     t_1.live()
                 },
-            )
-        };
+            );
+        }
         UnknownPrinter::PrintUserValue_ValType(
             &mut AutodetectTypePrinter_ValType(),
             seed,
@@ -30219,8 +30219,8 @@ impl DomainBase_8d27 {
                     Status::ToString(t_1.p(), status, status_to_string_mode::kDefault);
                     t_1.live()
                 },
-            )
-        };
+            );
+        }
         AutodetectAggregatePrinter::PrintUserValue_FuzzBinopOp(
             &mut AutodetectTypePrinter_FuzzBinopOp(),
             seed,
@@ -30246,8 +30246,8 @@ impl DomainBase_6998 {
                     Status::ToString(t_1.p(), status, status_to_string_mode::kDefault);
                     t_1.live()
                 },
-            )
-        };
+            );
+        }
         UnknownPrinter::PrintUserValue_RefType(
             &mut AutodetectTypePrinter_RefType(),
             seed,
@@ -30273,8 +30273,8 @@ impl DomainBase_0266 {
                     Status::ToString(t_1.p(), status, status_to_string_mode::kDefault);
                     t_1.live()
                 },
-            )
-        };
+            );
+        }
         UnknownPrinter::PrintUserValue_SubType(
             &mut AutodetectTypePrinter_SubType(),
             seed,
@@ -30300,8 +30300,8 @@ impl DomainBase_1a5a {
                     Status::ToString(t_1.p(), status, status_to_string_mode::kDefault);
                     t_1.live()
                 },
-            )
-        };
+            );
+        }
         UnknownPrinter::PrintUserValue_ValType(
             &mut AutodetectTypePrinter_ValType(),
             seed,
@@ -30327,8 +30327,8 @@ impl DomainBase_9dba {
                     Status::ToString(t_1.p(), status, status_to_string_mode::kDefault);
                     t_1.live()
                 },
-            )
-        };
+            );
+        }
         UnknownPrinter::PrintUserValue_Value(
             &mut AutodetectTypePrinter_Value(),
             seed,
@@ -30354,8 +30354,8 @@ impl DomainBase_dafb {
                     Status::ToString(t_1.p(), status, status_to_string_mode::kDefault);
                     t_1.live()
                 },
-            )
-        };
+            );
+        }
         UnknownPrinter::PrintUserValue_Value(
             &mut AutodetectTypePrinter_Value(),
             seed,
@@ -30381,8 +30381,8 @@ impl DomainBase_b413 {
                     Status::ToString(t_1.p(), status, status_to_string_mode::kDefault);
                     t_1.live()
                 },
-            )
-        };
+            );
+        }
         AutodetectTypePrinter_string().PrintUserValue_string(
             seed,
             FormatRawSink::new_ostream_void(cerr.p()),
@@ -30407,8 +30407,8 @@ impl DomainBase_5e44 {
                     Status::ToString(t_1.p(), status, status_to_string_mode::kDefault);
                     t_1.live()
                 },
-            )
-        };
+            );
+        }
         UnknownPrinter::PrintUserValue_Value(
             &mut AutodetectTypePrinter_Value(),
             seed,
@@ -30434,8 +30434,8 @@ impl DomainBase_bd3e {
                     Status::ToString(t_1.p(), status, status_to_string_mode::kDefault);
                     t_1.live()
                 },
-            )
-        };
+            );
+        }
         UnknownPrinter::PrintUserValue_Value(
             &mut AutodetectTypePrinter_Value(),
             seed,
@@ -30461,8 +30461,8 @@ impl DomainBase_9140 {
                     Status::ToString(t_1.p(), status, status_to_string_mode::kDefault);
                     t_1.live()
                 },
-            )
-        };
+            );
+        }
         AutodetectAggregatePrinter::PrintUserValue_RecursionGroup(
             &mut AutodetectTypePrinter_RecursionGroup(),
             seed,
@@ -30488,8 +30488,8 @@ impl DomainBase_9b20 {
                     Status::ToString(t_1.p(), status, status_to_string_mode::kDefault);
                     t_1.live()
                 },
-            )
-        };
+            );
+        }
         IntegralPrinter::PrintUserValue_Flag(
             &AutodetectTypePrinter_Flag(),
             *seed,
@@ -30515,8 +30515,8 @@ impl DomainBase_20f1 {
                     Status::ToString(t_1.p(), status, status_to_string_mode::kDefault);
                     t_1.live()
                 },
-            )
-        };
+            );
+        }
         IntegralPrinter::PrintUserValue_i32(
             &AutodetectTypePrinter_i32(),
             *seed,
@@ -30542,8 +30542,8 @@ impl DomainBase_35d0 {
                     Status::ToString(t_1.p(), status, status_to_string_mode::kDefault);
                     t_1.live()
                 },
-            )
-        };
+            );
+        }
         AutodetectTypePrinter_vector_u8().PrintUserValue_vector_u8(
             seed,
             FormatRawSink::new_ostream_void(cerr.p()),
@@ -30568,8 +30568,8 @@ impl DomainBase_e16f {
                     Status::ToString(t_1.p(), status, status_to_string_mode::kDefault);
                     t_1.live()
                 },
-            )
-        };
+            );
+        }
         UnknownPrinter::PrintUserValue_vector_u16(
             &mut AutodetectTypePrinter_vector_u16(),
             seed,
@@ -30595,8 +30595,8 @@ impl DomainBase_4bd9 {
                     Status::ToString(t_1.p(), status, status_to_string_mode::kDefault);
                     t_1.live()
                 },
-            )
-        };
+            );
+        }
         IntegralPrinter::PrintUserValue_u32(
             &AutodetectTypePrinter_u32(),
             *seed,
@@ -30622,8 +30622,8 @@ impl DomainBase_37e8 {
                     Status::ToString(t_1.p(), status, status_to_string_mode::kDefault);
                     t_1.live()
                 },
-            )
-        };
+            );
+        }
         AutodetectAggregatePrinter::PrintUserValue_FuzzExtMulPairwiseTree(
             &mut AutodetectTypePrinter_FuzzExtMulPairwiseTree(),
             seed,
@@ -30649,8 +30649,8 @@ impl DomainBase_b357 {
                     Status::ToString(t_1.p(), status, status_to_string_mode::kDefault);
                     t_1.live()
                 },
-            )
-        };
+            );
+        }
         IntegralPrinter::PrintUserValue(
             &AutodetectTypePrinter_i8(),
             *seed,
@@ -30676,8 +30676,8 @@ impl DomainBase_e4a2 {
                     Status::ToString(t_1.p(), status, status_to_string_mode::kDefault);
                     t_1.live()
                 },
-            )
-        };
+            );
+        }
         UnknownPrinter::PrintUserValue_ValType(
             &mut AutodetectTypePrinter_ValType(),
             seed,
@@ -30703,8 +30703,8 @@ impl DomainBase_4eac {
                     Status::ToString(t_1.p(), status, status_to_string_mode::kDefault);
                     t_1.live()
                 },
-            )
-        };
+            );
+        }
         CustomPrinter::PrintUserValue_Float32_void(
             &mut AutodetectTypePrinter_Float32(),
             seed,
@@ -30730,8 +30730,8 @@ impl DomainBase_4325 {
                     Status::ToString(t_1.p(), status, status_to_string_mode::kDefault);
                     t_1.live()
                 },
-            )
-        };
+            );
+        }
         CustomPrinter::PrintUserValue_Simd128_void(
             &mut AutodetectTypePrinter_Simd128(),
             seed,
@@ -30757,8 +30757,8 @@ impl DomainBase_9fdc {
                     Status::ToString(t_1.p(), status, status_to_string_mode::kDefault);
                     t_1.live()
                 },
-            )
-        };
+            );
+        }
         AutodetectTypePrinter_string().PrintUserValue_string(
             seed,
             FormatRawSink::new_ostream_void(cerr.p()),
@@ -30783,8 +30783,8 @@ impl DomainBase_1034 {
                     Status::ToString(t_1.p(), status, status_to_string_mode::kDefault);
                     t_1.live()
                 },
-            )
-        };
+            );
+        }
         AutodetectTypePrinter_string().PrintUserValue_string(
             seed,
             FormatRawSink::new_ostream_void(cerr.p()),
@@ -30809,8 +30809,8 @@ impl DomainBase_5dd0 {
                     Status::ToString(t_1.p(), status, status_to_string_mode::kDefault);
                     t_1.live()
                 },
-            )
-        };
+            );
+        }
         UnknownPrinter::PrintUserValue_vector_Value(
             &mut AutodetectTypePrinter_vector_Value(),
             seed,
@@ -30836,8 +30836,8 @@ impl DomainBase_ca60 {
                     Status::ToString(t_1.p(), status, status_to_string_mode::kDefault);
                     t_1.live()
                 },
-            )
-        };
+            );
+        }
         UnknownPrinter::PrintUserValue_vector_i32(
             &mut AutodetectTypePrinter_vector_i32(),
             seed,
@@ -30863,8 +30863,8 @@ impl DomainBase_1dfc {
                     Status::ToString(t_1.p(), status, status_to_string_mode::kDefault);
                     t_1.live()
                 },
-            )
-        };
+            );
+        }
         AutodetectTypePrinter_vector_u8().PrintUserValue_vector_u8(
             seed,
             FormatRawSink::new_ostream_void(cerr.p()),
@@ -30889,8 +30889,8 @@ impl DomainBase_5831 {
                     Status::ToString(t_1.p(), status, status_to_string_mode::kDefault);
                     t_1.live()
                 },
-            )
-        };
+            );
+        }
         AutodetectTypePrinter_vector_u8().PrintUserValue_vector_u8(
             seed,
             FormatRawSink::new_ostream_void(cerr.p()),
@@ -30915,8 +30915,8 @@ impl DomainBase_70c2 {
                     Status::ToString(t_1.p(), status, status_to_string_mode::kDefault);
                     t_1.live()
                 },
-            )
-        };
+            );
+        }
         AutodetectTypePrinter_vector_u8().PrintUserValue_vector_u8(
             seed,
             FormatRawSink::new_ostream_void(cerr.p()),
@@ -30941,8 +30941,8 @@ impl DomainBase_c53e {
                     Status::ToString(t_1.p(), status, status_to_string_mode::kDefault);
                     t_1.live()
                 },
-            )
-        };
+            );
+        }
         UnknownPrinter::PrintUserValue_vector_u16(
             &mut AutodetectTypePrinter_vector_u16(),
             seed,
@@ -30968,8 +30968,8 @@ impl DomainBase_b453 {
                     Status::ToString(t_1.p(), status, status_to_string_mode::kDefault);
                     t_1.live()
                 },
-            )
-        };
+            );
+        }
         UnknownPrinter::PrintUserValue_vector_u16(
             &mut AutodetectTypePrinter_vector_u16(),
             seed,
@@ -30995,8 +30995,8 @@ impl DomainBase_861d {
                     Status::ToString(t_1.p(), status, status_to_string_mode::kDefault);
                     t_1.live()
                 },
-            )
-        };
+            );
+        }
         UnknownPrinter::PrintUserValue_vector_u16(
             &mut AutodetectTypePrinter_vector_u16(),
             seed,
@@ -31022,8 +31022,8 @@ impl DomainBase_0ed8 {
                     Status::ToString(t_1.p(), status, status_to_string_mode::kDefault);
                     t_1.live()
                 },
-            )
-        };
+            );
+        }
         UnknownPrinter::PrintUserValue_vector_DriverActionSpec(
             &mut AutodetectTypePrinter_vector_DriverActionSpec(),
             seed,
@@ -31049,8 +31049,8 @@ impl DomainBase_5ae9 {
                     Status::ToString(t_1.p(), status, status_to_string_mode::kDefault);
                     t_1.live()
                 },
-            )
-        };
+            );
+        }
         UnknownPrinter::PrintUserValue_vector_EdgeSpec(
             &mut AutodetectTypePrinter_vector_EdgeSpec(),
             seed,
@@ -31076,8 +31076,8 @@ impl DomainBase_793b {
                     Status::ToString(t_1.p(), status, status_to_string_mode::kDefault);
                     t_1.live()
                 },
-            )
-        };
+            );
+        }
         UnknownPrinter::PrintUserValue_vector_SourceModuleSpec(
             &mut AutodetectTypePrinter_vector_SourceModuleSpec(),
             seed,
@@ -31103,8 +31103,8 @@ impl DomainBase_e9ab {
                     Status::ToString(t_1.p(), status, status_to_string_mode::kDefault);
                     t_1.live()
                 },
-            )
-        };
+            );
+        }
         UnknownPrinter::PrintUserValue_vector_StmtSpec(
             &mut AutodetectTypePrinter_vector_StmtSpec(),
             seed,
@@ -31130,8 +31130,8 @@ impl DomainBase_e71a {
                     Status::ToString(t_1.p(), status, status_to_string_mode::kDefault);
                     t_1.live()
                 },
-            )
-        };
+            );
+        }
         UnknownPrinter::PrintUserValue_vector_SyntheticModuleKind(
             &mut AutodetectTypePrinter_vector_SyntheticModuleKind(),
             seed,
@@ -31157,8 +31157,8 @@ impl domain_implementor_DomainBase_0147_00147 {
                     Status::ToString(t_1.p(), status, status_to_string_mode::kDefault);
                     t_1.live()
                 },
-            )
-        };
+            );
+        }
         UnknownPrinter::PrintUserValue_vector_FuzzBinopOp(
             &mut AutodetectTypePrinter_vector_FuzzBinopOp(),
             seed,
@@ -31184,8 +31184,8 @@ impl DomainBase_fff4 {
                     Status::ToString(t_1.p(), status, status_to_string_mode::kDefault);
                     t_1.live()
                 },
-            )
-        };
+            );
+        }
         UnknownPrinter::PrintUserValue_vector_FieldType(
             &mut AutodetectTypePrinter_vector_FieldType(),
             seed,
@@ -31211,8 +31211,8 @@ impl DomainBase_8806 {
                     Status::ToString(t_1.p(), status, status_to_string_mode::kDefault);
                     t_1.live()
                 },
-            )
-        };
+            );
+        }
         UnknownPrinter::PrintUserValue_vector_Module(
             &mut AutodetectTypePrinter_vector_Module(),
             seed,
@@ -31238,8 +31238,8 @@ impl DomainBase_b825 {
                     Status::ToString(t_1.p(), status, status_to_string_mode::kDefault);
                     t_1.live()
                 },
-            )
-        };
+            );
+        }
         UnknownPrinter::PrintUserValue_vector_RecursionGroup(
             &mut AutodetectTypePrinter_vector_RecursionGroup(),
             seed,
@@ -31265,8 +31265,8 @@ impl DomainBase_63e2 {
                     Status::ToString(t_1.p(), status, status_to_string_mode::kDefault);
                     t_1.live()
                 },
-            )
-        };
+            );
+        }
         UnknownPrinter::PrintUserValue_vector_SubType(
             &mut AutodetectTypePrinter_vector_SubType(),
             seed,
@@ -31292,8 +31292,8 @@ impl DomainBase_d883 {
                     Status::ToString(t_1.p(), status, status_to_string_mode::kDefault);
                     t_1.live()
                 },
-            )
-        };
+            );
+        }
         UnknownPrinter::PrintUserValue_vector_ValType(
             &mut AutodetectTypePrinter_vector_ValType(),
             seed,
@@ -31319,8 +31319,8 @@ impl DomainBase_d4a1 {
                     Status::ToString(t_1.p(), status, status_to_string_mode::kDefault);
                     t_1.live()
                 },
-            )
-        };
+            );
+        }
         UnknownPrinter::PrintUserValue_variant_GenericKind_u32(
             &mut AutodetectTypePrinter_variant_GenericKind_u32(),
             seed,
@@ -31346,8 +31346,8 @@ impl DomainBase_af7a {
                     Status::ToString(t_1.p(), status, status_to_string_mode::kDefault);
                     t_1.live()
                 },
-            )
-        };
+            );
+        }
         UnknownPrinter::PrintUserValue_ad13(
             &mut AutodetectTypePrinter_78f9(),
             seed,
@@ -31373,8 +31373,8 @@ impl DomainBase_9fc2 {
                     Status::ToString(t_1.p(), status, status_to_string_mode::kDefault);
                     t_1.live()
                 },
-            )
-        };
+            );
+        }
         UnknownPrinter::PrintUserValue_variant_NumType_RefType(
             &mut AutodetectTypePrinter_variant_NumType_RefType(),
             seed,
@@ -31400,8 +31400,8 @@ impl DomainBase_21bd {
                     Status::ToString(t_1.p(), status, status_to_string_mode::kDefault);
                     t_1.live()
                 },
-            )
-        };
+            );
+        }
         AutodetectTypePrinter_string().PrintUserValue_string(
             seed,
             FormatRawSink::new_ostream_void(cerr.p()),

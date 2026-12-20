@@ -228,9 +228,8 @@ pub unsafe fn Builtin_Impl_AtomicsNotify(args: BuiltinArguments, isolate: *mut I
     // 4. Else,
     //   a. Let intCount be ? ToInteger(count).
     //   b. Let c be max(intCount, 0).
-    let mut c: u32 = 0;
-    if IsUndefined(count.op_deref()) {
-        c = kMaxUInt32;
+    let c: u32 = if IsUndefined(count.op_deref()) {
+        kMaxUInt32
     } else {
         let mut count_double = 0.0f64;
         let isolate___2 = isolate;
@@ -244,8 +243,8 @@ pub unsafe fn Builtin_Impl_AtomicsNotify(args: BuiltinArguments, isolate: *mut I
         } else if count_double > kMaxUInt32 as f64 {
             count_double = kMaxUInt32 as f64;
         }
-        c = rt::f64_to_u32(count_double);
-    }
+        rt::f64_to_u32(count_double)
+    };
     // 10. If IsSharedArrayBuffer(buffer) is false, return 0.
     let array_buffer = DirectHandle_JSArrayBuffer::new_JSArrayBuffer(JSTypedArray::GetBuffer(
         sta.op_arrow().op_arrow().op_arrow(),
@@ -255,18 +254,17 @@ pub unsafe fn Builtin_Impl_AtomicsNotify(args: BuiltinArguments, isolate: *mut I
         return Tagged_Object::new_TaggedImpl_1_usize(Smi::zero().base);
     }
     // Steps 11-17 performed in FutexEmulation::Wake.
-    let mut wake_addr: usize = 0;
-    if JSTypedArray::type_(sta.op_arrow().op_arrow().op_arrow()) == kExternalBigInt64Array {
-        wake_addr = GetAddress64(
+    let wake_addr: usize = if JSTypedArray::type_(sta.op_arrow().op_arrow().op_arrow()) == kExternalBigInt64Array {
+        GetAddress64(
             i,
             JSArrayBufferView::byte_offset(sta.op_arrow().op_arrow().op_arrow() as *const JSArrayBufferView),
-        );
+        )
     } else {
-        wake_addr = GetAddress32(
+        GetAddress32(
             i,
             JSArrayBufferView::byte_offset(sta.op_arrow().op_arrow().op_arrow() as *const JSArrayBufferView),
-        );
-    }
+        )
+    };
     let num_waiters_woken = FutexEmulation::Wake_Tagged_JSArrayBuffer(array_buffer.op_deref(), wake_addr, c);
     Tagged_Object::new_TaggedImpl_1_usize(Smi::FromInt(num_waiters_woken).base)
 }
@@ -336,7 +334,7 @@ pub unsafe fn DoWait(
     }
     // 7. Let q be ? ToNumber(timeout).
     // 8. If q is NaN, let t be +∞, else let t be max(q, 0).
-    let mut timeout_number = 0.0f64;
+    let mut timeout_number: f64;
     if IsUndefined(timeout.op_deref()) {
         timeout_number = Object::NumberValue_Tagged_HeapNumber(Tagged_HeapNumber::new_ReadOnly_HeapNumber(
             ReadOnlyRoots::new_Isolate_ptr(isolate).infinity_value(),

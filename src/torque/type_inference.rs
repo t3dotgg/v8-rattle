@@ -351,7 +351,7 @@ impl TypeArgumentInference {
             optional_string::__Cr_op_assign_optional_string_ref_dc68f(&raw mut (*this).failure_reason_, {
                 optional_string::__Cr_ctor_string_ref_0_string_ref_389_cfa48(t_1.p(), reason);
                 t_1.live()
-            })
-        };
+            });
+        }
     }
 }

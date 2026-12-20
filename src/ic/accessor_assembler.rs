@@ -935,36 +935,36 @@ impl AccessorAssembler {
             goto_hint::kNone,
         );
         // In some cases, we load the
-        let mut handler = TNode_MegaDomHandler::new();
-        if CodeAssemblerVariable::IsBound(var_handler as *const CodeAssemblerVariable) {
-            handler = CodeAssembler_CheckedNode_MaybeObject_1::to_TNode_MegaDomHandler_MegaDomHandler(
-                &mut CodeAssembler::Cast_MaybeObject(
-                    &raw mut (*this).base.base_CodeAssembler,
-                    TypedCodeAssemblerVariable_MaybeObject::value(var_handler),
-                    rt::EMPTY.as_ptr(),
-                ),
-            );
-        } else {
-            let maybe_handler = CodeStubAssembler::LoadFeedbackVectorSlot_TaggedIndex(
-                this as *mut CodeStubAssembler,
-                CodeAssembler_CheckedNode_Object_1::to_TNode_FeedbackVector_FeedbackVector(
-                    &mut CodeAssembler::Cast_Object(
+        let handler: TNode_MegaDomHandler =
+            if CodeAssemblerVariable::IsBound(var_handler as *const CodeAssemblerVariable) {
+                CodeAssembler_CheckedNode_MaybeObject_1::to_TNode_MegaDomHandler_MegaDomHandler(
+                    &mut CodeAssembler::Cast_MaybeObject(
                         &raw mut (*this).base.base_CodeAssembler,
-                        vector,
+                        TypedCodeAssemblerVariable_MaybeObject::value(var_handler),
                         rt::EMPTY.as_ptr(),
                     ),
-                ),
-                slot,
-                kTaggedSize,
-            );
-            handler = CodeAssembler_CheckedNode_MaybeObject_1::to_TNode_MegaDomHandler_MegaDomHandler(
-                &mut CodeAssembler::Cast_MaybeObject(
-                    &raw mut (*this).base.base_CodeAssembler,
-                    maybe_handler,
-                    rt::EMPTY.as_ptr(),
-                ),
-            );
-        }
+                )
+            } else {
+                let maybe_handler = CodeStubAssembler::LoadFeedbackVectorSlot_TaggedIndex(
+                    this as *mut CodeStubAssembler,
+                    CodeAssembler_CheckedNode_Object_1::to_TNode_FeedbackVector_FeedbackVector(
+                        &mut CodeAssembler::Cast_Object(
+                            &raw mut (*this).base.base_CodeAssembler,
+                            vector,
+                            rt::EMPTY.as_ptr(),
+                        ),
+                    ),
+                    slot,
+                    kTaggedSize,
+                );
+                CodeAssembler_CheckedNode_MaybeObject_1::to_TNode_MegaDomHandler_MegaDomHandler(
+                    &mut CodeAssembler::Cast_MaybeObject(
+                        &raw mut (*this).base.base_CodeAssembler,
+                        maybe_handler,
+                        rt::EMPTY.as_ptr(),
+                    ),
+                )
+            };
         // Check if dom protector cell is still valid
         CodeAssembler::GotoIf(
             &raw mut (*this).base.base_CodeAssembler,
@@ -3712,13 +3712,12 @@ impl AccessorAssembler {
         //
         // Check prototype validity cell.
         //
-        let mut validity_cell_value = TNode_MaybeObject::new();
         let maybe_validity_cell = CodeStubAssembler::LoadObjectField(
             this as *mut CodeStubAssembler,
             TNode_HeapObject::new_DataHandler(handler),
             offset_of!(LoadHandler, base.validity_cell_) as i32,
         );
-        validity_cell_value = Self::CheckPrototypeValidityCell(this, maybe_validity_cell, miss);
+        let validity_cell_value: TNode_MaybeObject = Self::CheckPrototypeValidityCell(this, maybe_validity_cell, miss);
         //
         // Check smi handler bits.
         //
@@ -3888,13 +3887,12 @@ impl AccessorAssembler {
         //
         // Check prototype validity cell.
         //
-        let mut validity_cell_value = TNode_MaybeObject::new();
         let maybe_validity_cell = CodeStubAssembler::LoadObjectField(
             this as *mut CodeStubAssembler,
             TNode_HeapObject::new_DataHandler(handler),
             offset_of!(StoreHandler, base.validity_cell_) as i32,
         );
-        validity_cell_value = Self::CheckPrototypeValidityCell(this, maybe_validity_cell, miss);
+        let validity_cell_value: TNode_MaybeObject = Self::CheckPrototypeValidityCell(this, maybe_validity_cell, miss);
         //
         // Check smi handler bits.
         //
@@ -4717,14 +4715,13 @@ impl AccessorAssembler {
                     AccessorAssembler_StoreICParameters::name(p),
                 );
             } else {
-                let mut id: Runtime_FunctionId = 0;
-                if AccessorAssembler_StoreICParameters::IsAnyDefineNamedOwn(p) {
-                    id = Runtime::kDefineNamedOwnIC_Slow;
+                let id: Runtime_FunctionId = if AccessorAssembler_StoreICParameters::IsAnyDefineNamedOwn(p) {
+                    Runtime::kDefineNamedOwnIC_Slow
                 } else if AccessorAssembler_StoreICParameters::IsDefineKeyedOwn(p) {
-                    id = Runtime::kDefineKeyedOwnIC_Slow;
+                    Runtime::kDefineKeyedOwnIC_Slow
                 } else {
-                    id = Runtime::kKeyedStoreIC_Slow;
-                }
+                    Runtime::kKeyedStoreIC_Slow
+                };
                 CodeAssembler::TailCallRuntime_TNode_Object_0f5e(
                     &raw mut (*this).base.base_CodeAssembler,
                     id,
@@ -5913,7 +5910,6 @@ impl AccessorAssembler {
                         AccessorAssembler_StoreICParameters::receiver(p),
                         rt::EMPTY.as_ptr(),
                     ));
-                if ic_mode == accessor_assembler_ic_mode::kGlobalIC {}
                 // Handlers for interceptors are always complex even when holder is a
                 // lookup start object because we are interested in caching interceptor
                 // info in the data handler.
@@ -6804,7 +6800,6 @@ impl AccessorAssembler {
                 property_storage,
                 offset,
             );
-            if maybe_initializing_store {}
             TypedCodeAssemblerVariable_HeapObject::op_assign(
                 actual_property_storage,
                 CodeAssembler_CheckedNode_Object_1::to_TNode_HeapObject_HeapObject(&mut CodeAssembler::Cast_Object(
@@ -8273,12 +8268,11 @@ impl AccessorAssembler {
         rt::local!(cont, CodeAssemblerLabel);
         CodeAssemblerLabel::ctor(cont, &raw mut (*this).base.base_CodeAssembler, CodeAssemblerLabel::kNonDeferred);
         let _cont = rt::guard(cont);
-        let mut bitfield3 = TNode_Uint32T::new();
-        if maybe_bitfield3.to_bool() {
-            bitfield3 = *optional_TNode_Uint32T::value(&raw mut maybe_bitfield3);
+        let bitfield3: TNode_Uint32T = if maybe_bitfield3.to_bool() {
+            *optional_TNode_Uint32T::value(&raw mut maybe_bitfield3)
         } else {
-            bitfield3 = CodeStubAssembler::LoadMapBitField3(this as *mut CodeStubAssembler, map);
-        }
+            CodeStubAssembler::LoadMapBitField3(this as *mut CodeStubAssembler, map)
+        };
         CodeAssembler::Branch_TNode_IntegralT(
             &raw mut (*this).base.base_CodeAssembler,
             TNode_IntegralT::new_BoolT(CodeStubAssembler::IsSetWord32(
@@ -9816,15 +9810,14 @@ impl AccessorAssembler {
             miss,
         );
         CodeStubAssembler::Bind(this as *mut CodeStubAssembler, if_handler);
-        let mut offset = TNode_IntPtrT::new();
-        let mut holder = TNode_HeapObject::new();
+        let offset: TNode_IntPtrT;
+        let holder: TNode_HeapObject;
         if field_index != Self::kNotSpecifiedFieldIndex {
-            let mut field_offset: i32 = 0;
-            if field_location == accessor_assembler_field_location::kInObject {
-                field_offset = JSObject::kHeaderSize.wrapping_add(field_index.wrapping_mul(kTaggedSize));
+            let field_offset: i32 = if field_location == accessor_assembler_field_location::kInObject {
+                JSObject::kHeaderSize.wrapping_add(field_index.wrapping_mul(kTaggedSize))
             } else {
-                field_offset = PropertyArray::OffsetOfElementAt(field_index);
-            }
+                PropertyArray::OffsetOfElementAt(field_index)
+            };
             let target_handler = LoadHandler::LoadField_i32_bool_bool_InternalIndex(
                 field_offset / kTaggedSize,
                 field_location == accessor_assembler_field_location::kInObject,
@@ -13893,13 +13886,13 @@ impl AccessorAssembler {
                 ),
             );
             // Check prototype validity cell.
-            let mut validity_cell_value = TNode_MaybeObject::new();
             let maybe_validity_cell = CodeStubAssembler::LoadObjectField(
                 this as *mut CodeStubAssembler,
                 TNode_HeapObject::new_DataHandler(handler),
                 offset_of!(LoadHandler, base.validity_cell_) as i32,
             );
-            validity_cell_value = Self::CheckPrototypeValidityCell(this, maybe_validity_cell, miss);
+            let validity_cell_value: TNode_MaybeObject =
+                Self::CheckPrototypeValidityCell(this, maybe_validity_cell, miss);
             // Check handler's kind.
             let smi_handler = CodeAssembler_CheckedNode_Object_1::to_TNode_Smi_Smi(&mut CodeAssembler::Cast_Object(
                 &raw mut (*this).base.base_CodeAssembler,
@@ -16428,12 +16421,12 @@ impl AccessorAssembler {
             miss,
             goto_hint::kNone,
         );
-        let mut feedback = TNode_HeapObjectReference::new();
         let weak_source_map = TNode_HeapObjectReference::new_Weak_HeapObject(CodeStubAssembler::MakeWeak(
             this as *mut CodeStubAssembler,
             TNode_HeapObject::new_Map(source_map),
         ));
         // Decide if monomorphic or polymorphic, then dispatch based on the handler.
+        let feedback: TNode_HeapObjectReference;
         {
             rt::local!(var_handler, TypedCodeAssemblerVariable_MaybeObject);
             TypedCodeAssemblerVariable_MaybeObject::ctor(var_handler, &raw mut (*this).base.base_CodeAssembler);

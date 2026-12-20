@@ -3187,11 +3187,10 @@ pub unsafe fn log(x: f64) -> f64 {
     // Set m = 1.mantissa.
     let x_m: usize = (x_u & 0x000F_FFFF_FFFF_FFFF) | 0x3FF0_0000_0000_0000;
     let m = FPBits_f64::get_val(&FPBits_f64::new_usize_0(x_m));
-    let mut r1 = NumberPair_f64::new();
     let u: f64 = multiply_add(r, m, -1.0);
     // Exact sum:
     //   r1.hi + r1.lo = e_x * log(2)_hi - log(r)_hi + u
-    r1 = exact_add_1_f64(hi, u);
+    let r1: NumberPair_f64 = exact_add_1_f64(hi, u);
     // Error of u_sq = ulp(u^2);
     let u_sq: f64 = u * u;
     // Total error is bounded by ~ C * ulp(u^2).

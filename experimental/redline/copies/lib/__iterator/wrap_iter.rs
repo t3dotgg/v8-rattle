@@ -64,7 +64,7 @@ use crate::lib::__vector::vector::vector_usize;
 use crate::lib::string_view::string_view;
 use crate::src::copies::lib::__iterator::wrap_iter::{
     __wrap_iter_const_string_view_ptr, __wrap_iter_const_usize_ptr, __wrap_iter_pair_string_f64_ptr,
-    __wrap_iter_string_view_ptr, __wrap_iter_thread_ptr, __wrap_iter_u32_ptr,
+    __wrap_iter_string_view_ptr, __wrap_iter_thread_ptr,
 };
 use crate::src::copies::lib::__utility::pair::pair_string_f64;
 
@@ -810,16 +810,6 @@ pub struct __wrap_iter_vector_Statement_ptr_ptr {
 #[derive(Clone, Copy)]
 pub struct __wrap_iter_vector_usize_ptr {
     pub __i_: *mut vector_usize,
-}
-
-impl __wrap_iter_pair_Slot_Statement_ptr_ptr {
-    #[inline]
-    pub unsafe fn new() -> Self { Self { __i_: std::ptr::null_mut::<pair_Slot_Statement_ptr>() } }
-}
-
-impl __wrap_iter_u32_ptr {
-    #[inline]
-    pub unsafe fn new() -> Self { Self { __i_: std::ptr::null_mut::<u32>() } }
 }
 
 impl __wrap_iter_const_BuiltinFunction_ptr {
@@ -2720,7 +2710,7 @@ impl __wrap_iter_9fbc {
 
 impl __wrap_iter_pair_Slot_Statement_ptr_ptr {
     #[inline]
-    pub unsafe fn new_pair_Slot_Statement_ptr_ptr(__x: *mut pair_Slot_Statement_ptr) -> Self { Self { __i_: __x } }
+    pub unsafe fn new(__x: *mut pair_Slot_Statement_ptr) -> Self { Self { __i_: __x } }
 }
 
 impl __wrap_iter_pair_string_JsonValue_ptr {

@@ -553,34 +553,34 @@ impl TieringManager {
                 {
                     // Record how many invocation count were consumed before the last IC
                     // change.
-                    let mut new_invocation_count_before_stable: i32 = 0;
-                    if FeedbackVector::interrupt_budget_reset_by_ic_change(vector.op_arrow()) {
-                        // Initial interrupt budget is
-                        // v8_flags.minimum_invocations_after_ic_update * bytecodes
-                        let new_consumed_budget: isize = (new_budget as isize).wrapping_sub(current_budget as isize);
-                        new_invocation_count_before_stable =
+                    let new_invocation_count_before_stable: i32 =
+                        if FeedbackVector::interrupt_budget_reset_by_ic_change(vector.op_arrow()) {
+                            // Initial interrupt budget is
+                            // v8_flags.minimum_invocations_after_ic_update * bytecodes
+                            let new_consumed_budget: isize =
+                                (new_budget as isize).wrapping_sub(current_budget as isize);
                             (FeedbackVector::invocation_count_before_stable_RelaxedLoadTag(
                                 vector.op_arrow(),
                                 kRelaxedLoad,
                             ) as i32)
                                 .wrapping_add(saturated_cast_i32_SaturationDefaultLimits_f64(rt::math::ceil(
                                     new_consumed_budget as f64 / bytecodes as f64,
-                                )));
-                    } else {
-                        // Initial interrupt budget is
-                        // v8_flags.invocation_count_for_{maglev|turbofan} * bytecodes
-                        let total_consumed_budget: isize = ((*if IsMaglevEnabled() {
-                            &raw mut (*v8_flags.p()).invocation_count_for_maglev
+                                )))
                         } else {
-                            &raw mut (*v8_flags.p()).invocation_count_for_turbofan
-                        })
-                        .to_i32() as isize)
-                            .wrapping_mul(bytecodes as isize)
-                            .wrapping_sub(current_budget as isize);
-                        new_invocation_count_before_stable = saturated_cast_i32_SaturationDefaultLimits_f64(
-                            rt::math::ceil(total_consumed_budget as f64 / bytecodes as f64),
-                        );
-                    }
+                            // Initial interrupt budget is
+                            // v8_flags.invocation_count_for_{maglev|turbofan} * bytecodes
+                            let total_consumed_budget: isize = ((*if IsMaglevEnabled() {
+                                &raw mut (*v8_flags.p()).invocation_count_for_maglev
+                            } else {
+                                &raw mut (*v8_flags.p()).invocation_count_for_turbofan
+                            })
+                            .to_i32() as isize)
+                                .wrapping_mul(bytecodes as isize)
+                                .wrapping_sub(current_budget as isize);
+                            saturated_cast_i32_SaturationDefaultLimits_f64(rt::math::ceil(
+                                total_consumed_budget as f64 / bytecodes as f64,
+                            ))
+                        };
                     if new_invocation_count_before_stable
                         >= (*v8_flags.p()).invocation_count_for_early_optimization.to_i32()
                     {

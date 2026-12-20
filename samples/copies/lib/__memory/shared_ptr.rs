@@ -177,7 +177,6 @@ pub unsafe fn __allocate_shared_impl_0d52(__alloc: allocator_DefaultPlatform) ->
     let ___guard = rt::guard(guard);
     let p_1 = __allocation_guard_5112::__get(guard);
     __shared_ptr_emplace_DefaultPlatform_7fc4::ctor(p_1, __alloc);
-    p_1;
     let control_block = __allocation_guard_5112::__release_ptr(guard);
     shared_ptr_DefaultPlatform::__create_with_control_block_DefaultPlatform_66a9(
         __shared_ptr_emplace_DefaultPlatform_7fc4::__get_elem(control_block),

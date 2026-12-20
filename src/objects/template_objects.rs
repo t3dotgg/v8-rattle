@@ -136,7 +136,6 @@ impl TemplateObjectDescription {
             let no_gc = DisallowGarbageCollection::new();
             // The no_gc keeps this safe, and gcmole is confused because
             // CachedTemplateMatches calls JSReceiver::GetDataProperty.
-            let roots = ReadOnlyRoots::new_Isolate_ptr(isolate);
             let mut template_weakmap = Cast_605f(
                 Context::template_weakmap(native_context.op_arrow().op_arrow().op_arrow() as *const Context),
                 SourceLocation::CurrentIfDebug(),
@@ -216,16 +215,15 @@ impl TemplateObjectDescription {
         {
             let maybe_template_weakmap =
                 Context::template_weakmap(native_context.op_arrow().op_arrow().op_arrow() as *const Context);
-            let mut template_weakmap = Handle_EphemeronHashTable::new();
-            if IsUndefined_Tagged_HeapObject(maybe_template_weakmap) {
-                template_weakmap =
-                    HashTable_0777::New_Isolate(isolate, 1, allocation_type::kYoung, USE_DEFAULT_MINIMUM_CAPACITY);
-            } else {
-                template_weakmap = handle_EphemeronHashTable(
-                    Cast_605f(maybe_template_weakmap, SourceLocation::CurrentIfDebug()),
-                    isolate,
-                );
-            }
+            let mut template_weakmap: Handle_EphemeronHashTable =
+                if IsUndefined_Tagged_HeapObject(maybe_template_weakmap) {
+                    HashTable_0777::New_Isolate(isolate, 1, allocation_type::kYoung, USE_DEFAULT_MINIMUM_CAPACITY)
+                } else {
+                    handle_EphemeronHashTable(
+                        Cast_605f(maybe_template_weakmap, SourceLocation::CurrentIfDebug()),
+                        isolate,
+                    )
+                };
             template_weakmap = ObjectHashTableBase_9f5f::Put_i32(
                 isolate,
                 template_weakmap,

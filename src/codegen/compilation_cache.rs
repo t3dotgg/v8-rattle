@@ -73,7 +73,7 @@ impl CompilationCacheEvalOrScript {
 
 impl CompilationCacheRegExp {
     pub unsafe fn GetTable(this: *mut Self, generation: i32) -> DirectHandle_CompilationCacheTable {
-        let mut result = DirectHandle_CompilationCacheTable::new();
+        let result: DirectHandle_CompilationCacheTable;
         if IsUndefined(*(&raw mut (*this).tables_ as *mut Tagged_Object).offset(generation as isize)) {
             result = DirectHandle_CompilationCacheTable::new_CompilationCacheTable(HashTable_88c7::New_Isolate(
                 Self::isolate(this),
@@ -347,11 +347,11 @@ impl CompilationCacheEval {
         language_mode: LanguageMode,
         position: i32,
     ) -> InfoCellPair {
-        let mut result = InfoCellPair::new();
         let table = DirectHandle_CompilationCacheTable::new_CompilationCacheTable(
             CompilationCacheEvalOrScript::GetTable(this as *mut CompilationCacheEvalOrScript),
         );
-        result = CompilationCacheTable::LookupEval(table, source, outer_info, native_context, language_mode, position);
+        let result: InfoCellPair =
+            CompilationCacheTable::LookupEval(table, source, outer_info, native_context, language_mode, position);
         if InfoCellPair::has_shared(&raw const result) {
             StatsCounter::Increment(
                 Counters::compilation_cache_hits(Isolate::counters(CompilationCacheEvalOrScript::isolate(
@@ -515,8 +515,8 @@ impl CompilationCache {
         if !Self::IsEnabledScriptAndEval(this) {
             return result;
         }
-        let mut cache_type = std::ptr::null::<i8>();
         let mut maybe_native_context = DirectHandle_NativeContext::new();
+        let cache_type: *const i8;
         if TryCast_NativeContext_b6a4(context, &raw mut maybe_native_context) {
             result = CompilationCacheEval::Lookup(
                 &raw mut (*this).eval_global_,
@@ -593,14 +593,15 @@ impl CompilationCache {
         if !Self::IsEnabledScriptAndEval(this) {
             return;
         }
-        let mut cache_type = std::ptr::null::<i8>();
-        if IsNativeContext_Tagged_HeapObject(JSFunction::context(js_function.op_arrow().op_arrow().op_arrow()).base) {
+        let cache_type: *const i8 = if IsNativeContext_Tagged_HeapObject(
+            JSFunction::context(js_function.op_arrow().op_arrow().op_arrow()).base,
+        ) {
             CompilationCacheEval::Put(&raw mut (*this).eval_global_, source, outer_info, js_function, position);
-            cache_type = c"eval-global".as_ptr();
+            c"eval-global".as_ptr()
         } else {
             CompilationCacheEval::Put(&raw mut (*this).eval_contextual_, source, outer_info, js_function, position);
-            cache_type = c"eval-contextual".as_ptr();
-        }
+            c"eval-contextual".as_ptr()
+        };
         if (*v8_flags.p()).log.to_bool() {
             V8FileLogger::CompilationCacheEvent(
                 Isolate::v8_file_logger(Self::isolate(this)),

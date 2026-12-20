@@ -569,23 +569,15 @@ pub unsafe fn AddLoneLeadSurrogates(
     let zone = Compiler::zone(compiler);
     // E.g. \ud801 becomes \ud801(?![\udc00-\udfff]).
     let trail_surrogates = CharacterRange::List(zone, CharacterRange::Range(kTrailSurrogateStart, kTrailSurrogateEnd));
-    let mut match_ = std::ptr::null_mut::<Node>();
-    if Compiler::read_backward(compiler) {
+    let match_: *mut Node = if Compiler::read_backward(compiler) {
         // Reading backward. Assert that reading forward, there is no trail
         // surrogate, and then backward match the lead surrogate.
-        match_ = NegativeLookaroundAgainstReadDirectionAndMatch(
-            compiler,
-            trail_surrogates,
-            lead_surrogates,
-            on_success,
-            true,
-        );
+        NegativeLookaroundAgainstReadDirectionAndMatch(compiler, trail_surrogates, lead_surrogates, on_success, true)
     } else {
         // Reading forward. Forward match the lead surrogate and assert that
         // no trail surrogate follows.
-        match_ =
-            MatchAndNegativeLookaroundInReadDirection(compiler, lead_surrogates, trail_surrogates, on_success, false);
-    }
+        MatchAndNegativeLookaroundInReadDirection(compiler, lead_surrogates, trail_surrogates, on_success, false)
+    };
     ChoiceNode::AddAlternative(result, GuardedAlternative::new(match_));
 }
 
@@ -603,23 +595,15 @@ pub unsafe fn AddLoneTrailSurrogates(
     let zone = Compiler::zone(compiler);
     // E.g. \udc01 becomes (?<![\ud800-\udbff])\udc01
     let lead_surrogates = CharacterRange::List(zone, CharacterRange::Range(kLeadSurrogateStart, kLeadSurrogateEnd));
-    let mut match_ = std::ptr::null_mut::<Node>();
-    if Compiler::read_backward(compiler) {
+    let match_: *mut Node = if Compiler::read_backward(compiler) {
         // Reading backward. Backward match the trail surrogate and assert that no
         // lead surrogate precedes it.
-        match_ =
-            MatchAndNegativeLookaroundInReadDirection(compiler, trail_surrogates, lead_surrogates, on_success, true);
+        MatchAndNegativeLookaroundInReadDirection(compiler, trail_surrogates, lead_surrogates, on_success, true)
     } else {
         // Reading forward. Assert that reading backward, there is no lead
         // surrogate, and then forward match the trail surrogate.
-        match_ = NegativeLookaroundAgainstReadDirectionAndMatch(
-            compiler,
-            lead_surrogates,
-            trail_surrogates,
-            on_success,
-            false,
-        );
-    }
+        NegativeLookaroundAgainstReadDirectionAndMatch(compiler, lead_surrogates, trail_surrogates, on_success, false)
+    };
     ChoiceNode::AddAlternative(result, GuardedAlternative::new(match_));
 }
 
@@ -806,12 +790,11 @@ impl ClassSetOperand {
         if !empty_string.is_null() {
             ZoneList_Tree_ptr::Add(alternatives, empty_string, zone);
         }
-        let mut tree: *mut Tree = std::ptr::null_mut::<Tree>();
-        if size == 1 {
-            tree = *ZoneList_Tree_ptr::first(alternatives);
+        let tree: *mut Tree = if size == 1 {
+            *ZoneList_Tree_ptr::first(alternatives)
         } else {
-            tree = Zone::New_Disjunction_1932(zone, &raw mut alternatives) as *mut Tree;
-        }
+            Zone::New_Disjunction_1932(zone, &raw mut alternatives) as *mut Tree
+        };
         let node = Tree::ToNode(tree, compiler, on_success);
         node
     }

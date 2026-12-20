@@ -399,7 +399,6 @@ impl MicrotaskQueue {
         }
         let base_count = (*this).finished_microtask_count_;
         let _handle_scope = rt::scoped(HandleScope::new(isolate));
-        let mut maybe_result = MaybeDirectHandle_Object::new();
         let continuation_preserved_embedder_data = DirectHandle_Object::new_Tagged_Object_Isolate_ptr(
             IsolateData::continuation_preserved_embedder_data(Isolate::isolate_data(isolate)),
             isolate,
@@ -410,12 +409,12 @@ impl MicrotaskQueue {
                 ReadOnlyRoots::new_Isolate_ptr(isolate).undefined_value().base.base.base,
             ),
         );
-        let mut processed_microtask_count: i32 = 0;
+        let maybe_result: MaybeDirectHandle_Object;
+        let processed_microtask_count: i32;
         {
             let _rewind_scope = rt::scoped(HandleScopeImplementer_EnteredContextRewindScope::new(
                 Isolate::handle_scope_implementer(isolate),
             ));
-            let mut trace_microtasks: bool = false;
             let mut trace_event_unique_category_group_enabled270: *const u8 =
                 Acquire_Load_isize(MicrotaskQueue_RunMicrotasks_trace_event_unique_atomic270.p()) as usize as *const u8;
             if trace_event_unique_category_group_enabled270.is_null() {
@@ -430,15 +429,16 @@ impl MicrotaskQueue {
                     trace_event_unique_category_group_enabled270 as usize as isize,
                 );
             }
-            if (Relaxed_Load_i8(trace_event_unique_category_group_enabled270 as *const i8) as i32
+            let trace_microtasks: bool = if (Relaxed_Load_i8(trace_event_unique_category_group_enabled270 as *const i8)
+                as i32
                 & (kEnabledForRecording_CategoryGroupEnabledFlags as i32
                     | kEnabledForEventCallback_CategoryGroupEnabledFlags as i32))
                 != 0
             {
-                trace_microtasks = true;
+                true
             } else {
-                trace_microtasks = false;
-            }
+                false
+            };
             if trace_microtasks {
                 let mut i: isize = 0;
                 while i < (*this).size_ {

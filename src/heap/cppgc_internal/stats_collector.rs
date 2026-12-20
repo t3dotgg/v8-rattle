@@ -440,11 +440,11 @@ impl StatsCollector_NotifyFreedMemory_Lambda {
 
 impl StatsCollector {
     pub unsafe fn IncrementDiscardedMemory(this: *mut Self, value: usize) {
-        let old = __atomic_base_usize_1::fetch_add(&raw mut (*this).discarded_bytes_.base, value, memory_order_relaxed);
+        __atomic_base_usize_1::fetch_add(&raw mut (*this).discarded_bytes_.base, value, memory_order_relaxed);
     }
 
     pub unsafe fn DecrementDiscardedMemory(this: *mut Self, value: usize) {
-        let old = __atomic_base_usize_1::fetch_sub(&raw mut (*this).discarded_bytes_.base, value, memory_order_relaxed);
+        __atomic_base_usize_1::fetch_sub(&raw mut (*this).discarded_bytes_.base, value, memory_order_relaxed);
     }
 
     pub unsafe fn ResetDiscardedMemory(this: *mut Self) {
@@ -1123,7 +1123,7 @@ impl StatsCollector_InternalScope_1_1 {
                     .offset((*this).scope_id_ as isize),
                 time,
             );
-            if (*(*this).stats_collector_).metric_recorder_.to_bool() {}
+            (*(*this).stats_collector_).metric_recorder_.to_bool();
             return;
         }
         // scope_category == StatsCollector::ScopeContext::kConcurrentThread
@@ -1191,7 +1191,7 @@ impl StatsCollector_InternalScope_0_1 {
                     .offset((*this).scope_id_ as isize),
                 time,
             );
-            if (*(*this).stats_collector_).metric_recorder_.to_bool() {}
+            (*(*this).stats_collector_).metric_recorder_.to_bool();
             return;
         }
         // scope_category == StatsCollector::ScopeContext::kConcurrentThread

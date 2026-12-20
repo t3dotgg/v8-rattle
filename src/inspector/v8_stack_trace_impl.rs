@@ -82,8 +82,8 @@ pub unsafe fn toFramesVector(
                 ),
             );
             let a_1 = t_2.live();
-            shared_ptr_StackFrame::op_assign(vector_shared_ptr_StackFrame::op_index(ret, i as usize), a_1)
-        };
+            shared_ptr_StackFrame::op_assign(vector_shared_ptr_StackFrame::op_index(ret, i as usize), a_1);
+        }
     }
     _frames.forget();
 }
@@ -373,8 +373,8 @@ impl V8StackTraceId {
         {
             rt::temp!(t_7, vector_u8);
             Serializable::Serialize(t_7.p(), dict.op_arrow() as *const Serializable);
-            ConvertCBORToJSON_vector_u8_ptr(SpanFrom_vector_u8_void(t_7.live()), &raw mut json)
-        };
+            ConvertCBORToJSON_vector_u8_ptr(SpanFrom_vector_u8_void(t_7.live()), &raw mut json);
+        }
         StringBufferFrom_vector_u8(&mut rt::scoped(vector_u8::new_vector_u8_ref(&raw mut json)).0)
     }
 }
@@ -445,8 +445,8 @@ impl StackFrame {
                         t_5 = ((**(this_4 as *const *const StringBuffer_vtable)).string)(this_4);
                         &raw const t_5
                     });
-                    String16::v8_inspector_op_assign_String16_ref_3cee2(frameUrl, t_3.live())
-                };
+                    String16::v8_inspector_op_assign_String16_ref_3cee2(frameUrl, t_3.live());
+                }
             }
         }
         {
@@ -499,8 +499,8 @@ impl V8StackTraceImpl {
             {
                 rt::temp!(t_1, vector_shared_ptr_StackFrame);
                 toFramesVector(t_1.p(), debugger, v8StackTrace, maxStackSize);
-                vector_shared_ptr_StackFrame::op_assign(&raw mut frames, t_1.live())
-            };
+                vector_shared_ptr_StackFrame::op_assign(&raw mut frames, t_1.live());
+            }
         }
         let maxAsyncDepth = V8Debugger::maxAsyncCallChainDepth(debugger);
         let mut asyncParent = shared_ptr_AsyncStackTrace::new();
@@ -822,8 +822,8 @@ impl AsyncStackTrace {
             {
                 rt::temp!(t_1, vector_shared_ptr_StackFrame);
                 toFramesVector(t_1.p(), debugger, v8StackTrace, maxStackSize);
-                vector_shared_ptr_StackFrame::op_assign(&raw mut frames, t_1.live())
-            };
+                vector_shared_ptr_StackFrame::op_assign(&raw mut frames, t_1.live());
+            }
             if skipFrameCount > 0 && !vector_shared_ptr_StackFrame::empty(&raw const frames) {
                 let to_skip: i32 = skipFrameCount.min(vector_shared_ptr_StackFrame::size(&raw const frames) as i32);
                 vector_shared_ptr_StackFrame::erase(

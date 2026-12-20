@@ -83,8 +83,8 @@ pub unsafe fn transform_9bee(
             back_insert_iterator_vector_string::op_assign(
                 back_insert_iterator_vector_string::op_deref(&raw mut __result),
                 a_2,
-            )
-        };
+            );
+        }
         __wrap_iter_const_Parameter_ptr::op_inc(&raw mut __first);
     }
     __result

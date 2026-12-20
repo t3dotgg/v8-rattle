@@ -1859,8 +1859,8 @@ impl OneOfImpl_Domain_Value_566e_Mutate_Lambda_75 {
             variant_CopyableAny_dc04::emplace_0_CopyableAny_0_CopyableAny_0((*this).val, {
                 Domain_Value::Init(t_1.p(), domain, *(*this).prng);
                 t_1.live()
-            })
-        };
+            });
+        }
     }
 
     #[inline]
@@ -1871,8 +1871,8 @@ impl OneOfImpl_Domain_Value_566e_Mutate_Lambda_75 {
             variant_CopyableAny_dc04::emplace_1_CopyableAny_0_CopyableAny_0((*this).val, {
                 Domain_Value::Init(t_1.p(), domain, *(*this).prng);
                 t_1.live()
-            })
-        };
+            });
+        }
     }
 
     #[inline]
@@ -1883,8 +1883,8 @@ impl OneOfImpl_Domain_Value_566e_Mutate_Lambda_75 {
             variant_CopyableAny_dc04::emplace_2_CopyableAny_0_CopyableAny_0((*this).val, {
                 Domain_Value::Init(t_1.p(), domain, *(*this).prng);
                 t_1.live()
-            })
-        };
+            });
+        }
     }
 
     #[inline]
@@ -1895,8 +1895,8 @@ impl OneOfImpl_Domain_Value_566e_Mutate_Lambda_75 {
             variant_CopyableAny_dc04::emplace_3_CopyableAny_0_CopyableAny_0((*this).val, {
                 Domain_Value::Init(t_1.p(), domain, *(*this).prng);
                 t_1.live()
-            })
-        };
+            });
+        }
     }
 }
 
@@ -1909,8 +1909,8 @@ impl OneOfImpl_Domain_Value_48b3_Mutate_Lambda_75 {
             variant_CopyableAny_f486::emplace_0_CopyableAny_0_CopyableAny_0((*this).val, {
                 Domain_Value::Init(t_1.p(), domain, *(*this).prng);
                 t_1.live()
-            })
-        };
+            });
+        }
     }
 
     #[inline]
@@ -1921,8 +1921,8 @@ impl OneOfImpl_Domain_Value_48b3_Mutate_Lambda_75 {
             variant_CopyableAny_f486::emplace_1_d3b9((*this).val, {
                 MapImpl_fn_fb3d::Init(t_1.p(), domain, *(*this).prng);
                 t_1.live()
-            })
-        };
+            });
+        }
     }
 
     #[inline]
@@ -1933,8 +1933,8 @@ impl OneOfImpl_Domain_Value_48b3_Mutate_Lambda_75 {
             variant_CopyableAny_f486::emplace_2_8ccf((*this).val, {
                 MapImpl_fn_9d1d::Init(t_1.p(), domain, *(*this).prng);
                 t_1.live()
-            })
-        };
+            });
+        }
     }
 }
 
@@ -1947,8 +1947,8 @@ impl OneOfImpl_8399_Mutate_Lambda_75 {
             variant_37e9::emplace_0_92ea((*this).val, {
                 AggregateOfImpl_RecursionGroup_1_5817::Init(t_1.p(), domain, *(*this).prng);
                 t_1.live()
-            })
-        };
+            });
+        }
     }
 
     #[inline]
@@ -1959,8 +1959,8 @@ impl OneOfImpl_8399_Mutate_Lambda_75 {
             variant_37e9::emplace_1_72ee((*this).val, {
                 AggregateOfImpl_RecursionGroup_1_5817::Init(t_1.p(), domain, *(*this).prng);
                 t_1.live()
-            })
-        };
+            });
+        }
     }
 }
 
@@ -2023,8 +2023,8 @@ impl OneOfImpl_9a48_Mutate_Lambda_75 {
                     *(*this).prng,
                 );
                 t_1.live()
-            })
-        };
+            });
+        }
     }
 
     #[inline]
@@ -2039,8 +2039,8 @@ impl OneOfImpl_9a48_Mutate_Lambda_75 {
                     *(*this).prng,
                 );
                 t_1.live()
-            })
-        };
+            });
+        }
     }
 
     #[inline]
@@ -2056,8 +2056,8 @@ impl OneOfImpl_9a48_Mutate_Lambda_75 {
                     *(*this).prng,
                 );
                 t_1.live()
-            })
-        };
+            });
+        }
     }
 }
 
@@ -2080,8 +2080,8 @@ impl OneOfImpl_2674_Mutate_Lambda_75 {
                     *(*this).prng,
                 );
                 t_1.live()
-            })
-        };
+            });
+        }
     }
 
     #[inline]
@@ -2096,8 +2096,8 @@ impl OneOfImpl_2674_Mutate_Lambda_75 {
                     *(*this).prng,
                 );
                 t_1.live()
-            })
-        };
+            });
+        }
     }
 
     #[inline]
@@ -2113,8 +2113,8 @@ impl OneOfImpl_2674_Mutate_Lambda_75 {
                     *(*this).prng,
                 );
                 t_1.live()
-            })
-        };
+            });
+        }
     }
 }
 

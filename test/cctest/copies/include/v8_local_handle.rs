@@ -984,32 +984,11 @@ impl LocalVector_Object {
     }
 }
 
-impl MaybeLocal_Data {
+impl MaybeLocal_Value {
     // *
     // Implicitly construct MaybeLocal from Local.
     #[inline(always)]
-    pub unsafe fn new_String_(that: Local_String_) -> Self { Self { local_: Local_Data::new_String_(that) } }
-}
-
-impl MaybeLocal_Value {
-    #[inline(always)]
     pub unsafe fn new_Promise(that: Local_Promise) -> Self { Self { local_: Local_Value::new_Promise(that) } }
-}
-
-impl MaybeLocal_Data {
-    // *
-    // Implicitly up-cast MaybeLocal<S> to MaybeLocal<T> if T is a base of S.
-    #[inline(always)]
-    pub unsafe fn new_String__MaybeLocal_String_(that: MaybeLocal_String_) -> Self {
-        Self { local_: Local_Data::new_String_(that.local_) }
-    }
-}
-
-impl MaybeLocal_Value {
-    #[inline(always)]
-    pub unsafe fn new_String__MaybeLocal_String_(that: MaybeLocal_String_) -> Self {
-        Self { local_: Local_Value::new_String_(that.local_) }
-    }
 }
 
 impl MaybeLocal_ArrayBuffer {

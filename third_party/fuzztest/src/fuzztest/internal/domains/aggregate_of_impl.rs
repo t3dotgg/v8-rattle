@@ -7721,8 +7721,8 @@ impl AggregateOfImpl_array_i32_4_0_8b08_InitWithTraversalCtx_Lambda_call_9621_La
                 Status::absl_op_assign_Status_ref_664f4((*this).status, {
                     StatusOr_i32::status(t_1.p(), &raw mut res);
                     t_1.live()
-                })
-            };
+                });
+            }
             return false;
         }
         optional_i32::emplace_i32_0(
@@ -7748,8 +7748,8 @@ impl AggregateOfImpl_array_i32_4_0_8b08_InitWithTraversalCtx_Lambda_call_9621_La
                 Status::absl_op_assign_Status_ref_664f4((*this).status, {
                     StatusOr_i32::status(t_1.p(), &raw mut res);
                     t_1.live()
-                })
-            };
+                });
+            }
             return false;
         }
         optional_i32::emplace_i32_0(
@@ -7775,8 +7775,8 @@ impl AggregateOfImpl_array_i32_4_0_8b08_InitWithTraversalCtx_Lambda_call_9621_La
                 Status::absl_op_assign_Status_ref_664f4((*this).status, {
                     StatusOr_i32::status(t_1.p(), &raw mut res);
                     t_1.live()
-                })
-            };
+                });
+            }
             return false;
         }
         optional_i32::emplace_i32_0(
@@ -7802,8 +7802,8 @@ impl AggregateOfImpl_array_i32_4_0_8b08_InitWithTraversalCtx_Lambda_call_9621_La
                 Status::absl_op_assign_Status_ref_664f4((*this).status, {
                     StatusOr_i32::status(t_1.p(), &raw mut res);
                     t_1.live()
-                })
-            };
+                });
+            }
             return false;
         }
         optional_i32::emplace_i32_0(
@@ -7831,8 +7831,8 @@ impl AggregateOfImpl_array_u8_16_0_89f1_InitWithTraversalCtx_Lambda_call_e537_La
                 Status::absl_op_assign_Status_ref_664f4((*this).status, {
                     StatusOr_u8::status(t_1.p(), &raw mut res);
                     t_1.live()
-                })
-            };
+                });
+            }
             return false;
         }
         optional_u8::emplace_u8_0(
@@ -7858,8 +7858,8 @@ impl AggregateOfImpl_array_u8_16_0_89f1_InitWithTraversalCtx_Lambda_call_e537_La
                 Status::absl_op_assign_Status_ref_664f4((*this).status, {
                     StatusOr_u8::status(t_1.p(), &raw mut res);
                     t_1.live()
-                })
-            };
+                });
+            }
             return false;
         }
         optional_u8::emplace_u8_0(
@@ -7885,8 +7885,8 @@ impl AggregateOfImpl_array_u8_16_0_89f1_InitWithTraversalCtx_Lambda_call_e537_La
                 Status::absl_op_assign_Status_ref_664f4((*this).status, {
                     StatusOr_u8::status(t_1.p(), &raw mut res);
                     t_1.live()
-                })
-            };
+                });
+            }
             return false;
         }
         optional_u8::emplace_u8_0(
@@ -7912,8 +7912,8 @@ impl AggregateOfImpl_array_u8_16_0_89f1_InitWithTraversalCtx_Lambda_call_e537_La
                 Status::absl_op_assign_Status_ref_664f4((*this).status, {
                     StatusOr_u8::status(t_1.p(), &raw mut res);
                     t_1.live()
-                })
-            };
+                });
+            }
             return false;
         }
         optional_u8::emplace_u8_0(
@@ -7939,8 +7939,8 @@ impl AggregateOfImpl_array_u8_16_0_89f1_InitWithTraversalCtx_Lambda_call_e537_La
                 Status::absl_op_assign_Status_ref_664f4((*this).status, {
                     StatusOr_u8::status(t_1.p(), &raw mut res);
                     t_1.live()
-                })
-            };
+                });
+            }
             return false;
         }
         optional_u8::emplace_u8_0(
@@ -7966,8 +7966,8 @@ impl AggregateOfImpl_array_u8_16_0_89f1_InitWithTraversalCtx_Lambda_call_e537_La
                 Status::absl_op_assign_Status_ref_664f4((*this).status, {
                     StatusOr_u8::status(t_1.p(), &raw mut res);
                     t_1.live()
-                })
-            };
+                });
+            }
             return false;
         }
         optional_u8::emplace_u8_0(
@@ -7993,8 +7993,8 @@ impl AggregateOfImpl_array_u8_16_0_89f1_InitWithTraversalCtx_Lambda_call_e537_La
                 Status::absl_op_assign_Status_ref_664f4((*this).status, {
                     StatusOr_u8::status(t_1.p(), &raw mut res);
                     t_1.live()
-                })
-            };
+                });
+            }
             return false;
         }
         optional_u8::emplace_u8_0(
@@ -8020,8 +8020,8 @@ impl AggregateOfImpl_array_u8_16_0_89f1_InitWithTraversalCtx_Lambda_call_e537_La
                 Status::absl_op_assign_Status_ref_664f4((*this).status, {
                     StatusOr_u8::status(t_1.p(), &raw mut res);
                     t_1.live()
-                })
-            };
+                });
+            }
             return false;
         }
         optional_u8::emplace_u8_0(
@@ -8047,8 +8047,8 @@ impl AggregateOfImpl_array_u8_16_0_89f1_InitWithTraversalCtx_Lambda_call_e537_La
                 Status::absl_op_assign_Status_ref_664f4((*this).status, {
                     StatusOr_u8::status(t_1.p(), &raw mut res);
                     t_1.live()
-                })
-            };
+                });
+            }
             return false;
         }
         optional_u8::emplace_u8_0(
@@ -8074,8 +8074,8 @@ impl AggregateOfImpl_array_u8_16_0_89f1_InitWithTraversalCtx_Lambda_call_e537_La
                 Status::absl_op_assign_Status_ref_664f4((*this).status, {
                     StatusOr_u8::status(t_1.p(), &raw mut res);
                     t_1.live()
-                })
-            };
+                });
+            }
             return false;
         }
         optional_u8::emplace_u8_0(
@@ -8101,8 +8101,8 @@ impl AggregateOfImpl_array_u8_16_0_89f1_InitWithTraversalCtx_Lambda_call_e537_La
                 Status::absl_op_assign_Status_ref_664f4((*this).status, {
                     StatusOr_u8::status(t_1.p(), &raw mut res);
                     t_1.live()
-                })
-            };
+                });
+            }
             return false;
         }
         optional_u8::emplace_u8_0(
@@ -8128,8 +8128,8 @@ impl AggregateOfImpl_array_u8_16_0_89f1_InitWithTraversalCtx_Lambda_call_e537_La
                 Status::absl_op_assign_Status_ref_664f4((*this).status, {
                     StatusOr_u8::status(t_1.p(), &raw mut res);
                     t_1.live()
-                })
-            };
+                });
+            }
             return false;
         }
         optional_u8::emplace_u8_0(
@@ -8155,8 +8155,8 @@ impl AggregateOfImpl_array_u8_16_0_89f1_InitWithTraversalCtx_Lambda_call_e537_La
                 Status::absl_op_assign_Status_ref_664f4((*this).status, {
                     StatusOr_u8::status(t_1.p(), &raw mut res);
                     t_1.live()
-                })
-            };
+                });
+            }
             return false;
         }
         optional_u8::emplace_u8_0(
@@ -8182,8 +8182,8 @@ impl AggregateOfImpl_array_u8_16_0_89f1_InitWithTraversalCtx_Lambda_call_e537_La
                 Status::absl_op_assign_Status_ref_664f4((*this).status, {
                     StatusOr_u8::status(t_1.p(), &raw mut res);
                     t_1.live()
-                })
-            };
+                });
+            }
             return false;
         }
         optional_u8::emplace_u8_0(
@@ -8209,8 +8209,8 @@ impl AggregateOfImpl_array_u8_16_0_89f1_InitWithTraversalCtx_Lambda_call_e537_La
                 Status::absl_op_assign_Status_ref_664f4((*this).status, {
                     StatusOr_u8::status(t_1.p(), &raw mut res);
                     t_1.live()
-                })
-            };
+                });
+            }
             return false;
         }
         optional_u8::emplace_u8_0(
@@ -8236,8 +8236,8 @@ impl AggregateOfImpl_array_u8_16_0_89f1_InitWithTraversalCtx_Lambda_call_e537_La
                 Status::absl_op_assign_Status_ref_664f4((*this).status, {
                     StatusOr_u8::status(t_1.p(), &raw mut res);
                     t_1.live()
-                })
-            };
+                });
+            }
             return false;
         }
         optional_u8::emplace_u8_0(
@@ -8265,8 +8265,8 @@ impl AggregateOfImpl_array_Simd128_2_fa4c_InitWithTraversalCtx_Lambda_call_bbbe_
                 Status::absl_op_assign_Status_ref_664f4((*this).status, {
                     StatusOr_CopyableAny::status(t_1.p(), &raw mut res);
                     t_1.live()
-                })
-            };
+                });
+            }
             return false;
         }
         optional_CopyableAny::emplace_CopyableAny_0(
@@ -8292,8 +8292,8 @@ impl AggregateOfImpl_array_Simd128_2_fa4c_InitWithTraversalCtx_Lambda_call_bbbe_
                 Status::absl_op_assign_Status_ref_664f4((*this).status, {
                     StatusOr_CopyableAny::status(t_1.p(), &raw mut res);
                     t_1.live()
-                })
-            };
+                });
+            }
             return false;
         }
         optional_CopyableAny::emplace_CopyableAny_0(
@@ -8321,8 +8321,8 @@ impl AggregateOfImpl_array_Simd128_3_fe02_InitWithTraversalCtx_Lambda_call_4073_
                 Status::absl_op_assign_Status_ref_664f4((*this).status, {
                     StatusOr_CopyableAny::status(t_1.p(), &raw mut res);
                     t_1.live()
-                })
-            };
+                });
+            }
             return false;
         }
         optional_CopyableAny::emplace_CopyableAny_0(
@@ -8348,8 +8348,8 @@ impl AggregateOfImpl_array_Simd128_3_fe02_InitWithTraversalCtx_Lambda_call_4073_
                 Status::absl_op_assign_Status_ref_664f4((*this).status, {
                     StatusOr_CopyableAny::status(t_1.p(), &raw mut res);
                     t_1.live()
-                })
-            };
+                });
+            }
             return false;
         }
         optional_CopyableAny::emplace_CopyableAny_0(
@@ -8375,8 +8375,8 @@ impl AggregateOfImpl_array_Simd128_3_fe02_InitWithTraversalCtx_Lambda_call_4073_
                 Status::absl_op_assign_Status_ref_664f4((*this).status, {
                     StatusOr_CopyableAny::status(t_1.p(), &raw mut res);
                     t_1.live()
-                })
-            };
+                });
+            }
             return false;
         }
         optional_CopyableAny::emplace_CopyableAny_0(
@@ -8404,8 +8404,8 @@ impl AggregateOfImpl_array_Simd128_4_f915_InitWithTraversalCtx_Lambda_call_80d5_
                 Status::absl_op_assign_Status_ref_664f4((*this).status, {
                     StatusOr_CopyableAny::status(t_1.p(), &raw mut res);
                     t_1.live()
-                })
-            };
+                });
+            }
             return false;
         }
         optional_CopyableAny::emplace_CopyableAny_0(
@@ -8431,8 +8431,8 @@ impl AggregateOfImpl_array_Simd128_4_f915_InitWithTraversalCtx_Lambda_call_80d5_
                 Status::absl_op_assign_Status_ref_664f4((*this).status, {
                     StatusOr_CopyableAny::status(t_1.p(), &raw mut res);
                     t_1.live()
-                })
-            };
+                });
+            }
             return false;
         }
         optional_CopyableAny::emplace_CopyableAny_0(
@@ -8458,8 +8458,8 @@ impl AggregateOfImpl_array_Simd128_4_f915_InitWithTraversalCtx_Lambda_call_80d5_
                 Status::absl_op_assign_Status_ref_664f4((*this).status, {
                     StatusOr_CopyableAny::status(t_1.p(), &raw mut res);
                     t_1.live()
-                })
-            };
+                });
+            }
             return false;
         }
         optional_CopyableAny::emplace_CopyableAny_0(
@@ -8485,8 +8485,8 @@ impl AggregateOfImpl_array_Simd128_4_f915_InitWithTraversalCtx_Lambda_call_80d5_
                 Status::absl_op_assign_Status_ref_664f4((*this).status, {
                     StatusOr_CopyableAny::status(t_1.p(), &raw mut res);
                     t_1.live()
-                })
-            };
+                });
+            }
             return false;
         }
         optional_CopyableAny::emplace_CopyableAny_0(
@@ -8514,8 +8514,8 @@ impl AggregateOfImpl_22b7_InitWithTraversalCtx_Lambda_call_31be_Lambda {
                 Status::absl_op_assign_Status_ref_664f4((*this).status, {
                     StatusOr_string::status(t_1.p(), &raw mut res);
                     t_1.live()
-                })
-            };
+                });
+            }
             return false;
         }
         optional_string::emplace_string_0(
@@ -8541,8 +8541,8 @@ impl AggregateOfImpl_22b7_InitWithTraversalCtx_Lambda_call_31be_Lambda {
                 Status::absl_op_assign_Status_ref_664f4((*this).status, {
                     StatusOr_CopyableAny::status(t_1.p(), &raw mut res);
                     t_1.live()
-                })
-            };
+                });
+            }
             return false;
         }
         optional_CopyableAny::emplace_CopyableAny_0(
@@ -8570,8 +8570,8 @@ impl AggregateOfImpl_a415_InitWithTraversalCtx_Lambda_call_f447_Lambda {
                 Status::absl_op_assign_Status_ref_664f4((*this).status, {
                     StatusOr_i32::status(t_1.p(), &raw mut res);
                     t_1.live()
-                })
-            };
+                });
+            }
             return false;
         }
         optional_i32::emplace_i32_0(
@@ -8597,8 +8597,8 @@ impl AggregateOfImpl_a415_InitWithTraversalCtx_Lambda_call_f447_Lambda {
                 Status::absl_op_assign_Status_ref_664f4((*this).status, {
                     StatusOr_i32::status(t_1.p(), &raw mut res);
                     t_1.live()
-                })
-            };
+                });
+            }
             return false;
         }
         optional_i32::emplace_i32_0(
@@ -8624,8 +8624,8 @@ impl AggregateOfImpl_a415_InitWithTraversalCtx_Lambda_call_f447_Lambda {
                 Status::absl_op_assign_Status_ref_664f4((*this).status, {
                     StatusOr_vector_u8::status(t_1.p(), &raw mut res);
                     t_1.live()
-                })
-            };
+                });
+            }
             return false;
         }
         optional_vector_u8::emplace_vector_u8_0(
@@ -8651,8 +8651,8 @@ impl AggregateOfImpl_a415_InitWithTraversalCtx_Lambda_call_f447_Lambda {
                 Status::absl_op_assign_Status_ref_664f4((*this).status, {
                     StatusOr_bool::status(t_1.p(), &raw mut res);
                     t_1.live()
-                })
-            };
+                });
+            }
             return false;
         }
         optional_bool::emplace_bool_0(
@@ -8680,8 +8680,8 @@ impl AggregateOfImpl_daa3_InitWithTraversalCtx_Lambda_call_d4b3_Lambda {
                 Status::absl_op_assign_Status_ref_664f4((*this).status, {
                     StatusOr_i32::status(t_1.p(), &raw mut res);
                     t_1.live()
-                })
-            };
+                });
+            }
             return false;
         }
         optional_i32::emplace_i32_0(
@@ -8707,8 +8707,8 @@ impl AggregateOfImpl_daa3_InitWithTraversalCtx_Lambda_call_d4b3_Lambda {
                 Status::absl_op_assign_Status_ref_664f4((*this).status, {
                     StatusOr_i32::status(t_1.p(), &raw mut res);
                     t_1.live()
-                })
-            };
+                });
+            }
             return false;
         }
         optional_i32::emplace_i32_0(
@@ -8734,8 +8734,8 @@ impl AggregateOfImpl_daa3_InitWithTraversalCtx_Lambda_call_d4b3_Lambda {
                 Status::absl_op_assign_Status_ref_664f4((*this).status, {
                     StatusOr_vector_u8::status(t_1.p(), &raw mut res);
                     t_1.live()
-                })
-            };
+                });
+            }
             return false;
         }
         optional_vector_u8::emplace_vector_u8_0(
@@ -8763,8 +8763,8 @@ impl AggregateOfImpl_tuple_i32_0_InRangeImpl_i32_InitWithTraversalCtx_Lambda_cal
                 Status::absl_op_assign_Status_ref_664f4((*this).status, {
                     StatusOr_i32::status(t_1.p(), &raw mut res);
                     t_1.live()
-                })
-            };
+                });
+            }
             return false;
         }
         optional_i32::emplace_i32_0(
@@ -8792,8 +8792,8 @@ impl AggregateOfImpl_0eec_InitWithTraversalCtx_Lambda_call_4d8c_Lambda {
                 Status::absl_op_assign_Status_ref_664f4((*this).status, {
                     StatusOr_2655::status(t_1.p(), &raw mut res);
                     t_1.live()
-                })
-            };
+                });
+            }
             return false;
         }
         optional_3f1c::emplace_1aa8(
@@ -8819,8 +8819,8 @@ impl AggregateOfImpl_0eec_InitWithTraversalCtx_Lambda_call_4d8c_Lambda {
                 Status::absl_op_assign_Status_ref_664f4((*this).status, {
                     StatusOr_CopyableAny::status(t_1.p(), &raw mut res);
                     t_1.live()
-                })
-            };
+                });
+            }
             return false;
         }
         optional_CopyableAny::emplace_CopyableAny_0(
@@ -8846,8 +8846,8 @@ impl AggregateOfImpl_0eec_InitWithTraversalCtx_Lambda_call_4d8c_Lambda {
                 Status::absl_op_assign_Status_ref_664f4((*this).status, {
                     StatusOr_i32::status(t_1.p(), &raw mut res);
                     t_1.live()
-                })
-            };
+                });
+            }
             return false;
         }
         optional_i32::emplace_i32_0(
@@ -8873,8 +8873,8 @@ impl AggregateOfImpl_0eec_InitWithTraversalCtx_Lambda_call_4d8c_Lambda {
                 Status::absl_op_assign_Status_ref_664f4((*this).status, {
                     StatusOr_bool::status(t_1.p(), &raw mut res);
                     t_1.live()
-                })
-            };
+                });
+            }
             return false;
         }
         optional_bool::emplace_bool_0(
@@ -8902,8 +8902,8 @@ impl AggregateOfImpl_0700_InitWithTraversalCtx_Lambda_call_0817_Lambda {
                 Status::absl_op_assign_Status_ref_664f4((*this).status, {
                     StatusOr_list_i32::status(t_1.p(), &raw mut res);
                     t_1.live()
-                })
-            };
+                });
+            }
             return false;
         }
         optional_list_i32::emplace_list_i32_0(
@@ -8929,8 +8929,8 @@ impl AggregateOfImpl_0700_InitWithTraversalCtx_Lambda_call_0817_Lambda {
                 Status::absl_op_assign_Status_ref_664f4((*this).status, {
                     StatusOr_list_i32::status(t_1.p(), &raw mut res);
                     t_1.live()
-                })
-            };
+                });
+            }
             return false;
         }
         optional_list_i32::emplace_list_i32_0(
@@ -8958,8 +8958,8 @@ impl AggregateOfImpl_ef16_InitWithTraversalCtx_Lambda_call_14c0_Lambda {
                 Status::absl_op_assign_Status_ref_664f4((*this).status, {
                     StatusOr_string::status(t_1.p(), &raw mut res);
                     t_1.live()
-                })
-            };
+                });
+            }
             return false;
         }
         optional_string::emplace_string_0(
@@ -8985,8 +8985,8 @@ impl AggregateOfImpl_ef16_InitWithTraversalCtx_Lambda_call_14c0_Lambda {
                 Status::absl_op_assign_Status_ref_664f4((*this).status, {
                     StatusOr_string::status(t_1.p(), &raw mut res);
                     t_1.live()
-                })
-            };
+                });
+            }
             return false;
         }
         optional_string::emplace_string_0(
@@ -9014,8 +9014,8 @@ impl AggregateOfImpl_fd18_InitWithTraversalCtx_Lambda_call_07f6_Lambda {
                 Status::absl_op_assign_Status_ref_664f4((*this).status, {
                     StatusOr_ASTNode::status(t_1.p(), &raw mut res);
                     t_1.live()
-                })
-            };
+                });
+            }
             return false;
         }
         optional_ASTNode::emplace_ASTNode_0(
@@ -9041,8 +9041,8 @@ impl AggregateOfImpl_fd18_InitWithTraversalCtx_Lambda_call_07f6_Lambda {
                 Status::absl_op_assign_Status_ref_664f4((*this).status, {
                     StatusOr_CopyableAny::status(t_1.p(), &raw mut res);
                     t_1.live()
-                })
-            };
+                });
+            }
             return false;
         }
         optional_CopyableAny::emplace_CopyableAny_0(
@@ -9068,8 +9068,8 @@ impl AggregateOfImpl_fd18_InitWithTraversalCtx_Lambda_call_07f6_Lambda {
                 Status::absl_op_assign_Status_ref_664f4((*this).status, {
                     StatusOr_CopyableAny::status(t_1.p(), &raw mut res);
                     t_1.live()
-                })
-            };
+                });
+            }
             return false;
         }
         optional_CopyableAny::emplace_CopyableAny_0(
@@ -9097,8 +9097,8 @@ impl AggregateOfImpl_6a30_InitWithTraversalCtx_Lambda_call_53e8_Lambda {
                 Status::absl_op_assign_Status_ref_664f4((*this).status, {
                     StatusOr_ASTNode::status(t_1.p(), &raw mut res);
                     t_1.live()
-                })
-            };
+                });
+            }
             return false;
         }
         optional_ASTNode::emplace_ASTNode_0(
@@ -9124,8 +9124,8 @@ impl AggregateOfImpl_6a30_InitWithTraversalCtx_Lambda_call_53e8_Lambda {
                 Status::absl_op_assign_Status_ref_664f4((*this).status, {
                     StatusOr_CopyableAny::status(t_1.p(), &raw mut res);
                     t_1.live()
-                })
-            };
+                });
+            }
             return false;
         }
         optional_CopyableAny::emplace_CopyableAny_0(
@@ -9151,8 +9151,8 @@ impl AggregateOfImpl_6a30_InitWithTraversalCtx_Lambda_call_53e8_Lambda {
                 Status::absl_op_assign_Status_ref_664f4((*this).status, {
                     StatusOr_CopyableAny::status(t_1.p(), &raw mut res);
                     t_1.live()
-                })
-            };
+                });
+            }
             return false;
         }
         optional_CopyableAny::emplace_CopyableAny_0(
@@ -9180,8 +9180,8 @@ impl AggregateOfImpl_tuple_string_0_cf4a_InitWithTraversalCtx_Lambda_call_integr
                 Status::absl_op_assign_Status_ref_664f4((*this).status, {
                     StatusOr_string::status(t_1.p(), &raw mut res);
                     t_1.live()
-                })
-            };
+                });
+            }
             return false;
         }
         optional_string::emplace_string_0(
@@ -9209,8 +9209,8 @@ impl AggregateOfImpl_tuple_string_0_4be0_InitWithTraversalCtx_Lambda_call_integr
                 Status::absl_op_assign_Status_ref_664f4((*this).status, {
                     StatusOr_tuple_CopyableAny::status(t_1.p(), &raw mut res);
                     t_1.live()
-                })
-            };
+                });
+            }
             return false;
         }
         optional_tuple_CopyableAny::emplace_tuple_CopyableAny_0(
@@ -9238,8 +9238,8 @@ impl AggregateOfImpl_85b5_InitWithTraversalCtx_Lambda_call_bf9e_Lambda {
                 Status::absl_op_assign_Status_ref_664f4((*this).status, {
                     StatusOr_vector_i32::status(t_1.p(), &raw mut res);
                     t_1.live()
-                })
-            };
+                });
+            }
             return false;
         }
         optional_vector_i32::emplace_vector_i32_0(
@@ -9265,8 +9265,8 @@ impl AggregateOfImpl_85b5_InitWithTraversalCtx_Lambda_call_bf9e_Lambda {
                 Status::absl_op_assign_Status_ref_664f4((*this).status, {
                     StatusOr_i32::status(t_1.p(), &raw mut res);
                     t_1.live()
-                })
-            };
+                });
+            }
             return false;
         }
         optional_i32::emplace_i32_0(
@@ -9294,8 +9294,8 @@ impl AggregateOfImpl_0512_InitWithTraversalCtx_Lambda_call_integral_constant_usi
                 Status::absl_op_assign_Status_ref_664f4((*this).status, {
                     StatusOr_list_CopyableAny::status(t_1.p(), &raw mut res);
                     t_1.live()
-                })
-            };
+                });
+            }
             return false;
         }
         optional_list_CopyableAny::emplace_list_CopyableAny_0(
@@ -9323,8 +9323,8 @@ impl AggregateOfImpl_c116_InitWithTraversalCtx_Lambda_call_integral_constant_usi
                 Status::absl_op_assign_Status_ref_664f4((*this).status, {
                     StatusOr_7747::status(t_1.p(), &raw mut res);
                     t_1.live()
-                })
-            };
+                });
+            }
             return false;
         }
         optional_1eb2::emplace_9f9f(
@@ -9352,8 +9352,8 @@ impl AggregateOfImpl_a0e1_InitWithTraversalCtx_Lambda_call_4b37_Lambda {
                 Status::absl_op_assign_Status_ref_664f4((*this).status, {
                     StatusOr_ElementOfImplCorpusType::status(t_1.p(), &raw mut res);
                     t_1.live()
-                })
-            };
+                });
+            }
             return false;
         }
         optional_ElementOfImplCorpusType::emplace_ElementOfImplCorpusType_0(
@@ -9379,8 +9379,8 @@ impl AggregateOfImpl_a0e1_InitWithTraversalCtx_Lambda_call_4b37_Lambda {
                 Status::absl_op_assign_Status_ref_664f4((*this).status, {
                     StatusOr_4dbb::status(t_1.p(), &raw mut res);
                     t_1.live()
-                })
-            };
+                });
+            }
             return false;
         }
         optional_084a::emplace_e8ce(
@@ -9406,8 +9406,8 @@ impl AggregateOfImpl_a0e1_InitWithTraversalCtx_Lambda_call_4b37_Lambda {
                 Status::absl_op_assign_Status_ref_664f4((*this).status, {
                     StatusOr_i32::status(t_1.p(), &raw mut res);
                     t_1.live()
-                })
-            };
+                });
+            }
             return false;
         }
         optional_i32::emplace_i32_0(
@@ -9433,8 +9433,8 @@ impl AggregateOfImpl_a0e1_InitWithTraversalCtx_Lambda_call_4b37_Lambda {
                 Status::absl_op_assign_Status_ref_664f4((*this).status, {
                     StatusOr_bool::status(t_1.p(), &raw mut res);
                     t_1.live()
-                })
-            };
+                });
+            }
             return false;
         }
         optional_bool::emplace_bool_0(
@@ -9462,8 +9462,8 @@ impl AggregateOfImpl_fdc7_InitWithTraversalCtx_Lambda_call_9b6e_Lambda {
                 Status::absl_op_assign_Status_ref_664f4((*this).status, {
                     StatusOr_ElementOfImplCorpusType::status(t_1.p(), &raw mut res);
                     t_1.live()
-                })
-            };
+                });
+            }
             return false;
         }
         optional_ElementOfImplCorpusType::emplace_ElementOfImplCorpusType_0(
@@ -9489,8 +9489,8 @@ impl AggregateOfImpl_fdc7_InitWithTraversalCtx_Lambda_call_9b6e_Lambda {
                 Status::absl_op_assign_Status_ref_664f4((*this).status, {
                     StatusOr_CopyableAny::status(t_1.p(), &raw mut res);
                     t_1.live()
-                })
-            };
+                });
+            }
             return false;
         }
         optional_CopyableAny::emplace_CopyableAny_0(
@@ -9516,8 +9516,8 @@ impl AggregateOfImpl_fdc7_InitWithTraversalCtx_Lambda_call_9b6e_Lambda {
                 Status::absl_op_assign_Status_ref_664f4((*this).status, {
                     StatusOr_CopyableAny::status(t_1.p(), &raw mut res);
                     t_1.live()
-                })
-            };
+                });
+            }
             return false;
         }
         optional_CopyableAny::emplace_CopyableAny_0(
@@ -9545,8 +9545,8 @@ impl AggregateOfImpl_501d_InitWithTraversalCtx_Lambda_call_9848_Lambda {
                 Status::absl_op_assign_Status_ref_664f4((*this).status, {
                     StatusOr_ElementOfImplCorpusType::status(t_1.p(), &raw mut res);
                     t_1.live()
-                })
-            };
+                });
+            }
             return false;
         }
         optional_ElementOfImplCorpusType::emplace_ElementOfImplCorpusType_0(
@@ -9572,8 +9572,8 @@ impl AggregateOfImpl_501d_InitWithTraversalCtx_Lambda_call_9848_Lambda {
                 Status::absl_op_assign_Status_ref_664f4((*this).status, {
                     StatusOr_CopyableAny::status(t_1.p(), &raw mut res);
                     t_1.live()
-                })
-            };
+                });
+            }
             return false;
         }
         optional_CopyableAny::emplace_CopyableAny_0(
@@ -9601,8 +9601,8 @@ impl AggregateOfImpl_860a_InitWithTraversalCtx_Lambda_call_9baf_Lambda {
                 Status::absl_op_assign_Status_ref_664f4((*this).status, {
                     StatusOr_ElementOfImplCorpusType::status(t_1.p(), &raw mut res);
                     t_1.live()
-                })
-            };
+                });
+            }
             return false;
         }
         optional_ElementOfImplCorpusType::emplace_ElementOfImplCorpusType_0(
@@ -9628,8 +9628,8 @@ impl AggregateOfImpl_860a_InitWithTraversalCtx_Lambda_call_9baf_Lambda {
                 Status::absl_op_assign_Status_ref_664f4((*this).status, {
                     StatusOr_ElementOfImplCorpusType::status(t_1.p(), &raw mut res);
                     t_1.live()
-                })
-            };
+                });
+            }
             return false;
         }
         optional_ElementOfImplCorpusType::emplace_ElementOfImplCorpusType_0(
@@ -9655,8 +9655,8 @@ impl AggregateOfImpl_860a_InitWithTraversalCtx_Lambda_call_9baf_Lambda {
                 Status::absl_op_assign_Status_ref_664f4((*this).status, {
                     StatusOr_CopyableAny::status(t_1.p(), &raw mut res);
                     t_1.live()
-                })
-            };
+                });
+            }
             return false;
         }
         optional_CopyableAny::emplace_CopyableAny_0(
@@ -9682,8 +9682,8 @@ impl AggregateOfImpl_860a_InitWithTraversalCtx_Lambda_call_9baf_Lambda {
                 Status::absl_op_assign_Status_ref_664f4((*this).status, {
                     StatusOr_CopyableAny::status(t_1.p(), &raw mut res);
                     t_1.live()
-                })
-            };
+                });
+            }
             return false;
         }
         optional_CopyableAny::emplace_CopyableAny_0(
@@ -9711,8 +9711,8 @@ impl AggregateOfImpl_aa58_InitWithTraversalCtx_Lambda_call_7372_Lambda {
                 Status::absl_op_assign_Status_ref_664f4((*this).status, {
                     StatusOr_ElementOfImplCorpusType::status(t_1.p(), &raw mut res);
                     t_1.live()
-                })
-            };
+                });
+            }
             return false;
         }
         optional_ElementOfImplCorpusType::emplace_ElementOfImplCorpusType_0(
@@ -9738,8 +9738,8 @@ impl AggregateOfImpl_aa58_InitWithTraversalCtx_Lambda_call_7372_Lambda {
                 Status::absl_op_assign_Status_ref_664f4((*this).status, {
                     StatusOr_i32::status(t_1.p(), &raw mut res);
                     t_1.live()
-                })
-            };
+                });
+            }
             return false;
         }
         optional_i32::emplace_i32_0(
@@ -9765,8 +9765,8 @@ impl AggregateOfImpl_aa58_InitWithTraversalCtx_Lambda_call_7372_Lambda {
                 Status::absl_op_assign_Status_ref_664f4((*this).status, {
                     StatusOr_bool::status(t_1.p(), &raw mut res);
                     t_1.live()
-                })
-            };
+                });
+            }
             return false;
         }
         optional_bool::emplace_bool_0(
@@ -9792,8 +9792,8 @@ impl AggregateOfImpl_aa58_InitWithTraversalCtx_Lambda_call_7372_Lambda {
                 Status::absl_op_assign_Status_ref_664f4((*this).status, {
                     StatusOr_ElementOfImplCorpusType::status(t_1.p(), &raw mut res);
                     t_1.live()
-                })
-            };
+                });
+            }
             return false;
         }
         optional_ElementOfImplCorpusType::emplace_ElementOfImplCorpusType_0(
@@ -9819,8 +9819,8 @@ impl AggregateOfImpl_aa58_InitWithTraversalCtx_Lambda_call_7372_Lambda {
                 Status::absl_op_assign_Status_ref_664f4((*this).status, {
                     StatusOr_ElementOfImplCorpusType::status(t_1.p(), &raw mut res);
                     t_1.live()
-                })
-            };
+                });
+            }
             return false;
         }
         optional_ElementOfImplCorpusType::emplace_ElementOfImplCorpusType_0(
@@ -9846,8 +9846,8 @@ impl AggregateOfImpl_aa58_InitWithTraversalCtx_Lambda_call_7372_Lambda {
                 Status::absl_op_assign_Status_ref_664f4((*this).status, {
                     StatusOr_2655::status(t_1.p(), &raw mut res);
                     t_1.live()
-                })
-            };
+                });
+            }
             return false;
         }
         optional_3f1c::emplace_1aa8(
@@ -9873,8 +9873,8 @@ impl AggregateOfImpl_aa58_InitWithTraversalCtx_Lambda_call_7372_Lambda {
                 Status::absl_op_assign_Status_ref_664f4((*this).status, {
                     StatusOr_array_u8_16::status(t_1.p(), res);
                     t_1.live()
-                })
-            };
+                });
+            }
             return false;
         }
         optional_array_u8_16::emplace_array_u8_16_0(
@@ -9900,8 +9900,8 @@ impl AggregateOfImpl_aa58_InitWithTraversalCtx_Lambda_call_7372_Lambda {
                 Status::absl_op_assign_Status_ref_664f4((*this).status, {
                     StatusOr_array_u8_16::status(t_1.p(), res);
                     t_1.live()
-                })
-            };
+                });
+            }
             return false;
         }
         optional_array_u8_16::emplace_array_u8_16_0(
@@ -9927,8 +9927,8 @@ impl AggregateOfImpl_aa58_InitWithTraversalCtx_Lambda_call_7372_Lambda {
                 Status::absl_op_assign_Status_ref_664f4((*this).status, {
                     StatusOr_array_u8_16::status(t_1.p(), res);
                     t_1.live()
-                })
-            };
+                });
+            }
             return false;
         }
         optional_array_u8_16::emplace_array_u8_16_0(
@@ -9954,8 +9954,8 @@ impl AggregateOfImpl_aa58_InitWithTraversalCtx_Lambda_call_7372_Lambda {
                 Status::absl_op_assign_Status_ref_664f4((*this).status, {
                     StatusOr_array_u8_16::status(t_1.p(), res);
                     t_1.live()
-                })
-            };
+                });
+            }
             return false;
         }
         optional_array_u8_16::emplace_array_u8_16_0(
@@ -9981,8 +9981,8 @@ impl AggregateOfImpl_aa58_InitWithTraversalCtx_Lambda_call_7372_Lambda {
                 Status::absl_op_assign_Status_ref_664f4((*this).status, {
                     StatusOr_array_u8_16::status(t_1.p(), res);
                     t_1.live()
-                })
-            };
+                });
+            }
             return false;
         }
         optional_array_u8_16::emplace_array_u8_16_0(
@@ -10008,8 +10008,8 @@ impl AggregateOfImpl_aa58_InitWithTraversalCtx_Lambda_call_7372_Lambda {
                 Status::absl_op_assign_Status_ref_664f4((*this).status, {
                     StatusOr_array_u8_16::status(t_1.p(), res);
                     t_1.live()
-                })
-            };
+                });
+            }
             return false;
         }
         optional_array_u8_16::emplace_array_u8_16_0(
@@ -10037,8 +10037,8 @@ impl AggregateOfImpl_0be6_InitWithTraversalCtx_Lambda_call_52d0_Lambda {
                 Status::absl_op_assign_Status_ref_664f4((*this).status, {
                     StatusOr_ElementOfImplCorpusType::status(t_1.p(), &raw mut res);
                     t_1.live()
-                })
-            };
+                });
+            }
             return false;
         }
         optional_ElementOfImplCorpusType::emplace_ElementOfImplCorpusType_0(
@@ -10064,8 +10064,8 @@ impl AggregateOfImpl_0be6_InitWithTraversalCtx_Lambda_call_52d0_Lambda {
                 Status::absl_op_assign_Status_ref_664f4((*this).status, {
                     StatusOr_ElementOfImplCorpusType::status(t_1.p(), &raw mut res);
                     t_1.live()
-                })
-            };
+                });
+            }
             return false;
         }
         optional_ElementOfImplCorpusType::emplace_ElementOfImplCorpusType_0(
@@ -10091,8 +10091,8 @@ impl AggregateOfImpl_0be6_InitWithTraversalCtx_Lambda_call_52d0_Lambda {
                 Status::absl_op_assign_Status_ref_664f4((*this).status, {
                     StatusOr_ElementOfImplCorpusType::status(t_1.p(), &raw mut res);
                     t_1.live()
-                })
-            };
+                });
+            }
             return false;
         }
         optional_ElementOfImplCorpusType::emplace_ElementOfImplCorpusType_0(
@@ -10118,8 +10118,8 @@ impl AggregateOfImpl_0be6_InitWithTraversalCtx_Lambda_call_52d0_Lambda {
                 Status::absl_op_assign_Status_ref_664f4((*this).status, {
                     StatusOr_ElementOfImplCorpusType::status(t_1.p(), &raw mut res);
                     t_1.live()
-                })
-            };
+                });
+            }
             return false;
         }
         optional_ElementOfImplCorpusType::emplace_ElementOfImplCorpusType_0(
@@ -10145,8 +10145,8 @@ impl AggregateOfImpl_0be6_InitWithTraversalCtx_Lambda_call_52d0_Lambda {
                 Status::absl_op_assign_Status_ref_664f4((*this).status, {
                     StatusOr_tuple_CopyableAny_CopyableAny::status(t_1.p(), &raw mut res);
                     t_1.live()
-                })
-            };
+                });
+            }
             return false;
         }
         optional_tuple_CopyableAny_CopyableAny::emplace_tuple_CopyableAny_CopyableAny_0(
@@ -10174,8 +10174,8 @@ impl AggregateOfImpl_0be6_InitWithTraversalCtx_Lambda_call_52d0_Lambda {
                 Status::absl_op_assign_Status_ref_664f4((*this).status, {
                     StatusOr_4eef::status(t_1.p(), &raw mut res);
                     t_1.live()
-                })
-            };
+                });
+            }
             return false;
         }
         optional_a58a::emplace_d4dc(
@@ -10201,8 +10201,8 @@ impl AggregateOfImpl_0be6_InitWithTraversalCtx_Lambda_call_52d0_Lambda {
                 Status::absl_op_assign_Status_ref_664f4((*this).status, {
                     StatusOr_u8::status(t_1.p(), &raw mut res);
                     t_1.live()
-                })
-            };
+                });
+            }
             return false;
         }
         optional_u8::emplace_u8_0(
@@ -10228,8 +10228,8 @@ impl AggregateOfImpl_0be6_InitWithTraversalCtx_Lambda_call_52d0_Lambda {
                 Status::absl_op_assign_Status_ref_664f4((*this).status, {
                     StatusOr_i32::status(t_1.p(), &raw mut res);
                     t_1.live()
-                })
-            };
+                });
+            }
             return false;
         }
         optional_i32::emplace_i32_0(
@@ -10255,8 +10255,8 @@ impl AggregateOfImpl_0be6_InitWithTraversalCtx_Lambda_call_52d0_Lambda {
                 Status::absl_op_assign_Status_ref_664f4((*this).status, {
                     StatusOr_bool::status(t_1.p(), &raw mut res);
                     t_1.live()
-                })
-            };
+                });
+            }
             return false;
         }
         optional_bool::emplace_bool_0(
@@ -10284,8 +10284,8 @@ impl AggregateOfImpl_DriverActionSpec_3f17_InitWithTraversalCtx_Lambda_call_8b6b
                 Status::absl_op_assign_Status_ref_664f4((*this).status, {
                     StatusOr_ElementOfImplCorpusType::status(t_1.p(), &raw mut res);
                     t_1.live()
-                })
-            };
+                });
+            }
             return false;
         }
         optional_ElementOfImplCorpusType::emplace_ElementOfImplCorpusType_0(
@@ -10311,8 +10311,8 @@ impl AggregateOfImpl_DriverActionSpec_3f17_InitWithTraversalCtx_Lambda_call_8b6b
                 Status::absl_op_assign_Status_ref_664f4((*this).status, {
                     StatusOr_u8::status(t_1.p(), &raw mut res);
                     t_1.live()
-                })
-            };
+                });
+            }
             return false;
         }
         optional_u8::emplace_u8_0(
@@ -10340,8 +10340,8 @@ impl AggregateOfImpl_EdgeSpec_1_4dbe_InitWithTraversalCtx_Lambda_call_c3cc_Lambd
                 Status::absl_op_assign_Status_ref_664f4((*this).status, {
                     StatusOr_u8::status(t_1.p(), &raw mut res);
                     t_1.live()
-                })
-            };
+                });
+            }
             return false;
         }
         optional_u8::emplace_u8_0(
@@ -10367,8 +10367,8 @@ impl AggregateOfImpl_EdgeSpec_1_4dbe_InitWithTraversalCtx_Lambda_call_c3cc_Lambd
                 Status::absl_op_assign_Status_ref_664f4((*this).status, {
                     StatusOr_ElementOfImplCorpusType::status(t_1.p(), &raw mut res);
                     t_1.live()
-                })
-            };
+                });
+            }
             return false;
         }
         optional_ElementOfImplCorpusType::emplace_ElementOfImplCorpusType_0(
@@ -10396,8 +10396,8 @@ impl AggregateOfImpl_ModuleGraphSpec_b23a_InitWithTraversalCtx_Lambda_call_df85_
                 Status::absl_op_assign_Status_ref_664f4((*this).status, {
                     StatusOr_3c9e::status(t_1.p(), &raw mut res);
                     t_1.live()
-                })
-            };
+                });
+            }
             return false;
         }
         optional_233b::emplace_3721(
@@ -10423,8 +10423,8 @@ impl AggregateOfImpl_ModuleGraphSpec_b23a_InitWithTraversalCtx_Lambda_call_df85_
                 Status::absl_op_assign_Status_ref_664f4((*this).status, {
                     StatusOr_list_ElementOfImplCorpusType::status(t_1.p(), &raw mut res);
                     t_1.live()
-                })
-            };
+                });
+            }
             return false;
         }
         optional_list_ElementOfImplCorpusType::emplace_list_ElementOfImplCorpusType_0(
@@ -10452,8 +10452,8 @@ impl AggregateOfImpl_ModuleGraphSpec_b23a_InitWithTraversalCtx_Lambda_call_df85_
                 Status::absl_op_assign_Status_ref_664f4((*this).status, {
                     StatusOr_4c5d::status(t_1.p(), &raw mut res);
                     t_1.live()
-                })
-            };
+                });
+            }
             return false;
         }
         optional_9680::emplace_724d(
@@ -10481,8 +10481,8 @@ impl AggregateOfImpl_SourceModuleSpec_d111_InitWithTraversalCtx_Lambda_call_9ff2
                 Status::absl_op_assign_Status_ref_664f4((*this).status, {
                     StatusOr_bec1::status(t_1.p(), &raw mut res);
                     t_1.live()
-                })
-            };
+                });
+            }
             return false;
         }
         optional_6b4b::emplace_77e7(
@@ -10508,8 +10508,8 @@ impl AggregateOfImpl_SourceModuleSpec_d111_InitWithTraversalCtx_Lambda_call_9ff2
                 Status::absl_op_assign_Status_ref_664f4((*this).status, {
                     StatusOr_ElementOfImplCorpusType::status(t_1.p(), &raw mut res);
                     t_1.live()
-                })
-            };
+                });
+            }
             return false;
         }
         optional_ElementOfImplCorpusType::emplace_ElementOfImplCorpusType_0(
@@ -10535,8 +10535,8 @@ impl AggregateOfImpl_SourceModuleSpec_d111_InitWithTraversalCtx_Lambda_call_9ff2
                 Status::absl_op_assign_Status_ref_664f4((*this).status, {
                     StatusOr_u8::status(t_1.p(), &raw mut res);
                     t_1.live()
-                })
-            };
+                });
+            }
             return false;
         }
         optional_u8::emplace_u8_0(
@@ -10562,8 +10562,8 @@ impl AggregateOfImpl_SourceModuleSpec_d111_InitWithTraversalCtx_Lambda_call_9ff2
                 Status::absl_op_assign_Status_ref_664f4((*this).status, {
                     StatusOr_6f44::status(t_1.p(), &raw mut res);
                     t_1.live()
-                })
-            };
+                });
+            }
             return false;
         }
         optional_ed23::emplace_8255(
@@ -10589,8 +10589,8 @@ impl AggregateOfImpl_SourceModuleSpec_d111_InitWithTraversalCtx_Lambda_call_9ff2
                 Status::absl_op_assign_Status_ref_664f4((*this).status, {
                     StatusOr_47b1::status(t_1.p(), &raw mut res);
                     t_1.live()
-                })
-            };
+                });
+            }
             return false;
         }
         optional_1c55::emplace_9095(
@@ -10618,8 +10618,8 @@ impl AggregateOfImpl_StmtSpec_1_041e_InitWithTraversalCtx_Lambda_call_3eb4_Lambd
                 Status::absl_op_assign_Status_ref_664f4((*this).status, {
                     StatusOr_ElementOfImplCorpusType::status(t_1.p(), &raw mut res);
                     t_1.live()
-                })
-            };
+                });
+            }
             return false;
         }
         optional_ElementOfImplCorpusType::emplace_ElementOfImplCorpusType_0(
@@ -10645,8 +10645,8 @@ impl AggregateOfImpl_StmtSpec_1_041e_InitWithTraversalCtx_Lambda_call_3eb4_Lambd
                 Status::absl_op_assign_Status_ref_664f4((*this).status, {
                     StatusOr_ElementOfImplCorpusType::status(t_1.p(), &raw mut res);
                     t_1.live()
-                })
-            };
+                });
+            }
             return false;
         }
         optional_ElementOfImplCorpusType::emplace_ElementOfImplCorpusType_0(
@@ -10672,8 +10672,8 @@ impl AggregateOfImpl_StmtSpec_1_041e_InitWithTraversalCtx_Lambda_call_3eb4_Lambd
                 Status::absl_op_assign_Status_ref_664f4((*this).status, {
                     StatusOr_ElementOfImplCorpusType::status(t_1.p(), &raw mut res);
                     t_1.live()
-                })
-            };
+                });
+            }
             return false;
         }
         optional_ElementOfImplCorpusType::emplace_ElementOfImplCorpusType_0(
@@ -10699,8 +10699,8 @@ impl AggregateOfImpl_StmtSpec_1_041e_InitWithTraversalCtx_Lambda_call_3eb4_Lambd
                 Status::absl_op_assign_Status_ref_664f4((*this).status, {
                     StatusOr_u8::status(t_1.p(), &raw mut res);
                     t_1.live()
-                })
-            };
+                });
+            }
             return false;
         }
         optional_u8::emplace_u8_0(
@@ -10728,8 +10728,8 @@ impl AggregateOfImpl_ThenExportSpec_1_e32b_InitWithTraversalCtx_Lambda_call_3fa6
                 Status::absl_op_assign_Status_ref_664f4((*this).status, {
                     StatusOr_ElementOfImplCorpusType::status(t_1.p(), &raw mut res);
                     t_1.live()
-                })
-            };
+                });
+            }
             return false;
         }
         optional_ElementOfImplCorpusType::emplace_ElementOfImplCorpusType_0(
@@ -10755,8 +10755,8 @@ impl AggregateOfImpl_ThenExportSpec_1_e32b_InitWithTraversalCtx_Lambda_call_3fa6
                 Status::absl_op_assign_Status_ref_664f4((*this).status, {
                     StatusOr_ElementOfImplCorpusType::status(t_1.p(), &raw mut res);
                     t_1.live()
-                })
-            };
+                });
+            }
             return false;
         }
         optional_ElementOfImplCorpusType::emplace_ElementOfImplCorpusType_0(
@@ -10782,8 +10782,8 @@ impl AggregateOfImpl_ThenExportSpec_1_e32b_InitWithTraversalCtx_Lambda_call_3fa6
                 Status::absl_op_assign_Status_ref_664f4((*this).status, {
                     StatusOr_u8::status(t_1.p(), &raw mut res);
                     t_1.live()
-                })
-            };
+                });
+            }
             return false;
         }
         optional_u8::emplace_u8_0(
@@ -10811,8 +10811,8 @@ impl AggregateOfImpl_ArrayType_1_e6c3_InitWithTraversalCtx_Lambda_call_integral_
                 Status::absl_op_assign_Status_ref_664f4((*this).status, {
                     StatusOr_02d2::status(t_1.p(), &raw mut res);
                     t_1.live()
-                })
-            };
+                });
+            }
             return false;
         }
         optional_726f::emplace_ac54(
@@ -10840,8 +10840,8 @@ impl AggregateOfImpl_FieldType_1_661c_InitWithTraversalCtx_Lambda_call_05c4_Lamb
                 Status::absl_op_assign_Status_ref_664f4((*this).status, {
                     StatusOr_149d::status(t_1.p(), &raw mut res);
                     t_1.live()
-                })
-            };
+                });
+            }
             return false;
         }
         optional_2439::emplace_c151(
@@ -10867,8 +10867,8 @@ impl AggregateOfImpl_FieldType_1_661c_InitWithTraversalCtx_Lambda_call_05c4_Lamb
                 Status::absl_op_assign_Status_ref_664f4((*this).status, {
                     StatusOr_bool::status(t_1.p(), &raw mut res);
                     t_1.live()
-                })
-            };
+                });
+            }
             return false;
         }
         optional_bool::emplace_bool_0(
@@ -10896,8 +10896,8 @@ impl AggregateOfImpl_FunctionType_1_8b68_InitWithTraversalCtx_Lambda_call_47be_L
                 Status::absl_op_assign_Status_ref_664f4((*this).status, {
                     StatusOr_bba2::status(t_1.p(), &raw mut res);
                     t_1.live()
-                })
-            };
+                });
+            }
             return false;
         }
         optional_7ca1::emplace_02a7(
@@ -10923,8 +10923,8 @@ impl AggregateOfImpl_FunctionType_1_8b68_InitWithTraversalCtx_Lambda_call_47be_L
                 Status::absl_op_assign_Status_ref_664f4((*this).status, {
                     StatusOr_bba2::status(t_1.p(), &raw mut res);
                     t_1.live()
-                })
-            };
+                });
+            }
             return false;
         }
         optional_7ca1::emplace_02a7(
@@ -10952,8 +10952,8 @@ impl AggregateOfImpl_Module_1_7774_InitWithTraversalCtx_Lambda_call_integral_con
                 Status::absl_op_assign_Status_ref_664f4((*this).status, {
                     StatusOr_81aa::status(t_1.p(), &raw mut res);
                     t_1.live()
-                })
-            };
+                });
+            }
             return false;
         }
         optional_b3f1::emplace_8421(
@@ -10981,8 +10981,8 @@ impl AggregateOfImpl_NumType_1_7ad2_InitWithTraversalCtx_Lambda_call_integral_co
                 Status::absl_op_assign_Status_ref_664f4((*this).status, {
                     StatusOr_ElementOfImplCorpusType::status(t_1.p(), &raw mut res);
                     t_1.live()
-                })
-            };
+                });
+            }
             return false;
         }
         optional_ElementOfImplCorpusType::emplace_ElementOfImplCorpusType_0(
@@ -11010,8 +11010,8 @@ impl AggregateOfImpl_RecursionGroup_1_5817_InitWithTraversalCtx_Lambda_call_1214
                 Status::absl_op_assign_Status_ref_664f4((*this).status, {
                     StatusOr_66a2::status(t_1.p(), &raw mut res);
                     t_1.live()
-                })
-            };
+                });
+            }
             return false;
         }
         optional_91ca::emplace_8fa8(
@@ -11037,8 +11037,8 @@ impl AggregateOfImpl_RecursionGroup_1_5817_InitWithTraversalCtx_Lambda_call_1214
                 Status::absl_op_assign_Status_ref_664f4((*this).status, {
                     StatusOr_ElementOfImplCorpusType::status(t_1.p(), &raw mut res);
                     t_1.live()
-                })
-            };
+                });
+            }
             return false;
         }
         optional_ElementOfImplCorpusType::emplace_ElementOfImplCorpusType_0(
@@ -11066,8 +11066,8 @@ impl AggregateOfImpl_StructType_1_323a_InitWithTraversalCtx_Lambda_call_integral
                 Status::absl_op_assign_Status_ref_664f4((*this).status, {
                     StatusOr_bd8f::status(t_1.p(), &raw mut res);
                     t_1.live()
-                })
-            };
+                });
+            }
             return false;
         }
         optional_18f4::emplace_7318(
@@ -24170,8 +24170,8 @@ impl internal_AggregateOfImpl_array_i32_4_0_8b08_ValidateCorpusValue_Lambda_call
                     string_view { __data_: c"Invalid value in aggregate".as_ptr(), __size_: 26 },
                 );
                 t_1.live()
-            })
-        };
+            });
+        }
     }
 }
 
@@ -24197,8 +24197,8 @@ impl internal_AggregateOfImpl_array_i32_4_0_8b08_ValidateCorpusValue_Lambda_call
                     string_view { __data_: c"Invalid value in aggregate".as_ptr(), __size_: 26 },
                 );
                 t_1.live()
-            })
-        };
+            });
+        }
     }
 }
 
@@ -24224,8 +24224,8 @@ impl internal_AggregateOfImpl_array_i32_4_0_8b08_ValidateCorpusValue_Lambda_call
                     string_view { __data_: c"Invalid value in aggregate".as_ptr(), __size_: 26 },
                 );
                 t_1.live()
-            })
-        };
+            });
+        }
     }
 }
 
@@ -24251,8 +24251,8 @@ impl internal_AggregateOfImpl_array_i32_4_0_8b08_ValidateCorpusValue_Lambda_call
                     string_view { __data_: c"Invalid value in aggregate".as_ptr(), __size_: 26 },
                 );
                 t_1.live()
-            })
-        };
+            });
+        }
     }
 }
 
@@ -24278,8 +24278,8 @@ impl internal_AggregateOfImpl_array_u8_16_0_89f1_ValidateCorpusValue_Lambda_call
                     string_view { __data_: c"Invalid value in aggregate".as_ptr(), __size_: 26 },
                 );
                 t_1.live()
-            })
-        };
+            });
+        }
     }
 }
 
@@ -24305,8 +24305,8 @@ impl internal_AggregateOfImpl_array_u8_16_0_89f1_ValidateCorpusValue_Lambda_call
                     string_view { __data_: c"Invalid value in aggregate".as_ptr(), __size_: 26 },
                 );
                 t_1.live()
-            })
-        };
+            });
+        }
     }
 }
 
@@ -24332,8 +24332,8 @@ impl internal_AggregateOfImpl_array_u8_16_0_89f1_ValidateCorpusValue_Lambda_call
                     string_view { __data_: c"Invalid value in aggregate".as_ptr(), __size_: 26 },
                 );
                 t_1.live()
-            })
-        };
+            });
+        }
     }
 }
 
@@ -24359,8 +24359,8 @@ impl internal_AggregateOfImpl_array_u8_16_0_89f1_ValidateCorpusValue_Lambda_call
                     string_view { __data_: c"Invalid value in aggregate".as_ptr(), __size_: 26 },
                 );
                 t_1.live()
-            })
-        };
+            });
+        }
     }
 }
 
@@ -24386,8 +24386,8 @@ impl internal_AggregateOfImpl_array_u8_16_0_89f1_ValidateCorpusValue_Lambda_call
                     string_view { __data_: c"Invalid value in aggregate".as_ptr(), __size_: 26 },
                 );
                 t_1.live()
-            })
-        };
+            });
+        }
     }
 }
 
@@ -24413,8 +24413,8 @@ impl internal_AggregateOfImpl_array_u8_16_0_89f1_ValidateCorpusValue_Lambda_call
                     string_view { __data_: c"Invalid value in aggregate".as_ptr(), __size_: 26 },
                 );
                 t_1.live()
-            })
-        };
+            });
+        }
     }
 }
 
@@ -24440,8 +24440,8 @@ impl internal_AggregateOfImpl_array_u8_16_0_89f1_ValidateCorpusValue_Lambda_call
                     string_view { __data_: c"Invalid value in aggregate".as_ptr(), __size_: 26 },
                 );
                 t_1.live()
-            })
-        };
+            });
+        }
     }
 }
 
@@ -24467,8 +24467,8 @@ impl internal_AggregateOfImpl_array_u8_16_0_89f1_ValidateCorpusValue_Lambda_call
                     string_view { __data_: c"Invalid value in aggregate".as_ptr(), __size_: 26 },
                 );
                 t_1.live()
-            })
-        };
+            });
+        }
     }
 }
 
@@ -24494,8 +24494,8 @@ impl internal_AggregateOfImpl_array_u8_16_0_89f1_ValidateCorpusValue_Lambda_call
                     string_view { __data_: c"Invalid value in aggregate".as_ptr(), __size_: 26 },
                 );
                 t_1.live()
-            })
-        };
+            });
+        }
     }
 }
 
@@ -24521,8 +24521,8 @@ impl internal_AggregateOfImpl_array_u8_16_0_89f1_ValidateCorpusValue_Lambda_call
                     string_view { __data_: c"Invalid value in aggregate".as_ptr(), __size_: 26 },
                 );
                 t_1.live()
-            })
-        };
+            });
+        }
     }
 }
 
@@ -24548,8 +24548,8 @@ impl internal_AggregateOfImpl_array_u8_16_0_89f1_ValidateCorpusValue_Lambda_call
                     string_view { __data_: c"Invalid value in aggregate".as_ptr(), __size_: 26 },
                 );
                 t_1.live()
-            })
-        };
+            });
+        }
     }
 }
 
@@ -24575,8 +24575,8 @@ impl internal_AggregateOfImpl_array_u8_16_0_89f1_ValidateCorpusValue_Lambda_call
                     string_view { __data_: c"Invalid value in aggregate".as_ptr(), __size_: 26 },
                 );
                 t_1.live()
-            })
-        };
+            });
+        }
     }
 }
 
@@ -24602,8 +24602,8 @@ impl internal_AggregateOfImpl_array_u8_16_0_89f1_ValidateCorpusValue_Lambda_call
                     string_view { __data_: c"Invalid value in aggregate".as_ptr(), __size_: 26 },
                 );
                 t_1.live()
-            })
-        };
+            });
+        }
     }
 }
 
@@ -24629,8 +24629,8 @@ impl internal_AggregateOfImpl_array_u8_16_0_89f1_ValidateCorpusValue_Lambda_call
                     string_view { __data_: c"Invalid value in aggregate".as_ptr(), __size_: 26 },
                 );
                 t_1.live()
-            })
-        };
+            });
+        }
     }
 }
 
@@ -24656,8 +24656,8 @@ impl internal_AggregateOfImpl_array_u8_16_0_89f1_ValidateCorpusValue_Lambda_call
                     string_view { __data_: c"Invalid value in aggregate".as_ptr(), __size_: 26 },
                 );
                 t_1.live()
-            })
-        };
+            });
+        }
     }
 }
 
@@ -24683,8 +24683,8 @@ impl internal_AggregateOfImpl_array_u8_16_0_89f1_ValidateCorpusValue_Lambda_call
                     string_view { __data_: c"Invalid value in aggregate".as_ptr(), __size_: 26 },
                 );
                 t_1.live()
-            })
-        };
+            });
+        }
     }
 }
 
@@ -24710,8 +24710,8 @@ impl internal_AggregateOfImpl_array_Simd128_2_fa4c_ValidateCorpusValue_Lambda_ca
                     string_view { __data_: c"Invalid value in aggregate".as_ptr(), __size_: 26 },
                 );
                 t_1.live()
-            })
-        };
+            });
+        }
     }
 }
 
@@ -24737,8 +24737,8 @@ impl internal_AggregateOfImpl_array_Simd128_2_fa4c_ValidateCorpusValue_Lambda_ca
                     string_view { __data_: c"Invalid value in aggregate".as_ptr(), __size_: 26 },
                 );
                 t_1.live()
-            })
-        };
+            });
+        }
     }
 }
 
@@ -24764,8 +24764,8 @@ impl internal_AggregateOfImpl_array_Simd128_3_fe02_ValidateCorpusValue_Lambda_ca
                     string_view { __data_: c"Invalid value in aggregate".as_ptr(), __size_: 26 },
                 );
                 t_1.live()
-            })
-        };
+            });
+        }
     }
 }
 
@@ -24791,8 +24791,8 @@ impl internal_AggregateOfImpl_array_Simd128_3_fe02_ValidateCorpusValue_Lambda_ca
                     string_view { __data_: c"Invalid value in aggregate".as_ptr(), __size_: 26 },
                 );
                 t_1.live()
-            })
-        };
+            });
+        }
     }
 }
 
@@ -24818,8 +24818,8 @@ impl internal_AggregateOfImpl_array_Simd128_3_fe02_ValidateCorpusValue_Lambda_ca
                     string_view { __data_: c"Invalid value in aggregate".as_ptr(), __size_: 26 },
                 );
                 t_1.live()
-            })
-        };
+            });
+        }
     }
 }
 
@@ -24845,8 +24845,8 @@ impl internal_AggregateOfImpl_array_Simd128_4_f915_ValidateCorpusValue_Lambda_ca
                     string_view { __data_: c"Invalid value in aggregate".as_ptr(), __size_: 26 },
                 );
                 t_1.live()
-            })
-        };
+            });
+        }
     }
 }
 
@@ -24872,8 +24872,8 @@ impl internal_AggregateOfImpl_array_Simd128_4_f915_ValidateCorpusValue_Lambda_ca
                     string_view { __data_: c"Invalid value in aggregate".as_ptr(), __size_: 26 },
                 );
                 t_1.live()
-            })
-        };
+            });
+        }
     }
 }
 
@@ -24899,8 +24899,8 @@ impl internal_AggregateOfImpl_array_Simd128_4_f915_ValidateCorpusValue_Lambda_ca
                     string_view { __data_: c"Invalid value in aggregate".as_ptr(), __size_: 26 },
                 );
                 t_1.live()
-            })
-        };
+            });
+        }
     }
 }
 
@@ -24926,8 +24926,8 @@ impl internal_AggregateOfImpl_array_Simd128_4_f915_ValidateCorpusValue_Lambda_ca
                     string_view { __data_: c"Invalid value in aggregate".as_ptr(), __size_: 26 },
                 );
                 t_1.live()
-            })
-        };
+            });
+        }
     }
 }
 
@@ -24953,8 +24953,8 @@ impl internal_AggregateOfImpl_22b7_ValidateCorpusValue_Lambda_call_7495_Lambda_2
                     string_view { __data_: c"Invalid value in aggregate".as_ptr(), __size_: 26 },
                 );
                 t_1.live()
-            })
-        };
+            });
+        }
     }
 }
 
@@ -24980,8 +24980,8 @@ impl internal_AggregateOfImpl_22b7_ValidateCorpusValue_Lambda_call_7495_Lambda_2
                     string_view { __data_: c"Invalid value in aggregate".as_ptr(), __size_: 26 },
                 );
                 t_1.live()
-            })
-        };
+            });
+        }
     }
 }
 
@@ -25007,8 +25007,8 @@ impl internal_AggregateOfImpl_a415_ValidateCorpusValue_Lambda_call_f08d_Lambda_2
                     string_view { __data_: c"Invalid value in aggregate".as_ptr(), __size_: 26 },
                 );
                 t_1.live()
-            })
-        };
+            });
+        }
     }
 }
 
@@ -25034,8 +25034,8 @@ impl internal_AggregateOfImpl_a415_ValidateCorpusValue_Lambda_call_f08d_Lambda_2
                     string_view { __data_: c"Invalid value in aggregate".as_ptr(), __size_: 26 },
                 );
                 t_1.live()
-            })
-        };
+            });
+        }
     }
 }
 
@@ -25061,8 +25061,8 @@ impl internal_AggregateOfImpl_a415_ValidateCorpusValue_Lambda_call_f08d_Lambda_2
                     string_view { __data_: c"Invalid value in aggregate".as_ptr(), __size_: 26 },
                 );
                 t_1.live()
-            })
-        };
+            });
+        }
     }
 }
 
@@ -25088,8 +25088,8 @@ impl internal_AggregateOfImpl_a415_ValidateCorpusValue_Lambda_call_f08d_Lambda_2
                     string_view { __data_: c"Invalid value in aggregate".as_ptr(), __size_: 26 },
                 );
                 t_1.live()
-            })
-        };
+            });
+        }
     }
 }
 
@@ -25115,8 +25115,8 @@ impl internal_AggregateOfImpl_daa3_ValidateCorpusValue_Lambda_call_c580_Lambda_2
                     string_view { __data_: c"Invalid value in aggregate".as_ptr(), __size_: 26 },
                 );
                 t_1.live()
-            })
-        };
+            });
+        }
     }
 }
 
@@ -25142,8 +25142,8 @@ impl internal_AggregateOfImpl_daa3_ValidateCorpusValue_Lambda_call_c580_Lambda_2
                     string_view { __data_: c"Invalid value in aggregate".as_ptr(), __size_: 26 },
                 );
                 t_1.live()
-            })
-        };
+            });
+        }
     }
 }
 
@@ -25169,8 +25169,8 @@ impl internal_AggregateOfImpl_daa3_ValidateCorpusValue_Lambda_call_c580_Lambda_2
                     string_view { __data_: c"Invalid value in aggregate".as_ptr(), __size_: 26 },
                 );
                 t_1.live()
-            })
-        };
+            });
+        }
     }
 }
 
@@ -25196,8 +25196,8 @@ impl AggregateOfImpl_tuple_i32_0_InRangeImpl_i32_ValidateCorpusValue_Lambda_call
                     string_view { __data_: c"Invalid value in aggregate".as_ptr(), __size_: 26 },
                 );
                 t_1.live()
-            })
-        };
+            });
+        }
     }
 }
 
@@ -25223,8 +25223,8 @@ impl internal_AggregateOfImpl_0eec_ValidateCorpusValue_Lambda_call_7c71_Lambda_2
                     string_view { __data_: c"Invalid value in aggregate".as_ptr(), __size_: 26 },
                 );
                 t_1.live()
-            })
-        };
+            });
+        }
     }
 }
 
@@ -25250,8 +25250,8 @@ impl internal_AggregateOfImpl_0eec_ValidateCorpusValue_Lambda_call_7c71_Lambda_2
                     string_view { __data_: c"Invalid value in aggregate".as_ptr(), __size_: 26 },
                 );
                 t_1.live()
-            })
-        };
+            });
+        }
     }
 }
 
@@ -25277,8 +25277,8 @@ impl internal_AggregateOfImpl_0eec_ValidateCorpusValue_Lambda_call_7c71_Lambda_2
                     string_view { __data_: c"Invalid value in aggregate".as_ptr(), __size_: 26 },
                 );
                 t_1.live()
-            })
-        };
+            });
+        }
     }
 }
 
@@ -25304,8 +25304,8 @@ impl internal_AggregateOfImpl_0eec_ValidateCorpusValue_Lambda_call_7c71_Lambda_2
                     string_view { __data_: c"Invalid value in aggregate".as_ptr(), __size_: 26 },
                 );
                 t_1.live()
-            })
-        };
+            });
+        }
     }
 }
 
@@ -25331,8 +25331,8 @@ impl internal_AggregateOfImpl_0700_ValidateCorpusValue_Lambda_call_20d5_Lambda_2
                     string_view { __data_: c"Invalid value in aggregate".as_ptr(), __size_: 26 },
                 );
                 t_1.live()
-            })
-        };
+            });
+        }
     }
 }
 
@@ -25358,8 +25358,8 @@ impl internal_AggregateOfImpl_0700_ValidateCorpusValue_Lambda_call_20d5_Lambda_2
                     string_view { __data_: c"Invalid value in aggregate".as_ptr(), __size_: 26 },
                 );
                 t_1.live()
-            })
-        };
+            });
+        }
     }
 }
 
@@ -25385,8 +25385,8 @@ impl internal_AggregateOfImpl_ef16_ValidateCorpusValue_Lambda_call_f742_Lambda_2
                     string_view { __data_: c"Invalid value in aggregate".as_ptr(), __size_: 26 },
                 );
                 t_1.live()
-            })
-        };
+            });
+        }
     }
 }
 
@@ -25412,8 +25412,8 @@ impl internal_AggregateOfImpl_ef16_ValidateCorpusValue_Lambda_call_f742_Lambda_2
                     string_view { __data_: c"Invalid value in aggregate".as_ptr(), __size_: 26 },
                 );
                 t_1.live()
-            })
-        };
+            });
+        }
     }
 }
 
@@ -25439,8 +25439,8 @@ impl internal_AggregateOfImpl_fd18_ValidateCorpusValue_Lambda_call_815f_Lambda_2
                     string_view { __data_: c"Invalid value in aggregate".as_ptr(), __size_: 26 },
                 );
                 t_1.live()
-            })
-        };
+            });
+        }
     }
 }
 
@@ -25466,8 +25466,8 @@ impl internal_AggregateOfImpl_fd18_ValidateCorpusValue_Lambda_call_815f_Lambda_2
                     string_view { __data_: c"Invalid value in aggregate".as_ptr(), __size_: 26 },
                 );
                 t_1.live()
-            })
-        };
+            });
+        }
     }
 }
 
@@ -25493,8 +25493,8 @@ impl internal_AggregateOfImpl_fd18_ValidateCorpusValue_Lambda_call_815f_Lambda_2
                     string_view { __data_: c"Invalid value in aggregate".as_ptr(), __size_: 26 },
                 );
                 t_1.live()
-            })
-        };
+            });
+        }
     }
 }
 
@@ -25520,8 +25520,8 @@ impl internal_AggregateOfImpl_6a30_ValidateCorpusValue_Lambda_call_46d3_Lambda_2
                     string_view { __data_: c"Invalid value in aggregate".as_ptr(), __size_: 26 },
                 );
                 t_1.live()
-            })
-        };
+            });
+        }
     }
 }
 
@@ -25547,8 +25547,8 @@ impl internal_AggregateOfImpl_6a30_ValidateCorpusValue_Lambda_call_46d3_Lambda_2
                     string_view { __data_: c"Invalid value in aggregate".as_ptr(), __size_: 26 },
                 );
                 t_1.live()
-            })
-        };
+            });
+        }
     }
 }
 
@@ -25574,8 +25574,8 @@ impl internal_AggregateOfImpl_6a30_ValidateCorpusValue_Lambda_call_46d3_Lambda_2
                     string_view { __data_: c"Invalid value in aggregate".as_ptr(), __size_: 26 },
                 );
                 t_1.live()
-            })
-        };
+            });
+        }
     }
 }
 
@@ -25601,8 +25601,8 @@ impl AggregateOfImpl_tuple_string_0_cf4a_ValidateCorpusValue_Lambda_call_integra
                     string_view { __data_: c"Invalid value in aggregate".as_ptr(), __size_: 26 },
                 );
                 t_1.live()
-            })
-        };
+            });
+        }
     }
 }
 
@@ -25628,8 +25628,8 @@ impl AggregateOfImpl_tuple_string_0_4be0_ValidateCorpusValue_Lambda_call_integra
                     string_view { __data_: c"Invalid value in aggregate".as_ptr(), __size_: 26 },
                 );
                 t_1.live()
-            })
-        };
+            });
+        }
     }
 }
 
@@ -25655,8 +25655,8 @@ impl internal_AggregateOfImpl_85b5_ValidateCorpusValue_Lambda_call_b108_Lambda_2
                     string_view { __data_: c"Invalid value in aggregate".as_ptr(), __size_: 26 },
                 );
                 t_1.live()
-            })
-        };
+            });
+        }
     }
 }
 
@@ -25682,8 +25682,8 @@ impl internal_AggregateOfImpl_85b5_ValidateCorpusValue_Lambda_call_b108_Lambda_2
                     string_view { __data_: c"Invalid value in aggregate".as_ptr(), __size_: 26 },
                 );
                 t_1.live()
-            })
-        };
+            });
+        }
     }
 }
 
@@ -25709,8 +25709,8 @@ impl AggregateOfImpl_0512_ValidateCorpusValue_Lambda_call_integral_constant_usiz
                     string_view { __data_: c"Invalid value in aggregate".as_ptr(), __size_: 26 },
                 );
                 t_1.live()
-            })
-        };
+            });
+        }
     }
 }
 
@@ -25736,8 +25736,8 @@ impl AggregateOfImpl_c116_ValidateCorpusValue_Lambda_call_integral_constant_usiz
                     string_view { __data_: c"Invalid value in aggregate".as_ptr(), __size_: 26 },
                 );
                 t_1.live()
-            })
-        };
+            });
+        }
     }
 }
 
@@ -25763,8 +25763,8 @@ impl internal_AggregateOfImpl_a0e1_ValidateCorpusValue_Lambda_call_0561_Lambda_2
                     string_view { __data_: c"Invalid value in aggregate".as_ptr(), __size_: 26 },
                 );
                 t_2.live()
-            })
-        };
+            });
+        }
     }
 }
 
@@ -25790,8 +25790,8 @@ impl internal_AggregateOfImpl_a0e1_ValidateCorpusValue_Lambda_call_0561_Lambda_2
                     string_view { __data_: c"Invalid value in aggregate".as_ptr(), __size_: 26 },
                 );
                 t_1.live()
-            })
-        };
+            });
+        }
     }
 }
 
@@ -25817,8 +25817,8 @@ impl internal_AggregateOfImpl_a0e1_ValidateCorpusValue_Lambda_call_0561_Lambda_2
                     string_view { __data_: c"Invalid value in aggregate".as_ptr(), __size_: 26 },
                 );
                 t_1.live()
-            })
-        };
+            });
+        }
     }
 }
 
@@ -25844,8 +25844,8 @@ impl internal_AggregateOfImpl_a0e1_ValidateCorpusValue_Lambda_call_0561_Lambda_2
                     string_view { __data_: c"Invalid value in aggregate".as_ptr(), __size_: 26 },
                 );
                 t_1.live()
-            })
-        };
+            });
+        }
     }
 }
 
@@ -25871,8 +25871,8 @@ impl internal_AggregateOfImpl_fdc7_ValidateCorpusValue_Lambda_call_f338_Lambda_2
                     string_view { __data_: c"Invalid value in aggregate".as_ptr(), __size_: 26 },
                 );
                 t_1.live()
-            })
-        };
+            });
+        }
     }
 }
 
@@ -25898,8 +25898,8 @@ impl internal_AggregateOfImpl_fdc7_ValidateCorpusValue_Lambda_call_f338_Lambda_2
                     string_view { __data_: c"Invalid value in aggregate".as_ptr(), __size_: 26 },
                 );
                 t_2.live()
-            })
-        };
+            });
+        }
     }
 }
 
@@ -25925,8 +25925,8 @@ impl internal_AggregateOfImpl_fdc7_ValidateCorpusValue_Lambda_call_f338_Lambda_2
                     string_view { __data_: c"Invalid value in aggregate".as_ptr(), __size_: 26 },
                 );
                 t_1.live()
-            })
-        };
+            });
+        }
     }
 }
 
@@ -25952,8 +25952,8 @@ impl internal_AggregateOfImpl_501d_ValidateCorpusValue_Lambda_call_e1fd_Lambda_2
                     string_view { __data_: c"Invalid value in aggregate".as_ptr(), __size_: 26 },
                 );
                 t_1.live()
-            })
-        };
+            });
+        }
     }
 }
 
@@ -25979,8 +25979,8 @@ impl internal_AggregateOfImpl_501d_ValidateCorpusValue_Lambda_call_e1fd_Lambda_2
                     string_view { __data_: c"Invalid value in aggregate".as_ptr(), __size_: 26 },
                 );
                 t_2.live()
-            })
-        };
+            });
+        }
     }
 }
 
@@ -26006,8 +26006,8 @@ impl internal_AggregateOfImpl_860a_ValidateCorpusValue_Lambda_call_5518_Lambda_2
                     string_view { __data_: c"Invalid value in aggregate".as_ptr(), __size_: 26 },
                 );
                 t_2.live()
-            })
-        };
+            });
+        }
     }
 }
 
@@ -26033,8 +26033,8 @@ impl internal_AggregateOfImpl_860a_ValidateCorpusValue_Lambda_call_5518_Lambda_2
                     string_view { __data_: c"Invalid value in aggregate".as_ptr(), __size_: 26 },
                 );
                 t_1.live()
-            })
-        };
+            });
+        }
     }
 }
 
@@ -26060,8 +26060,8 @@ impl internal_AggregateOfImpl_860a_ValidateCorpusValue_Lambda_call_5518_Lambda_2
                     string_view { __data_: c"Invalid value in aggregate".as_ptr(), __size_: 26 },
                 );
                 t_1.live()
-            })
-        };
+            });
+        }
     }
 }
 
@@ -26087,8 +26087,8 @@ impl internal_AggregateOfImpl_860a_ValidateCorpusValue_Lambda_call_5518_Lambda_2
                     string_view { __data_: c"Invalid value in aggregate".as_ptr(), __size_: 26 },
                 );
                 t_2.live()
-            })
-        };
+            });
+        }
     }
 }
 
@@ -26114,8 +26114,8 @@ impl internal_AggregateOfImpl_aa58_ValidateCorpusValue_Lambda_call_31d3_Lambda_2
                     string_view { __data_: c"Invalid value in aggregate".as_ptr(), __size_: 26 },
                 );
                 t_1.live()
-            })
-        };
+            });
+        }
     }
 }
 
@@ -26141,8 +26141,8 @@ impl internal_AggregateOfImpl_aa58_ValidateCorpusValue_Lambda_call_31d3_Lambda_2
                     string_view { __data_: c"Invalid value in aggregate".as_ptr(), __size_: 26 },
                 );
                 t_1.live()
-            })
-        };
+            });
+        }
     }
 }
 
@@ -26168,8 +26168,8 @@ impl internal_AggregateOfImpl_aa58_ValidateCorpusValue_Lambda_call_31d3_Lambda_2
                     string_view { __data_: c"Invalid value in aggregate".as_ptr(), __size_: 26 },
                 );
                 t_1.live()
-            })
-        };
+            });
+        }
     }
 }
 
@@ -26195,8 +26195,8 @@ impl internal_AggregateOfImpl_aa58_ValidateCorpusValue_Lambda_call_31d3_Lambda_2
                     string_view { __data_: c"Invalid value in aggregate".as_ptr(), __size_: 26 },
                 );
                 t_1.live()
-            })
-        };
+            });
+        }
     }
 }
 
@@ -26222,8 +26222,8 @@ impl internal_AggregateOfImpl_aa58_ValidateCorpusValue_Lambda_call_31d3_Lambda_2
                     string_view { __data_: c"Invalid value in aggregate".as_ptr(), __size_: 26 },
                 );
                 t_1.live()
-            })
-        };
+            });
+        }
     }
 }
 
@@ -26249,8 +26249,8 @@ impl internal_AggregateOfImpl_aa58_ValidateCorpusValue_Lambda_call_31d3_Lambda_2
                     string_view { __data_: c"Invalid value in aggregate".as_ptr(), __size_: 26 },
                 );
                 t_1.live()
-            })
-        };
+            });
+        }
     }
 }
 
@@ -26276,8 +26276,8 @@ impl internal_AggregateOfImpl_aa58_ValidateCorpusValue_Lambda_call_31d3_Lambda_2
                     string_view { __data_: c"Invalid value in aggregate".as_ptr(), __size_: 26 },
                 );
                 t_2.live()
-            })
-        };
+            });
+        }
     }
 }
 
@@ -26303,8 +26303,8 @@ impl internal_AggregateOfImpl_aa58_ValidateCorpusValue_Lambda_call_31d3_Lambda_2
                     string_view { __data_: c"Invalid value in aggregate".as_ptr(), __size_: 26 },
                 );
                 t_1.live()
-            })
-        };
+            });
+        }
     }
 }
 
@@ -26330,8 +26330,8 @@ impl internal_AggregateOfImpl_aa58_ValidateCorpusValue_Lambda_call_31d3_Lambda_2
                     string_view { __data_: c"Invalid value in aggregate".as_ptr(), __size_: 26 },
                 );
                 t_1.live()
-            })
-        };
+            });
+        }
     }
 }
 
@@ -26357,8 +26357,8 @@ impl internal_AggregateOfImpl_aa58_ValidateCorpusValue_Lambda_call_31d3_Lambda_2
                     string_view { __data_: c"Invalid value in aggregate".as_ptr(), __size_: 26 },
                 );
                 t_2.live()
-            })
-        };
+            });
+        }
     }
 }
 
@@ -26384,8 +26384,8 @@ impl internal_AggregateOfImpl_aa58_ValidateCorpusValue_Lambda_call_31d3_Lambda_2
                     string_view { __data_: c"Invalid value in aggregate".as_ptr(), __size_: 26 },
                 );
                 t_1.live()
-            })
-        };
+            });
+        }
     }
 }
 
@@ -26411,8 +26411,8 @@ impl internal_AggregateOfImpl_aa58_ValidateCorpusValue_Lambda_call_31d3_Lambda_2
                     string_view { __data_: c"Invalid value in aggregate".as_ptr(), __size_: 26 },
                 );
                 t_2.live()
-            })
-        };
+            });
+        }
     }
 }
 
@@ -26438,8 +26438,8 @@ impl internal_AggregateOfImpl_0be6_ValidateCorpusValue_Lambda_call_6ef0_Lambda_2
                     string_view { __data_: c"Invalid value in aggregate".as_ptr(), __size_: 26 },
                 );
                 t_1.live()
-            })
-        };
+            });
+        }
     }
 }
 
@@ -26465,8 +26465,8 @@ impl internal_AggregateOfImpl_0be6_ValidateCorpusValue_Lambda_call_6ef0_Lambda_2
                     string_view { __data_: c"Invalid value in aggregate".as_ptr(), __size_: 26 },
                 );
                 t_1.live()
-            })
-        };
+            });
+        }
     }
 }
 
@@ -26492,8 +26492,8 @@ impl internal_AggregateOfImpl_0be6_ValidateCorpusValue_Lambda_call_6ef0_Lambda_2
                     string_view { __data_: c"Invalid value in aggregate".as_ptr(), __size_: 26 },
                 );
                 t_1.live()
-            })
-        };
+            });
+        }
     }
 }
 
@@ -26519,8 +26519,8 @@ impl internal_AggregateOfImpl_0be6_ValidateCorpusValue_Lambda_call_6ef0_Lambda_2
                     string_view { __data_: c"Invalid value in aggregate".as_ptr(), __size_: 26 },
                 );
                 t_2.live()
-            })
-        };
+            });
+        }
     }
 }
 
@@ -26546,8 +26546,8 @@ impl internal_AggregateOfImpl_0be6_ValidateCorpusValue_Lambda_call_6ef0_Lambda_2
                     string_view { __data_: c"Invalid value in aggregate".as_ptr(), __size_: 26 },
                 );
                 t_1.live()
-            })
-        };
+            });
+        }
     }
 }
 
@@ -26573,8 +26573,8 @@ impl internal_AggregateOfImpl_0be6_ValidateCorpusValue_Lambda_call_6ef0_Lambda_2
                     string_view { __data_: c"Invalid value in aggregate".as_ptr(), __size_: 26 },
                 );
                 t_2.live()
-            })
-        };
+            });
+        }
     }
 }
 
@@ -26600,8 +26600,8 @@ impl internal_AggregateOfImpl_0be6_ValidateCorpusValue_Lambda_call_6ef0_Lambda_2
                     string_view { __data_: c"Invalid value in aggregate".as_ptr(), __size_: 26 },
                 );
                 t_2.live()
-            })
-        };
+            });
+        }
     }
 }
 
@@ -26627,8 +26627,8 @@ impl internal_AggregateOfImpl_0be6_ValidateCorpusValue_Lambda_call_6ef0_Lambda_2
                     string_view { __data_: c"Invalid value in aggregate".as_ptr(), __size_: 26 },
                 );
                 t_2.live()
-            })
-        };
+            });
+        }
     }
 }
 
@@ -26654,8 +26654,8 @@ impl internal_AggregateOfImpl_0be6_ValidateCorpusValue_Lambda_call_6ef0_Lambda_2
                     string_view { __data_: c"Invalid value in aggregate".as_ptr(), __size_: 26 },
                 );
                 t_1.live()
-            })
-        };
+            });
+        }
     }
 }
 
@@ -26681,8 +26681,8 @@ impl internal_AggregateOfImpl_DriverActionSpec_3f17_ValidateCorpusValue_Lambda_c
                     string_view { __data_: c"Invalid value in aggregate".as_ptr(), __size_: 26 },
                 );
                 t_1.live()
-            })
-        };
+            });
+        }
     }
 }
 
@@ -26708,8 +26708,8 @@ impl internal_AggregateOfImpl_DriverActionSpec_3f17_ValidateCorpusValue_Lambda_c
                     string_view { __data_: c"Invalid value in aggregate".as_ptr(), __size_: 26 },
                 );
                 t_2.live()
-            })
-        };
+            });
+        }
     }
 }
 
@@ -26735,8 +26735,8 @@ impl internal_AggregateOfImpl_EdgeSpec_1_4dbe_ValidateCorpusValue_Lambda_call_de
                     string_view { __data_: c"Invalid value in aggregate".as_ptr(), __size_: 26 },
                 );
                 t_1.live()
-            })
-        };
+            });
+        }
     }
 }
 
@@ -26762,8 +26762,8 @@ impl internal_AggregateOfImpl_EdgeSpec_1_4dbe_ValidateCorpusValue_Lambda_call_de
                     string_view { __data_: c"Invalid value in aggregate".as_ptr(), __size_: 26 },
                 );
                 t_2.live()
-            })
-        };
+            });
+        }
     }
 }
 
@@ -26789,8 +26789,8 @@ impl internal_AggregateOfImpl_ModuleGraphSpec_b23a_ValidateCorpusValue_Lambda_ca
                     string_view { __data_: c"Invalid value in aggregate".as_ptr(), __size_: 26 },
                 );
                 t_1.live()
-            })
-        };
+            });
+        }
     }
 }
 
@@ -26816,8 +26816,8 @@ impl internal_AggregateOfImpl_ModuleGraphSpec_b23a_ValidateCorpusValue_Lambda_ca
                     string_view { __data_: c"Invalid value in aggregate".as_ptr(), __size_: 26 },
                 );
                 t_1.live()
-            })
-        };
+            });
+        }
     }
 }
 
@@ -26843,8 +26843,8 @@ impl internal_AggregateOfImpl_ModuleGraphSpec_b23a_ValidateCorpusValue_Lambda_ca
                     string_view { __data_: c"Invalid value in aggregate".as_ptr(), __size_: 26 },
                 );
                 t_1.live()
-            })
-        };
+            });
+        }
     }
 }
 
@@ -26870,8 +26870,8 @@ impl internal_AggregateOfImpl_SourceModuleSpec_d111_ValidateCorpusValue_Lambda_c
                     string_view { __data_: c"Invalid value in aggregate".as_ptr(), __size_: 26 },
                 );
                 t_1.live()
-            })
-        };
+            });
+        }
     }
 }
 
@@ -26897,8 +26897,8 @@ impl internal_AggregateOfImpl_SourceModuleSpec_d111_ValidateCorpusValue_Lambda_c
                     string_view { __data_: c"Invalid value in aggregate".as_ptr(), __size_: 26 },
                 );
                 t_1.live()
-            })
-        };
+            });
+        }
     }
 }
 
@@ -26924,8 +26924,8 @@ impl internal_AggregateOfImpl_SourceModuleSpec_d111_ValidateCorpusValue_Lambda_c
                     string_view { __data_: c"Invalid value in aggregate".as_ptr(), __size_: 26 },
                 );
                 t_1.live()
-            })
-        };
+            });
+        }
     }
 }
 
@@ -26951,8 +26951,8 @@ impl internal_AggregateOfImpl_SourceModuleSpec_d111_ValidateCorpusValue_Lambda_c
                     string_view { __data_: c"Invalid value in aggregate".as_ptr(), __size_: 26 },
                 );
                 t_1.live()
-            })
-        };
+            });
+        }
     }
 }
 
@@ -26978,8 +26978,8 @@ impl internal_AggregateOfImpl_SourceModuleSpec_d111_ValidateCorpusValue_Lambda_c
                     string_view { __data_: c"Invalid value in aggregate".as_ptr(), __size_: 26 },
                 );
                 t_2.live()
-            })
-        };
+            });
+        }
     }
 }
 
@@ -27005,8 +27005,8 @@ impl internal_AggregateOfImpl_StmtSpec_1_041e_ValidateCorpusValue_Lambda_call_74
                     string_view { __data_: c"Invalid value in aggregate".as_ptr(), __size_: 26 },
                 );
                 t_2.live()
-            })
-        };
+            });
+        }
     }
 }
 
@@ -27032,8 +27032,8 @@ impl internal_AggregateOfImpl_StmtSpec_1_041e_ValidateCorpusValue_Lambda_call_74
                     string_view { __data_: c"Invalid value in aggregate".as_ptr(), __size_: 26 },
                 );
                 t_2.live()
-            })
-        };
+            });
+        }
     }
 }
 
@@ -27059,8 +27059,8 @@ impl internal_AggregateOfImpl_StmtSpec_1_041e_ValidateCorpusValue_Lambda_call_74
                     string_view { __data_: c"Invalid value in aggregate".as_ptr(), __size_: 26 },
                 );
                 t_1.live()
-            })
-        };
+            });
+        }
     }
 }
 
@@ -27086,8 +27086,8 @@ impl internal_AggregateOfImpl_StmtSpec_1_041e_ValidateCorpusValue_Lambda_call_74
                     string_view { __data_: c"Invalid value in aggregate".as_ptr(), __size_: 26 },
                 );
                 t_2.live()
-            })
-        };
+            });
+        }
     }
 }
 
@@ -27113,8 +27113,8 @@ impl internal_AggregateOfImpl_ThenExportSpec_1_e32b_ValidateCorpusValue_Lambda_c
                     string_view { __data_: c"Invalid value in aggregate".as_ptr(), __size_: 26 },
                 );
                 t_2.live()
-            })
-        };
+            });
+        }
     }
 }
 
@@ -27140,8 +27140,8 @@ impl internal_AggregateOfImpl_ThenExportSpec_1_e32b_ValidateCorpusValue_Lambda_c
                     string_view { __data_: c"Invalid value in aggregate".as_ptr(), __size_: 26 },
                 );
                 t_1.live()
-            })
-        };
+            });
+        }
     }
 }
 
@@ -27167,8 +27167,8 @@ impl internal_AggregateOfImpl_ThenExportSpec_1_e32b_ValidateCorpusValue_Lambda_c
                     string_view { __data_: c"Invalid value in aggregate".as_ptr(), __size_: 26 },
                 );
                 t_2.live()
-            })
-        };
+            });
+        }
     }
 }
 
@@ -27194,8 +27194,8 @@ impl AggregateOfImpl_ArrayType_1_e6c3_ValidateCorpusValue_Lambda_call_integral_c
                     string_view { __data_: c"Invalid value in aggregate".as_ptr(), __size_: 26 },
                 );
                 t_1.live()
-            })
-        };
+            });
+        }
     }
 }
 
@@ -27221,8 +27221,8 @@ impl internal_AggregateOfImpl_FieldType_1_661c_ValidateCorpusValue_Lambda_call_f
                     string_view { __data_: c"Invalid value in aggregate".as_ptr(), __size_: 26 },
                 );
                 t_1.live()
-            })
-        };
+            });
+        }
     }
 }
 
@@ -27248,8 +27248,8 @@ impl internal_AggregateOfImpl_FieldType_1_661c_ValidateCorpusValue_Lambda_call_f
                     string_view { __data_: c"Invalid value in aggregate".as_ptr(), __size_: 26 },
                 );
                 t_1.live()
-            })
-        };
+            });
+        }
     }
 }
 
@@ -27275,8 +27275,8 @@ impl internal_AggregateOfImpl_FunctionType_1_8b68_ValidateCorpusValue_Lambda_cal
                     string_view { __data_: c"Invalid value in aggregate".as_ptr(), __size_: 26 },
                 );
                 t_1.live()
-            })
-        };
+            });
+        }
     }
 }
 
@@ -27302,8 +27302,8 @@ impl internal_AggregateOfImpl_FunctionType_1_8b68_ValidateCorpusValue_Lambda_cal
                     string_view { __data_: c"Invalid value in aggregate".as_ptr(), __size_: 26 },
                 );
                 t_1.live()
-            })
-        };
+            });
+        }
     }
 }
 
@@ -27329,8 +27329,8 @@ impl AggregateOfImpl_Module_1_7774_ValidateCorpusValue_Lambda_call_integral_cons
                     string_view { __data_: c"Invalid value in aggregate".as_ptr(), __size_: 26 },
                 );
                 t_1.live()
-            })
-        };
+            });
+        }
     }
 }
 
@@ -27356,8 +27356,8 @@ impl AggregateOfImpl_NumType_1_7ad2_ValidateCorpusValue_Lambda_call_integral_con
                     string_view { __data_: c"Invalid value in aggregate".as_ptr(), __size_: 26 },
                 );
                 t_2.live()
-            })
-        };
+            });
+        }
     }
 }
 
@@ -27383,8 +27383,8 @@ impl internal_AggregateOfImpl_RecursionGroup_1_5817_ValidateCorpusValue_Lambda_c
                     string_view { __data_: c"Invalid value in aggregate".as_ptr(), __size_: 26 },
                 );
                 t_2.live()
-            })
-        };
+            });
+        }
     }
 }
 
@@ -27410,8 +27410,8 @@ impl internal_AggregateOfImpl_RecursionGroup_1_5817_ValidateCorpusValue_Lambda_c
                     string_view { __data_: c"Invalid value in aggregate".as_ptr(), __size_: 26 },
                 );
                 t_1.live()
-            })
-        };
+            });
+        }
     }
 }
 
@@ -27437,7 +27437,7 @@ impl AggregateOfImpl_StructType_1_323a_ValidateCorpusValue_Lambda_call_integral_
                     string_view { __data_: c"Invalid value in aggregate".as_ptr(), __size_: 26 },
                 );
                 t_1.live()
-            })
-        };
+            });
+        }
     }
 }

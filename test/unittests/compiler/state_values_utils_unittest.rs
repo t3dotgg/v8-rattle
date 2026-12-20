@@ -351,7 +351,7 @@ impl StateValuesIteratorTest_EmptyIteration_Test {
         let mut begin_1: StateValuesAccess_iterator = range_1.begin();
         let end_1: StateValuesAccess_iterator = range_1.end();
         while StateValuesAccess_iterator::op_ne(&raw const begin_1, &raw const end_1) {
-            let node = StateValuesAccess_iterator::op_deref(&raw mut begin_1);
+            StateValuesAccess_iterator::op_deref(&raw mut begin_1);
             empty = false;
             StateValuesAccess_iterator::op_inc(&raw mut begin_1);
         }

@@ -12,7 +12,7 @@ use crate::src::base::logging::{CmpEQImpl_bool_bool, CmpEQImpl_i32_i32, V8_Fatal
 use crate::src::common::globals::{AllocationType, allocation_type};
 use crate::src::compiler::heap_refs::{MapRef, SharedFunctionInfoRef};
 use crate::src::compiler::js_heap_broker::JSHeapBroker;
-use crate::src::copies::lib::__memory::unique_ptr::{unique_ptr_MaglevCompilationInfo, unique_ptr_PersistentHandles};
+use crate::src::copies::lib::__memory::unique_ptr::unique_ptr_PersistentHandles;
 use crate::src::copies::lib::initializer_list::initializer_list_bool;
 use crate::src::execution::isolate::Isolate;
 use crate::src::flags::flags::{FlagValue_bool, v8_flags};
@@ -41,7 +41,7 @@ use crate::test_::unittests::copies::lib::__memory::unique_ptr::{
     make_unique_4fa9, make_unique_cb39, make_unique_cf8e, make_unique_fab2, unique_ptr_010a, unique_ptr_7314,
     unique_ptr_7411, unique_ptr_a9e0, unique_ptr_af78, unique_ptr_b8c2, unique_ptr_f665,
 };
-use crate::test_::unittests::copies::lib::__utility::pair::{get_0_c04c, get_1_1c9f, make_pair_9688, pair_70c2};
+use crate::test_::unittests::copies::lib::__utility::pair::{get_1_1c9f, make_pair_9688, pair_70c2};
 use crate::test_::unittests::copies::src::base::logging::CmpEQImpl_RootIndex_RootIndex;
 use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::gtest::CmpHelperNE_b70a;
 use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
@@ -1779,7 +1779,6 @@ impl MaglevGraphBuilderTest_ConstructNodesHaveJSReceiverStaticType_Test {
                 rt::scoped(HandleScope::new(TestWithNativeContext::isolate(this as *const TestWithNativeContext)));
             let mut parts = MaglevGraphBuilderTest_ConstructNodesHaveJSReceiverStaticType_Test_TestBody_Lambda::call(&raw const BuildGraphFor, c"\n      class A {}\n      class B {}\n      class Base1 {\n        constructor(ctor) { return new ctor(); }\n      }\n      function f1(ctor) { return new Base1(ctor); }\n      %PrepareFunctionForOptimization(Base1);\n      %PrepareFunctionForOptimization(f1);\n      f1(A);\n      f1(B);\n      (f1)\n    ".as_ptr());
             let unused_ = rt::guard(&raw mut parts);
-            let info: *mut unique_ptr_MaglevCompilationInfo = get_0_c04c(&raw mut parts);
             let graph: *mut *mut Graph = get_1_1c9f(&raw mut parts);
             let _cmp = CmpEQImpl_i32_i32(1, countNodes_Construct(*graph));
             rt::check!(_cmp, V8_Fatal, c"1 == countNodes<Construct>(graph)");
@@ -1791,7 +1790,6 @@ impl MaglevGraphBuilderTest_ConstructNodesHaveJSReceiverStaticType_Test {
                 rt::scoped(HandleScope::new(TestWithNativeContext::isolate(this as *const TestWithNativeContext)));
             let mut parts_2 = MaglevGraphBuilderTest_ConstructNodesHaveJSReceiverStaticType_Test_TestBody_Lambda::call(&raw const BuildGraphFor, c"\n      class Base2 {\n        constructor(ctor, arr) { return new ctor(...arr); }\n      }\n      function f2(ctor, arr) { return new Base2(ctor, arr); }\n      %PrepareFunctionForOptimization(Base2);\n      %PrepareFunctionForOptimization(f2);\n      f2(A, [1]);\n      f2(B, [1, 2]);\n      (f2)\n    ".as_ptr());
             let __2 = rt::guard(&raw mut parts_2);
-            let info: *mut unique_ptr_MaglevCompilationInfo = get_0_c04c(&raw mut parts_2);
             let graph: *mut *mut Graph = get_1_1c9f(&raw mut parts_2);
             let _cmp = CmpEQImpl_i32_i32(1, countNodes_ConstructWithSpread(*graph));
             rt::check!(_cmp, V8_Fatal, c"1 == countNodes<ConstructWithSpread>(graph)");
@@ -1803,7 +1801,6 @@ impl MaglevGraphBuilderTest_ConstructNodesHaveJSReceiverStaticType_Test {
                 rt::scoped(HandleScope::new(TestWithNativeContext::isolate(this as *const TestWithNativeContext)));
             let mut parts_3 = MaglevGraphBuilderTest_ConstructNodesHaveJSReceiverStaticType_Test_TestBody_Lambda::call(&raw const BuildGraphFor, c"\n      class Base3 {\n        constructor(ctor, args) { return new ctor(...args); }\n      }\n      function f3(ctor, ...args) { return new Base3(ctor, args); }\n      %PrepareFunctionForOptimization(Base3);\n      %PrepareFunctionForOptimization(f3);\n      f3(A, 1);\n      f3(B, 1, 2);\n      (f3)\n    ".as_ptr());
             let __3 = rt::guard(&raw mut parts_3);
-            let info: *mut unique_ptr_MaglevCompilationInfo = get_0_c04c(&raw mut parts_3);
             let graph: *mut *mut Graph = get_1_1c9f(&raw mut parts_3);
             let _cmp = CmpEQImpl_i32_i32(1, countNodes_ConstructForwardVarargs(*graph));
             rt::check!(_cmp, V8_Fatal, c"1 == countNodes<ConstructForwardVarargs>(graph)");

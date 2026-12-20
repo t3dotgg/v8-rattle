@@ -1827,8 +1827,8 @@ impl WasmSimdTest_Simd256Extract128Lane_ConstantFolding_Test_TestBody_Lambda {
         {
             rt::temp!(t_1, string);
             string::ctor_0(t_1.p(), c"low".as_ptr(), rt::zeroed!(allocator_i8));
-            TestInstance::Capture_Simd128(Asm, low, t_1.live())
-        };
+            TestInstance::Capture_Simd128(Asm, low, t_1.live());
+        }
         let high = V_Simd128::new_OpIndex(AssemblerOpInterface_ad9f::Simd256Extract128Lane(
             &raw mut (*TestInstance::call(Asm)).base_VariableReducer_c677.base.base.base.base,
             simd256_cst,
@@ -1837,8 +1837,8 @@ impl WasmSimdTest_Simd256Extract128Lane_ConstantFolding_Test_TestBody_Lambda {
         {
             rt::temp!(t_2, string);
             string::ctor_0(t_2.p(), c"high".as_ptr(), rt::zeroed!(allocator_i8));
-            TestInstance::Capture_Simd128(Asm, high, t_2.live())
-        };
+            TestInstance::Capture_Simd128(Asm, high, t_2.live());
+        }
         AssemblerOpInterface_ad9f::Return(
             &raw mut (*TestInstance::call(Asm)).base_VariableReducer_c677.base.base.base.base,
             AssemblerOpInterface_ad9f::Simd128Binop(
@@ -2673,7 +2673,7 @@ impl WasmSimdTest_FailureCaseDuplicateInputs2I32x4AddReduce_Test_TestBody_Lambda
             ConstOrV_Word32_u32::new_Word32(extract3),
             ConstOrV_Word32_u32::new_Word32(extract4),
         );
-        let add_nop = AssemblerOpInterface_ad9f::Word32Add(
+        AssemblerOpInterface_ad9f::Word32Add(
             &raw mut (*TestInstance::call(Asm)).base_VariableReducer_c677.base.base.base.base,
             ConstOrV_Word32_u32::new_Word32(extract3),
             ConstOrV_Word32_u32::new_Word32(extract3),

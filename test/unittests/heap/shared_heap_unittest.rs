@@ -1592,8 +1592,7 @@ impl TrustedToSharedTrustedPointerOnClient_Run_Lambda {
     ) {
         let factory = Isolate::factory(i_client_isolate);
         let _scope = rt::scoped(HandleScope::new(i_client_isolate));
-        let mut keep_alive_bc = DirectHandle_BytecodeArray::new();
-        {
+        let keep_alive_bc: DirectHandle_BytecodeArray = {
             let mut nested_scope = HandleScope::new(i_client_isolate);
             let _nested_scope = rt::guard(&raw mut nested_scope);
             let constant_pool =
@@ -1630,10 +1629,11 @@ impl TrustedToSharedTrustedPointerOnClient_Run_Lambda {
                 constant_pool,
                 handler_table,
             );
-            keep_alive_bc = DirectHandle_BytecodeArray::new_BytecodeArray(
-                HandleScope::CloseAndEscape_BytecodeArray_Handle(&raw mut nested_scope, bc),
-            );
-        }
+            DirectHandle_BytecodeArray::new_BytecodeArray(HandleScope::CloseAndEscape_BytecodeArray_Handle(
+                &raw mut nested_scope,
+                bc,
+            ))
+        };
         Semaphore::Signal((*(*this).this_).sema_ready_ as *mut Semaphore);
         ParkingSemaphore::ParkedWait_LocalIsolate_ptr(
             (*(*this).this_).sema_done_,

@@ -1215,9 +1215,9 @@ impl HeapAllocator {
         alignment: AllocationAlignment,
         hint: AllocationHint,
     ) -> Tagged_HeapObject {
-        let mut result = AllocationResult::new();
         let mut object = Tagged_HeapObject::new();
         size = size;
+        let result: AllocationResult;
         if allocation == allocation_type::kYoung {
             result = Self::AllocateRaw_0(this, size, origin, alignment, hint);
             if result.To_HeapObject(&raw mut object) {
@@ -1246,9 +1246,9 @@ impl HeapAllocator {
         alignment: AllocationAlignment,
         hint: AllocationHint,
     ) -> Tagged_HeapObject {
-        let mut result = AllocationResult::new();
         let mut object = Tagged_HeapObject::new();
         size = size;
+        let result: AllocationResult;
         if allocation == allocation_type::kYoung {
             result = Self::AllocateRaw_0(this, size, origin, alignment, hint);
             if result.To_HeapObject(&raw mut object) {

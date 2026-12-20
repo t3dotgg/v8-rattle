@@ -1251,8 +1251,8 @@ impl vec_unique_ptr_ValType_destroyer {
                     rt::temp!(t_2, unique_ptr_ValType_destroyer);
                     *t_2.p() = ValType::copy((*unique_ptr_8a25::op_index(&raw const (*this).data_, i)).op_arrow());
                     let a_1 = t_2.live();
-                    unique_ptr_ValType_destroyer::op_assign(unique_ptr_8a25::op_index(&raw const (*ret).data_, i), a_1)
-                };
+                    unique_ptr_ValType_destroyer::op_assign(unique_ptr_8a25::op_index(&raw const (*ret).data_, i), a_1);
+                }
                 i = i.wrapping_add(1);
             }
         }

@@ -1124,11 +1124,6 @@ impl Tagged_Union_Code_BytecodeArray {
     pub unsafe fn new() -> Self { Self { base: Tagged_HeapObject::new() } }
 }
 
-impl Tagged_e1bc {
-    #[inline(always)]
-    pub unsafe fn new() -> Self { Self { base: Tagged_HeapObject::new() } }
-}
-
 impl Tagged_JSPrototype {
     #[inline(always)]
     pub unsafe fn new() -> Self { Self { base: Tagged_HeapObject::new() } }
@@ -1142,11 +1137,6 @@ impl Tagged_JSAny {
 impl Tagged_MaybeObject {
     #[inline(always)]
     pub unsafe fn new() -> Self { Self { base: TaggedImpl_0_usize::new() } }
-}
-
-impl Tagged_Union_Smi_String_ {
-    #[inline(always)]
-    pub unsafe fn new() -> Self { Self { base: Tagged_Object::new() } }
 }
 
 impl Tagged_Union_ByteArray_FixedArray {
@@ -3148,7 +3138,7 @@ impl Tagged_Union_Smi_String__ScopeInfo {
 
 impl Tagged_Union_Smi_String_ {
     #[inline(always)]
-    pub unsafe fn new_usize(ptr: usize) -> Self { Self { base: Tagged_Object::new_usize(ptr) } }
+    pub unsafe fn new(ptr: usize) -> Self { Self { base: Tagged_Object::new_usize(ptr) } }
 }
 
 impl Tagged_1f9b {
@@ -5980,11 +5970,6 @@ impl Tagged_PreparseData {
     pub unsafe fn new() -> Self { Self { base: Tagged_HeapObject::new() } }
 }
 
-impl Tagged_PropertyArray {
-    #[inline(always)]
-    pub unsafe fn new() -> Self { Self { base: Tagged_HeapObject::new() } }
-}
-
 impl Tagged_ProtectedFixedArray {
     #[inline(always)]
     pub unsafe fn new() -> Self { Self { base: Tagged_HeapObject::new() } }
@@ -6001,11 +5986,6 @@ impl Tagged_PrototypeInfo {
 }
 
 impl Tagged_PrototypeSharedClosureInfo {
-    #[inline(always)]
-    pub unsafe fn new() -> Self { Self { base: Tagged_HeapObject::new() } }
-}
-
-impl Tagged_RegExpData {
     #[inline(always)]
     pub unsafe fn new() -> Self { Self { base: Tagged_HeapObject::new() } }
 }
@@ -10694,7 +10674,7 @@ impl Tagged_PromiseResolveThenableJobTask {
 
 impl Tagged_PropertyArray {
     #[inline(always)]
-    pub unsafe fn new_usize(ptr: usize) -> Self { Self { base: Tagged_HeapObject::new_usize(ptr) } }
+    pub unsafe fn new(ptr: usize) -> Self { Self { base: Tagged_HeapObject::new_usize(ptr) } }
 }
 
 impl Tagged_PropertyCell {
@@ -10739,7 +10719,7 @@ impl Tagged_RegExpBoilerplateDescription {
 
 impl Tagged_RegExpData {
     #[inline(always)]
-    pub unsafe fn new_usize(ptr: usize) -> Self { Self { base: Tagged_HeapObject::new_usize(ptr) } }
+    pub unsafe fn new(ptr: usize) -> Self { Self { base: Tagged_HeapObject::new_usize(ptr) } }
 }
 
 impl Tagged_RegExpDataWrapper {
@@ -15281,7 +15261,7 @@ impl Tagged_ReadOnly_OrderedHashSet {
 
 impl Tagged_ReadOnly_PropertyArray {
     #[inline(always)]
-    pub unsafe fn new(ptr: usize) -> Self { Self { base: Tagged_PropertyArray::new_usize(ptr) } }
+    pub unsafe fn new(ptr: usize) -> Self { Self { base: Tagged_PropertyArray::new(ptr) } }
 }
 
 impl Tagged_ReadOnly_RegisteredSymbolTable {

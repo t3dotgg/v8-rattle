@@ -978,49 +978,44 @@ impl TranslatedValue {
             return Handle_Object::new_HeapObject(TranslatedState::ResolveStringConcat((*this).container_, this));
         }
         let mut number: f64 = 0.0;
-        let mut heap_object = Handle_HeapObject::new();
-        match Self::kind(this) {
+        let heap_object: Handle_HeapObject = match Self::kind(this) {
             Self::kInt32 => {
                 number = Self::int32_value(this) as f64;
-                heap_object = Handle_HeapObject::new_HeapNumber(FactoryBase_Factory::NewHeapNumber_0(
+                Handle_HeapObject::new_HeapNumber(FactoryBase_Factory::NewHeapNumber_0(
                     Isolate::factory(Self::isolate(this)) as *mut FactoryBase_Factory,
                     number,
-                ));
+                ))
             }
             Self::kInt64 => {
                 number = Self::int64_value(this) as f64;
-                heap_object = Handle_HeapObject::new_HeapNumber(FactoryBase_Factory::NewHeapNumber_0(
+                Handle_HeapObject::new_HeapNumber(FactoryBase_Factory::NewHeapNumber_0(
                     Isolate::factory(Self::isolate(this)) as *mut FactoryBase_Factory,
                     number,
-                ));
+                ))
             }
-            Self::kInt64ToBigInt => {
-                heap_object = Handle_HeapObject::new_BigInt(BigInt::FromInt64_Isolate(
-                    Self::isolate(this),
-                    Self::int64_value(this),
-                    allocation_type::kYoung,
-                ));
-            }
-            Self::kUint64ToBigInt => {
-                heap_object = Handle_HeapObject::new_BigInt(BigInt::FromUint64_Isolate(
-                    Self::isolate(this),
-                    Self::uint64_value(this),
-                    allocation_type::kYoung,
-                ));
-            }
+            Self::kInt64ToBigInt => Handle_HeapObject::new_BigInt(BigInt::FromInt64_Isolate(
+                Self::isolate(this),
+                Self::int64_value(this),
+                allocation_type::kYoung,
+            )),
+            Self::kUint64ToBigInt => Handle_HeapObject::new_BigInt(BigInt::FromUint64_Isolate(
+                Self::isolate(this),
+                Self::uint64_value(this),
+                allocation_type::kYoung,
+            )),
             Self::kUint32 => {
                 number = Self::uint32_value(this) as f64;
-                heap_object = Handle_HeapObject::new_HeapNumber(FactoryBase_Factory::NewHeapNumber_0(
+                Handle_HeapObject::new_HeapNumber(FactoryBase_Factory::NewHeapNumber_0(
                     Isolate::factory(Self::isolate(this)) as *mut FactoryBase_Factory,
                     number,
-                ));
+                ))
             }
             Self::kFloat => {
                 number = Float32::get_scalar(&Self::float_value(this)) as f64;
-                heap_object = Handle_HeapObject::new_HeapNumber(FactoryBase_Factory::NewHeapNumber_0(
+                Handle_HeapObject::new_HeapNumber(FactoryBase_Factory::NewHeapNumber_0(
                     Isolate::factory(Self::isolate(this)) as *mut FactoryBase_Factory,
                     number,
-                ));
+                ))
             }
             Self::kDouble | Self::kHoleyDouble => {
                 if Float64::is_nan(&Self::double_value(this)) {
@@ -1028,15 +1023,13 @@ impl TranslatedValue {
                 } else {
                     number = Float64::get_scalar(&Self::double_value(this));
                 }
-                heap_object = Handle_HeapObject::new_HeapNumber(FactoryBase_Factory::NewHeapNumber_0(
+                Handle_HeapObject::new_HeapNumber(FactoryBase_Factory::NewHeapNumber_0(
                     Isolate::factory(Self::isolate(this)) as *mut FactoryBase_Factory,
                     number,
-                ));
+                ))
             }
-            _ => {
-                rt::fatal!(V8_Fatal, c"unreachable code");
-            }
-        }
+            _ => rt::fatal!(V8_Fatal, c"unreachable code"),
+        };
         Self::set_initialized_storage(this, heap_object);
         Handle_Object::new_HeapObject((*this).storage_)
     }
@@ -2985,9 +2978,8 @@ impl TranslatedState {
                         }
                     }
                 }
-                let mut nested_count: i32 = 0;
-                if !trace_file.is_null() {
-                    nested_count = Self::CreateNextTranslatedValue_1(
+                let nested_count: i32 = if !trace_file.is_null() {
+                    Self::CreateNextTranslatedValue_1(
                         this,
                         frame_index,
                         iterator,
@@ -2995,9 +2987,9 @@ impl TranslatedState {
                         input_frame_pointer,
                         registers,
                         trace_file,
-                    );
+                    )
                 } else {
-                    nested_count = Self::CreateNextTranslatedValue_0(
+                    Self::CreateNextTranslatedValue_0(
                         this,
                         frame_index,
                         iterator,
@@ -3005,8 +2997,8 @@ impl TranslatedState {
                         input_frame_pointer,
                         registers,
                         trace_file,
-                    );
-                }
+                    )
+                };
                 if !trace_file.is_null() {
                     PrintF__IO_FILE_ptr(trace_file, c"\n".as_ptr(), rt::va!());
                 }
@@ -3360,9 +3352,10 @@ impl TranslatedState {
             V8_Fatal,
             c"!frame->values_[*value_index].IsCapturedObject()"
         );
-        let value = DirectHandle_Object::new_Object(TranslatedValue::GetValue(
-            SmallVector_TranslatedValue_8::op_index(&raw mut (*frame).values_, *value_index as usize),
-        ));
+        DirectHandle_Object::new_Object(TranslatedValue::GetValue(SmallVector_TranslatedValue_8::op_index(
+            &raw mut (*frame).values_,
+            *value_index as usize,
+        )));
         let box_ = Handle_HeapObject::new_UninitializedHeapNumber(FactoryBase_Factory::NewUninitializedHeapNumber_0(
             Isolate::factory(Self::isolate(this)) as *mut FactoryBase_Factory,
         ));
@@ -3893,18 +3886,14 @@ impl TranslatedState {
                 // If the value comes from the DeoptimizationLiteralArray, it is a
                 // RegExpDataWrapper as we can't store TrustedSpace values in a FixedArray
                 // directly.
-                let mut value = Tagged_RegExpData::new();
-                if Is_RegExpDataWrapper_HeapObject(field_value.op_deref()) {
-                    value = RegExpDataWrapper::data(
+                let value: Tagged_RegExpData = if Is_RegExpDataWrapper_HeapObject(field_value.op_deref()) {
+                    RegExpDataWrapper::data(
                         Cast_179f(field_value.op_deref(), SourceLocation::CurrentIfDebug()).op_arrow(),
                         IsolateForSandbox::new_Isolate(Self::isolate(this)),
-                    );
+                    )
                 } else {
-                    value = CheckedCast_RegExpData_HeapObject_Tagged(
-                        field_value.op_deref(),
-                        SourceLocation::CurrentIfDebug(),
-                    );
-                }
+                    CheckedCast_RegExpData_HeapObject_Tagged(field_value.op_deref(), SourceLocation::CurrentIfDebug())
+                };
                 HeapObject::RawTrustedPointerField(
                     object_storage.op_arrow().op_arrow(),
                     offset,
@@ -4021,13 +4010,12 @@ impl TranslatedState {
             slot = Self::GetResolvedSlotAndAdvance(this, frame, value_index);
             let offset: i32 = i.wrapping_mul(kTaggedSize);
             let marker = HeapObject::ReadField_u8(object_storage.op_arrow().op_arrow(), offset as usize);
-            let mut field_value = DirectHandle_Object::new();
-            if i > 1 && marker == kStoreHeapObject {
-                field_value = DirectHandle_Object::new_HeapObject(TranslatedValue::storage(slot));
+            let field_value: DirectHandle_Object = if i > 1 && marker == kStoreHeapObject {
+                DirectHandle_Object::new_HeapObject(TranslatedValue::storage(slot))
             } else {
                 rt::check!(marker == kStoreTagged || i == 1, V8_Fatal, c"marker == kStoreTagged || i == 1");
-                field_value = DirectHandle_Object::new_Object(TranslatedValue::GetValue(slot));
-            }
+                DirectHandle_Object::new_Object(TranslatedValue::GetValue(slot))
+            };
             TaggedField_Object::store(object_storage.op_deref(), offset, field_value.op_deref());
             WriteBarrier::ForValue_Object_Tagged_HeapObject(
                 object_storage.op_deref(),

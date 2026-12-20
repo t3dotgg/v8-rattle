@@ -190,7 +190,7 @@ impl WriteBarrier {
             return;
         }
         let mut value_object = Tagged_HeapObject::new();
-        if !value.base.base.GetHeapObject_Tagged_HeapObject_ptr(&raw mut value_object) {
+        if !value.base.base.GetHeapObject_Tagged_HeapObject_ptr_const(&raw mut value_object) {
             return;
         }
         Self::CombinedWriteBarrierInternal(
@@ -212,7 +212,7 @@ impl WriteBarrier {
             return;
         }
         let mut value_object = Tagged_HeapObject::new();
-        if !value.base.base.GetHeapObject_Tagged_HeapObject_ptr(&raw mut value_object) {
+        if !value.base.base.GetHeapObject_Tagged_HeapObject_ptr_const(&raw mut value_object) {
             return;
         }
         Self::CombinedWriteBarrierInternal(
@@ -234,7 +234,7 @@ impl WriteBarrier {
             return;
         }
         let mut value_object = Tagged_HeapObject::new();
-        if !value.base.base.GetHeapObject_Tagged_HeapObject_ptr(&raw mut value_object) {
+        if !value.base.base.GetHeapObject_Tagged_HeapObject_ptr_const(&raw mut value_object) {
             return;
         }
         Self::CombinedWriteBarrierInternal(
@@ -256,7 +256,7 @@ impl WriteBarrier {
             return;
         }
         let mut value_object = Tagged_HeapObject::new();
-        if !value.base.GetHeapObject_Tagged_HeapObject_ptr(&raw mut value_object) {
+        if !value.base.GetHeapObject_Tagged_HeapObject_ptr_const(&raw mut value_object) {
             return;
         }
         Self::CombinedWriteBarrierInternal(
@@ -278,7 +278,7 @@ impl WriteBarrier {
             return;
         }
         let mut value_object = Tagged_HeapObject::new();
-        if !value.base.base.GetHeapObject_Tagged_HeapObject_ptr(&raw mut value_object) {
+        if !value.base.base.GetHeapObject_Tagged_HeapObject_ptr_const(&raw mut value_object) {
             return;
         }
         Self::CombinedWriteBarrierInternal(
@@ -300,7 +300,7 @@ impl WriteBarrier {
             return;
         }
         let mut value_object = Tagged_HeapObject::new();
-        if !value.base.base.GetHeapObject_Tagged_HeapObject_ptr(&raw mut value_object) {
+        if !value.base.base.GetHeapObject_Tagged_HeapObject_ptr_const(&raw mut value_object) {
             return;
         }
         Self::CombinedWriteBarrierInternal(
@@ -322,7 +322,7 @@ impl WriteBarrier {
             return;
         }
         let mut value_object = Tagged_HeapObject::new();
-        if !value.base.GetHeapObject_Tagged_HeapObject_ptr(&raw mut value_object) {
+        if !value.base.GetHeapObject_Tagged_HeapObject_ptr_const(&raw mut value_object) {
             return;
         }
         Self::CombinedWriteBarrierInternal(
@@ -366,7 +366,7 @@ impl WriteBarrier {
             return;
         }
         let mut value_object = Tagged_HeapObject::new();
-        if !value.base.base.GetHeapObject_Tagged_HeapObject_ptr(&raw mut value_object) {
+        if !value.base.base.GetHeapObject_Tagged_HeapObject_ptr_const(&raw mut value_object) {
             return;
         }
         Self::CombinedWriteBarrierInternal(
@@ -388,7 +388,7 @@ impl WriteBarrier {
             return;
         }
         let mut value_object = Tagged_HeapObject::new();
-        if !value.base.base.GetHeapObject_Tagged_HeapObject_ptr(&raw mut value_object) {
+        if !value.base.base.GetHeapObject_Tagged_HeapObject_ptr_const(&raw mut value_object) {
             return;
         }
         Self::CombinedWriteBarrierInternal(
@@ -410,7 +410,7 @@ impl WriteBarrier {
             return;
         }
         let mut value_object = Tagged_HeapObject::new();
-        if !value.base.base.GetHeapObject_Tagged_HeapObject_ptr(&raw mut value_object) {
+        if !value.base.base.GetHeapObject_Tagged_HeapObject_ptr_const(&raw mut value_object) {
             return;
         }
         Self::CombinedWriteBarrierInternal(
@@ -433,7 +433,7 @@ impl WriteBarrier {
             return;
         }
         let mut value_object = Tagged_HeapObject::new();
-        if !value.base.base.GetHeapObject_Tagged_HeapObject_ptr(&raw mut value_object) {
+        if !value.base.base.GetHeapObject_Tagged_HeapObject_ptr_const(&raw mut value_object) {
             return;
         }
         Self::CombinedWriteBarrierInternal(
@@ -457,7 +457,7 @@ impl WriteBarrier {
             return;
         }
         let mut value_object = Tagged_HeapObject::new();
-        if !value.base.base.GetHeapObject_Tagged_HeapObject_ptr(&raw mut value_object) {
+        if !value.base.base.GetHeapObject_Tagged_HeapObject_ptr_const(&raw mut value_object) {
             return;
         }
         Self::CombinedWriteBarrierInternal(
@@ -481,7 +481,7 @@ impl WriteBarrier {
             return;
         }
         let mut value_object = Tagged_HeapObject::new();
-        if !value.base.base.GetHeapObject_Tagged_HeapObject_ptr(&raw mut value_object) {
+        if !value.base.base.GetHeapObject_Tagged_HeapObject_ptr_const(&raw mut value_object) {
             return;
         }
         Self::CombinedWriteBarrierInternal(
@@ -505,7 +505,7 @@ impl WriteBarrier {
             return;
         }
         let mut value_object = Tagged_HeapObject::new();
-        if !value.base.base.GetHeapObject_Tagged_HeapObject_ptr(&raw mut value_object) {
+        if !value.base.base.GetHeapObject_Tagged_HeapObject_ptr_const(&raw mut value_object) {
             return;
         }
         Self::CombinedWriteBarrierInternal(
@@ -529,7 +529,7 @@ impl WriteBarrier {
             return;
         }
         let mut value_object = Tagged_HeapObject::new();
-        if !value.base.base.GetHeapObject_Tagged_HeapObject_ptr(&raw mut value_object) {
+        if !value.base.base.GetHeapObject_Tagged_HeapObject_ptr_const(&raw mut value_object) {
             return;
         }
         Self::CombinedWriteBarrierInternal(
@@ -553,7 +553,7 @@ impl WriteBarrier {
             return;
         }
         let mut value_object = Tagged_HeapObject::new();
-        if !value.base.base.GetHeapObject_Tagged_HeapObject_ptr(&raw mut value_object) {
+        if !value.base.base.GetHeapObject_Tagged_HeapObject_ptr_const(&raw mut value_object) {
             return;
         }
         Self::CombinedWriteBarrierInternal(
@@ -577,7 +577,7 @@ impl WriteBarrier {
             return;
         }
         let mut value_object = Tagged_HeapObject::new();
-        if !value.base.base.GetHeapObject_Tagged_HeapObject_ptr(&raw mut value_object) {
+        if !value.base.base.GetHeapObject_Tagged_HeapObject_ptr_const(&raw mut value_object) {
             return;
         }
         Self::CombinedWriteBarrierInternal(
@@ -601,7 +601,7 @@ impl WriteBarrier {
             return;
         }
         let mut value_object = Tagged_HeapObject::new();
-        if !value.base.base.GetHeapObject_Tagged_HeapObject_ptr(&raw mut value_object) {
+        if !value.base.base.GetHeapObject_Tagged_HeapObject_ptr_const(&raw mut value_object) {
             return;
         }
         Self::CombinedWriteBarrierInternal(
@@ -625,7 +625,7 @@ impl WriteBarrier {
             return;
         }
         let mut value_object = Tagged_HeapObject::new();
-        if !value.base.base.GetHeapObject_Tagged_HeapObject_ptr(&raw mut value_object) {
+        if !value.base.base.GetHeapObject_Tagged_HeapObject_ptr_const(&raw mut value_object) {
             return;
         }
         Self::CombinedWriteBarrierInternal(
@@ -649,7 +649,7 @@ impl WriteBarrier {
             return;
         }
         let mut value_object = Tagged_HeapObject::new();
-        if !value.base.base.GetHeapObject_Tagged_HeapObject_ptr(&raw mut value_object) {
+        if !value.base.base.GetHeapObject_Tagged_HeapObject_ptr_const(&raw mut value_object) {
             return;
         }
         Self::CombinedWriteBarrierInternal(
@@ -673,7 +673,7 @@ impl WriteBarrier {
             return;
         }
         let mut value_object = Tagged_HeapObject::new();
-        if !value.base.base.GetHeapObject_Tagged_HeapObject_ptr(&raw mut value_object) {
+        if !value.base.base.GetHeapObject_Tagged_HeapObject_ptr_const(&raw mut value_object) {
             return;
         }
         Self::CombinedWriteBarrierInternal(
@@ -697,7 +697,7 @@ impl WriteBarrier {
             return;
         }
         let mut value_object = Tagged_HeapObject::new();
-        if !value.base.base.GetHeapObject_Tagged_HeapObject_ptr(&raw mut value_object) {
+        if !value.base.base.GetHeapObject_Tagged_HeapObject_ptr_const(&raw mut value_object) {
             return;
         }
         Self::CombinedWriteBarrierInternal(
@@ -721,7 +721,7 @@ impl WriteBarrier {
             return;
         }
         let mut value_object = Tagged_HeapObject::new();
-        if !value.base.base.GetHeapObject_Tagged_HeapObject_ptr(&raw mut value_object) {
+        if !value.base.base.GetHeapObject_Tagged_HeapObject_ptr_const(&raw mut value_object) {
             return;
         }
         Self::CombinedWriteBarrierInternal(
@@ -745,7 +745,7 @@ impl WriteBarrier {
             return;
         }
         let mut value_object = Tagged_HeapObject::new();
-        if !value.base.base.GetHeapObject_Tagged_HeapObject_ptr(&raw mut value_object) {
+        if !value.base.base.GetHeapObject_Tagged_HeapObject_ptr_const(&raw mut value_object) {
             return;
         }
         Self::CombinedWriteBarrierInternal(
@@ -769,7 +769,7 @@ impl WriteBarrier {
             return;
         }
         let mut value_object = Tagged_HeapObject::new();
-        if !value.base.base.GetHeapObject_Tagged_HeapObject_ptr(&raw mut value_object) {
+        if !value.base.base.GetHeapObject_Tagged_HeapObject_ptr_const(&raw mut value_object) {
             return;
         }
         Self::CombinedWriteBarrierInternal(
@@ -793,7 +793,7 @@ impl WriteBarrier {
             return;
         }
         let mut value_object = Tagged_HeapObject::new();
-        if !value.base.base.GetHeapObject_Tagged_HeapObject_ptr(&raw mut value_object) {
+        if !value.base.base.GetHeapObject_Tagged_HeapObject_ptr_const(&raw mut value_object) {
             return;
         }
         Self::CombinedWriteBarrierInternal(
@@ -817,7 +817,7 @@ impl WriteBarrier {
             return;
         }
         let mut value_object = Tagged_HeapObject::new();
-        if !value.base.base.GetHeapObject_Tagged_HeapObject_ptr(&raw mut value_object) {
+        if !value.base.base.GetHeapObject_Tagged_HeapObject_ptr_const(&raw mut value_object) {
             return;
         }
         Self::CombinedWriteBarrierInternal(
@@ -841,7 +841,7 @@ impl WriteBarrier {
             return;
         }
         let mut value_object = Tagged_HeapObject::new();
-        if !value.base.base.GetHeapObject_Tagged_HeapObject_ptr(&raw mut value_object) {
+        if !value.base.base.GetHeapObject_Tagged_HeapObject_ptr_const(&raw mut value_object) {
             return;
         }
         Self::CombinedWriteBarrierInternal(
@@ -865,7 +865,7 @@ impl WriteBarrier {
             return;
         }
         let mut value_object = Tagged_HeapObject::new();
-        if !value.base.base.GetHeapObject_Tagged_HeapObject_ptr(&raw mut value_object) {
+        if !value.base.base.GetHeapObject_Tagged_HeapObject_ptr_const(&raw mut value_object) {
             return;
         }
         Self::CombinedWriteBarrierInternal(
@@ -889,7 +889,7 @@ impl WriteBarrier {
             return;
         }
         let mut value_object = Tagged_HeapObject::new();
-        if !value.base.base.GetHeapObject_Tagged_HeapObject_ptr(&raw mut value_object) {
+        if !value.base.base.GetHeapObject_Tagged_HeapObject_ptr_const(&raw mut value_object) {
             return;
         }
         Self::CombinedWriteBarrierInternal(
@@ -913,7 +913,7 @@ impl WriteBarrier {
             return;
         }
         let mut value_object = Tagged_HeapObject::new();
-        if !value.base.base.GetHeapObject_Tagged_HeapObject_ptr(&raw mut value_object) {
+        if !value.base.base.GetHeapObject_Tagged_HeapObject_ptr_const(&raw mut value_object) {
             return;
         }
         Self::CombinedWriteBarrierInternal(
@@ -937,7 +937,7 @@ impl WriteBarrier {
             return;
         }
         let mut value_object = Tagged_HeapObject::new();
-        if !value.base.base.GetHeapObject_Tagged_HeapObject_ptr(&raw mut value_object) {
+        if !value.base.base.GetHeapObject_Tagged_HeapObject_ptr_const(&raw mut value_object) {
             return;
         }
         Self::CombinedWriteBarrierInternal(
@@ -961,7 +961,7 @@ impl WriteBarrier {
             return;
         }
         let mut value_object = Tagged_HeapObject::new();
-        if !value.base.base.GetHeapObject_Tagged_HeapObject_ptr(&raw mut value_object) {
+        if !value.base.base.GetHeapObject_Tagged_HeapObject_ptr_const(&raw mut value_object) {
             return;
         }
         Self::CombinedWriteBarrierInternal(
@@ -985,7 +985,7 @@ impl WriteBarrier {
             return;
         }
         let mut value_object = Tagged_HeapObject::new();
-        if !value.base.base.GetHeapObject_Tagged_HeapObject_ptr(&raw mut value_object) {
+        if !value.base.base.GetHeapObject_Tagged_HeapObject_ptr_const(&raw mut value_object) {
             return;
         }
         Self::CombinedWriteBarrierInternal(
@@ -1009,7 +1009,7 @@ impl WriteBarrier {
             return;
         }
         let mut value_object = Tagged_HeapObject::new();
-        if !value.base.base.GetHeapObject_Tagged_HeapObject_ptr(&raw mut value_object) {
+        if !value.base.base.GetHeapObject_Tagged_HeapObject_ptr_const(&raw mut value_object) {
             return;
         }
         Self::CombinedWriteBarrierInternal(
@@ -1033,7 +1033,7 @@ impl WriteBarrier {
             return;
         }
         let mut value_object = Tagged_HeapObject::new();
-        if !value.base.base.GetHeapObject_Tagged_HeapObject_ptr(&raw mut value_object) {
+        if !value.base.base.GetHeapObject_Tagged_HeapObject_ptr_const(&raw mut value_object) {
             return;
         }
         Self::CombinedWriteBarrierInternal(
@@ -1057,7 +1057,7 @@ impl WriteBarrier {
             return;
         }
         let mut value_object = Tagged_HeapObject::new();
-        if !value.base.base.GetHeapObject_Tagged_HeapObject_ptr(&raw mut value_object) {
+        if !value.base.base.GetHeapObject_Tagged_HeapObject_ptr_const(&raw mut value_object) {
             return;
         }
         Self::CombinedWriteBarrierInternal(
@@ -1081,7 +1081,7 @@ impl WriteBarrier {
             return;
         }
         let mut value_object = Tagged_HeapObject::new();
-        if !value.base.GetHeapObject_Tagged_HeapObject_ptr(&raw mut value_object) {
+        if !value.base.GetHeapObject_Tagged_HeapObject_ptr_const(&raw mut value_object) {
             return;
         }
         Self::CombinedWriteBarrierInternal(
@@ -1105,7 +1105,7 @@ impl WriteBarrier {
             return;
         }
         let mut value_object = Tagged_HeapObject::new();
-        if !value.base.base.GetHeapObject_Tagged_HeapObject_ptr(&raw mut value_object) {
+        if !value.base.base.GetHeapObject_Tagged_HeapObject_ptr_const(&raw mut value_object) {
             return;
         }
         Self::CombinedWriteBarrierInternal(
@@ -1129,7 +1129,7 @@ impl WriteBarrier {
             return;
         }
         let mut value_object = Tagged_HeapObject::new();
-        if !value.base.base.GetHeapObject_Tagged_HeapObject_ptr(&raw mut value_object) {
+        if !value.base.base.GetHeapObject_Tagged_HeapObject_ptr_const(&raw mut value_object) {
             return;
         }
         Self::CombinedWriteBarrierInternal(
@@ -1153,7 +1153,7 @@ impl WriteBarrier {
             return;
         }
         let mut value_object = Tagged_HeapObject::new();
-        if !value.base.base.GetHeapObject_Tagged_HeapObject_ptr(&raw mut value_object) {
+        if !value.base.base.GetHeapObject_Tagged_HeapObject_ptr_const(&raw mut value_object) {
             return;
         }
         Self::CombinedWriteBarrierInternal(
@@ -1177,7 +1177,7 @@ impl WriteBarrier {
             return;
         }
         let mut value_object = Tagged_HeapObject::new();
-        if !value.base.base.GetHeapObject_Tagged_HeapObject_ptr(&raw mut value_object) {
+        if !value.base.base.GetHeapObject_Tagged_HeapObject_ptr_const(&raw mut value_object) {
             return;
         }
         Self::CombinedWriteBarrierInternal(
@@ -1201,7 +1201,7 @@ impl WriteBarrier {
             return;
         }
         let mut value_object = Tagged_HeapObject::new();
-        if !value.base.base.GetHeapObject_Tagged_HeapObject_ptr(&raw mut value_object) {
+        if !value.base.base.GetHeapObject_Tagged_HeapObject_ptr_const(&raw mut value_object) {
             return;
         }
         Self::CombinedWriteBarrierInternal(
@@ -1225,7 +1225,7 @@ impl WriteBarrier {
             return;
         }
         let mut value_object = Tagged_HeapObject::new();
-        if !value.base.base.GetHeapObject_Tagged_HeapObject_ptr(&raw mut value_object) {
+        if !value.base.base.GetHeapObject_Tagged_HeapObject_ptr_const(&raw mut value_object) {
             return;
         }
         Self::CombinedWriteBarrierInternal(
@@ -1249,7 +1249,7 @@ impl WriteBarrier {
             return;
         }
         let mut value_object = Tagged_HeapObject::new();
-        if !value.base.base.GetHeapObject_Tagged_HeapObject_ptr(&raw mut value_object) {
+        if !value.base.base.GetHeapObject_Tagged_HeapObject_ptr_const(&raw mut value_object) {
             return;
         }
         Self::CombinedWriteBarrierInternal(
@@ -1273,7 +1273,7 @@ impl WriteBarrier {
             return;
         }
         let mut value_object = Tagged_HeapObject::new();
-        if !value.base.base.GetHeapObject_Tagged_HeapObject_ptr(&raw mut value_object) {
+        if !value.base.base.GetHeapObject_Tagged_HeapObject_ptr_const(&raw mut value_object) {
             return;
         }
         Self::CombinedWriteBarrierInternal(
@@ -1297,7 +1297,7 @@ impl WriteBarrier {
             return;
         }
         let mut value_object = Tagged_HeapObject::new();
-        if !value.base.base.GetHeapObject_Tagged_HeapObject_ptr(&raw mut value_object) {
+        if !value.base.base.GetHeapObject_Tagged_HeapObject_ptr_const(&raw mut value_object) {
             return;
         }
         Self::CombinedWriteBarrierInternal(
@@ -1321,7 +1321,7 @@ impl WriteBarrier {
             return;
         }
         let mut value_object = Tagged_HeapObject::new();
-        if !value.base.base.GetHeapObject_Tagged_HeapObject_ptr(&raw mut value_object) {
+        if !value.base.base.GetHeapObject_Tagged_HeapObject_ptr_const(&raw mut value_object) {
             return;
         }
         Self::CombinedWriteBarrierInternal(
@@ -1345,7 +1345,7 @@ impl WriteBarrier {
             return;
         }
         let mut value_object = Tagged_HeapObject::new();
-        if !value.base.base.GetHeapObject_Tagged_HeapObject_ptr(&raw mut value_object) {
+        if !value.base.base.GetHeapObject_Tagged_HeapObject_ptr_const(&raw mut value_object) {
             return;
         }
         Self::CombinedWriteBarrierInternal(
@@ -1369,7 +1369,7 @@ impl WriteBarrier {
             return;
         }
         let mut value_object = Tagged_HeapObject::new();
-        if !value.base.base.GetHeapObject_Tagged_HeapObject_ptr(&raw mut value_object) {
+        if !value.base.base.GetHeapObject_Tagged_HeapObject_ptr_const(&raw mut value_object) {
             return;
         }
         Self::CombinedWriteBarrierInternal(
@@ -1393,7 +1393,7 @@ impl WriteBarrier {
             return;
         }
         let mut value_object = Tagged_HeapObject::new();
-        if !value.base.base.GetHeapObject_Tagged_HeapObject_ptr(&raw mut value_object) {
+        if !value.base.base.GetHeapObject_Tagged_HeapObject_ptr_const(&raw mut value_object) {
             return;
         }
         Self::CombinedWriteBarrierInternal(
@@ -1417,7 +1417,7 @@ impl WriteBarrier {
             return;
         }
         let mut value_object = Tagged_HeapObject::new();
-        if !value.base.base.GetHeapObject_Tagged_HeapObject_ptr(&raw mut value_object) {
+        if !value.base.base.GetHeapObject_Tagged_HeapObject_ptr_const(&raw mut value_object) {
             return;
         }
         Self::CombinedWriteBarrierInternal(
@@ -1441,7 +1441,7 @@ impl WriteBarrier {
             return;
         }
         let mut value_object = Tagged_HeapObject::new();
-        if !value.base.GetHeapObject_Tagged_HeapObject_ptr(&raw mut value_object) {
+        if !value.base.GetHeapObject_Tagged_HeapObject_ptr_const(&raw mut value_object) {
             return;
         }
         Self::CombinedWriteBarrierInternal(
@@ -1465,7 +1465,7 @@ impl WriteBarrier {
             return;
         }
         let mut value_object = Tagged_HeapObject::new();
-        if !value.base.base.GetHeapObject_Tagged_HeapObject_ptr(&raw mut value_object) {
+        if !value.base.base.GetHeapObject_Tagged_HeapObject_ptr_const(&raw mut value_object) {
             return;
         }
         Self::CombinedWriteBarrierInternal(
@@ -1489,7 +1489,7 @@ impl WriteBarrier {
             return;
         }
         let mut value_object = Tagged_HeapObject::new();
-        if !value.base.base.GetHeapObject_Tagged_HeapObject_ptr(&raw mut value_object) {
+        if !value.base.base.GetHeapObject_Tagged_HeapObject_ptr_const(&raw mut value_object) {
             return;
         }
         Self::CombinedWriteBarrierInternal(
@@ -1513,7 +1513,7 @@ impl WriteBarrier {
             return;
         }
         let mut value_object = Tagged_HeapObject::new();
-        if !value.base.base.GetHeapObject_Tagged_HeapObject_ptr(&raw mut value_object) {
+        if !value.base.base.GetHeapObject_Tagged_HeapObject_ptr_const(&raw mut value_object) {
             return;
         }
         Self::CombinedWriteBarrierInternal(
@@ -1537,7 +1537,7 @@ impl WriteBarrier {
             return;
         }
         let mut value_object = Tagged_HeapObject::new();
-        if !value.base.base.GetHeapObject_Tagged_HeapObject_ptr(&raw mut value_object) {
+        if !value.base.base.GetHeapObject_Tagged_HeapObject_ptr_const(&raw mut value_object) {
             return;
         }
         Self::CombinedWriteBarrierInternal(
@@ -1561,7 +1561,7 @@ impl WriteBarrier {
             return;
         }
         let mut value_object = Tagged_HeapObject::new();
-        if !value.base.base.GetHeapObject_Tagged_HeapObject_ptr(&raw mut value_object) {
+        if !value.base.base.GetHeapObject_Tagged_HeapObject_ptr_const(&raw mut value_object) {
             return;
         }
         Self::CombinedWriteBarrierInternal(
@@ -1585,7 +1585,7 @@ impl WriteBarrier {
             return;
         }
         let mut value_object = Tagged_HeapObject::new();
-        if !value.base.base.GetHeapObject_Tagged_HeapObject_ptr(&raw mut value_object) {
+        if !value.base.base.GetHeapObject_Tagged_HeapObject_ptr_const(&raw mut value_object) {
             return;
         }
         Self::CombinedWriteBarrierInternal(
@@ -1609,7 +1609,7 @@ impl WriteBarrier {
             return;
         }
         let mut value_object = Tagged_HeapObject::new();
-        if !value.base.base.GetHeapObject_Tagged_HeapObject_ptr(&raw mut value_object) {
+        if !value.base.base.GetHeapObject_Tagged_HeapObject_ptr_const(&raw mut value_object) {
             return;
         }
         Self::CombinedWriteBarrierInternal(
@@ -1633,7 +1633,7 @@ impl WriteBarrier {
             return;
         }
         let mut value_object = Tagged_HeapObject::new();
-        if !value.base.base.GetHeapObject_Tagged_HeapObject_ptr(&raw mut value_object) {
+        if !value.base.base.GetHeapObject_Tagged_HeapObject_ptr_const(&raw mut value_object) {
             return;
         }
         Self::CombinedWriteBarrierInternal(
@@ -1657,7 +1657,7 @@ impl WriteBarrier {
             return;
         }
         let mut value_object = Tagged_HeapObject::new();
-        if !value.base.base.GetHeapObject_Tagged_HeapObject_ptr(&raw mut value_object) {
+        if !value.base.base.GetHeapObject_Tagged_HeapObject_ptr_const(&raw mut value_object) {
             return;
         }
         Self::CombinedWriteBarrierInternal(
@@ -1681,7 +1681,7 @@ impl WriteBarrier {
             return;
         }
         let mut value_object = Tagged_HeapObject::new();
-        if !value.base.base.GetHeapObject_Tagged_HeapObject_ptr(&raw mut value_object) {
+        if !value.base.base.GetHeapObject_Tagged_HeapObject_ptr_const(&raw mut value_object) {
             return;
         }
         Self::CombinedWriteBarrierInternal(
@@ -1705,7 +1705,7 @@ impl WriteBarrier {
             return;
         }
         let mut value_object = Tagged_HeapObject::new();
-        if !value.base.base.GetHeapObject_Tagged_HeapObject_ptr(&raw mut value_object) {
+        if !value.base.base.GetHeapObject_Tagged_HeapObject_ptr_const(&raw mut value_object) {
             return;
         }
         Self::CombinedWriteBarrierInternal(
@@ -1729,7 +1729,7 @@ impl WriteBarrier {
             return;
         }
         let mut value_object = Tagged_HeapObject::new();
-        if !value.base.base.GetHeapObject_Tagged_HeapObject_ptr(&raw mut value_object) {
+        if !value.base.base.GetHeapObject_Tagged_HeapObject_ptr_const(&raw mut value_object) {
             return;
         }
         Self::CombinedWriteBarrierInternal(
@@ -1753,7 +1753,7 @@ impl WriteBarrier {
             return;
         }
         let mut value_object = Tagged_HeapObject::new();
-        if !value.base.base.GetHeapObject_Tagged_HeapObject_ptr(&raw mut value_object) {
+        if !value.base.base.GetHeapObject_Tagged_HeapObject_ptr_const(&raw mut value_object) {
             return;
         }
         Self::CombinedWriteBarrierInternal(
@@ -1777,7 +1777,7 @@ impl WriteBarrier {
             return;
         }
         let mut value_object = Tagged_HeapObject::new();
-        if !value.base.base.GetHeapObject_Tagged_HeapObject_ptr(&raw mut value_object) {
+        if !value.base.base.GetHeapObject_Tagged_HeapObject_ptr_const(&raw mut value_object) {
             return;
         }
         Self::CombinedWriteBarrierInternal(
@@ -1801,7 +1801,7 @@ impl WriteBarrier {
             return;
         }
         let mut value_object = Tagged_HeapObject::new();
-        if !value.base.base.GetHeapObject_Tagged_HeapObject_ptr(&raw mut value_object) {
+        if !value.base.base.GetHeapObject_Tagged_HeapObject_ptr_const(&raw mut value_object) {
             return;
         }
         Self::CombinedWriteBarrierInternal(
@@ -1825,7 +1825,7 @@ impl WriteBarrier {
             return;
         }
         let mut value_object = Tagged_HeapObject::new();
-        if !value.base.base.GetHeapObject_Tagged_HeapObject_ptr(&raw mut value_object) {
+        if !value.base.base.GetHeapObject_Tagged_HeapObject_ptr_const(&raw mut value_object) {
             return;
         }
         Self::CombinedWriteBarrierInternal(
@@ -1849,7 +1849,7 @@ impl WriteBarrier {
             return;
         }
         let mut value_object = Tagged_HeapObject::new();
-        if !value.base.base.GetHeapObject_Tagged_HeapObject_ptr(&raw mut value_object) {
+        if !value.base.base.GetHeapObject_Tagged_HeapObject_ptr_const(&raw mut value_object) {
             return;
         }
         Self::CombinedWriteBarrierInternal(
@@ -1873,7 +1873,7 @@ impl WriteBarrier {
             return;
         }
         let mut value_object = Tagged_HeapObject::new();
-        if !value.base.base.GetHeapObject_Tagged_HeapObject_ptr(&raw mut value_object) {
+        if !value.base.base.GetHeapObject_Tagged_HeapObject_ptr_const(&raw mut value_object) {
             return;
         }
         Self::CombinedWriteBarrierInternal(
@@ -1897,7 +1897,7 @@ impl WriteBarrier {
             return;
         }
         let mut value_object = Tagged_HeapObject::new();
-        if !value.base.base.GetHeapObject_Tagged_HeapObject_ptr(&raw mut value_object) {
+        if !value.base.base.GetHeapObject_Tagged_HeapObject_ptr_const(&raw mut value_object) {
             return;
         }
         Self::CombinedWriteBarrierInternal(
@@ -1921,7 +1921,7 @@ impl WriteBarrier {
             return;
         }
         let mut value_object = Tagged_HeapObject::new();
-        if !value.base.base.GetHeapObject_Tagged_HeapObject_ptr(&raw mut value_object) {
+        if !value.base.base.GetHeapObject_Tagged_HeapObject_ptr_const(&raw mut value_object) {
             return;
         }
         Self::CombinedWriteBarrierInternal(
@@ -1945,7 +1945,7 @@ impl WriteBarrier {
             return;
         }
         let mut value_object = Tagged_HeapObject::new();
-        if !value.base.base.GetHeapObject_Tagged_HeapObject_ptr(&raw mut value_object) {
+        if !value.base.base.GetHeapObject_Tagged_HeapObject_ptr_const(&raw mut value_object) {
             return;
         }
         Self::CombinedWriteBarrierInternal(
@@ -1969,7 +1969,7 @@ impl WriteBarrier {
             return;
         }
         let mut value_object = Tagged_HeapObject::new();
-        if !value.base.base.GetHeapObject_Tagged_HeapObject_ptr(&raw mut value_object) {
+        if !value.base.base.GetHeapObject_Tagged_HeapObject_ptr_const(&raw mut value_object) {
             return;
         }
         Self::CombinedWriteBarrierInternal(
@@ -1993,7 +1993,7 @@ impl WriteBarrier {
             return;
         }
         let mut value_object = Tagged_HeapObject::new();
-        if !value.base.base.GetHeapObject_Tagged_HeapObject_ptr(&raw mut value_object) {
+        if !value.base.base.GetHeapObject_Tagged_HeapObject_ptr_const(&raw mut value_object) {
             return;
         }
         Self::CombinedWriteBarrierInternal(
@@ -2017,7 +2017,7 @@ impl WriteBarrier {
             return;
         }
         let mut value_object = Tagged_HeapObject::new();
-        if !value.base.base.GetHeapObject_Tagged_HeapObject_ptr(&raw mut value_object) {
+        if !value.base.base.GetHeapObject_Tagged_HeapObject_ptr_const(&raw mut value_object) {
             return;
         }
         Self::CombinedWriteBarrierInternal(
@@ -2041,7 +2041,7 @@ impl WriteBarrier {
             return;
         }
         let mut value_object = Tagged_HeapObject::new();
-        if !value.base.base.GetHeapObject_Tagged_HeapObject_ptr(&raw mut value_object) {
+        if !value.base.base.GetHeapObject_Tagged_HeapObject_ptr_const(&raw mut value_object) {
             return;
         }
         Self::CombinedWriteBarrierInternal(
@@ -2065,7 +2065,7 @@ impl WriteBarrier {
             return;
         }
         let mut value_object = Tagged_HeapObject::new();
-        if !value.base.base.GetHeapObject_Tagged_HeapObject_ptr(&raw mut value_object) {
+        if !value.base.base.GetHeapObject_Tagged_HeapObject_ptr_const(&raw mut value_object) {
             return;
         }
         Self::CombinedWriteBarrierInternal(
@@ -2089,7 +2089,7 @@ impl WriteBarrier {
             return;
         }
         let mut value_object = Tagged_HeapObject::new();
-        if !value.base.base.GetHeapObject_Tagged_HeapObject_ptr(&raw mut value_object) {
+        if !value.base.base.GetHeapObject_Tagged_HeapObject_ptr_const(&raw mut value_object) {
             return;
         }
         Self::CombinedWriteBarrierInternal(
@@ -2113,7 +2113,7 @@ impl WriteBarrier {
             return;
         }
         let mut value_object = Tagged_HeapObject::new();
-        if !value.base.base.GetHeapObject_Tagged_HeapObject_ptr(&raw mut value_object) {
+        if !value.base.base.GetHeapObject_Tagged_HeapObject_ptr_const(&raw mut value_object) {
             return;
         }
         Self::CombinedWriteBarrierInternal(
@@ -2137,7 +2137,7 @@ impl WriteBarrier {
             return;
         }
         let mut value_object = Tagged_HeapObject::new();
-        if !value.base.base.GetHeapObject_Tagged_HeapObject_ptr(&raw mut value_object) {
+        if !value.base.base.GetHeapObject_Tagged_HeapObject_ptr_const(&raw mut value_object) {
             return;
         }
         Self::CombinedWriteBarrierInternal(
@@ -2161,7 +2161,7 @@ impl WriteBarrier {
             return;
         }
         let mut value_object = Tagged_HeapObject::new();
-        if !value.base.base.GetHeapObject_Tagged_HeapObject_ptr(&raw mut value_object) {
+        if !value.base.base.GetHeapObject_Tagged_HeapObject_ptr_const(&raw mut value_object) {
             return;
         }
         Self::CombinedWriteBarrierInternal(
@@ -2185,7 +2185,7 @@ impl WriteBarrier {
             return;
         }
         let mut value_object = Tagged_HeapObject::new();
-        if !value.base.base.GetHeapObject_Tagged_HeapObject_ptr(&raw mut value_object) {
+        if !value.base.base.GetHeapObject_Tagged_HeapObject_ptr_const(&raw mut value_object) {
             return;
         }
         Self::CombinedWriteBarrierInternal(
@@ -2209,7 +2209,7 @@ impl WriteBarrier {
             return;
         }
         let mut value_object = Tagged_HeapObject::new();
-        if !value.base.base.GetHeapObject_Tagged_HeapObject_ptr(&raw mut value_object) {
+        if !value.base.base.GetHeapObject_Tagged_HeapObject_ptr_const(&raw mut value_object) {
             return;
         }
         Self::CombinedWriteBarrierInternal(
@@ -2257,7 +2257,7 @@ impl WriteBarrier {
             return;
         }
         let mut value_object = Tagged_HeapObject::new();
-        if !value.base.base.GetHeapObject_Tagged_HeapObject_ptr(&raw mut value_object) {
+        if !value.base.base.GetHeapObject_Tagged_HeapObject_ptr_const(&raw mut value_object) {
             return;
         }
         Self::CombinedWriteBarrierInternal(
@@ -2281,7 +2281,7 @@ impl WriteBarrier {
             return;
         }
         let mut value_object = Tagged_HeapObject::new();
-        if !value.base.base.GetHeapObject_Tagged_HeapObject_ptr(&raw mut value_object) {
+        if !value.base.base.GetHeapObject_Tagged_HeapObject_ptr_const(&raw mut value_object) {
             return;
         }
         Self::CombinedWriteBarrierInternal(
@@ -2305,7 +2305,7 @@ impl WriteBarrier {
             return;
         }
         let mut value_object = Tagged_HeapObject::new();
-        if !value.base.base.GetHeapObject_Tagged_HeapObject_ptr(&raw mut value_object) {
+        if !value.base.base.GetHeapObject_Tagged_HeapObject_ptr_const(&raw mut value_object) {
             return;
         }
         Self::CombinedWriteBarrierInternal(
@@ -2329,7 +2329,7 @@ impl WriteBarrier {
             return;
         }
         let mut value_object = Tagged_HeapObject::new();
-        if !value.base.base.GetHeapObject_Tagged_HeapObject_ptr(&raw mut value_object) {
+        if !value.base.base.GetHeapObject_Tagged_HeapObject_ptr_const(&raw mut value_object) {
             return;
         }
         Self::CombinedWriteBarrierInternal(
@@ -2353,7 +2353,7 @@ impl WriteBarrier {
             return;
         }
         let mut value_object = Tagged_HeapObject::new();
-        if !value.base.base.GetHeapObject_Tagged_HeapObject_ptr(&raw mut value_object) {
+        if !value.base.base.GetHeapObject_Tagged_HeapObject_ptr_const(&raw mut value_object) {
             return;
         }
         Self::CombinedWriteBarrierInternal(
@@ -2377,7 +2377,7 @@ impl WriteBarrier {
             return;
         }
         let mut value_object = Tagged_HeapObject::new();
-        if !value.base.base.GetHeapObject_Tagged_HeapObject_ptr(&raw mut value_object) {
+        if !value.base.base.GetHeapObject_Tagged_HeapObject_ptr_const(&raw mut value_object) {
             return;
         }
         Self::CombinedWriteBarrierInternal(
@@ -2401,7 +2401,7 @@ impl WriteBarrier {
             return;
         }
         let mut value_object = Tagged_HeapObject::new();
-        if !value.base.base.GetHeapObject_Tagged_HeapObject_ptr(&raw mut value_object) {
+        if !value.base.base.GetHeapObject_Tagged_HeapObject_ptr_const(&raw mut value_object) {
             return;
         }
         Self::CombinedWriteBarrierInternal(
@@ -2425,7 +2425,7 @@ impl WriteBarrier {
             return;
         }
         let mut value_object = Tagged_HeapObject::new();
-        if !value.base.base.GetHeapObject_Tagged_HeapObject_ptr(&raw mut value_object) {
+        if !value.base.base.GetHeapObject_Tagged_HeapObject_ptr_const(&raw mut value_object) {
             return;
         }
         Self::CombinedWriteBarrierInternal(
@@ -2449,7 +2449,7 @@ impl WriteBarrier {
             return;
         }
         let mut value_object = Tagged_HeapObject::new();
-        if !value.base.base.GetHeapObject_Tagged_HeapObject_ptr(&raw mut value_object) {
+        if !value.base.base.GetHeapObject_Tagged_HeapObject_ptr_const(&raw mut value_object) {
             return;
         }
         Self::CombinedWriteBarrierInternal(
@@ -2497,7 +2497,7 @@ impl WriteBarrier {
             return;
         }
         let mut value_object = Tagged_HeapObject::new();
-        if !value.base.base.GetHeapObject_Tagged_HeapObject_ptr(&raw mut value_object) {
+        if !value.base.base.GetHeapObject_Tagged_HeapObject_ptr_const(&raw mut value_object) {
             return;
         }
         Self::CombinedWriteBarrierInternal(
@@ -2521,7 +2521,7 @@ impl WriteBarrier {
             return;
         }
         let mut value_object = Tagged_HeapObject::new();
-        if !value.base.base.GetHeapObject_Tagged_HeapObject_ptr(&raw mut value_object) {
+        if !value.base.base.GetHeapObject_Tagged_HeapObject_ptr_const(&raw mut value_object) {
             return;
         }
         Self::CombinedWriteBarrierInternal(
@@ -2545,7 +2545,7 @@ impl WriteBarrier {
             return;
         }
         let mut value_object = Tagged_HeapObject::new();
-        if !value.base.base.GetHeapObject_Tagged_HeapObject_ptr(&raw mut value_object) {
+        if !value.base.base.GetHeapObject_Tagged_HeapObject_ptr_const(&raw mut value_object) {
             return;
         }
         Self::CombinedWriteBarrierInternal(
@@ -2569,7 +2569,7 @@ impl WriteBarrier {
             return;
         }
         let mut value_object = Tagged_HeapObject::new();
-        if !value.base.base.GetHeapObject_Tagged_HeapObject_ptr(&raw mut value_object) {
+        if !value.base.base.GetHeapObject_Tagged_HeapObject_ptr_const(&raw mut value_object) {
             return;
         }
         Self::CombinedWriteBarrierInternal(
@@ -2593,7 +2593,7 @@ impl WriteBarrier {
             return;
         }
         let mut value_object = Tagged_HeapObject::new();
-        if !value.base.base.GetHeapObject_Tagged_HeapObject_ptr(&raw mut value_object) {
+        if !value.base.base.GetHeapObject_Tagged_HeapObject_ptr_const(&raw mut value_object) {
             return;
         }
         Self::CombinedWriteBarrierInternal(
@@ -2617,7 +2617,7 @@ impl WriteBarrier {
             return;
         }
         let mut value_object = Tagged_HeapObject::new();
-        if !value.base.base.GetHeapObject_Tagged_HeapObject_ptr(&raw mut value_object) {
+        if !value.base.base.GetHeapObject_Tagged_HeapObject_ptr_const(&raw mut value_object) {
             return;
         }
         Self::CombinedWriteBarrierInternal(
@@ -2641,7 +2641,7 @@ impl WriteBarrier {
             return;
         }
         let mut value_object = Tagged_HeapObject::new();
-        if !value.base.base.GetHeapObject_Tagged_HeapObject_ptr(&raw mut value_object) {
+        if !value.base.base.GetHeapObject_Tagged_HeapObject_ptr_const(&raw mut value_object) {
             return;
         }
         Self::CombinedWriteBarrierInternal(
@@ -2665,7 +2665,7 @@ impl WriteBarrier {
             return;
         }
         let mut value_object = Tagged_HeapObject::new();
-        if !value.base.base.GetHeapObject_Tagged_HeapObject_ptr(&raw mut value_object) {
+        if !value.base.base.GetHeapObject_Tagged_HeapObject_ptr_const(&raw mut value_object) {
             return;
         }
         Self::CombinedWriteBarrierInternal(
@@ -2689,7 +2689,7 @@ impl WriteBarrier {
             return;
         }
         let mut value_object = Tagged_HeapObject::new();
-        if !value.base.base.GetHeapObject_Tagged_HeapObject_ptr(&raw mut value_object) {
+        if !value.base.base.GetHeapObject_Tagged_HeapObject_ptr_const(&raw mut value_object) {
             return;
         }
         Self::CombinedWriteBarrierInternal(
@@ -2713,7 +2713,7 @@ impl WriteBarrier {
             return;
         }
         let mut value_object = Tagged_HeapObject::new();
-        if !value.base.base.GetHeapObject_Tagged_HeapObject_ptr(&raw mut value_object) {
+        if !value.base.base.GetHeapObject_Tagged_HeapObject_ptr_const(&raw mut value_object) {
             return;
         }
         Self::CombinedWriteBarrierInternal(
@@ -2761,7 +2761,7 @@ impl WriteBarrier {
             return;
         }
         let mut value_object = Tagged_HeapObject::new();
-        if !value.base.base.GetHeapObject_Tagged_HeapObject_ptr(&raw mut value_object) {
+        if !value.base.base.GetHeapObject_Tagged_HeapObject_ptr_const(&raw mut value_object) {
             return;
         }
         Self::CombinedWriteBarrierInternal(
@@ -2785,7 +2785,7 @@ impl WriteBarrier {
             return;
         }
         let mut value_object = Tagged_HeapObject::new();
-        if !value.base.base.GetHeapObject_Tagged_HeapObject_ptr(&raw mut value_object) {
+        if !value.base.base.GetHeapObject_Tagged_HeapObject_ptr_const(&raw mut value_object) {
             return;
         }
         Self::CombinedWriteBarrierInternal(
@@ -2809,7 +2809,7 @@ impl WriteBarrier {
             return;
         }
         let mut value_object = Tagged_HeapObject::new();
-        if !value.base.base.GetHeapObject_Tagged_HeapObject_ptr(&raw mut value_object) {
+        if !value.base.base.GetHeapObject_Tagged_HeapObject_ptr_const(&raw mut value_object) {
             return;
         }
         Self::CombinedWriteBarrierInternal(
@@ -2857,7 +2857,7 @@ impl WriteBarrier {
             return;
         }
         let mut value_object = Tagged_HeapObject::new();
-        if !value.base.base.GetHeapObject_Tagged_HeapObject_ptr(&raw mut value_object) {
+        if !value.base.base.GetHeapObject_Tagged_HeapObject_ptr_const(&raw mut value_object) {
             return;
         }
         Self::CombinedWriteBarrierInternal(
@@ -2881,7 +2881,7 @@ impl WriteBarrier {
             return;
         }
         let mut value_object = Tagged_HeapObject::new();
-        if !value.base.base.GetHeapObject_Tagged_HeapObject_ptr(&raw mut value_object) {
+        if !value.base.base.GetHeapObject_Tagged_HeapObject_ptr_const(&raw mut value_object) {
             return;
         }
         Self::CombinedWriteBarrierInternal(
@@ -2905,7 +2905,7 @@ impl WriteBarrier {
             return;
         }
         let mut value_object = Tagged_HeapObject::new();
-        if !value.base.base.GetHeapObject_Tagged_HeapObject_ptr(&raw mut value_object) {
+        if !value.base.base.GetHeapObject_Tagged_HeapObject_ptr_const(&raw mut value_object) {
             return;
         }
         Self::CombinedWriteBarrierInternal(
@@ -2929,7 +2929,7 @@ impl WriteBarrier {
             return;
         }
         let mut value_object = Tagged_HeapObject::new();
-        if !value.base.base.GetHeapObject_Tagged_HeapObject_ptr(&raw mut value_object) {
+        if !value.base.base.GetHeapObject_Tagged_HeapObject_ptr_const(&raw mut value_object) {
             return;
         }
         Self::CombinedWriteBarrierInternal(
@@ -2977,7 +2977,7 @@ impl WriteBarrier {
             return;
         }
         let mut value_object = Tagged_HeapObject::new();
-        if !value.base.base.GetHeapObject_Tagged_HeapObject_ptr(&raw mut value_object) {
+        if !value.base.base.GetHeapObject_Tagged_HeapObject_ptr_const(&raw mut value_object) {
             return;
         }
         Self::CombinedWriteBarrierInternal(
@@ -3001,7 +3001,7 @@ impl WriteBarrier {
             return;
         }
         let mut value_object = Tagged_HeapObject::new();
-        if !value.base.base.GetHeapObject_Tagged_HeapObject_ptr(&raw mut value_object) {
+        if !value.base.base.GetHeapObject_Tagged_HeapObject_ptr_const(&raw mut value_object) {
             return;
         }
         Self::CombinedWriteBarrierInternal(
@@ -3025,7 +3025,7 @@ impl WriteBarrier {
             return;
         }
         let mut value_object = Tagged_HeapObject::new();
-        if !value.base.base.GetHeapObject_Tagged_HeapObject_ptr(&raw mut value_object) {
+        if !value.base.base.GetHeapObject_Tagged_HeapObject_ptr_const(&raw mut value_object) {
             return;
         }
         Self::CombinedWriteBarrierInternal(
@@ -3049,7 +3049,7 @@ impl WriteBarrier {
             return;
         }
         let mut value_object = Tagged_HeapObject::new();
-        if !value.base.base.GetHeapObject_Tagged_HeapObject_ptr(&raw mut value_object) {
+        if !value.base.base.GetHeapObject_Tagged_HeapObject_ptr_const(&raw mut value_object) {
             return;
         }
         Self::CombinedWriteBarrierInternal(
@@ -3073,7 +3073,7 @@ impl WriteBarrier {
             return;
         }
         let mut value_object = Tagged_HeapObject::new();
-        if !value.base.base.GetHeapObject_Tagged_HeapObject_ptr(&raw mut value_object) {
+        if !value.base.base.GetHeapObject_Tagged_HeapObject_ptr_const(&raw mut value_object) {
             return;
         }
         Self::CombinedWriteBarrierInternal(
@@ -3097,7 +3097,7 @@ impl WriteBarrier {
             return;
         }
         let mut value_object = Tagged_HeapObject::new();
-        if !value.base.base.GetHeapObject_Tagged_HeapObject_ptr(&raw mut value_object) {
+        if !value.base.base.GetHeapObject_Tagged_HeapObject_ptr_const(&raw mut value_object) {
             return;
         }
         Self::CombinedWriteBarrierInternal(
@@ -3121,7 +3121,7 @@ impl WriteBarrier {
             return;
         }
         let mut value_object = Tagged_HeapObject::new();
-        if !value.base.base.GetHeapObject_Tagged_HeapObject_ptr(&raw mut value_object) {
+        if !value.base.base.GetHeapObject_Tagged_HeapObject_ptr_const(&raw mut value_object) {
             return;
         }
         Self::CombinedWriteBarrierInternal(
@@ -3145,7 +3145,7 @@ impl WriteBarrier {
             return;
         }
         let mut value_object = Tagged_HeapObject::new();
-        if !value.base.base.GetHeapObject_Tagged_HeapObject_ptr(&raw mut value_object) {
+        if !value.base.base.GetHeapObject_Tagged_HeapObject_ptr_const(&raw mut value_object) {
             return;
         }
         Self::CombinedWriteBarrierInternal(
@@ -3169,7 +3169,7 @@ impl WriteBarrier {
             return;
         }
         let mut value_object = Tagged_HeapObject::new();
-        if !value.base.base.GetHeapObject_Tagged_HeapObject_ptr(&raw mut value_object) {
+        if !value.base.base.GetHeapObject_Tagged_HeapObject_ptr_const(&raw mut value_object) {
             return;
         }
         Self::CombinedWriteBarrierInternal(
@@ -3193,7 +3193,7 @@ impl WriteBarrier {
             return;
         }
         let mut value_object = Tagged_HeapObject::new();
-        if !value.base.base.GetHeapObject_Tagged_HeapObject_ptr(&raw mut value_object) {
+        if !value.base.base.GetHeapObject_Tagged_HeapObject_ptr_const(&raw mut value_object) {
             return;
         }
         Self::CombinedWriteBarrierInternal(
@@ -3217,7 +3217,7 @@ impl WriteBarrier {
             return;
         }
         let mut value_object = Tagged_HeapObject::new();
-        if !value.base.base.GetHeapObject_Tagged_HeapObject_ptr(&raw mut value_object) {
+        if !value.base.base.GetHeapObject_Tagged_HeapObject_ptr_const(&raw mut value_object) {
             return;
         }
         Self::CombinedWriteBarrierInternal(
@@ -3241,7 +3241,7 @@ impl WriteBarrier {
             return;
         }
         let mut value_object = Tagged_HeapObject::new();
-        if !value.base.base.GetHeapObject_Tagged_HeapObject_ptr(&raw mut value_object) {
+        if !value.base.base.GetHeapObject_Tagged_HeapObject_ptr_const(&raw mut value_object) {
             return;
         }
         Self::CombinedWriteBarrierInternal(
@@ -3265,7 +3265,7 @@ impl WriteBarrier {
             return;
         }
         let mut value_object = Tagged_HeapObject::new();
-        if !value.base.base.GetHeapObject_Tagged_HeapObject_ptr(&raw mut value_object) {
+        if !value.base.base.GetHeapObject_Tagged_HeapObject_ptr_const(&raw mut value_object) {
             return;
         }
         Self::CombinedWriteBarrierInternal(
@@ -3289,7 +3289,7 @@ impl WriteBarrier {
             return;
         }
         let mut value_object = Tagged_HeapObject::new();
-        if !value.base.base.GetHeapObject_Tagged_HeapObject_ptr(&raw mut value_object) {
+        if !value.base.base.GetHeapObject_Tagged_HeapObject_ptr_const(&raw mut value_object) {
             return;
         }
         Self::CombinedWriteBarrierInternal(
@@ -3313,7 +3313,7 @@ impl WriteBarrier {
             return;
         }
         let mut value_object = Tagged_HeapObject::new();
-        if !value.base.base.GetHeapObject_Tagged_HeapObject_ptr(&raw mut value_object) {
+        if !value.base.base.GetHeapObject_Tagged_HeapObject_ptr_const(&raw mut value_object) {
             return;
         }
         Self::CombinedWriteBarrierInternal(
@@ -3337,7 +3337,7 @@ impl WriteBarrier {
             return;
         }
         let mut value_object = Tagged_HeapObject::new();
-        if !value.base.base.GetHeapObject_Tagged_HeapObject_ptr(&raw mut value_object) {
+        if !value.base.base.GetHeapObject_Tagged_HeapObject_ptr_const(&raw mut value_object) {
             return;
         }
         Self::CombinedWriteBarrierInternal(
@@ -3361,7 +3361,7 @@ impl WriteBarrier {
             return;
         }
         let mut value_object = Tagged_HeapObject::new();
-        if !value.base.base.GetHeapObject_Tagged_HeapObject_ptr(&raw mut value_object) {
+        if !value.base.base.GetHeapObject_Tagged_HeapObject_ptr_const(&raw mut value_object) {
             return;
         }
         Self::CombinedWriteBarrierInternal(
@@ -3385,7 +3385,7 @@ impl WriteBarrier {
             return;
         }
         let mut value_object = Tagged_HeapObject::new();
-        if !value.base.base.GetHeapObject_Tagged_HeapObject_ptr(&raw mut value_object) {
+        if !value.base.base.GetHeapObject_Tagged_HeapObject_ptr_const(&raw mut value_object) {
             return;
         }
         Self::CombinedWriteBarrierInternal(
@@ -3409,7 +3409,7 @@ impl WriteBarrier {
             return;
         }
         let mut value_object = Tagged_HeapObject::new();
-        if !value.base.base.GetHeapObject_Tagged_HeapObject_ptr(&raw mut value_object) {
+        if !value.base.base.GetHeapObject_Tagged_HeapObject_ptr_const(&raw mut value_object) {
             return;
         }
         Self::CombinedWriteBarrierInternal(
@@ -3433,7 +3433,7 @@ impl WriteBarrier {
             return;
         }
         let mut value_object = Tagged_HeapObject::new();
-        if !value.base.base.GetHeapObject_Tagged_HeapObject_ptr(&raw mut value_object) {
+        if !value.base.base.GetHeapObject_Tagged_HeapObject_ptr_const(&raw mut value_object) {
             return;
         }
         Self::CombinedWriteBarrierInternal(
@@ -3457,7 +3457,7 @@ impl WriteBarrier {
             return;
         }
         let mut value_object = Tagged_HeapObject::new();
-        if !value.base.base.GetHeapObject_Tagged_HeapObject_ptr(&raw mut value_object) {
+        if !value.base.base.GetHeapObject_Tagged_HeapObject_ptr_const(&raw mut value_object) {
             return;
         }
         Self::CombinedWriteBarrierInternal(
@@ -3481,7 +3481,7 @@ impl WriteBarrier {
             return;
         }
         let mut value_object = Tagged_HeapObject::new();
-        if !value.base.base.GetHeapObject_Tagged_HeapObject_ptr(&raw mut value_object) {
+        if !value.base.base.GetHeapObject_Tagged_HeapObject_ptr_const(&raw mut value_object) {
             return;
         }
         Self::CombinedWriteBarrierInternal(
@@ -3505,7 +3505,7 @@ impl WriteBarrier {
             return;
         }
         let mut value_object = Tagged_HeapObject::new();
-        if !value.base.base.GetHeapObject_Tagged_HeapObject_ptr(&raw mut value_object) {
+        if !value.base.base.GetHeapObject_Tagged_HeapObject_ptr_const(&raw mut value_object) {
             return;
         }
         Self::CombinedWriteBarrierInternal(
@@ -3529,7 +3529,7 @@ impl WriteBarrier {
             return;
         }
         let mut value_object = Tagged_HeapObject::new();
-        if !value.base.base.GetHeapObject_Tagged_HeapObject_ptr(&raw mut value_object) {
+        if !value.base.base.GetHeapObject_Tagged_HeapObject_ptr_const(&raw mut value_object) {
             return;
         }
         Self::CombinedWriteBarrierInternal(
@@ -3553,7 +3553,7 @@ impl WriteBarrier {
             return;
         }
         let mut value_object = Tagged_HeapObject::new();
-        if !value.base.base.GetHeapObject_Tagged_HeapObject_ptr(&raw mut value_object) {
+        if !value.base.base.GetHeapObject_Tagged_HeapObject_ptr_const(&raw mut value_object) {
             return;
         }
         Self::CombinedWriteBarrierInternal(
@@ -3577,7 +3577,7 @@ impl WriteBarrier {
             return;
         }
         let mut value_object = Tagged_HeapObject::new();
-        if !value.base.base.GetHeapObject_Tagged_HeapObject_ptr(&raw mut value_object) {
+        if !value.base.base.GetHeapObject_Tagged_HeapObject_ptr_const(&raw mut value_object) {
             return;
         }
         Self::CombinedWriteBarrierInternal(
@@ -3601,7 +3601,7 @@ impl WriteBarrier {
             return;
         }
         let mut value_object = Tagged_HeapObject::new();
-        if !value.base.base.GetHeapObject_Tagged_HeapObject_ptr(&raw mut value_object) {
+        if !value.base.base.GetHeapObject_Tagged_HeapObject_ptr_const(&raw mut value_object) {
             return;
         }
         Self::CombinedWriteBarrierInternal(
@@ -3625,7 +3625,7 @@ impl WriteBarrier {
             return;
         }
         let mut value_object = Tagged_HeapObject::new();
-        if !value.base.base.GetHeapObject_Tagged_HeapObject_ptr(&raw mut value_object) {
+        if !value.base.base.GetHeapObject_Tagged_HeapObject_ptr_const(&raw mut value_object) {
             return;
         }
         Self::CombinedWriteBarrierInternal(
@@ -3649,7 +3649,7 @@ impl WriteBarrier {
             return;
         }
         let mut value_object = Tagged_HeapObject::new();
-        if !value.base.base.GetHeapObject_Tagged_HeapObject_ptr(&raw mut value_object) {
+        if !value.base.base.GetHeapObject_Tagged_HeapObject_ptr_const(&raw mut value_object) {
             return;
         }
         Self::CombinedWriteBarrierInternal(
@@ -3674,7 +3674,7 @@ impl WriteBarrier {
             return;
         }
         let mut value_object = Tagged_HeapObject::new();
-        if !value.base.base.GetHeapObject_Tagged_HeapObject_ptr(&raw mut value_object) {
+        if !value.base.base.GetHeapObject_Tagged_HeapObject_ptr_const(&raw mut value_object) {
             return;
         }
         Self::CombinedWriteBarrierInternal(
@@ -3696,7 +3696,7 @@ impl WriteBarrier {
             return;
         }
         let mut value_object = Tagged_HeapObject::new();
-        if !value.base.base.GetHeapObject_Tagged_HeapObject_ptr(&raw mut value_object) {
+        if !value.base.base.GetHeapObject_Tagged_HeapObject_ptr_const(&raw mut value_object) {
             return;
         }
         Self::CombinedWriteBarrierInternal(
@@ -3718,7 +3718,7 @@ impl WriteBarrier {
             return;
         }
         let mut value_object = Tagged_HeapObject::new();
-        if !value.base.GetHeapObject_Tagged_HeapObject_ptr(&raw mut value_object) {
+        if !value.base.GetHeapObject_Tagged_HeapObject_ptr_const(&raw mut value_object) {
             return;
         }
         Self::CombinedWriteBarrierInternal(
@@ -3740,7 +3740,7 @@ impl WriteBarrier {
             return;
         }
         let mut value_object = Tagged_HeapObject::new();
-        if !value.base.base.GetHeapObject_Tagged_HeapObject_ptr(&raw mut value_object) {
+        if !value.base.base.GetHeapObject_Tagged_HeapObject_ptr_const(&raw mut value_object) {
             return;
         }
         Self::CombinedWriteBarrierInternal(
@@ -4043,7 +4043,7 @@ impl WriteBarrier {
         mode: WriteBarrierMode,
     ) {
         let mut value_object = Tagged_HeapObject::new();
-        if !value.base.base.GetHeapObject_Tagged_HeapObject_ptr(&raw mut value_object) {
+        if !value.base.base.GetHeapObject_Tagged_HeapObject_ptr_const(&raw mut value_object) {
             return;
         }
         Self::ForProtectedPointer(
@@ -4062,7 +4062,7 @@ impl WriteBarrier {
         mode: WriteBarrierMode,
     ) {
         let mut value_object = Tagged_HeapObject::new();
-        if !value.base.base.GetHeapObject_Tagged_HeapObject_ptr(&raw mut value_object) {
+        if !value.base.base.GetHeapObject_Tagged_HeapObject_ptr_const(&raw mut value_object) {
             return;
         }
         Self::ForProtectedPointer(
@@ -4081,7 +4081,7 @@ impl WriteBarrier {
         mode: WriteBarrierMode,
     ) {
         let mut value_object = Tagged_HeapObject::new();
-        if !value.base.base.GetHeapObject_Tagged_HeapObject_ptr(&raw mut value_object) {
+        if !value.base.base.GetHeapObject_Tagged_HeapObject_ptr_const(&raw mut value_object) {
             return;
         }
         Self::ForProtectedPointer(
@@ -4100,7 +4100,7 @@ impl WriteBarrier {
         mode: WriteBarrierMode,
     ) {
         let mut value_object = Tagged_HeapObject::new();
-        if !value.base.base.GetHeapObject_Tagged_HeapObject_ptr(&raw mut value_object) {
+        if !value.base.base.GetHeapObject_Tagged_HeapObject_ptr_const(&raw mut value_object) {
             return;
         }
         Self::ForProtectedPointer(
@@ -4119,7 +4119,7 @@ impl WriteBarrier {
         mode: WriteBarrierMode,
     ) {
         let mut value_object = Tagged_HeapObject::new();
-        if !value.base.base.GetHeapObject_Tagged_HeapObject_ptr(&raw mut value_object) {
+        if !value.base.base.GetHeapObject_Tagged_HeapObject_ptr_const(&raw mut value_object) {
             return;
         }
         Self::ForProtectedPointer(
@@ -4138,7 +4138,7 @@ impl WriteBarrier {
         mode: WriteBarrierMode,
     ) {
         let mut value_object = Tagged_HeapObject::new();
-        if !value.base.base.GetHeapObject_Tagged_HeapObject_ptr(&raw mut value_object) {
+        if !value.base.base.GetHeapObject_Tagged_HeapObject_ptr_const(&raw mut value_object) {
             return;
         }
         Self::ForProtectedPointer(
@@ -4176,7 +4176,7 @@ impl WriteBarrier {
         mode: WriteBarrierMode,
     ) {
         let mut value_object = Tagged_HeapObject::new();
-        if !value.base.base.GetHeapObject_Tagged_HeapObject_ptr(&raw mut value_object) {
+        if !value.base.base.GetHeapObject_Tagged_HeapObject_ptr_const(&raw mut value_object) {
             return;
         }
         Self::ForProtectedPointer(
@@ -4195,7 +4195,7 @@ impl WriteBarrier {
         mode: WriteBarrierMode,
     ) {
         let mut value_object = Tagged_HeapObject::new();
-        if !value.base.base.GetHeapObject_Tagged_HeapObject_ptr(&raw mut value_object) {
+        if !value.base.base.GetHeapObject_Tagged_HeapObject_ptr_const(&raw mut value_object) {
             return;
         }
         Self::ForProtectedPointer(
@@ -4214,7 +4214,7 @@ impl WriteBarrier {
         mode: WriteBarrierMode,
     ) {
         let mut value_object = Tagged_HeapObject::new();
-        if !value.base.base.GetHeapObject_Tagged_HeapObject_ptr(&raw mut value_object) {
+        if !value.base.base.GetHeapObject_Tagged_HeapObject_ptr_const(&raw mut value_object) {
             return;
         }
         Self::ForProtectedPointer(
@@ -4233,7 +4233,7 @@ impl WriteBarrier {
         mode: WriteBarrierMode,
     ) {
         let mut value_object = Tagged_HeapObject::new();
-        if !value.base.base.GetHeapObject_Tagged_HeapObject_ptr(&raw mut value_object) {
+        if !value.base.base.GetHeapObject_Tagged_HeapObject_ptr_const(&raw mut value_object) {
             return;
         }
         Self::ForProtectedPointer(
@@ -4252,7 +4252,7 @@ impl WriteBarrier {
         mode: WriteBarrierMode,
     ) {
         let mut value_object = Tagged_HeapObject::new();
-        if !value.base.base.GetHeapObject_Tagged_HeapObject_ptr(&raw mut value_object) {
+        if !value.base.base.GetHeapObject_Tagged_HeapObject_ptr_const(&raw mut value_object) {
             return;
         }
         Self::ForProtectedPointer(
@@ -4848,7 +4848,6 @@ pub unsafe fn ForRangeImpl_1_CompressedMaybeObjectSlot(
     if (1 & kDoMarking as i32) != 0 {
         marking_barrier = WriteBarrier::CurrentMarkingBarrier(object);
     }
-    let collector = Heap::mark_compact_collector(heap);
     let source_page_metadata =
         SbxCast_MutablePage_BasePage(MemoryChunk::Metadata(source_chunk), SourceLocation::CurrentIfDebug());
     let mut slot = start_slot;
@@ -4917,7 +4916,6 @@ pub unsafe fn ForRangeImpl_1_CompressedObjectSlot(
     if (1 & kDoMarking as i32) != 0 {
         marking_barrier = WriteBarrier::CurrentMarkingBarrier(object);
     }
-    let collector = Heap::mark_compact_collector(heap);
     let source_page_metadata =
         SbxCast_MutablePage_BasePage(MemoryChunk::Metadata(source_chunk), SourceLocation::CurrentIfDebug());
     let mut slot = start_slot;
@@ -4938,7 +4936,7 @@ pub unsafe fn ForRangeImpl_1_CompressedObjectSlot(
             }
             let value: Tagged_Object = slot.op_deref();
             let mut value_heap_object = Tagged_HeapObject::new();
-            if !value.base.GetHeapObject_Tagged_HeapObject_ptr(&raw mut value_heap_object) {
+            if !value.base.GetHeapObject_Tagged_HeapObject_ptr_const(&raw mut value_heap_object) {
                 break 'next;
             }
             if (1 & kDoGenerationalOrShared as i32) != 0 {
@@ -4986,7 +4984,6 @@ pub unsafe fn ForRangeImpl_2_CompressedMaybeObjectSlot(
     if (2 & kDoMarking as i32) != 0 {
         marking_barrier = WriteBarrier::CurrentMarkingBarrier(object);
     }
-    let collector = Heap::mark_compact_collector(heap);
     let source_page_metadata =
         SbxCast_MutablePage_BasePage(MemoryChunk::Metadata(source_chunk), SourceLocation::CurrentIfDebug());
     let mut slot = start_slot;
@@ -5055,7 +5052,6 @@ pub unsafe fn ForRangeImpl_2_CompressedObjectSlot(
     if (2 & kDoMarking as i32) != 0 {
         marking_barrier = WriteBarrier::CurrentMarkingBarrier(object);
     }
-    let collector = Heap::mark_compact_collector(heap);
     let source_page_metadata =
         SbxCast_MutablePage_BasePage(MemoryChunk::Metadata(source_chunk), SourceLocation::CurrentIfDebug());
     let mut slot = start_slot;
@@ -5076,7 +5072,7 @@ pub unsafe fn ForRangeImpl_2_CompressedObjectSlot(
             }
             let value: Tagged_Object = slot.op_deref();
             let mut value_heap_object = Tagged_HeapObject::new();
-            if !value.base.GetHeapObject_Tagged_HeapObject_ptr(&raw mut value_heap_object) {
+            if !value.base.GetHeapObject_Tagged_HeapObject_ptr_const(&raw mut value_heap_object) {
                 break 'next;
             }
             if (2 & kDoGenerationalOrShared as i32) != 0 {
@@ -5124,7 +5120,6 @@ pub unsafe fn ForRangeImpl_3_CompressedMaybeObjectSlot(
     if (3 & kDoMarking as i32) != 0 {
         marking_barrier = WriteBarrier::CurrentMarkingBarrier(object);
     }
-    let collector = Heap::mark_compact_collector(heap);
     let source_page_metadata =
         SbxCast_MutablePage_BasePage(MemoryChunk::Metadata(source_chunk), SourceLocation::CurrentIfDebug());
     let mut slot = start_slot;
@@ -5193,7 +5188,6 @@ pub unsafe fn ForRangeImpl_3_CompressedObjectSlot(
     if (3 & kDoMarking as i32) != 0 {
         marking_barrier = WriteBarrier::CurrentMarkingBarrier(object);
     }
-    let collector = Heap::mark_compact_collector(heap);
     let source_page_metadata =
         SbxCast_MutablePage_BasePage(MemoryChunk::Metadata(source_chunk), SourceLocation::CurrentIfDebug());
     let mut slot = start_slot;
@@ -5214,7 +5208,7 @@ pub unsafe fn ForRangeImpl_3_CompressedObjectSlot(
             }
             let value: Tagged_Object = slot.op_deref();
             let mut value_heap_object = Tagged_HeapObject::new();
-            if !value.base.GetHeapObject_Tagged_HeapObject_ptr(&raw mut value_heap_object) {
+            if !value.base.GetHeapObject_Tagged_HeapObject_ptr_const(&raw mut value_heap_object) {
                 break 'next;
             }
             if (3 & kDoGenerationalOrShared as i32) != 0 {
@@ -5262,7 +5256,6 @@ pub unsafe fn ForRangeImpl_6_CompressedMaybeObjectSlot(
     if (6 & kDoMarking as i32) != 0 {
         marking_barrier = WriteBarrier::CurrentMarkingBarrier(object);
     }
-    let collector = Heap::mark_compact_collector(heap);
     let source_page_metadata =
         SbxCast_MutablePage_BasePage(MemoryChunk::Metadata(source_chunk), SourceLocation::CurrentIfDebug());
     let mut slot = start_slot;
@@ -5331,7 +5324,6 @@ pub unsafe fn ForRangeImpl_6_CompressedObjectSlot(
     if (6 & kDoMarking as i32) != 0 {
         marking_barrier = WriteBarrier::CurrentMarkingBarrier(object);
     }
-    let collector = Heap::mark_compact_collector(heap);
     let source_page_metadata =
         SbxCast_MutablePage_BasePage(MemoryChunk::Metadata(source_chunk), SourceLocation::CurrentIfDebug());
     let mut slot = start_slot;
@@ -5352,7 +5344,7 @@ pub unsafe fn ForRangeImpl_6_CompressedObjectSlot(
             }
             let value: Tagged_Object = slot.op_deref();
             let mut value_heap_object = Tagged_HeapObject::new();
-            if !value.base.GetHeapObject_Tagged_HeapObject_ptr(&raw mut value_heap_object) {
+            if !value.base.GetHeapObject_Tagged_HeapObject_ptr_const(&raw mut value_heap_object) {
                 break 'next;
             }
             if (6 & kDoGenerationalOrShared as i32) != 0 {
@@ -5400,7 +5392,6 @@ pub unsafe fn ForRangeImpl_7_CompressedMaybeObjectSlot(
     if (7 & kDoMarking as i32) != 0 {
         marking_barrier = WriteBarrier::CurrentMarkingBarrier(object);
     }
-    let collector = Heap::mark_compact_collector(heap);
     let source_page_metadata =
         SbxCast_MutablePage_BasePage(MemoryChunk::Metadata(source_chunk), SourceLocation::CurrentIfDebug());
     let mut slot = start_slot;
@@ -5469,7 +5460,6 @@ pub unsafe fn ForRangeImpl_7_CompressedObjectSlot(
     if (7 & kDoMarking as i32) != 0 {
         marking_barrier = WriteBarrier::CurrentMarkingBarrier(object);
     }
-    let collector = Heap::mark_compact_collector(heap);
     let source_page_metadata =
         SbxCast_MutablePage_BasePage(MemoryChunk::Metadata(source_chunk), SourceLocation::CurrentIfDebug());
     let mut slot = start_slot;
@@ -5490,7 +5480,7 @@ pub unsafe fn ForRangeImpl_7_CompressedObjectSlot(
             }
             let value: Tagged_Object = slot.op_deref();
             let mut value_heap_object = Tagged_HeapObject::new();
-            if !value.base.GetHeapObject_Tagged_HeapObject_ptr(&raw mut value_heap_object) {
+            if !value.base.GetHeapObject_Tagged_HeapObject_ptr_const(&raw mut value_heap_object) {
                 break 'next;
             }
             if (7 & kDoGenerationalOrShared as i32) != 0 {

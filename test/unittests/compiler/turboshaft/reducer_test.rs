@@ -152,7 +152,7 @@ use crate::test_::unittests::copies::lib::__memory::unique_ptr::{
 };
 use crate::test_::unittests::copies::lib::__tree::op_ne___tree_const_iterator_OpIndex_202a_ref;
 use crate::test_::unittests::copies::lib::__utility::pair::{
-    get_0_const_string_CapturedOperation, get_1_const_string_CapturedOperation, pair_const_string_CapturedOperation,
+    get_1_const_string_CapturedOperation, pair_const_string_CapturedOperation,
 };
 use crate::test_::unittests::copies::lib::set::set_OpIndex;
 use crate::test_::unittests::copies::src::base::small_map::{
@@ -3259,7 +3259,6 @@ impl TestInstance {
             {
                 let parts: *mut pair_const_string_CapturedOperation =
                     SmallMap_fb36_iterator::op_deref(&raw const begin_1);
-                let key: *const string = get_0_const_string_CapturedOperation(parts);
                 let captured: *mut TestInstance_CapturedOperation = get_1_const_string_CapturedOperation(parts);
                 rt::local!(temp, set_OpIndex);
                 set_OpIndex::ctor_set_OpIndex_ref(temp, &raw mut (*captured).generated_output);
@@ -3300,7 +3299,6 @@ impl TestInstance {
             {
                 let parts: *mut pair_const_string_CapturedOperation =
                     SmallMap_fb36_iterator::op_deref(&raw const begin_1);
-                let key: *const string = get_0_const_string_CapturedOperation(parts);
                 let captured: *mut TestInstance_CapturedOperation = get_1_const_string_CapturedOperation(parts);
                 rt::local!(temp, set_OpIndex);
                 set_OpIndex::ctor_set_OpIndex_ref(temp, &raw mut (*captured).generated_output);
@@ -3341,7 +3339,6 @@ impl TestInstance {
             {
                 let parts: *mut pair_const_string_CapturedOperation =
                     SmallMap_fb36_iterator::op_deref(&raw const begin_1);
-                let key: *const string = get_0_const_string_CapturedOperation(parts);
                 let captured: *mut TestInstance_CapturedOperation = get_1_const_string_CapturedOperation(parts);
                 rt::local!(temp, set_OpIndex);
                 set_OpIndex::ctor_set_OpIndex_ref(temp, &raw mut (*captured).generated_output);
@@ -3382,7 +3379,6 @@ impl TestInstance {
             {
                 let parts: *mut pair_const_string_CapturedOperation =
                     SmallMap_fb36_iterator::op_deref(&raw const begin_1);
-                let key: *const string = get_0_const_string_CapturedOperation(parts);
                 let captured: *mut TestInstance_CapturedOperation = get_1_const_string_CapturedOperation(parts);
                 rt::local!(temp, set_OpIndex);
                 set_OpIndex::ctor_set_OpIndex_ref(temp, &raw mut (*captured).generated_output);
@@ -3423,7 +3419,6 @@ impl TestInstance {
             {
                 let parts: *mut pair_const_string_CapturedOperation =
                     SmallMap_fb36_iterator::op_deref(&raw const begin_1);
-                let key: *const string = get_0_const_string_CapturedOperation(parts);
                 let captured: *mut TestInstance_CapturedOperation = get_1_const_string_CapturedOperation(parts);
                 rt::local!(temp, set_OpIndex);
                 set_OpIndex::ctor_set_OpIndex_ref(temp, &raw mut (*captured).generated_output);
@@ -3464,7 +3459,6 @@ impl TestInstance {
             {
                 let parts: *mut pair_const_string_CapturedOperation =
                     SmallMap_fb36_iterator::op_deref(&raw const begin_1);
-                let key: *const string = get_0_const_string_CapturedOperation(parts);
                 let captured: *mut TestInstance_CapturedOperation = get_1_const_string_CapturedOperation(parts);
                 rt::local!(temp, set_OpIndex);
                 set_OpIndex::ctor_set_OpIndex_ref(temp, &raw mut (*captured).generated_output);
@@ -3505,7 +3499,6 @@ impl TestInstance {
             {
                 let parts: *mut pair_const_string_CapturedOperation =
                     SmallMap_fb36_iterator::op_deref(&raw const begin_1);
-                let key: *const string = get_0_const_string_CapturedOperation(parts);
                 let captured: *mut TestInstance_CapturedOperation = get_1_const_string_CapturedOperation(parts);
                 rt::local!(temp, set_OpIndex);
                 set_OpIndex::ctor_set_OpIndex_ref(temp, &raw mut (*captured).generated_output);
@@ -3546,7 +3539,6 @@ impl TestInstance {
             {
                 let parts: *mut pair_const_string_CapturedOperation =
                     SmallMap_fb36_iterator::op_deref(&raw const begin_1);
-                let key: *const string = get_0_const_string_CapturedOperation(parts);
                 let captured: *mut TestInstance_CapturedOperation = get_1_const_string_CapturedOperation(parts);
                 rt::local!(temp, set_OpIndex);
                 set_OpIndex::ctor_set_OpIndex_ref(temp, &raw mut (*captured).generated_output);
@@ -3587,7 +3579,6 @@ impl TestInstance {
             {
                 let parts: *mut pair_const_string_CapturedOperation =
                     SmallMap_fb36_iterator::op_deref(&raw const begin_1);
-                let key: *const string = get_0_const_string_CapturedOperation(parts);
                 let captured: *mut TestInstance_CapturedOperation = get_1_const_string_CapturedOperation(parts);
                 rt::local!(temp, set_OpIndex);
                 set_OpIndex::ctor_set_OpIndex_ref(temp, &raw mut (*captured).generated_output);
@@ -3628,7 +3619,6 @@ impl TestInstance {
             {
                 let parts: *mut pair_const_string_CapturedOperation =
                     SmallMap_fb36_iterator::op_deref(&raw const begin_1);
-                let key: *const string = get_0_const_string_CapturedOperation(parts);
                 let captured: *mut TestInstance_CapturedOperation = get_1_const_string_CapturedOperation(parts);
                 rt::local!(temp, set_OpIndex);
                 set_OpIndex::ctor_set_OpIndex_ref(temp, &raw mut (*captured).generated_output);
@@ -3669,7 +3659,6 @@ impl TestInstance {
             {
                 let parts: *mut pair_const_string_CapturedOperation =
                     SmallMap_fb36_iterator::op_deref(&raw const begin_1);
-                let key: *const string = get_0_const_string_CapturedOperation(parts);
                 let captured: *mut TestInstance_CapturedOperation = get_1_const_string_CapturedOperation(parts);
                 rt::local!(temp, set_OpIndex);
                 set_OpIndex::ctor_set_OpIndex_ref(temp, &raw mut (*captured).generated_output);
@@ -3710,7 +3699,6 @@ impl TestInstance {
             {
                 let parts: *mut pair_const_string_CapturedOperation =
                     SmallMap_fb36_iterator::op_deref(&raw const begin_1);
-                let key: *const string = get_0_const_string_CapturedOperation(parts);
                 let captured: *mut TestInstance_CapturedOperation = get_1_const_string_CapturedOperation(parts);
                 rt::local!(temp, set_OpIndex);
                 set_OpIndex::ctor_set_OpIndex_ref(temp, &raw mut (*captured).generated_output);
@@ -3751,7 +3739,6 @@ impl TestInstance {
             {
                 let parts: *mut pair_const_string_CapturedOperation =
                     SmallMap_fb36_iterator::op_deref(&raw const begin_1);
-                let key: *const string = get_0_const_string_CapturedOperation(parts);
                 let captured: *mut TestInstance_CapturedOperation = get_1_const_string_CapturedOperation(parts);
                 rt::local!(temp, set_OpIndex);
                 set_OpIndex::ctor_set_OpIndex_ref(temp, &raw mut (*captured).generated_output);
@@ -3792,7 +3779,6 @@ impl TestInstance {
             {
                 let parts: *mut pair_const_string_CapturedOperation =
                     SmallMap_fb36_iterator::op_deref(&raw const begin_1);
-                let key: *const string = get_0_const_string_CapturedOperation(parts);
                 let captured: *mut TestInstance_CapturedOperation = get_1_const_string_CapturedOperation(parts);
                 rt::local!(temp, set_OpIndex);
                 set_OpIndex::ctor_set_OpIndex_ref(temp, &raw mut (*captured).generated_output);
@@ -3833,7 +3819,6 @@ impl TestInstance {
             {
                 let parts: *mut pair_const_string_CapturedOperation =
                     SmallMap_fb36_iterator::op_deref(&raw const begin_1);
-                let key: *const string = get_0_const_string_CapturedOperation(parts);
                 let captured: *mut TestInstance_CapturedOperation = get_1_const_string_CapturedOperation(parts);
                 rt::local!(temp, set_OpIndex);
                 set_OpIndex::ctor_set_OpIndex_ref(temp, &raw mut (*captured).generated_output);
@@ -3936,8 +3921,8 @@ impl TestInstance {
             TestInstance_CapturedOperation::op_assign(
                 SmallMap_fb36::op_index(&raw mut (*this).captured_operations_, key),
                 a_3,
-            )
-        };
+            );
+        }
         input
     }
 

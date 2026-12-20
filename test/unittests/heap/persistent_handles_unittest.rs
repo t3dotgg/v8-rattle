@@ -107,12 +107,12 @@ impl PersistentHandlesTest_OrderOfBlocks_Test {
         let _scope = rt::scoped(HandleScope::new(isolate));
         handle_ReadOnly_InternalizedString(ReadOnlyRoots::new(heap).empty_string(), isolate);
         let data = Isolate::handle_scope_data(isolate);
-        let mut next = std::ptr::null_mut::<usize>();
-        let mut limit = std::ptr::null_mut::<usize>();
-        let mut first_empty = DirectHandle_String_::new();
-        let mut last_empty = DirectHandle_String_::new();
         let mut ph = unique_ptr_PersistentHandles::new_98e8();
         let _ph = rt::guard(&raw mut ph);
+        let next: *mut usize;
+        let limit: *mut usize;
+        let first_empty: DirectHandle_String_;
+        let last_empty: DirectHandle_String_;
         {
             rt::local!(persistent_scope, PersistentHandlesScope);
             PersistentHandlesScope::ctor(persistent_scope, isolate);
@@ -340,7 +340,7 @@ impl PersistentHandlesTest_Iterate_Test {
         ));
         let data = Isolate::handle_scope_data(isolate);
         let handles_in_empty_scope = count_handles(isolate);
-        let init = Handle_Object::new_Tagged_Object_Isolate_ptr(
+        Handle_Object::new_Tagged_Object_Isolate_ptr(
             Tagged_Object::new_TaggedImpl_1_usize(ReadOnlyRoots::new(heap).empty_string().base.base.base),
             isolate,
         );
@@ -349,7 +349,7 @@ impl PersistentHandlesTest_Iterate_Test {
         rt::check!(_cmp, V8_Fatal, c"count_handles(isolate) == handles_in_empty_scope + 1");
         let mut ph = unique_ptr_PersistentHandles::new_98e8();
         let _ph = rt::guard(&raw mut ph);
-        let mut verify_handle = Handle_String_::new();
+        let verify_handle: Handle_String_;
         {
             rt::local!(persistent_scope, PersistentHandlesScope);
             PersistentHandlesScope::ctor(persistent_scope, isolate);
@@ -763,8 +763,7 @@ impl PersistentHandlesTest_DereferencePersistentHandle_Test {
         let mut phs =
             Isolate::NewPersistentHandles(internal_TestWithIsolate::isolate(this as *const internal_TestWithIsolate));
         let _phs = rt::guard(&raw mut phs);
-        let mut ph = Handle_HeapNumber::new();
-        {
+        let ph: Handle_HeapNumber = {
             let _handle_scope = rt::scoped(HandleScope::new(internal_TestWithIsolate::isolate(
                 this as *const internal_TestWithIsolate,
             )));
@@ -773,8 +772,8 @@ impl PersistentHandlesTest_DereferencePersistentHandle_Test {
                     as *mut FactoryBase_Factory,
                 42.0,
             );
-            ph = PersistentHandles::NewHandle_HeapNumber(phs.op_arrow(), number);
-        }
+            PersistentHandles::NewHandle_HeapNumber(phs.op_arrow(), number)
+        };
         {
             rt::local!(local_heap, LocalHeap);
             LocalHeap::ctor(
@@ -896,8 +895,7 @@ impl PersistentHandlesTest_DereferencePersistentHandleFailsWhenDisallowed_Test {
         let mut phs =
             Isolate::NewPersistentHandles(internal_TestWithIsolate::isolate(this as *const internal_TestWithIsolate));
         let _phs = rt::guard(&raw mut phs);
-        let mut ph = Handle_HeapNumber::new();
-        {
+        let ph: Handle_HeapNumber = {
             let _inner_handle_scope = rt::scoped(HandleScope::new(internal_TestWithIsolate::isolate(
                 this as *const internal_TestWithIsolate,
             )));
@@ -906,8 +904,8 @@ impl PersistentHandlesTest_DereferencePersistentHandleFailsWhenDisallowed_Test {
                     as *mut FactoryBase_Factory,
                 42.0,
             );
-            ph = PersistentHandles::NewHandle_HeapNumber(phs.op_arrow(), number);
-        }
+            PersistentHandles::NewHandle_HeapNumber(phs.op_arrow(), number)
+        };
         {
             rt::local!(local_heap, LocalHeap);
             LocalHeap::ctor(

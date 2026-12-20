@@ -453,7 +453,7 @@ impl Bootstrapper {
     ) -> DirectHandle_NativeContext {
         let mut scope = HandleScope::new((*this).isolate_);
         let _scope = rt::guard(&raw mut scope);
-        let mut env = DirectHandle_NativeContext::new();
+        let env: DirectHandle_NativeContext;
         {
             rt::local!(genesis, Genesis);
             Genesis::ctor_usize(
@@ -483,7 +483,7 @@ impl Bootstrapper {
     ) -> DirectHandle_JSGlobalProxy {
         let mut scope = HandleScope::new((*this).isolate_);
         let _scope = rt::guard(&raw mut scope);
-        let mut global_proxy = DirectHandle_JSGlobalProxy::new();
+        let global_proxy: DirectHandle_JSGlobalProxy;
         {
             rt::local!(genesis, Genesis);
             Genesis::ctor(genesis, (*this).isolate_, maybe_global_proxy, global_proxy_template);
@@ -585,18 +585,11 @@ pub unsafe fn CreateFunctionForBuiltinWithPrototype(
             t_1, map,
         )))
     };
-    let mut elements_kind: ElementsKind = 0;
-    match type_ {
-        instance_types::JS_ARRAY_TYPE => {
-            elements_kind = PACKED_SMI_ELEMENTS;
-        }
-        instance_types::JS_ARGUMENTS_OBJECT_TYPE => {
-            elements_kind = PACKED_ELEMENTS;
-        }
-        _ => {
-            elements_kind = TERMINAL_FAST_ELEMENTS_KIND;
-        }
-    }
+    let elements_kind: ElementsKind = match type_ {
+        instance_types::JS_ARRAY_TYPE => PACKED_SMI_ELEMENTS,
+        instance_types::JS_ARGUMENTS_OBJECT_TYPE => PACKED_ELEMENTS,
+        _ => TERMINAL_FAST_ELEMENTS_KIND,
+    };
     let initial_map = DirectHandle_Map::new_Map(Factory::NewContextfulMapForCurrentContext(
         factory,
         type_,
@@ -1216,13 +1209,12 @@ impl Genesis {
             (DONT_ENUM as i32 | DONT_DELETE as i32 | READ_ONLY as i32) as PropertyAttributes,
         )
         .Assert();
-        if JSObject::PreventExtensions(
+        JSObject::PreventExtensions(
             (*this).isolate_,
             DirectHandle_JSObject::new_JSFunction_DirectHandle_JSFunction(function),
             kThrowOnError,
         )
-        .IsNothing()
-        {}
+        .IsNothing();
         JSObject::MigrateSlowToFast(
             DirectHandle_JSObject::new_JSFunction_DirectHandle_JSFunction(function),
             0,
@@ -1234,11 +1226,10 @@ impl Genesis {
 
     pub unsafe fn CreateFunctionMaps(this: *mut Self, empty: DirectHandle_JSFunction) {
         let factory = Isolate::factory((*this).isolate_);
-        let mut map = DirectHandle_Map::new();
         //
         // Allocate maps for functions without prototype.
         //
-        map = Factory::CreateFunctionMap(
+        let mut map: DirectHandle_Map = Factory::CreateFunctionMap(
             factory,
             FUNCTION_WITHOUT_PROTOTYPE,
             MaybeDirectHandle_JSFunction::new_JSFunction_DirectHandle_JSFunction(empty),
@@ -1615,8 +1606,7 @@ impl Genesis {
         // writable, non-enumerable, and non-configurable (as per ES6 draft
         // 04-14-15, section 25.2.4.3).
         // Generator functions do not have "caller" or "arguments" accessors.
-        let mut map = DirectHandle_Map::new();
-        map = CreateNonConstructorMap(
+        let mut map: DirectHandle_Map = CreateNonConstructorMap(
             Self::isolate(this),
             FUNCTION_WITH_WRITEABLE_PROTOTYPE,
             empty,
@@ -1636,7 +1626,7 @@ impl Genesis {
             Self::native_context(this).op_arrow().op_arrow().op_arrow() as *mut Context,
             map.op_deref(),
         );
-        let object_function = DirectHandle_JSFunction::new_Tagged_JSFunction(
+        DirectHandle_JSFunction::new_Tagged_JSFunction(
             Context::object_function(Self::native_context(this).op_arrow().op_arrow().op_arrow() as *const Context),
             Self::isolate(this),
         );
@@ -1826,8 +1816,7 @@ impl Genesis {
         // writable, non-enumerable, and non-configurable (as per ES6 draft
         // 04-14-15, section 25.2.4.3).
         // Async Generator functions do not have "caller" or "arguments" accessors.
-        let mut map = DirectHandle_Map::new();
-        map = CreateNonConstructorMap(
+        let mut map: DirectHandle_Map = CreateNonConstructorMap(
             Self::isolate(this),
             FUNCTION_WITH_WRITEABLE_PROTOTYPE,
             empty,
@@ -1847,7 +1836,7 @@ impl Genesis {
             Self::native_context(this).op_arrow().op_arrow().op_arrow() as *mut Context,
             map.op_deref(),
         );
-        let object_function = DirectHandle_JSFunction::new_Tagged_JSFunction(
+        DirectHandle_JSFunction::new_Tagged_JSFunction(
             Context::object_function(Self::native_context(this).op_arrow().op_arrow().op_arrow() as *const Context),
             Self::isolate(this),
         );
@@ -2041,19 +2030,17 @@ pub unsafe fn InitializeJSArrayMaps(
     );
     let mut i: i32 = GetSequenceIndexFromFastElementsKind(kind).wrapping_add(1);
     while i < kFastElementsKindCount {
-        let mut new_map = DirectHandle_Map::new();
         let next_kind = GetFastElementsKindFromSequenceIndex(i);
         let maybe_elements_transition = Map::ElementsTransitionMap(
             current_map.op_arrow().op_arrow().op_arrow(),
             isolate,
             concurrency_mode::kSynchronous,
         );
-        if !maybe_elements_transition.base.is_null() {
-            new_map = direct_handle_Map(maybe_elements_transition, isolate);
+        let new_map: DirectHandle_Map = if !maybe_elements_transition.base.is_null() {
+            direct_handle_Map(maybe_elements_transition, isolate)
         } else {
-            new_map =
-                DirectHandle_Map::new_Map(Map::CopyAsElementsKind(isolate, current_map, next_kind, INSERT_TRANSITION));
-        }
+            DirectHandle_Map::new_Map(Map::CopyAsElementsKind(isolate, current_map, next_kind, INSERT_TRANSITION))
+        };
         Context::SetNoCell_ReleaseStoreTag(
             native_context.op_arrow().op_arrow().op_arrow(),
             Context::ArrayMapIndex(next_kind),
@@ -2134,7 +2121,6 @@ impl Genesis {
         //
         // --- G l o b a l ---
         // Step 1: Create a fresh JSGlobalObject.
-        let mut js_global_object_function = DirectHandle_JSFunction::new();
         let mut js_global_object_template = DirectHandle_ObjectTemplateInfo::new();
         if !global_proxy_template.base.base.IsEmpty() {
             // Get prototype template of the global_proxy_template.
@@ -2161,7 +2147,7 @@ impl Genesis {
                 js_global_object_template = Cast_8bd2(proto_template, SourceLocation::CurrentIfDebug());
             }
         }
-        if js_global_object_template.is_null() {
+        let js_global_object_function: DirectHandle_JSFunction = if js_global_object_template.is_null() {
             let name = DirectHandle_String_::new_InternalizedString(FactoryBase_Factory::empty_string(Self::factory(
                 this,
             )
@@ -2170,7 +2156,7 @@ impl Genesis {
                 Self::factory(this),
                 DirectHandle_JSFunction::new_JSFunction(Isolate::object_function(Self::isolate(this))),
             );
-            js_global_object_function = CreateFunctionForBuiltinWithPrototype(
+            CreateFunctionForBuiltinWithPrototype(
                 Self::isolate(this),
                 name,
                 builtin::Illegal,
@@ -2181,7 +2167,7 @@ impl Genesis {
                 MUTABLE,
                 0,
                 kDontAdapt,
-            );
+            )
         } else {
             let js_global_object_constructor = DirectHandle_FunctionTemplateInfo::new_Tagged_FunctionTemplateInfo(
                 Cast_7bc5(
@@ -2190,7 +2176,7 @@ impl Genesis {
                 ),
                 Self::isolate(this),
             );
-            js_global_object_function = DirectHandle_JSFunction::new_JSFunction(ApiNatives::CreateApiFunction(
+            DirectHandle_JSFunction::new_JSFunction(ApiNatives::CreateApiFunction(
                 Self::isolate(this),
                 DirectHandle_NativeContext::new_NativeContext(Isolate::native_context(Self::isolate(this))),
                 js_global_object_constructor,
@@ -2199,8 +2185,8 @@ impl Genesis {
                 )),
                 instance_types::JS_GLOBAL_OBJECT_TYPE,
                 MaybeDirectHandle_Name::new(),
-            ));
-        }
+            ))
+        };
         Map::set_is_prototype_map(
             JSFunction::initial_map(js_global_object_function.op_arrow().op_arrow().op_arrow()).op_arrow(),
             true,
@@ -2218,13 +2204,12 @@ impl Genesis {
             js_global_object_function,
         ));
         // Step 2: (re)initialize the global proxy object.
-        let mut global_proxy_function = DirectHandle_JSFunction::new();
-        if global_proxy_template.base.base.IsEmpty() {
+        let global_proxy_function: DirectHandle_JSFunction = if global_proxy_template.base.base.IsEmpty() {
             let name = DirectHandle_String_::new_InternalizedString(FactoryBase_Factory::empty_string(Self::factory(
                 this,
             )
                 as *mut FactoryBase_Factory));
-            global_proxy_function = CreateFunctionForBuiltinWithPrototype(
+            CreateFunctionForBuiltinWithPrototype(
                 Self::isolate(this),
                 name,
                 builtin::Illegal,
@@ -2237,7 +2222,7 @@ impl Genesis {
                 MUTABLE,
                 0,
                 kDontAdapt,
-            );
+            )
         } else {
             let data = Utils::OpenDirectHandle_ObjectTemplate_ptr(
                 Local_ObjectTemplate::op_deref(&raw const global_proxy_template),
@@ -2250,7 +2235,7 @@ impl Genesis {
                 ),
                 Self::isolate(this),
             );
-            global_proxy_function = DirectHandle_JSFunction::new_JSFunction(ApiNatives::CreateApiFunction(
+            DirectHandle_JSFunction::new_JSFunction(ApiNatives::CreateApiFunction(
                 Self::isolate(this),
                 DirectHandle_NativeContext::new_NativeContext(Isolate::native_context(Self::isolate(this))),
                 global_constructor,
@@ -2259,8 +2244,8 @@ impl Genesis {
                 )),
                 instance_types::JS_GLOBAL_PROXY_TYPE,
                 MaybeDirectHandle_Name::new(),
-            ));
-        }
+            ))
+        };
         Map::set_is_access_check_needed(
             JSFunction::initial_map(global_proxy_function.op_arrow().op_arrow().op_arrow()).op_arrow(),
             true,
@@ -5572,7 +5557,6 @@ impl Genesis {
             Tagged_Object::new_TaggedImpl_1_usize(function_fun.op_deref().base.base),
             UPDATE_WRITE_BARRIER,
         );
-        let mut array_prototype_to_string_fun = DirectHandle_JSFunction::new();
         // This seems a bit hackish, but we need to make sure Array.length is 1.
         let length: i32 = 1;
         let array_function = InstallFunction(
@@ -6037,15 +6021,16 @@ impl Genesis {
             kDontAdapt,
             DONT_ENUM,
         );
-        array_prototype_to_string_fun = DirectHandle_JSFunction::new_JSFunction(SimpleInstallFunction(
-            (*this).isolate_,
-            DirectHandle_JSObject::new_JSArray_DirectHandle_JSArray(proto),
-            c"toString".as_ptr(),
-            builtin::ArrayPrototypeToString,
-            0,
-            kDontAdapt,
-            DONT_ENUM,
-        ));
+        let array_prototype_to_string_fun: DirectHandle_JSFunction =
+            DirectHandle_JSFunction::new_JSFunction(SimpleInstallFunction(
+                (*this).isolate_,
+                DirectHandle_JSObject::new_JSArray_DirectHandle_JSArray(proto),
+                c"toString".as_ptr(),
+                builtin::ArrayPrototypeToString,
+                0,
+                kDontAdapt,
+                DONT_ENUM,
+            ));
         let unscopables = DirectHandle_JSObject::new_JSObject(Factory::NewJSObjectWithNullProto(factory));
         InstallTrueValuedProperty((*this).isolate_, unscopables, c"at".as_ptr());
         InstallTrueValuedProperty((*this).isolate_, unscopables, c"copyWithin".as_ptr());
@@ -15766,7 +15751,6 @@ impl Genesis {
             let key_indices_len = *SafeHeapObjectSize::base_value_a903e(&mut FixedArrayBase::ulength(
                 &raw const (*key_indices.op_arrow().op_arrow().op_arrow()).base.base,
             ));
-            let roots = ReadOnlyRoots::new_Isolate_ptr(Self::isolate(this));
             for i in 0..key_indices_len {
                 let key_index = InternalIndex::new(Smi::ToInt(TaggedArrayBase_FixedArray_Object::get(
                     key_indices.op_arrow().op_arrow().op_arrow() as *const TaggedArrayBase_FixedArray_Object,
@@ -15934,8 +15918,7 @@ impl Genesis {
         // and initialize it later in CreateNewGlobals.
         let mut global_proxy = DirectHandle_JSGlobalProxy::new();
         if !maybe_global_proxy.ToHandle_JSGlobalProxy(&raw mut global_proxy) {
-            let mut instance_size: i32 = 0;
-            if context_snapshot_index > 0 {
+            let instance_size: i32 = if context_snapshot_index > 0 {
                 // The global proxy function to reinitialize this global proxy is in the
                 // context that is yet to be deserialized. We need to prepare a global
                 // proxy of the correct size.
@@ -15945,14 +15928,14 @@ impl Genesis {
                     (context_snapshot_index as i32 as usize).wrapping_sub(SnapshotCreatorImpl::kFirstAddtlContextIndex)
                         as u32,
                 );
-                instance_size = Smi::ToInt(size);
+                Smi::ToInt(size)
             } else {
-                instance_size = JSGlobalProxy::SizeWithEmbedderFields(if global_proxy_template.base.base.IsEmpty() {
+                JSGlobalProxy::SizeWithEmbedderFields(if global_proxy_template.base.base.IsEmpty() {
                     0
                 } else {
                     ObjectTemplate::InternalFieldCount(Local_ObjectTemplate::op_arrow(&raw const global_proxy_template))
-                });
-            }
+                })
+            };
             global_proxy = DirectHandle_JSGlobalProxy::new_JSGlobalProxy(Factory::NewUninitializedJSGlobalProxy(
                 Isolate::factory(isolate),
                 instance_size,

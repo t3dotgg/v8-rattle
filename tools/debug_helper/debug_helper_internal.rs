@@ -39,18 +39,11 @@ pub unsafe fn EnsureDecompressed(address: usize, any_uncompressed_ptr: usize) ->
 }
 
 pub unsafe fn GetArrayKind(mem_result: MemoryAccessResult) -> PropertyKind {
-    let mut indexed_field_kind: PropertyKind = 0;
-    match mem_result {
-        memory_access_result::kOk => {
-            indexed_field_kind = property_kind::kArrayOfKnownSize;
-        }
-        memory_access_result::kAddressNotValid => {
-            indexed_field_kind = property_kind::kArrayOfUnknownSizeDueToInvalidMemory;
-        }
-        _ => {
-            indexed_field_kind = property_kind::kArrayOfUnknownSizeDueToValidButInaccessibleMemory;
-        }
-    }
+    let indexed_field_kind: PropertyKind = match mem_result {
+        memory_access_result::kOk => property_kind::kArrayOfKnownSize,
+        memory_access_result::kAddressNotValid => property_kind::kArrayOfUnknownSizeDueToInvalidMemory,
+        _ => property_kind::kArrayOfUnknownSizeDueToValidButInaccessibleMemory,
+    };
     indexed_field_kind
 }
 
@@ -412,8 +405,8 @@ impl ObjectPropertiesResult {
         {
             rt::temp!(t_1, string);
             op_add_i8_char_traits_i8_allocator_i8(t_1.p(), prefix, &raw const (*this).brief_);
-            string::__Cr_op_assign_string_ref_7549b(&raw mut (*this).brief_, t_1.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(&raw mut (*this).brief_, t_1.live());
+        }
     }
 
     #[inline]

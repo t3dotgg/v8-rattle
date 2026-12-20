@@ -91,9 +91,9 @@ impl RingBuffer_f64 {
     pub unsafe fn Reduce_Lambda(
         this: *const Self,
         callback: GCTracer_AverageSurvivalRatio_Lambda,
-        initial: *const f64,
+        initial: f64,
     ) -> f64 {
-        let mut result = *initial;
+        let mut result = initial;
         let mut i = (*this).pos_;
         while i > 0 {
             result = GCTracer_AverageSurvivalRatio_Lambda::call(

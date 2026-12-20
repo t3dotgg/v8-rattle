@@ -733,18 +733,11 @@ impl InterpreterAssembler {
         relative_offset: i32,
         result_type: MachineType,
     ) -> TNode_Word32T {
-        let mut count: i32 = 0;
-        match result_type.representation() {
-            machine_representation::kWord16 => {
-                count = 2;
-            }
-            machine_representation::kWord32 => {
-                count = 4;
-            }
-            _ => {
-                rt::fatal!(V8_Fatal, c"unreachable code");
-            }
-        }
+        let mut count: i32 = match result_type.representation() {
+            machine_representation::kWord16 => 2,
+            machine_representation::kWord32 => 4,
+            _ => rt::fatal!(V8_Fatal, c"unreachable code"),
+        };
         let msb_type: MachineType = if result_type.IsSigned() { MachineType::Int8() } else { MachineType::Uint8() };
         let kStep: i32 = -1;
         let msb_offset: i32 = count.wrapping_sub(1);
@@ -2487,18 +2480,15 @@ impl InterpreterAssembler {
     pub unsafe fn DispatchWide(this: *mut Self, operand_scale: OperandScale) {
         let next_bytecode_offset = Self::Advance_i32(this, 1);
         let next_bytecode = Self::LoadBytecode(this, next_bytecode_offset);
-        let mut base_index = TNode_IntPtrT::new();
-        match operand_scale {
+        let base_index: TNode_IntPtrT = match operand_scale {
             operand_scale::kDouble => {
-                base_index = CodeAssembler::IntPtrConstant(this as *mut CodeAssembler, (1i32 << kBitsPerByte) as isize);
+                CodeAssembler::IntPtrConstant(this as *mut CodeAssembler, (1i32 << kBitsPerByte) as isize)
             }
             operand_scale::kQuadruple => {
-                base_index = CodeAssembler::IntPtrConstant(this as *mut CodeAssembler, (2i32 << kBitsPerByte) as isize);
+                CodeAssembler::IntPtrConstant(this as *mut CodeAssembler, (2i32 << kBitsPerByte) as isize)
             }
-            _ => {
-                rt::fatal!(V8_Fatal, c"unreachable code");
-            }
-        }
+            _ => rt::fatal!(V8_Fatal, c"unreachable code"),
+        };
         let target_index =
             CodeAssembler::IntPtrAdd(this as *mut CodeAssembler, TNode_WordT::new_IntPtrT(base_index), next_bytecode);
         let target_code_entry = CodeAssembler::Load_RawPtrT_TNode_WordT(

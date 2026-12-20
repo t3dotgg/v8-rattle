@@ -5223,8 +5223,8 @@ impl UnifiedHeapSnapshotTest_ReferenceToFinishedSCC_Test {
             BasicMember_BaseWithoutName_a71d::op_assign_BasicMember_BaseWithoutName_a71d_ref(
                 &raw mut (*second).next,
                 t_1,
-            )
-        };
+            );
+        }
         BasicMember_BaseWithoutName_a71d::op_assign_BaseWithoutName_ptr(&raw mut (*second).next2, first);
         BasicMember_BaseWithoutName_a71d::op_assign_BaseWithoutName_ptr(
             &raw mut (*first).next2,

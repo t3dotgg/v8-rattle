@@ -41,8 +41,8 @@ impl SharedCoverage {
                 {
                     rt::temp!(t_1, string);
                     StringPrintf(t_1.p(), c"target reports %u edges but the session was started with %u; are all workers running the same d8?".as_ptr(), rt::va!(num_edges, (*this).num_edges_));
-                    string::__Cr_op_assign_string_ref_7549b(error, t_1.live())
-                };
+                    string::__Cr_op_assign_string_ref_7549b(error, t_1.live());
+                }
                 return false;
             }
             return true;

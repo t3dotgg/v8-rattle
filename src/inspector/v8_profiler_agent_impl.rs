@@ -528,13 +528,13 @@ impl V8ProfilerAgentImpl {
             {
                 rt::temp!(t_1, DispatchResponse);
                 Self::stop(t_1.p(), this, std::ptr::null_mut::<unique_ptr_Profile>());
-                t_1.live()
-            };
+                t_1.live();
+            }
             {
                 rt::temp!(t_2, DispatchResponse);
                 Self::stopPreciseCoverage(t_2.p(), this);
-                t_2.live()
-            };
+                t_2.live();
+            }
             (*this).m_enabled = false;
             {
                 rt::temp!(t_3, String16);
@@ -613,8 +613,8 @@ impl V8ProfilerAgentImpl {
                 {
                     rt::temp!(t_3, DispatchResponse);
                     Self::start(t_3.p(), this);
-                    t_3.live()
-                };
+                    t_3.live();
+                }
             }
             if {
                 rt::temp!(t_4, String16);
@@ -671,8 +671,8 @@ impl V8ProfilerAgentImpl {
                         optional_bool::__Cr_new_bool_ref_0_bool_ref_389_2c49b(updatesAllowed),
                         &raw mut timestamp,
                     );
-                    t_8.live()
-                };
+                    t_8.live();
+                }
             }
         }
     }
@@ -697,8 +697,8 @@ impl V8ProfilerAgentImpl {
             String16::v8_inspector_op_assign_String16_ref_3cee2(
                 &raw mut (*this).m_frontendInitiatedProfileId,
                 t_2.live(),
-            )
-        };
+            );
+        }
         Self::startProfiling(this, &raw const (*this).m_frontendInitiatedProfileId);
         {
             rt::temp!(t_3, String16);
@@ -744,8 +744,8 @@ impl V8ProfilerAgentImpl {
             String16::v8_inspector_op_assign_String16_ref_3cee2(
                 &raw mut (*this).m_frontendInitiatedProfileId,
                 t_3.live(),
-            )
-        };
+            );
+        }
         {
             rt::temp!(t_4, String16);
             DictionaryValue::setBoolean(
@@ -976,8 +976,8 @@ pub unsafe fn coverageToProtocol(
                                 );
                                 t_3.live()
                             },
-                        )
-                    };
+                        );
+                    }
                 }
                 j = j.wrapping_add(1);
             }
@@ -993,8 +993,8 @@ pub unsafe fn coverageToProtocol(
                 {
                     rt::temp!(t_4, String16);
                     toProtocolString(t_4.p(), isolate, name);
-                    String16::v8_inspector_op_assign_String16_ref_3cee2(url, t_4.live())
-                };
+                    String16::v8_inspector_op_assign_String16_ref_3cee2(url, t_4.live());
+                }
             } else if MaybeLocal_String_::ToLocal_String_(
                 &Script::Name(v8_Local_Script_dacc5::op_arrow(&raw const script)),
                 &raw mut name,
@@ -1003,8 +1003,8 @@ pub unsafe fn coverageToProtocol(
                 {
                     rt::temp!(t_5, String16);
                     resourceNameToUrl(t_5.p(), inspector, name);
-                    String16::v8_inspector_op_assign_String16_ref_3cee2(url, t_5.live())
-                };
+                    String16::v8_inspector_op_assign_String16_ref_3cee2(url, t_5.live());
+                }
             }
             {
                 rt::temp!(t_7, ScriptCoverage_ScriptCoverageBuilder_0);
@@ -1028,8 +1028,8 @@ pub unsafe fn coverageToProtocol(
                         ),
                     );
                     t_8.live()
-                })
-            };
+                });
+            }
         }
         i = i.wrapping_add(1);
     }
@@ -1109,8 +1109,8 @@ impl V8ProfilerAgentImpl {
                 &raw const coverage,
                 &raw mut out_result,
             );
-            t_3.live()
-        };
+            t_3.live();
+        }
         let now = TimeDelta::InSecondsF(&TimeTicks::Now().base.since_origin());
         Frontend::preciseCoverageDeltaUpdate(
             &raw mut (*this).m_frontend,
@@ -1175,8 +1175,8 @@ impl V8ProfilerAgentImpl {
                     t_2.live()
                 },
                 unique_ptr_DiscardedSamplesDelegate::new_a231(std::ptr::null_mut::<rt::c_void>()),
-            )
-        };
+            );
+        }
     }
 
     pub unsafe fn stopProfiling(this: *mut Self, title: *const String16, serialize: bool) -> unique_ptr_Profile {

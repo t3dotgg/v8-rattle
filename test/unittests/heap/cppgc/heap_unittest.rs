@@ -18,7 +18,7 @@ use crate::lib::__memory::shared_ptr::shared_ptr_Platform;
 use crate::lib::source_location::source_location;
 use crate::lib::string::string;
 use crate::lib::string_view::string_view;
-use crate::src::base::macros::{RoundUp_usize, Use};
+use crate::src::base::macros::RoundUp_usize;
 use crate::src::copies::lib::__memory::unique_ptr::__Cr_unique_ptr_Heap_f7447;
 use crate::src::heap::cppgc_internal::globals::{kAllocationGranularity, kLargeObjectSizeThreshold};
 use crate::src::heap::cppgc_internal::heap::Heap;
@@ -294,9 +294,6 @@ impl GCHeapTest_PreciseGCReclaimsObjectOnStack_Test {
             &raw mut do_not_access,
             MakeGarbageCollected_Foo(TestWithHeap::GetAllocationHandle(&raw const (*this).base.base)),
         );
-        {
-            let unused_tmp_array_for_use_macro: [Use; 1] = [Use::new_Foo_ptr_ref(&raw mut do_not_access)];
-        }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_u32_usize(

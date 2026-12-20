@@ -498,8 +498,8 @@ pub unsafe fn PrintCharAndCodeTo_u16(c: u16, os: *mut ostream) {
             op_shl_i8_char_traits_i8_allocator_i8(op_shl_char_traits_i8_i8_ptr(os, c", 0x".as_ptr()), {
                 String_::FormatHexInt(t_1.p(), c as i32);
                 t_1.live()
-            })
-        };
+            });
+        }
     }
     op_shl_char_traits_i8_i8_ptr(os, c")".as_ptr());
 }
@@ -528,8 +528,8 @@ pub unsafe fn internal_PrintCharAndCodeTo_u8_u8_ostream_ptr_253_4f39e(c: u8, os:
             op_shl_i8_char_traits_i8_allocator_i8(op_shl_char_traits_i8_i8_ptr(os, c", 0x".as_ptr()), {
                 String_::FormatHexInt(t_1.p(), c as i32);
                 t_1.live()
-            })
-        };
+            });
+        }
     }
     op_shl_char_traits_i8_i8_ptr(os, c")".as_ptr());
 }
@@ -558,8 +558,8 @@ pub unsafe fn PrintCharAndCodeTo_i8(c: i8, os: *mut ostream) {
             op_shl_i8_char_traits_i8_allocator_i8(op_shl_char_traits_i8_i8_ptr(os, c", 0x".as_ptr()), {
                 String_::FormatHexInt(t_1.p(), c as i32);
                 t_1.live()
-            })
-        };
+            });
+        }
     }
     op_shl_char_traits_i8_i8_ptr(os, c")".as_ptr());
 }
@@ -588,8 +588,8 @@ pub unsafe fn internal_PrintCharAndCodeTo_u8_u8_ostream_ptr_253_9229c(c: u8, os:
             op_shl_i8_char_traits_i8_allocator_i8(op_shl_char_traits_i8_i8_ptr(os, c", 0x".as_ptr()), {
                 String_::FormatHexInt(t_1.p(), c as i32);
                 t_1.live()
-            })
-        };
+            });
+        }
     }
     op_shl_char_traits_i8_i8_ptr(os, c")".as_ptr());
 }
@@ -615,8 +615,8 @@ pub unsafe fn PrintCharAndCodeTo_i32(c: i32, os: *mut ostream) {
             op_shl_i8_char_traits_i8_allocator_i8(op_shl_char_traits_i8_i8_ptr(os, c", 0x".as_ptr()), {
                 String_::FormatHexInt(t_1.p(), c);
                 t_1.live()
-            })
-        };
+            });
+        }
     }
     op_shl_char_traits_i8_i8_ptr(os, c")".as_ptr());
 }

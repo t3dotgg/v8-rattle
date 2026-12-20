@@ -25,7 +25,7 @@ impl AlignedSlotAllocator {
         // next4_ is the 4-aligned index of the next 4 slot group. It is always valid.
         // In order to ensure we only have a single 1- or 2-slot fragment, we greedily
         // use any fragment that satisfies the request.
-        let mut result: i32 = Self::kInvalidSlot;
+        let result: i32;
         match n {
             1 => {
                 if Self::IsValid((*this).next1_) {

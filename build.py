@@ -6,8 +6,8 @@
                     and tools/layout puts the code into the order in which it runs. Not with --dev
   --count WHAT      programs that count how often each part of them runs, for a new profile: `blocks` by a compiler with counters ($RATTLE_COUNTING, default:
                     ~/rattle/counting), or `order` for tools/layout. Into out/count-WHAT
-  --renew           programs of the build also write lists that are source: Torque's builtins, the bytecodes' handlers, the instance types. If a change makes them others, this
-                    puts the new ones into the source and builds again. Without it that is an error
+  --renew           programs of the build write four lists that are source: Torque's builtins, the bytecodes' handlers, the instance types and the static roots. If a change makes
+                    them others, this puts the new ones into the source and builds again. Without it that is an error
   --keep-builtins   the builtins and the snapshot stay as they are, if they are there. That saves half a minute after a change that can't matter to them. It is
                     wrong after one of the layout of heap objects, of what the builtins call, or of a compiler that makes them
   --out FOLDER      where all goes (default: out)
@@ -375,39 +375,42 @@ class Build:
     def tool(self, name):
         return self.program(name, 'dev', self.tools)
 
-    def listed(self, new, program):
-        """The source has a list that a program of the build also writes, so that nobody has to count. Both have to be the same, or a change is only half made."""
-        old = self.plan['lists'][os.path.basename(new)]
-        if filecmp.cmp(new, f'{source}/{old}', shallow=False):
+    def listed(self, written, why):
+        """Four lists that programs of the build write are source, since these programs are made with them. Is one what it would be now?"""
+        place = self.plan['lists'][os.path.basename(written)]
+        if filecmp.cmp(written, f'{source}/{place}', shallow=False):
             return
         if not self.options.renew:
-            raise Failed(f'{program} writes another {old} from this source: {new}. If a change of yours is meant to do that, build with --renew')
-        shutil.copyfile(new, f'{source}/{old}')
-        raise Renewed(f'{old} is new, by {program}')
+            raise Failed(f'{place} is out of date: {why}. If that is right, build with --renew, which puts {written} there')
+        shutil.copyfile(written, f'{source}/{place}')
+        raise Renewed(f'{place} is new: {why}')
 
     def generators(self):
-        handlers, lister = f'{self.work}/lists/bytecode_handlers.rs', self.tool('bytecode_builtins_list_generator')
-        self.step('bytecode handlers', [lister], lambda: os.makedirs(os.path.dirname(handlers), exist_ok=True) or self.run([lister, handlers]) and '', [handlers])
-        self.listed(handlers, 'bytecode_builtins_list_generator')
-
         special_case = self.tool('gen-regexp-special-case')
         to = f'{self.crate}/regexp_special_case.rs'
         self.step('special case', [special_case], lambda: self.run([special_case, to]) and '', [to])
 
-        layouts, metagen = f'{self.work}/layouts', self.tool('metagen')
-        types = f'{layouts}/instance_types_of_classes.rs'
-        self.step('layouts', [metagen], lambda: os.makedirs(layouts, exist_ok=True) or self.run([metagen, layouts]) and '', [f'{layouts}/layouts.json', types])
-        self.listed(types, 'metagen')
+        lists = f'{self.work}/lists'
+        os.makedirs(lists, exist_ok=True)
+        handlers, of_handlers = self.tool('bytecode_builtins_list_generator'), f'{lists}/bytecode_handlers.rs'
+        self.step('bytecodes', [handlers], lambda: self.run([handlers, of_handlers]) and '', [of_handlers])
+        self.listed(of_handlers, 'src/interpreter/bytecodes.rs has other bytecodes')
+
+        metagen, layouts = self.tool('metagen'), f'{self.work}/layouts'
+        os.makedirs(layouts, exist_ok=True)
+        of_types = f'{layouts}/instance_types_of_classes.rs'
+        self.step('layouts', [metagen], lambda: self.run([metagen, layouts]) and '', [f'{layouts}/layouts.json', of_types])
+        self.listed(of_types, 'src/objects/metagen.rs has other classes')
 
         torque, builtins, new, files = self.tool('torque'), f'{self.crate}/torque_generated', f'{self.work}/torque_generated', self.plan['torque files']
-        of_all = f'{new}/torque_builtins.rs'
+        of_builtins = f'{new}/torque_builtins.rs'
 
         def of_torque():
             shutil.rmtree(new, ignore_errors=True)
             for it in files:  # Torque makes no folders
                 os.makedirs(f"{new}/{os.path.dirname(it.removeprefix('src/')).replace('-', '_')}", exist_ok=True)
             self.run([torque, '-output-rust', '-o', new, '-v8-root', source, '-layout-json', f'{layouts}/layouts.json', '-use-cpp-layouts', *files])
-            of = {os.path.relpath(it, new) for it in files_below(new) if it.endswith('.rs') and it != of_all}
+            of = {os.path.relpath(it, new) for it in files_below(new) if it.endswith('.rs') and it != of_builtins}
             for it in files_below(builtins) if os.path.isdir(builtins) else []:
                 if os.path.relpath(it, builtins) not in of:
                     os.remove(it)
@@ -416,15 +419,31 @@ class Build:
                     write(f'{builtins}/{it}', f.read())
             return f'{len(of)} files from {len(files)}'
 
-        self.step('builtins in Rattle', [torque, f'{layouts}/layouts.json', *(f'{source}/{it}' for it in files)], of_torque, [f'{builtins}/mod.rs', of_all])
-        self.listed(of_all, 'torque')
+        self.step('builtins in Rattle', [torque, f'{layouts}/layouts.json', *(f'{source}/{it}' for it in files)], of_torque, [f'{builtins}/mod.rs', of_builtins])
+        self.listed(of_builtins, 'the .tq files have other builtins')
 
     def snapshot(self):
         """The builtins' machine code and the heap of a new context."""
         mksnapshot = self.tool('mksnapshot')
 
-        self.step('snapshot', [mksnapshot, f'{source}/tools/builtins-pgo', ' '.join(self.plan['mksnapshot'])],
-                  lambda: self.run([mksnapshot, *(it.replace('$SOURCE', source) for it in self.plan['mksnapshot'])], cwd=self.work) and '', [f'{self.work}/embedded.S', f'{self.work}/snapshot_blob.bin'])
+        roots, of_source = f'{self.work}/static_roots.rs', f'{source}/{self.plan["lists"]["static_roots.rs"]}'
+
+        def work():
+            try:
+                self.run([mksnapshot, *(it.replace('$SOURCE', source) for it in self.plan['mksnapshot'])], cwd=self.work)
+            except Failed:
+                if not self.options.renew:
+                    raise
+                # It has found that the list is wrong, but it only writes a right one if it makes the heap without the list. After that it stops, too.
+                with open(of_source) as f:
+                    text = f.read()
+                if 'IS_OUT_OF_DATE: bool = true' in text:
+                    self.listed(roots, 'the read-only heap has other objects')
+                write(of_source, text.replace('IS_OUT_OF_DATE: bool = false', 'IS_OUT_OF_DATE: bool = true'))
+                raise Renewed(f'{of_source} says that it is out of date')
+
+        self.step('snapshot', [mksnapshot, f'{source}/tools/builtins-pgo', ' '.join(self.plan['mksnapshot'])], work, [f'{self.work}/embedded.S', f'{self.work}/snapshot_blob.bin', roots])
+        self.listed(roots, 'the read-only heap has other objects')
 
     def all(self, programs):
         self.libraries()

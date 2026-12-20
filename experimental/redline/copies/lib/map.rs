@@ -38,14 +38,14 @@ use crate::experimental::redline::engine::fuzzer::Fuzzer_SignatureInfo;
 use crate::lib::__functional::operations::{less, less_string};
 use crate::lib::__memory::pointer_traits::pointer_traits_1a38;
 use crate::lib::__tree::{
-    __tree_6eee, __tree_const_iterator_4a92, __tree_end_node___tree_node_base_void_ptr_ptr, __tree_iterator_846b,
-    __tree_iterator_98de, __tree_node_2ade, __tree_node_base_void_ptr,
+    __tree_6eee, __tree_const_iterator_4a92, __tree_iterator_846b, __tree_iterator_98de, __tree_node_2ade,
+    __tree_node_base_void_ptr,
 };
 use crate::lib::__utility::lazy_synth_three_way_comparator::{
     __eager_compare_result, __lazy_synth_three_way_comparator_less_string_string,
     __lazy_synth_three_way_comparator_less_string_view_string,
 };
-use crate::lib::__utility::pair::{get_0_8344, get_1_a892, pair_const_string_string, pair_const_string_usize};
+use crate::lib::__utility::pair::{get_1_a892, pair_const_string_string, pair_const_string_usize};
 use crate::lib::__utility::piecewise_construct::{piecewise_construct, piecewise_construct_};
 use crate::lib::__vector::vector::vector_usize;
 use crate::lib::map::{__map_const_iterator_4d8f, __map_value_compare_string_d2b3, map_string_usize};
@@ -115,7 +115,7 @@ pub struct __map_value_compare_string_5ac0 {
 
 impl __map_value_compare_string_d2b3 {
     #[inline]
-    pub unsafe fn op_assign(this: *mut Self, p1: Self) -> *mut Self { this }
+    pub unsafe fn op_assign(this: *mut Self, p1: *mut Self) -> *mut Self { this }
 }
 
 #[repr(C)]
@@ -1483,7 +1483,6 @@ impl map_usize_vector_usize {
 impl map_string_usize {
     pub unsafe fn at(this: *const Self, __k: *const string) -> *const usize {
         let mut parts = __tree_6eee::__find_equal_string_const(&raw const (*this).__tree_, __k);
-        let dummy: *mut *mut __tree_end_node___tree_node_base_void_ptr_ptr = get_0_8344(&raw mut parts);
         let child: *mut *mut __tree_node_base_void_ptr = get_1_a892(&raw mut parts);
         if (*child).is_null() {
             __Cr___throw_out_of_range_i8_ptr_e8486(c"map::at:  key not found".as_ptr());

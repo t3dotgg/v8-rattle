@@ -77,40 +77,38 @@ impl Int32BinopInputShapeTester {
                 let _m = rt::guard(m);
                 let p0 = RawMachineAssembler::Parameter(&raw mut (*m).base_RawMachineAssembler, 0);
                 let p1 = RawMachineAssembler::Parameter(&raw mut (*m).base_RawMachineAssembler, 1);
-                let mut n0 = std::ptr::null_mut::<Node>();
-                let mut n1 = std::ptr::null_mut::<Node>();
                 // left = Parameter | Load | Constant
-                if i == -2 {
-                    n0 = p0;
+                let n0: *mut Node = if i == -2 {
+                    p0
                 } else if i == -1 {
-                    n0 = RawMachineAssembler::LoadFromPointer(
+                    RawMachineAssembler::LoadFromPointer(
                         &raw mut (*m).base_RawMachineAssembler,
                         &raw mut (*this).input_a as *mut rt::c_void,
                         MachineType::Int32(),
                         0,
-                    );
+                    )
                 } else {
-                    n0 = RawMachineAssembler::Int32Constant(
+                    RawMachineAssembler::Int32Constant(
                         &raw mut (*m).base_RawMachineAssembler,
                         *inputs.op_index(i as usize),
-                    );
-                }
+                    )
+                };
                 // right = Parameter | Load | Constant
-                if j == -2 {
-                    n1 = p1;
+                let n1: *mut Node = if j == -2 {
+                    p1
                 } else if j == -1 {
-                    n1 = RawMachineAssembler::LoadFromPointer(
+                    RawMachineAssembler::LoadFromPointer(
                         &raw mut (*m).base_RawMachineAssembler,
                         &raw mut (*this).input_b as *mut rt::c_void,
                         MachineType::Int32(),
                         0,
-                    );
+                    )
                 } else {
-                    n1 = RawMachineAssembler::Int32Constant(
+                    RawMachineAssembler::Int32Constant(
                         &raw mut (*m).base_RawMachineAssembler,
                         *inputs.op_index(j as usize),
-                    );
-                }
+                    )
+                };
                 ((**((*this).gen_ as *const *const BinopGen_i32_vtable)).gen_)((*this).gen_, m, n0, n1);
                 if i >= 0 {
                     (*this).input_a = *inputs.op_index(i as usize);

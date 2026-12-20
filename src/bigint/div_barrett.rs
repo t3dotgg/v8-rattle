@@ -118,7 +118,7 @@ impl ProcessorImpl {
             // integer part, and we want vn fraction digits.
             if Digits::len(&raw mut U.base) <= vn {
                 RWDigits::set_len(&raw mut Z, Digits::len(&raw mut U.base));
-                let borrow = SubtractAndReturnBorrow(Z, W.base, U.base);
+                SubtractAndReturnBorrow(Z, W.base, U.base);
             } else {
                 RWDigits::set_len(&raw mut Z, vn);
                 let W_part =

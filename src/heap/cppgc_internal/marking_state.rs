@@ -230,7 +230,7 @@ pub struct MarkingStateBase {
 
 pub static MarkingStateBase_VTABLE: rt::Const<(rt::VTable<MarkingStateBase_vtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: MarkingStateBase_TYPE_INFO.p(),
+    type_info: std::ptr::null(),
     slots: MarkingStateBase_vtable {
         destroy: MarkingStateBase::dtor,
         delete: |p0| unsafe {
@@ -240,9 +240,6 @@ pub static MarkingStateBase_VTABLE: rt::Const<(rt::VTable<MarkingStateBase_vtabl
         Publish: MarkingStateBase::Publish,
     },
 },));
-
-pub static MarkingStateBase_TYPE_INFO: rt::Const<rt::TypeInfo> =
-    rt::Const::new(rt::TypeInfo::new(c"N5cppgc8internal16MarkingStateBaseE"));
 
 impl MarkingStateBase {
     #[inline]
@@ -356,9 +353,6 @@ pub static BasicMarkingState_VTABLE: rt::Const<(rt::VTable<BasicMarkingState_vta
             Publish: BasicMarkingState::Publish,
         },
     },));
-
-pub static BasicMarkingState_TYPE_INFO: rt::Const<rt::TypeInfo<*const rt::TypeInfo>> =
-    rt::Const::new(rt::TypeInfo::with_base(c"N5cppgc8internal17BasicMarkingStateE", MarkingStateBase_TYPE_INFO.p()));
 
 impl BasicMarkingState {
     #[inline]
@@ -606,7 +600,7 @@ pub struct MutatorMarkingState_vtable {
 pub static MutatorMarkingState_VTABLE: rt::Const<(rt::VTable<MutatorMarkingState_vtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: MutatorMarkingState_TYPE_INFO.p() as *const rt::TypeInfo,
+        type_info: std::ptr::null(),
         slots: MutatorMarkingState_vtable {
             destroy: MutatorMarkingState::dtor,
             delete: |p0| unsafe {
@@ -616,12 +610,6 @@ pub static MutatorMarkingState_VTABLE: rt::Const<(rt::VTable<MutatorMarkingState
             Publish: MutatorMarkingState::Publish,
         },
     },));
-
-pub static MutatorMarkingState_TYPE_INFO: rt::Const<rt::TypeInfo<*const rt::TypeInfo>> =
-    rt::Const::new(rt::TypeInfo::with_base(
-        c"N5cppgc8internal19MutatorMarkingStateE",
-        BasicMarkingState_TYPE_INFO.p() as *const rt::TypeInfo,
-    ));
 
 impl MutatorMarkingState {
     #[inline]
@@ -783,7 +771,7 @@ impl rt::Destroy for ConcurrentMarkingState {
 pub static ConcurrentMarkingState_VTABLE: rt::Const<(rt::VTable<ConcurrentMarkingState_vtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: ConcurrentMarkingState_TYPE_INFO.p() as *const rt::TypeInfo,
+        type_info: std::ptr::null(),
         slots: ConcurrentMarkingState_vtable {
             destroy: ConcurrentMarkingState::dtor,
             delete: |p0| unsafe {
@@ -793,12 +781,6 @@ pub static ConcurrentMarkingState_VTABLE: rt::Const<(rt::VTable<ConcurrentMarkin
             Publish: |p0| unsafe { BasicMarkingState::Publish(p0 as *mut BasicMarkingState) },
         },
     },));
-
-pub static ConcurrentMarkingState_TYPE_INFO: rt::Const<rt::TypeInfo<*const rt::TypeInfo>> =
-    rt::Const::new(rt::TypeInfo::with_base(
-        c"N5cppgc8internal22ConcurrentMarkingStateE",
-        BasicMarkingState_TYPE_INFO.p() as *const rt::TypeInfo,
-    ));
 
 impl ConcurrentMarkingState {
     #[inline]

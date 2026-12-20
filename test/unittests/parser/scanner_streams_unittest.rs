@@ -3234,8 +3234,7 @@ impl ScannerStreamsTest_RelocatingCharacterStream_Test {
         let length = rt::strlen(string) as i32;
         let mut two_byte_string_global = Global_String_::new();
         let _two_byte_string_global = rt::guard(&raw mut two_byte_string_global);
-        let mut raw_string_address: usize = 0;
-        {
+        let raw_string_address: usize = {
             let _scope = rt::scoped(HandleScope::new(v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate)));
             let mut uc16_buffer =
                 __Cr_unique_ptr_u16_array_96984::new_u16_ptr_7b33(rt::operator_new(rt::array_size::<u16>(
@@ -3279,9 +3278,8 @@ impl ScannerStreamsTest_RelocatingCharacterStream_Test {
                 v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate),
                 &Utils::ToLocal_Handle_String_(two_byte_string),
             );
-            raw_string_address =
-                HeapObject::address(&raw const (*two_byte_string.op_arrow().op_arrow()).base.base.base);
-        }
+            HeapObject::address(&raw const (*two_byte_string.op_arrow().op_arrow()).base.base.base)
+        };
         // We need to invoke GC without stack, otherwise no compaction is performed.
         rt::local!(no_stack_scanning, DisableConservativeStackScanningScopeForTesting);
         DisableConservativeStackScanningScopeForTesting::ctor(
@@ -3459,8 +3457,7 @@ impl ScannerStreamsTest_RelocatingUnbufferedCharacterStream_Test {
         let length = char_traits_u16::length(string) as i32;
         let mut two_byte_string_global = Global_String_::new();
         let _two_byte_string_global = rt::guard(&raw mut two_byte_string_global);
-        let mut raw_string_address: usize = 0;
-        {
+        let raw_string_address: usize = {
             let _scope = rt::scoped(HandleScope::new(v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate)));
             let mut uc16_buffer =
                 __Cr_unique_ptr_u16_array_96984::new_u16_ptr_7b33(rt::operator_new(rt::array_size::<u16>(
@@ -3501,9 +3498,8 @@ impl ScannerStreamsTest_RelocatingUnbufferedCharacterStream_Test {
                 v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate),
                 &Utils::ToLocal_Handle_String_(two_byte_string),
             );
-            raw_string_address =
-                HeapObject::address(&raw const (*two_byte_string.op_arrow().op_arrow()).base.base.base);
-        }
+            HeapObject::address(&raw const (*two_byte_string.op_arrow().op_arrow()).base.base.base)
+        };
         // We need to invoke GC without stack, otherwise no compaction is performed.
         rt::local!(no_stack_scanning, DisableConservativeStackScanningScopeForTesting);
         DisableConservativeStackScanningScopeForTesting::ctor(

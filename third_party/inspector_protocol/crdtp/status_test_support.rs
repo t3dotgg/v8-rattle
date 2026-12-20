@@ -43,8 +43,8 @@ pub unsafe fn PrintTo(status: *const Status, os: *mut ostream) {
                 (*status).pos,
             ),
             c")".as_ptr(),
-        )
-    };
+        );
+    }
 }
 
 #[repr(C)]

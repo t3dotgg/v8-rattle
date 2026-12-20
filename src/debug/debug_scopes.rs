@@ -1064,7 +1064,6 @@ impl ScopeIterator {
         );
         for i in 0..module_variable_count {
             let mut index: i32 = 0;
-            let mut name = Handle_String_::new();
             let mut raw_name = Tagged_String_::new();
             ScopeInfo::ModuleVariable(
                 scope_info.op_arrow().op_arrow().op_arrow(),
@@ -1079,7 +1078,7 @@ impl ScopeIterator {
             if ScopeInfo::VariableIsSynthetic(raw_name) {
                 continue;
             }
-            name = handle_String_(raw_name, (*this).isolate_);
+            let name: Handle_String_ = handle_String_(raw_name, (*this).isolate_);
             let value = SourceTextModule::LoadVariable((*this).isolate_, module, index);
             if __Cr_function_fn_a6b8c::call(
                 visitor,
@@ -1179,13 +1178,12 @@ impl ScopeIterator {
                     )),
                     (*this).isolate_,
                 );
-                let mut function_value = Handle_Object::new();
-                if Self::InInnerScope(this) {
-                    function_value = Handle_Object::new_JSFunction(if (*this).frame_inspector_.is_null() {
+                let function_value: Handle_Object = if Self::InInnerScope(this) {
+                    Handle_Object::new_JSFunction(if (*this).frame_inspector_.is_null() {
                         (*this).function_
                     } else {
                         FrameInspector::GetFunction((*this).frame_inspector_)
-                    });
+                    })
                 } else if *fn_alloc == variable_allocation_info::CONTEXT && Self::HasContext(this) {
                     let _cmp = CmpLTImpl_u32_u32(
                         *fn_index as u32,
@@ -1196,15 +1194,16 @@ impl ScopeIterator {
                         V8_Fatal,
                         c"static_cast<unsigned>(fn_index) < static_cast<unsigned>(context_->length())"
                     );
-                    function_value = indirect_handle_Object_Isolate_ptr(
+                    indirect_handle_Object_Isolate_ptr(
                         Context::Get(DirectHandle_Context::new_Context((*this).context_), *fn_index, (*this).isolate_),
                         (*this).isolate_,
-                    );
+                    )
                 } else {
-                    function_value = Handle_Object::new_OptimizedOut(FactoryBase_Factory::optimized_out(
-                        Isolate::factory((*this).isolate_) as *mut FactoryBase_Factory,
-                    ));
-                }
+                    Handle_Object::new_OptimizedOut(FactoryBase_Factory::optimized_out(Isolate::factory(
+                        (*this).isolate_,
+                    )
+                        as *mut FactoryBase_Factory))
+                };
                 if __Cr_function_fn_a6b8c::call(
                     visitor,
                     name,

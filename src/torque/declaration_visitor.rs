@@ -243,8 +243,8 @@ impl DeclarationVisitor {
                     &raw mut (*decl).base.name,
                     c" to be a JavaScript builtin".as_ptr() as *const [i8; 28],
                 );
-                t_1.live()
-            };
+                t_1.live();
+            }
         }
         if javascript {
             if !((**((*signature).return_type as *const *const Type_vtable)).IsSubtypeOf)(
@@ -263,8 +263,8 @@ impl DeclarationVisitor {
                             t_2.live()
                         },
                         (*(*decl).base.return_type).base.pos,
-                    )
-                };
+                    );
+                }
             }
             // Validate the parameter types. In general, for JS builtins the parameters
             // must all be tagged values (JSAny). However, we currently allow declaring
@@ -299,8 +299,8 @@ impl DeclarationVisitor {
                                 (**vector_TypeExpression_ptr::op_index(&raw mut (*decl).base.parameters.types, i))
                                     .base
                                     .pos,
-                            )
-                        };
+                            );
+                        }
                     }
                     i = i.wrapping_add(1);
                 }
@@ -320,16 +320,16 @@ impl DeclarationVisitor {
                         *vector_const_Type_ptr::op_index_const(Signature::types(signature), i),
                         c".".as_ptr() as *const [i8; 2]
                     ));
-                    t_5.live()
-                };
+                    t_5.live();
+                }
             }
             if Type::IsFloat32(parameter_type) || Type::IsFloat64(parameter_type) {
                 if !has_custom_interface_descriptor {
                     {
                         rt::temp!(t_6, MessageBuilder);
                         rt::ok!(Error_i8_array_ref_1f99(t_6.p(), c"Builtin ".as_ptr() as *const [i8; 9], external_name, c" needs a custom interface descriptor, because it uses type ".as_ptr() as *const [i8; 60], parameter_type, c" for argument ".as_ptr() as *const [i8; 15], vector_Identifier_ptr::op_index(&raw mut (*signature).parameter_names, i), c". One reason being that the default descriptor defines xmm0 to be the first floating point argument register, which is current used as scratch on ia32 and cannot be allocated.".as_ptr() as *const [i8; 176]));
-                        t_6.live()
-                    };
+                        t_6.live();
+                    }
                 }
             }
             i = i.wrapping_add(1);
@@ -344,8 +344,8 @@ impl DeclarationVisitor {
                     (*signature).return_type,
                     c".".as_ptr() as *const [i8; 2]
                 ));
-                t_7.live()
-            };
+                t_7.live();
+            }
         }
         if (*signature).return_type == rt::ok!(TypeOracle::GetVoidType()) {
             {
@@ -354,8 +354,8 @@ impl DeclarationVisitor {
                     t_8.p(),
                     c"Builtins cannot have return type void.".as_ptr() as *const [i8; 39],
                 );
-                t_8.live()
-            };
+                t_8.live();
+            }
         }
         let mut flags = Flags_Flag_i32::new_Flag(builtin_flag::kNone);
         if has_custom_interface_descriptor {
@@ -615,8 +615,8 @@ impl DeclarationVisitor {
             rt::ok!(Declarations::DeclareIntrinsic(&raw const (*(*decl).base.name).value, {
                 rt::ok!(TypeVisitor::MakeSignature(t_1.p(), decl as *const CallableDeclaration));
                 t_1.live()
-            }))
-        };
+            }));
+        }
     }
 
     pub unsafe fn Visit_ConstDeclaration_ptr(decl: *mut ConstDeclaration) {
@@ -789,8 +789,8 @@ impl DeclarationVisitor {
                             }));
                             t_7.live()
                         }
-                    ))
-                };
+                    ));
+                }
             }
             {
                 rt::temp!(t_10, string);
@@ -828,8 +828,8 @@ impl DeclarationVisitor {
                 optional_3c68::new_c9fe(decl),
                 optional_Statement_ptr::new_Statement_ptr_ref_0((*decl).body),
                 (*(decl as *mut AstNode)).pos
-            ))
-        };
+            ));
+        }
     }
 
     pub unsafe fn Visit_ExternConstDeclaration_ptr(decl: *mut ExternConstDeclaration) {
@@ -1086,8 +1086,8 @@ impl DeclarationVisitor {
                         },
                     ),
                     c")".as_ptr(),
-                )
-            };
+                );
+            }
             {
                 rt::temp!(t_3, string);
                 {
@@ -1157,13 +1157,12 @@ impl DeclarationVisitor {
             first = false;
         }
         op_shl_char_traits_i8_i8_ptr((readable_name as *mut u8).add(16) as *mut ostream, c">".as_ptr());
-        let mut callable = std::ptr::null_mut::<Callable>();
-        if !MacroDeclaration::DynamicCast(declaration as *mut AstNode).is_null() {
+        let callable: *mut Callable = if !MacroDeclaration::DynamicCast(declaration as *mut AstNode).is_null() {
             {
                 rt::temp!(t_4, string);
                 rt::temp!(t_5, string);
                 rt::temp!(t_6, Signature);
-                callable = rt::ok!(Declarations::CreateTorqueMacro(
+                rt::ok!(Declarations::CreateTorqueMacro(
                     {
                         string::__Cr_ctor_string_ref_366d5(t_4.p(), generated_name);
                         t_4.live()
@@ -1181,11 +1180,11 @@ impl DeclarationVisitor {
                         &raw mut body
                     )),
                     true
-                )) as *mut Callable;
+                )) as *mut Callable
             }
         } else if !IntrinsicDeclaration::DynamicCast(declaration as *mut AstNode).is_null() {
-            callable = rt::ok!(Declarations::CreateIntrinsic(&raw const (*(*declaration).name).value, type_signature))
-                as *mut Callable;
+            rt::ok!(Declarations::CreateIntrinsic(&raw const (*(*declaration).name).value, type_signature))
+                as *mut Callable
         } else {
             let builtin = BuiltinDeclaration::cast(declaration as *mut AstNode);
             let mut use_counter_name = optional_string::__Cr_new_590fe();
@@ -1204,7 +1203,7 @@ impl DeclarationVisitor {
                 rt::temp!(t_8, string);
                 rt::temp!(t_9, Signature);
                 rt::temp!(t_10, optional_string);
-                callable = rt::ok!(Self::CreateBuiltin(
+                rt::ok!(Self::CreateBuiltin(
                     builtin,
                     {
                         GlobalContext::MakeUniqueName(t_7.p(), generated_name);
@@ -1225,9 +1224,9 @@ impl DeclarationVisitor {
                     optional_Statement_ptr::new_Statement_ptr_ref_0(*optional_Statement_ptr::__Cr_op_deref_e0d32(
                         &raw mut body
                     ))
-                )) as *mut Callable;
+                )) as *mut Callable
             }
-        }
+        };
         Declarable::SetIdentifierPosition(
             callable as *mut Declarable,
             if explicit_specialization.to_bool() {

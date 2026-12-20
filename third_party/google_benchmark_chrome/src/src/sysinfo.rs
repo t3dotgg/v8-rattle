@@ -253,8 +253,8 @@ pub unsafe fn ReadFromFile_string(fname: *const string, arg: *mut string) -> boo
     {
         rt::temp!(t_1, string);
         string::ctor(t_1.p());
-        string::__Cr_op_assign_string_ref_7549b(arg, t_1.live())
-    };
+        string::__Cr_op_assign_string_ref_7549b(arg, t_1.live());
+    }
     rt::local!(f, ifstream);
     ifstream::ctor(f, string::c_str(fname), ios_base::in_);
     let _f = rt::guard(f);
@@ -317,8 +317,8 @@ pub unsafe fn CountSetBitsInCPUMap(val: *mut string) -> i32 {
         {
             rt::temp!(t_2, string);
             string::substr(t_2.p(), val, pos.wrapping_add(1), usize::MAX);
-            string::__Cr_op_assign_string_ref_7549b(val, t_2.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(val, t_2.live());
+        }
     }
     if !string::empty(val) {
         {
@@ -344,8 +344,8 @@ impl CountSetBitsInCPUMap_Lambda {
         {
             rt::temp!(t_1, string);
             op_add_i8_char_traits_i8_allocator_i8(t_1.p(), c"0x".as_ptr(), part);
-            string::__Cr_op_assign_string_ref_7549b(part, t_1.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(part, t_1.live());
+        }
         let mask = bitset_64::new_u64(stoul(part, std::ptr::null_mut::<usize>(), 16) as u64);
         mask.count() as i32
     }
@@ -627,8 +627,8 @@ pub unsafe fn GetCPUCyclesPerSecond(scaling: CPUInfo_Scaling) -> f64 {
             {
                 rt::temp!(t_4, string);
                 string::substr(t_4.p(), ln, split_idx.wrapping_add(1), usize::MAX);
-                string::__Cr_op_assign_string_ref_7549b(value, t_4.live())
-            };
+                string::__Cr_op_assign_string_ref_7549b(value, t_4.live());
+            }
         }
         // When parsing the "cpu MHz" and "bogomips" (fallback) entries, we only
         // accept positive values. Some environments (virtual machines) report zero,

@@ -49,8 +49,8 @@ pub unsafe fn RunProcess(
                 },
                 strerror(*__errno_location()),
             );
-            string::__Cr_op_assign_string_ref_7549b(&raw mut (*ret).error, t_1.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(&raw mut (*ret).error, t_1.live());
+        }
         _result.forget();
         return;
     }
@@ -155,8 +155,8 @@ pub unsafe fn RunProcess(
                 },
                 strerror(rc),
             );
-            string::__Cr_op_assign_string_ref_7549b(&raw mut (*ret).error, t_3.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(&raw mut (*ret).error, t_3.live());
+        }
         _result.forget();
         return;
     }

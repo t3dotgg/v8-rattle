@@ -19,8 +19,8 @@ use crate::src::copies::lib::__atomic::atomic::{__Cr___atomic_base_FreelistHead_
 use crate::src::copies::lib::__optional::optional::optional_DisallowSandboxAccess;
 use crate::src::copies::lib::__utility::pair::{
     __Cr_get_0_Segment_FreelistHead_pair_Segment_FreelistHead_ref_610_fa75c,
-    __Cr_get_1_Segment_FreelistHead_pair_Segment_FreelistHead_ref_610_702b7, get_0_const_usize_WasmCodePointer,
-    get_1_const_usize_WasmCodePointer, pair_const_usize_WasmCodePointer,
+    __Cr_get_1_Segment_FreelistHead_pair_Segment_FreelistHead_ref_610_702b7, get_1_const_usize_WasmCodePointer,
+    pair_const_usize_WasmCodePointer,
 };
 use crate::src::copies::lib::__vector::vector::vector_u32;
 use crate::src::copies::lib::map::{__map_iterator_61ad, map_usize_WasmCodePointer, op_ne___map_iterator_61ad_ref};
@@ -456,7 +456,6 @@ impl WasmCodePointerTable {
         let end_1 = map_usize_WasmCodePointer::end(&raw mut (*this).native_function_map_);
         while op_ne___map_iterator_61ad_ref(begin_1, end_1) {
             let parts: *const pair_const_usize_WasmCodePointer = __map_iterator_61ad::op_deref(&raw const begin_1);
-            let address: *const usize = get_0_const_usize_WasmCodePointer(parts);
             let handle: *const WasmCodePointer = get_1_const_usize_WasmCodePointer(parts);
             Self::FreeEntry(this, *handle);
             __map_iterator_61ad::op_inc(&raw mut begin_1);

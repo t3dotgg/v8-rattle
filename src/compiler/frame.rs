@@ -208,10 +208,9 @@ impl Frame {
         let actual_alignment: i32 = alignment.max(AlignedSlotAllocator::kSlotSize);
         let slots = AlignedSlotAllocator::NumSlotsForWidth(actual_width);
         let old_end: i32 = (*this).slot_allocator_.Size();
-        let mut slot: i32 = 0;
-        if actual_width == actual_alignment {
+        let slot: i32 = if actual_width == actual_alignment {
             // Simple allocation, alignment equal to width.
-            slot = AlignedSlotAllocator::Allocate(&raw mut (*this).slot_allocator_, slots);
+            AlignedSlotAllocator::Allocate(&raw mut (*this).slot_allocator_, slots)
         } else {
             // Complex allocation, alignment different from width.
             if actual_alignment > AlignedSlotAllocator::kSlotSize {
@@ -219,8 +218,8 @@ impl Frame {
                 let alignment_in_slots = AlignedSlotAllocator::NumSlotsForWidth(actual_alignment);
                 AlignedSlotAllocator::Align(&raw mut (*this).slot_allocator_, alignment_in_slots);
             }
-            slot = AlignedSlotAllocator::AllocateUnaligned(&raw mut (*this).slot_allocator_, slots);
-        }
+            AlignedSlotAllocator::AllocateUnaligned(&raw mut (*this).slot_allocator_, slots)
+        };
         let end: i32 = (*this).slot_allocator_.Size();
         (*this).spill_slot_count_ = (*this).spill_slot_count_.wrapping_add(end.wrapping_sub(old_end));
         let result_slot: i32 = slot.wrapping_add(slots).wrapping_sub(1);

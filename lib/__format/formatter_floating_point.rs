@@ -1232,8 +1232,8 @@ pub unsafe fn __format_locale_specific_form_1f94(
             {
                 rt::temp!(t_1, string);
                 __determine_grouping(t_1.p(), digits, &raw const grouping);
-                string::__Cr_op_assign_string_ref_7549b(&raw mut grouping, t_1.live())
-            };
+                string::__Cr_op_assign_string_ref_7549b(&raw mut grouping, t_1.live());
+            }
         }
     }
     let size = (rt::ptr_diff((*__result).__last, __float_buffer_f64::begin(__buffer))
@@ -1337,8 +1337,8 @@ pub unsafe fn __format_locale_specific_form_f80c(
             {
                 rt::temp!(t_1, string);
                 __determine_grouping(t_1.p(), digits, &raw const grouping);
-                string::__Cr_op_assign_string_ref_7549b(&raw mut grouping, t_1.live())
-            };
+                string::__Cr_op_assign_string_ref_7549b(&raw mut grouping, t_1.live());
+            }
         }
     }
     let size = (rt::ptr_diff((*__result).__last, __float_buffer_f32::begin(__buffer))

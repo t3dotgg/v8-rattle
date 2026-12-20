@@ -44,8 +44,8 @@ impl Regex {
         {
             rt::temp!(t_1, regex);
             regex::ctor_char_traits_i8_allocator_i8(t_1.p(), spec_, extended);
-            regex::op_assign(&raw mut (*this).re_, t_1.live())
-        };
+            regex::op_assign(&raw mut (*this).re_, t_1.live());
+        }
         (*this).init_ = true;
         (*this).init_
     }

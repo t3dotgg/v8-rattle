@@ -318,7 +318,6 @@ impl DyadicFloat_128 {
             // Underflow exception and ERANGE are signaled when an unrounded result
             // in the denormal range is inexact, even if destination rounding rounds
             // it up to min_normal.
-            if round_and_sticky != 0 {}
             return FPBits_f64::get_val(&FPBits_f64::new_usize_0(r_bits));
         }
         r
@@ -417,7 +416,6 @@ impl DyadicFloat_256 {
             // Underflow exception and ERANGE are signaled when an unrounded result
             // in the denormal range is inexact, even if destination rounding rounds
             // it up to min_normal.
-            if round_and_sticky != 0 {}
             return FPBits_f64::get_val(&FPBits_f64::new_usize_0(r_bits));
         }
         r

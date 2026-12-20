@@ -208,16 +208,14 @@ impl AtomicLoadStoreCodegenTest {
                 (i as usize).wrapping_mul(size_of::<Tagged_HeapObject>()) as isize,
             );
             let params = AtomicLoadParameters::new(type_, order, memory_access_kind::kNormal);
-            let mut load = std::ptr::null_mut::<Node>();
-            if kTaggedSize == 8 {
-                load =
-                    RawMachineAssembler::AtomicLoad64(&raw mut (*m).base.base_RawMachineAssembler, params, base, index);
+            let load: *mut Node = if kTaggedSize == 8 {
+                RawMachineAssembler::AtomicLoad64(&raw mut (*m).base.base_RawMachineAssembler, params, base, index)
             } else {
-                load = RawMachineAssembler::ChangeInt32ToIntPtr(
+                RawMachineAssembler::ChangeInt32ToIntPtr(
                     &raw mut (*m).base.base_RawMachineAssembler,
                     RawMachineAssembler::AtomicLoad(&raw mut (*m).base.base_RawMachineAssembler, params, base, index),
-                );
-            }
+                )
+            };
             BufferedRawMachineAssemblerTester_Tagged_HeapObject::Return(m, load);
             CheckEq_Tagged_HeapObject(
                 *(&raw mut buffer as *mut Tagged_HeapObject).offset(i as isize),
@@ -254,16 +252,14 @@ impl AtomicLoadStoreCodegenTest {
                 (i as usize).wrapping_mul(size_of::<Tagged_Object>()) as isize,
             );
             let params = AtomicLoadParameters::new(type_, order, memory_access_kind::kNormal);
-            let mut load = std::ptr::null_mut::<Node>();
-            if kTaggedSize == 8 {
-                load =
-                    RawMachineAssembler::AtomicLoad64(&raw mut (*m).base.base_RawMachineAssembler, params, base, index);
+            let load: *mut Node = if kTaggedSize == 8 {
+                RawMachineAssembler::AtomicLoad64(&raw mut (*m).base.base_RawMachineAssembler, params, base, index)
             } else {
-                load = RawMachineAssembler::ChangeInt32ToIntPtr(
+                RawMachineAssembler::ChangeInt32ToIntPtr(
                     &raw mut (*m).base.base_RawMachineAssembler,
                     RawMachineAssembler::AtomicLoad(&raw mut (*m).base.base_RawMachineAssembler, params, base, index),
-                );
-            }
+                )
+            };
             BufferedRawMachineAssemblerTester_Tagged_Object::Return(m, load);
             CheckEq_Tagged_Object(
                 *(&raw mut buffer as *mut Tagged_Object).offset(i as isize),
@@ -300,16 +296,14 @@ impl AtomicLoadStoreCodegenTest {
                 (i as usize).wrapping_mul(size_of::<Tagged_Smi>()) as isize,
             );
             let params = AtomicLoadParameters::new(type_, order, memory_access_kind::kNormal);
-            let mut load = std::ptr::null_mut::<Node>();
-            if kTaggedSize == 8 {
-                load =
-                    RawMachineAssembler::AtomicLoad64(&raw mut (*m).base.base_RawMachineAssembler, params, base, index);
+            let load: *mut Node = if kTaggedSize == 8 {
+                RawMachineAssembler::AtomicLoad64(&raw mut (*m).base.base_RawMachineAssembler, params, base, index)
             } else {
-                load = RawMachineAssembler::ChangeInt32ToIntPtr(
+                RawMachineAssembler::ChangeInt32ToIntPtr(
                     &raw mut (*m).base.base_RawMachineAssembler,
                     RawMachineAssembler::AtomicLoad(&raw mut (*m).base.base_RawMachineAssembler, params, base, index),
-                );
-            }
+                )
+            };
             BufferedRawMachineAssemblerTester_Tagged_Smi::Return(m, load);
             CheckEq_Tagged_Smi(
                 *(&raw mut buffer as *mut Tagged_Smi).offset(i as isize),
@@ -366,10 +360,10 @@ impl AtomicLoadStoreCodegenTest {
                 &raw mut (*m).base_RawMachineAssembler,
                 (y as usize).wrapping_mul(size_of::<Tagged_HeapObject>()).wrapping_add(offset as usize) as isize,
             );
-            let mut load = std::ptr::null_mut::<Node>();
             let load_params = AtomicLoadParameters::new(type_, order, memory_access_kind::kNormal);
             let store_params =
                 AtomicStoreParameters::new(type_.representation(), kNoWriteBarrier, order, memory_access_kind::kNormal);
+            let load: *mut Node;
             if kTaggedSize == 4 {
                 load = RawMachineAssembler::AtomicLoad(
                     &raw mut (*m).base_RawMachineAssembler,
@@ -477,10 +471,10 @@ impl AtomicLoadStoreCodegenTest {
                 &raw mut (*m).base_RawMachineAssembler,
                 (y as usize).wrapping_mul(size_of::<Tagged_Object>()).wrapping_add(offset as usize) as isize,
             );
-            let mut load = std::ptr::null_mut::<Node>();
             let load_params = AtomicLoadParameters::new(type_, order, memory_access_kind::kNormal);
             let store_params =
                 AtomicStoreParameters::new(type_.representation(), kNoWriteBarrier, order, memory_access_kind::kNormal);
+            let load: *mut Node;
             if kTaggedSize == 4 {
                 load = RawMachineAssembler::AtomicLoad(
                     &raw mut (*m).base_RawMachineAssembler,
@@ -584,10 +578,10 @@ impl AtomicLoadStoreCodegenTest {
                 &raw mut (*m).base_RawMachineAssembler,
                 (y as usize).wrapping_mul(size_of::<Tagged_Smi>()).wrapping_add(offset as usize) as isize,
             );
-            let mut load = std::ptr::null_mut::<Node>();
             let load_params = AtomicLoadParameters::new(type_, order, memory_access_kind::kNormal);
             let store_params =
                 AtomicStoreParameters::new(type_.representation(), kNoWriteBarrier, order, memory_access_kind::kNormal);
+            let load: *mut Node;
             if kTaggedSize == 4 {
                 load = RawMachineAssembler::AtomicLoad(
                     &raw mut (*m).base_RawMachineAssembler,

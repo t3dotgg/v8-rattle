@@ -369,8 +369,8 @@ impl AssertionResult {
                     Message::GetString(t_1.p(), a_message);
                     t_1.live()
                 }),
-            )
-        };
+            );
+        }
     }
 }
 

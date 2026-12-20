@@ -356,8 +356,8 @@ pub unsafe fn __RT_impl_Runtime_DeclareModuleExports(args: RuntimeArguments, iso
                     declarations.op_arrow().op_arrow().op_arrow() as *const TaggedArrayBase_FixedArray_Object,
                     i,
                 );
-                let mut index: i32 = 0;
                 let mut value = Tagged_Object::new();
+                let index: i32;
                 if IsSmi_Tagged_Object(decl) {
                     index = Smi::ToInt(decl);
                     Tagged_Object::op_assign(
@@ -405,8 +405,8 @@ pub unsafe fn __RT_impl_Runtime_DeclareModuleExports(args: RuntimeArguments, iso
                             .op_deref()
                             .base
                             .base,
-                        )
-                    };
+                        );
+                    }
                 }
                 Cell::set_value(
                     Cast_Cell_Object_Tagged(
@@ -477,9 +477,9 @@ pub unsafe fn __RT_impl_Runtime_DeclareGlobals(args: RuntimeArguments, isolate: 
                     ),
                     isolate,
                 );
-                let mut name = Handle_String_::new();
-                let mut value = Handle_Object::new();
                 let is_var = IsString(decl.op_deref());
+                let name: Handle_String_;
+                let value: Handle_Object;
                 if is_var {
                     name = Cast_String__Object_Handle(decl, SourceLocation::CurrentIfDebug());
                     value = Handle_Object::new_Undefined(FactoryBase_Factory::undefined_value(
@@ -782,7 +782,6 @@ pub unsafe fn DeclareEvalHelper(isolate: *mut Isolate, name: Handle_String_, val
         &raw mut mode,
         std::ptr::null_mut::<bool>(),
     ));
-    let mut object = DirectHandle_JSObject::new();
     if attributes != ABSENT && IsJSGlobalObject(holder.op_deref()) {
         // https://tc39.es/ecma262/#sec-evaldeclarationinstantiation 8.a.iv.1.b:
         // If fnDefinable is false, throw a TypeError exception.
@@ -817,6 +816,7 @@ pub unsafe fn DeclareEvalHelper(isolate: *mut Isolate, name: Handle_String_, val
         );
         return DeclareGlobal(isolate, global, name, value, NONE, is_var, redeclaration_type::kTypeError);
     }
+    let object: DirectHandle_JSObject;
     if attributes != ABSENT {
         // For regular sloppy eval, conflicts with lexical bindings (and with the
         // implicit `arguments` binding in a non-simple parameter scope) are caught
@@ -1858,13 +1858,9 @@ pub unsafe fn StoreLookupSlot(
     // Slow case: The property is not in a context slot.  It is either in a
     // context extension object, a property of the subject of a with, or a
     // property of the global object.
-    let mut object = DirectHandle_JSReceiver::new();
-    if attributes != ABSENT {
+    let object: DirectHandle_JSReceiver = if attributes != ABSENT {
         // The property exists on the holder.
-        object = DirectHandle_JSReceiver::new_JSReceiver(Cast_JSReceiver_Object_Handle(
-            holder,
-            SourceLocation::CurrentIfDebug(),
-        ));
+        DirectHandle_JSReceiver::new_JSReceiver(Cast_JSReceiver_Object_Handle(holder, SourceLocation::CurrentIfDebug()))
     } else if is_strict(language_mode) {
         let isolate___5 = isolate;
         Isolate::Throw(
@@ -1885,11 +1881,11 @@ pub unsafe fn StoreLookupSlot(
         return MaybeDirectHandle_Object::new_NullMaybeType(kNullMaybe);
     } else {
         // If absent in sloppy mode: add the property to the global object.
-        object = DirectHandle_JSReceiver::new_JSGlobalObject_DirectHandle_JSGlobalObject(direct_handle_JSGlobalObject(
+        DirectHandle_JSReceiver::new_JSGlobalObject_DirectHandle_JSGlobalObject(direct_handle_JSGlobalObject(
             Context::global_object(context.op_arrow().op_arrow()),
             isolate,
-        ));
-    }
+        ))
+    };
     if !Object::SetProperty_Isolate_ptr(
         isolate,
         DirectHandle_JSAny::new_JSReceiver_DirectHandle_JSReceiver(object),

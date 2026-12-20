@@ -939,18 +939,18 @@ impl PropertyCallbackArguments {
         ));
         // TODO(ishell): consider making it return v8::Intercepted to indicate
         // whether the result was set or not.
-        let mut f: Option<unsafe fn(*const PropertyCallbackInfo_Array)> = None;
-        if InterceptorInfo::is_named(interceptor.op_arrow().op_arrow().op_arrow()) {
-            f = rt::fn_from_address(InterceptorInfo::named_enumerator(
-                interceptor.op_arrow().op_arrow().op_arrow(),
-                IsolateForSandbox::new_Isolate(isolate),
-            ));
-        } else {
-            f = rt::fn_from_address(InterceptorInfo::indexed_enumerator(
-                interceptor.op_arrow().op_arrow().op_arrow(),
-                IsolateForSandbox::new_Isolate(isolate),
-            ));
-        }
+        let f: Option<unsafe fn(*const PropertyCallbackInfo_Array)> =
+            if InterceptorInfo::is_named(interceptor.op_arrow().op_arrow().op_arrow()) {
+                rt::fn_from_address(InterceptorInfo::named_enumerator(
+                    interceptor.op_arrow().op_arrow().op_arrow(),
+                    IsolateForSandbox::new_Isolate(isolate),
+                ))
+            } else {
+                rt::fn_from_address(InterceptorInfo::indexed_enumerator(
+                    interceptor.op_arrow().op_arrow().op_arrow(),
+                    IsolateForSandbox::new_Isolate(isolate),
+                ))
+            };
         if Isolate::should_check_side_effects(isolate)
             && !Debug::PerformSideEffectCheckForInterceptor(Isolate::debug(isolate), interceptor)
         {

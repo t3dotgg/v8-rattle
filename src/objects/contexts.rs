@@ -4772,20 +4772,19 @@ impl Context {
             // in case a static property with the same name exists"
             return Self::CLASS_FUNCTION_MAP_INDEX as i32;
         }
-        let mut base: i32 = 0;
-        if IsGeneratorFunction(kind) {
-            base = if IsAsyncFunction(kind) {
+        let base: i32 = if IsGeneratorFunction(kind) {
+            (if IsAsyncFunction(kind) {
                 Self::ASYNC_GENERATOR_FUNCTION_MAP_INDEX
             } else {
                 Self::GENERATOR_FUNCTION_MAP_INDEX
-            } as i32;
+            }) as i32
         } else if IsAsyncFunction(kind) || IsModuleWithTopLevelAwait(kind) {
-            base = Self::ASYNC_FUNCTION_MAP_INDEX as i32;
+            Self::ASYNC_FUNCTION_MAP_INDEX as i32
         } else if IsFunctionWithoutPrototype(kind) {
-            base = Self::FUNCTION_WITHOUT_PROTOTYPE_MAP_INDEX as i32;
+            Self::FUNCTION_WITHOUT_PROTOTYPE_MAP_INDEX as i32
         } else {
-            base = Self::FUNCTION_MAP_INDEX as i32;
-        }
+            Self::FUNCTION_MAP_INDEX as i32
+        };
         let offset = !has_shared_name as i32;
         base.wrapping_add(offset)
     }
@@ -5035,15 +5034,14 @@ impl Context {
                     // Context extension objects needs to behave as if they have no
                     // prototype.  So even if we want to follow prototype chains, we need
                     // to only do a local lookup for context extension objects.
-                    let mut maybe = Nothing_PropertyAttributes();
-                    if (flags as i32 & FOLLOW_PROTOTYPE_CHAIN as i32) == 0
+                    let maybe: Maybe_PropertyAttributes = if (flags as i32 & FOLLOW_PROTOTYPE_CHAIN as i32) == 0
                         || IsJSContextExtensionObject_Tagged_HeapObject(object.op_deref().base)
                     {
-                        maybe = JSReceiver::GetOwnPropertyAttributes_DirectHandle_Name(
+                        JSReceiver::GetOwnPropertyAttributes_DirectHandle_Name(
                             isolate,
                             DirectHandle_JSReceiver::new_JSReceiver(object),
                             DirectHandle_Name::new_String_(name),
-                        );
+                        )
                     } else {
                         // A with context will never bind "this", but debug-eval may look into
                         // a with context when resolving "this". Other synthetic variables such
@@ -5053,7 +5051,7 @@ impl Context {
                         // TODO(v8:5405): Replace this check with a DCHECK when resolution of
                         // of synthetic variables does not go through this code path.
                         if ScopeInfo::VariableIsSynthetic(name.op_deref()) {
-                            maybe = Just_PropertyAttributes(ABSENT);
+                            Just_PropertyAttributes(ABSENT)
                         } else {
                             rt::local!(it, LookupIterator);
                             LookupIterator::internal_ctor_Isolate_ptr_DirectHandle_JSAny_DirectHandle_Nam_8d631(
@@ -5066,19 +5064,19 @@ impl Context {
                             );
                             let found = UnscopableLookup(it, Self::IsWithContext(context.op_arrow().op_arrow()));
                             if found.IsNothing() {
-                                maybe = Nothing_PropertyAttributes();
+                                Nothing_PropertyAttributes()
                             } else {
                                 // Luckily, consumers of |maybe| only care whether the property
                                 // was absent or not, so we can return a dummy |NONE| value
                                 // for its attributes when it was present.
-                                maybe = Just_PropertyAttributes(if Maybe_bool::FromJust_const(&raw const found) {
+                                Just_PropertyAttributes(if Maybe_bool::FromJust_const(&raw const found) {
                                     NONE
                                 } else {
                                     ABSENT
-                                });
+                                })
                             }
                         }
-                    }
+                    };
                     if maybe.IsNothing() {
                         return Handle_Object::new();
                     }

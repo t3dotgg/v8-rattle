@@ -1070,8 +1070,8 @@ impl ImmediatesPrinter_FullValidationTag {
                 op_shl_string_ref(op_shl_i8_ptr((*this).out_, c" ".as_ptr()), {
                     ostringstream::str__const(t_1.p(), o);
                     t_1.live()
-                })
-            };
+                });
+            }
         }
     }
 
@@ -1301,8 +1301,8 @@ impl OffsetsProvider {
         {
             rt::temp!(t_1, Result__shared_ptr_WasmModule);
             ModuleDecoderImpl::DecodeModule(t_1.p(), decoder, kNoVerifyFunctions);
-            t_1.live()
-        };
+            t_1.live();
+        }
     }
 }
 

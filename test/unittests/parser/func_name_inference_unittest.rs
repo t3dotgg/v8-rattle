@@ -168,8 +168,7 @@ impl FuncNameInferenceTest {
             isolate,
         );
         // Find the position of a given func source substring in the source.
-        let mut func_pos: i32 = 0;
-        {
+        let func_pos: i32 = {
             let no_gc = DisallowGarbageCollection::new();
             let func_pos_str = OneByteVector(func_pos_src);
             let mut script_content = rt::room!(String__FlatContent);
@@ -178,13 +177,13 @@ impl FuncNameInferenceTest {
                 script_src.op_arrow().op_arrow().op_arrow(),
                 &raw const no_gc,
             );
-            func_pos = SearchString_u8_u8(
+            SearchString_u8_u8(
                 isolate,
                 String__FlatContent::ToOneByteVector(&raw const script_content),
                 func_pos_str,
                 0,
-            );
-        }
+            )
+        };
         let _cmp = CmpNEImpl_i32_i32(0, func_pos);
         rt::check!(_cmp, V8_Fatal, c"0 != func_pos");
         // Obtain SharedFunctionInfo for the function.

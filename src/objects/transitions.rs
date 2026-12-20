@@ -910,7 +910,6 @@ impl TransitionsAccessor {
                 let _scope = rt::guard(scope);
                 let transition_array = Self::transitions(this);
                 let num_transitions = TransitionArray::number_of_transitions(transition_array.op_arrow());
-                let roots = ReadOnlyRoots::new_Isolate_ptr((*this).isolate_);
                 for i in 0..num_transitions {
                     MapUpdater_UpdateFieldType_Lambda_1297::call(&raw const callback, Self::GetTarget(this, i));
                 }
@@ -985,7 +984,6 @@ impl TransitionsAccessor {
                 let _scope = rt::guard(scope);
                 let transition_array = Self::transitions(this);
                 let num_transitions = TransitionArray::number_of_transitions(transition_array.op_arrow());
-                let roots = ReadOnlyRoots::new_Isolate_ptr((*this).isolate_);
                 for i in 0..num_transitions {
                     Map_DeprecateTransitionTreeImpl_Lambda::call(&raw const callback, Self::GetTarget(this, i));
                 }
@@ -1053,7 +1051,6 @@ impl TransitionsAccessor {
         flag: TransitionKindFlag,
     ) {
         let encoding = Self::GetEncoding(isolate, map);
-        let roots = ReadOnlyRoots::new_Isolate_ptr(isolate);
         Map::SetBackPointer(target.op_deref().op_arrow(), map.op_deref().base, UPDATE_WRITE_BARRIER);
         // If the map doesn't have any transitions at all yet, install the new one.
         if encoding == Self::kUninitialized || encoding == Self::kMigrationTarget {
@@ -1110,24 +1107,23 @@ impl TransitionsAccessor {
             );
             // Search for the correct index to insert the new transition.
             let mut insertion_index: i32 = 0;
-            let mut index: i32 = 0;
-            if flag == SPECIAL_TRANSITION {
-                index = TransitionArray::SearchSpecial(
+            let index: i32 = if flag == SPECIAL_TRANSITION {
+                TransitionArray::SearchSpecial(
                     result.op_arrow().op_arrow().op_arrow(),
                     Cast_Symbol_Name_Tagged(name.op_deref(), SourceLocation::CurrentIfDebug()),
                     false,
                     &raw mut insertion_index,
-                );
+                )
             } else {
                 let details = Self::GetTargetDetails(name.op_deref(), target.op_deref());
-                index = TransitionArray::Search(
+                TransitionArray::Search(
                     result.op_arrow().op_arrow().op_arrow(),
                     details.kind(),
                     name.op_deref(),
                     details.attributes(),
                     &raw mut insertion_index,
-                );
-            }
+                )
+            };
             TransitionArray::SetNumberOfTransitions(result.op_arrow().op_arrow().op_arrow(), 2);
             if insertion_index == 0 {
                 // If the new transition will be inserted in index 0, move the original
@@ -1157,7 +1153,7 @@ impl TransitionsAccessor {
         };
         let array = Self::GetTransitionArray(isolate, map);
         let mut number_of_transitions: i32 = TransitionArray::number_of_transitions(array.op_arrow());
-        let mut index: i32 = if is_special_transition {
+        let index: i32 = if is_special_transition {
             TransitionArray::SearchSpecial(
                 array.op_arrow(),
                 Cast_Symbol_Name_Tagged(name.op_deref(), SourceLocation::CurrentIfDebug()),
@@ -1225,7 +1221,7 @@ impl TransitionsAccessor {
         // result copy if needed, and recompute variables.
         let array = Self::GetTransitionArray(isolate, map);
         if TransitionArray::number_of_transitions(array.op_arrow()) != number_of_transitions {
-            let mut index: i32 = if is_special_transition {
+            let index: i32 = if is_special_transition {
                 TransitionArray::SearchSpecial(
                     array.op_arrow(),
                     Cast_Symbol_Name_Tagged(name.op_deref(), SourceLocation::CurrentIfDebug()),
@@ -1552,11 +1548,10 @@ impl TransitionsAccessor {
         let transitions: u32 = TransitionArray::NumberOfPrototypeTransitions(cache.op_deref()).wrapping_add(1);
         if transitions > capacity {
             // Grow the array if compacting it doesn't free space.
-            let mut compacted = false;
-            {
+            let compacted: bool = {
                 let _guard = rt::scoped(MutexGuard::new(Isolate::full_transition_array_access(isolate)));
-                compacted = TransitionArray::CompactPrototypeTransitionArray(isolate, cache.op_deref());
-            }
+                TransitionArray::CompactPrototypeTransitionArray(isolate, cache.op_deref())
+            };
             if !compacted {
                 if capacity == TransitionArray::kMaxCachedPrototypeTransitions {
                     return false;
@@ -1823,7 +1818,6 @@ impl TransitionsAccessor {
                             }
                         }
                     }
-                    let roots = ReadOnlyRoots::new_Isolate_ptr((*this).isolate_);
                     let mut i: i32 = 0;
                     while i < TransitionArray::number_of_transitions(transitions.op_arrow()) {
                         SmallVector_Tagged_Map_16::emplace_back_Tagged_Map(

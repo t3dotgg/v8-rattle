@@ -2223,7 +2223,6 @@ impl Module {
         module: Handle_Module,
         phase: ModuleImportPhase,
     ) -> Handle_Cell {
-        let roots = ReadOnlyRoots::new_Isolate_ptr(isolate);
         let maybe_cell = Tagged_Object::new_TaggedImpl_1_usize(
             (if phase == module_import_phase::kEvaluation {
                 Self::module_namespace(module.op_arrow().op_arrow())

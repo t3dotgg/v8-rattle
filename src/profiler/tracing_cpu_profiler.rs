@@ -58,7 +58,6 @@ impl TracingCpuProfilerImpl {
     }
 
     pub unsafe fn OnTraceEnabled(this: *mut Self) {
-        let mut enabled = false;
         let mut trace_event_unique_category_group_enabled44: *const u8 =
             Acquire_Load_isize(TracingCpuProfilerImpl_OnTraceEnabled_trace_event_unique_atomic44.p()) as usize
                 as *const u8;
@@ -73,15 +72,15 @@ impl TracingCpuProfilerImpl {
                 trace_event_unique_category_group_enabled44 as usize as isize,
             );
         }
-        if (Relaxed_Load_i8(trace_event_unique_category_group_enabled44 as *const i8) as i32
+        let enabled: bool = if (Relaxed_Load_i8(trace_event_unique_category_group_enabled44 as *const i8) as i32
             & (kEnabledForRecording_CategoryGroupEnabledFlags as i32
                 | kEnabledForEventCallback_CategoryGroupEnabledFlags as i32))
             != 0
         {
-            enabled = true;
+            true
         } else {
-            enabled = false;
-        }
+            false
+        };
         if !enabled {
             return;
         }
@@ -258,8 +257,8 @@ impl TracingCpuProfilerImpl {
                     t_2.live()
                 },
                 unique_ptr_DiscardedSamplesDelegate::new_a231(std::ptr::null_mut::<rt::c_void>()),
-            )
-        };
+            );
+        }
     }
 
     pub unsafe fn StopProfiling(this: *mut Self) {

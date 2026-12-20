@@ -252,12 +252,8 @@ impl ZoneCompactSet_MapRef {
             return;
         }
         if (*current_list).size() == 2 {
-            let mut other_value = std::ptr::null_mut::<ObjectData>();
-            if found_it == (*current_list).begin() {
-                other_value = *(*current_list).at(1);
-            } else {
-                other_value = *(*current_list).at(0);
-            }
+            let other_value: *mut ObjectData =
+                if found_it == (*current_list).begin() { *(*current_list).at(1) } else { *(*current_list).at(0) };
             (*this).data_ =
                 PointerWithPayload_void_Tag_2::new_void_ptr(other_value as *mut rt::c_void, Self::kSingletonTag);
             return;

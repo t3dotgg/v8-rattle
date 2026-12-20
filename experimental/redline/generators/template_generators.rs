@@ -320,14 +320,13 @@ pub unsafe fn RegExpMethodCall(
             &mut rt::scoped(vector_Expression_ptr::new()).0,
         ),
         5 => {
-            let mut limit: *mut Expression = std::ptr::null_mut::<Expression>();
-            if !Random::Chance(r, Tunable::call(kRegExpPathsSplitNumericLimitChance.p())) {
-                limit = Str(t, string_view { __data_: c"not a number".as_ptr(), __size_: 12 }) as *mut Expression;
+            let limit: *mut Expression = if !Random::Chance(r, Tunable::call(kRegExpPathsSplitNumericLimitChance.p())) {
+                Str(t, string_view { __data_: c"not a number".as_ptr(), __size_: 12 }) as *mut Expression
             } else if Random::Coin(r) {
-                limit = Undefined(t) as *mut Expression;
+                Undefined(t) as *mut Expression
             } else {
-                limit = CodeGen::Integer(cg);
-            }
+                CodeGen::Integer(cg)
+            };
             {
                 let mut t_8 = rt::room!([*mut Expression; 1]);
                 rt::temp!(t_7, vector_Expression_ptr);
@@ -412,26 +411,19 @@ pub unsafe fn GenRegExpPaths(ctx: *mut GenContext, cg: *mut CodeGen, out: *mut v
     );
     GenContext::Declare(f_ctx, re, js_type::kRegExp, true);
     // V8CommonProfile.swift:654-675.
-    let mut last_index: *mut Expression = std::ptr::null_mut::<Expression>();
-    if Random::Chance(r, Tunable::call(kRegExpPathsEdgeLastIndexChance.p())) {
-        last_index = Num(
+    let last_index: *mut Expression = if Random::Chance(r, Tunable::call(kRegExpPathsEdgeLastIndexChance.p())) {
+        Num(
             t,
             *(GenRegExpPaths_kLastIndex.p() as *const f64)
                 .add(Random::Index(r, size_of::<[f64; 15]>() / size_of::<f64>())),
-        ) as *mut Expression;
+        ) as *mut Expression
     } else {
         match Random::Index(r, 3) {
-            0 => {
-                last_index = Undefined(t) as *mut Expression;
-            }
-            1 => {
-                last_index = Id(t, string_view { __data_: c"NaN".as_ptr(), __size_: 3 }) as *mut Expression;
-            }
-            _ => {
-                last_index = Str(t, string_view { __data_: c"Not a Number".as_ptr(), __size_: 12 }) as *mut Expression;
-            }
+            0 => Undefined(t) as *mut Expression,
+            1 => Id(t, string_view { __data_: c"NaN".as_ptr(), __size_: 3 }) as *mut Expression,
+            _ => Str(t, string_view { __data_: c"Not a Number".as_ptr(), __size_: 12 }) as *mut Expression,
         }
-    }
+    };
     vector_Statement_ptr::__Cr_push_back_Statement_ptr_ref_2c45e(
         &raw mut body,
         &mut CodeGen::Stmt(
@@ -1323,17 +1315,16 @@ pub unsafe fn GenFastApiCall(ctx: *mut GenContext, cg: *mut CodeGen, mut out: *m
         body,
         &mut (Let(t, result, std::ptr::null_mut::<Expression>()) as *mut Statement),
     );
-    let mut call: *mut Expression = std::ptr::null_mut::<Expression>();
     let pick = Random::Index(r, kMethods.wrapping_add(1));
-    if pick == kMethods {
+    let call: *mut Expression = if pick == kMethods {
         let attribute =
             Member(t, Id(t, api) as *mut Expression, string_view { __data_: c"fast_attribute".as_ptr(), __size_: 14 })
                 as *mut Expression;
-        call = if Random::Coin(r) {
+        if Random::Coin(r) {
             attribute
         } else {
             Assign(t, attribute, FastApiNumber(&raw mut f_cg, b'i' as i8), assign_op::kAssign) as *mut Expression
-        };
+        }
     } else {
         let method: *const FastApiMethod = (kFastApiMethods.p() as *const FastApiMethod).add(pick);
         let mut args = vector_Expression_ptr::new();
@@ -1355,13 +1346,13 @@ pub unsafe fn GenFastApiCall(ctx: *mut GenContext, cg: *mut CodeGen, mut out: *m
             }
             k = k.add(1);
         }
-        call = CallMethod(
+        CallMethod(
             t,
             Id(t, api) as *mut Expression,
             string_view::__Cr_new_i8_ptr_1bb49((*method).name),
             &mut rt::scoped(vector_Expression_ptr::new_vector_Expression_ptr_ref(&raw mut args)).0,
-        ) as *mut Expression;
-    }
+        ) as *mut Expression
+    };
     {
         let mut t_2 = rt::room!([*mut Statement; 1]);
         rt::temp!(t_1, vector_Statement_ptr);

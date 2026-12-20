@@ -269,8 +269,11 @@ pub unsafe fn FunctionSigToFuncType(sig: *const FunctionSig) -> unique_ptr_FuncT
             rt::temp!(t_2, unique_ptr_ValType_destroyer);
             *t_2.p() = ValType::make(V8ValueTypeToWasm_ValueType(FunctionSig::GetParam(sig, i)));
             let a_1 = t_2.live();
-            unique_ptr_ValType_destroyer::op_assign(vec_unique_ptr_ValType_destroyer::op_index(&raw mut params, i), a_1)
-        };
+            unique_ptr_ValType_destroyer::op_assign(
+                vec_unique_ptr_ValType_destroyer::op_index(&raw mut params, i),
+                a_1,
+            );
+        }
     }
     let return_count = FunctionSig::return_count(sig);
     let mut results = rt::room!(vec_unique_ptr_ValType_destroyer);
@@ -284,8 +287,8 @@ pub unsafe fn FunctionSigToFuncType(sig: *const FunctionSig) -> unique_ptr_FuncT
             unique_ptr_ValType_destroyer::op_assign(
                 vec_unique_ptr_ValType_destroyer::op_index(&raw mut results, i),
                 a_3,
-            )
-        };
+            );
+        }
     }
     FuncType::make(&raw mut params, &raw mut results)
 }
@@ -848,30 +851,15 @@ impl ValType {
     pub unsafe fn destroy(this: *mut Self) {}
 
     pub unsafe fn make(k: ValKind) -> unique_ptr_ValType_destroyer {
-        let mut valtype = std::ptr::null_mut::<ValTypeImpl>();
-        match k {
-            val_kind::I32 => {
-                valtype = *valtype_i32.p();
-            }
-            val_kind::I64 => {
-                valtype = *valtype_i64.p();
-            }
-            val_kind::F32 => {
-                valtype = *valtype_f32.p();
-            }
-            val_kind::F64 => {
-                valtype = *valtype_f64.p();
-            }
-            val_kind::EXTERNREF => {
-                valtype = *valtype_externref.p();
-            }
-            val_kind::FUNCREF => {
-                valtype = *valtype_funcref.p();
-            }
-            _ => {
-                rt::fatal!(V8_Fatal, c"unreachable code");
-            }
-        }
+        let valtype: *mut ValTypeImpl = match k {
+            val_kind::I32 => *valtype_i32.p(),
+            val_kind::I64 => *valtype_i64.p(),
+            val_kind::F32 => *valtype_f32.p(),
+            val_kind::F64 => *valtype_f64.p(),
+            val_kind::EXTERNREF => *valtype_externref.p(),
+            val_kind::FUNCREF => *valtype_funcref.p(),
+            _ => rt::fatal!(V8_Fatal, c"unreachable code"),
+        };
         unique_ptr_ValType_destroyer::new_destroyer_0_ValType_ptr(seal_ValType(valtype))
     }
 
@@ -2389,8 +2377,7 @@ pub unsafe fn CreateFrameFromInternal(
 impl Trap {
     pub unsafe fn origin(this: *const Self) -> unique_ptr_Frame_destroyer {
         let isolate = RefImpl_Trap_JSReceiver::isolate(impl__Trap_256(this));
-        let ptr_compr_cage_access_scope =
-            PtrComprCageAccessScope::new(RefImpl_Trap_JSReceiver::isolate(impl__Trap_256(this)));
+        PtrComprCageAccessScope::new(RefImpl_Trap_JSReceiver::isolate(impl__Trap_256(this)));
         let _isolate_scope = rt::scoped(Isolate_Scope::new(isolate as *mut crate::include::v8_isolate::Isolate));
         let _handle_scope = rt::scoped(HandleScope::new(isolate));
         let frames = DirectHandle_FixedArray::new_FixedArray(Isolate::GetSimpleStackTrace(
@@ -2426,8 +2413,8 @@ impl Trap {
                 *t_2.p() =
                     CreateFrameFromInternal(frames, i, isolate, RefImpl_Trap_JSReceiver::store(impl__Trap_256(this)));
                 let a_1 = t_2.live();
-                unique_ptr_Frame_destroyer::op_assign(vec_unique_ptr_Frame_destroyer::op_index(ret, i as usize), a_1)
-            };
+                unique_ptr_Frame_destroyer::op_assign(vec_unique_ptr_Frame_destroyer::op_index(ret, i as usize), a_1);
+            }
         }
         _result.forget();
     }
@@ -2578,8 +2565,8 @@ impl Module {
                     unique_ptr_ImportType_destroyer::op_assign(
                         vec_unique_ptr_ImportType_destroyer::op_index(ret, i as usize),
                         a_1,
-                    )
-                };
+                    );
+                }
             }
             i = i.wrapping_add(1);
         }
@@ -2612,8 +2599,8 @@ pub unsafe fn ExportsImpl(ret: *mut vec_unique_ptr_ExportType_destroyer, module_
                 unique_ptr_ExportType_destroyer::op_assign(
                     vec_unique_ptr_ExportType_destroyer::op_index(ret, i as usize),
                     a_1,
-                )
-            };
+                );
+            }
         }
         i = i.wrapping_add(1);
     }
@@ -2658,8 +2645,8 @@ impl Module {
             {
                 rt::temp!(t_1, Name);
                 Name::make_uninitialized(t_1.p(), size_size.wrapping_add(binary_size));
-                Name::op_assign(ret, t_1.live())
-            };
+                Name::op_assign(ret, t_1.live());
+            }
             let mut pointer = Name::get(ret);
             LEBHelper::write_u64v(&raw mut pointer as *mut *mut u8, binary_size);
             rt::memcpy(pointer as *mut rt::c_void, wire_bytes.begin() as *const rt::c_void, binary_size);
@@ -2971,8 +2958,8 @@ impl SignatureHelper {
                 unique_ptr_ValType_destroyer::op_assign(
                     vec_unique_ptr_ValType_destroyer::op_index(&raw mut results, i as usize),
                     a_1,
-                )
-            };
+                );
+            }
         }
         for i in 0..param_arity {
             {
@@ -2985,8 +2972,8 @@ impl SignatureHelper {
                 unique_ptr_ValType_destroyer::op_assign(
                     vec_unique_ptr_ValType_destroyer::op_index(&raw mut params, i as usize),
                     a_3,
-                )
-            };
+                );
+            }
         }
         FuncType::make(&raw mut params, &raw mut results)
     }
@@ -3283,36 +3270,28 @@ pub unsafe fn PopArgs(
         let type_ = Signature_CanonicalValueType::GetReturn(sig as *const Signature_CanonicalValueType, i);
         match type_.base.kind() {
             kI32 => {
-                {
-                    rt::temp!(t_2, Val);
-                    *t_2.p() = Val::new_i32(CWasmArgumentsPacker::Pop_i32(packer));
-                    let a_1 = t_2.live();
-                    Val::op_assign(vec_Val::op_index(results, i), a_1)
-                };
+                rt::temp!(t_2, Val);
+                *t_2.p() = Val::new_i32(CWasmArgumentsPacker::Pop_i32(packer));
+                let a_1 = t_2.live();
+                Val::op_assign(vec_Val::op_index(results, i), a_1);
             }
             kI64 => {
-                {
-                    rt::temp!(t_4, Val);
-                    *t_4.p() = Val::new_isize(CWasmArgumentsPacker::Pop_isize(packer));
-                    let a_3 = t_4.live();
-                    Val::op_assign(vec_Val::op_index(results, i), a_3)
-                };
+                rt::temp!(t_4, Val);
+                *t_4.p() = Val::new_isize(CWasmArgumentsPacker::Pop_isize(packer));
+                let a_3 = t_4.live();
+                Val::op_assign(vec_Val::op_index(results, i), a_3);
             }
             kF32 => {
-                {
-                    rt::temp!(t_6, Val);
-                    *t_6.p() = Val::new_f32(CWasmArgumentsPacker::Pop_f32(packer));
-                    let a_5 = t_6.live();
-                    Val::op_assign(vec_Val::op_index(results, i), a_5)
-                };
+                rt::temp!(t_6, Val);
+                *t_6.p() = Val::new_f32(CWasmArgumentsPacker::Pop_f32(packer));
+                let a_5 = t_6.live();
+                Val::op_assign(vec_Val::op_index(results, i), a_5);
             }
             kF64 => {
-                {
-                    rt::temp!(t_8, Val);
-                    *t_8.p() = Val::new_f64(CWasmArgumentsPacker::Pop_f64(packer));
-                    let a_7 = t_8.live();
-                    Val::op_assign(vec_Val::op_index(results, i), a_7)
-                };
+                rt::temp!(t_8, Val);
+                *t_8.p() = Val::new_f64(CWasmArgumentsPacker::Pop_f64(packer));
+                let a_7 = t_8.live();
+                Val::op_assign(vec_Val::op_index(results, i), a_7);
             }
             kRef | kRefNull => {
                 let raw = CWasmArgumentsPacker::Pop_usize(packer);
@@ -3347,8 +3326,8 @@ pub unsafe fn PopArgs(
                     V8RefValueToWasm(store, *DirectHandleVector_Object::op_index(&raw mut ref_values, ref_index));
                 *t_11.p() = Val::new_unique_ptr_Ref_destroyer_ref(t_10.live());
                 let a_9 = t_11.live();
-                Val::op_assign(vec_Val::op_index(results, i), a_9)
-            };
+                Val::op_assign(vec_Val::op_index(results, i), a_9);
+            }
             ref_index = ref_index.wrapping_add(1);
         }
         i = i.wrapping_add(1);
@@ -3473,7 +3452,7 @@ impl Func {
         );
         let _packer = rt::guard(packer);
         PushArgs(sig, args, packer, store);
-        let mut object_ref = DirectHandle_Object::new();
+        let object_ref: DirectHandle_Object;
         if function_index < (*module).num_imported_functions as i32 {
             object_ref = direct_handle_Object(
                 WasmDispatchTableForImports::implicit_arg(
@@ -3562,8 +3541,8 @@ impl FuncData {
                         rt::temp!(t_2, Val);
                         *t_2.p() = Val::new_i32(ReadUnalignedValue_i32(p));
                         let a_1 = t_2.live();
-                        Val::op_assign(vec_Val::op_index(&raw mut params, i as usize), a_1)
-                    };
+                        Val::op_assign(vec_Val::op_index(&raw mut params, i as usize), a_1);
+                    }
                     p = p.wrapping_add(4);
                 }
                 val_kind::I64 => {
@@ -3571,8 +3550,8 @@ impl FuncData {
                         rt::temp!(t_4, Val);
                         *t_4.p() = Val::new_isize(ReadUnalignedValue_isize(p));
                         let a_3 = t_4.live();
-                        Val::op_assign(vec_Val::op_index(&raw mut params, i as usize), a_3)
-                    };
+                        Val::op_assign(vec_Val::op_index(&raw mut params, i as usize), a_3);
+                    }
                     p = p.wrapping_add(8);
                 }
                 val_kind::F32 => {
@@ -3580,8 +3559,8 @@ impl FuncData {
                         rt::temp!(t_6, Val);
                         *t_6.p() = Val::new_f32(ReadUnalignedValue_f32(p));
                         let a_5 = t_6.live();
-                        Val::op_assign(vec_Val::op_index(&raw mut params, i as usize), a_5)
-                    };
+                        Val::op_assign(vec_Val::op_index(&raw mut params, i as usize), a_5);
+                    }
                     p = p.wrapping_add(4);
                 }
                 val_kind::F64 => {
@@ -3589,8 +3568,8 @@ impl FuncData {
                         rt::temp!(t_8, Val);
                         *t_8.p() = Val::new_f64(ReadUnalignedValue_f64(p));
                         let a_7 = t_8.live();
-                        Val::op_assign(vec_Val::op_index(&raw mut params, i as usize), a_7)
-                    };
+                        Val::op_assign(vec_Val::op_index(&raw mut params, i as usize), a_7);
+                    }
                     p = p.wrapping_add(8);
                 }
                 val_kind::EXTERNREF | val_kind::FUNCREF => {
@@ -3620,8 +3599,8 @@ impl FuncData {
                         );
                         *t_11.p() = Val::new_unique_ptr_Ref_destroyer_ref(t_10.live());
                         let a_9 = t_11.live();
-                        Val::op_assign(vec_Val::op_index(&raw mut params, i as usize), a_9)
-                    };
+                        Val::op_assign(vec_Val::op_index(&raw mut params, i as usize), a_9);
+                    }
                     ref_index = ref_index.wrapping_add(1);
                 }
             }
@@ -3867,8 +3846,8 @@ impl Table {
         let _scope = rt::scoped(HandleScope::new(isolate));
         CheckAndHandleInterrupts(isolate);
         // Get "element".
-        let mut i_type = ValueType::new();
-        let mut canonical_type = CanonicalValueType::new();
+        let i_type: ValueType;
+        let canonical_type: CanonicalValueType;
         match ValType::kind(TableType::element(type_)) {
             val_kind::FUNCREF => {
                 i_type = kWasmFuncRef.base.to_ValueType();
@@ -3928,18 +3907,12 @@ impl Table {
             &mut WasmTableObject::maximum_length_u64(table.op_arrow().op_arrow().op_arrow()),
             kMaxUInt32_.p(),
         )) as u32;
-        let mut kind: ValKind = 0;
-        match WasmTableObject::unsafe_type(table.op_arrow().op_arrow().op_arrow()).base.raw_bit_field() {
-            5189 => {
-                kind = val_kind::FUNCREF;
-            }
-            6149 => {
-                kind = val_kind::EXTERNREF;
-            }
-            _ => {
-                rt::fatal!(V8_Fatal, c"unreachable code");
-            }
-        }
+        let kind: ValKind =
+            match WasmTableObject::unsafe_type(table.op_arrow().op_arrow().op_arrow()).base.raw_bit_field() {
+                5189 => val_kind::FUNCREF,
+                6149 => val_kind::EXTERNREF,
+                _ => rt::fatal!(V8_Fatal, c"unreachable code"),
+            };
         TableType::make(&mut rt::scoped(ValType::make(kind)).0, Limits::new(min, max))
     }
 
@@ -4179,7 +4152,6 @@ impl Instance {
                 let type_: *mut ImportType = (*vec_unique_ptr_ImportType_destroyer::op_index(import_types, i)).get();
                 let module_str = VecToString(isolate, ImportType::module(type_));
                 let name_str = VecToString(isolate, ImportType::name(type_));
-                let mut module_obj = DirectHandle_JSObject::new();
                 rt::local!(module_it, LookupIterator);
                 LookupIterator::internal_ctor_Isolate_ptr_DirectHandle_JSAny_DirectHandle_Nam_2b775(
                     module_it,
@@ -4188,6 +4160,7 @@ impl Instance {
                     DirectHandle_Name::new_String__DirectHandle_String_(module_str),
                     LookupIterator::OWN_SKIP_INTERCEPTOR,
                 );
+                let module_obj: DirectHandle_JSObject;
                 if Maybe_bool::ToChecked(&JSReceiver::HasProperty(module_it)) {
                     module_obj = DirectHandle_JSObject::new_JSObject(Cast_JSObject_Object_Handle(
                         Object::GetProperty(module_it, false).ToHandleChecked(),
@@ -4324,63 +4297,55 @@ impl Instance {
             let type_ = ExportType::type_((*vec_unique_ptr_ExportType_destroyer::op_index(export_types, i)).op_arrow());
             match ExternType::kind(type_) {
                 extern_kind::FUNC => {
-                    {
-                        rt::temp!(t_2, unique_ptr_Func_destroyer);
-                        *t_2.p() = RefImpl_Func_JSFunction::make(
-                            store,
-                            DirectHandle_JSFunction::new_WasmExternalFunction(Cast_fc3d(
-                                obj,
-                                SourceLocation::CurrentIfDebug(),
-                            )),
-                        );
-                        let a_1 = t_2.live();
-                        unique_ptr_Extern_destroyer::op_assign_Func_destroyer_void_void(
-                            vec_unique_ptr_Extern_destroyer::op_index(&raw mut exports, i),
-                            a_1,
-                        )
-                    };
+                    rt::temp!(t_2, unique_ptr_Func_destroyer);
+                    *t_2.p() = RefImpl_Func_JSFunction::make(
+                        store,
+                        DirectHandle_JSFunction::new_WasmExternalFunction(Cast_fc3d(
+                            obj,
+                            SourceLocation::CurrentIfDebug(),
+                        )),
+                    );
+                    let a_1 = t_2.live();
+                    unique_ptr_Extern_destroyer::op_assign_Func_destroyer_void_void(
+                        vec_unique_ptr_Extern_destroyer::op_index(&raw mut exports, i),
+                        a_1,
+                    );
                 }
                 extern_kind::GLOBAL => {
-                    {
-                        rt::temp!(t_4, unique_ptr_Global_destroyer);
-                        *t_4.p() = RefImpl_Global_WasmGlobalObject::make(
-                            store,
-                            Cast_WasmGlobalObject_256b(obj, SourceLocation::CurrentIfDebug()),
-                        );
-                        let a_3 = t_4.live();
-                        unique_ptr_Extern_destroyer::op_assign_Global_destroyer_void_void(
-                            vec_unique_ptr_Extern_destroyer::op_index(&raw mut exports, i),
-                            a_3,
-                        )
-                    };
+                    rt::temp!(t_4, unique_ptr_Global_destroyer);
+                    *t_4.p() = RefImpl_Global_WasmGlobalObject::make(
+                        store,
+                        Cast_WasmGlobalObject_256b(obj, SourceLocation::CurrentIfDebug()),
+                    );
+                    let a_3 = t_4.live();
+                    unique_ptr_Extern_destroyer::op_assign_Global_destroyer_void_void(
+                        vec_unique_ptr_Extern_destroyer::op_index(&raw mut exports, i),
+                        a_3,
+                    );
                 }
                 extern_kind::TABLE => {
-                    {
-                        rt::temp!(t_6, unique_ptr_Table_destroyer);
-                        *t_6.p() = RefImpl_Table_WasmTableObject::make(
-                            store,
-                            Cast_WasmTableObject_f679(obj, SourceLocation::CurrentIfDebug()),
-                        );
-                        let a_5 = t_6.live();
-                        unique_ptr_Extern_destroyer::op_assign_Table_destroyer_void_void(
-                            vec_unique_ptr_Extern_destroyer::op_index(&raw mut exports, i),
-                            a_5,
-                        )
-                    };
+                    rt::temp!(t_6, unique_ptr_Table_destroyer);
+                    *t_6.p() = RefImpl_Table_WasmTableObject::make(
+                        store,
+                        Cast_WasmTableObject_f679(obj, SourceLocation::CurrentIfDebug()),
+                    );
+                    let a_5 = t_6.live();
+                    unique_ptr_Extern_destroyer::op_assign_Table_destroyer_void_void(
+                        vec_unique_ptr_Extern_destroyer::op_index(&raw mut exports, i),
+                        a_5,
+                    );
                 }
                 extern_kind::MEMORY => {
-                    {
-                        rt::temp!(t_8, unique_ptr_Memory_destroyer);
-                        *t_8.p() = RefImpl_Memory_WasmMemoryObject::make(
-                            store,
-                            Cast_WasmMemoryObject_a17e(obj, SourceLocation::CurrentIfDebug()),
-                        );
-                        let a_7 = t_8.live();
-                        unique_ptr_Extern_destroyer::op_assign_Memory_destroyer_void_void(
-                            vec_unique_ptr_Extern_destroyer::op_index(&raw mut exports, i),
-                            a_7,
-                        )
-                    };
+                    rt::temp!(t_8, unique_ptr_Memory_destroyer);
+                    *t_8.p() = RefImpl_Memory_WasmMemoryObject::make(
+                        store,
+                        Cast_WasmMemoryObject_a17e(obj, SourceLocation::CurrentIfDebug()),
+                    );
+                    let a_7 = t_8.live();
+                    unique_ptr_Extern_destroyer::op_assign_Memory_destroyer_void_void(
+                        vec_unique_ptr_Extern_destroyer::op_index(&raw mut exports, i),
+                        a_7,
+                    );
                 }
                 _ => {}
             }
@@ -4449,8 +4414,8 @@ pub unsafe fn wasm_byte_vec_delete(v: *mut wasm_byte_vec_t) {
     {
         rt::temp!(t_1, Name);
         adopt_byte_vec(t_1.p(), v);
-        t_1.live()
-    };
+        t_1.live();
+    }
 }
 
 pub unsafe fn wasm_byte_vec_new(out: *mut wasm_byte_vec_t, size: usize, data: *const i8) {
@@ -4650,8 +4615,8 @@ pub unsafe fn wasm_valtype_vec_copy(out: *mut wasm_valtype_vec_t, v: *const wasm
             rt::temp!(t_2, unique_ptr_ValType_destroyer);
             *t_2.p() = adopt_valtype(wasm_valtype_copy(*(*v).data.add(i)));
             let a_1 = t_2.live();
-            unique_ptr_ValType_destroyer::op_assign(vec_unique_ptr_ValType_destroyer::op_index(&raw mut v2, i), a_1)
-        };
+            unique_ptr_ValType_destroyer::op_assign(vec_unique_ptr_ValType_destroyer::op_index(&raw mut v2, i), a_1);
+        }
         i = i.wrapping_add(1);
     }
     *out = release_valtype_vec(&raw mut v2);
@@ -4661,8 +4626,8 @@ pub unsafe fn wasm_valtype_vec_delete(v: *mut wasm_valtype_vec_t) {
     {
         rt::temp!(t_1, vec_unique_ptr_ValType_destroyer);
         adopt_valtype_vec(t_1.p(), v);
-        t_1.live()
-    };
+        t_1.live();
+    }
 }
 
 pub unsafe fn wasm_valtype_vec_new(out: *mut wasm_valtype_vec_t, size: usize, data: *const *mut wasm_valtype_t) {
@@ -4675,8 +4640,8 @@ pub unsafe fn wasm_valtype_vec_new(out: *mut wasm_valtype_vec_t, size: usize, da
             rt::temp!(t_2, unique_ptr_ValType_destroyer);
             *t_2.p() = adopt_valtype(*data.add(i));
             let a_1 = t_2.live();
-            unique_ptr_ValType_destroyer::op_assign(vec_unique_ptr_ValType_destroyer::op_index(&raw mut v2, i), a_1)
-        };
+            unique_ptr_ValType_destroyer::op_assign(vec_unique_ptr_ValType_destroyer::op_index(&raw mut v2, i), a_1);
+        }
         i = i.wrapping_add(1);
     }
     *out = release_valtype_vec(&raw mut v2);
@@ -4766,8 +4731,8 @@ pub unsafe fn wasm_functype_vec_copy(out: *mut wasm_functype_vec_t, v: *const wa
             rt::temp!(t_2, unique_ptr_FuncType_destroyer);
             *t_2.p() = adopt_functype(wasm_functype_copy(*(*v).data.add(i)));
             let a_1 = t_2.live();
-            unique_ptr_FuncType_destroyer::op_assign(vec_unique_ptr_FuncType_destroyer::op_index(&raw mut v2, i), a_1)
-        };
+            unique_ptr_FuncType_destroyer::op_assign(vec_unique_ptr_FuncType_destroyer::op_index(&raw mut v2, i), a_1);
+        }
         i = i.wrapping_add(1);
     }
     *out = release_functype_vec(&raw mut v2);
@@ -4777,8 +4742,8 @@ pub unsafe fn wasm_functype_vec_delete(v: *mut wasm_functype_vec_t) {
     {
         rt::temp!(t_1, vec_unique_ptr_FuncType_destroyer);
         adopt_functype_vec(t_1.p(), v);
-        t_1.live()
-    };
+        t_1.live();
+    }
 }
 
 pub unsafe fn wasm_functype_vec_new(out: *mut wasm_functype_vec_t, size: usize, data: *const *mut wasm_functype_t) {
@@ -4791,8 +4756,8 @@ pub unsafe fn wasm_functype_vec_new(out: *mut wasm_functype_vec_t, size: usize, 
             rt::temp!(t_2, unique_ptr_FuncType_destroyer);
             *t_2.p() = adopt_functype(*data.add(i));
             let a_1 = t_2.live();
-            unique_ptr_FuncType_destroyer::op_assign(vec_unique_ptr_FuncType_destroyer::op_index(&raw mut v2, i), a_1)
-        };
+            unique_ptr_FuncType_destroyer::op_assign(vec_unique_ptr_FuncType_destroyer::op_index(&raw mut v2, i), a_1);
+        }
         i = i.wrapping_add(1);
     }
     *out = release_functype_vec(&raw mut v2);
@@ -4906,8 +4871,8 @@ pub unsafe fn wasm_globaltype_vec_copy(out: *mut wasm_globaltype_vec_t, v: *cons
             unique_ptr_GlobalType_destroyer::op_assign(
                 vec_unique_ptr_GlobalType_destroyer::op_index(&raw mut v2, i),
                 a_1,
-            )
-        };
+            );
+        }
         i = i.wrapping_add(1);
     }
     *out = release_globaltype_vec(&raw mut v2);
@@ -4917,8 +4882,8 @@ pub unsafe fn wasm_globaltype_vec_delete(v: *mut wasm_globaltype_vec_t) {
     {
         rt::temp!(t_1, vec_unique_ptr_GlobalType_destroyer);
         adopt_globaltype_vec(t_1.p(), v);
-        t_1.live()
-    };
+        t_1.live();
+    }
 }
 
 pub unsafe fn wasm_globaltype_vec_new(
@@ -4938,8 +4903,8 @@ pub unsafe fn wasm_globaltype_vec_new(
             unique_ptr_GlobalType_destroyer::op_assign(
                 vec_unique_ptr_GlobalType_destroyer::op_index(&raw mut v2, i),
                 a_1,
-            )
-        };
+            );
+        }
         i = i.wrapping_add(1);
     }
     *out = release_globaltype_vec(&raw mut v2);
@@ -5041,8 +5006,11 @@ pub unsafe fn wasm_tabletype_vec_copy(out: *mut wasm_tabletype_vec_t, v: *const 
             rt::temp!(t_2, unique_ptr_TableType_destroyer);
             *t_2.p() = adopt_tabletype(wasm_tabletype_copy(*(*v).data.add(i)));
             let a_1 = t_2.live();
-            unique_ptr_TableType_destroyer::op_assign(vec_unique_ptr_TableType_destroyer::op_index(&raw mut v2, i), a_1)
-        };
+            unique_ptr_TableType_destroyer::op_assign(
+                vec_unique_ptr_TableType_destroyer::op_index(&raw mut v2, i),
+                a_1,
+            );
+        }
         i = i.wrapping_add(1);
     }
     *out = release_tabletype_vec(&raw mut v2);
@@ -5052,8 +5020,8 @@ pub unsafe fn wasm_tabletype_vec_delete(v: *mut wasm_tabletype_vec_t) {
     {
         rt::temp!(t_1, vec_unique_ptr_TableType_destroyer);
         adopt_tabletype_vec(t_1.p(), v);
-        t_1.live()
-    };
+        t_1.live();
+    }
 }
 
 pub unsafe fn wasm_tabletype_vec_new(out: *mut wasm_tabletype_vec_t, size: usize, data: *const *mut wasm_tabletype_t) {
@@ -5066,8 +5034,11 @@ pub unsafe fn wasm_tabletype_vec_new(out: *mut wasm_tabletype_vec_t, size: usize
             rt::temp!(t_2, unique_ptr_TableType_destroyer);
             *t_2.p() = adopt_tabletype(*data.add(i));
             let a_1 = t_2.live();
-            unique_ptr_TableType_destroyer::op_assign(vec_unique_ptr_TableType_destroyer::op_index(&raw mut v2, i), a_1)
-        };
+            unique_ptr_TableType_destroyer::op_assign(
+                vec_unique_ptr_TableType_destroyer::op_index(&raw mut v2, i),
+                a_1,
+            );
+        }
         i = i.wrapping_add(1);
     }
     *out = release_tabletype_vec(&raw mut v2);
@@ -5172,8 +5143,8 @@ pub unsafe fn wasm_memorytype_vec_copy(out: *mut wasm_memorytype_vec_t, v: *cons
             unique_ptr_MemoryType_destroyer::op_assign(
                 vec_unique_ptr_MemoryType_destroyer::op_index(&raw mut v2, i),
                 a_1,
-            )
-        };
+            );
+        }
         i = i.wrapping_add(1);
     }
     *out = release_memorytype_vec(&raw mut v2);
@@ -5183,8 +5154,8 @@ pub unsafe fn wasm_memorytype_vec_delete(v: *mut wasm_memorytype_vec_t) {
     {
         rt::temp!(t_1, vec_unique_ptr_MemoryType_destroyer);
         adopt_memorytype_vec(t_1.p(), v);
-        t_1.live()
-    };
+        t_1.live();
+    }
 }
 
 pub unsafe fn wasm_memorytype_vec_new(
@@ -5204,8 +5175,8 @@ pub unsafe fn wasm_memorytype_vec_new(
             unique_ptr_MemoryType_destroyer::op_assign(
                 vec_unique_ptr_MemoryType_destroyer::op_index(&raw mut v2, i),
                 a_1,
-            )
-        };
+            );
+        }
         i = i.wrapping_add(1);
     }
     *out = release_memorytype_vec(&raw mut v2);
@@ -5314,8 +5285,8 @@ pub unsafe fn wasm_externtype_vec_copy(out: *mut wasm_externtype_vec_t, v: *cons
             unique_ptr_ExternType_destroyer::op_assign(
                 vec_unique_ptr_ExternType_destroyer::op_index(&raw mut v2, i),
                 a_1,
-            )
-        };
+            );
+        }
         i = i.wrapping_add(1);
     }
     *out = release_externtype_vec(&raw mut v2);
@@ -5325,8 +5296,8 @@ pub unsafe fn wasm_externtype_vec_delete(v: *mut wasm_externtype_vec_t) {
     {
         rt::temp!(t_1, vec_unique_ptr_ExternType_destroyer);
         adopt_externtype_vec(t_1.p(), v);
-        t_1.live()
-    };
+        t_1.live();
+    }
 }
 
 pub unsafe fn wasm_externtype_vec_new(
@@ -5346,8 +5317,8 @@ pub unsafe fn wasm_externtype_vec_new(
             unique_ptr_ExternType_destroyer::op_assign(
                 vec_unique_ptr_ExternType_destroyer::op_index(&raw mut v2, i),
                 a_1,
-            )
-        };
+            );
+        }
         i = i.wrapping_add(1);
     }
     *out = release_externtype_vec(&raw mut v2);
@@ -5531,8 +5502,8 @@ pub unsafe fn wasm_importtype_vec_copy(out: *mut wasm_importtype_vec_t, v: *cons
             unique_ptr_ImportType_destroyer::op_assign(
                 vec_unique_ptr_ImportType_destroyer::op_index(&raw mut v2, i),
                 a_1,
-            )
-        };
+            );
+        }
         i = i.wrapping_add(1);
     }
     *out = release_importtype_vec(&raw mut v2);
@@ -5542,8 +5513,8 @@ pub unsafe fn wasm_importtype_vec_delete(v: *mut wasm_importtype_vec_t) {
     {
         rt::temp!(t_1, vec_unique_ptr_ImportType_destroyer);
         adopt_importtype_vec(t_1.p(), v);
-        t_1.live()
-    };
+        t_1.live();
+    }
 }
 
 pub unsafe fn wasm_importtype_vec_new(
@@ -5563,8 +5534,8 @@ pub unsafe fn wasm_importtype_vec_new(
             unique_ptr_ImportType_destroyer::op_assign(
                 vec_unique_ptr_ImportType_destroyer::op_index(&raw mut v2, i),
                 a_1,
-            )
-        };
+            );
+        }
         i = i.wrapping_add(1);
     }
     *out = release_importtype_vec(&raw mut v2);
@@ -5684,8 +5655,8 @@ pub unsafe fn wasm_exporttype_vec_copy(out: *mut wasm_exporttype_vec_t, v: *cons
             unique_ptr_ExportType_destroyer::op_assign(
                 vec_unique_ptr_ExportType_destroyer::op_index(&raw mut v2, i),
                 a_1,
-            )
-        };
+            );
+        }
         i = i.wrapping_add(1);
     }
     *out = release_exporttype_vec(&raw mut v2);
@@ -5695,8 +5666,8 @@ pub unsafe fn wasm_exporttype_vec_delete(v: *mut wasm_exporttype_vec_t) {
     {
         rt::temp!(t_1, vec_unique_ptr_ExportType_destroyer);
         adopt_exporttype_vec(t_1.p(), v);
-        t_1.live()
-    };
+        t_1.live();
+    }
 }
 
 pub unsafe fn wasm_exporttype_vec_new(
@@ -5716,8 +5687,8 @@ pub unsafe fn wasm_exporttype_vec_new(
             unique_ptr_ExportType_destroyer::op_assign(
                 vec_unique_ptr_ExportType_destroyer::op_index(&raw mut v2, i),
                 a_1,
-            )
-        };
+            );
+        }
         i = i.wrapping_add(1);
     }
     *out = release_exporttype_vec(&raw mut v2);
@@ -5947,8 +5918,8 @@ pub unsafe fn wasm_val_vec_delete(v: *mut wasm_val_vec_t) {
     {
         rt::temp!(t_1, vec_Val);
         adopt_val_vec_wasm_val_vec_t_ptr_1b769(t_1.p(), v);
-        t_1.live()
-    };
+        t_1.live();
+    }
 }
 
 pub unsafe fn wasm_val_vec_new_empty(out: *mut wasm_val_vec_t) { wasm_val_vec_new_uninitialized(out, 0); }
@@ -5971,8 +5942,8 @@ pub unsafe fn wasm_val_vec_new(out: *mut wasm_val_vec_t, size: usize, data: *con
             rt::temp!(t_1, Val);
             adopt_val(t_1.p(), *data.add(i));
             let a_2 = t_1.live();
-            Val::op_assign(vec_Val::op_index(&raw mut v2, i), a_2)
-        };
+            Val::op_assign(vec_Val::op_index(&raw mut v2, i), a_2);
+        }
         i = i.wrapping_add(1);
     }
     *out = release_val_vec(&raw mut v2);
@@ -5991,8 +5962,8 @@ pub unsafe fn wasm_val_vec_copy(out: *mut wasm_val_vec_t, v: *const wasm_val_vec
                 rt::temp!(t_1, Val);
                 adopt_val(t_1.p(), val);
                 let a_2 = t_1.live();
-                Val::op_assign(vec_Val::op_index(&raw mut v2, i), a_2)
-            };
+                Val::op_assign(vec_Val::op_index(&raw mut v2, i), a_2);
+            }
         }
         i = i.wrapping_add(1);
     }
@@ -6082,8 +6053,8 @@ pub unsafe fn wasm_frame_vec_copy(out: *mut wasm_frame_vec_t, v: *const wasm_fra
             rt::temp!(t_2, unique_ptr_Frame_destroyer);
             *t_2.p() = adopt_frame(wasm_frame_copy(*(*v).data.add(i)));
             let a_1 = t_2.live();
-            unique_ptr_Frame_destroyer::op_assign(vec_unique_ptr_Frame_destroyer::op_index(&raw mut v2, i), a_1)
-        };
+            unique_ptr_Frame_destroyer::op_assign(vec_unique_ptr_Frame_destroyer::op_index(&raw mut v2, i), a_1);
+        }
         i = i.wrapping_add(1);
     }
     *out = release_frame_vec(&raw mut v2);
@@ -6093,8 +6064,8 @@ pub unsafe fn wasm_frame_vec_delete(v: *mut wasm_frame_vec_t) {
     {
         rt::temp!(t_1, vec_unique_ptr_Frame_destroyer);
         adopt_frame_vec(t_1.p(), v);
-        t_1.live()
-    };
+        t_1.live();
+    }
 }
 
 pub unsafe fn wasm_frame_vec_new(out: *mut wasm_frame_vec_t, size: usize, data: *const *mut wasm_frame_t) {
@@ -6107,8 +6078,8 @@ pub unsafe fn wasm_frame_vec_new(out: *mut wasm_frame_vec_t, size: usize, data: 
             rt::temp!(t_2, unique_ptr_Frame_destroyer);
             *t_2.p() = adopt_frame(*data.add(i));
             let a_1 = t_2.live();
-            unique_ptr_Frame_destroyer::op_assign(vec_unique_ptr_Frame_destroyer::op_index(&raw mut v2, i), a_1)
-        };
+            unique_ptr_Frame_destroyer::op_assign(vec_unique_ptr_Frame_destroyer::op_index(&raw mut v2, i), a_1);
+        }
         i = i.wrapping_add(1);
     }
     *out = release_frame_vec(&raw mut v2);
@@ -7018,8 +6989,8 @@ pub unsafe fn wasm_extern_vec_copy(out: *mut wasm_extern_vec_t, v: *const wasm_e
             rt::temp!(t_2, unique_ptr_Extern_destroyer);
             *t_2.p() = adopt_extern(wasm_extern_copy(*(*v).data.add(i)));
             let a_1 = t_2.live();
-            unique_ptr_Extern_destroyer::op_assign(vec_unique_ptr_Extern_destroyer::op_index(&raw mut v2, i), a_1)
-        };
+            unique_ptr_Extern_destroyer::op_assign(vec_unique_ptr_Extern_destroyer::op_index(&raw mut v2, i), a_1);
+        }
         i = i.wrapping_add(1);
     }
     *out = release_extern_vec(&raw mut v2);
@@ -7029,8 +7000,8 @@ pub unsafe fn wasm_extern_vec_delete(v: *mut wasm_extern_vec_t) {
     {
         rt::temp!(t_1, vec_unique_ptr_Extern_destroyer);
         adopt_extern_vec(t_1.p(), v);
-        t_1.live()
-    };
+        t_1.live();
+    }
 }
 
 pub unsafe fn wasm_extern_vec_new(out: *mut wasm_extern_vec_t, size: usize, data: *const *mut wasm_extern_t) {
@@ -7043,8 +7014,8 @@ pub unsafe fn wasm_extern_vec_new(out: *mut wasm_extern_vec_t, size: usize, data
             rt::temp!(t_2, unique_ptr_Extern_destroyer);
             *t_2.p() = adopt_extern(*data.add(i));
             let a_1 = t_2.live();
-            unique_ptr_Extern_destroyer::op_assign(vec_unique_ptr_Extern_destroyer::op_index(&raw mut v2, i), a_1)
-        };
+            unique_ptr_Extern_destroyer::op_assign(vec_unique_ptr_Extern_destroyer::op_index(&raw mut v2, i), a_1);
+        }
         i = i.wrapping_add(1);
     }
     *out = release_extern_vec(&raw mut v2);

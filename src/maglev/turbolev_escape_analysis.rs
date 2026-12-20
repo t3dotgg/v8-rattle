@@ -28,8 +28,6 @@ use crate::src::copies::lib::__iterator::reverse_iterator::{
 use crate::src::copies::lib::__optional::optional::{optional_OpProperties, optional_aac8};
 use crate::src::copies::lib::__utility::pair::{
     __Cr_get_0_iterator_bool_pair_iterator_bool_ref_610_8761d,
-    __Cr_get_0_iterator_bool_pair_iterator_bool_ref_610_c15bd,
-    __Cr_get_1_iterator_bool_pair_iterator_bool_ref_610_17b84,
     __Cr_get_1_iterator_bool_pair_iterator_bool_ref_610_fa9fd, get_0_Phi_ptr_Key, get_0_Phi_ptr_Key_610, get_0_a795,
     get_1_Phi_ptr_Key, get_1_Phi_ptr_Key_610, get_1_e8fb, pair_0f8d, pair_5713, pair_70af, pair_ObjectField_Key,
     pair_Phi_ptr_Key, pair_a287,
@@ -422,8 +420,8 @@ impl EscapeAnalysisData {
                         ),
                     ),
                     c" as escaping".as_ptr() as *const [i8; 13],
-                )
-            };
+                );
+            }
         }
         if !(InlinedAllocation::HasBeenAnalysed(alloc_) && InlinedAllocation::HasEscaped(alloc_)) {
             InlinedAllocation::SetEscaped(alloc_);
@@ -791,8 +789,8 @@ impl EscapeAnalysis {
                             c"[escape-analysis] ".as_ptr() as *const [i8; 19],
                         ),
                         c"No potential candidate found, stopping.".as_ptr() as *const [i8; 40],
-                    )
-                };
+                    );
+                }
             }
             return;
         }
@@ -1011,15 +1009,11 @@ impl AnalyzerPrePass {
         mut node: *mut InlinedAllocation,
         p2: *const ProcessingState,
     ) -> ProcessResult {
-        let mut parts = raw_hash_map_7b28::try_emplace_d65d(
+        raw_hash_map_7b28::try_emplace_d65d(
             &raw mut (*(*this).data_).candidates.base.base,
             &raw mut node,
             &mut candidate_status::kCanMaybeElide,
         );
-        let it: *mut raw_hash_set_872d_iterator =
-            __Cr_get_0_iterator_bool_pair_iterator_bool_ref_610_c15bd(&raw mut parts);
-        let inserted: *mut bool = __Cr_get_1_iterator_bool_pair_iterator_bool_ref_610_17b84(&raw mut parts);
-        if !*inserted {}
         process_result::kContinue
     }
 
@@ -10422,8 +10416,8 @@ impl CandidateAnalyzer {
                             c"[escape-analysis] ".as_ptr() as *const [i8; 19],
                         ),
                         c"Not recording already-escaping candidate".as_ptr() as *const [i8; 41],
-                    )
-                };
+                    );
+                }
             }
             return process_result::kContinue;
         }
@@ -10454,8 +10448,8 @@ impl CandidateAnalyzer {
                         c": ".as_ptr() as *const [i8; 3],
                     ),
                     &PrintNode::new(&raw const (*node).base.base.base.base.base.base, false, false),
-                )
-            };
+                );
+            }
         }
         // Recording as a new candidate for eliding. Note that, as mentioned above,
         // their might already be an entry for {node} in {candidates}, but we can
@@ -10486,8 +10480,8 @@ impl CandidateAnalyzer {
                     ),
                     c"Process AssertEscapeAnalysisElided in CandidateAnalyzer: doing nothing".as_ptr()
                         as *const [i8; 71],
-                )
-            };
+                );
+            }
         }
         process_result::kContinue
     }
@@ -10531,8 +10525,8 @@ impl CandidateAnalyzer {
                             ),
                         ),
                         c")".as_ptr() as *const [i8; 2],
-                    )
-                };
+                    );
+                }
             }
             let map_node = Graph::GetConstant((*(*this).data_).graph, StoreMap::map(node).base.base);
             Self::ProcessFieldStore(
@@ -10582,8 +10576,8 @@ impl CandidateAnalyzer {
                         c" value=".as_ptr() as *const [i8; 8],
                     ),
                     MaglevGraphLabeller::NodeId(Self::labeller(this), &raw const (*value).base.base),
-                )
-            };
+                );
+            }
         }
         value = EscapeAnalysisData::ResolveBase_ValueNode_ptr((*this).data_, value, -1);
         let alloc_ = EscapeAnalysisData::TryGetCandidateInlinedAllocation((*this).data_, base, -1);
@@ -10606,8 +10600,8 @@ impl CandidateAnalyzer {
                             MaglevGraphLabeller::NodeId(Self::labeller(this), &raw const (*base).base.base),
                         ),
                         c" => recording".as_ptr() as *const [i8; 14],
-                    )
-                };
+                    );
+                }
             }
             let key = EscapeAnalysisData::GetOrCreateKey((*this).data_, alloc_, offset);
             let value_alloc = EscapeAnalysisData::TryGetCandidateInlinedAllocation((*this).data_, value, -1);
@@ -10633,8 +10627,8 @@ impl CandidateAnalyzer {
                                 ),
                             ),
                             c" => recording dependency".as_ptr() as *const [i8; 25],
-                        )
-                    };
+                        );
+                    }
                 }
                 EscapeAnalysisData::RecordDependentAllocation((*this).data_, alloc_, value_alloc);
             }
@@ -10653,8 +10647,8 @@ impl CandidateAnalyzer {
                         ),
                         c" > base is not candidate; checking if value needs to be marked as escaping.".as_ptr()
                             as *const [i8; 76],
-                    )
-                };
+                    );
+                }
             }
             EscapeAnalysisData::MarkAsEscapedIfCandidate((*this).data_, value, -1);
         }
@@ -10693,8 +10687,8 @@ impl CandidateAnalyzer {
                         c": ".as_ptr() as *const [i8; 3],
                     ),
                     &PrintNode::new(&raw const (*node).base.base.base.base.base, false, false),
-                )
-            };
+                );
+            }
         }
         Self::ProcessFieldStore(
             this,
@@ -10739,8 +10733,8 @@ impl CandidateAnalyzer {
                         c": ".as_ptr() as *const [i8; 3],
                     ),
                     &PrintNode::new(&raw const (*node).base.base.base.base.base, false, false),
-                )
-            };
+                );
+            }
         }
         Self::ProcessFieldStore(
             this,
@@ -10785,8 +10779,8 @@ impl CandidateAnalyzer {
                         c": ".as_ptr() as *const [i8; 3],
                     ),
                     &PrintNode::new(&raw const (*node).base.base.base.base.base, false, false),
-                )
-            };
+                );
+            }
         }
         Self::ProcessFieldStore(
             this,
@@ -10830,8 +10824,8 @@ impl CandidateAnalyzer {
                         c": ".as_ptr() as *const [i8; 3],
                     ),
                     &PrintNode::new(&raw const (*node).base.base.base.base.base, false, false),
-                )
-            };
+                );
+            }
         }
         let index_node = NodeBase::TryCast_Int32Constant(
             &raw mut (*StoreFixedArrayElementNoWriteBarrier::IndexInput(node).node()).base.base,
@@ -10900,8 +10894,8 @@ impl CandidateAnalyzer {
                         c": ".as_ptr() as *const [i8; 3],
                     ),
                     &PrintNode::new(&raw const (*node).base.base.base.base.base, false, false),
-                )
-            };
+                );
+            }
         }
         let index_node = NodeBase::TryCast_Int32Constant(
             &raw mut (*StoreFixedArrayElementWithWriteBarrier::IndexInput(node).node()).base.base,
@@ -10970,8 +10964,8 @@ impl CandidateAnalyzer {
                         c": ".as_ptr() as *const [i8; 3],
                     ),
                     &PrintNode::new(&raw const (*node).base.base.base.base.base.base, false, false),
-                )
-            };
+                );
+            }
         }
         let index_node = NodeBase::TryCast_Int32Constant(
             &raw mut (*StoreFixedDoubleArrayElementT_StoreFixedDoubleArrayElement_3::IndexInput(
@@ -11085,8 +11079,8 @@ impl CandidateAnalyzer {
                         c": ".as_ptr() as *const [i8; 3],
                     ),
                     &PrintNode::new(&raw const (*node).base.base.base.base.base, false, false),
-                )
-            };
+                );
+            }
         }
         Self::ProcessFieldStore(
             this,
@@ -11178,8 +11172,8 @@ impl CandidateAnalyzer {
                         c": ".as_ptr() as *const [i8; 3],
                     ),
                     &PrintNode::new(&raw const (*node).base.base.base.base.base, false, false),
-                )
-            };
+                );
+            }
         }
         let alloc_ = EscapeAnalysisData::TryGetCandidateInlinedAllocation(
             (*this).data_,
@@ -11205,8 +11199,8 @@ impl CandidateAnalyzer {
                             Self::labeller(this),
                             &raw const (*alloc_).base.base.base.base.base.base,
                         ),
-                    )
-                };
+                    );
+                }
             }
             if !Self::IsGuaranteedToPassMapCheck(this, alloc_, CheckMaps::maps(node)) {
                 if (*MaglevCompilationInfo::flags(Tracer::info(&raw const (*this).tracer_))).trace_escape_analysis
@@ -11222,8 +11216,8 @@ impl CandidateAnalyzer {
                             ),
                             c" >> object doesn't have the correct map. Removing from candidates".as_ptr()
                                 as *const [i8; 66],
-                        )
-                    };
+                        );
+                    }
                 }
                 EscapeAnalysisData::MarkAsEscaped((*this).data_, alloc_);
             } else if (*MaglevCompilationInfo::flags(Tracer::info(&raw const (*this).tracer_))).trace_escape_analysis
@@ -11238,8 +11232,8 @@ impl CandidateAnalyzer {
                             c"[escape-analysis] ".as_ptr() as *const [i8; 19],
                         ),
                         c" >> object is guranteed to pass Map check; will remove".as_ptr() as *const [i8; 55],
-                    )
-                };
+                    );
+                }
             }
             return process_result::kContinue;
         }
@@ -11278,8 +11272,8 @@ impl CandidateAnalyzer {
                         c": ".as_ptr() as *const [i8; 3],
                     ),
                     &PrintNode::new(&raw const (*node).base.base.base.base.base, false, false),
-                )
-            };
+                );
+            }
         }
         let alloc_ = EscapeAnalysisData::TryGetCandidateInlinedAllocation(
             (*this).data_,
@@ -11305,8 +11299,8 @@ impl CandidateAnalyzer {
                             Self::labeller(this),
                             &raw const (*alloc_).base.base.base.base.base.base,
                         ),
-                    )
-                };
+                    );
+                }
             }
             if !Self::IsGuaranteedToPassMapCheck(this, alloc_, CheckMapsWithMigration::maps(node)) {
                 if (*MaglevCompilationInfo::flags(Tracer::info(&raw const (*this).tracer_))).trace_escape_analysis
@@ -11322,8 +11316,8 @@ impl CandidateAnalyzer {
                             ),
                             c" >> object doesn't have the correct map. Removing from candidates".as_ptr()
                                 as *const [i8; 66],
-                        )
-                    };
+                        );
+                    }
                 }
                 EscapeAnalysisData::MarkAsEscaped((*this).data_, alloc_);
             } else if (*MaglevCompilationInfo::flags(Tracer::info(&raw const (*this).tracer_))).trace_escape_analysis
@@ -11338,8 +11332,8 @@ impl CandidateAnalyzer {
                             c"[escape-analysis] ".as_ptr() as *const [i8; 19],
                         ),
                         c" >> object is guranteed to pass Map check; will remove".as_ptr() as *const [i8; 55],
-                    )
-                };
+                    );
+                }
             }
             return process_result::kContinue;
         }
@@ -11378,8 +11372,8 @@ impl CandidateAnalyzer {
                         c": ".as_ptr() as *const [i8; 3],
                     ),
                     &PrintNode::new(&raw const (*node).base.base.base.base.base, false, false),
-                )
-            };
+                );
+            }
         }
         let alloc_ = EscapeAnalysisData::TryGetCandidateInlinedAllocation(
             (*this).data_,
@@ -11405,8 +11399,8 @@ impl CandidateAnalyzer {
                             Self::labeller(this),
                             &raw const (*alloc_).base.base.base.base.base.base,
                         ),
-                    )
-                };
+                    );
+                }
             }
             if !Self::IsGuaranteedToPassMapCheck(this, alloc_, CheckMapsWithMigrationAndDeopt::maps(node)) {
                 if (*MaglevCompilationInfo::flags(Tracer::info(&raw const (*this).tracer_))).trace_escape_analysis
@@ -11422,8 +11416,8 @@ impl CandidateAnalyzer {
                             ),
                             c" >> object doesn't have the correct map. Removing from candidates".as_ptr()
                                 as *const [i8; 66],
-                        )
-                    };
+                        );
+                    }
                 }
                 EscapeAnalysisData::MarkAsEscaped((*this).data_, alloc_);
             } else if (*MaglevCompilationInfo::flags(Tracer::info(&raw const (*this).tracer_))).trace_escape_analysis
@@ -11438,8 +11432,8 @@ impl CandidateAnalyzer {
                             c"[escape-analysis] ".as_ptr() as *const [i8; 19],
                         ),
                         c" >> object is guranteed to pass Map check; will remove".as_ptr() as *const [i8; 55],
-                    )
-                };
+                    );
+                }
             }
             return process_result::kContinue;
         }
@@ -11547,8 +11541,8 @@ impl CandidateAnalyzer {
                         c": ".as_ptr() as *const [i8; 3],
                     ),
                     &PrintNode::new(&raw const (*node).base.base, false, false),
-                )
-            };
+                );
+            }
         }
         // Not escaping input.
         process_result::kContinue
@@ -18795,8 +18789,8 @@ impl FieldValuesTracker {
                         c"PreProcessBasicBlock ".as_ptr() as *const [i8; 22],
                     ),
                     BasicBlock::id(block),
-                )
-            };
+                );
+            }
         }
         if BasicBlock::is_loop(block) {
             ZoneVector_LoopHeader::push_back(
@@ -18823,8 +18817,8 @@ impl FieldValuesTracker {
                             c"[escape-analysis] ".as_ptr() as *const [i8; 19],
                         ),
                         c"> clearing previous new Phis".as_ptr() as *const [i8; 29],
-                    )
-                };
+                    );
+                }
             }
             if BasicBlock::is_loop(block) {
                 ZoneVector_pair_Phi_ptr_Key::swap(
@@ -18858,8 +18852,8 @@ impl FieldValuesTracker {
                         c"> CreateSnapshotFor ".as_ptr() as *const [i8; 21],
                     ),
                     BasicBlock::id(block),
-                )
-            };
+                );
+            }
         }
         rt::local!(predecessors_snapshots, SmallVector_Snapshot_4);
         SmallVector_Snapshot_4::ctor(predecessors_snapshots);
@@ -19020,8 +19014,8 @@ impl FieldValuesTracker_CreateSnapshotFor_Lambda_1033 {
                             ),
                         ),
                         c" -> escaping base".as_ptr() as *const [i8; 18],
-                    )
-                };
+                    );
+                }
             }
             EscapeAnalysisData::MarkAsEscaped((*(*this).this_).data_, (*Key::data(&raw mut key)).base);
             *(*this).need_revisit = true;
@@ -19125,8 +19119,8 @@ impl FieldValuesTracker_CreateSnapshotFor_Lambda_1033 {
                         c": ".as_ptr() as *const [i8; 3],
                     ),
                     &PrintNode::new(&raw const (*phi).base.base, false, false),
-                )
-            };
+                );
+            }
         }
         *(*this).need_revisit = true;
         FieldValuesTracker::RegisterNewPhi((*this).this_, phi, *(*this).block, key);
@@ -19206,8 +19200,8 @@ impl FieldValuesTracker {
                                 c"[escape-analysis] ".as_ptr() as *const [i8; 19],
                             ),
                             c"> Will revisit loop".as_ptr() as *const [i8; 20],
-                        )
-                    };
+                        );
+                    }
                 }
                 // Discarding temporary snapshot.
                 if !FieldValuesTable::IsSealed(Self::field_values(this)) {
@@ -19285,8 +19279,8 @@ impl FieldValuesTracker {
                 {
                     rt::temp!(t_1, TraceLogger);
                     TraceLogger::ctor(t_1.p(), &raw const (*this).tracer_);
-                    TraceLogger::op_shl_PrintNode(TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_34f55(TraceLogger::op_shl_i32(TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_4c2ea(TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_99585(TraceLogger::op_shl_PrintNode(TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_34f55(TraceLogger::op_shl_i32(TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_4c2ea(TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_df0ee(TraceLogger::op_shl_PrintNode(TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_34f55(TraceLogger::op_shl_i32(TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_4c2ea(TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_b1d1c(TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_edcc3(t_1.live(), c"[escape-analysis] ".as_ptr() as *const [i8; 19]), c">> Updating loop phi backedge: ".as_ptr() as *const [i8; 32]), c"n".as_ptr() as *const [i8; 2]), MaglevGraphLabeller::NodeId(Self::labeller(this), &raw const (**phi).base.base)), c": ".as_ptr() as *const [i8; 3]), &PrintNode::new(&raw const (**phi).base.base, false, false)), c" backedge ".as_ptr() as *const [i8; 11]), c"n".as_ptr() as *const [i8; 2]), MaglevGraphLabeller::NodeId(Self::labeller(this), &raw const (*Phi::backedge(*phi)).base.base)), c": ".as_ptr() as *const [i8; 3]), &PrintNode::new(&raw const (*Phi::backedge(*phi)).base.base, false, false)), c" -> ".as_ptr() as *const [i8; 5]), c"n".as_ptr() as *const [i8; 2]), MaglevGraphLabeller::NodeId(Self::labeller(this), &raw const (*backedge_val).base.base)), c": ".as_ptr() as *const [i8; 3]), &PrintNode::new(&raw const (*backedge_val).base.base, false, false))
-                };
+                    TraceLogger::op_shl_PrintNode(TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_34f55(TraceLogger::op_shl_i32(TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_4c2ea(TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_99585(TraceLogger::op_shl_PrintNode(TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_34f55(TraceLogger::op_shl_i32(TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_4c2ea(TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_df0ee(TraceLogger::op_shl_PrintNode(TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_34f55(TraceLogger::op_shl_i32(TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_4c2ea(TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_b1d1c(TraceLogger::maglev_op_shl_i8_array_i8_array_ref_118_edcc3(t_1.live(), c"[escape-analysis] ".as_ptr() as *const [i8; 19]), c">> Updating loop phi backedge: ".as_ptr() as *const [i8; 32]), c"n".as_ptr() as *const [i8; 2]), MaglevGraphLabeller::NodeId(Self::labeller(this), &raw const (**phi).base.base)), c": ".as_ptr() as *const [i8; 3]), &PrintNode::new(&raw const (**phi).base.base, false, false)), c" backedge ".as_ptr() as *const [i8; 11]), c"n".as_ptr() as *const [i8; 2]), MaglevGraphLabeller::NodeId(Self::labeller(this), &raw const (*Phi::backedge(*phi)).base.base)), c": ".as_ptr() as *const [i8; 3]), &PrintNode::new(&raw const (*Phi::backedge(*phi)).base.base, false, false)), c" -> ".as_ptr() as *const [i8; 5]), c"n".as_ptr() as *const [i8; 2]), MaglevGraphLabeller::NodeId(Self::labeller(this), &raw const (*backedge_val).base.base)), c": ".as_ptr() as *const [i8; 3]), &PrintNode::new(&raw const (*backedge_val).base.base, false, false));
+                }
             }
             NodeBase::change_input(&raw mut (**phi).base.base, Phi::backedge_index(*phi), backedge_val);
         }
@@ -19312,8 +19306,8 @@ impl FieldValuesTracker {
                         c"[escape-analysis] ".as_ptr() as *const [i8; 19],
                     ),
                     c"MarkEscapingLoopPhiBackedges".as_ptr() as *const [i8; 29],
-                )
-            };
+                );
+            }
         }
         if !BasicBlock::has_phi(loop_header) {
             if (*MaglevCompilationInfo::flags(Tracer::info(&raw const (*this).tracer_))).trace_escape_analysis
@@ -19328,8 +19322,8 @@ impl FieldValuesTracker {
                             c"[escape-analysis] ".as_ptr() as *const [i8; 19],
                         ),
                         c"> no phis".as_ptr() as *const [i8; 10],
-                    )
-                };
+                    );
+                }
             }
             return;
         }
@@ -19361,8 +19355,8 @@ impl FieldValuesTracker {
                                 ),
                             ),
                             c" as escaping".as_ptr() as *const [i8; 13],
-                        )
-                    };
+                        );
+                    }
                 }
                 EscapeAnalysisData::MarkAsEscaped((*this).data_, alloc_);
             }
@@ -32316,8 +32310,8 @@ impl EscapeAnalysis {
                         c"[escape-analysis] ".as_ptr() as *const [i8; 19],
                     ),
                     c"EscapeAnalysis::AnalyzeCandidates".as_ptr() as *const [i8; 34],
-                )
-            };
+                );
+            }
         }
         if (*MaglevCompilationInfo::flags(Tracer::info(&raw const (*this).tracer_))).trace_escape_analysis
             && Tracer::IsEnabled(&raw const (*this).tracer_)
@@ -32331,8 +32325,8 @@ impl EscapeAnalysis {
                         c"[escape-analysis] ".as_ptr() as *const [i8; 19],
                     ),
                     c"Running the prepass...".as_ptr() as *const [i8; 23],
-                )
-            };
+                );
+            }
         }
         // TODO(dmercadier): we should run the PrePass with the last processor before
         // Escape Analysis to save time. To do so, it would be nice if the PrePass
@@ -32355,8 +32349,8 @@ impl EscapeAnalysis {
                             c"[escape-analysis] ".as_ptr() as *const [i8; 19],
                         ),
                         c"> No candidates after the pre-pass; stopping here.".as_ptr() as *const [i8; 51],
-                    )
-                };
+                    );
+                }
             }
             return;
         }
@@ -32372,8 +32366,8 @@ impl EscapeAnalysis {
                         c"[escape-analysis] ".as_ptr() as *const [i8; 19],
                     ),
                     c"Running the main analysis...".as_ptr() as *const [i8; 29],
-                )
-            };
+                );
+            }
         }
         rt::local!(main_analysis, GraphProcessor_FieldValuesTracker);
         GraphProcessor_FieldValuesTracker::ctor_EscapeAnalysisData_ref(main_analysis, &raw mut (*this).data_);
@@ -32477,8 +32471,8 @@ impl DeoptFrameUpdater {
                         c"[escape-analysis] ".as_ptr() as *const [i8; 19],
                     ),
                     c"> Will UpdateEagerDeoptInfo".as_ptr() as *const [i8; 28],
-                )
-            };
+                );
+            }
         }
         Self::UpdateEagerDeoptInfo_AllocateElementsArray(this, node);
         process_result::kContinue
@@ -32647,8 +32641,8 @@ impl DeoptFrameUpdater {
                         c"[escape-analysis] ".as_ptr() as *const [i8; 19],
                     ),
                     c"> Will UpdateEagerDeoptInfo".as_ptr() as *const [i8; 28],
-                )
-            };
+                );
+            }
         }
         Self::UpdateEagerDeoptInfo_BigIntBinaryOperation(this, node);
         if (*MaglevCompilationInfo::flags(Tracer::info(&raw const (*this).tracer_))).trace_escape_analysis
@@ -32663,8 +32657,8 @@ impl DeoptFrameUpdater {
                         c"[escape-analysis] ".as_ptr() as *const [i8; 19],
                     ),
                     c"> Will UpdateLazyDeoptInfo".as_ptr() as *const [i8; 27],
-                )
-            };
+                );
+            }
         }
         Self::UpdateLazyDeoptInfo_BigIntBinaryOperation(this, node);
         process_result::kContinue
@@ -32997,8 +32991,8 @@ impl DeoptFrameUpdater {
                         c"[escape-analysis] ".as_ptr() as *const [i8; 19],
                     ),
                     c"> Will UpdateEagerDeoptInfo".as_ptr() as *const [i8; 28],
-                )
-            };
+                );
+            }
         }
         Self::UpdateEagerDeoptInfo_Call(this, node);
         if (*MaglevCompilationInfo::flags(Tracer::info(&raw const (*this).tracer_))).trace_escape_analysis
@@ -33013,8 +33007,8 @@ impl DeoptFrameUpdater {
                         c"[escape-analysis] ".as_ptr() as *const [i8; 19],
                     ),
                     c"> Will UpdateLazyDeoptInfo".as_ptr() as *const [i8; 27],
-                )
-            };
+                );
+            }
         }
         Self::UpdateLazyDeoptInfo_Call(this, node);
         process_result::kContinue
@@ -33043,8 +33037,8 @@ impl DeoptFrameUpdater {
                         c"[escape-analysis] ".as_ptr() as *const [i8; 19],
                     ),
                     c"> Will UpdateLazyDeoptInfo".as_ptr() as *const [i8; 27],
-                )
-            };
+                );
+            }
         }
         Self::UpdateLazyDeoptInfo_CallBuiltin(this, node);
         process_result::kContinue
@@ -33073,8 +33067,8 @@ impl DeoptFrameUpdater {
                         c"[escape-analysis] ".as_ptr() as *const [i8; 19],
                     ),
                     c"> Will UpdateLazyDeoptInfo".as_ptr() as *const [i8; 27],
-                )
-            };
+                );
+            }
         }
         Self::UpdateLazyDeoptInfo_CallForwardVarargs(this, node);
         process_result::kContinue
@@ -33103,8 +33097,8 @@ impl DeoptFrameUpdater {
                         c"[escape-analysis] ".as_ptr() as *const [i8; 19],
                     ),
                     c"> Will UpdateLazyDeoptInfo".as_ptr() as *const [i8; 27],
-                )
-            };
+                );
+            }
         }
         Self::UpdateLazyDeoptInfo_CallKnownApiFunction(this, node);
         process_result::kContinue
@@ -33133,8 +33127,8 @@ impl DeoptFrameUpdater {
                         c"[escape-analysis] ".as_ptr() as *const [i8; 19],
                     ),
                     c"> Will UpdateEagerDeoptInfo".as_ptr() as *const [i8; 28],
-                )
-            };
+                );
+            }
         }
         Self::UpdateEagerDeoptInfo_CallKnownBuiltin(this, node);
         if (*MaglevCompilationInfo::flags(Tracer::info(&raw const (*this).tracer_))).trace_escape_analysis
@@ -33149,8 +33143,8 @@ impl DeoptFrameUpdater {
                         c"[escape-analysis] ".as_ptr() as *const [i8; 19],
                     ),
                     c"> Will UpdateLazyDeoptInfo".as_ptr() as *const [i8; 27],
-                )
-            };
+                );
+            }
         }
         Self::UpdateLazyDeoptInfo_CallKnownBuiltin(this, node);
         process_result::kContinue
@@ -33179,8 +33173,8 @@ impl DeoptFrameUpdater {
                         c"[escape-analysis] ".as_ptr() as *const [i8; 19],
                     ),
                     c"> Will UpdateLazyDeoptInfo".as_ptr() as *const [i8; 27],
-                )
-            };
+                );
+            }
         }
         Self::UpdateLazyDeoptInfo_CallKnownJSFunction(this, node);
         process_result::kContinue
@@ -33209,8 +33203,8 @@ impl DeoptFrameUpdater {
                         c"[escape-analysis] ".as_ptr() as *const [i8; 19],
                     ),
                     c"> Will UpdateLazyDeoptInfo".as_ptr() as *const [i8; 27],
-                )
-            };
+                );
+            }
         }
         Self::UpdateLazyDeoptInfo_CallRuntime(this, node);
         process_result::kContinue
@@ -33239,8 +33233,8 @@ impl DeoptFrameUpdater {
                         c"[escape-analysis] ".as_ptr() as *const [i8; 19],
                     ),
                     c"> Will UpdateLazyDeoptInfo".as_ptr() as *const [i8; 27],
-                )
-            };
+                );
+            }
         }
         Self::UpdateLazyDeoptInfo_CallSelf(this, node);
         process_result::kContinue
@@ -33269,8 +33263,8 @@ impl DeoptFrameUpdater {
                         c"[escape-analysis] ".as_ptr() as *const [i8; 19],
                     ),
                     c"> Will UpdateLazyDeoptInfo".as_ptr() as *const [i8; 27],
-                )
-            };
+                );
+            }
         }
         Self::UpdateLazyDeoptInfo_CallWithArrayLike(this, node);
         process_result::kContinue
@@ -33299,8 +33293,8 @@ impl DeoptFrameUpdater {
                         c"[escape-analysis] ".as_ptr() as *const [i8; 19],
                     ),
                     c"> Will UpdateLazyDeoptInfo".as_ptr() as *const [i8; 27],
-                )
-            };
+                );
+            }
         }
         Self::UpdateLazyDeoptInfo_CallWithSpread(this, node);
         process_result::kContinue
@@ -33413,8 +33407,8 @@ impl DeoptFrameUpdater {
                         c"[escape-analysis] ".as_ptr() as *const [i8; 19],
                     ),
                     c"> Will UpdateEagerDeoptInfo".as_ptr() as *const [i8; 28],
-                )
-            };
+                );
+            }
         }
         Self::UpdateEagerDeoptInfo_CheckCacheIndicesNotCleared(this, node);
         process_result::kContinue
@@ -33457,8 +33451,8 @@ impl DeoptFrameUpdater {
                         c"[escape-analysis] ".as_ptr() as *const [i8; 19],
                     ),
                     c"> Will UpdateLazyDeoptInfo".as_ptr() as *const [i8; 27],
-                )
-            };
+                );
+            }
         }
         Self::UpdateLazyDeoptInfo_CheckDerivedConstructResult(this, node);
         process_result::kContinue
@@ -33487,8 +33481,8 @@ impl DeoptFrameUpdater {
                         c"[escape-analysis] ".as_ptr() as *const [i8; 19],
                     ),
                     c"> Will UpdateEagerDeoptInfo".as_ptr() as *const [i8; 28],
-                )
-            };
+                );
+            }
         }
         Self::UpdateEagerDeoptInfo_CheckDetectableCallable(this, node);
         process_result::kContinue
@@ -33517,8 +33511,8 @@ impl DeoptFrameUpdater {
                         c"[escape-analysis] ".as_ptr() as *const [i8; 19],
                     ),
                     c"> Will UpdateEagerDeoptInfo".as_ptr() as *const [i8; 28],
-                )
-            };
+                );
+            }
         }
         Self::UpdateEagerDeoptInfo_CheckDynamicValue(this, node);
         process_result::kContinue
@@ -33547,8 +33541,8 @@ impl DeoptFrameUpdater {
                         c"[escape-analysis] ".as_ptr() as *const [i8; 19],
                     ),
                     c"> Will UpdateEagerDeoptInfo".as_ptr() as *const [i8; 28],
-                )
-            };
+                );
+            }
         }
         Self::UpdateEagerDeoptInfo_CheckFloat64IsSmi(this, node);
         process_result::kContinue
@@ -33577,8 +33571,8 @@ impl DeoptFrameUpdater {
                         c"[escape-analysis] ".as_ptr() as *const [i8; 19],
                     ),
                     c"> Will UpdateEagerDeoptInfo".as_ptr() as *const [i8; 28],
-                )
-            };
+                );
+            }
         }
         Self::UpdateEagerDeoptInfo_CheckFloat64SameValue(this, node);
         process_result::kContinue
@@ -33607,8 +33601,8 @@ impl DeoptFrameUpdater {
                         c"[escape-analysis] ".as_ptr() as *const [i8; 19],
                     ),
                     c"> Will UpdateEagerDeoptInfo".as_ptr() as *const [i8; 28],
-                )
-            };
+                );
+            }
         }
         Self::UpdateEagerDeoptInfo_CheckHeapObject(this, node);
         process_result::kContinue
@@ -33637,8 +33631,8 @@ impl DeoptFrameUpdater {
                         c"[escape-analysis] ".as_ptr() as *const [i8; 19],
                     ),
                     c"> Will UpdateEagerDeoptInfo".as_ptr() as *const [i8; 28],
-                )
-            };
+                );
+            }
         }
         Self::UpdateEagerDeoptInfo_CheckHoleyFloat64IsSmi(this, node);
         process_result::kContinue
@@ -33667,8 +33661,8 @@ impl DeoptFrameUpdater {
                         c"[escape-analysis] ".as_ptr() as *const [i8; 19],
                     ),
                     c"> Will UpdateEagerDeoptInfo".as_ptr() as *const [i8; 28],
-                )
-            };
+                );
+            }
         }
         Self::UpdateEagerDeoptInfo_b48c(this, node);
         process_result::kContinue
@@ -33697,8 +33691,8 @@ impl DeoptFrameUpdater {
                         c"[escape-analysis] ".as_ptr() as *const [i8; 19],
                     ),
                     c"> Will UpdateEagerDeoptInfo".as_ptr() as *const [i8; 28],
-                )
-            };
+                );
+            }
         }
         Self::UpdateEagerDeoptInfo_CheckHomomorphicMap(this, node);
         process_result::kContinue
@@ -33727,8 +33721,8 @@ impl DeoptFrameUpdater {
                         c"[escape-analysis] ".as_ptr() as *const [i8; 19],
                     ),
                     c"> Will UpdateEagerDeoptInfo".as_ptr() as *const [i8; 28],
-                )
-            };
+                );
+            }
         }
         Self::UpdateEagerDeoptInfo_CheckInstanceType(this, node);
         process_result::kContinue
@@ -33757,8 +33751,8 @@ impl DeoptFrameUpdater {
                         c"[escape-analysis] ".as_ptr() as *const [i8; 19],
                     ),
                     c"> Will UpdateEagerDeoptInfo".as_ptr() as *const [i8; 28],
-                )
-            };
+                );
+            }
         }
         Self::UpdateEagerDeoptInfo_CheckInt32Condition(this, node);
         process_result::kContinue
@@ -33787,8 +33781,8 @@ impl DeoptFrameUpdater {
                         c"[escape-analysis] ".as_ptr() as *const [i8; 19],
                     ),
                     c"> Will UpdateEagerDeoptInfo".as_ptr() as *const [i8; 28],
-                )
-            };
+                );
+            }
         }
         Self::UpdateEagerDeoptInfo_CheckInt32IsSmi(this, node);
         process_result::kContinue
@@ -33817,8 +33811,8 @@ impl DeoptFrameUpdater {
                         c"[escape-analysis] ".as_ptr() as *const [i8; 19],
                     ),
                     c"> Will UpdateEagerDeoptInfo".as_ptr() as *const [i8; 28],
-                )
-            };
+                );
+            }
         }
         Self::UpdateEagerDeoptInfo_CheckIntPtrIsSmi(this, node);
         process_result::kContinue
@@ -33847,8 +33841,8 @@ impl DeoptFrameUpdater {
                         c"[escape-analysis] ".as_ptr() as *const [i8; 19],
                     ),
                     c"> Will UpdateEagerDeoptInfo".as_ptr() as *const [i8; 28],
-                )
-            };
+                );
+            }
         }
         Self::UpdateEagerDeoptInfo_CheckJSDataViewBounds(this, node);
         process_result::kContinue
@@ -33877,8 +33871,8 @@ impl DeoptFrameUpdater {
                         c"[escape-analysis] ".as_ptr() as *const [i8; 19],
                     ),
                     c"> Will UpdateEagerDeoptInfo".as_ptr() as *const [i8; 28],
-                )
-            };
+                );
+            }
         }
         Self::UpdateEagerDeoptInfo_CheckJSReceiverOrNullOrUndefined(this, node);
         process_result::kContinue
@@ -33921,8 +33915,8 @@ impl DeoptFrameUpdater {
                         c"[escape-analysis] ".as_ptr() as *const [i8; 19],
                     ),
                     c"> Will UpdateEagerDeoptInfo".as_ptr() as *const [i8; 28],
-                )
-            };
+                );
+            }
         }
         Self::UpdateEagerDeoptInfo_CheckMaps(this, node);
         process_result::kContinue
@@ -33951,8 +33945,8 @@ impl DeoptFrameUpdater {
                         c"[escape-analysis] ".as_ptr() as *const [i8; 19],
                     ),
                     c"> Will UpdateEagerDeoptInfo".as_ptr() as *const [i8; 28],
-                )
-            };
+                );
+            }
         }
         Self::UpdateEagerDeoptInfo_CheckMapsWithAlreadyLoadedMap(this, node);
         process_result::kContinue
@@ -33981,8 +33975,8 @@ impl DeoptFrameUpdater {
                         c"[escape-analysis] ".as_ptr() as *const [i8; 19],
                     ),
                     c"> Will UpdateEagerDeoptInfo".as_ptr() as *const [i8; 28],
-                )
-            };
+                );
+            }
         }
         Self::UpdateEagerDeoptInfo_CheckMapsWithMigration(this, node);
         process_result::kContinue
@@ -34011,8 +34005,8 @@ impl DeoptFrameUpdater {
                         c"[escape-analysis] ".as_ptr() as *const [i8; 19],
                     ),
                     c"> Will UpdateEagerDeoptInfo".as_ptr() as *const [i8; 28],
-                )
-            };
+                );
+            }
         }
         Self::UpdateEagerDeoptInfo_CheckMapsWithMigrationAndDeopt(this, node);
         process_result::kContinue
@@ -34041,8 +34035,8 @@ impl DeoptFrameUpdater {
                         c"[escape-analysis] ".as_ptr() as *const [i8; 19],
                     ),
                     c"> Will UpdateEagerDeoptInfo".as_ptr() as *const [i8; 28],
-                )
-            };
+                );
+            }
         }
         Self::UpdateEagerDeoptInfo_CheckNotHole(this, node);
         process_result::kContinue
@@ -34071,8 +34065,8 @@ impl DeoptFrameUpdater {
                         c"[escape-analysis] ".as_ptr() as *const [i8; 19],
                     ),
                     c"> Will UpdateEagerDeoptInfo".as_ptr() as *const [i8; 28],
-                )
-            };
+                );
+            }
         }
         Self::UpdateEagerDeoptInfo_CheckNotUndefined(this, node);
         process_result::kContinue
@@ -34101,8 +34095,8 @@ impl DeoptFrameUpdater {
                         c"[escape-analysis] ".as_ptr() as *const [i8; 19],
                     ),
                     c"> Will UpdateEagerDeoptInfo".as_ptr() as *const [i8; 28],
-                )
-            };
+                );
+            }
         }
         Self::UpdateEagerDeoptInfo_CheckNumber(this, node);
         process_result::kContinue
@@ -34131,8 +34125,8 @@ impl DeoptFrameUpdater {
                         c"[escape-analysis] ".as_ptr() as *const [i8; 19],
                     ),
                     c"> Will UpdateEagerDeoptInfo".as_ptr() as *const [i8; 28],
-                )
-            };
+                );
+            }
         }
         Self::UpdateEagerDeoptInfo_CheckSmi(this, node);
         process_result::kContinue
@@ -34161,8 +34155,8 @@ impl DeoptFrameUpdater {
                         c"[escape-analysis] ".as_ptr() as *const [i8; 19],
                     ),
                     c"> Will UpdateEagerDeoptInfo".as_ptr() as *const [i8; 28],
-                )
-            };
+                );
+            }
         }
         Self::UpdateEagerDeoptInfo_CheckString(this, node);
         process_result::kContinue
@@ -34191,8 +34185,8 @@ impl DeoptFrameUpdater {
                         c"[escape-analysis] ".as_ptr() as *const [i8; 19],
                     ),
                     c"> Will UpdateEagerDeoptInfo".as_ptr() as *const [i8; 28],
-                )
-            };
+                );
+            }
         }
         Self::UpdateEagerDeoptInfo_CheckStringOrOddball(this, node);
         process_result::kContinue
@@ -34221,8 +34215,8 @@ impl DeoptFrameUpdater {
                         c"[escape-analysis] ".as_ptr() as *const [i8; 19],
                     ),
                     c"> Will UpdateEagerDeoptInfo".as_ptr() as *const [i8; 28],
-                )
-            };
+                );
+            }
         }
         Self::UpdateEagerDeoptInfo_CheckStringOrStringWrapper(this, node);
         process_result::kContinue
@@ -34251,8 +34245,8 @@ impl DeoptFrameUpdater {
                         c"[escape-analysis] ".as_ptr() as *const [i8; 19],
                     ),
                     c"> Will UpdateEagerDeoptInfo".as_ptr() as *const [i8; 28],
-                )
-            };
+                );
+            }
         }
         Self::UpdateEagerDeoptInfo_CheckSymbol(this, node);
         process_result::kContinue
@@ -34281,8 +34275,8 @@ impl DeoptFrameUpdater {
                         c"[escape-analysis] ".as_ptr() as *const [i8; 19],
                     ),
                     c"> Will UpdateEagerDeoptInfo".as_ptr() as *const [i8; 28],
-                )
-            };
+                );
+            }
         }
         Self::UpdateEagerDeoptInfo_CheckTypedArrayBounds(this, node);
         process_result::kContinue
@@ -34311,8 +34305,8 @@ impl DeoptFrameUpdater {
                         c"[escape-analysis] ".as_ptr() as *const [i8; 19],
                     ),
                     c"> Will UpdateEagerDeoptInfo".as_ptr() as *const [i8; 28],
-                )
-            };
+                );
+            }
         }
         Self::UpdateEagerDeoptInfo_CheckTypedArrayValid(this, node);
         process_result::kContinue
@@ -34341,8 +34335,8 @@ impl DeoptFrameUpdater {
                         c"[escape-analysis] ".as_ptr() as *const [i8; 19],
                     ),
                     c"> Will UpdateEagerDeoptInfo".as_ptr() as *const [i8; 28],
-                )
-            };
+                );
+            }
         }
         Self::UpdateEagerDeoptInfo_CheckUint32IsSmi(this, node);
         process_result::kContinue
@@ -34371,8 +34365,8 @@ impl DeoptFrameUpdater {
                         c"[escape-analysis] ".as_ptr() as *const [i8; 19],
                     ),
                     c"> Will UpdateEagerDeoptInfo".as_ptr() as *const [i8; 28],
-                )
-            };
+                );
+            }
         }
         Self::UpdateEagerDeoptInfo_CheckValue(this, node);
         process_result::kContinue
@@ -34401,8 +34395,8 @@ impl DeoptFrameUpdater {
                         c"[escape-analysis] ".as_ptr() as *const [i8; 19],
                     ),
                     c"> Will UpdateEagerDeoptInfo".as_ptr() as *const [i8; 28],
-                )
-            };
+                );
+            }
         }
         Self::UpdateEagerDeoptInfo_CheckValueEqualsInt32(this, node);
         process_result::kContinue
@@ -34431,8 +34425,8 @@ impl DeoptFrameUpdater {
                         c"[escape-analysis] ".as_ptr() as *const [i8; 19],
                     ),
                     c"> Will UpdateEagerDeoptInfo".as_ptr() as *const [i8; 28],
-                )
-            };
+                );
+            }
         }
         Self::UpdateEagerDeoptInfo_CheckValueEqualsString(this, node);
         process_result::kContinue
@@ -34461,8 +34455,8 @@ impl DeoptFrameUpdater {
                         c"[escape-analysis] ".as_ptr() as *const [i8; 19],
                     ),
                     c"> Will UpdateEagerDeoptInfo".as_ptr() as *const [i8; 28],
-                )
-            };
+                );
+            }
         }
         Self::UpdateEagerDeoptInfo_CheckedFloat64ToInt32(this, node);
         process_result::kContinue
@@ -34491,8 +34485,8 @@ impl DeoptFrameUpdater {
                         c"[escape-analysis] ".as_ptr() as *const [i8; 19],
                     ),
                     c"> Will UpdateEagerDeoptInfo".as_ptr() as *const [i8; 28],
-                )
-            };
+                );
+            }
         }
         Self::UpdateEagerDeoptInfo_CheckedFloat64ToSmiSizedInt32(this, node);
         process_result::kContinue
@@ -34521,8 +34515,8 @@ impl DeoptFrameUpdater {
                         c"[escape-analysis] ".as_ptr() as *const [i8; 19],
                     ),
                     c"> Will UpdateEagerDeoptInfo".as_ptr() as *const [i8; 28],
-                )
-            };
+                );
+            }
         }
         Self::UpdateEagerDeoptInfo_CheckedFloat64ToUint32(this, node);
         process_result::kContinue
@@ -34551,8 +34545,8 @@ impl DeoptFrameUpdater {
                         c"[escape-analysis] ".as_ptr() as *const [i8; 19],
                     ),
                     c"> Will UpdateEagerDeoptInfo".as_ptr() as *const [i8; 28],
-                )
-            };
+                );
+            }
         }
         Self::UpdateEagerDeoptInfo_CheckedHoleyFloat64ToFloat64(this, node);
         process_result::kContinue
@@ -34581,8 +34575,8 @@ impl DeoptFrameUpdater {
                         c"[escape-analysis] ".as_ptr() as *const [i8; 19],
                     ),
                     c"> Will UpdateEagerDeoptInfo".as_ptr() as *const [i8; 28],
-                )
-            };
+                );
+            }
         }
         Self::UpdateEagerDeoptInfo_CheckedHoleyFloat64ToInt32(this, node);
         process_result::kContinue
@@ -34611,8 +34605,8 @@ impl DeoptFrameUpdater {
                         c"[escape-analysis] ".as_ptr() as *const [i8; 19],
                     ),
                     c"> Will UpdateEagerDeoptInfo".as_ptr() as *const [i8; 28],
-                )
-            };
+                );
+            }
         }
         Self::UpdateEagerDeoptInfo_1055(this, node);
         process_result::kContinue
@@ -34641,8 +34635,8 @@ impl DeoptFrameUpdater {
                         c"[escape-analysis] ".as_ptr() as *const [i8; 19],
                     ),
                     c"> Will UpdateEagerDeoptInfo".as_ptr() as *const [i8; 28],
-                )
-            };
+                );
+            }
         }
         Self::UpdateEagerDeoptInfo_CheckedHoleyFloat64ToUint32(this, node);
         process_result::kContinue
@@ -34671,8 +34665,8 @@ impl DeoptFrameUpdater {
                         c"[escape-analysis] ".as_ptr() as *const [i8; 19],
                     ),
                     c"> Will UpdateEagerDeoptInfo".as_ptr() as *const [i8; 28],
-                )
-            };
+                );
+            }
         }
         Self::UpdateEagerDeoptInfo_CheckedInt32ToUint32(this, node);
         process_result::kContinue
@@ -34701,8 +34695,8 @@ impl DeoptFrameUpdater {
                         c"[escape-analysis] ".as_ptr() as *const [i8; 19],
                     ),
                     c"> Will UpdateEagerDeoptInfo".as_ptr() as *const [i8; 28],
-                )
-            };
+                );
+            }
         }
         Self::UpdateEagerDeoptInfo_CheckedIntPtrToInt32(this, node);
         process_result::kContinue
@@ -34731,8 +34725,8 @@ impl DeoptFrameUpdater {
                         c"[escape-analysis] ".as_ptr() as *const [i8; 19],
                     ),
                     c"> Will UpdateEagerDeoptInfo".as_ptr() as *const [i8; 28],
-                )
-            };
+                );
+            }
         }
         Self::UpdateEagerDeoptInfo_CheckedIntPtrToUint32(this, node);
         process_result::kContinue
@@ -34761,8 +34755,8 @@ impl DeoptFrameUpdater {
                         c"[escape-analysis] ".as_ptr() as *const [i8; 19],
                     ),
                     c"> Will UpdateEagerDeoptInfo".as_ptr() as *const [i8; 28],
-                )
-            };
+                );
+            }
         }
         Self::UpdateEagerDeoptInfo_CheckedInternalizedString(this, node);
         process_result::kContinue
@@ -34791,8 +34785,8 @@ impl DeoptFrameUpdater {
                         c"[escape-analysis] ".as_ptr() as *const [i8; 19],
                     ),
                     c"> Will UpdateEagerDeoptInfo".as_ptr() as *const [i8; 28],
-                )
-            };
+                );
+            }
         }
         Self::UpdateEagerDeoptInfo_CheckedNumberOrOddballToFloat64(this, node);
         process_result::kContinue
@@ -34821,8 +34815,8 @@ impl DeoptFrameUpdater {
                         c"[escape-analysis] ".as_ptr() as *const [i8; 19],
                     ),
                     c"> Will UpdateEagerDeoptInfo".as_ptr() as *const [i8; 28],
-                )
-            };
+                );
+            }
         }
         Self::UpdateEagerDeoptInfo_d866(this, node);
         process_result::kContinue
@@ -34851,8 +34845,8 @@ impl DeoptFrameUpdater {
                         c"[escape-analysis] ".as_ptr() as *const [i8; 19],
                     ),
                     c"> Will UpdateEagerDeoptInfo".as_ptr() as *const [i8; 28],
-                )
-            };
+                );
+            }
         }
         Self::UpdateEagerDeoptInfo_af8e(this, node);
         process_result::kContinue
@@ -34881,8 +34875,8 @@ impl DeoptFrameUpdater {
                         c"[escape-analysis] ".as_ptr() as *const [i8; 19],
                     ),
                     c"> Will UpdateEagerDeoptInfo".as_ptr() as *const [i8; 28],
-                )
-            };
+                );
+            }
         }
         Self::UpdateEagerDeoptInfo_CheckedNumberToFloat64(this, node);
         process_result::kContinue
@@ -34911,8 +34905,8 @@ impl DeoptFrameUpdater {
                         c"[escape-analysis] ".as_ptr() as *const [i8; 19],
                     ),
                     c"> Will UpdateEagerDeoptInfo".as_ptr() as *const [i8; 28],
-                )
-            };
+                );
+            }
         }
         Self::UpdateEagerDeoptInfo_CheckedNumberToInt32(this, node);
         process_result::kContinue
@@ -34941,8 +34935,8 @@ impl DeoptFrameUpdater {
                         c"[escape-analysis] ".as_ptr() as *const [i8; 19],
                     ),
                     c"> Will UpdateEagerDeoptInfo".as_ptr() as *const [i8; 28],
-                )
-            };
+                );
+            }
         }
         Self::UpdateEagerDeoptInfo_CheckedObjectToIndex(this, node);
         process_result::kContinue
@@ -34971,8 +34965,8 @@ impl DeoptFrameUpdater {
                         c"[escape-analysis] ".as_ptr() as *const [i8; 19],
                     ),
                     c"> Will UpdateEagerDeoptInfo".as_ptr() as *const [i8; 28],
-                )
-            };
+                );
+            }
         }
         Self::UpdateEagerDeoptInfo_CheckedSmiDecrement(this, node);
         process_result::kContinue
@@ -35001,8 +34995,8 @@ impl DeoptFrameUpdater {
                         c"[escape-analysis] ".as_ptr() as *const [i8; 19],
                     ),
                     c"> Will UpdateEagerDeoptInfo".as_ptr() as *const [i8; 28],
-                )
-            };
+                );
+            }
         }
         Self::UpdateEagerDeoptInfo_CheckedSmiIncrement(this, node);
         process_result::kContinue
@@ -35031,8 +35025,8 @@ impl DeoptFrameUpdater {
                         c"[escape-analysis] ".as_ptr() as *const [i8; 19],
                     ),
                     c"> Will UpdateEagerDeoptInfo".as_ptr() as *const [i8; 28],
-                )
-            };
+                );
+            }
         }
         Self::UpdateEagerDeoptInfo_CheckedSmiSizedInt32(this, node);
         process_result::kContinue
@@ -35061,8 +35055,8 @@ impl DeoptFrameUpdater {
                         c"[escape-analysis] ".as_ptr() as *const [i8; 19],
                     ),
                     c"> Will UpdateEagerDeoptInfo".as_ptr() as *const [i8; 28],
-                )
-            };
+                );
+            }
         }
         Self::UpdateEagerDeoptInfo_CheckedSmiTagFloat64(this, node);
         process_result::kContinue
@@ -35091,8 +35085,8 @@ impl DeoptFrameUpdater {
                         c"[escape-analysis] ".as_ptr() as *const [i8; 19],
                     ),
                     c"> Will UpdateEagerDeoptInfo".as_ptr() as *const [i8; 28],
-                )
-            };
+                );
+            }
         }
         Self::UpdateEagerDeoptInfo_CheckedSmiTagHoleyFloat64(this, node);
         process_result::kContinue
@@ -35121,8 +35115,8 @@ impl DeoptFrameUpdater {
                         c"[escape-analysis] ".as_ptr() as *const [i8; 19],
                     ),
                     c"> Will UpdateEagerDeoptInfo".as_ptr() as *const [i8; 28],
-                )
-            };
+                );
+            }
         }
         Self::UpdateEagerDeoptInfo_CheckedSmiTagInt32(this, node);
         process_result::kContinue
@@ -35151,8 +35145,8 @@ impl DeoptFrameUpdater {
                         c"[escape-analysis] ".as_ptr() as *const [i8; 19],
                     ),
                     c"> Will UpdateEagerDeoptInfo".as_ptr() as *const [i8; 28],
-                )
-            };
+                );
+            }
         }
         Self::UpdateEagerDeoptInfo_CheckedSmiTagIntPtr(this, node);
         process_result::kContinue
@@ -35181,8 +35175,8 @@ impl DeoptFrameUpdater {
                         c"[escape-analysis] ".as_ptr() as *const [i8; 19],
                     ),
                     c"> Will UpdateEagerDeoptInfo".as_ptr() as *const [i8; 28],
-                )
-            };
+                );
+            }
         }
         Self::UpdateEagerDeoptInfo_CheckedSmiTagUint32(this, node);
         process_result::kContinue
@@ -35211,8 +35205,8 @@ impl DeoptFrameUpdater {
                         c"[escape-analysis] ".as_ptr() as *const [i8; 19],
                     ),
                     c"> Will UpdateEagerDeoptInfo".as_ptr() as *const [i8; 28],
-                )
-            };
+                );
+            }
         }
         Self::UpdateEagerDeoptInfo_CheckedSmiUntag(this, node);
         process_result::kContinue
@@ -35241,8 +35235,8 @@ impl DeoptFrameUpdater {
                         c"[escape-analysis] ".as_ptr() as *const [i8; 19],
                     ),
                     c"> Will UpdateEagerDeoptInfo".as_ptr() as *const [i8; 28],
-                )
-            };
+                );
+            }
         }
         Self::UpdateEagerDeoptInfo_CheckedUint32ToInt32(this, node);
         process_result::kContinue
@@ -35271,8 +35265,8 @@ impl DeoptFrameUpdater {
                         c"[escape-analysis] ".as_ptr() as *const [i8; 19],
                     ),
                     c"> Will UpdateEagerDeoptInfo".as_ptr() as *const [i8; 28],
-                )
-            };
+                );
+            }
         }
         Self::UpdateEagerDeoptInfo_CheckpointedJump(this, node);
         process_result::kContinue
@@ -35329,8 +35323,8 @@ impl DeoptFrameUpdater {
                         c"[escape-analysis] ".as_ptr() as *const [i8; 19],
                     ),
                     c"> Will UpdateLazyDeoptInfo".as_ptr() as *const [i8; 27],
-                )
-            };
+                );
+            }
         }
         Self::UpdateLazyDeoptInfo_Construct(this, node);
         process_result::kContinue
@@ -35359,8 +35353,8 @@ impl DeoptFrameUpdater {
                         c"[escape-analysis] ".as_ptr() as *const [i8; 19],
                     ),
                     c"> Will UpdateLazyDeoptInfo".as_ptr() as *const [i8; 27],
-                )
-            };
+                );
+            }
         }
         Self::UpdateLazyDeoptInfo_ConstructForwardVarargs(this, node);
         process_result::kContinue
@@ -35389,8 +35383,8 @@ impl DeoptFrameUpdater {
                         c"[escape-analysis] ".as_ptr() as *const [i8; 19],
                     ),
                     c"> Will UpdateLazyDeoptInfo".as_ptr() as *const [i8; 27],
-                )
-            };
+                );
+            }
         }
         Self::UpdateLazyDeoptInfo_ConstructWithSpread(this, node);
         process_result::kContinue
@@ -35447,8 +35441,8 @@ impl DeoptFrameUpdater {
                         c"[escape-analysis] ".as_ptr() as *const [i8; 19],
                     ),
                     c"> Will UpdateLazyDeoptInfo".as_ptr() as *const [i8; 27],
-                )
-            };
+                );
+            }
         }
         Self::UpdateLazyDeoptInfo_CreateArrayLiteral(this, node);
         process_result::kContinue
@@ -35505,8 +35499,8 @@ impl DeoptFrameUpdater {
                         c"[escape-analysis] ".as_ptr() as *const [i8; 19],
                     ),
                     c"> Will UpdateLazyDeoptInfo".as_ptr() as *const [i8; 27],
-                )
-            };
+                );
+            }
         }
         Self::UpdateLazyDeoptInfo_CreateFunctionContext(this, node);
         process_result::kContinue
@@ -35535,8 +35529,8 @@ impl DeoptFrameUpdater {
                         c"[escape-analysis] ".as_ptr() as *const [i8; 19],
                     ),
                     c"> Will UpdateLazyDeoptInfo".as_ptr() as *const [i8; 27],
-                )
-            };
+                );
+            }
         }
         Self::UpdateLazyDeoptInfo_CreateObjectLiteral(this, node);
         process_result::kContinue
@@ -35565,8 +35559,8 @@ impl DeoptFrameUpdater {
                         c"[escape-analysis] ".as_ptr() as *const [i8; 19],
                     ),
                     c"> Will UpdateLazyDeoptInfo".as_ptr() as *const [i8; 27],
-                )
-            };
+                );
+            }
         }
         Self::UpdateLazyDeoptInfo_CreateRegExpLiteral(this, node);
         process_result::kContinue
@@ -35595,8 +35589,8 @@ impl DeoptFrameUpdater {
                         c"[escape-analysis] ".as_ptr() as *const [i8; 19],
                     ),
                     c"> Will UpdateLazyDeoptInfo".as_ptr() as *const [i8; 27],
-                )
-            };
+                );
+            }
         }
         Self::UpdateLazyDeoptInfo_CreateShallowArrayLiteral(this, node);
         process_result::kContinue
@@ -35625,8 +35619,8 @@ impl DeoptFrameUpdater {
                         c"[escape-analysis] ".as_ptr() as *const [i8; 19],
                     ),
                     c"> Will UpdateLazyDeoptInfo".as_ptr() as *const [i8; 27],
-                )
-            };
+                );
+            }
         }
         Self::UpdateLazyDeoptInfo_CreateShallowObjectLiteral(this, node);
         process_result::kContinue
@@ -35693,8 +35687,8 @@ impl DeoptFrameUpdater {
                         c"[escape-analysis] ".as_ptr() as *const [i8; 19],
                     ),
                     c"> Will UpdateLazyDeoptInfo".as_ptr() as *const [i8; 27],
-                )
-            };
+                );
+            }
         }
         Self::UpdateLazyDeoptInfo_DefineKeyedOwnGeneric(this, node);
         process_result::kContinue
@@ -35723,8 +35717,8 @@ impl DeoptFrameUpdater {
                         c"[escape-analysis] ".as_ptr() as *const [i8; 19],
                     ),
                     c"> Will UpdateLazyDeoptInfo".as_ptr() as *const [i8; 27],
-                )
-            };
+                );
+            }
         }
         Self::UpdateLazyDeoptInfo_DefineNamedOwnGeneric(this, node);
         process_result::kContinue
@@ -35753,8 +35747,8 @@ impl DeoptFrameUpdater {
                         c"[escape-analysis] ".as_ptr() as *const [i8; 19],
                     ),
                     c"> Will UpdateLazyDeoptInfo".as_ptr() as *const [i8; 27],
-                )
-            };
+                );
+            }
         }
         Self::UpdateLazyDeoptInfo_DeleteProperty(this, node);
         process_result::kContinue
@@ -35779,8 +35773,8 @@ impl DeoptFrameUpdater {
                         c"[escape-analysis] ".as_ptr() as *const [i8; 19],
                     ),
                     c"> Will UpdateEagerDeoptInfo".as_ptr() as *const [i8; 28],
-                )
-            };
+                );
+            }
         }
         Self::UpdateEagerDeoptInfo_Deopt(this, node);
         process_result::kContinue
@@ -35823,8 +35817,8 @@ impl DeoptFrameUpdater {
                         c"[escape-analysis] ".as_ptr() as *const [i8; 19],
                     ),
                     c"> Will UpdateEagerDeoptInfo".as_ptr() as *const [i8; 28],
-                )
-            };
+                );
+            }
         }
         Self::UpdateEagerDeoptInfo_ExtendPropertiesBackingStore(this, node);
         process_result::kContinue
@@ -35853,8 +35847,8 @@ impl DeoptFrameUpdater {
                         c"[escape-analysis] ".as_ptr() as *const [i8; 19],
                     ),
                     c"> Will UpdateLazyDeoptInfo".as_ptr() as *const [i8; 27],
-                )
-            };
+                );
+            }
         }
         Self::UpdateLazyDeoptInfo_FastCreateClosure(this, node);
         process_result::kContinue
@@ -36121,8 +36115,8 @@ impl DeoptFrameUpdater {
                         c"[escape-analysis] ".as_ptr() as *const [i8; 19],
                     ),
                     c"> Will UpdateEagerDeoptInfo".as_ptr() as *const [i8; 28],
-                )
-            };
+                );
+            }
         }
         Self::UpdateEagerDeoptInfo_Float64SpeculateSafeAdd(this, node);
         process_result::kContinue
@@ -36207,8 +36201,8 @@ impl DeoptFrameUpdater {
                         c"[escape-analysis] ".as_ptr() as *const [i8; 19],
                     ),
                     c"> Will UpdateLazyDeoptInfo".as_ptr() as *const [i8; 27],
-                )
-            };
+                );
+            }
         }
         Self::UpdateLazyDeoptInfo_Float64ToString(this, node);
         process_result::kContinue
@@ -36265,8 +36259,8 @@ impl DeoptFrameUpdater {
                         c"[escape-analysis] ".as_ptr() as *const [i8; 19],
                     ),
                     c"> Will UpdateLazyDeoptInfo".as_ptr() as *const [i8; 27],
-                )
-            };
+                );
+            }
         }
         Self::UpdateLazyDeoptInfo_ForInNext(this, node);
         process_result::kContinue
@@ -36323,8 +36317,8 @@ impl DeoptFrameUpdater {
                         c"[escape-analysis] ".as_ptr() as *const [i8; 19],
                     ),
                     c"> Will UpdateLazyDeoptInfo".as_ptr() as *const [i8; 27],
-                )
-            };
+                );
+            }
         }
         Self::UpdateLazyDeoptInfo_FunctionEntryStackCheck(this, node);
         process_result::kContinue
@@ -36391,8 +36385,8 @@ impl DeoptFrameUpdater {
                         c"[escape-analysis] ".as_ptr() as *const [i8; 19],
                     ),
                     c"> Will UpdateLazyDeoptInfo".as_ptr() as *const [i8; 27],
-                )
-            };
+                );
+            }
         }
         Self::UpdateLazyDeoptInfo_GenericAdd(this, node);
         process_result::kContinue
@@ -36421,8 +36415,8 @@ impl DeoptFrameUpdater {
                         c"[escape-analysis] ".as_ptr() as *const [i8; 19],
                     ),
                     c"> Will UpdateLazyDeoptInfo".as_ptr() as *const [i8; 27],
-                )
-            };
+                );
+            }
         }
         Self::UpdateLazyDeoptInfo_GenericBitwiseAnd(this, node);
         process_result::kContinue
@@ -36451,8 +36445,8 @@ impl DeoptFrameUpdater {
                         c"[escape-analysis] ".as_ptr() as *const [i8; 19],
                     ),
                     c"> Will UpdateLazyDeoptInfo".as_ptr() as *const [i8; 27],
-                )
-            };
+                );
+            }
         }
         Self::UpdateLazyDeoptInfo_GenericBitwiseNot(this, node);
         process_result::kContinue
@@ -36481,8 +36475,8 @@ impl DeoptFrameUpdater {
                         c"[escape-analysis] ".as_ptr() as *const [i8; 19],
                     ),
                     c"> Will UpdateLazyDeoptInfo".as_ptr() as *const [i8; 27],
-                )
-            };
+                );
+            }
         }
         Self::UpdateLazyDeoptInfo_GenericBitwiseOr(this, node);
         process_result::kContinue
@@ -36511,8 +36505,8 @@ impl DeoptFrameUpdater {
                         c"[escape-analysis] ".as_ptr() as *const [i8; 19],
                     ),
                     c"> Will UpdateLazyDeoptInfo".as_ptr() as *const [i8; 27],
-                )
-            };
+                );
+            }
         }
         Self::UpdateLazyDeoptInfo_GenericBitwiseXor(this, node);
         process_result::kContinue
@@ -36541,8 +36535,8 @@ impl DeoptFrameUpdater {
                         c"[escape-analysis] ".as_ptr() as *const [i8; 19],
                     ),
                     c"> Will UpdateLazyDeoptInfo".as_ptr() as *const [i8; 27],
-                )
-            };
+                );
+            }
         }
         Self::UpdateLazyDeoptInfo_GenericDecrement(this, node);
         process_result::kContinue
@@ -36571,8 +36565,8 @@ impl DeoptFrameUpdater {
                         c"[escape-analysis] ".as_ptr() as *const [i8; 19],
                     ),
                     c"> Will UpdateLazyDeoptInfo".as_ptr() as *const [i8; 27],
-                )
-            };
+                );
+            }
         }
         Self::UpdateLazyDeoptInfo_GenericDivide(this, node);
         process_result::kContinue
@@ -36601,8 +36595,8 @@ impl DeoptFrameUpdater {
                         c"[escape-analysis] ".as_ptr() as *const [i8; 19],
                     ),
                     c"> Will UpdateLazyDeoptInfo".as_ptr() as *const [i8; 27],
-                )
-            };
+                );
+            }
         }
         Self::UpdateLazyDeoptInfo_GenericEqual(this, node);
         process_result::kContinue
@@ -36631,8 +36625,8 @@ impl DeoptFrameUpdater {
                         c"[escape-analysis] ".as_ptr() as *const [i8; 19],
                     ),
                     c"> Will UpdateLazyDeoptInfo".as_ptr() as *const [i8; 27],
-                )
-            };
+                );
+            }
         }
         Self::UpdateLazyDeoptInfo_GenericExponentiate(this, node);
         process_result::kContinue
@@ -36661,8 +36655,8 @@ impl DeoptFrameUpdater {
                         c"[escape-analysis] ".as_ptr() as *const [i8; 19],
                     ),
                     c"> Will UpdateLazyDeoptInfo".as_ptr() as *const [i8; 27],
-                )
-            };
+                );
+            }
         }
         Self::UpdateLazyDeoptInfo_GenericGreaterThan(this, node);
         process_result::kContinue
@@ -36691,8 +36685,8 @@ impl DeoptFrameUpdater {
                         c"[escape-analysis] ".as_ptr() as *const [i8; 19],
                     ),
                     c"> Will UpdateLazyDeoptInfo".as_ptr() as *const [i8; 27],
-                )
-            };
+                );
+            }
         }
         Self::UpdateLazyDeoptInfo_GenericGreaterThanOrEqual(this, node);
         process_result::kContinue
@@ -36721,8 +36715,8 @@ impl DeoptFrameUpdater {
                         c"[escape-analysis] ".as_ptr() as *const [i8; 19],
                     ),
                     c"> Will UpdateLazyDeoptInfo".as_ptr() as *const [i8; 27],
-                )
-            };
+                );
+            }
         }
         Self::UpdateLazyDeoptInfo_GenericIncrement(this, node);
         process_result::kContinue
@@ -36751,8 +36745,8 @@ impl DeoptFrameUpdater {
                         c"[escape-analysis] ".as_ptr() as *const [i8; 19],
                     ),
                     c"> Will UpdateLazyDeoptInfo".as_ptr() as *const [i8; 27],
-                )
-            };
+                );
+            }
         }
         Self::UpdateLazyDeoptInfo_GenericLessThan(this, node);
         process_result::kContinue
@@ -36781,8 +36775,8 @@ impl DeoptFrameUpdater {
                         c"[escape-analysis] ".as_ptr() as *const [i8; 19],
                     ),
                     c"> Will UpdateLazyDeoptInfo".as_ptr() as *const [i8; 27],
-                )
-            };
+                );
+            }
         }
         Self::UpdateLazyDeoptInfo_GenericLessThanOrEqual(this, node);
         process_result::kContinue
@@ -36811,8 +36805,8 @@ impl DeoptFrameUpdater {
                         c"[escape-analysis] ".as_ptr() as *const [i8; 19],
                     ),
                     c"> Will UpdateLazyDeoptInfo".as_ptr() as *const [i8; 27],
-                )
-            };
+                );
+            }
         }
         Self::UpdateLazyDeoptInfo_GenericModulus(this, node);
         process_result::kContinue
@@ -36841,8 +36835,8 @@ impl DeoptFrameUpdater {
                         c"[escape-analysis] ".as_ptr() as *const [i8; 19],
                     ),
                     c"> Will UpdateLazyDeoptInfo".as_ptr() as *const [i8; 27],
-                )
-            };
+                );
+            }
         }
         Self::UpdateLazyDeoptInfo_GenericMultiply(this, node);
         process_result::kContinue
@@ -36871,8 +36865,8 @@ impl DeoptFrameUpdater {
                         c"[escape-analysis] ".as_ptr() as *const [i8; 19],
                     ),
                     c"> Will UpdateLazyDeoptInfo".as_ptr() as *const [i8; 27],
-                )
-            };
+                );
+            }
         }
         Self::UpdateLazyDeoptInfo_GenericNegate(this, node);
         process_result::kContinue
@@ -36901,8 +36895,8 @@ impl DeoptFrameUpdater {
                         c"[escape-analysis] ".as_ptr() as *const [i8; 19],
                     ),
                     c"> Will UpdateLazyDeoptInfo".as_ptr() as *const [i8; 27],
-                )
-            };
+                );
+            }
         }
         Self::UpdateLazyDeoptInfo_GenericShiftLeft(this, node);
         process_result::kContinue
@@ -36931,8 +36925,8 @@ impl DeoptFrameUpdater {
                         c"[escape-analysis] ".as_ptr() as *const [i8; 19],
                     ),
                     c"> Will UpdateLazyDeoptInfo".as_ptr() as *const [i8; 27],
-                )
-            };
+                );
+            }
         }
         Self::UpdateLazyDeoptInfo_GenericShiftRight(this, node);
         process_result::kContinue
@@ -36961,8 +36955,8 @@ impl DeoptFrameUpdater {
                         c"[escape-analysis] ".as_ptr() as *const [i8; 19],
                     ),
                     c"> Will UpdateLazyDeoptInfo".as_ptr() as *const [i8; 27],
-                )
-            };
+                );
+            }
         }
         Self::UpdateLazyDeoptInfo_GenericShiftRightLogical(this, node);
         process_result::kContinue
@@ -36991,8 +36985,8 @@ impl DeoptFrameUpdater {
                         c"[escape-analysis] ".as_ptr() as *const [i8; 19],
                     ),
                     c"> Will UpdateLazyDeoptInfo".as_ptr() as *const [i8; 27],
-                )
-            };
+                );
+            }
         }
         Self::UpdateLazyDeoptInfo_GenericStrictEqual(this, node);
         process_result::kContinue
@@ -37021,8 +37015,8 @@ impl DeoptFrameUpdater {
                         c"[escape-analysis] ".as_ptr() as *const [i8; 19],
                     ),
                     c"> Will UpdateLazyDeoptInfo".as_ptr() as *const [i8; 27],
-                )
-            };
+                );
+            }
         }
         Self::UpdateLazyDeoptInfo_GenericSubtract(this, node);
         process_result::kContinue
@@ -37065,8 +37059,8 @@ impl DeoptFrameUpdater {
                         c"[escape-analysis] ".as_ptr() as *const [i8; 19],
                     ),
                     c"> Will UpdateLazyDeoptInfo".as_ptr() as *const [i8; 27],
-                )
-            };
+                );
+            }
         }
         Self::UpdateLazyDeoptInfo_GetIterator(this, node);
         process_result::kContinue
@@ -37095,8 +37089,8 @@ impl DeoptFrameUpdater {
                         c"[escape-analysis] ".as_ptr() as *const [i8; 19],
                     ),
                     c"> Will UpdateLazyDeoptInfo".as_ptr() as *const [i8; 27],
-                )
-            };
+                );
+            }
         }
         Self::UpdateLazyDeoptInfo_GetKeyedGeneric(this, node);
         process_result::kContinue
@@ -37139,8 +37133,8 @@ impl DeoptFrameUpdater {
                         c"[escape-analysis] ".as_ptr() as *const [i8; 19],
                     ),
                     c"> Will UpdateLazyDeoptInfo".as_ptr() as *const [i8; 27],
-                )
-            };
+                );
+            }
         }
         Self::UpdateLazyDeoptInfo_GetTemplateObject(this, node);
         process_result::kContinue
@@ -37169,8 +37163,8 @@ impl DeoptFrameUpdater {
                         c"[escape-analysis] ".as_ptr() as *const [i8; 19],
                     ),
                     c"> Will UpdateLazyDeoptInfo".as_ptr() as *const [i8; 27],
-                )
-            };
+                );
+            }
         }
         Self::UpdateLazyDeoptInfo_HandleNoHeapWritesInterrupt(this, node);
         process_result::kContinue
@@ -37199,8 +37193,8 @@ impl DeoptFrameUpdater {
                         c"[escape-analysis] ".as_ptr() as *const [i8; 19],
                     ),
                     c"> Will UpdateLazyDeoptInfo".as_ptr() as *const [i8; 27],
-                )
-            };
+                );
+            }
         }
         Self::UpdateLazyDeoptInfo_HasInPrototypeChain(this, node);
         process_result::kContinue
@@ -37327,8 +37321,8 @@ impl DeoptFrameUpdater {
                         c"[escape-analysis] ".as_ptr() as *const [i8; 19],
                     ),
                     c"> Will UpdateEagerDeoptInfo".as_ptr() as *const [i8; 28],
-                )
-            };
+                );
+            }
         }
         Self::UpdateEagerDeoptInfo_Int32AbsWithOverflow(this, node);
         process_result::kContinue
@@ -37371,8 +37365,8 @@ impl DeoptFrameUpdater {
                         c"[escape-analysis] ".as_ptr() as *const [i8; 19],
                     ),
                     c"> Will UpdateEagerDeoptInfo".as_ptr() as *const [i8; 28],
-                )
-            };
+                );
+            }
         }
         Self::UpdateEagerDeoptInfo_Int32AddWithOverflow(this, node);
         process_result::kContinue
@@ -37513,8 +37507,8 @@ impl DeoptFrameUpdater {
                         c"[escape-analysis] ".as_ptr() as *const [i8; 19],
                     ),
                     c"> Will UpdateEagerDeoptInfo".as_ptr() as *const [i8; 28],
-                )
-            };
+                );
+            }
         }
         Self::UpdateEagerDeoptInfo_Int32DecrementWithOverflow(this, node);
         process_result::kContinue
@@ -37557,8 +37551,8 @@ impl DeoptFrameUpdater {
                         c"[escape-analysis] ".as_ptr() as *const [i8; 19],
                     ),
                     c"> Will UpdateEagerDeoptInfo".as_ptr() as *const [i8; 28],
-                )
-            };
+                );
+            }
         }
         Self::UpdateEagerDeoptInfo_Int32DivideWithOverflow(this, node);
         process_result::kContinue
@@ -37601,8 +37595,8 @@ impl DeoptFrameUpdater {
                         c"[escape-analysis] ".as_ptr() as *const [i8; 19],
                     ),
                     c"> Will UpdateEagerDeoptInfo".as_ptr() as *const [i8; 28],
-                )
-            };
+                );
+            }
         }
         Self::UpdateEagerDeoptInfo_Int32IncrementWithOverflow(this, node);
         process_result::kContinue
@@ -37631,8 +37625,8 @@ impl DeoptFrameUpdater {
                         c"[escape-analysis] ".as_ptr() as *const [i8; 19],
                     ),
                     c"> Will UpdateEagerDeoptInfo".as_ptr() as *const [i8; 28],
-                )
-            };
+                );
+            }
         }
         Self::UpdateEagerDeoptInfo_Int32ModulusWithOverflow(this, node);
         process_result::kContinue
@@ -37689,8 +37683,8 @@ impl DeoptFrameUpdater {
                         c"[escape-analysis] ".as_ptr() as *const [i8; 19],
                     ),
                     c"> Will UpdateEagerDeoptInfo".as_ptr() as *const [i8; 28],
-                )
-            };
+                );
+            }
         }
         Self::UpdateEagerDeoptInfo_Int32MultiplyWithOverflow(this, node);
         process_result::kContinue
@@ -37719,8 +37713,8 @@ impl DeoptFrameUpdater {
                         c"[escape-analysis] ".as_ptr() as *const [i8; 19],
                     ),
                     c"> Will UpdateEagerDeoptInfo".as_ptr() as *const [i8; 28],
-                )
-            };
+                );
+            }
         }
         Self::UpdateEagerDeoptInfo_Int32NegateWithOverflow(this, node);
         process_result::kContinue
@@ -37805,8 +37799,8 @@ impl DeoptFrameUpdater {
                         c"[escape-analysis] ".as_ptr() as *const [i8; 19],
                     ),
                     c"> Will UpdateEagerDeoptInfo".as_ptr() as *const [i8; 28],
-                )
-            };
+                );
+            }
         }
         Self::UpdateEagerDeoptInfo_Int32SubtractWithOverflow(this, node);
         process_result::kContinue
@@ -37863,8 +37857,8 @@ impl DeoptFrameUpdater {
                         c"[escape-analysis] ".as_ptr() as *const [i8; 19],
                     ),
                     c"> Will UpdateLazyDeoptInfo".as_ptr() as *const [i8; 27],
-                )
-            };
+                );
+            }
         }
         Self::UpdateLazyDeoptInfo_Int32ToString(this, node);
         process_result::kContinue
@@ -37959,8 +37953,8 @@ impl DeoptFrameUpdater {
                         c"[escape-analysis] ".as_ptr() as *const [i8; 19],
                     ),
                     c"> Will UpdateEagerDeoptInfo".as_ptr() as *const [i8; 28],
-                )
-            };
+                );
+            }
         }
         Self::UpdateEagerDeoptInfo_JumpLoop(this, node);
         process_result::kContinue
@@ -38045,8 +38039,8 @@ impl DeoptFrameUpdater {
                         c"[escape-analysis] ".as_ptr() as *const [i8; 19],
                     ),
                     c"> Will UpdateLazyDeoptInfo".as_ptr() as *const [i8; 27],
-                )
-            };
+                );
+            }
         }
         Self::UpdateLazyDeoptInfo_LoadDictionaryField(this, node);
         process_result::kContinue
@@ -38173,8 +38167,8 @@ impl DeoptFrameUpdater {
                         c"[escape-analysis] ".as_ptr() as *const [i8; 19],
                     ),
                     c"> Will UpdateLazyDeoptInfo".as_ptr() as *const [i8; 27],
-                )
-            };
+                );
+            }
         }
         Self::UpdateLazyDeoptInfo_LoadGlobal(this, node);
         process_result::kContinue
@@ -38245,8 +38239,8 @@ impl DeoptFrameUpdater {
                         c"[escape-analysis] ".as_ptr() as *const [i8; 19],
                     ),
                     c"> Will UpdateLazyDeoptInfo".as_ptr() as *const [i8; 27],
-                )
-            };
+                );
+            }
         }
         Self::UpdateLazyDeoptInfo_LoadNamedFromSuperGeneric(this, node);
         process_result::kContinue
@@ -38275,8 +38269,8 @@ impl DeoptFrameUpdater {
                         c"[escape-analysis] ".as_ptr() as *const [i8; 19],
                     ),
                     c"> Will UpdateLazyDeoptInfo".as_ptr() as *const [i8; 27],
-                )
-            };
+                );
+            }
         }
         Self::UpdateLazyDeoptInfo_LoadNamedGeneric(this, node);
         process_result::kContinue
@@ -38473,8 +38467,8 @@ impl DeoptFrameUpdater {
                         c"[escape-analysis] ".as_ptr() as *const [i8; 19],
                     ),
                     c"> Will UpdateEagerDeoptInfo".as_ptr() as *const [i8; 28],
-                )
-            };
+                );
+            }
         }
         Self::UpdateEagerDeoptInfo_MaybeGrowFastElements(this, node);
         process_result::kContinue
@@ -38503,8 +38497,8 @@ impl DeoptFrameUpdater {
                         c"[escape-analysis] ".as_ptr() as *const [i8; 19],
                     ),
                     c"> Will UpdateEagerDeoptInfo".as_ptr() as *const [i8; 28],
-                )
-            };
+                );
+            }
         }
         Self::UpdateEagerDeoptInfo_MigrateMapIfNeeded(this, node);
         process_result::kContinue
@@ -38547,8 +38541,8 @@ impl DeoptFrameUpdater {
                         c"[escape-analysis] ".as_ptr() as *const [i8; 19],
                     ),
                     c"> Will UpdateLazyDeoptInfo".as_ptr() as *const [i8; 27],
-                )
-            };
+                );
+            }
         }
         Self::UpdateLazyDeoptInfo_NumberToString(this, node);
         process_result::kContinue
@@ -38577,8 +38571,8 @@ impl DeoptFrameUpdater {
                         c"[escape-analysis] ".as_ptr() as *const [i8; 19],
                     ),
                     c"> Will UpdateLazyDeoptInfo".as_ptr() as *const [i8; 27],
-                )
-            };
+                );
+            }
         }
         Self::UpdateLazyDeoptInfo_ObjectIsArray(this, node);
         process_result::kContinue
@@ -38617,8 +38611,8 @@ impl DeoptFrameUpdater {
                         c"[escape-analysis] ".as_ptr() as *const [i8; 19],
                     ),
                     c"> Will UpdateEagerDeoptInfo".as_ptr() as *const [i8; 28],
-                )
-            };
+                );
+            }
         }
         Self::UpdateEagerDeoptInfo_ProcessWasmArgument(this, node);
         process_result::kContinue
@@ -38647,8 +38641,8 @@ impl DeoptFrameUpdater {
                         c"[escape-analysis] ".as_ptr() as *const [i8; 19],
                     ),
                     c"> Will UpdateEagerDeoptInfo".as_ptr() as *const [i8; 28],
-                )
-            };
+                );
+            }
         }
         Self::UpdateEagerDeoptInfo_ReduceInterruptBudgetForLoop(this, node);
         if (*MaglevCompilationInfo::flags(Tracer::info(&raw const (*this).tracer_))).trace_escape_analysis
@@ -38663,8 +38657,8 @@ impl DeoptFrameUpdater {
                         c"[escape-analysis] ".as_ptr() as *const [i8; 19],
                     ),
                     c"> Will UpdateLazyDeoptInfo".as_ptr() as *const [i8; 27],
-                )
-            };
+                );
+            }
         }
         Self::UpdateLazyDeoptInfo_ReduceInterruptBudgetForLoop(this, node);
         process_result::kContinue
@@ -38797,8 +38791,8 @@ impl DeoptFrameUpdater {
                         c"[escape-analysis] ".as_ptr() as *const [i8; 19],
                     ),
                     c"> Will UpdateLazyDeoptInfo".as_ptr() as *const [i8; 27],
-                )
-            };
+                );
+            }
         }
         Self::UpdateLazyDeoptInfo_SetKeyedGeneric(this, node);
         process_result::kContinue
@@ -38827,8 +38821,8 @@ impl DeoptFrameUpdater {
                         c"[escape-analysis] ".as_ptr() as *const [i8; 19],
                     ),
                     c"> Will UpdateLazyDeoptInfo".as_ptr() as *const [i8; 27],
-                )
-            };
+                );
+            }
         }
         Self::UpdateLazyDeoptInfo_SetNamedGeneric(this, node);
         process_result::kContinue
@@ -38899,8 +38893,8 @@ impl DeoptFrameUpdater {
                         c"[escape-analysis] ".as_ptr() as *const [i8; 19],
                     ),
                     c"> Will UpdateLazyDeoptInfo".as_ptr() as *const [i8; 27],
-                )
-            };
+                );
+            }
         }
         Self::UpdateLazyDeoptInfo_SmiToString(this, node);
         process_result::kContinue
@@ -38929,8 +38923,8 @@ impl DeoptFrameUpdater {
                         c"[escape-analysis] ".as_ptr() as *const [i8; 19],
                     ),
                     c"> Will UpdateLazyDeoptInfo".as_ptr() as *const [i8; 27],
-                )
-            };
+                );
+            }
         }
         Self::UpdateLazyDeoptInfo_StoreContextSlotWithWriteBarrier(this, node);
         process_result::kContinue
@@ -39099,8 +39093,8 @@ impl DeoptFrameUpdater {
                         c"[escape-analysis] ".as_ptr() as *const [i8; 19],
                     ),
                     c"> Will UpdateLazyDeoptInfo".as_ptr() as *const [i8; 27],
-                )
-            };
+                );
+            }
         }
         Self::UpdateLazyDeoptInfo_StoreGlobal(this, node);
         process_result::kContinue
@@ -39129,8 +39123,8 @@ impl DeoptFrameUpdater {
                         c"[escape-analysis] ".as_ptr() as *const [i8; 19],
                     ),
                     c"> Will UpdateLazyDeoptInfo".as_ptr() as *const [i8; 27],
-                )
-            };
+                );
+            }
         }
         Self::UpdateLazyDeoptInfo_StoreInArrayLiteralGeneric(this, node);
         process_result::kContinue
@@ -39313,8 +39307,8 @@ impl DeoptFrameUpdater {
                         c"[escape-analysis] ".as_ptr() as *const [i8; 19],
                     ),
                     c"> Will UpdateLazyDeoptInfo".as_ptr() as *const [i8; 27],
-                )
-            };
+                );
+            }
         }
         Self::UpdateLazyDeoptInfo_StringConcat(this, node);
         process_result::kContinue
@@ -39343,8 +39337,8 @@ impl DeoptFrameUpdater {
                         c"[escape-analysis] ".as_ptr() as *const [i8; 19],
                     ),
                     c"> Will UpdateLazyDeoptInfo".as_ptr() as *const [i8; 27],
-                )
-            };
+                );
+            }
         }
         Self::UpdateLazyDeoptInfo_StringEqual(this, node);
         process_result::kContinue
@@ -39401,8 +39395,8 @@ impl DeoptFrameUpdater {
                         c"[escape-analysis] ".as_ptr() as *const [i8; 19],
                     ),
                     c"> Will UpdateLazyDeoptInfo".as_ptr() as *const [i8; 27],
-                )
-            };
+                );
+            }
         }
         Self::UpdateLazyDeoptInfo_StringLocaleCompareIntl(this, node);
         process_result::kContinue
@@ -39525,8 +39519,8 @@ impl DeoptFrameUpdater {
                         c"[escape-analysis] ".as_ptr() as *const [i8; 19],
                     ),
                     c"> Will UpdateEagerDeoptInfo".as_ptr() as *const [i8; 28],
-                )
-            };
+                );
+            }
         }
         Self::UpdateEagerDeoptInfo_TestInstanceOf(this, node);
         if (*MaglevCompilationInfo::flags(Tracer::info(&raw const (*this).tracer_))).trace_escape_analysis
@@ -39541,8 +39535,8 @@ impl DeoptFrameUpdater {
                         c"[escape-analysis] ".as_ptr() as *const [i8; 19],
                     ),
                     c"> Will UpdateLazyDeoptInfo".as_ptr() as *const [i8; 27],
-                )
-            };
+                );
+            }
         }
         Self::UpdateLazyDeoptInfo_TestInstanceOf(this, node);
         process_result::kContinue
@@ -39595,8 +39589,8 @@ impl DeoptFrameUpdater {
                         c"[escape-analysis] ".as_ptr() as *const [i8; 19],
                     ),
                     c"> Will UpdateLazyDeoptInfo".as_ptr() as *const [i8; 27],
-                )
-            };
+                );
+            }
         }
         Self::UpdateLazyDeoptInfo_Throw(this, node);
         process_result::kContinue
@@ -39625,8 +39619,8 @@ impl DeoptFrameUpdater {
                         c"[escape-analysis] ".as_ptr() as *const [i8; 19],
                     ),
                     c"> Will UpdateLazyDeoptInfo".as_ptr() as *const [i8; 27],
-                )
-            };
+                );
+            }
         }
         Self::UpdateLazyDeoptInfo_ThrowIfNotCallable(this, node);
         process_result::kContinue
@@ -39655,8 +39649,8 @@ impl DeoptFrameUpdater {
                         c"[escape-analysis] ".as_ptr() as *const [i8; 19],
                     ),
                     c"> Will UpdateLazyDeoptInfo".as_ptr() as *const [i8; 27],
-                )
-            };
+                );
+            }
         }
         Self::UpdateLazyDeoptInfo_ThrowIfNotSuperConstructor(this, node);
         process_result::kContinue
@@ -39685,8 +39679,8 @@ impl DeoptFrameUpdater {
                         c"[escape-analysis] ".as_ptr() as *const [i8; 19],
                     ),
                     c"> Will UpdateLazyDeoptInfo".as_ptr() as *const [i8; 27],
-                )
-            };
+                );
+            }
         }
         Self::UpdateLazyDeoptInfo_ThrowReferenceErrorIfTdzHole(this, node);
         process_result::kContinue
@@ -39715,8 +39709,8 @@ impl DeoptFrameUpdater {
                         c"[escape-analysis] ".as_ptr() as *const [i8; 19],
                     ),
                     c"> Will UpdateLazyDeoptInfo".as_ptr() as *const [i8; 27],
-                )
-            };
+                );
+            }
         }
         Self::UpdateLazyDeoptInfo_1072(this, node);
         process_result::kContinue
@@ -39745,8 +39739,8 @@ impl DeoptFrameUpdater {
                         c"[escape-analysis] ".as_ptr() as *const [i8; 19],
                     ),
                     c"> Will UpdateLazyDeoptInfo".as_ptr() as *const [i8; 27],
-                )
-            };
+                );
+            }
         }
         Self::UpdateLazyDeoptInfo_ThrowSuperNotCalledIfTdzHole(this, node);
         process_result::kContinue
@@ -39799,8 +39793,8 @@ impl DeoptFrameUpdater {
                         c"[escape-analysis] ".as_ptr() as *const [i8; 19],
                     ),
                     c"> Will UpdateLazyDeoptInfo".as_ptr() as *const [i8; 27],
-                )
-            };
+                );
+            }
         }
         Self::UpdateLazyDeoptInfo_ToName(this, node);
         process_result::kContinue
@@ -39829,8 +39823,8 @@ impl DeoptFrameUpdater {
                         c"[escape-analysis] ".as_ptr() as *const [i8; 19],
                     ),
                     c"> Will UpdateLazyDeoptInfo".as_ptr() as *const [i8; 27],
-                )
-            };
+                );
+            }
         }
         Self::UpdateLazyDeoptInfo_ToNumberOrNumeric(this, node);
         process_result::kContinue
@@ -39859,8 +39853,8 @@ impl DeoptFrameUpdater {
                         c"[escape-analysis] ".as_ptr() as *const [i8; 19],
                     ),
                     c"> Will UpdateLazyDeoptInfo".as_ptr() as *const [i8; 27],
-                )
-            };
+                );
+            }
         }
         Self::UpdateLazyDeoptInfo_ToObject(this, node);
         process_result::kContinue
@@ -39889,8 +39883,8 @@ impl DeoptFrameUpdater {
                         c"[escape-analysis] ".as_ptr() as *const [i8; 19],
                     ),
                     c"> Will UpdateLazyDeoptInfo".as_ptr() as *const [i8; 27],
-                )
-            };
+                );
+            }
         }
         Self::UpdateLazyDeoptInfo_ToString(this, node);
         process_result::kContinue
@@ -39947,8 +39941,8 @@ impl DeoptFrameUpdater {
                         c"[escape-analysis] ".as_ptr() as *const [i8; 19],
                     ),
                     c"> Will UpdateEagerDeoptInfo".as_ptr() as *const [i8; 28],
-                )
-            };
+                );
+            }
         }
         Self::UpdateEagerDeoptInfo_TransitionElementsKindOrCheckMap(this, node);
         process_result::kContinue
@@ -39987,8 +39981,8 @@ impl DeoptFrameUpdater {
                         c"[escape-analysis] ".as_ptr() as *const [i8; 19],
                     ),
                     c"> Will UpdateEagerDeoptInfo".as_ptr() as *const [i8; 28],
-                )
-            };
+                );
+            }
         }
         Self::UpdateEagerDeoptInfo_9889(this, node);
         process_result::kContinue
@@ -40017,8 +40011,8 @@ impl DeoptFrameUpdater {
                         c"[escape-analysis] ".as_ptr() as *const [i8; 19],
                     ),
                     c"> Will UpdateEagerDeoptInfo".as_ptr() as *const [i8; 28],
-                )
-            };
+                );
+            }
         }
         Self::UpdateEagerDeoptInfo_d081(this, node);
         process_result::kContinue
@@ -40047,8 +40041,8 @@ impl DeoptFrameUpdater {
                         c"[escape-analysis] ".as_ptr() as *const [i8; 19],
                     ),
                     c"> Will UpdateEagerDeoptInfo".as_ptr() as *const [i8; 28],
-                )
-            };
+                );
+            }
         }
         Self::UpdateEagerDeoptInfo_TruncateFloat64AsSafeIntToInt32(this, node);
         process_result::kContinue
@@ -40091,8 +40085,8 @@ impl DeoptFrameUpdater {
                         c"[escape-analysis] ".as_ptr() as *const [i8; 19],
                     ),
                     c"> Will UpdateEagerDeoptInfo".as_ptr() as *const [i8; 28],
-                )
-            };
+                );
+            }
         }
         Self::UpdateEagerDeoptInfo_925c(this, node);
         process_result::kContinue
@@ -40149,8 +40143,8 @@ impl DeoptFrameUpdater {
                         c"[escape-analysis] ".as_ptr() as *const [i8; 19],
                     ),
                     c"> Will UpdateEagerDeoptInfo".as_ptr() as *const [i8; 28],
-                )
-            };
+                );
+            }
         }
         Self::UpdateEagerDeoptInfo_d058(this, node);
         process_result::kContinue
@@ -43990,8 +43984,8 @@ impl DeoptFrameUpdater {
                         c"[escape-analysis] ".as_ptr() as *const [i8; 19],
                     ),
                     c"> UpdateDeoptFrame. Step 1, allocating Vobjs".as_ptr() as *const [i8; 45],
-                )
-            };
+                );
+            }
         }
         let mut next_id: i32 = 0;
         let range_1: *mut Candidates = Self::candidates(this);
@@ -44038,8 +44032,8 @@ impl DeoptFrameUpdater {
                                 c": ".as_ptr() as *const [i8; 3],
                             ),
                             &PrintNode::new(&raw const (**node).base.base.base.base.base.base, false, false),
-                        )
-                    };
+                        );
+                    }
                 }
                 let existing_vobj = InlinedAllocation::object(*node);
                 let mut field_count = VirtualObject::slot_count(existing_vobj);
@@ -44068,8 +44062,8 @@ impl DeoptFrameUpdater {
                                 VirtualObject::size(existing_vobj),
                             ),
                             c")".as_ptr() as *const [i8; 2],
-                        )
-                    };
+                        );
+                    }
                 }
                 let mut slots = Zone::AllocateArray_ValueNode_ptr_4166(Self::zone(this), field_count as usize);
                 if !EscapeAnalysisData::HasMapFor((*this).data_, *node) {
@@ -44106,8 +44100,8 @@ impl DeoptFrameUpdater {
                                 c">>> new Vobj: ".as_ptr() as *const [i8; 15],
                             ),
                             vobj,
-                        )
-                    };
+                        );
+                    }
                 }
                 next_id = next_id.wrapping_add(1);
                 unordered_map_ValueNode_ptr_VirtualObject_ptr::insert(
@@ -44129,8 +44123,8 @@ impl DeoptFrameUpdater {
                         c"[escape-analysis] ".as_ptr() as *const [i8; 19],
                     ),
                     c"> UpdateDeoptFrame. Step 2: initializing Vobjs".as_ptr() as *const [i8; 47],
-                )
-            };
+                );
+            }
         }
         let range_2: *mut Candidates = Self::candidates(this);
         let mut begin_2 = raw_hash_set_872d::begin(&raw mut (*range_2).base.base.base);
@@ -44176,8 +44170,8 @@ impl DeoptFrameUpdater {
                                 c": ".as_ptr() as *const [i8; 3],
                             ),
                             &PrintNode::new(&raw const (**node).base.base.base.base.base.base, false, false),
-                        )
-                    };
+                        );
+                    }
                 }
                 if !unordered_map_ValueNode_ptr_VirtualObject_ptr::contains(
                     &raw const vobj_map,
@@ -44204,8 +44198,8 @@ impl DeoptFrameUpdater {
                                 c">>> vobj id:".as_ptr() as *const [i8; 13],
                             ),
                             MaglevGraphLabeller::NodeId(Self::labeller(this), vobj as *const NodeBase),
-                        )
-                    };
+                        );
+                    }
                 }
                 let mut field_count = VirtualObject::slot_count(vobj);
                 let mut continue_outer: bool = false;
@@ -44226,8 +44220,8 @@ impl DeoptFrameUpdater {
                                         c"[escape-analysis] ".as_ptr() as *const [i8; 19],
                                     ),
                                     c">>>> Skipping this vobj: currently not live".as_ptr() as *const [i8; 44],
-                                )
-                            };
+                                );
+                            }
                         }
                         continue_outer = true;
                         break;
@@ -44262,8 +44256,8 @@ impl DeoptFrameUpdater {
                                     c" value=".as_ptr() as *const [i8; 8],
                                 ),
                                 MaglevGraphLabeller::NodeId(Self::labeller(this), &raw const (*field_value).base.base),
-                            )
-                        };
+                            );
+                        }
                     }
                     VirtualObject::set(vobj, offset as u32, field_value);
                 }
@@ -44341,8 +44335,8 @@ impl Elider {
                         c"PostProcessBasicBlock ".as_ptr() as *const [i8; 23],
                     ),
                     BasicBlock::id(block),
-                )
-            };
+                );
+            }
         }
         if raw_hash_set_ba4b::contains_BasicBlock_ptr(
             &raw const (*(*this).data_).new_phis.base.base.base,
@@ -44360,8 +44354,8 @@ impl Elider {
                             c"[escape-analysis] ".as_ptr() as *const [i8; 19],
                         ),
                         c"> Inserting new phis".as_ptr() as *const [i8; 21],
-                    )
-                };
+                    );
+                }
             }
             let range_1: *mut ZoneVector_pair_Phi_ptr_Key = *raw_hash_map_7950::at_BasicBlock_ptr_a356(
                 &raw mut (*(*this).data_).new_phis.base.base,
@@ -44371,7 +44365,6 @@ impl Elider {
             {
                 let parts: *mut pair_Phi_ptr_Key = at_1;
                 let phi: *mut *mut Phi = get_0_Phi_ptr_Key(parts);
-                let key: *mut Key = get_1_Phi_ptr_Key(parts);
                 BasicBlock::AddPhi(block, *phi);
             }
         }
@@ -44417,8 +44410,8 @@ impl Elider {
                             c": ".as_ptr() as *const [i8; 3],
                         ),
                         &PrintNode::new(&raw const (*node).base.base.base.base.base.base, false, false),
-                    )
-                };
+                    );
+                }
             }
             InlinedAllocation::SetElided(node);
             return process_result::kRemove;
@@ -44449,8 +44442,8 @@ impl Elider {
                         c": ".as_ptr() as *const [i8; 3],
                     ),
                     &PrintNode::new(&raw const (*node).base.base.base.base.base.base, false, false),
-                )
-            };
+                );
+            }
         }
         process_result::kContinue
     }
@@ -44481,8 +44474,8 @@ impl Elider {
                         c": ".as_ptr() as *const [i8; 3],
                     ),
                     &PrintNode::new(node as *const NodeBase, false, false),
-                )
-            };
+                );
+            }
         }
         if !EscapeAnalysisData::TryGetCandidateInlinedAllocation((*this).data_, base, -1).is_null() {
             if (*MaglevCompilationInfo::flags(Tracer::info(&raw const (*this).tracer_))).trace_escape_analysis
@@ -44497,8 +44490,8 @@ impl Elider {
                             c"[escape-analysis] ".as_ptr() as *const [i8; 19],
                         ),
                         c"> Removing because base has been elided".as_ptr() as *const [i8; 40],
-                    )
-                };
+                    );
+                }
             }
             return process_result::kRemove;
         }
@@ -44514,8 +44507,8 @@ impl Elider {
                         c"[escape-analysis] ".as_ptr() as *const [i8; 19],
                     ),
                     c"> Keeping".as_ptr() as *const [i8; 10],
-                )
-            };
+                );
+            }
         }
         process_result::kContinue
     }
@@ -44648,8 +44641,8 @@ impl Elider {
                         c": ".as_ptr() as *const [i8; 3],
                     ),
                     &PrintNode::new(&raw const (*node).base.base.base.base.base, false, false),
-                )
-            };
+                );
+            }
         }
         let input: *mut ValueNode = NodeBase::input(&raw mut (*node).base.base.base.base.base, 0).node();
         if !EscapeAnalysisData::TryGetCandidateInlinedAllocation((*this).data_, input, -1).is_null() {
@@ -44665,8 +44658,8 @@ impl Elider {
                             c"[escape-analysis] ".as_ptr() as *const [i8; 19],
                         ),
                         c"> Removing because input has been elided".as_ptr() as *const [i8; 41],
-                    )
-                };
+                    );
+                }
             }
             return process_result::kRemove;
         }
@@ -44705,8 +44698,8 @@ impl Elider {
                         c": ".as_ptr() as *const [i8; 3],
                     ),
                     &PrintNode::new(&raw const (*node).base.base.base.base.base, false, false),
-                )
-            };
+                );
+            }
         }
         if !EscapeAnalysisData::TryGetCandidateInlinedAllocation(
             (*this).data_,
@@ -44727,8 +44720,8 @@ impl Elider {
                             c"[escape-analysis] ".as_ptr() as *const [i8; 19],
                         ),
                         c"> vobj must have the right map, so removing CheckMaps".as_ptr() as *const [i8; 54],
-                    )
-                };
+                    );
+                }
             }
             return process_result::kRemove;
         }
@@ -44744,8 +44737,8 @@ impl Elider {
                         c"[escape-analysis] ".as_ptr() as *const [i8; 19],
                     ),
                     c"> base not elided".as_ptr() as *const [i8; 18],
-                )
-            };
+                );
+            }
         }
         process_result::kContinue
     }
@@ -44782,8 +44775,8 @@ impl Elider {
                         c": ".as_ptr() as *const [i8; 3],
                     ),
                     &PrintNode::new(&raw const (*node).base.base.base.base.base, false, false),
-                )
-            };
+                );
+            }
         }
         if !EscapeAnalysisData::TryGetCandidateInlinedAllocation(
             (*this).data_,
@@ -44804,8 +44797,8 @@ impl Elider {
                             c"[escape-analysis] ".as_ptr() as *const [i8; 19],
                         ),
                         c"> vobj must have the right map, so removing CheckMaps".as_ptr() as *const [i8; 54],
-                    )
-                };
+                    );
+                }
             }
             return process_result::kRemove;
         }
@@ -44821,8 +44814,8 @@ impl Elider {
                         c"[escape-analysis] ".as_ptr() as *const [i8; 19],
                     ),
                     c"> base not elided".as_ptr() as *const [i8; 18],
-                )
-            };
+                );
+            }
         }
         process_result::kContinue
     }
@@ -44859,8 +44852,8 @@ impl Elider {
                         c": ".as_ptr() as *const [i8; 3],
                     ),
                     &PrintNode::new(&raw const (*node).base.base.base.base.base, false, false),
-                )
-            };
+                );
+            }
         }
         if !EscapeAnalysisData::TryGetCandidateInlinedAllocation(
             (*this).data_,
@@ -44881,8 +44874,8 @@ impl Elider {
                             c"[escape-analysis] ".as_ptr() as *const [i8; 19],
                         ),
                         c"> vobj must have the right map, so removing CheckMaps".as_ptr() as *const [i8; 54],
-                    )
-                };
+                    );
+                }
             }
             return process_result::kRemove;
         }
@@ -44898,8 +44891,8 @@ impl Elider {
                         c"[escape-analysis] ".as_ptr() as *const [i8; 19],
                     ),
                     c"> base not elided".as_ptr() as *const [i8; 18],
-                )
-            };
+                );
+            }
         }
         process_result::kContinue
     }
@@ -44952,8 +44945,8 @@ impl Elider {
                             c"[escape-analysis] ".as_ptr() as *const [i8; 19],
                         ),
                         c"> Input has been removed, so removing AssumeMaps".as_ptr() as *const [i8; 49],
-                    )
-                };
+                    );
+                }
             }
             return process_result::kRemove;
         }
@@ -44994,8 +44987,8 @@ impl Elider {
                         c": ".as_ptr() as *const [i8; 3],
                     ),
                     &PrintNode::new(&raw const (*node).base.base.base.base.base.base, false, false),
-                )
-            };
+                );
+            }
         }
         let alloc_ = EscapeAnalysisData::TryGetCandidateInlinedAllocation((*this).data_, base, -1);
         if !alloc_.is_null() {
@@ -45026,8 +45019,8 @@ impl Elider {
                             c": ".as_ptr() as *const [i8; 3],
                         ),
                         &PrintNode::new(&raw const (*alloc_).base.base.base.base.base.base, false, false),
-                    )
-                };
+                    );
+                }
             }
             let addr = ObjectField { base: alloc_, offset };
             if !raw_hash_set_fabf::contains_ObjectField(
@@ -45108,8 +45101,8 @@ impl Elider {
                                 c"[escape-analysis] ".as_ptr() as *const [i8; 19],
                             ),
                             c"> Actually removing".as_ptr() as *const [i8; 20],
-                        )
-                    };
+                        );
+                    }
                 }
                 return process_result::kRemove;
             }
@@ -45125,8 +45118,8 @@ impl Elider {
                             c"[escape-analysis] ".as_ptr() as *const [i8; 19],
                         ),
                         c"> overwriting with Identity".as_ptr() as *const [i8; 28],
-                    )
-                };
+                    );
+                }
             }
             NodeBase::OverwriteWith_Identity(&raw mut (*node).base.base.base.base.base.base);
             NodeBase::change_input(&raw mut (*node).base.base.base.base.base.base, 0, replacement);
@@ -45166,8 +45159,8 @@ impl Elider {
                         c": ".as_ptr() as *const [i8; 3],
                     ),
                     &PrintNode::new(&raw const (*node).base.base, false, false),
-                )
-            };
+                );
+            }
         }
         let alloc_ = EscapeAnalysisData::TryGetCandidateInlinedAllocation((*this).data_, base, -1);
         if !alloc_.is_null() {
@@ -45198,8 +45191,8 @@ impl Elider {
                             c": ".as_ptr() as *const [i8; 3],
                         ),
                         &PrintNode::new(&raw const (*alloc_).base.base.base.base.base.base, false, false),
-                    )
-                };
+                    );
+                }
             }
             let addr = ObjectField { base: alloc_, offset };
             if !raw_hash_set_fabf::contains_ObjectField(
@@ -45280,8 +45273,8 @@ impl Elider {
                                 c"[escape-analysis] ".as_ptr() as *const [i8; 19],
                             ),
                             c"> Actually removing".as_ptr() as *const [i8; 20],
-                        )
-                    };
+                        );
+                    }
                 }
                 return process_result::kRemove;
             }
@@ -45297,8 +45290,8 @@ impl Elider {
                             c"[escape-analysis] ".as_ptr() as *const [i8; 19],
                         ),
                         c"> overwriting with Identity".as_ptr() as *const [i8; 28],
-                    )
-                };
+                    );
+                }
             }
             NodeBase::OverwriteWith_Identity(&raw mut (*node).base.base);
             NodeBase::change_input(&raw mut (*node).base.base, 0, replacement);
@@ -45338,8 +45331,8 @@ impl Elider {
                         c": ".as_ptr() as *const [i8; 3],
                     ),
                     &PrintNode::new(&raw const (*node).base.base, false, false),
-                )
-            };
+                );
+            }
         }
         let alloc_ = EscapeAnalysisData::TryGetCandidateInlinedAllocation((*this).data_, base, -1);
         if !alloc_.is_null() {
@@ -45370,8 +45363,8 @@ impl Elider {
                             c": ".as_ptr() as *const [i8; 3],
                         ),
                         &PrintNode::new(&raw const (*alloc_).base.base.base.base.base.base, false, false),
-                    )
-                };
+                    );
+                }
             }
             let addr = ObjectField { base: alloc_, offset };
             if !raw_hash_set_fabf::contains_ObjectField(
@@ -45452,8 +45445,8 @@ impl Elider {
                                 c"[escape-analysis] ".as_ptr() as *const [i8; 19],
                             ),
                             c"> Actually removing".as_ptr() as *const [i8; 20],
-                        )
-                    };
+                        );
+                    }
                 }
                 return process_result::kRemove;
             }
@@ -45469,8 +45462,8 @@ impl Elider {
                             c"[escape-analysis] ".as_ptr() as *const [i8; 19],
                         ),
                         c"> overwriting with Identity".as_ptr() as *const [i8; 28],
-                    )
-                };
+                    );
+                }
             }
             NodeBase::OverwriteWith_Identity(&raw mut (*node).base.base);
             NodeBase::change_input(&raw mut (*node).base.base, 0, replacement);
@@ -45568,19 +45561,18 @@ impl Elider {
         // TODO(dmercadier): when folding this branch, we should also mark the
         // non-taken side as Unreachable (eg, by calling RemovePredecessorFollowing
         // and set_may_have_unreachable_blocks).
-        let mut target = std::ptr::null_mut::<BasicBlock>();
-        if !left_alloc.is_null() && !right_alloc.is_null() {
+        let target: *mut BasicBlock = if !left_alloc.is_null() && !right_alloc.is_null() {
             // Both left and right inputs were elided, checking if they are the same
             // object or not.
-            target = if left_alloc == right_alloc {
+            if left_alloc == right_alloc {
                 BranchControlNode::if_true(&raw const (*node).base.base.base.base)
             } else {
                 BranchControlNode::if_false(&raw const (*node).base.base.base.base)
-            };
+            }
         } else {
             // Only one input was elided ==> they can't be the same object.
-            target = BranchControlNode::if_false(&raw const (*node).base.base.base.base);
-        }
+            BranchControlNode::if_false(&raw const (*node).base.base.base.base)
+        };
         NodeBase::OverwriteWith_Jump(&raw mut (*node).base.base.base.base.base.base.base);
         UnconditionalControlNode::set_target(
             &raw mut (*NodeBase::Cast_Jump(&raw mut (*node).base.base.base.base.base.base.base)).base.base.base.base,
@@ -45624,8 +45616,8 @@ impl Elider {
                         c": ".as_ptr() as *const [i8; 3],
                     ),
                     &PrintNode::new(&raw const (*node).base.base.base.base.base.base, false, false),
-                )
-            };
+                );
+            }
         }
         process_result::kContinue
     }
@@ -45660,8 +45652,8 @@ impl Elider {
                         c": ".as_ptr() as *const [i8; 3],
                     ),
                     &PrintNode::new(&raw const (*node).base.base, false, false),
-                )
-            };
+                );
+            }
         }
         process_result::kContinue
     }
@@ -45696,8 +45688,8 @@ impl Elider {
                         c": ".as_ptr() as *const [i8; 3],
                     ),
                     &PrintNode::new(&raw const (*node).base.base, false, false),
-                )
-            };
+                );
+            }
         }
         process_result::kContinue
     }
@@ -45732,8 +45724,8 @@ impl Elider {
                         c": ".as_ptr() as *const [i8; 3],
                     ),
                     &PrintNode::new(&raw const (*node).base.base, false, false),
-                )
-            };
+                );
+            }
         }
         process_result::kContinue
     }
@@ -45771,8 +45763,8 @@ impl Elider {
                         c": ".as_ptr() as *const [i8; 3],
                     ),
                     &PrintNode::new(&raw const (*node).base.base.base.base.base.base, false, false),
-                )
-            };
+                );
+            }
         }
         process_result::kContinue
     }
@@ -45810,8 +45802,8 @@ impl Elider {
                         c": ".as_ptr() as *const [i8; 3],
                     ),
                     &PrintNode::new(&raw const (*node).base.base.base.base.base, false, false),
-                )
-            };
+                );
+            }
         }
         process_result::kContinue
     }
@@ -45849,8 +45841,8 @@ impl Elider {
                         c": ".as_ptr() as *const [i8; 3],
                     ),
                     &PrintNode::new(&raw const (*node).base.base.base.base.base, false, false),
-                )
-            };
+                );
+            }
         }
         process_result::kContinue
     }
@@ -45888,8 +45880,8 @@ impl Elider {
                         c": ".as_ptr() as *const [i8; 3],
                     ),
                     &PrintNode::new(&raw const (*node).base.base.base.base.base, false, false),
-                )
-            };
+                );
+            }
         }
         process_result::kContinue
     }
@@ -45927,8 +45919,8 @@ impl Elider {
                         c": ".as_ptr() as *const [i8; 3],
                     ),
                     &PrintNode::new(&raw const (*node).base.base.base.base.base, false, false),
-                )
-            };
+                );
+            }
         }
         process_result::kContinue
     }
@@ -45963,8 +45955,8 @@ impl Elider {
                         c": ".as_ptr() as *const [i8; 3],
                     ),
                     &PrintNode::new(&raw const (*node).base.base.base, false, false),
-                )
-            };
+                );
+            }
         }
         process_result::kContinue
     }
@@ -46002,8 +45994,8 @@ impl Elider {
                         c": ".as_ptr() as *const [i8; 3],
                     ),
                     &PrintNode::new(&raw const (*node).base.base.base.base.base.base, false, false),
-                )
-            };
+                );
+            }
         }
         process_result::kContinue
     }
@@ -46041,8 +46033,8 @@ impl Elider {
                         c": ".as_ptr() as *const [i8; 3],
                     ),
                     &PrintNode::new(&raw const (*node).base.base.base.base.base.base, false, false),
-                )
-            };
+                );
+            }
         }
         process_result::kContinue
     }
@@ -46080,8 +46072,8 @@ impl Elider {
                         c": ".as_ptr() as *const [i8; 3],
                     ),
                     &PrintNode::new(&raw const (*node).base.base.base.base.base.base, false, false),
-                )
-            };
+                );
+            }
         }
         process_result::kContinue
     }
@@ -46119,8 +46111,8 @@ impl Elider {
                         c": ".as_ptr() as *const [i8; 3],
                     ),
                     &PrintNode::new(&raw const (*node).base.base.base.base.base.base.base, false, false),
-                )
-            };
+                );
+            }
         }
         process_result::kContinue
     }
@@ -46158,8 +46150,8 @@ impl Elider {
                         c": ".as_ptr() as *const [i8; 3],
                     ),
                     &PrintNode::new(&raw const (*node).base.base.base.base.base.base.base, false, false),
-                )
-            };
+                );
+            }
         }
         process_result::kContinue
     }
@@ -46197,8 +46189,8 @@ impl Elider {
                         c": ".as_ptr() as *const [i8; 3],
                     ),
                     &PrintNode::new(&raw const (*node).base.base.base.base.base.base.base, false, false),
-                )
-            };
+                );
+            }
         }
         process_result::kContinue
     }
@@ -46236,8 +46228,8 @@ impl Elider {
                         c": ".as_ptr() as *const [i8; 3],
                     ),
                     &PrintNode::new(&raw const (*node).base.base.base.base.base.base.base, false, false),
-                )
-            };
+                );
+            }
         }
         process_result::kContinue
     }
@@ -46275,8 +46267,8 @@ impl Elider {
                         c": ".as_ptr() as *const [i8; 3],
                     ),
                     &PrintNode::new(&raw const (*node).base.base.base.base.base.base.base, false, false),
-                )
-            };
+                );
+            }
         }
         process_result::kContinue
     }
@@ -46314,8 +46306,8 @@ impl Elider {
                         c": ".as_ptr() as *const [i8; 3],
                     ),
                     &PrintNode::new(&raw const (*node).base.base.base.base.base.base.base, false, false),
-                )
-            };
+                );
+            }
         }
         process_result::kContinue
     }
@@ -46353,8 +46345,8 @@ impl Elider {
                         c": ".as_ptr() as *const [i8; 3],
                     ),
                     &PrintNode::new(&raw const (*node).base.base.base.base.base.base.base, false, false),
-                )
-            };
+                );
+            }
         }
         process_result::kContinue
     }
@@ -46392,8 +46384,8 @@ impl Elider {
                         c": ".as_ptr() as *const [i8; 3],
                     ),
                     &PrintNode::new(&raw const (*node).base.base.base.base.base.base.base, false, false),
-                )
-            };
+                );
+            }
         }
         process_result::kContinue
     }
@@ -46431,8 +46423,8 @@ impl Elider {
                         c": ".as_ptr() as *const [i8; 3],
                     ),
                     &PrintNode::new(&raw const (*node).base.base.base.base.base.base.base, false, false),
-                )
-            };
+                );
+            }
         }
         process_result::kContinue
     }
@@ -46470,8 +46462,8 @@ impl Elider {
                         c": ".as_ptr() as *const [i8; 3],
                     ),
                     &PrintNode::new(&raw const (*node).base.base.base.base.base.base.base, false, false),
-                )
-            };
+                );
+            }
         }
         process_result::kContinue
     }
@@ -46509,8 +46501,8 @@ impl Elider {
                         c": ".as_ptr() as *const [i8; 3],
                     ),
                     &PrintNode::new(&raw const (*node).base.base.base.base.base.base.base, false, false),
-                )
-            };
+                );
+            }
         }
         process_result::kContinue
     }
@@ -46548,8 +46540,8 @@ impl Elider {
                         c": ".as_ptr() as *const [i8; 3],
                     ),
                     &PrintNode::new(&raw const (*node).base.base.base.base.base.base.base, false, false),
-                )
-            };
+                );
+            }
         }
         process_result::kContinue
     }
@@ -46587,8 +46579,8 @@ impl Elider {
                         c": ".as_ptr() as *const [i8; 3],
                     ),
                     &PrintNode::new(&raw const (*node).base.base.base.base.base.base.base, false, false),
-                )
-            };
+                );
+            }
         }
         process_result::kContinue
     }
@@ -46626,8 +46618,8 @@ impl Elider {
                         c": ".as_ptr() as *const [i8; 3],
                     ),
                     &PrintNode::new(&raw const (*node).base.base.base.base.base.base.base, false, false),
-                )
-            };
+                );
+            }
         }
         process_result::kContinue
     }
@@ -46665,8 +46657,8 @@ impl Elider {
                         c": ".as_ptr() as *const [i8; 3],
                     ),
                     &PrintNode::new(&raw const (*node).base.base.base.base.base.base.base, false, false),
-                )
-            };
+                );
+            }
         }
         process_result::kContinue
     }
@@ -46704,8 +46696,8 @@ impl Elider {
                         c": ".as_ptr() as *const [i8; 3],
                     ),
                     &PrintNode::new(&raw const (*node).base.base.base.base.base.base.base, false, false),
-                )
-            };
+                );
+            }
         }
         process_result::kContinue
     }
@@ -46743,8 +46735,8 @@ impl Elider {
                         c": ".as_ptr() as *const [i8; 3],
                     ),
                     &PrintNode::new(&raw const (*node).base.base.base.base.base.base.base, false, false),
-                )
-            };
+                );
+            }
         }
         process_result::kContinue
     }
@@ -46782,8 +46774,8 @@ impl Elider {
                         c": ".as_ptr() as *const [i8; 3],
                     ),
                     &PrintNode::new(&raw const (*node).base.base.base.base.base.base, false, false),
-                )
-            };
+                );
+            }
         }
         process_result::kContinue
     }
@@ -46821,8 +46813,8 @@ impl Elider {
                         c": ".as_ptr() as *const [i8; 3],
                     ),
                     &PrintNode::new(&raw const (*node).base.base.base.base.base.base, false, false),
-                )
-            };
+                );
+            }
         }
         process_result::kContinue
     }
@@ -46853,8 +46845,8 @@ impl Elider {
                         c": ".as_ptr() as *const [i8; 3],
                     ),
                     &PrintNode::new(&raw const (*node).base.base, false, false),
-                )
-            };
+                );
+            }
         }
         process_result::kContinue
     }
@@ -46889,8 +46881,8 @@ impl Elider {
                         c": ".as_ptr() as *const [i8; 3],
                     ),
                     &PrintNode::new(&raw const (*node).base.base, false, false),
-                )
-            };
+                );
+            }
         }
         process_result::kContinue
     }
@@ -46925,8 +46917,8 @@ impl Elider {
                         c": ".as_ptr() as *const [i8; 3],
                     ),
                     &PrintNode::new(&raw const (*node).base.base, false, false),
-                )
-            };
+                );
+            }
         }
         process_result::kContinue
     }
@@ -46964,8 +46956,8 @@ impl Elider {
                         c": ".as_ptr() as *const [i8; 3],
                     ),
                     &PrintNode::new(&raw const (*node).base.base.base.base.base.base, false, false),
-                )
-            };
+                );
+            }
         }
         process_result::kContinue
     }
@@ -47000,8 +46992,8 @@ impl Elider {
                         c": ".as_ptr() as *const [i8; 3],
                     ),
                     &PrintNode::new(&raw const (*node).base.base, false, false),
-                )
-            };
+                );
+            }
         }
         process_result::kContinue
     }
@@ -47036,8 +47028,8 @@ impl Elider {
                         c": ".as_ptr() as *const [i8; 3],
                     ),
                     &PrintNode::new(&raw const (*node).base.base, false, false),
-                )
-            };
+                );
+            }
         }
         process_result::kContinue
     }
@@ -47072,8 +47064,8 @@ impl Elider {
                         c": ".as_ptr() as *const [i8; 3],
                     ),
                     &PrintNode::new(&raw const (*node).base.base, false, false),
-                )
-            };
+                );
+            }
         }
         process_result::kContinue
     }
@@ -47108,8 +47100,8 @@ impl Elider {
                         c": ".as_ptr() as *const [i8; 3],
                     ),
                     &PrintNode::new(&raw const (*node).base.base, false, false),
-                )
-            };
+                );
+            }
         }
         process_result::kContinue
     }
@@ -47147,8 +47139,8 @@ impl Elider {
                         c": ".as_ptr() as *const [i8; 3],
                     ),
                     &PrintNode::new(&raw const (*node).base.base.base.base.base.base, false, false),
-                )
-            };
+                );
+            }
         }
         process_result::kContinue
     }
@@ -47186,8 +47178,8 @@ impl Elider {
                         c": ".as_ptr() as *const [i8; 3],
                     ),
                     &PrintNode::new(&raw const (*node).base.base.base.base.base.base, false, false),
-                )
-            };
+                );
+            }
         }
         process_result::kContinue
     }
@@ -47225,8 +47217,8 @@ impl Elider {
                         c": ".as_ptr() as *const [i8; 3],
                     ),
                     &PrintNode::new(&raw const (*node).base.base.base.base.base.base, false, false),
-                )
-            };
+                );
+            }
         }
         process_result::kContinue
     }
@@ -47264,8 +47256,8 @@ impl Elider {
                         c": ".as_ptr() as *const [i8; 3],
                     ),
                     &PrintNode::new(&raw const (*node).base.base.base.base.base.base, false, false),
-                )
-            };
+                );
+            }
         }
         process_result::kContinue
     }
@@ -47303,8 +47295,8 @@ impl Elider {
                         c": ".as_ptr() as *const [i8; 3],
                     ),
                     &PrintNode::new(&raw const (*node).base.base.base.base.base.base, false, false),
-                )
-            };
+                );
+            }
         }
         process_result::kContinue
     }
@@ -47342,8 +47334,8 @@ impl Elider {
                         c": ".as_ptr() as *const [i8; 3],
                     ),
                     &PrintNode::new(&raw const (*node).base.base.base.base.base.base, false, false),
-                )
-            };
+                );
+            }
         }
         process_result::kContinue
     }
@@ -47381,8 +47373,8 @@ impl Elider {
                         c": ".as_ptr() as *const [i8; 3],
                     ),
                     &PrintNode::new(&raw const (*node).base.base.base.base.base.base, false, false),
-                )
-            };
+                );
+            }
         }
         process_result::kContinue
     }
@@ -47420,8 +47412,8 @@ impl Elider {
                         c": ".as_ptr() as *const [i8; 3],
                     ),
                     &PrintNode::new(&raw const (*node).base.base.base.base.base.base, false, false),
-                )
-            };
+                );
+            }
         }
         process_result::kContinue
     }
@@ -47459,8 +47451,8 @@ impl Elider {
                         c": ".as_ptr() as *const [i8; 3],
                     ),
                     &PrintNode::new(&raw const (*node).base.base.base.base.base, false, false),
-                )
-            };
+                );
+            }
         }
         process_result::kContinue
     }
@@ -47498,8 +47490,8 @@ impl Elider {
                         c": ".as_ptr() as *const [i8; 3],
                     ),
                     &PrintNode::new(&raw const (*node).base.base.base.base.base.base, false, false),
-                )
-            };
+                );
+            }
         }
         process_result::kContinue
     }
@@ -47537,8 +47529,8 @@ impl Elider {
                         c": ".as_ptr() as *const [i8; 3],
                     ),
                     &PrintNode::new(&raw const (*node).base.base.base.base.base.base, false, false),
-                )
-            };
+                );
+            }
         }
         process_result::kContinue
     }
@@ -47576,8 +47568,8 @@ impl Elider {
                         c": ".as_ptr() as *const [i8; 3],
                     ),
                     &PrintNode::new(&raw const (*node).base.base.base.base.base, false, false),
-                )
-            };
+                );
+            }
         }
         process_result::kContinue
     }
@@ -47615,8 +47607,8 @@ impl Elider {
                         c": ".as_ptr() as *const [i8; 3],
                     ),
                     &PrintNode::new(&raw const (*node).base.base.base.base.base, false, false),
-                )
-            };
+                );
+            }
         }
         process_result::kContinue
     }
@@ -47654,8 +47646,8 @@ impl Elider {
                         c": ".as_ptr() as *const [i8; 3],
                     ),
                     &PrintNode::new(&raw const (*node).base.base.base.base.base, false, false),
-                )
-            };
+                );
+            }
         }
         process_result::kContinue
     }
@@ -47693,8 +47685,8 @@ impl Elider {
                         c": ".as_ptr() as *const [i8; 3],
                     ),
                     &PrintNode::new(&raw const (*node).base.base.base.base.base, false, false),
-                )
-            };
+                );
+            }
         }
         process_result::kContinue
     }
@@ -47732,8 +47724,8 @@ impl Elider {
                         c": ".as_ptr() as *const [i8; 3],
                     ),
                     &PrintNode::new(&raw const (*node).base.base.base.base.base, false, false),
-                )
-            };
+                );
+            }
         }
         process_result::kContinue
     }
@@ -47771,8 +47763,8 @@ impl Elider {
                         c": ".as_ptr() as *const [i8; 3],
                     ),
                     &PrintNode::new(&raw const (*node).base.base.base.base.base, false, false),
-                )
-            };
+                );
+            }
         }
         process_result::kContinue
     }
@@ -47810,8 +47802,8 @@ impl Elider {
                         c": ".as_ptr() as *const [i8; 3],
                     ),
                     &PrintNode::new(&raw const (*node).base.base.base.base.base, false, false),
-                )
-            };
+                );
+            }
         }
         process_result::kContinue
     }
@@ -47849,8 +47841,8 @@ impl Elider {
                         c": ".as_ptr() as *const [i8; 3],
                     ),
                     &PrintNode::new(&raw const (*node).base.base.base.base.base, false, false),
-                )
-            };
+                );
+            }
         }
         process_result::kContinue
     }
@@ -47888,8 +47880,8 @@ impl Elider {
                         c": ".as_ptr() as *const [i8; 3],
                     ),
                     &PrintNode::new(&raw const (*node).base.base.base.base.base, false, false),
-                )
-            };
+                );
+            }
         }
         process_result::kContinue
     }
@@ -47927,8 +47919,8 @@ impl Elider {
                         c": ".as_ptr() as *const [i8; 3],
                     ),
                     &PrintNode::new(&raw const (*node).base.base.base.base.base, false, false),
-                )
-            };
+                );
+            }
         }
         process_result::kContinue
     }
@@ -47966,8 +47958,8 @@ impl Elider {
                         c": ".as_ptr() as *const [i8; 3],
                     ),
                     &PrintNode::new(&raw const (*node).base.base.base.base.base, false, false),
-                )
-            };
+                );
+            }
         }
         process_result::kContinue
     }
@@ -48005,8 +47997,8 @@ impl Elider {
                         c": ".as_ptr() as *const [i8; 3],
                     ),
                     &PrintNode::new(&raw const (*node).base.base.base.base.base, false, false),
-                )
-            };
+                );
+            }
         }
         process_result::kContinue
     }
@@ -48044,8 +48036,8 @@ impl Elider {
                         c": ".as_ptr() as *const [i8; 3],
                     ),
                     &PrintNode::new(&raw const (*node).base.base.base.base.base, false, false),
-                )
-            };
+                );
+            }
         }
         process_result::kContinue
     }
@@ -48083,8 +48075,8 @@ impl Elider {
                         c": ".as_ptr() as *const [i8; 3],
                     ),
                     &PrintNode::new(&raw const (*node).base.base.base.base.base, false, false),
-                )
-            };
+                );
+            }
         }
         process_result::kContinue
     }
@@ -48122,8 +48114,8 @@ impl Elider {
                         c": ".as_ptr() as *const [i8; 3],
                     ),
                     &PrintNode::new(&raw const (*node).base.base.base.base.base, false, false),
-                )
-            };
+                );
+            }
         }
         process_result::kContinue
     }
@@ -48161,8 +48153,8 @@ impl Elider {
                         c": ".as_ptr() as *const [i8; 3],
                     ),
                     &PrintNode::new(&raw const (*node).base.base.base.base.base, false, false),
-                )
-            };
+                );
+            }
         }
         process_result::kContinue
     }
@@ -48200,8 +48192,8 @@ impl Elider {
                         c": ".as_ptr() as *const [i8; 3],
                     ),
                     &PrintNode::new(&raw const (*node).base.base.base.base.base, false, false),
-                )
-            };
+                );
+            }
         }
         process_result::kContinue
     }
@@ -48239,8 +48231,8 @@ impl Elider {
                         c": ".as_ptr() as *const [i8; 3],
                     ),
                     &PrintNode::new(&raw const (*node).base.base.base.base.base, false, false),
-                )
-            };
+                );
+            }
         }
         process_result::kContinue
     }
@@ -48278,8 +48270,8 @@ impl Elider {
                         c": ".as_ptr() as *const [i8; 3],
                     ),
                     &PrintNode::new(&raw const (*node).base.base.base.base.base, false, false),
-                )
-            };
+                );
+            }
         }
         process_result::kContinue
     }
@@ -48317,8 +48309,8 @@ impl Elider {
                         c": ".as_ptr() as *const [i8; 3],
                     ),
                     &PrintNode::new(&raw const (*node).base.base.base.base.base, false, false),
-                )
-            };
+                );
+            }
         }
         process_result::kContinue
     }
@@ -48356,8 +48348,8 @@ impl Elider {
                         c": ".as_ptr() as *const [i8; 3],
                     ),
                     &PrintNode::new(&raw const (*node).base.base.base.base.base, false, false),
-                )
-            };
+                );
+            }
         }
         process_result::kContinue
     }
@@ -48395,8 +48387,8 @@ impl Elider {
                         c": ".as_ptr() as *const [i8; 3],
                     ),
                     &PrintNode::new(&raw const (*node).base.base.base.base.base, false, false),
-                )
-            };
+                );
+            }
         }
         process_result::kContinue
     }
@@ -48434,8 +48426,8 @@ impl Elider {
                         c": ".as_ptr() as *const [i8; 3],
                     ),
                     &PrintNode::new(&raw const (*node).base.base.base.base.base, false, false),
-                )
-            };
+                );
+            }
         }
         process_result::kContinue
     }
@@ -48473,8 +48465,8 @@ impl Elider {
                         c": ".as_ptr() as *const [i8; 3],
                     ),
                     &PrintNode::new(&raw const (*node).base.base.base.base.base, false, false),
-                )
-            };
+                );
+            }
         }
         process_result::kContinue
     }
@@ -48512,8 +48504,8 @@ impl Elider {
                         c": ".as_ptr() as *const [i8; 3],
                     ),
                     &PrintNode::new(&raw const (*node).base.base.base.base.base, false, false),
-                )
-            };
+                );
+            }
         }
         process_result::kContinue
     }
@@ -48551,8 +48543,8 @@ impl Elider {
                         c": ".as_ptr() as *const [i8; 3],
                     ),
                     &PrintNode::new(&raw const (*node).base.base.base.base.base, false, false),
-                )
-            };
+                );
+            }
         }
         process_result::kContinue
     }
@@ -48590,8 +48582,8 @@ impl Elider {
                         c": ".as_ptr() as *const [i8; 3],
                     ),
                     &PrintNode::new(&raw const (*node).base.base.base.base.base, false, false),
-                )
-            };
+                );
+            }
         }
         process_result::kContinue
     }
@@ -48629,8 +48621,8 @@ impl Elider {
                         c": ".as_ptr() as *const [i8; 3],
                     ),
                     &PrintNode::new(&raw const (*node).base.base.base.base.base, false, false),
-                )
-            };
+                );
+            }
         }
         process_result::kContinue
     }
@@ -48668,8 +48660,8 @@ impl Elider {
                         c": ".as_ptr() as *const [i8; 3],
                     ),
                     &PrintNode::new(&raw const (*node).base.base.base.base.base, false, false),
-                )
-            };
+                );
+            }
         }
         process_result::kContinue
     }
@@ -48707,8 +48699,8 @@ impl Elider {
                         c": ".as_ptr() as *const [i8; 3],
                     ),
                     &PrintNode::new(&raw const (*node).base.base.base.base.base, false, false),
-                )
-            };
+                );
+            }
         }
         process_result::kContinue
     }
@@ -48746,8 +48738,8 @@ impl Elider {
                         c": ".as_ptr() as *const [i8; 3],
                     ),
                     &PrintNode::new(&raw const (*node).base.base.base.base.base.base, false, false),
-                )
-            };
+                );
+            }
         }
         process_result::kContinue
     }
@@ -48785,8 +48777,8 @@ impl Elider {
                         c": ".as_ptr() as *const [i8; 3],
                     ),
                     &PrintNode::new(&raw const (*node).base.base.base.base.base.base, false, false),
-                )
-            };
+                );
+            }
         }
         process_result::kContinue
     }
@@ -48824,8 +48816,8 @@ impl Elider {
                         c": ".as_ptr() as *const [i8; 3],
                     ),
                     &PrintNode::new(&raw const (*node).base.base.base.base.base.base, false, false),
-                )
-            };
+                );
+            }
         }
         process_result::kContinue
     }
@@ -48863,8 +48855,8 @@ impl Elider {
                         c": ".as_ptr() as *const [i8; 3],
                     ),
                     &PrintNode::new(&raw const (*node).base.base.base.base.base.base, false, false),
-                )
-            };
+                );
+            }
         }
         process_result::kContinue
     }
@@ -48902,8 +48894,8 @@ impl Elider {
                         c": ".as_ptr() as *const [i8; 3],
                     ),
                     &PrintNode::new(&raw const (*node).base.base.base.base.base.base, false, false),
-                )
-            };
+                );
+            }
         }
         process_result::kContinue
     }
@@ -48941,8 +48933,8 @@ impl Elider {
                         c": ".as_ptr() as *const [i8; 3],
                     ),
                     &PrintNode::new(&raw const (*node).base.base.base.base.base.base, false, false),
-                )
-            };
+                );
+            }
         }
         process_result::kContinue
     }
@@ -48980,8 +48972,8 @@ impl Elider {
                         c": ".as_ptr() as *const [i8; 3],
                     ),
                     &PrintNode::new(&raw const (*node).base.base.base.base.base.base, false, false),
-                )
-            };
+                );
+            }
         }
         process_result::kContinue
     }
@@ -49019,8 +49011,8 @@ impl Elider {
                         c": ".as_ptr() as *const [i8; 3],
                     ),
                     &PrintNode::new(&raw const (*node).base.base.base.base.base.base, false, false),
-                )
-            };
+                );
+            }
         }
         process_result::kContinue
     }
@@ -49058,8 +49050,8 @@ impl Elider {
                         c": ".as_ptr() as *const [i8; 3],
                     ),
                     &PrintNode::new(&raw const (*node).base.base.base.base.base.base, false, false),
-                )
-            };
+                );
+            }
         }
         process_result::kContinue
     }
@@ -49097,8 +49089,8 @@ impl Elider {
                         c": ".as_ptr() as *const [i8; 3],
                     ),
                     &PrintNode::new(&raw const (*node).base.base.base.base.base.base, false, false),
-                )
-            };
+                );
+            }
         }
         process_result::kContinue
     }
@@ -49136,8 +49128,8 @@ impl Elider {
                         c": ".as_ptr() as *const [i8; 3],
                     ),
                     &PrintNode::new(&raw const (*node).base.base.base.base.base.base, false, false),
-                )
-            };
+                );
+            }
         }
         process_result::kContinue
     }
@@ -49172,8 +49164,8 @@ impl Elider {
                         c": ".as_ptr() as *const [i8; 3],
                     ),
                     &PrintNode::new(&raw const (*node).base.base, false, false),
-                )
-            };
+                );
+            }
         }
         process_result::kContinue
     }
@@ -49208,8 +49200,8 @@ impl Elider {
                         c": ".as_ptr() as *const [i8; 3],
                     ),
                     &PrintNode::new(&raw const (*node).base.base, false, false),
-                )
-            };
+                );
+            }
         }
         process_result::kContinue
     }
@@ -49247,8 +49239,8 @@ impl Elider {
                         c": ".as_ptr() as *const [i8; 3],
                     ),
                     &PrintNode::new(&raw const (*node).base.base.base.base.base.base, false, false),
-                )
-            };
+                );
+            }
         }
         process_result::kContinue
     }
@@ -49286,8 +49278,8 @@ impl Elider {
                         c": ".as_ptr() as *const [i8; 3],
                     ),
                     &PrintNode::new(&raw const (*node).base.base.base.base.base.base, false, false),
-                )
-            };
+                );
+            }
         }
         process_result::kContinue
     }
@@ -49325,8 +49317,8 @@ impl Elider {
                         c": ".as_ptr() as *const [i8; 3],
                     ),
                     &PrintNode::new(&raw const (*node).base.base.base.base.base.base, false, false),
-                )
-            };
+                );
+            }
         }
         process_result::kContinue
     }
@@ -49364,8 +49356,8 @@ impl Elider {
                         c": ".as_ptr() as *const [i8; 3],
                     ),
                     &PrintNode::new(&raw const (*node).base.base.base.base.base.base, false, false),
-                )
-            };
+                );
+            }
         }
         process_result::kContinue
     }
@@ -49403,8 +49395,8 @@ impl Elider {
                         c": ".as_ptr() as *const [i8; 3],
                     ),
                     &PrintNode::new(&raw const (*node).base.base.base.base.base.base, false, false),
-                )
-            };
+                );
+            }
         }
         process_result::kContinue
     }
@@ -49442,8 +49434,8 @@ impl Elider {
                         c": ".as_ptr() as *const [i8; 3],
                     ),
                     &PrintNode::new(&raw const (*node).base.base.base.base.base.base, false, false),
-                )
-            };
+                );
+            }
         }
         process_result::kContinue
     }
@@ -49481,8 +49473,8 @@ impl Elider {
                         c": ".as_ptr() as *const [i8; 3],
                     ),
                     &PrintNode::new(&raw const (*node).base.base.base.base.base.base, false, false),
-                )
-            };
+                );
+            }
         }
         process_result::kContinue
     }
@@ -49520,8 +49512,8 @@ impl Elider {
                         c": ".as_ptr() as *const [i8; 3],
                     ),
                     &PrintNode::new(&raw const (*node).base.base.base.base.base.base, false, false),
-                )
-            };
+                );
+            }
         }
         process_result::kContinue
     }
@@ -49559,8 +49551,8 @@ impl Elider {
                         c": ".as_ptr() as *const [i8; 3],
                     ),
                     &PrintNode::new(&raw const (*node).base.base.base.base.base.base, false, false),
-                )
-            };
+                );
+            }
         }
         process_result::kContinue
     }
@@ -49598,8 +49590,8 @@ impl Elider {
                         c": ".as_ptr() as *const [i8; 3],
                     ),
                     &PrintNode::new(&raw const (*node).base.base.base.base.base.base, false, false),
-                )
-            };
+                );
+            }
         }
         process_result::kContinue
     }
@@ -49637,8 +49629,8 @@ impl Elider {
                         c": ".as_ptr() as *const [i8; 3],
                     ),
                     &PrintNode::new(&raw const (*node).base.base.base.base.base.base, false, false),
-                )
-            };
+                );
+            }
         }
         process_result::kContinue
     }
@@ -49676,8 +49668,8 @@ impl Elider {
                         c": ".as_ptr() as *const [i8; 3],
                     ),
                     &PrintNode::new(&raw const (*node).base.base.base.base.base.base, false, false),
-                )
-            };
+                );
+            }
         }
         process_result::kContinue
     }
@@ -49715,8 +49707,8 @@ impl Elider {
                         c": ".as_ptr() as *const [i8; 3],
                     ),
                     &PrintNode::new(&raw const (*node).base.base.base.base.base.base, false, false),
-                )
-            };
+                );
+            }
         }
         process_result::kContinue
     }
@@ -49754,8 +49746,8 @@ impl Elider {
                         c": ".as_ptr() as *const [i8; 3],
                     ),
                     &PrintNode::new(&raw const (*node).base.base.base.base.base.base, false, false),
-                )
-            };
+                );
+            }
         }
         process_result::kContinue
     }
@@ -49793,8 +49785,8 @@ impl Elider {
                         c": ".as_ptr() as *const [i8; 3],
                     ),
                     &PrintNode::new(&raw const (*node).base.base.base.base.base.base, false, false),
-                )
-            };
+                );
+            }
         }
         process_result::kContinue
     }
@@ -49832,8 +49824,8 @@ impl Elider {
                         c": ".as_ptr() as *const [i8; 3],
                     ),
                     &PrintNode::new(&raw const (*node).base.base.base.base.base.base, false, false),
-                )
-            };
+                );
+            }
         }
         process_result::kContinue
     }
@@ -49871,8 +49863,8 @@ impl Elider {
                         c": ".as_ptr() as *const [i8; 3],
                     ),
                     &PrintNode::new(&raw const (*node).base.base.base.base.base, false, false),
-                )
-            };
+                );
+            }
         }
         process_result::kContinue
     }
@@ -49910,8 +49902,8 @@ impl Elider {
                         c": ".as_ptr() as *const [i8; 3],
                     ),
                     &PrintNode::new(&raw const (*node).base.base.base.base.base.base, false, false),
-                )
-            };
+                );
+            }
         }
         process_result::kContinue
     }
@@ -49946,8 +49938,8 @@ impl Elider {
                         c": ".as_ptr() as *const [i8; 3],
                     ),
                     &PrintNode::new(&raw const (*node).base.base, false, false),
-                )
-            };
+                );
+            }
         }
         process_result::kContinue
     }
@@ -49985,8 +49977,8 @@ impl Elider {
                         c": ".as_ptr() as *const [i8; 3],
                     ),
                     &PrintNode::new(&raw const (*node).base.base.base.base.base.base, false, false),
-                )
-            };
+                );
+            }
         }
         process_result::kContinue
     }
@@ -50024,8 +50016,8 @@ impl Elider {
                         c": ".as_ptr() as *const [i8; 3],
                     ),
                     &PrintNode::new(&raw const (*node).base.base.base.base.base.base, false, false),
-                )
-            };
+                );
+            }
         }
         process_result::kContinue
     }
@@ -50063,8 +50055,8 @@ impl Elider {
                         c": ".as_ptr() as *const [i8; 3],
                     ),
                     &PrintNode::new(&raw const (*node).base.base.base.base.base.base, false, false),
-                )
-            };
+                );
+            }
         }
         process_result::kContinue
     }
@@ -50102,8 +50094,8 @@ impl Elider {
                         c": ".as_ptr() as *const [i8; 3],
                     ),
                     &PrintNode::new(&raw const (*node).base.base.base.base.base.base, false, false),
-                )
-            };
+                );
+            }
         }
         process_result::kContinue
     }
@@ -50141,8 +50133,8 @@ impl Elider {
                         c": ".as_ptr() as *const [i8; 3],
                     ),
                     &PrintNode::new(&raw const (*node).base.base.base.base.base.base, false, false),
-                )
-            };
+                );
+            }
         }
         process_result::kContinue
     }
@@ -50180,8 +50172,8 @@ impl Elider {
                         c": ".as_ptr() as *const [i8; 3],
                     ),
                     &PrintNode::new(&raw const (*node).base.base.base.base.base.base, false, false),
-                )
-            };
+                );
+            }
         }
         process_result::kContinue
     }
@@ -50219,8 +50211,8 @@ impl Elider {
                         c": ".as_ptr() as *const [i8; 3],
                     ),
                     &PrintNode::new(&raw const (*node).base.base.base.base.base.base, false, false),
-                )
-            };
+                );
+            }
         }
         process_result::kContinue
     }
@@ -50258,8 +50250,8 @@ impl Elider {
                         c": ".as_ptr() as *const [i8; 3],
                     ),
                     &PrintNode::new(&raw const (*node).base.base.base.base.base.base, false, false),
-                )
-            };
+                );
+            }
         }
         process_result::kContinue
     }
@@ -50297,8 +50289,8 @@ impl Elider {
                         c": ".as_ptr() as *const [i8; 3],
                     ),
                     &PrintNode::new(&raw const (*node).base.base.base.base.base.base, false, false),
-                )
-            };
+                );
+            }
         }
         process_result::kContinue
     }
@@ -50336,8 +50328,8 @@ impl Elider {
                         c": ".as_ptr() as *const [i8; 3],
                     ),
                     &PrintNode::new(&raw const (*node).base.base.base.base.base.base, false, false),
-                )
-            };
+                );
+            }
         }
         process_result::kContinue
     }
@@ -50375,8 +50367,8 @@ impl Elider {
                         c": ".as_ptr() as *const [i8; 3],
                     ),
                     &PrintNode::new(&raw const (*node).base.base.base.base.base.base, false, false),
-                )
-            };
+                );
+            }
         }
         process_result::kContinue
     }
@@ -50410,8 +50402,8 @@ impl Elider {
                         c": ".as_ptr() as *const [i8; 3],
                     ),
                     &PrintNode::new(&raw const (*node).base.base.base.base.base, false, false),
-                )
-            };
+                );
+            }
         }
         process_result::kContinue
     }
@@ -50449,8 +50441,8 @@ impl Elider {
                         c": ".as_ptr() as *const [i8; 3],
                     ),
                     &PrintNode::new(&raw const (*node).base.base.base.base.base.base, false, false),
-                )
-            };
+                );
+            }
         }
         process_result::kContinue
     }
@@ -50488,8 +50480,8 @@ impl Elider {
                         c": ".as_ptr() as *const [i8; 3],
                     ),
                     &PrintNode::new(&raw const (*node).base.base.base.base.base, false, false),
-                )
-            };
+                );
+            }
         }
         process_result::kContinue
     }
@@ -50527,8 +50519,8 @@ impl Elider {
                         c": ".as_ptr() as *const [i8; 3],
                     ),
                     &PrintNode::new(&raw const (*node).base.base.base.base.base.base, false, false),
-                )
-            };
+                );
+            }
         }
         process_result::kContinue
     }
@@ -50566,8 +50558,8 @@ impl Elider {
                         c": ".as_ptr() as *const [i8; 3],
                     ),
                     &PrintNode::new(&raw const (*node).base.base.base.base.base.base, false, false),
-                )
-            };
+                );
+            }
         }
         process_result::kContinue
     }
@@ -50602,8 +50594,8 @@ impl Elider {
                         c": ".as_ptr() as *const [i8; 3],
                     ),
                     &PrintNode::new(&raw const (*node).base.base, false, false),
-                )
-            };
+                );
+            }
         }
         process_result::kContinue
     }
@@ -50637,8 +50629,8 @@ impl Elider {
                         c": ".as_ptr() as *const [i8; 3],
                     ),
                     &PrintNode::new(&raw const (*node).base.base.base.base.base.base, false, false),
-                )
-            };
+                );
+            }
         }
         process_result::kContinue
     }
@@ -50676,8 +50668,8 @@ impl Elider {
                         c": ".as_ptr() as *const [i8; 3],
                     ),
                     &PrintNode::new(&raw const (*node).base.base.base.base.base.base, false, false),
-                )
-            };
+                );
+            }
         }
         process_result::kContinue
     }
@@ -50715,8 +50707,8 @@ impl Elider {
                         c": ".as_ptr() as *const [i8; 3],
                     ),
                     &PrintNode::new(&raw const (*node).base.base.base.base.base.base, false, false),
-                )
-            };
+                );
+            }
         }
         process_result::kContinue
     }
@@ -50754,8 +50746,8 @@ impl Elider {
                         c": ".as_ptr() as *const [i8; 3],
                     ),
                     &PrintNode::new(&raw const (*node).base.base.base.base.base.base, false, false),
-                )
-            };
+                );
+            }
         }
         process_result::kContinue
     }
@@ -50793,8 +50785,8 @@ impl Elider {
                         c": ".as_ptr() as *const [i8; 3],
                     ),
                     &PrintNode::new(&raw const (*node).base.base.base.base.base.base, false, false),
-                )
-            };
+                );
+            }
         }
         process_result::kContinue
     }
@@ -50832,8 +50824,8 @@ impl Elider {
                         c": ".as_ptr() as *const [i8; 3],
                     ),
                     &PrintNode::new(&raw const (*node).base.base.base.base.base.base.base, false, false),
-                )
-            };
+                );
+            }
         }
         process_result::kContinue
     }
@@ -50871,8 +50863,8 @@ impl Elider {
                         c": ".as_ptr() as *const [i8; 3],
                     ),
                     &PrintNode::new(&raw const (*node).base.base.base.base.base.base, false, false),
-                )
-            };
+                );
+            }
         }
         process_result::kContinue
     }
@@ -50910,8 +50902,8 @@ impl Elider {
                         c": ".as_ptr() as *const [i8; 3],
                     ),
                     &PrintNode::new(&raw const (*node).base.base.base.base.base.base, false, false),
-                )
-            };
+                );
+            }
         }
         process_result::kContinue
     }
@@ -50949,8 +50941,8 @@ impl Elider {
                         c": ".as_ptr() as *const [i8; 3],
                     ),
                     &PrintNode::new(&raw const (*node).base.base.base.base.base.base, false, false),
-                )
-            };
+                );
+            }
         }
         process_result::kContinue
     }
@@ -50988,8 +50980,8 @@ impl Elider {
                         c": ".as_ptr() as *const [i8; 3],
                     ),
                     &PrintNode::new(&raw const (*node).base.base.base.base.base.base.base, false, false),
-                )
-            };
+                );
+            }
         }
         process_result::kContinue
     }
@@ -51027,8 +51019,8 @@ impl Elider {
                         c": ".as_ptr() as *const [i8; 3],
                     ),
                     &PrintNode::new(&raw const (*node).base.base.base.base.base.base.base, false, false),
-                )
-            };
+                );
+            }
         }
         process_result::kContinue
     }
@@ -51063,8 +51055,8 @@ impl Elider {
                         c": ".as_ptr() as *const [i8; 3],
                     ),
                     &PrintNode::new(&raw const (*node).base.base, false, false),
-                )
-            };
+                );
+            }
         }
         process_result::kContinue
     }
@@ -51099,8 +51091,8 @@ impl Elider {
                         c": ".as_ptr() as *const [i8; 3],
                     ),
                     &PrintNode::new(&raw const (*node).base.base, false, false),
-                )
-            };
+                );
+            }
         }
         process_result::kContinue
     }
@@ -51138,8 +51130,8 @@ impl Elider {
                         c": ".as_ptr() as *const [i8; 3],
                     ),
                     &PrintNode::new(&raw const (*node).base.base.base.base.base.base, false, false),
-                )
-            };
+                );
+            }
         }
         process_result::kContinue
     }
@@ -51177,8 +51169,8 @@ impl Elider {
                         c": ".as_ptr() as *const [i8; 3],
                     ),
                     &PrintNode::new(&raw const (*node).base.base.base.base.base.base, false, false),
-                )
-            };
+                );
+            }
         }
         process_result::kContinue
     }
@@ -51216,8 +51208,8 @@ impl Elider {
                         c": ".as_ptr() as *const [i8; 3],
                     ),
                     &PrintNode::new(&raw const (*node).base.base.base.base.base.base.base, false, false),
-                )
-            };
+                );
+            }
         }
         process_result::kContinue
     }
@@ -51255,8 +51247,8 @@ impl Elider {
                         c": ".as_ptr() as *const [i8; 3],
                     ),
                     &PrintNode::new(&raw const (*node).base.base.base.base.base.base.base, false, false),
-                )
-            };
+                );
+            }
         }
         process_result::kContinue
     }
@@ -51294,8 +51286,8 @@ impl Elider {
                         c": ".as_ptr() as *const [i8; 3],
                     ),
                     &PrintNode::new(&raw const (*node).base.base.base.base.base.base, false, false),
-                )
-            };
+                );
+            }
         }
         process_result::kContinue
     }
@@ -51330,8 +51322,8 @@ impl Elider {
                         c": ".as_ptr() as *const [i8; 3],
                     ),
                     &PrintNode::new(&raw const (*node).base.base, false, false),
-                )
-            };
+                );
+            }
         }
         process_result::kContinue
     }
@@ -51369,8 +51361,8 @@ impl Elider {
                         c": ".as_ptr() as *const [i8; 3],
                     ),
                     &PrintNode::new(&raw const (*node).base.base.base.base.base.base, false, false),
-                )
-            };
+                );
+            }
         }
         process_result::kContinue
     }
@@ -51408,8 +51400,8 @@ impl Elider {
                         c": ".as_ptr() as *const [i8; 3],
                     ),
                     &PrintNode::new(&raw const (*node).base.base.base.base.base.base, false, false),
-                )
-            };
+                );
+            }
         }
         process_result::kContinue
     }
@@ -51447,8 +51439,8 @@ impl Elider {
                         c": ".as_ptr() as *const [i8; 3],
                     ),
                     &PrintNode::new(&raw const (*node).base.base.base.base.base.base.base, false, false),
-                )
-            };
+                );
+            }
         }
         process_result::kContinue
     }
@@ -51486,8 +51478,8 @@ impl Elider {
                         c": ".as_ptr() as *const [i8; 3],
                     ),
                     &PrintNode::new(&raw const (*node).base.base.base.base.base.base, false, false),
-                )
-            };
+                );
+            }
         }
         process_result::kContinue
     }
@@ -51525,8 +51517,8 @@ impl Elider {
                         c": ".as_ptr() as *const [i8; 3],
                     ),
                     &PrintNode::new(&raw const (*node).base.base.base.base.base.base.base, false, false),
-                )
-            };
+                );
+            }
         }
         process_result::kContinue
     }
@@ -51564,8 +51556,8 @@ impl Elider {
                         c": ".as_ptr() as *const [i8; 3],
                     ),
                     &PrintNode::new(&raw const (*node).base.base.base.base.base.base, false, false),
-                )
-            };
+                );
+            }
         }
         process_result::kContinue
     }
@@ -51603,8 +51595,8 @@ impl Elider {
                         c": ".as_ptr() as *const [i8; 3],
                     ),
                     &PrintNode::new(&raw const (*node).base.base.base.base.base.base, false, false),
-                )
-            };
+                );
+            }
         }
         process_result::kContinue
     }
@@ -51642,8 +51634,8 @@ impl Elider {
                         c": ".as_ptr() as *const [i8; 3],
                     ),
                     &PrintNode::new(&raw const (*node).base.base.base.base.base.base, false, false),
-                )
-            };
+                );
+            }
         }
         process_result::kContinue
     }
@@ -51681,8 +51673,8 @@ impl Elider {
                         c": ".as_ptr() as *const [i8; 3],
                     ),
                     &PrintNode::new(&raw const (*node).base.base.base.base.base.base, false, false),
-                )
-            };
+                );
+            }
         }
         process_result::kContinue
     }
@@ -51720,8 +51712,8 @@ impl Elider {
                         c": ".as_ptr() as *const [i8; 3],
                     ),
                     &PrintNode::new(&raw const (*node).base.base.base.base.base.base, false, false),
-                )
-            };
+                );
+            }
         }
         process_result::kContinue
     }
@@ -51759,8 +51751,8 @@ impl Elider {
                         c": ".as_ptr() as *const [i8; 3],
                     ),
                     &PrintNode::new(&raw const (*node).base.base.base.base.base.base, false, false),
-                )
-            };
+                );
+            }
         }
         process_result::kContinue
     }
@@ -51798,8 +51790,8 @@ impl Elider {
                         c": ".as_ptr() as *const [i8; 3],
                     ),
                     &PrintNode::new(&raw const (*node).base.base.base.base.base.base, false, false),
-                )
-            };
+                );
+            }
         }
         process_result::kContinue
     }
@@ -51837,8 +51829,8 @@ impl Elider {
                         c": ".as_ptr() as *const [i8; 3],
                     ),
                     &PrintNode::new(&raw const (*node).base.base.base.base.base, false, false),
-                )
-            };
+                );
+            }
         }
         process_result::kContinue
     }
@@ -51876,8 +51868,8 @@ impl Elider {
                         c": ".as_ptr() as *const [i8; 3],
                     ),
                     &PrintNode::new(&raw const (*node).base.base.base.base.base, false, false),
-                )
-            };
+                );
+            }
         }
         process_result::kContinue
     }
@@ -51911,8 +51903,8 @@ impl Elider {
                         c": ".as_ptr() as *const [i8; 3],
                     ),
                     &PrintNode::new(&raw const (*node).base.base.base.base.base, false, false),
-                )
-            };
+                );
+            }
         }
         process_result::kContinue
     }
@@ -51947,8 +51939,8 @@ impl Elider {
                         c": ".as_ptr() as *const [i8; 3],
                     ),
                     &PrintNode::new(&raw const (*node).base.base, false, false),
-                )
-            };
+                );
+            }
         }
         process_result::kContinue
     }
@@ -51986,8 +51978,8 @@ impl Elider {
                         c": ".as_ptr() as *const [i8; 3],
                     ),
                     &PrintNode::new(&raw const (*node).base.base.base.base.base, false, false),
-                )
-            };
+                );
+            }
         }
         process_result::kContinue
     }
@@ -52025,8 +52017,8 @@ impl Elider {
                         c": ".as_ptr() as *const [i8; 3],
                     ),
                     &PrintNode::new(&raw const (*node).base.base.base.base.base.base.base, false, false),
-                )
-            };
+                );
+            }
         }
         process_result::kContinue
     }
@@ -52064,8 +52056,8 @@ impl Elider {
                         c": ".as_ptr() as *const [i8; 3],
                     ),
                     &PrintNode::new(&raw const (*node).base.base.base.base.base.base.base, false, false),
-                )
-            };
+                );
+            }
         }
         process_result::kContinue
     }
@@ -52103,8 +52095,8 @@ impl Elider {
                         c": ".as_ptr() as *const [i8; 3],
                     ),
                     &PrintNode::new(&raw const (*node).base.base.base.base.base.base.base, false, false),
-                )
-            };
+                );
+            }
         }
         process_result::kContinue
     }
@@ -52142,8 +52134,8 @@ impl Elider {
                         c": ".as_ptr() as *const [i8; 3],
                     ),
                     &PrintNode::new(&raw const (*node).base.base.base.base.base.base.base, false, false),
-                )
-            };
+                );
+            }
         }
         process_result::kContinue
     }
@@ -52181,8 +52173,8 @@ impl Elider {
                         c": ".as_ptr() as *const [i8; 3],
                     ),
                     &PrintNode::new(&raw const (*node).base.base.base.base.base.base.base, false, false),
-                )
-            };
+                );
+            }
         }
         process_result::kContinue
     }
@@ -52220,8 +52212,8 @@ impl Elider {
                         c": ".as_ptr() as *const [i8; 3],
                     ),
                     &PrintNode::new(&raw const (*node).base.base.base.base.base.base.base, false, false),
-                )
-            };
+                );
+            }
         }
         process_result::kContinue
     }
@@ -52259,8 +52251,8 @@ impl Elider {
                         c": ".as_ptr() as *const [i8; 3],
                     ),
                     &PrintNode::new(&raw const (*node).base.base.base.base.base.base.base, false, false),
-                )
-            };
+                );
+            }
         }
         process_result::kContinue
     }
@@ -52298,8 +52290,8 @@ impl Elider {
                         c": ".as_ptr() as *const [i8; 3],
                     ),
                     &PrintNode::new(&raw const (*node).base.base.base.base.base.base.base, false, false),
-                )
-            };
+                );
+            }
         }
         process_result::kContinue
     }
@@ -52337,8 +52329,8 @@ impl Elider {
                         c": ".as_ptr() as *const [i8; 3],
                     ),
                     &PrintNode::new(&raw const (*node).base.base.base.base.base.base.base, false, false),
-                )
-            };
+                );
+            }
         }
         process_result::kContinue
     }
@@ -52376,8 +52368,8 @@ impl Elider {
                         c": ".as_ptr() as *const [i8; 3],
                     ),
                     &PrintNode::new(&raw const (*node).base.base.base.base.base.base.base, false, false),
-                )
-            };
+                );
+            }
         }
         process_result::kContinue
     }
@@ -52415,8 +52407,8 @@ impl Elider {
                         c": ".as_ptr() as *const [i8; 3],
                     ),
                     &PrintNode::new(&raw const (*node).base.base.base.base.base.base.base, false, false),
-                )
-            };
+                );
+            }
         }
         process_result::kContinue
     }
@@ -52454,8 +52446,8 @@ impl Elider {
                         c": ".as_ptr() as *const [i8; 3],
                     ),
                     &PrintNode::new(&raw const (*node).base.base.base.base.base.base.base, false, false),
-                )
-            };
+                );
+            }
         }
         process_result::kContinue
     }
@@ -52493,8 +52485,8 @@ impl Elider {
                         c": ".as_ptr() as *const [i8; 3],
                     ),
                     &PrintNode::new(&raw const (*node).base.base.base.base.base.base.base, false, false),
-                )
-            };
+                );
+            }
         }
         process_result::kContinue
     }
@@ -52532,8 +52524,8 @@ impl Elider {
                         c": ".as_ptr() as *const [i8; 3],
                     ),
                     &PrintNode::new(&raw const (*node).base.base.base.base.base.base.base, false, false),
-                )
-            };
+                );
+            }
         }
         process_result::kContinue
     }
@@ -52571,8 +52563,8 @@ impl Elider {
                         c": ".as_ptr() as *const [i8; 3],
                     ),
                     &PrintNode::new(&raw const (*node).base.base.base.base.base.base.base, false, false),
-                )
-            };
+                );
+            }
         }
         process_result::kContinue
     }
@@ -52610,8 +52602,8 @@ impl Elider {
                         c": ".as_ptr() as *const [i8; 3],
                     ),
                     &PrintNode::new(&raw const (*node).base.base.base.base.base.base.base, false, false),
-                )
-            };
+                );
+            }
         }
         process_result::kContinue
     }
@@ -52649,8 +52641,8 @@ impl Elider {
                         c": ".as_ptr() as *const [i8; 3],
                     ),
                     &PrintNode::new(&raw const (*node).base.base.base.base.base.base.base, false, false),
-                )
-            };
+                );
+            }
         }
         process_result::kContinue
     }
@@ -52688,8 +52680,8 @@ impl Elider {
                         c": ".as_ptr() as *const [i8; 3],
                     ),
                     &PrintNode::new(&raw const (*node).base.base.base.base.base.base.base, false, false),
-                )
-            };
+                );
+            }
         }
         process_result::kContinue
     }
@@ -52727,8 +52719,8 @@ impl Elider {
                         c": ".as_ptr() as *const [i8; 3],
                     ),
                     &PrintNode::new(&raw const (*node).base.base.base.base.base.base.base, false, false),
-                )
-            };
+                );
+            }
         }
         process_result::kContinue
     }
@@ -52766,8 +52758,8 @@ impl Elider {
                         c": ".as_ptr() as *const [i8; 3],
                     ),
                     &PrintNode::new(&raw const (*node).base.base.base.base.base.base.base, false, false),
-                )
-            };
+                );
+            }
         }
         process_result::kContinue
     }
@@ -52805,8 +52797,8 @@ impl Elider {
                         c": ".as_ptr() as *const [i8; 3],
                     ),
                     &PrintNode::new(&raw const (*node).base.base.base.base.base.base.base, false, false),
-                )
-            };
+                );
+            }
         }
         process_result::kContinue
     }
@@ -52844,8 +52836,8 @@ impl Elider {
                         c": ".as_ptr() as *const [i8; 3],
                     ),
                     &PrintNode::new(&raw const (*node).base.base.base.base.base.base.base, false, false),
-                )
-            };
+                );
+            }
         }
         process_result::kContinue
     }
@@ -52883,8 +52875,8 @@ impl Elider {
                         c": ".as_ptr() as *const [i8; 3],
                     ),
                     &PrintNode::new(&raw const (*node).base.base.base.base.base.base, false, false),
-                )
-            };
+                );
+            }
         }
         process_result::kContinue
     }
@@ -52919,8 +52911,8 @@ impl Elider {
                         c": ".as_ptr() as *const [i8; 3],
                     ),
                     &PrintNode::new(&raw const (*node).base.base, false, false),
-                )
-            };
+                );
+            }
         }
         process_result::kContinue
     }
@@ -52958,8 +52950,8 @@ impl Elider {
                         c": ".as_ptr() as *const [i8; 3],
                     ),
                     &PrintNode::new(&raw const (*node).base.base.base.base.base.base, false, false),
-                )
-            };
+                );
+            }
         }
         process_result::kContinue
     }
@@ -52997,8 +52989,8 @@ impl Elider {
                         c": ".as_ptr() as *const [i8; 3],
                     ),
                     &PrintNode::new(&raw const (*node).base.base.base.base.base.base, false, false),
-                )
-            };
+                );
+            }
         }
         process_result::kContinue
     }
@@ -53036,8 +53028,8 @@ impl Elider {
                         c": ".as_ptr() as *const [i8; 3],
                     ),
                     &PrintNode::new(&raw const (*node).base.base.base.base.base.base, false, false),
-                )
-            };
+                );
+            }
         }
         process_result::kContinue
     }
@@ -53075,8 +53067,8 @@ impl Elider {
                         c": ".as_ptr() as *const [i8; 3],
                     ),
                     &PrintNode::new(&raw const (*node).base.base.base.base.base, false, false),
-                )
-            };
+                );
+            }
         }
         process_result::kContinue
     }
@@ -53114,8 +53106,8 @@ impl Elider {
                         c": ".as_ptr() as *const [i8; 3],
                     ),
                     &PrintNode::new(&raw const (*node).base.base.base.base.base.base, false, false),
-                )
-            };
+                );
+            }
         }
         process_result::kContinue
     }
@@ -53153,8 +53145,8 @@ impl Elider {
                         c": ".as_ptr() as *const [i8; 3],
                     ),
                     &PrintNode::new(&raw const (*node).base.base.base.base.base.base, false, false),
-                )
-            };
+                );
+            }
         }
         process_result::kContinue
     }
@@ -53192,8 +53184,8 @@ impl Elider {
                         c": ".as_ptr() as *const [i8; 3],
                     ),
                     &PrintNode::new(&raw const (*node).base.base.base.base.base.base, false, false),
-                )
-            };
+                );
+            }
         }
         process_result::kContinue
     }
@@ -53231,8 +53223,8 @@ impl Elider {
                         c": ".as_ptr() as *const [i8; 3],
                     ),
                     &PrintNode::new(&raw const (*node).base.base.base.base.base.base, false, false),
-                )
-            };
+                );
+            }
         }
         process_result::kContinue
     }
@@ -53270,8 +53262,8 @@ impl Elider {
                         c": ".as_ptr() as *const [i8; 3],
                     ),
                     &PrintNode::new(&raw const (*node).base.base.base.base.base.base, false, false),
-                )
-            };
+                );
+            }
         }
         process_result::kContinue
     }
@@ -53309,8 +53301,8 @@ impl Elider {
                         c": ".as_ptr() as *const [i8; 3],
                     ),
                     &PrintNode::new(&raw const (*node).base.base.base.base.base.base, false, false),
-                )
-            };
+                );
+            }
         }
         process_result::kContinue
     }
@@ -53345,8 +53337,8 @@ impl Elider {
                         c": ".as_ptr() as *const [i8; 3],
                     ),
                     &PrintNode::new(&raw const (*node).base.base, false, false),
-                )
-            };
+                );
+            }
         }
         process_result::kContinue
     }
@@ -53384,8 +53376,8 @@ impl Elider {
                         c": ".as_ptr() as *const [i8; 3],
                     ),
                     &PrintNode::new(&raw const (*node).base.base.base.base.base.base, false, false),
-                )
-            };
+                );
+            }
         }
         process_result::kContinue
     }
@@ -53423,8 +53415,8 @@ impl Elider {
                         c": ".as_ptr() as *const [i8; 3],
                     ),
                     &PrintNode::new(&raw const (*node).base.base.base.base.base.base.base, false, false),
-                )
-            };
+                );
+            }
         }
         process_result::kContinue
     }
@@ -53462,8 +53454,8 @@ impl Elider {
                         c": ".as_ptr() as *const [i8; 3],
                     ),
                     &PrintNode::new(&raw const (*node).base.base.base.base.base.base.base, false, false),
-                )
-            };
+                );
+            }
         }
         process_result::kContinue
     }
@@ -53501,8 +53493,8 @@ impl Elider {
                         c": ".as_ptr() as *const [i8; 3],
                     ),
                     &PrintNode::new(&raw const (*node).base.base.base.base.base.base.base, false, false),
-                )
-            };
+                );
+            }
         }
         process_result::kContinue
     }
@@ -53540,8 +53532,8 @@ impl Elider {
                         c": ".as_ptr() as *const [i8; 3],
                     ),
                     &PrintNode::new(&raw const (*node).base.base.base.base.base.base, false, false),
-                )
-            };
+                );
+            }
         }
         process_result::kContinue
     }
@@ -53579,8 +53571,8 @@ impl Elider {
                         c": ".as_ptr() as *const [i8; 3],
                     ),
                     &PrintNode::new(&raw const (*node).base.base.base.base.base.base.base, false, false),
-                )
-            };
+                );
+            }
         }
         process_result::kContinue
     }
@@ -53618,8 +53610,8 @@ impl Elider {
                         c": ".as_ptr() as *const [i8; 3],
                     ),
                     &PrintNode::new(&raw const (*node).base.base.base.base.base.base.base, false, false),
-                )
-            };
+                );
+            }
         }
         process_result::kContinue
     }
@@ -53657,8 +53649,8 @@ impl Elider {
                         c": ".as_ptr() as *const [i8; 3],
                     ),
                     &PrintNode::new(&raw const (*node).base.base.base.base.base.base, false, false),
-                )
-            };
+                );
+            }
         }
         process_result::kContinue
     }
@@ -53693,8 +53685,8 @@ impl Elider {
                         c": ".as_ptr() as *const [i8; 3],
                     ),
                     &PrintNode::new(&raw const (*node).base.base, false, false),
-                )
-            };
+                );
+            }
         }
         process_result::kContinue
     }
@@ -53732,8 +53724,8 @@ impl Elider {
                         c": ".as_ptr() as *const [i8; 3],
                     ),
                     &PrintNode::new(&raw const (*node).base.base.base.base.base.base, false, false),
-                )
-            };
+                );
+            }
         }
         process_result::kContinue
     }
@@ -53771,8 +53763,8 @@ impl Elider {
                         c": ".as_ptr() as *const [i8; 3],
                     ),
                     &PrintNode::new(&raw const (*node).base.base.base.base.base.base.base, false, false),
-                )
-            };
+                );
+            }
         }
         process_result::kContinue
     }
@@ -53810,8 +53802,8 @@ impl Elider {
                         c": ".as_ptr() as *const [i8; 3],
                     ),
                     &PrintNode::new(&raw const (*node).base.base.base.base.base.base.base, false, false),
-                )
-            };
+                );
+            }
         }
         process_result::kContinue
     }
@@ -53849,8 +53841,8 @@ impl Elider {
                         c": ".as_ptr() as *const [i8; 3],
                     ),
                     &PrintNode::new(&raw const (*node).base.base.base.base.base.base.base, false, false),
-                )
-            };
+                );
+            }
         }
         process_result::kContinue
     }
@@ -53888,8 +53880,8 @@ impl Elider {
                         c": ".as_ptr() as *const [i8; 3],
                     ),
                     &PrintNode::new(&raw const (*node).base.base.base.base.base.base.base, false, false),
-                )
-            };
+                );
+            }
         }
         process_result::kContinue
     }
@@ -53927,8 +53919,8 @@ impl Elider {
                         c": ".as_ptr() as *const [i8; 3],
                     ),
                     &PrintNode::new(&raw const (*node).base.base.base.base.base.base.base, false, false),
-                )
-            };
+                );
+            }
         }
         process_result::kContinue
     }
@@ -53966,8 +53958,8 @@ impl Elider {
                         c": ".as_ptr() as *const [i8; 3],
                     ),
                     &PrintNode::new(&raw const (*node).base.base.base.base.base.base.base, false, false),
-                )
-            };
+                );
+            }
         }
         process_result::kContinue
     }
@@ -54005,8 +53997,8 @@ impl Elider {
                         c": ".as_ptr() as *const [i8; 3],
                     ),
                     &PrintNode::new(&raw const (*node).base.base.base.base.base.base.base, false, false),
-                )
-            };
+                );
+            }
         }
         process_result::kContinue
     }
@@ -54044,8 +54036,8 @@ impl Elider {
                         c": ".as_ptr() as *const [i8; 3],
                     ),
                     &PrintNode::new(&raw const (*node).base.base.base.base.base.base.base, false, false),
-                )
-            };
+                );
+            }
         }
         process_result::kContinue
     }
@@ -54083,8 +54075,8 @@ impl Elider {
                         c": ".as_ptr() as *const [i8; 3],
                     ),
                     &PrintNode::new(&raw const (*node).base.base.base.base.base.base, false, false),
-                )
-            };
+                );
+            }
         }
         process_result::kContinue
     }
@@ -54122,8 +54114,8 @@ impl Elider {
                         c": ".as_ptr() as *const [i8; 3],
                     ),
                     &PrintNode::new(&raw const (*node).base.base.base.base.base.base.base, false, false),
-                )
-            };
+                );
+            }
         }
         process_result::kContinue
     }
@@ -54161,8 +54153,8 @@ impl Elider {
                         c": ".as_ptr() as *const [i8; 3],
                     ),
                     &PrintNode::new(&raw const (*node).base.base.base.base.base.base.base, false, false),
-                )
-            };
+                );
+            }
         }
         process_result::kContinue
     }
@@ -54200,8 +54192,8 @@ impl Elider {
                         c": ".as_ptr() as *const [i8; 3],
                     ),
                     &PrintNode::new(&raw const (*node).base.base.base.base.base.base.base, false, false),
-                )
-            };
+                );
+            }
         }
         process_result::kContinue
     }
@@ -54239,8 +54231,8 @@ impl Elider {
                         c": ".as_ptr() as *const [i8; 3],
                     ),
                     &PrintNode::new(&raw const (*node).base.base.base.base.base.base.base, false, false),
-                )
-            };
+                );
+            }
         }
         process_result::kContinue
     }
@@ -54278,8 +54270,8 @@ impl Elider {
                         c": ".as_ptr() as *const [i8; 3],
                     ),
                     &PrintNode::new(&raw const (*node).base.base.base.base.base.base, false, false),
-                )
-            };
+                );
+            }
         }
         process_result::kContinue
     }
@@ -54317,8 +54309,8 @@ impl Elider {
                         c": ".as_ptr() as *const [i8; 3],
                     ),
                     &PrintNode::new(&raw const (*node).base.base.base.base.base.base.base, false, false),
-                )
-            };
+                );
+            }
         }
         process_result::kContinue
     }
@@ -54356,8 +54348,8 @@ impl Elider {
                         c": ".as_ptr() as *const [i8; 3],
                     ),
                     &PrintNode::new(&raw const (*node).base.base.base.base.base.base.base, false, false),
-                )
-            };
+                );
+            }
         }
         process_result::kContinue
     }
@@ -54395,8 +54387,8 @@ impl Elider {
                         c": ".as_ptr() as *const [i8; 3],
                     ),
                     &PrintNode::new(&raw const (*node).base.base.base.base.base.base, false, false),
-                )
-            };
+                );
+            }
         }
         process_result::kContinue
     }
@@ -54434,8 +54426,8 @@ impl Elider {
                         c": ".as_ptr() as *const [i8; 3],
                     ),
                     &PrintNode::new(&raw const (*node).base.base.base.base.base.base, false, false),
-                )
-            };
+                );
+            }
         }
         process_result::kContinue
     }
@@ -54473,8 +54465,8 @@ impl Elider {
                         c": ".as_ptr() as *const [i8; 3],
                     ),
                     &PrintNode::new(&raw const (*node).base.base.base.base.base.base, false, false),
-                )
-            };
+                );
+            }
         }
         process_result::kContinue
     }
@@ -54512,8 +54504,8 @@ impl Elider {
                         c": ".as_ptr() as *const [i8; 3],
                     ),
                     &PrintNode::new(&raw const (*node).base.base.base.base.base.base, false, false),
-                )
-            };
+                );
+            }
         }
         process_result::kContinue
     }
@@ -54551,8 +54543,8 @@ impl Elider {
                         c": ".as_ptr() as *const [i8; 3],
                     ),
                     &PrintNode::new(&raw const (*node).base.base.base.base.base.base, false, false),
-                )
-            };
+                );
+            }
         }
         process_result::kContinue
     }
@@ -54590,8 +54582,8 @@ impl Elider {
                         c": ".as_ptr() as *const [i8; 3],
                     ),
                     &PrintNode::new(&raw const (*node).base.base.base.base.base.base, false, false),
-                )
-            };
+                );
+            }
         }
         process_result::kContinue
     }
@@ -54629,8 +54621,8 @@ impl Elider {
                         c": ".as_ptr() as *const [i8; 3],
                     ),
                     &PrintNode::new(&raw const (*node).base.base.base.base.base.base, false, false),
-                )
-            };
+                );
+            }
         }
         process_result::kContinue
     }
@@ -54664,8 +54656,8 @@ impl Elider {
                         c": ".as_ptr() as *const [i8; 3],
                     ),
                     &PrintNode::new(&raw const (*node).base.base.base.base.base.base, false, false),
-                )
-            };
+                );
+            }
         }
         process_result::kContinue
     }
@@ -54703,8 +54695,8 @@ impl Elider {
                         c": ".as_ptr() as *const [i8; 3],
                     ),
                     &PrintNode::new(&raw const (*node).base.base.base.base.base.base, false, false),
-                )
-            };
+                );
+            }
         }
         process_result::kContinue
     }
@@ -54739,8 +54731,8 @@ impl Elider {
                         c": ".as_ptr() as *const [i8; 3],
                     ),
                     &PrintNode::new(&raw const (*node).base.base, false, false),
-                )
-            };
+                );
+            }
         }
         process_result::kContinue
     }
@@ -54775,8 +54767,8 @@ impl Elider {
                         c": ".as_ptr() as *const [i8; 3],
                     ),
                     &PrintNode::new(&raw const (*node).base.base, false, false),
-                )
-            };
+                );
+            }
         }
         process_result::kContinue
     }
@@ -54814,8 +54806,8 @@ impl Elider {
                         c": ".as_ptr() as *const [i8; 3],
                     ),
                     &PrintNode::new(&raw const (*node).base.base.base.base.base.base, false, false),
-                )
-            };
+                );
+            }
         }
         process_result::kContinue
     }
@@ -54853,8 +54845,8 @@ impl Elider {
                         c": ".as_ptr() as *const [i8; 3],
                     ),
                     &PrintNode::new(&raw const (*node).base.base.base.base.base.base, false, false),
-                )
-            };
+                );
+            }
         }
         process_result::kContinue
     }
@@ -54892,8 +54884,8 @@ impl Elider {
                         c": ".as_ptr() as *const [i8; 3],
                     ),
                     &PrintNode::new(&raw const (*node).base.base.base.base.base.base, false, false),
-                )
-            };
+                );
+            }
         }
         process_result::kContinue
     }
@@ -54931,8 +54923,8 @@ impl Elider {
                         c": ".as_ptr() as *const [i8; 3],
                     ),
                     &PrintNode::new(&raw const (*node).base.base.base.base.base.base, false, false),
-                )
-            };
+                );
+            }
         }
         process_result::kContinue
     }
@@ -54970,8 +54962,8 @@ impl Elider {
                         c": ".as_ptr() as *const [i8; 3],
                     ),
                     &PrintNode::new(&raw const (*node).base.base.base.base.base.base, false, false),
-                )
-            };
+                );
+            }
         }
         process_result::kContinue
     }
@@ -55006,8 +54998,8 @@ impl Elider {
                         c": ".as_ptr() as *const [i8; 3],
                     ),
                     &PrintNode::new(&raw const (*node).base.base, false, false),
-                )
-            };
+                );
+            }
         }
         process_result::kContinue
     }
@@ -55045,8 +55037,8 @@ impl Elider {
                         c": ".as_ptr() as *const [i8; 3],
                     ),
                     &PrintNode::new(&raw const (*node).base.base.base.base.base.base, false, false),
-                )
-            };
+                );
+            }
         }
         process_result::kContinue
     }
@@ -55084,8 +55076,8 @@ impl Elider {
                         c": ".as_ptr() as *const [i8; 3],
                     ),
                     &PrintNode::new(&raw const (*node).base.base.base.base.base.base, false, false),
-                )
-            };
+                );
+            }
         }
         process_result::kContinue
     }
@@ -55123,8 +55115,8 @@ impl Elider {
                         c": ".as_ptr() as *const [i8; 3],
                     ),
                     &PrintNode::new(&raw const (*node).base.base.base.base.base.base, false, false),
-                )
-            };
+                );
+            }
         }
         process_result::kContinue
     }
@@ -55159,8 +55151,8 @@ impl Elider {
                         c": ".as_ptr() as *const [i8; 3],
                     ),
                     &PrintNode::new(&raw const (*node).base.base, false, false),
-                )
-            };
+                );
+            }
         }
         process_result::kContinue
     }
@@ -55198,8 +55190,8 @@ impl Elider {
                         c": ".as_ptr() as *const [i8; 3],
                     ),
                     &PrintNode::new(&raw const (*node).base.base.base.base.base.base, false, false),
-                )
-            };
+                );
+            }
         }
         process_result::kContinue
     }
@@ -55237,8 +55229,8 @@ impl Elider {
                         c": ".as_ptr() as *const [i8; 3],
                     ),
                     &PrintNode::new(&raw const (*node).base.base.base.base.base.base, false, false),
-                )
-            };
+                );
+            }
         }
         process_result::kContinue
     }
@@ -55276,8 +55268,8 @@ impl Elider {
                         c": ".as_ptr() as *const [i8; 3],
                     ),
                     &PrintNode::new(&raw const (*node).base.base.base.base.base.base, false, false),
-                )
-            };
+                );
+            }
         }
         process_result::kContinue
     }
@@ -55315,8 +55307,8 @@ impl Elider {
                         c": ".as_ptr() as *const [i8; 3],
                     ),
                     &PrintNode::new(&raw const (*node).base.base.base.base.base.base, false, false),
-                )
-            };
+                );
+            }
         }
         process_result::kContinue
     }
@@ -55351,8 +55343,8 @@ impl Elider {
                         c": ".as_ptr() as *const [i8; 3],
                     ),
                     &PrintNode::new(&raw const (*node).base.base, false, false),
-                )
-            };
+                );
+            }
         }
         process_result::kContinue
     }
@@ -55390,8 +55382,8 @@ impl Elider {
                         c": ".as_ptr() as *const [i8; 3],
                     ),
                     &PrintNode::new(&raw const (*node).base.base.base.base.base.base, false, false),
-                )
-            };
+                );
+            }
         }
         process_result::kContinue
     }
@@ -55426,8 +55418,8 @@ impl Elider {
                         c": ".as_ptr() as *const [i8; 3],
                     ),
                     &PrintNode::new(&raw const (*node).base.base, false, false),
-                )
-            };
+                );
+            }
         }
         process_result::kContinue
     }
@@ -55465,8 +55457,8 @@ impl Elider {
                         c": ".as_ptr() as *const [i8; 3],
                     ),
                     &PrintNode::new(&raw const (*node).base.base.base.base.base.base, false, false),
-                )
-            };
+                );
+            }
         }
         process_result::kContinue
     }
@@ -55504,8 +55496,8 @@ impl Elider {
                         c": ".as_ptr() as *const [i8; 3],
                     ),
                     &PrintNode::new(&raw const (*node).base.base.base.base.base.base, false, false),
-                )
-            };
+                );
+            }
         }
         process_result::kContinue
     }
@@ -55540,8 +55532,8 @@ impl Elider {
                         c": ".as_ptr() as *const [i8; 3],
                     ),
                     &PrintNode::new(&raw const (*node).base.base, false, false),
-                )
-            };
+                );
+            }
         }
         process_result::kContinue
     }
@@ -55579,8 +55571,8 @@ impl Elider {
                         c": ".as_ptr() as *const [i8; 3],
                     ),
                     &PrintNode::new(&raw const (*node).base.base.base.base.base.base, false, false),
-                )
-            };
+                );
+            }
         }
         process_result::kContinue
     }
@@ -55618,8 +55610,8 @@ impl Elider {
                         c": ".as_ptr() as *const [i8; 3],
                     ),
                     &PrintNode::new(&raw const (*node).base.base.base.base.base, false, false),
-                )
-            };
+                );
+            }
         }
         process_result::kContinue
     }
@@ -55657,8 +55649,8 @@ impl Elider {
                         c": ".as_ptr() as *const [i8; 3],
                     ),
                     &PrintNode::new(&raw const (*node).base.base.base.base.base.base, false, false),
-                )
-            };
+                );
+            }
         }
         process_result::kContinue
     }
@@ -55696,8 +55688,8 @@ impl Elider {
                         c": ".as_ptr() as *const [i8; 3],
                     ),
                     &PrintNode::new(&raw const (*node).base.base.base.base.base.base, false, false),
-                )
-            };
+                );
+            }
         }
         process_result::kContinue
     }
@@ -55732,8 +55724,8 @@ impl Elider {
                         c": ".as_ptr() as *const [i8; 3],
                     ),
                     &PrintNode::new(&raw const (*node).base.base, false, false),
-                )
-            };
+                );
+            }
         }
         process_result::kContinue
     }
@@ -55771,8 +55763,8 @@ impl Elider {
                         c": ".as_ptr() as *const [i8; 3],
                     ),
                     &PrintNode::new(&raw const (*node).base.base.base.base.base.base, false, false),
-                )
-            };
+                );
+            }
         }
         process_result::kContinue
     }
@@ -55810,8 +55802,8 @@ impl Elider {
                         c": ".as_ptr() as *const [i8; 3],
                     ),
                     &PrintNode::new(&raw const (*node).base.base.base.base.base.base, false, false),
-                )
-            };
+                );
+            }
         }
         process_result::kContinue
     }
@@ -55846,8 +55838,8 @@ impl Elider {
                         c": ".as_ptr() as *const [i8; 3],
                     ),
                     &PrintNode::new(node, false, false),
-                )
-            };
+                );
+            }
         }
         process_result::kContinue
     }
@@ -55885,8 +55877,8 @@ impl Elider {
                         c": ".as_ptr() as *const [i8; 3],
                     ),
                     &PrintNode::new(&raw const (*node).base.base.base.base.base.base, false, false),
-                )
-            };
+                );
+            }
         }
         process_result::kContinue
     }
@@ -55924,8 +55916,8 @@ impl Elider {
                         c": ".as_ptr() as *const [i8; 3],
                     ),
                     &PrintNode::new(&raw const (*node).base.base.base.base.base.base, false, false),
-                )
-            };
+                );
+            }
         }
         process_result::kContinue
     }
@@ -55963,8 +55955,8 @@ impl Elider {
                         c": ".as_ptr() as *const [i8; 3],
                     ),
                     &PrintNode::new(&raw const (*node).base.base.base.base.base.base, false, false),
-                )
-            };
+                );
+            }
         }
         process_result::kContinue
     }
@@ -56002,8 +55994,8 @@ impl Elider {
                         c": ".as_ptr() as *const [i8; 3],
                     ),
                     &PrintNode::new(&raw const (*node).base.base.base.base.base, false, false),
-                )
-            };
+                );
+            }
         }
         process_result::kContinue
     }
@@ -56041,8 +56033,8 @@ impl Elider {
                         c": ".as_ptr() as *const [i8; 3],
                     ),
                     &PrintNode::new(&raw const (*node).base.base.base.base.base, false, false),
-                )
-            };
+                );
+            }
         }
         process_result::kContinue
     }
@@ -56077,8 +56069,8 @@ impl Elider {
                         c": ".as_ptr() as *const [i8; 3],
                     ),
                     &PrintNode::new(&raw const (*node).base.base, false, false),
-                )
-            };
+                );
+            }
         }
         process_result::kContinue
     }
@@ -56113,8 +56105,8 @@ impl Elider {
                         c": ".as_ptr() as *const [i8; 3],
                     ),
                     &PrintNode::new(&raw const (*node).base.base, false, false),
-                )
-            };
+                );
+            }
         }
         process_result::kContinue
     }
@@ -56148,8 +56140,8 @@ impl Elider {
                         c": ".as_ptr() as *const [i8; 3],
                     ),
                     &PrintNode::new(&raw const (*node).base.base.base.base.base, false, false),
-                )
-            };
+                );
+            }
         }
         process_result::kContinue
     }
@@ -56183,8 +56175,8 @@ impl Elider {
                         c": ".as_ptr() as *const [i8; 3],
                     ),
                     &PrintNode::new(&raw const (*node).base.base.base.base.base.base, false, false),
-                )
-            };
+                );
+            }
         }
         process_result::kContinue
     }
@@ -56219,8 +56211,8 @@ impl Elider {
                         c": ".as_ptr() as *const [i8; 3],
                     ),
                     &PrintNode::new(&raw const (*node).base.base.base.base, false, false),
-                )
-            };
+                );
+            }
         }
         process_result::kContinue
     }
@@ -56255,8 +56247,8 @@ impl Elider {
                         c": ".as_ptr() as *const [i8; 3],
                     ),
                     &PrintNode::new(&raw const (*node).base.base, false, false),
-                )
-            };
+                );
+            }
         }
         process_result::kContinue
     }
@@ -56294,8 +56286,8 @@ impl Elider {
                         c": ".as_ptr() as *const [i8; 3],
                     ),
                     &PrintNode::new(&raw const (*node).base.base.base.base.base, false, false),
-                )
-            };
+                );
+            }
         }
         process_result::kContinue
     }
@@ -56333,8 +56325,8 @@ impl Elider {
                         c": ".as_ptr() as *const [i8; 3],
                     ),
                     &PrintNode::new(&raw const (*node).base.base.base.base.base.base, false, false),
-                )
-            };
+                );
+            }
         }
         process_result::kContinue
     }
@@ -56372,8 +56364,8 @@ impl Elider {
                         c": ".as_ptr() as *const [i8; 3],
                     ),
                     &PrintNode::new(&raw const (*node).base.base.base.base.base.base, false, false),
-                )
-            };
+                );
+            }
         }
         process_result::kContinue
     }
@@ -56411,8 +56403,8 @@ impl Elider {
                         c": ".as_ptr() as *const [i8; 3],
                     ),
                     &PrintNode::new(&raw const (*node).base.base.base.base.base.base, false, false),
-                )
-            };
+                );
+            }
         }
         process_result::kContinue
     }
@@ -56450,8 +56442,8 @@ impl Elider {
                         c": ".as_ptr() as *const [i8; 3],
                     ),
                     &PrintNode::new(&raw const (*node).base.base.base.base.base.base, false, false),
-                )
-            };
+                );
+            }
         }
         process_result::kContinue
     }
@@ -56489,8 +56481,8 @@ impl Elider {
                         c": ".as_ptr() as *const [i8; 3],
                     ),
                     &PrintNode::new(&raw const (*node).base.base.base.base.base.base, false, false),
-                )
-            };
+                );
+            }
         }
         process_result::kContinue
     }
@@ -56528,8 +56520,8 @@ impl Elider {
                         c": ".as_ptr() as *const [i8; 3],
                     ),
                     &PrintNode::new(&raw const (*node).base.base.base.base.base.base, false, false),
-                )
-            };
+                );
+            }
         }
         process_result::kContinue
     }
@@ -56567,8 +56559,8 @@ impl Elider {
                         c": ".as_ptr() as *const [i8; 3],
                     ),
                     &PrintNode::new(&raw const (*node).base.base.base.base.base, false, false),
-                )
-            };
+                );
+            }
         }
         process_result::kContinue
     }
@@ -56606,8 +56598,8 @@ impl Elider {
                         c": ".as_ptr() as *const [i8; 3],
                     ),
                     &PrintNode::new(&raw const (*node).base.base.base.base.base, false, false),
-                )
-            };
+                );
+            }
         }
         process_result::kContinue
     }
@@ -56645,8 +56637,8 @@ impl Elider {
                         c": ".as_ptr() as *const [i8; 3],
                     ),
                     &PrintNode::new(&raw const (*node).base.base.base.base.base, false, false),
-                )
-            };
+                );
+            }
         }
         process_result::kContinue
     }
@@ -56684,8 +56676,8 @@ impl Elider {
                         c": ".as_ptr() as *const [i8; 3],
                     ),
                     &PrintNode::new(&raw const (*node).base.base.base.base.base, false, false),
-                )
-            };
+                );
+            }
         }
         process_result::kContinue
     }
@@ -56723,8 +56715,8 @@ impl Elider {
                         c": ".as_ptr() as *const [i8; 3],
                     ),
                     &PrintNode::new(&raw const (*node).base.base.base.base.base, false, false),
-                )
-            };
+                );
+            }
         }
         process_result::kContinue
     }
@@ -56762,8 +56754,8 @@ impl Elider {
                         c": ".as_ptr() as *const [i8; 3],
                     ),
                     &PrintNode::new(&raw const (*node).base.base.base.base.base.base, false, false),
-                )
-            };
+                );
+            }
         }
         process_result::kContinue
     }
@@ -56801,8 +56793,8 @@ impl Elider {
                         c": ".as_ptr() as *const [i8; 3],
                     ),
                     &PrintNode::new(&raw const (*node).base.base.base.base.base, false, false),
-                )
-            };
+                );
+            }
         }
         process_result::kContinue
     }
@@ -56840,8 +56832,8 @@ impl Elider {
                         c": ".as_ptr() as *const [i8; 3],
                     ),
                     &PrintNode::new(&raw const (*node).base.base.base.base.base.base, false, false),
-                )
-            };
+                );
+            }
         }
         process_result::kContinue
     }
@@ -56879,8 +56871,8 @@ impl Elider {
                         c": ".as_ptr() as *const [i8; 3],
                     ),
                     &PrintNode::new(&raw const (*node).base.base.base.base.base.base, false, false),
-                )
-            };
+                );
+            }
         }
         process_result::kContinue
     }
@@ -56918,8 +56910,8 @@ impl Elider {
                         c": ".as_ptr() as *const [i8; 3],
                     ),
                     &PrintNode::new(&raw const (*node).base.base.base.base.base, false, false),
-                )
-            };
+                );
+            }
         }
         process_result::kContinue
     }
@@ -56957,8 +56949,8 @@ impl Elider {
                         c": ".as_ptr() as *const [i8; 3],
                     ),
                     &PrintNode::new(&raw const (*node).base.base.base.base.base, false, false),
-                )
-            };
+                );
+            }
         }
         process_result::kContinue
     }
@@ -56996,8 +56988,8 @@ impl Elider {
                         c": ".as_ptr() as *const [i8; 3],
                     ),
                     &PrintNode::new(&raw const (*node).base.base.base.base.base, false, false),
-                )
-            };
+                );
+            }
         }
         process_result::kContinue
     }
@@ -57035,8 +57027,8 @@ impl Elider {
                         c": ".as_ptr() as *const [i8; 3],
                     ),
                     &PrintNode::new(&raw const (*node).base.base.base.base.base, false, false),
-                )
-            };
+                );
+            }
         }
         process_result::kContinue
     }
@@ -57074,8 +57066,8 @@ impl Elider {
                         c": ".as_ptr() as *const [i8; 3],
                     ),
                     &PrintNode::new(&raw const (*node).base.base.base.base.base, false, false),
-                )
-            };
+                );
+            }
         }
         process_result::kContinue
     }
@@ -57113,8 +57105,8 @@ impl Elider {
                         c": ".as_ptr() as *const [i8; 3],
                     ),
                     &PrintNode::new(&raw const (*node).base.base.base.base.base, false, false),
-                )
-            };
+                );
+            }
         }
         process_result::kContinue
     }
@@ -57152,8 +57144,8 @@ impl Elider {
                         c": ".as_ptr() as *const [i8; 3],
                     ),
                     &PrintNode::new(&raw const (*node).base.base.base.base.base.base, false, false),
-                )
-            };
+                );
+            }
         }
         process_result::kContinue
     }
@@ -57191,8 +57183,8 @@ impl Elider {
                         c": ".as_ptr() as *const [i8; 3],
                     ),
                     &PrintNode::new(&raw const (*node).base.base.base.base.base.base, false, false),
-                )
-            };
+                );
+            }
         }
         process_result::kContinue
     }
@@ -57227,8 +57219,8 @@ impl Elider {
                         c": ".as_ptr() as *const [i8; 3],
                     ),
                     &PrintNode::new(&raw const (*node).base.base, false, false),
-                )
-            };
+                );
+            }
         }
         process_result::kContinue
     }
@@ -57266,8 +57258,8 @@ impl Elider {
                         c": ".as_ptr() as *const [i8; 3],
                     ),
                     &PrintNode::new(&raw const (*node).base.base.base.base.base.base, false, false),
-                )
-            };
+                );
+            }
         }
         process_result::kContinue
     }
@@ -57305,8 +57297,8 @@ impl Elider {
                         c": ".as_ptr() as *const [i8; 3],
                     ),
                     &PrintNode::new(&raw const (*node).base.base.base.base.base.base, false, false),
-                )
-            };
+                );
+            }
         }
         process_result::kContinue
     }
@@ -57344,8 +57336,8 @@ impl Elider {
                         c": ".as_ptr() as *const [i8; 3],
                     ),
                     &PrintNode::new(&raw const (*node).base.base.base.base.base.base, false, false),
-                )
-            };
+                );
+            }
         }
         process_result::kContinue
     }
@@ -57383,8 +57375,8 @@ impl Elider {
                         c": ".as_ptr() as *const [i8; 3],
                     ),
                     &PrintNode::new(&raw const (*node).base.base.base.base.base.base, false, false),
-                )
-            };
+                );
+            }
         }
         process_result::kContinue
     }
@@ -57422,8 +57414,8 @@ impl Elider {
                         c": ".as_ptr() as *const [i8; 3],
                     ),
                     &PrintNode::new(&raw const (*node).base.base.base.base.base.base, false, false),
-                )
-            };
+                );
+            }
         }
         process_result::kContinue
     }
@@ -57457,8 +57449,8 @@ impl Elider {
                         c": ".as_ptr() as *const [i8; 3],
                     ),
                     &PrintNode::new(&raw const (*node).base.base.base.base.base, false, false),
-                )
-            };
+                );
+            }
         }
         process_result::kContinue
     }
@@ -57496,8 +57488,8 @@ impl Elider {
                         c": ".as_ptr() as *const [i8; 3],
                     ),
                     &PrintNode::new(&raw const (*node).base.base.base.base.base.base, false, false),
-                )
-            };
+                );
+            }
         }
         process_result::kContinue
     }
@@ -57535,8 +57527,8 @@ impl Elider {
                         c": ".as_ptr() as *const [i8; 3],
                     ),
                     &PrintNode::new(&raw const (*node).base.base.base.base.base.base, false, false),
-                )
-            };
+                );
+            }
         }
         process_result::kContinue
     }
@@ -57574,8 +57566,8 @@ impl Elider {
                         c": ".as_ptr() as *const [i8; 3],
                     ),
                     &PrintNode::new(&raw const (*node).base.base.base.base.base.base, false, false),
-                )
-            };
+                );
+            }
         }
         process_result::kContinue
     }
@@ -57613,8 +57605,8 @@ impl Elider {
                         c": ".as_ptr() as *const [i8; 3],
                     ),
                     &PrintNode::new(&raw const (*node).base.base.base.base.base.base, false, false),
-                )
-            };
+                );
+            }
         }
         process_result::kContinue
     }
@@ -57652,8 +57644,8 @@ impl Elider {
                         c": ".as_ptr() as *const [i8; 3],
                     ),
                     &PrintNode::new(&raw const (*node).base.base.base.base.base.base, false, false),
-                )
-            };
+                );
+            }
         }
         process_result::kContinue
     }
@@ -57688,8 +57680,8 @@ impl Elider {
                         c": ".as_ptr() as *const [i8; 3],
                     ),
                     &PrintNode::new(&raw const (*node).base.base, false, false),
-                )
-            };
+                );
+            }
         }
         process_result::kContinue
     }
@@ -57727,8 +57719,8 @@ impl Elider {
                         c": ".as_ptr() as *const [i8; 3],
                     ),
                     &PrintNode::new(&raw const (*node).base.base.base.base.base.base, false, false),
-                )
-            };
+                );
+            }
         }
         process_result::kContinue
     }
@@ -57762,8 +57754,8 @@ impl Elider {
                         c": ".as_ptr() as *const [i8; 3],
                     ),
                     &PrintNode::new(&raw const (*node).base.base.base.base.base.base, false, false),
-                )
-            };
+                );
+            }
         }
         process_result::kContinue
     }
@@ -57801,8 +57793,8 @@ impl Elider {
                         c": ".as_ptr() as *const [i8; 3],
                     ),
                     &PrintNode::new(&raw const (*node).base.base.base.base.base, false, false),
-                )
-            };
+                );
+            }
         }
         process_result::kContinue
     }
@@ -57840,8 +57832,8 @@ impl Elider {
                         c": ".as_ptr() as *const [i8; 3],
                     ),
                     &PrintNode::new(&raw const (*node).base.base.base.base.base, false, false),
-                )
-            };
+                );
+            }
         }
         process_result::kContinue
     }
@@ -57879,8 +57871,8 @@ impl Elider {
                         c": ".as_ptr() as *const [i8; 3],
                     ),
                     &PrintNode::new(&raw const (*node).base.base.base.base.base, false, false),
-                )
-            };
+                );
+            }
         }
         process_result::kContinue
     }
@@ -57918,8 +57910,8 @@ impl Elider {
                         c": ".as_ptr() as *const [i8; 3],
                     ),
                     &PrintNode::new(&raw const (*node).base.base.base.base.base, false, false),
-                )
-            };
+                );
+            }
         }
         process_result::kContinue
     }
@@ -57957,8 +57949,8 @@ impl Elider {
                         c": ".as_ptr() as *const [i8; 3],
                     ),
                     &PrintNode::new(&raw const (*node).base.base.base.base.base, false, false),
-                )
-            };
+                );
+            }
         }
         process_result::kContinue
     }
@@ -57996,8 +57988,8 @@ impl Elider {
                         c": ".as_ptr() as *const [i8; 3],
                     ),
                     &PrintNode::new(&raw const (*node).base.base.base.base.base.base, false, false),
-                )
-            };
+                );
+            }
         }
         process_result::kContinue
     }
@@ -58035,8 +58027,8 @@ impl Elider {
                         c": ".as_ptr() as *const [i8; 3],
                     ),
                     &PrintNode::new(&raw const (*node).base.base.base.base.base.base, false, false),
-                )
-            };
+                );
+            }
         }
         process_result::kContinue
     }
@@ -58070,8 +58062,8 @@ impl Elider {
                         c": ".as_ptr() as *const [i8; 3],
                     ),
                     &PrintNode::new(&raw const (*node).base.base.base.base.base.base, false, false),
-                )
-            };
+                );
+            }
         }
         process_result::kContinue
     }
@@ -58106,8 +58098,8 @@ impl Elider {
                         c": ".as_ptr() as *const [i8; 3],
                     ),
                     &PrintNode::new(&raw const (*node).base.base, false, false),
-                )
-            };
+                );
+            }
         }
         process_result::kContinue
     }
@@ -58145,8 +58137,8 @@ impl Elider {
                         c": ".as_ptr() as *const [i8; 3],
                     ),
                     &PrintNode::new(&raw const (*node).base.base.base.base.base.base, false, false),
-                )
-            };
+                );
+            }
         }
         process_result::kContinue
     }
@@ -58184,8 +58176,8 @@ impl Elider {
                         c": ".as_ptr() as *const [i8; 3],
                     ),
                     &PrintNode::new(&raw const (*node).base.base.base.base.base.base, false, false),
-                )
-            };
+                );
+            }
         }
         process_result::kContinue
     }
@@ -58223,8 +58215,8 @@ impl Elider {
                         c": ".as_ptr() as *const [i8; 3],
                     ),
                     &PrintNode::new(&raw const (*node).base.base.base.base.base, false, false),
-                )
-            };
+                );
+            }
         }
         process_result::kContinue
     }
@@ -58262,8 +58254,8 @@ impl Elider {
                         c": ".as_ptr() as *const [i8; 3],
                     ),
                     &PrintNode::new(&raw const (*node).base.base.base.base.base.base, false, false),
-                )
-            };
+                );
+            }
         }
         process_result::kContinue
     }
@@ -58301,8 +58293,8 @@ impl Elider {
                         c": ".as_ptr() as *const [i8; 3],
                     ),
                     &PrintNode::new(&raw const (*node).base.base.base.base.base, false, false),
-                )
-            };
+                );
+            }
         }
         process_result::kContinue
     }
@@ -58336,8 +58328,8 @@ impl Elider {
                         c": ".as_ptr() as *const [i8; 3],
                     ),
                     &PrintNode::new(&raw const (*node).base.base.base.base.base, false, false),
-                )
-            };
+                );
+            }
         }
         process_result::kContinue
     }
@@ -58375,8 +58367,8 @@ impl Elider {
                         c": ".as_ptr() as *const [i8; 3],
                     ),
                     &PrintNode::new(&raw const (*node).base.base.base.base.base.base, false, false),
-                )
-            };
+                );
+            }
         }
         process_result::kContinue
     }
@@ -58411,8 +58403,8 @@ impl Elider {
                         c": ".as_ptr() as *const [i8; 3],
                     ),
                     &PrintNode::new(&raw const (*node).base.base, false, false),
-                )
-            };
+                );
+            }
         }
         process_result::kContinue
     }
@@ -58450,8 +58442,8 @@ impl Elider {
                         c": ".as_ptr() as *const [i8; 3],
                     ),
                     &PrintNode::new(&raw const (*node).base.base.base.base.base.base, false, false),
-                )
-            };
+                );
+            }
         }
         process_result::kContinue
     }
@@ -58489,8 +58481,8 @@ impl Elider {
                         c": ".as_ptr() as *const [i8; 3],
                     ),
                     &PrintNode::new(&raw const (*node).base.base.base.base.base.base, false, false),
-                )
-            };
+                );
+            }
         }
         process_result::kContinue
     }
@@ -58528,8 +58520,8 @@ impl Elider {
                         c": ".as_ptr() as *const [i8; 3],
                     ),
                     &PrintNode::new(&raw const (*node).base.base.base.base.base.base, false, false),
-                )
-            };
+                );
+            }
         }
         process_result::kContinue
     }
@@ -58567,8 +58559,8 @@ impl Elider {
                         c": ".as_ptr() as *const [i8; 3],
                     ),
                     &PrintNode::new(&raw const (*node).base.base.base.base.base.base, false, false),
-                )
-            };
+                );
+            }
         }
         process_result::kContinue
     }
@@ -58606,8 +58598,8 @@ impl Elider {
                         c": ".as_ptr() as *const [i8; 3],
                     ),
                     &PrintNode::new(&raw const (*node).base.base.base.base.base.base, false, false),
-                )
-            };
+                );
+            }
         }
         process_result::kContinue
     }
@@ -58645,8 +58637,8 @@ impl Elider {
                         c": ".as_ptr() as *const [i8; 3],
                     ),
                     &PrintNode::new(&raw const (*node).base.base.base.base.base.base, false, false),
-                )
-            };
+                );
+            }
         }
         process_result::kContinue
     }
@@ -58681,8 +58673,8 @@ impl Elider {
                         c": ".as_ptr() as *const [i8; 3],
                     ),
                     &PrintNode::new(&raw const (*node).base.base, false, false),
-                )
-            };
+                );
+            }
         }
         process_result::kContinue
     }
@@ -58720,8 +58712,8 @@ impl Elider {
                         c": ".as_ptr() as *const [i8; 3],
                     ),
                     &PrintNode::new(&raw const (*node).base.base.base.base.base.base, false, false),
-                )
-            };
+                );
+            }
         }
         process_result::kContinue
     }
@@ -58759,8 +58751,8 @@ impl Elider {
                         c": ".as_ptr() as *const [i8; 3],
                     ),
                     &PrintNode::new(&raw const (*node).base.base.base.base.base, false, false),
-                )
-            };
+                );
+            }
         }
         process_result::kContinue
     }
@@ -58795,8 +58787,8 @@ impl Elider {
                         c": ".as_ptr() as *const [i8; 3],
                     ),
                     &PrintNode::new(&raw const (*node).base.base, false, false),
-                )
-            };
+                );
+            }
         }
         process_result::kContinue
     }
@@ -58834,8 +58826,8 @@ impl Elider {
                         c": ".as_ptr() as *const [i8; 3],
                     ),
                     &PrintNode::new(&raw const (*node).base.base.base.base.base.base, false, false),
-                )
-            };
+                );
+            }
         }
         process_result::kContinue
     }
@@ -58873,8 +58865,8 @@ impl Elider {
                         c": ".as_ptr() as *const [i8; 3],
                     ),
                     &PrintNode::new(&raw const (*node).base.base.base.base.base.base, false, false),
-                )
-            };
+                );
+            }
         }
         process_result::kContinue
     }
@@ -58912,8 +58904,8 @@ impl Elider {
                         c": ".as_ptr() as *const [i8; 3],
                     ),
                     &PrintNode::new(&raw const (*node).base.base.base.base.base.base, false, false),
-                )
-            };
+                );
+            }
         }
         process_result::kContinue
     }
@@ -58951,8 +58943,8 @@ impl Elider {
                         c": ".as_ptr() as *const [i8; 3],
                     ),
                     &PrintNode::new(&raw const (*node).base.base.base.base.base.base, false, false),
-                )
-            };
+                );
+            }
         }
         process_result::kContinue
     }
@@ -58990,8 +58982,8 @@ impl Elider {
                         c": ".as_ptr() as *const [i8; 3],
                     ),
                     &PrintNode::new(&raw const (*node).base.base.base.base.base.base, false, false),
-                )
-            };
+                );
+            }
         }
         process_result::kContinue
     }
@@ -59029,8 +59021,8 @@ impl Elider {
                         c": ".as_ptr() as *const [i8; 3],
                     ),
                     &PrintNode::new(&raw const (*node).base.base.base.base.base.base, false, false),
-                )
-            };
+                );
+            }
         }
         process_result::kContinue
     }
@@ -59068,8 +59060,8 @@ impl Elider {
                         c": ".as_ptr() as *const [i8; 3],
                     ),
                     &PrintNode::new(&raw const (*node).base.base.base.base.base.base, false, false),
-                )
-            };
+                );
+            }
         }
         process_result::kContinue
     }
@@ -59104,8 +59096,8 @@ impl Elider {
                         c": ".as_ptr() as *const [i8; 3],
                     ),
                     &PrintNode::new(&raw const (*node).base.base, false, false),
-                )
-            };
+                );
+            }
         }
         process_result::kContinue
     }
@@ -59140,8 +59132,8 @@ impl Elider {
                         c": ".as_ptr() as *const [i8; 3],
                     ),
                     &PrintNode::new(&raw const (*node).base.base, false, false),
-                )
-            };
+                );
+            }
         }
         process_result::kContinue
     }
@@ -59179,8 +59171,8 @@ impl Elider {
                         c": ".as_ptr() as *const [i8; 3],
                     ),
                     &PrintNode::new(&raw const (*node).base.base.base.base.base.base, false, false),
-                )
-            };
+                );
+            }
         }
         process_result::kContinue
     }
@@ -59218,8 +59210,8 @@ impl Elider {
                         c": ".as_ptr() as *const [i8; 3],
                     ),
                     &PrintNode::new(&raw const (*node).base.base.base.base.base.base, false, false),
-                )
-            };
+                );
+            }
         }
         process_result::kContinue
     }
@@ -59257,8 +59249,8 @@ impl Elider {
                         c": ".as_ptr() as *const [i8; 3],
                     ),
                     &PrintNode::new(&raw const (*node).base.base.base.base.base.base, false, false),
-                )
-            };
+                );
+            }
         }
         process_result::kContinue
     }
@@ -59296,8 +59288,8 @@ impl Elider {
                         c": ".as_ptr() as *const [i8; 3],
                     ),
                     &PrintNode::new(&raw const (*node).base.base.base.base.base.base, false, false),
-                )
-            };
+                );
+            }
         }
         process_result::kContinue
     }
@@ -59335,8 +59327,8 @@ impl Elider {
                         c": ".as_ptr() as *const [i8; 3],
                     ),
                     &PrintNode::new(&raw const (*node).base.base.base.base.base.base, false, false),
-                )
-            };
+                );
+            }
         }
         process_result::kContinue
     }
@@ -59374,8 +59366,8 @@ impl Elider {
                         c": ".as_ptr() as *const [i8; 3],
                     ),
                     &PrintNode::new(&raw const (*node).base.base.base.base.base.base, false, false),
-                )
-            };
+                );
+            }
         }
         process_result::kContinue
     }
@@ -59413,8 +59405,8 @@ impl Elider {
                         c": ".as_ptr() as *const [i8; 3],
                     ),
                     &PrintNode::new(&raw const (*node).base.base.base.base.base.base, false, false),
-                )
-            };
+                );
+            }
         }
         process_result::kContinue
     }
@@ -59452,8 +59444,8 @@ impl Elider {
                         c": ".as_ptr() as *const [i8; 3],
                     ),
                     &PrintNode::new(&raw const (*node).base.base.base.base.base.base, false, false),
-                )
-            };
+                );
+            }
         }
         process_result::kContinue
     }
@@ -59491,8 +59483,8 @@ impl Elider {
                         c": ".as_ptr() as *const [i8; 3],
                     ),
                     &PrintNode::new(&raw const (*node).base.base.base.base.base.base, false, false),
-                )
-            };
+                );
+            }
         }
         process_result::kContinue
     }
@@ -59527,8 +59519,8 @@ impl Elider {
                         c": ".as_ptr() as *const [i8; 3],
                     ),
                     &PrintNode::new(node as *const NodeBase, false, false),
-                )
-            };
+                );
+            }
         }
         process_result::kContinue
     }
@@ -59566,8 +59558,8 @@ impl Elider {
                         c": ".as_ptr() as *const [i8; 3],
                     ),
                     &PrintNode::new(&raw const (*node).base.base.base.base.base.base, false, false),
-                )
-            };
+                );
+            }
         }
         process_result::kContinue
     }
@@ -68358,8 +68350,8 @@ impl EscapeAnalysis {
                         c"[escape-analysis] ".as_ptr() as *const [i8; 19],
                     ),
                     c"\n\nEscapeAnalysis::ElideCandidates".as_ptr() as *const [i8; 34],
-                )
-            };
+                );
+            }
         }
         // This phase will update some deopt frames, thus rendering the recorded deopt
         // frames in the graph stale. We thus clear them now.

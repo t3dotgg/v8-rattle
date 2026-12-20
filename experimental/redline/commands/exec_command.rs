@@ -163,8 +163,8 @@ pub unsafe fn RunExec(flags: *const Flags) -> i32 {
                         },
                         OutcomeName((*execution).outcome)
                     ),
-                )
-            };
+                );
+            }
             if (*execution).outcome == outcome::kFailed {
                 rt::printf(c" (exit code %d)".as_ptr(), rt::va!((*execution).exit_code));
             } else if (*execution).outcome == outcome::kCrashed {

@@ -3286,12 +3286,11 @@ impl CodeAssemblerTest_ClearStaleDispatchHandleEntry_Test {
         let isolate = v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate);
         let _outer = rt::scoped(HandleScope::new(isolate));
         // This handle will keep alive the old optimized code below.
-        let mut old_code = DirectHandle_Code::new();
+        let mut old_code: DirectHandle_Code;
         {
             let mut inner = HandleScope::new(isolate);
             let _inner = rt::guard(&raw mut inner);
-            let mut new_code = DirectHandle_Code::new();
-            {
+            let new_code: DirectHandle_Code = {
                 rt::local!(asm_tester, CodeAssemblerTester);
                 CodeAssemblerTester::ctor_i32(asm_tester, isolate, JSParameterCount(1), c"test".as_ptr());
                 let _asm_tester = rt::guard(asm_tester);
@@ -3301,8 +3300,8 @@ impl CodeAssemblerTest_ClearStaleDispatchHandleEntry_Test {
                     &raw mut m,
                     TNode_Object::new_Smi(SmiTag(&raw mut m, CodeAssembler::IntPtrConstant(&raw mut m, 42))),
                 );
-                new_code = DirectHandle_Code::new_Code(CodeAssemblerTester::GenerateCodeCloseAndEscape(asm_tester));
-            }
+                DirectHandle_Code::new_Code(CodeAssemblerTester::GenerateCodeCloseAndEscape(asm_tester))
+            };
             let source: *const i8 = c"(function (a) {})".as_ptr();
             let function: Handle_JSFunction = {
                 rt::local!(t_1, FunctionTester);

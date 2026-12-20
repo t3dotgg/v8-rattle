@@ -820,14 +820,13 @@ impl Map {
     #[inline]
     pub unsafe fn UnusedPropertyFields(this: *const Self) -> i32 {
         let value = Self::used_or_unused_instance_size_in_words(this);
-        let mut unused: i32 = 0;
-        if value >= JSObject::kFieldsAdded {
-            unused = Self::instance_size_in_words(this).wrapping_sub(value);
+        let unused: i32 = if value >= JSObject::kFieldsAdded {
+            Self::instance_size_in_words(this).wrapping_sub(value)
         } else {
             // For out of object properties "used_or_unused_instance_size_in_words"
             // byte encodes the slack in the property array.
-            unused = value;
-        }
+            value
+        };
         unused
     }
 
@@ -2240,7 +2239,6 @@ impl Map {
             return;
         }
         let mut no_gc = DisallowGarbageCollection::new();
-        let roots = ReadOnlyRoots::new_Isolate_ptr(isolate);
         let mut transitions = TransitionsAccessor::new(isolate, Tagged_Map::new_Map_ptr(this), false);
         TransitionsAccessor::ForEachTransition_Lambda_mutrtcvoid(
             &raw mut transitions,
@@ -2608,7 +2606,7 @@ impl Map {
                 isolate,
             );
             let mut map_obj = Tagged_HeapObject::new();
-            let mut map = Handle_Map::new();
+            let map: Handle_Map;
             if PrototypeInfo::GetDerivedMap(info.op_arrow().op_arrow().op_arrow(), from)
                 .base
                 .GetHeapObjectIfWeak(&raw mut map_obj)
@@ -2852,7 +2850,7 @@ pub unsafe fn AddMissingElementsTransitions(
 ) -> Handle_Map {
     let mut current_map = map;
     let mut kind = Map::elements_kind(map.op_arrow().op_arrow());
-    let mut flag: TransitionFlag = 0;
+    let flag: TransitionFlag;
     if Map::IsDetached(map.op_arrow().op_arrow(), isolate) {
         flag = OMIT_TRANSITION;
     } else {
@@ -4057,7 +4055,7 @@ impl Map {
                     c"TransitionToAccessorFromNonPair".as_ptr(),
                 ));
             }
-            let mut pair = Cast_AccessorPair_Object_DirectHandle(maybe_pair, SourceLocation::CurrentIfDebug());
+            let pair = Cast_AccessorPair_Object_DirectHandle(maybe_pair, SourceLocation::CurrentIfDebug());
             if !AccessorPair::Equals(pair.op_arrow().op_arrow().op_arrow(), getter.op_deref(), setter.op_deref()) {
                 return DirectHandle_Map::new_Map(Self::Normalize(
                     isolate,
@@ -4068,9 +4066,8 @@ impl Map {
             }
             return transition;
         }
-        let mut pair = DirectHandle_AccessorPair::new();
         let old_descriptors = Self::instance_descriptors(map.op_arrow().op_arrow().op_arrow());
-        if descriptor.is_found() {
+        let pair: DirectHandle_AccessorPair = if descriptor.is_found() {
             if descriptor.op_ne(Self::LastAdded(map.op_arrow().op_arrow().op_arrow())) {
                 return DirectHandle_Map::new_Map(Self::Normalize(
                     isolate,
@@ -4138,10 +4135,10 @@ impl Map {
                     c"AccessorsOverwritingAccessors".as_ptr(),
                 ));
             }
-            pair = AccessorPair::Copy_(
+            AccessorPair::Copy_(
                 isolate,
                 Cast_AccessorPair_Object_DirectHandle(maybe_pair, SourceLocation::CurrentIfDebug()),
-            );
+            )
         } else if Self::NumberOfOwnDescriptors(map.op_arrow().op_arrow().op_arrow()) >= kMaxNumberOfDescriptors
             || Self::TooManyFastProperties(map.op_arrow().op_arrow().op_arrow(), store_origin::kNamed)
         {
@@ -4152,11 +4149,10 @@ impl Map {
                 c"TooManyAccessors".as_ptr(),
             ));
         } else {
-            pair = DirectHandle_AccessorPair::new_AccessorPair(FactoryBase_Factory::NewAccessorPair(Isolate::factory(
-                isolate,
-            )
-                as *mut FactoryBase_Factory));
-        }
+            DirectHandle_AccessorPair::new_AccessorPair(FactoryBase_Factory::NewAccessorPair(
+                Isolate::factory(isolate) as *mut FactoryBase_Factory
+            ))
+        };
         AccessorPair::SetComponents(pair.op_arrow().op_arrow().op_arrow(), getter.op_deref(), setter.op_deref());
         // Do not track transitions during bootstrapping.
         let flag: TransitionFlag =
@@ -4285,14 +4281,13 @@ impl Map {
     }
 
     pub unsafe fn Hash(this: *mut Self, isolate: *mut Isolate, prototype: Tagged_HeapObject) -> i32 {
-        let mut prototype_hash: i32 = 0;
-        if IsNull_Tagged_HeapObject(prototype) {
+        let prototype_hash: i32 = if IsNull_Tagged_HeapObject(prototype) {
             // No identity hash for null, so just pick a random number.
-            prototype_hash = 1;
+            1
         } else {
             let receiver = Cast_JSReceiver_HeapObject_Tagged(prototype, SourceLocation::CurrentIfDebug());
-            prototype_hash = JSReceiver::GetOrCreateIdentityHash(receiver.op_arrow(), isolate).value();
-        }
+            JSReceiver::GetOrCreateIdentityHash(receiver.op_arrow(), isolate).value()
+        };
         let hash = Hasher::Combine_i32_i32_i32(
             prototype_hash,
             &(Self::bit_field2(this).base.to_u8() as i32),
@@ -4504,13 +4499,12 @@ impl Map {
         isolate: *mut Isolate,
         out_prototype_info: *mut DirectHandle_PrototypeInfo,
     ) -> Handle_Union_Smi_Cell {
-        let mut validity_cell_holder_map = DirectHandle_Map::new();
         let mut holder_map = Tagged_Map::new();
         if !Self::TryGetValidityCellHolderMap(map.op_deref(), isolate, &raw mut holder_map) {
             // Prototype value is not a JSObject.
             return Handle_Union_Smi_Cell::new_Smi(handle_Smi(Self::kNoValidityCellSentinel, isolate));
         }
-        validity_cell_holder_map = direct_handle_Map(holder_map, isolate);
+        let validity_cell_holder_map: DirectHandle_Map = direct_handle_Map(holder_map, isolate);
         // Ensure the prototype is registered with its own prototypes so its cell
         // will be invalidated when necessary.
         JSObject::LazyRegisterPrototypeUser(validity_cell_holder_map, isolate);
@@ -4642,12 +4636,12 @@ impl Map {
         map: DirectHandle_Map,
         prototype: DirectHandle_JSPrototype,
     ) -> Handle_Map {
-        let mut new_map = Handle_Map::new();
         let mut maybe_map = TransitionsAccessor::GetPrototypeTransition_Isolate_ptr(
             isolate,
             map.op_deref(),
             Tagged_Object::new_TaggedImpl_1_usize(prototype.op_deref().base.base),
         );
+        let new_map: Handle_Map;
         if maybe_map.to_bool() {
             new_map = handle_Map(*optional_Tagged_Map::op_deref(&raw mut maybe_map), isolate);
         } else {

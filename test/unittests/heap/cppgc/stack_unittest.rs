@@ -12,7 +12,6 @@ use crate::lib::__memory::allocator::allocator_i8;
 use crate::lib::string::string;
 use crate::lib::string_view::string_view;
 use crate::src::base::logging::V8_Fatal;
-use crate::src::base::macros::Use;
 use crate::src::copies::lib::__memory::unique_ptr::{make_unique_Stack_0, unique_ptr_Stack};
 use crate::src::copies::lib::__ostream::basic_ostream::endl_i8_char_traits_i8;
 use crate::src::heap::base::stack::{Stack, StackVisitor};
@@ -501,9 +500,6 @@ impl GCStackTest_IteratePointersFindsOnStackValue_Test {
         // may be part of  temporaries after setting it up through StackScanner.
         let mut tmp: *mut i32 = std::ptr::null_mut::<i32>();
         rt::store_volatile(&raw mut tmp, StackScanner::needle(scanner.op_arrow()));
-        {
-            let unused_tmp_array_for_use_macro: [Use; 1] = [Use::new_i32_ptr_ref(&raw mut tmp)];
-        }
         Stack::IteratePointersForTesting(
             GCStackTest::GetStack(this as *const GCStackTest),
             scanner.get() as *mut StackVisitor,
@@ -651,9 +647,6 @@ impl GCStackTest_IteratePointersFindsOnStackValuePotentiallyUnaligned_Test {
         // may be part of  temporaries after setting it up through StackScanner.
         let mut tmp: *mut i32 = std::ptr::null_mut::<i32>();
         rt::store_volatile(&raw mut tmp, StackScanner::needle(scanner.op_arrow()));
-        {
-            let unused_tmp_array_for_use_macro: [Use; 1] = [Use::new_i32_ptr_ref(&raw mut tmp)];
-        }
         Stack::IteratePointersForTesting(
             GCStackTest::GetStack(this as *const GCStackTest),
             scanner.get() as *mut StackVisitor,
@@ -3040,7 +3033,6 @@ impl CheckStackAlignmentVisitor {
         let mut f: [f32; 4] = [0.0f64 as f32, 0.0, 0.0, 0.0];
         let mut xmm: rt::x86::__m128 = rt::zeroed!(rt::x86::__m128);
         rt::store_volatile(&raw mut xmm, rt::x86::_mm_load_ps(&raw mut f as *const f32));
-        let unused_tmp_array_for_use_macro: [Use; 1] = [Use::new_f32x4_ref(&raw mut xmm)];
     }
 }
 

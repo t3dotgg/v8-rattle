@@ -77,15 +77,11 @@ use crate::src::copies::lib::__optional::optional::optional_pair_UseInterval_Use
 use crate::src::copies::lib::__ostream::basic_ostream::{endl_i8_char_traits_i8, op_shl_StdoutStream_LifetimePosition_0};
 use crate::src::copies::lib::__tree::__tree_const_iterator_LiveRange_ptr_e887;
 use crate::src::copies::lib::__utility::pair::{
-    __Cr_get_0_iterator_bool_pair_iterator_bool_ref_610_4b52b,
-    __Cr_get_0_iterator_bool_pair_iterator_bool_ref_610_dd24c,
     __Cr_get_0_iterator_bool_pair_iterator_bool_ref_610_ebad8,
-    __Cr_get_1_iterator_bool_pair_iterator_bool_ref_610_33826,
-    __Cr_get_1_iterator_bool_pair_iterator_bool_ref_610_3998e,
     __Cr_get_1_iterator_bool_pair_iterator_bool_ref_610_bbc40, get_0_0b86, get_0_8cec, get_0_UseInterval_UseInterval,
-    get_1_9bce, get_1_UseInterval_UseInterval, get_1_ed27, make_pair_53f6, make_pair_5e8b,
-    make_pair_TopLevelLiveRange_ptr_ref_i32, make_pair_UseInterval_ref_UseInterval_ref, make_pair_b796,
-    make_pair_i32_PhiMapValue_ptr_ref, pair_ParallelMove_ptr_ab7a, pair_const_TopLevelLiveRange_ptr_Vote,
+    get_1_UseInterval_UseInterval, get_1_ed27, make_pair_53f6, make_pair_5e8b, make_pair_TopLevelLiveRange_ptr_ref_i32,
+    make_pair_UseInterval_ref_UseInterval_ref, make_pair_b796, make_pair_i32_PhiMapValue_ptr_ref,
+    pair_ParallelMove_ptr_ab7a, pair_const_TopLevelLiveRange_ptr_Vote,
 };
 use crate::src::copies::lib::__utility::swap::{
     swap_LifetimePosition, swap_LiveRangeBundle_ptr, swap_LiveRange_ptr, swap_Vector_const_UseInterval,
@@ -263,8 +259,8 @@ impl LifetimePosition {
             ostream::__Cr_op_shl_fn_54236(
                 op_shl_StdoutStream_LifetimePosition_0(t_1.live(), *this) as *mut ostream,
                 Some(endl_i8_char_traits_i8),
-            )
-        };
+            );
+        }
     }
 }
 
@@ -578,25 +574,24 @@ impl LiveRange {
         (*result).end_ = (*this).end_;
         (*this).end_ = (*UseIntervalVector::back(&raw mut (*this).intervals_)).end();
         // Partition use positions.
-        let mut split_position_it = std::ptr::null_mut::<*mut UsePosition>();
-        if split_at_start {
+        let split_position_it: *mut *mut UsePosition = if split_at_start {
             // The split position coincides with the beginning of a use interval
             // (the end of a lifetime hole). Use at this position should be attributed
             // to the split child because split child owns use interval covering it.
-            split_position_it = lower_bound_c909(
+            lower_bound_c909(
                 (*this).positions_span_.begin(),
                 (*this).positions_span_.end(),
                 &raw const position,
                 LiveRange_SplitAt_Lambda_433 { _empty: 0 },
-            );
+            )
         } else {
-            split_position_it = lower_bound_7ede(
+            lower_bound_7ede(
                 (*this).positions_span_.begin(),
                 (*this).positions_span_.end(),
                 &raw const position,
                 LiveRange_SplitAt_Lambda_439 { _empty: 0 },
-            );
-        }
+            )
+        };
         let result_size = distance_UsePosition_ptr_ptr(split_position_it, (*this).positions_span_.end()) as usize;
         (*result).positions_span_ = VectorOf_UsePosition_ptr(split_position_it, result_size);
         Vector_UsePosition_ptr::Truncate(
@@ -689,7 +684,6 @@ impl LiveRange {
                 use_position_type::kRequiresRegister
                 | use_position_type::kRegisterOrSlot
                 | use_position_type::kRegisterOrSlotOrConstant => {
-                    if on_1 == use_position_type::kRequiresRegister {}
                     InstructionOperand::ReplaceWith(UsePosition::operand(pos), op);
                 }
                 _ => {}
@@ -1294,16 +1288,10 @@ impl LinearScanAllocator {
                 let kMaxPrefixLength: i32 = 32;
                 rt::local!(buffer, [i8; 32]);
                 let max_prefix_length: i32 = length.wrapping_add(1).min(kMaxPrefixLength);
-                let mut prefix: i32 = 0;
-                if LiveRange::spilled(range) {
-                    prefix = rt::snprintf(
-                        buffer as *mut i8,
-                        max_prefix_length as usize,
-                        c"|%s".as_ptr(),
-                        rt::va!(kind_string),
-                    );
+                let prefix: i32 = if LiveRange::spilled(range) {
+                    rt::snprintf(buffer as *mut i8, max_prefix_length as usize, c"|%s".as_ptr(), rt::va!(kind_string))
                 } else {
-                    prefix = rt::snprintf(
+                    rt::snprintf(
                         buffer as *mut i8,
                         max_prefix_length as usize,
                         c"|%s".as_ptr(),
@@ -1312,8 +1300,8 @@ impl LinearScanAllocator {
                             LiveRange::assigned_register(range),
                             LiveRange::representation(range)
                         )),
-                    );
-                }
+                    )
+                };
                 op_shl_char_traits_i8_i8_ptr(os, buffer as *const i8);
                 position = position.wrapping_add(prefix.min(max_prefix_length.wrapping_sub(1)));
                 let _cmp = CmpGEImpl_i32_i32(end.value(), position);
@@ -1743,7 +1731,7 @@ impl RegisterAllocationData {
             &raw mut block,
             &mut Self::allocation_zone(this),
         );
-        let res = map_i32_1478::insert_pair_i32_PhiMapValue_ptr_0(
+        map_i32_1478::insert_pair_i32_PhiMapValue_ptr_0(
             &raw mut (*this).phi_map_.base,
             &mut make_pair_i32_PhiMapValue_ptr_ref(PhiInstruction::virtual_register(phi), map_value),
         );
@@ -1990,13 +1978,12 @@ impl ConstraintBuilder {
         if FlagValues::trace_turbo_alloc.to_bool() {
             PrintF(c"Allocating fixed reg for op %d\n".as_ptr(), rt::va!((*operand).virtual_register()));
         }
-        let mut allocated = InstructionOperand::new();
         let mut rep = InstructionSequence::DefaultRepresentation();
         let virtual_register: i32 = (*operand).virtual_register();
         if virtual_register != InstructionOperand::kInvalidVirtualRegister {
             rep = RegisterAllocationData::RepresentationFor(Self::data(this), virtual_register);
         }
-        if (*operand).HasFixedSlotPolicy() {
+        let allocated: InstructionOperand = if (*operand).HasFixedSlotPolicy() {
             // A fixed slot is only ever used for ABI-visible locations (e.g. a wasm
             // return value spilled to its caller frame slot), and Simd256 is never
             // an ABI-visible type. So a Simd256 representation here can only come
@@ -2008,11 +1995,9 @@ impl ConstraintBuilder {
             if rep == machine_representation::kSimd256 {
                 rep = machine_representation::kSimd128;
             }
-            allocated =
-                AllocatedOperand::new(LocationOperand::STACK_SLOT, rep, (*operand).fixed_slot_index()).base.base;
+            AllocatedOperand::new(LocationOperand::STACK_SLOT, rep, (*operand).fixed_slot_index()).base.base
         } else if (*operand).HasFixedRegisterPolicy() {
-            allocated =
-                AllocatedOperand::new(LocationOperand::REGISTER, rep, (*operand).fixed_register_index()).base.base;
+            AllocatedOperand::new(LocationOperand::REGISTER, rep, (*operand).fixed_register_index()).base.base
         } else if (*operand).HasFixedFPRegisterPolicy() {
             if !(rep == machine_representation::kFloat16 || rep == machine_representation::kFloat32) {
                 if rep != machine_representation::kFloat64 {
@@ -2023,11 +2008,10 @@ impl ConstraintBuilder {
                     }
                 }
             }
-            allocated =
-                AllocatedOperand::new(LocationOperand::REGISTER, rep, (*operand).fixed_register_index()).base.base;
+            AllocatedOperand::new(LocationOperand::REGISTER, rep, (*operand).fixed_register_index()).base.base
         } else {
-            rt::fatal!(V8_Fatal, c"unreachable code");
-        }
+            rt::fatal!(V8_Fatal, c"unreachable code")
+        };
         if is_input && InstructionOperand::IsAnyRegister(&raw const allocated) {
             RegisterAllocationData::MarkFixedUse(Self::data(this), rep, (*operand).fixed_register_index());
         }
@@ -2874,14 +2858,13 @@ impl LiveRangeBuilder {
                     if (*input).IsImmediate() {
                         break 'next;
                     }
-                    let mut use_pos = LifetimePosition::new();
-                    if (*input).IsUnallocated()
+                    let use_pos: LifetimePosition = if (*input).IsUnallocated()
                         && (*UnallocatedOperand::compiler_cast_InstructionOperand_ptr_cb71e(input)).IsUsedAtStart()
                     {
-                        use_pos = curr_position;
+                        curr_position
                     } else {
-                        use_pos = curr_position.End();
-                    }
+                        curr_position.End()
+                    };
                     if (*input).IsUnallocated() {
                         let unalloc = UnallocatedOperand::compiler_cast_InstructionOperand_ptr_cb71e(input);
                         let vreg: i32 = (*unalloc).virtual_register();
@@ -3260,7 +3243,7 @@ impl LiveRangeBuilder {
     }
 
     pub unsafe fn MapPhiHint(this: *mut Self, operand: *mut InstructionOperand, use_pos: *mut UsePosition) {
-        let res = map_df5e::insert_7210(&raw mut (*this).phi_hints_.base, &mut make_pair_b796(operand, use_pos));
+        map_df5e::insert_7210(&raw mut (*this).phi_hints_.base, &mut make_pair_b796(operand, use_pos));
     }
 
     pub unsafe fn ResolvePhiHint(this: *mut Self, operand: *mut InstructionOperand, use_pos: *mut UsePosition) {
@@ -3812,7 +3795,7 @@ impl LinearScanAllocator {
             }
             // Remove the range from unhandled, as attaching it will change its
             // state and hence ordering in the unhandled set.
-            let removed_cnt = multiset_LiveRange_ptr_9b38::erase(
+            multiset_LiveRange_ptr_9b38::erase(
                 Self::unhandled_live_ranges(this) as *mut multiset_LiveRange_ptr_9b38,
                 &raw const to_remove,
             );
@@ -4069,7 +4052,7 @@ impl LinearScanAllocator {
                         // Assign the preassigned register if we know. Otherwise, nothing to
                         // do as already in unhandeled.
                         if *reg != kUnassignedRegister {
-                            let erased_cnt = multiset_LiveRange_ptr_9b38::erase(
+                            multiset_LiveRange_ptr_9b38::erase(
                                 Self::unhandled_live_ranges(this) as *mut multiset_LiveRange_ptr_9b38,
                                 &raw const to_resurrect,
                             );
@@ -4143,14 +4126,11 @@ impl LinearScanAllocator {
         let _left_set = rt::guard(left_set);
         for range in rt::values(ZoneVector_LiveRange_ptr::begin(left), ZoneVector_LiveRange_ptr::end(left)) {
             let mut parent = LiveRange::TopLevel(range);
-            let mut parts = SmallMap_aef9::emplace_TopLevelLiveRange_ptr_ref_Dummy(
+            SmallMap_aef9::emplace_TopLevelLiveRange_ptr_ref_Dummy(
                 left_set as *mut SmallMap_aef9,
                 &raw mut parent,
                 &mut LinearScanAllocator_ChooseOneOfTwoPredecessorStates_Dummy { _empty: 0 },
             );
-            let unused_: *mut SmallMap_aef9_iterator =
-                __Cr_get_0_iterator_bool_pair_iterator_bool_ref_610_4b52b(&raw mut parts);
-            let inserted: *mut bool = __Cr_get_1_iterator_bool_pair_iterator_bool_ref_610_33826(&raw mut parts);
         }
         // Now build a list of ranges unique to either the left or right predecessor.
         rt::local!(unique_range_use_counts, SmallZoneVector_RangeUseCount_16);
@@ -4186,7 +4166,6 @@ impl LinearScanAllocator {
         while !SmallMap_aef9_iterator::op_eq(&raw const begin_3, end_3) {
             let mut parts_2 = *SmallMap_aef9_iterator::op_deref(&raw const begin_3);
             let mut parent: *const *mut TopLevelLiveRange = get_0_8cec(&raw mut parts_2);
-            let unused_: *mut LinearScanAllocator_ChooseOneOfTwoPredecessorStates_Dummy = get_1_9bce(&raw mut parts_2);
             let child = TopLevelLiveRange::GetChildCovers(*parent, boundary);
             if !child.is_null() {
                 SmallVector_RangeUseCount_16_169c::push_back(
@@ -4510,14 +4489,11 @@ impl LinearScanAllocator_ComputeStateFromManyPredecessors_Lambda_3319 {
                             ),
                         );
                     }
-                    let mut parts = SmallMap_4241::emplace_f1a1(
+                    SmallMap_4241::emplace_f1a1(
                         to_be_live as *mut SmallMap_4241,
                         &raw const (*val).first,
                         &raw mut reg,
                     );
-                    let unused_: *mut SmallMap_4241_iterator =
-                        __Cr_get_0_iterator_bool_pair_iterator_bool_ref_610_dd24c(&raw mut parts);
-                    let inserted: *mut bool = __Cr_get_1_iterator_bool_pair_iterator_bool_ref_610_3998e(&raw mut parts);
                 }
             }
             SmallMap_b8ea_iterator::op_inc(&raw mut begin_1);
@@ -5102,25 +5078,21 @@ impl LinearScanAllocator {
                         // If one of the branches does not contribute any information,
                         // e.g. because it is deferred or a back edge, we can short cut
                         // here right away.
-                        let mut chosen_predecessor = RpoNumber::Invalid();
-                        if !Self::ConsiderBlockForControlFlow(
+                        let chosen_predecessor: RpoNumber = if !Self::ConsiderBlockForControlFlow(
                             this,
                             current_block,
                             *ZoneVector_RpoNumber::op_index(InstructionBlock::predecessors(current_block), 0),
                         ) {
-                            chosen_predecessor =
-                                *ZoneVector_RpoNumber::op_index(InstructionBlock::predecessors(current_block), 1);
+                            *ZoneVector_RpoNumber::op_index(InstructionBlock::predecessors(current_block), 1)
                         } else if !Self::ConsiderBlockForControlFlow(
                             this,
                             current_block,
                             *ZoneVector_RpoNumber::op_index(InstructionBlock::predecessors(current_block), 1),
                         ) {
-                            chosen_predecessor =
-                                *ZoneVector_RpoNumber::op_index(InstructionBlock::predecessors(current_block), 0);
+                            *ZoneVector_RpoNumber::op_index(InstructionBlock::predecessors(current_block), 0)
                         } else {
-                            chosen_predecessor =
-                                Self::ChooseOneOfTwoPredecessorStates(this, current_block, next_block_boundary);
-                        }
+                            Self::ChooseOneOfTwoPredecessorStates(this, current_block, next_block_boundary)
+                        };
                         no_change_required = LinearScanAllocator_AllocateRegisters_Lambda::call(
                             &raw const pick_state_from,
                             chosen_predecessor,
@@ -5221,14 +5193,11 @@ impl LinearScanAllocator_AllocateRegisters_Lambda {
                 if LiveRange::End(range).op_lt(pred_end) || !LiveRange::HasRegisterAssigned(range) {
                     continue;
                 }
-                let mut parts = SmallMap_4241::emplace_TopLevelLiveRange_ptr_i32(
+                SmallMap_4241::emplace_TopLevelLiveRange_ptr_i32(
                     to_be_live as *mut SmallMap_4241,
                     &mut LiveRange::TopLevel(range),
                     &mut LiveRange::assigned_register(range),
                 );
-                let unused_: *mut SmallMap_4241_iterator =
-                    __Cr_get_0_iterator_bool_pair_iterator_bool_ref_610_dd24c(&raw mut parts);
-                let inserted: *mut bool = __Cr_get_1_iterator_bool_pair_iterator_bool_ref_610_3998e(&raw mut parts);
             }
         }
         is_noop
@@ -6840,8 +6809,8 @@ impl LiveRangeConnector {
         pred: *const InstructionBlock,
         pred_op: *const InstructionOperand,
     ) {
-        let mut gap_index: i32 = 0;
-        let mut position: Instruction_GapPosition = 0;
+        let gap_index: i32;
+        let position: Instruction_GapPosition;
         if InstructionBlock::PredecessorCount(block) == 1 {
             gap_index = InstructionBlock::first_instruction_index(block);
             position = Instruction::START;
@@ -6901,18 +6870,17 @@ impl LiveRangeConnector {
                         break 'next;
                     }
                     let mut delay_insertion: bool = false;
-                    let mut gap_pos: Instruction_GapPosition = 0;
                     let mut gap_index: i32 = pos.ToInstructionIndex();
-                    if pos.IsGapPosition() {
-                        gap_pos = if pos.IsStart() { Instruction::START } else { Instruction::END };
+                    let gap_pos: Instruction_GapPosition = if pos.IsGapPosition() {
+                        if pos.IsStart() { Instruction::START } else { Instruction::END }
                     } else {
                         if pos.IsStart() {
                             delay_insertion = true;
                         } else {
                             gap_index = gap_index.wrapping_add(1);
                         }
-                        gap_pos = if delay_insertion { Instruction::END } else { Instruction::START };
-                    }
+                        if delay_insertion { Instruction::END } else { Instruction::START }
+                    };
                     let move_ = Instruction::GetOrCreateParallelMove(
                         InstructionSequence::InstructionAt(Self::code(this), gap_index),
                         gap_pos,
@@ -7642,7 +7610,6 @@ impl UseIntervalVector {
         position: *const UseInterval,
         value: *const UseInterval,
     ) -> *mut UseInterval {
-        let old_size = Self::size(this);
         let insert_index = rt::ptr_diff(position, (*this).data_begin_) as usize;
         Self::EnsureOneMoreCapacityAt_1(this, zone);
         // Make space for the insertion.
@@ -7673,7 +7640,6 @@ impl UsePositionVector {
         position: *const *mut UsePosition,
         value: *const *mut UsePosition,
     ) -> *mut *mut UsePosition {
-        let old_size = Self::size(this);
         let insert_index = rt::ptr_diff(position, (*this).data_begin_) as usize;
         Self::EnsureOneMoreCapacityAt_0(this, zone);
         // Make space for the insertion.
@@ -7703,7 +7669,6 @@ impl UseIntervalVector {
     #[inline]
     pub unsafe fn SplitAt(this: *mut Self, split_begin_const: *const UseInterval) -> Self {
         let split_begin = split_begin_const as *mut UseInterval;
-        let old_size = Self::size(this);
         // NOTE: The splitted allocation might no longer fulfill alignment
         // requirements by the Zone allocator, so do not delete it!
         let mut split_off = Self::new();

@@ -227,8 +227,8 @@ pub unsafe fn InsertOptionsIntoLocale(
                 {
                     rt::temp!(t_2, string);
                     String_::ToStdString(t_2.p(), output.op_arrow().op_arrow().op_arrow());
-                    string::__Cr_op_assign_string_ref_7549b(owned, t_2.live())
-                };
+                    string::__Cr_op_assign_string_ref_7549b(owned, t_2.live());
+                }
                 value_str = string::to_string_view(owned);
             }
         } else {
@@ -686,8 +686,8 @@ pub unsafe fn ApplyOptionsToTag(
         {
             rt::temp!(t_1, Locale);
             build(t_1.p(), builder, &raw mut status);
-            t_1.live()
-        };
+            t_1.live();
+        }
         // a. If language does not match the unicode_language_subtag production,
         //    throw a RangeError exception.
         if U_FAILURE(status) != 0
@@ -721,8 +721,8 @@ pub unsafe fn ApplyOptionsToTag(
         {
             rt::temp!(t_2, Locale);
             build(t_2.p(), builder, &raw mut status);
-            t_2.live()
-        };
+            t_2.live();
+        }
         // a. If script does not match the unicode_script_subtag production, throw
         //    a RangeError exception.
         if U_FAILURE(status) != 0 || string::empty(script_stdstr) {
@@ -755,8 +755,8 @@ pub unsafe fn ApplyOptionsToTag(
         {
             rt::temp!(t_3, Locale);
             build(t_3.p(), builder, &raw mut status);
-            t_3.live()
-        };
+            t_3.live();
+        }
         if U_FAILURE(status) != 0 || string::empty(region_stdstr) {
             return Just_bool_148(false);
         }
@@ -996,8 +996,8 @@ impl JSLocale {
                         ),
                         &raw mut status,
                     );
-                    icu_78_op_assign_Locale_ref_b9a73(result, t_1.live())
-                };
+                    icu_78_op_assign_Locale_ref_b9a73(result, t_1.live());
+                }
             }
         } else {
             // Base name is not changed
@@ -1087,8 +1087,8 @@ impl JSLocale {
                         ),
                         &raw mut status,
                     );
-                    icu_78_op_assign_Locale_ref_b9a73(result, t_1.live())
-                };
+                    icu_78_op_assign_Locale_ref_b9a73(result, t_1.live());
+                }
             }
         } else {
             // Base name is not changed
@@ -1351,23 +1351,23 @@ pub unsafe fn CanonicalUnicodeSubdivision(ret: *mut string, icu_locale: *const L
     // Real examples: "gbeng" -> region "GB", "usca" -> region "US", "001abc" ->
     // region "001".
     let sub_view = string::to_string_view(&raw const subdivision);
-    let mut region = string_view::__Cr_new_41bb1();
-    if sub_view.length() >= 4 && IsDigit(sub_view.__Cr_substr_usize_usize_const_620df(0, 3), 3, 3) {
-        if !IsAlphanum(sub_view.__Cr_substr_usize_usize_const_620df(3, usize::MAX), 1, 4) {
-            string::ctor_0(ret, rt::EMPTY.as_ptr(), rt::zeroed!(allocator_i8));
-            return;
-        }
-        region = sub_view.__Cr_substr_usize_usize_const_620df(0, 3);
-    } else {
-        if sub_view.length() < 3
-            || !IsAlpha(sub_view.__Cr_substr_usize_usize_const_620df(0, 2), 2, 2)
-            || !IsAlphanum(sub_view.__Cr_substr_usize_usize_const_620df(2, usize::MAX), 1, 4)
-        {
-            string::ctor_0(ret, rt::EMPTY.as_ptr(), rt::zeroed!(allocator_i8));
-            return;
-        }
-        region = sub_view.__Cr_substr_usize_usize_const_620df(0, 2);
-    }
+    let region: string_view =
+        if sub_view.length() >= 4 && IsDigit(sub_view.__Cr_substr_usize_usize_const_620df(0, 3), 3, 3) {
+            if !IsAlphanum(sub_view.__Cr_substr_usize_usize_const_620df(3, usize::MAX), 1, 4) {
+                string::ctor_0(ret, rt::EMPTY.as_ptr(), rt::zeroed!(allocator_i8));
+                return;
+            }
+            sub_view.__Cr_substr_usize_usize_const_620df(0, 3)
+        } else {
+            if sub_view.length() < 3
+                || !IsAlpha(sub_view.__Cr_substr_usize_usize_const_620df(0, 2), 2, 2)
+                || !IsAlphanum(sub_view.__Cr_substr_usize_usize_const_620df(2, usize::MAX), 1, 4)
+            {
+                string::ctor_0(ret, rt::EMPTY.as_ptr(), rt::zeroed!(allocator_i8));
+                return;
+            }
+            sub_view.__Cr_substr_usize_usize_const_620df(0, 2)
+        };
     // 5. Let regionLocale be the string-concatenation of "und-" and region.
     // 6. Set regionLocale to CanonicalizeUnicodeLocaleId(regionLocale).
     // 7. Return GetLocaleRegion(regionLocale).
@@ -1426,8 +1426,8 @@ pub unsafe fn RegionPreference(ret: *mut RegionPreferenceRecord, icu_locale: *co
         {
             rt::temp!(t_1, string);
             CanonicalUnicodeSubdivision(t_1.p(), icu_locale, c"sd".as_ptr());
-            string::__Cr_op_assign_string_ref_7549b(region, t_1.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(region, t_1.live());
+        }
         // b. If region is undefined, then
         if string::empty(region) {
             // i. Let maximal be the result of the Add Likely Subtags algorithm
@@ -1752,8 +1752,8 @@ impl JSLocale {
             {
                 rt::temp!(t_2, string);
                 Intl::GetNumberingSystem(t_2.p(), icu_locale);
-                string::__Cr_op_assign_string_ref_7549b(&raw mut numbering_system, t_2.live())
-            };
+                string::__Cr_op_assign_string_ref_7549b(&raw mut numbering_system, t_2.live());
+            }
         }
         let str_ = DirectHandle_String_::new_String_(FactoryBase_Factory::NewStringFromAsciiChecked(
             factory as *mut FactoryBase_Factory,

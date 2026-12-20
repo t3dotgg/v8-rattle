@@ -312,8 +312,7 @@ impl GlobalObjectTest_KeysGlobalObject_Regress2764_Test {
             Local_Value::new_String_(v8_TestWithIsolate::NewString(this as *mut v8_TestWithIsolate, c"42".as_ptr())),
         ));
         // List all entries from global2.
-        let mut result = Local_Array::new();
-        result = Local_Array::Cast_Value(v8_TestWithIsolate::RunJS(
+        let mut result: Local_Array = Local_Array::Cast_Value(v8_TestWithIsolate::RunJS(
             this as *mut v8_TestWithIsolate,
             c"Object.keys(global2)".as_ptr(),
         ));
@@ -669,8 +668,6 @@ impl GlobalObjectTest_ObjectCreateGlobalProxyAcrossReinitializeAndRemote_Test {
             Local_Value::new(),
         );
         // 1. Reinitialize global proxy in a new context without prior DetachGlobal.
-        let mut proxy = Local_Object::new();
-        let mut env1_map = DirectHandle_Map::new();
         let env1 = Context::New(
             v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate),
             std::ptr::null_mut::<ExtensionConfiguration>(),
@@ -681,6 +678,8 @@ impl GlobalObjectTest_ObjectCreateGlobalProxyAcrossReinitializeAndRemote_Test {
             DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
             DeserializeAPIWrapperCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
         );
+        let proxy: Local_Object;
+        let env1_map: DirectHandle_Map;
         {
             rt::local!(scope, Context_Scope);
             Context_Scope::ctor(scope, env1);
@@ -774,7 +773,6 @@ impl GlobalObjectTest_ObjectCreateGlobalProxyAcrossReinitializeAndRemote_Test {
                 v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
             );
         }
-        let mut env2_map = DirectHandle_Map::new();
         let env2 = Context::New(
             v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate),
             std::ptr::null_mut::<ExtensionConfiguration>(),
@@ -785,7 +783,7 @@ impl GlobalObjectTest_ObjectCreateGlobalProxyAcrossReinitializeAndRemote_Test {
             DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
             DeserializeAPIWrapperCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
         );
-        {
+        let env2_map: DirectHandle_Map = {
             rt::local!(scope, Context_Scope);
             Context_Scope::ctor(scope, env2);
             let _scope_2 = rt::guard(scope);
@@ -898,7 +896,7 @@ impl GlobalObjectTest_ObjectCreateGlobalProxyAcrossReinitializeAndRemote_Test {
                     }
                 }
             }
-            env2_map = direct_handle_Map(
+            direct_handle_Map(
                 HeapObject::map(
                     Utils::OpenDirectHandle_Object_ptr(Local_Object::op_deref(&raw const proxy), false)
                         .op_arrow()
@@ -906,8 +904,8 @@ impl GlobalObjectTest_ObjectCreateGlobalProxyAcrossReinitializeAndRemote_Test {
                         .op_arrow() as *const HeapObject,
                 ),
                 v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
-            );
-        }
+            )
+        };
         // 2. Transition global proxy through NewRemoteContext and back to
         // Context::New.
         let remote_proxy = MaybeLocal_Object::ToLocalChecked(&mut Context::NewRemoteContext(
@@ -1037,7 +1035,6 @@ impl GlobalObjectTest_ObjectCreateGlobalProxyAcrossReinitializeAndRemote_Test {
                 }
             }
         }
-        let mut env3_map = DirectHandle_Map::new();
         let env3 = Context::New(
             v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate),
             std::ptr::null_mut::<ExtensionConfiguration>(),
@@ -1048,7 +1045,7 @@ impl GlobalObjectTest_ObjectCreateGlobalProxyAcrossReinitializeAndRemote_Test {
             DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
             DeserializeAPIWrapperCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
         );
-        {
+        let env3_map: DirectHandle_Map = {
             rt::local!(scope, Context_Scope);
             Context_Scope::ctor(scope, env3);
             let _scope_4 = rt::guard(scope);
@@ -1170,7 +1167,7 @@ impl GlobalObjectTest_ObjectCreateGlobalProxyAcrossReinitializeAndRemote_Test {
                     }
                 }
             }
-            env3_map = direct_handle_Map(
+            direct_handle_Map(
                 HeapObject::map(
                     Utils::OpenDirectHandle_Object_ptr(Local_Object::op_deref(&raw const remote_proxy), false)
                         .op_arrow()
@@ -1178,8 +1175,8 @@ impl GlobalObjectTest_ObjectCreateGlobalProxyAcrossReinitializeAndRemote_Test {
                         .op_arrow() as *const HeapObject,
                 ),
                 v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
-            );
-        }
+            )
+        };
         Context::DetachGlobal(Local_Context::op_arrow(&raw const env3));
     }
 }

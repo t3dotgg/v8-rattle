@@ -153,8 +153,7 @@ impl GeneratorBuiltinsAssembler {
             CodeAssemblerLabel::kNonDeferred,
         );
         let _if_final_return = rt::guard(if_final_return);
-        let mut result = TNode_JSAny::new();
-        {
+        let result: TNode_JSAny = {
             rt::local!(handler, ScopedExceptionHandler);
             ScopedExceptionHandler::ctor_CodeAssemblerLabel_ptr(
                 handler,
@@ -163,14 +162,14 @@ impl GeneratorBuiltinsAssembler {
                 var_exception,
             );
             let _handler = rt::guard(handler);
-            result = CodeAssembler::CallBuiltin_JSAny_7db4(
+            CodeAssembler::CallBuiltin_JSAny_7db4(
                 &raw mut (*this).base.base_CodeAssembler,
                 builtin::ResumeGeneratorTrampoline,
                 TNode_Object::new_Context(context),
                 value,
                 receiver,
-            );
-        }
+            )
+        };
         // If the generator is not suspended (i.e., its state is 'executing'),
         // close it and wrap the return value in IteratorResult.
         let result_continuation = CodeStubAssembler::LoadObjectField_Smi(
@@ -1118,8 +1117,7 @@ impl ResumeGeneratorTrampoline_WithCatchAssembler {
             CodeAssemblerLabel::kDeferred,
         );
         let _if_exception = rt::guard(if_exception);
-        let mut result = TNode_JSAny::new();
-        {
+        let result: TNode_JSAny = {
             rt::local!(handler, ScopedExceptionHandler);
             ScopedExceptionHandler::ctor_CodeAssemblerLabel_ptr(
                 handler,
@@ -1128,14 +1126,14 @@ impl ResumeGeneratorTrampoline_WithCatchAssembler {
                 var_exception,
             );
             let _handler = rt::guard(handler);
-            result = CodeAssembler::CallBuiltin_JSAny_7db4(
+            CodeAssembler::CallBuiltin_JSAny_7db4(
                 &raw mut (*this).base.base.base_CodeAssembler,
                 builtin::ResumeGeneratorTrampoline,
                 TNode_Object::new_Context(context),
                 value,
                 receiver,
-            );
-        }
+            )
+        };
         CodeAssembler::Return_TNode_Object(
             &raw mut (*this).base.base.base_CodeAssembler,
             TNode_Object::new_JSAny(result),

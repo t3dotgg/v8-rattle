@@ -805,7 +805,7 @@ impl string {
     ) -> __wrap_iter_i8_ptr {
         let mut sz = Self::size(this);
         let cap = Self::capacity(this);
-        let mut p = std::ptr::null_mut::<i8>();
+        let p: *mut i8;
         if cap.wrapping_sub(sz) >= __n {
             p = Self::__data(this);
             let n_move: usize = sz.wrapping_sub(__ip);
@@ -833,7 +833,7 @@ impl string {
     ) -> __wrap_iter_i8_ptr {
         let mut sz = Self::size(this);
         let cap = Self::capacity(this);
-        let mut p = std::ptr::null_mut::<i8>();
+        let p: *mut i8;
         if cap.wrapping_sub(sz) >= __n {
             p = Self::__data(this);
             let n_move: usize = sz.wrapping_sub(__ip);
@@ -861,7 +861,7 @@ impl string {
     ) -> __wrap_iter_i8_ptr {
         let mut sz = Self::size(this);
         let cap = Self::capacity(this);
-        let mut p = std::ptr::null_mut::<i8>();
+        let p: *mut i8;
         if cap.wrapping_sub(sz) >= __n {
             p = Self::__data(this);
             let n_move: usize = sz.wrapping_sub(__ip);
@@ -889,7 +889,7 @@ impl string {
     ) -> __wrap_iter_i8_ptr {
         let mut sz = Self::size(this);
         let cap = Self::capacity(this);
-        let mut p = std::ptr::null_mut::<i8>();
+        let p: *mut i8;
         if cap.wrapping_sub(sz) >= __n {
             p = Self::__data(this);
             let n_move: usize = sz.wrapping_sub(__ip);
@@ -1522,7 +1522,6 @@ impl u16string {
         if Self::__is_long(this) {
             Self::__reset_internal_buffer(this, u16string___rep::new___short(rt::zeroed!(u16string___short)));
         }
-        let str_old_size = Self::size(__str);
         let str_was_short: bool = !Self::__is_long(__str);
         Self::__move_assign_alloc(this, __str);
         (*this).__rep_ = (*__str).__rep_;
@@ -1567,8 +1566,8 @@ impl u16string {
     #[inline]
     pub unsafe fn push_back(this: *mut Self, __c: u16) {
         let mut is_short: bool = !Self::__is_long(this);
-        let mut cap: usize = 0;
-        let mut sz: usize = 0;
+        let cap: usize;
+        let sz: usize;
         if is_short {
             cap = (Self::__min_cap as i32 - 1) as usize;
             sz = Self::__get_short_size(this);
@@ -1580,7 +1579,7 @@ impl u16string {
             Self::__grow_by_without_replace(this, cap, 1, sz, sz, 0, 0);
             is_short = false;
         }
-        let mut p = std::ptr::null_mut::<u16>();
+        let mut p: *mut u16;
         if is_short {
             p = Self::__get_short_pointer(this).add(sz);
             Self::__set_short_size(this, sz.wrapping_add(1));

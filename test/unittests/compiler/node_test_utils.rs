@@ -102,8 +102,8 @@ pub unsafe fn PrintMatchAndExplain_const_CallDescriptor_ptr(
                         StringMatchResultListener::str_(t_2.p(), value_listener);
                         t_2.live()
                     },
-                )
-            };
+                );
+            }
         }
         return false;
     }
@@ -156,8 +156,8 @@ pub unsafe fn PrintMatchAndExplain_f64(
                         StringMatchResultListener::str_(t_2.p(), value_listener);
                         t_2.live()
                     },
-                )
-            };
+                );
+            }
         }
         return false;
     }
@@ -210,8 +210,8 @@ pub unsafe fn PrintMatchAndExplain_f32(
                         StringMatchResultListener::str_(t_2.p(), value_listener);
                         t_2.live()
                     },
-                )
-            };
+                );
+            }
         }
         return false;
     }
@@ -264,8 +264,8 @@ pub unsafe fn PrintMatchAndExplain_i32(
                         StringMatchResultListener::str_(t_2.p(), value_listener);
                         t_2.live()
                     },
-                )
-            };
+                );
+            }
         }
         return false;
     }
@@ -318,8 +318,8 @@ pub unsafe fn PrintMatchAndExplain_isize(
                         StringMatchResultListener::str_(t_2.p(), value_listener);
                         t_2.live()
                     },
-                )
-            };
+                );
+            }
         }
         return false;
     }
@@ -372,8 +372,8 @@ pub unsafe fn PrintMatchAndExplain_usize(
                         StringMatchResultListener::str_(t_2.p(), value_listener);
                         t_2.live()
                     },
-                )
-            };
+                );
+            }
         }
         return false;
     }
@@ -426,8 +426,8 @@ pub unsafe fn PrintMatchAndExplain_ExternalReference(
                         StringMatchResultListener::str_(t_2.p(), value_listener);
                         t_2.live()
                     },
-                )
-            };
+                );
+            }
         }
         return false;
     }
@@ -480,8 +480,8 @@ pub unsafe fn PrintMatchAndExplain_Handle_HeapObject(
                         StringMatchResultListener::str_(t_2.p(), value_listener);
                         t_2.live()
                     },
-                )
-            };
+                );
+            }
         }
         return false;
     }
@@ -534,8 +534,8 @@ pub unsafe fn PrintMatchAndExplain_MachineRepresentation(
                         StringMatchResultListener::str_(t_2.p(), value_listener);
                         t_2.live()
                     },
-                )
-            };
+                );
+            }
         }
         return false;
     }
@@ -588,8 +588,8 @@ pub unsafe fn PrintMatchAndExplain_MachineType(
                         StringMatchResultListener::str_(t_2.p(), value_listener);
                         t_2.live()
                     },
-                )
-            };
+                );
+            }
         }
         return false;
     }
@@ -642,8 +642,8 @@ pub unsafe fn PrintMatchAndExplain_ContextAccess(
                         StringMatchResultListener::str_(t_2.p(), value_listener);
                         t_2.live()
                     },
-                )
-            };
+                );
+            }
         }
         return false;
     }
@@ -696,8 +696,8 @@ pub unsafe fn PrintMatchAndExplain_ElementAccess(
                         StringMatchResultListener::str_(t_2.p(), value_listener);
                         t_2.live()
                     },
-                )
-            };
+                );
+            }
         }
         return false;
     }
@@ -750,8 +750,8 @@ pub unsafe fn PrintMatchAndExplain_FieldAccess(
                         StringMatchResultListener::str_(t_2.p(), value_listener);
                         t_2.live()
                     },
-                )
-            };
+                );
+            }
         }
         return false;
     }
@@ -804,8 +804,8 @@ pub unsafe fn PrintMatchAndExplain_IfValueParameters(
                         StringMatchResultListener::str_(t_2.p(), value_listener);
                         t_2.live()
                     },
-                )
-            };
+                );
+            }
         }
         return false;
     }
@@ -858,8 +858,8 @@ pub unsafe fn PrintMatchAndExplain_Node_ptr(
                         StringMatchResultListener::str_(t_2.p(), value_listener);
                         t_2.live()
                     },
-                )
-            };
+                );
+            }
         }
         return false;
     }
@@ -912,8 +912,8 @@ pub unsafe fn PrintMatchAndExplain_NumberOperationHint(
                         StringMatchResultListener::str_(t_2.p(), value_listener);
                         t_2.live()
                     },
-                )
-            };
+                );
+            }
         }
         return false;
     }
@@ -966,8 +966,8 @@ pub unsafe fn PrintMatchAndExplain_ObjectAccess(
                         StringMatchResultListener::str_(t_2.p(), value_listener);
                         t_2.live()
                     },
-                )
-            };
+                );
+            }
         }
         return false;
     }
@@ -1020,8 +1020,8 @@ pub unsafe fn PrintMatchAndExplain_StackSlotRepresentation(
                         StringMatchResultListener::str_(t_2.p(), value_listener);
                         t_2.live()
                     },
-                )
-            };
+                );
+            }
         }
         return false;
     }
@@ -1074,8 +1074,8 @@ pub unsafe fn PrintMatchAndExplain_StoreRepresentation(
                         StringMatchResultListener::str_(t_2.p(), value_listener);
                         t_2.live()
                     },
-                )
-            };
+                );
+            }
         }
         return false;
     }

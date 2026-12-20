@@ -191,8 +191,8 @@ impl StreamTester {
                     (*this).test_resolver_,
                 ),
             );
-            shared_ptr_StreamingDecoder::op_assign(&raw mut (*this).stream_, t_2.live())
-        };
+            shared_ptr_StreamingDecoder::op_assign(&raw mut (*this).stream_, t_2.live());
+        }
         StreamingDecoder::InitializeIsolateSpecificInfo((*this).stream_.op_arrow(), i_isolate);
     }
 

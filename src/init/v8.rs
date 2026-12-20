@@ -212,8 +212,8 @@ impl V8 {
                     }),
                     ios_base::trunc,
                 );
-                t_1.live()
-            };
+                t_1.live();
+            }
         }
         rt::check!(
             !(*v8_flags.p()).interpreted_frames_native_stack.to_bool() || !(*v8_flags.p()).jitless.to_bool(),

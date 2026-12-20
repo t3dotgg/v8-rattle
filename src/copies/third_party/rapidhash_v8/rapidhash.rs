@@ -63,8 +63,8 @@ pub unsafe fn rapidhash_PlainHashReader(mut p: *const u8, len: usize, mut seed: 
     // For brevity.
     let x: u32 = PlainHashReader::kCompressionFactor;
     seed ^= rapid_mix(seed ^ *secret.add(0), *secret.add(1)) ^ len;
-    let mut a: usize = 0;
-    let mut b: usize = 0;
+    let mut a: usize;
+    let mut b: usize;
     if len <= 16 {
         if len >= 4 {
             // Read the first and last 32 bits (they may overlap).
@@ -146,8 +146,8 @@ pub unsafe fn rapidhash_ConvertTo8BitHashReader(
     // For brevity.
     let x: u32 = ConvertTo8BitHashReader::kCompressionFactor;
     seed ^= rapid_mix(seed ^ *secret.add(0), *secret.add(1)) ^ len;
-    let mut a: usize = 0;
-    let mut b: usize = 0;
+    let mut a: usize;
+    let mut b: usize;
     if len <= 16 {
         if len >= 4 {
             // Read the first and last 32 bits (they may overlap).

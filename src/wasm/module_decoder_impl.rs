@@ -2958,7 +2958,7 @@ impl ModuleDecoderImpl {
                             rt::va!(func_idx, br_off, rt::ptr_diff(Decoder::pc(inner), Decoder::start(inner)) as i32),
                         );
                     }
-                    let mut hint: BranchHint = 0;
+                    let hint: BranchHint;
                     match br_dir {
                         0 => {
                             hint = branch_hint::kFalse;
@@ -3603,8 +3603,8 @@ impl ModuleDecoderImpl {
                             WasmError::wasm_ctor_WasmError_ref_ad0c7(t_7.p(), validation_error);
                             t_7.live()
                         });
-                        Result__shared_ptr_WasmModule::op_assign(ret, t_6.live())
-                    };
+                        Result__shared_ptr_WasmModule::op_assign(ret, t_6.live());
+                    }
                 }
             }
         }
@@ -4438,7 +4438,7 @@ impl ModuleDecoderImpl {
             (*this).base.end_,
         );
         let mut detected = WasmDetectedFeatures::new();
-        let mut result = ConstantExpression::new();
+        let result: ConstantExpression;
         {
             // We need a scope for the decoder because its destructor resets some Zone
             // elements, which has to be done before we reset the Zone afterwards.
@@ -4878,7 +4878,7 @@ impl ModuleDecoderImpl {
         }
         // Denotes an active segment without table index, type, or element kind.
         let backwards_compatible_mode: bool = is_active && (flag & kHasTableIndexOrIsDeclarativeMask as u32) == 0;
-        let mut type_ = ValueType::new();
+        let type_: ValueType;
         if element_type == WasmElemSegment::kExpressionElements {
             if backwards_compatible_mode {
                 type_ = kWasmFuncRef.base.to_ValueType();

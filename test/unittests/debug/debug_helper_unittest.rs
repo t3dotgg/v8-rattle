@@ -1138,8 +1138,8 @@ impl DebugHelperTest_GetObjectProperties_Test {
                 &raw const heap_addresses,
                 std::ptr::null::<i8>(),
             );
-            ObjectPropertiesResultPtr::op_assign(&raw mut props, t_32.live())
-        };
+            ObjectPropertiesResultPtr::op_assign(&raw mut props, t_32.live());
+        }
         let _cmp = CmpEQImpl_usize_i32((*props.op_arrow()).num_properties, 6);
         rt::check!(_cmp, V8_Fatal, c"props->num_properties == false ? 7 : 6");
         // It should have at least two descriptors (possibly plus slack).
@@ -1220,8 +1220,8 @@ impl DebugHelperTest_GetObjectProperties_Test {
                 &raw const heap_addresses,
                 std::ptr::null::<i8>(),
             );
-            ObjectPropertiesResultPtr::op_assign(&raw mut props, t_34.live())
-        };
+            ObjectPropertiesResultPtr::op_assign(&raw mut props, t_34.live());
+        }
         let flags: *const ObjectProperty = {
             rt::temp!(t_35, string);
             FindProp(props.op_deref_ObjectPropertiesResult_ptr_0(), {

@@ -1537,8 +1537,8 @@ impl TypeInferenceReducer_7c92 {
                     &raw mut (*this).analyzer_,
                     std::ptr::null_mut::<GrowingBlockSidetable_vector_pair_OpIndex_Type>(),
                 );
-                GrowingOpIndexSidetable_Type::op_assign(&raw mut (*this).input_graph_types_, &raw mut t_1)
-            };
+                GrowingOpIndexSidetable_Type::op_assign(&raw mut (*this).input_graph_types_, &raw mut t_1);
+            }
             {
                 rt::temp!(t_2, __Cr_function_fn_6139c);
                 Tracing::PrintPerOperationData(
@@ -1569,8 +1569,8 @@ impl TypeInferenceReducer_5838 {
                     &raw mut (*this).analyzer_,
                     std::ptr::null_mut::<GrowingBlockSidetable_vector_pair_OpIndex_Type>(),
                 );
-                GrowingOpIndexSidetable_Type::op_assign(&raw mut (*this).input_graph_types_, &raw mut t_1)
-            };
+                GrowingOpIndexSidetable_Type::op_assign(&raw mut (*this).input_graph_types_, &raw mut t_1);
+            }
             {
                 rt::temp!(t_2, __Cr_function_fn_6139c);
                 Tracing::PrintPerOperationData(
@@ -24283,7 +24283,6 @@ impl TypeInferenceReducer_7c92 {
             let to_2 = GrowingOpIndexSidetable_Type::op_index((*this).output_graph_types_, index);
             *to_2 = *result_type;
         }
-        if !is_fallback_for_unsupported_operation {}
     }
 }
 
@@ -24314,7 +24313,6 @@ impl TypeInferenceReducer_5838 {
             let to_2 = GrowingOpIndexSidetable_Type::op_index((*this).output_graph_types_, index);
             *to_2 = *result_type;
         }
-        if !is_fallback_for_unsupported_operation {}
     }
 }
 

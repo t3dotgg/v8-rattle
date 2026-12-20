@@ -1167,8 +1167,6 @@ impl CpuProfiler {
             Self::StartProcessorIfNotStarted(this);
             // Collect script rundown at the start of profiling if trace category is
             // turned on
-            let mut source_rundown_trace_enabled = false;
-            let mut source_rundown_sources_trace_enabled = false;
             let mut trace_event_unique_category_group_enabled690: *const u8 =
                 Acquire_Load_isize(CpuProfiler_StartProfiling_trace_event_unique_atomic690.p()) as usize as *const u8;
             if trace_event_unique_category_group_enabled690.is_null() {
@@ -1183,15 +1181,16 @@ impl CpuProfiler {
                     trace_event_unique_category_group_enabled690 as usize as isize,
                 );
             }
-            if (Relaxed_Load_i8(trace_event_unique_category_group_enabled690 as *const i8) as i32
-                & (kEnabledForRecording_CategoryGroupEnabledFlags as i32
-                    | kEnabledForEventCallback_CategoryGroupEnabledFlags as i32))
-                != 0
-            {
-                source_rundown_trace_enabled = true;
-            } else {
-                source_rundown_trace_enabled = false;
-            }
+            let source_rundown_trace_enabled: bool =
+                if (Relaxed_Load_i8(trace_event_unique_category_group_enabled690 as *const i8) as i32
+                    & (kEnabledForRecording_CategoryGroupEnabledFlags as i32
+                        | kEnabledForEventCallback_CategoryGroupEnabledFlags as i32))
+                    != 0
+                {
+                    true
+                } else {
+                    false
+                };
             let mut trace_event_unique_category_group_enabled693: *const u8 =
                 Acquire_Load_isize(CpuProfiler_StartProfiling_trace_event_unique_atomic693.p()) as usize as *const u8;
             if trace_event_unique_category_group_enabled693.is_null() {
@@ -1206,15 +1205,16 @@ impl CpuProfiler {
                     trace_event_unique_category_group_enabled693 as usize as isize,
                 );
             }
-            if (Relaxed_Load_i8(trace_event_unique_category_group_enabled693 as *const i8) as i32
-                & (kEnabledForRecording_CategoryGroupEnabledFlags as i32
-                    | kEnabledForEventCallback_CategoryGroupEnabledFlags as i32))
-                != 0
-            {
-                source_rundown_sources_trace_enabled = true;
-            } else {
-                source_rundown_sources_trace_enabled = false;
-            }
+            let source_rundown_sources_trace_enabled: bool =
+                if (Relaxed_Load_i8(trace_event_unique_category_group_enabled693 as *const i8) as i32
+                    & (kEnabledForRecording_CategoryGroupEnabledFlags as i32
+                        | kEnabledForEventCallback_CategoryGroupEnabledFlags as i32))
+                    != 0
+                {
+                    true
+                } else {
+                    false
+                };
             if source_rundown_trace_enabled || source_rundown_sources_trace_enabled {
                 let script_objects = Factory::script_list(Isolate::factory((*this).isolate_));
                 let script_objects_len = *SafeHeapObjectSize::base_value_a903e(&mut WeakArrayList::length(

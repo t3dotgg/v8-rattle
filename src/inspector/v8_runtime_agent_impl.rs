@@ -783,8 +783,8 @@ pub unsafe fn innerCallFunctionOn(
                 },
                 throwOnSideEffect,
                 callback.get(),
-            )
-        };
+            );
+        }
         return;
     }
     let mut functionValue = Local_Value::new();
@@ -809,8 +809,7 @@ pub unsafe fn innerCallFunctionOn(
         }
         return;
     }
-    let mut maybeResultValue = MaybeLocal_Value::new();
-    {
+    let mut maybeResultValue: MaybeLocal_Value = {
         rt::local!(microtasksScope, MicrotasksScope);
         MicrotasksScope::ctor(
             microtasksScope,
@@ -818,21 +817,21 @@ pub unsafe fn innerCallFunctionOn(
             if throwOnSideEffect { MicrotasksScope::kDoNotRunMicrotasks } else { MicrotasksScope::kRunMicrotasks },
         );
         let _microtasksScope_2 = rt::guard(microtasksScope);
-        maybeResultValue = CallFunctionOn(
+        CallFunctionOn(
             InjectedScript_Scope::context(scope),
             functionValue.As_Function(),
             recv,
             VectorOf_LocalVector_Value_ref(&raw mut args),
             throwOnSideEffect,
-        );
-    }
+        )
+    };
     // Re-initialize after running client's code, as it could have destroyed
     // context or session.
     {
         rt::temp!(t_12, DispatchResponse);
         InjectedScript_Scope::initialize(t_12.p(), scope);
-        DispatchResponse::op_assign(response, t_12.live())
-    };
+        DispatchResponse::op_assign(response, t_12.live());
+    }
     if !DispatchResponse::IsSuccess(response) {
         let this_13 = callback.op_arrow();
         CallFunctionOnCallbackImpl::sendFailure(this_13 as *mut CallFunctionOnCallbackImpl, response);
@@ -1283,8 +1282,8 @@ impl V8RuntimeAgentImpl {
         {
             rt::temp!(t_3, DispatchResponse);
             InjectedScript_Scope::initialize(t_3.p(), scope as *mut InjectedScript_Scope);
-            DispatchResponse::op_assign(response, t_3.live())
-        };
+            DispatchResponse::op_assign(response, t_3.live());
+        }
         if !DispatchResponse::IsSuccess(response) {
             let this_4 = callback.op_arrow();
             EvaluateCallbackImpl::sendFailure(this_4 as *mut EvaluateCallbackImpl, response);
@@ -1323,8 +1322,7 @@ impl V8RuntimeAgentImpl {
             // Temporarily enable allow evals for inspector.
             InjectedScript_Scope::allowCodeGenerationFromStrings(scope as *mut InjectedScript_Scope);
         }
-        let mut maybeResultValue = MaybeLocal_Value::new();
-        {
+        let mut maybeResultValue: MaybeLocal_Value = {
             rt::local!(evaluateScope, V8InspectorImpl_EvaluateScope);
             V8InspectorImpl_EvaluateScope::ctor(evaluateScope, scope as *const InjectedScript_Scope);
             let _evaluateScope = rt::guard(evaluateScope);
@@ -1336,8 +1334,8 @@ impl V8RuntimeAgentImpl {
                         evaluateScope,
                         *optional_f64::__Cr_value_e1b60(&raw mut timeout) / 1000.0,
                     );
-                    DispatchResponse::op_assign(response, t_8.live())
-                };
+                    DispatchResponse::op_assign(response, t_8.live());
+                }
                 if !DispatchResponse::IsSuccess(response) {
                     let this_9 = callback.op_arrow();
                     EvaluateCallbackImpl::sendFailure(this_9 as *mut EvaluateCallbackImpl, response);
@@ -1362,15 +1360,15 @@ impl V8RuntimeAgentImpl {
                 mode = evaluate_global_mode::kDisableBreaks;
             }
             let source = toV8String(V8InspectorImpl::isolate((*this).m_inspector), expression);
-            maybeResultValue = EvaluateGlobal(V8InspectorImpl::isolate((*this).m_inspector), source, mode, replMode);
-        }
+            EvaluateGlobal(V8InspectorImpl::isolate((*this).m_inspector), source, mode, replMode)
+        };
         // Re-initialize after running client's code, as it could have destroyed
         // context or session.
         {
             rt::temp!(t_10, DispatchResponse);
             InjectedScript_Scope::initialize(t_10.p(), scope as *mut InjectedScript_Scope);
-            DispatchResponse::op_assign(response, t_10.live())
-        };
+            DispatchResponse::op_assign(response, t_10.live());
+        }
         if !DispatchResponse::IsSuccess(response) {
             let this_11 = callback.op_arrow();
             EvaluateCallbackImpl::sendFailure(this_11 as *mut EvaluateCallbackImpl, response);
@@ -1388,8 +1386,8 @@ impl V8RuntimeAgentImpl {
                 V8InspectorImpl::isolate((*this).m_inspector),
                 &raw mut wrapOptions,
             );
-            DispatchResponse::op_assign(response, t_12.live())
-        };
+            DispatchResponse::op_assign(response, t_12.live());
+        }
         if !DispatchResponse::IsSuccess(response) {
             let this_13 = callback.op_arrow();
             EvaluateCallbackImpl::sendFailure(this_13 as *mut EvaluateCallbackImpl, response);
@@ -1433,8 +1431,8 @@ impl V8RuntimeAgentImpl {
                     wrapOptions.op_deref_WrapOptions_ptr_0(),
                     true,
                     callback.get(),
-                )
-            };
+                );
+            }
             return;
         }
         if !await_ || TryCatch::HasCaught(InjectedScript_Scope::tryCatch(scope as *const InjectedScript_Scope)) {
@@ -1455,8 +1453,8 @@ impl V8RuntimeAgentImpl {
                     wrapOptions.op_deref_WrapOptions_ptr_0(),
                     optional_bool::value_or_bool_const(&raw const throwOnSideEffect, &mut false),
                     callback.get(),
-                )
-            };
+                );
+            }
             return;
         }
         {
@@ -1529,8 +1527,8 @@ impl V8RuntimeAgentImpl {
                 V8InspectorImpl::isolate((*this).m_inspector),
                 &raw mut wrapOptions,
             );
-            DispatchResponse::op_assign(response, t_5.live())
-        };
+            DispatchResponse::op_assign(response, t_5.live());
+        }
         if !DispatchResponse::IsSuccess(response) {
             let this_6 = callback.op_arrow();
             AwaitPromiseCallbackImpl::sendFailure(this_6 as *mut AwaitPromiseCallbackImpl, response);
@@ -1644,8 +1642,8 @@ impl V8RuntimeAgentImpl {
                     V8InspectorImpl::isolate((*this).m_inspector),
                     &raw mut wrapOptions,
                 );
-                DispatchResponse::op_assign(response, t_8.live())
-            };
+                DispatchResponse::op_assign(response, t_8.live());
+            }
             if !DispatchResponse::IsSuccess(response) {
                 let this_9 = callback.op_arrow();
                 CallFunctionOnCallbackImpl::sendFailure(this_9 as *mut CallFunctionOnCallbackImpl, response);
@@ -1704,8 +1702,8 @@ impl V8RuntimeAgentImpl {
             {
                 rt::temp!(t_13, DispatchResponse);
                 InjectedScript_Scope::initialize(t_13.p(), scope as *mut InjectedScript_Scope);
-                DispatchResponse::op_assign(response, t_13.live())
-            };
+                DispatchResponse::op_assign(response, t_13.live());
+            }
             if !DispatchResponse::IsSuccess(response) {
                 let this_14 = callback.op_arrow();
                 CallFunctionOnCallbackImpl::sendFailure(this_14 as *mut CallFunctionOnCallbackImpl, response);
@@ -1723,8 +1721,8 @@ impl V8RuntimeAgentImpl {
                     V8InspectorImpl::isolate((*this).m_inspector),
                     &raw mut wrapOptions,
                 );
-                DispatchResponse::op_assign(response, t_15.live())
-            };
+                DispatchResponse::op_assign(response, t_15.live());
+            }
             if !DispatchResponse::IsSuccess(response) {
                 let this_16 = callback.op_arrow();
                 CallFunctionOnCallbackImpl::sendFailure(this_16 as *mut CallFunctionOnCallbackImpl, response);
@@ -1810,8 +1808,8 @@ impl V8RuntimeAgentImpl {
                 V8InspectorImpl::isolate((*this).m_inspector),
                 &raw mut wrapOptions,
             );
-            DispatchResponse::op_assign(response, t_2.live())
-        };
+            DispatchResponse::op_assign(response, t_2.live());
+        }
         if !DispatchResponse::IsSuccess(response) {
             DispatchResponse::v8_crdtp_ctor_DispatchResponse_ref_c1dd8(ret, response);
             return;
@@ -1833,8 +1831,8 @@ impl V8RuntimeAgentImpl {
                 result,
                 exceptionDetails,
             );
-            DispatchResponse::op_assign(response, t_3.live())
-        };
+            DispatchResponse::op_assign(response, t_3.live());
+        }
         if !DispatchResponse::IsSuccess(response) {
             DispatchResponse::v8_crdtp_ctor_DispatchResponse_ref_c1dd8(ret, response);
             return;
@@ -1859,8 +1857,8 @@ impl V8RuntimeAgentImpl {
                 &raw mut internalPropertiesProtocolArray,
                 &raw mut privatePropertiesProtocolArray,
             );
-            DispatchResponse::op_assign(response, t_7.live())
-        };
+            DispatchResponse::op_assign(response, t_7.live());
+        }
         if !DispatchResponse::IsSuccess(response) {
             DispatchResponse::v8_crdtp_ctor_DispatchResponse_ref_c1dd8(ret, response);
             return;
@@ -2022,8 +2020,8 @@ impl V8RuntimeAgentImpl {
         {
             rt::temp!(t_2, DispatchResponse);
             InjectedScript_Scope::initialize(t_2.p(), scope as *mut InjectedScript_Scope);
-            DispatchResponse::op_assign(response, t_2.live())
-        };
+            DispatchResponse::op_assign(response, t_2.live());
+        }
         if !DispatchResponse::IsSuccess(response) {
             DispatchResponse::v8_crdtp_ctor_DispatchResponse_ref_c1dd8(ret, response);
             return;
@@ -2059,8 +2057,8 @@ impl V8RuntimeAgentImpl {
                         },
                         exceptionDetails,
                     );
-                    DispatchResponse::op_assign(response, t_3.live())
-                };
+                    DispatchResponse::op_assign(response, t_3.live());
+                }
                 if !DispatchResponse::IsSuccess(response) {
                     DispatchResponse::v8_crdtp_ctor_DispatchResponse_ref_c1dd8(ret, response);
                     return;
@@ -2168,8 +2166,8 @@ impl V8RuntimeAgentImpl {
         {
             rt::temp!(t_8, DispatchResponse);
             InjectedScript_Scope::initialize(t_8.p(), scope as *mut InjectedScript_Scope);
-            DispatchResponse::op_assign(response, t_8.live())
-        };
+            DispatchResponse::op_assign(response, t_8.live());
+        }
         if !DispatchResponse::IsSuccess(response) {
             let this_9 = callback.op_arrow();
             RunScriptCallbackImpl::sendFailure(this_9 as *mut RunScriptCallbackImpl, response);
@@ -2203,8 +2201,7 @@ impl V8RuntimeAgentImpl {
         if optional_bool::value_or_bool_const(&raw const includeCommandLineAPI, &mut false) {
             InjectedScript_Scope::installCommandLineAPI(scope as *mut InjectedScript_Scope);
         }
-        let mut maybeResultValue = MaybeLocal_Value::new();
-        {
+        let mut maybeResultValue: MaybeLocal_Value = {
             rt::local!(microtasksScope, MicrotasksScope);
             MicrotasksScope::ctor(
                 microtasksScope,
@@ -2212,18 +2209,18 @@ impl V8RuntimeAgentImpl {
                 MicrotasksScope::kRunMicrotasks,
             );
             let _microtasksScope = rt::guard(microtasksScope);
-            maybeResultValue = Script::Run(
+            Script::Run(
                 v8_Local_Script_c65f6::op_arrow(&raw const script),
                 InjectedScript_Scope::context(scope as *const InjectedScript_Scope),
-            );
-        }
+            )
+        };
         // Re-initialize after running client's code, as it could have destroyed
         // context or session.
         {
             rt::temp!(t_13, DispatchResponse);
             InjectedScript_Scope::initialize(t_13.p(), scope as *mut InjectedScript_Scope);
-            DispatchResponse::op_assign(response, t_13.live())
-        };
+            DispatchResponse::op_assign(response, t_13.live());
+        }
         if !DispatchResponse::IsSuccess(response) {
             let this_14 = callback.op_arrow();
             RunScriptCallbackImpl::sendFailure(this_14 as *mut RunScriptCallbackImpl, response);
@@ -2240,8 +2237,8 @@ impl V8RuntimeAgentImpl {
                 V8InspectorImpl::isolate((*this).m_inspector),
                 &raw mut wrapOptions,
             );
-            DispatchResponse::op_assign(response, t_15.live())
-        };
+            DispatchResponse::op_assign(response, t_15.live());
+        }
         if !DispatchResponse::IsSuccess(response) {
             let this_16 = callback.op_arrow();
             RunScriptCallbackImpl::sendFailure(this_16 as *mut RunScriptCallbackImpl, response);
@@ -2267,8 +2264,8 @@ impl V8RuntimeAgentImpl {
                     wrapOptions.op_deref_WrapOptions_ptr_0(),
                     false,
                     callback.get(),
-                )
-            };
+                );
+            }
             return;
         }
         {
@@ -2383,8 +2380,8 @@ impl V8RuntimeAgentImpl {
         {
             rt::temp!(t_1, DispatchResponse);
             InjectedScript_Scope::initialize(t_1.p(), scope as *mut InjectedScript_Scope);
-            DispatchResponse::op_assign(response, t_1.live())
-        };
+            DispatchResponse::op_assign(response, t_1.live());
+        }
         if !DispatchResponse::IsSuccess(response) {
             DispatchResponse::v8_crdtp_ctor_DispatchResponse_ref_c1dd8(ret, response);
             return;
@@ -2407,8 +2404,8 @@ impl V8RuntimeAgentImpl {
                         ),
                     );
                     t_2.live()
-                })
-            };
+                });
+            }
             i = i.wrapping_add(1);
         }
         DispatchResponse::Success(ret);
@@ -2437,8 +2434,8 @@ impl V8RuntimeAgentImpl {
         {
             rt::temp!(t_2, String16);
             String16::ctor_i8_ptr(t_2.p(), buf as *const i8);
-            String16::v8_inspector_op_assign_String16_ref_3cee2(outIsolateId, t_2.live())
-        };
+            String16::v8_inspector_op_assign_String16_ref_3cee2(outIsolateId, t_2.live());
+        }
         DispatchResponse::Success(ret);
     }
 
@@ -2720,7 +2717,7 @@ impl V8RuntimeAgentImpl {
             ),
             &raw mut functionValue,
         ) {
-            let success = Object::Set_Local_Context_Local_Value_Local_Value(
+            Object::Set_Local_Context_Local_Value_Local_Value(
                 Local_Object::op_arrow(&raw const global),
                 localContext,
                 Local_Value::new_String_(v8Name),
@@ -2815,8 +2812,8 @@ impl V8RuntimeAgentImpl {
                 InjectedScript_ObjectScope::objectGroupName(scope),
                 out_exceptionDetails,
             );
-            DispatchResponse::op_assign(response, t_2.live())
-        };
+            DispatchResponse::op_assign(response, t_2.live());
+        }
         if !DispatchResponse::IsSuccess(response) {
             DispatchResponse::v8_crdtp_ctor_DispatchResponse_ref_c1dd8(ret, response);
             return;
@@ -2942,8 +2939,8 @@ impl V8RuntimeAgentImpl {
         {
             rt::temp!(t_2, DispatchResponse);
             Self::enable(t_2.p(), this);
-            t_2.live()
-        };
+            t_2.live();
+        }
         if {
             rt::temp!(t_3, String16);
             DictionaryValue::booleanProperty(
@@ -3111,8 +3108,8 @@ impl V8RuntimeAgentImpl {
                 rt::temp!(t_5, DispatchResponse);
                 let this_6 = V8InspectorSessionImpl::debuggerAgent((*this).m_session);
                 V8DebuggerAgentImpl::setAsyncCallStackDepth(t_5.p(), this_6, 0);
-                t_5.live()
-            };
+                t_5.live();
+            }
         }
         DispatchResponse::Success(ret);
     }

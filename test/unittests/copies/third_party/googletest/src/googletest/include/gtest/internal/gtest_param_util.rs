@@ -9426,8 +9426,8 @@ impl RangeGenerator_i32_i32_Iterator_ {
                         c"from different generators.".as_ptr(),
                     ),
                     Some(endl_i8_char_traits_i8),
-                )
-            };
+                );
+            }
         }
         let other_index = (*CheckedDowncastToActualType_const_Iterator__8f23(other)).index_;
         (*this).index_ == other_index
@@ -15649,8 +15649,8 @@ impl ValuesInIteratorRangeGenerator_bool_Iterator_ {
                         c"from different generators.".as_ptr(),
                     ),
                     Some(endl_i8_char_traits_i8),
-                )
-            };
+                );
+            }
         }
         op_eq((*this).iterator_, (*CheckedDowncastToActualType_const_Iterator__c96d(other)).iterator_)
     }
@@ -15683,8 +15683,8 @@ impl ValuesInIteratorRangeGenerator_i32_Iterator_ {
                         c"from different generators.".as_ptr(),
                     ),
                     Some(endl_i8_char_traits_i8),
-                )
-            };
+                );
+            }
         }
         op_eq___wrap_iter_const_i32_ptr_ref(
             (*this).iterator_,
@@ -15717,8 +15717,8 @@ impl ValuesInIteratorRangeGenerator_path_Iterator_ {
                         c"from different generators.".as_ptr(),
                     ),
                     Some(endl_i8_char_traits_i8),
-                )
-            };
+                );
+            }
         }
         op_eq___wrap_iter_const_path_ptr_ref(
             (*this).iterator_,
@@ -15751,8 +15751,8 @@ impl ValuesInIteratorRangeGenerator_SharedFlag_Iterator_ {
                         c"from different generators.".as_ptr(),
                     ),
                     Some(endl_i8_char_traits_i8),
-                )
-            };
+                );
+            }
         }
         op_eq___wrap_iter_const_SharedFlag_ptr_ref(
             (*this).iterator_,
@@ -15785,8 +15785,8 @@ impl ValuesInIteratorRangeGenerator_FlagAndName_Iterator_ {
                         c"from different generators.".as_ptr(),
                     ),
                     Some(endl_i8_char_traits_i8),
-                )
-            };
+                );
+            }
         }
         op_eq___wrap_iter_const_FlagAndName_ptr_ref(
             (*this).iterator_,
@@ -15819,8 +15819,8 @@ impl ValuesInIteratorRangeGenerator_MachineRepresentation_Iterator_ {
                         c"from different generators.".as_ptr(),
                     ),
                     Some(endl_i8_char_traits_i8),
-                )
-            };
+                );
+            }
         }
         op_eq___wrap_iter_const_MachineRepresentation_ptr_ref(
             (*this).iterator_,
@@ -15853,8 +15853,8 @@ impl ValuesInIteratorRangeGenerator_MachineType_Iterator_ {
                         c"from different generators.".as_ptr(),
                     ),
                     Some(endl_i8_char_traits_i8),
-                )
-            };
+                );
+            }
         }
         op_eq___wrap_iter_const_MachineType_ptr_ref(
             (*this).iterator_,
@@ -15887,8 +15887,8 @@ impl ValuesInIteratorRangeGenerator_MicrotaskQueueTestConfig_Iterator_ {
                         c"from different generators.".as_ptr(),
                     ),
                     Some(endl_i8_char_traits_i8),
-                )
-            };
+                );
+            }
         }
         crate::test_::unittests::copies::lib::__iterator::wrap_iter::op_eq(
             (*this).iterator_,
@@ -15921,8 +15921,8 @@ impl ValuesInIteratorRangeGenerator_FunctionId_Iterator_ {
                         c"from different generators.".as_ptr(),
                     ),
                     Some(endl_i8_char_traits_i8),
-                )
-            };
+                );
+            }
         }
         op_eq___wrap_iter_const_FunctionId_ptr_ref(
             (*this).iterator_,
@@ -15955,8 +15955,8 @@ impl ValuesInIteratorRangeGenerator_ParameterType_Iterator_ {
                         c"from different generators.".as_ptr(),
                     ),
                     Some(endl_i8_char_traits_i8),
-                )
-            };
+                );
+            }
         }
         op_eq___wrap_iter_const_ParameterType_ptr_ref(
             (*this).iterator_,
@@ -15989,8 +15989,8 @@ impl ValuesInIteratorRangeGenerator_ElementAccess_Iterator_ {
                         c"from different generators.".as_ptr(),
                     ),
                     Some(endl_i8_char_traits_i8),
-                )
-            };
+                );
+            }
         }
         op_eq___wrap_iter_const_ElementAccess_ptr_ref(
             (*this).iterator_,
@@ -16023,8 +16023,8 @@ impl ValuesInIteratorRangeGenerator_WriteBarrierKind_Iterator_ {
                         c"from different generators.".as_ptr(),
                     ),
                     Some(endl_i8_char_traits_i8),
-                )
-            };
+                );
+            }
         }
         op_eq___wrap_iter_const_WriteBarrierKind_ptr_ref(
             (*this).iterator_,
@@ -16060,8 +16060,8 @@ impl internal_ValuesInIteratorRangeGenerator_SharedOperator_Iterator__9349c {
                         c"from different generators.".as_ptr(),
                     ),
                     Some(endl_i8_char_traits_i8),
-                )
-            };
+                );
+            }
         }
         __Cr_op_eq___wrap_iter_const_SharedOperator_ptr_ref___wrap_968f8(
             (*this).iterator_,
@@ -16097,8 +16097,8 @@ impl internal_ValuesInIteratorRangeGenerator_SharedOperator_Iterator__5fc5a {
                         c"from different generators.".as_ptr(),
                     ),
                     Some(endl_i8_char_traits_i8),
-                )
-            };
+                );
+            }
         }
         __Cr_op_eq___wrap_iter_const_SharedOperator_ptr_ref___wrap_36c09(
             (*this).iterator_,
@@ -16131,8 +16131,8 @@ impl ValuesInIteratorRangeGenerator_PureOperator_Iterator_ {
                         c"from different generators.".as_ptr(),
                     ),
                     Some(endl_i8_char_traits_i8),
-                )
-            };
+                );
+            }
         }
         op_eq___wrap_iter_const_PureOperator_ptr_ref(
             (*this).iterator_,
@@ -16165,8 +16165,8 @@ impl ValuesInIteratorRangeGenerator_BinaryOperation_Iterator_ {
                         c"from different generators.".as_ptr(),
                     ),
                     Some(endl_i8_char_traits_i8),
-                )
-            };
+                );
+            }
         }
         op_eq___wrap_iter_const_BinaryOperation_ptr_ref(
             (*this).iterator_,
@@ -16199,8 +16199,8 @@ impl ValuesInIteratorRangeGenerator_LoadWithToInt64Extension_Iterator_ {
                         c"from different generators.".as_ptr(),
                     ),
                     Some(endl_i8_char_traits_i8),
-                )
-            };
+                );
+            }
         }
         op_eq___wrap_iter_3a9f_ref(
             (*this).iterator_,
@@ -16233,8 +16233,8 @@ impl ValuesInIteratorRangeGenerator_MachInst2_Iterator_ {
                         c"from different generators.".as_ptr(),
                     ),
                     Some(endl_i8_char_traits_i8),
-                )
-            };
+                );
+            }
         }
         op_eq___wrap_iter_const_MachInst2_ptr_ref(
             (*this).iterator_,
@@ -16267,8 +16267,8 @@ impl ValuesInIteratorRangeGenerator_MemoryAccess_Iterator_ {
                         c"from different generators.".as_ptr(),
                     ),
                     Some(endl_i8_char_traits_i8),
-                )
-            };
+                );
+            }
         }
         op_eq___wrap_iter_const_MemoryAccess_ptr_ref(
             (*this).iterator_,
@@ -16301,8 +16301,8 @@ impl ValuesInIteratorRangeGenerator_AddOrSub128_Iterator_ {
                         c"from different generators.".as_ptr(),
                     ),
                     Some(endl_i8_char_traits_i8),
-                )
-            };
+                );
+            }
         }
         op_eq___wrap_iter_const_AddOrSub128_ptr_ref(
             (*this).iterator_,
@@ -16335,8 +16335,8 @@ impl ValuesInIteratorRangeGenerator_ArchShuffle_Iterator_ {
                         c"from different generators.".as_ptr(),
                     ),
                     Some(endl_i8_char_traits_i8),
-                )
-            };
+                );
+            }
         }
         op_eq___wrap_iter_const_ArchShuffle_ptr_ref(
             (*this).iterator_,
@@ -16369,8 +16369,8 @@ impl ValuesInIteratorRangeGenerator_BoundedLoop_Iterator_ {
                         c"from different generators.".as_ptr(),
                     ),
                     Some(endl_i8_char_traits_i8),
-                )
-            };
+                );
+            }
         }
         op_eq___wrap_iter_const_BoundedLoop_ptr_ref(
             (*this).iterator_,
@@ -16403,8 +16403,8 @@ impl ValuesInIteratorRangeGenerator_BoundedPartialLoop_Iterator_ {
                         c"from different generators.".as_ptr(),
                     ),
                     Some(endl_i8_char_traits_i8),
-                )
-            };
+                );
+            }
         }
         op_eq___wrap_iter_const_BoundedPartialLoop_ptr_ref(
             (*this).iterator_,
@@ -16437,8 +16437,8 @@ impl ValuesInIteratorRangeGenerator_OverflowBinopOp_Iterator_ {
                         c"from different generators.".as_ptr(),
                     ),
                     Some(endl_i8_char_traits_i8),
-                )
-            };
+                );
+            }
         }
         op_eq___wrap_iter_const_OverflowBinopOp_ptr_ref(
             (*this).iterator_,
@@ -16471,8 +16471,8 @@ impl ValuesInIteratorRangeGenerator_ShuffleWithZeroInput_Iterator_ {
                         c"from different generators.".as_ptr(),
                     ),
                     Some(endl_i8_char_traits_i8),
-                )
-            };
+                );
+            }
         }
         op_eq___wrap_iter_const_ShuffleWithZeroInput_ptr_ref(
             (*this).iterator_,
@@ -16505,8 +16505,8 @@ impl ValuesInIteratorRangeGenerator_SwizzleConstants_Iterator_ {
                         c"from different generators.".as_ptr(),
                     ),
                     Some(endl_i8_char_traits_i8),
-                )
-            };
+                );
+            }
         }
         op_eq___wrap_iter_const_SwizzleConstants_ptr_ref(
             (*this).iterator_,
@@ -16539,8 +16539,8 @@ impl ValuesInIteratorRangeGenerator_TestCaseData_Iterator_ {
                         c"from different generators.".as_ptr(),
                     ),
                     Some(endl_i8_char_traits_i8),
-                )
-            };
+                );
+            }
         }
         op_eq___wrap_iter_const_TestCaseData_ptr_ref(
             (*this).iterator_,
@@ -16573,8 +16573,8 @@ impl ValuesInIteratorRangeGenerator_AddressType_Iterator_ {
                         c"from different generators.".as_ptr(),
                     ),
                     Some(endl_i8_char_traits_i8),
-                )
-            };
+                );
+            }
         }
         op_eq___wrap_iter_const_AddressType_ptr_ref(
             (*this).iterator_,
@@ -16607,8 +16607,8 @@ impl ValuesInIteratorRangeGenerator_CompileType_Iterator_ {
                         c"from different generators.".as_ptr(),
                     ),
                     Some(endl_i8_char_traits_i8),
-                )
-            };
+                );
+            }
         }
         op_eq___wrap_iter_const_CompileType_ptr_ref(
             (*this).iterator_,
@@ -16641,8 +16641,8 @@ impl ValuesInIteratorRangeGenerator_TrapHandlerStyle_Iterator_ {
                         c"from different generators.".as_ptr(),
                     ),
                     Some(endl_i8_char_traits_i8),
-                )
-            };
+                );
+            }
         }
         op_eq___wrap_iter_const_TrapHandlerStyle_ptr_ref(
             (*this).iterator_,
@@ -16675,8 +16675,8 @@ impl ValuesInIteratorRangeGenerator_ValueType_Iterator_ {
                         c"from different generators.".as_ptr(),
                     ),
                     Some(endl_i8_char_traits_i8),
-                )
-            };
+                );
+            }
         }
         op_eq___wrap_iter_const_ValueType_ptr_ref(
             (*this).iterator_,
@@ -33727,8 +33727,8 @@ impl ParameterizedTestSuiteInfo_RandomNumberGeneratorTest {
                 meta_factory,
                 t_2.live(),
             );
-            __Cr_vector_shared_ptr_TestInfo_eeb68::emplace_back_TestInfo_ptr(&raw mut (*this).tests_, &mut { p_1 })
-        };
+            __Cr_vector_shared_ptr_TestInfo_eeb68::emplace_back_TestInfo_ptr(&raw mut (*this).tests_, &mut { p_1 });
+        }
     }
 }
 
@@ -33747,8 +33747,8 @@ impl ParameterizedTestSuiteInfo_d072 {
                 as *mut ParameterizedTestSuiteInfo_d072_TestInfo;
             CodeLocation::internal_ctor_CodeLocation_ref_1344c(t_2.p(), code_location);
             ParameterizedTestSuiteInfo_d072_TestInfo::ctor(p_1, test_base_name, meta_factory, t_2.live());
-            __Cr_vector_shared_ptr_TestInfo_871e8::emplace_back_TestInfo_ptr(&raw mut (*this).tests_, &mut { p_1 })
-        };
+            __Cr_vector_shared_ptr_TestInfo_871e8::emplace_back_TestInfo_ptr(&raw mut (*this).tests_, &mut { p_1 });
+        }
     }
 }
 
@@ -33772,8 +33772,8 @@ impl ParameterizedTestSuiteInfo_ExperimentalFlagImplicationTest {
                 meta_factory,
                 t_2.live(),
             );
-            __Cr_vector_shared_ptr_TestInfo_fdbed::emplace_back_TestInfo_ptr(&raw mut (*this).tests_, &mut { p_1 })
-        };
+            __Cr_vector_shared_ptr_TestInfo_fdbed::emplace_back_TestInfo_ptr(&raw mut (*this).tests_, &mut { p_1 });
+        }
     }
 }
 
@@ -33792,8 +33792,8 @@ impl ParameterizedTestSuiteInfo_MicrotaskQueueTest {
                 as *mut ParameterizedTestSuiteInfo_MicrotaskQueueTest_TestInfo;
             CodeLocation::internal_ctor_CodeLocation_ref_1344c(t_2.p(), code_location);
             ParameterizedTestSuiteInfo_MicrotaskQueueTest_TestInfo::ctor(p_1, test_base_name, meta_factory, t_2.live());
-            __Cr_vector_shared_ptr_TestInfo_57624::emplace_back_TestInfo_ptr(&raw mut (*this).tests_, &mut { p_1 })
-        };
+            __Cr_vector_shared_ptr_TestInfo_57624::emplace_back_TestInfo_ptr(&raw mut (*this).tests_, &mut { p_1 });
+        }
     }
 }
 
@@ -33812,8 +33812,8 @@ impl ParameterizedTestSuiteInfo_SlotConstraintTest {
                 as *mut ParameterizedTestSuiteInfo_SlotConstraintTest_TestInfo;
             CodeLocation::internal_ctor_CodeLocation_ref_1344c(t_2.p(), code_location);
             ParameterizedTestSuiteInfo_SlotConstraintTest_TestInfo::ctor(p_1, test_base_name, meta_factory, t_2.live());
-            __Cr_vector_shared_ptr_TestInfo_2531f::emplace_back_TestInfo_ptr(&raw mut (*this).tests_, &mut { p_1 })
-        };
+            __Cr_vector_shared_ptr_TestInfo_2531f::emplace_back_TestInfo_ptr(&raw mut (*this).tests_, &mut { p_1 });
+        }
     }
 }
 
@@ -33837,8 +33837,8 @@ impl ParameterizedTestSuiteInfo_CommonSharedOperatorTest {
                 meta_factory,
                 t_2.live(),
             );
-            __Cr_vector_shared_ptr_TestInfo_f577d::emplace_back_TestInfo_ptr(&raw mut (*this).tests_, &mut { p_1 })
-        };
+            __Cr_vector_shared_ptr_TestInfo_f577d::emplace_back_TestInfo_ptr(&raw mut (*this).tests_, &mut { p_1 });
+        }
     }
 }
 
@@ -33862,8 +33862,8 @@ impl ParameterizedTestSuiteInfo_JSSharedOperatorTest {
                 meta_factory,
                 t_2.live(),
             );
-            __Cr_vector_shared_ptr_TestInfo_1a3bf::emplace_back_TestInfo_ptr(&raw mut (*this).tests_, &mut { p_1 })
-        };
+            __Cr_vector_shared_ptr_TestInfo_1a3bf::emplace_back_TestInfo_ptr(&raw mut (*this).tests_, &mut { p_1 });
+        }
     }
 }
 
@@ -33887,8 +33887,8 @@ impl ParameterizedTestSuiteInfo_MachineLoadOperatorTest {
                 meta_factory,
                 t_2.live(),
             );
-            __Cr_vector_shared_ptr_TestInfo_d5991::emplace_back_TestInfo_ptr(&raw mut (*this).tests_, &mut { p_1 })
-        };
+            __Cr_vector_shared_ptr_TestInfo_d5991::emplace_back_TestInfo_ptr(&raw mut (*this).tests_, &mut { p_1 });
+        }
     }
 }
 
@@ -33912,8 +33912,8 @@ impl ParameterizedTestSuiteInfo_MachineStoreOperatorTest {
                 meta_factory,
                 t_2.live(),
             );
-            __Cr_vector_shared_ptr_TestInfo_5d743::emplace_back_TestInfo_ptr(&raw mut (*this).tests_, &mut { p_1 })
-        };
+            __Cr_vector_shared_ptr_TestInfo_5d743::emplace_back_TestInfo_ptr(&raw mut (*this).tests_, &mut { p_1 });
+        }
     }
 }
 
@@ -33932,8 +33932,8 @@ impl ParameterizedTestSuiteInfo_9591 {
                 as *mut ParameterizedTestSuiteInfo_9591_TestInfo;
             CodeLocation::internal_ctor_CodeLocation_ref_1344c(t_2.p(), code_location);
             ParameterizedTestSuiteInfo_9591_TestInfo::ctor(p_1, test_base_name, meta_factory, t_2.live());
-            __Cr_vector_shared_ptr_TestInfo_a7ce3::emplace_back_TestInfo_ptr(&raw mut (*this).tests_, &mut { p_1 })
-        };
+            __Cr_vector_shared_ptr_TestInfo_a7ce3::emplace_back_TestInfo_ptr(&raw mut (*this).tests_, &mut { p_1 });
+        }
     }
 }
 
@@ -33957,8 +33957,8 @@ impl ParameterizedTestSuiteInfo_SimplifiedPureOperatorTest {
                 meta_factory,
                 t_2.live(),
             );
-            __Cr_vector_shared_ptr_TestInfo_2534f::emplace_back_TestInfo_ptr(&raw mut (*this).tests_, &mut { p_1 })
-        };
+            __Cr_vector_shared_ptr_TestInfo_2534f::emplace_back_TestInfo_ptr(&raw mut (*this).tests_, &mut { p_1 });
+        }
     }
 }
 
@@ -33977,8 +33977,8 @@ impl ParameterizedTestSuiteInfo_cc61 {
                 as *mut ParameterizedTestSuiteInfo_cc61_TestInfo;
             CodeLocation::internal_ctor_CodeLocation_ref_1344c(t_2.p(), code_location);
             ParameterizedTestSuiteInfo_cc61_TestInfo::ctor(p_1, test_base_name, meta_factory, t_2.live());
-            __Cr_vector_shared_ptr_TestInfo_f3df1::emplace_back_TestInfo_ptr(&raw mut (*this).tests_, &mut { p_1 })
-        };
+            __Cr_vector_shared_ptr_TestInfo_f3df1::emplace_back_TestInfo_ptr(&raw mut (*this).tests_, &mut { p_1 });
+        }
     }
 }
 
@@ -33997,8 +33997,8 @@ impl ParameterizedTestSuiteInfo_1ec9 {
                 as *mut ParameterizedTestSuiteInfo_1ec9_TestInfo;
             CodeLocation::internal_ctor_CodeLocation_ref_1344c(t_2.p(), code_location);
             ParameterizedTestSuiteInfo_1ec9_TestInfo::ctor(p_1, test_base_name, meta_factory, t_2.live());
-            __Cr_vector_shared_ptr_TestInfo_70ab3::emplace_back_TestInfo_ptr(&raw mut (*this).tests_, &mut { p_1 })
-        };
+            __Cr_vector_shared_ptr_TestInfo_70ab3::emplace_back_TestInfo_ptr(&raw mut (*this).tests_, &mut { p_1 });
+        }
     }
 }
 
@@ -34017,8 +34017,8 @@ impl ParameterizedTestSuiteInfo_f291 {
                 as *mut ParameterizedTestSuiteInfo_f291_TestInfo;
             CodeLocation::internal_ctor_CodeLocation_ref_1344c(t_2.p(), code_location);
             ParameterizedTestSuiteInfo_f291_TestInfo::ctor(p_1, test_base_name, meta_factory, t_2.live());
-            __Cr_vector_shared_ptr_TestInfo_cdd26::emplace_back_TestInfo_ptr(&raw mut (*this).tests_, &mut { p_1 })
-        };
+            __Cr_vector_shared_ptr_TestInfo_cdd26::emplace_back_TestInfo_ptr(&raw mut (*this).tests_, &mut { p_1 });
+        }
     }
 }
 
@@ -34037,8 +34037,8 @@ impl ParameterizedTestSuiteInfo_d5b8 {
                 as *mut ParameterizedTestSuiteInfo_d5b8_TestInfo;
             CodeLocation::internal_ctor_CodeLocation_ref_1344c(t_2.p(), code_location);
             ParameterizedTestSuiteInfo_d5b8_TestInfo::ctor(p_1, test_base_name, meta_factory, t_2.live());
-            __Cr_vector_shared_ptr_TestInfo_a3541::emplace_back_TestInfo_ptr(&raw mut (*this).tests_, &mut { p_1 })
-        };
+            __Cr_vector_shared_ptr_TestInfo_a3541::emplace_back_TestInfo_ptr(&raw mut (*this).tests_, &mut { p_1 });
+        }
     }
 }
 
@@ -34057,8 +34057,8 @@ impl ParameterizedTestSuiteInfo_e542 {
                 as *mut ParameterizedTestSuiteInfo_e542_TestInfo;
             CodeLocation::internal_ctor_CodeLocation_ref_1344c(t_2.p(), code_location);
             ParameterizedTestSuiteInfo_e542_TestInfo::ctor(p_1, test_base_name, meta_factory, t_2.live());
-            __Cr_vector_shared_ptr_TestInfo_632c0::emplace_back_TestInfo_ptr(&raw mut (*this).tests_, &mut { p_1 })
-        };
+            __Cr_vector_shared_ptr_TestInfo_632c0::emplace_back_TestInfo_ptr(&raw mut (*this).tests_, &mut { p_1 });
+        }
     }
 }
 
@@ -34077,8 +34077,8 @@ impl ParameterizedTestSuiteInfo_6b70 {
                 as *mut ParameterizedTestSuiteInfo_6b70_TestInfo;
             CodeLocation::internal_ctor_CodeLocation_ref_1344c(t_2.p(), code_location);
             ParameterizedTestSuiteInfo_6b70_TestInfo::ctor(p_1, test_base_name, meta_factory, t_2.live());
-            __Cr_vector_shared_ptr_TestInfo_6d519::emplace_back_TestInfo_ptr(&raw mut (*this).tests_, &mut { p_1 })
-        };
+            __Cr_vector_shared_ptr_TestInfo_6d519::emplace_back_TestInfo_ptr(&raw mut (*this).tests_, &mut { p_1 });
+        }
     }
 }
 
@@ -34097,8 +34097,8 @@ impl ParameterizedTestSuiteInfo_a031 {
                 as *mut ParameterizedTestSuiteInfo_a031_TestInfo;
             CodeLocation::internal_ctor_CodeLocation_ref_1344c(t_2.p(), code_location);
             ParameterizedTestSuiteInfo_a031_TestInfo::ctor(p_1, test_base_name, meta_factory, t_2.live());
-            __Cr_vector_shared_ptr_TestInfo_193a0::emplace_back_TestInfo_ptr(&raw mut (*this).tests_, &mut { p_1 })
-        };
+            __Cr_vector_shared_ptr_TestInfo_193a0::emplace_back_TestInfo_ptr(&raw mut (*this).tests_, &mut { p_1 });
+        }
     }
 }
 
@@ -34117,8 +34117,8 @@ impl ParameterizedTestSuiteInfo_35d5 {
                 as *mut ParameterizedTestSuiteInfo_35d5_TestInfo;
             CodeLocation::internal_ctor_CodeLocation_ref_1344c(t_2.p(), code_location);
             ParameterizedTestSuiteInfo_35d5_TestInfo::ctor(p_1, test_base_name, meta_factory, t_2.live());
-            __Cr_vector_shared_ptr_TestInfo_4a03c::emplace_back_TestInfo_ptr(&raw mut (*this).tests_, &mut { p_1 })
-        };
+            __Cr_vector_shared_ptr_TestInfo_4a03c::emplace_back_TestInfo_ptr(&raw mut (*this).tests_, &mut { p_1 });
+        }
     }
 }
 
@@ -34137,8 +34137,8 @@ impl ParameterizedTestSuiteInfo_86e2 {
                 as *mut ParameterizedTestSuiteInfo_86e2_TestInfo;
             CodeLocation::internal_ctor_CodeLocation_ref_1344c(t_2.p(), code_location);
             ParameterizedTestSuiteInfo_86e2_TestInfo::ctor(p_1, test_base_name, meta_factory, t_2.live());
-            __Cr_vector_shared_ptr_TestInfo_e28bd::emplace_back_TestInfo_ptr(&raw mut (*this).tests_, &mut { p_1 })
-        };
+            __Cr_vector_shared_ptr_TestInfo_e28bd::emplace_back_TestInfo_ptr(&raw mut (*this).tests_, &mut { p_1 });
+        }
     }
 }
 
@@ -34157,8 +34157,8 @@ impl ParameterizedTestSuiteInfo_ab71 {
                 as *mut ParameterizedTestSuiteInfo_ab71_TestInfo;
             CodeLocation::internal_ctor_CodeLocation_ref_1344c(t_2.p(), code_location);
             ParameterizedTestSuiteInfo_ab71_TestInfo::ctor(p_1, test_base_name, meta_factory, t_2.live());
-            __Cr_vector_shared_ptr_TestInfo_20c2f::emplace_back_TestInfo_ptr(&raw mut (*this).tests_, &mut { p_1 })
-        };
+            __Cr_vector_shared_ptr_TestInfo_20c2f::emplace_back_TestInfo_ptr(&raw mut (*this).tests_, &mut { p_1 });
+        }
     }
 }
 
@@ -34177,8 +34177,8 @@ impl ParameterizedTestSuiteInfo_6818 {
                 as *mut ParameterizedTestSuiteInfo_6818_TestInfo;
             CodeLocation::internal_ctor_CodeLocation_ref_1344c(t_2.p(), code_location);
             ParameterizedTestSuiteInfo_6818_TestInfo::ctor(p_1, test_base_name, meta_factory, t_2.live());
-            __Cr_vector_shared_ptr_TestInfo_fa185::emplace_back_TestInfo_ptr(&raw mut (*this).tests_, &mut { p_1 })
-        };
+            __Cr_vector_shared_ptr_TestInfo_fa185::emplace_back_TestInfo_ptr(&raw mut (*this).tests_, &mut { p_1 });
+        }
     }
 }
 
@@ -34197,8 +34197,8 @@ impl ParameterizedTestSuiteInfo_ee71 {
                 as *mut ParameterizedTestSuiteInfo_ee71_TestInfo;
             CodeLocation::internal_ctor_CodeLocation_ref_1344c(t_2.p(), code_location);
             ParameterizedTestSuiteInfo_ee71_TestInfo::ctor(p_1, test_base_name, meta_factory, t_2.live());
-            __Cr_vector_shared_ptr_TestInfo_b8bd5::emplace_back_TestInfo_ptr(&raw mut (*this).tests_, &mut { p_1 })
-        };
+            __Cr_vector_shared_ptr_TestInfo_b8bd5::emplace_back_TestInfo_ptr(&raw mut (*this).tests_, &mut { p_1 });
+        }
     }
 }
 
@@ -34222,8 +34222,8 @@ impl ParameterizedTestSuiteInfo_BytecodeGeneratorTest {
                 meta_factory,
                 t_2.live(),
             );
-            __Cr_vector_shared_ptr_TestInfo_0092b::emplace_back_TestInfo_ptr(&raw mut (*this).tests_, &mut { p_1 })
-        };
+            __Cr_vector_shared_ptr_TestInfo_0092b::emplace_back_TestInfo_ptr(&raw mut (*this).tests_, &mut { p_1 });
+        }
     }
 }
 
@@ -34242,8 +34242,8 @@ impl ParameterizedTestSuiteInfo_SourcePositionTest {
                 as *mut ParameterizedTestSuiteInfo_SourcePositionTest_TestInfo;
             CodeLocation::internal_ctor_CodeLocation_ref_1344c(t_2.p(), code_location);
             ParameterizedTestSuiteInfo_SourcePositionTest_TestInfo::ctor(p_1, test_base_name, meta_factory, t_2.live());
-            __Cr_vector_shared_ptr_TestInfo_9e897::emplace_back_TestInfo_ptr(&raw mut (*this).tests_, &mut { p_1 })
-        };
+            __Cr_vector_shared_ptr_TestInfo_9e897::emplace_back_TestInfo_ptr(&raw mut (*this).tests_, &mut { p_1 });
+        }
     }
 }
 
@@ -34262,8 +34262,8 @@ impl ParameterizedTestSuiteInfo_9090 {
                 as *mut ParameterizedTestSuiteInfo_9090_TestInfo;
             CodeLocation::internal_ctor_CodeLocation_ref_1344c(t_2.p(), code_location);
             ParameterizedTestSuiteInfo_9090_TestInfo::ctor(p_1, test_base_name, meta_factory, t_2.live());
-            __Cr_vector_shared_ptr_TestInfo_270d1::emplace_back_TestInfo_ptr(&raw mut (*this).tests_, &mut { p_1 })
-        };
+            __Cr_vector_shared_ptr_TestInfo_270d1::emplace_back_TestInfo_ptr(&raw mut (*this).tests_, &mut { p_1 });
+        }
     }
 }
 
@@ -34282,8 +34282,8 @@ impl ParameterizedTestSuiteInfo_e22d {
                 as *mut ParameterizedTestSuiteInfo_e22d_TestInfo;
             CodeLocation::internal_ctor_CodeLocation_ref_1344c(t_2.p(), code_location);
             ParameterizedTestSuiteInfo_e22d_TestInfo::ctor(p_1, test_base_name, meta_factory, t_2.live());
-            __Cr_vector_shared_ptr_TestInfo_1d077::emplace_back_TestInfo_ptr(&raw mut (*this).tests_, &mut { p_1 })
-        };
+            __Cr_vector_shared_ptr_TestInfo_1d077::emplace_back_TestInfo_ptr(&raw mut (*this).tests_, &mut { p_1 });
+        }
     }
 }
 
@@ -34302,8 +34302,8 @@ impl ParameterizedTestSuiteInfo_8d2e {
                 as *mut ParameterizedTestSuiteInfo_8d2e_TestInfo;
             CodeLocation::internal_ctor_CodeLocation_ref_1344c(t_2.p(), code_location);
             ParameterizedTestSuiteInfo_8d2e_TestInfo::ctor(p_1, test_base_name, meta_factory, t_2.live());
-            __Cr_vector_shared_ptr_TestInfo_e6c2f::emplace_back_TestInfo_ptr(&raw mut (*this).tests_, &mut { p_1 })
-        };
+            __Cr_vector_shared_ptr_TestInfo_e6c2f::emplace_back_TestInfo_ptr(&raw mut (*this).tests_, &mut { p_1 });
+        }
     }
 }
 
@@ -34322,8 +34322,8 @@ impl ParameterizedTestSuiteInfo_03b1 {
                 as *mut ParameterizedTestSuiteInfo_03b1_TestInfo;
             CodeLocation::internal_ctor_CodeLocation_ref_1344c(t_2.p(), code_location);
             ParameterizedTestSuiteInfo_03b1_TestInfo::ctor(p_1, test_base_name, meta_factory, t_2.live());
-            __Cr_vector_shared_ptr_TestInfo_434f9::emplace_back_TestInfo_ptr(&raw mut (*this).tests_, &mut { p_1 })
-        };
+            __Cr_vector_shared_ptr_TestInfo_434f9::emplace_back_TestInfo_ptr(&raw mut (*this).tests_, &mut { p_1 });
+        }
     }
 }
 
@@ -34347,8 +34347,8 @@ impl ParameterizedTestSuiteInfo_FunctionBodyDecoderTestTable64 {
                 meta_factory,
                 t_2.live(),
             );
-            __Cr_vector_shared_ptr_TestInfo_c208e::emplace_back_TestInfo_ptr(&raw mut (*this).tests_, &mut { p_1 })
-        };
+            __Cr_vector_shared_ptr_TestInfo_c208e::emplace_back_TestInfo_ptr(&raw mut (*this).tests_, &mut { p_1 });
+        }
     }
 }
 
@@ -34367,8 +34367,8 @@ impl ParameterizedTestSuiteInfo_b4c7 {
                 as *mut ParameterizedTestSuiteInfo_b4c7_TestInfo;
             CodeLocation::internal_ctor_CodeLocation_ref_1344c(t_2.p(), code_location);
             ParameterizedTestSuiteInfo_b4c7_TestInfo::ctor(p_1, test_base_name, meta_factory, t_2.live());
-            __Cr_vector_shared_ptr_TestInfo_88c5a::emplace_back_TestInfo_ptr(&raw mut (*this).tests_, &mut { p_1 })
-        };
+            __Cr_vector_shared_ptr_TestInfo_88c5a::emplace_back_TestInfo_ptr(&raw mut (*this).tests_, &mut { p_1 });
+        }
     }
 }
 
@@ -34387,8 +34387,8 @@ impl ParameterizedTestSuiteInfo_TrapHandlerTest {
                 as *mut ParameterizedTestSuiteInfo_TrapHandlerTest_TestInfo;
             CodeLocation::internal_ctor_CodeLocation_ref_1344c(t_2.p(), code_location);
             ParameterizedTestSuiteInfo_TrapHandlerTest_TestInfo::ctor(p_1, test_base_name, meta_factory, t_2.live());
-            __Cr_vector_shared_ptr_TestInfo_4264b::emplace_back_TestInfo_ptr(&raw mut (*this).tests_, &mut { p_1 })
-        };
+            __Cr_vector_shared_ptr_TestInfo_4264b::emplace_back_TestInfo_ptr(&raw mut (*this).tests_, &mut { p_1 });
+        }
     }
 }
 
@@ -34407,8 +34407,8 @@ impl ParameterizedTestSuiteInfo_WasmUseCounterTest {
                 as *mut ParameterizedTestSuiteInfo_WasmUseCounterTest_TestInfo;
             CodeLocation::internal_ctor_CodeLocation_ref_1344c(t_2.p(), code_location);
             ParameterizedTestSuiteInfo_WasmUseCounterTest_TestInfo::ctor(p_1, test_base_name, meta_factory, t_2.live());
-            __Cr_vector_shared_ptr_TestInfo_1d6b5::emplace_back_TestInfo_ptr(&raw mut (*this).tests_, &mut { p_1 })
-        };
+            __Cr_vector_shared_ptr_TestInfo_1d6b5::emplace_back_TestInfo_ptr(&raw mut (*this).tests_, &mut { p_1 });
+        }
     }
 }
 
@@ -35178,8 +35178,8 @@ impl ParameterizedTestSuiteInfo_RandomNumberGeneratorTest {
                             instantiation_name,
                             c"/".as_ptr(),
                         );
-                        string::__Cr_op_assign_string_ref_7549b(test_suite_name, t_1.live())
-                    };
+                        string::__Cr_op_assign_string_ref_7549b(test_suite_name, t_1.live());
+                    }
                 } else {
                     string::clear(test_suite_name);
                 }
@@ -35207,15 +35207,15 @@ impl ParameterizedTestSuiteInfo_RandomNumberGeneratorTest {
                                 {
                                     rt::temp!(t_2, GTestLog);
                                     GTestLog::ctor(t_2.p(), GTEST_FATAL, c"../../third_party/googletest/src/googletest/include/gtest/internal/gtest-param-util.h".as_ptr(), 585);
-                                    ostream::__Cr_op_shl_fn_54236(op_shl_char_traits_i8_i8_ptr(ostream::op_shl_i32(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_i8_char_traits_i8_allocator_i8(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(GTestLog::GetStream(t_2.live()), c"Condition IsValidParamName(param_name) failed. ".as_ptr()), c"Parameterized test name '".as_ptr()), &raw const param_name), c"' is invalid (contains spaces, dashes, or any non-alphanumeric characters other than underscores), in ".as_ptr()), file), c" line ".as_ptr()), line), rt::EMPTY.as_ptr()), Some(endl_i8_char_traits_i8))
-                                };
+                                    ostream::__Cr_op_shl_fn_54236(op_shl_char_traits_i8_i8_ptr(ostream::op_shl_i32(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_i8_char_traits_i8_allocator_i8(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(GTestLog::GetStream(t_2.live()), c"Condition IsValidParamName(param_name) failed. ".as_ptr()), c"Parameterized test name '".as_ptr()), &raw const param_name), c"' is invalid (contains spaces, dashes, or any non-alphanumeric characters other than underscores), in ".as_ptr()), file), c" line ".as_ptr()), line), rt::EMPTY.as_ptr()), Some(endl_i8_char_traits_i8));
+                                }
                             }
                             if !IsTrue(set_string::count(test_param_names, &raw const param_name) == 0) {
                                 {
                                     rt::temp!(t_3, GTestLog);
                                     GTestLog::ctor(t_3.p(), GTEST_FATAL, c"../../third_party/googletest/src/googletest/include/gtest/internal/gtest-param-util.h".as_ptr(), 591);
-                                    ostream::__Cr_op_shl_fn_54236(ostream::op_shl_i32(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_i8_char_traits_i8_allocator_i8(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(GTestLog::GetStream(t_3.live()), c"Condition test_param_names.count(param_name) == 0 failed. ".as_ptr()), c"Duplicate parameterized test name '".as_ptr()), &raw const param_name), c"', in ".as_ptr()), file), c" line ".as_ptr()), line), Some(endl_i8_char_traits_i8))
-                                };
+                                    ostream::__Cr_op_shl_fn_54236(ostream::op_shl_i32(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_i8_char_traits_i8_allocator_i8(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(GTestLog::GetStream(t_3.live()), c"Condition test_param_names.count(param_name) == 0 failed. ".as_ptr()), c"Duplicate parameterized test name '".as_ptr()), &raw const param_name), c"', in ".as_ptr()), file), c" line ".as_ptr()), line), Some(endl_i8_char_traits_i8));
+                                }
                             }
                             if !string::empty(&raw const (*(*test_info).op_arrow()).test_base_name) {
                                 string::append(
@@ -35257,8 +35257,8 @@ impl ParameterizedTestSuiteInfo_RandomNumberGeneratorTest {
                                             this_7, *param,
                                         )
                                     },
-                                )
-                            };
+                                );
+                            }
                             i = i.wrapping_add(1);
                         }
                         ParamIterator_i32::op_inc(&raw mut begin_3);
@@ -35316,8 +35316,8 @@ impl ParameterizedTestSuiteInfo_d072 {
                             instantiation_name,
                             c"/".as_ptr(),
                         );
-                        string::__Cr_op_assign_string_ref_7549b(test_suite_name, t_1.live())
-                    };
+                        string::__Cr_op_assign_string_ref_7549b(test_suite_name, t_1.live());
+                    }
                 } else {
                     string::clear(test_suite_name);
                 }
@@ -35346,15 +35346,15 @@ impl ParameterizedTestSuiteInfo_d072 {
                                 {
                                     rt::temp!(t_2, GTestLog);
                                     GTestLog::ctor(t_2.p(), GTEST_FATAL, c"../../third_party/googletest/src/googletest/include/gtest/internal/gtest-param-util.h".as_ptr(), 585);
-                                    ostream::__Cr_op_shl_fn_54236(op_shl_char_traits_i8_i8_ptr(ostream::op_shl_i32(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_i8_char_traits_i8_allocator_i8(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(GTestLog::GetStream(t_2.live()), c"Condition IsValidParamName(param_name) failed. ".as_ptr()), c"Parameterized test name '".as_ptr()), &raw const param_name), c"' is invalid (contains spaces, dashes, or any non-alphanumeric characters other than underscores), in ".as_ptr()), file), c" line ".as_ptr()), line), rt::EMPTY.as_ptr()), Some(endl_i8_char_traits_i8))
-                                };
+                                    ostream::__Cr_op_shl_fn_54236(op_shl_char_traits_i8_i8_ptr(ostream::op_shl_i32(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_i8_char_traits_i8_allocator_i8(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(GTestLog::GetStream(t_2.live()), c"Condition IsValidParamName(param_name) failed. ".as_ptr()), c"Parameterized test name '".as_ptr()), &raw const param_name), c"' is invalid (contains spaces, dashes, or any non-alphanumeric characters other than underscores), in ".as_ptr()), file), c" line ".as_ptr()), line), rt::EMPTY.as_ptr()), Some(endl_i8_char_traits_i8));
+                                }
                             }
                             if !IsTrue(set_string::count(test_param_names, &raw const param_name) == 0) {
                                 {
                                     rt::temp!(t_3, GTestLog);
                                     GTestLog::ctor(t_3.p(), GTEST_FATAL, c"../../third_party/googletest/src/googletest/include/gtest/internal/gtest-param-util.h".as_ptr(), 591);
-                                    ostream::__Cr_op_shl_fn_54236(ostream::op_shl_i32(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_i8_char_traits_i8_allocator_i8(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(GTestLog::GetStream(t_3.live()), c"Condition test_param_names.count(param_name) == 0 failed. ".as_ptr()), c"Duplicate parameterized test name '".as_ptr()), &raw const param_name), c"', in ".as_ptr()), file), c" line ".as_ptr()), line), Some(endl_i8_char_traits_i8))
-                                };
+                                    ostream::__Cr_op_shl_fn_54236(ostream::op_shl_i32(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_i8_char_traits_i8_allocator_i8(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(GTestLog::GetStream(t_3.live()), c"Condition test_param_names.count(param_name) == 0 failed. ".as_ptr()), c"Duplicate parameterized test name '".as_ptr()), &raw const param_name), c"', in ".as_ptr()), file), c" line ".as_ptr()), line), Some(endl_i8_char_traits_i8));
+                                }
                             }
                             if !string::empty(&raw const (*(*test_info).op_arrow()).test_base_name) {
                                 string::append(
@@ -35397,8 +35397,8 @@ impl ParameterizedTestSuiteInfo_d072 {
                                             *param,
                                         )
                                     },
-                                )
-                            };
+                                );
+                            }
                             i = i.wrapping_add(1);
                         }
                         ParamIterator_FunctionId::op_inc(&raw mut begin_3);
@@ -35456,8 +35456,8 @@ impl ParameterizedTestSuiteInfo_ExperimentalFlagImplicationTest {
                             instantiation_name,
                             c"/".as_ptr(),
                         );
-                        string::__Cr_op_assign_string_ref_7549b(test_suite_name, t_1.live())
-                    };
+                        string::__Cr_op_assign_string_ref_7549b(test_suite_name, t_1.live());
+                    }
                 } else {
                     string::clear(test_suite_name);
                 }
@@ -35485,15 +35485,15 @@ impl ParameterizedTestSuiteInfo_ExperimentalFlagImplicationTest {
                                 {
                                     rt::temp!(t_2, GTestLog);
                                     GTestLog::ctor(t_2.p(), GTEST_FATAL, c"../../third_party/googletest/src/googletest/include/gtest/internal/gtest-param-util.h".as_ptr(), 585);
-                                    ostream::__Cr_op_shl_fn_54236(op_shl_char_traits_i8_i8_ptr(ostream::op_shl_i32(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_i8_char_traits_i8_allocator_i8(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(GTestLog::GetStream(t_2.live()), c"Condition IsValidParamName(param_name) failed. ".as_ptr()), c"Parameterized test name '".as_ptr()), &raw const param_name), c"' is invalid (contains spaces, dashes, or any non-alphanumeric characters other than underscores), in ".as_ptr()), file), c" line ".as_ptr()), line), rt::EMPTY.as_ptr()), Some(endl_i8_char_traits_i8))
-                                };
+                                    ostream::__Cr_op_shl_fn_54236(op_shl_char_traits_i8_i8_ptr(ostream::op_shl_i32(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_i8_char_traits_i8_allocator_i8(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(GTestLog::GetStream(t_2.live()), c"Condition IsValidParamName(param_name) failed. ".as_ptr()), c"Parameterized test name '".as_ptr()), &raw const param_name), c"' is invalid (contains spaces, dashes, or any non-alphanumeric characters other than underscores), in ".as_ptr()), file), c" line ".as_ptr()), line), rt::EMPTY.as_ptr()), Some(endl_i8_char_traits_i8));
+                                }
                             }
                             if !IsTrue(set_string::count(test_param_names, &raw const param_name) == 0) {
                                 {
                                     rt::temp!(t_3, GTestLog);
                                     GTestLog::ctor(t_3.p(), GTEST_FATAL, c"../../third_party/googletest/src/googletest/include/gtest/internal/gtest-param-util.h".as_ptr(), 591);
-                                    ostream::__Cr_op_shl_fn_54236(ostream::op_shl_i32(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_i8_char_traits_i8_allocator_i8(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(GTestLog::GetStream(t_3.live()), c"Condition test_param_names.count(param_name) == 0 failed. ".as_ptr()), c"Duplicate parameterized test name '".as_ptr()), &raw const param_name), c"', in ".as_ptr()), file), c" line ".as_ptr()), line), Some(endl_i8_char_traits_i8))
-                                };
+                                    ostream::__Cr_op_shl_fn_54236(ostream::op_shl_i32(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_i8_char_traits_i8_allocator_i8(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(GTestLog::GetStream(t_3.live()), c"Condition test_param_names.count(param_name) == 0 failed. ".as_ptr()), c"Duplicate parameterized test name '".as_ptr()), &raw const param_name), c"', in ".as_ptr()), file), c" line ".as_ptr()), line), Some(endl_i8_char_traits_i8));
+                                }
                             }
                             if !string::empty(&raw const (*(*test_info).op_arrow()).test_base_name) {
                                 string::append(
@@ -35536,8 +35536,8 @@ impl ParameterizedTestSuiteInfo_ExperimentalFlagImplicationTest {
                                         ((**(this_7 as *const *const TestMetaFactoryBase_FlagAndName_vtable))
                                             .CreateTestFactory)(this_7, *param)
                                     },
-                                )
-                            };
+                                );
+                            }
                             i = i.wrapping_add(1);
                         }
                         ParamIterator_FlagAndName::op_inc(&raw mut begin_3);
@@ -35595,8 +35595,8 @@ impl ParameterizedTestSuiteInfo_MicrotaskQueueTest {
                             instantiation_name,
                             c"/".as_ptr(),
                         );
-                        string::__Cr_op_assign_string_ref_7549b(test_suite_name, t_1.live())
-                    };
+                        string::__Cr_op_assign_string_ref_7549b(test_suite_name, t_1.live());
+                    }
                 } else {
                     string::clear(test_suite_name);
                 }
@@ -35628,15 +35628,15 @@ impl ParameterizedTestSuiteInfo_MicrotaskQueueTest {
                                 {
                                     rt::temp!(t_2, GTestLog);
                                     GTestLog::ctor(t_2.p(), GTEST_FATAL, c"../../third_party/googletest/src/googletest/include/gtest/internal/gtest-param-util.h".as_ptr(), 585);
-                                    ostream::__Cr_op_shl_fn_54236(op_shl_char_traits_i8_i8_ptr(ostream::op_shl_i32(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_i8_char_traits_i8_allocator_i8(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(GTestLog::GetStream(t_2.live()), c"Condition IsValidParamName(param_name) failed. ".as_ptr()), c"Parameterized test name '".as_ptr()), &raw const param_name), c"' is invalid (contains spaces, dashes, or any non-alphanumeric characters other than underscores), in ".as_ptr()), file), c" line ".as_ptr()), line), rt::EMPTY.as_ptr()), Some(endl_i8_char_traits_i8))
-                                };
+                                    ostream::__Cr_op_shl_fn_54236(op_shl_char_traits_i8_i8_ptr(ostream::op_shl_i32(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_i8_char_traits_i8_allocator_i8(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(GTestLog::GetStream(t_2.live()), c"Condition IsValidParamName(param_name) failed. ".as_ptr()), c"Parameterized test name '".as_ptr()), &raw const param_name), c"' is invalid (contains spaces, dashes, or any non-alphanumeric characters other than underscores), in ".as_ptr()), file), c" line ".as_ptr()), line), rt::EMPTY.as_ptr()), Some(endl_i8_char_traits_i8));
+                                }
                             }
                             if !IsTrue(set_string::count(test_param_names, &raw const param_name) == 0) {
                                 {
                                     rt::temp!(t_3, GTestLog);
                                     GTestLog::ctor(t_3.p(), GTEST_FATAL, c"../../third_party/googletest/src/googletest/include/gtest/internal/gtest-param-util.h".as_ptr(), 591);
-                                    ostream::__Cr_op_shl_fn_54236(ostream::op_shl_i32(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_i8_char_traits_i8_allocator_i8(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(GTestLog::GetStream(t_3.live()), c"Condition test_param_names.count(param_name) == 0 failed. ".as_ptr()), c"Duplicate parameterized test name '".as_ptr()), &raw const param_name), c"', in ".as_ptr()), file), c" line ".as_ptr()), line), Some(endl_i8_char_traits_i8))
-                                };
+                                    ostream::__Cr_op_shl_fn_54236(ostream::op_shl_i32(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_i8_char_traits_i8_allocator_i8(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(GTestLog::GetStream(t_3.live()), c"Condition test_param_names.count(param_name) == 0 failed. ".as_ptr()), c"Duplicate parameterized test name '".as_ptr()), &raw const param_name), c"', in ".as_ptr()), file), c" line ".as_ptr()), line), Some(endl_i8_char_traits_i8));
+                                }
                             }
                             if !string::empty(&raw const (*(*test_info).op_arrow()).test_base_name) {
                                 string::append(
@@ -35680,8 +35680,8 @@ impl ParameterizedTestSuiteInfo_MicrotaskQueueTest {
                                             this_7, rt::same_bytes(*param)
                                         )
                                     },
-                                )
-                            };
+                                );
+                            }
                             i = i.wrapping_add(1);
                         }
                         ParamIterator_MicrotaskQueueTestConfig::op_inc(&raw mut begin_3);
@@ -35739,8 +35739,8 @@ impl ParameterizedTestSuiteInfo_SlotConstraintTest {
                             instantiation_name,
                             c"/".as_ptr(),
                         );
-                        string::__Cr_op_assign_string_ref_7549b(test_suite_name, t_1.live())
-                    };
+                        string::__Cr_op_assign_string_ref_7549b(test_suite_name, t_1.live());
+                    }
                 } else {
                     string::clear(test_suite_name);
                 }
@@ -35772,15 +35772,15 @@ impl ParameterizedTestSuiteInfo_SlotConstraintTest {
                                 {
                                     rt::temp!(t_2, GTestLog);
                                     GTestLog::ctor(t_2.p(), GTEST_FATAL, c"../../third_party/googletest/src/googletest/include/gtest/internal/gtest-param-util.h".as_ptr(), 585);
-                                    ostream::__Cr_op_shl_fn_54236(op_shl_char_traits_i8_i8_ptr(ostream::op_shl_i32(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_i8_char_traits_i8_allocator_i8(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(GTestLog::GetStream(t_2.live()), c"Condition IsValidParamName(param_name) failed. ".as_ptr()), c"Parameterized test name '".as_ptr()), &raw const param_name), c"' is invalid (contains spaces, dashes, or any non-alphanumeric characters other than underscores), in ".as_ptr()), file), c" line ".as_ptr()), line), rt::EMPTY.as_ptr()), Some(endl_i8_char_traits_i8))
-                                };
+                                    ostream::__Cr_op_shl_fn_54236(op_shl_char_traits_i8_i8_ptr(ostream::op_shl_i32(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_i8_char_traits_i8_allocator_i8(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(GTestLog::GetStream(t_2.live()), c"Condition IsValidParamName(param_name) failed. ".as_ptr()), c"Parameterized test name '".as_ptr()), &raw const param_name), c"' is invalid (contains spaces, dashes, or any non-alphanumeric characters other than underscores), in ".as_ptr()), file), c" line ".as_ptr()), line), rt::EMPTY.as_ptr()), Some(endl_i8_char_traits_i8));
+                                }
                             }
                             if !IsTrue(set_string::count(test_param_names, &raw const param_name) == 0) {
                                 {
                                     rt::temp!(t_3, GTestLog);
                                     GTestLog::ctor(t_3.p(), GTEST_FATAL, c"../../third_party/googletest/src/googletest/include/gtest/internal/gtest-param-util.h".as_ptr(), 591);
-                                    ostream::__Cr_op_shl_fn_54236(ostream::op_shl_i32(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_i8_char_traits_i8_allocator_i8(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(GTestLog::GetStream(t_3.live()), c"Condition test_param_names.count(param_name) == 0 failed. ".as_ptr()), c"Duplicate parameterized test name '".as_ptr()), &raw const param_name), c"', in ".as_ptr()), file), c" line ".as_ptr()), line), Some(endl_i8_char_traits_i8))
-                                };
+                                    ostream::__Cr_op_shl_fn_54236(ostream::op_shl_i32(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_i8_char_traits_i8_allocator_i8(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(GTestLog::GetStream(t_3.live()), c"Condition test_param_names.count(param_name) == 0 failed. ".as_ptr()), c"Duplicate parameterized test name '".as_ptr()), &raw const param_name), c"', in ".as_ptr()), file), c" line ".as_ptr()), line), Some(endl_i8_char_traits_i8));
+                                }
                             }
                             if !string::empty(&raw const (*(*test_info).op_arrow()).test_base_name) {
                                 string::append(
@@ -35823,8 +35823,8 @@ impl ParameterizedTestSuiteInfo_SlotConstraintTest {
                                             *param,
                                         )
                                     },
-                                )
-                            };
+                                );
+                            }
                             i = i.wrapping_add(1);
                         }
                         ParamIterator_tuple_ParameterType_i32::op_inc(&raw mut begin_3);
@@ -35882,8 +35882,8 @@ impl ParameterizedTestSuiteInfo_CommonSharedOperatorTest {
                             instantiation_name,
                             c"/".as_ptr(),
                         );
-                        string::__Cr_op_assign_string_ref_7549b(test_suite_name, t_1.live())
-                    };
+                        string::__Cr_op_assign_string_ref_7549b(test_suite_name, t_1.live());
+                    }
                 } else {
                     string::clear(test_suite_name);
                 }
@@ -35915,15 +35915,15 @@ impl ParameterizedTestSuiteInfo_CommonSharedOperatorTest {
                                 {
                                     rt::temp!(t_2, GTestLog);
                                     GTestLog::ctor(t_2.p(), GTEST_FATAL, c"../../third_party/googletest/src/googletest/include/gtest/internal/gtest-param-util.h".as_ptr(), 585);
-                                    ostream::__Cr_op_shl_fn_54236(op_shl_char_traits_i8_i8_ptr(ostream::op_shl_i32(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_i8_char_traits_i8_allocator_i8(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(GTestLog::GetStream(t_2.live()), c"Condition IsValidParamName(param_name) failed. ".as_ptr()), c"Parameterized test name '".as_ptr()), &raw const param_name), c"' is invalid (contains spaces, dashes, or any non-alphanumeric characters other than underscores), in ".as_ptr()), file), c" line ".as_ptr()), line), rt::EMPTY.as_ptr()), Some(endl_i8_char_traits_i8))
-                                };
+                                    ostream::__Cr_op_shl_fn_54236(op_shl_char_traits_i8_i8_ptr(ostream::op_shl_i32(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_i8_char_traits_i8_allocator_i8(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(GTestLog::GetStream(t_2.live()), c"Condition IsValidParamName(param_name) failed. ".as_ptr()), c"Parameterized test name '".as_ptr()), &raw const param_name), c"' is invalid (contains spaces, dashes, or any non-alphanumeric characters other than underscores), in ".as_ptr()), file), c" line ".as_ptr()), line), rt::EMPTY.as_ptr()), Some(endl_i8_char_traits_i8));
+                                }
                             }
                             if !IsTrue(set_string::count(test_param_names, &raw const param_name) == 0) {
                                 {
                                     rt::temp!(t_3, GTestLog);
                                     GTestLog::ctor(t_3.p(), GTEST_FATAL, c"../../third_party/googletest/src/googletest/include/gtest/internal/gtest-param-util.h".as_ptr(), 591);
-                                    ostream::__Cr_op_shl_fn_54236(ostream::op_shl_i32(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_i8_char_traits_i8_allocator_i8(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(GTestLog::GetStream(t_3.live()), c"Condition test_param_names.count(param_name) == 0 failed. ".as_ptr()), c"Duplicate parameterized test name '".as_ptr()), &raw const param_name), c"', in ".as_ptr()), file), c" line ".as_ptr()), line), Some(endl_i8_char_traits_i8))
-                                };
+                                    ostream::__Cr_op_shl_fn_54236(ostream::op_shl_i32(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_i8_char_traits_i8_allocator_i8(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(GTestLog::GetStream(t_3.live()), c"Condition test_param_names.count(param_name) == 0 failed. ".as_ptr()), c"Duplicate parameterized test name '".as_ptr()), &raw const param_name), c"', in ".as_ptr()), file), c" line ".as_ptr()), line), Some(endl_i8_char_traits_i8));
+                                }
                             }
                             if !string::empty(&raw const (*(*test_info).op_arrow()).test_base_name) {
                                 string::append(
@@ -35968,8 +35968,8 @@ impl ParameterizedTestSuiteInfo_CommonSharedOperatorTest {
                                             as *const *const internal_TestMetaFactoryBase_SharedOperator_vtable_ac8ae))
                                             .CreateTestFactory)(this_7, *param)
                                     },
-                                )
-                            };
+                                );
+                            }
                             i = i.wrapping_add(1);
                         }
                         internal_ParamIterator_SharedOperator_7fa19::op_inc(&raw mut begin_3);
@@ -36027,8 +36027,8 @@ impl ParameterizedTestSuiteInfo_JSSharedOperatorTest {
                             instantiation_name,
                             c"/".as_ptr(),
                         );
-                        string::__Cr_op_assign_string_ref_7549b(test_suite_name, t_1.live())
-                    };
+                        string::__Cr_op_assign_string_ref_7549b(test_suite_name, t_1.live());
+                    }
                 } else {
                     string::clear(test_suite_name);
                 }
@@ -36060,15 +36060,15 @@ impl ParameterizedTestSuiteInfo_JSSharedOperatorTest {
                                 {
                                     rt::temp!(t_2, GTestLog);
                                     GTestLog::ctor(t_2.p(), GTEST_FATAL, c"../../third_party/googletest/src/googletest/include/gtest/internal/gtest-param-util.h".as_ptr(), 585);
-                                    ostream::__Cr_op_shl_fn_54236(op_shl_char_traits_i8_i8_ptr(ostream::op_shl_i32(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_i8_char_traits_i8_allocator_i8(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(GTestLog::GetStream(t_2.live()), c"Condition IsValidParamName(param_name) failed. ".as_ptr()), c"Parameterized test name '".as_ptr()), &raw const param_name), c"' is invalid (contains spaces, dashes, or any non-alphanumeric characters other than underscores), in ".as_ptr()), file), c" line ".as_ptr()), line), rt::EMPTY.as_ptr()), Some(endl_i8_char_traits_i8))
-                                };
+                                    ostream::__Cr_op_shl_fn_54236(op_shl_char_traits_i8_i8_ptr(ostream::op_shl_i32(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_i8_char_traits_i8_allocator_i8(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(GTestLog::GetStream(t_2.live()), c"Condition IsValidParamName(param_name) failed. ".as_ptr()), c"Parameterized test name '".as_ptr()), &raw const param_name), c"' is invalid (contains spaces, dashes, or any non-alphanumeric characters other than underscores), in ".as_ptr()), file), c" line ".as_ptr()), line), rt::EMPTY.as_ptr()), Some(endl_i8_char_traits_i8));
+                                }
                             }
                             if !IsTrue(set_string::count(test_param_names, &raw const param_name) == 0) {
                                 {
                                     rt::temp!(t_3, GTestLog);
                                     GTestLog::ctor(t_3.p(), GTEST_FATAL, c"../../third_party/googletest/src/googletest/include/gtest/internal/gtest-param-util.h".as_ptr(), 591);
-                                    ostream::__Cr_op_shl_fn_54236(ostream::op_shl_i32(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_i8_char_traits_i8_allocator_i8(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(GTestLog::GetStream(t_3.live()), c"Condition test_param_names.count(param_name) == 0 failed. ".as_ptr()), c"Duplicate parameterized test name '".as_ptr()), &raw const param_name), c"', in ".as_ptr()), file), c" line ".as_ptr()), line), Some(endl_i8_char_traits_i8))
-                                };
+                                    ostream::__Cr_op_shl_fn_54236(ostream::op_shl_i32(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_i8_char_traits_i8_allocator_i8(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(GTestLog::GetStream(t_3.live()), c"Condition test_param_names.count(param_name) == 0 failed. ".as_ptr()), c"Duplicate parameterized test name '".as_ptr()), &raw const param_name), c"', in ".as_ptr()), file), c" line ".as_ptr()), line), Some(endl_i8_char_traits_i8));
+                                }
                             }
                             if !string::empty(&raw const (*(*test_info).op_arrow()).test_base_name) {
                                 string::append(
@@ -36113,8 +36113,8 @@ impl ParameterizedTestSuiteInfo_JSSharedOperatorTest {
                                             as *const *const internal_TestMetaFactoryBase_SharedOperator_vtable_3c865))
                                             .CreateTestFactory)(this_7, *param)
                                     },
-                                )
-                            };
+                                );
+                            }
                             i = i.wrapping_add(1);
                         }
                         internal_ParamIterator_SharedOperator_845c4::op_inc(&raw mut begin_3);
@@ -36172,8 +36172,8 @@ impl ParameterizedTestSuiteInfo_MachineLoadOperatorTest {
                             instantiation_name,
                             c"/".as_ptr(),
                         );
-                        string::__Cr_op_assign_string_ref_7549b(test_suite_name, t_1.live())
-                    };
+                        string::__Cr_op_assign_string_ref_7549b(test_suite_name, t_1.live());
+                    }
                 } else {
                     string::clear(test_suite_name);
                 }
@@ -36201,15 +36201,15 @@ impl ParameterizedTestSuiteInfo_MachineLoadOperatorTest {
                                 {
                                     rt::temp!(t_2, GTestLog);
                                     GTestLog::ctor(t_2.p(), GTEST_FATAL, c"../../third_party/googletest/src/googletest/include/gtest/internal/gtest-param-util.h".as_ptr(), 585);
-                                    ostream::__Cr_op_shl_fn_54236(op_shl_char_traits_i8_i8_ptr(ostream::op_shl_i32(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_i8_char_traits_i8_allocator_i8(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(GTestLog::GetStream(t_2.live()), c"Condition IsValidParamName(param_name) failed. ".as_ptr()), c"Parameterized test name '".as_ptr()), &raw const param_name), c"' is invalid (contains spaces, dashes, or any non-alphanumeric characters other than underscores), in ".as_ptr()), file), c" line ".as_ptr()), line), rt::EMPTY.as_ptr()), Some(endl_i8_char_traits_i8))
-                                };
+                                    ostream::__Cr_op_shl_fn_54236(op_shl_char_traits_i8_i8_ptr(ostream::op_shl_i32(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_i8_char_traits_i8_allocator_i8(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(GTestLog::GetStream(t_2.live()), c"Condition IsValidParamName(param_name) failed. ".as_ptr()), c"Parameterized test name '".as_ptr()), &raw const param_name), c"' is invalid (contains spaces, dashes, or any non-alphanumeric characters other than underscores), in ".as_ptr()), file), c" line ".as_ptr()), line), rt::EMPTY.as_ptr()), Some(endl_i8_char_traits_i8));
+                                }
                             }
                             if !IsTrue(set_string::count(test_param_names, &raw const param_name) == 0) {
                                 {
                                     rt::temp!(t_3, GTestLog);
                                     GTestLog::ctor(t_3.p(), GTEST_FATAL, c"../../third_party/googletest/src/googletest/include/gtest/internal/gtest-param-util.h".as_ptr(), 591);
-                                    ostream::__Cr_op_shl_fn_54236(ostream::op_shl_i32(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_i8_char_traits_i8_allocator_i8(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(GTestLog::GetStream(t_3.live()), c"Condition test_param_names.count(param_name) == 0 failed. ".as_ptr()), c"Duplicate parameterized test name '".as_ptr()), &raw const param_name), c"', in ".as_ptr()), file), c" line ".as_ptr()), line), Some(endl_i8_char_traits_i8))
-                                };
+                                    ostream::__Cr_op_shl_fn_54236(ostream::op_shl_i32(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_i8_char_traits_i8_allocator_i8(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(GTestLog::GetStream(t_3.live()), c"Condition test_param_names.count(param_name) == 0 failed. ".as_ptr()), c"Duplicate parameterized test name '".as_ptr()), &raw const param_name), c"', in ".as_ptr()), file), c" line ".as_ptr()), line), Some(endl_i8_char_traits_i8));
+                                }
                             }
                             if !string::empty(&raw const (*(*test_info).op_arrow()).test_base_name) {
                                 string::append(
@@ -36250,8 +36250,8 @@ impl ParameterizedTestSuiteInfo_MachineLoadOperatorTest {
                                         ((**(this_7 as *const *const TestMetaFactoryBase_b3f4_vtable))
                                             .CreateTestFactory)(this_7, *param)
                                     },
-                                )
-                            };
+                                );
+                            }
                             i = i.wrapping_add(1);
                         }
                         ParamIterator_0959::op_inc(&raw mut begin_3);
@@ -36309,8 +36309,8 @@ impl ParameterizedTestSuiteInfo_MachineStoreOperatorTest {
                             instantiation_name,
                             c"/".as_ptr(),
                         );
-                        string::__Cr_op_assign_string_ref_7549b(test_suite_name, t_1.live())
-                    };
+                        string::__Cr_op_assign_string_ref_7549b(test_suite_name, t_1.live());
+                    }
                 } else {
                     string::clear(test_suite_name);
                 }
@@ -36338,15 +36338,15 @@ impl ParameterizedTestSuiteInfo_MachineStoreOperatorTest {
                                 {
                                     rt::temp!(t_2, GTestLog);
                                     GTestLog::ctor(t_2.p(), GTEST_FATAL, c"../../third_party/googletest/src/googletest/include/gtest/internal/gtest-param-util.h".as_ptr(), 585);
-                                    ostream::__Cr_op_shl_fn_54236(op_shl_char_traits_i8_i8_ptr(ostream::op_shl_i32(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_i8_char_traits_i8_allocator_i8(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(GTestLog::GetStream(t_2.live()), c"Condition IsValidParamName(param_name) failed. ".as_ptr()), c"Parameterized test name '".as_ptr()), &raw const param_name), c"' is invalid (contains spaces, dashes, or any non-alphanumeric characters other than underscores), in ".as_ptr()), file), c" line ".as_ptr()), line), rt::EMPTY.as_ptr()), Some(endl_i8_char_traits_i8))
-                                };
+                                    ostream::__Cr_op_shl_fn_54236(op_shl_char_traits_i8_i8_ptr(ostream::op_shl_i32(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_i8_char_traits_i8_allocator_i8(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(GTestLog::GetStream(t_2.live()), c"Condition IsValidParamName(param_name) failed. ".as_ptr()), c"Parameterized test name '".as_ptr()), &raw const param_name), c"' is invalid (contains spaces, dashes, or any non-alphanumeric characters other than underscores), in ".as_ptr()), file), c" line ".as_ptr()), line), rt::EMPTY.as_ptr()), Some(endl_i8_char_traits_i8));
+                                }
                             }
                             if !IsTrue(set_string::count(test_param_names, &raw const param_name) == 0) {
                                 {
                                     rt::temp!(t_3, GTestLog);
                                     GTestLog::ctor(t_3.p(), GTEST_FATAL, c"../../third_party/googletest/src/googletest/include/gtest/internal/gtest-param-util.h".as_ptr(), 591);
-                                    ostream::__Cr_op_shl_fn_54236(ostream::op_shl_i32(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_i8_char_traits_i8_allocator_i8(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(GTestLog::GetStream(t_3.live()), c"Condition test_param_names.count(param_name) == 0 failed. ".as_ptr()), c"Duplicate parameterized test name '".as_ptr()), &raw const param_name), c"', in ".as_ptr()), file), c" line ".as_ptr()), line), Some(endl_i8_char_traits_i8))
-                                };
+                                    ostream::__Cr_op_shl_fn_54236(ostream::op_shl_i32(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_i8_char_traits_i8_allocator_i8(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(GTestLog::GetStream(t_3.live()), c"Condition test_param_names.count(param_name) == 0 failed. ".as_ptr()), c"Duplicate parameterized test name '".as_ptr()), &raw const param_name), c"', in ".as_ptr()), file), c" line ".as_ptr()), line), Some(endl_i8_char_traits_i8));
+                                }
                             }
                             if !string::empty(&raw const (*(*test_info).op_arrow()).test_base_name) {
                                 string::append(
@@ -36387,8 +36387,8 @@ impl ParameterizedTestSuiteInfo_MachineStoreOperatorTest {
                                         ((**(this_7 as *const *const TestMetaFactoryBase_2f50_vtable))
                                             .CreateTestFactory)(this_7, *param)
                                     },
-                                )
-                            };
+                                );
+                            }
                             i = i.wrapping_add(1);
                         }
                         ParamIterator_363e::op_inc(&raw mut begin_3);
@@ -36446,8 +36446,8 @@ impl ParameterizedTestSuiteInfo_9591 {
                             instantiation_name,
                             c"/".as_ptr(),
                         );
-                        string::__Cr_op_assign_string_ref_7549b(test_suite_name, t_1.live())
-                    };
+                        string::__Cr_op_assign_string_ref_7549b(test_suite_name, t_1.live());
+                    }
                 } else {
                     string::clear(test_suite_name);
                 }
@@ -36475,15 +36475,15 @@ impl ParameterizedTestSuiteInfo_9591 {
                                 {
                                     rt::temp!(t_2, GTestLog);
                                     GTestLog::ctor(t_2.p(), GTEST_FATAL, c"../../third_party/googletest/src/googletest/include/gtest/internal/gtest-param-util.h".as_ptr(), 585);
-                                    ostream::__Cr_op_shl_fn_54236(op_shl_char_traits_i8_i8_ptr(ostream::op_shl_i32(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_i8_char_traits_i8_allocator_i8(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(GTestLog::GetStream(t_2.live()), c"Condition IsValidParamName(param_name) failed. ".as_ptr()), c"Parameterized test name '".as_ptr()), &raw const param_name), c"' is invalid (contains spaces, dashes, or any non-alphanumeric characters other than underscores), in ".as_ptr()), file), c" line ".as_ptr()), line), rt::EMPTY.as_ptr()), Some(endl_i8_char_traits_i8))
-                                };
+                                    ostream::__Cr_op_shl_fn_54236(op_shl_char_traits_i8_i8_ptr(ostream::op_shl_i32(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_i8_char_traits_i8_allocator_i8(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(GTestLog::GetStream(t_2.live()), c"Condition IsValidParamName(param_name) failed. ".as_ptr()), c"Parameterized test name '".as_ptr()), &raw const param_name), c"' is invalid (contains spaces, dashes, or any non-alphanumeric characters other than underscores), in ".as_ptr()), file), c" line ".as_ptr()), line), rt::EMPTY.as_ptr()), Some(endl_i8_char_traits_i8));
+                                }
                             }
                             if !IsTrue(set_string::count(test_param_names, &raw const param_name) == 0) {
                                 {
                                     rt::temp!(t_3, GTestLog);
                                     GTestLog::ctor(t_3.p(), GTEST_FATAL, c"../../third_party/googletest/src/googletest/include/gtest/internal/gtest-param-util.h".as_ptr(), 591);
-                                    ostream::__Cr_op_shl_fn_54236(ostream::op_shl_i32(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_i8_char_traits_i8_allocator_i8(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(GTestLog::GetStream(t_3.live()), c"Condition test_param_names.count(param_name) == 0 failed. ".as_ptr()), c"Duplicate parameterized test name '".as_ptr()), &raw const param_name), c"', in ".as_ptr()), file), c" line ".as_ptr()), line), Some(endl_i8_char_traits_i8))
-                                };
+                                    ostream::__Cr_op_shl_fn_54236(ostream::op_shl_i32(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_i8_char_traits_i8_allocator_i8(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(GTestLog::GetStream(t_3.live()), c"Condition test_param_names.count(param_name) == 0 failed. ".as_ptr()), c"Duplicate parameterized test name '".as_ptr()), &raw const param_name), c"', in ".as_ptr()), file), c" line ".as_ptr()), line), Some(endl_i8_char_traits_i8));
+                                }
                             }
                             if !string::empty(&raw const (*(*test_info).op_arrow()).test_base_name) {
                                 string::append(
@@ -36524,8 +36524,8 @@ impl ParameterizedTestSuiteInfo_9591 {
                                         ((**(this_7 as *const *const TestMetaFactoryBase_ElementAccess_vtable))
                                             .CreateTestFactory)(this_7, *param)
                                     },
-                                )
-                            };
+                                );
+                            }
                             i = i.wrapping_add(1);
                         }
                         ParamIterator_ElementAccess::op_inc(&raw mut begin_3);
@@ -36583,8 +36583,8 @@ impl ParameterizedTestSuiteInfo_SimplifiedPureOperatorTest {
                             instantiation_name,
                             c"/".as_ptr(),
                         );
-                        string::__Cr_op_assign_string_ref_7549b(test_suite_name, t_1.live())
-                    };
+                        string::__Cr_op_assign_string_ref_7549b(test_suite_name, t_1.live());
+                    }
                 } else {
                     string::clear(test_suite_name);
                 }
@@ -36612,15 +36612,15 @@ impl ParameterizedTestSuiteInfo_SimplifiedPureOperatorTest {
                                 {
                                     rt::temp!(t_2, GTestLog);
                                     GTestLog::ctor(t_2.p(), GTEST_FATAL, c"../../third_party/googletest/src/googletest/include/gtest/internal/gtest-param-util.h".as_ptr(), 585);
-                                    ostream::__Cr_op_shl_fn_54236(op_shl_char_traits_i8_i8_ptr(ostream::op_shl_i32(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_i8_char_traits_i8_allocator_i8(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(GTestLog::GetStream(t_2.live()), c"Condition IsValidParamName(param_name) failed. ".as_ptr()), c"Parameterized test name '".as_ptr()), &raw const param_name), c"' is invalid (contains spaces, dashes, or any non-alphanumeric characters other than underscores), in ".as_ptr()), file), c" line ".as_ptr()), line), rt::EMPTY.as_ptr()), Some(endl_i8_char_traits_i8))
-                                };
+                                    ostream::__Cr_op_shl_fn_54236(op_shl_char_traits_i8_i8_ptr(ostream::op_shl_i32(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_i8_char_traits_i8_allocator_i8(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(GTestLog::GetStream(t_2.live()), c"Condition IsValidParamName(param_name) failed. ".as_ptr()), c"Parameterized test name '".as_ptr()), &raw const param_name), c"' is invalid (contains spaces, dashes, or any non-alphanumeric characters other than underscores), in ".as_ptr()), file), c" line ".as_ptr()), line), rt::EMPTY.as_ptr()), Some(endl_i8_char_traits_i8));
+                                }
                             }
                             if !IsTrue(set_string::count(test_param_names, &raw const param_name) == 0) {
                                 {
                                     rt::temp!(t_3, GTestLog);
                                     GTestLog::ctor(t_3.p(), GTEST_FATAL, c"../../third_party/googletest/src/googletest/include/gtest/internal/gtest-param-util.h".as_ptr(), 591);
-                                    ostream::__Cr_op_shl_fn_54236(ostream::op_shl_i32(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_i8_char_traits_i8_allocator_i8(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(GTestLog::GetStream(t_3.live()), c"Condition test_param_names.count(param_name) == 0 failed. ".as_ptr()), c"Duplicate parameterized test name '".as_ptr()), &raw const param_name), c"', in ".as_ptr()), file), c" line ".as_ptr()), line), Some(endl_i8_char_traits_i8))
-                                };
+                                    ostream::__Cr_op_shl_fn_54236(ostream::op_shl_i32(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_i8_char_traits_i8_allocator_i8(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(GTestLog::GetStream(t_3.live()), c"Condition test_param_names.count(param_name) == 0 failed. ".as_ptr()), c"Duplicate parameterized test name '".as_ptr()), &raw const param_name), c"', in ".as_ptr()), file), c" line ".as_ptr()), line), Some(endl_i8_char_traits_i8));
+                                }
                             }
                             if !string::empty(&raw const (*(*test_info).op_arrow()).test_base_name) {
                                 string::append(
@@ -36661,8 +36661,8 @@ impl ParameterizedTestSuiteInfo_SimplifiedPureOperatorTest {
                                         ((**(this_7 as *const *const TestMetaFactoryBase_PureOperator_vtable))
                                             .CreateTestFactory)(this_7, *param)
                                     },
-                                )
-                            };
+                                );
+                            }
                             i = i.wrapping_add(1);
                         }
                         ParamIterator_PureOperator::op_inc(&raw mut begin_3);
@@ -36720,8 +36720,8 @@ impl ParameterizedTestSuiteInfo_cc61 {
                             instantiation_name,
                             c"/".as_ptr(),
                         );
-                        string::__Cr_op_assign_string_ref_7549b(test_suite_name, t_1.live())
-                    };
+                        string::__Cr_op_assign_string_ref_7549b(test_suite_name, t_1.live());
+                    }
                 } else {
                     string::clear(test_suite_name);
                 }
@@ -36749,15 +36749,15 @@ impl ParameterizedTestSuiteInfo_cc61 {
                                 {
                                     rt::temp!(t_2, GTestLog);
                                     GTestLog::ctor(t_2.p(), GTEST_FATAL, c"../../third_party/googletest/src/googletest/include/gtest/internal/gtest-param-util.h".as_ptr(), 585);
-                                    ostream::__Cr_op_shl_fn_54236(op_shl_char_traits_i8_i8_ptr(ostream::op_shl_i32(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_i8_char_traits_i8_allocator_i8(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(GTestLog::GetStream(t_2.live()), c"Condition IsValidParamName(param_name) failed. ".as_ptr()), c"Parameterized test name '".as_ptr()), &raw const param_name), c"' is invalid (contains spaces, dashes, or any non-alphanumeric characters other than underscores), in ".as_ptr()), file), c" line ".as_ptr()), line), rt::EMPTY.as_ptr()), Some(endl_i8_char_traits_i8))
-                                };
+                                    ostream::__Cr_op_shl_fn_54236(op_shl_char_traits_i8_i8_ptr(ostream::op_shl_i32(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_i8_char_traits_i8_allocator_i8(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(GTestLog::GetStream(t_2.live()), c"Condition IsValidParamName(param_name) failed. ".as_ptr()), c"Parameterized test name '".as_ptr()), &raw const param_name), c"' is invalid (contains spaces, dashes, or any non-alphanumeric characters other than underscores), in ".as_ptr()), file), c" line ".as_ptr()), line), rt::EMPTY.as_ptr()), Some(endl_i8_char_traits_i8));
+                                }
                             }
                             if !IsTrue(set_string::count(test_param_names, &raw const param_name) == 0) {
                                 {
                                     rt::temp!(t_3, GTestLog);
                                     GTestLog::ctor(t_3.p(), GTEST_FATAL, c"../../third_party/googletest/src/googletest/include/gtest/internal/gtest-param-util.h".as_ptr(), 591);
-                                    ostream::__Cr_op_shl_fn_54236(ostream::op_shl_i32(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_i8_char_traits_i8_allocator_i8(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(GTestLog::GetStream(t_3.live()), c"Condition test_param_names.count(param_name) == 0 failed. ".as_ptr()), c"Duplicate parameterized test name '".as_ptr()), &raw const param_name), c"', in ".as_ptr()), file), c" line ".as_ptr()), line), Some(endl_i8_char_traits_i8))
-                                };
+                                    ostream::__Cr_op_shl_fn_54236(ostream::op_shl_i32(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_i8_char_traits_i8_allocator_i8(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(GTestLog::GetStream(t_3.live()), c"Condition test_param_names.count(param_name) == 0 failed. ".as_ptr()), c"Duplicate parameterized test name '".as_ptr()), &raw const param_name), c"', in ".as_ptr()), file), c" line ".as_ptr()), line), Some(endl_i8_char_traits_i8));
+                                }
                             }
                             if !string::empty(&raw const (*(*test_info).op_arrow()).test_base_name) {
                                 string::append(
@@ -36798,8 +36798,8 @@ impl ParameterizedTestSuiteInfo_cc61 {
                                         ((**(this_7 as *const *const TestMetaFactoryBase_BoundedLoop_vtable))
                                             .CreateTestFactory)(this_7, *param)
                                     },
-                                )
-                            };
+                                );
+                            }
                             i = i.wrapping_add(1);
                         }
                         ParamIterator_BoundedLoop::op_inc(&raw mut begin_3);
@@ -36857,8 +36857,8 @@ impl ParameterizedTestSuiteInfo_1ec9 {
                             instantiation_name,
                             c"/".as_ptr(),
                         );
-                        string::__Cr_op_assign_string_ref_7549b(test_suite_name, t_1.live())
-                    };
+                        string::__Cr_op_assign_string_ref_7549b(test_suite_name, t_1.live());
+                    }
                 } else {
                     string::clear(test_suite_name);
                 }
@@ -36887,15 +36887,15 @@ impl ParameterizedTestSuiteInfo_1ec9 {
                                 {
                                     rt::temp!(t_2, GTestLog);
                                     GTestLog::ctor(t_2.p(), GTEST_FATAL, c"../../third_party/googletest/src/googletest/include/gtest/internal/gtest-param-util.h".as_ptr(), 585);
-                                    ostream::__Cr_op_shl_fn_54236(op_shl_char_traits_i8_i8_ptr(ostream::op_shl_i32(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_i8_char_traits_i8_allocator_i8(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(GTestLog::GetStream(t_2.live()), c"Condition IsValidParamName(param_name) failed. ".as_ptr()), c"Parameterized test name '".as_ptr()), &raw const param_name), c"' is invalid (contains spaces, dashes, or any non-alphanumeric characters other than underscores), in ".as_ptr()), file), c" line ".as_ptr()), line), rt::EMPTY.as_ptr()), Some(endl_i8_char_traits_i8))
-                                };
+                                    ostream::__Cr_op_shl_fn_54236(op_shl_char_traits_i8_i8_ptr(ostream::op_shl_i32(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_i8_char_traits_i8_allocator_i8(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(GTestLog::GetStream(t_2.live()), c"Condition IsValidParamName(param_name) failed. ".as_ptr()), c"Parameterized test name '".as_ptr()), &raw const param_name), c"' is invalid (contains spaces, dashes, or any non-alphanumeric characters other than underscores), in ".as_ptr()), file), c" line ".as_ptr()), line), rt::EMPTY.as_ptr()), Some(endl_i8_char_traits_i8));
+                                }
                             }
                             if !IsTrue(set_string::count(test_param_names, &raw const param_name) == 0) {
                                 {
                                     rt::temp!(t_3, GTestLog);
                                     GTestLog::ctor(t_3.p(), GTEST_FATAL, c"../../third_party/googletest/src/googletest/include/gtest/internal/gtest-param-util.h".as_ptr(), 591);
-                                    ostream::__Cr_op_shl_fn_54236(ostream::op_shl_i32(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_i8_char_traits_i8_allocator_i8(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(GTestLog::GetStream(t_3.live()), c"Condition test_param_names.count(param_name) == 0 failed. ".as_ptr()), c"Duplicate parameterized test name '".as_ptr()), &raw const param_name), c"', in ".as_ptr()), file), c" line ".as_ptr()), line), Some(endl_i8_char_traits_i8))
-                                };
+                                    ostream::__Cr_op_shl_fn_54236(ostream::op_shl_i32(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_i8_char_traits_i8_allocator_i8(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(GTestLog::GetStream(t_3.live()), c"Condition test_param_names.count(param_name) == 0 failed. ".as_ptr()), c"Duplicate parameterized test name '".as_ptr()), &raw const param_name), c"', in ".as_ptr()), file), c" line ".as_ptr()), line), Some(endl_i8_char_traits_i8));
+                                }
                             }
                             if !string::empty(&raw const (*(*test_info).op_arrow()).test_base_name) {
                                 string::append(
@@ -36938,8 +36938,8 @@ impl ParameterizedTestSuiteInfo_1ec9 {
                                             *param,
                                         )
                                     },
-                                )
-                            };
+                                );
+                            }
                             i = i.wrapping_add(1);
                         }
                         ParamIterator_BoundedPartialLoop::op_inc(&raw mut begin_3);
@@ -36997,8 +36997,8 @@ impl ParameterizedTestSuiteInfo_f291 {
                             instantiation_name,
                             c"/".as_ptr(),
                         );
-                        string::__Cr_op_assign_string_ref_7549b(test_suite_name, t_1.live())
-                    };
+                        string::__Cr_op_assign_string_ref_7549b(test_suite_name, t_1.live());
+                    }
                 } else {
                     string::clear(test_suite_name);
                 }
@@ -37026,15 +37026,15 @@ impl ParameterizedTestSuiteInfo_f291 {
                                 {
                                     rt::temp!(t_2, GTestLog);
                                     GTestLog::ctor(t_2.p(), GTEST_FATAL, c"../../third_party/googletest/src/googletest/include/gtest/internal/gtest-param-util.h".as_ptr(), 585);
-                                    ostream::__Cr_op_shl_fn_54236(op_shl_char_traits_i8_i8_ptr(ostream::op_shl_i32(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_i8_char_traits_i8_allocator_i8(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(GTestLog::GetStream(t_2.live()), c"Condition IsValidParamName(param_name) failed. ".as_ptr()), c"Parameterized test name '".as_ptr()), &raw const param_name), c"' is invalid (contains spaces, dashes, or any non-alphanumeric characters other than underscores), in ".as_ptr()), file), c" line ".as_ptr()), line), rt::EMPTY.as_ptr()), Some(endl_i8_char_traits_i8))
-                                };
+                                    ostream::__Cr_op_shl_fn_54236(op_shl_char_traits_i8_i8_ptr(ostream::op_shl_i32(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_i8_char_traits_i8_allocator_i8(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(GTestLog::GetStream(t_2.live()), c"Condition IsValidParamName(param_name) failed. ".as_ptr()), c"Parameterized test name '".as_ptr()), &raw const param_name), c"' is invalid (contains spaces, dashes, or any non-alphanumeric characters other than underscores), in ".as_ptr()), file), c" line ".as_ptr()), line), rt::EMPTY.as_ptr()), Some(endl_i8_char_traits_i8));
+                                }
                             }
                             if !IsTrue(set_string::count(test_param_names, &raw const param_name) == 0) {
                                 {
                                     rt::temp!(t_3, GTestLog);
                                     GTestLog::ctor(t_3.p(), GTEST_FATAL, c"../../third_party/googletest/src/googletest/include/gtest/internal/gtest-param-util.h".as_ptr(), 591);
-                                    ostream::__Cr_op_shl_fn_54236(ostream::op_shl_i32(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_i8_char_traits_i8_allocator_i8(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(GTestLog::GetStream(t_3.live()), c"Condition test_param_names.count(param_name) == 0 failed. ".as_ptr()), c"Duplicate parameterized test name '".as_ptr()), &raw const param_name), c"', in ".as_ptr()), file), c" line ".as_ptr()), line), Some(endl_i8_char_traits_i8))
-                                };
+                                    ostream::__Cr_op_shl_fn_54236(ostream::op_shl_i32(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_i8_char_traits_i8_allocator_i8(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(GTestLog::GetStream(t_3.live()), c"Condition test_param_names.count(param_name) == 0 failed. ".as_ptr()), c"Duplicate parameterized test name '".as_ptr()), &raw const param_name), c"', in ".as_ptr()), file), c" line ".as_ptr()), line), Some(endl_i8_char_traits_i8));
+                                }
                             }
                             if !string::empty(&raw const (*(*test_info).op_arrow()).test_base_name) {
                                 string::append(
@@ -37077,8 +37077,8 @@ impl ParameterizedTestSuiteInfo_f291 {
                                             this_7, rt::same_bytes(*param)
                                         )
                                     },
-                                )
-                            };
+                                );
+                            }
                             i = i.wrapping_add(1);
                         }
                         ParamIterator_MachineType::op_inc(&raw mut begin_3);
@@ -37136,8 +37136,8 @@ impl ParameterizedTestSuiteInfo_d5b8 {
                             instantiation_name,
                             c"/".as_ptr(),
                         );
-                        string::__Cr_op_assign_string_ref_7549b(test_suite_name, t_1.live())
-                    };
+                        string::__Cr_op_assign_string_ref_7549b(test_suite_name, t_1.live());
+                    }
                 } else {
                     string::clear(test_suite_name);
                 }
@@ -37166,15 +37166,15 @@ impl ParameterizedTestSuiteInfo_d5b8 {
                                 {
                                     rt::temp!(t_2, GTestLog);
                                     GTestLog::ctor(t_2.p(), GTEST_FATAL, c"../../third_party/googletest/src/googletest/include/gtest/internal/gtest-param-util.h".as_ptr(), 585);
-                                    ostream::__Cr_op_shl_fn_54236(op_shl_char_traits_i8_i8_ptr(ostream::op_shl_i32(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_i8_char_traits_i8_allocator_i8(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(GTestLog::GetStream(t_2.live()), c"Condition IsValidParamName(param_name) failed. ".as_ptr()), c"Parameterized test name '".as_ptr()), &raw const param_name), c"' is invalid (contains spaces, dashes, or any non-alphanumeric characters other than underscores), in ".as_ptr()), file), c" line ".as_ptr()), line), rt::EMPTY.as_ptr()), Some(endl_i8_char_traits_i8))
-                                };
+                                    ostream::__Cr_op_shl_fn_54236(op_shl_char_traits_i8_i8_ptr(ostream::op_shl_i32(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_i8_char_traits_i8_allocator_i8(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(GTestLog::GetStream(t_2.live()), c"Condition IsValidParamName(param_name) failed. ".as_ptr()), c"Parameterized test name '".as_ptr()), &raw const param_name), c"' is invalid (contains spaces, dashes, or any non-alphanumeric characters other than underscores), in ".as_ptr()), file), c" line ".as_ptr()), line), rt::EMPTY.as_ptr()), Some(endl_i8_char_traits_i8));
+                                }
                             }
                             if !IsTrue(set_string::count(test_param_names, &raw const param_name) == 0) {
                                 {
                                     rt::temp!(t_3, GTestLog);
                                     GTestLog::ctor(t_3.p(), GTEST_FATAL, c"../../third_party/googletest/src/googletest/include/gtest/internal/gtest-param-util.h".as_ptr(), 591);
-                                    ostream::__Cr_op_shl_fn_54236(ostream::op_shl_i32(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_i8_char_traits_i8_allocator_i8(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(GTestLog::GetStream(t_3.live()), c"Condition test_param_names.count(param_name) == 0 failed. ".as_ptr()), c"Duplicate parameterized test name '".as_ptr()), &raw const param_name), c"', in ".as_ptr()), file), c" line ".as_ptr()), line), Some(endl_i8_char_traits_i8))
-                                };
+                                    ostream::__Cr_op_shl_fn_54236(ostream::op_shl_i32(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_i8_char_traits_i8_allocator_i8(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(GTestLog::GetStream(t_3.live()), c"Condition test_param_names.count(param_name) == 0 failed. ".as_ptr()), c"Duplicate parameterized test name '".as_ptr()), &raw const param_name), c"', in ".as_ptr()), file), c" line ".as_ptr()), line), Some(endl_i8_char_traits_i8));
+                                }
                             }
                             if !string::empty(&raw const (*(*test_info).op_arrow()).test_base_name) {
                                 string::append(
@@ -37217,8 +37217,8 @@ impl ParameterizedTestSuiteInfo_d5b8 {
                                             *param,
                                         )
                                     },
-                                )
-                            };
+                                );
+                            }
                             i = i.wrapping_add(1);
                         }
                         ParamIterator_BinaryOperation::op_inc(&raw mut begin_3);
@@ -37276,8 +37276,8 @@ impl ParameterizedTestSuiteInfo_e542 {
                             instantiation_name,
                             c"/".as_ptr(),
                         );
-                        string::__Cr_op_assign_string_ref_7549b(test_suite_name, t_1.live())
-                    };
+                        string::__Cr_op_assign_string_ref_7549b(test_suite_name, t_1.live());
+                    }
                 } else {
                     string::clear(test_suite_name);
                 }
@@ -37309,15 +37309,15 @@ impl ParameterizedTestSuiteInfo_e542 {
                                 {
                                     rt::temp!(t_2, GTestLog);
                                     GTestLog::ctor(t_2.p(), GTEST_FATAL, c"../../third_party/googletest/src/googletest/include/gtest/internal/gtest-param-util.h".as_ptr(), 585);
-                                    ostream::__Cr_op_shl_fn_54236(op_shl_char_traits_i8_i8_ptr(ostream::op_shl_i32(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_i8_char_traits_i8_allocator_i8(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(GTestLog::GetStream(t_2.live()), c"Condition IsValidParamName(param_name) failed. ".as_ptr()), c"Parameterized test name '".as_ptr()), &raw const param_name), c"' is invalid (contains spaces, dashes, or any non-alphanumeric characters other than underscores), in ".as_ptr()), file), c" line ".as_ptr()), line), rt::EMPTY.as_ptr()), Some(endl_i8_char_traits_i8))
-                                };
+                                    ostream::__Cr_op_shl_fn_54236(op_shl_char_traits_i8_i8_ptr(ostream::op_shl_i32(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_i8_char_traits_i8_allocator_i8(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(GTestLog::GetStream(t_2.live()), c"Condition IsValidParamName(param_name) failed. ".as_ptr()), c"Parameterized test name '".as_ptr()), &raw const param_name), c"' is invalid (contains spaces, dashes, or any non-alphanumeric characters other than underscores), in ".as_ptr()), file), c" line ".as_ptr()), line), rt::EMPTY.as_ptr()), Some(endl_i8_char_traits_i8));
+                                }
                             }
                             if !IsTrue(set_string::count(test_param_names, &raw const param_name) == 0) {
                                 {
                                     rt::temp!(t_3, GTestLog);
                                     GTestLog::ctor(t_3.p(), GTEST_FATAL, c"../../third_party/googletest/src/googletest/include/gtest/internal/gtest-param-util.h".as_ptr(), 591);
-                                    ostream::__Cr_op_shl_fn_54236(ostream::op_shl_i32(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_i8_char_traits_i8_allocator_i8(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(GTestLog::GetStream(t_3.live()), c"Condition test_param_names.count(param_name) == 0 failed. ".as_ptr()), c"Duplicate parameterized test name '".as_ptr()), &raw const param_name), c"', in ".as_ptr()), file), c" line ".as_ptr()), line), Some(endl_i8_char_traits_i8))
-                                };
+                                    ostream::__Cr_op_shl_fn_54236(ostream::op_shl_i32(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_i8_char_traits_i8_allocator_i8(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(GTestLog::GetStream(t_3.live()), c"Condition test_param_names.count(param_name) == 0 failed. ".as_ptr()), c"Duplicate parameterized test name '".as_ptr()), &raw const param_name), c"', in ".as_ptr()), file), c" line ".as_ptr()), line), Some(endl_i8_char_traits_i8));
+                                }
                             }
                             if !string::empty(&raw const (*(*test_info).op_arrow()).test_base_name) {
                                 string::append(
@@ -37360,8 +37360,8 @@ impl ParameterizedTestSuiteInfo_e542 {
                                             *param,
                                         )
                                     },
-                                )
-                            };
+                                );
+                            }
                             i = i.wrapping_add(1);
                         }
                         ParamIterator_LoadWithToInt64Extension::op_inc(&raw mut begin_3);
@@ -37419,8 +37419,8 @@ impl ParameterizedTestSuiteInfo_6b70 {
                             instantiation_name,
                             c"/".as_ptr(),
                         );
-                        string::__Cr_op_assign_string_ref_7549b(test_suite_name, t_1.live())
-                    };
+                        string::__Cr_op_assign_string_ref_7549b(test_suite_name, t_1.live());
+                    }
                 } else {
                     string::clear(test_suite_name);
                 }
@@ -37448,15 +37448,15 @@ impl ParameterizedTestSuiteInfo_6b70 {
                                 {
                                     rt::temp!(t_2, GTestLog);
                                     GTestLog::ctor(t_2.p(), GTEST_FATAL, c"../../third_party/googletest/src/googletest/include/gtest/internal/gtest-param-util.h".as_ptr(), 585);
-                                    ostream::__Cr_op_shl_fn_54236(op_shl_char_traits_i8_i8_ptr(ostream::op_shl_i32(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_i8_char_traits_i8_allocator_i8(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(GTestLog::GetStream(t_2.live()), c"Condition IsValidParamName(param_name) failed. ".as_ptr()), c"Parameterized test name '".as_ptr()), &raw const param_name), c"' is invalid (contains spaces, dashes, or any non-alphanumeric characters other than underscores), in ".as_ptr()), file), c" line ".as_ptr()), line), rt::EMPTY.as_ptr()), Some(endl_i8_char_traits_i8))
-                                };
+                                    ostream::__Cr_op_shl_fn_54236(op_shl_char_traits_i8_i8_ptr(ostream::op_shl_i32(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_i8_char_traits_i8_allocator_i8(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(GTestLog::GetStream(t_2.live()), c"Condition IsValidParamName(param_name) failed. ".as_ptr()), c"Parameterized test name '".as_ptr()), &raw const param_name), c"' is invalid (contains spaces, dashes, or any non-alphanumeric characters other than underscores), in ".as_ptr()), file), c" line ".as_ptr()), line), rt::EMPTY.as_ptr()), Some(endl_i8_char_traits_i8));
+                                }
                             }
                             if !IsTrue(set_string::count(test_param_names, &raw const param_name) == 0) {
                                 {
                                     rt::temp!(t_3, GTestLog);
                                     GTestLog::ctor(t_3.p(), GTEST_FATAL, c"../../third_party/googletest/src/googletest/include/gtest/internal/gtest-param-util.h".as_ptr(), 591);
-                                    ostream::__Cr_op_shl_fn_54236(ostream::op_shl_i32(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_i8_char_traits_i8_allocator_i8(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(GTestLog::GetStream(t_3.live()), c"Condition test_param_names.count(param_name) == 0 failed. ".as_ptr()), c"Duplicate parameterized test name '".as_ptr()), &raw const param_name), c"', in ".as_ptr()), file), c" line ".as_ptr()), line), Some(endl_i8_char_traits_i8))
-                                };
+                                    ostream::__Cr_op_shl_fn_54236(ostream::op_shl_i32(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_i8_char_traits_i8_allocator_i8(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(GTestLog::GetStream(t_3.live()), c"Condition test_param_names.count(param_name) == 0 failed. ".as_ptr()), c"Duplicate parameterized test name '".as_ptr()), &raw const param_name), c"', in ".as_ptr()), file), c" line ".as_ptr()), line), Some(endl_i8_char_traits_i8));
+                                }
                             }
                             if !string::empty(&raw const (*(*test_info).op_arrow()).test_base_name) {
                                 string::append(
@@ -37499,8 +37499,8 @@ impl ParameterizedTestSuiteInfo_6b70 {
                                             *param,
                                         )
                                     },
-                                )
-                            };
+                                );
+                            }
                             i = i.wrapping_add(1);
                         }
                         ParamIterator_MachInst2::op_inc(&raw mut begin_3);
@@ -37558,8 +37558,8 @@ impl ParameterizedTestSuiteInfo_a031 {
                             instantiation_name,
                             c"/".as_ptr(),
                         );
-                        string::__Cr_op_assign_string_ref_7549b(test_suite_name, t_1.live())
-                    };
+                        string::__Cr_op_assign_string_ref_7549b(test_suite_name, t_1.live());
+                    }
                 } else {
                     string::clear(test_suite_name);
                 }
@@ -37587,15 +37587,15 @@ impl ParameterizedTestSuiteInfo_a031 {
                                 {
                                     rt::temp!(t_2, GTestLog);
                                     GTestLog::ctor(t_2.p(), GTEST_FATAL, c"../../third_party/googletest/src/googletest/include/gtest/internal/gtest-param-util.h".as_ptr(), 585);
-                                    ostream::__Cr_op_shl_fn_54236(op_shl_char_traits_i8_i8_ptr(ostream::op_shl_i32(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_i8_char_traits_i8_allocator_i8(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(GTestLog::GetStream(t_2.live()), c"Condition IsValidParamName(param_name) failed. ".as_ptr()), c"Parameterized test name '".as_ptr()), &raw const param_name), c"' is invalid (contains spaces, dashes, or any non-alphanumeric characters other than underscores), in ".as_ptr()), file), c" line ".as_ptr()), line), rt::EMPTY.as_ptr()), Some(endl_i8_char_traits_i8))
-                                };
+                                    ostream::__Cr_op_shl_fn_54236(op_shl_char_traits_i8_i8_ptr(ostream::op_shl_i32(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_i8_char_traits_i8_allocator_i8(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(GTestLog::GetStream(t_2.live()), c"Condition IsValidParamName(param_name) failed. ".as_ptr()), c"Parameterized test name '".as_ptr()), &raw const param_name), c"' is invalid (contains spaces, dashes, or any non-alphanumeric characters other than underscores), in ".as_ptr()), file), c" line ".as_ptr()), line), rt::EMPTY.as_ptr()), Some(endl_i8_char_traits_i8));
+                                }
                             }
                             if !IsTrue(set_string::count(test_param_names, &raw const param_name) == 0) {
                                 {
                                     rt::temp!(t_3, GTestLog);
                                     GTestLog::ctor(t_3.p(), GTEST_FATAL, c"../../third_party/googletest/src/googletest/include/gtest/internal/gtest-param-util.h".as_ptr(), 591);
-                                    ostream::__Cr_op_shl_fn_54236(ostream::op_shl_i32(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_i8_char_traits_i8_allocator_i8(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(GTestLog::GetStream(t_3.live()), c"Condition test_param_names.count(param_name) == 0 failed. ".as_ptr()), c"Duplicate parameterized test name '".as_ptr()), &raw const param_name), c"', in ".as_ptr()), file), c" line ".as_ptr()), line), Some(endl_i8_char_traits_i8))
-                                };
+                                    ostream::__Cr_op_shl_fn_54236(ostream::op_shl_i32(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_i8_char_traits_i8_allocator_i8(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(GTestLog::GetStream(t_3.live()), c"Condition test_param_names.count(param_name) == 0 failed. ".as_ptr()), c"Duplicate parameterized test name '".as_ptr()), &raw const param_name), c"', in ".as_ptr()), file), c" line ".as_ptr()), line), Some(endl_i8_char_traits_i8));
+                                }
                             }
                             if !string::empty(&raw const (*(*test_info).op_arrow()).test_base_name) {
                                 string::append(
@@ -37636,8 +37636,8 @@ impl ParameterizedTestSuiteInfo_a031 {
                                         ((**(this_7 as *const *const TestMetaFactoryBase_MemoryAccess_vtable))
                                             .CreateTestFactory)(this_7, *param)
                                     },
-                                )
-                            };
+                                );
+                            }
                             i = i.wrapping_add(1);
                         }
                         ParamIterator_MemoryAccess::op_inc(&raw mut begin_3);
@@ -37695,8 +37695,8 @@ impl ParameterizedTestSuiteInfo_35d5 {
                             instantiation_name,
                             c"/".as_ptr(),
                         );
-                        string::__Cr_op_assign_string_ref_7549b(test_suite_name, t_1.live())
-                    };
+                        string::__Cr_op_assign_string_ref_7549b(test_suite_name, t_1.live());
+                    }
                 } else {
                     string::clear(test_suite_name);
                 }
@@ -37724,15 +37724,15 @@ impl ParameterizedTestSuiteInfo_35d5 {
                                 {
                                     rt::temp!(t_2, GTestLog);
                                     GTestLog::ctor(t_2.p(), GTEST_FATAL, c"../../third_party/googletest/src/googletest/include/gtest/internal/gtest-param-util.h".as_ptr(), 585);
-                                    ostream::__Cr_op_shl_fn_54236(op_shl_char_traits_i8_i8_ptr(ostream::op_shl_i32(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_i8_char_traits_i8_allocator_i8(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(GTestLog::GetStream(t_2.live()), c"Condition IsValidParamName(param_name) failed. ".as_ptr()), c"Parameterized test name '".as_ptr()), &raw const param_name), c"' is invalid (contains spaces, dashes, or any non-alphanumeric characters other than underscores), in ".as_ptr()), file), c" line ".as_ptr()), line), rt::EMPTY.as_ptr()), Some(endl_i8_char_traits_i8))
-                                };
+                                    ostream::__Cr_op_shl_fn_54236(op_shl_char_traits_i8_i8_ptr(ostream::op_shl_i32(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_i8_char_traits_i8_allocator_i8(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(GTestLog::GetStream(t_2.live()), c"Condition IsValidParamName(param_name) failed. ".as_ptr()), c"Parameterized test name '".as_ptr()), &raw const param_name), c"' is invalid (contains spaces, dashes, or any non-alphanumeric characters other than underscores), in ".as_ptr()), file), c" line ".as_ptr()), line), rt::EMPTY.as_ptr()), Some(endl_i8_char_traits_i8));
+                                }
                             }
                             if !IsTrue(set_string::count(test_param_names, &raw const param_name) == 0) {
                                 {
                                     rt::temp!(t_3, GTestLog);
                                     GTestLog::ctor(t_3.p(), GTEST_FATAL, c"../../third_party/googletest/src/googletest/include/gtest/internal/gtest-param-util.h".as_ptr(), 591);
-                                    ostream::__Cr_op_shl_fn_54236(ostream::op_shl_i32(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_i8_char_traits_i8_allocator_i8(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(GTestLog::GetStream(t_3.live()), c"Condition test_param_names.count(param_name) == 0 failed. ".as_ptr()), c"Duplicate parameterized test name '".as_ptr()), &raw const param_name), c"', in ".as_ptr()), file), c" line ".as_ptr()), line), Some(endl_i8_char_traits_i8))
-                                };
+                                    ostream::__Cr_op_shl_fn_54236(ostream::op_shl_i32(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_i8_char_traits_i8_allocator_i8(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(GTestLog::GetStream(t_3.live()), c"Condition test_param_names.count(param_name) == 0 failed. ".as_ptr()), c"Duplicate parameterized test name '".as_ptr()), &raw const param_name), c"', in ".as_ptr()), file), c" line ".as_ptr()), line), Some(endl_i8_char_traits_i8));
+                                }
                             }
                             if !string::empty(&raw const (*(*test_info).op_arrow()).test_base_name) {
                                 string::append(
@@ -37775,8 +37775,8 @@ impl ParameterizedTestSuiteInfo_35d5 {
                                             this_7, rt::same_bytes(*param)
                                         )
                                     },
-                                )
-                            };
+                                );
+                            }
                             i = i.wrapping_add(1);
                         }
                         ParamIterator_AddOrSub128::op_inc(&raw mut begin_3);
@@ -37834,8 +37834,8 @@ impl ParameterizedTestSuiteInfo_86e2 {
                             instantiation_name,
                             c"/".as_ptr(),
                         );
-                        string::__Cr_op_assign_string_ref_7549b(test_suite_name, t_1.live())
-                    };
+                        string::__Cr_op_assign_string_ref_7549b(test_suite_name, t_1.live());
+                    }
                 } else {
                     string::clear(test_suite_name);
                 }
@@ -37863,15 +37863,15 @@ impl ParameterizedTestSuiteInfo_86e2 {
                                 {
                                     rt::temp!(t_2, GTestLog);
                                     GTestLog::ctor(t_2.p(), GTEST_FATAL, c"../../third_party/googletest/src/googletest/include/gtest/internal/gtest-param-util.h".as_ptr(), 585);
-                                    ostream::__Cr_op_shl_fn_54236(op_shl_char_traits_i8_i8_ptr(ostream::op_shl_i32(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_i8_char_traits_i8_allocator_i8(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(GTestLog::GetStream(t_2.live()), c"Condition IsValidParamName(param_name) failed. ".as_ptr()), c"Parameterized test name '".as_ptr()), &raw const param_name), c"' is invalid (contains spaces, dashes, or any non-alphanumeric characters other than underscores), in ".as_ptr()), file), c" line ".as_ptr()), line), rt::EMPTY.as_ptr()), Some(endl_i8_char_traits_i8))
-                                };
+                                    ostream::__Cr_op_shl_fn_54236(op_shl_char_traits_i8_i8_ptr(ostream::op_shl_i32(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_i8_char_traits_i8_allocator_i8(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(GTestLog::GetStream(t_2.live()), c"Condition IsValidParamName(param_name) failed. ".as_ptr()), c"Parameterized test name '".as_ptr()), &raw const param_name), c"' is invalid (contains spaces, dashes, or any non-alphanumeric characters other than underscores), in ".as_ptr()), file), c" line ".as_ptr()), line), rt::EMPTY.as_ptr()), Some(endl_i8_char_traits_i8));
+                                }
                             }
                             if !IsTrue(set_string::count(test_param_names, &raw const param_name) == 0) {
                                 {
                                     rt::temp!(t_3, GTestLog);
                                     GTestLog::ctor(t_3.p(), GTEST_FATAL, c"../../third_party/googletest/src/googletest/include/gtest/internal/gtest-param-util.h".as_ptr(), 591);
-                                    ostream::__Cr_op_shl_fn_54236(ostream::op_shl_i32(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_i8_char_traits_i8_allocator_i8(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(GTestLog::GetStream(t_3.live()), c"Condition test_param_names.count(param_name) == 0 failed. ".as_ptr()), c"Duplicate parameterized test name '".as_ptr()), &raw const param_name), c"', in ".as_ptr()), file), c" line ".as_ptr()), line), Some(endl_i8_char_traits_i8))
-                                };
+                                    ostream::__Cr_op_shl_fn_54236(ostream::op_shl_i32(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_i8_char_traits_i8_allocator_i8(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(GTestLog::GetStream(t_3.live()), c"Condition test_param_names.count(param_name) == 0 failed. ".as_ptr()), c"Duplicate parameterized test name '".as_ptr()), &raw const param_name), c"', in ".as_ptr()), file), c" line ".as_ptr()), line), Some(endl_i8_char_traits_i8));
+                                }
                             }
                             if !string::empty(&raw const (*(*test_info).op_arrow()).test_base_name) {
                                 string::append(
@@ -37914,8 +37914,8 @@ impl ParameterizedTestSuiteInfo_86e2 {
                                             *param,
                                         )
                                     },
-                                )
-                            };
+                                );
+                            }
                             i = i.wrapping_add(1);
                         }
                         ParamIterator_ArchShuffle::op_inc(&raw mut begin_3);
@@ -37973,8 +37973,8 @@ impl ParameterizedTestSuiteInfo_ab71 {
                             instantiation_name,
                             c"/".as_ptr(),
                         );
-                        string::__Cr_op_assign_string_ref_7549b(test_suite_name, t_1.live())
-                    };
+                        string::__Cr_op_assign_string_ref_7549b(test_suite_name, t_1.live());
+                    }
                 } else {
                     string::clear(test_suite_name);
                 }
@@ -38003,15 +38003,15 @@ impl ParameterizedTestSuiteInfo_ab71 {
                                 {
                                     rt::temp!(t_2, GTestLog);
                                     GTestLog::ctor(t_2.p(), GTEST_FATAL, c"../../third_party/googletest/src/googletest/include/gtest/internal/gtest-param-util.h".as_ptr(), 585);
-                                    ostream::__Cr_op_shl_fn_54236(op_shl_char_traits_i8_i8_ptr(ostream::op_shl_i32(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_i8_char_traits_i8_allocator_i8(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(GTestLog::GetStream(t_2.live()), c"Condition IsValidParamName(param_name) failed. ".as_ptr()), c"Parameterized test name '".as_ptr()), &raw const param_name), c"' is invalid (contains spaces, dashes, or any non-alphanumeric characters other than underscores), in ".as_ptr()), file), c" line ".as_ptr()), line), rt::EMPTY.as_ptr()), Some(endl_i8_char_traits_i8))
-                                };
+                                    ostream::__Cr_op_shl_fn_54236(op_shl_char_traits_i8_i8_ptr(ostream::op_shl_i32(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_i8_char_traits_i8_allocator_i8(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(GTestLog::GetStream(t_2.live()), c"Condition IsValidParamName(param_name) failed. ".as_ptr()), c"Parameterized test name '".as_ptr()), &raw const param_name), c"' is invalid (contains spaces, dashes, or any non-alphanumeric characters other than underscores), in ".as_ptr()), file), c" line ".as_ptr()), line), rt::EMPTY.as_ptr()), Some(endl_i8_char_traits_i8));
+                                }
                             }
                             if !IsTrue(set_string::count(test_param_names, &raw const param_name) == 0) {
                                 {
                                     rt::temp!(t_3, GTestLog);
                                     GTestLog::ctor(t_3.p(), GTEST_FATAL, c"../../third_party/googletest/src/googletest/include/gtest/internal/gtest-param-util.h".as_ptr(), 591);
-                                    ostream::__Cr_op_shl_fn_54236(ostream::op_shl_i32(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_i8_char_traits_i8_allocator_i8(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(GTestLog::GetStream(t_3.live()), c"Condition test_param_names.count(param_name) == 0 failed. ".as_ptr()), c"Duplicate parameterized test name '".as_ptr()), &raw const param_name), c"', in ".as_ptr()), file), c" line ".as_ptr()), line), Some(endl_i8_char_traits_i8))
-                                };
+                                    ostream::__Cr_op_shl_fn_54236(ostream::op_shl_i32(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_i8_char_traits_i8_allocator_i8(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(GTestLog::GetStream(t_3.live()), c"Condition test_param_names.count(param_name) == 0 failed. ".as_ptr()), c"Duplicate parameterized test name '".as_ptr()), &raw const param_name), c"', in ".as_ptr()), file), c" line ".as_ptr()), line), Some(endl_i8_char_traits_i8));
+                                }
                             }
                             if !string::empty(&raw const (*(*test_info).op_arrow()).test_base_name) {
                                 string::append(
@@ -38052,8 +38052,8 @@ impl ParameterizedTestSuiteInfo_ab71 {
                                         ((**(this_7 as *const *const TestMetaFactoryBase_OverflowBinopOp_vtable))
                                             .CreateTestFactory)(this_7, *param)
                                     },
-                                )
-                            };
+                                );
+                            }
                             i = i.wrapping_add(1);
                         }
                         ParamIterator_OverflowBinopOp::op_inc(&raw mut begin_3);
@@ -38111,8 +38111,8 @@ impl ParameterizedTestSuiteInfo_6818 {
                             instantiation_name,
                             c"/".as_ptr(),
                         );
-                        string::__Cr_op_assign_string_ref_7549b(test_suite_name, t_1.live())
-                    };
+                        string::__Cr_op_assign_string_ref_7549b(test_suite_name, t_1.live());
+                    }
                 } else {
                     string::clear(test_suite_name);
                 }
@@ -38144,15 +38144,15 @@ impl ParameterizedTestSuiteInfo_6818 {
                                 {
                                     rt::temp!(t_2, GTestLog);
                                     GTestLog::ctor(t_2.p(), GTEST_FATAL, c"../../third_party/googletest/src/googletest/include/gtest/internal/gtest-param-util.h".as_ptr(), 585);
-                                    ostream::__Cr_op_shl_fn_54236(op_shl_char_traits_i8_i8_ptr(ostream::op_shl_i32(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_i8_char_traits_i8_allocator_i8(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(GTestLog::GetStream(t_2.live()), c"Condition IsValidParamName(param_name) failed. ".as_ptr()), c"Parameterized test name '".as_ptr()), &raw const param_name), c"' is invalid (contains spaces, dashes, or any non-alphanumeric characters other than underscores), in ".as_ptr()), file), c" line ".as_ptr()), line), rt::EMPTY.as_ptr()), Some(endl_i8_char_traits_i8))
-                                };
+                                    ostream::__Cr_op_shl_fn_54236(op_shl_char_traits_i8_i8_ptr(ostream::op_shl_i32(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_i8_char_traits_i8_allocator_i8(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(GTestLog::GetStream(t_2.live()), c"Condition IsValidParamName(param_name) failed. ".as_ptr()), c"Parameterized test name '".as_ptr()), &raw const param_name), c"' is invalid (contains spaces, dashes, or any non-alphanumeric characters other than underscores), in ".as_ptr()), file), c" line ".as_ptr()), line), rt::EMPTY.as_ptr()), Some(endl_i8_char_traits_i8));
+                                }
                             }
                             if !IsTrue(set_string::count(test_param_names, &raw const param_name) == 0) {
                                 {
                                     rt::temp!(t_3, GTestLog);
                                     GTestLog::ctor(t_3.p(), GTEST_FATAL, c"../../third_party/googletest/src/googletest/include/gtest/internal/gtest-param-util.h".as_ptr(), 591);
-                                    ostream::__Cr_op_shl_fn_54236(ostream::op_shl_i32(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_i8_char_traits_i8_allocator_i8(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(GTestLog::GetStream(t_3.live()), c"Condition test_param_names.count(param_name) == 0 failed. ".as_ptr()), c"Duplicate parameterized test name '".as_ptr()), &raw const param_name), c"', in ".as_ptr()), file), c" line ".as_ptr()), line), Some(endl_i8_char_traits_i8))
-                                };
+                                    ostream::__Cr_op_shl_fn_54236(ostream::op_shl_i32(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_i8_char_traits_i8_allocator_i8(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(GTestLog::GetStream(t_3.live()), c"Condition test_param_names.count(param_name) == 0 failed. ".as_ptr()), c"Duplicate parameterized test name '".as_ptr()), &raw const param_name), c"', in ".as_ptr()), file), c" line ".as_ptr()), line), Some(endl_i8_char_traits_i8));
+                                }
                             }
                             if !string::empty(&raw const (*(*test_info).op_arrow()).test_base_name) {
                                 string::append(
@@ -38195,8 +38195,8 @@ impl ParameterizedTestSuiteInfo_6818 {
                                             *param,
                                         )
                                     },
-                                )
-                            };
+                                );
+                            }
                             i = i.wrapping_add(1);
                         }
                         ParamIterator_ShuffleWithZeroInput::op_inc(&raw mut begin_3);
@@ -38254,8 +38254,8 @@ impl ParameterizedTestSuiteInfo_ee71 {
                             instantiation_name,
                             c"/".as_ptr(),
                         );
-                        string::__Cr_op_assign_string_ref_7549b(test_suite_name, t_1.live())
-                    };
+                        string::__Cr_op_assign_string_ref_7549b(test_suite_name, t_1.live());
+                    }
                 } else {
                     string::clear(test_suite_name);
                 }
@@ -38284,15 +38284,15 @@ impl ParameterizedTestSuiteInfo_ee71 {
                                 {
                                     rt::temp!(t_2, GTestLog);
                                     GTestLog::ctor(t_2.p(), GTEST_FATAL, c"../../third_party/googletest/src/googletest/include/gtest/internal/gtest-param-util.h".as_ptr(), 585);
-                                    ostream::__Cr_op_shl_fn_54236(op_shl_char_traits_i8_i8_ptr(ostream::op_shl_i32(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_i8_char_traits_i8_allocator_i8(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(GTestLog::GetStream(t_2.live()), c"Condition IsValidParamName(param_name) failed. ".as_ptr()), c"Parameterized test name '".as_ptr()), &raw const param_name), c"' is invalid (contains spaces, dashes, or any non-alphanumeric characters other than underscores), in ".as_ptr()), file), c" line ".as_ptr()), line), rt::EMPTY.as_ptr()), Some(endl_i8_char_traits_i8))
-                                };
+                                    ostream::__Cr_op_shl_fn_54236(op_shl_char_traits_i8_i8_ptr(ostream::op_shl_i32(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_i8_char_traits_i8_allocator_i8(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(GTestLog::GetStream(t_2.live()), c"Condition IsValidParamName(param_name) failed. ".as_ptr()), c"Parameterized test name '".as_ptr()), &raw const param_name), c"' is invalid (contains spaces, dashes, or any non-alphanumeric characters other than underscores), in ".as_ptr()), file), c" line ".as_ptr()), line), rt::EMPTY.as_ptr()), Some(endl_i8_char_traits_i8));
+                                }
                             }
                             if !IsTrue(set_string::count(test_param_names, &raw const param_name) == 0) {
                                 {
                                     rt::temp!(t_3, GTestLog);
                                     GTestLog::ctor(t_3.p(), GTEST_FATAL, c"../../third_party/googletest/src/googletest/include/gtest/internal/gtest-param-util.h".as_ptr(), 591);
-                                    ostream::__Cr_op_shl_fn_54236(ostream::op_shl_i32(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_i8_char_traits_i8_allocator_i8(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(GTestLog::GetStream(t_3.live()), c"Condition test_param_names.count(param_name) == 0 failed. ".as_ptr()), c"Duplicate parameterized test name '".as_ptr()), &raw const param_name), c"', in ".as_ptr()), file), c" line ".as_ptr()), line), Some(endl_i8_char_traits_i8))
-                                };
+                                    ostream::__Cr_op_shl_fn_54236(ostream::op_shl_i32(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_i8_char_traits_i8_allocator_i8(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(GTestLog::GetStream(t_3.live()), c"Condition test_param_names.count(param_name) == 0 failed. ".as_ptr()), c"Duplicate parameterized test name '".as_ptr()), &raw const param_name), c"', in ".as_ptr()), file), c" line ".as_ptr()), line), Some(endl_i8_char_traits_i8));
+                                }
                             }
                             if !string::empty(&raw const (*(*test_info).op_arrow()).test_base_name) {
                                 string::append(
@@ -38335,8 +38335,8 @@ impl ParameterizedTestSuiteInfo_ee71 {
                                             *param,
                                         )
                                     },
-                                )
-                            };
+                                );
+                            }
                             i = i.wrapping_add(1);
                         }
                         ParamIterator_SwizzleConstants::op_inc(&raw mut begin_3);
@@ -38394,8 +38394,8 @@ impl ParameterizedTestSuiteInfo_BytecodeGeneratorTest {
                             instantiation_name,
                             c"/".as_ptr(),
                         );
-                        string::__Cr_op_assign_string_ref_7549b(test_suite_name, t_1.live())
-                    };
+                        string::__Cr_op_assign_string_ref_7549b(test_suite_name, t_1.live());
+                    }
                 } else {
                     string::clear(test_suite_name);
                 }
@@ -38429,15 +38429,15 @@ impl ParameterizedTestSuiteInfo_BytecodeGeneratorTest {
                                 {
                                     rt::temp!(t_3, GTestLog);
                                     GTestLog::ctor(t_3.p(), GTEST_FATAL, c"../../third_party/googletest/src/googletest/include/gtest/internal/gtest-param-util.h".as_ptr(), 585);
-                                    ostream::__Cr_op_shl_fn_54236(op_shl_char_traits_i8_i8_ptr(ostream::op_shl_i32(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_i8_char_traits_i8_allocator_i8(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(GTestLog::GetStream(t_3.live()), c"Condition IsValidParamName(param_name) failed. ".as_ptr()), c"Parameterized test name '".as_ptr()), &raw const param_name), c"' is invalid (contains spaces, dashes, or any non-alphanumeric characters other than underscores), in ".as_ptr()), file), c" line ".as_ptr()), line), rt::EMPTY.as_ptr()), Some(endl_i8_char_traits_i8))
-                                };
+                                    ostream::__Cr_op_shl_fn_54236(op_shl_char_traits_i8_i8_ptr(ostream::op_shl_i32(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_i8_char_traits_i8_allocator_i8(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(GTestLog::GetStream(t_3.live()), c"Condition IsValidParamName(param_name) failed. ".as_ptr()), c"Parameterized test name '".as_ptr()), &raw const param_name), c"' is invalid (contains spaces, dashes, or any non-alphanumeric characters other than underscores), in ".as_ptr()), file), c" line ".as_ptr()), line), rt::EMPTY.as_ptr()), Some(endl_i8_char_traits_i8));
+                                }
                             }
                             if !IsTrue(set_string::count(test_param_names, &raw const param_name) == 0) {
                                 {
                                     rt::temp!(t_4, GTestLog);
                                     GTestLog::ctor(t_4.p(), GTEST_FATAL, c"../../third_party/googletest/src/googletest/include/gtest/internal/gtest-param-util.h".as_ptr(), 591);
-                                    ostream::__Cr_op_shl_fn_54236(ostream::op_shl_i32(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_i8_char_traits_i8_allocator_i8(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(GTestLog::GetStream(t_4.live()), c"Condition test_param_names.count(param_name) == 0 failed. ".as_ptr()), c"Duplicate parameterized test name '".as_ptr()), &raw const param_name), c"', in ".as_ptr()), file), c" line ".as_ptr()), line), Some(endl_i8_char_traits_i8))
-                                };
+                                    ostream::__Cr_op_shl_fn_54236(ostream::op_shl_i32(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_i8_char_traits_i8_allocator_i8(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(GTestLog::GetStream(t_4.live()), c"Condition test_param_names.count(param_name) == 0 failed. ".as_ptr()), c"Duplicate parameterized test name '".as_ptr()), &raw const param_name), c"', in ".as_ptr()), file), c" line ".as_ptr()), line), Some(endl_i8_char_traits_i8));
+                                }
                             }
                             if !string::empty(&raw const (*(*test_info).op_arrow()).test_base_name) {
                                 string::append(
@@ -38482,8 +38482,8 @@ impl ParameterizedTestSuiteInfo_BytecodeGeneratorTest {
                                             t_9.live()
                                         })
                                     },
-                                )
-                            };
+                                );
+                            }
                             i = i.wrapping_add(1);
                         }
                         ParamIterator_path::op_inc(&raw mut begin_3);
@@ -38541,8 +38541,8 @@ impl ParameterizedTestSuiteInfo_SourcePositionTest {
                             instantiation_name,
                             c"/".as_ptr(),
                         );
-                        string::__Cr_op_assign_string_ref_7549b(test_suite_name, t_1.live())
-                    };
+                        string::__Cr_op_assign_string_ref_7549b(test_suite_name, t_1.live());
+                    }
                 } else {
                     string::clear(test_suite_name);
                 }
@@ -38574,15 +38574,15 @@ impl ParameterizedTestSuiteInfo_SourcePositionTest {
                                 {
                                     rt::temp!(t_2, GTestLog);
                                     GTestLog::ctor(t_2.p(), GTEST_FATAL, c"../../third_party/googletest/src/googletest/include/gtest/internal/gtest-param-util.h".as_ptr(), 585);
-                                    ostream::__Cr_op_shl_fn_54236(op_shl_char_traits_i8_i8_ptr(ostream::op_shl_i32(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_i8_char_traits_i8_allocator_i8(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(GTestLog::GetStream(t_2.live()), c"Condition IsValidParamName(param_name) failed. ".as_ptr()), c"Parameterized test name '".as_ptr()), &raw const param_name), c"' is invalid (contains spaces, dashes, or any non-alphanumeric characters other than underscores), in ".as_ptr()), file), c" line ".as_ptr()), line), rt::EMPTY.as_ptr()), Some(endl_i8_char_traits_i8))
-                                };
+                                    ostream::__Cr_op_shl_fn_54236(op_shl_char_traits_i8_i8_ptr(ostream::op_shl_i32(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_i8_char_traits_i8_allocator_i8(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(GTestLog::GetStream(t_2.live()), c"Condition IsValidParamName(param_name) failed. ".as_ptr()), c"Parameterized test name '".as_ptr()), &raw const param_name), c"' is invalid (contains spaces, dashes, or any non-alphanumeric characters other than underscores), in ".as_ptr()), file), c" line ".as_ptr()), line), rt::EMPTY.as_ptr()), Some(endl_i8_char_traits_i8));
+                                }
                             }
                             if !IsTrue(set_string::count(test_param_names, &raw const param_name) == 0) {
                                 {
                                     rt::temp!(t_3, GTestLog);
                                     GTestLog::ctor(t_3.p(), GTEST_FATAL, c"../../third_party/googletest/src/googletest/include/gtest/internal/gtest-param-util.h".as_ptr(), 591);
-                                    ostream::__Cr_op_shl_fn_54236(ostream::op_shl_i32(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_i8_char_traits_i8_allocator_i8(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(GTestLog::GetStream(t_3.live()), c"Condition test_param_names.count(param_name) == 0 failed. ".as_ptr()), c"Duplicate parameterized test name '".as_ptr()), &raw const param_name), c"', in ".as_ptr()), file), c" line ".as_ptr()), line), Some(endl_i8_char_traits_i8))
-                                };
+                                    ostream::__Cr_op_shl_fn_54236(ostream::op_shl_i32(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_i8_char_traits_i8_allocator_i8(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(GTestLog::GetStream(t_3.live()), c"Condition test_param_names.count(param_name) == 0 failed. ".as_ptr()), c"Duplicate parameterized test name '".as_ptr()), &raw const param_name), c"', in ".as_ptr()), file), c" line ".as_ptr()), line), Some(endl_i8_char_traits_i8));
+                                }
                             }
                             if !string::empty(&raw const (*(*test_info).op_arrow()).test_base_name) {
                                 string::append(
@@ -38625,8 +38625,8 @@ impl ParameterizedTestSuiteInfo_SourcePositionTest {
                                             *param,
                                         )
                                     },
-                                )
-                            };
+                                );
+                            }
                             i = i.wrapping_add(1);
                         }
                         ParamIterator_tuple_i32_TestCaseData::op_inc(&raw mut begin_3);
@@ -38684,8 +38684,8 @@ impl ParameterizedTestSuiteInfo_9090 {
                             instantiation_name,
                             c"/".as_ptr(),
                         );
-                        string::__Cr_op_assign_string_ref_7549b(test_suite_name, t_1.live())
-                    };
+                        string::__Cr_op_assign_string_ref_7549b(test_suite_name, t_1.live());
+                    }
                 } else {
                     string::clear(test_suite_name);
                 }
@@ -38717,15 +38717,15 @@ impl ParameterizedTestSuiteInfo_9090 {
                                 {
                                     rt::temp!(t_2, GTestLog);
                                     GTestLog::ctor(t_2.p(), GTEST_FATAL, c"../../third_party/googletest/src/googletest/include/gtest/internal/gtest-param-util.h".as_ptr(), 585);
-                                    ostream::__Cr_op_shl_fn_54236(op_shl_char_traits_i8_i8_ptr(ostream::op_shl_i32(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_i8_char_traits_i8_allocator_i8(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(GTestLog::GetStream(t_2.live()), c"Condition IsValidParamName(param_name) failed. ".as_ptr()), c"Parameterized test name '".as_ptr()), &raw const param_name), c"' is invalid (contains spaces, dashes, or any non-alphanumeric characters other than underscores), in ".as_ptr()), file), c" line ".as_ptr()), line), rt::EMPTY.as_ptr()), Some(endl_i8_char_traits_i8))
-                                };
+                                    ostream::__Cr_op_shl_fn_54236(op_shl_char_traits_i8_i8_ptr(ostream::op_shl_i32(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_i8_char_traits_i8_allocator_i8(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(GTestLog::GetStream(t_2.live()), c"Condition IsValidParamName(param_name) failed. ".as_ptr()), c"Parameterized test name '".as_ptr()), &raw const param_name), c"' is invalid (contains spaces, dashes, or any non-alphanumeric characters other than underscores), in ".as_ptr()), file), c" line ".as_ptr()), line), rt::EMPTY.as_ptr()), Some(endl_i8_char_traits_i8));
+                                }
                             }
                             if !IsTrue(set_string::count(test_param_names, &raw const param_name) == 0) {
                                 {
                                     rt::temp!(t_3, GTestLog);
                                     GTestLog::ctor(t_3.p(), GTEST_FATAL, c"../../third_party/googletest/src/googletest/include/gtest/internal/gtest-param-util.h".as_ptr(), 591);
-                                    ostream::__Cr_op_shl_fn_54236(ostream::op_shl_i32(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_i8_char_traits_i8_allocator_i8(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(GTestLog::GetStream(t_3.live()), c"Condition test_param_names.count(param_name) == 0 failed. ".as_ptr()), c"Duplicate parameterized test name '".as_ptr()), &raw const param_name), c"', in ".as_ptr()), file), c" line ".as_ptr()), line), Some(endl_i8_char_traits_i8))
-                                };
+                                    ostream::__Cr_op_shl_fn_54236(ostream::op_shl_i32(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_i8_char_traits_i8_allocator_i8(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(GTestLog::GetStream(t_3.live()), c"Condition test_param_names.count(param_name) == 0 failed. ".as_ptr()), c"Duplicate parameterized test name '".as_ptr()), &raw const param_name), c"', in ".as_ptr()), file), c" line ".as_ptr()), line), Some(endl_i8_char_traits_i8));
+                                }
                             }
                             if !string::empty(&raw const (*(*test_info).op_arrow()).test_base_name) {
                                 string::append(
@@ -38765,8 +38765,8 @@ impl ParameterizedTestSuiteInfo_9090 {
                                         let this_7 = (*(*test_info).op_arrow()).test_meta_factory.op_arrow();
                                         ((**(this_7 as *const *const TestMetaFactoryBase_tuple_ValueType_bool_SharedFlag_vtable)).CreateTestFactory)(this_7, rt::same_bytes(*param))
                                     },
-                                )
-                            };
+                                );
+                            }
                             i = i.wrapping_add(1);
                         }
                         ParamIterator_tuple_ValueType_bool_SharedFlag::op_inc(&raw mut begin_3);
@@ -38824,8 +38824,8 @@ impl ParameterizedTestSuiteInfo_e22d {
                             instantiation_name,
                             c"/".as_ptr(),
                         );
-                        string::__Cr_op_assign_string_ref_7549b(test_suite_name, t_1.live())
-                    };
+                        string::__Cr_op_assign_string_ref_7549b(test_suite_name, t_1.live());
+                    }
                 } else {
                     string::clear(test_suite_name);
                 }
@@ -38857,15 +38857,15 @@ impl ParameterizedTestSuiteInfo_e22d {
                                 {
                                     rt::temp!(t_2, GTestLog);
                                     GTestLog::ctor(t_2.p(), GTEST_FATAL, c"../../third_party/googletest/src/googletest/include/gtest/internal/gtest-param-util.h".as_ptr(), 585);
-                                    ostream::__Cr_op_shl_fn_54236(op_shl_char_traits_i8_i8_ptr(ostream::op_shl_i32(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_i8_char_traits_i8_allocator_i8(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(GTestLog::GetStream(t_2.live()), c"Condition IsValidParamName(param_name) failed. ".as_ptr()), c"Parameterized test name '".as_ptr()), &raw const param_name), c"' is invalid (contains spaces, dashes, or any non-alphanumeric characters other than underscores), in ".as_ptr()), file), c" line ".as_ptr()), line), rt::EMPTY.as_ptr()), Some(endl_i8_char_traits_i8))
-                                };
+                                    ostream::__Cr_op_shl_fn_54236(op_shl_char_traits_i8_i8_ptr(ostream::op_shl_i32(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_i8_char_traits_i8_allocator_i8(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(GTestLog::GetStream(t_2.live()), c"Condition IsValidParamName(param_name) failed. ".as_ptr()), c"Parameterized test name '".as_ptr()), &raw const param_name), c"' is invalid (contains spaces, dashes, or any non-alphanumeric characters other than underscores), in ".as_ptr()), file), c" line ".as_ptr()), line), rt::EMPTY.as_ptr()), Some(endl_i8_char_traits_i8));
+                                }
                             }
                             if !IsTrue(set_string::count(test_param_names, &raw const param_name) == 0) {
                                 {
                                     rt::temp!(t_3, GTestLog);
                                     GTestLog::ctor(t_3.p(), GTEST_FATAL, c"../../third_party/googletest/src/googletest/include/gtest/internal/gtest-param-util.h".as_ptr(), 591);
-                                    ostream::__Cr_op_shl_fn_54236(ostream::op_shl_i32(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_i8_char_traits_i8_allocator_i8(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(GTestLog::GetStream(t_3.live()), c"Condition test_param_names.count(param_name) == 0 failed. ".as_ptr()), c"Duplicate parameterized test name '".as_ptr()), &raw const param_name), c"', in ".as_ptr()), file), c" line ".as_ptr()), line), Some(endl_i8_char_traits_i8))
-                                };
+                                    ostream::__Cr_op_shl_fn_54236(ostream::op_shl_i32(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_i8_char_traits_i8_allocator_i8(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(GTestLog::GetStream(t_3.live()), c"Condition test_param_names.count(param_name) == 0 failed. ".as_ptr()), c"Duplicate parameterized test name '".as_ptr()), &raw const param_name), c"', in ".as_ptr()), file), c" line ".as_ptr()), line), Some(endl_i8_char_traits_i8));
+                                }
                             }
                             if !string::empty(&raw const (*(*test_info).op_arrow()).test_base_name) {
                                 string::append(
@@ -38909,8 +38909,8 @@ impl ParameterizedTestSuiteInfo_e22d {
                                             this_7, rt::same_bytes(*param)
                                         )
                                     },
-                                )
-                            };
+                                );
+                            }
                             i = i.wrapping_add(1);
                         }
                         ParamIterator_tuple_ValueType_SharedFlag::op_inc(&raw mut begin_3);
@@ -38968,8 +38968,8 @@ impl ParameterizedTestSuiteInfo_8d2e {
                             instantiation_name,
                             c"/".as_ptr(),
                         );
-                        string::__Cr_op_assign_string_ref_7549b(test_suite_name, t_1.live())
-                    };
+                        string::__Cr_op_assign_string_ref_7549b(test_suite_name, t_1.live());
+                    }
                 } else {
                     string::clear(test_suite_name);
                 }
@@ -39001,15 +39001,15 @@ impl ParameterizedTestSuiteInfo_8d2e {
                                 {
                                     rt::temp!(t_2, GTestLog);
                                     GTestLog::ctor(t_2.p(), GTEST_FATAL, c"../../third_party/googletest/src/googletest/include/gtest/internal/gtest-param-util.h".as_ptr(), 585);
-                                    ostream::__Cr_op_shl_fn_54236(op_shl_char_traits_i8_i8_ptr(ostream::op_shl_i32(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_i8_char_traits_i8_allocator_i8(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(GTestLog::GetStream(t_2.live()), c"Condition IsValidParamName(param_name) failed. ".as_ptr()), c"Parameterized test name '".as_ptr()), &raw const param_name), c"' is invalid (contains spaces, dashes, or any non-alphanumeric characters other than underscores), in ".as_ptr()), file), c" line ".as_ptr()), line), rt::EMPTY.as_ptr()), Some(endl_i8_char_traits_i8))
-                                };
+                                    ostream::__Cr_op_shl_fn_54236(op_shl_char_traits_i8_i8_ptr(ostream::op_shl_i32(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_i8_char_traits_i8_allocator_i8(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(GTestLog::GetStream(t_2.live()), c"Condition IsValidParamName(param_name) failed. ".as_ptr()), c"Parameterized test name '".as_ptr()), &raw const param_name), c"' is invalid (contains spaces, dashes, or any non-alphanumeric characters other than underscores), in ".as_ptr()), file), c" line ".as_ptr()), line), rt::EMPTY.as_ptr()), Some(endl_i8_char_traits_i8));
+                                }
                             }
                             if !IsTrue(set_string::count(test_param_names, &raw const param_name) == 0) {
                                 {
                                     rt::temp!(t_3, GTestLog);
                                     GTestLog::ctor(t_3.p(), GTEST_FATAL, c"../../third_party/googletest/src/googletest/include/gtest/internal/gtest-param-util.h".as_ptr(), 591);
-                                    ostream::__Cr_op_shl_fn_54236(ostream::op_shl_i32(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_i8_char_traits_i8_allocator_i8(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(GTestLog::GetStream(t_3.live()), c"Condition test_param_names.count(param_name) == 0 failed. ".as_ptr()), c"Duplicate parameterized test name '".as_ptr()), &raw const param_name), c"', in ".as_ptr()), file), c" line ".as_ptr()), line), Some(endl_i8_char_traits_i8))
-                                };
+                                    ostream::__Cr_op_shl_fn_54236(ostream::op_shl_i32(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_i8_char_traits_i8_allocator_i8(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(GTestLog::GetStream(t_3.live()), c"Condition test_param_names.count(param_name) == 0 failed. ".as_ptr()), c"Duplicate parameterized test name '".as_ptr()), &raw const param_name), c"', in ".as_ptr()), file), c" line ".as_ptr()), line), Some(endl_i8_char_traits_i8));
+                                }
                             }
                             if !string::empty(&raw const (*(*test_info).op_arrow()).test_base_name) {
                                 string::append(
@@ -39049,8 +39049,8 @@ impl ParameterizedTestSuiteInfo_8d2e {
                                         let this_7 = (*(*test_info).op_arrow()).test_meta_factory.op_arrow();
                                         ((**(this_7 as *const *const TestMetaFactoryBase_tuple_ValueType_bool_SharedFlag_vtable)).CreateTestFactory)(this_7, rt::same_bytes(*param))
                                     },
-                                )
-                            };
+                                );
+                            }
                             i = i.wrapping_add(1);
                         }
                         ParamIterator_tuple_ValueType_bool_SharedFlag::op_inc(&raw mut begin_3);
@@ -39108,8 +39108,8 @@ impl ParameterizedTestSuiteInfo_03b1 {
                             instantiation_name,
                             c"/".as_ptr(),
                         );
-                        string::__Cr_op_assign_string_ref_7549b(test_suite_name, t_1.live())
-                    };
+                        string::__Cr_op_assign_string_ref_7549b(test_suite_name, t_1.live());
+                    }
                 } else {
                     string::clear(test_suite_name);
                 }
@@ -39137,15 +39137,15 @@ impl ParameterizedTestSuiteInfo_03b1 {
                                 {
                                     rt::temp!(t_2, GTestLog);
                                     GTestLog::ctor(t_2.p(), GTEST_FATAL, c"../../third_party/googletest/src/googletest/include/gtest/internal/gtest-param-util.h".as_ptr(), 585);
-                                    ostream::__Cr_op_shl_fn_54236(op_shl_char_traits_i8_i8_ptr(ostream::op_shl_i32(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_i8_char_traits_i8_allocator_i8(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(GTestLog::GetStream(t_2.live()), c"Condition IsValidParamName(param_name) failed. ".as_ptr()), c"Parameterized test name '".as_ptr()), &raw const param_name), c"' is invalid (contains spaces, dashes, or any non-alphanumeric characters other than underscores), in ".as_ptr()), file), c" line ".as_ptr()), line), rt::EMPTY.as_ptr()), Some(endl_i8_char_traits_i8))
-                                };
+                                    ostream::__Cr_op_shl_fn_54236(op_shl_char_traits_i8_i8_ptr(ostream::op_shl_i32(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_i8_char_traits_i8_allocator_i8(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(GTestLog::GetStream(t_2.live()), c"Condition IsValidParamName(param_name) failed. ".as_ptr()), c"Parameterized test name '".as_ptr()), &raw const param_name), c"' is invalid (contains spaces, dashes, or any non-alphanumeric characters other than underscores), in ".as_ptr()), file), c" line ".as_ptr()), line), rt::EMPTY.as_ptr()), Some(endl_i8_char_traits_i8));
+                                }
                             }
                             if !IsTrue(set_string::count(test_param_names, &raw const param_name) == 0) {
                                 {
                                     rt::temp!(t_3, GTestLog);
                                     GTestLog::ctor(t_3.p(), GTEST_FATAL, c"../../third_party/googletest/src/googletest/include/gtest/internal/gtest-param-util.h".as_ptr(), 591);
-                                    ostream::__Cr_op_shl_fn_54236(ostream::op_shl_i32(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_i8_char_traits_i8_allocator_i8(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(GTestLog::GetStream(t_3.live()), c"Condition test_param_names.count(param_name) == 0 failed. ".as_ptr()), c"Duplicate parameterized test name '".as_ptr()), &raw const param_name), c"', in ".as_ptr()), file), c" line ".as_ptr()), line), Some(endl_i8_char_traits_i8))
-                                };
+                                    ostream::__Cr_op_shl_fn_54236(ostream::op_shl_i32(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_i8_char_traits_i8_allocator_i8(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(GTestLog::GetStream(t_3.live()), c"Condition test_param_names.count(param_name) == 0 failed. ".as_ptr()), c"Duplicate parameterized test name '".as_ptr()), &raw const param_name), c"', in ".as_ptr()), file), c" line ".as_ptr()), line), Some(endl_i8_char_traits_i8));
+                                }
                             }
                             if !string::empty(&raw const (*(*test_info).op_arrow()).test_base_name) {
                                 string::append(
@@ -39186,8 +39186,8 @@ impl ParameterizedTestSuiteInfo_03b1 {
                                         ((**(this_7 as *const *const TestMetaFactoryBase_AddressType_vtable))
                                             .CreateTestFactory)(this_7, *param)
                                     },
-                                )
-                            };
+                                );
+                            }
                             i = i.wrapping_add(1);
                         }
                         ParamIterator_AddressType::op_inc(&raw mut begin_3);
@@ -39245,8 +39245,8 @@ impl ParameterizedTestSuiteInfo_FunctionBodyDecoderTestTable64 {
                             instantiation_name,
                             c"/".as_ptr(),
                         );
-                        string::__Cr_op_assign_string_ref_7549b(test_suite_name, t_1.live())
-                    };
+                        string::__Cr_op_assign_string_ref_7549b(test_suite_name, t_1.live());
+                    }
                 } else {
                     string::clear(test_suite_name);
                 }
@@ -39274,15 +39274,15 @@ impl ParameterizedTestSuiteInfo_FunctionBodyDecoderTestTable64 {
                                 {
                                     rt::temp!(t_2, GTestLog);
                                     GTestLog::ctor(t_2.p(), GTEST_FATAL, c"../../third_party/googletest/src/googletest/include/gtest/internal/gtest-param-util.h".as_ptr(), 585);
-                                    ostream::__Cr_op_shl_fn_54236(op_shl_char_traits_i8_i8_ptr(ostream::op_shl_i32(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_i8_char_traits_i8_allocator_i8(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(GTestLog::GetStream(t_2.live()), c"Condition IsValidParamName(param_name) failed. ".as_ptr()), c"Parameterized test name '".as_ptr()), &raw const param_name), c"' is invalid (contains spaces, dashes, or any non-alphanumeric characters other than underscores), in ".as_ptr()), file), c" line ".as_ptr()), line), rt::EMPTY.as_ptr()), Some(endl_i8_char_traits_i8))
-                                };
+                                    ostream::__Cr_op_shl_fn_54236(op_shl_char_traits_i8_i8_ptr(ostream::op_shl_i32(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_i8_char_traits_i8_allocator_i8(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(GTestLog::GetStream(t_2.live()), c"Condition IsValidParamName(param_name) failed. ".as_ptr()), c"Parameterized test name '".as_ptr()), &raw const param_name), c"' is invalid (contains spaces, dashes, or any non-alphanumeric characters other than underscores), in ".as_ptr()), file), c" line ".as_ptr()), line), rt::EMPTY.as_ptr()), Some(endl_i8_char_traits_i8));
+                                }
                             }
                             if !IsTrue(set_string::count(test_param_names, &raw const param_name) == 0) {
                                 {
                                     rt::temp!(t_3, GTestLog);
                                     GTestLog::ctor(t_3.p(), GTEST_FATAL, c"../../third_party/googletest/src/googletest/include/gtest/internal/gtest-param-util.h".as_ptr(), 591);
-                                    ostream::__Cr_op_shl_fn_54236(ostream::op_shl_i32(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_i8_char_traits_i8_allocator_i8(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(GTestLog::GetStream(t_3.live()), c"Condition test_param_names.count(param_name) == 0 failed. ".as_ptr()), c"Duplicate parameterized test name '".as_ptr()), &raw const param_name), c"', in ".as_ptr()), file), c" line ".as_ptr()), line), Some(endl_i8_char_traits_i8))
-                                };
+                                    ostream::__Cr_op_shl_fn_54236(ostream::op_shl_i32(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_i8_char_traits_i8_allocator_i8(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(GTestLog::GetStream(t_3.live()), c"Condition test_param_names.count(param_name) == 0 failed. ".as_ptr()), c"Duplicate parameterized test name '".as_ptr()), &raw const param_name), c"', in ".as_ptr()), file), c" line ".as_ptr()), line), Some(endl_i8_char_traits_i8));
+                                }
                             }
                             if !string::empty(&raw const (*(*test_info).op_arrow()).test_base_name) {
                                 string::append(
@@ -39323,8 +39323,8 @@ impl ParameterizedTestSuiteInfo_FunctionBodyDecoderTestTable64 {
                                         ((**(this_7 as *const *const TestMetaFactoryBase_AddressType_vtable))
                                             .CreateTestFactory)(this_7, *param)
                                     },
-                                )
-                            };
+                                );
+                            }
                             i = i.wrapping_add(1);
                         }
                         ParamIterator_AddressType::op_inc(&raw mut begin_3);
@@ -39382,8 +39382,8 @@ impl ParameterizedTestSuiteInfo_b4c7 {
                             instantiation_name,
                             c"/".as_ptr(),
                         );
-                        string::__Cr_op_assign_string_ref_7549b(test_suite_name, t_1.live())
-                    };
+                        string::__Cr_op_assign_string_ref_7549b(test_suite_name, t_1.live());
+                    }
                 } else {
                     string::clear(test_suite_name);
                 }
@@ -39412,15 +39412,15 @@ impl ParameterizedTestSuiteInfo_b4c7 {
                                 {
                                     rt::temp!(t_2, GTestLog);
                                     GTestLog::ctor(t_2.p(), GTEST_FATAL, c"../../third_party/googletest/src/googletest/include/gtest/internal/gtest-param-util.h".as_ptr(), 585);
-                                    ostream::__Cr_op_shl_fn_54236(op_shl_char_traits_i8_i8_ptr(ostream::op_shl_i32(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_i8_char_traits_i8_allocator_i8(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(GTestLog::GetStream(t_2.live()), c"Condition IsValidParamName(param_name) failed. ".as_ptr()), c"Parameterized test name '".as_ptr()), &raw const param_name), c"' is invalid (contains spaces, dashes, or any non-alphanumeric characters other than underscores), in ".as_ptr()), file), c" line ".as_ptr()), line), rt::EMPTY.as_ptr()), Some(endl_i8_char_traits_i8))
-                                };
+                                    ostream::__Cr_op_shl_fn_54236(op_shl_char_traits_i8_i8_ptr(ostream::op_shl_i32(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_i8_char_traits_i8_allocator_i8(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(GTestLog::GetStream(t_2.live()), c"Condition IsValidParamName(param_name) failed. ".as_ptr()), c"Parameterized test name '".as_ptr()), &raw const param_name), c"' is invalid (contains spaces, dashes, or any non-alphanumeric characters other than underscores), in ".as_ptr()), file), c" line ".as_ptr()), line), rt::EMPTY.as_ptr()), Some(endl_i8_char_traits_i8));
+                                }
                             }
                             if !IsTrue(set_string::count(test_param_names, &raw const param_name) == 0) {
                                 {
                                     rt::temp!(t_3, GTestLog);
                                     GTestLog::ctor(t_3.p(), GTEST_FATAL, c"../../third_party/googletest/src/googletest/include/gtest/internal/gtest-param-util.h".as_ptr(), 591);
-                                    ostream::__Cr_op_shl_fn_54236(ostream::op_shl_i32(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_i8_char_traits_i8_allocator_i8(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(GTestLog::GetStream(t_3.live()), c"Condition test_param_names.count(param_name) == 0 failed. ".as_ptr()), c"Duplicate parameterized test name '".as_ptr()), &raw const param_name), c"', in ".as_ptr()), file), c" line ".as_ptr()), line), Some(endl_i8_char_traits_i8))
-                                };
+                                    ostream::__Cr_op_shl_fn_54236(ostream::op_shl_i32(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_i8_char_traits_i8_allocator_i8(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(GTestLog::GetStream(t_3.live()), c"Condition test_param_names.count(param_name) == 0 failed. ".as_ptr()), c"Duplicate parameterized test name '".as_ptr()), &raw const param_name), c"', in ".as_ptr()), file), c" line ".as_ptr()), line), Some(endl_i8_char_traits_i8));
+                                }
                             }
                             if !string::empty(&raw const (*(*test_info).op_arrow()).test_base_name) {
                                 string::append(
@@ -39463,8 +39463,8 @@ impl ParameterizedTestSuiteInfo_b4c7 {
                                             *param,
                                         )
                                     },
-                                )
-                            };
+                                );
+                            }
                             i = i.wrapping_add(1);
                         }
                         ParamIterator_tuple_bool_bool::op_inc(&raw mut begin_3);
@@ -39522,8 +39522,8 @@ impl ParameterizedTestSuiteInfo_TrapHandlerTest {
                             instantiation_name,
                             c"/".as_ptr(),
                         );
-                        string::__Cr_op_assign_string_ref_7549b(test_suite_name, t_1.live())
-                    };
+                        string::__Cr_op_assign_string_ref_7549b(test_suite_name, t_1.live());
+                    }
                 } else {
                     string::clear(test_suite_name);
                 }
@@ -39552,15 +39552,15 @@ impl ParameterizedTestSuiteInfo_TrapHandlerTest {
                                 {
                                     rt::temp!(t_2, GTestLog);
                                     GTestLog::ctor(t_2.p(), GTEST_FATAL, c"../../third_party/googletest/src/googletest/include/gtest/internal/gtest-param-util.h".as_ptr(), 585);
-                                    ostream::__Cr_op_shl_fn_54236(op_shl_char_traits_i8_i8_ptr(ostream::op_shl_i32(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_i8_char_traits_i8_allocator_i8(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(GTestLog::GetStream(t_2.live()), c"Condition IsValidParamName(param_name) failed. ".as_ptr()), c"Parameterized test name '".as_ptr()), &raw const param_name), c"' is invalid (contains spaces, dashes, or any non-alphanumeric characters other than underscores), in ".as_ptr()), file), c" line ".as_ptr()), line), rt::EMPTY.as_ptr()), Some(endl_i8_char_traits_i8))
-                                };
+                                    ostream::__Cr_op_shl_fn_54236(op_shl_char_traits_i8_i8_ptr(ostream::op_shl_i32(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_i8_char_traits_i8_allocator_i8(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(GTestLog::GetStream(t_2.live()), c"Condition IsValidParamName(param_name) failed. ".as_ptr()), c"Parameterized test name '".as_ptr()), &raw const param_name), c"' is invalid (contains spaces, dashes, or any non-alphanumeric characters other than underscores), in ".as_ptr()), file), c" line ".as_ptr()), line), rt::EMPTY.as_ptr()), Some(endl_i8_char_traits_i8));
+                                }
                             }
                             if !IsTrue(set_string::count(test_param_names, &raw const param_name) == 0) {
                                 {
                                     rt::temp!(t_3, GTestLog);
                                     GTestLog::ctor(t_3.p(), GTEST_FATAL, c"../../third_party/googletest/src/googletest/include/gtest/internal/gtest-param-util.h".as_ptr(), 591);
-                                    ostream::__Cr_op_shl_fn_54236(ostream::op_shl_i32(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_i8_char_traits_i8_allocator_i8(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(GTestLog::GetStream(t_3.live()), c"Condition test_param_names.count(param_name) == 0 failed. ".as_ptr()), c"Duplicate parameterized test name '".as_ptr()), &raw const param_name), c"', in ".as_ptr()), file), c" line ".as_ptr()), line), Some(endl_i8_char_traits_i8))
-                                };
+                                    ostream::__Cr_op_shl_fn_54236(ostream::op_shl_i32(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_i8_char_traits_i8_allocator_i8(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(GTestLog::GetStream(t_3.live()), c"Condition test_param_names.count(param_name) == 0 failed. ".as_ptr()), c"Duplicate parameterized test name '".as_ptr()), &raw const param_name), c"', in ".as_ptr()), file), c" line ".as_ptr()), line), Some(endl_i8_char_traits_i8));
+                                }
                             }
                             if !string::empty(&raw const (*(*test_info).op_arrow()).test_base_name) {
                                 string::append(
@@ -39601,8 +39601,8 @@ impl ParameterizedTestSuiteInfo_TrapHandlerTest {
                                         ((**(this_7 as *const *const TestMetaFactoryBase_TrapHandlerStyle_vtable))
                                             .CreateTestFactory)(this_7, *param)
                                     },
-                                )
-                            };
+                                );
+                            }
                             i = i.wrapping_add(1);
                         }
                         ParamIterator_TrapHandlerStyle::op_inc(&raw mut begin_3);
@@ -39660,8 +39660,8 @@ impl ParameterizedTestSuiteInfo_WasmUseCounterTest {
                             instantiation_name,
                             c"/".as_ptr(),
                         );
-                        string::__Cr_op_assign_string_ref_7549b(test_suite_name, t_1.live())
-                    };
+                        string::__Cr_op_assign_string_ref_7549b(test_suite_name, t_1.live());
+                    }
                 } else {
                     string::clear(test_suite_name);
                 }
@@ -39689,15 +39689,15 @@ impl ParameterizedTestSuiteInfo_WasmUseCounterTest {
                                 {
                                     rt::temp!(t_2, GTestLog);
                                     GTestLog::ctor(t_2.p(), GTEST_FATAL, c"../../third_party/googletest/src/googletest/include/gtest/internal/gtest-param-util.h".as_ptr(), 585);
-                                    ostream::__Cr_op_shl_fn_54236(op_shl_char_traits_i8_i8_ptr(ostream::op_shl_i32(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_i8_char_traits_i8_allocator_i8(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(GTestLog::GetStream(t_2.live()), c"Condition IsValidParamName(param_name) failed. ".as_ptr()), c"Parameterized test name '".as_ptr()), &raw const param_name), c"' is invalid (contains spaces, dashes, or any non-alphanumeric characters other than underscores), in ".as_ptr()), file), c" line ".as_ptr()), line), rt::EMPTY.as_ptr()), Some(endl_i8_char_traits_i8))
-                                };
+                                    ostream::__Cr_op_shl_fn_54236(op_shl_char_traits_i8_i8_ptr(ostream::op_shl_i32(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_i8_char_traits_i8_allocator_i8(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(GTestLog::GetStream(t_2.live()), c"Condition IsValidParamName(param_name) failed. ".as_ptr()), c"Parameterized test name '".as_ptr()), &raw const param_name), c"' is invalid (contains spaces, dashes, or any non-alphanumeric characters other than underscores), in ".as_ptr()), file), c" line ".as_ptr()), line), rt::EMPTY.as_ptr()), Some(endl_i8_char_traits_i8));
+                                }
                             }
                             if !IsTrue(set_string::count(test_param_names, &raw const param_name) == 0) {
                                 {
                                     rt::temp!(t_3, GTestLog);
                                     GTestLog::ctor(t_3.p(), GTEST_FATAL, c"../../third_party/googletest/src/googletest/include/gtest/internal/gtest-param-util.h".as_ptr(), 591);
-                                    ostream::__Cr_op_shl_fn_54236(ostream::op_shl_i32(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_i8_char_traits_i8_allocator_i8(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(GTestLog::GetStream(t_3.live()), c"Condition test_param_names.count(param_name) == 0 failed. ".as_ptr()), c"Duplicate parameterized test name '".as_ptr()), &raw const param_name), c"', in ".as_ptr()), file), c" line ".as_ptr()), line), Some(endl_i8_char_traits_i8))
-                                };
+                                    ostream::__Cr_op_shl_fn_54236(ostream::op_shl_i32(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_i8_char_traits_i8_allocator_i8(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(GTestLog::GetStream(t_3.live()), c"Condition test_param_names.count(param_name) == 0 failed. ".as_ptr()), c"Duplicate parameterized test name '".as_ptr()), &raw const param_name), c"', in ".as_ptr()), file), c" line ".as_ptr()), line), Some(endl_i8_char_traits_i8));
+                                }
                             }
                             if !string::empty(&raw const (*(*test_info).op_arrow()).test_base_name) {
                                 string::append(
@@ -39738,8 +39738,8 @@ impl ParameterizedTestSuiteInfo_WasmUseCounterTest {
                                         ((**(this_7 as *const *const TestMetaFactoryBase_CompileType_vtable))
                                             .CreateTestFactory)(this_7, *param)
                                     },
-                                )
-                            };
+                                );
+                            }
                             i = i.wrapping_add(1);
                         }
                         ParamIterator_CompileType::op_inc(&raw mut begin_3);
@@ -47673,8 +47673,8 @@ impl CartesianProductGenerator_bool_bool_IteratorImpl_integer_sequence_usize_0_1
                         c"from different generators.".as_ptr(),
                     ),
                     Some(endl_i8_char_traits_i8),
-                )
-            };
+                );
+            }
         }
         let typed_other = CheckedDowncastToActualType_342b(other);
         // We must report iterators equal if they both point beyond their
@@ -47725,8 +47725,8 @@ impl CartesianProductGenerator_i32_TestCaseData_IteratorImpl_integer_sequence_us
                         c"from different generators.".as_ptr(),
                     ),
                     Some(endl_i8_char_traits_i8),
-                )
-            };
+                );
+            }
         }
         let typed_other = CheckedDowncastToActualType_78a6(other);
         // We must report iterators equal if they both point beyond their
@@ -47777,8 +47777,8 @@ impl CartesianProductGenerator_e4aa_IteratorImpl_integer_sequence_usize_0_1 {
                         c"from different generators.".as_ptr(),
                     ),
                     Some(endl_i8_char_traits_i8),
-                )
-            };
+                );
+            }
         }
         let typed_other = CheckedDowncastToActualType_e244(other);
         // We must report iterators equal if they both point beyond their
@@ -47829,8 +47829,8 @@ impl CartesianProductGenerator_67a1_IteratorImpl_integer_sequence_usize_0_1 {
                         c"from different generators.".as_ptr(),
                     ),
                     Some(endl_i8_char_traits_i8),
-                )
-            };
+                );
+            }
         }
         let typed_other = CheckedDowncastToActualType_59d6(other);
         // We must report iterators equal if they both point beyond their
@@ -47881,8 +47881,8 @@ impl CartesianProductGenerator_c2f0_IteratorImpl_integer_sequence_usize_0_1 {
                         c"from different generators.".as_ptr(),
                     ),
                     Some(endl_i8_char_traits_i8),
-                )
-            };
+                );
+            }
         }
         let typed_other = CheckedDowncastToActualType_e078(other);
         // We must report iterators equal if they both point beyond their
@@ -47933,8 +47933,8 @@ impl CartesianProductGenerator_ParameterType_i32_IteratorImpl_integer_sequence_u
                         c"from different generators.".as_ptr(),
                     ),
                     Some(endl_i8_char_traits_i8),
-                )
-            };
+                );
+            }
         }
         let typed_other = CheckedDowncastToActualType_98ab(other);
         // We must report iterators equal if they both point beyond their
@@ -47988,8 +47988,8 @@ impl CartesianProductGenerator_ValueType_bool_SharedFlag_IteratorImpl_integer_se
                         c"from different generators.".as_ptr(),
                     ),
                     Some(endl_i8_char_traits_i8),
-                )
-            };
+                );
+            }
         }
         let typed_other = CheckedDowncastToActualType_8f12(other);
         // We must report iterators equal if they both point beyond their
@@ -48051,8 +48051,8 @@ impl CartesianProductGenerator_ValueType_SharedFlag_IteratorImpl_integer_sequenc
                         c"from different generators.".as_ptr(),
                     ),
                     Some(endl_i8_char_traits_i8),
-                )
-            };
+                );
+            }
         }
         let typed_other = CheckedDowncastToActualType_2e48(other);
         // We must report iterators equal if they both point beyond their

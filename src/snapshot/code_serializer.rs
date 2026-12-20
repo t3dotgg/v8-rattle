@@ -158,8 +158,8 @@ impl GuardedCodeCacheForTesting {
                 page_size,
                 PageAllocator::kNoAccess,
             );
-            VirtualMemory::op_assign(&raw mut (*this).memory_, t_1.live())
-        };
+            VirtualMemory::op_assign(&raw mut (*this).memory_, t_1.live());
+        }
         rt::check!(VirtualMemory::IsReserved(&raw const (*this).memory_), V8_Fatal, c"memory_.IsReserved()");
         rt::check!(
             VirtualMemory::SetPermissions(
@@ -424,11 +424,10 @@ impl CodeSerializer {
         let roots = ReadOnlyRoots::new_Isolate_ptr(Serializer::isolate(this as *const Serializer));
         let instance_type = Map::instance_type(HeapObject::map(heap_object.op_arrow().op_arrow()).op_arrow());
         if IsScript_InstanceType(instance_type) {
-            let mut host_options = DirectHandle_FixedArray::new();
             let script_obj = Cast_Script_HeapObject_Tagged(heap_object.op_deref(), SourceLocation::CurrentIfDebug());
             // We don't want to serialize host options to avoid serializing
             // unnecessary object graph.
-            host_options = direct_handle_FixedArray(
+            let host_options: DirectHandle_FixedArray = direct_handle_FixedArray(
                 Script::host_defined_options(script_obj.op_arrow()),
                 Serializer::isolate(this as *const Serializer),
             );

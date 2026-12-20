@@ -3776,29 +3776,7 @@ pub struct __wrap_iter_void_ptr_ptr {
 impl __wrap_iter_const_i8_ptr {
     #[inline]
     pub unsafe fn new() -> Self { Self { __i_: std::ptr::null::<i8>() } }
-}
 
-impl __wrap_iter_0d59 {
-    #[inline]
-    pub unsafe fn new() -> Self { Self { __i_: std::ptr::null_mut::<pair_span_const_u8_span_const_u8>() } }
-}
-
-impl __wrap_iter_ed40 {
-    #[inline]
-    pub unsafe fn new() -> Self { Self { __i_: std::ptr::null_mut::<pair_span_const_u8_f2cd>() } }
-}
-
-impl __wrap_iter_CaseInfo_ptr {
-    #[inline]
-    pub unsafe fn new() -> Self { Self { __i_: std::ptr::null_mut::<CaseInfo>() } }
-}
-
-impl __wrap_iter_WasmExport_ptr {
-    #[inline]
-    pub unsafe fn new() -> Self { Self { __i_: std::ptr::null_mut::<WasmExport>() } }
-}
-
-impl __wrap_iter_const_i8_ptr {
     #[inline]
     pub unsafe fn new_i8_ptr_0(__u: __wrap_iter_i8_ptr) -> Self { Self { __i_: __u.__i_ } }
 }
@@ -10857,14 +10835,12 @@ impl __wrap_iter_d26a {
 
 impl __wrap_iter_0d59 {
     #[inline]
-    pub unsafe fn new_pair_span_const_u8_span_const_u8_ptr(__x: *mut pair_span_const_u8_span_const_u8) -> Self {
-        Self { __i_: __x }
-    }
+    pub unsafe fn new(__x: *mut pair_span_const_u8_span_const_u8) -> Self { Self { __i_: __x } }
 }
 
 impl __wrap_iter_ed40 {
     #[inline]
-    pub unsafe fn new_pair_span_const_u8_f2cd_ptr(__x: *mut pair_span_const_u8_f2cd) -> Self { Self { __i_: __x } }
+    pub unsafe fn new(__x: *mut pair_span_const_u8_f2cd) -> Self { Self { __i_: __x } }
 }
 
 impl __wrap_iter_pair_string_f64_ptr {
@@ -11389,7 +11365,7 @@ impl __wrap_iter_u8_ptr {
 
 impl __wrap_iter_u32_ptr {
     #[inline]
-    pub unsafe fn new_u32_ptr(__x: *mut u32) -> Self { Self { __i_: __x } }
+    pub unsafe fn new(__x: *mut u32) -> Self { Self { __i_: __x } }
 }
 
 impl __wrap_iter_usize_ptr_ptr {
@@ -12316,7 +12292,7 @@ impl __wrap_iter_const_BasicBlock_ptr_ptr {
 
 impl __wrap_iter_CaseInfo_ptr {
     #[inline]
-    pub unsafe fn new_CaseInfo_ptr(__x: *mut CaseInfo) -> Self { Self { __i_: __x } }
+    pub unsafe fn new(__x: *mut CaseInfo) -> Self { Self { __i_: __x } }
 }
 
 impl __wrap_iter_c557 {
@@ -12586,7 +12562,7 @@ impl __wrap_iter_WasmElemSegment_ptr {
 
 impl __wrap_iter_WasmExport_ptr {
     #[inline]
-    pub unsafe fn new_WasmExport_ptr(__x: *mut WasmExport) -> Self { Self { __i_: __x } }
+    pub unsafe fn new(__x: *mut WasmExport) -> Self { Self { __i_: __x } }
 }
 
 impl __wrap_iter_WasmFunction_ptr {

@@ -60181,6 +60181,11 @@ pub unsafe fn get_0_bool_ref_V_Word32_ref(__t: *mut tuple_bool_ref_V_Word32_ref)
 }
 
 #[inline]
+pub unsafe fn get_0_bool_V_Word32_1102(__t: *mut tuple_bool_V_Word32) -> *mut bool {
+    __tuple_leaf_0_bool_0::get(&raw mut (*__t).__base_.base___tuple_leaf_0_bool_0)
+}
+
+#[inline]
 pub unsafe fn get_0_9af3(__t: *mut tuple_ba6d) -> *mut *const MatcherBase_EmbedderStackState_ref {
     __tuple_leaf_0_b696::get(&raw mut (*__t).__base_.base___tuple_leaf_0_b696)
 }

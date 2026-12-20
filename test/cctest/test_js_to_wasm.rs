@@ -1092,8 +1092,7 @@ impl FastJSWasmCallTester {
         let result_value =
             Self::DoCallAndCheckWasmFunction(this, env, exported_function_name, args, test_lazy_deopt, test_ref_deopt);
         rt::check!(CheckType_mutrtcvoid(result_value), V8_Fatal, c"CheckType<T>(result_value)");
-        let result =
-            Maybe_mutrtcvoid::ToChecked(&ConvertJSValue_mutrtcvoid::Get(result_value, LocalContext::local(env)));
+        Maybe_mutrtcvoid::ToChecked(&ConvertJSValue_mutrtcvoid::Get(result_value, LocalContext::local(env)));
         let _cmp =
             CmpEQImpl_mutrtcvoid_mutrtcvoid(std::ptr::null_mut::<rt::c_void>(), std::ptr::null_mut::<rt::c_void>());
         rt::check!(_cmp, V8_Fatal, c"result == expected_result");
@@ -1419,8 +1418,8 @@ impl FastJSWasmCallTester {
         {
             rt::temp!(t_9, string);
             string::ctor_0(t_9.p(), c"%OptimizeFunctionOnNextCall(test); test();".as_ptr(), rt::zeroed!(allocator_i8));
-            Self::CompileRunWithJSWasmCallNodeObserver(this, t_9.live())
-        };
+            Self::CompileRunWithJSWasmCallNodeObserver(this, t_9.live());
+        }
         rt::check!(TryCatch::HasCaught(try_catch), V8_Fatal, c"try_catch.HasCaught()");
     }
 
@@ -2126,8 +2125,8 @@ impl FastJSWasmCallTester {
                     c" + b)) + n;".as_ptr(),
                 );
             }
-            string::op_add_assign_string_ref(ret, t_11.live())
-        };
+            string::op_add_assign_string_ref(ret, t_11.live());
+        }
         {
             rt::temp!(t_24, string);
             rt::temp!(t_23, string);
@@ -2159,8 +2158,8 @@ impl FastJSWasmCallTester {
                 },
                 c");".as_ptr(),
             );
-            string::op_add_assign_string_ref(ret, t_21.live())
-        };
+            string::op_add_assign_string_ref(ret, t_21.live());
+        }
         _code.forget();
     }
 

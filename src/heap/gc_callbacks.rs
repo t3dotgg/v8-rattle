@@ -145,9 +145,6 @@ impl GCCallbacks_FindCallback_Lambda {
     }
 }
 
-pub static GCRootsProvider_TYPE_INFO: rt::Const<rt::TypeInfo> =
-    rt::Const::new(rt::TypeInfo::new(c"N2v88internal15GCRootsProviderE"));
-
 // This interface allows to extend the GC to consider more roots during a GC
 // cycle. This allows us to avoid the use of handles in C++ objects.
 //
@@ -183,7 +180,7 @@ pub struct GCRootsProvider {
 
 pub static GCRootsProvider_VTABLE: rt::Const<(rt::VTable<GCRootsProvider_vtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: GCRootsProvider_TYPE_INFO.p(),
+    type_info: std::ptr::null(),
     slots: GCRootsProvider_vtable {
         destroy: GCRootsProvider::dtor,
         delete: |p0| unsafe {

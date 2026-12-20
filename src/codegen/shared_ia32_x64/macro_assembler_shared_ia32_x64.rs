@@ -1726,7 +1726,7 @@ impl SharedMacroAssemblerBase_AvxHelper_XMMRegister_u8 {
         if CpuFeatures::IsSupported(AVX) {
             Assembler::vpslld((*this).assm, dst, dst, arg);
         } else if (*this).feature.base.base.base.base.base.has_value() {
-            let scope = CpuFeatureScope::new(
+            CpuFeatureScope::new(
                 (*this).assm as *mut AssemblerBase,
                 *optional_CpuFeature::op_deref(&raw mut (*this).feature),
                 CpuFeatureScope::kCheckSupported,
@@ -1742,7 +1742,7 @@ impl SharedMacroAssemblerBase_AvxHelper_XMMRegister_u8 {
         if CpuFeatures::IsSupported(AVX) {
             Assembler::vpsllq((*this).assm, dst, dst, arg);
         } else if (*this).feature.base.base.base.base.base.has_value() {
-            let scope = CpuFeatureScope::new(
+            CpuFeatureScope::new(
                 (*this).assm as *mut AssemblerBase,
                 *optional_CpuFeature::op_deref(&raw mut (*this).feature),
                 CpuFeatureScope::kCheckSupported,
@@ -1758,7 +1758,7 @@ impl SharedMacroAssemblerBase_AvxHelper_XMMRegister_u8 {
         if CpuFeatures::IsSupported(AVX) {
             Assembler::vpsllw((*this).assm, dst, dst, arg);
         } else if (*this).feature.base.base.base.base.base.has_value() {
-            let scope = CpuFeatureScope::new(
+            CpuFeatureScope::new(
                 (*this).assm as *mut AssemblerBase,
                 *optional_CpuFeature::op_deref(&raw mut (*this).feature),
                 CpuFeatureScope::kCheckSupported,
@@ -1774,7 +1774,7 @@ impl SharedMacroAssemblerBase_AvxHelper_XMMRegister_u8 {
         if CpuFeatures::IsSupported(AVX) {
             Assembler::vpsrad((*this).assm, dst, dst, arg);
         } else if (*this).feature.base.base.base.base.base.has_value() {
-            let scope = CpuFeatureScope::new(
+            CpuFeatureScope::new(
                 (*this).assm as *mut AssemblerBase,
                 *optional_CpuFeature::op_deref(&raw mut (*this).feature),
                 CpuFeatureScope::kCheckSupported,
@@ -1790,7 +1790,7 @@ impl SharedMacroAssemblerBase_AvxHelper_XMMRegister_u8 {
         if CpuFeatures::IsSupported(AVX) {
             Assembler::vpsraw((*this).assm, dst, dst, arg);
         } else if (*this).feature.base.base.base.base.base.has_value() {
-            let scope = CpuFeatureScope::new(
+            CpuFeatureScope::new(
                 (*this).assm as *mut AssemblerBase,
                 *optional_CpuFeature::op_deref(&raw mut (*this).feature),
                 CpuFeatureScope::kCheckSupported,
@@ -1806,7 +1806,7 @@ impl SharedMacroAssemblerBase_AvxHelper_XMMRegister_u8 {
         if CpuFeatures::IsSupported(AVX) {
             Assembler::vpsrld((*this).assm, dst, dst, arg);
         } else if (*this).feature.base.base.base.base.base.has_value() {
-            let scope = CpuFeatureScope::new(
+            CpuFeatureScope::new(
                 (*this).assm as *mut AssemblerBase,
                 *optional_CpuFeature::op_deref(&raw mut (*this).feature),
                 CpuFeatureScope::kCheckSupported,
@@ -1822,7 +1822,7 @@ impl SharedMacroAssemblerBase_AvxHelper_XMMRegister_u8 {
         if CpuFeatures::IsSupported(AVX) {
             Assembler::vpsrlq((*this).assm, dst, dst, arg);
         } else if (*this).feature.base.base.base.base.base.has_value() {
-            let scope = CpuFeatureScope::new(
+            CpuFeatureScope::new(
                 (*this).assm as *mut AssemblerBase,
                 *optional_CpuFeature::op_deref(&raw mut (*this).feature),
                 CpuFeatureScope::kCheckSupported,
@@ -1838,7 +1838,7 @@ impl SharedMacroAssemblerBase_AvxHelper_XMMRegister_u8 {
         if CpuFeatures::IsSupported(AVX) {
             Assembler::vpsrlw((*this).assm, dst, dst, arg);
         } else if (*this).feature.base.base.base.base.base.has_value() {
-            let scope = CpuFeatureScope::new(
+            CpuFeatureScope::new(
                 (*this).assm as *mut AssemblerBase,
                 *optional_CpuFeature::op_deref(&raw mut (*this).feature),
                 CpuFeatureScope::kCheckSupported,
@@ -1856,7 +1856,7 @@ impl SharedMacroAssemblerBase_AvxHelper_XMMRegister_Operand_u8 {
         if CpuFeatures::IsSupported(AVX) {
             Assembler::vinsertps((*this).assm, dst, dst, arg, args);
         } else if (*this).feature.base.base.base.base.base.has_value() {
-            let scope = CpuFeatureScope::new(
+            CpuFeatureScope::new(
                 (*this).assm as *mut AssemblerBase,
                 *optional_CpuFeature::op_deref(&raw mut (*this).feature),
                 CpuFeatureScope::kCheckSupported,
@@ -1872,7 +1872,7 @@ impl SharedMacroAssemblerBase_AvxHelper_XMMRegister_Operand_u8 {
         if CpuFeatures::IsSupported(AVX) {
             Assembler::vpblendw((*this).assm, dst, dst, arg, args);
         } else if (*this).feature.base.base.base.base.base.has_value() {
-            let scope = CpuFeatureScope::new(
+            CpuFeatureScope::new(
                 (*this).assm as *mut AssemblerBase,
                 *optional_CpuFeature::op_deref(&raw mut (*this).feature),
                 CpuFeatureScope::kCheckSupported,
@@ -1890,7 +1890,7 @@ impl SharedMacroAssemblerBase_AvxHelper_XMMRegister_Operand_RoundingMode {
         if CpuFeatures::IsSupported(AVX) {
             Assembler::vroundsd((*this).assm, dst, dst, arg, args);
         } else if (*this).feature.base.base.base.base.base.has_value() {
-            let scope = CpuFeatureScope::new(
+            CpuFeatureScope::new(
                 (*this).assm as *mut AssemblerBase,
                 *optional_CpuFeature::op_deref(&raw mut (*this).feature),
                 CpuFeatureScope::kCheckSupported,
@@ -1906,7 +1906,7 @@ impl SharedMacroAssemblerBase_AvxHelper_XMMRegister_Operand_RoundingMode {
         if CpuFeatures::IsSupported(AVX) {
             Assembler::vroundss((*this).assm, dst, dst, arg, args);
         } else if (*this).feature.base.base.base.base.base.has_value() {
-            let scope = CpuFeatureScope::new(
+            CpuFeatureScope::new(
                 (*this).assm as *mut AssemblerBase,
                 *optional_CpuFeature::op_deref(&raw mut (*this).feature),
                 CpuFeatureScope::kCheckSupported,
@@ -1924,7 +1924,7 @@ impl SharedMacroAssemblerBase_AvxHelper_XMMRegister_Operand {
         if CpuFeatures::IsSupported(AVX) {
             Assembler::vaddsd((*this).assm, dst, dst, arg);
         } else if (*this).feature.base.base.base.base.base.has_value() {
-            let scope = CpuFeatureScope::new(
+            CpuFeatureScope::new(
                 (*this).assm as *mut AssemblerBase,
                 *optional_CpuFeature::op_deref(&raw mut (*this).feature),
                 CpuFeatureScope::kCheckSupported,
@@ -1940,7 +1940,7 @@ impl SharedMacroAssemblerBase_AvxHelper_XMMRegister_Operand {
         if CpuFeatures::IsSupported(AVX) {
             Assembler::vaddss((*this).assm, dst, dst, arg);
         } else if (*this).feature.base.base.base.base.base.has_value() {
-            let scope = CpuFeatureScope::new(
+            CpuFeatureScope::new(
                 (*this).assm as *mut AssemblerBase,
                 *optional_CpuFeature::op_deref(&raw mut (*this).feature),
                 CpuFeatureScope::kCheckSupported,
@@ -1956,7 +1956,7 @@ impl SharedMacroAssemblerBase_AvxHelper_XMMRegister_Operand {
         if CpuFeatures::IsSupported(AVX) {
             Assembler::vsqrtsd((*this).assm, dst, dst, arg);
         } else if (*this).feature.base.base.base.base.base.has_value() {
-            let scope = CpuFeatureScope::new(
+            CpuFeatureScope::new(
                 (*this).assm as *mut AssemblerBase,
                 *optional_CpuFeature::op_deref(&raw mut (*this).feature),
                 CpuFeatureScope::kCheckSupported,
@@ -1972,7 +1972,7 @@ impl SharedMacroAssemblerBase_AvxHelper_XMMRegister_Operand {
         if CpuFeatures::IsSupported(AVX) {
             Assembler::vsubpd((*this).assm, dst, dst, arg);
         } else if (*this).feature.base.base.base.base.base.has_value() {
-            let scope = CpuFeatureScope::new(
+            CpuFeatureScope::new(
                 (*this).assm as *mut AssemblerBase,
                 *optional_CpuFeature::op_deref(&raw mut (*this).feature),
                 CpuFeatureScope::kCheckSupported,
@@ -1990,7 +1990,7 @@ impl SharedMacroAssemblerBase_AvxHelper_XMMRegister_XMMRegister_u8 {
         if CpuFeatures::IsSupported(AVX) {
             Assembler::vinsertps_XMMRegister((*this).assm, dst, dst, arg, args);
         } else if (*this).feature.base.base.base.base.base.has_value() {
-            let scope = CpuFeatureScope::new(
+            CpuFeatureScope::new(
                 (*this).assm as *mut AssemblerBase,
                 *optional_CpuFeature::op_deref(&raw mut (*this).feature),
                 CpuFeatureScope::kCheckSupported,
@@ -2006,7 +2006,7 @@ impl SharedMacroAssemblerBase_AvxHelper_XMMRegister_XMMRegister_u8 {
         if CpuFeatures::IsSupported(AVX) {
             Assembler::vpalignr_XMMRegister((*this).assm, dst, dst, arg, args);
         } else if (*this).feature.base.base.base.base.base.has_value() {
-            let scope = CpuFeatureScope::new(
+            CpuFeatureScope::new(
                 (*this).assm as *mut AssemblerBase,
                 *optional_CpuFeature::op_deref(&raw mut (*this).feature),
                 CpuFeatureScope::kCheckSupported,
@@ -2022,7 +2022,7 @@ impl SharedMacroAssemblerBase_AvxHelper_XMMRegister_XMMRegister_u8 {
         if CpuFeatures::IsSupported(AVX) {
             Assembler::vpblendw_XMMRegister((*this).assm, dst, dst, arg, args);
         } else if (*this).feature.base.base.base.base.base.has_value() {
-            let scope = CpuFeatureScope::new(
+            CpuFeatureScope::new(
                 (*this).assm as *mut AssemblerBase,
                 *optional_CpuFeature::op_deref(&raw mut (*this).feature),
                 CpuFeatureScope::kCheckSupported,
@@ -2040,7 +2040,7 @@ impl SharedMacroAssemblerBase_AvxHelper_XMMRegister_d8bc {
         if CpuFeatures::IsSupported(AVX) {
             Assembler::vroundsd_XMMRegister((*this).assm, dst, dst, arg, args);
         } else if (*this).feature.base.base.base.base.base.has_value() {
-            let scope = CpuFeatureScope::new(
+            CpuFeatureScope::new(
                 (*this).assm as *mut AssemblerBase,
                 *optional_CpuFeature::op_deref(&raw mut (*this).feature),
                 CpuFeatureScope::kCheckSupported,
@@ -2056,7 +2056,7 @@ impl SharedMacroAssemblerBase_AvxHelper_XMMRegister_d8bc {
         if CpuFeatures::IsSupported(AVX) {
             Assembler::vroundss_XMMRegister((*this).assm, dst, dst, arg, args);
         } else if (*this).feature.base.base.base.base.base.has_value() {
-            let scope = CpuFeatureScope::new(
+            CpuFeatureScope::new(
                 (*this).assm as *mut AssemblerBase,
                 *optional_CpuFeature::op_deref(&raw mut (*this).feature),
                 CpuFeatureScope::kCheckSupported,
@@ -2074,7 +2074,7 @@ impl SharedMacroAssemblerBase_AvxHelper_XMMRegister_XMMRegister {
         if CpuFeatures::IsSupported(AVX) {
             Assembler::vaddps_XMMRegister((*this).assm, dst, dst, arg);
         } else if (*this).feature.base.base.base.base.base.has_value() {
-            let scope = CpuFeatureScope::new(
+            CpuFeatureScope::new(
                 (*this).assm as *mut AssemblerBase,
                 *optional_CpuFeature::op_deref(&raw mut (*this).feature),
                 CpuFeatureScope::kCheckSupported,
@@ -2090,7 +2090,7 @@ impl SharedMacroAssemblerBase_AvxHelper_XMMRegister_XMMRegister {
         if CpuFeatures::IsSupported(AVX) {
             Assembler::vaddsd_XMMRegister((*this).assm, dst, dst, arg);
         } else if (*this).feature.base.base.base.base.base.has_value() {
-            let scope = CpuFeatureScope::new(
+            CpuFeatureScope::new(
                 (*this).assm as *mut AssemblerBase,
                 *optional_CpuFeature::op_deref(&raw mut (*this).feature),
                 CpuFeatureScope::kCheckSupported,
@@ -2106,7 +2106,7 @@ impl SharedMacroAssemblerBase_AvxHelper_XMMRegister_XMMRegister {
         if CpuFeatures::IsSupported(AVX) {
             Assembler::vaddss_XMMRegister((*this).assm, dst, dst, arg);
         } else if (*this).feature.base.base.base.base.base.has_value() {
-            let scope = CpuFeatureScope::new(
+            CpuFeatureScope::new(
                 (*this).assm as *mut AssemblerBase,
                 *optional_CpuFeature::op_deref(&raw mut (*this).feature),
                 CpuFeatureScope::kCheckSupported,
@@ -2122,7 +2122,7 @@ impl SharedMacroAssemblerBase_AvxHelper_XMMRegister_XMMRegister {
         if CpuFeatures::IsSupported(AVX) {
             Assembler::vandpd_XMMRegister((*this).assm, dst, dst, arg);
         } else if (*this).feature.base.base.base.base.base.has_value() {
-            let scope = CpuFeatureScope::new(
+            CpuFeatureScope::new(
                 (*this).assm as *mut AssemblerBase,
                 *optional_CpuFeature::op_deref(&raw mut (*this).feature),
                 CpuFeatureScope::kCheckSupported,
@@ -2138,7 +2138,7 @@ impl SharedMacroAssemblerBase_AvxHelper_XMMRegister_XMMRegister {
         if CpuFeatures::IsSupported(AVX) {
             Assembler::vandps_XMMRegister((*this).assm, dst, dst, arg);
         } else if (*this).feature.base.base.base.base.base.has_value() {
-            let scope = CpuFeatureScope::new(
+            CpuFeatureScope::new(
                 (*this).assm as *mut AssemblerBase,
                 *optional_CpuFeature::op_deref(&raw mut (*this).feature),
                 CpuFeatureScope::kCheckSupported,
@@ -2154,7 +2154,7 @@ impl SharedMacroAssemblerBase_AvxHelper_XMMRegister_XMMRegister {
         if CpuFeatures::IsSupported(AVX) {
             Assembler::vcmpleps_XMMRegister((*this).assm, dst, dst, arg);
         } else if (*this).feature.base.base.base.base.base.has_value() {
-            let scope = CpuFeatureScope::new(
+            CpuFeatureScope::new(
                 (*this).assm as *mut AssemblerBase,
                 *optional_CpuFeature::op_deref(&raw mut (*this).feature),
                 CpuFeatureScope::kCheckSupported,
@@ -2170,7 +2170,7 @@ impl SharedMacroAssemblerBase_AvxHelper_XMMRegister_XMMRegister {
         if CpuFeatures::IsSupported(AVX) {
             Assembler::vdivsd_XMMRegister((*this).assm, dst, dst, arg);
         } else if (*this).feature.base.base.base.base.base.has_value() {
-            let scope = CpuFeatureScope::new(
+            CpuFeatureScope::new(
                 (*this).assm as *mut AssemblerBase,
                 *optional_CpuFeature::op_deref(&raw mut (*this).feature),
                 CpuFeatureScope::kCheckSupported,
@@ -2186,7 +2186,7 @@ impl SharedMacroAssemblerBase_AvxHelper_XMMRegister_XMMRegister {
         if CpuFeatures::IsSupported(AVX) {
             Assembler::vdivss_XMMRegister((*this).assm, dst, dst, arg);
         } else if (*this).feature.base.base.base.base.base.has_value() {
-            let scope = CpuFeatureScope::new(
+            CpuFeatureScope::new(
                 (*this).assm as *mut AssemblerBase,
                 *optional_CpuFeature::op_deref(&raw mut (*this).feature),
                 CpuFeatureScope::kCheckSupported,
@@ -2202,7 +2202,7 @@ impl SharedMacroAssemblerBase_AvxHelper_XMMRegister_XMMRegister {
         if CpuFeatures::IsSupported(AVX) {
             Assembler::vmovhlps((*this).assm, dst, dst, arg);
         } else if (*this).feature.base.base.base.base.base.has_value() {
-            let scope = CpuFeatureScope::new(
+            CpuFeatureScope::new(
                 (*this).assm as *mut AssemblerBase,
                 *optional_CpuFeature::op_deref(&raw mut (*this).feature),
                 CpuFeatureScope::kCheckSupported,
@@ -2218,7 +2218,7 @@ impl SharedMacroAssemblerBase_AvxHelper_XMMRegister_XMMRegister {
         if CpuFeatures::IsSupported(AVX) {
             Assembler::vmovsd_XMMRegister_XMMRegister_XMMRegister((*this).assm, dst, dst, arg);
         } else if (*this).feature.base.base.base.base.base.has_value() {
-            let scope = CpuFeatureScope::new(
+            CpuFeatureScope::new(
                 (*this).assm as *mut AssemblerBase,
                 *optional_CpuFeature::op_deref(&raw mut (*this).feature),
                 CpuFeatureScope::kCheckSupported,
@@ -2234,7 +2234,7 @@ impl SharedMacroAssemblerBase_AvxHelper_XMMRegister_XMMRegister {
         if CpuFeatures::IsSupported(AVX) {
             Assembler::vmovss_XMMRegister_XMMRegister_XMMRegister((*this).assm, dst, dst, arg);
         } else if (*this).feature.base.base.base.base.base.has_value() {
-            let scope = CpuFeatureScope::new(
+            CpuFeatureScope::new(
                 (*this).assm as *mut AssemblerBase,
                 *optional_CpuFeature::op_deref(&raw mut (*this).feature),
                 CpuFeatureScope::kCheckSupported,
@@ -2250,7 +2250,7 @@ impl SharedMacroAssemblerBase_AvxHelper_XMMRegister_XMMRegister {
         if CpuFeatures::IsSupported(AVX) {
             Assembler::vmulsd_XMMRegister((*this).assm, dst, dst, arg);
         } else if (*this).feature.base.base.base.base.base.has_value() {
-            let scope = CpuFeatureScope::new(
+            CpuFeatureScope::new(
                 (*this).assm as *mut AssemblerBase,
                 *optional_CpuFeature::op_deref(&raw mut (*this).feature),
                 CpuFeatureScope::kCheckSupported,
@@ -2266,7 +2266,7 @@ impl SharedMacroAssemblerBase_AvxHelper_XMMRegister_XMMRegister {
         if CpuFeatures::IsSupported(AVX) {
             Assembler::vorps_XMMRegister((*this).assm, dst, dst, arg);
         } else if (*this).feature.base.base.base.base.base.has_value() {
-            let scope = CpuFeatureScope::new(
+            CpuFeatureScope::new(
                 (*this).assm as *mut AssemblerBase,
                 *optional_CpuFeature::op_deref(&raw mut (*this).feature),
                 CpuFeatureScope::kCheckSupported,
@@ -2282,7 +2282,7 @@ impl SharedMacroAssemblerBase_AvxHelper_XMMRegister_XMMRegister {
         if CpuFeatures::IsSupported(AVX) {
             Assembler::vpacksswb_XMMRegister((*this).assm, dst, dst, arg);
         } else if (*this).feature.base.base.base.base.base.has_value() {
-            let scope = CpuFeatureScope::new(
+            CpuFeatureScope::new(
                 (*this).assm as *mut AssemblerBase,
                 *optional_CpuFeature::op_deref(&raw mut (*this).feature),
                 CpuFeatureScope::kCheckSupported,
@@ -2298,7 +2298,7 @@ impl SharedMacroAssemblerBase_AvxHelper_XMMRegister_XMMRegister {
         if CpuFeatures::IsSupported(AVX) {
             Assembler::vpackusdw_XMMRegister((*this).assm, dst, dst, arg);
         } else if (*this).feature.base.base.base.base.base.has_value() {
-            let scope = CpuFeatureScope::new(
+            CpuFeatureScope::new(
                 (*this).assm as *mut AssemblerBase,
                 *optional_CpuFeature::op_deref(&raw mut (*this).feature),
                 CpuFeatureScope::kCheckSupported,
@@ -2314,7 +2314,7 @@ impl SharedMacroAssemblerBase_AvxHelper_XMMRegister_XMMRegister {
         if CpuFeatures::IsSupported(AVX) {
             Assembler::vpackuswb_XMMRegister((*this).assm, dst, dst, arg);
         } else if (*this).feature.base.base.base.base.base.has_value() {
-            let scope = CpuFeatureScope::new(
+            CpuFeatureScope::new(
                 (*this).assm as *mut AssemblerBase,
                 *optional_CpuFeature::op_deref(&raw mut (*this).feature),
                 CpuFeatureScope::kCheckSupported,
@@ -2330,7 +2330,7 @@ impl SharedMacroAssemblerBase_AvxHelper_XMMRegister_XMMRegister {
         if CpuFeatures::IsSupported(AVX) {
             Assembler::vpaddd_XMMRegister((*this).assm, dst, dst, arg);
         } else if (*this).feature.base.base.base.base.base.has_value() {
-            let scope = CpuFeatureScope::new(
+            CpuFeatureScope::new(
                 (*this).assm as *mut AssemblerBase,
                 *optional_CpuFeature::op_deref(&raw mut (*this).feature),
                 CpuFeatureScope::kCheckSupported,
@@ -2346,7 +2346,7 @@ impl SharedMacroAssemblerBase_AvxHelper_XMMRegister_XMMRegister {
         if CpuFeatures::IsSupported(AVX) {
             Assembler::vpand_XMMRegister((*this).assm, dst, dst, arg);
         } else if (*this).feature.base.base.base.base.base.has_value() {
-            let scope = CpuFeatureScope::new(
+            CpuFeatureScope::new(
                 (*this).assm as *mut AssemblerBase,
                 *optional_CpuFeature::op_deref(&raw mut (*this).feature),
                 CpuFeatureScope::kCheckSupported,
@@ -2362,7 +2362,7 @@ impl SharedMacroAssemblerBase_AvxHelper_XMMRegister_XMMRegister {
         if CpuFeatures::IsSupported(AVX) {
             Assembler::vpcmpeqb_XMMRegister((*this).assm, dst, dst, arg);
         } else if (*this).feature.base.base.base.base.base.has_value() {
-            let scope = CpuFeatureScope::new(
+            CpuFeatureScope::new(
                 (*this).assm as *mut AssemblerBase,
                 *optional_CpuFeature::op_deref(&raw mut (*this).feature),
                 CpuFeatureScope::kCheckSupported,
@@ -2378,7 +2378,7 @@ impl SharedMacroAssemblerBase_AvxHelper_XMMRegister_XMMRegister {
         if CpuFeatures::IsSupported(AVX) {
             Assembler::vpcmpeqd_XMMRegister((*this).assm, dst, dst, arg);
         } else if (*this).feature.base.base.base.base.base.has_value() {
-            let scope = CpuFeatureScope::new(
+            CpuFeatureScope::new(
                 (*this).assm as *mut AssemblerBase,
                 *optional_CpuFeature::op_deref(&raw mut (*this).feature),
                 CpuFeatureScope::kCheckSupported,
@@ -2394,7 +2394,7 @@ impl SharedMacroAssemblerBase_AvxHelper_XMMRegister_XMMRegister {
         if CpuFeatures::IsSupported(AVX) {
             Assembler::vpcmpeqq_XMMRegister((*this).assm, dst, dst, arg);
         } else if (*this).feature.base.base.base.base.base.has_value() {
-            let scope = CpuFeatureScope::new(
+            CpuFeatureScope::new(
                 (*this).assm as *mut AssemblerBase,
                 *optional_CpuFeature::op_deref(&raw mut (*this).feature),
                 CpuFeatureScope::kCheckSupported,
@@ -2410,7 +2410,7 @@ impl SharedMacroAssemblerBase_AvxHelper_XMMRegister_XMMRegister {
         if CpuFeatures::IsSupported(AVX) {
             Assembler::vpcmpeqw_XMMRegister((*this).assm, dst, dst, arg);
         } else if (*this).feature.base.base.base.base.base.has_value() {
-            let scope = CpuFeatureScope::new(
+            CpuFeatureScope::new(
                 (*this).assm as *mut AssemblerBase,
                 *optional_CpuFeature::op_deref(&raw mut (*this).feature),
                 CpuFeatureScope::kCheckSupported,
@@ -2426,7 +2426,7 @@ impl SharedMacroAssemblerBase_AvxHelper_XMMRegister_XMMRegister {
         if CpuFeatures::IsSupported(AVX) {
             Assembler::vpcmpgtb_XMMRegister((*this).assm, dst, dst, arg);
         } else if (*this).feature.base.base.base.base.base.has_value() {
-            let scope = CpuFeatureScope::new(
+            CpuFeatureScope::new(
                 (*this).assm as *mut AssemblerBase,
                 *optional_CpuFeature::op_deref(&raw mut (*this).feature),
                 CpuFeatureScope::kCheckSupported,
@@ -2442,7 +2442,7 @@ impl SharedMacroAssemblerBase_AvxHelper_XMMRegister_XMMRegister {
         if CpuFeatures::IsSupported(AVX) {
             Assembler::vpmaddwd_XMMRegister((*this).assm, dst, dst, arg);
         } else if (*this).feature.base.base.base.base.base.has_value() {
-            let scope = CpuFeatureScope::new(
+            CpuFeatureScope::new(
                 (*this).assm as *mut AssemblerBase,
                 *optional_CpuFeature::op_deref(&raw mut (*this).feature),
                 CpuFeatureScope::kCheckSupported,
@@ -2458,7 +2458,7 @@ impl SharedMacroAssemblerBase_AvxHelper_XMMRegister_XMMRegister {
         if CpuFeatures::IsSupported(AVX) {
             Assembler::vpmaxsd_XMMRegister((*this).assm, dst, dst, arg);
         } else if (*this).feature.base.base.base.base.base.has_value() {
-            let scope = CpuFeatureScope::new(
+            CpuFeatureScope::new(
                 (*this).assm as *mut AssemblerBase,
                 *optional_CpuFeature::op_deref(&raw mut (*this).feature),
                 CpuFeatureScope::kCheckSupported,
@@ -2474,7 +2474,7 @@ impl SharedMacroAssemblerBase_AvxHelper_XMMRegister_XMMRegister {
         if CpuFeatures::IsSupported(AVX) {
             Assembler::vpmaxub_XMMRegister((*this).assm, dst, dst, arg);
         } else if (*this).feature.base.base.base.base.base.has_value() {
-            let scope = CpuFeatureScope::new(
+            CpuFeatureScope::new(
                 (*this).assm as *mut AssemblerBase,
                 *optional_CpuFeature::op_deref(&raw mut (*this).feature),
                 CpuFeatureScope::kCheckSupported,
@@ -2490,7 +2490,7 @@ impl SharedMacroAssemblerBase_AvxHelper_XMMRegister_XMMRegister {
         if CpuFeatures::IsSupported(AVX) {
             Assembler::vpmaxud_XMMRegister((*this).assm, dst, dst, arg);
         } else if (*this).feature.base.base.base.base.base.has_value() {
-            let scope = CpuFeatureScope::new(
+            CpuFeatureScope::new(
                 (*this).assm as *mut AssemblerBase,
                 *optional_CpuFeature::op_deref(&raw mut (*this).feature),
                 CpuFeatureScope::kCheckSupported,
@@ -2506,7 +2506,7 @@ impl SharedMacroAssemblerBase_AvxHelper_XMMRegister_XMMRegister {
         if CpuFeatures::IsSupported(AVX) {
             Assembler::vpmaxuw_XMMRegister((*this).assm, dst, dst, arg);
         } else if (*this).feature.base.base.base.base.base.has_value() {
-            let scope = CpuFeatureScope::new(
+            CpuFeatureScope::new(
                 (*this).assm as *mut AssemblerBase,
                 *optional_CpuFeature::op_deref(&raw mut (*this).feature),
                 CpuFeatureScope::kCheckSupported,
@@ -2522,7 +2522,7 @@ impl SharedMacroAssemblerBase_AvxHelper_XMMRegister_XMMRegister {
         if CpuFeatures::IsSupported(AVX) {
             Assembler::vpminsb_XMMRegister((*this).assm, dst, dst, arg);
         } else if (*this).feature.base.base.base.base.base.has_value() {
-            let scope = CpuFeatureScope::new(
+            CpuFeatureScope::new(
                 (*this).assm as *mut AssemblerBase,
                 *optional_CpuFeature::op_deref(&raw mut (*this).feature),
                 CpuFeatureScope::kCheckSupported,
@@ -2538,7 +2538,7 @@ impl SharedMacroAssemblerBase_AvxHelper_XMMRegister_XMMRegister {
         if CpuFeatures::IsSupported(AVX) {
             Assembler::vpminsd_XMMRegister((*this).assm, dst, dst, arg);
         } else if (*this).feature.base.base.base.base.base.has_value() {
-            let scope = CpuFeatureScope::new(
+            CpuFeatureScope::new(
                 (*this).assm as *mut AssemblerBase,
                 *optional_CpuFeature::op_deref(&raw mut (*this).feature),
                 CpuFeatureScope::kCheckSupported,
@@ -2554,7 +2554,7 @@ impl SharedMacroAssemblerBase_AvxHelper_XMMRegister_XMMRegister {
         if CpuFeatures::IsSupported(AVX) {
             Assembler::vpminsw_XMMRegister((*this).assm, dst, dst, arg);
         } else if (*this).feature.base.base.base.base.base.has_value() {
-            let scope = CpuFeatureScope::new(
+            CpuFeatureScope::new(
                 (*this).assm as *mut AssemblerBase,
                 *optional_CpuFeature::op_deref(&raw mut (*this).feature),
                 CpuFeatureScope::kCheckSupported,
@@ -2570,7 +2570,7 @@ impl SharedMacroAssemblerBase_AvxHelper_XMMRegister_XMMRegister {
         if CpuFeatures::IsSupported(AVX) {
             Assembler::vpminub_XMMRegister((*this).assm, dst, dst, arg);
         } else if (*this).feature.base.base.base.base.base.has_value() {
-            let scope = CpuFeatureScope::new(
+            CpuFeatureScope::new(
                 (*this).assm as *mut AssemblerBase,
                 *optional_CpuFeature::op_deref(&raw mut (*this).feature),
                 CpuFeatureScope::kCheckSupported,
@@ -2586,7 +2586,7 @@ impl SharedMacroAssemblerBase_AvxHelper_XMMRegister_XMMRegister {
         if CpuFeatures::IsSupported(AVX) {
             Assembler::vpminud_XMMRegister((*this).assm, dst, dst, arg);
         } else if (*this).feature.base.base.base.base.base.has_value() {
-            let scope = CpuFeatureScope::new(
+            CpuFeatureScope::new(
                 (*this).assm as *mut AssemblerBase,
                 *optional_CpuFeature::op_deref(&raw mut (*this).feature),
                 CpuFeatureScope::kCheckSupported,
@@ -2602,7 +2602,7 @@ impl SharedMacroAssemblerBase_AvxHelper_XMMRegister_XMMRegister {
         if CpuFeatures::IsSupported(AVX) {
             Assembler::vpminuw_XMMRegister((*this).assm, dst, dst, arg);
         } else if (*this).feature.base.base.base.base.base.has_value() {
-            let scope = CpuFeatureScope::new(
+            CpuFeatureScope::new(
                 (*this).assm as *mut AssemblerBase,
                 *optional_CpuFeature::op_deref(&raw mut (*this).feature),
                 CpuFeatureScope::kCheckSupported,
@@ -2618,7 +2618,7 @@ impl SharedMacroAssemblerBase_AvxHelper_XMMRegister_XMMRegister {
         if CpuFeatures::IsSupported(AVX) {
             Assembler::vpmullw_XMMRegister((*this).assm, dst, dst, arg);
         } else if (*this).feature.base.base.base.base.base.has_value() {
-            let scope = CpuFeatureScope::new(
+            CpuFeatureScope::new(
                 (*this).assm as *mut AssemblerBase,
                 *optional_CpuFeature::op_deref(&raw mut (*this).feature),
                 CpuFeatureScope::kCheckSupported,
@@ -2634,7 +2634,7 @@ impl SharedMacroAssemblerBase_AvxHelper_XMMRegister_XMMRegister {
         if CpuFeatures::IsSupported(AVX) {
             Assembler::vpor_XMMRegister((*this).assm, dst, dst, arg);
         } else if (*this).feature.base.base.base.base.base.has_value() {
-            let scope = CpuFeatureScope::new(
+            CpuFeatureScope::new(
                 (*this).assm as *mut AssemblerBase,
                 *optional_CpuFeature::op_deref(&raw mut (*this).feature),
                 CpuFeatureScope::kCheckSupported,
@@ -2650,7 +2650,7 @@ impl SharedMacroAssemblerBase_AvxHelper_XMMRegister_XMMRegister {
         if CpuFeatures::IsSupported(AVX) {
             Assembler::vpsignb_XMMRegister((*this).assm, dst, dst, arg);
         } else if (*this).feature.base.base.base.base.base.has_value() {
-            let scope = CpuFeatureScope::new(
+            CpuFeatureScope::new(
                 (*this).assm as *mut AssemblerBase,
                 *optional_CpuFeature::op_deref(&raw mut (*this).feature),
                 CpuFeatureScope::kCheckSupported,
@@ -2666,7 +2666,7 @@ impl SharedMacroAssemblerBase_AvxHelper_XMMRegister_XMMRegister {
         if CpuFeatures::IsSupported(AVX) {
             Assembler::vpsignd_XMMRegister((*this).assm, dst, dst, arg);
         } else if (*this).feature.base.base.base.base.base.has_value() {
-            let scope = CpuFeatureScope::new(
+            CpuFeatureScope::new(
                 (*this).assm as *mut AssemblerBase,
                 *optional_CpuFeature::op_deref(&raw mut (*this).feature),
                 CpuFeatureScope::kCheckSupported,
@@ -2682,7 +2682,7 @@ impl SharedMacroAssemblerBase_AvxHelper_XMMRegister_XMMRegister {
         if CpuFeatures::IsSupported(AVX) {
             Assembler::vpsignw_XMMRegister((*this).assm, dst, dst, arg);
         } else if (*this).feature.base.base.base.base.base.has_value() {
-            let scope = CpuFeatureScope::new(
+            CpuFeatureScope::new(
                 (*this).assm as *mut AssemblerBase,
                 *optional_CpuFeature::op_deref(&raw mut (*this).feature),
                 CpuFeatureScope::kCheckSupported,
@@ -2698,7 +2698,7 @@ impl SharedMacroAssemblerBase_AvxHelper_XMMRegister_XMMRegister {
         if CpuFeatures::IsSupported(AVX) {
             Assembler::vpsraw_XMMRegister((*this).assm, dst, dst, arg);
         } else if (*this).feature.base.base.base.base.base.has_value() {
-            let scope = CpuFeatureScope::new(
+            CpuFeatureScope::new(
                 (*this).assm as *mut AssemblerBase,
                 *optional_CpuFeature::op_deref(&raw mut (*this).feature),
                 CpuFeatureScope::kCheckSupported,
@@ -2714,7 +2714,7 @@ impl SharedMacroAssemblerBase_AvxHelper_XMMRegister_XMMRegister {
         if CpuFeatures::IsSupported(AVX) {
             Assembler::vpsrlq_XMMRegister((*this).assm, dst, dst, arg);
         } else if (*this).feature.base.base.base.base.base.has_value() {
-            let scope = CpuFeatureScope::new(
+            CpuFeatureScope::new(
                 (*this).assm as *mut AssemblerBase,
                 *optional_CpuFeature::op_deref(&raw mut (*this).feature),
                 CpuFeatureScope::kCheckSupported,
@@ -2730,7 +2730,7 @@ impl SharedMacroAssemblerBase_AvxHelper_XMMRegister_XMMRegister {
         if CpuFeatures::IsSupported(AVX) {
             Assembler::vpsrlw_XMMRegister((*this).assm, dst, dst, arg);
         } else if (*this).feature.base.base.base.base.base.has_value() {
-            let scope = CpuFeatureScope::new(
+            CpuFeatureScope::new(
                 (*this).assm as *mut AssemblerBase,
                 *optional_CpuFeature::op_deref(&raw mut (*this).feature),
                 CpuFeatureScope::kCheckSupported,
@@ -2746,7 +2746,7 @@ impl SharedMacroAssemblerBase_AvxHelper_XMMRegister_XMMRegister {
         if CpuFeatures::IsSupported(AVX) {
             Assembler::vpsubb_XMMRegister((*this).assm, dst, dst, arg);
         } else if (*this).feature.base.base.base.base.base.has_value() {
-            let scope = CpuFeatureScope::new(
+            CpuFeatureScope::new(
                 (*this).assm as *mut AssemblerBase,
                 *optional_CpuFeature::op_deref(&raw mut (*this).feature),
                 CpuFeatureScope::kCheckSupported,
@@ -2762,7 +2762,7 @@ impl SharedMacroAssemblerBase_AvxHelper_XMMRegister_XMMRegister {
         if CpuFeatures::IsSupported(AVX) {
             Assembler::vpsubd_XMMRegister((*this).assm, dst, dst, arg);
         } else if (*this).feature.base.base.base.base.base.has_value() {
-            let scope = CpuFeatureScope::new(
+            CpuFeatureScope::new(
                 (*this).assm as *mut AssemblerBase,
                 *optional_CpuFeature::op_deref(&raw mut (*this).feature),
                 CpuFeatureScope::kCheckSupported,
@@ -2778,7 +2778,7 @@ impl SharedMacroAssemblerBase_AvxHelper_XMMRegister_XMMRegister {
         if CpuFeatures::IsSupported(AVX) {
             Assembler::vpsubq_XMMRegister((*this).assm, dst, dst, arg);
         } else if (*this).feature.base.base.base.base.base.has_value() {
-            let scope = CpuFeatureScope::new(
+            CpuFeatureScope::new(
                 (*this).assm as *mut AssemblerBase,
                 *optional_CpuFeature::op_deref(&raw mut (*this).feature),
                 CpuFeatureScope::kCheckSupported,
@@ -2794,7 +2794,7 @@ impl SharedMacroAssemblerBase_AvxHelper_XMMRegister_XMMRegister {
         if CpuFeatures::IsSupported(AVX) {
             Assembler::vpsubw_XMMRegister((*this).assm, dst, dst, arg);
         } else if (*this).feature.base.base.base.base.base.has_value() {
-            let scope = CpuFeatureScope::new(
+            CpuFeatureScope::new(
                 (*this).assm as *mut AssemblerBase,
                 *optional_CpuFeature::op_deref(&raw mut (*this).feature),
                 CpuFeatureScope::kCheckSupported,
@@ -2810,7 +2810,7 @@ impl SharedMacroAssemblerBase_AvxHelper_XMMRegister_XMMRegister {
         if CpuFeatures::IsSupported(AVX) {
             Assembler::vpunpckhbw_XMMRegister((*this).assm, dst, dst, arg);
         } else if (*this).feature.base.base.base.base.base.has_value() {
-            let scope = CpuFeatureScope::new(
+            CpuFeatureScope::new(
                 (*this).assm as *mut AssemblerBase,
                 *optional_CpuFeature::op_deref(&raw mut (*this).feature),
                 CpuFeatureScope::kCheckSupported,
@@ -2826,7 +2826,7 @@ impl SharedMacroAssemblerBase_AvxHelper_XMMRegister_XMMRegister {
         if CpuFeatures::IsSupported(AVX) {
             Assembler::vpunpckhqdq_XMMRegister((*this).assm, dst, dst, arg);
         } else if (*this).feature.base.base.base.base.base.has_value() {
-            let scope = CpuFeatureScope::new(
+            CpuFeatureScope::new(
                 (*this).assm as *mut AssemblerBase,
                 *optional_CpuFeature::op_deref(&raw mut (*this).feature),
                 CpuFeatureScope::kCheckSupported,
@@ -2842,7 +2842,7 @@ impl SharedMacroAssemblerBase_AvxHelper_XMMRegister_XMMRegister {
         if CpuFeatures::IsSupported(AVX) {
             Assembler::vpunpcklbw_XMMRegister((*this).assm, dst, dst, arg);
         } else if (*this).feature.base.base.base.base.base.has_value() {
-            let scope = CpuFeatureScope::new(
+            CpuFeatureScope::new(
                 (*this).assm as *mut AssemblerBase,
                 *optional_CpuFeature::op_deref(&raw mut (*this).feature),
                 CpuFeatureScope::kCheckSupported,
@@ -2858,7 +2858,7 @@ impl SharedMacroAssemblerBase_AvxHelper_XMMRegister_XMMRegister {
         if CpuFeatures::IsSupported(AVX) {
             Assembler::vpunpcklqdq_XMMRegister((*this).assm, dst, dst, arg);
         } else if (*this).feature.base.base.base.base.base.has_value() {
-            let scope = CpuFeatureScope::new(
+            CpuFeatureScope::new(
                 (*this).assm as *mut AssemblerBase,
                 *optional_CpuFeature::op_deref(&raw mut (*this).feature),
                 CpuFeatureScope::kCheckSupported,
@@ -2874,7 +2874,7 @@ impl SharedMacroAssemblerBase_AvxHelper_XMMRegister_XMMRegister {
         if CpuFeatures::IsSupported(AVX) {
             Assembler::vpxor_XMMRegister((*this).assm, dst, dst, arg);
         } else if (*this).feature.base.base.base.base.base.has_value() {
-            let scope = CpuFeatureScope::new(
+            CpuFeatureScope::new(
                 (*this).assm as *mut AssemblerBase,
                 *optional_CpuFeature::op_deref(&raw mut (*this).feature),
                 CpuFeatureScope::kCheckSupported,
@@ -2890,7 +2890,7 @@ impl SharedMacroAssemblerBase_AvxHelper_XMMRegister_XMMRegister {
         if CpuFeatures::IsSupported(AVX) {
             Assembler::vsqrtsd_XMMRegister((*this).assm, dst, dst, arg);
         } else if (*this).feature.base.base.base.base.base.has_value() {
-            let scope = CpuFeatureScope::new(
+            CpuFeatureScope::new(
                 (*this).assm as *mut AssemblerBase,
                 *optional_CpuFeature::op_deref(&raw mut (*this).feature),
                 CpuFeatureScope::kCheckSupported,
@@ -2906,7 +2906,7 @@ impl SharedMacroAssemblerBase_AvxHelper_XMMRegister_XMMRegister {
         if CpuFeatures::IsSupported(AVX) {
             Assembler::vsqrtss_XMMRegister((*this).assm, dst, dst, arg);
         } else if (*this).feature.base.base.base.base.base.has_value() {
-            let scope = CpuFeatureScope::new(
+            CpuFeatureScope::new(
                 (*this).assm as *mut AssemblerBase,
                 *optional_CpuFeature::op_deref(&raw mut (*this).feature),
                 CpuFeatureScope::kCheckSupported,
@@ -2922,7 +2922,7 @@ impl SharedMacroAssemblerBase_AvxHelper_XMMRegister_XMMRegister {
         if CpuFeatures::IsSupported(AVX) {
             Assembler::vsubsd_XMMRegister((*this).assm, dst, dst, arg);
         } else if (*this).feature.base.base.base.base.base.has_value() {
-            let scope = CpuFeatureScope::new(
+            CpuFeatureScope::new(
                 (*this).assm as *mut AssemblerBase,
                 *optional_CpuFeature::op_deref(&raw mut (*this).feature),
                 CpuFeatureScope::kCheckSupported,
@@ -2938,7 +2938,7 @@ impl SharedMacroAssemblerBase_AvxHelper_XMMRegister_XMMRegister {
         if CpuFeatures::IsSupported(AVX) {
             Assembler::vxorpd_XMMRegister((*this).assm, dst, dst, arg);
         } else if (*this).feature.base.base.base.base.base.has_value() {
-            let scope = CpuFeatureScope::new(
+            CpuFeatureScope::new(
                 (*this).assm as *mut AssemblerBase,
                 *optional_CpuFeature::op_deref(&raw mut (*this).feature),
                 CpuFeatureScope::kCheckSupported,
@@ -2954,7 +2954,7 @@ impl SharedMacroAssemblerBase_AvxHelper_XMMRegister_XMMRegister {
         if CpuFeatures::IsSupported(AVX) {
             Assembler::vxorps_XMMRegister((*this).assm, dst, dst, arg);
         } else if (*this).feature.base.base.base.base.base.has_value() {
-            let scope = CpuFeatureScope::new(
+            CpuFeatureScope::new(
                 (*this).assm as *mut AssemblerBase,
                 *optional_CpuFeature::op_deref(&raw mut (*this).feature),
                 CpuFeatureScope::kCheckSupported,
@@ -2976,7 +2976,7 @@ impl SharedMacroAssemblerBase_AvxHelper_XMMRegister_XMMRegister_u8 {
         if CpuFeatures::IsSupported(AVX) {
             Assembler::vpsllw((*this).assm, dst, arg, args);
         } else if (*this).feature.base.base.base.base.base.has_value() {
-            let scope = CpuFeatureScope::new(
+            CpuFeatureScope::new(
                 (*this).assm as *mut AssemblerBase,
                 *optional_CpuFeature::op_deref(&raw mut (*this).feature),
                 CpuFeatureScope::kCheckSupported,
@@ -2992,7 +2992,7 @@ impl SharedMacroAssemblerBase_AvxHelper_XMMRegister_XMMRegister_u8 {
         if CpuFeatures::IsSupported(AVX) {
             Assembler::vpsrld((*this).assm, dst, arg, args);
         } else if (*this).feature.base.base.base.base.base.has_value() {
-            let scope = CpuFeatureScope::new(
+            CpuFeatureScope::new(
                 (*this).assm as *mut AssemblerBase,
                 *optional_CpuFeature::op_deref(&raw mut (*this).feature),
                 CpuFeatureScope::kCheckSupported,
@@ -3008,7 +3008,7 @@ impl SharedMacroAssemblerBase_AvxHelper_XMMRegister_XMMRegister_u8 {
         if CpuFeatures::IsSupported(AVX) {
             Assembler::vpsrlw((*this).assm, dst, arg, args);
         } else if (*this).feature.base.base.base.base.base.has_value() {
-            let scope = CpuFeatureScope::new(
+            CpuFeatureScope::new(
                 (*this).assm as *mut AssemblerBase,
                 *optional_CpuFeature::op_deref(&raw mut (*this).feature),
                 CpuFeatureScope::kCheckSupported,
@@ -3026,7 +3026,7 @@ impl SharedMacroAssemblerBase_AvxHelper_XMMRegister_XMMRegister_Operand {
         if CpuFeatures::IsSupported(AVX) {
             Assembler::vandps((*this).assm, dst, arg, args);
         } else if (*this).feature.base.base.base.base.base.has_value() {
-            let scope = CpuFeatureScope::new(
+            CpuFeatureScope::new(
                 (*this).assm as *mut AssemblerBase,
                 *optional_CpuFeature::op_deref(&raw mut (*this).feature),
                 CpuFeatureScope::kCheckSupported,
@@ -3042,7 +3042,7 @@ impl SharedMacroAssemblerBase_AvxHelper_XMMRegister_XMMRegister_Operand {
         if CpuFeatures::IsSupported(AVX) {
             Assembler::vpmaddwd((*this).assm, dst, arg, args);
         } else if (*this).feature.base.base.base.base.base.has_value() {
-            let scope = CpuFeatureScope::new(
+            CpuFeatureScope::new(
                 (*this).assm as *mut AssemblerBase,
                 *optional_CpuFeature::op_deref(&raw mut (*this).feature),
                 CpuFeatureScope::kCheckSupported,
@@ -3058,7 +3058,7 @@ impl SharedMacroAssemblerBase_AvxHelper_XMMRegister_XMMRegister_Operand {
         if CpuFeatures::IsSupported(AVX) {
             Assembler::vunpcklps((*this).assm, dst, arg, args);
         } else if (*this).feature.base.base.base.base.base.has_value() {
-            let scope = CpuFeatureScope::new(
+            CpuFeatureScope::new(
                 (*this).assm as *mut AssemblerBase,
                 *optional_CpuFeature::op_deref(&raw mut (*this).feature),
                 CpuFeatureScope::kCheckSupported,
@@ -3074,7 +3074,7 @@ impl SharedMacroAssemblerBase_AvxHelper_XMMRegister_XMMRegister_Operand {
         if CpuFeatures::IsSupported(AVX) {
             Assembler::vxorps((*this).assm, dst, arg, args);
         } else if (*this).feature.base.base.base.base.base.has_value() {
-            let scope = CpuFeatureScope::new(
+            CpuFeatureScope::new(
                 (*this).assm as *mut AssemblerBase,
                 *optional_CpuFeature::op_deref(&raw mut (*this).feature),
                 CpuFeatureScope::kCheckSupported,
@@ -3092,7 +3092,7 @@ impl SharedMacroAssemblerBase_AvxHelper_XMMRegister_aaec {
         if CpuFeatures::IsSupported(AVX) {
             Assembler::vandnps_XMMRegister((*this).assm, dst, arg, args);
         } else if (*this).feature.base.base.base.base.base.has_value() {
-            let scope = CpuFeatureScope::new(
+            CpuFeatureScope::new(
                 (*this).assm as *mut AssemblerBase,
                 *optional_CpuFeature::op_deref(&raw mut (*this).feature),
                 CpuFeatureScope::kCheckSupported,
@@ -3108,7 +3108,7 @@ impl SharedMacroAssemblerBase_AvxHelper_XMMRegister_aaec {
         if CpuFeatures::IsSupported(AVX) {
             Assembler::vandps_XMMRegister((*this).assm, dst, arg, args);
         } else if (*this).feature.base.base.base.base.base.has_value() {
-            let scope = CpuFeatureScope::new(
+            CpuFeatureScope::new(
                 (*this).assm as *mut AssemblerBase,
                 *optional_CpuFeature::op_deref(&raw mut (*this).feature),
                 CpuFeatureScope::kCheckSupported,
@@ -3124,7 +3124,7 @@ impl SharedMacroAssemblerBase_AvxHelper_XMMRegister_aaec {
         if CpuFeatures::IsSupported(AVX) {
             Assembler::vcmpunordps_XMMRegister((*this).assm, dst, arg, args);
         } else if (*this).feature.base.base.base.base.base.has_value() {
-            let scope = CpuFeatureScope::new(
+            CpuFeatureScope::new(
                 (*this).assm as *mut AssemblerBase,
                 *optional_CpuFeature::op_deref(&raw mut (*this).feature),
                 CpuFeatureScope::kCheckSupported,
@@ -3140,7 +3140,7 @@ impl SharedMacroAssemblerBase_AvxHelper_XMMRegister_aaec {
         if CpuFeatures::IsSupported(AVX) {
             Assembler::vorps_XMMRegister((*this).assm, dst, arg, args);
         } else if (*this).feature.base.base.base.base.base.has_value() {
-            let scope = CpuFeatureScope::new(
+            CpuFeatureScope::new(
                 (*this).assm as *mut AssemblerBase,
                 *optional_CpuFeature::op_deref(&raw mut (*this).feature),
                 CpuFeatureScope::kCheckSupported,
@@ -3156,7 +3156,7 @@ impl SharedMacroAssemblerBase_AvxHelper_XMMRegister_aaec {
         if CpuFeatures::IsSupported(AVX) {
             Assembler::vpand_XMMRegister((*this).assm, dst, arg, args);
         } else if (*this).feature.base.base.base.base.base.has_value() {
-            let scope = CpuFeatureScope::new(
+            CpuFeatureScope::new(
                 (*this).assm as *mut AssemblerBase,
                 *optional_CpuFeature::op_deref(&raw mut (*this).feature),
                 CpuFeatureScope::kCheckSupported,
@@ -3172,7 +3172,7 @@ impl SharedMacroAssemblerBase_AvxHelper_XMMRegister_aaec {
         if CpuFeatures::IsSupported(AVX) {
             Assembler::vpcmpeqb_XMMRegister((*this).assm, dst, arg, args);
         } else if (*this).feature.base.base.base.base.base.has_value() {
-            let scope = CpuFeatureScope::new(
+            CpuFeatureScope::new(
                 (*this).assm as *mut AssemblerBase,
                 *optional_CpuFeature::op_deref(&raw mut (*this).feature),
                 CpuFeatureScope::kCheckSupported,
@@ -3188,7 +3188,7 @@ impl SharedMacroAssemblerBase_AvxHelper_XMMRegister_aaec {
         if CpuFeatures::IsSupported(AVX) {
             Assembler::vpcmpeqd_XMMRegister((*this).assm, dst, arg, args);
         } else if (*this).feature.base.base.base.base.base.has_value() {
-            let scope = CpuFeatureScope::new(
+            CpuFeatureScope::new(
                 (*this).assm as *mut AssemblerBase,
                 *optional_CpuFeature::op_deref(&raw mut (*this).feature),
                 CpuFeatureScope::kCheckSupported,
@@ -3204,7 +3204,7 @@ impl SharedMacroAssemblerBase_AvxHelper_XMMRegister_aaec {
         if CpuFeatures::IsSupported(AVX) {
             Assembler::vpcmpeqw_XMMRegister((*this).assm, dst, arg, args);
         } else if (*this).feature.base.base.base.base.base.has_value() {
-            let scope = CpuFeatureScope::new(
+            CpuFeatureScope::new(
                 (*this).assm as *mut AssemblerBase,
                 *optional_CpuFeature::op_deref(&raw mut (*this).feature),
                 CpuFeatureScope::kCheckSupported,
@@ -3220,7 +3220,7 @@ impl SharedMacroAssemblerBase_AvxHelper_XMMRegister_aaec {
         if CpuFeatures::IsSupported(AVX) {
             Assembler::vpmulhrsw_XMMRegister((*this).assm, dst, arg, args);
         } else if (*this).feature.base.base.base.base.base.has_value() {
-            let scope = CpuFeatureScope::new(
+            CpuFeatureScope::new(
                 (*this).assm as *mut AssemblerBase,
                 *optional_CpuFeature::op_deref(&raw mut (*this).feature),
                 CpuFeatureScope::kCheckSupported,
@@ -3236,7 +3236,7 @@ impl SharedMacroAssemblerBase_AvxHelper_XMMRegister_aaec {
         if CpuFeatures::IsSupported(AVX) {
             Assembler::vpsllw_XMMRegister((*this).assm, dst, arg, args);
         } else if (*this).feature.base.base.base.base.base.has_value() {
-            let scope = CpuFeatureScope::new(
+            CpuFeatureScope::new(
                 (*this).assm as *mut AssemblerBase,
                 *optional_CpuFeature::op_deref(&raw mut (*this).feature),
                 CpuFeatureScope::kCheckSupported,
@@ -3252,7 +3252,7 @@ impl SharedMacroAssemblerBase_AvxHelper_XMMRegister_aaec {
         if CpuFeatures::IsSupported(AVX) {
             Assembler::vpsrlw_XMMRegister((*this).assm, dst, arg, args);
         } else if (*this).feature.base.base.base.base.base.has_value() {
-            let scope = CpuFeatureScope::new(
+            CpuFeatureScope::new(
                 (*this).assm as *mut AssemblerBase,
                 *optional_CpuFeature::op_deref(&raw mut (*this).feature),
                 CpuFeatureScope::kCheckSupported,
@@ -3268,7 +3268,7 @@ impl SharedMacroAssemblerBase_AvxHelper_XMMRegister_aaec {
         if CpuFeatures::IsSupported(AVX) {
             Assembler::vpxor_XMMRegister((*this).assm, dst, arg, args);
         } else if (*this).feature.base.base.base.base.base.has_value() {
-            let scope = CpuFeatureScope::new(
+            CpuFeatureScope::new(
                 (*this).assm as *mut AssemblerBase,
                 *optional_CpuFeature::op_deref(&raw mut (*this).feature),
                 CpuFeatureScope::kCheckSupported,
@@ -3284,7 +3284,7 @@ impl SharedMacroAssemblerBase_AvxHelper_XMMRegister_aaec {
         if CpuFeatures::IsSupported(AVX) {
             Assembler::vsubps_XMMRegister((*this).assm, dst, arg, args);
         } else if (*this).feature.base.base.base.base.base.has_value() {
-            let scope = CpuFeatureScope::new(
+            CpuFeatureScope::new(
                 (*this).assm as *mut AssemblerBase,
                 *optional_CpuFeature::op_deref(&raw mut (*this).feature),
                 CpuFeatureScope::kCheckSupported,
@@ -3300,7 +3300,7 @@ impl SharedMacroAssemblerBase_AvxHelper_XMMRegister_aaec {
         if CpuFeatures::IsSupported(AVX) {
             Assembler::vsubsd_XMMRegister((*this).assm, dst, arg, args);
         } else if (*this).feature.base.base.base.base.base.has_value() {
-            let scope = CpuFeatureScope::new(
+            CpuFeatureScope::new(
                 (*this).assm as *mut AssemblerBase,
                 *optional_CpuFeature::op_deref(&raw mut (*this).feature),
                 CpuFeatureScope::kCheckSupported,
@@ -3321,7 +3321,7 @@ impl SharedMacroAssemblerBase_AvxHelper_Operand_XMMRegister_u8 {
         if CpuFeatures::IsSupported(AVX) {
             Assembler::vextractps((*this).assm, dst, arg, args);
         } else if (*this).feature.base.base.base.base.base.has_value() {
-            let scope = CpuFeatureScope::new(
+            CpuFeatureScope::new(
                 (*this).assm as *mut AssemblerBase,
                 *optional_CpuFeature::op_deref(&raw mut (*this).feature),
                 CpuFeatureScope::kCheckSupported,
@@ -3337,7 +3337,7 @@ impl SharedMacroAssemblerBase_AvxHelper_Operand_XMMRegister_u8 {
         if CpuFeatures::IsSupported(AVX) {
             Assembler::vpextrb((*this).assm, dst, arg, args);
         } else if (*this).feature.base.base.base.base.base.has_value() {
-            let scope = CpuFeatureScope::new(
+            CpuFeatureScope::new(
                 (*this).assm as *mut AssemblerBase,
                 *optional_CpuFeature::op_deref(&raw mut (*this).feature),
                 CpuFeatureScope::kCheckSupported,
@@ -3353,7 +3353,7 @@ impl SharedMacroAssemblerBase_AvxHelper_Operand_XMMRegister_u8 {
         if CpuFeatures::IsSupported(AVX) {
             Assembler::vpextrw((*this).assm, dst, arg, args);
         } else if (*this).feature.base.base.base.base.base.has_value() {
-            let scope = CpuFeatureScope::new(
+            CpuFeatureScope::new(
                 (*this).assm as *mut AssemblerBase,
                 *optional_CpuFeature::op_deref(&raw mut (*this).feature),
                 CpuFeatureScope::kCheckSupported,
@@ -3371,7 +3371,7 @@ impl SharedMacroAssemblerBase_AvxHelper_Operand_XMMRegister {
         if CpuFeatures::IsSupported(AVX) {
             Assembler::vmovdqu((*this).assm, dst, arg);
         } else if (*this).feature.base.base.base.base.base.has_value() {
-            let scope = CpuFeatureScope::new(
+            CpuFeatureScope::new(
                 (*this).assm as *mut AssemblerBase,
                 *optional_CpuFeature::op_deref(&raw mut (*this).feature),
                 CpuFeatureScope::kCheckSupported,
@@ -3387,7 +3387,7 @@ impl SharedMacroAssemblerBase_AvxHelper_Operand_XMMRegister {
         if CpuFeatures::IsSupported(AVX) {
             Assembler::vmovhps((*this).assm, dst, arg);
         } else if (*this).feature.base.base.base.base.base.has_value() {
-            let scope = CpuFeatureScope::new(
+            CpuFeatureScope::new(
                 (*this).assm as *mut AssemblerBase,
                 *optional_CpuFeature::op_deref(&raw mut (*this).feature),
                 CpuFeatureScope::kCheckSupported,
@@ -3403,7 +3403,7 @@ impl SharedMacroAssemblerBase_AvxHelper_Operand_XMMRegister {
         if CpuFeatures::IsSupported(AVX) {
             Assembler::vmovlps((*this).assm, dst, arg);
         } else if (*this).feature.base.base.base.base.base.has_value() {
-            let scope = CpuFeatureScope::new(
+            CpuFeatureScope::new(
                 (*this).assm as *mut AssemblerBase,
                 *optional_CpuFeature::op_deref(&raw mut (*this).feature),
                 CpuFeatureScope::kCheckSupported,
@@ -3419,7 +3419,7 @@ impl SharedMacroAssemblerBase_AvxHelper_Operand_XMMRegister {
         if CpuFeatures::IsSupported(AVX) {
             Assembler::vmovsd((*this).assm, dst, arg);
         } else if (*this).feature.base.base.base.base.base.has_value() {
-            let scope = CpuFeatureScope::new(
+            CpuFeatureScope::new(
                 (*this).assm as *mut AssemblerBase,
                 *optional_CpuFeature::op_deref(&raw mut (*this).feature),
                 CpuFeatureScope::kCheckSupported,
@@ -3435,7 +3435,7 @@ impl SharedMacroAssemblerBase_AvxHelper_Operand_XMMRegister {
         if CpuFeatures::IsSupported(AVX) {
             Assembler::vmovss((*this).assm, dst, arg);
         } else if (*this).feature.base.base.base.base.base.has_value() {
-            let scope = CpuFeatureScope::new(
+            CpuFeatureScope::new(
                 (*this).assm as *mut AssemblerBase,
                 *optional_CpuFeature::op_deref(&raw mut (*this).feature),
                 CpuFeatureScope::kCheckSupported,
@@ -3451,7 +3451,7 @@ impl SharedMacroAssemblerBase_AvxHelper_Operand_XMMRegister {
         if CpuFeatures::IsSupported(AVX) {
             Assembler::vmovups((*this).assm, dst, arg);
         } else if (*this).feature.base.base.base.base.base.has_value() {
-            let scope = CpuFeatureScope::new(
+            CpuFeatureScope::new(
                 (*this).assm as *mut AssemblerBase,
                 *optional_CpuFeature::op_deref(&raw mut (*this).feature),
                 CpuFeatureScope::kCheckSupported,
@@ -3469,7 +3469,7 @@ impl SharedMacroAssemblerBase_AvxHelper_Register_XMMRegister_u8 {
         if CpuFeatures::IsSupported(AVX) {
             Assembler::vpextrb_Register((*this).assm, dst, arg, args);
         } else if (*this).feature.base.base.base.base.base.has_value() {
-            let scope = CpuFeatureScope::new(
+            CpuFeatureScope::new(
                 (*this).assm as *mut AssemblerBase,
                 *optional_CpuFeature::op_deref(&raw mut (*this).feature),
                 CpuFeatureScope::kCheckSupported,
@@ -3485,7 +3485,7 @@ impl SharedMacroAssemblerBase_AvxHelper_Register_XMMRegister_u8 {
         if CpuFeatures::IsSupported(AVX) {
             Assembler::vpextrw_Register((*this).assm, dst, arg, args);
         } else if (*this).feature.base.base.base.base.base.has_value() {
-            let scope = CpuFeatureScope::new(
+            CpuFeatureScope::new(
                 (*this).assm as *mut AssemblerBase,
                 *optional_CpuFeature::op_deref(&raw mut (*this).feature),
                 CpuFeatureScope::kCheckSupported,
@@ -3503,7 +3503,7 @@ impl SharedMacroAssemblerBase_AvxHelper_Register_XMMRegister {
         if CpuFeatures::IsSupported(AVX) {
             Assembler::vmovd_Register_XMMRegister((*this).assm, dst, arg);
         } else if (*this).feature.base.base.base.base.base.has_value() {
-            let scope = CpuFeatureScope::new(
+            CpuFeatureScope::new(
                 (*this).assm as *mut AssemblerBase,
                 *optional_CpuFeature::op_deref(&raw mut (*this).feature),
                 CpuFeatureScope::kCheckSupported,
@@ -3519,7 +3519,7 @@ impl SharedMacroAssemblerBase_AvxHelper_Register_XMMRegister {
         if CpuFeatures::IsSupported(AVX) {
             Assembler::vmovmskpd((*this).assm, dst, arg);
         } else if (*this).feature.base.base.base.base.base.has_value() {
-            let scope = CpuFeatureScope::new(
+            CpuFeatureScope::new(
                 (*this).assm as *mut AssemblerBase,
                 *optional_CpuFeature::op_deref(&raw mut (*this).feature),
                 CpuFeatureScope::kCheckSupported,
@@ -3535,7 +3535,7 @@ impl SharedMacroAssemblerBase_AvxHelper_Register_XMMRegister {
         if CpuFeatures::IsSupported(AVX) {
             Assembler::vmovmskps((*this).assm, dst, arg);
         } else if (*this).feature.base.base.base.base.base.has_value() {
-            let scope = CpuFeatureScope::new(
+            CpuFeatureScope::new(
                 (*this).assm as *mut AssemblerBase,
                 *optional_CpuFeature::op_deref(&raw mut (*this).feature),
                 CpuFeatureScope::kCheckSupported,
@@ -3551,7 +3551,7 @@ impl SharedMacroAssemblerBase_AvxHelper_Register_XMMRegister {
         if CpuFeatures::IsSupported(AVX) {
             Assembler::vpmovmskb((*this).assm, dst, arg);
         } else if (*this).feature.base.base.base.base.base.has_value() {
-            let scope = CpuFeatureScope::new(
+            CpuFeatureScope::new(
                 (*this).assm as *mut AssemblerBase,
                 *optional_CpuFeature::op_deref(&raw mut (*this).feature),
                 CpuFeatureScope::kCheckSupported,
@@ -3569,7 +3569,7 @@ impl SharedMacroAssemblerBase_AvxHelper_XMMRegister_Operand_u8 {
         if CpuFeatures::IsSupported(AVX) {
             Assembler::vpshufhw((*this).assm, dst, arg, args);
         } else if (*this).feature.base.base.base.base.base.has_value() {
-            let scope = CpuFeatureScope::new(
+            CpuFeatureScope::new(
                 (*this).assm as *mut AssemblerBase,
                 *optional_CpuFeature::op_deref(&raw mut (*this).feature),
                 CpuFeatureScope::kCheckSupported,
@@ -3585,7 +3585,7 @@ impl SharedMacroAssemblerBase_AvxHelper_XMMRegister_Operand_u8 {
         if CpuFeatures::IsSupported(AVX) {
             Assembler::vpshuflw((*this).assm, dst, arg, args);
         } else if (*this).feature.base.base.base.base.base.has_value() {
-            let scope = CpuFeatureScope::new(
+            CpuFeatureScope::new(
                 (*this).assm as *mut AssemblerBase,
                 *optional_CpuFeature::op_deref(&raw mut (*this).feature),
                 CpuFeatureScope::kCheckSupported,
@@ -3603,7 +3603,7 @@ impl SharedMacroAssemblerBase_AvxHelper_XMMRegister_Operand {
         if CpuFeatures::IsSupported(AVX) {
             Assembler::vcvtps2pd((*this).assm, dst, arg);
         } else if (*this).feature.base.base.base.base.base.has_value() {
-            let scope = CpuFeatureScope::new(
+            CpuFeatureScope::new(
                 (*this).assm as *mut AssemblerBase,
                 *optional_CpuFeature::op_deref(&raw mut (*this).feature),
                 CpuFeatureScope::kCheckSupported,
@@ -3619,7 +3619,7 @@ impl SharedMacroAssemblerBase_AvxHelper_XMMRegister_Operand {
         if CpuFeatures::IsSupported(AVX) {
             Assembler::vmovd((*this).assm, dst, arg);
         } else if (*this).feature.base.base.base.base.base.has_value() {
-            let scope = CpuFeatureScope::new(
+            CpuFeatureScope::new(
                 (*this).assm as *mut AssemblerBase,
                 *optional_CpuFeature::op_deref(&raw mut (*this).feature),
                 CpuFeatureScope::kCheckSupported,
@@ -3635,7 +3635,7 @@ impl SharedMacroAssemblerBase_AvxHelper_XMMRegister_Operand {
         if CpuFeatures::IsSupported(AVX) {
             Assembler::vmovddup((*this).assm, dst, arg);
         } else if (*this).feature.base.base.base.base.base.has_value() {
-            let scope = CpuFeatureScope::new(
+            CpuFeatureScope::new(
                 (*this).assm as *mut AssemblerBase,
                 *optional_CpuFeature::op_deref(&raw mut (*this).feature),
                 CpuFeatureScope::kCheckSupported,
@@ -3651,7 +3651,7 @@ impl SharedMacroAssemblerBase_AvxHelper_XMMRegister_Operand {
         if CpuFeatures::IsSupported(AVX) {
             Assembler::vmovdqu_XMMRegister_Operand((*this).assm, dst, arg);
         } else if (*this).feature.base.base.base.base.base.has_value() {
-            let scope = CpuFeatureScope::new(
+            CpuFeatureScope::new(
                 (*this).assm as *mut AssemblerBase,
                 *optional_CpuFeature::op_deref(&raw mut (*this).feature),
                 CpuFeatureScope::kCheckSupported,
@@ -3667,7 +3667,7 @@ impl SharedMacroAssemblerBase_AvxHelper_XMMRegister_Operand {
         if CpuFeatures::IsSupported(AVX) {
             Assembler::vmovsd_XMMRegister_Operand((*this).assm, dst, arg);
         } else if (*this).feature.base.base.base.base.base.has_value() {
-            let scope = CpuFeatureScope::new(
+            CpuFeatureScope::new(
                 (*this).assm as *mut AssemblerBase,
                 *optional_CpuFeature::op_deref(&raw mut (*this).feature),
                 CpuFeatureScope::kCheckSupported,
@@ -3683,7 +3683,7 @@ impl SharedMacroAssemblerBase_AvxHelper_XMMRegister_Operand {
         if CpuFeatures::IsSupported(AVX) {
             Assembler::vmovss_XMMRegister_Operand((*this).assm, dst, arg);
         } else if (*this).feature.base.base.base.base.base.has_value() {
-            let scope = CpuFeatureScope::new(
+            CpuFeatureScope::new(
                 (*this).assm as *mut AssemblerBase,
                 *optional_CpuFeature::op_deref(&raw mut (*this).feature),
                 CpuFeatureScope::kCheckSupported,
@@ -3699,7 +3699,7 @@ impl SharedMacroAssemblerBase_AvxHelper_XMMRegister_Operand {
         if CpuFeatures::IsSupported(AVX) {
             Assembler::vmovups_XMMRegister_Operand((*this).assm, dst, arg);
         } else if (*this).feature.base.base.base.base.base.has_value() {
-            let scope = CpuFeatureScope::new(
+            CpuFeatureScope::new(
                 (*this).assm as *mut AssemblerBase,
                 *optional_CpuFeature::op_deref(&raw mut (*this).feature),
                 CpuFeatureScope::kCheckSupported,
@@ -3715,7 +3715,7 @@ impl SharedMacroAssemblerBase_AvxHelper_XMMRegister_Operand {
         if CpuFeatures::IsSupported(AVX) {
             Assembler::vpmovsxbw((*this).assm, dst, arg);
         } else if (*this).feature.base.base.base.base.base.has_value() {
-            let scope = CpuFeatureScope::new(
+            CpuFeatureScope::new(
                 (*this).assm as *mut AssemblerBase,
                 *optional_CpuFeature::op_deref(&raw mut (*this).feature),
                 CpuFeatureScope::kCheckSupported,
@@ -3731,7 +3731,7 @@ impl SharedMacroAssemblerBase_AvxHelper_XMMRegister_Operand {
         if CpuFeatures::IsSupported(AVX) {
             Assembler::vpmovsxdq((*this).assm, dst, arg);
         } else if (*this).feature.base.base.base.base.base.has_value() {
-            let scope = CpuFeatureScope::new(
+            CpuFeatureScope::new(
                 (*this).assm as *mut AssemblerBase,
                 *optional_CpuFeature::op_deref(&raw mut (*this).feature),
                 CpuFeatureScope::kCheckSupported,
@@ -3747,7 +3747,7 @@ impl SharedMacroAssemblerBase_AvxHelper_XMMRegister_Operand {
         if CpuFeatures::IsSupported(AVX) {
             Assembler::vpmovsxwd((*this).assm, dst, arg);
         } else if (*this).feature.base.base.base.base.base.has_value() {
-            let scope = CpuFeatureScope::new(
+            CpuFeatureScope::new(
                 (*this).assm as *mut AssemblerBase,
                 *optional_CpuFeature::op_deref(&raw mut (*this).feature),
                 CpuFeatureScope::kCheckSupported,
@@ -3763,7 +3763,7 @@ impl SharedMacroAssemblerBase_AvxHelper_XMMRegister_Operand {
         if CpuFeatures::IsSupported(AVX) {
             Assembler::vpmovzxbw((*this).assm, dst, arg);
         } else if (*this).feature.base.base.base.base.base.has_value() {
-            let scope = CpuFeatureScope::new(
+            CpuFeatureScope::new(
                 (*this).assm as *mut AssemblerBase,
                 *optional_CpuFeature::op_deref(&raw mut (*this).feature),
                 CpuFeatureScope::kCheckSupported,
@@ -3779,7 +3779,7 @@ impl SharedMacroAssemblerBase_AvxHelper_XMMRegister_Operand {
         if CpuFeatures::IsSupported(AVX) {
             Assembler::vpmovzxdq((*this).assm, dst, arg);
         } else if (*this).feature.base.base.base.base.base.has_value() {
-            let scope = CpuFeatureScope::new(
+            CpuFeatureScope::new(
                 (*this).assm as *mut AssemblerBase,
                 *optional_CpuFeature::op_deref(&raw mut (*this).feature),
                 CpuFeatureScope::kCheckSupported,
@@ -3795,7 +3795,7 @@ impl SharedMacroAssemblerBase_AvxHelper_XMMRegister_Operand {
         if CpuFeatures::IsSupported(AVX) {
             Assembler::vpmovzxwd((*this).assm, dst, arg);
         } else if (*this).feature.base.base.base.base.base.has_value() {
-            let scope = CpuFeatureScope::new(
+            CpuFeatureScope::new(
                 (*this).assm as *mut AssemblerBase,
                 *optional_CpuFeature::op_deref(&raw mut (*this).feature),
                 CpuFeatureScope::kCheckSupported,
@@ -3811,7 +3811,7 @@ impl SharedMacroAssemblerBase_AvxHelper_XMMRegister_Operand {
         if CpuFeatures::IsSupported(AVX) {
             Assembler::vucomisd((*this).assm, dst, arg);
         } else if (*this).feature.base.base.base.base.base.has_value() {
-            let scope = CpuFeatureScope::new(
+            CpuFeatureScope::new(
                 (*this).assm as *mut AssemblerBase,
                 *optional_CpuFeature::op_deref(&raw mut (*this).feature),
                 CpuFeatureScope::kCheckSupported,
@@ -3827,7 +3827,7 @@ impl SharedMacroAssemblerBase_AvxHelper_XMMRegister_Operand {
         if CpuFeatures::IsSupported(AVX) {
             Assembler::vucomiss((*this).assm, dst, arg);
         } else if (*this).feature.base.base.base.base.base.has_value() {
-            let scope = CpuFeatureScope::new(
+            CpuFeatureScope::new(
                 (*this).assm as *mut AssemblerBase,
                 *optional_CpuFeature::op_deref(&raw mut (*this).feature),
                 CpuFeatureScope::kCheckSupported,
@@ -3845,7 +3845,7 @@ impl SharedMacroAssemblerBase_AvxHelper_XMMRegister_Register {
         if CpuFeatures::IsSupported(AVX) {
             Assembler::vmovd_XMMRegister_Register((*this).assm, dst, arg);
         } else if (*this).feature.base.base.base.base.base.has_value() {
-            let scope = CpuFeatureScope::new(
+            CpuFeatureScope::new(
                 (*this).assm as *mut AssemblerBase,
                 *optional_CpuFeature::op_deref(&raw mut (*this).feature),
                 CpuFeatureScope::kCheckSupported,
@@ -3863,7 +3863,7 @@ impl SharedMacroAssemblerBase_AvxHelper_XMMRegister_XMMRegister_u8 {
         if CpuFeatures::IsSupported(AVX) {
             Assembler::vpshufhw_XMMRegister((*this).assm, dst, arg, args);
         } else if (*this).feature.base.base.base.base.base.has_value() {
-            let scope = CpuFeatureScope::new(
+            CpuFeatureScope::new(
                 (*this).assm as *mut AssemblerBase,
                 *optional_CpuFeature::op_deref(&raw mut (*this).feature),
                 CpuFeatureScope::kCheckSupported,
@@ -3879,7 +3879,7 @@ impl SharedMacroAssemblerBase_AvxHelper_XMMRegister_XMMRegister_u8 {
         if CpuFeatures::IsSupported(AVX) {
             Assembler::vpshuflw_XMMRegister((*this).assm, dst, arg, args);
         } else if (*this).feature.base.base.base.base.base.has_value() {
-            let scope = CpuFeatureScope::new(
+            CpuFeatureScope::new(
                 (*this).assm as *mut AssemblerBase,
                 *optional_CpuFeature::op_deref(&raw mut (*this).feature),
                 CpuFeatureScope::kCheckSupported,
@@ -3897,7 +3897,7 @@ impl SharedMacroAssemblerBase_AvxHelper_XMMRegister_d8bc {
         if CpuFeatures::IsSupported(AVX) {
             Assembler::vroundpd((*this).assm, dst, arg, args);
         } else if (*this).feature.base.base.base.base.base.has_value() {
-            let scope = CpuFeatureScope::new(
+            CpuFeatureScope::new(
                 (*this).assm as *mut AssemblerBase,
                 *optional_CpuFeature::op_deref(&raw mut (*this).feature),
                 CpuFeatureScope::kCheckSupported,
@@ -3913,7 +3913,7 @@ impl SharedMacroAssemblerBase_AvxHelper_XMMRegister_d8bc {
         if CpuFeatures::IsSupported(AVX) {
             Assembler::vroundps((*this).assm, dst, arg, args);
         } else if (*this).feature.base.base.base.base.base.has_value() {
-            let scope = CpuFeatureScope::new(
+            CpuFeatureScope::new(
                 (*this).assm as *mut AssemblerBase,
                 *optional_CpuFeature::op_deref(&raw mut (*this).feature),
                 CpuFeatureScope::kCheckSupported,
@@ -3931,7 +3931,7 @@ impl SharedMacroAssemblerBase_AvxHelper_XMMRegister_XMMRegister {
         if CpuFeatures::IsSupported(AVX) {
             Assembler::vcvtdq2pd_XMMRegister_XMMRegister((*this).assm, dst, arg);
         } else if (*this).feature.base.base.base.base.base.has_value() {
-            let scope = CpuFeatureScope::new(
+            CpuFeatureScope::new(
                 (*this).assm as *mut AssemblerBase,
                 *optional_CpuFeature::op_deref(&raw mut (*this).feature),
                 CpuFeatureScope::kCheckSupported,
@@ -3947,7 +3947,7 @@ impl SharedMacroAssemblerBase_AvxHelper_XMMRegister_XMMRegister {
         if CpuFeatures::IsSupported(AVX) {
             Assembler::vcvtdq2ps_XMMRegister((*this).assm, dst, arg);
         } else if (*this).feature.base.base.base.base.base.has_value() {
-            let scope = CpuFeatureScope::new(
+            CpuFeatureScope::new(
                 (*this).assm as *mut AssemblerBase,
                 *optional_CpuFeature::op_deref(&raw mut (*this).feature),
                 CpuFeatureScope::kCheckSupported,
@@ -3963,7 +3963,7 @@ impl SharedMacroAssemblerBase_AvxHelper_XMMRegister_XMMRegister {
         if CpuFeatures::IsSupported(AVX) {
             Assembler::vcvtpd2ps_XMMRegister((*this).assm, dst, arg);
         } else if (*this).feature.base.base.base.base.base.has_value() {
-            let scope = CpuFeatureScope::new(
+            CpuFeatureScope::new(
                 (*this).assm as *mut AssemblerBase,
                 *optional_CpuFeature::op_deref(&raw mut (*this).feature),
                 CpuFeatureScope::kCheckSupported,
@@ -3979,7 +3979,7 @@ impl SharedMacroAssemblerBase_AvxHelper_XMMRegister_XMMRegister {
         if CpuFeatures::IsSupported(AVX) {
             Assembler::vcvtps2pd_XMMRegister((*this).assm, dst, arg);
         } else if (*this).feature.base.base.base.base.base.has_value() {
-            let scope = CpuFeatureScope::new(
+            CpuFeatureScope::new(
                 (*this).assm as *mut AssemblerBase,
                 *optional_CpuFeature::op_deref(&raw mut (*this).feature),
                 CpuFeatureScope::kCheckSupported,
@@ -3995,7 +3995,7 @@ impl SharedMacroAssemblerBase_AvxHelper_XMMRegister_XMMRegister {
         if CpuFeatures::IsSupported(AVX) {
             Assembler::vcvttpd2dq_XMMRegister((*this).assm, dst, arg);
         } else if (*this).feature.base.base.base.base.base.has_value() {
-            let scope = CpuFeatureScope::new(
+            CpuFeatureScope::new(
                 (*this).assm as *mut AssemblerBase,
                 *optional_CpuFeature::op_deref(&raw mut (*this).feature),
                 CpuFeatureScope::kCheckSupported,
@@ -4011,7 +4011,7 @@ impl SharedMacroAssemblerBase_AvxHelper_XMMRegister_XMMRegister {
         if CpuFeatures::IsSupported(AVX) {
             Assembler::vcvttps2dq_XMMRegister((*this).assm, dst, arg);
         } else if (*this).feature.base.base.base.base.base.has_value() {
-            let scope = CpuFeatureScope::new(
+            CpuFeatureScope::new(
                 (*this).assm as *mut AssemblerBase,
                 *optional_CpuFeature::op_deref(&raw mut (*this).feature),
                 CpuFeatureScope::kCheckSupported,
@@ -4027,7 +4027,7 @@ impl SharedMacroAssemblerBase_AvxHelper_XMMRegister_XMMRegister {
         if CpuFeatures::IsSupported(AVX) {
             Assembler::vmovapd((*this).assm, dst, arg);
         } else if (*this).feature.base.base.base.base.base.has_value() {
-            let scope = CpuFeatureScope::new(
+            CpuFeatureScope::new(
                 (*this).assm as *mut AssemblerBase,
                 *optional_CpuFeature::op_deref(&raw mut (*this).feature),
                 CpuFeatureScope::kCheckSupported,
@@ -4043,7 +4043,7 @@ impl SharedMacroAssemblerBase_AvxHelper_XMMRegister_XMMRegister {
         if CpuFeatures::IsSupported(AVX) {
             Assembler::vmovaps_XMMRegister((*this).assm, dst, arg);
         } else if (*this).feature.base.base.base.base.base.has_value() {
-            let scope = CpuFeatureScope::new(
+            CpuFeatureScope::new(
                 (*this).assm as *mut AssemblerBase,
                 *optional_CpuFeature::op_deref(&raw mut (*this).feature),
                 CpuFeatureScope::kCheckSupported,
@@ -4059,7 +4059,7 @@ impl SharedMacroAssemblerBase_AvxHelper_XMMRegister_XMMRegister {
         if CpuFeatures::IsSupported(AVX) {
             Assembler::vmovddup_XMMRegister((*this).assm, dst, arg);
         } else if (*this).feature.base.base.base.base.base.has_value() {
-            let scope = CpuFeatureScope::new(
+            CpuFeatureScope::new(
                 (*this).assm as *mut AssemblerBase,
                 *optional_CpuFeature::op_deref(&raw mut (*this).feature),
                 CpuFeatureScope::kCheckSupported,
@@ -4075,7 +4075,7 @@ impl SharedMacroAssemblerBase_AvxHelper_XMMRegister_XMMRegister {
         if CpuFeatures::IsSupported(AVX) {
             Assembler::vmovdqa_XMMRegister((*this).assm, dst, arg);
         } else if (*this).feature.base.base.base.base.base.has_value() {
-            let scope = CpuFeatureScope::new(
+            CpuFeatureScope::new(
                 (*this).assm as *mut AssemblerBase,
                 *optional_CpuFeature::op_deref(&raw mut (*this).feature),
                 CpuFeatureScope::kCheckSupported,
@@ -4091,7 +4091,7 @@ impl SharedMacroAssemblerBase_AvxHelper_XMMRegister_XMMRegister {
         if CpuFeatures::IsSupported(AVX) {
             Assembler::vmovdqu_XMMRegister_XMMRegister((*this).assm, dst, arg);
         } else if (*this).feature.base.base.base.base.base.has_value() {
-            let scope = CpuFeatureScope::new(
+            CpuFeatureScope::new(
                 (*this).assm as *mut AssemblerBase,
                 *optional_CpuFeature::op_deref(&raw mut (*this).feature),
                 CpuFeatureScope::kCheckSupported,
@@ -4107,7 +4107,7 @@ impl SharedMacroAssemblerBase_AvxHelper_XMMRegister_XMMRegister {
         if CpuFeatures::IsSupported(AVX) {
             Assembler::vmovshdup((*this).assm, dst, arg);
         } else if (*this).feature.base.base.base.base.base.has_value() {
-            let scope = CpuFeatureScope::new(
+            CpuFeatureScope::new(
                 (*this).assm as *mut AssemblerBase,
                 *optional_CpuFeature::op_deref(&raw mut (*this).feature),
                 CpuFeatureScope::kCheckSupported,
@@ -4123,7 +4123,7 @@ impl SharedMacroAssemblerBase_AvxHelper_XMMRegister_XMMRegister {
         if CpuFeatures::IsSupported(AVX) {
             Assembler::vmovups_XMMRegister_XMMRegister((*this).assm, dst, arg);
         } else if (*this).feature.base.base.base.base.base.has_value() {
-            let scope = CpuFeatureScope::new(
+            CpuFeatureScope::new(
                 (*this).assm as *mut AssemblerBase,
                 *optional_CpuFeature::op_deref(&raw mut (*this).feature),
                 CpuFeatureScope::kCheckSupported,
@@ -4139,7 +4139,7 @@ impl SharedMacroAssemblerBase_AvxHelper_XMMRegister_XMMRegister {
         if CpuFeatures::IsSupported(AVX) {
             Assembler::vpabsb_XMMRegister((*this).assm, dst, arg);
         } else if (*this).feature.base.base.base.base.base.has_value() {
-            let scope = CpuFeatureScope::new(
+            CpuFeatureScope::new(
                 (*this).assm as *mut AssemblerBase,
                 *optional_CpuFeature::op_deref(&raw mut (*this).feature),
                 CpuFeatureScope::kCheckSupported,
@@ -4155,7 +4155,7 @@ impl SharedMacroAssemblerBase_AvxHelper_XMMRegister_XMMRegister {
         if CpuFeatures::IsSupported(AVX) {
             Assembler::vpabsd_XMMRegister((*this).assm, dst, arg);
         } else if (*this).feature.base.base.base.base.base.has_value() {
-            let scope = CpuFeatureScope::new(
+            CpuFeatureScope::new(
                 (*this).assm as *mut AssemblerBase,
                 *optional_CpuFeature::op_deref(&raw mut (*this).feature),
                 CpuFeatureScope::kCheckSupported,
@@ -4171,7 +4171,7 @@ impl SharedMacroAssemblerBase_AvxHelper_XMMRegister_XMMRegister {
         if CpuFeatures::IsSupported(AVX) {
             Assembler::vpabsw_XMMRegister((*this).assm, dst, arg);
         } else if (*this).feature.base.base.base.base.base.has_value() {
-            let scope = CpuFeatureScope::new(
+            CpuFeatureScope::new(
                 (*this).assm as *mut AssemblerBase,
                 *optional_CpuFeature::op_deref(&raw mut (*this).feature),
                 CpuFeatureScope::kCheckSupported,
@@ -4187,7 +4187,7 @@ impl SharedMacroAssemblerBase_AvxHelper_XMMRegister_XMMRegister {
         if CpuFeatures::IsSupported(AVX) {
             Assembler::vpmovsxbw_XMMRegister((*this).assm, dst, arg);
         } else if (*this).feature.base.base.base.base.base.has_value() {
-            let scope = CpuFeatureScope::new(
+            CpuFeatureScope::new(
                 (*this).assm as *mut AssemblerBase,
                 *optional_CpuFeature::op_deref(&raw mut (*this).feature),
                 CpuFeatureScope::kCheckSupported,
@@ -4203,7 +4203,7 @@ impl SharedMacroAssemblerBase_AvxHelper_XMMRegister_XMMRegister {
         if CpuFeatures::IsSupported(AVX) {
             Assembler::vpmovsxdq_XMMRegister((*this).assm, dst, arg);
         } else if (*this).feature.base.base.base.base.base.has_value() {
-            let scope = CpuFeatureScope::new(
+            CpuFeatureScope::new(
                 (*this).assm as *mut AssemblerBase,
                 *optional_CpuFeature::op_deref(&raw mut (*this).feature),
                 CpuFeatureScope::kCheckSupported,
@@ -4219,7 +4219,7 @@ impl SharedMacroAssemblerBase_AvxHelper_XMMRegister_XMMRegister {
         if CpuFeatures::IsSupported(AVX) {
             Assembler::vpmovsxwd_XMMRegister((*this).assm, dst, arg);
         } else if (*this).feature.base.base.base.base.base.has_value() {
-            let scope = CpuFeatureScope::new(
+            CpuFeatureScope::new(
                 (*this).assm as *mut AssemblerBase,
                 *optional_CpuFeature::op_deref(&raw mut (*this).feature),
                 CpuFeatureScope::kCheckSupported,
@@ -4235,7 +4235,7 @@ impl SharedMacroAssemblerBase_AvxHelper_XMMRegister_XMMRegister {
         if CpuFeatures::IsSupported(AVX) {
             Assembler::vpmovzxbd_XMMRegister((*this).assm, dst, arg);
         } else if (*this).feature.base.base.base.base.base.has_value() {
-            let scope = CpuFeatureScope::new(
+            CpuFeatureScope::new(
                 (*this).assm as *mut AssemblerBase,
                 *optional_CpuFeature::op_deref(&raw mut (*this).feature),
                 CpuFeatureScope::kCheckSupported,
@@ -4251,7 +4251,7 @@ impl SharedMacroAssemblerBase_AvxHelper_XMMRegister_XMMRegister {
         if CpuFeatures::IsSupported(AVX) {
             Assembler::vpmovzxbw_XMMRegister((*this).assm, dst, arg);
         } else if (*this).feature.base.base.base.base.base.has_value() {
-            let scope = CpuFeatureScope::new(
+            CpuFeatureScope::new(
                 (*this).assm as *mut AssemblerBase,
                 *optional_CpuFeature::op_deref(&raw mut (*this).feature),
                 CpuFeatureScope::kCheckSupported,
@@ -4267,7 +4267,7 @@ impl SharedMacroAssemblerBase_AvxHelper_XMMRegister_XMMRegister {
         if CpuFeatures::IsSupported(AVX) {
             Assembler::vpmovzxdq_XMMRegister((*this).assm, dst, arg);
         } else if (*this).feature.base.base.base.base.base.has_value() {
-            let scope = CpuFeatureScope::new(
+            CpuFeatureScope::new(
                 (*this).assm as *mut AssemblerBase,
                 *optional_CpuFeature::op_deref(&raw mut (*this).feature),
                 CpuFeatureScope::kCheckSupported,
@@ -4283,7 +4283,7 @@ impl SharedMacroAssemblerBase_AvxHelper_XMMRegister_XMMRegister {
         if CpuFeatures::IsSupported(AVX) {
             Assembler::vpmovzxwd_XMMRegister((*this).assm, dst, arg);
         } else if (*this).feature.base.base.base.base.base.has_value() {
-            let scope = CpuFeatureScope::new(
+            CpuFeatureScope::new(
                 (*this).assm as *mut AssemblerBase,
                 *optional_CpuFeature::op_deref(&raw mut (*this).feature),
                 CpuFeatureScope::kCheckSupported,
@@ -4299,7 +4299,7 @@ impl SharedMacroAssemblerBase_AvxHelper_XMMRegister_XMMRegister {
         if CpuFeatures::IsSupported(AVX) {
             Assembler::vptest_XMMRegister((*this).assm, dst, arg);
         } else if (*this).feature.base.base.base.base.base.has_value() {
-            let scope = CpuFeatureScope::new(
+            CpuFeatureScope::new(
                 (*this).assm as *mut AssemblerBase,
                 *optional_CpuFeature::op_deref(&raw mut (*this).feature),
                 CpuFeatureScope::kCheckSupported,
@@ -4315,7 +4315,7 @@ impl SharedMacroAssemblerBase_AvxHelper_XMMRegister_XMMRegister {
         if CpuFeatures::IsSupported(AVX) {
             Assembler::vsqrtpd_XMMRegister((*this).assm, dst, arg);
         } else if (*this).feature.base.base.base.base.base.has_value() {
-            let scope = CpuFeatureScope::new(
+            CpuFeatureScope::new(
                 (*this).assm as *mut AssemblerBase,
                 *optional_CpuFeature::op_deref(&raw mut (*this).feature),
                 CpuFeatureScope::kCheckSupported,
@@ -4331,7 +4331,7 @@ impl SharedMacroAssemblerBase_AvxHelper_XMMRegister_XMMRegister {
         if CpuFeatures::IsSupported(AVX) {
             Assembler::vsqrtps_XMMRegister((*this).assm, dst, arg);
         } else if (*this).feature.base.base.base.base.base.has_value() {
-            let scope = CpuFeatureScope::new(
+            CpuFeatureScope::new(
                 (*this).assm as *mut AssemblerBase,
                 *optional_CpuFeature::op_deref(&raw mut (*this).feature),
                 CpuFeatureScope::kCheckSupported,
@@ -4347,7 +4347,7 @@ impl SharedMacroAssemblerBase_AvxHelper_XMMRegister_XMMRegister {
         if CpuFeatures::IsSupported(AVX) {
             Assembler::vucomisd_XMMRegister((*this).assm, dst, arg);
         } else if (*this).feature.base.base.base.base.base.has_value() {
-            let scope = CpuFeatureScope::new(
+            CpuFeatureScope::new(
                 (*this).assm as *mut AssemblerBase,
                 *optional_CpuFeature::op_deref(&raw mut (*this).feature),
                 CpuFeatureScope::kCheckSupported,
@@ -4363,7 +4363,7 @@ impl SharedMacroAssemblerBase_AvxHelper_XMMRegister_XMMRegister {
         if CpuFeatures::IsSupported(AVX) {
             Assembler::vucomiss_XMMRegister((*this).assm, dst, arg);
         } else if (*this).feature.base.base.base.base.base.has_value() {
-            let scope = CpuFeatureScope::new(
+            CpuFeatureScope::new(
                 (*this).assm as *mut AssemblerBase,
                 *optional_CpuFeature::op_deref(&raw mut (*this).feature),
                 CpuFeatureScope::kCheckSupported,
@@ -6444,7 +6444,7 @@ impl SharedMacroAssemblerBase {
             *load_pc_offset = AssemblerBase::pc_offset(assm as *const AssemblerBase) as u32;
         }
         if feature.base.base.base.base.base.has_value() {
-            let scope = CpuFeatureScope::new(
+            CpuFeatureScope::new(
                 assm as *mut AssemblerBase,
                 *optional_CpuFeature::op_deref(&raw mut feature),
                 CpuFeatureScope::kCheckSupported,
@@ -6498,7 +6498,7 @@ impl SharedMacroAssemblerBase {
             *load_pc_offset = AssemblerBase::pc_offset(assm as *const AssemblerBase) as u32;
         }
         if feature.base.base.base.base.base.has_value() {
-            let scope = CpuFeatureScope::new(
+            CpuFeatureScope::new(
                 assm as *mut AssemblerBase,
                 *optional_CpuFeature::op_deref(&raw mut feature),
                 CpuFeatureScope::kCheckSupported,

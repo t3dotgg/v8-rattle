@@ -233,8 +233,8 @@ pub unsafe fn AddTriggers(
                     },
                     c")".as_ptr(),
                 );
-                string::__Cr_op_assign_string_ref_7549b(error, t_1.live())
-            };
+                string::__Cr_op_assign_string_ref_7549b(error, t_1.live());
+            }
             return false;
         }
         if !CaptureTriggerApplies(stage, trigger) {
@@ -273,8 +273,8 @@ pub unsafe fn AddTriggers(
                     },
                     c" stage".as_ptr(),
                 );
-                string::__Cr_op_assign_string_ref_7549b(error, t_6.live())
-            };
+                string::__Cr_op_assign_string_ref_7549b(error, t_6.live());
+            }
             return false;
         }
         vector_CaptureTrigger::push_back(&raw mut (*out).on, &raw const trigger);
@@ -310,8 +310,8 @@ impl CaptureRule {
                     {
                         rt::temp!(t_1, vector_string);
                         SplitList(t_1.p(), string::to_string_view(JsonValue::as_string(member)));
-                        vector_string::__Cr_op_assign_vector_string_ref_03688(&raw mut names, t_1.live())
-                    };
+                        vector_string::__Cr_op_assign_vector_string_ref_03688(&raw mut names, t_1.live());
+                    }
                 } else if JsonValue::is_array(member) {
                     let range_2: *const vector_JsonValue = JsonValue::as_array(member);
                     for v in rt::each(vector_JsonValue::begin(range_2).__i_, vector_JsonValue::end_const(range_2).__i_)
@@ -369,8 +369,8 @@ impl CaptureRule {
                         },
                         c"\" in \"capture\" (known: on, mutators, max)".as_ptr(),
                     );
-                    string::__Cr_op_assign_string_ref_7549b(error, t_2.live())
-                };
+                    string::__Cr_op_assign_string_ref_7549b(error, t_2.live());
+                }
                 return false;
             }
             __wrap_iter_const_pair_string_JsonValue_ptr::op_inc(&raw mut begin_1);
@@ -420,8 +420,8 @@ impl CaptureRule {
                     },
                     c"'".as_ptr(),
                 );
-                string::__Cr_op_assign_string_ref_7549b(error, t_1.live())
-            };
+                string::__Cr_op_assign_string_ref_7549b(error, t_1.live());
+            }
             return false;
         }
         if !ParseStage(string::to_string_view(vector_string::__Cr_op_index_usize_63c67(&raw mut parts, 0)), stage) {
@@ -440,8 +440,8 @@ impl CaptureRule {
                     },
                     c"' (known: pick, prefix, mutate, check, minimize, publish)".as_ptr(),
                 );
-                string::__Cr_op_assign_string_ref_7549b(error, t_4.live())
-            };
+                string::__Cr_op_assign_string_ref_7549b(error, t_4.live());
+            }
             return false;
         }
         Self::redline_op_assign_CaptureRule_ref_df57e(out, &mut rt::scoped(Self::new()).0);
@@ -475,8 +475,8 @@ impl CaptureRule {
                 {
                     rt::temp!(t_7, vector_string);
                     SplitList(t_7.p(), string::to_string_view(part));
-                    vector_string::__Cr_op_assign_vector_string_ref_03688(&raw mut (*out).mutators, t_7.live())
-                };
+                    vector_string::__Cr_op_assign_vector_string_ref_03688(&raw mut (*out).mutators, t_7.live());
+                }
             } else {
                 {
                     rt::temp!(t_9, string);
@@ -493,8 +493,8 @@ impl CaptureRule {
                         },
                         c"')".as_ptr(),
                     );
-                    string::__Cr_op_assign_string_ref_7549b(error, t_8.live())
-                };
+                    string::__Cr_op_assign_string_ref_7549b(error, t_8.live());
+                }
                 return false;
             }
             i = i.wrapping_add(1);
@@ -577,8 +577,8 @@ impl StageTable {
                         JsonObject::ToString(t_1.p(), row);
                         t_1.live()
                     }),
-                )
-            };
+                );
+            }
         }
         JsonObject::ToString(ret, o);
     }
@@ -616,8 +616,8 @@ impl StageTable {
                     c"success%".as_ptr()
                 ),
             );
-            string::op_add_assign_string_ref(ret, t_1.live())
-        };
+            string::op_add_assign_string_ref(ret, t_1.live());
+        }
         for i in 0..kNumStages {
             if !*enabled.offset(i as isize) {
                 continue;
@@ -641,8 +641,8 @@ impl StageTable {
                         StageTable_Format_Lambda::call(&raw const share, (*s).successes, (*s).invocations)
                     ),
                 );
-                string::op_add_assign_string_ref(ret, t_2.live())
-            };
+                string::op_add_assign_string_ref(ret, t_2.live());
+            }
         }
         _out.forget();
     }

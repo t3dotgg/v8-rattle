@@ -2732,7 +2732,6 @@ impl FeedbackNexus {
         let end_1 = MapsAndHandlers::end(maps_and_handlers);
         while MapsAndHandlers_Iterator_::op_ne(&raw mut begin_1, end_1) {
             let mut parts: pair_DirectHandle_Map_aa6b = begin_1.op_deref();
-            let unused_: *mut DirectHandle_Map = get_0_55cd(&raw mut parts);
             let handler: *mut MaybeObjectDirectHandle = get_1_54c7(&raw mut parts);
             mode = GeneralizeKeyedAccessLoadMode(mode, LoadHandler::GetKeyedAccessLoadMode((*handler).op_deref()));
             MapsAndHandlers_Iterator_::op_inc(&raw mut begin_1);
@@ -2796,11 +2795,9 @@ impl FeedbackNexus {
         'outer: while MapsAndHandlers_Iterator_::op_ne(&raw mut begin_1, end_1) {
             'next: {
                 let mut parts: pair_DirectHandle_Map_aa6b = begin_1.op_deref();
-                let unused_: *mut DirectHandle_Map = get_0_55cd(&raw mut parts);
                 let maybe_code_handler: *mut MaybeObjectDirectHandle = get_1_54c7(&raw mut parts);
                 // The first handler that isn't the slow handler will have the bits we need.
-                let mut builtin_handler: Builtin = builtin::NoBuiltinId;
-                if IsStoreHandler((*maybe_code_handler).object().op_deref()) {
+                let builtin_handler: Builtin = if IsStoreHandler((*maybe_code_handler).object().op_deref()) {
                     let data_handler = Cast_StoreHandler_Object_DirectHandle(
                         (*maybe_code_handler).object(),
                         SourceLocation::CurrentIfDebug(),
@@ -2826,7 +2823,7 @@ impl FeedbackNexus {
                             ),
                             SourceLocation::CurrentIfDebug(),
                         );
-                        builtin_handler = Code::builtin_id(code.op_arrow());
+                        Code::builtin_id(code.op_arrow())
                     }
                 } else if IsSmi_Tagged_Object((*maybe_code_handler).object().op_deref()) {
                     // Skip for Proxy Handlers.
@@ -2851,8 +2848,8 @@ impl FeedbackNexus {
                         (*maybe_code_handler).object().op_deref(),
                         SourceLocation::CurrentIfDebug(),
                     );
-                    builtin_handler = Code::builtin_id(code.op_arrow());
-                }
+                    Code::builtin_id(code.op_arrow())
+                };
                 if Builtins::IsBuiltinId_Builtin(builtin_handler) {
                     if !BuiltinHasKeyedAccessStoreMode(builtin_handler) {
                         break 'next;

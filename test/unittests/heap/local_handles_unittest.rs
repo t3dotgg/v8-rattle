@@ -4,7 +4,6 @@
 //
 // From test/unittests/heap/local-handles-unittest.cc
 
-use crate::include::v8_internal::kNullAddress;
 use crate::include::v8_source_location::SourceLocation;
 use crate::lib::__memory::allocator::allocator_i8;
 use crate::lib::string::string;
@@ -207,15 +206,14 @@ impl LocalHandlesTest_CreateLocalHandles_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         let isolate = v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate);
-        let mut object: usize = kNullAddress;
-        {
+        let object: usize = {
             let _handle_scope = rt::scoped(HandleScope::new(isolate));
             let number = DirectHandle_HeapNumber::new_HeapNumber(FactoryBase_Factory::NewHeapNumber_0(
                 Isolate::factory(isolate) as *mut FactoryBase_Factory,
                 42.0,
             ));
-            object = HeapObject::address(&raw const (*number.op_arrow().op_arrow().op_arrow()).base.base);
-        }
+            HeapObject::address(&raw const (*number.op_arrow().op_arrow().op_arrow()).base.base)
+        };
         rt::local!(sema_started, Semaphore);
         Semaphore::ctor(sema_started, 0);
         let _sema_started = rt::guard(sema_started);
@@ -439,13 +437,12 @@ impl LocalHandlesTest_DereferenceLocalHandle_Test {
         // HandleScope present to override the LocalHandleScope.
         let mut phs = Isolate::NewPersistentHandles(isolate);
         let _phs = rt::guard(&raw mut phs);
-        let mut ph = Handle_HeapNumber::new();
-        {
+        let ph: Handle_HeapNumber = {
             let _handle_scope = rt::scoped(HandleScope::new(isolate));
             let number =
                 FactoryBase_Factory::NewHeapNumber_0(Isolate::factory(isolate) as *mut FactoryBase_Factory, 42.0);
-            ph = PersistentHandles::NewHandle_HeapNumber(phs.op_arrow(), number);
-        }
+            PersistentHandles::NewHandle_HeapNumber(phs.op_arrow(), number)
+        };
         {
             rt::local!(local_heap, LocalHeap);
             LocalHeap::ctor(
@@ -570,13 +567,12 @@ impl LocalHandlesTest_DereferenceLocalHandleFailsWhenDisallowed_Test {
         // HandleScope present to override the LocalHandleScope.
         let mut phs = Isolate::NewPersistentHandles(isolate);
         let _phs = rt::guard(&raw mut phs);
-        let mut ph = Handle_HeapNumber::new();
-        {
+        let ph: Handle_HeapNumber = {
             let _handle_scope = rt::scoped(HandleScope::new(isolate));
             let number =
                 FactoryBase_Factory::NewHeapNumber_0(Isolate::factory(isolate) as *mut FactoryBase_Factory, 42.0);
-            ph = PersistentHandles::NewHandle_HeapNumber(phs.op_arrow(), number);
-        }
+            PersistentHandles::NewHandle_HeapNumber(phs.op_arrow(), number)
+        };
         {
             rt::local!(local_heap, LocalHeap);
             LocalHeap::ctor(

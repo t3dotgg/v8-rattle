@@ -89,8 +89,8 @@ impl BasicBlockProfilerData {
         {
             rt::temp!(t_1, string);
             ostringstream::str__const(t_1.p(), os);
-            string::__Cr_op_assign_string_ref_7549b(&raw mut (*this).code_, t_1.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(&raw mut (*this).code_, t_1.live());
+        }
     }
 
     pub unsafe fn SetFunctionName(this: *mut Self, mut name: unique_ptr_i8_array) {
@@ -102,8 +102,8 @@ impl BasicBlockProfilerData {
         {
             rt::temp!(t_1, string);
             ostringstream::str__const(t_1.p(), os);
-            string::__Cr_op_assign_string_ref_7549b(&raw mut (*this).schedule_, t_1.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(&raw mut (*this).schedule_, t_1.live());
+        }
     }
 
     pub unsafe fn SetBlockId(this: *mut Self, offset: usize, id: i32) {
@@ -182,18 +182,18 @@ impl BasicBlockProfilerData {
         {
             rt::temp!(t_1, string);
             String_::ToStdString(t_1.p(), OnHeapBasicBlockProfilerData::name(js_heap_data.op_arrow()).op_arrow());
-            string::__Cr_op_assign_string_ref_7549b(&raw mut (*this).function_name_, t_1.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(&raw mut (*this).function_name_, t_1.live());
+        }
         {
             rt::temp!(t_2, string);
             String_::ToStdString(t_2.p(), OnHeapBasicBlockProfilerData::schedule(js_heap_data.op_arrow()).op_arrow());
-            string::__Cr_op_assign_string_ref_7549b(&raw mut (*this).schedule_, t_2.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(&raw mut (*this).schedule_, t_2.live());
+        }
         {
             rt::temp!(t_3, string);
             String_::ToStdString(t_3.p(), OnHeapBasicBlockProfilerData::code(js_heap_data.op_arrow()).op_arrow());
-            string::__Cr_op_assign_string_ref_7549b(&raw mut (*this).code_, t_3.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(&raw mut (*this).code_, t_3.live());
+        }
         let counts = Cast_FixedUInt32Array_99f5(
             OnHeapBasicBlockProfilerData::counts(js_heap_data.op_arrow()),
             SourceLocation::CurrentIfDebug(),
@@ -727,8 +727,8 @@ impl BuiltinsCallGraph {
             {
                 rt::temp!(t_1, set_Builtin);
                 set_Builtin::ctor(t_1.p());
-                unordered_map_i32_set_Builtin::emplace_i32_ref_set_Builtin(callees, &raw mut block_id, t_1.live())
-            };
+                unordered_map_i32_set_Builtin::emplace_i32_ref_set_Builtin(callees, &raw mut block_id, t_1.live());
+            }
         }
         let block_callees: *mut set_Builtin = unordered_map_i32_set_Builtin::at(callees, &raw const block_id);
         if set_Builtin::count(block_callees, &raw const callee) == 0 {

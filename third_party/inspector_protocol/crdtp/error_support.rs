@@ -40,11 +40,9 @@ impl ErrorSupport {
                     string::op_add_assign_i8_ptr(&raw mut (*this).errors_, (*s).name);
                 }
                 Self::INDEX => {
-                    {
-                        rt::temp!(t_1, string);
-                        to_string_usize(t_1.p(), *(*s).index());
-                        string::op_add_assign_string_ref(&raw mut (*this).errors_, t_1.live())
-                    };
+                    rt::temp!(t_1, string);
+                    to_string_usize(t_1.p(), *(*s).index());
+                    string::op_add_assign_string_ref(&raw mut (*this).errors_, t_1.live());
                 }
                 _ => {}
             }

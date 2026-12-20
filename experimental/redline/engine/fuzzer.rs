@@ -32,8 +32,7 @@ use crate::experimental::redline::copies::lib::__memory::unique_ptr::{
 };
 use crate::experimental::redline::copies::lib::__thread::this_thread::sleep_for_i64_milli;
 use crate::experimental::redline::copies::lib::__utility::pair::{
-    get_0_const_usize_SignatureInfo, get_0_u32_u32, get_1_const_usize_SignatureInfo, get_1_u32_u32,
-    pair_const_usize_SignatureInfo,
+    get_0_u32_u32, get_1_const_usize_SignatureInfo, get_1_u32_u32, pair_const_usize_SignatureInfo,
 };
 use crate::experimental::redline::copies::lib::__vector::vector::{
     vector_DiscoveredApi, vector_ExploreProbe, vector_Generator_ptr, vector_Reducer_ptr, vector_Region,
@@ -204,8 +203,8 @@ pub unsafe fn EffectiveSelector_const_Program(ret: *mut string, selector: *const
                 });
                 t_1.live()
             }),
-        )
-    };
+        );
+    }
     JsonObject::ToString(ret, o);
 }
 
@@ -231,8 +230,8 @@ pub unsafe fn EffectiveSelector_Generator(ret: *mut string, selector: *const Sel
                 });
                 t_1.live()
             }),
-        )
-    };
+        );
+    }
     JsonObject::ToString(ret, o);
 }
 
@@ -258,8 +257,8 @@ pub unsafe fn EffectiveSelector_Mutator(ret: *mut string, selector: *const Selec
                 });
                 t_1.live()
             }),
-        )
-    };
+        );
+    }
     JsonObject::ToString(ret, o);
 }
 
@@ -424,8 +423,8 @@ impl Worker {
                 t_2 = Worker_Launch_Lambda { this_: this };
                 &raw mut t_2
             });
-            thread::op_assign(&raw mut (*this).thread_, t_1.live())
-        };
+            thread::op_assign(&raw mut (*this).thread_, t_1.live());
+        }
     }
 }
 
@@ -473,8 +472,8 @@ impl Worker {
                         })
                     ),
                 );
-                string::__Cr_op_assign_string_ref_7549b(error, t_1.live())
-            };
+                string::__Cr_op_assign_string_ref_7549b(error, t_1.live());
+            }
             return false;
         }
         string::__Cr_op_assign_string_ref_d0e05(json, &raw const (*execution).fuzzout);
@@ -556,19 +555,18 @@ impl Worker {
         rt::local!(error, string);
         string::ctor(error);
         let _error = rt::guard(error);
-        let mut ok = false;
-        if string::empty(&raw const (*Self::config(this)).prelude) {
-            ok = ScriptRunner::RunWithoutEvaluation(
+        let ok: bool = if string::empty(&raw const (*Self::config(this)).prelude) {
+            ScriptRunner::RunWithoutEvaluation(
                 (*this).runner_.op_arrow(),
                 string::to_string_view(source),
                 timeout_us,
                 execution,
                 error,
-            );
+            )
         } else {
             {
                 rt::temp!(t_1, string);
-                ok = ScriptRunner::RunWithoutEvaluation(
+                ScriptRunner::RunWithoutEvaluation(
                     (*this).runner_.op_arrow(),
                     string::to_string_view({
                         Self::ScriptFor(t_1.p(), this, source);
@@ -577,9 +575,9 @@ impl Worker {
                     timeout_us,
                     execution,
                     error,
-                );
+                )
             }
-        }
+        };
         if !ok {
             __atomic_base_usize_1::op_post_inc(&raw mut (*Self::stats(this)).infrastructure_failures.base, 0);
             deque_string::__Cr_clear_84035(&raw mut (*this).history_);
@@ -1097,8 +1095,8 @@ impl Worker {
                         );
                         t_2.live()
                     }),
-                )
-            };
+                );
+            }
             Fuzzer::LogEvent((*this).fuzzer_, event);
             return;
         }
@@ -1268,8 +1266,8 @@ impl Worker {
                         Lineage::redline_ctor_Lineage_ref_fa2f5(t_1.p(), Program::lineage(parent.op_arrow()));
                         t_1.live()
                     });
-                    ProgramPtr::op_assign_Program_0_477(&raw mut parent, t_2.live())
-                };
+                    ProgramPtr::op_assign_Program_0_477(&raw mut parent, t_2.live());
+                }
             } else {
                 {
                     rt::temp!(t_3, string);
@@ -2532,8 +2530,8 @@ impl Worker {
                         Self::RandomArgsText(t_3.p(), this);
                         t_3.live()
                     }),
-                )
-            };
+                );
+            }
         }
         if minimize {
             JsonObject::Add_i32(
@@ -2704,8 +2702,8 @@ impl Worker {
         {
             rt::temp!(t_1, vector_string);
             ReprlChild::CurrentArgs(t_1.p(), ScriptRunner::child((*this).runner_.op_arrow()));
-            vector_string::__Cr_op_assign_vector_string_ref_03688(&raw mut (*ret).args, t_1.live())
-        };
+            vector_string::__Cr_op_assign_vector_string_ref_03688(&raw mut (*ret).args, t_1.live());
+        }
         __Cr_function_fn_53e4b::op_assign(&raw mut (*ret).random_args, std::ptr::null_mut::<rt::c_void>());
         _target.forget();
     }
@@ -2727,8 +2725,8 @@ impl Worker {
                     if string::empty(ret) { rt::EMPTY.as_ptr() } else { c" ".as_ptr() },
                     arg,
                 );
-                string::op_add_assign_string_ref(ret, t_1.live())
-            };
+                string::op_add_assign_string_ref(ret, t_1.live());
+            }
         }
         _text.forget();
     }
@@ -2976,8 +2974,8 @@ impl Worker {
                         c"cannot start d8: ".as_ptr(),
                         &raw const (*run).error,
                     );
-                    string::__Cr_op_assign_string_ref_7549b(&raw mut (*info).bundle_note, t_6.live())
-                };
+                    string::__Cr_op_assign_string_ref_7549b(&raw mut (*info).bundle_note, t_6.live());
+                }
                 break;
             }
             (*info).bundle_runs = (*info).bundle_runs.wrapping_add(1);
@@ -3125,8 +3123,8 @@ impl Worker {
         {
             rt::temp!(t_1, CrashSignature);
             CrashSignature::FromExecution(t_1.p(), execution);
-            CrashSignature::redline_op_assign_CrashSignature_ref_144c6(&raw mut (*info).signature, t_1.live())
-        };
+            CrashSignature::redline_op_assign_CrashSignature_ref_144c6(&raw mut (*info).signature, t_1.live());
+        }
         // Executions of this target before the crashing one, and those programs
         // (Execute() appended the crasher itself; drop it).
         (*info).child_age =
@@ -3284,8 +3282,8 @@ impl Worker {
             {
                 rt::temp!(t_4, TargetOptions);
                 Self::CurrentTarget(t_4.p(), this);
-                TargetOptions::redline_op_assign_TargetOptions_ref_ead44(&raw mut (*request).target, t_4.live())
-            };
+                TargetOptions::redline_op_assign_TargetOptions_ref_ead44(&raw mut (*request).target, t_4.live());
+            }
             string::__Cr_op_assign_string_ref_d0e05(&raw mut (*request).program, source);
             string::__Cr_op_assign_string_ref_d0e05(
                 &raw mut (*request).prelude,
@@ -3298,8 +3296,8 @@ impl Worker {
                     c"%s/crashes/amplify_%016llx.js".as_ptr(),
                     rt::va!(string::c_str(&raw const (*Self::config(this)).out_dir), hash as u64),
                 );
-                string::__Cr_op_assign_string_ref_7549b(&raw mut (*request).script_path, t_5.live())
-            };
+                string::__Cr_op_assign_string_ref_7549b(&raw mut (*request).script_path, t_5.live());
+            }
             CrashSignature::redline_op_assign_CrashSignature_ref_f3b61(
                 &raw mut (*request).signature,
                 &raw const (*info).signature,
@@ -3322,8 +3320,8 @@ impl Worker {
                     request,
                     &raw mut (*this).rng_,
                 );
-                AmplifyResult::op_assign(&raw mut (*info).amplify, t_6.live())
-            };
+                AmplifyResult::op_assign(&raw mut (*info).amplify, t_6.live());
+            }
             (*info).amplify_ran = true;
             remove(string::c_str(&raw const (*request).script_path));
             __atomic_base_usize_1::op_add_assign(
@@ -3425,8 +3423,8 @@ impl Worker {
             {
                 rt::temp!(t_9, string);
                 Self::SaveCrash(t_9.p(), this, source, final_source, execution, lineage, info, unique, hash, history);
-                string::__Cr_op_assign_string_ref_7549b(path, t_9.live())
-            };
+                string::__Cr_op_assign_string_ref_7549b(path, t_9.live());
+            }
         }
         Fuzzer::RecordCrashOutcome(
             (*this).fuzzer_,
@@ -3452,8 +3450,8 @@ impl Worker {
                     StringPrintf(t_10.p(), c"%016llx".as_ptr(), rt::va!(hash as u64));
                     t_10.live()
                 }),
-            )
-        };
+            );
+        }
         JsonObject::Add_string_view(
             event,
             string_view { __data_: c"signature".as_ptr(), __size_: 9 },
@@ -3468,8 +3466,8 @@ impl Worker {
                     StringPrintf(t_11.p(), c"%016llx".as_ptr(), rt::va!((*info).signature.hash as u64));
                     t_11.live()
                 }),
-            )
-        };
+            );
+        }
         JsonObject::Add_i32(
             event,
             string_view { __data_: c"signature_count".as_ptr(), __size_: 15 },
@@ -3632,8 +3630,8 @@ impl Worker {
                         Self::RandomArgsText(t_12.p(), this);
                         t_12.live()
                     }),
-                )
-            };
+                );
+            }
         }
         {
             rt::temp!(t_13, string);
@@ -3644,8 +3642,8 @@ impl Worker {
                     Self::FirstLines(t_13.p(), &raw const (*execution).stderr_output);
                     t_13.live()
                 }),
-            )
-        };
+            );
+        }
         Fuzzer::LogEvent((*this).fuzzer_, event);
     }
 }
@@ -3734,8 +3732,8 @@ impl Worker {
                     c"reproducible (%d/%d fresh-target runs crashed)".as_ptr(),
                     rt::va!((*info).reproduced, (*info).reruns),
                 );
-                string::__Cr_op_assign_string_ref_7549b(status, t_1.live())
-            };
+                string::__Cr_op_assign_string_ref_7549b(status, t_1.live());
+            }
         } else if (*info).state_dependent {
             {
                 rt::temp!(t_3, string);
@@ -3744,8 +3742,8 @@ impl Worker {
                     string::substr(t_3.p(), &raw const base, string::rfind(&raw const base, b'/' as i8, usize::MAX).wrapping_add(1), usize::MAX);
                     t_3.live()
                 })));
-                string::__Cr_op_assign_string_ref_7549b(status, t_2.live())
-            };
+                string::__Cr_op_assign_string_ref_7549b(status, t_2.live());
+            }
             if !string::empty(&raw const (*info).bundle_path) {
                 {
                     rt::temp!(t_5, string);
@@ -3762,15 +3760,15 @@ impl Worker {
                             (*info).bundle_runs
                         ),
                     );
-                    string::op_add_assign_string_ref(status, t_4.live())
-                };
+                    string::op_add_assign_string_ref(status, t_4.live());
+                }
             }
         } else if (*info).amplify.amplified {
             {
                 rt::temp!(t_6, string);
                 StringPrintf(t_6.p(), c"AMPLIFIED: not reproduced in %d fresh-target runs, but %d/%d plain d8 processes crashed with the extra flags: %s".as_ptr(), rt::va!((*info).reruns, (*info).amplify.hits, (*info).amplify.processes, string::c_str(&raw const (*info).amplify.args)));
-                string::__Cr_op_assign_string_ref_7549b(status, t_6.live())
-            };
+                string::__Cr_op_assign_string_ref_7549b(status, t_6.live());
+            }
         } else {
             {
                 rt::temp!(t_7, string);
@@ -3786,8 +3784,8 @@ impl Worker {
                         }
                     ),
                 );
-                string::__Cr_op_assign_string_ref_7549b(status, t_7.live())
-            };
+                string::__Cr_op_assign_string_ref_7549b(status, t_7.live());
+            }
         }
         rt::local!(header, string);
         {
@@ -3830,8 +3828,8 @@ impl Worker {
                         t_12.live()
                     }),
                     error,
-                )
-            };
+                );
+            }
         }
         // The program the amplified flags reproduce, if the amplify step
         // changed it (wrapped in try/catch).
@@ -3855,8 +3853,8 @@ impl Worker {
                     },
                     c".amplified.js".as_ptr(),
                 );
-                string::__Cr_op_assign_string_ref_7549b(amplified_program, t_13.live())
-            };
+                string::__Cr_op_assign_string_ref_7549b(amplified_program, t_13.live());
+            }
             {
                 rt::temp!(t_15, string);
                 rt::temp!(t_16, string);
@@ -3876,8 +3874,8 @@ impl Worker {
                         t_16.live()
                     }),
                     error,
-                )
-            };
+                );
+            }
         }
         if (*info).state_dependent {
             let mut dir = rt::room!(string);
@@ -3897,8 +3895,8 @@ impl Worker {
                             t_17.live(),
                             string::to_string_view(vector_string::__Cr_op_index_usize_const_b1690(history, i)),
                             error,
-                        )
-                    };
+                        );
+                    }
                     i = i.wrapping_add(1);
                 }
             } else {
@@ -3937,8 +3935,8 @@ impl Worker {
         {
             rt::temp!(t_24, string);
             op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3690(t_24.p(), &raw const base, c".txt".as_ptr());
-            WriteStringToFile(t_24.live(), string::to_string_view(report), error)
-        };
+            WriteStringToFile(t_24.live(), string::to_string_view(report), error);
+        }
         Log(
             log_level::kWarning,
             kLog.p() as *const i8,
@@ -4090,8 +4088,8 @@ impl Fuzzer {
             {
                 rt::temp!(t_3, string);
                 op_add_i8_char_traits_i8_allocator_i8(t_3.p(), c"cannot open ".as_ptr(), &raw const events_path);
-                string::__Cr_op_assign_string_ref_7549b(error, t_3.live())
-            };
+                string::__Cr_op_assign_string_ref_7549b(error, t_3.live());
+            }
             return false;
         }
         if !InitializeV8(&raw const (*this).config_.v8_flags, error) {
@@ -4229,8 +4227,8 @@ impl Fuzzer {
                 },
                 error,
             );
-            ProgramPtr::op_assign_Program_0_477(&raw mut (*this).empty_program_, t_5.live())
-        };
+            ProgramPtr::op_assign_Program_0_477(&raw mut (*this).empty_program_, t_5.live());
+        }
         if op_eq_const_Program((*this).empty_program_, std::ptr::null_mut::<rt::c_void>()) {
             return false;
         }
@@ -4272,8 +4270,8 @@ impl Fuzzer {
                     {
                         rt::temp!(t_6, string);
                         StringPrintf(t_6.p(), c"worker %d: %s".as_ptr(), rt::va!(i, string::c_str(error)));
-                        string::__Cr_op_assign_string_ref_7549b(error, t_6.live())
-                    };
+                        string::__Cr_op_assign_string_ref_7549b(error, t_6.live());
+                    }
                     return false;
                 }
                 vector_unique_ptr_Worker::push_back(&raw mut (*this).workers_, &raw mut worker);
@@ -4354,8 +4352,8 @@ impl Fuzzer {
             {
                 rt::temp!(t_1, string);
                 StringPrintf(t_1.p(), c"%s was made for a d8 with %u code edges, but the target has %u. Run tools/change_targets.py again for this d8.".as_ptr(), rt::va!(string::c_str(&raw const (*this).config_.targets_file), targets_code_edges, code_edges));
-                string::__Cr_op_assign_string_ref_7549b(error, t_1.live())
-            };
+                string::__Cr_op_assign_string_ref_7549b(error, t_1.live());
+            }
             return false;
         }
         (*this).geometry_.counters = CoverageMap::counters_mode(coverage);
@@ -4454,8 +4452,8 @@ impl Fuzzer {
                     vector_string::__Cr_ctor_vector_string_ref_80f08(&raw mut (*v_4).args, args);
                     (*v_4).score = score;
                     let a_5 = t_3.live();
-                    Fuzzer_TargetFlagEntry::op_assign(worst.op_deref(), a_5)
-                };
+                    Fuzzer_TargetFlagEntry::op_assign(worst.op_deref(), a_5);
+                }
             }
         }
         __atomic_base_bool_0::store(&raw mut (*this).has_target_flags_.base, true, memory_order_relaxed);
@@ -4555,8 +4553,8 @@ impl Fuzzer {
                     c" | focus %u/%u".as_ptr(),
                     rt::va!(Self::FocusSeen(this), FeatureWeights::focus_edges((*this).feature_weights_.op_arrow())),
                 );
-                string::op_add_assign_string_ref(ret, t_1.live())
-            };
+                string::op_add_assign_string_ref(ret, t_1.live());
+            }
         }
         if !op_eq_FeatureWeights_c54c((*this).feature_weights_, std::ptr::null_mut::<rt::c_void>())
             && !vector_u32::empty(FeatureWeights::target_edges((*this).feature_weights_.op_arrow()))
@@ -4580,8 +4578,8 @@ impl Fuzzer {
                         vector_u32::size(FeatureWeights::line_target_edges((*this).feature_weights_.op_arrow()))
                     ),
                 );
-                string::op_add_assign_string_ref(ret, t_2.live())
-            };
+                string::op_add_assign_string_ref(ret, t_2.live());
+            }
         }
         if (*this).geometry_.optimized_count != 0 {
             {
@@ -4599,8 +4597,8 @@ impl Fuzzer {
                             .wrapping_sub(1)
                     )),
                 );
-                string::op_add_assign_string_ref(ret, t_3.live())
-            };
+                string::op_add_assign_string_ref(ret, t_3.live());
+            }
         }
         if (*this).geometry_.watched != 0 {
             {
@@ -4614,8 +4612,8 @@ impl Fuzzer {
                         (*this).geometry_.features
                     )),
                 );
-                string::op_add_assign_string_ref(ret, t_4.live())
-            };
+                string::op_add_assign_string_ref(ret, t_4.live());
+            }
         }
         _out.forget();
     }
@@ -4879,7 +4877,6 @@ impl Fuzzer {
         let end_1 = map_usize_SignatureInfo::end(&raw mut (*this).crash_signatures_);
         while op_ne___map_iterator_cdbd_ref(begin_1, end_1) {
             let parts: *const pair_const_usize_SignatureInfo = __map_iterator_cdbd::op_deref(&raw const begin_1);
-            let hash: *const usize = get_0_const_usize_SignatureInfo(parts);
             let info: *const Fuzzer_SignatureInfo = get_1_const_usize_SignatureInfo(parts);
             {
                 rt::temp!(t_1, string);
@@ -4896,8 +4893,8 @@ impl Fuzzer {
                         string::c_str(&raw const (*info).first_path)
                     ),
                 );
-                string::op_add_assign_string_ref(text, t_1.live())
-            };
+                string::op_add_assign_string_ref(text, t_1.live());
+            }
             __map_iterator_cdbd::op_inc(&raw mut begin_1);
         }
         rt::local!(error, string);
@@ -4965,8 +4962,8 @@ impl Fuzzer {
         {
             rt::temp!(t_1, string);
             string::substr(t_1.p(), body, 1, usize::MAX);
-            string::op_add_assign_string_ref(line, t_1.live())
-        };
+            string::op_add_assign_string_ref(line, t_1.live());
+        }
         JsonlWriter::WriteLine(&raw mut (*this).events_, string::to_string_view(line));
     }
 
@@ -5033,8 +5030,8 @@ impl Fuzzer {
                 Minimizer::Components(t_3.p(), (*this).minimizer_.op_arrow());
                 t_3.live()
             });
-            string::op_add_assign_string_ref(ret, t_2.live())
-        };
+            string::op_add_assign_string_ref(ret, t_2.live());
+        }
         rt::local!(enabled, [bool; 6]);
         for i in 0..kNumStages {
             *(enabled as *mut bool).offset(i as isize) =
@@ -5043,8 +5040,8 @@ impl Fuzzer {
         {
             rt::temp!(t_4, string);
             StageTable::Format(t_4.p(), &raw const (*this).stages_, enabled as *const bool);
-            string::op_add_assign_string_ref(ret, t_4.live())
-        };
+            string::op_add_assign_string_ref(ret, t_4.live());
+        }
         {
             let mut t_7 = rt::room!([*const Component; 1]);
             rt::temp!(t_6, vector_const_Component_ptr);
@@ -5062,8 +5059,8 @@ impl Fuzzer {
                 );
                 t_6.live()
             });
-            string::op_add_assign_string_ref(ret, t_5.live())
-        };
+            string::op_add_assign_string_ref(ret, t_5.live());
+        }
         if include_generators {
             {
                 rt::temp!(t_9, vector_const_Component_ptr);
@@ -5072,8 +5069,8 @@ impl Fuzzer {
                     GeneratorSet::Components(t_9.p(), (*this).generators_.op_arrow());
                     t_9.live()
                 });
-                string::op_add_assign_string_ref(ret, t_8.live())
-            };
+                string::op_add_assign_string_ref(ret, t_8.live());
+            }
         }
         _out.forget();
     }
@@ -5320,8 +5317,8 @@ impl Fuzzer {
                     StageTable::ToJson(t_1.p(), &raw const (*this).stages_);
                     t_1.live()
                 }),
-            )
-        };
+            );
+        }
         Self::LogEvent(this, event);
     }
 
@@ -5385,15 +5382,15 @@ impl Fuzzer {
             {
                 rt::temp!(t_3, string);
                 op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3690(t_3.p(), base, c".parent.js".as_ptr());
-                WriteStringToFile(t_3.live(), string::to_string_view(Program::source(parent)), error)
-            };
+                WriteStringToFile(t_3.live(), string::to_string_view(Program::source(parent)), error);
+            }
         }
         if !string::empty(child) {
             {
                 rt::temp!(t_4, string);
                 op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3690(t_4.p(), base, c".child.js".as_ptr());
-                WriteStringToFile(t_4.live(), string::to_string_view(child), error)
-            };
+                WriteStringToFile(t_4.live(), string::to_string_view(child), error);
+            }
         }
         rt::local!(sidecar, JsonObject);
         JsonObject::ctor(sidecar);
@@ -5438,8 +5435,8 @@ impl Fuzzer {
                     JsonObject::ToString(t_5.p(), details);
                     t_5.live()
                 }),
-            )
-        };
+            );
+        }
         {
             rt::temp!(t_6, string);
             rt::temp!(t_8, string);
@@ -5459,8 +5456,8 @@ impl Fuzzer {
                     t_7.live()
                 }),
                 error,
-            )
-        };
+            );
+        }
         if index.wrapping_add(1) == (*rule).max as usize {
             Log(
                 log_level::kInfo,
@@ -5517,8 +5514,8 @@ impl Fuzzer {
                         FuzzConfig::ToJson(t_1.p(), &raw const (*this).config_, fuzz_config_detail::kCompact);
                         t_1.live()
                     }),
-                )
-            };
+                );
+            }
             // The strategies as built, with every parameter filled in.
             rt::local!(selectors, JsonObject);
             JsonObject::ctor(selectors);
@@ -5532,8 +5529,8 @@ impl Fuzzer {
                         EffectiveSelector_const_Program(t_2.p(), Corpus::seeds((*this).corpus_.op_arrow()));
                         t_2.live()
                     }),
-                )
-            };
+                );
+            }
             {
                 rt::temp!(t_3, string);
                 JsonObject::AddRaw(
@@ -5543,8 +5540,8 @@ impl Fuzzer {
                         EffectiveSelector_const_Program(t_3.p(), Corpus::partners((*this).corpus_.op_arrow()));
                         t_3.live()
                     }),
-                )
-            };
+                );
+            }
             {
                 rt::temp!(t_4, string);
                 JsonObject::AddRaw(
@@ -5554,8 +5551,8 @@ impl Fuzzer {
                         EffectiveSelector_Mutator(t_4.p(), MutatorSet::selector((*this).mutators_.op_arrow()));
                         t_4.live()
                     }),
-                )
-            };
+                );
+            }
             {
                 rt::temp!(t_5, string);
                 JsonObject::AddRaw(
@@ -5565,8 +5562,8 @@ impl Fuzzer {
                         EffectiveSelector_Generator(t_5.p(), GeneratorSet::selector((*this).generators_.op_arrow()));
                         t_5.live()
                     }),
-                )
-            };
+                );
+            }
             {
                 rt::temp!(t_6, string);
                 JsonObject::AddRaw(
@@ -5576,8 +5573,8 @@ impl Fuzzer {
                         JsonObject::ToString(t_6.p(), selectors);
                         t_6.live()
                     }),
-                )
-            };
+                );
+            }
             JsonObject::Add_usize(
                 event,
                 string_view { __data_: c"imports".as_ptr(), __size_: 7 },
@@ -5774,8 +5771,8 @@ impl Fuzzer {
                         {
                             rt::temp!(t_16, string);
                             Self::ComponentTables(t_16.p(), this, intervals % 10 == 0);
-                            fputs(string::c_str(t_16.live()), *stderr.p())
-                        };
+                            fputs(string::c_str(t_16.live()), *stderr.p());
+                        }
                     }
                 }
             }
@@ -5825,8 +5822,8 @@ impl Fuzzer {
             {
                 rt::temp!(t_18, string);
                 Self::ComponentTables(t_18.p(), this, true);
-                fputs(string::c_str(t_18.live()), *stderr.p())
-            };
+                fputs(string::c_str(t_18.live()), *stderr.p());
+            }
         }
         if __atomic_base_bool_0::load(&raw const (*this).failed_.base, memory_order_seq_cst) {
             Log(

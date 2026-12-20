@@ -2090,7 +2090,7 @@ impl btree_9e70 {
             *Self::mutable_root(this) = parent;
         }
         // Split the node.
-        let mut split_node = std::ptr::null_mut::<btree_node_c0b6>();
+        let split_node: *mut btree_node_c0b6;
         if btree_node_c0b6::is_leaf(*node) {
             split_node = Self::new_leaf_node(this, btree_node_c0b6::position(*node).wrapping_add(1), parent);
             btree_node_c0b6::split(*node, *insert_position, split_node, Self::mutable_allocator(this));

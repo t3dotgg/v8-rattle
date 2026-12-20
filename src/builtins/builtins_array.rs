@@ -2481,8 +2481,8 @@ pub unsafe fn Slow_ArrayConcat(
                 })
             {
                 let obj = DirectHandle_Object::new_Object(BuiltinArguments::at_Object(args, i));
-                let mut length_estimate: u32 = 0;
-                let mut element_estimate: u32 = 0;
+                let length_estimate: u32;
+                let element_estimate: u32;
                 if IsJSArray(obj.op_deref()) {
                     let array = Cast_JSArray_Object_DirectHandle(obj, SourceLocation::CurrentIfDebug());
                     length_estimate = rt::f64_to_u32(Object::NumberValue_Tagged_Number(JSArray::length(

@@ -1178,8 +1178,7 @@ impl RegExpMacroAssemblerX64 {
         MacroAssembler::Move_Register_isize(&raw mut (*this).masm_, scratch, splat_value as isize);
         Assembler::movq_XMMRegister_Register(&raw mut (*this).masm_ as *mut Assembler, dst, scratch);
         if CpuFeatures::IsSupported(SSE3) {
-            let sse3_scope =
-                CpuFeatureScope::new(Self::masm(this) as *mut AssemblerBase, SSE3, CpuFeatureScope::kCheckSupported);
+            CpuFeatureScope::new(Self::masm(this) as *mut AssemblerBase, SSE3, CpuFeatureScope::kCheckSupported);
             SharedMacroAssemblerBase::Movddup_XMMRegister_XMMRegister(
                 &raw mut (*this).masm_ as *mut SharedMacroAssemblerBase,
                 dst,
@@ -1348,8 +1347,7 @@ impl RegExpMacroAssemblerX64 {
         let eq1: XMMRegister = xmm4;
         let eq2: XMMRegister = xmm3;
         if CpuFeatures::IsSupported(AVX) {
-            let avx_scope =
-                CpuFeatureScope::new(Self::masm(this) as *mut AssemblerBase, AVX, CpuFeatureScope::kCheckSupported);
+            CpuFeatureScope::new(Self::masm(this) as *mut AssemblerBase, AVX, CpuFeatureScope::kCheckSupported);
             Pcmpeq(
                 Self::masm(this),
                 eq1,
@@ -1801,7 +1799,7 @@ impl RegExpMacroAssemblerX64_SkipUntilOneOfMasked_Lambda_1081 {
     pub unsafe fn call(this: *const Self, res: XMMRegister, characters: XMMRegister, mask: XMMRegister) {
         let tmp: XMMRegister = xmm11;
         if CpuFeatures::IsSupported(AVX) {
-            let avx_scope = CpuFeatureScope::new(
+            CpuFeatureScope::new(
                 RegExpMacroAssemblerX64::masm((*this).this_) as *mut AssemblerBase,
                 AVX,
                 CpuFeatureScope::kCheckSupported,
@@ -1982,7 +1980,7 @@ impl RegExpMacroAssemblerX64_SkipUntilOneOfMasked_Lambda_1117 {
     pub unsafe fn call(this: *const Self, reg: XMMRegister) {
         let scratch: Register = r11;
         if CpuFeatures::IsSupported(SSE4_1) {
-            let sse4_scope = CpuFeatureScope::new(
+            CpuFeatureScope::new(
                 RegExpMacroAssemblerX64::masm((*this).this_) as *mut AssemblerBase,
                 SSE4_1,
                 CpuFeatureScope::kCheckSupported,

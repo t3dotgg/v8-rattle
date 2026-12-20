@@ -1588,7 +1588,6 @@ pub unsafe fn __allocate_shared_impl_0a35(
     let ___guard = rt::guard(guard);
     let p_1 = __allocation_guard_aa61::__get(guard);
     __shared_ptr_emplace_MetricsRecorder_fc58::ctor_Isolate_ptr_ref(p_1, __alloc, __args);
-    p_1;
     let control_block = __allocation_guard_aa61::__release_ptr(guard);
     shared_ptr_MetricsRecorder::__create_with_control_block_MetricsRecorder_35fb(
         __shared_ptr_emplace_MetricsRecorder_fc58::__get_elem(control_block),
@@ -1605,7 +1604,6 @@ pub unsafe fn __allocate_shared_impl_8719(
     let ___guard = rt::guard(guard);
     let p_1 = __allocation_guard_feac::__get(guard);
     __shared_ptr_emplace_e341::ctor_IsolateGroup_ref(p_1, __alloc, __args);
-    p_1;
     let control_block = __allocation_guard_feac::__release_ptr(guard);
     shared_ptr_CustomInSandboxAllocator::__create_with_control_block_e09d(
         __shared_ptr_emplace_e341::__get_elem(control_block),
@@ -1619,7 +1617,6 @@ pub unsafe fn __allocate_shared_impl_6523(__alloc: allocator_DummyAllocator) -> 
     let ___guard = rt::guard(guard);
     let p_1 = __allocation_guard_ea07::__get(guard);
     __shared_ptr_emplace_DummyAllocator_319b::ctor(p_1, __alloc);
-    p_1;
     let control_block = __allocation_guard_ea07::__release_ptr(guard);
     shared_ptr_DummyAllocator::__create_with_control_block_DummyAllocator_70d3(
         __shared_ptr_emplace_DummyAllocator_319b::__get_elem(control_block),
@@ -1633,7 +1630,6 @@ pub unsafe fn __allocate_shared_impl_413a(__alloc: allocator_NullptrAllocator) -
     let ___guard = rt::guard(guard);
     let p_1 = __allocation_guard_1b79::__get(guard);
     __shared_ptr_emplace_NullptrAllocator_99a0::ctor(p_1, __alloc);
-    p_1;
     let control_block = __allocation_guard_1b79::__release_ptr(guard);
     shared_ptr_NullptrAllocator::__create_with_control_block_NullptrAllocator_5e26(
         __shared_ptr_emplace_NullptrAllocator_99a0::__get_elem(control_block),
@@ -1647,7 +1643,6 @@ pub unsafe fn __allocate_shared_impl_b86b(__alloc: allocator_Resolver) -> shared
     let ___guard = rt::guard(guard);
     let p_1 = __allocation_guard_79f8::__get(guard);
     __shared_ptr_emplace_Resolver_allocator_Resolver::ctor(p_1, __alloc);
-    p_1;
     let control_block = __allocation_guard_79f8::__release_ptr(guard);
     shared_ptr_Resolver::__create_with_control_block_Resolver_d2d0(
         __shared_ptr_emplace_Resolver_allocator_Resolver::__get_elem(control_block),
@@ -1663,7 +1658,6 @@ pub unsafe fn __allocate_shared_impl_cfb9(__alloc: allocator_string, __args: *co
     __shared_ptr_emplace_string_allocator_string::__Cr_ctor_i8_array_ref_allocator_string_i8_array_ref_136_aaadc(
         p_1, __alloc, __args,
     );
-    p_1;
     let control_block = __allocation_guard_c650::__release_ptr(guard);
     shared_ptr_string::__create_with_control_block_string_138b(
         __shared_ptr_emplace_string_allocator_string::__get_elem(control_block),
@@ -1679,7 +1673,6 @@ pub unsafe fn __allocate_shared_impl_e1dc(__alloc: allocator_string, __args: *co
     __shared_ptr_emplace_string_allocator_string::__Cr_ctor_i8_array_ref_allocator_string_i8_array_ref_136_11d07(
         p_1, __alloc, __args,
     );
-    p_1;
     let control_block = __allocation_guard_c650::__release_ptr(guard);
     shared_ptr_string::__create_with_control_block_string_138b(
         __shared_ptr_emplace_string_allocator_string::__get_elem(control_block),
@@ -1693,7 +1686,6 @@ pub unsafe fn __allocate_shared_impl_52aa(__alloc: allocator_usize) -> shared_pt
     let ___guard = rt::guard(guard);
     let p_1 = __allocation_guard_af5b::__get(guard);
     __shared_ptr_emplace_usize_allocator_usize::ctor(p_1, __alloc);
-    p_1;
     let control_block = __allocation_guard_af5b::__release_ptr(guard);
     shared_ptr_usize::__create_with_control_block_usize_388e(
         __shared_ptr_emplace_usize_allocator_usize::__get_elem(control_block),

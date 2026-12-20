@@ -1108,32 +1108,21 @@ impl ConditionalSelectGen_usize_usize {
 impl ConditionalSelectGen_u32_f64 {
     #[inline]
     pub unsafe fn AddBranchAndUse(this: *mut Self) -> *mut Node {
-        let mut cond_op: *const Operator = std::ptr::null::<Operator>();
-        match Node::opcode(Self::select(this)) {
-            IrOpcode::kFloat32Select => {
-                cond_op = MachineOperatorBuilder::Float32LessThan(RawMachineAssembler::machine(
-                    &raw mut (*Self::m(this)).base.base_RawMachineAssembler,
-                ));
-            }
-            IrOpcode::kFloat64Select => {
-                cond_op = MachineOperatorBuilder::Float64LessThan(RawMachineAssembler::machine(
-                    &raw mut (*Self::m(this)).base.base_RawMachineAssembler,
-                ));
-            }
-            IrOpcode::kWord32Select => {
-                cond_op = MachineOperatorBuilder::Int32LessThan(RawMachineAssembler::machine(
-                    &raw mut (*Self::m(this)).base.base_RawMachineAssembler,
-                ));
-            }
-            IrOpcode::kWord64Select => {
-                cond_op = MachineOperatorBuilder::Int64LessThan(RawMachineAssembler::machine(
-                    &raw mut (*Self::m(this)).base.base_RawMachineAssembler,
-                ));
-            }
-            _ => {
-                rt::fatal!(V8_Fatal, c"unreachable code");
-            }
-        }
+        let cond_op: *const Operator = match Node::opcode(Self::select(this)) {
+            IrOpcode::kFloat32Select => MachineOperatorBuilder::Float32LessThan(RawMachineAssembler::machine(
+                &raw mut (*Self::m(this)).base.base_RawMachineAssembler,
+            )),
+            IrOpcode::kFloat64Select => MachineOperatorBuilder::Float64LessThan(RawMachineAssembler::machine(
+                &raw mut (*Self::m(this)).base.base_RawMachineAssembler,
+            )),
+            IrOpcode::kWord32Select => MachineOperatorBuilder::Int32LessThan(RawMachineAssembler::machine(
+                &raw mut (*Self::m(this)).base.base_RawMachineAssembler,
+            )),
+            IrOpcode::kWord64Select => MachineOperatorBuilder::Int64LessThan(RawMachineAssembler::machine(
+                &raw mut (*Self::m(this)).base.base_RawMachineAssembler,
+            )),
+            _ => rt::fatal!(V8_Fatal, c"unreachable code"),
+        };
         let cond = RawMachineAssembler::AddNode_Node_ptr_Operator_ptr_Node_ptr_Node_ptr_1166(
             &raw mut (*Self::m(this)).base.base_RawMachineAssembler,
             cond_op,
@@ -1158,32 +1147,21 @@ impl ConditionalSelectGen_u32_f64 {
 impl ConditionalSelectGen_u32_f32 {
     #[inline]
     pub unsafe fn AddBranchAndUse(this: *mut Self) -> *mut Node {
-        let mut cond_op: *const Operator = std::ptr::null::<Operator>();
-        match Node::opcode(Self::select(this)) {
-            IrOpcode::kFloat32Select => {
-                cond_op = MachineOperatorBuilder::Float32LessThan(RawMachineAssembler::machine(
-                    &raw mut (*Self::m(this)).base.base_RawMachineAssembler,
-                ));
-            }
-            IrOpcode::kFloat64Select => {
-                cond_op = MachineOperatorBuilder::Float64LessThan(RawMachineAssembler::machine(
-                    &raw mut (*Self::m(this)).base.base_RawMachineAssembler,
-                ));
-            }
-            IrOpcode::kWord32Select => {
-                cond_op = MachineOperatorBuilder::Int32LessThan(RawMachineAssembler::machine(
-                    &raw mut (*Self::m(this)).base.base_RawMachineAssembler,
-                ));
-            }
-            IrOpcode::kWord64Select => {
-                cond_op = MachineOperatorBuilder::Int64LessThan(RawMachineAssembler::machine(
-                    &raw mut (*Self::m(this)).base.base_RawMachineAssembler,
-                ));
-            }
-            _ => {
-                rt::fatal!(V8_Fatal, c"unreachable code");
-            }
-        }
+        let cond_op: *const Operator = match Node::opcode(Self::select(this)) {
+            IrOpcode::kFloat32Select => MachineOperatorBuilder::Float32LessThan(RawMachineAssembler::machine(
+                &raw mut (*Self::m(this)).base.base_RawMachineAssembler,
+            )),
+            IrOpcode::kFloat64Select => MachineOperatorBuilder::Float64LessThan(RawMachineAssembler::machine(
+                &raw mut (*Self::m(this)).base.base_RawMachineAssembler,
+            )),
+            IrOpcode::kWord32Select => MachineOperatorBuilder::Int32LessThan(RawMachineAssembler::machine(
+                &raw mut (*Self::m(this)).base.base_RawMachineAssembler,
+            )),
+            IrOpcode::kWord64Select => MachineOperatorBuilder::Int64LessThan(RawMachineAssembler::machine(
+                &raw mut (*Self::m(this)).base.base_RawMachineAssembler,
+            )),
+            _ => rt::fatal!(V8_Fatal, c"unreachable code"),
+        };
         let cond = RawMachineAssembler::AddNode_Node_ptr_Operator_ptr_Node_ptr_Node_ptr_1166(
             &raw mut (*Self::m(this)).base.base_RawMachineAssembler,
             cond_op,
@@ -1208,32 +1186,21 @@ impl ConditionalSelectGen_u32_f32 {
 impl ConditionalSelectGen_u32_u32 {
     #[inline]
     pub unsafe fn AddBranchAndUse(this: *mut Self) -> *mut Node {
-        let mut cond_op: *const Operator = std::ptr::null::<Operator>();
-        match Node::opcode(Self::select(this)) {
-            IrOpcode::kFloat32Select => {
-                cond_op = MachineOperatorBuilder::Float32LessThan(RawMachineAssembler::machine(
-                    &raw mut (*Self::m(this)).base.base_RawMachineAssembler,
-                ));
-            }
-            IrOpcode::kFloat64Select => {
-                cond_op = MachineOperatorBuilder::Float64LessThan(RawMachineAssembler::machine(
-                    &raw mut (*Self::m(this)).base.base_RawMachineAssembler,
-                ));
-            }
-            IrOpcode::kWord32Select => {
-                cond_op = MachineOperatorBuilder::Int32LessThan(RawMachineAssembler::machine(
-                    &raw mut (*Self::m(this)).base.base_RawMachineAssembler,
-                ));
-            }
-            IrOpcode::kWord64Select => {
-                cond_op = MachineOperatorBuilder::Int64LessThan(RawMachineAssembler::machine(
-                    &raw mut (*Self::m(this)).base.base_RawMachineAssembler,
-                ));
-            }
-            _ => {
-                rt::fatal!(V8_Fatal, c"unreachable code");
-            }
-        }
+        let cond_op: *const Operator = match Node::opcode(Self::select(this)) {
+            IrOpcode::kFloat32Select => MachineOperatorBuilder::Float32LessThan(RawMachineAssembler::machine(
+                &raw mut (*Self::m(this)).base.base_RawMachineAssembler,
+            )),
+            IrOpcode::kFloat64Select => MachineOperatorBuilder::Float64LessThan(RawMachineAssembler::machine(
+                &raw mut (*Self::m(this)).base.base_RawMachineAssembler,
+            )),
+            IrOpcode::kWord32Select => MachineOperatorBuilder::Int32LessThan(RawMachineAssembler::machine(
+                &raw mut (*Self::m(this)).base.base_RawMachineAssembler,
+            )),
+            IrOpcode::kWord64Select => MachineOperatorBuilder::Int64LessThan(RawMachineAssembler::machine(
+                &raw mut (*Self::m(this)).base.base_RawMachineAssembler,
+            )),
+            _ => rt::fatal!(V8_Fatal, c"unreachable code"),
+        };
         let cond = RawMachineAssembler::AddNode_Node_ptr_Operator_ptr_Node_ptr_Node_ptr_1166(
             &raw mut (*Self::m(this)).base.base_RawMachineAssembler,
             cond_op,
@@ -1258,32 +1225,21 @@ impl ConditionalSelectGen_u32_u32 {
 impl ConditionalSelectGen_u32_usize {
     #[inline]
     pub unsafe fn AddBranchAndUse(this: *mut Self) -> *mut Node {
-        let mut cond_op: *const Operator = std::ptr::null::<Operator>();
-        match Node::opcode(Self::select(this)) {
-            IrOpcode::kFloat32Select => {
-                cond_op = MachineOperatorBuilder::Float32LessThan(RawMachineAssembler::machine(
-                    &raw mut (*Self::m(this)).base.base_RawMachineAssembler,
-                ));
-            }
-            IrOpcode::kFloat64Select => {
-                cond_op = MachineOperatorBuilder::Float64LessThan(RawMachineAssembler::machine(
-                    &raw mut (*Self::m(this)).base.base_RawMachineAssembler,
-                ));
-            }
-            IrOpcode::kWord32Select => {
-                cond_op = MachineOperatorBuilder::Int32LessThan(RawMachineAssembler::machine(
-                    &raw mut (*Self::m(this)).base.base_RawMachineAssembler,
-                ));
-            }
-            IrOpcode::kWord64Select => {
-                cond_op = MachineOperatorBuilder::Int64LessThan(RawMachineAssembler::machine(
-                    &raw mut (*Self::m(this)).base.base_RawMachineAssembler,
-                ));
-            }
-            _ => {
-                rt::fatal!(V8_Fatal, c"unreachable code");
-            }
-        }
+        let cond_op: *const Operator = match Node::opcode(Self::select(this)) {
+            IrOpcode::kFloat32Select => MachineOperatorBuilder::Float32LessThan(RawMachineAssembler::machine(
+                &raw mut (*Self::m(this)).base.base_RawMachineAssembler,
+            )),
+            IrOpcode::kFloat64Select => MachineOperatorBuilder::Float64LessThan(RawMachineAssembler::machine(
+                &raw mut (*Self::m(this)).base.base_RawMachineAssembler,
+            )),
+            IrOpcode::kWord32Select => MachineOperatorBuilder::Int32LessThan(RawMachineAssembler::machine(
+                &raw mut (*Self::m(this)).base.base_RawMachineAssembler,
+            )),
+            IrOpcode::kWord64Select => MachineOperatorBuilder::Int64LessThan(RawMachineAssembler::machine(
+                &raw mut (*Self::m(this)).base.base_RawMachineAssembler,
+            )),
+            _ => rt::fatal!(V8_Fatal, c"unreachable code"),
+        };
         let cond = RawMachineAssembler::AddNode_Node_ptr_Operator_ptr_Node_ptr_Node_ptr_1166(
             &raw mut (*Self::m(this)).base.base_RawMachineAssembler,
             cond_op,
@@ -1309,32 +1265,21 @@ impl ConditionalSelectGen_u32_usize {
 impl ConditionalSelectGen_usize_f64 {
     #[inline]
     pub unsafe fn AddBranchAndUse(this: *mut Self) -> *mut Node {
-        let mut cond_op: *const Operator = std::ptr::null::<Operator>();
-        match Node::opcode(Self::select(this)) {
-            IrOpcode::kFloat32Select => {
-                cond_op = MachineOperatorBuilder::Float32LessThan(RawMachineAssembler::machine(
-                    &raw mut (*Self::m(this)).base.base_RawMachineAssembler,
-                ));
-            }
-            IrOpcode::kFloat64Select => {
-                cond_op = MachineOperatorBuilder::Float64LessThan(RawMachineAssembler::machine(
-                    &raw mut (*Self::m(this)).base.base_RawMachineAssembler,
-                ));
-            }
-            IrOpcode::kWord32Select => {
-                cond_op = MachineOperatorBuilder::Int32LessThan(RawMachineAssembler::machine(
-                    &raw mut (*Self::m(this)).base.base_RawMachineAssembler,
-                ));
-            }
-            IrOpcode::kWord64Select => {
-                cond_op = MachineOperatorBuilder::Int64LessThan(RawMachineAssembler::machine(
-                    &raw mut (*Self::m(this)).base.base_RawMachineAssembler,
-                ));
-            }
-            _ => {
-                rt::fatal!(V8_Fatal, c"unreachable code");
-            }
-        }
+        let cond_op: *const Operator = match Node::opcode(Self::select(this)) {
+            IrOpcode::kFloat32Select => MachineOperatorBuilder::Float32LessThan(RawMachineAssembler::machine(
+                &raw mut (*Self::m(this)).base.base_RawMachineAssembler,
+            )),
+            IrOpcode::kFloat64Select => MachineOperatorBuilder::Float64LessThan(RawMachineAssembler::machine(
+                &raw mut (*Self::m(this)).base.base_RawMachineAssembler,
+            )),
+            IrOpcode::kWord32Select => MachineOperatorBuilder::Int32LessThan(RawMachineAssembler::machine(
+                &raw mut (*Self::m(this)).base.base_RawMachineAssembler,
+            )),
+            IrOpcode::kWord64Select => MachineOperatorBuilder::Int64LessThan(RawMachineAssembler::machine(
+                &raw mut (*Self::m(this)).base.base_RawMachineAssembler,
+            )),
+            _ => rt::fatal!(V8_Fatal, c"unreachable code"),
+        };
         let cond = RawMachineAssembler::AddNode_Node_ptr_Operator_ptr_Node_ptr_Node_ptr_1166(
             &raw mut (*Self::m(this)).base.base_RawMachineAssembler,
             cond_op,
@@ -1359,32 +1304,21 @@ impl ConditionalSelectGen_usize_f64 {
 impl ConditionalSelectGen_usize_f32 {
     #[inline]
     pub unsafe fn AddBranchAndUse(this: *mut Self) -> *mut Node {
-        let mut cond_op: *const Operator = std::ptr::null::<Operator>();
-        match Node::opcode(Self::select(this)) {
-            IrOpcode::kFloat32Select => {
-                cond_op = MachineOperatorBuilder::Float32LessThan(RawMachineAssembler::machine(
-                    &raw mut (*Self::m(this)).base.base_RawMachineAssembler,
-                ));
-            }
-            IrOpcode::kFloat64Select => {
-                cond_op = MachineOperatorBuilder::Float64LessThan(RawMachineAssembler::machine(
-                    &raw mut (*Self::m(this)).base.base_RawMachineAssembler,
-                ));
-            }
-            IrOpcode::kWord32Select => {
-                cond_op = MachineOperatorBuilder::Int32LessThan(RawMachineAssembler::machine(
-                    &raw mut (*Self::m(this)).base.base_RawMachineAssembler,
-                ));
-            }
-            IrOpcode::kWord64Select => {
-                cond_op = MachineOperatorBuilder::Int64LessThan(RawMachineAssembler::machine(
-                    &raw mut (*Self::m(this)).base.base_RawMachineAssembler,
-                ));
-            }
-            _ => {
-                rt::fatal!(V8_Fatal, c"unreachable code");
-            }
-        }
+        let cond_op: *const Operator = match Node::opcode(Self::select(this)) {
+            IrOpcode::kFloat32Select => MachineOperatorBuilder::Float32LessThan(RawMachineAssembler::machine(
+                &raw mut (*Self::m(this)).base.base_RawMachineAssembler,
+            )),
+            IrOpcode::kFloat64Select => MachineOperatorBuilder::Float64LessThan(RawMachineAssembler::machine(
+                &raw mut (*Self::m(this)).base.base_RawMachineAssembler,
+            )),
+            IrOpcode::kWord32Select => MachineOperatorBuilder::Int32LessThan(RawMachineAssembler::machine(
+                &raw mut (*Self::m(this)).base.base_RawMachineAssembler,
+            )),
+            IrOpcode::kWord64Select => MachineOperatorBuilder::Int64LessThan(RawMachineAssembler::machine(
+                &raw mut (*Self::m(this)).base.base_RawMachineAssembler,
+            )),
+            _ => rt::fatal!(V8_Fatal, c"unreachable code"),
+        };
         let cond = RawMachineAssembler::AddNode_Node_ptr_Operator_ptr_Node_ptr_Node_ptr_1166(
             &raw mut (*Self::m(this)).base.base_RawMachineAssembler,
             cond_op,
@@ -1409,32 +1343,21 @@ impl ConditionalSelectGen_usize_f32 {
 impl ConditionalSelectGen_usize_u32 {
     #[inline]
     pub unsafe fn AddBranchAndUse(this: *mut Self) -> *mut Node {
-        let mut cond_op: *const Operator = std::ptr::null::<Operator>();
-        match Node::opcode(Self::select(this)) {
-            IrOpcode::kFloat32Select => {
-                cond_op = MachineOperatorBuilder::Float32LessThan(RawMachineAssembler::machine(
-                    &raw mut (*Self::m(this)).base.base_RawMachineAssembler,
-                ));
-            }
-            IrOpcode::kFloat64Select => {
-                cond_op = MachineOperatorBuilder::Float64LessThan(RawMachineAssembler::machine(
-                    &raw mut (*Self::m(this)).base.base_RawMachineAssembler,
-                ));
-            }
-            IrOpcode::kWord32Select => {
-                cond_op = MachineOperatorBuilder::Int32LessThan(RawMachineAssembler::machine(
-                    &raw mut (*Self::m(this)).base.base_RawMachineAssembler,
-                ));
-            }
-            IrOpcode::kWord64Select => {
-                cond_op = MachineOperatorBuilder::Int64LessThan(RawMachineAssembler::machine(
-                    &raw mut (*Self::m(this)).base.base_RawMachineAssembler,
-                ));
-            }
-            _ => {
-                rt::fatal!(V8_Fatal, c"unreachable code");
-            }
-        }
+        let cond_op: *const Operator = match Node::opcode(Self::select(this)) {
+            IrOpcode::kFloat32Select => MachineOperatorBuilder::Float32LessThan(RawMachineAssembler::machine(
+                &raw mut (*Self::m(this)).base.base_RawMachineAssembler,
+            )),
+            IrOpcode::kFloat64Select => MachineOperatorBuilder::Float64LessThan(RawMachineAssembler::machine(
+                &raw mut (*Self::m(this)).base.base_RawMachineAssembler,
+            )),
+            IrOpcode::kWord32Select => MachineOperatorBuilder::Int32LessThan(RawMachineAssembler::machine(
+                &raw mut (*Self::m(this)).base.base_RawMachineAssembler,
+            )),
+            IrOpcode::kWord64Select => MachineOperatorBuilder::Int64LessThan(RawMachineAssembler::machine(
+                &raw mut (*Self::m(this)).base.base_RawMachineAssembler,
+            )),
+            _ => rt::fatal!(V8_Fatal, c"unreachable code"),
+        };
         let cond = RawMachineAssembler::AddNode_Node_ptr_Operator_ptr_Node_ptr_Node_ptr_1166(
             &raw mut (*Self::m(this)).base.base_RawMachineAssembler,
             cond_op,
@@ -1459,32 +1382,21 @@ impl ConditionalSelectGen_usize_u32 {
 impl ConditionalSelectGen_usize_usize {
     #[inline]
     pub unsafe fn AddBranchAndUse(this: *mut Self) -> *mut Node {
-        let mut cond_op: *const Operator = std::ptr::null::<Operator>();
-        match Node::opcode(Self::select(this)) {
-            IrOpcode::kFloat32Select => {
-                cond_op = MachineOperatorBuilder::Float32LessThan(RawMachineAssembler::machine(
-                    &raw mut (*Self::m(this)).base.base_RawMachineAssembler,
-                ));
-            }
-            IrOpcode::kFloat64Select => {
-                cond_op = MachineOperatorBuilder::Float64LessThan(RawMachineAssembler::machine(
-                    &raw mut (*Self::m(this)).base.base_RawMachineAssembler,
-                ));
-            }
-            IrOpcode::kWord32Select => {
-                cond_op = MachineOperatorBuilder::Int32LessThan(RawMachineAssembler::machine(
-                    &raw mut (*Self::m(this)).base.base_RawMachineAssembler,
-                ));
-            }
-            IrOpcode::kWord64Select => {
-                cond_op = MachineOperatorBuilder::Int64LessThan(RawMachineAssembler::machine(
-                    &raw mut (*Self::m(this)).base.base_RawMachineAssembler,
-                ));
-            }
-            _ => {
-                rt::fatal!(V8_Fatal, c"unreachable code");
-            }
-        }
+        let cond_op: *const Operator = match Node::opcode(Self::select(this)) {
+            IrOpcode::kFloat32Select => MachineOperatorBuilder::Float32LessThan(RawMachineAssembler::machine(
+                &raw mut (*Self::m(this)).base.base_RawMachineAssembler,
+            )),
+            IrOpcode::kFloat64Select => MachineOperatorBuilder::Float64LessThan(RawMachineAssembler::machine(
+                &raw mut (*Self::m(this)).base.base_RawMachineAssembler,
+            )),
+            IrOpcode::kWord32Select => MachineOperatorBuilder::Int32LessThan(RawMachineAssembler::machine(
+                &raw mut (*Self::m(this)).base.base_RawMachineAssembler,
+            )),
+            IrOpcode::kWord64Select => MachineOperatorBuilder::Int64LessThan(RawMachineAssembler::machine(
+                &raw mut (*Self::m(this)).base.base_RawMachineAssembler,
+            )),
+            _ => rt::fatal!(V8_Fatal, c"unreachable code"),
+        };
         let cond = RawMachineAssembler::AddNode_Node_ptr_Operator_ptr_Node_ptr_Node_ptr_1166(
             &raw mut (*Self::m(this)).base.base_RawMachineAssembler,
             cond_op,
@@ -2191,9 +2103,9 @@ impl UInt32ConditionalSelectGen_f64 {
         let m: *mut BufferedRawMachineAssemblerTester_f64 =
             ConditionalSelectGen_u32_f64::m(this as *mut ConditionalSelectGen_u32_f64);
         let bin_node = ConditionalSelectGen_u32_f64::bin_node(this as *const ConditionalSelectGen_u32_f64);
-        let mut bin_node_use: *mut Node = std::ptr::null_mut::<Node>();
         let select = ConditionalSelectGen_u32_f64::select(this as *const ConditionalSelectGen_u32_f64);
-        let mut add_op: *const Operator = std::ptr::null::<Operator>();
+        let bin_node_use: *mut Node;
+        let add_op: *const Operator;
         match Node::opcode(select) {
             IrOpcode::kFloat32Select => {
                 bin_node_use =
@@ -2241,9 +2153,9 @@ impl UInt32ConditionalSelectGen_f32 {
         let m: *mut BufferedRawMachineAssemblerTester_f32 =
             ConditionalSelectGen_u32_f32::m(this as *mut ConditionalSelectGen_u32_f32);
         let bin_node = ConditionalSelectGen_u32_f32::bin_node(this as *const ConditionalSelectGen_u32_f32);
-        let mut bin_node_use: *mut Node = std::ptr::null_mut::<Node>();
         let select = ConditionalSelectGen_u32_f32::select(this as *const ConditionalSelectGen_u32_f32);
-        let mut add_op: *const Operator = std::ptr::null::<Operator>();
+        let bin_node_use: *mut Node;
+        let add_op: *const Operator;
         match Node::opcode(select) {
             IrOpcode::kFloat32Select => {
                 bin_node_use =
@@ -2291,9 +2203,9 @@ impl UInt32ConditionalSelectGen_u32 {
         let m: *mut BufferedRawMachineAssemblerTester_u32 =
             ConditionalSelectGen_u32_u32::m(this as *mut ConditionalSelectGen_u32_u32);
         let bin_node = ConditionalSelectGen_u32_u32::bin_node(this as *const ConditionalSelectGen_u32_u32);
-        let mut bin_node_use: *mut Node = std::ptr::null_mut::<Node>();
         let select = ConditionalSelectGen_u32_u32::select(this as *const ConditionalSelectGen_u32_u32);
-        let mut add_op: *const Operator = std::ptr::null::<Operator>();
+        let bin_node_use: *mut Node;
+        let add_op: *const Operator;
         match Node::opcode(select) {
             IrOpcode::kFloat32Select => {
                 bin_node_use =
@@ -2341,9 +2253,9 @@ impl UInt32ConditionalSelectGen_usize {
         let m: *mut BufferedRawMachineAssemblerTester_usize =
             ConditionalSelectGen_u32_usize::m(this as *mut ConditionalSelectGen_u32_usize);
         let bin_node = ConditionalSelectGen_u32_usize::bin_node(this as *const ConditionalSelectGen_u32_usize);
-        let mut bin_node_use: *mut Node = std::ptr::null_mut::<Node>();
         let select = ConditionalSelectGen_u32_usize::select(this as *const ConditionalSelectGen_u32_usize);
-        let mut add_op: *const Operator = std::ptr::null::<Operator>();
+        let bin_node_use: *mut Node;
+        let add_op: *const Operator;
         match Node::opcode(select) {
             IrOpcode::kFloat32Select => {
                 bin_node_use =
@@ -2599,9 +2511,9 @@ impl UInt64ConditionalSelectGen_f64 {
         let m: *mut BufferedRawMachineAssemblerTester_f64 =
             ConditionalSelectGen_usize_f64::m(this as *mut ConditionalSelectGen_usize_f64);
         let bin_node = ConditionalSelectGen_usize_f64::bin_node(this as *const ConditionalSelectGen_usize_f64);
-        let mut bin_node_use: *mut Node = std::ptr::null_mut::<Node>();
         let select = ConditionalSelectGen_usize_f64::select(this as *const ConditionalSelectGen_usize_f64);
-        let mut add_op = std::ptr::null::<Operator>();
+        let bin_node_use: *mut Node;
+        let add_op: *const Operator;
         match Node::opcode(select) {
             IrOpcode::kFloat32Select => {
                 bin_node_use =
@@ -2649,9 +2561,9 @@ impl UInt64ConditionalSelectGen_f32 {
         let m: *mut BufferedRawMachineAssemblerTester_f32 =
             ConditionalSelectGen_usize_f32::m(this as *mut ConditionalSelectGen_usize_f32);
         let bin_node = ConditionalSelectGen_usize_f32::bin_node(this as *const ConditionalSelectGen_usize_f32);
-        let mut bin_node_use: *mut Node = std::ptr::null_mut::<Node>();
         let select = ConditionalSelectGen_usize_f32::select(this as *const ConditionalSelectGen_usize_f32);
-        let mut add_op = std::ptr::null::<Operator>();
+        let bin_node_use: *mut Node;
+        let add_op: *const Operator;
         match Node::opcode(select) {
             IrOpcode::kFloat32Select => {
                 bin_node_use =
@@ -2699,9 +2611,9 @@ impl UInt64ConditionalSelectGen_u32 {
         let m: *mut BufferedRawMachineAssemblerTester_u32 =
             ConditionalSelectGen_usize_u32::m(this as *mut ConditionalSelectGen_usize_u32);
         let bin_node = ConditionalSelectGen_usize_u32::bin_node(this as *const ConditionalSelectGen_usize_u32);
-        let mut bin_node_use: *mut Node = std::ptr::null_mut::<Node>();
         let select = ConditionalSelectGen_usize_u32::select(this as *const ConditionalSelectGen_usize_u32);
-        let mut add_op = std::ptr::null::<Operator>();
+        let bin_node_use: *mut Node;
+        let add_op: *const Operator;
         match Node::opcode(select) {
             IrOpcode::kFloat32Select => {
                 bin_node_use =
@@ -2749,9 +2661,9 @@ impl UInt64ConditionalSelectGen_usize {
         let m: *mut BufferedRawMachineAssemblerTester_usize =
             ConditionalSelectGen_usize_usize::m(this as *mut ConditionalSelectGen_usize_usize);
         let bin_node = ConditionalSelectGen_usize_usize::bin_node(this as *const ConditionalSelectGen_usize_usize);
-        let mut bin_node_use: *mut Node = std::ptr::null_mut::<Node>();
         let select = ConditionalSelectGen_usize_usize::select(this as *const ConditionalSelectGen_usize_usize);
-        let mut add_op = std::ptr::null::<Operator>();
+        let bin_node_use: *mut Node;
+        let add_op: *const Operator;
         match Node::opcode(select) {
             IrOpcode::kFloat32Select => {
                 bin_node_use =

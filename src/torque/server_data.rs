@@ -146,8 +146,8 @@ impl LanguageServerData {
             rt::temp!(t_2, unique_ptr_GlobalContext);
             *t_2.p() = make_unique_GlobalContext_GlobalContext_0(global_context);
             let a_1 = t_2.live();
-            unique_ptr_GlobalContext::op_assign(&raw mut (*ContextualVariable_e067::Get()).global_context_, a_1)
-        };
+            unique_ptr_GlobalContext::op_assign(&raw mut (*ContextualVariable_e067::Get()).global_context_, a_1);
+        }
         Self::PrepareAllDeclarableSymbols(ContextualVariable_e067::Get());
     }
 
@@ -157,8 +157,8 @@ impl LanguageServerData {
             rt::temp!(t_2, unique_ptr_TypeOracle);
             *t_2.p() = make_unique_TypeOracle_TypeOracle_0(type_oracle);
             let a_1 = t_2.live();
-            unique_ptr_TypeOracle::op_assign(&raw mut (*ContextualVariable_e067::Get()).type_oracle_, a_1)
-        };
+            unique_ptr_TypeOracle::op_assign(&raw mut (*ContextualVariable_e067::Get()).type_oracle_, a_1);
+        }
     }
 
     #[inline]

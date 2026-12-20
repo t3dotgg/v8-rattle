@@ -101,10 +101,7 @@ pub unsafe fn CreateAllocateBuiltinDescriptor(zone: *mut Zone, isolate: *mut Iso
         Linkage::GetStubCallDescriptor(
             zone,
             &AllocateDescriptor::new().base.base,
-            {
-                AllocateDescriptor::new();
-                StaticCallInterfaceDescriptor_AllocateDescriptor::GetStackParameterCount()
-            },
+            StaticCallInterfaceDescriptor_AllocateDescriptor::GetStackParameterCount(),
             base_Flags_Flag_u32_e813d::new_Flag(CallDescriptor::kNoFlags),
             Flags_Property_u8::new_Property(Operator::kNoThrow),
             if !isolate.is_null() { stub_call_mode::kCallCodeObject } else { stub_call_mode::kCallBuiltinPointer },
@@ -124,10 +121,7 @@ pub unsafe fn CreateAllocateWasmSharedBuiltinDescriptor(
         Linkage::GetStubCallDescriptor(
             zone,
             &WasmAllocateSharedDescriptor::new().base.base,
-            {
-                AllocateDescriptor::new();
-                StaticCallInterfaceDescriptor_AllocateDescriptor::GetStackParameterCount()
-            },
+            StaticCallInterfaceDescriptor_AllocateDescriptor::GetStackParameterCount(),
             base_Flags_Flag_u32_e813d::new_Flag(CallDescriptor::kNoFlags),
             Flags_Property_u8::new_Property(Operator::kNoThrow),
             stub_call_mode::kCallBuiltinPointer,
@@ -625,8 +619,8 @@ impl MemoryAnalyzer {
                         },
                     ),
                     c"\n".as_ptr(),
-                )
-            };
+                );
+            }
             {
                 rt::temp!(t_2, string);
                 V8_Fatal(
@@ -1209,7 +1203,7 @@ impl MemoryOptimizationReducer_9a00 {
         alignment: AllocationAlignment,
     ) -> V_HeapObject {
         if type_ == allocation_type::kSharedOld {
-            let mut allocate_builtin = AssemblerOpInterface_2bb6::NumberConstant(
+            let allocate_builtin = AssemblerOpInterface_2bb6::NumberConstant(
                 &raw mut (*Self::Asm(this))
                     .base_GraphVisitor_98b2
                     .base
@@ -1437,120 +1431,119 @@ impl MemoryOptimizationReducer_9a00 {
                 MemoryRepresentation::UintPtr(),
             ),
         );
-        let mut allocate_builtin = V_CallTarget::new();
-        if !(*optional_MemoryAnalyzer::op_arrow(&raw mut (*this).analyzer_)).is_wasm {
-            if type_ == allocation_type::kYoung {
-                allocate_builtin = V_CallTarget::new_Code(AssemblerOpInterface_2bb6::BuiltinCode(
-                    &raw mut (*Self::Asm(this))
-                        .base_GraphVisitor_98b2
-                        .base
-                        .base
-                        .base
-                        .base
-                        .base
-                        .base
-                        .base
-                        .base
-                        .base
-                        .base
-                        .base
-                        .base
-                        .base,
-                    builtin::AllocateInYoungGeneration,
-                    (*this).isolate_,
-                ));
-            } else {
-                allocate_builtin = V_CallTarget::new_Code(AssemblerOpInterface_2bb6::BuiltinCode(
-                    &raw mut (*Self::Asm(this))
-                        .base_GraphVisitor_98b2
-                        .base
-                        .base
-                        .base
-                        .base
-                        .base
-                        .base
-                        .base
-                        .base
-                        .base
-                        .base
-                        .base
-                        .base
-                        .base,
-                    builtin::AllocateInOldGeneration,
-                    (*this).isolate_,
-                ));
-            }
-        } else {
-            // This lowering is used by Wasm, where we compile isolate-independent
-            // code. Builtin calls simply encode the target builtin ID, which will
-            // be patched to the builtin's address later.
-            if (*this).isolate_.is_null() {
-                let mut builtin: Builtin = 0;
+        let allocate_builtin: V_CallTarget =
+            if !(*optional_MemoryAnalyzer::op_arrow(&raw mut (*this).analyzer_)).is_wasm {
                 if type_ == allocation_type::kYoung {
-                    builtin = builtin::WasmAllocateInYoungGeneration;
+                    V_CallTarget::new_Code(AssemblerOpInterface_2bb6::BuiltinCode(
+                        &raw mut (*Self::Asm(this))
+                            .base_GraphVisitor_98b2
+                            .base
+                            .base
+                            .base
+                            .base
+                            .base
+                            .base
+                            .base
+                            .base
+                            .base
+                            .base
+                            .base
+                            .base
+                            .base,
+                        builtin::AllocateInYoungGeneration,
+                        (*this).isolate_,
+                    ))
                 } else {
-                    builtin = builtin::WasmAllocateInOldGeneration;
+                    V_CallTarget::new_Code(AssemblerOpInterface_2bb6::BuiltinCode(
+                        &raw mut (*Self::Asm(this))
+                            .base_GraphVisitor_98b2
+                            .base
+                            .base
+                            .base
+                            .base
+                            .base
+                            .base
+                            .base
+                            .base
+                            .base
+                            .base
+                            .base
+                            .base
+                            .base,
+                        builtin::AllocateInOldGeneration,
+                        (*this).isolate_,
+                    ))
                 }
-                allocate_builtin = V_CallTarget::new_Smi(AssemblerOpInterface_2bb6::SmiConstant(
-                    &raw mut (*Self::Asm(this))
-                        .base_GraphVisitor_98b2
-                        .base
-                        .base
-                        .base
-                        .base
-                        .base
-                        .base
-                        .base
-                        .base
-                        .base
-                        .base
-                        .base
-                        .base
-                        .base,
-                    Smi::FromEnum_Builtin(builtin),
-                ));
-            } else if type_ == allocation_type::kYoung {
-                allocate_builtin = V_CallTarget::new_Code(AssemblerOpInterface_2bb6::BuiltinCode(
-                    &raw mut (*Self::Asm(this))
-                        .base_GraphVisitor_98b2
-                        .base
-                        .base
-                        .base
-                        .base
-                        .base
-                        .base
-                        .base
-                        .base
-                        .base
-                        .base
-                        .base
-                        .base
-                        .base,
-                    builtin::WasmAllocateInYoungGeneration,
-                    (*this).isolate_,
-                ));
             } else {
-                allocate_builtin = V_CallTarget::new_Code(AssemblerOpInterface_2bb6::BuiltinCode(
-                    &raw mut (*Self::Asm(this))
-                        .base_GraphVisitor_98b2
-                        .base
-                        .base
-                        .base
-                        .base
-                        .base
-                        .base
-                        .base
-                        .base
-                        .base
-                        .base
-                        .base
-                        .base
-                        .base,
-                    builtin::WasmAllocateInOldGeneration,
-                    (*this).isolate_,
-                ));
-            }
-        }
+                // This lowering is used by Wasm, where we compile isolate-independent
+                // code. Builtin calls simply encode the target builtin ID, which will
+                // be patched to the builtin's address later.
+                if (*this).isolate_.is_null() {
+                    let builtin: Builtin = if type_ == allocation_type::kYoung {
+                        builtin::WasmAllocateInYoungGeneration
+                    } else {
+                        builtin::WasmAllocateInOldGeneration
+                    };
+                    V_CallTarget::new_Smi(AssemblerOpInterface_2bb6::SmiConstant(
+                        &raw mut (*Self::Asm(this))
+                            .base_GraphVisitor_98b2
+                            .base
+                            .base
+                            .base
+                            .base
+                            .base
+                            .base
+                            .base
+                            .base
+                            .base
+                            .base
+                            .base
+                            .base
+                            .base,
+                        Smi::FromEnum_Builtin(builtin),
+                    ))
+                } else if type_ == allocation_type::kYoung {
+                    V_CallTarget::new_Code(AssemblerOpInterface_2bb6::BuiltinCode(
+                        &raw mut (*Self::Asm(this))
+                            .base_GraphVisitor_98b2
+                            .base
+                            .base
+                            .base
+                            .base
+                            .base
+                            .base
+                            .base
+                            .base
+                            .base
+                            .base
+                            .base
+                            .base
+                            .base,
+                        builtin::WasmAllocateInYoungGeneration,
+                        (*this).isolate_,
+                    ))
+                } else {
+                    V_CallTarget::new_Code(AssemblerOpInterface_2bb6::BuiltinCode(
+                        &raw mut (*Self::Asm(this))
+                            .base_GraphVisitor_98b2
+                            .base
+                            .base
+                            .base
+                            .base
+                            .base
+                            .base
+                            .base
+                            .base
+                            .base
+                            .base
+                            .base
+                            .base
+                            .base,
+                        builtin::WasmAllocateInOldGeneration,
+                        (*this).isolate_,
+                    ))
+                }
+            };
         let call_runtime = Assembler_GraphVisitor_0103::NewBlock(Self::Asm(this));
         let done = Assembler_GraphVisitor_0103::NewBlock(Self::Asm(this));
         let limit_address = Self::GetLimitAddress(this, type_);
@@ -1891,13 +1884,12 @@ impl MemoryOptimizationReducer_9a00 {
                 result,
             ));
         }
-        let mut reservation_size = V_Word64::new();
         let mut c = MemoryAnalyzer::ReservedSize(
             optional_MemoryAnalyzer::op_arrow(&raw mut (*this).analyzer_),
             Assembler_GraphVisitor_0103::current_operation_origin(Self::Asm(this)),
         );
-        if c.to_bool() {
-            reservation_size = AssemblerOpInterface_2bb6::UintPtrConstant(
+        let reservation_size: V_Word64 = if c.to_bool() {
+            AssemblerOpInterface_2bb6::UintPtrConstant(
                 &raw mut (*Self::Asm(this))
                     .base_GraphVisitor_98b2
                     .base
@@ -1914,10 +1906,10 @@ impl MemoryOptimizationReducer_9a00 {
                     .base
                     .base,
                 *optional_u32::__Cr_op_deref_7b1ba(&raw mut c) as usize,
-            );
+            )
         } else {
-            reservation_size = size;
-        }
+            size
+        };
         // Check if we can do bump pointer allocation here.
         let reachable: bool = AssemblerOpInterface_2bb6::GotoIfNot_V_Word32(
             &raw mut (*Self::Asm(this))
@@ -2283,7 +2275,7 @@ impl MemoryOptimizationReducer_4f0d {
         alignment: AllocationAlignment,
     ) -> V_HeapObject {
         if type_ == allocation_type::kSharedOld {
-            let mut allocate_builtin = AssemblerOpInterface_25c3::NumberConstant(
+            let allocate_builtin = AssemblerOpInterface_25c3::NumberConstant(
                 &raw mut (*Self::Asm(this)).base_GraphVisitor_6ac1.base.base.base.base.base.base.base.base.base,
                 builtin::WasmAllocateInSharedHeap as f64,
             )
@@ -2381,50 +2373,49 @@ impl MemoryOptimizationReducer_4f0d {
                 MemoryRepresentation::UintPtr(),
             ),
         );
-        let mut allocate_builtin = V_CallTarget::new();
-        if !(*optional_MemoryAnalyzer::op_arrow(&raw mut (*this).analyzer_)).is_wasm {
-            if type_ == allocation_type::kYoung {
-                allocate_builtin = V_CallTarget::new_Code(AssemblerOpInterface_25c3::BuiltinCode(
-                    &raw mut (*Self::Asm(this)).base_GraphVisitor_6ac1.base.base.base.base.base.base.base.base.base,
-                    builtin::AllocateInYoungGeneration,
-                    (*this).isolate_,
-                ));
-            } else {
-                allocate_builtin = V_CallTarget::new_Code(AssemblerOpInterface_25c3::BuiltinCode(
-                    &raw mut (*Self::Asm(this)).base_GraphVisitor_6ac1.base.base.base.base.base.base.base.base.base,
-                    builtin::AllocateInOldGeneration,
-                    (*this).isolate_,
-                ));
-            }
-        } else {
-            // This lowering is used by Wasm, where we compile isolate-independent
-            // code. Builtin calls simply encode the target builtin ID, which will
-            // be patched to the builtin's address later.
-            if (*this).isolate_.is_null() {
-                let mut builtin: Builtin = 0;
+        let allocate_builtin: V_CallTarget =
+            if !(*optional_MemoryAnalyzer::op_arrow(&raw mut (*this).analyzer_)).is_wasm {
                 if type_ == allocation_type::kYoung {
-                    builtin = builtin::WasmAllocateInYoungGeneration;
+                    V_CallTarget::new_Code(AssemblerOpInterface_25c3::BuiltinCode(
+                        &raw mut (*Self::Asm(this)).base_GraphVisitor_6ac1.base.base.base.base.base.base.base.base.base,
+                        builtin::AllocateInYoungGeneration,
+                        (*this).isolate_,
+                    ))
                 } else {
-                    builtin = builtin::WasmAllocateInOldGeneration;
+                    V_CallTarget::new_Code(AssemblerOpInterface_25c3::BuiltinCode(
+                        &raw mut (*Self::Asm(this)).base_GraphVisitor_6ac1.base.base.base.base.base.base.base.base.base,
+                        builtin::AllocateInOldGeneration,
+                        (*this).isolate_,
+                    ))
                 }
-                allocate_builtin = V_CallTarget::new_Smi(AssemblerOpInterface_25c3::SmiConstant(
-                    &raw mut (*Self::Asm(this)).base_GraphVisitor_6ac1.base.base.base.base.base.base.base.base.base,
-                    Smi::FromEnum_Builtin(builtin),
-                ));
-            } else if type_ == allocation_type::kYoung {
-                allocate_builtin = V_CallTarget::new_Code(AssemblerOpInterface_25c3::BuiltinCode(
-                    &raw mut (*Self::Asm(this)).base_GraphVisitor_6ac1.base.base.base.base.base.base.base.base.base,
-                    builtin::WasmAllocateInYoungGeneration,
-                    (*this).isolate_,
-                ));
             } else {
-                allocate_builtin = V_CallTarget::new_Code(AssemblerOpInterface_25c3::BuiltinCode(
-                    &raw mut (*Self::Asm(this)).base_GraphVisitor_6ac1.base.base.base.base.base.base.base.base.base,
-                    builtin::WasmAllocateInOldGeneration,
-                    (*this).isolate_,
-                ));
-            }
-        }
+                // This lowering is used by Wasm, where we compile isolate-independent
+                // code. Builtin calls simply encode the target builtin ID, which will
+                // be patched to the builtin's address later.
+                if (*this).isolate_.is_null() {
+                    let builtin: Builtin = if type_ == allocation_type::kYoung {
+                        builtin::WasmAllocateInYoungGeneration
+                    } else {
+                        builtin::WasmAllocateInOldGeneration
+                    };
+                    V_CallTarget::new_Smi(AssemblerOpInterface_25c3::SmiConstant(
+                        &raw mut (*Self::Asm(this)).base_GraphVisitor_6ac1.base.base.base.base.base.base.base.base.base,
+                        Smi::FromEnum_Builtin(builtin),
+                    ))
+                } else if type_ == allocation_type::kYoung {
+                    V_CallTarget::new_Code(AssemblerOpInterface_25c3::BuiltinCode(
+                        &raw mut (*Self::Asm(this)).base_GraphVisitor_6ac1.base.base.base.base.base.base.base.base.base,
+                        builtin::WasmAllocateInYoungGeneration,
+                        (*this).isolate_,
+                    ))
+                } else {
+                    V_CallTarget::new_Code(AssemblerOpInterface_25c3::BuiltinCode(
+                        &raw mut (*Self::Asm(this)).base_GraphVisitor_6ac1.base.base.base.base.base.base.base.base.base,
+                        builtin::WasmAllocateInOldGeneration,
+                        (*this).isolate_,
+                    ))
+                }
+            };
         let call_runtime = Assembler_GraphVisitor_1865::NewBlock(Self::Asm(this));
         let done = Assembler_GraphVisitor_1865::NewBlock(Self::Asm(this));
         let limit_address = Self::GetLimitAddress(this, type_);
@@ -2605,19 +2596,18 @@ impl MemoryOptimizationReducer_4f0d {
                 result,
             ));
         }
-        let mut reservation_size = V_Word64::new();
         let mut c = MemoryAnalyzer::ReservedSize(
             optional_MemoryAnalyzer::op_arrow(&raw mut (*this).analyzer_),
             Assembler_GraphVisitor_1865::current_operation_origin(Self::Asm(this)),
         );
-        if c.to_bool() {
-            reservation_size = AssemblerOpInterface_25c3::UintPtrConstant(
+        let reservation_size: V_Word64 = if c.to_bool() {
+            AssemblerOpInterface_25c3::UintPtrConstant(
                 &raw mut (*Self::Asm(this)).base_GraphVisitor_6ac1.base.base.base.base.base.base.base.base.base,
                 *optional_u32::__Cr_op_deref_7b1ba(&raw mut c) as usize,
-            );
+            )
         } else {
-            reservation_size = size;
-        }
+            size
+        };
         // Check if we can do bump pointer allocation here.
         let reachable: bool = AssemblerOpInterface_25c3::GotoIfNot_V_Word32(
             &raw mut (*Self::Asm(this)).base_GraphVisitor_6ac1.base.base.base.base.base.base.base.base.base,
@@ -2745,7 +2735,7 @@ impl MemoryOptimizationReducer_7f5c {
         alignment: AllocationAlignment,
     ) -> V_HeapObject {
         if type_ == allocation_type::kSharedOld {
-            let mut allocate_builtin = AssemblerOpInterface_bed2::NumberConstant(
+            let allocate_builtin = AssemblerOpInterface_bed2::NumberConstant(
                 &raw mut (*Self::Asm(this))
                     .base_GraphVisitor_32bb
                     .base
@@ -2941,110 +2931,109 @@ impl MemoryOptimizationReducer_7f5c {
                 MemoryRepresentation::UintPtr(),
             ),
         );
-        let mut allocate_builtin = V_CallTarget::new();
-        if !(*optional_MemoryAnalyzer::op_arrow(&raw mut (*this).analyzer_)).is_wasm {
-            if type_ == allocation_type::kYoung {
-                allocate_builtin = V_CallTarget::new_Code(AssemblerOpInterface_bed2::BuiltinCode(
-                    &raw mut (*Self::Asm(this))
-                        .base_GraphVisitor_32bb
-                        .base
-                        .base
-                        .base
-                        .base
-                        .base
-                        .base
-                        .base
-                        .base
-                        .base
-                        .base
-                        .base,
-                    builtin::AllocateInYoungGeneration,
-                    (*this).isolate_,
-                ));
-            } else {
-                allocate_builtin = V_CallTarget::new_Code(AssemblerOpInterface_bed2::BuiltinCode(
-                    &raw mut (*Self::Asm(this))
-                        .base_GraphVisitor_32bb
-                        .base
-                        .base
-                        .base
-                        .base
-                        .base
-                        .base
-                        .base
-                        .base
-                        .base
-                        .base
-                        .base,
-                    builtin::AllocateInOldGeneration,
-                    (*this).isolate_,
-                ));
-            }
-        } else {
-            // This lowering is used by Wasm, where we compile isolate-independent
-            // code. Builtin calls simply encode the target builtin ID, which will
-            // be patched to the builtin's address later.
-            if (*this).isolate_.is_null() {
-                let mut builtin: Builtin = 0;
+        let allocate_builtin: V_CallTarget =
+            if !(*optional_MemoryAnalyzer::op_arrow(&raw mut (*this).analyzer_)).is_wasm {
                 if type_ == allocation_type::kYoung {
-                    builtin = builtin::WasmAllocateInYoungGeneration;
+                    V_CallTarget::new_Code(AssemblerOpInterface_bed2::BuiltinCode(
+                        &raw mut (*Self::Asm(this))
+                            .base_GraphVisitor_32bb
+                            .base
+                            .base
+                            .base
+                            .base
+                            .base
+                            .base
+                            .base
+                            .base
+                            .base
+                            .base
+                            .base,
+                        builtin::AllocateInYoungGeneration,
+                        (*this).isolate_,
+                    ))
                 } else {
-                    builtin = builtin::WasmAllocateInOldGeneration;
+                    V_CallTarget::new_Code(AssemblerOpInterface_bed2::BuiltinCode(
+                        &raw mut (*Self::Asm(this))
+                            .base_GraphVisitor_32bb
+                            .base
+                            .base
+                            .base
+                            .base
+                            .base
+                            .base
+                            .base
+                            .base
+                            .base
+                            .base
+                            .base,
+                        builtin::AllocateInOldGeneration,
+                        (*this).isolate_,
+                    ))
                 }
-                allocate_builtin = V_CallTarget::new_Smi(AssemblerOpInterface_bed2::SmiConstant(
-                    &raw mut (*Self::Asm(this))
-                        .base_GraphVisitor_32bb
-                        .base
-                        .base
-                        .base
-                        .base
-                        .base
-                        .base
-                        .base
-                        .base
-                        .base
-                        .base
-                        .base,
-                    Smi::FromEnum_Builtin(builtin),
-                ));
-            } else if type_ == allocation_type::kYoung {
-                allocate_builtin = V_CallTarget::new_Code(AssemblerOpInterface_bed2::BuiltinCode(
-                    &raw mut (*Self::Asm(this))
-                        .base_GraphVisitor_32bb
-                        .base
-                        .base
-                        .base
-                        .base
-                        .base
-                        .base
-                        .base
-                        .base
-                        .base
-                        .base
-                        .base,
-                    builtin::WasmAllocateInYoungGeneration,
-                    (*this).isolate_,
-                ));
             } else {
-                allocate_builtin = V_CallTarget::new_Code(AssemblerOpInterface_bed2::BuiltinCode(
-                    &raw mut (*Self::Asm(this))
-                        .base_GraphVisitor_32bb
-                        .base
-                        .base
-                        .base
-                        .base
-                        .base
-                        .base
-                        .base
-                        .base
-                        .base
-                        .base
-                        .base,
-                    builtin::WasmAllocateInOldGeneration,
-                    (*this).isolate_,
-                ));
-            }
-        }
+                // This lowering is used by Wasm, where we compile isolate-independent
+                // code. Builtin calls simply encode the target builtin ID, which will
+                // be patched to the builtin's address later.
+                if (*this).isolate_.is_null() {
+                    let builtin: Builtin = if type_ == allocation_type::kYoung {
+                        builtin::WasmAllocateInYoungGeneration
+                    } else {
+                        builtin::WasmAllocateInOldGeneration
+                    };
+                    V_CallTarget::new_Smi(AssemblerOpInterface_bed2::SmiConstant(
+                        &raw mut (*Self::Asm(this))
+                            .base_GraphVisitor_32bb
+                            .base
+                            .base
+                            .base
+                            .base
+                            .base
+                            .base
+                            .base
+                            .base
+                            .base
+                            .base
+                            .base,
+                        Smi::FromEnum_Builtin(builtin),
+                    ))
+                } else if type_ == allocation_type::kYoung {
+                    V_CallTarget::new_Code(AssemblerOpInterface_bed2::BuiltinCode(
+                        &raw mut (*Self::Asm(this))
+                            .base_GraphVisitor_32bb
+                            .base
+                            .base
+                            .base
+                            .base
+                            .base
+                            .base
+                            .base
+                            .base
+                            .base
+                            .base
+                            .base,
+                        builtin::WasmAllocateInYoungGeneration,
+                        (*this).isolate_,
+                    ))
+                } else {
+                    V_CallTarget::new_Code(AssemblerOpInterface_bed2::BuiltinCode(
+                        &raw mut (*Self::Asm(this))
+                            .base_GraphVisitor_32bb
+                            .base
+                            .base
+                            .base
+                            .base
+                            .base
+                            .base
+                            .base
+                            .base
+                            .base
+                            .base
+                            .base,
+                        builtin::WasmAllocateInOldGeneration,
+                        (*this).isolate_,
+                    ))
+                }
+            };
         let call_runtime = Assembler_GraphVisitor_83cf::NewBlock(Self::Asm(this));
         let done = Assembler_GraphVisitor_83cf::NewBlock(Self::Asm(this));
         let limit_address = Self::GetLimitAddress(this, type_);
@@ -3343,13 +3332,12 @@ impl MemoryOptimizationReducer_7f5c {
                 result,
             ));
         }
-        let mut reservation_size = V_Word64::new();
         let mut c = MemoryAnalyzer::ReservedSize(
             optional_MemoryAnalyzer::op_arrow(&raw mut (*this).analyzer_),
             Assembler_GraphVisitor_83cf::current_operation_origin(Self::Asm(this)),
         );
-        if c.to_bool() {
-            reservation_size = AssemblerOpInterface_bed2::UintPtrConstant(
+        let reservation_size: V_Word64 = if c.to_bool() {
+            AssemblerOpInterface_bed2::UintPtrConstant(
                 &raw mut (*Self::Asm(this))
                     .base_GraphVisitor_32bb
                     .base
@@ -3364,10 +3352,10 @@ impl MemoryOptimizationReducer_7f5c {
                     .base
                     .base,
                 *optional_u32::__Cr_op_deref_7b1ba(&raw mut c) as usize,
-            );
+            )
         } else {
-            reservation_size = size;
-        }
+            size
+        };
         // Check if we can do bump pointer allocation here.
         let reachable: bool = AssemblerOpInterface_bed2::GotoIfNot_V_Word32(
             &raw mut (*Self::Asm(this)).base_GraphVisitor_32bb.base.base.base.base.base.base.base.base.base.base.base,
@@ -3662,8 +3650,7 @@ impl MemoryOptimizationReducer_9a00 {
         tag_range: ExternalPointerTagRange,
     ) -> V_Word64 {
         // Decode loaded external pointer.
-        let mut table_address = V_Word64::new();
-        if IsSharedExternalPointerType(tag_range) {
+        let table_address: V_Word64 = if IsSharedExternalPointerType(tag_range) {
             let table_address_address = V_Word64::new_OpIndex(AssemblerOpInterface_2bb6::IsolateField(
                 &raw mut (*Self::Asm(this))
                     .base_GraphVisitor_98b2
@@ -3682,7 +3669,7 @@ impl MemoryOptimizationReducer_9a00 {
                     .base,
                 isolate_field_id::kSharedExternalPointerTable,
             ));
-            table_address = V_Word64::new_OpIndex(AssemblerOpInterface_2bb6::LoadOffHeap(
+            V_Word64::new_OpIndex(AssemblerOpInterface_2bb6::LoadOffHeap(
                 &raw mut (*Self::Asm(this))
                     .base_GraphVisitor_98b2
                     .base
@@ -3700,9 +3687,9 @@ impl MemoryOptimizationReducer_9a00 {
                     .base,
                 table_address_address.base,
                 MemoryRepresentation::UintPtr(),
-            ));
+            ))
         } else {
-            table_address = V_Word64::new_OpIndex(AssemblerOpInterface_2bb6::IsolateField(
+            V_Word64::new_OpIndex(AssemblerOpInterface_2bb6::IsolateField(
                 &raw mut (*Self::Asm(this))
                     .base_GraphVisitor_98b2
                     .base
@@ -3719,8 +3706,8 @@ impl MemoryOptimizationReducer_9a00 {
                     .base
                     .base,
                 isolate_field_id::kExternalPointerTable,
-            ));
-        }
+            ))
+        };
         let table = V_Word64::new_OpIndex(AssemblerOpInterface_2bb6::LoadOffHeap_i32(
             &raw mut (*Self::Asm(this))
                 .base_GraphVisitor_98b2
@@ -3949,23 +3936,22 @@ impl MemoryOptimizationReducer_4f0d {
         tag_range: ExternalPointerTagRange,
     ) -> V_Word64 {
         // Decode loaded external pointer.
-        let mut table_address = V_Word64::new();
-        if IsSharedExternalPointerType(tag_range) {
+        let table_address: V_Word64 = if IsSharedExternalPointerType(tag_range) {
             let table_address_address = V_Word64::new_OpIndex(AssemblerOpInterface_25c3::IsolateField(
                 &raw mut (*Self::Asm(this)).base_GraphVisitor_6ac1.base.base.base.base.base.base.base.base.base,
                 isolate_field_id::kSharedExternalPointerTable,
             ));
-            table_address = V_Word64::new_OpIndex(AssemblerOpInterface_25c3::LoadOffHeap(
+            V_Word64::new_OpIndex(AssemblerOpInterface_25c3::LoadOffHeap(
                 &raw mut (*Self::Asm(this)).base_GraphVisitor_6ac1.base.base.base.base.base.base.base.base.base,
                 table_address_address.base,
                 MemoryRepresentation::UintPtr(),
-            ));
+            ))
         } else {
-            table_address = V_Word64::new_OpIndex(AssemblerOpInterface_25c3::IsolateField(
+            V_Word64::new_OpIndex(AssemblerOpInterface_25c3::IsolateField(
                 &raw mut (*Self::Asm(this)).base_GraphVisitor_6ac1.base.base.base.base.base.base.base.base.base,
                 isolate_field_id::kExternalPointerTable,
-            ));
-        }
+            ))
+        };
         let table = V_Word64::new_OpIndex(AssemblerOpInterface_25c3::LoadOffHeap_i32(
             &raw mut (*Self::Asm(this)).base_GraphVisitor_6ac1.base.base.base.base.base.base.base.base.base,
             table_address.base,
@@ -4040,8 +4026,7 @@ impl MemoryOptimizationReducer_7f5c {
         tag_range: ExternalPointerTagRange,
     ) -> V_Word64 {
         // Decode loaded external pointer.
-        let mut table_address = V_Word64::new();
-        if IsSharedExternalPointerType(tag_range) {
+        let table_address: V_Word64 = if IsSharedExternalPointerType(tag_range) {
             let table_address_address = V_Word64::new_OpIndex(AssemblerOpInterface_bed2::IsolateField(
                 &raw mut (*Self::Asm(this))
                     .base_GraphVisitor_32bb
@@ -4058,7 +4043,7 @@ impl MemoryOptimizationReducer_7f5c {
                     .base,
                 isolate_field_id::kSharedExternalPointerTable,
             ));
-            table_address = V_Word64::new_OpIndex(AssemblerOpInterface_bed2::LoadOffHeap(
+            V_Word64::new_OpIndex(AssemblerOpInterface_bed2::LoadOffHeap(
                 &raw mut (*Self::Asm(this))
                     .base_GraphVisitor_32bb
                     .base
@@ -4074,9 +4059,9 @@ impl MemoryOptimizationReducer_7f5c {
                     .base,
                 table_address_address.base,
                 MemoryRepresentation::UintPtr(),
-            ));
+            ))
         } else {
-            table_address = V_Word64::new_OpIndex(AssemblerOpInterface_bed2::IsolateField(
+            V_Word64::new_OpIndex(AssemblerOpInterface_bed2::IsolateField(
                 &raw mut (*Self::Asm(this))
                     .base_GraphVisitor_32bb
                     .base
@@ -4091,8 +4076,8 @@ impl MemoryOptimizationReducer_7f5c {
                     .base
                     .base,
                 isolate_field_id::kExternalPointerTable,
-            ));
-        }
+            ))
+        };
         let table = V_Word64::new_OpIndex(AssemblerOpInterface_bed2::LoadOffHeap_i32(
             &raw mut (*Self::Asm(this)).base_GraphVisitor_32bb.base.base.base.base.base.base.base.base.base.base.base,
             table_address.base,

@@ -1040,8 +1040,8 @@ impl WasmFunctionCompiler {
                     };
                     &raw const t_2
                 });
-                optional_WasmCompilationResult::emplace_WasmCompilationResult_0(result, t_1.live())
-            };
+                optional_WasmCompilationResult::emplace_WasmCompilationResult_0(result, t_1.live());
+            }
         } else {
             let mut unit = WasmCompilationUnit::new(
                 (*(*this).function_).func_index as i32,
@@ -1065,8 +1065,8 @@ impl WasmFunctionCompiler {
                     NativeModule::counter_updates(native_module),
                     &raw mut unused_detected_features,
                 );
-                optional_WasmCompilationResult::emplace_WasmCompilationResult_0(result, t_3.live())
-            };
+                optional_WasmCompilationResult::emplace_WasmCompilationResult_0(result, t_3.live());
+            }
         }
         rt::check!(
             WasmCompilationResult::succeeded(optional_WasmCompilationResult::op_arrow(result)),

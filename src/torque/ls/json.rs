@@ -22,13 +22,11 @@ pub unsafe fn SerializeToString_stringstream_ref(str_: *mut stringstream, value:
             ostream::op_shl_f64((str_ as *mut u8).add(16) as *mut ostream, JsonValue::ToNumber(value));
         }
         JsonValue::STRING => {
-            {
-                rt::temp!(t_1, string);
-                op_shl_i8_char_traits_i8_allocator_i8((str_ as *mut u8).add(16) as *mut ostream, {
-                    StringLiteralQuote(t_1.p(), JsonValue::ToString(value));
-                    t_1.live()
-                })
-            };
+            rt::temp!(t_1, string);
+            op_shl_i8_char_traits_i8_allocator_i8((str_ as *mut u8).add(16) as *mut ostream, {
+                StringLiteralQuote(t_1.p(), JsonValue::ToString(value));
+                t_1.live()
+            });
         }
         JsonValue::IS_NULL => {
             op_shl_char_traits_i8_i8_ptr((str_ as *mut u8).add(16) as *mut ostream, c"null".as_ptr());

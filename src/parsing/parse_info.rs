@@ -504,7 +504,7 @@ impl ParseInfo {
 
     pub unsafe fn CheckFlagsForToplevelCompileFromScript(this: *mut Self, script: Tagged_Script) {
         Self::CheckFlagsForFunctionFromScript(this, script);
-        if Script::is_wrapped(script.op_arrow()) {}
+        Script::is_wrapped(script.op_arrow());
     }
 
     pub unsafe fn CheckFlagsForFunctionFromScript(this: *mut Self, script: Tagged_Script) {}

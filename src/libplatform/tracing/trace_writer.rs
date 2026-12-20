@@ -81,8 +81,8 @@ impl JSONTraceWriter {
                     {
                         rt::temp!(t_1, string);
                         ostringstream::str__const(t_1.p(), convert_stream);
-                        string::__Cr_op_assign_string_ref_7549b(real, t_1.live())
-                    };
+                        string::__Cr_op_assign_string_ref_7549b(real, t_1.live());
+                    }
                     // Ensure that the number has a .0 if there's no decimal or 'e'.  This
                     // makes sure that when we read the JSON back, it's interpreted as a
                     // real rather than an int.

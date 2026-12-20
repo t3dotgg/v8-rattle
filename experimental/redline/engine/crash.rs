@@ -167,8 +167,8 @@ pub unsafe fn ParseBacktraceFrame(line: string_view, module: *mut string, symbol
             line.__Cr_substr_usize_usize_const_620df(0, open),
             rt::zeroed!(allocator_i8),
         );
-        string::__Cr_op_assign_string_ref_7549b(module, t_1.live())
-    };
+        string::__Cr_op_assign_string_ref_7549b(module, t_1.live());
+    }
     {
         rt::temp!(t_2, string);
         string::ctor_string_view_0(
@@ -176,8 +176,8 @@ pub unsafe fn ParseBacktraceFrame(line: string_view, module: *mut string, symbol
             inner.__Cr_substr_usize_usize_const_620df(0, plus),
             rt::zeroed!(allocator_i8),
         );
-        string::__Cr_op_assign_string_ref_7549b(symbol, t_2.live())
-    };
+        string::__Cr_op_assign_string_ref_7549b(symbol, t_2.live());
+    }
     true
 }
 
@@ -215,8 +215,8 @@ pub unsafe fn ParseSanitizerFrame(line: string_view, symbol: *mut string) -> boo
             rest.__Cr_substr_usize_usize_const_620df(0, end),
             rt::zeroed!(allocator_i8),
         );
-        string::__Cr_op_assign_string_ref_7549b(symbol, t_1.live())
-    };
+        string::__Cr_op_assign_string_ref_7549b(symbol, t_1.live());
+    }
     !string::empty(symbol)
 }
 
@@ -382,8 +382,8 @@ impl CrashSignature {
                         );
                         t_2.live()
                     });
-                    string::__Cr_op_assign_string_ref_7549b(text, t_1.live())
-                };
+                    string::__Cr_op_assign_string_ref_7549b(text, t_1.live());
+                }
             } else {
                 let js_oom_at: usize = line.find_string_view(*CrashSignature_FromOutput_kJsOom.p(), 0);
                 if js_oom_at != usize::MAX {
@@ -398,8 +398,8 @@ impl CrashSignature {
                             );
                             t_4.live()
                         });
-                        string::__Cr_op_assign_string_ref_7549b(text, t_3.live())
-                    };
+                        string::__Cr_op_assign_string_ref_7549b(text, t_3.live());
+                    }
                 } else if line.find_string_view(*CrashSignature_FromOutput_kJsInvalidSize.p(), 0) != usize::MAX {
                     string::op_assign_i8_ptr(text, c"oom invalid size".as_ptr());
                 } else {
@@ -425,8 +425,8 @@ impl CrashSignature {
                                         close.wrapping_sub(open).wrapping_sub(1),
                                     ),
                                 );
-                                string::__Cr_op_assign_string_ref_7549b(location, t_5.live())
-                            };
+                                string::__Cr_op_assign_string_ref_7549b(location, t_5.live());
+                            }
                         }
                         let first: usize = rest.__Cr_find_i8_ptr_usize_const_47807(c" [".as_ptr(), 0);
                         {
@@ -452,8 +452,8 @@ impl CrashSignature {
                                     t_9.live()
                                 },
                             );
-                            string::__Cr_op_assign_string_ref_7549b(text, t_6.live())
-                        };
+                            string::__Cr_op_assign_string_ref_7549b(text, t_6.live());
+                        }
                     } else {
                         let fatal_at: usize = line.find_string_view(*CrashSignature_FromOutput_kFatal.p(), 0);
                         if fatal_at != usize::MAX {
@@ -497,20 +497,20 @@ impl CrashSignature {
                                             t_13.live()
                                         },
                                     );
-                                    string::__Cr_op_assign_string_ref_7549b(location, t_10.live())
-                                };
+                                    string::__Cr_op_assign_string_ref_7549b(location, t_10.live());
+                                }
                             } else {
                                 {
                                     rt::temp!(t_14, string);
                                     string::ctor_string_view_0(t_14.p(), Trim(rest), rt::zeroed!(allocator_i8));
-                                    string::__Cr_op_assign_string_ref_7549b(location, t_14.live())
-                                };
+                                    string::__Cr_op_assign_string_ref_7549b(location, t_14.live());
+                                }
                             }
                             {
                                 rt::temp!(t_15, string);
                                 op_add_i8_char_traits_i8_allocator_i8(t_15.p(), c"fatal ".as_ptr(), location);
-                                string::__Cr_op_assign_string_ref_7549b(text, t_15.live())
-                            };
+                                string::__Cr_op_assign_string_ref_7549b(text, t_15.live());
+                            }
                             // The check that failed usually follows within a few lines.
                             let mut j: usize = i.wrapping_add(1);
                             while j < vector_string_view::size(lines) && j < i.wrapping_add(6) {
@@ -531,8 +531,8 @@ impl CrashSignature {
                                             );
                                             t_17.live()
                                         });
-                                        string::op_add_assign_string_ref(text, t_16.live())
-                                    };
+                                        string::op_add_assign_string_ref(text, t_16.live());
+                                    }
                                     break;
                                 }
                                 if next.__Cr_find_i8_ptr_usize_const_47807(c"Sandbox violation".as_ptr(), 0)
@@ -579,8 +579,8 @@ impl CrashSignature {
                         string::ctor_string_view_0(t_19.p(), kind, rt::zeroed!(allocator_i8));
                         t_19.live()
                     });
-                    string::__Cr_op_assign_string_ref_7549b(text, t_18.live())
-                };
+                    string::__Cr_op_assign_string_ref_7549b(text, t_18.live());
+                }
                 rt::local!(frames, vector_string);
                 CrashFrames(frames, stderr_text);
                 let _frames = rt::guard(frames);
@@ -592,8 +592,8 @@ impl CrashSignature {
                             c" ".as_ptr(),
                             vector_string::__Cr_op_index_usize_63c67(frames, 0),
                         );
-                        string::op_add_assign_string_ref(text, t_20.live())
-                    };
+                        string::op_add_assign_string_ref(text, t_20.live());
+                    }
                 }
                 break;
             }
@@ -626,8 +626,8 @@ impl CrashSignature {
                             string::ctor_string_view_0(t_22.p(), code, rt::zeroed!(allocator_i8));
                             t_22.live()
                         });
-                        string::op_add_assign_string_ref(head, t_21.live())
-                    };
+                        string::op_add_assign_string_ref(head, t_21.live());
+                    }
                 }
                 break;
             }
@@ -649,8 +649,8 @@ impl CrashSignature {
                             if i == 0 { c" ".as_ptr() } else { c" | ".as_ptr() },
                             vector_string::__Cr_op_index_usize_63c67(cycle, i),
                         );
-                        string::op_add_assign_string_ref(text, t_23.live())
-                    };
+                        string::op_add_assign_string_ref(text, t_23.live());
+                    }
                     i = i.wrapping_add(1);
                 }
             }
@@ -666,16 +666,16 @@ impl CrashSignature {
                         if i == 0 { c" ".as_ptr() } else { c" < ".as_ptr() },
                         vector_string::__Cr_op_index_usize_63c67(frames, i),
                     );
-                    string::op_add_assign_string_ref(text, t_24.live())
-                };
+                    string::op_add_assign_string_ref(text, t_24.live());
+                }
                 i = i.wrapping_add(1);
             }
             if signal == 0 && vector_string::__Cr_empty_const_18faa(frames) {
                 {
                     rt::temp!(t_25, string);
                     StringPrintf(t_25.p(), c"exit%d".as_ptr(), rt::va!(exit_code));
-                    string::__Cr_op_assign_string_ref_7549b(text, t_25.live())
-                };
+                    string::__Cr_op_assign_string_ref_7549b(text, t_25.live());
+                }
             }
         }
         string::__Cr_op_assign_string_ref_d0e05(&raw mut (*ret).text, text);

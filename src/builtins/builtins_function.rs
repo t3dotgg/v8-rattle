@@ -15,7 +15,7 @@ use crate::src::builtins::accessors::Accessors;
 use crate::src::builtins::builtins::{Builtins, CppBuiltin};
 use crate::src::builtins::builtins_utils::BuiltinArguments;
 use crate::src::codegen::compiler::Compiler;
-use crate::src::common::globals::{allocation_type, kNoSourcePosition, kThrowOnError};
+use crate::src::common::globals::{allocation_type, kThrowOnError};
 use crate::src::common::message_template::message_template;
 use crate::src::execution::execution::Execution;
 use crate::src::execution::isolate::{Isolate, SaveAndSwitchContext};
@@ -177,7 +177,7 @@ pub unsafe fn CreateDynamicFunction(
     }
     // Build the source string.
     let mut source = DirectHandle_String_::new();
-    let mut parameters_end_pos: i32 = kNoSourcePosition;
+    let parameters_end_pos: i32;
     {
         rt::local!(builder, IncrementalStringBuilder);
         IncrementalStringBuilder::ctor(builder, isolate);
@@ -343,7 +343,7 @@ pub unsafe fn Builtin_Impl_AsyncFunctionConstructor(args: BuiltinArguments, isol
         ),
         isolate,
     );
-    let position = Script::GetEvalPosition(isolate, script);
+    Script::GetEvalPosition(isolate, script);
     Tagged_Object::new_TaggedImpl_1_usize(func.op_deref().base.base)
 }
 
@@ -383,7 +383,7 @@ pub unsafe fn Builtin_Impl_AsyncGeneratorFunctionConstructor(
         ),
         isolate,
     );
-    let position = Script::GetEvalPosition(isolate, script);
+    Script::GetEvalPosition(isolate, script);
     Tagged_Object::new_TaggedImpl_1_usize(func.op_deref().base.base)
 }
 

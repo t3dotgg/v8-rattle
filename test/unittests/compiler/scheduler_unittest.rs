@@ -134,8 +134,8 @@ impl SchedulerTest {
             {
                 rt::temp!(t_1, StdoutStream);
                 StdoutStream::ctor(t_1.p());
-                op_shl_StdoutStream_GraphAsJSON_0(t_1.live(), &AsJSON_TFGraph_ref(Self::graph(this), table, table2))
-            };
+                op_shl_StdoutStream_GraphAsJSON_0(t_1.live(), &AsJSON_TFGraph_ref(Self::graph(this), table, table2));
+            }
         }
         let schedule = Scheduler::ComputeSchedule(
             TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
@@ -151,8 +151,8 @@ impl SchedulerTest {
                 ostream::__Cr_op_shl_fn_54236(
                     op_shl_StdoutStream_Schedule_0(t_2.live(), schedule) as *mut ostream,
                     Some(endl_i8_char_traits_i8),
-                )
-            };
+                );
+            }
         }
         ScheduleVerifier::Run(schedule);
         {
@@ -759,7 +759,7 @@ impl SchedulerTest_FloatingDeadDiamond1_Test {
             ),
             start,
         );
-        let d1 = CreateDiamond(
+        CreateDiamond(
             SchedulerTest::graph(this as *mut SchedulerTest),
             SchedulerTest::common(this as *mut SchedulerTest),
             p0,
@@ -975,7 +975,7 @@ impl SchedulerTest_FloatingDeadDiamond2_Test {
             n11,
             n12,
         );
-        let n14 = TFGraph::NewNode_Node_ptr_Node_ptr_Node_ptr(
+        TFGraph::NewNode_Node_ptr_Node_ptr_Node_ptr(
             g,
             CommonOperatorBuilder::Phi(
                 SchedulerTest::common(this as *mut SchedulerTest),

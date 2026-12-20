@@ -1135,7 +1135,7 @@ impl HeapObjectsMap {
             &(canonical_addr as *mut rt::c_void),
             ComputeAddressHash(canonical_addr),
         );
-        let result = unordered_map_void_ptr_usize::insert(
+        unordered_map_void_ptr_usize::insert(
             &raw mut (*this).merged_native_entries_map_,
             &mut __Cr_pair_const_void_ptr_usize_3db30::new_void_ptr_ref_usize_0(addr, (*entry).value as usize),
         );
@@ -1280,7 +1280,7 @@ impl HeapObjectsMap {
         let end_1 = unordered_map_void_ptr_usize::end(&raw mut (*this).merged_native_entries_map_);
         while !op_eq___hash_map_iterator_2f3f_ref(begin_1, end_1) {
             let it: *const __Cr_pair_const_void_ptr_usize_3db30 = begin_1.op_deref();
-            let result = unordered_map_usize_void_ptr::emplace_usize_ref_void_ptr_ref(
+            unordered_map_usize_void_ptr::emplace_usize_ref_void_ptr_ref(
                 &raw mut reverse_merged_native_entries_map,
                 &raw const (*it).second,
                 &raw const (*it).first,
@@ -5660,15 +5660,14 @@ impl V8HeapExplorer {
         // Must be large enough to fit any double, int, or size_t.
         rt::local!(arr, [i8; 32]);
         let buffer = ArrayVector_i8_32(arr);
-        let mut string = string_view::__Cr_new_41bb1();
-        if IsSmi_Tagged_Object(number) {
+        let string: string_view = if IsSmi_Tagged_Object(number) {
             let int_value = Smi::ToInt(number);
-            string = IntToStringView(int_value, buffer);
+            IntToStringView(int_value, buffer)
         } else {
             let double_value =
                 HeapNumber::value(Cast_HeapNumber_Object_Tagged(number, SourceLocation::CurrentIfDebug()).op_arrow());
-            string = DoubleToStringView(double_value, buffer);
-        }
+            DoubleToStringView(double_value, buffer)
+        };
         // GetCopy() requires a null-terminated C-String, as the underlying hash map
         // uses strcmp.
         let name: *const i8 = {
@@ -6352,7 +6351,6 @@ impl V8HeapExplorer {
             return;
         }
         let isolate = Heap::isolate((*this).heap_);
-        let roots = ReadOnlyRoots::new_Isolate_ptr(isolate);
         let mut i: u32 = 0;
         while i < WasmArray::length(obj.op_arrow()) {
             let value: Tagged_Object = WasmArray::ElementSlot(obj.op_arrow(), i)

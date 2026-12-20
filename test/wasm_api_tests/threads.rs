@@ -256,8 +256,8 @@ impl WasmCapiTest_Threads_Test {
                     &raw mut i,
                 );
                 let a_3 = t_2.live();
-                thread::op_assign((threads as *mut thread).offset(i as isize), a_3)
-            };
+                thread::op_assign((threads as *mut thread).offset(i as isize), a_3);
+            }
             i = i.wrapping_add(1);
         }
         for i in 0..kNumThreads {

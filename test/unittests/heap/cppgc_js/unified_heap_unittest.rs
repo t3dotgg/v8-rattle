@@ -955,8 +955,8 @@ impl WithCppHeapWithAllocationBeforeConfigureHeap_TestWithPlatform {
                 object,
                 SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_92882.p() }),
             );
-            BasicPersistent_Wrappable_WeakPersistentPolicy::op_assign(&raw mut (*this).weak_holder_, t_1.live())
-        };
+            BasicPersistent_Wrappable_WeakPersistentPolicy::op_assign(&raw mut (*this).weak_holder_, t_1.live());
+        }
         IsolateWrapper::set_cpp_heap_for_next_isolate(__Cr_unique_ptr_CppHeap_ec652::new(&raw mut heap));
     }
 }

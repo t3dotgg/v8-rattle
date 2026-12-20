@@ -189,7 +189,6 @@ impl __hash_node_destructor_2ef3 {
 
     #[inline]
     pub unsafe fn call(this: *mut Self, __p: *mut __hash_node_isize_void_ptr) {
-        if (*this).__value_constructed {}
         if !__p.is_null() {
             allocator_traits_2de4::deallocate((*this).__na_, __p, 1);
         }

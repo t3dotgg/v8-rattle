@@ -379,8 +379,8 @@ impl GlobalContext {
                 string::__Cr_ctor_string_ref_c350e(&raw mut (*v_2).include_path, include_path);
                 (*v_2).include_selector = include_selector;
                 t_1.live()
-            })
-        };
+            });
+        }
     }
 
     #[inline]

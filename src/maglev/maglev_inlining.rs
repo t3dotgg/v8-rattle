@@ -94,8 +94,8 @@ impl MaglevInliner {
                             c"Existing opt code's inlined bytecode size: ".as_ptr() as *const [i8; 44],
                         ),
                         size,
-                    )
-                };
+                    );
+                }
             }
         }
         size
@@ -178,8 +178,8 @@ impl MaglevInliner {
                             Graph::graph_labeller((*this).graph_),
                             &raw const (*(*call_site).generic_call_node).base.base,
                         ),
-                    )
-                };
+                    );
+                }
             }
             let small_exhausted: bool = Graph::total_inlined_bytecode_size_small((*this).graph_)
                 > (*this).flags_.max_inlined_bytecode_size_small_total;
@@ -218,8 +218,8 @@ impl MaglevInliner {
                                 c")".as_ptr() as *const [i8; 2],
                             ),
                             trace_color::kReset,
-                        )
-                    };
+                        );
+                    }
                 }
                 if (*MaglevCompilationInfo::flags(Tracer::info(&raw const (*this).tracer_))).trace_inlining
                     && Tracer::IsEnabled(&raw const (*this).tracer_)
@@ -231,8 +231,8 @@ impl MaglevInliner {
                             let mut v_9 = rt::room!(TraceSkip);
                             v_9.shared = shared;
                             v_9
-                        })
-                    };
+                        });
+                    }
                 }
                 break;
             }
@@ -286,8 +286,8 @@ impl MaglevInliner {
                                     c")".as_ptr() as *const [i8; 2],
                                 ),
                                 trace_color::kReset,
-                            )
-                        };
+                            );
+                        }
                     }
                     if (*MaglevCompilationInfo::flags(Tracer::info(&raw const (*this).tracer_))).trace_inlining
                         && Tracer::IsEnabled(&raw const (*this).tracer_)
@@ -299,8 +299,8 @@ impl MaglevInliner {
                                 let mut v_13 = rt::room!(TraceSkip);
                                 v_13.shared = shared;
                                 v_13
-                            })
-                        };
+                            });
+                        }
                     }
                     continue;
                 }
@@ -452,8 +452,8 @@ impl MaglevInliner {
                             v_2
                         }),
                         c"The block containing the call is unreachable.".as_ptr() as *const [i8; 46],
-                    )
-                };
+                    );
+                }
             }
             return maglev_inliner_inlining_result::kFail;
         }
@@ -472,8 +472,8 @@ impl MaglevInliner {
                             v_4
                         }),
                         c"Target does not match call site; truncating block.".as_ptr() as *const [i8; 51],
-                    )
-                };
+                    );
+                }
             }
             // The preceding CheckInstanceType / CheckValue in call_block will
             // unconditionally eager-deopt before reaching call_node, so call_node and
@@ -493,8 +493,8 @@ impl MaglevInliner {
                     let mut v_6 = rt::room!(TraceInline);
                     v_6.shared = shared;
                     v_6
-                })
-            };
+                });
+            }
         }
         // Check if the catch block might become unreachable, ie, the call is the
         // only instance of a throwable node in this block to the same catch block.
@@ -629,8 +629,8 @@ impl MaglevInliner {
                             c" ~~> ".as_ptr() as *const [i8; 6],
                         ),
                         Graph::total_inlined_bytecode_size_small((*this).graph_),
-                    )
-                };
+                    );
+                }
             }
         } else {
             Graph::add_inlined_bytecode_size((*this).graph_, bytecode_length);
@@ -658,8 +658,8 @@ impl MaglevInliner {
                             c" ~~> ".as_ptr() as *const [i8; 6],
                         ),
                         Graph::total_inlined_bytecode_size((*this).graph_),
-                    )
-                };
+                    );
+                }
             }
         }
         if MaglevGraphBuilder::should_abort_compilation(inner_graph_builder) {

@@ -9968,7 +9968,7 @@ impl MacroAssemblerX64Test_I64x2ShrS_SignReplication_63_Test {
         let _handles = rt::scoped(HandleScope::new(isolate));
         // Expected Optimal Codegen for I64x2ShrS with shift count 63:
         //   - x64: 2-instruction sequence: pshufd/vpshufd + psrad/vpsrad
-        let mut size_63: i32 = 0;
+        let size_63: i32;
         {
             let mut buffer = AllocateAssemblerBuffer(
                 AssemblerBase::kDefaultBufferSize as usize,
@@ -10024,7 +10024,7 @@ impl MacroAssemblerX64Test_I64x2ShrS_SignReplication_63_Test {
             let _cmp = CmpEQImpl_isize_isize(output[1], -2 >> 63);
             rt::check!(_cmp, V8_Fatal, c"output[1] == static_cast<int64_t>(-2) >> 63");
         }
-        let mut size_other: i32 = 0;
+        let size_other: i32;
         {
             let mut buffer = AllocateAssemblerBuffer(
                 AssemblerBase::kDefaultBufferSize as usize,

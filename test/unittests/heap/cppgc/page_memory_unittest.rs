@@ -803,8 +803,7 @@ impl PageBackendDeathTest_ReservationIsFreed_Test {
                             if AlwaysTrue() {
                                 rt::local!(allocator, PageAllocator);
                                 PageAllocator::ctor(allocator);
-                                let mut base = std::ptr::null_mut::<u8>();
-                                {
+                                let base: *mut u8 = {
                                     rt::local!(backend, PageBackend);
                                     PageBackend::ctor(
                                         backend,
@@ -812,8 +811,8 @@ impl PageBackendDeathTest_ReservationIsFreed_Test {
                                         allocator as *mut crate::include::v8_platform::PageAllocator,
                                     );
                                     let _backend = rt::guard(backend);
-                                    base = PageBackend::TryAllocateLargePageMemory(backend, 1024);
-                                }
+                                    PageBackend::TryAllocateLargePageMemory(backend, 1024)
+                                };
                                 access(base);
                             }
                             DeathTestImpl::Abort(gtest_dt as *mut DeathTestImpl, DeathTest::TEST_DID_NOT_DIE);
@@ -3855,8 +3854,7 @@ impl PageBackendDeathTest_DestructingBackendDestroysPageMemory_Test {
         let mut jump: i32 = 0;
         rt::local!(allocator, PageAllocator);
         PageAllocator::ctor(allocator);
-        let mut base = std::ptr::null_mut::<u8>();
-        {
+        let base: *mut u8 = {
             rt::local!(backend, PageBackend);
             PageBackend::ctor(
                 backend,
@@ -3864,8 +3862,8 @@ impl PageBackendDeathTest_DestructingBackendDestroysPageMemory_Test {
                 allocator as *mut crate::include::v8_platform::PageAllocator,
             );
             let _backend = rt::guard(backend);
-            base = PageBackend::TryAllocateNormalPageMemory(backend);
-        }
+            PageBackend::TryAllocateNormalPageMemory(backend)
+        };
         loop {
             if jump == 0 && AlwaysTrue() {
                 let mut gtest_dt = std::ptr::null_mut::<DeathTest>();

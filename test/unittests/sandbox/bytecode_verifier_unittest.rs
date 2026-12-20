@@ -6181,7 +6181,7 @@ pub unsafe fn gtest_BytecodeVerifierTestBytecodeVerifierForbiddenRuntimeFunction
     ret: *mut string,
     info: *const TestParamInfo_FunctionId,
 ) {
-    if AlwaysFalse() {}
+    AlwaysFalse();
     DefaultParamName_FunctionId(ret, *info);
 }
 

@@ -7200,22 +7200,12 @@ impl TNode_JSArray {
     pub unsafe fn new() -> Self { Self { node_: std::ptr::null_mut::<Node>() } }
 }
 
-impl TNode_JSDispatchHandleT {
-    #[inline]
-    pub unsafe fn new() -> Self { Self { node_: std::ptr::null_mut::<Node>() } }
-}
-
 impl TNode_JSReceiver {
     #[inline]
     pub unsafe fn new() -> Self { Self { node_: std::ptr::null_mut::<Node>() } }
 }
 
 impl TNode_Map {
-    #[inline]
-    pub unsafe fn new() -> Self { Self { node_: std::ptr::null_mut::<Node>() } }
-}
-
-impl TNode_MegaDomHandler {
     #[inline]
     pub unsafe fn new() -> Self { Self { node_: std::ptr::null_mut::<Node>() } }
 }
@@ -7235,11 +7225,6 @@ impl TNode_RawPtrT {
     pub unsafe fn new() -> Self { Self { node_: std::ptr::null_mut::<Node>() } }
 }
 
-impl TNode_SimpleNameDictionary {
-    #[inline]
-    pub unsafe fn new() -> Self { Self { node_: std::ptr::null_mut::<Node>() } }
-}
-
 impl TNode_Smi {
     #[inline]
     pub unsafe fn new() -> Self { Self { node_: std::ptr::null_mut::<Node>() } }
@@ -7255,6 +7240,11 @@ impl TNode_Uint16T {
     pub unsafe fn new() -> Self { Self { node_: std::ptr::null_mut::<Node>() } }
 }
 
+impl TNode_Uint32T {
+    #[inline]
+    pub unsafe fn new() -> Self { Self { node_: std::ptr::null_mut::<Node>() } }
+}
+
 impl TNode_UintPtrT {
     #[inline]
     pub unsafe fn new() -> Self { Self { node_: std::ptr::null_mut::<Node>() } }
@@ -7265,27 +7255,7 @@ impl TNode_51b6 {
     pub unsafe fn new() -> Self { Self { node_: std::ptr::null_mut::<Node>() } }
 }
 
-impl TNode_HeapObjectReference {
-    #[inline]
-    pub unsafe fn new() -> Self { Self { node_: std::ptr::null_mut::<Node>() } }
-}
-
-impl TNode_MaybeObject {
-    #[inline]
-    pub unsafe fn new() -> Self { Self { node_: std::ptr::null_mut::<Node>() } }
-}
-
-impl TNode_0ae0 {
-    #[inline]
-    pub unsafe fn new() -> Self { Self { node_: std::ptr::null_mut::<Node>() } }
-}
-
 impl TNode_Word32T {
-    #[inline]
-    pub unsafe fn new() -> Self { Self { node_: std::ptr::null_mut::<Node>() } }
-}
-
-impl TNode_WordT {
     #[inline]
     pub unsafe fn new() -> Self { Self { node_: std::ptr::null_mut::<Node>() } }
 }
@@ -9427,7 +9397,7 @@ impl TNode_JSWrappedFunction {
 
 impl TNode_MegaDomHandler {
     #[inline]
-    pub unsafe fn UncheckedCast(node: *mut Node) -> Self { Self::new_Node_ptr(node) }
+    pub unsafe fn UncheckedCast(node: *mut Node) -> Self { Self::new(node) }
 }
 
 impl TNode_Microtask {
@@ -9742,7 +9712,7 @@ impl TNode_Simd128T {
 
 impl TNode_SimpleNameDictionary {
     #[inline]
-    pub unsafe fn UncheckedCast(node: *mut Node) -> Self { Self::new_Node_ptr(node) }
+    pub unsafe fn UncheckedCast(node: *mut Node) -> Self { Self::new(node) }
 }
 
 impl TNode_SmiStringCache {
@@ -10027,7 +9997,7 @@ impl TNode_Union_HeapObject_TaggedIndex {
 
 impl TNode_HeapObjectReference {
     #[inline]
-    pub unsafe fn UncheckedCast(node: *mut Node) -> Self { Self::new_Node_ptr(node) }
+    pub unsafe fn UncheckedCast(node: *mut Node) -> Self { Self::new(node) }
 }
 
 impl TNode_9acf {
@@ -10267,12 +10237,12 @@ impl TNode_Numeric {
 
 impl TNode_MaybeObject {
     #[inline]
-    pub unsafe fn UncheckedCast(node: *mut Node) -> Self { Self::new_Node_ptr(node) }
+    pub unsafe fn UncheckedCast(node: *mut Node) -> Self { Self::new(node) }
 }
 
 impl TNode_0ae0 {
     #[inline]
-    pub unsafe fn UncheckedCast(node: *mut Node) -> Self { Self::new_Node_ptr(node) }
+    pub unsafe fn UncheckedCast(node: *mut Node) -> Self { Self::new(node) }
 }
 
 impl TNode_Union_Smi_TheHole {
@@ -10777,7 +10747,7 @@ impl TNode_JSWrappedFunction {
 
 impl TNode_MegaDomHandler {
     #[inline]
-    pub unsafe fn new_Node_ptr(node: *mut Node) -> Self { Self { node_: node } }
+    pub unsafe fn new(node: *mut Node) -> Self { Self { node_: node } }
 }
 
 impl TNode_Microtask {
@@ -11092,7 +11062,7 @@ impl TNode_Simd128T {
 
 impl TNode_SimpleNameDictionary {
     #[inline]
-    pub unsafe fn new_Node_ptr(node: *mut Node) -> Self { Self { node_: node } }
+    pub unsafe fn new(node: *mut Node) -> Self { Self { node_: node } }
 }
 
 impl TNode_SmiStringCache {
@@ -11377,7 +11347,7 @@ impl TNode_Union_HeapObject_TaggedIndex {
 
 impl TNode_HeapObjectReference {
     #[inline]
-    pub unsafe fn new_Node_ptr(node: *mut Node) -> Self { Self { node_: node } }
+    pub unsafe fn new(node: *mut Node) -> Self { Self { node_: node } }
 }
 
 impl TNode_9acf {
@@ -11617,12 +11587,12 @@ impl TNode_Numeric {
 
 impl TNode_MaybeObject {
     #[inline]
-    pub unsafe fn new_Node_ptr(node: *mut Node) -> Self { Self { node_: node } }
+    pub unsafe fn new(node: *mut Node) -> Self { Self { node_: node } }
 }
 
 impl TNode_0ae0 {
     #[inline]
-    pub unsafe fn new_Node_ptr(node: *mut Node) -> Self { Self { node_: node } }
+    pub unsafe fn new(node: *mut Node) -> Self { Self { node_: node } }
 }
 
 impl TNode_Union_Smi_TheHole {

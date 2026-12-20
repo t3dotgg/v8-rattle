@@ -92,8 +92,8 @@ pub unsafe fn JoinAlgorithm_0c6e(
                 {
                     rt::temp!(t_3, string);
                     string::ctor_0(t_3.p(), c"size_t overflow".as_ptr(), rt::zeroed!(allocator_i8));
-                    string::op_add_assign_string_ref(death_message, t_3.live())
-                };
+                    string::op_add_assign_string_ref(death_message, t_3.live());
+                }
                 let absl_raw_log_internal_filename: *const i8 =
                     c"../../third_party/abseil-cpp/absl/strings/internal/str_join_internal.h".as_ptr();
                 base_internal_AtomicHook_fn_ec1d5::call_LogSeverity_b945(
@@ -151,8 +151,8 @@ pub unsafe fn JoinAlgorithm___wrap_iter_string_ptr_void(
                 {
                     rt::temp!(t_3, string);
                     string::ctor_0(t_3.p(), c"size_t overflow".as_ptr(), rt::zeroed!(allocator_i8));
-                    string::op_add_assign_string_ref(death_message, t_3.live())
-                };
+                    string::op_add_assign_string_ref(death_message, t_3.live());
+                }
                 let absl_raw_log_internal_filename: *const i8 =
                     c"../../third_party/abseil-cpp/absl/strings/internal/str_join_internal.h".as_ptr();
                 base_internal_AtomicHook_fn_ec1d5::call_LogSeverity_b945(

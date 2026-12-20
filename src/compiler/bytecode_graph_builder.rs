@@ -3043,19 +3043,11 @@ impl BytecodeGraphBuilder {
         if JSTypeHintLowering_LoweringResult::IsExit(&raw const lowering) {
             return;
         }
-        let mut node: *mut Node = std::ptr::null_mut::<Node>();
-        if JSTypeHintLowering_LoweringResult::IsSideEffectFree(&raw const lowering) {
-            node = JSTypeHintLowering_LoweringResult::value(&raw const lowering);
+        let node: *mut Node = if JSTypeHintLowering_LoweringResult::IsSideEffectFree(&raw const lowering) {
+            JSTypeHintLowering_LoweringResult::value(&raw const lowering)
         } else {
-            node = Self::NewNode_Node_ptr_Node_ptr_Node_ptr(
-                this,
-                op,
-                array,
-                index,
-                value,
-                Self::feedback_vector_node(this),
-            );
-        }
+            Self::NewNode_Node_ptr_Node_ptr_Node_ptr(this, op, array, index, value, Self::feedback_vector_node(this))
+        };
         BytecodeGraphBuilder_Environment::RecordAfterState(
             Self::environment(this),
             node,
@@ -3081,11 +3073,10 @@ impl BytecodeGraphBuilder {
         if JSTypeHintLowering_LoweringResult::IsExit(&raw const lowering) {
             return;
         }
-        let mut node: *mut Node = std::ptr::null_mut::<Node>();
-        if JSTypeHintLowering_LoweringResult::IsSideEffectFree(&raw const lowering) {
-            node = JSTypeHintLowering_LoweringResult::value(&raw const lowering);
+        let node: *mut Node = if JSTypeHintLowering_LoweringResult::IsSideEffectFree(&raw const lowering) {
+            JSTypeHintLowering_LoweringResult::value(&raw const lowering)
         } else {
-            node = Self::NewNode_Node_ptr_d821(
+            Self::NewNode_Node_ptr_d821(
                 this,
                 op,
                 object,
@@ -3093,8 +3084,8 @@ impl BytecodeGraphBuilder {
                 value,
                 JSGraph::ConstantNoHole(Self::jsgraph(this), flags as f64),
                 Self::feedback_vector_node(this),
-            );
-        }
+            )
+        };
         BytecodeGraphBuilder_Environment::RecordAfterState(
             Self::environment(this),
             node,
@@ -3417,9 +3408,8 @@ impl BytecodeGraphBuilder {
         for d in 0..depth {
             let has_extension =
                 Self::NewNode(this, JSOperatorBuilder::HasContextExtension(Self::javascript(this), d as usize), false);
-            let mut undefined_extension_env = std::ptr::null_mut::<BytecodeGraphBuilder_Environment>();
             Self::NewBranch(this, has_extension, branch_hint::kNone);
-            {
+            let undefined_extension_env: *mut BytecodeGraphBuilder_Environment = {
                 let _sub_environment = rt::scoped(BytecodeGraphBuilder_SubEnvironment::new(this));
                 Self::NewIfTrue(this);
                 // We don't know if the context has a context extension. If it doesn't,
@@ -3429,8 +3419,8 @@ impl BytecodeGraphBuilder {
                 // LoadContextNoCell for contexts having ContextCells.
                 slow_environment =
                     Self::CheckContextExtensionAtDepth(this, slow_environment, d, context_mode::kHasContextCells);
-                undefined_extension_env = Self::environment(this);
-            }
+                Self::environment(this)
+            };
             Self::NewIfFalse(this);
             BytecodeGraphBuilder_Environment::Merge(
                 Self::environment(this),
@@ -3621,17 +3611,16 @@ impl BytecodeGraphBuilder {
         if JSTypeHintLowering_LoweringResult::IsExit(&raw const lowering) {
             return;
         }
-        let mut node: *mut Node = std::ptr::null_mut::<Node>();
-        if JSTypeHintLowering_LoweringResult::IsSideEffectFree(&raw const lowering) {
-            node = JSTypeHintLowering_LoweringResult::value(&raw const lowering);
+        let node: *mut Node = if JSTypeHintLowering_LoweringResult::IsSideEffectFree(&raw const lowering) {
+            JSTypeHintLowering_LoweringResult::value(&raw const lowering)
         } else {
-            node = Self::NewNode_Node_ptr_Operator_ptr_Node_ptr_Node_ptr_131(
+            Self::NewNode_Node_ptr_Operator_ptr_Node_ptr_Node_ptr_131(
                 this,
                 op,
                 object,
                 Self::feedback_vector_node(this),
-            );
-        }
+            )
+        };
         BytecodeGraphBuilder_Environment::BindAccumulator(
             Self::environment(this),
             node,
@@ -3653,12 +3642,11 @@ impl BytecodeGraphBuilder {
         if JSTypeHintLowering_LoweringResult::IsExit(&raw const lowering) {
             return;
         }
-        let mut node: *mut Node = std::ptr::null_mut::<Node>();
-        if JSTypeHintLowering_LoweringResult::IsSideEffectFree(&raw const lowering) {
-            node = JSTypeHintLowering_LoweringResult::value(&raw const lowering);
+        let node: *mut Node = if JSTypeHintLowering_LoweringResult::IsSideEffectFree(&raw const lowering) {
+            JSTypeHintLowering_LoweringResult::value(&raw const lowering)
         } else {
-            node = Self::NewNode_Node_ptr_Node_ptr(this, op, receiver, home_object, Self::feedback_vector_node(this));
-        }
+            Self::NewNode_Node_ptr_Node_ptr(this, op, receiver, home_object, Self::feedback_vector_node(this))
+        };
         BytecodeGraphBuilder_Environment::BindAccumulator(
             Self::environment(this),
             node,
@@ -3679,12 +3667,11 @@ impl BytecodeGraphBuilder {
         if JSTypeHintLowering_LoweringResult::IsExit(&raw const lowering) {
             return;
         }
-        let mut node: *mut Node = std::ptr::null_mut::<Node>();
-        if JSTypeHintLowering_LoweringResult::IsSideEffectFree(&raw const lowering) {
-            node = JSTypeHintLowering_LoweringResult::value(&raw const lowering);
+        let node: *mut Node = if JSTypeHintLowering_LoweringResult::IsSideEffectFree(&raw const lowering) {
+            JSTypeHintLowering_LoweringResult::value(&raw const lowering)
         } else {
-            node = Self::NewNode_Node_ptr_Node_ptr(this, op, object, key, Self::feedback_vector_node(this));
-        }
+            Self::NewNode_Node_ptr_Node_ptr(this, op, object, key, Self::feedback_vector_node(this))
+        };
         BytecodeGraphBuilder_Environment::BindAccumulator(
             Self::environment(this),
             node,
@@ -3719,26 +3706,24 @@ impl BytecodeGraphBuilder {
         );
         let name = Self::MakeRefForConstantPoolOperand_Name(this, 1);
         let feedback = Self::CreateFeedbackSourceForOperand(this, 2);
-        let mut op = std::ptr::null::<Operator>();
-        if store_mode == bytecode_graph_builder_named_store_mode::kDefineOwn {
-            op = JSOperatorBuilder::DefineNamedOwnProperty(Self::javascript(this), false, name, &raw const feedback);
+        let op: *const Operator = if store_mode == bytecode_graph_builder_named_store_mode::kDefineOwn {
+            JSOperatorBuilder::DefineNamedOwnProperty(Self::javascript(this), false, name, &raw const feedback)
         } else if store_mode == bytecode_graph_builder_named_store_mode::kDefineOwnInLiteral {
-            op = JSOperatorBuilder::DefineNamedOwnProperty(Self::javascript(this), true, name, &raw const feedback);
+            JSOperatorBuilder::DefineNamedOwnProperty(Self::javascript(this), true, name, &raw const feedback)
         } else {
             let language_mode =
                 GetLanguageModeFromSlotKind(JSHeapBroker::GetFeedbackSlotKind(Self::broker(this), &raw const feedback));
-            op = JSOperatorBuilder::SetNamedProperty(Self::javascript(this), language_mode, name, &raw const feedback);
-        }
+            JSOperatorBuilder::SetNamedProperty(Self::javascript(this), language_mode, name, &raw const feedback)
+        };
         let lowering = Self::TryBuildSimplifiedStoreNamed(this, op, object, value, feedback.slot);
         if JSTypeHintLowering_LoweringResult::IsExit(&raw const lowering) {
             return;
         }
-        let mut node: *mut Node = std::ptr::null_mut::<Node>();
-        if JSTypeHintLowering_LoweringResult::IsSideEffectFree(&raw const lowering) {
-            node = JSTypeHintLowering_LoweringResult::value(&raw const lowering);
+        let node: *mut Node = if JSTypeHintLowering_LoweringResult::IsSideEffectFree(&raw const lowering) {
+            JSTypeHintLowering_LoweringResult::value(&raw const lowering)
         } else {
-            node = Self::NewNode_Node_ptr_Node_ptr(this, op, object, value, Self::feedback_vector_node(this));
-        }
+            Self::NewNode_Node_ptr_Node_ptr(this, op, object, value, Self::feedback_vector_node(this))
+        };
         BytecodeGraphBuilder_Environment::RecordAfterState(
             Self::environment(this),
             node,
@@ -3770,12 +3755,11 @@ impl BytecodeGraphBuilder {
         if JSTypeHintLowering_LoweringResult::IsExit(&raw const lowering) {
             return;
         }
-        let mut node: *mut Node = std::ptr::null_mut::<Node>();
-        if JSTypeHintLowering_LoweringResult::IsSideEffectFree(&raw const lowering) {
-            node = JSTypeHintLowering_LoweringResult::value(&raw const lowering);
+        let node: *mut Node = if JSTypeHintLowering_LoweringResult::IsSideEffectFree(&raw const lowering) {
+            JSTypeHintLowering_LoweringResult::value(&raw const lowering)
         } else {
-            node = Self::NewNode_Node_ptr_Node_ptr(this, op, object, key, Self::feedback_vector_node(this));
-        }
+            Self::NewNode_Node_ptr_Node_ptr(this, op, object, key, Self::feedback_vector_node(this))
+        };
         BytecodeGraphBuilder_Environment::BindAccumulator(
             Self::environment(this),
             node,
@@ -3810,19 +3794,11 @@ impl BytecodeGraphBuilder {
         if JSTypeHintLowering_LoweringResult::IsExit(&raw const lowering) {
             return;
         }
-        let mut node: *mut Node = std::ptr::null_mut::<Node>();
-        if JSTypeHintLowering_LoweringResult::IsSideEffectFree(&raw const lowering) {
-            node = JSTypeHintLowering_LoweringResult::value(&raw const lowering);
+        let node: *mut Node = if JSTypeHintLowering_LoweringResult::IsSideEffectFree(&raw const lowering) {
+            JSTypeHintLowering_LoweringResult::value(&raw const lowering)
         } else {
-            node = Self::NewNode_Node_ptr_Node_ptr_Node_ptr(
-                this,
-                op,
-                object,
-                key,
-                value,
-                Self::feedback_vector_node(this),
-            );
-        }
+            Self::NewNode_Node_ptr_Node_ptr_Node_ptr(this, op, object, key, value, Self::feedback_vector_node(this))
+        };
         BytecodeGraphBuilder_Environment::RecordAfterState(
             Self::environment(this),
             node,
@@ -3875,19 +3851,11 @@ impl BytecodeGraphBuilder {
         if JSTypeHintLowering_LoweringResult::IsExit(&raw const lowering) {
             return;
         }
-        let mut node: *mut Node = std::ptr::null_mut::<Node>();
-        if JSTypeHintLowering_LoweringResult::IsSideEffectFree(&raw const lowering) {
-            node = JSTypeHintLowering_LoweringResult::value(&raw const lowering);
+        let node: *mut Node = if JSTypeHintLowering_LoweringResult::IsSideEffectFree(&raw const lowering) {
+            JSTypeHintLowering_LoweringResult::value(&raw const lowering)
         } else {
-            node = Self::NewNode_Node_ptr_Node_ptr_Node_ptr(
-                this,
-                op,
-                object,
-                key,
-                value,
-                Self::feedback_vector_node(this),
-            );
-        }
+            Self::NewNode_Node_ptr_Node_ptr_Node_ptr(this, op, object, key, value, Self::feedback_vector_node(this))
+        };
         BytecodeGraphBuilder_Environment::RecordAfterState(
             Self::environment(this),
             node,
@@ -3915,11 +3883,10 @@ impl BytecodeGraphBuilder {
         if JSTypeHintLowering_LoweringResult::IsExit(&raw const lowering) {
             return;
         }
-        let mut node: *mut Node = std::ptr::null_mut::<Node>();
-        if JSTypeHintLowering_LoweringResult::IsSideEffectFree(&raw const lowering) {
-            node = JSTypeHintLowering_LoweringResult::value(&raw const lowering);
+        let node: *mut Node = if JSTypeHintLowering_LoweringResult::IsSideEffectFree(&raw const lowering) {
+            JSTypeHintLowering_LoweringResult::value(&raw const lowering)
         } else {
-            node = Self::NewNode_Node_ptr_d821(
+            Self::NewNode_Node_ptr_d821(
                 this,
                 op,
                 object,
@@ -3927,8 +3894,8 @@ impl BytecodeGraphBuilder {
                 value,
                 JSGraph::ConstantNoHole(Self::jsgraph(this), flags as f64),
                 Self::feedback_vector_node(this),
-            );
-        }
+            )
+        };
         BytecodeGraphBuilder_Environment::RecordAfterState(
             Self::environment(this),
             node,
@@ -4321,8 +4288,8 @@ impl BytecodeGraphBuilder {
         first_reg: Register,
         arg_count: i32,
     ) -> *const *mut Node {
-        let mut receiver_node = std::ptr::null_mut::<Node>();
-        let mut first_arg = Register::new(Register::kInvalidIndex);
+        let receiver_node: *mut Node;
+        let first_arg: Register;
         if receiver_mode == convert_receiver_mode::kNullOrUndefined {
             // The receiver is implicit (and undefined), the arguments are in
             // consecutive registers.
@@ -4716,12 +4683,11 @@ impl BytecodeGraphBuilder {
         if JSTypeHintLowering_LoweringResult::IsExit(&raw const lowering) {
             return;
         }
-        let mut node: *mut Node = std::ptr::null_mut::<Node>();
-        if JSTypeHintLowering_LoweringResult::IsSideEffectFree(&raw const lowering) {
-            node = JSTypeHintLowering_LoweringResult::value(&raw const lowering);
+        let node: *mut Node = if JSTypeHintLowering_LoweringResult::IsSideEffectFree(&raw const lowering) {
+            JSTypeHintLowering_LoweringResult::value(&raw const lowering)
         } else {
-            node = Self::MakeNode(this, op, arity as i32, args, false);
-        }
+            Self::MakeNode(this, op, arity as i32, args, false)
+        };
         BytecodeGraphBuilder_Environment::BindAccumulator(
             Self::environment(this),
             node,
@@ -4751,12 +4717,11 @@ impl BytecodeGraphBuilder {
         if JSTypeHintLowering_LoweringResult::IsExit(&raw const lowering) {
             return;
         }
-        let mut node: *mut Node = std::ptr::null_mut::<Node>();
-        if JSTypeHintLowering_LoweringResult::IsSideEffectFree(&raw const lowering) {
-            node = JSTypeHintLowering_LoweringResult::value(&raw const lowering);
+        let node: *mut Node = if JSTypeHintLowering_LoweringResult::IsSideEffectFree(&raw const lowering) {
+            JSTypeHintLowering_LoweringResult::value(&raw const lowering)
         } else {
-            node = Self::MakeNode(this, op, arity as i32, args, false);
-        }
+            Self::MakeNode(this, op, arity as i32, args, false)
+        };
         BytecodeGraphBuilder_Environment::BindAccumulator(
             Self::environment(this),
             node,
@@ -4801,12 +4766,11 @@ impl BytecodeGraphBuilder {
         if JSTypeHintLowering_LoweringResult::IsExit(&raw const lowering) {
             return;
         }
-        let mut node = std::ptr::null_mut::<Node>();
-        if JSTypeHintLowering_LoweringResult::IsSideEffectFree(&raw const lowering) {
-            node = JSTypeHintLowering_LoweringResult::value(&raw const lowering);
+        let node: *mut Node = if JSTypeHintLowering_LoweringResult::IsSideEffectFree(&raw const lowering) {
+            JSTypeHintLowering_LoweringResult::value(&raw const lowering)
         } else {
-            node = Self::MakeNode(this, op, arity, construct_args, false);
-        }
+            Self::MakeNode(this, op, arity, construct_args, false)
+        };
         BytecodeGraphBuilder_Environment::BindAccumulator(
             Self::environment(this),
             node,
@@ -4913,13 +4877,12 @@ impl BytecodeGraphBuilder {
                     BytecodeArrayIterator::current_offset(Self::bytecode_iterator(this)),
                 ),
             );
-            let mut node = std::ptr::null_mut::<Node>();
             let op = JSOperatorBuilder::CallRuntime(Self::javascript(this), runtime_id);
-            if runtime_id == Runtime::kThrowAccessedUninitializedVariable {
-                node = Self::NewNode_Operator_ptr_Node_ptr_131(this, op, name);
+            let node: *mut Node = if runtime_id == Runtime::kThrowAccessedUninitializedVariable {
+                Self::NewNode_Operator_ptr_Node_ptr_131(this, op, name)
             } else {
-                node = Self::NewNode(this, op, false);
-            }
+                Self::NewNode(this, op, false)
+            };
             BytecodeGraphBuilder_Environment::RecordAfterState(
                 Self::environment(this),
                 node,
@@ -5040,12 +5003,11 @@ impl BytecodeGraphBuilder {
         if JSTypeHintLowering_LoweringResult::IsExit(&raw const lowering) {
             return;
         }
-        let mut node: *mut Node = std::ptr::null_mut::<Node>();
-        if JSTypeHintLowering_LoweringResult::IsSideEffectFree(&raw const lowering) {
-            node = JSTypeHintLowering_LoweringResult::value(&raw const lowering);
+        let node: *mut Node = if JSTypeHintLowering_LoweringResult::IsSideEffectFree(&raw const lowering) {
+            JSTypeHintLowering_LoweringResult::value(&raw const lowering)
         } else {
-            node = Self::NewNode_Operator_ptr_Node_ptr_131(this, op, operand);
-        }
+            Self::NewNode_Operator_ptr_Node_ptr_131(this, op, operand)
+        };
         BytecodeGraphBuilder_Environment::BindAccumulator(
             Self::environment(this),
             node,
@@ -5064,12 +5026,11 @@ impl BytecodeGraphBuilder {
         if JSTypeHintLowering_LoweringResult::IsExit(&raw const lowering) {
             return;
         }
-        let mut node: *mut Node = std::ptr::null_mut::<Node>();
-        if JSTypeHintLowering_LoweringResult::IsSideEffectFree(&raw const lowering) {
-            node = JSTypeHintLowering_LoweringResult::value(&raw const lowering);
+        let node: *mut Node = if JSTypeHintLowering_LoweringResult::IsSideEffectFree(&raw const lowering) {
+            JSTypeHintLowering_LoweringResult::value(&raw const lowering)
         } else {
-            node = Self::NewNode_Node_ptr_Operator_ptr_Node_ptr_Node_ptr_131(this, op, left, right);
-        }
+            Self::NewNode_Node_ptr_Operator_ptr_Node_ptr_Node_ptr_131(this, op, left, right)
+        };
         BytecodeGraphBuilder_Environment::BindAccumulator(
             Self::environment(this),
             node,
@@ -5308,12 +5269,11 @@ impl BytecodeGraphBuilder {
         if JSTypeHintLowering_LoweringResult::IsExit(&raw const lowering) {
             return;
         }
-        let mut node: *mut Node = std::ptr::null_mut::<Node>();
-        if JSTypeHintLowering_LoweringResult::IsSideEffectFree(&raw const lowering) {
-            node = JSTypeHintLowering_LoweringResult::value(&raw const lowering);
+        let node: *mut Node = if JSTypeHintLowering_LoweringResult::IsSideEffectFree(&raw const lowering) {
+            JSTypeHintLowering_LoweringResult::value(&raw const lowering)
         } else {
-            node = Self::NewNode_Node_ptr_Operator_ptr_Node_ptr_Node_ptr_131(this, op, left, right);
-        }
+            Self::NewNode_Node_ptr_Operator_ptr_Node_ptr_Node_ptr_131(this, op, left, right)
+        };
         BytecodeGraphBuilder_Environment::BindAccumulator(
             Self::environment(this),
             node,
@@ -5474,16 +5434,15 @@ impl BytecodeGraphBuilder {
         if JSTypeHintLowering_LoweringResult::IsExit(&raw const lowering) {
             return;
         }
-        let mut node: *mut Node = std::ptr::null_mut::<Node>();
-        if JSTypeHintLowering_LoweringResult::IsSideEffectFree(&raw const lowering) {
-            node = JSTypeHintLowering_LoweringResult::value(&raw const lowering);
+        let node: *mut Node = if JSTypeHintLowering_LoweringResult::IsSideEffectFree(&raw const lowering) {
+            JSTypeHintLowering_LoweringResult::value(&raw const lowering)
         } else {
-            node = Self::NewNode_Operator_ptr_Node_ptr_131(
+            Self::NewNode_Operator_ptr_Node_ptr_131(
                 this,
                 SimplifiedOperatorBuilder::TypeOf(Self::simplified(this)),
                 BytecodeGraphBuilder_Environment::LookupAccumulator(Self::environment(this)),
-            );
-        }
+            )
+        };
         BytecodeGraphBuilder_Environment::BindAccumulator(
             Self::environment(this),
             node,
@@ -5578,12 +5537,11 @@ impl BytecodeGraphBuilder {
         if JSTypeHintLowering_LoweringResult::IsExit(&raw const lowering) {
             return;
         }
-        let mut node: *mut Node = std::ptr::null_mut::<Node>();
-        if JSTypeHintLowering_LoweringResult::IsSideEffectFree(&raw const lowering) {
-            node = JSTypeHintLowering_LoweringResult::value(&raw const lowering);
+        let node: *mut Node = if JSTypeHintLowering_LoweringResult::IsSideEffectFree(&raw const lowering) {
+            JSTypeHintLowering_LoweringResult::value(&raw const lowering)
         } else {
-            node = Self::NewNode_Node_ptr_Node_ptr(this, op, left, right, Self::feedback_vector_node(this));
-        }
+            Self::NewNode_Node_ptr_Node_ptr(this, op, left, right, Self::feedback_vector_node(this))
+        };
         BytecodeGraphBuilder_Environment::BindAccumulator(
             Self::environment(this),
             node,
@@ -5602,12 +5560,11 @@ impl BytecodeGraphBuilder {
         if JSTypeHintLowering_LoweringResult::IsExit(&raw const lowering) {
             return;
         }
-        let mut node: *mut Node = std::ptr::null_mut::<Node>();
-        if JSTypeHintLowering_LoweringResult::IsSideEffectFree(&raw const lowering) {
-            node = JSTypeHintLowering_LoweringResult::value(&raw const lowering);
+        let node: *mut Node = if JSTypeHintLowering_LoweringResult::IsSideEffectFree(&raw const lowering) {
+            JSTypeHintLowering_LoweringResult::value(&raw const lowering)
         } else {
-            node = Self::NewNode_Node_ptr_Operator_ptr_Node_ptr_Node_ptr_131(this, op, left, right);
-        }
+            Self::NewNode_Node_ptr_Operator_ptr_Node_ptr_Node_ptr_131(this, op, left, right)
+        };
         BytecodeGraphBuilder_Environment::BindAccumulator(
             Self::environment(this),
             node,
@@ -5940,16 +5897,11 @@ impl BytecodeGraphBuilder {
         let object = BytecodeGraphBuilder_Environment::LookupAccumulator(Self::environment(this));
         let slot = BytecodeArrayIterator::GetSlotOperand(Self::bytecode_iterator(this), 0);
         let lowering = Self::TryBuildSimplifiedToNumber(this, object, slot);
-        let mut node: *mut Node = std::ptr::null_mut::<Node>();
-        if JSTypeHintLowering_LoweringResult::IsSideEffectFree(&raw const lowering) {
-            node = JSTypeHintLowering_LoweringResult::value(&raw const lowering);
+        let node: *mut Node = if JSTypeHintLowering_LoweringResult::IsSideEffectFree(&raw const lowering) {
+            JSTypeHintLowering_LoweringResult::value(&raw const lowering)
         } else {
-            node = Self::NewNode_Operator_ptr_Node_ptr_131(
-                this,
-                JSOperatorBuilder::ToNumber(Self::javascript(this)),
-                object,
-            );
-        }
+            Self::NewNode_Operator_ptr_Node_ptr_131(this, JSOperatorBuilder::ToNumber(Self::javascript(this)), object)
+        };
         BytecodeGraphBuilder_Environment::BindAccumulator(
             Self::environment(this),
             node,
@@ -5964,16 +5916,11 @@ impl BytecodeGraphBuilder {
         // ToNumber.
         let slot = BytecodeArrayIterator::GetSlotOperand(Self::bytecode_iterator(this), 0);
         let lowering = Self::TryBuildSimplifiedToNumber(this, object, slot);
-        let mut node: *mut Node = std::ptr::null_mut::<Node>();
-        if JSTypeHintLowering_LoweringResult::IsSideEffectFree(&raw const lowering) {
-            node = JSTypeHintLowering_LoweringResult::value(&raw const lowering);
+        let node: *mut Node = if JSTypeHintLowering_LoweringResult::IsSideEffectFree(&raw const lowering) {
+            JSTypeHintLowering_LoweringResult::value(&raw const lowering)
         } else {
-            node = Self::NewNode_Operator_ptr_Node_ptr_131(
-                this,
-                JSOperatorBuilder::ToNumeric(Self::javascript(this)),
-                object,
-            );
-        }
+            Self::NewNode_Operator_ptr_Node_ptr_131(this, JSOperatorBuilder::ToNumeric(Self::javascript(this)), object)
+        };
         BytecodeGraphBuilder_Environment::BindAccumulator(
             Self::environment(this),
             node,
@@ -7254,7 +7201,7 @@ impl BytecodeGraphBuilder {
         let has_frame_state = OperatorProperties::HasFrameStateInput(op);
         let has_control: bool = Operator::ControlInputCount(op) == 1;
         let has_effect: bool = Operator::EffectInputCount(op) == 1;
-        let mut result: *mut Node = std::ptr::null_mut::<Node>();
+        let result: *mut Node;
         if !has_context && !has_frame_state && !has_control && !has_effect {
             result = TFGraph::NewNode_i32(Self::graph(this), op, value_input_count, value_inputs, incomplete);
         } else {

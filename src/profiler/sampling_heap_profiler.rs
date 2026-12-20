@@ -551,8 +551,8 @@ impl SamplingHeapProfiler {
         {
             rt::temp!(t_2, vector_Sample);
             Self::BuildSamples(t_2.p(), this);
-            vector_Sample::op_assign(&raw mut (*profile).samples_, t_2.live())
-        };
+            vector_Sample::op_assign(&raw mut (*profile).samples_, t_2.live());
+        }
         profile as *mut crate::include::v8_profiler::AllocationProfile
     }
 

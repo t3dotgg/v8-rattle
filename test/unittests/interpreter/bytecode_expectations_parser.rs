@@ -101,8 +101,8 @@ impl BytecodeExpectationsParser {
                         {
                             rt::temp!(t_1, string);
                             string::ctor_0(t_1.p(), v, rt::zeroed!(allocator_i8));
-                            string::__Cr_op_assign_string_ref_7549b(&raw mut (*ret).test_function_name, t_1.live())
-                        };
+                            string::__Cr_op_assign_string_ref_7549b(&raw mut (*ret).test_function_name, t_1.live());
+                        }
                     } else {
                         v = GetHeaderParam(string::to_string_view(line), c"top level".as_ptr());
                         if !v.is_null() {
@@ -117,8 +117,11 @@ impl BytecodeExpectationsParser {
                                     {
                                         rt::temp!(t_2, string);
                                         string::ctor_0(t_2.p(), v, rt::zeroed!(allocator_i8));
-                                        string::__Cr_op_assign_string_ref_7549b(&raw mut (*ret).extra_flags, t_2.live())
-                                    };
+                                        string::__Cr_op_assign_string_ref_7549b(
+                                            &raw mut (*ret).extra_flags,
+                                            t_2.live(),
+                                        );
+                                    }
                                 } else if string::empty(line) {
                                     continue;
                                 } else if op_eq_i8_char_traits_i8_allocator_i8(line, c"---".as_ptr()) {
@@ -162,8 +165,8 @@ impl BytecodeExpectationsParser {
             {
                 rt::temp!(t_1, string);
                 UnescapeString(t_1.p(), line);
-                string::__Cr_op_assign_string_ref_7549b(line, t_1.live())
-            };
+                string::__Cr_op_assign_string_ref_7549b(line, t_1.live());
+            }
             string::append___wrap_iter_i8_ptr_0(
                 string_out,
                 string::begin(line).__Cr_op_add_isize_const_25494(2),
@@ -187,8 +190,8 @@ impl BytecodeExpectationsParser {
             {
                 rt::temp!(t_1, string);
                 op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3690(t_1.p(), line, c"\n".as_ptr());
-                string::op_add_assign_string_ref(ret, t_1.live())
-            };
+                string::op_add_assign_string_ref(ret, t_1.live());
+            }
         }
         _out.forget();
     }
@@ -218,8 +221,8 @@ pub unsafe fn CollectGoldenFiles(ret: *mut vector_path, raw_directory_path: *con
                     },
                     directory_path,
                 );
-                path::op_assign(directory_path, t_1.live())
-            };
+                path::op_assign(directory_path, t_1.live());
+            }
         }
     }
     if !exists(directory_path) {

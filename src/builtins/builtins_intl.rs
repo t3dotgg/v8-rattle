@@ -375,14 +375,13 @@ pub unsafe fn Builtin_Impl_NumberFormatPrototypeFormatToParts(
     }
     let number_format =
         Cast_JSNumberFormat_JSAny_Handle(BuiltinArguments::receiver(&raw const args), SourceLocation::CurrentIfDebug());
-    let mut x = Handle_Object::new();
-    if args.length() >= 2 {
-        x = BuiltinArguments::at_Object(&raw const args, 1);
+    let x: Handle_Object = if args.length() >= 2 {
+        BuiltinArguments::at_Object(&raw const args, 1)
     } else {
-        x = Handle_Object::new_HeapNumber(FactoryBase_Factory::nan_value(
+        Handle_Object::new_HeapNumber(FactoryBase_Factory::nan_value(
             Isolate::factory(isolate) as *mut FactoryBase_Factory
-        ));
-    }
+        ))
+    };
     let mut result__ = DirectHandle_JSArray::new();
     let isolate___2 = isolate;
     if !JSNumberFormat::FormatToParts(isolate, DirectHandle_JSNumberFormat::new_JSNumberFormat(number_format), x)
@@ -815,17 +814,17 @@ pub unsafe fn LegacyFormatConstructor_JSDateTimeFormat(
     method_name: *const i8,
 ) -> Tagged_Object {
     Isolate::CountUsage(isolate, feature);
-    let mut new_target = DirectHandle_JSReceiver::new();
     // 1. If NewTarget is undefined, let newTarget be the active
     // function object, else let newTarget be NewTarget.
-    if IsUndefined_Tagged_HeapObject(BuiltinArguments::new_target(&raw const args).op_deref()) {
-        new_target = DirectHandle_JSReceiver::new_JSFunction(BuiltinArguments::target(&raw const args));
-    } else {
-        new_target = DirectHandle_JSReceiver::new_JSReceiver(Cast_JSReceiver_HeapObject_Handle(
-            BuiltinArguments::new_target(&raw const args),
-            SourceLocation::CurrentIfDebug(),
-        ));
-    }
+    let new_target: DirectHandle_JSReceiver =
+        if IsUndefined_Tagged_HeapObject(BuiltinArguments::new_target(&raw const args).op_deref()) {
+            DirectHandle_JSReceiver::new_JSFunction(BuiltinArguments::target(&raw const args))
+        } else {
+            DirectHandle_JSReceiver::new_JSReceiver(Cast_JSReceiver_HeapObject_Handle(
+                BuiltinArguments::new_target(&raw const args),
+                SourceLocation::CurrentIfDebug(),
+            ))
+        };
     // [[Construct]]
     let target = DirectHandle_JSFunction::new_JSFunction(BuiltinArguments::target(&raw const args));
     let locales = DirectHandle_Object::new_Object(BuiltinArguments::atOrUndefined(&raw const args, isolate, 1));
@@ -926,17 +925,17 @@ pub unsafe fn LegacyFormatConstructor_JSNumberFormat(
     method_name: *const i8,
 ) -> Tagged_Object {
     Isolate::CountUsage(isolate, feature);
-    let mut new_target = DirectHandle_JSReceiver::new();
     // 1. If NewTarget is undefined, let newTarget be the active
     // function object, else let newTarget be NewTarget.
-    if IsUndefined_Tagged_HeapObject(BuiltinArguments::new_target(&raw const args).op_deref()) {
-        new_target = DirectHandle_JSReceiver::new_JSFunction(BuiltinArguments::target(&raw const args));
-    } else {
-        new_target = DirectHandle_JSReceiver::new_JSReceiver(Cast_JSReceiver_HeapObject_Handle(
-            BuiltinArguments::new_target(&raw const args),
-            SourceLocation::CurrentIfDebug(),
-        ));
-    }
+    let new_target: DirectHandle_JSReceiver =
+        if IsUndefined_Tagged_HeapObject(BuiltinArguments::new_target(&raw const args).op_deref()) {
+            DirectHandle_JSReceiver::new_JSFunction(BuiltinArguments::target(&raw const args))
+        } else {
+            DirectHandle_JSReceiver::new_JSReceiver(Cast_JSReceiver_HeapObject_Handle(
+                BuiltinArguments::new_target(&raw const args),
+                SourceLocation::CurrentIfDebug(),
+            ))
+        };
     // [[Construct]]
     let target = DirectHandle_JSFunction::new_JSFunction(BuiltinArguments::target(&raw const args));
     let locales = DirectHandle_Object::new_Object(BuiltinArguments::atOrUndefined(&raw const args, isolate, 1));
@@ -1371,15 +1370,15 @@ pub unsafe fn CallOrConstructConstructor_JSCollator(
     isolate: *mut Isolate,
     method_name: *const i8,
 ) -> Tagged_Object {
-    let mut new_target = DirectHandle_JSReceiver::new();
-    if IsUndefined_Tagged_HeapObject(BuiltinArguments::new_target(&raw const args).op_deref()) {
-        new_target = DirectHandle_JSReceiver::new_JSFunction(BuiltinArguments::target(&raw const args));
-    } else {
-        new_target = DirectHandle_JSReceiver::new_JSReceiver(Cast_JSReceiver_HeapObject_Handle(
-            BuiltinArguments::new_target(&raw const args),
-            SourceLocation::CurrentIfDebug(),
-        ));
-    }
+    let new_target: DirectHandle_JSReceiver =
+        if IsUndefined_Tagged_HeapObject(BuiltinArguments::new_target(&raw const args).op_deref()) {
+            DirectHandle_JSReceiver::new_JSFunction(BuiltinArguments::target(&raw const args))
+        } else {
+            DirectHandle_JSReceiver::new_JSReceiver(Cast_JSReceiver_HeapObject_Handle(
+                BuiltinArguments::new_target(&raw const args),
+                SourceLocation::CurrentIfDebug(),
+            ))
+        };
     // [[Construct]]
     let target = DirectHandle_JSFunction::new_JSFunction(BuiltinArguments::target(&raw const args));
     let locales = DirectHandle_Object::new_Object(BuiltinArguments::atOrUndefined(&raw const args, isolate, 1));
@@ -1406,15 +1405,15 @@ pub unsafe fn CallOrConstructConstructor_JSV8BreakIterator(
     isolate: *mut Isolate,
     method_name: *const i8,
 ) -> Tagged_Object {
-    let mut new_target = DirectHandle_JSReceiver::new();
-    if IsUndefined_Tagged_HeapObject(BuiltinArguments::new_target(&raw const args).op_deref()) {
-        new_target = DirectHandle_JSReceiver::new_JSFunction(BuiltinArguments::target(&raw const args));
-    } else {
-        new_target = DirectHandle_JSReceiver::new_JSReceiver(Cast_JSReceiver_HeapObject_Handle(
-            BuiltinArguments::new_target(&raw const args),
-            SourceLocation::CurrentIfDebug(),
-        ));
-    }
+    let new_target: DirectHandle_JSReceiver =
+        if IsUndefined_Tagged_HeapObject(BuiltinArguments::new_target(&raw const args).op_deref()) {
+            DirectHandle_JSReceiver::new_JSFunction(BuiltinArguments::target(&raw const args))
+        } else {
+            DirectHandle_JSReceiver::new_JSReceiver(Cast_JSReceiver_HeapObject_Handle(
+                BuiltinArguments::new_target(&raw const args),
+                SourceLocation::CurrentIfDebug(),
+            ))
+        };
     // [[Construct]]
     let target = DirectHandle_JSFunction::new_JSFunction(BuiltinArguments::target(&raw const args));
     let locales = DirectHandle_Object::new_Object(BuiltinArguments::atOrUndefined(&raw const args, isolate, 1));

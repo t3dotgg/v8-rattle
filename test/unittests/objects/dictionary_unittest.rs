@@ -41,8 +41,8 @@ use crate::src::heap::factory::Factory;
 use crate::src::objects::elements_kind::TERMINAL_FAST_ELEMENTS_KIND;
 use crate::src::objects::fixed_array::TaggedArrayBase_FixedArray_Object;
 use crate::src::objects::hash_table::{
-    HashTableBase, HashTable_NameDictionary_bcd9, HashTable_ObjectHashSet_ObjectHashSetShape,
-    HashTable_ObjectHashTable_132a, ObjectHashSet, ObjectHashTableBase_ObjectHashTable_cadf,
+    HashTableBase, HashTable_ObjectHashSet_ObjectHashSetShape, HashTable_ObjectHashTable_132a, ObjectHashSet,
+    ObjectHashTableBase_ObjectHashTable_cadf,
 };
 use crate::src::objects::internal_index::InternalIndex;
 use crate::src::objects::js_objects::JSReceiver;
@@ -994,8 +994,6 @@ impl DictionaryTest_MaximumClonedShallowObjectProperties_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         // Assert that a NameDictionary with kMaximumClonedShallowObjectProperties is
         // not in large-object space.
-        let max_capacity: i32 = 4096;
-        let max_literal_entry = InternalIndex::new((max_capacity / HashTable_NameDictionary_bcd9::kEntrySize) as usize);
         let max_literal_index: i32 = 4101;
         let _cmp = CmpLEImpl_i32_i32(
             TaggedArrayBase_FixedArray_Object::OffsetOfElementAt(max_literal_index),

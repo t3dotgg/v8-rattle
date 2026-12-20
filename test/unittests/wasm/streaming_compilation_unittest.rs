@@ -870,8 +870,8 @@ impl StreamTester {
                     t_2.live()
                 }),
             );
-            shared_ptr_StreamingDecoder::op_assign(&raw mut (*this).stream_, t_3.live())
-        };
+            shared_ptr_StreamingDecoder::op_assign(&raw mut (*this).stream_, t_3.live());
+        }
         StreamingDecoder::InitializeIsolateSpecificInfo((*this).stream_.op_arrow(), i_isolate);
     }
 
@@ -11227,7 +11227,7 @@ pub unsafe fn RunStream_TestIncrementalCaching(platform: *mut MockPlatform, isol
     rt::check!(StreamTester::IsPromiseFulfilled(tester), V8_Fatal, c"tester.IsPromiseFulfilled()");
     &mut rt::scoped(StreamTester::native_module(tester)).0 as *mut CppGCManaged_NativeModule_Ptr;
     let i_isolate = isolate as *mut crate::src::execution::isolate::Isolate;
-    let mut instance = Handle_WasmInstanceObject::new();
+    let instance: Handle_WasmInstanceObject;
     {
         let script = WasmEngine::GetOrCreateScript(
             GetWasmEngine(),
@@ -11297,7 +11297,7 @@ pub unsafe fn RunStream_TestIncrementalCaching(platform: *mut MockPlatform, isol
         );
     }
     StreamTester::RunCompilerTasks(tester);
-    let mut serialized_size: usize = 0;
+    let serialized_size: usize;
     {
         rt::local!(code_scope, WasmCodeRefScope);
         WasmCodeRefScope::ctor(code_scope);
@@ -13392,7 +13392,7 @@ pub unsafe fn RunStream_TestMoreFunctionsCanBeSerializedCallbackWithTimeout(
     StreamTester::RunCompilerTasks(tester);
     rt::check!(StreamTester::IsPromiseFulfilled(tester), V8_Fatal, c"tester.IsPromiseFulfilled()");
     let i_isolate = isolate as *mut crate::src::execution::isolate::Isolate;
-    let mut instance = Handle_WasmInstanceObject::new();
+    let instance: Handle_WasmInstanceObject;
     {
         // Create an instance.
         rt::local!(thrower, ErrorThrower);
@@ -14348,7 +14348,7 @@ pub unsafe fn RunStream_RegressCachingTimeoutStuckAfterHardThreshold(
     StreamTester::RunCompilerTasks(tester);
     rt::check!(StreamTester::IsPromiseFulfilled(tester), V8_Fatal, c"tester.IsPromiseFulfilled()");
     let i_isolate = isolate as *mut crate::src::execution::isolate::Isolate;
-    let mut instance = Handle_WasmInstanceObject::new();
+    let instance: Handle_WasmInstanceObject;
     {
         rt::local!(thrower, ErrorThrower);
         ErrorThrower::ctor(thrower, i_isolate, c"RegressCachingTimeoutStuckAfterHard".as_ptr());
@@ -14376,7 +14376,7 @@ pub unsafe fn RunStream_RegressCachingTimeoutStuckAfterHardThreshold(
         0,
     );
     StreamTester::RunCompilerTasks(tester);
-    let mut one_func_size: usize = 0;
+    let one_func_size: usize;
     {
         rt::local!(code_scope, WasmCodeRefScope);
         WasmCodeRefScope::ctor(code_scope);
@@ -15553,8 +15553,8 @@ pub unsafe fn RunStream_TestProfilingMidStreaming(platform: *mut MockPlatform, i
                 t_1.live()
             },
             unique_ptr_DiscardedSamplesDelegate::new_a231(std::ptr::null_mut::<rt::c_void>()),
-        )
-    };
+        );
+    }
     // Send incomplete wire bytes and start compilation.
     StreamTester::OnBytesReceived(
         tester,
@@ -16952,8 +16952,8 @@ impl RunStream_StreamingErrorCrashKeyReused_Lambda_2132 {
             string::__Cr_op_assign_string_ref_7549b(
                 &raw mut (**RunStream_StreamingErrorCrashKeyReused_state.p()).last_value,
                 a_3,
-            )
-        };
+            );
+        }
     }
 }
 

@@ -3602,7 +3602,7 @@ impl RegisterAllocatorTest_DiamondWithCallFirstBlock_Test {
             InstructionSequenceTest_TestOperand::new(),
             InstructionSequenceTest_TestOperand::new(),
         );
-        let occupy = InstructionSequenceTest::EmitOI_TestOperand(
+        InstructionSequenceTest::EmitOI_TestOperand(
             this as *mut InstructionSequenceTest,
             InstructionSequenceTest::Reg_i32(0, InstructionSequenceTest::kNoRep),
             InstructionSequenceTest_TestOperand::new(),
@@ -3769,7 +3769,7 @@ impl RegisterAllocatorTest_DiamondWithCallSecondBlock_Test {
             InstructionSequenceTest_TestOperand::new(),
             InstructionSequenceTest_TestOperand::new(),
         );
-        let occupy = InstructionSequenceTest::EmitOI_TestOperand(
+        InstructionSequenceTest::EmitOI_TestOperand(
             this as *mut InstructionSequenceTest,
             InstructionSequenceTest::Reg_i32(0, InstructionSequenceTest::kNoRep),
             InstructionSequenceTest_TestOperand::new(),

@@ -444,8 +444,8 @@ pub unsafe fn BinaryParse(obj: *mut IRObject, buf: *mut BinaryParseBuf, recursio
                 rt::temp!(t_1, string);
                 string::ctor_i8_ptr(t_1.p(), (*buf).str_, str_size, rt::zeroed!(allocator_i8));
                 let a_2 = t_1.live();
-                string::__Cr_op_assign_string_ref_7549b(IRObject::MutableScalar_string(obj), a_2)
-            };
+                string::__Cr_op_assign_string_ref_7549b(IRObject::MutableScalar_string(obj), a_2);
+            }
             BinaryParseBuf::Advance(buf, str_size);
             return true;
         }

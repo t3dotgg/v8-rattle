@@ -4175,7 +4175,6 @@ impl ObjectCreateAssembler {
             );
             // Only use the cached map in PrototypeInfo if the prototype belongs to
             // the same native context, matching Map::GetObjectCreateMap.
-            let mut is_same_context = TNode_BoolT::new();
             let constructor =
                 CodeAssembler_CheckedNode_Object_1::to_TNode_JSFunction_JSFunction(&mut CodeAssembler::Cast_Object(
                     &raw mut (*this).base.base.base_CodeAssembler,
@@ -4187,7 +4186,7 @@ impl ObjectCreateAssembler {
                 ));
             // Given that we already have both object_function and the initial map,
             // this is a faster version of BelongsToSameNativeContextAs.
-            is_same_context = CodeStubAssembler::TaggedEqual(
+            let is_same_context: TNode_BoolT = CodeStubAssembler::TaggedEqual(
                 &raw mut (*this).base.base,
                 TNode_0ae0::new_JSFunction(constructor),
                 TNode_0ae0::new_JSFunction(object_function),

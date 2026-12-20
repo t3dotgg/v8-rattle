@@ -123,8 +123,8 @@ impl WeakContainerTest {
                 config,
             );
             let a_1 = t_3.live();
-            unique_ptr_MarkerBase::op_assign_Marker_6346(TestWithHeap::GetMarkerRef(this as *mut TestWithHeap), a_1)
-        };
+            unique_ptr_MarkerBase::op_assign_Marker_6346(TestWithHeap::GetMarkerRef(this as *mut TestWithHeap), a_1);
+        }
         MarkerBase::StartMarking((*TestWithHeap::GetMarkerRef(this as *mut TestWithHeap)).op_arrow());
     }
 

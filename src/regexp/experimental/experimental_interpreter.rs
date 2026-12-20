@@ -1513,8 +1513,7 @@ impl NfaInterpreter_u8 {
                 // IsOneByteRepresentationUnderneath says that this might fail for
                 // external strings.
                 let was_one_byte = String_::IsOneByteRepresentationUnderneath((*this).input_object_);
-                let mut result = Tagged_Object::new();
-                result = StackGuard::HandleInterrupts(
+                let result: Tagged_Object = StackGuard::HandleInterrupts(
                     Isolate::stack_guard((*this).isolate_),
                     stack_guard_interrupt_level::kAnyEffect,
                 );
@@ -1571,8 +1570,7 @@ impl NfaInterpreter_u16 {
                 // IsOneByteRepresentationUnderneath says that this might fail for
                 // external strings.
                 let was_one_byte = String_::IsOneByteRepresentationUnderneath((*this).input_object_);
-                let mut result = Tagged_Object::new();
-                result = StackGuard::HandleInterrupts(
+                let result: Tagged_Object = StackGuard::HandleInterrupts(
                     Isolate::stack_guard((*this).isolate_),
                     stack_guard_interrupt_level::kAnyEffect,
                 );

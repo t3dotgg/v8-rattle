@@ -74,8 +74,8 @@ pub unsafe fn RunSubprocess(
         {
             rt::temp!(t_1, string);
             StringPrintf(t_1.p(), c"pipe failed: %s".as_ptr(), rt::va!(strerror(*__errno_location())));
-            string::__Cr_op_assign_string_ref_7549b(&raw mut (*ret).error, t_1.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(&raw mut (*ret).error, t_1.live());
+        }
         _result.forget();
         return;
     }
@@ -86,8 +86,8 @@ pub unsafe fn RunSubprocess(
         {
             rt::temp!(t_2, string);
             StringPrintf(t_2.p(), c"pipe failed: %s".as_ptr(), rt::va!(strerror(saved_errno)));
-            string::__Cr_op_assign_string_ref_7549b(&raw mut (*ret).error, t_2.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(&raw mut (*ret).error, t_2.live());
+        }
         _result.forget();
         return;
     }
@@ -154,8 +154,8 @@ pub unsafe fn RunSubprocess(
                 c"posix_spawn(%s) failed: %s".as_ptr(),
                 rt::va!(string::c_str(vector_string::__Cr_op_index_usize_const_b1690(argv, 0)), strerror(rc)),
             );
-            string::__Cr_op_assign_string_ref_7549b(&raw mut (*ret).error, t_3.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(&raw mut (*ret).error, t_3.live());
+        }
         _result.forget();
         return;
     }

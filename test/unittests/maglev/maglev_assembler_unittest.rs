@@ -3056,7 +3056,7 @@ impl MaglevSpillSlotAlignmentTest_StackAlignmentSpillSlots_Test {
                     as *mut unique_ptr_PersistentHandles;
             }
             let graph = MaglevCodeGenerator::graph(MaglevCompilationInfo::code_generator(info.op_arrow()));
-            let frame_slots_below_fp: u32 = (StandardFrameConstants::kFixedSlotCountFromFp as u32)
+            (StandardFrameConstants::kFixedSlotCountFromFp as u32)
                 .wrapping_add(Graph::tagged_stack_slots(graph))
                 .wrapping_add(Graph::untagged_stack_slots(graph));
         }

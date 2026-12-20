@@ -13,14 +13,14 @@ use crate::include::v8_local_handle::{
     EscapableHandleScope, EscapableHandleScopeBase, HandleScope, LocalBase_ArrayBufferView, LocalBase_Context,
     LocalBase_Data, LocalBase_FixedArray, LocalBase_FunctionTemplate, LocalBase_Int32, LocalBase_Module,
     LocalBase_Number, LocalBase_Object, LocalBase_ObjectTemplate, LocalBase_Private, LocalBase_SharedArrayBuffer,
-    LocalBase_Signature, LocalBase_String_, LocalBase_Symbol, LocalBase_Uint32, LocalBase_Uint8Array,
-    LocalBase_UnboundScript, LocalBase_Value, LocalBase_WasmModuleObject, LocalVector_Module, LocalVector_Value,
-    Local_ArrayBuffer, Local_ArrayBufferView, Local_CompileHintsCollector, Local_Context, Local_Data,
-    Local_DictionaryTemplate, Local_FixedArray, Local_Function, Local_FunctionTemplate, Local_Int32, Local_Integer,
-    Local_Map, Local_Message, Local_Module, Local_Number, Local_Object, Local_ObjectTemplate, Local_Private,
-    Local_Promise, Local_SharedArrayBuffer, Local_Signature, Local_String_, Local_Symbol, Local_Uint32,
-    Local_Uint8Array, Local_UnboundScript, Local_Value, Local_WasmModuleObject, MaybeLocal_Integer, MaybeLocal_Number,
-    MaybeLocal_Value, MaybeLocal_WasmModuleObject,
+    LocalBase_Signature, LocalBase_String_, LocalBase_Uint32, LocalBase_Uint8Array, LocalBase_UnboundScript,
+    LocalBase_Value, LocalBase_WasmModuleObject, LocalVector_Module, LocalVector_Value, Local_ArrayBuffer,
+    Local_ArrayBufferView, Local_CompileHintsCollector, Local_Context, Local_Data, Local_DictionaryTemplate,
+    Local_FixedArray, Local_Function, Local_FunctionTemplate, Local_Int32, Local_Integer, Local_Map, Local_Message,
+    Local_Module, Local_Number, Local_Object, Local_ObjectTemplate, Local_Private, Local_Promise,
+    Local_SharedArrayBuffer, Local_Signature, Local_String_, Local_Symbol, Local_Uint32, Local_Uint8Array,
+    Local_UnboundScript, Local_Value, Local_WasmModuleObject, MaybeLocal_Integer, MaybeLocal_Number, MaybeLocal_Value,
+    MaybeLocal_WasmModuleObject,
 };
 use crate::include::v8_message::Message;
 use crate::include::v8_persistent_handle::{PersistentBase_SharedArrayBuffer, PersistentBase_WasmModuleObject};
@@ -34,11 +34,6 @@ use crate::test_::unittests::copies::include::v8_persistent_handle::PersistentBa
 use crate::test_::unittests::copies::include::v8_traced_handle::BasicTracedReference_Private;
 use crate::test_::unittests::copies::lib::__memory::allocator::allocator_LocalUnchecked_FixedArray;
 use crate::test_::unittests::copies::lib::__vector::vector::vector_LocalUnchecked_FixedArray;
-
-impl LocalBase_Symbol {
-    #[inline(always)]
-    pub unsafe fn new() -> Self { Self { base: IndirectHandleBase::new() } }
-}
 
 impl LocalBase_Signature {
     #[inline(always)]
@@ -181,11 +176,6 @@ impl LocalBase_Value {
 impl Local_FixedArray {
     #[inline(always)]
     pub unsafe fn new() -> Self { Self { base: LocalBase_FixedArray::new() } }
-}
-
-impl Local_Symbol {
-    #[inline(always)]
-    pub unsafe fn new() -> Self { Self { base: LocalBase_Symbol::new() } }
 }
 
 impl Local_Object {
@@ -670,6 +660,9 @@ impl MaybeLocal_Signature {
 impl MaybeLocal_Value {
     #[inline(always)]
     pub unsafe fn new_Integer(that: Local_Integer) -> Self { Self { local_: Local_Value::new_Integer(that) } }
+
+    #[inline(always)]
+    pub unsafe fn new_String_(that: Local_String_) -> Self { Self { local_: Local_Value::new_String_(that) } }
 }
 
 impl MaybeLocal_FunctionTemplate {

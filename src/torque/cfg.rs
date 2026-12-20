@@ -225,8 +225,8 @@ impl CfgAssembler {
                 vector_const_Type_ptr::__Cr_op_assign_vector_const_Type_ptr_ref_72ad9(&raw mut lowered_types, {
                     rt::ok!(LowerType(t_1.p(), *optional_const_Type_ptr::__Cr_op_deref_e21cc(&raw mut type_)));
                     t_1.live()
-                })
-            };
+                });
+            }
         }
         for i in 0..range.Size() {
             rt::ok!(Self::Emit(
@@ -264,8 +264,8 @@ impl CfgAssembler {
                 vector_const_Type_ptr::__Cr_op_assign_vector_const_Type_ptr_ref_72ad9(&raw mut lowered_types, {
                     rt::ok!(LowerType(t_1.p(), *optional_const_Type_ptr::__Cr_op_deref_e21cc(&raw mut type_)));
                     t_1.live()
-                })
-            };
+                });
+            }
         }
         let mut i = origin.Size().wrapping_sub(1) as isize;
         while i >= 0 {

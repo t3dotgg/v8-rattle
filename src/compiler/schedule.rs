@@ -125,8 +125,8 @@ impl BasicBlock {
             __Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(
                 op_shl_StdoutStream_BasicBlock_0(t_1.live(), this),
                 c"\n".as_ptr() as *const [i8; 2],
-            )
-        };
+            );
+        }
     }
 }
 
@@ -241,8 +241,8 @@ impl Schedule {
                         &BasicBlock::id(block),
                     ),
                     c"\n".as_ptr() as *const [i8; 2],
-                )
-            };
+                );
+            }
         }
         Self::SetBlockForNode(this, block, node);
     }
@@ -273,8 +273,8 @@ impl Schedule {
                         &BasicBlock::id(block),
                     ),
                     c"\n".as_ptr() as *const [i8; 2],
-                )
-            };
+                );
+            }
         }
         BasicBlock::AddNode(block, node);
         Self::SetBlockForNode(this, block, node);

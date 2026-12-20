@@ -2068,11 +2068,11 @@ pub unsafe fn ParseUnicodeGroup(
         sign = sign.wrapping_neg();
     }
     let mut seq = *s;
-    let mut name = string_view::__Cr_new_41bb1();
     string_view::__Cr_remove_prefix_usize_12681(s, 2);
     if StringViewToRune(&raw mut c, s, status) == 0 {
         return kParseError;
     }
+    let mut name: string_view;
     if c != b'{' as i32 {
         // Name is the bit of string we just skipped over for c.
         let p: *const i8 = seq.__Cr_data_const_6cc5d().add(2);

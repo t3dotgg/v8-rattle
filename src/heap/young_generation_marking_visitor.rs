@@ -425,7 +425,7 @@ impl YoungGenerationMarkingVisitor_1 {
         let target = *optional_Tagged_Object::op_deref_const(&raw const optional_object);
         let mut heap_object = Tagged_HeapObject::new();
         // Treat weak references as strong.
-        if !target.base.GetHeapObject_Tagged_HeapObject_ptr(&raw mut heap_object) {
+        if !target.base.GetHeapObject_Tagged_HeapObject_ptr_const(&raw mut heap_object) {
             return false;
         }
         if !HeapLayout::InYoungGeneration_Tagged_HeapObject(heap_object) {
@@ -486,7 +486,7 @@ impl YoungGenerationMarkingVisitor_0 {
         let target = *optional_Tagged_Object::op_deref_const(&raw const optional_object);
         let mut heap_object = Tagged_HeapObject::new();
         // Treat weak references as strong.
-        if !target.base.GetHeapObject_Tagged_HeapObject_ptr(&raw mut heap_object) {
+        if !target.base.GetHeapObject_Tagged_HeapObject_ptr_const(&raw mut heap_object) {
             return false;
         }
         if !HeapLayout::InYoungGeneration_Tagged_HeapObject(heap_object) {
@@ -548,7 +548,7 @@ impl YoungGenerationMarkingVisitor_0 {
         let target = *optional_Tagged_Object::op_deref_const(&raw const optional_object);
         let mut heap_object = Tagged_HeapObject::new();
         // Treat weak references as strong.
-        if !target.base.GetHeapObject_Tagged_HeapObject_ptr(&raw mut heap_object) {
+        if !target.base.GetHeapObject_Tagged_HeapObject_ptr_const(&raw mut heap_object) {
             return false;
         }
         if !HeapLayout::InYoungGeneration_Tagged_HeapObject(heap_object) {
@@ -577,7 +577,7 @@ impl YoungGenerationMarkingVisitor_0 {
         let target = *optional_Tagged_Object::op_deref_const(&raw const optional_object);
         let mut heap_object = Tagged_HeapObject::new();
         // Treat weak references as strong.
-        if !target.base.GetHeapObject_Tagged_HeapObject_ptr(&raw mut heap_object) {
+        if !target.base.GetHeapObject_Tagged_HeapObject_ptr_const(&raw mut heap_object) {
             return false;
         }
         if !HeapLayout::InYoungGeneration_Tagged_HeapObject(heap_object) {

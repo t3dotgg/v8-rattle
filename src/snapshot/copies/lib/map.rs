@@ -10,11 +10,11 @@
 // From third_party/libc++/src/include/map
 
 use crate::lib::__functional::operations::less;
-use crate::lib::__tree::{__tree_end_node___tree_node_base_void_ptr_ptr, __tree_node_base_void_ptr};
+use crate::lib::__tree::__tree_node_base_void_ptr;
 use crate::lib::__utility::lazy_synth_three_way_comparator::{
     __eager_compare_result, __lazy_synth_three_way_comparator_less_string_string,
 };
-use crate::lib::__utility::pair::{get_0_8344, get_1_a892};
+use crate::lib::__utility::pair::get_1_a892;
 use crate::lib::__utility::piecewise_construct::piecewise_construct_;
 use crate::lib::stdexcept::__Cr___throw_out_of_range_i8_ptr_e8486;
 use crate::lib::tuple::forward_as_tuple;
@@ -247,7 +247,6 @@ impl map_string_i32 {
     #[inline]
     pub unsafe fn at_i8_ptr_ref_0(this: *mut Self, __arg: *mut *const i8) -> *mut i32 {
         let mut parts = __tree_dd3b::__find_equal_const_i8_ptr(&raw mut (*this).__tree_, __arg);
-        let dummy: *mut *mut __tree_end_node___tree_node_base_void_ptr_ptr = get_0_8344(&raw mut parts);
         let child: *mut *mut __tree_node_base_void_ptr = get_1_a892(&raw mut parts);
         if (*child).is_null() {
             __Cr___throw_out_of_range_i8_ptr_e8486(c"map::at:  key not found".as_ptr());

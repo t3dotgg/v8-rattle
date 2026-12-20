@@ -136,18 +136,18 @@ impl Double {
     pub unsafe fn NormalizedBoundaries(self, out_m_minus: *mut DiyFp, out_m_plus: *mut DiyFp) {
         let v: DiyFp = self.AsDiyFp();
         let m_plus = DiyFp::Normalize_DiyFp_ref(DiyFp::new_usize((v.f() << 1).wrapping_add(1), v.e().wrapping_sub(1)));
-        let mut m_minus = DiyFp::new();
-        if (self.AsUint64() & Self::kSignificandMask) == 0 && v.e() != Self::kDenormalExponent {
+        let mut m_minus: DiyFp = if (self.AsUint64() & Self::kSignificandMask) == 0 && v.e() != Self::kDenormalExponent
+        {
             // The boundary is closer. Think of v = 1000e10 and v- = 9999e9.
             // Then the boundary (== (v - v-)/2) is not just at a distance of 1e9 but
             // at a distance of 1e8.
             // The only exception is for the smallest normal: the largest denormal is
             // at the same distance as its successor.
             // Note: denormals have the same exponent as the smallest normals.
-            m_minus = DiyFp::new_usize((v.f() << 2).wrapping_sub(1), v.e().wrapping_sub(2));
+            DiyFp::new_usize((v.f() << 2).wrapping_sub(1), v.e().wrapping_sub(2))
         } else {
-            m_minus = DiyFp::new_usize((v.f() << 1).wrapping_sub(1), v.e().wrapping_sub(1));
-        }
+            DiyFp::new_usize((v.f() << 1).wrapping_sub(1), v.e().wrapping_sub(1))
+        };
         DiyFp::set_f(&raw mut m_minus, m_minus.f().wrapping_shl(m_minus.e().wrapping_sub(m_plus.e()) as u32));
         DiyFp::set_e(&raw mut m_minus, m_plus.e());
         DiyFp::base_op_assign_DiyFp_ref_0308a(out_m_plus, &raw const m_plus);

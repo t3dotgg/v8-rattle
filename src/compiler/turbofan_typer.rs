@@ -4218,8 +4218,8 @@ impl Typer_Visitor {
         let arithmetic_type = InductionVariable::Type(induction_var);
         let mut min: f64 = -f64::INFINITY;
         let mut max: f64 = f64::INFINITY;
-        let mut increment_min = 0.0f64;
-        let mut increment_max = 0.0f64;
+        let increment_min: f64;
+        let increment_max: f64;
         if arithmetic_type == InductionVariable::kAddition {
             increment_min = Type::Min(&raw const increment_type);
             increment_max = Type::Max(&raw const increment_type);
@@ -4284,8 +4284,8 @@ impl Typer_Visitor {
             {
                 rt::temp!(t_1, StdoutStream);
                 StdoutStream::ctor(t_1.p());
-                __Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_90ec3(op_shl_StdoutStream_f64_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_90ec3(op_shl_StdoutStream_f64_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_b56d1(op_shl_StdoutStream_u32_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_68a7a(op_shl_StdoutStream_const_i8_ptr_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_abc20(op_shl_StdoutStream_u32_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_87c52(op_shl_StdoutStream___iom_t5_0(t_1.live(), __Cr_setprecision_i32_62ece(10)), c"Loop (".as_ptr() as *const [i8; 7]), Node::id(NodeProperties::GetControlInput(node, 0))), c") variable bounds in ".as_ptr() as *const [i8; 22]), if arithmetic_type == InductionVariable::kAddition { c"addition".as_ptr() } else { c"subtraction".as_ptr() }), c" for phi ".as_ptr() as *const [i8; 10]), Node::id(node)), c": (".as_ptr() as *const [i8; 4]), min), c", ".as_ptr() as *const [i8; 3]), max), c")\n".as_ptr() as *const [i8; 3])
-            };
+                __Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_90ec3(op_shl_StdoutStream_f64_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_90ec3(op_shl_StdoutStream_f64_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_b56d1(op_shl_StdoutStream_u32_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_68a7a(op_shl_StdoutStream_const_i8_ptr_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_abc20(op_shl_StdoutStream_u32_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_87c52(op_shl_StdoutStream___iom_t5_0(t_1.live(), __Cr_setprecision_i32_62ece(10)), c"Loop (".as_ptr() as *const [i8; 7]), Node::id(NodeProperties::GetControlInput(node, 0))), c") variable bounds in ".as_ptr() as *const [i8; 22]), if arithmetic_type == InductionVariable::kAddition { c"addition".as_ptr() } else { c"subtraction".as_ptr() }), c" for phi ".as_ptr() as *const [i8; 10]), Node::id(node)), c": (".as_ptr() as *const [i8; 4]), min), c", ".as_ptr() as *const [i8; 3]), max), c")\n".as_ptr() as *const [i8; 3]);
+            }
         }
         Type::Range_f64(min, max, Typer::zone((*this).typer_))
     }
@@ -4648,23 +4648,23 @@ impl Typer_Visitor {
         if Type::Is(&raw const lhs, Type::NaN()) || Type::Is(&raw const rhs, Type::NaN()) {
             return base_Flags_ComparisonOutcomeFlags_u32_40f5b::new_ComparisonOutcomeFlags(Self::kComparisonUndefined);
         }
-        let mut result = base_Flags_ComparisonOutcomeFlags_u32_40f5b::new();
-        if lhs.IsHeapConstant() && Type::Is(&raw const rhs, lhs) {
-            // Types are equal and are inhabited only by a single semantic value.
-            result = base_Flags_ComparisonOutcomeFlags_u32_40f5b::new_ComparisonOutcomeFlags(Self::kComparisonFalse);
-        } else if Type::Min(&raw const lhs) >= Type::Max(&raw const rhs) {
-            result = base_Flags_ComparisonOutcomeFlags_u32_40f5b::new_ComparisonOutcomeFlags(Self::kComparisonFalse);
-        } else if Type::Max(&raw const lhs) < Type::Min(&raw const rhs) {
-            result = base_Flags_ComparisonOutcomeFlags_u32_40f5b::new_ComparisonOutcomeFlags(Self::kComparisonTrue);
-        } else {
-            return op_or_Flags_ComparisonOutcomeFlags_u32_ref(
-                op_or_Flags_ComparisonOutcomeFlags_u32_ref(
-                    base_Flags_ComparisonOutcomeFlags_u32_40f5b::new_ComparisonOutcomeFlags(Self::kComparisonTrue),
-                    base_Flags_ComparisonOutcomeFlags_u32_40f5b::new_ComparisonOutcomeFlags(Self::kComparisonFalse),
-                ),
-                base_Flags_ComparisonOutcomeFlags_u32_40f5b::new_ComparisonOutcomeFlags(Self::kComparisonUndefined),
-            );
-        }
+        let mut result: base_Flags_ComparisonOutcomeFlags_u32_40f5b =
+            if lhs.IsHeapConstant() && Type::Is(&raw const rhs, lhs) {
+                // Types are equal and are inhabited only by a single semantic value.
+                base_Flags_ComparisonOutcomeFlags_u32_40f5b::new_ComparisonOutcomeFlags(Self::kComparisonFalse)
+            } else if Type::Min(&raw const lhs) >= Type::Max(&raw const rhs) {
+                base_Flags_ComparisonOutcomeFlags_u32_40f5b::new_ComparisonOutcomeFlags(Self::kComparisonFalse)
+            } else if Type::Max(&raw const lhs) < Type::Min(&raw const rhs) {
+                base_Flags_ComparisonOutcomeFlags_u32_40f5b::new_ComparisonOutcomeFlags(Self::kComparisonTrue)
+            } else {
+                return op_or_Flags_ComparisonOutcomeFlags_u32_ref(
+                    op_or_Flags_ComparisonOutcomeFlags_u32_ref(
+                        base_Flags_ComparisonOutcomeFlags_u32_40f5b::new_ComparisonOutcomeFlags(Self::kComparisonTrue),
+                        base_Flags_ComparisonOutcomeFlags_u32_40f5b::new_ComparisonOutcomeFlags(Self::kComparisonFalse),
+                    ),
+                    base_Flags_ComparisonOutcomeFlags_u32_40f5b::new_ComparisonOutcomeFlags(Self::kComparisonUndefined),
+                );
+            };
         // Add the undefined if we could see NaN.
         if Type::Maybe(&raw const lhs, Type::NaN()) || Type::Maybe(&raw const rhs, Type::NaN()) {
             base_Flags_ComparisonOutcomeFlags_u32_40f5b::op_or_assign(&raw mut result, Self::kComparisonUndefined);

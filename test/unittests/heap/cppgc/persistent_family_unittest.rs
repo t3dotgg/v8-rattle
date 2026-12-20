@@ -11551,8 +11551,8 @@ pub unsafe fn RawAssignment_Persistent(heap: *mut Heap) {
                 gced,
                 SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_4d574.p() }),
             );
-            internal_BasicPersistent_GCed_StrongPersistentPolicy_cfae4::internal_op_assign_BasicPersistent_GCed_StrongPersistentPolicy_ref_28483(&raw mut p, t_19.live())
-        };
+            internal_BasicPersistent_GCed_StrongPersistentPolicy_cfae4::internal_op_assign_BasicPersistent_GCed_StrongPersistentPolicy_ref_28483(&raw mut p, t_19.live());
+        }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::internal_Compare_GCed_ptr_GCed_ptr_i8_ptr_i8_ptr_GCed_ptr_ref_GCed_ptr_ref_1415_1d6b5(
@@ -11822,8 +11822,8 @@ pub unsafe fn RawAssignment_WeakPersistent(heap: *mut Heap) {
                 gced,
                 SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_78c7a.p() }),
             );
-            internal_BasicPersistent_GCed_WeakPersistentPolicy_648e9::internal_op_assign_BasicPersistent_GCed_WeakPersistentPolicy_ref_43cdf(&raw mut p, t_19.live())
-        };
+            internal_BasicPersistent_GCed_WeakPersistentPolicy_648e9::internal_op_assign_BasicPersistent_GCed_WeakPersistentPolicy_ref_43cdf(&raw mut p, t_19.live());
+        }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::internal_Compare_GCed_ptr_GCed_ptr_i8_ptr_i8_ptr_GCed_ptr_ref_GCed_ptr_ref_1415_1d6b5(
@@ -12094,8 +12094,8 @@ pub unsafe fn RawAssignment_CrossThreadPersistent(heap: *mut Heap) {
             BasicCrossThreadPersistent_GCed_69a7::internal_op_assign_BasicCrossThreadPersistent_GCed_69a7_ref_59787(
                 &raw mut p,
                 t_19.live(),
-            )
-        };
+            );
+        }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::internal_Compare_GCed_ptr_GCed_ptr_i8_ptr_i8_ptr_GCed_ptr_ref_GCed_ptr_ref_1415_1d6b5(
@@ -12366,8 +12366,8 @@ pub unsafe fn RawAssignment_WeakCrossThreadPersistent(heap: *mut Heap) {
             BasicCrossThreadPersistent_GCed_e4e9::internal_op_assign_BasicCrossThreadPersistent_GCed_e4e9_ref_38d1d(
                 &raw mut p,
                 t_19.live(),
-            )
-        };
+            );
+        }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::internal_Compare_GCed_ptr_GCed_ptr_i8_ptr_i8_ptr_GCed_ptr_ref_GCed_ptr_ref_1415_1d6b5(

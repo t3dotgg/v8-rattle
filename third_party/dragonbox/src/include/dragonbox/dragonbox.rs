@@ -1219,9 +1219,6 @@ impl nearest_to_even_t {
     pub unsafe fn normal_interval_8ac0(s: signed_significand_bits_d87a) -> symmetric_boundary {
         symmetric_boundary { is_closed: s.has_even_significand_bits() }
     }
-
-    #[inline]
-    pub unsafe fn shorter_interval_0444(p1: signed_significand_bits_d87a) -> closed { closed { _empty: 0 } }
 }
 
 #[repr(C)]
@@ -1409,7 +1406,6 @@ impl impl__9210 {
             // length.
             // Shorter interval case.
             if two_fc == 0 {
-                let interval_type = nearest_to_even_t::shorter_interval_0444(s);
                 // Compute k and beta.
                 let minus_k = floor_log10_pow2_minus_log10_4_over_3_m1074_971_i32_i32(binary_exponent);
                 let beta: i32 =

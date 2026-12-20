@@ -158,10 +158,7 @@ impl BytecodeExpectationsPrinter {
     }
 
     pub unsafe fn Run(this: *const Self, script: v8_Local_Script_c65f6) {
-        let result = Script::Run(
-            v8_Local_Script_c65f6::op_arrow(&raw const script),
-            Isolate::GetCurrentContext((*this).isolate_),
-        );
+        Script::Run(v8_Local_Script_c65f6::op_arrow(&raw const script), Isolate::GetCurrentContext((*this).isolate_));
     }
 
     pub unsafe fn GetBytecodeArrayForGlobal(this: *const Self, global_name: *const i8) -> Handle_BytecodeArray {
@@ -284,21 +281,12 @@ impl BytecodeExpectationsPrinter {
             op_index,
             BytecodeArrayIterator::current_operand_scale(bytecode_iterator),
         );
-        let mut size_tag = std::ptr::null::<i8>();
-        match op_size {
-            operand_size::kByte => {
-                size_tag = c"8".as_ptr();
-            }
-            operand_size::kShort => {
-                size_tag = c"16".as_ptr();
-            }
-            operand_size::kQuad => {
-                size_tag = c"32".as_ptr();
-            }
-            _ => {
-                rt::fatal!(V8_Fatal, c"unreachable code");
-            }
-        }
+        let size_tag: *const i8 = match op_size {
+            operand_size::kByte => c"8".as_ptr(),
+            operand_size::kShort => c"16".as_ptr(),
+            operand_size::kQuad => c"32".as_ptr(),
+            _ => rt::fatal!(V8_Fatal, c"unreachable code"),
+        };
         if Bytecodes::IsRegisterOperandType(op_type) {
             let register_value = BytecodeArrayIterator::GetRegisterOperand(bytecode_iterator, op_index);
             op_shl_char_traits_i8(stream, b'R' as i8);
@@ -810,26 +798,25 @@ impl BytecodeExpectationsPrinter {
         FlagValue_bool::Set(&raw mut (*v8_flags.p()).compilation_cache, false);
         FlagValue_bool::Set(&raw mut (*v8_flags.p()).lazy, false);
         FlagValue_bool::Set(&raw mut (*v8_flags.p()).flush_bytecode, false);
-        let mut bytecode_array = Handle_BytecodeArray::new();
-        if (*this).options_.module {
+        let bytecode_array: Handle_BytecodeArray = if (*this).options_.module {
             rt::check!(
                 (*this).options_.top_level && !(*this).options_.wrap,
                 V8_Fatal,
                 c"options_.top_level && !options_.wrap"
             );
             let module = Self::CompileModule(this, string::c_str(&raw const source_code));
-            bytecode_array = Self::GetBytecodeArrayForModule(this, module);
+            Self::GetBytecodeArrayForModule(this, module)
         } else if (*this).options_.print_callee {
-            bytecode_array = Self::GetBytecodeArrayOfCallee(this, string::c_str(&raw const source_code));
+            Self::GetBytecodeArrayOfCallee(this, string::c_str(&raw const source_code))
         } else {
             let script = Self::CompileScript(this, string::c_str(&raw const source_code));
             if (*this).options_.top_level {
-                bytecode_array = Self::GetBytecodeArrayForScript(this, script);
+                Self::GetBytecodeArrayForScript(this, script)
             } else {
                 Self::Run(this, script);
-                bytecode_array = Self::GetBytecodeArrayForGlobal(this, test_function_name);
+                Self::GetBytecodeArrayForGlobal(this, test_function_name)
             }
-        }
+        };
         Self::PrintCodeSnippet(this, stream, snippet);
         Self::PrintBytecodeArray(this, stream, bytecode_array);
         ostream::__Cr_op_shl_fn_54236(stream, Some(endl_i8_char_traits_i8));

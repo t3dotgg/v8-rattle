@@ -2729,7 +2729,7 @@ impl TaggedMember_Union_Smi_SharedFunctionInfo {
 impl TaggedMember_Union_Smi_String_ {
     #[inline]
     pub unsafe fn load(self) -> Tagged_Union_Smi_String_ {
-        Tagged_Union_Smi_String_::new_usize(Self::tagged_to_full(self.base.ptr()))
+        Tagged_Union_Smi_String_::new(Self::tagged_to_full(self.base.ptr()))
     }
 }
 

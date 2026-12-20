@@ -306,7 +306,7 @@ pub unsafe fn gtest_CompileTypesWasmUseCounterTest_EvalGenerateName_(
     ret: *mut string,
     info: *const TestParamInfo_CompileType,
 ) {
-    if AlwaysFalse() {}
+    AlwaysFalse();
     PrintCompileType(ret, *info);
 }
 

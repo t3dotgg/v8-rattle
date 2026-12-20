@@ -80,7 +80,6 @@ impl PooledPage {
         rt::local!(chunk_reservation, VirtualMemory);
         VirtualMemory::ctor_VirtualMemory_ref(chunk_reservation, BasePage::reserved_memory(metadata as *mut BasePage));
         let _chunk_reservation = rt::guard(chunk_reservation);
-        let chunk = BasePage::Chunk(metadata as *mut BasePage);
         // Destroy the chunk and the metadata object but do not release the underlying
         // memory as that is going to be pooled.
         NormalPage::dtor(metadata);
@@ -96,7 +95,6 @@ impl PooledPage {
         rt::local!(chunk_reservation, VirtualMemory);
         VirtualMemory::ctor_VirtualMemory_ref(chunk_reservation, BasePage::reserved_memory(metadata as *mut BasePage));
         let _chunk_reservation = rt::guard(chunk_reservation);
-        let chunk = BasePage::Chunk(metadata as *mut BasePage);
         // Destroy the chunk and the metadata object but do not release the underlying
         // memory as that is going to be pooled.
         LargePage::dtor(metadata);
@@ -554,8 +552,8 @@ impl MemoryPool_LargePagePoolImpl_Add_Lambda {
             vector_PooledPage::emplace_back_PooledPage(&raw mut (*(*this).this_).pages_, {
                 PooledPage::Create(t_1.p(), page, (*this).epoch);
                 t_1.live()
-            })
-        };
+            });
+        }
         *(*this).added_to_pool = true;
         true
     }

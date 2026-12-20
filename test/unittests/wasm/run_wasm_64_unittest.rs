@@ -12292,16 +12292,15 @@ pub unsafe fn RunWasm_I64SConvertSatF32(execution_tier: TestExecutionTier) {
     );
     let range_1 = ValueHelper::float32_vector();
     for i in rt::values(range_1.begin(), range_1.end()) {
-        let mut expected: isize = 0;
-        if IsValueInRangeForNumericType_isize_f32(i) {
-            expected = rt::f32_to_isize(i);
+        let expected: isize = if IsValueInRangeForNumericType_isize_f32(i) {
+            rt::f32_to_isize(i)
         } else if isnan(i) {
-            expected = 0;
+            0
         } else if (i as f64) < 0.0 {
-            expected = isize::MIN;
+            isize::MIN
         } else {
-            expected = isize::MAX;
-        }
+            isize::MAX
+        };
         let found = CommonWasmRunner_isize_f32::Call(r as *mut CommonWasmRunner_isize_f32, i);
         let _cmp = CmpEQImpl_isize_isize(expected, found);
         rt::check!(_cmp, V8_Fatal, c"expected == found");
@@ -12749,16 +12748,15 @@ pub unsafe fn RunWasm_I64SConvertSatF64(execution_tier: TestExecutionTier) {
     );
     let range_1 = ValueHelper::float64_vector();
     for i in rt::values(range_1.begin(), range_1.end()) {
-        let mut expected: isize = 0;
-        if IsValueInRangeForNumericType_isize_f64(i) {
-            expected = rt::f64_to_isize(i);
+        let expected: isize = if IsValueInRangeForNumericType_isize_f64(i) {
+            rt::f64_to_isize(i)
         } else if isnan_f64(i) {
-            expected = 0;
+            0
         } else if i < 0.0 {
-            expected = isize::MIN;
+            isize::MIN
         } else {
-            expected = isize::MAX;
-        }
+            isize::MAX
+        };
         let found = CommonWasmRunner_isize_f64::Call(r as *mut CommonWasmRunner_isize_f64, i);
         let _cmp = CmpEQImpl_isize_isize(expected, found);
         rt::check!(_cmp, V8_Fatal, c"expected == found");
@@ -13206,16 +13204,15 @@ pub unsafe fn RunWasm_I64UConvertSatF32(execution_tier: TestExecutionTier) {
     );
     let range_1 = ValueHelper::float32_vector();
     for i in rt::values(range_1.begin(), range_1.end()) {
-        let mut expected: usize = 0;
-        if i < usize::MAX as f32 && i > -1.0 {
-            expected = rt::f32_to_usize(i);
+        let expected: usize = if i < usize::MAX as f32 && i > -1.0 {
+            rt::f32_to_usize(i)
         } else if isnan(i) {
-            expected = 0;
+            0
         } else if (i as f64) < 0.0 {
-            expected = usize::MIN;
+            usize::MIN
         } else {
-            expected = usize::MAX;
-        }
+            usize::MAX
+        };
         let found = CommonWasmRunner_isize_f32::Call(r as *mut CommonWasmRunner_isize_f32, i) as usize;
         let _cmp = CmpEQImpl_usize_usize(expected, found);
         rt::check!(_cmp, V8_Fatal, c"expected == found");
@@ -13663,16 +13660,15 @@ pub unsafe fn RunWasm_I64UConvertSatF64(execution_tier: TestExecutionTier) {
     );
     let range_1 = ValueHelper::float64_vector();
     for i in rt::values(range_1.begin(), range_1.end()) {
-        let mut expected: isize = 0;
-        if i < usize::MAX as f32 as f64 && i > -1.0 {
-            expected = rt::f64_to_usize(i) as isize;
+        let expected: isize = if i < usize::MAX as f32 as f64 && i > -1.0 {
+            rt::f64_to_usize(i) as isize
         } else if isnan_f64(i) {
-            expected = 0;
+            0
         } else if i < 0.0 {
-            expected = usize::MIN as isize;
+            usize::MIN as isize
         } else {
-            expected = usize::MAX as isize;
-        }
+            usize::MAX as isize
+        };
         let found = CommonWasmRunner_isize_f64::Call(r as *mut CommonWasmRunner_isize_f64, i);
         let _cmp = CmpEQImpl_isize_isize(expected, found);
         rt::check!(_cmp, V8_Fatal, c"expected == found");

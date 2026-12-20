@@ -127,8 +127,8 @@ pub unsafe fn MakeDistinctDetails(ret: *mut vector_PropertyDetails) {
 // TestSequence, we cannot use the same (std::string) key with different faked
 // hashes.
 pub unsafe fn CreateKeyWithHash(isolate: *mut Isolate, keys: *mut KeyCache, key: *const Key) -> DirectHandle_Name {
-    let mut key_symbol = Handle_Symbol::new();
     let iter = KeyCache::find(keys, &raw const (*key).str_);
+    let key_symbol: Handle_Symbol;
     if op_eq(iter, KeyCache::end(keys)) {
         key_symbol = Factory::NewSymbol(Isolate::factory(isolate), allocation_type::kOld);
         // We use the description field to store the original string key for

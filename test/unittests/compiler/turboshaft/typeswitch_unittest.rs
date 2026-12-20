@@ -10,12 +10,10 @@ use crate::lib::string::string;
 use crate::src::base::logging::{CmpEQImpl_i32_i32, V8_Fatal};
 use crate::src::common::globals::{allocation_type, branch_hint, kJSArgcReceiverSlots};
 use crate::src::compiler::turboshaft::assembler::{ConditionWithHint, LabelBase_0_Word32, Label_Word32};
-use crate::src::compiler::turboshaft::index::{
-    ConstOrV_Word32_u32, V_BigInt, V_Number, V_Smi, V_String_, V_Undefined, V_Word32,
-};
+use crate::src::compiler::turboshaft::index::{ConstOrV_Word32_u32, V_BigInt, V_Smi, V_String_, V_Word32};
 use crate::src::compiler::turboshaft::typeswitch::TypeswitchBuilder_Assembler_VariableReducer_ref;
 use crate::src::copies::base::logging::CmpEQImpl_usize_i32;
-use crate::src::copies::lib::tuple::{get_0_bool_V_Word32, get_1_bool_V_Word32, tuple_ConstOrV_Word32_u32};
+use crate::src::copies::lib::tuple::{get_1_bool_V_Word32, tuple_ConstOrV_Word32_u32};
 use crate::src::execution::isolate::Isolate;
 use crate::src::flags::flags::FlagValues;
 use crate::src::handles::handles::{
@@ -30,7 +28,7 @@ use crate::test_::unittests::compiler::turboshaft::reducer_test::{ReducerTest, T
 use crate::test_::unittests::copies::lib::__memory::unique_ptr::{__Cr_make_unique_bcec_712_2bcec, unique_ptr_73c1};
 use crate::test_::unittests::copies::lib::__utility::pair::{
     get_0_bool_V_BigInt, get_0_bool_V_Number, get_0_bool_V_Smi, get_0_bool_V_String_, get_0_bool_V_Undefined,
-    get_1_bool_V_BigInt, get_1_bool_V_Number, get_1_bool_V_Smi, get_1_bool_V_String_, get_1_bool_V_Undefined,
+    get_1_bool_V_BigInt, get_1_bool_V_Smi, get_1_bool_V_String_,
 };
 use crate::test_::unittests::copies::src::compiler::turboshaft::assembler::{
     AssemblerOpInterface_ad9f, Assembler_VariableReducer,
@@ -320,7 +318,6 @@ impl TypeswitchTest_Simple_Test_TestBody_Lambda {
             }
             let mut parts_3 = TypeswitchBuilder_Assembler_VariableReducer_ref::BeginCase_V_Number(typeswitch_xx, 29);
             let mut emit: *mut bool = get_0_bool_V_Number(&raw mut parts_3);
-            let num: *mut V_Number = get_1_bool_V_Number(&raw mut parts_3);
             while *emit {
                 AssemblerOpInterface_ad9f::ControlFlowHelper_Goto_Label_Word32(
                     &raw mut (*TestInstance::call(Asm)).base_VariableReducer_c677.base.base.base.base,
@@ -359,7 +356,6 @@ impl TypeswitchTest_Simple_Test_TestBody_Lambda {
             }
             let mut parts_5 = TypeswitchBuilder_Assembler_VariableReducer_ref::BeginCase_V_Undefined(typeswitch_xx, 38);
             let mut emit: *mut bool = get_0_bool_V_Undefined(&raw mut parts_5);
-            let ud: *mut V_Undefined = get_1_bool_V_Undefined(&raw mut parts_5);
             while *emit {
                 AssemblerOpInterface_ad9f::ControlFlowHelper_Goto_Label_Word32(
                     &raw mut (*TestInstance::call(Asm)).base_VariableReducer_c677.base.base.base.base,
@@ -385,7 +381,6 @@ impl TypeswitchTest_Simple_Test_TestBody_Lambda {
             done,
             SourceLocation::CurrentIfDebug(),
         );
-        let is_bound_48: *mut bool = get_0_bool_V_Word32(&raw mut parts_6);
         let result: *mut V_Word32 = get_1_bool_V_Word32(&raw mut parts_6);
         AssemblerOpInterface_ad9f::Return(
             &raw mut (*TestInstance::call(Asm)).base_VariableReducer_c677.base.base.base.base,

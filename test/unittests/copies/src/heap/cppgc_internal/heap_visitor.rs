@@ -132,8 +132,6 @@ impl HeapVisitor_RememberedSetExtractor {
             let mut begin_1 = NormalPage::begin(range_1);
             let end_1 = NormalPage::end(range_1);
             while NormalPage_IteratorImpl_HeapObjectHeader::op_ne(&raw const begin_1, end_1) {
-                let header: *mut HeapObjectHeader =
-                    NormalPage_IteratorImpl_HeapObjectHeader::op_deref(&raw mut begin_1);
                 NormalPage_IteratorImpl_HeapObjectHeader::op_inc(&raw mut begin_1);
             }
         }

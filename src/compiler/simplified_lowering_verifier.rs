@@ -181,17 +181,16 @@ impl SimplifiedLoweringVerifier {
     }
 
     pub unsafe fn JoinTruncation(this: *mut Self, t1: *const Truncation, t2: *const Truncation) -> Truncation {
-        let mut kind: Truncation_TruncationKind = 0;
-        if Truncation::LessGeneral((*t1).kind(), (*t2).kind()) {
-            kind = (*t1).kind();
+        let kind: Truncation_TruncationKind = if Truncation::LessGeneral((*t1).kind(), (*t2).kind()) {
+            (*t1).kind()
         } else {
             rt::check!(
                 Truncation::LessGeneral((*t2).kind(), (*t1).kind()),
                 V8_Fatal,
                 c"Truncation::LessGeneral(t2.kind(), t1.kind())"
             );
-            kind = (*t2).kind();
-        }
+            (*t2).kind()
+        };
         let identify_zeros: IdentifyZeros =
             if Truncation::LessGeneralIdentifyZeros((*t1).identify_zeros(), (*t2).identify_zeros()) {
                 (*t1).identify_zeros()

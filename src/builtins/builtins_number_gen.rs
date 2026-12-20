@@ -5870,8 +5870,7 @@ impl LessThan_WithEmbeddedFeedbackAssembler {
         rt::local!(if_exception, CodeAssemblerLabel);
         CodeAssemblerLabel::ctor(if_exception, &raw mut (*this).base.base_CodeAssembler, CodeAssemblerLabel::kDeferred);
         let _if_exception = rt::guard(if_exception);
-        let mut result = TNode_Boolean::new();
-        {
+        let result: TNode_Boolean = {
             rt::local!(handler, ScopedExceptionHandler);
             ScopedExceptionHandler::ctor_CodeAssemblerLabel_ptr(
                 handler,
@@ -5880,15 +5879,15 @@ impl LessThan_WithEmbeddedFeedbackAssembler {
                 var_exception,
             );
             let _handler = rt::guard(handler);
-            result = CodeStubAssembler::RelationalComparison(
+            CodeStubAssembler::RelationalComparison(
                 this as *mut CodeStubAssembler,
                 operation::kLessThan,
                 lhs,
                 rhs,
                 context,
                 var_type_feedback,
-            );
-        }
+            )
+        };
         CodeStubAssembler::UpdateEmbeddedFeedback_CompareOperationFeedback(
             this as *mut CodeStubAssembler,
             TypedCodeAssemblerVariable_Smi::value(var_type_feedback),
@@ -6021,8 +6020,7 @@ impl LessThanOrEqual_WithEmbeddedFeedbackAssembler {
         rt::local!(if_exception, CodeAssemblerLabel);
         CodeAssemblerLabel::ctor(if_exception, &raw mut (*this).base.base_CodeAssembler, CodeAssemblerLabel::kDeferred);
         let _if_exception = rt::guard(if_exception);
-        let mut result = TNode_Boolean::new();
-        {
+        let result: TNode_Boolean = {
             rt::local!(handler, ScopedExceptionHandler);
             ScopedExceptionHandler::ctor_CodeAssemblerLabel_ptr(
                 handler,
@@ -6031,15 +6029,15 @@ impl LessThanOrEqual_WithEmbeddedFeedbackAssembler {
                 var_exception,
             );
             let _handler = rt::guard(handler);
-            result = CodeStubAssembler::RelationalComparison(
+            CodeStubAssembler::RelationalComparison(
                 this as *mut CodeStubAssembler,
                 operation::kLessThanOrEqual,
                 lhs,
                 rhs,
                 context,
                 var_type_feedback,
-            );
-        }
+            )
+        };
         CodeStubAssembler::UpdateEmbeddedFeedback_CompareOperationFeedback(
             this as *mut CodeStubAssembler,
             TypedCodeAssemblerVariable_Smi::value(var_type_feedback),
@@ -6172,8 +6170,7 @@ impl GreaterThan_WithEmbeddedFeedbackAssembler {
         rt::local!(if_exception, CodeAssemblerLabel);
         CodeAssemblerLabel::ctor(if_exception, &raw mut (*this).base.base_CodeAssembler, CodeAssemblerLabel::kDeferred);
         let _if_exception = rt::guard(if_exception);
-        let mut result = TNode_Boolean::new();
-        {
+        let result: TNode_Boolean = {
             rt::local!(handler, ScopedExceptionHandler);
             ScopedExceptionHandler::ctor_CodeAssemblerLabel_ptr(
                 handler,
@@ -6182,15 +6179,15 @@ impl GreaterThan_WithEmbeddedFeedbackAssembler {
                 var_exception,
             );
             let _handler = rt::guard(handler);
-            result = CodeStubAssembler::RelationalComparison(
+            CodeStubAssembler::RelationalComparison(
                 this as *mut CodeStubAssembler,
                 operation::kGreaterThan,
                 lhs,
                 rhs,
                 context,
                 var_type_feedback,
-            );
-        }
+            )
+        };
         CodeStubAssembler::UpdateEmbeddedFeedback_CompareOperationFeedback(
             this as *mut CodeStubAssembler,
             TypedCodeAssemblerVariable_Smi::value(var_type_feedback),
@@ -6325,8 +6322,7 @@ impl GreaterThanOrEqual_WithEmbeddedFeedbackAssembler {
         rt::local!(if_exception, CodeAssemblerLabel);
         CodeAssemblerLabel::ctor(if_exception, &raw mut (*this).base.base_CodeAssembler, CodeAssemblerLabel::kDeferred);
         let _if_exception = rt::guard(if_exception);
-        let mut result = TNode_Boolean::new();
-        {
+        let result: TNode_Boolean = {
             rt::local!(handler, ScopedExceptionHandler);
             ScopedExceptionHandler::ctor_CodeAssemblerLabel_ptr(
                 handler,
@@ -6335,15 +6331,15 @@ impl GreaterThanOrEqual_WithEmbeddedFeedbackAssembler {
                 var_exception,
             );
             let _handler = rt::guard(handler);
-            result = CodeStubAssembler::RelationalComparison(
+            CodeStubAssembler::RelationalComparison(
                 this as *mut CodeStubAssembler,
                 operation::kGreaterThanOrEqual,
                 lhs,
                 rhs,
                 context,
                 var_type_feedback,
-            );
-        }
+            )
+        };
         CodeStubAssembler::UpdateEmbeddedFeedback_CompareOperationFeedback(
             this as *mut CodeStubAssembler,
             TypedCodeAssemblerVariable_Smi::value(var_type_feedback),
@@ -6467,8 +6463,7 @@ impl LessThan_Generic_BaselineAssembler {
         rt::local!(if_exception, CodeAssemblerLabel);
         CodeAssemblerLabel::ctor(if_exception, &raw mut (*this).base.base_CodeAssembler, CodeAssemblerLabel::kDeferred);
         let _if_exception = rt::guard(if_exception);
-        let mut result = TNode_Boolean::new();
-        {
+        let result: TNode_Boolean = {
             rt::local!(handler, ScopedExceptionHandler);
             ScopedExceptionHandler::ctor_CodeAssemblerLabel_ptr(
                 handler,
@@ -6483,16 +6478,16 @@ impl LessThan_Generic_BaselineAssembler {
                     t_1.p(),
                     LessThan_Generic_BaselineAssembler_GenerateLessThan_Generic_BaselineImpl_Lambda { this_: this },
                 );
-                result = CodeStubAssembler::RelationalComparison_function_fn_ref(
+                CodeStubAssembler::RelationalComparison_function_fn_ref(
                     this as *mut CodeStubAssembler,
                     operation::kLessThan,
                     lhs,
                     rhs,
                     t_1.live(),
                     var_type_feedback,
-                );
+                )
             }
-        }
+        };
         let mut bytecode_array = CodeStubAssembler::LoadBytecodeArrayFromBaseline(this as *mut CodeStubAssembler);
         CodeStubAssembler::UpdateEmbeddedFeedback_CompareOperationFeedback(
             this as *mut CodeStubAssembler,
@@ -6614,8 +6609,7 @@ impl LessThanOrEqual_Generic_BaselineAssembler {
         rt::local!(if_exception, CodeAssemblerLabel);
         CodeAssemblerLabel::ctor(if_exception, &raw mut (*this).base.base_CodeAssembler, CodeAssemblerLabel::kDeferred);
         let _if_exception = rt::guard(if_exception);
-        let mut result = TNode_Boolean::new();
-        {
+        let result: TNode_Boolean = {
             rt::local!(handler, ScopedExceptionHandler);
             ScopedExceptionHandler::ctor_CodeAssemblerLabel_ptr(
                 handler,
@@ -6632,16 +6626,16 @@ impl LessThanOrEqual_Generic_BaselineAssembler {
                         this_: this,
                     },
                 );
-                result = CodeStubAssembler::RelationalComparison_function_fn_ref(
+                CodeStubAssembler::RelationalComparison_function_fn_ref(
                     this as *mut CodeStubAssembler,
                     operation::kLessThanOrEqual,
                     lhs,
                     rhs,
                     t_1.live(),
                     var_type_feedback,
-                );
+                )
             }
-        }
+        };
         let mut bytecode_array = CodeStubAssembler::LoadBytecodeArrayFromBaseline(this as *mut CodeStubAssembler);
         CodeStubAssembler::UpdateEmbeddedFeedback_CompareOperationFeedback(
             this as *mut CodeStubAssembler,
@@ -6763,8 +6757,7 @@ impl GreaterThan_Generic_BaselineAssembler {
         rt::local!(if_exception, CodeAssemblerLabel);
         CodeAssemblerLabel::ctor(if_exception, &raw mut (*this).base.base_CodeAssembler, CodeAssemblerLabel::kDeferred);
         let _if_exception = rt::guard(if_exception);
-        let mut result = TNode_Boolean::new();
-        {
+        let result: TNode_Boolean = {
             rt::local!(handler, ScopedExceptionHandler);
             ScopedExceptionHandler::ctor_CodeAssemblerLabel_ptr(
                 handler,
@@ -6781,16 +6774,16 @@ impl GreaterThan_Generic_BaselineAssembler {
                         this_: this,
                     },
                 );
-                result = CodeStubAssembler::RelationalComparison_function_fn_ref(
+                CodeStubAssembler::RelationalComparison_function_fn_ref(
                     this as *mut CodeStubAssembler,
                     operation::kGreaterThan,
                     lhs,
                     rhs,
                     t_1.live(),
                     var_type_feedback,
-                );
+                )
             }
-        }
+        };
         let mut bytecode_array = CodeStubAssembler::LoadBytecodeArrayFromBaseline(this as *mut CodeStubAssembler);
         CodeStubAssembler::UpdateEmbeddedFeedback_CompareOperationFeedback(
             this as *mut CodeStubAssembler,
@@ -6912,8 +6905,7 @@ impl GreaterThanOrEqual_Generic_BaselineAssembler {
         rt::local!(if_exception, CodeAssemblerLabel);
         CodeAssemblerLabel::ctor(if_exception, &raw mut (*this).base.base_CodeAssembler, CodeAssemblerLabel::kDeferred);
         let _if_exception = rt::guard(if_exception);
-        let mut result = TNode_Boolean::new();
-        {
+        let result: TNode_Boolean = {
             rt::local!(handler, ScopedExceptionHandler);
             ScopedExceptionHandler::ctor_CodeAssemblerLabel_ptr(
                 handler,
@@ -6925,16 +6917,16 @@ impl GreaterThanOrEqual_Generic_BaselineAssembler {
             {
                 rt::temp!(t_1, __Cr_function_fn_baa93);
                 __Cr_function_fn_baa93::__Cr_ctor_Lambda_void_Lambda_647_cc35b(t_1.p(), GreaterThanOrEqual_Generic_BaselineAssembler_GenerateGreaterThanOrEqual_Generic_BaselineImpl_Lambda { this_: this });
-                result = CodeStubAssembler::RelationalComparison_function_fn_ref(
+                CodeStubAssembler::RelationalComparison_function_fn_ref(
                     this as *mut CodeStubAssembler,
                     operation::kGreaterThanOrEqual,
                     lhs,
                     rhs,
                     t_1.live(),
                     var_type_feedback,
-                );
+                )
             }
-        }
+        };
         let mut bytecode_array = CodeStubAssembler::LoadBytecodeArrayFromBaseline(this as *mut CodeStubAssembler);
         CodeStubAssembler::UpdateEmbeddedFeedback_CompareOperationFeedback(
             this as *mut CodeStubAssembler,
@@ -7698,8 +7690,7 @@ impl Equal_WithEmbeddedFeedbackAssembler {
         rt::local!(if_exception, CodeAssemblerLabel);
         CodeAssemblerLabel::ctor(if_exception, &raw mut (*this).base.base_CodeAssembler, CodeAssemblerLabel::kDeferred);
         let _if_exception = rt::guard(if_exception);
-        let mut result = TNode_Boolean::new();
-        {
+        let result: TNode_Boolean = {
             rt::local!(handler, ScopedExceptionHandler);
             ScopedExceptionHandler::ctor_CodeAssemblerLabel_ptr(
                 handler,
@@ -7716,15 +7707,15 @@ impl Equal_WithEmbeddedFeedbackAssembler {
                         context: &raw mut context,
                     },
                 );
-                result = CodeStubAssembler::Equal_function_fn_ref(
+                CodeStubAssembler::Equal_function_fn_ref(
                     this as *mut CodeStubAssembler,
                     lhs,
                     rhs,
                     t_1.live(),
                     var_type_feedback,
-                );
+                )
             }
-        }
+        };
         CodeStubAssembler::UpdateEmbeddedFeedback_CompareOperationFeedback(
             this as *mut CodeStubAssembler,
             TypedCodeAssemblerVariable_Smi::value(var_type_feedback),
@@ -7952,8 +7943,7 @@ impl Equal_Generic_BaselineAssembler {
         rt::local!(if_exception, CodeAssemblerLabel);
         CodeAssemblerLabel::ctor(if_exception, &raw mut (*this).base.base_CodeAssembler, CodeAssemblerLabel::kDeferred);
         let _if_exception = rt::guard(if_exception);
-        let mut result = TNode_Boolean::new();
-        {
+        let result: TNode_Boolean = {
             rt::local!(handler, ScopedExceptionHandler);
             ScopedExceptionHandler::ctor_CodeAssemblerLabel_ptr(
                 handler,
@@ -7968,15 +7958,15 @@ impl Equal_Generic_BaselineAssembler {
                     t_1.p(),
                     Equal_Generic_BaselineAssembler_GenerateEqual_Generic_BaselineImpl_Lambda { this_: this },
                 );
-                result = CodeStubAssembler::Equal_function_fn_ref(
+                CodeStubAssembler::Equal_function_fn_ref(
                     this as *mut CodeStubAssembler,
                     lhs,
                     rhs,
                     t_1.live(),
                     var_type_feedback,
-                );
+                )
             }
-        }
+        };
         let mut bytecode_array = CodeStubAssembler::LoadBytecodeArrayFromBaseline(this as *mut CodeStubAssembler);
         CodeStubAssembler::UpdateEmbeddedFeedback_CompareOperationFeedback(
             this as *mut CodeStubAssembler,
@@ -10532,8 +10522,7 @@ impl Equal_Any_BaselineAssembler {
         rt::local!(if_exception, CodeAssemblerLabel);
         CodeAssemblerLabel::ctor(if_exception, &raw mut (*this).base.base_CodeAssembler, CodeAssemblerLabel::kDeferred);
         let _if_exception = rt::guard(if_exception);
-        let mut result = TNode_Boolean::new();
-        {
+        let result: TNode_Boolean = {
             rt::local!(handler, ScopedExceptionHandler);
             ScopedExceptionHandler::ctor_CodeAssemblerLabel_ptr(
                 handler,
@@ -10548,15 +10537,15 @@ impl Equal_Any_BaselineAssembler {
                     t_1.p(),
                     Equal_Any_BaselineAssembler_GenerateEqual_Any_BaselineImpl_Lambda { this_: this },
                 );
-                result = CodeStubAssembler::Equal_function_fn_ref(
+                CodeStubAssembler::Equal_function_fn_ref(
                     this as *mut CodeStubAssembler,
                     lhs,
                     rhs,
                     t_1.live(),
                     std::ptr::null_mut::<TypedCodeAssemblerVariable_Smi>(),
-                );
+                )
             }
-        }
+        };
         CodeAssembler::Return_TNode_Object(&raw mut (*this).base.base_CodeAssembler, TNode_Object::new_Boolean(result));
         CodeStubAssembler::Bind(this as *mut CodeStubAssembler, if_exception);
         CodeAssembler::CallRuntime_Object_TNode_Object(

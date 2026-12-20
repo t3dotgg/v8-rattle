@@ -55,9 +55,6 @@ impl rt::Destroy for streambuf {
     unsafe fn destroy(this: *mut streambuf) { streambuf::dtor(this) }
 }
 
-pub static streambuf_TYPE_INFO: rt::Const<rt::TypeInfo> =
-    rt::Const::new(rt::TypeInfo::new(c"NSt4__Cr15basic_streambufIcNS_11char_traitsIcEEEE"));
-
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct streambuf__GetArea {

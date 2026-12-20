@@ -358,7 +358,7 @@ impl FreeList {
         origin: AllocationOrigin,
     ) -> Tagged_FreeSpace {
         let mut node = Tagged_FreeSpace::new();
-        let mut type_: i32 = 0;
+        let mut type_: i32;
         if origin == allocation_origin::kGC {
             type_ = Self::SelectFreeListCategoryType(this, size_in_bytes);
             type_ = *(&raw mut (*this).next_nonempty_category as *mut i32).offset(type_ as isize);

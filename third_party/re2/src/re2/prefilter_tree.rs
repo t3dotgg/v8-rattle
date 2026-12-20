@@ -670,14 +670,14 @@ impl PrefilterTree {
                             &raw const t_3
                         },
                     );
-                    string::op_add_assign_string_ref(ret, t_1.live())
-                };
+                    string::op_add_assign_string_ref(ret, t_1.live());
+                }
                 string::op_add_assign_i8_ptr(ret, c":".as_ptr());
                 {
                     rt::temp!(t_4, string);
                     Self::DebugNodeString(t_4.p(), this, *vector_Prefilter_ptr::op_index(Prefilter::subs(node), i));
-                    string::op_add_assign_string_ref(ret, t_4.live())
-                };
+                    string::op_add_assign_string_ref(ret, t_4.live());
+                }
                 i = i.wrapping_add(1);
             }
             string::op_add_assign_i8_ptr(ret, c")".as_ptr());

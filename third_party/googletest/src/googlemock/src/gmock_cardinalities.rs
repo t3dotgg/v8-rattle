@@ -229,8 +229,8 @@ impl BetweenCardinalityImpl {
                             FormatTimes(t_1.p(), (*this).max_);
                             t_1.live()
                         },
-                    )
-                };
+                    );
+                }
             }
         } else if (*this).min_ == (*this).max_ {
             {
@@ -238,16 +238,19 @@ impl BetweenCardinalityImpl {
                 op_shl_i8_char_traits_i8_allocator_i8(op_shl_char_traits_i8_i8_ptr(os, c"called ".as_ptr()), {
                     FormatTimes(t_2.p(), (*this).min_);
                     t_2.live()
-                })
-            };
+                });
+            }
         } else if (*this).max_ == i32::MAX {
             {
                 rt::temp!(t_3, string);
-                op_shl_i8_char_traits_i8_allocator_i8(op_shl_char_traits_i8_i8_ptr(os, c"called at least ".as_ptr()), {
-                    FormatTimes(t_3.p(), (*this).min_);
-                    t_3.live()
-                })
-            };
+                op_shl_i8_char_traits_i8_allocator_i8(
+                    op_shl_char_traits_i8_i8_ptr(os, c"called at least ".as_ptr()),
+                    {
+                        FormatTimes(t_3.p(), (*this).min_);
+                        t_3.live()
+                    },
+                );
+            }
         } else {
             // 0 < min_ < max_ < INT_MAX
             op_shl_char_traits_i8_i8_ptr(
@@ -276,8 +279,8 @@ impl Cardinality {
                 op_shl_i8_char_traits_i8_allocator_i8(op_shl_char_traits_i8_i8_ptr(os, c"called ".as_ptr()), {
                     FormatTimes(t_1.p(), actual_call_count);
                     t_1.live()
-                })
-            };
+                });
+            }
         } else {
             op_shl_char_traits_i8_i8_ptr(os, c"never called".as_ptr());
         }

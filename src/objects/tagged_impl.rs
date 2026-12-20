@@ -31,10 +31,37 @@ impl TaggedImpl_1_usize {
     pub unsafe fn IsInMainCageBase(this: *mut Self) -> bool {
         V8HeapCompressionScheme::GetPtrComprCageBaseAddress((*this).ptr_) == V8HeapCompressionScheme::base()
     }
+}
 
+impl TaggedImpl_0_usize {
+    #[inline]
+    pub unsafe fn IsInMainCageBase(this: *mut Self) -> bool {
+        V8HeapCompressionScheme::GetPtrComprCageBaseAddress((*this).ptr_) == V8HeapCompressionScheme::base()
+    }
+}
+
+impl TaggedImpl_1_usize {
     #[inline]
     pub unsafe fn IsInTrustedCageBase(this: *mut Self) -> bool {
         TrustedSpaceCompressionScheme::GetPtrComprCageBaseAddress((*this).ptr_) == TrustedSpaceCompressionScheme::base()
+    }
+}
+
+impl TaggedImpl_0_usize {
+    #[inline]
+    pub unsafe fn IsInTrustedCageBase(this: *mut Self) -> bool {
+        TrustedSpaceCompressionScheme::GetPtrComprCageBaseAddress((*this).ptr_) == TrustedSpaceCompressionScheme::base()
+    }
+}
+
+impl TaggedImpl_1_usize {
+    #[inline]
+    pub unsafe fn ToSmi_Tagged_Smi_ptr(self, value: *mut Tagged_Smi) -> bool {
+        if (self.ptr_ as u32 as isize & kSmiTagMask) == kSmiTag as isize {
+            *value = self.ToSmi();
+            return true;
+        }
+        false
     }
 }
 
@@ -61,7 +88,7 @@ impl TaggedImpl_0_usize {
 
 impl TaggedImpl_1_usize {
     #[inline]
-    pub unsafe fn GetHeapObject_Tagged_HeapObject_ptr(self, result: *mut Tagged_HeapObject) -> bool {
+    pub unsafe fn GetHeapObject_Tagged_HeapObject_ptr_const(self, result: *mut Tagged_HeapObject) -> bool {
         rt::check!(Self::kIsFull, V8_Fatal, c"kIsFull");
         if !self.IsStrongOrWeak() {
             return false;
@@ -91,13 +118,53 @@ impl TaggedImpl_1_usize {
         result: *mut Tagged_HeapObject,
     ) -> bool {
         if Self::kIsFull {
-            return self.GetHeapObject_Tagged_HeapObject_ptr(result);
+            return self.GetHeapObject_Tagged_HeapObject_ptr_const(result);
         }
         // Implementation for compressed pointers.
         if !self.IsStrongOrWeak() {
             return false;
         }
         *result = self.GetHeapObject_Isolate_ptr_const(isolate);
+        true
+    }
+}
+
+impl TaggedImpl_0_usize {
+    #[inline]
+    pub unsafe fn GetHeapObject_Isolate_ptr_Tagged_HeapObject_ptr_const(
+        self,
+        isolate: *mut Isolate,
+        result: *mut Tagged_HeapObject,
+    ) -> bool {
+        if Self::kIsFull {
+            return self.GetHeapObject_Tagged_HeapObject_ptr_const(result);
+        }
+        // Implementation for compressed pointers.
+        if !self.IsStrongOrWeak() {
+            return false;
+        }
+        *result = self.GetHeapObject_Isolate_ptr_const(isolate);
+        true
+    }
+}
+
+impl TaggedImpl_1_usize {
+    #[inline]
+    pub unsafe fn GetHeapObject_Tagged_HeapObject_ptr_HeapObjectReferenceType_p(
+        this: *const Self,
+        result: *mut Tagged_HeapObject,
+        reference_type: *mut HeapObjectReferenceType,
+    ) -> bool {
+        rt::check!(Self::kIsFull, V8_Fatal, c"kIsFull");
+        if !(*this).IsStrongOrWeak() {
+            return false;
+        }
+        *reference_type = if (*this).IsWeakOrCleared() {
+            heap_object_reference_type::WEAK
+        } else {
+            heap_object_reference_type::STRONG
+        };
+        *result = (*this).GetHeapObject();
         true
     }
 }
@@ -119,6 +186,56 @@ impl TaggedImpl_0_usize {
             heap_object_reference_type::STRONG
         };
         *result = (*this).GetHeapObject();
+        true
+    }
+}
+
+impl TaggedImpl_1_usize {
+    #[inline]
+    pub unsafe fn GetHeapObject_Isolate_ptr_Tagged_HeapObject_ptr_HeapObjectRef(
+        this: *const Self,
+        isolate: *mut Isolate,
+        result: *mut Tagged_HeapObject,
+        reference_type: *mut HeapObjectReferenceType,
+    ) -> bool {
+        if Self::kIsFull {
+            return Self::GetHeapObject_Tagged_HeapObject_ptr_HeapObjectReferenceType_p(this, result, reference_type);
+        }
+        // Implementation for compressed pointers.
+        if !(*this).IsStrongOrWeak() {
+            return false;
+        }
+        *reference_type = if (*this).IsWeakOrCleared() {
+            heap_object_reference_type::WEAK
+        } else {
+            heap_object_reference_type::STRONG
+        };
+        *result = (*this).GetHeapObject_Isolate_ptr_const(isolate);
+        true
+    }
+}
+
+impl TaggedImpl_0_usize {
+    #[inline]
+    pub unsafe fn GetHeapObject_Isolate_ptr_Tagged_HeapObject_ptr_HeapObjectRef(
+        this: *const Self,
+        isolate: *mut Isolate,
+        result: *mut Tagged_HeapObject,
+        reference_type: *mut HeapObjectReferenceType,
+    ) -> bool {
+        if Self::kIsFull {
+            return Self::GetHeapObject_Tagged_HeapObject_ptr_HeapObjectReferenceType_p(this, result, reference_type);
+        }
+        // Implementation for compressed pointers.
+        if !(*this).IsStrongOrWeak() {
+            return false;
+        }
+        *reference_type = if (*this).IsWeakOrCleared() {
+            heap_object_reference_type::WEAK
+        } else {
+            heap_object_reference_type::STRONG
+        };
+        *result = (*this).GetHeapObject_Isolate_ptr_const(isolate);
         true
     }
 }
@@ -147,7 +264,9 @@ impl TaggedImpl_0_usize {
         }
         false
     }
+}
 
+impl TaggedImpl_1_usize {
     #[inline]
     pub unsafe fn GetHeapObjectIfStrong_Isolate_ptr(
         self,
@@ -167,13 +286,60 @@ impl TaggedImpl_0_usize {
         }
         false
     }
+}
 
+impl TaggedImpl_0_usize {
+    #[inline]
+    pub unsafe fn GetHeapObjectIfStrong_Isolate_ptr(
+        self,
+        isolate: *mut Isolate,
+        result: *mut Tagged_HeapObject,
+    ) -> bool {
+        if Self::kIsFull {
+            return self.GetHeapObjectIfStrong(result);
+        }
+        // Implementation for compressed pointers.
+        if self.IsStrong() {
+            *result = Cast_HeapObject_Object_Tagged(
+                Tagged_Object::new_usize(V8HeapCompressionScheme::DecompressTagged(self.ptr_ as u32)),
+                SourceLocation::CurrentIfDebug(),
+            );
+            return true;
+        }
+        false
+    }
+}
+
+impl TaggedImpl_1_usize {
     #[inline]
     pub unsafe fn GetHeapObjectAssumeStrong(self) -> Tagged_HeapObject {
         rt::check!(Self::kIsFull, V8_Fatal, c"kIsFull");
         Cast_HeapObject_Object_Tagged(Tagged_Object::new_usize(self.ptr_), SourceLocation::CurrentIfDebug())
     }
+}
 
+impl TaggedImpl_0_usize {
+    #[inline]
+    pub unsafe fn GetHeapObjectAssumeStrong(self) -> Tagged_HeapObject {
+        rt::check!(Self::kIsFull, V8_Fatal, c"kIsFull");
+        Cast_HeapObject_Object_Tagged(Tagged_Object::new_usize(self.ptr_), SourceLocation::CurrentIfDebug())
+    }
+}
+
+impl TaggedImpl_1_usize {
+    #[inline]
+    pub unsafe fn GetHeapObjectAssumeStrong_Isolate_ptr(self, isolate: *mut Isolate) -> Tagged_HeapObject {
+        if Self::kIsFull {
+            return self.GetHeapObjectAssumeStrong();
+        }
+        Cast_HeapObject_Object_Tagged(
+            Tagged_Object::new_usize(V8HeapCompressionScheme::DecompressTagged(self.ptr_ as u32)),
+            SourceLocation::CurrentIfDebug(),
+        )
+    }
+}
+
+impl TaggedImpl_0_usize {
     #[inline]
     pub unsafe fn GetHeapObjectAssumeStrong_Isolate_ptr(self, isolate: *mut Isolate) -> Tagged_HeapObject {
         if Self::kIsFull {
@@ -216,7 +382,9 @@ impl TaggedImpl_0_usize {
             false
         }
     }
+}
 
+impl TaggedImpl_1_usize {
     #[inline]
     pub unsafe fn GetHeapObjectIfWeak_Isolate_ptr(self, isolate: *mut Isolate, result: *mut Tagged_HeapObject) -> bool {
         if Self::kIsFull {
@@ -225,7 +393,7 @@ impl TaggedImpl_0_usize {
         // Implementation for compressed pointers.
         if Self::kCanBeWeak {
             if self.IsWeak() {
-                *result = self.GetHeapObject_Isolate_ptr(isolate);
+                *result = self.GetHeapObject_Isolate_ptr_const(isolate);
                 return true;
             }
             false
@@ -233,19 +401,60 @@ impl TaggedImpl_0_usize {
             false
         }
     }
+}
 
+impl TaggedImpl_0_usize {
+    #[inline]
+    pub unsafe fn GetHeapObjectIfWeak_Isolate_ptr(self, isolate: *mut Isolate, result: *mut Tagged_HeapObject) -> bool {
+        if Self::kIsFull {
+            return self.GetHeapObjectIfWeak(result);
+        }
+        // Implementation for compressed pointers.
+        if Self::kCanBeWeak {
+            if self.IsWeak() {
+                *result = self.GetHeapObject_Isolate_ptr_const(isolate);
+                return true;
+            }
+            false
+        } else {
+            false
+        }
+    }
+}
+
+impl TaggedImpl_1_usize {
     #[inline]
     pub unsafe fn GetHeapObjectAssumeWeak(self) -> Tagged_HeapObject {
         rt::check!(Self::kIsFull, V8_Fatal, c"kIsFull");
         self.GetHeapObject()
     }
+}
 
+impl TaggedImpl_0_usize {
+    #[inline]
+    pub unsafe fn GetHeapObjectAssumeWeak(self) -> Tagged_HeapObject {
+        rt::check!(Self::kIsFull, V8_Fatal, c"kIsFull");
+        self.GetHeapObject()
+    }
+}
+
+impl TaggedImpl_1_usize {
     #[inline]
     pub unsafe fn GetHeapObjectAssumeWeak_Isolate_ptr(self, isolate: *mut Isolate) -> Tagged_HeapObject {
         if Self::kIsFull {
             return self.GetHeapObjectAssumeWeak();
         }
-        self.GetHeapObject_Isolate_ptr(isolate)
+        self.GetHeapObject_Isolate_ptr_const(isolate)
+    }
+}
+
+impl TaggedImpl_0_usize {
+    #[inline]
+    pub unsafe fn GetHeapObjectAssumeWeak_Isolate_ptr(self, isolate: *mut Isolate) -> Tagged_HeapObject {
+        if Self::kIsFull {
+            return self.GetHeapObjectAssumeWeak();
+        }
+        self.GetHeapObject_Isolate_ptr_const(isolate)
     }
 }
 
@@ -303,7 +512,7 @@ impl TaggedImpl_1_usize {
 
 impl TaggedImpl_0_usize {
     #[inline]
-    pub unsafe fn GetHeapObject_Isolate_ptr(self, isolate: *mut Isolate) -> Tagged_HeapObject {
+    pub unsafe fn GetHeapObject_Isolate_ptr_const(self, isolate: *mut Isolate) -> Tagged_HeapObject {
         if Self::kIsFull {
             return self.GetHeapObject();
         }
@@ -321,7 +530,9 @@ impl TaggedImpl_0_usize {
             )
         }
     }
+}
 
+impl TaggedImpl_1_usize {
     #[inline]
     pub unsafe fn GetHeapObjectOrSmi(self) -> Tagged_Object {
         rt::check!(Self::kIsFull, V8_Fatal, c"kIsFull");
@@ -329,6 +540,31 @@ impl TaggedImpl_0_usize {
             return Tagged_Object::new_usize(self.ptr_);
         }
         Tagged_Object::new_TaggedImpl_1_usize(self.GetHeapObject().base)
+    }
+}
+
+impl TaggedImpl_0_usize {
+    #[inline]
+    pub unsafe fn GetHeapObjectOrSmi(self) -> Tagged_Object {
+        rt::check!(Self::kIsFull, V8_Fatal, c"kIsFull");
+        if self.IsSmi() {
+            return Tagged_Object::new_usize(self.ptr_);
+        }
+        Tagged_Object::new_TaggedImpl_1_usize(self.GetHeapObject().base)
+    }
+}
+
+impl TaggedImpl_1_usize {
+    #[inline]
+    pub unsafe fn GetHeapObjectOrSmi_Isolate_ptr(self, isolate: *mut Isolate) -> Tagged_Object {
+        self.GetHeapObjectOrSmi()
+    }
+}
+
+impl TaggedImpl_0_usize {
+    #[inline]
+    pub unsafe fn GetHeapObjectOrSmi_Isolate_ptr(self, isolate: *mut Isolate) -> Tagged_Object {
+        self.GetHeapObjectOrSmi()
     }
 }
 
@@ -558,6 +794,14 @@ impl TaggedImpl_1_usize {
     }
 }
 
+impl TaggedImpl_0_usize {
+    #[inline]
+    pub unsafe fn op_lt(self, other: Self) -> bool {
+        // When comparing two full pointer values ensure that it's allowed.
+        (self.ptr_ as u32) < other.ptr() as u32
+    }
+}
+
 impl TaggedImpl_1_u32 {
     #[inline(always)]
     pub unsafe fn ptr(self) -> u32 { self.ptr_ }
@@ -585,6 +829,11 @@ impl TaggedImpl_1_usize {
     pub unsafe fn IsObject(self) -> bool { !self.IsWeakOrCleared() }
 }
 
+impl TaggedImpl_0_usize {
+    #[inline]
+    pub unsafe fn IsObject(self) -> bool { !self.IsWeakOrCleared() }
+}
+
 impl TaggedImpl_1_u32 {
     // Returns true if this tagged value is a Smi.
     #[inline]
@@ -605,7 +854,14 @@ impl TaggedImpl_1_usize {
     // Returns true if this tagged value is a strong pointer to a HeapObject.
     #[inline]
     pub unsafe fn IsHeapObject(self) -> bool { self.IsStrong() }
+}
 
+impl TaggedImpl_0_usize {
+    #[inline]
+    pub unsafe fn IsHeapObject(self) -> bool { self.IsStrong() }
+}
+
+impl TaggedImpl_1_usize {
     // Returns true if this tagged value is a cleared weak reference.
     #[inline]
     pub unsafe fn IsCleared(self) -> bool { Self::kCanBeWeak && self.ptr_ as u32 == kClearedWeakHeapObjectLower32 }
@@ -652,6 +908,22 @@ impl TaggedImpl_0_usize {
 }
 
 impl TaggedImpl_1_usize {
+    // Returns true if this tagged value is a strong pointer to a HeapObject, or a
+    // Smi.
+    #[inline]
+    pub unsafe fn IsStrongOrSmi(self) -> bool {
+        !Self::kCanBeWeak || (self.ptr_ as u32 as isize & kHeapObjectTagMask) != kWeakHeapObjectTag as isize
+    }
+}
+
+impl TaggedImpl_0_usize {
+    #[inline]
+    pub unsafe fn IsStrongOrSmi(self) -> bool {
+        !Self::kCanBeWeak || (self.ptr_ as u32 as isize & kHeapObjectTagMask) != kWeakHeapObjectTag as isize
+    }
+}
+
+impl TaggedImpl_1_usize {
     // Returns true if this tagged value is a weak pointer to a HeapObject.
     #[inline]
     pub unsafe fn IsWeak(self) -> bool { self.IsWeakOrCleared() && !self.IsCleared() }
@@ -685,14 +957,34 @@ impl TaggedImpl_1_usize {
         rt::check!(Self::kIsFull, V8_Fatal, c"kIsFull");
         Cast_HeapObject_Object_Tagged(Tagged_Object::new_usize(self.ptr_), SourceLocation::CurrentIfDebug())
     }
+
+    #[inline]
+    pub unsafe fn ptr_location(this: *mut Self) -> *mut usize { &raw mut (*this).ptr_ }
 }
 
 impl TaggedImpl_0_u32 {
     #[inline]
     pub unsafe fn ptr_location(this: *mut Self) -> *mut u32 { &raw mut (*this).ptr_ }
+}
 
+impl TaggedImpl_0_usize {
+    #[inline]
+    pub unsafe fn ptr_location(this: *mut Self) -> *mut usize { &raw mut (*this).ptr_ }
+}
+
+impl TaggedImpl_1_usize {
+    #[inline]
+    pub unsafe fn ptr_location_const(this: *const Self) -> *const usize { &raw const (*this).ptr_ }
+}
+
+impl TaggedImpl_0_u32 {
     #[inline]
     pub unsafe fn ptr_location_const(this: *const Self) -> *const u32 { &raw const (*this).ptr_ }
+}
+
+impl TaggedImpl_0_usize {
+    #[inline]
+    pub unsafe fn ptr_location_const(this: *const Self) -> *const usize { &raw const (*this).ptr_ }
 }
 
 pub unsafe fn Print_1_usize(ptr: TaggedImpl_1_usize) { ShortPrint_1_usize__IO_FILE_ptr(ptr, *stdout.p()); }

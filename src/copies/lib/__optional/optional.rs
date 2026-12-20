@@ -2479,7 +2479,7 @@ impl __optional_destruct_base_CompactionSpace_0 {
 
 impl __optional_destruct_base_CpuFeatureScope_0 {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { if (*this).__engaged_ {} }
+    pub unsafe fn dtor(this: *mut Self) {}
 }
 
 impl __optional_destruct_base_DisableTemporaryObjectTracking_0 {
@@ -2664,7 +2664,7 @@ impl __optional_destruct_base_PooledPage_0 {
 
 impl __optional_destruct_base_ProfilingMigrationObserver_0 {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { if (*this).__engaged_ {} }
+    pub unsafe fn dtor(this: *mut Self) {}
 }
 
 impl __optional_destruct_base_RwxMemoryWriteScope_0 {
@@ -2714,7 +2714,7 @@ impl __optional_destruct_base_StdoutStream_0 {
 
 impl __optional_destruct_base_FlatContent_0 {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { if (*this).__engaged_ {} }
+    pub unsafe fn dtor(this: *mut Self) {}
 }
 
 impl __optional_destruct_base_SuppressDebug_0 {
@@ -2800,17 +2800,17 @@ impl __optional_destruct_base_ZoneMap_i32_i32_0 {
 
 impl __optional_destruct_base_2ace {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { if (*this).__engaged_ {} }
+    pub unsafe fn dtor(this: *mut Self) {}
 }
 
 impl __optional_destruct_base_ZoneVector_u8_0 {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { if (*this).__engaged_ {} }
+    pub unsafe fn dtor(this: *mut Self) {}
 }
 
 impl __optional_destruct_base_ZoneVector_ZoneVector_bool_0 {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { if (*this).__engaged_ {} }
+    pub unsafe fn dtor(this: *mut Self) {}
 }
 
 impl __optional_destruct_base_BytecodeOffsetIterator_0 {
@@ -2833,12 +2833,12 @@ impl __optional_destruct_base_TFDataAndPipeline_0 {
 
 impl __optional_destruct_base_ElementAccessInfo_0 {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { if (*this).__engaged_ {} }
+    pub unsafe fn dtor(this: *mut Self) {}
 }
 
 impl __optional_destruct_base_NodeOriginTable_0 {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { if (*this).__engaged_ {} }
+    pub unsafe fn dtor(this: *mut Self) {}
 }
 
 impl __optional_destruct_base_PipelineState_0 {
@@ -3095,7 +3095,7 @@ impl __optional_destruct_base_dd13 {
 
 impl __optional_destruct_base_FixedOpIndexSidetable_Liveness_0 {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { if (*this).__engaged_ {} }
+    pub unsafe fn dtor(this: *mut Self) {}
 }
 
 impl __optional_destruct_base_MemoryAnalyzer_0 {
@@ -3118,7 +3118,7 @@ impl __optional_destruct_base_PipelineData_0 {
 
 impl __optional_destruct_base_UseMap_0 {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { if (*this).__engaged_ {} }
+    pub unsafe fn dtor(this: *mut Self) {}
 }
 
 impl __optional_destruct_base_CodegenComponent_0 {
@@ -3204,32 +3204,32 @@ impl __optional_destruct_base_LoopInfo_0 {
 
 impl __Cr___optional_destruct_base_PendingSplice_0_c642e {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { if (*this).__engaged_ {} }
+    pub unsafe fn dtor(this: *mut Self) {}
 }
 
 impl __Cr___optional_destruct_base_PendingSplice_0_56af2 {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { if (*this).__engaged_ {} }
+    pub unsafe fn dtor(this: *mut Self) {}
 }
 
 impl __Cr___optional_destruct_base_PendingSplice_0_f962e {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { if (*this).__engaged_ {} }
+    pub unsafe fn dtor(this: *mut Self) {}
 }
 
 impl __Cr___optional_destruct_base_PendingSplice_0_141dd {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { if (*this).__engaged_ {} }
+    pub unsafe fn dtor(this: *mut Self) {}
 }
 
 impl __Cr___optional_destruct_base_PendingSplice_0_76fe3 {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { if (*this).__engaged_ {} }
+    pub unsafe fn dtor(this: *mut Self) {}
 }
 
 impl __Cr___optional_destruct_base_PendingSplice_0_0ad1b {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { if (*this).__engaged_ {} }
+    pub unsafe fn dtor(this: *mut Self) {}
 }
 
 impl __optional_destruct_base_Label_0 {
@@ -63743,11 +63743,6 @@ impl optional_SimplifiedCondition {
     pub unsafe fn new() -> Self { Self { base: __optional_move_assign_base_SimplifiedCondition_1::new() } }
 }
 
-impl optional_53a4 {
-    #[inline]
-    pub unsafe fn new() -> Self { Self { base: __optional_move_assign_base_61fe::new() } }
-}
-
 impl optional_BytecodeLivenessMap {
     #[inline]
     pub unsafe fn new() -> Self { Self { base: __optional_move_assign_base_BytecodeLivenessMap_1::new() } }
@@ -64892,7 +64887,7 @@ impl optional_CompareBranchCandidate {
 
 impl optional_53a4 {
     #[inline]
-    pub unsafe fn new_nullopt_t(p1: nullopt_t) -> Self { Self { base: __optional_move_assign_base_61fe::new() } }
+    pub unsafe fn new(p1: nullopt_t) -> Self { Self { base: __optional_move_assign_base_61fe::new() } }
 }
 
 impl optional_FlagsCondition {

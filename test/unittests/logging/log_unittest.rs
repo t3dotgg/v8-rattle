@@ -293,13 +293,13 @@ impl ScopedLoggerInitializer {
         {
             rt::temp!(t_1, string);
             ReadFile__IO_FILE_ptr(t_1.p(), Self::StopLoggingGetTempFile(this), &raw mut exists, true);
-            string::__Cr_op_assign_string_ref_7549b(&raw mut (*this).raw_log_, t_1.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(&raw mut (*this).raw_log_, t_1.live());
+        }
         {
             rt::temp!(t_2, vector_string);
             Split(t_2.p(), &raw const (*this).raw_log_, b'\n' as i8);
-            vector_string::__Cr_op_assign_vector_string_ref_03688(&raw mut (*this).log_, t_2.live())
-        };
+            vector_string::__Cr_op_assign_vector_string_ref_03688(&raw mut (*this).log_, t_2.live());
+        }
         rt::check!(exists, V8_Fatal, c"exists");
     }
 
@@ -453,8 +453,8 @@ impl ScopedLoggerInitializer {
             {
                 rt::temp!(t_4, pair_const_usize_string);
                 pair_const_usize_string::ctor_usize_ref_string_ref_0(t_4.p(), address, current_line);
-                unordered_map_usize_string::insert(&raw mut map, t_4.live())
-            };
+                unordered_map_usize_string::insert(&raw mut map, t_4.live());
+            }
         }
         // Extract all keys.
         *ret = unordered_set_usize::new();
@@ -580,8 +580,8 @@ impl TestCodeEventHandler {
         {
             rt::temp!(t_1, string);
             Self::FormatName(t_1.p(), this, code_event);
-            string::op_add_assign_string_ref(log_line, t_1.live())
-        };
+            string::op_add_assign_string_ref(log_line, t_1.live());
+        }
         vector_string::__Cr_push_back_string_ref_ccded(&raw mut (*this).event_log_, log_line);
     }
 
@@ -608,8 +608,8 @@ impl TestCodeEventHandler {
             {
                 rt::temp!(t_1, string);
                 string::ctor_0(t_1.p(), string::c_str(buffer), rt::zeroed!(allocator_i8));
-                string::__Cr_op_assign_string_ref_7549b(ret, t_1.live())
-            };
+                string::__Cr_op_assign_string_ref_7549b(ret, t_1.live());
+            }
         }
         _name.forget();
     }
@@ -693,8 +693,8 @@ impl SimpleExternalString {
         {
             rt::temp!(t_1, UniqueArray_u16);
             UniqueArray_u16::NewForOverwrite(t_1.p(), len);
-            UniqueArray_u16::op_assign_u16(&raw mut (*this).utf_source_, t_1.live())
-        };
+            UniqueArray_u16::op_assign_u16(&raw mut (*this).utf_source_, t_1.live());
+        }
         copy_const_i8_ptr_u16_ptr(source, source.add(len), UniqueArray_u16::data(&raw const (*this).utf_source_));
     }
 
@@ -2796,7 +2796,6 @@ impl LogExternalLogEventListenerInnerFunctionTest_ExternalLogEventListenerInnerF
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut cache = std::ptr::null_mut::<ScriptCompiler_CachedData>();
         rt::local!(create_params, Isolate_CreateParams);
         Isolate_CreateParams::ctor(create_params);
         let _create_params = rt::guard(create_params);
@@ -2804,7 +2803,7 @@ impl LogExternalLogEventListenerInnerFunctionTest_ExternalLogEventListenerInnerF
             this as *mut LogExternalLogEventListenerInnerFunctionTest,
         );
         let isolate1 = Isolate::New(create_params);
-        {
+        let cache: *mut ScriptCompiler_CachedData = {
             let _scope = rt::scoped(HandleScope::new(isolate1));
             let _isolate_scope = rt::scoped(Isolate_Scope::new(isolate1));
             let context = Context::New(
@@ -2883,8 +2882,8 @@ impl LogExternalLogEventListenerInnerFunctionTest_ExternalLogEventListenerInnerF
                 )
             };
             rt::check!(_cmp, V8_Fatal, c"code_event_handler.CountLines(\"Function\", \"f2\") == 1 + (i::v8_flags.stress_background_compile ? 1 : 0) + (i::v8_flags.always_sparkplug ? 1 : 0)");
-            cache = ScriptCompiler::CreateCodeCache(script);
-        }
+            ScriptCompiler::CreateCodeCache(script)
+        };
         Isolate::Dispose(isolate1);
         let isolate2 = Isolate::New(create_params);
         {

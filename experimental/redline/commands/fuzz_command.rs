@@ -41,7 +41,7 @@ pub unsafe fn HandleInterrupt(p1: i32) {
     if !fuzzer.is_null() {
         Fuzzer::RequestStop(fuzzer);
     }
-    let ignored = write(2, HandleInterrupt_message.p() as *const rt::c_void, size_of::<[i8; 51]>() - 1);
+    write(2, HandleInterrupt_message.p() as *const rt::c_void, size_of::<[i8; 51]>() - 1);
 }
 
 pub static HandleInterrupt_message: rt::Const<[i8; 51]> =
@@ -52,8 +52,8 @@ pub unsafe fn Run(flags: *const Flags) -> i32 {
         {
             rt::temp!(t_1, string);
             FuzzConfig::JsonHelp(t_1.p());
-            fputs(string::c_str(t_1.live()), *stdout.p())
-        };
+            fputs(string::c_str(t_1.live()), *stdout.p());
+        }
         return kExitOk;
     }
     if Flags::GetBool(flags, string_view { __data_: c"help-tunables".as_ptr(), __size_: 13 }, false) {
@@ -64,8 +64,8 @@ pub unsafe fn Run(flags: *const Flags) -> i32 {
         {
             rt::temp!(t_2, string);
             TunableRegistry::Help(t_2.p(), TunableRegistry::Instance());
-            fputs(string::c_str(t_2.live()), *stdout.p())
-        };
+            fputs(string::c_str(t_2.live()), *stdout.p());
+        }
         return kExitOk;
     }
     rt::local!(config, FuzzConfig);
@@ -96,8 +96,8 @@ pub unsafe fn Run(flags: *const Flags) -> i32 {
                     );
                     t_3.live()
                 })),
-            )
-        };
+            );
+        }
         return kExitOk;
     }
     rt::local!(unused, vector_string);

@@ -247,8 +247,8 @@ impl Item {
                             &raw const t_3
                         });
                         t_2.live()
-                    })
-                };
+                    });
+                }
                 first = false;
             }
         }
@@ -295,8 +295,8 @@ impl Item {
                         Self::SplitByChildren(t_3.p(), (*other).child_, tokens);
                         t_3.live()
                     },
-                )
-            };
+                );
+            }
             {
                 rt::temp!(t_5, string);
                 {
@@ -350,8 +350,8 @@ impl Item {
                         },
                     ),
                     c"  ...".as_ptr(),
-                )
-            };
+                );
+            }
             {
                 rt::temp!(t_10, string);
                 {
@@ -707,8 +707,8 @@ pub unsafe fn RunEarleyAlgorithm(
                     c"\"".as_ptr(),
                 );
                 t_5.live()
-            })
-        };
+            });
+        }
     } else {
         string::op_assign_i8_ptr(reason, c"unexpected end of input".as_ptr());
     }
@@ -9374,8 +9374,8 @@ impl Grammar {
                     } as *const [Rule; 2] as *const Rule,
                     __size_: 2,
                 },
-            )
-        };
+            );
+        }
         list
     }
 
@@ -9462,8 +9462,8 @@ impl Grammar {
                     } as *const [Rule; 2] as *const Rule,
                     __size_: 2,
                 },
-            )
-        };
+            );
+        }
         list
     }
 
@@ -9550,8 +9550,8 @@ impl Grammar {
                     } as *const [Rule; 2] as *const Rule,
                     __size_: 2,
                 },
-            )
-        };
+            );
+        }
         list
     }
 
@@ -9638,8 +9638,8 @@ impl Grammar {
                     } as *const [Rule; 2] as *const Rule,
                     __size_: 2,
                 },
-            )
-        };
+            );
+        }
         list
     }
 
@@ -9726,8 +9726,8 @@ impl Grammar {
                     } as *const [Rule; 2] as *const Rule,
                     __size_: 2,
                 },
-            )
-        };
+            );
+        }
         list
     }
 
@@ -9814,8 +9814,8 @@ impl Grammar {
                     } as *const [Rule; 2] as *const Rule,
                     __size_: 2,
                 },
-            )
-        };
+            );
+        }
         list
     }
 
@@ -9902,8 +9902,8 @@ impl Grammar {
                     } as *const [Rule; 2] as *const Rule,
                     __size_: 2,
                 },
-            )
-        };
+            );
+        }
         list
     }
 
@@ -9990,8 +9990,8 @@ impl Grammar {
                     } as *const [Rule; 2] as *const Rule,
                     __size_: 2,
                 },
-            )
-        };
+            );
+        }
         list
     }
 
@@ -10078,8 +10078,8 @@ impl Grammar {
                     } as *const [Rule; 2] as *const Rule,
                     __size_: 2,
                 },
-            )
-        };
+            );
+        }
         list
     }
 
@@ -10166,8 +10166,8 @@ impl Grammar {
                     } as *const [Rule; 2] as *const Rule,
                     __size_: 2,
                 },
-            )
-        };
+            );
+        }
         list
     }
 
@@ -10254,8 +10254,8 @@ impl Grammar {
                     } as *const [Rule; 2] as *const Rule,
                     __size_: 2,
                 },
-            )
-        };
+            );
+        }
         list
     }
 
@@ -10342,8 +10342,8 @@ impl Grammar {
                     } as *const [Rule; 2] as *const Rule,
                     __size_: 2,
                 },
-            )
-        };
+            );
+        }
         list
     }
 
@@ -10430,8 +10430,8 @@ impl Grammar {
                     } as *const [Rule; 2] as *const Rule,
                     __size_: 2,
                 },
-            )
-        };
+            );
+        }
         list
     }
 
@@ -10518,8 +10518,8 @@ impl Grammar {
                     } as *const [Rule; 2] as *const Rule,
                     __size_: 2,
                 },
-            )
-        };
+            );
+        }
         list
     }
 
@@ -10606,8 +10606,8 @@ impl Grammar {
                     } as *const [Rule; 2] as *const Rule,
                     __size_: 2,
                 },
-            )
-        };
+            );
+        }
         list
     }
 

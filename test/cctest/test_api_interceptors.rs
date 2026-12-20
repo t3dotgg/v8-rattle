@@ -329,13 +329,12 @@ pub unsafe fn GenericInterceptorGetter(
     info: *const PropertyCallbackInfo_Value,
 ) -> Intercepted {
     let isolate = PropertyCallbackInfo_Value::GetIsolate(info);
-    let mut str_ = Local_String_::new();
-    if Value::IsSymbol(Local_Name::op_arrow(&raw const generic_name) as *const Value) {
+    let str_: Local_String_ = if Value::IsSymbol(Local_Name::op_arrow(&raw const generic_name) as *const Value) {
         let name = Symbol::Description(Local_Symbol::op_arrow(&generic_name.As_Symbol()), isolate);
         if Value::IsUndefined(Local_Value::op_arrow(&raw const name)) {
             return intercepted::kNo;
         }
-        str_ = String_::Concat(isolate, v8_str(c"_sym_".as_ptr()), name.As_String_());
+        String_::Concat(isolate, v8_str(c"_sym_".as_ptr()), name.As_String_())
     } else {
         let name: Local_String_ = generic_name.As_String_();
         rt::local!(utf8, String__Utf8Value);
@@ -345,8 +344,8 @@ pub unsafe fn GenericInterceptorGetter(
         if *name_str as u8 != b'$' {
             return intercepted::kNo;
         }
-        str_ = String_::Concat(isolate, v8_str(c"_str_".as_ptr()), name);
-    }
+        String_::Concat(isolate, v8_str(c"_str_".as_ptr()), name)
+    };
     let self_ = PropertyCallbackInfo_Value::Holder(info);
     ReturnValue_Value::Set_Value(
         &mut PropertyCallbackInfo_Value::GetReturnValue(info),
@@ -368,13 +367,12 @@ pub unsafe fn GenericInterceptorQuery(
     info: *const PropertyCallbackInfo_Integer,
 ) -> Intercepted {
     let isolate = PropertyCallbackInfo_Integer::GetIsolate(info);
-    let mut str_ = Local_String_::new();
-    if Value::IsSymbol(Local_Name::op_arrow(&raw const generic_name) as *const Value) {
+    let str_: Local_String_ = if Value::IsSymbol(Local_Name::op_arrow(&raw const generic_name) as *const Value) {
         let name = Symbol::Description(Local_Symbol::op_arrow(&generic_name.As_Symbol()), isolate);
         if Value::IsUndefined(Local_Value::op_arrow(&raw const name)) {
             return intercepted::kNo;
         }
-        str_ = String_::Concat(isolate, v8_str(c"_sym_".as_ptr()), name.As_String_());
+        String_::Concat(isolate, v8_str(c"_sym_".as_ptr()), name.As_String_())
     } else {
         let name: Local_String_ = generic_name.As_String_();
         rt::local!(utf8, String__Utf8Value);
@@ -384,8 +382,8 @@ pub unsafe fn GenericInterceptorQuery(
         if *name_str as u8 != b'$' {
             return intercepted::kNo;
         }
-        str_ = String_::Concat(isolate, v8_str(c"_str_".as_ptr()), name);
-    }
+        String_::Concat(isolate, v8_str(c"_str_".as_ptr()), name)
+    };
     let self_ = PropertyCallbackInfo_Integer::Holder(info);
     let mut attributes: PropertyAttribute = 0;
     let mut exists = false;
@@ -416,17 +414,12 @@ pub unsafe fn GenericInterceptorSetter(
     info: *const PropertyCallbackInfo_Boolean,
 ) -> Intercepted {
     let isolate = PropertyCallbackInfo_Boolean::GetIsolate(info);
-    let mut str_ = Local_String_::new();
-    if Value::IsSymbol(Local_Name::op_arrow(&raw const generic_name) as *const Value) {
+    let str_: Local_String_ = if Value::IsSymbol(Local_Name::op_arrow(&raw const generic_name) as *const Value) {
         let name = Symbol::Description(Local_Symbol::op_arrow(&generic_name.As_Symbol()), isolate);
         if Value::IsUndefined(Local_Value::op_arrow(&raw const name)) {
             return intercepted::kNo;
         }
-        str_ = String_::Concat(
-            PropertyCallbackInfo_Boolean::GetIsolate(info),
-            v8_str(c"_sym_".as_ptr()),
-            name.As_String_(),
-        );
+        String_::Concat(PropertyCallbackInfo_Boolean::GetIsolate(info), v8_str(c"_sym_".as_ptr()), name.As_String_())
     } else {
         let name: Local_String_ = generic_name.As_String_();
         rt::local!(utf8, String__Utf8Value);
@@ -436,8 +429,8 @@ pub unsafe fn GenericInterceptorSetter(
         if *name_str as u8 != b'$' {
             return intercepted::kNo;
         }
-        str_ = String_::Concat(PropertyCallbackInfo_Boolean::GetIsolate(info), v8_str(c"_str_".as_ptr()), name);
-    }
+        String_::Concat(PropertyCallbackInfo_Boolean::GetIsolate(info), v8_str(c"_str_".as_ptr()), name)
+    };
     let self_ = PropertyCallbackInfo_Boolean::Holder(info);
     Maybe_bool::FromJust(&mut Object::Set_Local_Context_Local_Value_Local_Value(
         Local_Object::op_arrow(&raw const self_),
@@ -838,7 +831,6 @@ pub unsafe fn TestQueryInterceptor_bool(interceptor_is_proto: bool, masking: boo
         Local_Value::new(),
     );
     let _env = rt::guard(env);
-    let mut interceptor = Local_Object::new();
     let templ = FunctionTemplate::New(
         isolate,
         None,
@@ -872,7 +864,7 @@ pub unsafe fn TestQueryInterceptor_bool(interceptor_is_proto: bool, masking: boo
         ))),
         &raw const config,
     );
-    interceptor = MaybeLocal_Object::ToLocalChecked(&mut Function::NewInstance(
+    let interceptor: Local_Object = MaybeLocal_Object::ToLocalChecked(&mut Function::NewInstance(
         Local_Function::op_arrow(&MaybeLocal_Function::ToLocalChecked(&mut FunctionTemplate::GetFunction(
             Local_FunctionTemplate::op_arrow(&raw const templ),
             LocalContext::local(env),
@@ -16908,8 +16900,8 @@ pub unsafe fn ReenterOnLexicalQuery(property: Local_Name, info: *const PropertyC
                 },
                 c" = 0;\n".as_ptr(),
             );
-            string::op_add_assign_string_ref(inner, t_1.live())
-        };
+            string::op_add_assign_string_ref(inner, t_1.live());
+        }
     }
     string::op_add_assign_i8_ptr(inner, c"let c_9 = 1234;\n".as_ptr());
     CompileRun(string::c_str(inner));
@@ -16952,8 +16944,8 @@ pub unsafe fn FillScriptContextTableToCapacity(context: Local_Context) {
                 },
                 c" = 0;".as_ptr(),
             );
-            CompileRun(string::c_str(t_1.live()))
-        };
+            CompileRun(string::c_str(t_1.live()));
+        }
         i = i.wrapping_add(1);
     }
 }

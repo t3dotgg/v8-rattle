@@ -560,7 +560,6 @@ impl GCTracer {
         let heap = (*this).heap_;
         Self::dtor(this);
         Self::ctor(this, heap, TimeTicks::Now(), garbage_collection_reason::kTesting);
-        this;
     }
 
     pub unsafe fn StartObservablePause(this: *mut Self, mut time: TimeTicks) {
@@ -810,14 +809,13 @@ impl GCTracer {
         let atomic_pause_duration: TimeDelta =
             (*this).current_.end_atomic_pause_time.base.op_sub_TimeTicks((*this).current_.start_atomic_pause_time);
         let blocked_time_taken: TimeDelta = atomic_pause_duration.op_add((*this).current_.incremental_marking_duration);
-        let mut concurrent_gc_time = TimeDelta::new();
-        {
+        let concurrent_gc_time: TimeDelta = {
             let _guard = rt::scoped(MutexGuard::new(&raw mut (*this).background_scopes_mutex_));
-            concurrent_gc_time = (*this).background_scopes_[150]
+            (*this).background_scopes_[150]
                 .op_add((*this).background_scopes_[151])
                 .op_add((*this).background_scopes_[152])
-                .op_add((*this).background_scopes_[153]);
-        }
+                .op_add((*this).background_scopes_[153])
+        };
         let major_gc_duration: TimeDelta = blocked_time_taken.op_add(concurrent_gc_time);
         let major_allocation_duration: TimeDelta = (*this)
             .current_
@@ -967,8 +965,7 @@ impl GCTracer {
     pub unsafe fn NotifyFullCppGCCompleted(this: *mut Self) {
         // Stop a full GC cycle only when both v8 and cppgc GCs have finished
         // sweeping. This method is invoked by cppgc.
-        let metric_recorder = CppHeap::GetMetricRecorder(CppHeap::From(Heap::cpp_heap((*this).heap_)))
-            as *const CppHeap_MetricRecorderAdapter;
+        CppHeap::GetMetricRecorder(CppHeap::From(Heap::cpp_heap((*this).heap_)));
         (*this).notified_full_cppgc_completed_ = true;
         // Cppgc sweeping may finalize during MinorMS sweeping. In that case, delay
         // stopping the cycle until the nested MinorMS cycle is stopped.
@@ -980,8 +977,7 @@ impl GCTracer {
     }
 
     pub unsafe fn NotifyYoungCppGCCompleted(this: *mut Self) {
-        let metric_recorder = CppHeap::GetMetricRecorder(CppHeap::From(Heap::cpp_heap((*this).heap_)))
-            as *const CppHeap_MetricRecorderAdapter;
+        CppHeap::GetMetricRecorder(CppHeap::From(Heap::cpp_heap((*this).heap_)));
         (*this).notified_young_cppgc_completed_ = true;
         Self::StopYoungCycleIfFinished(this);
     }
@@ -1202,7 +1198,7 @@ impl GCTracer {
                 rt::va!(string::c_str(json_str)),
             );
         }
-        if Heap::is_gc_tracing_category_enabled((*this).heap_) {}
+        Heap::is_gc_tracing_category_enabled((*this).heap_);
     }
 
     pub unsafe fn RecordIncrementalMarkingSpeed(this: *mut Self, bytes: usize, duration: TimeDelta) {
@@ -1387,7 +1383,7 @@ impl GCTracer {
         let sum = RingBuffer_f64::Reduce_Lambda(
             &raw const (*this).recorded_survival_ratios_,
             GCTracer_AverageSurvivalRatio_Lambda { _empty: 0 },
-            &0.0,
+            0.0,
         );
         sum / RingBuffer_f64::Size(&raw const (*this).recorded_survival_ratios_) as i32 as f64
     }
@@ -1473,9 +1469,8 @@ impl GCTracer {
         let incremental_sweeping = (*this).incremental_scopes_[6].duration;
         let overall_duration: TimeDelta =
             atomic_pause_duration.op_add(incremental_marking).op_add(incremental_sweeping);
-        let atomic_marking_duration: TimeDelta = (*this).current_.scopes[25].op_add((*this).current_.scopes[24]);
-        let mut background_duration = TimeDelta::new();
-        let mut marking_background_duration = TimeDelta::new();
+        let background_duration: TimeDelta;
+        let marking_background_duration: TimeDelta;
         {
             let _guard = rt::scoped(MutexGuard::new(&raw mut (*this).background_scopes_mutex_));
             background_duration = (*this).background_scopes_[150]

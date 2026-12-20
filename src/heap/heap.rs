@@ -365,8 +365,8 @@ use crate::src::objects::tagged::{
 use crate::src::objects::tagged_field::TaggedField_Object;
 use crate::src::objects::templates::TemplateInfo;
 use crate::src::objects::visitors::{
-    ClientRootVisitor, ObjectVisitor, ObjectVisitorWithCageBases, Root, RootVisitor, RootVisitor_TYPE_INFO,
-    RootVisitor_vtable, VisitorSynchronization, VisitorSynchronization_SyncTag, root,
+    ClientRootVisitor, ObjectVisitor, ObjectVisitorWithCageBases, Root, RootVisitor, RootVisitor_vtable,
+    VisitorSynchronization, VisitorSynchronization_SyncTag, root,
 };
 use crate::src::profiler::heap_profiler::HeapProfiler;
 use crate::src::regexp::regexp::{ResultsCache, ResultsCache_MatchGlobalAtom};
@@ -3201,8 +3201,8 @@ impl Heap {
                         Some(dec),
                     ),
                     c"\n".as_ptr() as *const [i8; 2],
-                )
-            };
+                );
+            }
         }
         result
     }
@@ -4447,8 +4447,8 @@ impl Heap {
             }), c",".as_ptr()), {
                 Heap_DumpJSONHeapStatistics_Lambda::call(t_9.p(), &raw const SpaceStatistics, TRUSTED_LO_SPACE as i32);
                 t_9.live()
-            }), c"]".as_ptr()), c"}".as_ptr())
-        };
+            }), c"]".as_ptr()), c"}".as_ptr());
+        }
     }
 }
 
@@ -4898,15 +4898,14 @@ impl Heap {
 }
 
 pub unsafe fn MinorMSConcurrentMarkingTrigger(heap: *mut Heap) -> usize {
-    let mut young_capacity: usize = 0;
-    if FlagValues::sticky_mark_bits.to_bool() {
+    let young_capacity: usize = if FlagValues::sticky_mark_bits.to_bool() {
         // TODO(333906585): Adjust parameters.
-        young_capacity = PagedSpaceBase::Capacity(Heap::sticky_space(heap) as *const PagedSpaceBase)
-            .wrapping_sub(StickySpace::old_objects_size(Heap::sticky_space(heap)));
+        PagedSpaceBase::Capacity(Heap::sticky_space(heap) as *const PagedSpaceBase)
+            .wrapping_sub(StickySpace::old_objects_size(Heap::sticky_space(heap)))
     } else {
         let this_1 = Heap::new_space(heap) as *const NewSpace;
-        young_capacity = ((**(this_1 as *const *const NewSpace_vtable)).TotalCapacity)(this_1);
-    }
+        ((**(this_1 as *const *const NewSpace_vtable)).TotalCapacity)(this_1)
+    };
     young_capacity.wrapping_mul((*v8_flags.p()).minor_ms_concurrent_marking_trigger.to_u32() as usize) / 100
 }
 
@@ -4920,8 +4919,8 @@ impl Heap {
             && IncrementalMarking::CanAndShouldBeStarted(Self::incremental_marking(this))
             && !(*v8_flags.p()).gc_global.to_bool()
         {
-            let mut usable_capacity: usize = 0;
-            let mut new_space_size: usize = 0;
+            let usable_capacity: usize;
+            let new_space_size: usize;
             if FlagValues::sticky_mark_bits.to_bool() {
                 // TODO(333906585): Adjust parameters.
                 usable_capacity = PagedSpaceBase::Capacity(Self::sticky_space(this) as *const PagedSpaceBase)
@@ -6394,18 +6393,11 @@ impl Heap {
         space: AllocationSpace,
         gc_reason: GarbageCollectionReason,
     ) {
-        let mut allocation_type: AllocationType = 0;
-        match space {
-            SHARED_SPACE => {
-                allocation_type = allocation_type::kSharedOld;
-            }
-            NEW_SPACE => {
-                allocation_type = allocation_type::kYoung;
-            }
-            _ => {
-                allocation_type = allocation_type::kOld;
-            }
-        }
+        let allocation_type: AllocationType = match space {
+            SHARED_SPACE => allocation_type::kSharedOld,
+            NEW_SPACE => allocation_type::kYoung,
+            _ => allocation_type::kOld,
+        };
         __ignore_type::op_assign_bool(
             ignore_.p(),
             &HeapAllocator::RetryCustomAllocate(
@@ -9138,7 +9130,7 @@ impl Heap {
             InvalidateExternalPointerSlots::new(true),
         ) {
             let mut slot_invalidator = ExternalPointerSlotInvalidator::new(Self::isolate(this));
-            let num_invalidated_slots = ExternalPointerSlotInvalidator::Visit(&raw mut slot_invalidator, object);
+            ExternalPointerSlotInvalidator::Visit(&raw mut slot_invalidator, object);
             rt::check!(
                 !HeapLayout::InYoungGeneration_Tagged_HeapObject(object),
                 V8_Fatal,
@@ -10902,16 +10894,13 @@ impl Heap_ReportStatsAsCrashKeys_Lambda_5147 {
         let kBufferSize: usize = 32;
         rt::local!(buffer, [i8; 32]);
         let bytes = *ByteSize::value_const(value);
-        let mut len: usize = 0;
-        if bytes >= MB as usize {
-            len = rt::snprintf(buffer as *mut i8, kBufferSize, c"%.2fMB".as_ptr(), rt::va!(bytes as f64 / MB as f64))
-                as usize;
+        let len: usize = if bytes >= MB as usize {
+            rt::snprintf(buffer as *mut i8, kBufferSize, c"%.2fMB".as_ptr(), rt::va!(bytes as f64 / MB as f64)) as usize
         } else if bytes >= KB as usize {
-            len = rt::snprintf(buffer as *mut i8, kBufferSize, c"%.2fKB".as_ptr(), rt::va!(bytes as f64 / KB as f64))
-                as usize;
+            rt::snprintf(buffer as *mut i8, kBufferSize, c"%.2fKB".as_ptr(), rt::va!(bytes as f64 / KB as f64)) as usize
         } else {
-            len = rt::snprintf(buffer as *mut i8, kBufferSize, c"%zuB".as_ptr(), rt::va!(bytes)) as usize;
-        }
+            rt::snprintf(buffer as *mut i8, kBufferSize, c"%zuB".as_ptr(), rt::va!(bytes)) as usize
+        };
         Isolate::AddCrashKeyString(
             (*this).isolate,
             name,
@@ -12123,7 +12112,6 @@ impl Heap {
         if IncrementalMarking::IsStopped(Self::incremental_marking(this)) {
             let mut parts = Self::IncrementalMarkingLimitReached(this);
             let limit: *mut Heap_IncrementalMarkingLimit = get_0_b013(&raw mut parts);
-            let reason: *mut *const i8 = get_1_0e2c(&raw mut parts);
             if *limit == heap_incremental_marking_limit::kNoLimit {
                 // We cannot start incremental marking.
                 return false;
@@ -12414,8 +12402,9 @@ impl Heap {
             Self::ConfigureHeapDefault(this);
         }
         (*this).mmap_region_base_ = GetRandomMmapAddr() as usize & !Self::kMmapRegionMask;
-        let mut code_page_allocator = std::ptr::null_mut::<PageAllocator>();
-        if Isolate::RequiresCodeRange((*this).isolate_) || (*this).code_range_size_ != 0 {
+        let code_page_allocator: *mut PageAllocator = if Isolate::RequiresCodeRange((*this).isolate_)
+            || (*this).code_range_size_ != 0
+        {
             let requested_size: usize =
                 if (*this).code_range_size_ == 0 { kMaximalCodeRangeSize } else { (*this).code_range_size_ };
             // When pointer compression is enabled, isolates in the same group share the
@@ -12439,11 +12428,10 @@ impl Heap {
                 (*VirtualMemory::region(VirtualMemoryCage::reservation((*this).code_range_ as *mut VirtualMemoryCage)))
                     .size(),
             );
-            code_page_allocator = VirtualMemoryCage::page_allocator((*this).code_range_ as *const VirtualMemoryCage)
-                as *mut PageAllocator;
+            VirtualMemoryCage::page_allocator((*this).code_range_ as *const VirtualMemoryCage) as *mut PageAllocator
         } else {
-            code_page_allocator = Isolate::page_allocator((*this).isolate_);
-        }
+            Isolate::page_allocator((*this).isolate_)
+        };
         let trusted_page_allocator: *mut PageAllocator = VirtualMemoryCage::page_allocator(
             IsolateGroup::GetTrustedPtrComprCage(Isolate::isolate_group((*this).isolate_)),
         ) as *mut PageAllocator;
@@ -14132,7 +14120,7 @@ impl UnreachableObjectsFilter_MarkingVisitor {
         let maybe_code: Tagged_Object =
             slot.base.load(ObjectVisitorWithCageBases::code_cage_base(this as *const ObjectVisitorWithCageBases));
         let mut heap_object = Tagged_HeapObject::new();
-        if maybe_code.base.GetHeapObject_Tagged_HeapObject_ptr(&raw mut heap_object) {
+        if maybe_code.base.GetHeapObject_Tagged_HeapObject_ptr_const(&raw mut heap_object) {
             Self::MarkHeapObject(this, heap_object);
         }
     }
@@ -14216,7 +14204,7 @@ impl UnreachableObjectsFilter_MarkingVisitor {
                 this as *const ObjectVisitorWithCageBases,
             ));
             let mut heap_object = Tagged_HeapObject::new();
-            if object.base.GetHeapObject_Tagged_HeapObject_ptr(&raw mut heap_object) {
+            if object.base.GetHeapObject_Tagged_HeapObject_ptr_const(&raw mut heap_object) {
                 Self::MarkHeapObject(this, heap_object);
             }
             SlotBase_CompressedObjectSlot_u32_4::op_inc(&raw mut p.base);
@@ -14232,7 +14220,7 @@ impl UnreachableObjectsFilter_MarkingVisitor {
                 this as *const ObjectVisitorWithCageBases,
             ));
             let mut heap_object = Tagged_HeapObject::new();
-            if object.base.GetHeapObject_Tagged_HeapObject_ptr(&raw mut heap_object) {
+            if object.base.GetHeapObject_Tagged_HeapObject_ptr_const(&raw mut heap_object) {
                 Self::MarkHeapObject(this, heap_object);
             }
             SlotBase_FullObjectSlot_usize_8::op_inc(&raw mut p.base);
@@ -14251,7 +14239,7 @@ impl UnreachableObjectsFilter_MarkingVisitor {
             let object: Tagged_Object =
                 p.base.load(ObjectVisitorWithCageBases::cage_base(this as *const ObjectVisitorWithCageBases));
             let mut heap_object = Tagged_HeapObject::new();
-            if object.base.GetHeapObject_Tagged_HeapObject_ptr(&raw mut heap_object) {
+            if object.base.GetHeapObject_Tagged_HeapObject_ptr_const(&raw mut heap_object) {
                 Self::MarkHeapObject(this, heap_object);
             }
             SlotBase_OffHeapObjectSlot_u32_4::op_inc(&raw mut p.base.base);
@@ -14737,18 +14725,17 @@ impl Heap {
     }
 
     pub unsafe fn KeepDuringJob(this: *mut Self, target: DirectHandle_HeapObject) {
-        let mut table = Handle_OrderedHashSet::new();
-        if IsUndefined_Tagged_HeapObject(Self::weak_refs_keep_during_job(this)) {
-            table = Factory::NewOrderedHashSet(Isolate::factory(Self::isolate(this)));
+        let mut table: Handle_OrderedHashSet = if IsUndefined_Tagged_HeapObject(Self::weak_refs_keep_during_job(this)) {
+            Factory::NewOrderedHashSet(Isolate::factory(Self::isolate(this)))
         } else {
-            table = handle_OrderedHashSet(
+            handle_OrderedHashSet(
                 Cast_OrderedHashSet_HeapObject_Tagged(
                     Self::weak_refs_keep_during_job(this),
                     SourceLocation::CurrentIfDebug(),
                 ),
                 Self::isolate(this),
-            );
-        }
+            )
+        };
         let maybe_table = OrderedHashSet::Add_Handle(
             Self::isolate(this),
             table,
@@ -17257,7 +17244,7 @@ impl Heap_GCHintState {
     pub unsafe fn dtor(this: *mut Self) { unique_ptr_NamedTrack::dtor(&raw mut (*this).track_); }
 
     pub unsafe fn NotifyStarted(this: *mut Self, heap: *mut Heap) {
-        if Self::IsInitialized(this) {}
+        Self::IsInitialized(this);
         let now_ms = Heap::MonotonicallyIncreasingTimeInMs(heap);
         __atomic_base_f64_0::store(&raw mut (*this).start_time_ms_.base, now_ms, memory_order_relaxed);
     }
@@ -18891,10 +18878,6 @@ impl rt::Destroy for CppClassNamesAsHeapObjectNameScope {
     unsafe fn destroy(this: *mut CppClassNamesAsHeapObjectNameScope) { CppClassNamesAsHeapObjectNameScope::dtor(this) }
 }
 
-pub static ClearStaleLeftTrimmedPointerVisitor_TYPE_INFO: rt::Const<rt::TypeInfo<*const rt::TypeInfo>> = rt::Const::new(
-    rt::TypeInfo::with_base(c"N2v88internal35ClearStaleLeftTrimmedPointerVisitorE", RootVisitor_TYPE_INFO.p()),
-);
-
 // We cannot avoid stale handles to left-trimmed objects, but can only make
 // sure all handles still needed are updated. Filter out a stale pointer
 // and clear the slot to allow post processing of handles (needed because
@@ -18925,7 +18908,7 @@ pub static ClearStaleLeftTrimmedPointerVisitor_VTABLE: rt::Const<(
     rt::VTable<ClearStaleLeftTrimmedPointerVisitor_vtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: ClearStaleLeftTrimmedPointerVisitor_TYPE_INFO.p() as *const rt::TypeInfo,
+    type_info: std::ptr::null(),
     slots: ClearStaleLeftTrimmedPointerVisitor_vtable {
         destroy: ClearStaleLeftTrimmedPointerVisitor::dtor,
         delete: |p0| unsafe {

@@ -509,8 +509,8 @@ pub unsafe fn CopyFromDictionaryEntry_0_string_optional_DictionaryEntry_string_r
             let v_2 = t_1.p();
             (*v_2).position_hint = optional_usize::__Cr_new_usize_ref_0_usize_ref_389_976c8(position_hint);
             string::__Cr_ctor_string_ref_366d5(&raw mut (*v_2).value, val);
-            optional_DictionaryEntry_string::op_assign_DictionaryEntry_string_0(permanent_dict_candidate, t_1.live())
-        };
+            optional_DictionaryEntry_string::op_assign_DictionaryEntry_string_0(permanent_dict_candidate, t_1.live());
+        }
     }
     mutated
 }
@@ -547,8 +547,8 @@ pub unsafe fn CopyFromDictionaryEntry_0_vector_i32_optional_DictionaryEntry_vect
             optional_DictionaryEntry_vector_i32::op_assign_DictionaryEntry_vector_i32_0(
                 permanent_dict_candidate,
                 t_1.live(),
-            )
-        };
+            );
+        }
     }
     mutated
 }
@@ -585,8 +585,8 @@ pub unsafe fn CopyFromDictionaryEntry_0_vector_u8_optional_DictionaryEntry_vecto
             optional_DictionaryEntry_vector_u8::op_assign_DictionaryEntry_vector_u8_0(
                 permanent_dict_candidate,
                 t_1.live(),
-            )
-        };
+            );
+        }
     }
     mutated
 }
@@ -624,8 +624,8 @@ pub unsafe fn CopyFromDictionaryEntry_0_vector_u16_optional_DictionaryEntry_vect
             optional_DictionaryEntry_vector_u16::op_assign_DictionaryEntry_vector_u16_0(
                 permanent_dict_candidate,
                 t_1.live(),
-            )
-        };
+            );
+        }
     }
     mutated
 }
@@ -743,8 +743,8 @@ pub unsafe fn InsertFromDictionaryEntry_0_string_optional_DictionaryEntry_string
             let v_2 = t_1.p();
             (*v_2).position_hint = optional_usize::__Cr_new_usize_ref_0_usize_ref_389_976c8(position_hint);
             string::__Cr_ctor_string_ref_366d5(&raw mut (*v_2).value, val);
-            optional_DictionaryEntry_string::op_assign_DictionaryEntry_string_0(permanent_dict_candidate, t_1.live())
-        };
+            optional_DictionaryEntry_string::op_assign_DictionaryEntry_string_0(permanent_dict_candidate, t_1.live());
+        }
     }
     mutated
 }
@@ -777,8 +777,8 @@ pub unsafe fn InsertFromDictionaryEntry_0_vector_i32_optional_DictionaryEntry_ve
             optional_DictionaryEntry_vector_i32::op_assign_DictionaryEntry_vector_i32_0(
                 permanent_dict_candidate,
                 t_1.live(),
-            )
-        };
+            );
+        }
     }
     mutated
 }
@@ -811,8 +811,8 @@ pub unsafe fn InsertFromDictionaryEntry_0_vector_u8_optional_DictionaryEntry_vec
             optional_DictionaryEntry_vector_u8::op_assign_DictionaryEntry_vector_u8_0(
                 permanent_dict_candidate,
                 t_1.live(),
-            )
-        };
+            );
+        }
     }
     mutated
 }
@@ -847,8 +847,8 @@ pub unsafe fn InsertFromDictionaryEntry_0_vector_u16_optional_DictionaryEntry_ve
             optional_DictionaryEntry_vector_u16::op_assign_DictionaryEntry_vector_u16_0(
                 permanent_dict_candidate,
                 t_1.live(),
-            )
-        };
+            );
+        }
     }
     mutated
 }

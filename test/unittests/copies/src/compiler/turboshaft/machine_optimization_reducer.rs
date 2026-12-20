@@ -4800,8 +4800,8 @@ impl MachineOptimizationReducer_c419 {
                         if s2.is_null() {
                             break 'next2;
                         }
-                        let mut shl_node: *const ShiftOp = std::ptr::null::<ShiftOp>();
-                        let mut shr_node: *const ShiftOp = std::ptr::null::<ShiftOp>();
+                        let shl_node: *const ShiftOp;
+                        let shr_node: *const ShiftOp;
                         if (*s1).kind == shift_op_kind::kShiftLeft && (*s2).kind == shift_op_kind::kShiftRightLogical {
                             shl_node = s1;
                             shr_node = s2;
@@ -4971,8 +4971,8 @@ impl MachineOptimizationReducer_9b84 {
                         if s2.is_null() {
                             break 'next2;
                         }
-                        let mut shl_node: *const ShiftOp = std::ptr::null::<ShiftOp>();
-                        let mut shr_node: *const ShiftOp = std::ptr::null::<ShiftOp>();
+                        let shl_node: *const ShiftOp;
+                        let shr_node: *const ShiftOp;
                         if (*s1).kind == shift_op_kind::kShiftLeft && (*s2).kind == shift_op_kind::kShiftRightLogical {
                             shl_node = s1;
                             shr_node = s2;
@@ -8790,7 +8790,6 @@ impl MachineOptimizationReducer_c419 {
                             ),
                         )
                     {
-                        let pkind = PipelineData::pipeline_kind(Assembler_GraphVisitor_edd0::data(Self::Asm(this)));
                         if !(*this).broker.is_null() {
                             rt::local!(scope, UnparkedScopeIfNeeded);
                             UnparkedScopeIfNeeded::ctor(scope, (*this).broker, true);
@@ -8821,7 +8820,6 @@ impl MachineOptimizationReducer_c419 {
                     if offset as usize == offset_of!(String_, length_)
                         && op_eq(loaded_rep, MemoryRepresentation::Uint32())
                     {
-                        let pkind = PipelineData::pipeline_kind(Assembler_GraphVisitor_edd0::data(Self::Asm(this)));
                         if !(*this).broker.is_null() {
                             rt::local!(scope, UnparkedScopeIfNeeded);
                             UnparkedScopeIfNeeded::ctor(scope, (*this).broker, true);
@@ -8966,7 +8964,6 @@ impl MachineOptimizationReducer_9b84 {
                             ),
                         )
                     {
-                        let pkind = PipelineData::pipeline_kind(Assembler_GraphVisitor_01e4::data(Self::Asm(this)));
                         if !(*this).broker.is_null() {
                             rt::local!(scope, UnparkedScopeIfNeeded);
                             UnparkedScopeIfNeeded::ctor(scope, (*this).broker, true);
@@ -8996,7 +8993,6 @@ impl MachineOptimizationReducer_9b84 {
                     if offset as usize == offset_of!(String_, length_)
                         && op_eq(loaded_rep, MemoryRepresentation::Uint32())
                     {
-                        let pkind = PipelineData::pipeline_kind(Assembler_GraphVisitor_01e4::data(Self::Asm(this)));
                         if !(*this).broker.is_null() {
                             rt::local!(scope, UnparkedScopeIfNeeded);
                             UnparkedScopeIfNeeded::ctor(scope, (*this).broker, true);

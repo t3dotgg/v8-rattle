@@ -3221,8 +3221,8 @@ pub unsafe fn __tuple_compare_three_way_strong_ordering_1d74(
     __y: *const tuple_Kind_d70f,
     p3: integer_sequence_usize_0_1_2_3_4,
 ) -> strong_ordering {
-    let mut result: strong_ordering = strong_ordering::equal;
-    result = Lambda::call_Kind_Kind(__synth_three_way_.p(), *get_0_Kind_361a(__x), *get_0_Kind_361a(__y));
+    let mut result: strong_ordering =
+        Lambda::call_Kind_Kind(__synth_three_way_.p(), *get_0_Kind_361a(__x), *get_0_Kind_361a(__y));
     if !!__Cr_op_eq_strong_ordering__CmpUnspecifiedParam_5e696(result, _CmpUnspecifiedParam { _empty: 0 }) {
         result = Lambda::call_97ad(__synth_three_way_.p(), *get_1_Kind_8518(__x), *get_1_Kind_8518(__y));
         if !!__Cr_op_eq_strong_ordering__CmpUnspecifiedParam_5e696(result, _CmpUnspecifiedParam { _empty: 0 }) {
@@ -3231,7 +3231,7 @@ pub unsafe fn __tuple_compare_three_way_strong_ordering_1d74(
                 result = Lambda::call_i32_i32(__synth_three_way_.p(), *get_3_Kind_3fee(__x), *get_3_Kind_3fee(__y));
                 if !!__Cr_op_eq_strong_ordering__CmpUnspecifiedParam_5e696(result, _CmpUnspecifiedParam { _empty: 0 }) {
                     result = Lambda::call_u8_u8(__synth_three_way_.p(), *get_4_Kind_732c(__x), *get_4_Kind_732c(__y));
-                    !__Cr_op_eq_strong_ordering__CmpUnspecifiedParam_5e696(result, _CmpUnspecifiedParam { _empty: 0 });
+                    __Cr_op_eq_strong_ordering__CmpUnspecifiedParam_5e696(result, _CmpUnspecifiedParam { _empty: 0 });
                 }
             }
         }
@@ -3245,8 +3245,7 @@ pub unsafe fn __tuple_compare_three_way_strong_ordering_3bfd(
     __y: *const tuple_SlotKind_i32_const_void_ptr,
     p3: integer_sequence_usize_0_1_2,
 ) -> strong_ordering {
-    let mut result: strong_ordering = strong_ordering::equal;
-    result = Lambda::call_SlotKind_SlotKind(
+    let mut result: strong_ordering = Lambda::call_SlotKind_SlotKind(
         __synth_three_way_.p(),
         *get_0_SlotKind_i32_const_void_ptr(__x),
         *get_0_SlotKind_i32_const_void_ptr(__y),
@@ -3263,7 +3262,7 @@ pub unsafe fn __tuple_compare_three_way_strong_ordering_3bfd(
                 *get_2_SlotKind_i32_const_void_ptr(__x),
                 *get_2_SlotKind_i32_const_void_ptr(__y),
             );
-            !__Cr_op_eq_strong_ordering__CmpUnspecifiedParam_5e696(result, _CmpUnspecifiedParam { _empty: 0 });
+            __Cr_op_eq_strong_ordering__CmpUnspecifiedParam_5e696(result, _CmpUnspecifiedParam { _empty: 0 });
         }
     }
     result
@@ -3275,8 +3274,7 @@ pub unsafe fn __tuple_compare_three_way_strong_ordering_f113(
     __y: *const tuple_ValueNode_ptr_i32,
     p3: integer_sequence_usize_0_1,
 ) -> strong_ordering {
-    let mut result: strong_ordering = strong_ordering::equal;
-    result = Lambda::call_ValueNode_ptr_ValueNode_ptr(
+    let mut result: strong_ordering = Lambda::call_ValueNode_ptr_ValueNode_ptr(
         __synth_three_way_.p(),
         *get_0_ValueNode_ptr_i32_1094(__x),
         *get_0_ValueNode_ptr_i32_1094(__y),
@@ -3287,7 +3285,7 @@ pub unsafe fn __tuple_compare_three_way_strong_ordering_f113(
             *get_1_ValueNode_ptr_i32_1094(__x),
             *get_1_ValueNode_ptr_i32_1094(__y),
         );
-        !__Cr_op_eq_strong_ordering__CmpUnspecifiedParam_5e696(result, _CmpUnspecifiedParam { _empty: 0 });
+        __Cr_op_eq_strong_ordering__CmpUnspecifiedParam_5e696(result, _CmpUnspecifiedParam { _empty: 0 });
     }
     result
 }
@@ -3298,15 +3296,15 @@ pub unsafe fn __tuple_compare_three_way_weak_ordering_92c3(
     __y: *const tuple_OpIndex_OpIndex_3abc,
     p3: integer_sequence_usize_0_1_2,
 ) -> weak_ordering {
-    let mut result: weak_ordering = strong_ordering::equal.__Cr_to_weak_ordering_const_64f6b();
-    result = Lambda::call_OpIndex_OpIndex(__synth_three_way_.p(), *get_0_OpIndex_27fe(__x), *get_0_OpIndex_27fe(__y));
+    let mut result: weak_ordering =
+        Lambda::call_OpIndex_OpIndex(__synth_three_way_.p(), *get_0_OpIndex_27fe(__x), *get_0_OpIndex_27fe(__y));
     if !!crate::lib::__compare::ordering::op_eq(result, _CmpUnspecifiedParam { _empty: 0 }) {
         result =
             Lambda::call_OpIndex_OpIndex(__synth_three_way_.p(), *get_1_OpIndex_4fd1(__x), *get_1_OpIndex_4fd1(__y));
         if !!crate::lib::__compare::ordering::op_eq(result, _CmpUnspecifiedParam { _empty: 0 }) {
             result = Lambda::call_1365(__synth_three_way_.p(), get_2_OpIndex_0acc(__x), get_2_OpIndex_0acc(__y))
                 .__Cr_to_weak_ordering_const_64f6b();
-            !crate::lib::__compare::ordering::op_eq(result, _CmpUnspecifiedParam { _empty: 0 });
+            crate::lib::__compare::ordering::op_eq(result, _CmpUnspecifiedParam { _empty: 0 });
         }
     }
     result
@@ -15947,11 +15945,6 @@ impl __tuple_leaf_0_CmpOp_ref_0 {
     pub unsafe fn get(this: *mut Self) -> *const StaticCanonicalForLoopMatcher_CmpOp { (*this).__value_ }
 }
 
-impl __tuple_leaf_0_const_TSCallDescriptor_ptr_0 {
-    #[inline]
-    pub unsafe fn get(this: *mut Self) -> *mut *const TSCallDescriptor { &raw mut (*this).__value_ }
-}
-
 impl __Cr___tuple_leaf_0_Kind_ref_0_fd943 {
     #[inline]
     pub unsafe fn get(this: *mut Self) -> *const WordBinopOp_Kind { (*this).__value_ }
@@ -19656,7 +19649,7 @@ impl __tuple_leaf_0_ba46 {
 
 impl __tuple_leaf_0_const_TSCallDescriptor_ptr_0 {
     #[inline]
-    pub unsafe fn get_const(this: *const Self) -> *const *const TSCallDescriptor { &raw const (*this).__value_ }
+    pub unsafe fn get(this: *const Self) -> *const *const TSCallDescriptor { &raw const (*this).__value_ }
 }
 
 impl __tuple_leaf_0_LiteralFlag_ref_0 {
@@ -66388,7 +66381,7 @@ pub unsafe fn get_0_44dc(__t: *const tuple_919a) -> *const *const FastApiCallPar
 
 #[inline]
 pub unsafe fn get_0_dc54(__t: *const tuple_0317) -> *const *const TSCallDescriptor {
-    __tuple_leaf_0_const_TSCallDescriptor_ptr_0::get_const(
+    __tuple_leaf_0_const_TSCallDescriptor_ptr_0::get(
         &raw const (*__t).__base_.base___tuple_leaf_0_const_TSCallDescriptor_ptr_0,
     )
 }
@@ -66397,7 +66390,7 @@ pub unsafe fn get_0_dc54(__t: *const tuple_0317) -> *const *const TSCallDescript
 pub unsafe fn get_0_const_TSCallDescriptor_ptr(
     __t: *const tuple_const_TSCallDescriptor_ptr,
 ) -> *const *const TSCallDescriptor {
-    __tuple_leaf_0_const_TSCallDescriptor_ptr_0::get_const(&raw const (*__t).__base_.base)
+    __tuple_leaf_0_const_TSCallDescriptor_ptr_0::get(&raw const (*__t).__base_.base)
 }
 
 #[inline]
@@ -72719,22 +72712,7 @@ pub unsafe fn get_0_bool_LoopLabel_Label(__t: *mut tuple_bool_LoopLabel_Label) -
 }
 
 #[inline]
-pub unsafe fn get_0_bool_V_BigInt(__t: *mut tuple_bool_V_BigInt) -> *mut bool {
-    __tuple_leaf_0_bool_0::get(&raw mut (*__t).__base_.base___tuple_leaf_0_bool_0)
-}
-
-#[inline]
-pub unsafe fn get_0_bool_V_Boolean(__t: *mut tuple_bool_V_Boolean) -> *mut bool {
-    __tuple_leaf_0_bool_0::get(&raw mut (*__t).__base_.base___tuple_leaf_0_bool_0)
-}
-
-#[inline]
 pub unsafe fn get_0_bool_V_HeapObject(__t: *mut tuple_bool_V_HeapObject) -> *mut bool {
-    __tuple_leaf_0_bool_0::get(&raw mut (*__t).__base_.base___tuple_leaf_0_bool_0)
-}
-
-#[inline]
-pub unsafe fn get_0_bool_V_InternalizedString(__t: *mut tuple_bool_V_InternalizedString) -> *mut bool {
     __tuple_leaf_0_bool_0::get(&raw mut (*__t).__base_.base___tuple_leaf_0_bool_0)
 }
 
@@ -72749,62 +72727,7 @@ pub unsafe fn get_0_bool_V_Object_b542(__t: *mut tuple_bool_V_Object_V_Word32_V_
 }
 
 #[inline]
-pub unsafe fn get_0_bool_V_Object_4c9a(__t: *mut tuple_bool_V_Object_V_Word64_V_Word32) -> *mut bool {
-    __tuple_leaf_0_bool_0::get(&raw mut (*__t).__base_.base___tuple_leaf_0_bool_0)
-}
-
-#[inline]
 pub unsafe fn get_0_bool_V_Object(__t: *mut tuple_bool_V_Object) -> *mut bool {
-    __tuple_leaf_0_bool_0::get(&raw mut (*__t).__base_.base___tuple_leaf_0_bool_0)
-}
-
-#[inline]
-pub unsafe fn get_0_bool_V_Smi(__t: *mut tuple_bool_V_Smi) -> *mut bool {
-    __tuple_leaf_0_bool_0::get(&raw mut (*__t).__base_.base___tuple_leaf_0_bool_0)
-}
-
-#[inline]
-pub unsafe fn get_0_bool_V_String_(__t: *mut tuple_bool_V_String_) -> *mut bool {
-    __tuple_leaf_0_bool_0::get(&raw mut (*__t).__base_.base___tuple_leaf_0_bool_0)
-}
-
-#[inline]
-pub unsafe fn get_0_bool_55a9(__t: *mut tuple_bool_55ee) -> *mut bool {
-    __tuple_leaf_0_bool_0::get(&raw mut (*__t).__base_.base___tuple_leaf_0_bool_0)
-}
-
-#[inline]
-pub unsafe fn get_0_bool_62c0(__t: *mut tuple_bool_bb91) -> *mut bool {
-    __tuple_leaf_0_bool_0::get(&raw mut (*__t).__base_.base___tuple_leaf_0_bool_0)
-}
-
-#[inline]
-pub unsafe fn get_0_bool_077d(__t: *mut tuple_bool_1c00) -> *mut bool {
-    __tuple_leaf_0_bool_0::get(&raw mut (*__t).__base_.base___tuple_leaf_0_bool_0)
-}
-
-#[inline]
-pub unsafe fn get_0_bool_V_Number(__t: *mut tuple_bool_V_Number) -> *mut bool {
-    __tuple_leaf_0_bool_0::get(&raw mut (*__t).__base_.base___tuple_leaf_0_bool_0)
-}
-
-#[inline]
-pub unsafe fn get_0_bool_V_WasmFuncRef(__t: *mut tuple_bool_V_WasmFuncRef) -> *mut bool {
-    __tuple_leaf_0_bool_0::get(&raw mut (*__t).__base_.base___tuple_leaf_0_bool_0)
-}
-
-#[inline]
-pub unsafe fn get_0_bool_V_Float64(__t: *mut tuple_bool_V_Float64) -> *mut bool {
-    __tuple_leaf_0_bool_0::get(&raw mut (*__t).__base_.base___tuple_leaf_0_bool_0)
-}
-
-#[inline]
-pub unsafe fn get_0_bool_V_Word32_V_Word32(__t: *mut tuple_bool_V_Word32_V_Word32) -> *mut bool {
-    __tuple_leaf_0_bool_0::get(&raw mut (*__t).__base_.base___tuple_leaf_0_bool_0)
-}
-
-#[inline]
-pub unsafe fn get_0_bool_V_Word32(__t: *mut tuple_bool_V_Word32) -> *mut bool {
     __tuple_leaf_0_bool_0::get(&raw mut (*__t).__base_.base___tuple_leaf_0_bool_0)
 }
 
@@ -72951,13 +72874,6 @@ pub unsafe fn get_0_4e60(__t: *mut tuple_aecd) -> *const impl__FormattedStringPa
 #[inline]
 pub unsafe fn get_0_Block_ptr_ref_Block_ptr_ref(__t: *mut tuple_Block_ptr_ref_Block_ptr_ref) -> *const *const Block {
     __tuple_leaf_0_Block_ptr_ref_0::get(&raw mut (*__t).__base_.base___tuple_leaf_0_Block_ptr_ref_0)
-}
-
-#[inline]
-pub unsafe fn get_0_c58e(__t: *mut tuple_0317) -> *mut *const TSCallDescriptor {
-    __tuple_leaf_0_const_TSCallDescriptor_ptr_0::get(
-        &raw mut (*__t).__base_.base___tuple_leaf_0_const_TSCallDescriptor_ptr_0,
-    )
 }
 
 #[inline]

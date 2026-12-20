@@ -91,16 +91,15 @@ impl FuzzingMockStream {
         if range == 0 {
             return 0;
         }
-        let mut x: usize = 0;
-        if range <= u8::MAX as usize {
-            x = Self::get_int_value_u8(this) as usize;
+        let x: usize = if range <= u8::MAX as usize {
+            Self::get_int_value_u8(this) as usize
         } else if range <= u16::MAX as usize {
-            x = Self::get_int_value_u16(this) as usize;
+            Self::get_int_value_u16(this) as usize
         } else if range <= u32::MAX as usize {
-            x = Self::get_int_value_u32(this) as usize;
+            Self::get_int_value_u32(this) as usize
         } else {
-            x = Self::get_int_value_usize(this);
-        }
+            Self::get_int_value_usize(this)
+        };
         if range == usize::MAX || has_single_bit_usize(range.wrapping_add(1)) {
             (x & range) as i8
         } else {
@@ -113,16 +112,15 @@ impl FuzzingMockStream {
         if range == 0 {
             return 0;
         }
-        let mut x: usize = 0;
-        if range <= u8::MAX as usize {
-            x = Self::get_int_value_u8(this) as usize;
+        let x: usize = if range <= u8::MAX as usize {
+            Self::get_int_value_u8(this) as usize
         } else if range <= u16::MAX as usize {
-            x = Self::get_int_value_u16(this) as usize;
+            Self::get_int_value_u16(this) as usize
         } else if range <= u32::MAX as usize {
-            x = Self::get_int_value_u32(this) as usize;
+            Self::get_int_value_u32(this) as usize
         } else {
-            x = Self::get_int_value_usize(this);
-        }
+            Self::get_int_value_usize(this)
+        };
         if range == usize::MAX || has_single_bit_usize(range.wrapping_add(1)) {
             (x & range) as i32
         } else {
@@ -135,16 +133,15 @@ impl FuzzingMockStream {
         if range == 0 {
             return 0;
         }
-        let mut x: usize = 0;
-        if range <= u8::MAX as usize {
-            x = Self::get_int_value_u8(this) as usize;
+        let x: usize = if range <= u8::MAX as usize {
+            Self::get_int_value_u8(this) as usize
         } else if range <= u16::MAX as usize {
-            x = Self::get_int_value_u16(this) as usize;
+            Self::get_int_value_u16(this) as usize
         } else if range <= u32::MAX as usize {
-            x = Self::get_int_value_u32(this) as usize;
+            Self::get_int_value_u32(this) as usize
         } else {
-            x = Self::get_int_value_usize(this);
-        }
+            Self::get_int_value_usize(this)
+        };
         if range == usize::MAX || has_single_bit_usize(range.wrapping_add(1)) {
             (x & range) as i64
         } else {
@@ -157,16 +154,15 @@ impl FuzzingMockStream {
         if range == 0 {
             return 0;
         }
-        let mut x: usize = 0;
-        if range <= u8::MAX as usize {
-            x = Self::get_int_value_u8(this) as usize;
+        let x: usize = if range <= u8::MAX as usize {
+            Self::get_int_value_u8(this) as usize
         } else if range <= u16::MAX as usize {
-            x = Self::get_int_value_u16(this) as usize;
+            Self::get_int_value_u16(this) as usize
         } else if range <= u32::MAX as usize {
-            x = Self::get_int_value_u32(this) as usize;
+            Self::get_int_value_u32(this) as usize
         } else {
-            x = Self::get_int_value_usize(this);
-        }
+            Self::get_int_value_usize(this)
+        };
         if range == usize::MAX || has_single_bit_usize(range.wrapping_add(1)) {
             (x & range) as isize
         } else {
@@ -179,16 +175,15 @@ impl FuzzingMockStream {
         if range == 0 {
             return 0;
         }
-        let mut x: usize = 0;
-        if range <= u8::MAX as usize {
-            x = Self::get_int_value_u8(this) as usize;
+        let x: usize = if range <= u8::MAX as usize {
+            Self::get_int_value_u8(this) as usize
         } else if range <= u16::MAX as usize {
-            x = Self::get_int_value_u16(this) as usize;
+            Self::get_int_value_u16(this) as usize
         } else if range <= u32::MAX as usize {
-            x = Self::get_int_value_u32(this) as usize;
+            Self::get_int_value_u32(this) as usize
         } else {
-            x = Self::get_int_value_usize(this);
-        }
+            Self::get_int_value_usize(this)
+        };
         if range == usize::MAX || has_single_bit_usize(range.wrapping_add(1)) {
             (x & range) as i16
         } else {
@@ -201,16 +196,15 @@ impl FuzzingMockStream {
         if range == 0 {
             return 0;
         }
-        let mut x: usize = 0;
-        if range <= u8::MAX as usize {
-            x = Self::get_int_value_u8(this) as usize;
+        let x: usize = if range <= u8::MAX as usize {
+            Self::get_int_value_u8(this) as usize
         } else if range <= u16::MAX as usize {
-            x = Self::get_int_value_u16(this) as usize;
+            Self::get_int_value_u16(this) as usize
         } else if range <= u32::MAX as usize {
-            x = Self::get_int_value_u32(this) as usize;
+            Self::get_int_value_u32(this) as usize
         } else {
-            x = Self::get_int_value_usize(this);
-        }
+            Self::get_int_value_usize(this)
+        };
         if range == usize::MAX || has_single_bit_usize(range.wrapping_add(1)) {
             (x & range) as i8
         } else {
@@ -223,16 +217,15 @@ impl FuzzingMockStream {
         if range == 0 {
             return 0;
         }
-        let mut x: usize = 0;
-        if range <= u8::MAX as usize {
-            x = Self::get_int_value_u8(this) as usize;
+        let x: usize = if range <= u8::MAX as usize {
+            Self::get_int_value_u8(this) as usize
         } else if range <= u16::MAX as usize {
-            x = Self::get_int_value_u16(this) as usize;
+            Self::get_int_value_u16(this) as usize
         } else if range <= u32::MAX as usize {
-            x = Self::get_int_value_u32(this) as usize;
+            Self::get_int_value_u32(this) as usize
         } else {
-            x = Self::get_int_value_usize(this);
-        }
+            Self::get_int_value_usize(this)
+        };
         if range == usize::MAX || has_single_bit_usize(range.wrapping_add(1)) {
             (x & range) as u8
         } else {
@@ -245,16 +238,15 @@ impl FuzzingMockStream {
         if range == 0 {
             return 0;
         }
-        let mut x: usize = 0;
-        if range <= u8::MAX as usize {
-            x = Self::get_int_value_u8(this) as usize;
+        let x: usize = if range <= u8::MAX as usize {
+            Self::get_int_value_u8(this) as usize
         } else if range <= u16::MAX as usize {
-            x = Self::get_int_value_u16(this) as usize;
+            Self::get_int_value_u16(this) as usize
         } else if range <= u32::MAX as usize {
-            x = Self::get_int_value_u32(this) as usize;
+            Self::get_int_value_u32(this) as usize
         } else {
-            x = Self::get_int_value_usize(this);
-        }
+            Self::get_int_value_usize(this)
+        };
         if range == usize::MAX || has_single_bit_usize(range.wrapping_add(1)) {
             (x & range) as u32
         } else {
@@ -267,16 +259,15 @@ impl FuzzingMockStream {
         if range == 0 {
             return 0;
         }
-        let mut x: usize = 0;
-        if range <= u8::MAX as usize {
-            x = Self::get_int_value_u8(this) as usize;
+        let x: usize = if range <= u8::MAX as usize {
+            Self::get_int_value_u8(this) as usize
         } else if range <= u16::MAX as usize {
-            x = Self::get_int_value_u16(this) as usize;
+            Self::get_int_value_u16(this) as usize
         } else if range <= u32::MAX as usize {
-            x = Self::get_int_value_u32(this) as usize;
+            Self::get_int_value_u32(this) as usize
         } else {
-            x = Self::get_int_value_usize(this);
-        }
+            Self::get_int_value_usize(this)
+        };
         if range == usize::MAX || has_single_bit_usize(range.wrapping_add(1)) {
             (x & range) as u64
         } else {
@@ -289,16 +280,15 @@ impl FuzzingMockStream {
         if range == 0 {
             return 0;
         }
-        let mut x: usize = 0;
-        if range <= u8::MAX as usize {
-            x = Self::get_int_value_u8(this) as usize;
+        let x: usize = if range <= u8::MAX as usize {
+            Self::get_int_value_u8(this) as usize
         } else if range <= u16::MAX as usize {
-            x = Self::get_int_value_u16(this) as usize;
+            Self::get_int_value_u16(this) as usize
         } else if range <= u32::MAX as usize {
-            x = Self::get_int_value_u32(this) as usize;
+            Self::get_int_value_u32(this) as usize
         } else {
-            x = Self::get_int_value_usize(this);
-        }
+            Self::get_int_value_usize(this)
+        };
         if range == usize::MAX || has_single_bit_usize(range.wrapping_add(1)) {
             x & range
         } else {
@@ -311,16 +301,15 @@ impl FuzzingMockStream {
         if range == 0 {
             return 0;
         }
-        let mut x: usize = 0;
-        if range <= u8::MAX as usize {
-            x = Self::get_int_value_u8(this) as usize;
+        let x: usize = if range <= u8::MAX as usize {
+            Self::get_int_value_u8(this) as usize
         } else if range <= u16::MAX as usize {
-            x = Self::get_int_value_u16(this) as usize;
+            Self::get_int_value_u16(this) as usize
         } else if range <= u32::MAX as usize {
-            x = Self::get_int_value_u32(this) as usize;
+            Self::get_int_value_u32(this) as usize
         } else {
-            x = Self::get_int_value_usize(this);
-        }
+            Self::get_int_value_usize(this)
+        };
         if range == usize::MAX || has_single_bit_usize(range.wrapping_add(1)) {
             (x & range) as u16
         } else {

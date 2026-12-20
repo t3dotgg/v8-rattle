@@ -8,7 +8,7 @@
 //
 // From third_party/libc++/src/include/__type_traits/make_transparent.h
 
-use crate::lib::__functional::operations::{less, less_i32, less_string};
+use crate::lib::__functional::operations::less;
 use crate::lib::map::{
     __map_value_compare_string_2888, __map_value_compare_string_5332, __map_value_compare_string_a718,
     __map_value_compare_string_d2b3,
@@ -17,8 +17,7 @@ use crate::src::copies::lib::__functional::operations::{
     __Cr_less_BasicBlock_ptr_adf9e, __Cr_less_Segment_18351, __Cr_less_Segment_1d5d8, __Cr_less_Segment_8b330,
     __Cr_less_Segment_c03fa, less_Builtin, less_ElementsKind, less_HeapObjectHeader_ptr, less_InlinedAllocation_ptr,
     less_Node_ptr, less_OpIndex, less_PropertyKey, less_RpoNumber, less_String16, less_Tagged_AccessorPair,
-    less_ValueNode_ptr, less_Variable_ptr, less_const_MemoryChunk_ptr, less_shared_ptr_NativeModule, less_string_view,
-    less_tuple_ValueNode_ptr_i32, less_u16, less_u32, less_usize, less_void_ptr,
+    less_ValueNode_ptr, less_Variable_ptr, less_const_MemoryChunk_ptr, less_void_ptr,
 };
 use crate::src::copies::lib::map::{
     __map_value_compare_10ec, __map_value_compare_180b, __map_value_compare_1a96, __map_value_compare_2142,
@@ -99,8 +98,6 @@ use crate::src::copies::lib::map::{
     __map_value_compare_void_ptr_5220, __map_value_compare_void_ptr_7be6, __map_value_compare_void_ptr_ptr_2ec4,
     __map_value_compare_void_ptr_ptr_7f4f,
 };
-
-pub unsafe fn __as_transparent_u16_less_u16_0(p1: less_u16) -> less { rt::zeroed!(less) }
 
 pub unsafe fn __as_transparent_const_u8_ptr_d408(
     p1: __map_value_compare_const_u8_ptr_d6f8,
@@ -210,8 +207,6 @@ pub unsafe fn __as_transparent_i32_978a(p1: __map_value_compare_i32_d5c7) -> __m
     __map_value_compare_i32_ff67::new()
 }
 
-pub unsafe fn __as_transparent_i32_less_i32_0(p1: less_i32) -> less { rt::zeroed!(less) }
-
 pub unsafe fn __as_transparent_isize_3367(p1: __map_value_compare_isize_5038) -> __map_value_compare_isize_84b0 {
     __map_value_compare_isize_84b0::new()
 }
@@ -254,8 +249,6 @@ pub unsafe fn __as_transparent_d8f1(p1: __map_value_compare_4dad) -> __map_value
     __map_value_compare_e873::new()
 }
 
-pub unsafe fn __as_transparent_977b(p1: less_shared_ptr_NativeModule) -> less { rt::zeroed!(less) }
-
 pub unsafe fn __as_transparent_string_5df2(p1: __map_value_compare_string_986c) -> __map_value_compare_string_b18e {
     __map_value_compare_string_b18e::new()
 }
@@ -288,15 +281,9 @@ pub unsafe fn __as_transparent_string_11b0(p1: __map_value_compare_string_58b3) 
     __map_value_compare_string_dfac::new()
 }
 
-pub unsafe fn __as_transparent_string_less_string_0(p1: less_string) -> less { rt::zeroed!(less) }
-
-pub unsafe fn __as_transparent_string_view_less_string_view_0(p1: less_string_view) -> less { rt::zeroed!(less) }
-
 pub unsafe fn __as_transparent_9111(p1: __map_value_compare_dbf7) -> __map_value_compare_a8c2 {
     __map_value_compare_a8c2::new()
 }
-
-pub unsafe fn __as_transparent_4620(p1: less_tuple_ValueNode_ptr_i32) -> less { rt::zeroed!(less) }
 
 pub unsafe fn __as_transparent_u8_c332(
     p1: __map_value_compare_u8_pair_const_u8_u8_less_u8,
@@ -374,8 +361,6 @@ pub unsafe fn __as_transparent_u32_1828(p1: __map_value_compare_u32_0f89) -> __m
     __map_value_compare_u32_40a2::new()
 }
 
-pub unsafe fn __as_transparent_u32_less_u32_0(p1: less_u32) -> less { rt::zeroed!(less) }
-
 pub unsafe fn __as_transparent_usize_0f9c(
     p1: __map_value_compare_usize_76fd,
 ) -> __map_value_compare_usize_pair_const_usize_i32_less {
@@ -435,8 +420,6 @@ pub unsafe fn __as_transparent_usize_70db(p1: __map_value_compare_usize_57cc) ->
 pub unsafe fn __as_transparent_usize_9831(p1: __map_value_compare_usize_dd84) -> __map_value_compare_usize_eca2 {
     __map_value_compare_usize_eca2::new()
 }
-
-pub unsafe fn __as_transparent_usize_less_usize_0(p1: less_usize) -> less { rt::zeroed!(less) }
 
 pub unsafe fn __as_transparent_Isolate_ptr_08e8(
     p1: __map_value_compare_Isolate_ptr_2429,

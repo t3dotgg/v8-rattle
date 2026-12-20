@@ -1187,8 +1187,8 @@ impl CustomPreviewChannel {
             String16::v8_inspector_op_assign_String16_ref_3cee2(
                 unordered_map_i32_String16::__Cr_op_index_i32_ref_5b452(&raw mut (*this).responses_, &raw const callId),
                 a_3,
-            )
-        };
+            );
+        }
     }
 
     #[inline]
@@ -2670,8 +2670,8 @@ impl OOMTestChannel {
                 t_3 = ((**(this_2 as *const *const StringBuffer_vtable)).string)(this_2);
                 &raw const t_3
             });
-            String16::v8_inspector_op_assign_String16_ref_3cee2(&raw mut (*this).response_, t_1.live())
-        };
+            String16::v8_inspector_op_assign_String16_ref_3cee2(&raw mut (*this).response_, t_1.live());
+        }
     }
 
     #[inline]
@@ -3307,8 +3307,8 @@ impl InspectorTest_NoConsoleAPIForUntrustedClient_Test {
             String16::v8_inspector_op_assign_String16_ref_3cee2(
                 &raw mut (*channel).expected_response_matcher_,
                 t_5.live(),
-            )
-        };
+            );
+        }
         {
             rt::temp!(t_7, String16);
             let this_6 = trusted_session.op_arrow();
@@ -3346,8 +3346,8 @@ impl InspectorTest_NoConsoleAPIForUntrustedClient_Test {
             String16::v8_inspector_op_assign_String16_ref_3cee2(
                 &raw mut (*channel).expected_response_matcher_,
                 t_10.live(),
-            )
-        };
+            );
+        }
         {
             rt::temp!(t_12, String16);
             let this_11 = untrusted_session.op_arrow();
@@ -3507,8 +3507,8 @@ impl InspectorTest_CanHandleMalformedCborMessage_Test {
             String16::v8_inspector_op_assign_String16_ref_3cee2(
                 &raw mut (*channel).expected_response_matcher_,
                 t_5.live(),
-            )
-        };
+            );
+        }
         let this_6 = trusted_session.op_arrow();
         V8InspectorSessionImpl::dispatchProtocolMessage(
             this_6 as *mut V8InspectorSessionImpl,
@@ -3907,8 +3907,8 @@ impl InspectorTest_NoInterruptWhileBuildingConsoleMessages_Test {
             rt::temp!(t_6, DispatchResponse);
             let this_7 = V8InspectorSessionImpl::runtimeAgent(session.get() as *mut V8InspectorSessionImpl);
             V8RuntimeAgentImpl::enable(t_6.p(), this_7);
-            t_6.live()
-        };
+            t_6.live();
+        }
         let mut recorder = InspectorTest_NoInterruptWhileBuildingConsoleMessages_Test_TestBody_InterruptRecorder::new();
         Isolate::RequestInterrupt(
             isolate,
@@ -3944,8 +3944,8 @@ impl InspectorTest_NoInterruptWhileBuildingConsoleMessages_Test {
                 21,
                 unique_ptr_V8StackTrace::new_default_delete_V8StackTrace_0(),
                 0,
-            )
-        };
+            );
+        }
         rt::check!(!recorder.WasInvoked, V8_Fatal, c"!recorder.WasInvoked");
         v8_TestWithIsolate::TryRunJS(this as *mut v8_TestWithIsolate, c"0".as_ptr());
         rt::check!(recorder.WasInvoked, V8_Fatal, c"recorder.WasInvoked");
@@ -5198,8 +5198,8 @@ impl InspectorTest_TerminationInCustomPreviewAtCallDepthZero_Test {
                 }),
                 true,
             );
-            t_11.live()
-        };
+            t_11.live();
+        }
         rt::check!(!Isolate::IsExecutionTerminating(isolate), V8_Fatal, c"!isolate->IsExecutionTerminating()");
     }
 }
@@ -6885,8 +6885,8 @@ impl DeoptOnRestartFrameChannel {
                     StringView::length(&raw const str_view),
                     rt::zeroed!(allocator_i8),
                 );
-                string::__Cr_op_assign_string_ref_7549b(message_str, t_2.live())
-            };
+                string::__Cr_op_assign_string_ref_7549b(message_str, t_2.live());
+            }
         } else {
             let mut i: usize = 0;
             while i < StringView::length(&raw const str_view) {
@@ -6907,8 +6907,8 @@ impl DeoptOnRestartFrameChannel {
                     {
                         rt::temp!(t_3, string);
                         string::substr(t_3.p(), message_str, start, end.wrapping_sub(start));
-                        string::__Cr_op_assign_string_ref_7549b(&raw mut (*this).call_frame_id_, t_3.live())
-                    };
+                        string::__Cr_op_assign_string_ref_7549b(&raw mut (*this).call_frame_id_, t_3.live());
+                    }
                 }
             }
         }
@@ -7679,8 +7679,8 @@ impl TerminateOnPauseChannel {
             string::__Cr_op_assign_string_ref_7549b(
                 map_i32_string::__Cr_op_index_i32_ref_4b6b4(&raw mut (*this).responses_, &raw const callId),
                 a_3,
-            )
-        };
+            );
+        }
     }
 
     #[inline]
@@ -8235,22 +8235,21 @@ pub unsafe fn Utf8View(str_: *const string) -> StringView {
 
 pub unsafe fn ViewToUtf8(ret: *mut string, isolate: *mut Isolate, view: *const StringView) {
     let _handle_scope = rt::scoped(HandleScope::new(isolate));
-    let mut str_ = Local_String_::new();
-    if StringView::is8Bit(view) {
-        str_ = MaybeLocal_String_::ToLocalChecked(&mut String_::NewFromOneByte(
+    let str_: Local_String_ = if StringView::is8Bit(view) {
+        MaybeLocal_String_::ToLocalChecked(&mut String_::NewFromOneByte(
             isolate,
             StringView::characters8(view),
             new_string_type::kNormal,
             StringView::length(view) as i32,
-        ));
+        ))
     } else {
-        str_ = MaybeLocal_String_::ToLocalChecked(&mut String_::NewFromTwoByte(
+        MaybeLocal_String_::ToLocalChecked(&mut String_::NewFromTwoByte(
             isolate,
             StringView::characters16(view),
             new_string_type::kNormal,
             StringView::length(view) as i32,
-        ));
-    }
+        ))
+    };
     rt::local!(utf8, String__Utf8Value);
     String__Utf8Value::ctor(utf8, isolate, Local_Value::new_String_(str_));
     let _utf8 = rt::guard(utf8);
@@ -8572,8 +8571,8 @@ impl InstrumentationPauseClient {
             {
                 rt::temp!(t_2, string);
                 string::substr(t_2.p(), s, start, end.wrapping_sub(start));
-                string::__Cr_op_assign_string_ref_7549b(&raw mut (*this).last_script_id_, t_2.live())
-            };
+                string::__Cr_op_assign_string_ref_7549b(&raw mut (*this).last_script_id_, t_2.live());
+            }
         }
     }
 

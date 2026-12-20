@@ -180,8 +180,8 @@ impl TypedTestSuitePState {
                         }),
                         string::c_str(errors_str)
                     ),
-                )
-            };
+                );
+            }
             fflush(*stderr.p());
             Abort();
         }

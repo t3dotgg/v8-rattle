@@ -486,8 +486,8 @@ pub unsafe fn PrintReproducerIfRequested(
                             &raw const t_5
                         },
                     );
-                    string::__Cr_op_assign_string_ref_7549b(reproducer_path, t_1.live())
-                };
+                    string::__Cr_op_assign_string_ref_7549b(reproducer_path, t_1.live());
+                }
             }
             _ => {
                 rt::temp!(t_6, LogMessageFatal);
@@ -510,8 +510,8 @@ pub unsafe fn PrintReproducerIfRequested(
                 string::to_string_view(test_name),
             );
             t_7.live()
-        })
-    };
+        });
+    }
 }
 
 pub static crash_handler_hook: rt::Global<Option<unsafe fn()>> = rt::Global::zeroed();
@@ -668,8 +668,8 @@ impl Runtime {
             Format_string(out, &FormatSpecTemplate_524292::new(c"Elapsed time: %s\n".as_ptr()), {
                 FormatDuration(t_1.p(), fuzzing_time);
                 t_1.live()
-            })
-        };
+            });
+        }
         Format_usize(
             out,
             &FormatSpecTemplate_655355::new(c"Total runs: %d\n".as_ptr()),
@@ -908,8 +908,8 @@ impl Runtime_Watchdog {
                 t_3 = bind_front_member_Watchdog_ptr(&raw mut t_2, this);
                 &raw mut t_3
             });
-            thread::op_assign(&raw mut (*this).watchdog_thread_, t_1.live())
-        };
+            thread::op_assign(&raw mut (*this).watchdog_thread_, t_1.live());
+        }
         while !__atomic_base_bool_0::to_bool(&raw const (*this).watchdog_thread_started_.base) {
             yield_();
         }
@@ -1008,8 +1008,8 @@ impl Runtime {
                         FormatDuration(t_2.p(), (*(*this).current_configuration_).time_limit_per_input);
                         t_2.live()
                     },
-                )
-            };
+                );
+            }
             (*this).watchdog_limit_exceeded_ = true;
             Runtime_Spinlock::Unlock(&raw mut (*this).watchdog_spinlock_);
             abort();
@@ -1440,7 +1440,7 @@ pub unsafe fn InstallUnexpectedExitHandler() {
     // always explicitly exits, so every run would finish with an unexpected
     // exit.
     // https://github.com/llvm/llvm-project/blob/fa511cde48ea218dadfa8b35658ac06368f34607/compiler-rt/lib/fuzzer/FuzzerDriver.cpp#L930
-    let installed = InstallUnexpectedExitHandler_Lambda::call(&InstallUnexpectedExitHandler_Lambda { _empty: 0 });
+    InstallUnexpectedExitHandler_Lambda::call(&InstallUnexpectedExitHandler_Lambda { _empty: 0 });
 }
 
 #[repr(C)]
@@ -1562,8 +1562,8 @@ impl FuzzTestFuzzerImpl {
                 vector_f64::begin(weights),
                 vector_f64::end(weights),
             );
-            discrete_distribution::op_assign(&raw mut (*this).corpus_distribution_, t_3.live())
-        };
+            discrete_distribution::op_assign(&raw mut (*this).corpus_distribution_, t_3.live());
+        }
     }
 
     pub unsafe fn dtor(this: *mut Self) {
@@ -2009,8 +2009,8 @@ impl FuzzTestFuzzerImpl {
                 vector_f64::begin(weights),
                 vector_f64::end(weights),
             );
-            discrete_distribution::op_assign(&raw mut (*this).corpus_distribution_, t_1.live())
-        };
+            discrete_distribution::op_assign(&raw mut (*this).corpus_distribution_, t_1.live());
+        }
     }
 
     pub unsafe fn TrySample(
@@ -2039,8 +2039,8 @@ impl FuzzTestFuzzerImpl {
             FPrintF_usize_usize_3eb7(GetStderr(), &FormatSpecTemplate_655355_655355_7cc7::new(c"[*] Corpus size: %5d | Edges covered: %6d | Fuzzing time: %16s | Total runs:  %1.2e | Runs/secs: %5d | Max stack usage: %8d\n".as_ptr()), &raw const (*this).stats_.useful_inputs, &raw const (*this).stats_.edges_covered, {
                 FormatDuration(t_1.p(), fuzzing_time);
                 t_1.live()
-            }, &raw const (*this).stats_.runs, &raw const runs_per_sec, &raw const (*this).stats_.max_stack_used)
-        };
+            }, &raw const (*this).stats_.runs, &raw const runs_per_sec, &raw const (*this).stats_.max_stack_used);
+        }
         run_result
     }
 
@@ -2401,8 +2401,8 @@ impl FuzzTestFuzzerImpl_RunInUnitTestMode_Lambda_1076 {
                         FuzzTest::full_name(t_1.p(), (*(*this).this_).test_);
                         t_1.live()
                     },
-                )
-            };
+                );
+            }
             return;
         }
         rt::local!(watchdog, Runtime_Watchdog);
@@ -2538,8 +2538,8 @@ impl FuzzTestFuzzerImpl_RunInUnitTestMode_Lambda_1076 {
                         &raw mut (*(*this).this_).params_domain_,
                         BitGenRef::new_mt19937_ref_mt19937(prng),
                     );
-                    CopyableAny::internal_op_assign_CopyableAny_ref_dd759(&raw mut mutation.args, t_6.live())
-                };
+                    CopyableAny::internal_op_assign_CopyableAny_ref_dd759(&raw mut mutation.args, t_6.live());
+                }
             }
             if op_gt(Now(), time_limit) {
                 // Break the test after 1 second of running to avoid time outs on
@@ -2794,8 +2794,8 @@ impl FuzzTestFuzzerImpl_RunInFuzzingMode_Lambda_1245 {
                         FuzzTest::full_name(t_1.p(), (*(*this).this_).test_);
                         t_1.live()
                     },
-                )
-            };
+                );
+            }
             *(*this).success = true;
             return;
         }
@@ -2899,8 +2899,8 @@ impl FuzzTestFuzzerImpl_RunInFuzzingMode_Lambda_1245 {
                         FormatDuration(t_5.p(), time_limit_per_test);
                         t_5.live()
                     },
-                )
-            };
+                );
+            }
             (*(*this).this_).time_limit_ = op_add((*(*this).this_).stats_.start_time, time_limit_per_test);
         }
         Runtime::SetShouldTerminateOnNonFatalFailure((*(*this).this_).runtime_, false);

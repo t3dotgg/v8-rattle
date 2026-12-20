@@ -156,8 +156,7 @@ impl AbslFlagDefaultGenForfuzz {
             string::ctor_string_view_0(t_4.p(), *kUnspecified.p(), rt::zeroed!(allocator_i8));
             InitDefaultValue_string(&raw mut (*v_3).value, t_4.live());
             string::__Cr_ctor_string_ref_c350e(p_1, &raw mut (*t_2.live()).value);
-            p_1
-        };
+        }
     }
 
     #[inline]
@@ -261,8 +260,7 @@ impl AbslFlagDefaultGenForcorpus_database {
             string::ctor_0(t_4.p(), c"~/.cache/fuzztest".as_ptr(), rt::zeroed!(allocator_i8));
             InitDefaultValue_string(&raw mut (*v_3).value, t_4.live());
             string::__Cr_ctor_string_ref_c350e(p_1, &raw mut (*t_2.live()).value);
-            p_1
-        };
+        }
     }
 
     #[inline]
@@ -359,8 +357,7 @@ impl AbslFlagDefaultGenForreplay_corpus {
             string::ctor_string_view_0(t_4.p(), *kUnspecified.p(), rt::zeroed!(allocator_i8));
             InitDefaultValue_string(&raw mut (*v_3).value, t_4.live());
             string::__Cr_ctor_string_ref_c350e(p_1, &raw mut (*t_2.live()).value);
-            p_1
-        };
+        }
     }
 
     #[inline]
@@ -547,8 +544,7 @@ impl AbslFlagDefaultGenForexecution_id {
             *t_4.p() = optional_string::__Cr_new_nullopt_t_e9fad(nullopt);
             InitDefaultValue_optional_string(&raw mut (*v_3).value, t_4.live());
             optional_string::__Cr_ctor_optional_string_ref_861b4(p_1, &raw mut (*t_2.live()).value);
-            p_1
-        };
+        }
     }
 
     #[inline]
@@ -956,8 +952,7 @@ impl AbslFlagDefaultGenForinternal_centipede_command {
             *t_4.p() = optional_string::__Cr_new_nullopt_t_e9fad(nullopt);
             InitDefaultValue_optional_string(&raw mut (*v_3).value, t_4.live());
             optional_string::__Cr_ctor_optional_string_ref_861b4(p_1, &raw mut (*t_2.live()).value);
-            p_1
-        };
+        }
     }
 
     #[inline]
@@ -1017,8 +1012,7 @@ impl AbslFlagDefaultGenForinternal_override_fuzz_test {
             *t_4.p() = optional_string::__Cr_new_nullopt_t_e9fad(nullopt);
             InitDefaultValue_optional_string(&raw mut (*v_3).value, t_4.live());
             optional_string::__Cr_ctor_optional_string_ref_861b4(p_1, &raw mut (*t_2.live()).value);
-            p_1
-        };
+        }
     }
 
     #[inline]
@@ -1192,8 +1186,7 @@ impl AbslFlagDefaultGenForinternal_crashing_input_to_reproduce {
             *t_4.p() = optional_string::__Cr_new_nullopt_t_e9fad(nullopt);
             InitDefaultValue_optional_string(&raw mut (*v_3).value, t_4.live());
             optional_string::__Cr_ctor_optional_string_ref_861b4(p_1, &raw mut (*t_2.live()).value);
-            p_1
-        };
+        }
     }
 
     #[inline]
@@ -1518,8 +1511,8 @@ pub unsafe fn CreateConfigurationsFromFlags(ret: *mut Configuration, binary_iden
                     &raw const t_5
                 },
             );
-            string::__Cr_op_assign_string_ref_7549b(&raw mut corpus_database, t_2.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(&raw mut corpus_database, t_2.live());
+        }
     }
     string::__Cr_ctor_string_ref_366d5(&raw mut (*ret).corpus_database, &raw const corpus_database);
     string::ctor_0(&raw mut (*ret).stats_root, rt::EMPTY.as_ptr(), rt::zeroed!(allocator_i8));

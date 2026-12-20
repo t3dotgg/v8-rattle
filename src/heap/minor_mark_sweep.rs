@@ -784,7 +784,7 @@ impl MinorMarkSweepCollector {
             &raw mut (*this).marking_worklists_,
             &mut rt::scoped(make_unique_MarkingWorklists_0()).0,
         );
-        if FlagValues::sticky_mark_bits.to_bool() {}
+        FlagValues::sticky_mark_bits.to_bool();
         unique_ptr_YoungGenerationMarkingVisitor_0::op_assign(
             &raw mut (*this).main_marking_visitor_,
             &mut rt::scoped(make_unique_b02e((*this).heap_)).0,
@@ -829,7 +829,7 @@ impl MinorMarkSweepCollector {
     }
 
     pub unsafe fn CollectGarbage(this: *mut Self) {
-        if FlagValues::sticky_mark_bits.to_bool() {}
+        FlagValues::sticky_mark_bits.to_bool();
         __atomic_base_bool_0::store(&raw mut (*this).is_in_atomic_pause_.base, true, memory_order_relaxed);
         Self::MarkLiveObjects(this);
         CppHeap::ProcessCrossThreadWeakness(CppHeap::From((*(*this).heap_).cpp_heap_));
@@ -1413,7 +1413,7 @@ impl MinorMarkSweepCollector {
         let old = Heap::old_external_pointer_space((*this).heap_);
         let callback =
             MinorMarkSweepCollector_EvacuateExternalPointerReferencesDuringSweeping_Lambda { table, young, old };
-        let slot_count = BasicSlotSet_4::Iterate_1_Lambda(
+        BasicSlotSet_4::Iterate_1_Lambda(
             slots,
             BasePage::ChunkAddress(p as *const BasePage),
             0,

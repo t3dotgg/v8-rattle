@@ -727,8 +727,8 @@ impl AdaptiveSelector_FakeComponent {
                         },
                         name,
                     );
-                    string::__Cr_op_assign_string_ref_7549b(error, t_1.live())
-                };
+                    string::__Cr_op_assign_string_ref_7549b(error, t_1.live());
+                }
                 return false;
             }
             __wrap_iter_pair_string_f64_ptr::op_inc(&raw mut begin_2);
@@ -786,8 +786,8 @@ impl AdaptiveSelector_Generator {
                         },
                         name,
                     );
-                    string::__Cr_op_assign_string_ref_7549b(error, t_1.live())
-                };
+                    string::__Cr_op_assign_string_ref_7549b(error, t_1.live());
+                }
                 return false;
             }
             __wrap_iter_pair_string_f64_ptr::op_inc(&raw mut begin_2);
@@ -845,8 +845,8 @@ impl AdaptiveSelector_Mutator {
                         },
                         name,
                     );
-                    string::__Cr_op_assign_string_ref_7549b(error, t_1.live())
-                };
+                    string::__Cr_op_assign_string_ref_7549b(error, t_1.live());
+                }
                 return false;
             }
             __wrap_iter_pair_string_f64_ptr::op_inc(&raw mut begin_2);
@@ -1107,8 +1107,8 @@ impl AdaptiveSelector_FakeComponent {
                     JsonObject::ToString(t_1.p(), weights);
                     t_1.live()
                 }),
-            )
-        };
+            );
+        }
         JsonObject::Add(
             JsonObject::Add(ret, string_view { __data_: c"window".as_ptr(), __size_: 6 }, (*this).params_.window),
             string_view { __data_: c"window_sec".as_ptr(), __size_: 10 },
@@ -1178,8 +1178,8 @@ impl AdaptiveSelector_Generator {
                     JsonObject::ToString(t_1.p(), weights);
                     t_1.live()
                 }),
-            )
-        };
+            );
+        }
         JsonObject::Add(
             JsonObject::Add(ret, string_view { __data_: c"window".as_ptr(), __size_: 6 }, (*this).params_.window),
             string_view { __data_: c"window_sec".as_ptr(), __size_: 10 },
@@ -1249,8 +1249,8 @@ impl AdaptiveSelector_Mutator {
                     JsonObject::ToString(t_1.p(), weights);
                     t_1.live()
                 }),
-            )
-        };
+            );
+        }
         JsonObject::Add(
             JsonObject::Add(ret, string_view { __data_: c"window".as_ptr(), __size_: 6 }, (*this).params_.window),
             string_view { __data_: c"window_sec".as_ptr(), __size_: 10 },

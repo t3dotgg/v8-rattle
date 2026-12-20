@@ -327,9 +327,6 @@ pub struct BytecodeIterator_offset_iterator {
 
 impl BytecodeIterator_offset_iterator {
     #[inline]
-    pub unsafe fn op_deref(this: *mut Self) -> u32 { rt::ptr_diff((*this).base.ptr_, (*this).start_) as u32 }
-
-    #[inline]
     pub unsafe fn new(start: *const u8, ptr: *const u8, end: *const u8) -> Self {
         Self { base: BytecodeIterator_iterator_base::new(ptr, end), start_: start }
     }

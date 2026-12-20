@@ -37,7 +37,6 @@ impl DefaultConstructTrait_Mutex {
     pub unsafe fn Construct(allocated_ptr: *mut rt::c_void) {
         let p_1 = allocated_ptr as *mut Mutex;
         Mutex::ctor(p_1);
-        p_1;
     }
 }
 
@@ -105,7 +104,6 @@ impl LeakyObject_RandomNumberGenerator {
     pub unsafe fn ctor(this: *mut Self) {
         let p_1 = &raw mut (*this).storage_ as *mut RandomNumberGenerator;
         RandomNumberGenerator::ctor(p_1);
-        p_1;
     }
 
     #[inline]

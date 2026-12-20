@@ -4867,8 +4867,8 @@ impl MacroDeclaration {
                         t_3.live()
                     },
                     (*parameters).implicit_kind_pos,
-                )
-            };
+                );
+            }
         }
     }
 }
@@ -5049,8 +5049,8 @@ impl IntrinsicDeclaration {
                     t_3.p(),
                     c"Intinsics cannot have implicit parameters.".as_ptr() as *const [i8; 43],
                 );
-                t_3.live()
-            };
+                t_3.live();
+            }
         }
     }
 }
@@ -5238,8 +5238,8 @@ impl BuiltinDeclaration {
             {
                 rt::temp!(t_3, MessageBuilder);
                 torque_Error_i8_array_ref_i8_array_ref_80_7b998(t_3.p(), c"\"js-implicit\" is for implicit parameters passed according to the JavaScript calling convention. Use \"implicit\" instead.".as_ptr() as *const [i8; 120]);
-                t_3.live()
-            };
+                t_3.live();
+            }
         }
         if (*parameters).implicit_kind == implicit_kind::kImplicit && javascript_linkage {
             {
@@ -5250,8 +5250,8 @@ impl BuiltinDeclaration {
                         t_4.live()
                     },
                     (*parameters).implicit_kind_pos,
-                )
-            };
+                );
+            }
         }
     }
 }

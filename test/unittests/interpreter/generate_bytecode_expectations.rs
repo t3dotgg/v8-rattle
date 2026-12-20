@@ -250,8 +250,8 @@ impl ProgramOptions {
             {
                 rt::temp!(t_2, vector_path);
                 CollectGoldenFiles(t_2.p(), *kGoldenFilesPath.p());
-                vector_path::op_assign(&raw mut (*ret).input_filenames_, t_2.live())
-            };
+                vector_path::op_assign(&raw mut (*ret).input_filenames_, t_2.live());
+            }
         }
         _options.forget();
     }
@@ -307,8 +307,8 @@ impl ProgramOptions {
             BytecodeExpectationsHeaderOptions::interpreter_op_assign_BytecodeExpectationsHeaderOptions_ref_a922f(
                 &raw mut (*this).header_options_,
                 t_1.live(),
-            )
-        };
+            );
+        }
     }
 
     pub unsafe fn PrintHeader(this: *const Self, stream: *mut ostream) {
@@ -524,8 +524,8 @@ pub unsafe fn PrintMessage(message: Local_Message, p2: Local_Value) {
                 }),
             ),
             b'\n' as i8,
-        )
-    };
+        );
+    }
 }
 
 pub unsafe fn PrintMessage_plain(p0: usize, p1: usize) { PrintMessage(rt::same_bytes(p0), rt::same_bytes(p1)) }

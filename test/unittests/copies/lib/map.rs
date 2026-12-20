@@ -13,12 +13,12 @@ use crate::experimental::fuzztests::modules_fuzztest::ModuleGraphTest_ExportSnap
 use crate::include::v8_isolate::Isolate_UseCounterFeature;
 use crate::include::v8_persistent_handle::Global_Module;
 use crate::lib::__functional::operations::{less, less_i32, less_string};
-use crate::lib::__tree::{__tree_end_node___tree_node_base_void_ptr_ptr, __tree_node_base_void_ptr};
+use crate::lib::__tree::__tree_node_base_void_ptr;
 use crate::lib::__utility::lazy_synth_three_way_comparator::{
     __eager_compare_result, __lazy_synth_three_way_comparator_less_i8_array_string,
     __lazy_synth_three_way_comparator_less_string_string, __lazy_synth_three_way_comparator_less_string_string_string,
 };
-use crate::lib::__utility::pair::{get_0_8344, get_1_a892};
+use crate::lib::__utility::pair::get_1_a892;
 use crate::lib::__utility::piecewise_construct::{piecewise_construct, piecewise_construct_};
 use crate::lib::stdexcept::__Cr___throw_out_of_range_i8_ptr_e8486;
 use crate::lib::string::string;
@@ -172,18 +172,18 @@ impl __map_value_compare_i32_pair_const_i32_i32_less_i32 {
     #[inline]
     pub unsafe fn __Cr_op_assign___map_value_compare_i32_pair_const_i32_i32_less_c4e6c(
         this: *mut Self,
-        mut p1: Self,
+        p1: *const Self,
     ) -> *mut Self {
-        less_i32::__Cr_op_assign_less_i32_ref_843cc(this as *mut less_i32, *(&raw mut p1 as *mut less_i32));
+        less_i32::__Cr_op_assign_less_i32_ref_843cc(this as *mut less_i32, *(p1 as *const less_i32));
         this
     }
 
     #[inline]
     pub unsafe fn __Cr_op_assign___map_value_compare_i32_pair_const_i32_i32_less_732a6(
         this: *mut Self,
-        mut p1: Self,
+        p1: *mut Self,
     ) -> *mut Self {
-        less_i32::__Cr_op_assign_less_i32_ref_49eb9(this as *mut less_i32, *(&raw mut p1 as *mut less_i32));
+        less_i32::__Cr_op_assign_less_i32_ref_49eb9(this as *mut less_i32, *(p1 as *mut less_i32));
         this
     }
 }
@@ -202,8 +202,8 @@ pub struct __map_value_compare_i32_pair_const_i32_string_less {
 
 impl __map_value_compare_i32_pair_const_i32_u32_less_i32 {
     #[inline]
-    pub unsafe fn op_assign(this: *mut Self, mut p1: Self) -> *mut Self {
-        less_i32::__Cr_op_assign_less_i32_ref_843cc(this as *mut less_i32, *(&raw mut p1 as *mut less_i32));
+    pub unsafe fn op_assign(this: *mut Self, p1: *const Self) -> *mut Self {
+        less_i32::__Cr_op_assign_less_i32_ref_843cc(this as *mut less_i32, *(p1 as *const less_i32));
         this
     }
 }
@@ -342,8 +342,8 @@ pub struct __map_value_compare_string_e9a3 {
 
 impl __map_value_compare_u32_pair_const_u32_i32_less_u32 {
     #[inline]
-    pub unsafe fn op_assign(this: *mut Self, mut p1: Self) -> *mut Self {
-        less_u32::__Cr_op_assign_less_u32_ref_a6405(this as *mut less_u32, *(&raw mut p1 as *mut less_u32));
+    pub unsafe fn op_assign(this: *mut Self, p1: *const Self) -> *mut Self {
+        less_u32::__Cr_op_assign_less_u32_ref_a6405(this as *mut less_u32, *(p1 as *const less_u32));
         this
     }
 }
@@ -2390,11 +2390,6 @@ impl __map_const_iterator_5f6e {
     pub unsafe fn new() -> Self { Self { __i_: __tree_const_iterator_c4c2::new() } }
 }
 
-impl __map_const_iterator_0485 {
-    #[inline]
-    pub unsafe fn new() -> Self { Self { __i_: __tree_const_iterator_8b6e::new() } }
-}
-
 impl __map_const_iterator_2d2f {
     #[inline]
     pub unsafe fn new() -> Self { Self { __i_: __tree_const_iterator_d3b5::new() } }
@@ -2402,7 +2397,7 @@ impl __map_const_iterator_2d2f {
 
 impl __map_const_iterator_0485 {
     #[inline]
-    pub unsafe fn new___tree_const_iterator_8b6e(__i: __tree_const_iterator_8b6e) -> Self { Self { __i_: __i } }
+    pub unsafe fn new(__i: __tree_const_iterator_8b6e) -> Self { Self { __i_: __i } }
 }
 
 impl __map_const_iterator_7e62 {
@@ -3458,7 +3453,7 @@ impl map_i32_u32_less_i32_e5b8 {
 impl map_i32_Constant {
     #[inline]
     pub unsafe fn end(this: *const Self) -> __map_const_iterator_0485 {
-        __map_const_iterator_0485::new___tree_const_iterator_8b6e(__tree_ec7b::end(&raw const (*this).__tree_))
+        __map_const_iterator_0485::new(__tree_ec7b::end(&raw const (*this).__tree_))
     }
 }
 
@@ -3584,7 +3579,6 @@ impl JsonObject {
     ) -> *const JsonValue {
         let mut parts =
             __tree_5310::__Cr___find_equal_i8_array_i8_array_ref_const_1437_3b93b(&raw const (*this).__tree_, __arg);
-        let dummy: *mut *mut __tree_end_node___tree_node_base_void_ptr_ptr = get_0_8344(&raw mut parts);
         let child: *mut *mut __tree_node_base_void_ptr = get_1_a892(&raw mut parts);
         if (*child).is_null() {
             __Cr___throw_out_of_range_i8_ptr_e8486(c"map::at:  key not found".as_ptr());
@@ -3599,7 +3593,6 @@ impl JsonObject {
     ) -> *const JsonValue {
         let mut parts =
             __tree_5310::__Cr___find_equal_i8_array_i8_array_ref_const_1437_ce65c(&raw const (*this).__tree_, __arg);
-        let dummy: *mut *mut __tree_end_node___tree_node_base_void_ptr_ptr = get_0_8344(&raw mut parts);
         let child: *mut *mut __tree_node_base_void_ptr = get_1_a892(&raw mut parts);
         if (*child).is_null() {
             __Cr___throw_out_of_range_i8_ptr_e8486(c"map::at:  key not found".as_ptr());
@@ -3614,7 +3607,6 @@ impl JsonObject {
     ) -> *const JsonValue {
         let mut parts =
             __tree_5310::__Cr___find_equal_i8_array_i8_array_ref_const_1437_820f8(&raw const (*this).__tree_, __arg);
-        let dummy: *mut *mut __tree_end_node___tree_node_base_void_ptr_ptr = get_0_8344(&raw mut parts);
         let child: *mut *mut __tree_node_base_void_ptr = get_1_a892(&raw mut parts);
         if (*child).is_null() {
             __Cr___throw_out_of_range_i8_ptr_e8486(c"map::at:  key not found".as_ptr());
@@ -3629,7 +3621,6 @@ impl JsonObject {
     ) -> *const JsonValue {
         let mut parts =
             __tree_5310::__Cr___find_equal_i8_array_i8_array_ref_const_1437_7ba50(&raw const (*this).__tree_, __arg);
-        let dummy: *mut *mut __tree_end_node___tree_node_base_void_ptr_ptr = get_0_8344(&raw mut parts);
         let child: *mut *mut __tree_node_base_void_ptr = get_1_a892(&raw mut parts);
         if (*child).is_null() {
             __Cr___throw_out_of_range_i8_ptr_e8486(c"map::at:  key not found".as_ptr());
@@ -3644,7 +3635,6 @@ impl JsonObject {
     ) -> *const JsonValue {
         let mut parts =
             __tree_5310::__Cr___find_equal_i8_array_i8_array_ref_const_1437_36985(&raw const (*this).__tree_, __arg);
-        let dummy: *mut *mut __tree_end_node___tree_node_base_void_ptr_ptr = get_0_8344(&raw mut parts);
         let child: *mut *mut __tree_node_base_void_ptr = get_1_a892(&raw mut parts);
         if (*child).is_null() {
             __Cr___throw_out_of_range_i8_ptr_e8486(c"map::at:  key not found".as_ptr());
@@ -3659,7 +3649,6 @@ impl JsonObject {
     ) -> *const JsonValue {
         let mut parts =
             __tree_5310::__Cr___find_equal_i8_array_i8_array_ref_const_1437_fca67(&raw const (*this).__tree_, __arg);
-        let dummy: *mut *mut __tree_end_node___tree_node_base_void_ptr_ptr = get_0_8344(&raw mut parts);
         let child: *mut *mut __tree_node_base_void_ptr = get_1_a892(&raw mut parts);
         if (*child).is_null() {
             __Cr___throw_out_of_range_i8_ptr_e8486(c"map::at:  key not found".as_ptr());
@@ -3674,7 +3663,6 @@ impl JsonObject {
     ) -> *const JsonValue {
         let mut parts =
             __tree_5310::__Cr___find_equal_i8_array_i8_array_ref_const_1437_e9e3b(&raw const (*this).__tree_, __arg);
-        let dummy: *mut *mut __tree_end_node___tree_node_base_void_ptr_ptr = get_0_8344(&raw mut parts);
         let child: *mut *mut __tree_node_base_void_ptr = get_1_a892(&raw mut parts);
         if (*child).is_null() {
             __Cr___throw_out_of_range_i8_ptr_e8486(c"map::at:  key not found".as_ptr());
@@ -3689,7 +3677,6 @@ impl JsonObject {
     ) -> *const JsonValue {
         let mut parts =
             __tree_5310::__Cr___find_equal_i8_array_i8_array_ref_const_1437_a52a7(&raw const (*this).__tree_, __arg);
-        let dummy: *mut *mut __tree_end_node___tree_node_base_void_ptr_ptr = get_0_8344(&raw mut parts);
         let child: *mut *mut __tree_node_base_void_ptr = get_1_a892(&raw mut parts);
         if (*child).is_null() {
             __Cr___throw_out_of_range_i8_ptr_e8486(c"map::at:  key not found".as_ptr());
@@ -3704,7 +3691,6 @@ impl JsonObject {
     ) -> *const JsonValue {
         let mut parts =
             __tree_5310::__Cr___find_equal_i8_array_i8_array_ref_const_1437_d3323(&raw const (*this).__tree_, __arg);
-        let dummy: *mut *mut __tree_end_node___tree_node_base_void_ptr_ptr = get_0_8344(&raw mut parts);
         let child: *mut *mut __tree_node_base_void_ptr = get_1_a892(&raw mut parts);
         if (*child).is_null() {
             __Cr___throw_out_of_range_i8_ptr_e8486(c"map::at:  key not found".as_ptr());
@@ -4192,10 +4178,7 @@ impl map_i32_u32_less_i32_e5b8 {
 impl map_i32_Constant {
     #[inline]
     pub unsafe fn find(this: *const Self, __k: *const i32) -> __map_const_iterator_0485 {
-        __map_const_iterator_0485::new___tree_const_iterator_8b6e(__tree_ec7b::find_i32(
-            &raw const (*this).__tree_,
-            __k,
-        ))
+        __map_const_iterator_0485::new(__tree_ec7b::find_i32(&raw const (*this).__tree_, __k))
     }
 }
 
@@ -4539,7 +4522,6 @@ impl ShuffleMap {
 impl map_u32_vector_pair_u32_u8 {
     pub unsafe fn at(this: *mut Self, __k: *const u32) -> *mut vector_pair_u32_u8 {
         let mut parts = __tree_6128::__find_equal_u32(&raw mut (*this).__tree_, __k);
-        let dummy: *mut *mut __tree_end_node___tree_node_base_void_ptr_ptr = get_0_8344(&raw mut parts);
         let child: *mut *mut __tree_node_base_void_ptr = get_1_a892(&raw mut parts);
         if (*child).is_null() {
             __Cr___throw_out_of_range_i8_ptr_e8486(c"map::at:  key not found".as_ptr());
@@ -4551,7 +4533,6 @@ impl map_u32_vector_pair_u32_u8 {
 impl map_u32_8547 {
     pub unsafe fn at(this: *mut Self, __k: *const u32) -> *mut vector_pair_u32_CallTargetVector {
         let mut parts = __tree_d40f::__find_equal_u32(&raw mut (*this).__tree_, __k);
-        let dummy: *mut *mut __tree_end_node___tree_node_base_void_ptr_ptr = get_0_8344(&raw mut parts);
         let child: *mut *mut __tree_node_base_void_ptr = get_1_a892(&raw mut parts);
         if (*child).is_null() {
             __Cr___throw_out_of_range_i8_ptr_e8486(c"map::at:  key not found".as_ptr());
@@ -4566,7 +4547,6 @@ impl map_40e3 {
         __k: *const *const AstRawString,
     ) -> *const *const SourceTextModuleDescriptor_Entry {
         let mut parts = __tree_a9f2::__find_equal_const_AstRawString_ptr_const(&raw const (*this).__tree_, __k);
-        let dummy: *mut *mut __tree_end_node___tree_node_base_void_ptr_ptr = get_0_8344(&raw mut parts);
         let child: *mut *mut __tree_node_base_void_ptr = get_1_a892(&raw mut parts);
         if (*child).is_null() {
             __Cr___throw_out_of_range_i8_ptr_e8486(c"map::at:  key not found".as_ptr());
@@ -4581,7 +4561,6 @@ impl map_ff67 {
         __k: *const *const AstRawString,
     ) -> *const pair_const_AstRawString_ptr_Location {
         let mut parts = __tree_6a1b::__find_equal_const_AstRawString_ptr_const(&raw const (*this).__tree_, __k);
-        let dummy: *mut *mut __tree_end_node___tree_node_base_void_ptr_ptr = get_0_8344(&raw mut parts);
         let child: *mut *mut __tree_node_base_void_ptr = get_1_a892(&raw mut parts);
         if (*child).is_null() {
             __Cr___throw_out_of_range_i8_ptr_e8486(c"map::at:  key not found".as_ptr());
@@ -4594,7 +4573,6 @@ impl JsonObject {
     pub unsafe fn at(this: *const Self, __k: *const string) -> *const JsonValue {
         let mut parts =
             __tree_5310::__Cr___find_equal_string_string_ref_const_1437_58c66(&raw const (*this).__tree_, __k);
-        let dummy: *mut *mut __tree_end_node___tree_node_base_void_ptr_ptr = get_0_8344(&raw mut parts);
         let child: *mut *mut __tree_node_base_void_ptr = get_1_a892(&raw mut parts);
         if (*child).is_null() {
             __Cr___throw_out_of_range_i8_ptr_e8486(c"map::at:  key not found".as_ptr());

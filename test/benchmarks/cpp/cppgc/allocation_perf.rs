@@ -20,9 +20,7 @@ use crate::test_::benchmarks::cpp::cppgc::copies::third_party::google_benchmark_
     DoNotOptimize_LargeObject_ptr, DoNotOptimize_TinyObject_ptr,
 };
 use crate::third_party::google_benchmark_chrome::src::include::benchmark::benchmark_api::{Benchmark, Fixture};
-use crate::third_party::google_benchmark_chrome::src::include::benchmark::state::{
-    State, State_StateIterator, State_StateIterator_Value,
-};
+use crate::third_party::google_benchmark_chrome::src::include::benchmark::state::{State, State_StateIterator};
 use crate::third_party::google_benchmark_chrome::src::src::benchmark_register::RegisterBenchmarkInternal;
 
 #[repr(C)]
@@ -93,7 +91,6 @@ impl Allocate_Tiny_Benchmark {
         let mut begin_1 = State::begin(st);
         let end_1 = State::end(st);
         while begin_1.op_ne(&raw const end_1) {
-            let unused_: State_StateIterator_Value = begin_1.op_deref();
             let mut result = MakeGarbageCollected_TinyObject(crate::include::cppgc::heap::Heap::GetAllocationHandle(
                 BenchmarkWithHeap::heap(this as *const BenchmarkWithHeap),
             ));
@@ -185,7 +182,6 @@ impl Allocate_Large_Benchmark {
         let mut begin_1 = State::begin(st);
         let end_1 = State::end(st);
         while begin_1.op_ne(&raw const end_1) {
-            let unused_: State_StateIterator_Value = begin_1.op_deref();
             let mut result = MakeGarbageCollected_LargeObject(crate::include::cppgc::heap::Heap::GetAllocationHandle(
                 BenchmarkWithHeap::heap(this as *const BenchmarkWithHeap),
             ));

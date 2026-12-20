@@ -61,13 +61,13 @@ impl WasmFunctionCoverageData {
         {
             rt::temp!(t_1, UniqueArray_u32);
             UniqueArray_u32::New(t_1.p(), code_ranges.size());
-            UniqueArray_u32::op_assign_u32(&raw mut (*this).counts_, t_1.live())
-        };
+            UniqueArray_u32::op_assign_u32(&raw mut (*this).counts_, t_1.live());
+        }
         {
             rt::temp!(t_2, UniqueArray_WasmCodeRange);
             UniqueCopyOf_Vector_const_WasmCodeRange(t_2.p(), code_ranges);
-            UniqueArray_const_WasmCodeRange::op_assign_WasmCodeRange(&raw mut (*this).code_ranges_, t_2.live())
-        };
+            UniqueArray_const_WasmCodeRange::op_assign_WasmCodeRange(&raw mut (*this).code_ranges_, t_2.live());
+        }
     }
 
     #[inline]
@@ -102,8 +102,8 @@ impl WasmModuleCoverageData {
         {
             rt::temp!(t_1, UniqueArray_c6d4);
             UniqueArray_c6d4::New(t_1.p(), declared_function_count as usize);
-            UniqueArray_c6d4::op_assign_d6c3(&raw mut (*this).function_data_, t_1.live())
-        };
+            UniqueArray_c6d4::op_assign_d6c3(&raw mut (*this).function_data_, t_1.live());
+        }
     }
 
     #[inline]
@@ -122,8 +122,8 @@ impl WasmModuleCoverageData {
                 unique_ptr_WasmFunctionCoverageData::op_assign(
                     UniqueArray_c6d4::op_index(&raw const (*this).function_data_, declared_function_index as usize),
                     a_1,
-                )
-            };
+                );
+            }
         }
         (*UniqueArray_c6d4::op_index(&raw const (*this).function_data_, declared_function_index as usize)).get()
     }

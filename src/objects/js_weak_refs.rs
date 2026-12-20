@@ -145,18 +145,18 @@ impl JSFinalizationRegistry {
         weak_cell: DirectHandle_WeakCell,
         isolate: *mut Isolate,
     ) {
-        let mut key_map = Handle_SimpleNumberDictionary::new();
-        if IsUndefined(Self::key_map(finalization_registry.op_arrow().op_arrow().op_arrow())) {
-            key_map = HashTable_ae69::New_Isolate(isolate, 1, allocation_type::kYoung, USE_DEFAULT_MINIMUM_CAPACITY);
-        } else {
-            key_map = handle_SimpleNumberDictionary(
-                Cast_0ecc(
-                    Self::key_map(finalization_registry.op_arrow().op_arrow().op_arrow()),
-                    SourceLocation::CurrentIfDebug(),
-                ),
-                isolate,
-            );
-        }
+        let mut key_map: Handle_SimpleNumberDictionary =
+            if IsUndefined(Self::key_map(finalization_registry.op_arrow().op_arrow().op_arrow())) {
+                HashTable_ae69::New_Isolate(isolate, 1, allocation_type::kYoung, USE_DEFAULT_MINIMUM_CAPACITY)
+            } else {
+                handle_SimpleNumberDictionary(
+                    Cast_0ecc(
+                        Self::key_map(finalization_registry.op_arrow().op_arrow().op_arrow()),
+                        SourceLocation::CurrentIfDebug(),
+                    ),
+                    isolate,
+                )
+            };
         // Unregister tokens are held weakly as objects are often their own
         // unregister token. To avoid using an ephemeron map, the map for token
         // lookup is keyed on the token's identity hash instead of the token itself.

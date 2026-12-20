@@ -9,12 +9,11 @@
 // From third_party/libc++/src/include/__type_traits/make_transparent.h
 
 use crate::lib::__functional::operations::less;
-use crate::src::copies::lib::__functional::operations::{less_Tagged_Smi, less_f64, less_isize, less_u8};
+use crate::src::copies::lib::__functional::operations::less_Tagged_Smi;
 use crate::src::torque::copies::lib::map::{__map_value_compare_string_5280, __map_value_compare_string_ece2};
 use crate::test_::unittests::copies::lib::__functional::operations::{
     less_BasePage_ptr, less_Node_ptr, less_NormalPage_ptr, less_const_CopyAssignable_ptr,
-    less_const_MoveAssignable_ptr, less_const_NotAssignable_ptr, less_f32, less_i16, less_i64, less_i8, less_u16,
-    less_u64,
+    less_const_MoveAssignable_ptr, less_const_NotAssignable_ptr,
 };
 use crate::test_::unittests::copies::lib::map::{
     __map_value_compare_031b, __map_value_compare_07af, __map_value_compare_1076, __map_value_compare_5c49,
@@ -41,10 +40,6 @@ pub unsafe fn __as_transparent_c22e(p1: less_const_NotAssignable_ptr) -> less { 
 
 pub unsafe fn __as_transparent_BasePage_ptr_less_BasePage_ptr_0(p1: less_BasePage_ptr) -> less { rt::zeroed!(less) }
 
-pub unsafe fn __as_transparent_f64_less_f64_0(p1: less_f64) -> less { rt::zeroed!(less) }
-
-pub unsafe fn __as_transparent_f32_less_f32_0(p1: less_f32) -> less { rt::zeroed!(less) }
-
 pub unsafe fn __as_transparent_i32_2ed3(
     p1: __map_value_compare_i32_ae81,
 ) -> __map_value_compare_i32_pair_const_i32_string_less {
@@ -68,14 +63,6 @@ pub unsafe fn __as_transparent_i32_502a(
 pub unsafe fn __as_transparent_i32_3ba7(p1: __map_value_compare_i32_f508) -> __map_value_compare_i32_c31f {
     __map_value_compare_i32_c31f::new()
 }
-
-pub unsafe fn __as_transparent_i64_less_i64_0(p1: less_i64) -> less { rt::zeroed!(less) }
-
-pub unsafe fn __as_transparent_isize_less_isize_0(p1: less_isize) -> less { rt::zeroed!(less) }
-
-pub unsafe fn __as_transparent_i16_less_i16_0(p1: less_i16) -> less { rt::zeroed!(less) }
-
-pub unsafe fn __as_transparent_i8_less_i8_0(p1: less_i8) -> less { rt::zeroed!(less) }
 
 pub unsafe fn __as_transparent_string_1cf4(p1: __map_value_compare_string_f113) -> __map_value_compare_string_9c54 {
     __map_value_compare_string_9c54::new()
@@ -109,10 +96,6 @@ pub unsafe fn __as_transparent_string_8d4a(p1: __map_value_compare_string_54a2) 
     __map_value_compare_string_e9a3::new()
 }
 
-pub unsafe fn __as_transparent_u8_less_u8_0(p1: less_u8) -> less { rt::zeroed!(less) }
-
-pub unsafe fn __as_transparent_u64_less_u64_0(p1: less_u64) -> less { rt::zeroed!(less) }
-
 pub unsafe fn __as_transparent_usize_35c9(
     p1: __map_value_compare_usize_60a3,
 ) -> __map_value_compare_usize_pair_const_usize_bool_less {
@@ -122,8 +105,6 @@ pub unsafe fn __as_transparent_usize_35c9(
 pub unsafe fn __as_transparent_usize_1b90(p1: __map_value_compare_usize_9fd6) -> __map_value_compare_usize_4429 {
     __map_value_compare_usize_4429::new()
 }
-
-pub unsafe fn __as_transparent_u16_less_u16_0(p1: less_u16) -> less { rt::zeroed!(less) }
 
 pub unsafe fn __as_transparent_65cf(p1: __map_value_compare_07af) -> __map_value_compare_82ae {
     __map_value_compare_82ae::new()

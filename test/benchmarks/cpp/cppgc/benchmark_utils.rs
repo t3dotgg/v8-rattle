@@ -102,8 +102,8 @@ impl BenchmarkWithHeap {
                 Heap_HeapOptions::Default_(t_1.p());
                 t_1.live()
             });
-            __Cr_unique_ptr_Heap_f7447::op_assign(&raw mut (*this).heap_, t_3.live())
-        };
+            __Cr_unique_ptr_Heap_f7447::op_assign(&raw mut (*this).heap_, t_3.live());
+        }
     }
 
     #[inline]

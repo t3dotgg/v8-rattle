@@ -65,7 +65,7 @@ impl base_internal_AtomicHook_fn_7630f {
     // memory_order_acquire.
     #[inline]
     pub unsafe fn Store(this: *mut Self, fn_: Option<unsafe fn(*mut optional_string, string_view, *const Cord)>) {
-        let success = Self::DoStore(this, fn_);
+        Self::DoStore(this, fn_);
     }
 }
 

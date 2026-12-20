@@ -880,7 +880,7 @@ impl NativeRegExpMacroAssembler {
         }
         // Prepare for possible GC.
         let _handles = rt::scoped(HandleScope::new(isolate));
-        let code_handle = DirectHandle_InstructionStream::new_Tagged_InstructionStream(re_code, isolate);
+        let code_handle = DirectHandle_InstructionStream::new(re_code, isolate);
         let subject_handle = DirectHandle_String_::new_Tagged_String__Isolate_ptr(
             Cast_String__Object_Tagged(Tagged_Object::new_usize(*subject), SourceLocation::CurrentIfDebug()),
             isolate,

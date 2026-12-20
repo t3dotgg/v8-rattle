@@ -153,8 +153,8 @@ pub unsafe fn CanConsiderForInlining_FeedbackCellRef(
                         c" for inlining (no feedback vector)".as_ptr() as *const [i8; 35],
                     ) as *mut ostream,
                     Some(endl_i8_char_traits_i8),
-                )
-            };
+                );
+            }
         }
         return false;
     }
@@ -179,8 +179,8 @@ pub unsafe fn CanConsiderForInlining_FeedbackCellRef(
                         c" for inlining (no bytecode)".as_ptr() as *const [i8; 28],
                     ) as *mut ostream,
                     Some(endl_i8_char_traits_i8),
-                )
-            };
+                );
+            }
         }
         return false;
     }
@@ -207,8 +207,8 @@ pub unsafe fn CanConsiderForInlining_FeedbackCellRef(
                         c" for inlining (no feedback vector)".as_ptr() as *const [i8; 35],
                     ) as *mut ostream,
                     Some(endl_i8_char_traits_i8),
-                )
-            };
+                );
+            }
         }
         return false;
     }
@@ -234,8 +234,8 @@ pub unsafe fn CanConsiderForInlining_FeedbackCellRef(
                         c" for inlining (feedback vector changed)".as_ptr() as *const [i8; 40],
                     ) as *mut ostream,
                     Some(endl_i8_char_traits_i8),
-                )
-            };
+                );
+            }
         }
         return false;
     }
@@ -263,8 +263,8 @@ pub unsafe fn CanConsiderForInlining_FeedbackCellRef(
                         c")".as_ptr() as *const [i8; 2],
                     ) as *mut ostream,
                     Some(endl_i8_char_traits_i8),
-                )
-            };
+                );
+            }
         }
         return false;
     }
@@ -287,8 +287,8 @@ pub unsafe fn CanConsiderForInlining_FeedbackCellRef(
                     feedback_vector.op_deref(),
                 ) as *mut ostream,
                 Some(endl_i8_char_traits_i8),
-            )
-        };
+            );
+        }
     }
     true
 }
@@ -477,8 +477,8 @@ impl JSInliningHeuristic {
                         {
                             rt::temp!(t_2, StdoutStream);
                             StdoutStream::ctor(t_2.p());
-                            ostream::__Cr_op_shl_fn_54236(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_41f9f(op_shl_StdoutStream_const_i8_ptr_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(op_shl_StdoutStream_u32_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_cf692(t_2.live(), c"Not considering call site #".as_ptr() as *const [i8; 28]), Node::id(node)), c":".as_ptr() as *const [i8; 2]), Operator::mnemonic(Node::op(node))), c", because of recursive inlining".as_ptr() as *const [i8; 32]) as *mut ostream, Some(endl_i8_char_traits_i8))
-                        };
+                            ostream::__Cr_op_shl_fn_54236(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_41f9f(op_shl_StdoutStream_const_i8_ptr_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(op_shl_StdoutStream_u32_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_cf692(t_2.live(), c"Not considering call site #".as_ptr() as *const [i8; 28]), Node::id(node)), c":".as_ptr() as *const [i8; 2]), Operator::mnemonic(Node::op(node))), c", because of recursive inlining".as_ptr() as *const [i8; 32]) as *mut ostream, Some(endl_i8_char_traits_i8));
+                        }
                     }
                     *(&raw mut candidate.can_inline_function as *mut bool).offset(i as isize) = false;
                 }
@@ -569,8 +569,8 @@ impl JSInliningHeuristic {
                             Operator::mnemonic(Node::op(node)),
                         ) as *mut ostream,
                         Some(endl_i8_char_traits_i8),
-                    )
-                };
+                    );
+                }
             }
             return Self::InlineCandidate(this, &raw const candidate, true);
         }
@@ -690,14 +690,13 @@ impl JSInliningHeuristic {
         let mut i: i32 = 0;
         while i < Node::InputCount(state_values) {
             let input = Node::InputAt(state_values, i);
-            let mut processed = std::ptr::null_mut::<Node>();
-            if Node::opcode(input) == IrOpcode::kStateValues {
-                processed = Self::DuplicateStateValuesAndRename(this, input, from, to, mode);
+            let processed: *mut Node = if Node::opcode(input) == IrOpcode::kStateValues {
+                Self::DuplicateStateValuesAndRename(this, input, from, to, mode)
             } else if input == from {
-                processed = to;
+                to
             } else {
-                processed = input;
-            }
+                input
+            };
             if processed != input {
                 if copy.is_null() {
                     copy = TFGraph::CloneNode(Self::graph(this), state_values);
@@ -1031,7 +1030,6 @@ impl JSInliningHeuristic {
             // properly inline the JSCreate operations.
             if Node::opcode(node) == IrOpcode::kJSConstruct {
                 // TODO(jgruber, v8:10675): This branch seems unreachable.
-                let n = JSConstructNode::new(node);
                 if *inputs.offset(JSConstructNode::TargetIndex() as isize)
                     == *inputs.offset(JSConstructNode::NewTargetIndex() as isize)
                 {

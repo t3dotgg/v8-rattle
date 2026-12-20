@@ -43,16 +43,15 @@ impl SameThreadEnabledCheckingPolicyBase {
             }
         }
         // Header checks.
-        let mut header: *const HeapObjectHeader = std::ptr::null::<HeapObjectHeader>();
-        if points_to_payload {
+        let header: *const HeapObjectHeader = if points_to_payload {
             // Unmask the alignment bits for the tagged pointer.
             let untagged = (ptr as usize & !kAllocationMask) as *const rt::c_void;
-            header = HeapObjectHeader::internal_FromObject_void_ptr_b0838(untagged);
+            HeapObjectHeader::internal_FromObject_void_ptr_b0838(untagged)
         } else {
             // Mixin case. Access the ObjectStartBitmap atomically since sweeping can be
             // in progress.
-            header = BasePage::ObjectHeaderFromInnerAddress_1_342(base_page, ptr);
-        }
+            BasePage::ObjectHeaderFromInnerAddress_1_342(base_page, ptr)
+        };
         if !header.is_null() {}
     }
 }

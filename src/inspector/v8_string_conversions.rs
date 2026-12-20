@@ -60,7 +60,6 @@ pub unsafe fn convertUTF16ToUTF8(
     let mut source = *sourceStart;
     let mut target = *targetStart;
     while source < sourceEnd {
-        let mut bytesToWrite: u32 = 0;
         let byteMask: u32 = 0xBF;
         let byteMark: u32 = 0x80;
         let oldSource = source;
@@ -94,6 +93,7 @@ pub unsafe fn convertUTF16ToUTF8(
             }
         }
         // Figure out how many bytes the result will require
+        let bytesToWrite: u32;
         if ch < 0x80 {
             bytesToWrite = 1;
         } else if ch < 0x800 {

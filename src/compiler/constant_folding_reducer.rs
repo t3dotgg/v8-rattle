@@ -15,30 +15,29 @@ use crate::src::compiler::turbofan_types::{HeapConstantType, Type};
 
 pub unsafe fn TryGetConstant(jsgraph: *mut JSGraph, node: *mut Node, broker: *mut JSHeapBroker) -> *mut Node {
     let type_ = NodeProperties::GetType(node);
-    let mut result = std::ptr::null_mut::<Node>();
-    if type_.IsNone() {
-        result = std::ptr::null_mut::<Node>();
+    let result: *mut Node = if type_.IsNone() {
+        std::ptr::null_mut::<Node>()
     } else if Type::Is(&raw const type_, Type::Null()) {
-        result = JSGraph::NullConstant(jsgraph).to_Node_ptr();
+        JSGraph::NullConstant(jsgraph).to_Node_ptr()
     } else if Type::Is(&raw const type_, Type::Undefined()) {
-        result = JSGraph::UndefinedConstant(jsgraph).to_Node_ptr();
+        JSGraph::UndefinedConstant(jsgraph).to_Node_ptr()
     } else if Type::Is(&raw const type_, Type::MinusZero()) {
-        result = JSGraph::MinusZeroConstant(jsgraph).to_Node_ptr();
+        JSGraph::MinusZeroConstant(jsgraph).to_Node_ptr()
     } else if Type::Is(&raw const type_, Type::NaN()) {
-        result = JSGraph::NaNConstant(jsgraph).to_Node_ptr();
+        JSGraph::NaNConstant(jsgraph).to_Node_ptr()
     } else if type_.IsHeapConstant() {
-        result = JSGraph::ConstantNoHole_ObjectRef(
+        JSGraph::ConstantNoHole_ObjectRef(
             jsgraph,
             HeapConstantType::Ref(Type::AsHeapConstant(&raw const type_)).base,
             broker,
-        );
+        )
     } else if Type::Is(&raw const type_, Type::PlainNumber())
         && Type::Min(&raw const type_) == Type::Max(&raw const type_)
     {
-        result = JSGraph::ConstantNoHole(jsgraph, Type::Min(&raw const type_));
+        JSGraph::ConstantNoHole(jsgraph, Type::Min(&raw const type_))
     } else {
-        result = std::ptr::null_mut::<Node>();
-    }
+        std::ptr::null_mut::<Node>()
+    };
     result
 }
 

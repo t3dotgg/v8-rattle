@@ -2066,8 +2066,8 @@ impl DeadCodeEliminationTest_MergeWithOneLiveAndOneDeadInput_Test {
                 194,
                 c"editor".as_ptr(),
                 c"Replace(phi, v0)".as_ptr(),
-            )
-        };
+            );
+        }
         {
             rt::temp!(t_6, Matcher_Node_ptr);
             rt::temp!(t_7, Matcher_Node_ptr);
@@ -2094,8 +2094,8 @@ impl DeadCodeEliminationTest_MergeWithOneLiveAndOneDeadInput_Test {
                 195,
                 c"editor".as_ptr(),
                 c"Replace(ephi, e0)".as_ptr(),
-            )
-        };
+            );
+        }
         let r = DeadCodeEliminationTest::Reduce_Editor_ptr(
             this as *mut DeadCodeEliminationTest,
             editor as *mut AdvancedReducer_Editor,
@@ -2351,8 +2351,8 @@ impl DeadCodeEliminationTest_MergeWithTwoLiveAndTwoDeadInputs_Test {
                 222,
                 c"editor".as_ptr(),
                 c"Revisit(phi)".as_ptr(),
-            )
-        };
+            );
+        }
         {
             rt::temp!(t_5, Matcher_Node_ptr);
             rt::temp!(t_4, internal_MockSpec_fn_3903c);
@@ -2370,8 +2370,8 @@ impl DeadCodeEliminationTest_MergeWithTwoLiveAndTwoDeadInputs_Test {
                 223,
                 c"editor".as_ptr(),
                 c"Revisit(ephi)".as_ptr(),
-            )
-        };
+            );
+        }
         let r = DeadCodeEliminationTest::Reduce_Editor_ptr(
             this as *mut DeadCodeEliminationTest,
             editor as *mut AdvancedReducer_Editor,
@@ -3214,8 +3214,8 @@ impl DeadCodeEliminationTest_LoopWithOneLiveAndOneDeadInput_Test {
                 280,
                 c"editor".as_ptr(),
                 c"Replace(phi, v0)".as_ptr(),
-            )
-        };
+            );
+        }
         {
             rt::temp!(t_6, Matcher_Node_ptr);
             rt::temp!(t_7, Matcher_Node_ptr);
@@ -3242,8 +3242,8 @@ impl DeadCodeEliminationTest_LoopWithOneLiveAndOneDeadInput_Test {
                 281,
                 c"editor".as_ptr(),
                 c"Replace(ephi, e0)".as_ptr(),
-            )
-        };
+            );
+        }
         {
             rt::temp!(t_10, Matcher_Node_ptr);
             rt::temp!(t_11, Matcher_Node_ptr);
@@ -3270,8 +3270,8 @@ impl DeadCodeEliminationTest_LoopWithOneLiveAndOneDeadInput_Test {
                 282,
                 c"editor".as_ptr(),
                 c"Replace(terminate, IsDead())".as_ptr(),
-            )
-        };
+            );
+        }
         let r = DeadCodeEliminationTest::Reduce_Editor_ptr(
             this as *mut DeadCodeEliminationTest,
             editor as *mut AdvancedReducer_Editor,
@@ -3527,8 +3527,8 @@ impl DeadCodeEliminationTest_LoopWithTwoLiveAndTwoDeadInputs_Test {
                 309,
                 c"editor".as_ptr(),
                 c"Revisit(phi)".as_ptr(),
-            )
-        };
+            );
+        }
         {
             rt::temp!(t_5, Matcher_Node_ptr);
             rt::temp!(t_4, internal_MockSpec_fn_3903c);
@@ -3546,8 +3546,8 @@ impl DeadCodeEliminationTest_LoopWithTwoLiveAndTwoDeadInputs_Test {
                 310,
                 c"editor".as_ptr(),
                 c"Revisit(ephi)".as_ptr(),
-            )
-        };
+            );
+        }
         let r = DeadCodeEliminationTest::Reduce_Editor_ptr(
             this as *mut DeadCodeEliminationTest,
             editor as *mut AdvancedReducer_Editor,

@@ -49,21 +49,12 @@ pub unsafe fn DoubleToAscii(
         *length = 0;
         return;
     }
-    let mut fast_worked = false;
-    match mode {
-        DTOA_SHORTEST => {
-            fast_worked = FastDtoa(v, FAST_DTOA_SHORTEST, 0, buffer, length, point);
-        }
-        DTOA_FIXED => {
-            fast_worked = FastFixedDtoa(v, requested_digits, buffer, length, point);
-        }
-        DTOA_PRECISION => {
-            fast_worked = FastDtoa(v, FAST_DTOA_PRECISION, requested_digits, buffer, length, point);
-        }
-        _ => {
-            rt::fatal!(V8_Fatal, c"unreachable code");
-        }
-    }
+    let fast_worked: bool = match mode {
+        DTOA_SHORTEST => FastDtoa(v, FAST_DTOA_SHORTEST, 0, buffer, length, point),
+        DTOA_FIXED => FastFixedDtoa(v, requested_digits, buffer, length, point),
+        DTOA_PRECISION => FastDtoa(v, FAST_DTOA_PRECISION, requested_digits, buffer, length, point),
+        _ => rt::fatal!(V8_Fatal, c"unreachable code"),
+    };
     if fast_worked {
         return;
     }

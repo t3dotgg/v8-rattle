@@ -88,14 +88,14 @@ pub unsafe fn ColorPrintf___va_list_tag_ptr(
         {
             rt::temp!(t_1, string);
             FormatString(t_1.p(), c"\x1b[0;3%sm".as_ptr(), rt::va!(color_code));
-            op_shl_i8_char_traits_i8_allocator_i8(out, t_1.live())
-        };
+            op_shl_i8_char_traits_i8_allocator_i8(out, t_1.live());
+        }
     }
     {
         rt::temp!(t_2, string);
         FormatString___va_list_tag_ptr(t_2.p(), fmt, args);
-        op_shl_char_traits_i8_i8_ptr(op_shl_i8_char_traits_i8_allocator_i8(out, t_2.live()), c"\x1b[m".as_ptr())
-    };
+        op_shl_char_traits_i8_i8_ptr(op_shl_i8_char_traits_i8_allocator_i8(out, t_2.live()), c"\x1b[m".as_ptr());
+    }
 }
 
 pub unsafe fn IsColorTerminal() -> bool {

@@ -84,7 +84,6 @@ impl __tree_node_destructor_82ed {
 impl __tree_node_destructor_271a {
     #[inline]
     pub unsafe fn call(this: *mut Self, __p: *mut __tree_node_0dde) {
-        if (*this).__value_constructed {}
         if !__p.is_null() {
             allocator_traits_9466::deallocate((*this).__na_, __p, 1);
         }

@@ -150,8 +150,8 @@ impl RE {
         {
             rt::temp!(t_4, regex);
             regex::ctor_i8_ptr(t_4.p(), regex, ECMAScript);
-            regex::op_assign(&raw mut (*this).regex_, t_4.live())
-        };
+            regex::op_assign(&raw mut (*this).regex_, t_4.live());
+        }
         (*this).is_valid_ = true;
     }
 }
@@ -241,8 +241,8 @@ impl GTestLog {
                     }),
                 ),
                 c": ".as_ptr(),
-            )
-        };
+            );
+        }
     }
 
     // Flushes the buffers and, if severity is GTEST_FATAL, aborts the program.
@@ -304,8 +304,8 @@ impl CapturedStream {
                         name_template,
                     ),
                     c" for test; does the test have access to the /tmp directory?".as_ptr(),
-                )
-            };
+                );
+            }
         }
         string::__Cr_op_assign_string_ref_7549b(&raw mut (*this).filename_, name_template);
         fflush(std::ptr::null_mut::<_IO_FILE>());
@@ -347,8 +347,8 @@ impl CapturedStream {
                         &raw const (*this).filename_,
                     ),
                     c" for capturing stream.".as_ptr(),
-                )
-            };
+                );
+            }
         }
         ReadEntireFile(ret, file);
         let _content = rt::guard(ret);
@@ -378,8 +378,8 @@ pub unsafe fn CaptureStream(fd: i32, stream_name: *const i8, stream: *mut *mut C
                     stream_name,
                 ),
                 c" capturer can exist at a time.".as_ptr(),
-            )
-        };
+            );
+        }
     }
     let p_2 = rt::operator_new(size_of::<CapturedStream>()) as *mut CapturedStream;
     CapturedStream::ctor(p_2, fd);
@@ -553,8 +553,8 @@ pub unsafe fn ParseInt32(src_text: *const Message, str_: *const i8, value: *mut 
                     Message::GetString(t_1.p(), msg);
                     t_1.live()
                 })),
-            )
-        };
+            );
+        }
         fflush(*stdout.p());
         return false;
     }
@@ -591,8 +591,8 @@ pub unsafe fn ParseInt32(src_text: *const Message, str_: *const i8, value: *mut 
                     Message::GetString(t_2.p(), msg);
                     t_2.live()
                 })),
-            )
-        };
+            );
+        }
         fflush(*stdout.p());
         return false;
     }
@@ -658,8 +658,8 @@ pub unsafe fn Int32FromGTestEnv(flag: *const i8, default_value: i32) -> i32 {
                     );
                     t_2.live()
                 })),
-            )
-        };
+            );
+        }
         fflush(*stdout.p());
         return default_value;
     }
@@ -690,8 +690,8 @@ pub unsafe fn OutputFlagAlsoCheckEnvVar(ret: *mut string) {
                 },
                 xml_output_file_env,
             );
-            string::__Cr_op_assign_string_ref_7549b(ret, t_1.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(ret, t_1.live());
+        }
     }
     _default_value_for_output_flag.forget();
 }

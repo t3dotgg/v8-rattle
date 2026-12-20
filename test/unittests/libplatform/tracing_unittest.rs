@@ -475,8 +475,8 @@ impl ConvertableToTraceFormatMock {
                 },
                 c"]".as_ptr(),
             );
-            string::op_add_assign_string_ref(out, t_1.live())
-        };
+            string::op_add_assign_string_ref(out, t_1.live());
+        }
     }
 }
 
@@ -609,8 +609,8 @@ impl PlatformTracingTest_TestTraceBufferRingBuffer_Test {
                         t_4.live()
                     });
                     t_3.live()
-                })
-            };
+                });
+            }
         }
         rt::local!(handles, vector_usize);
         vector_usize::ctor(handles, HANDLES_COUNT as usize);

@@ -45,7 +45,7 @@ use crate::src::base::platform::platform::{
 };
 use crate::src::base::platform::semaphore::Semaphore;
 use crate::src::base::platform::time::{Time, TimeDelta};
-use crate::src::base::timezone_cache::{TimezoneCache, TimezoneCache_TYPE_INFO, TimezoneCache_TimeZoneDetection};
+use crate::src::base::timezone_cache::{TimezoneCache, TimezoneCache_TimeZoneDetection};
 use crate::src::base::utils::random_number_generator::RandomNumberGenerator;
 
 pub const kNoThread: usize = 0;
@@ -943,7 +943,6 @@ impl Thread {
             return false;
         }
         let stack_size = (*this).stack_size_ as usize;
-        if stack_size == 0 {}
         if stack_size > 0 {
             result = pthread_attr_setstacksize(attr, stack_size);
             if result != 0 {
@@ -980,14 +979,14 @@ pub unsafe fn LocalKeyToPthreadKey(local_key: i32) -> u32 { local_key as u32 }
 impl Thread {
     pub unsafe fn CreateThreadLocalKey() -> i32 {
         let mut key: u32 = 0;
-        let result = pthread_key_create(&raw mut key, None);
+        pthread_key_create(&raw mut key, None);
         let local_key = PthreadKeyToLocalKey(key);
         local_key
     }
 
     pub unsafe fn DeleteThreadLocalKey(key: i32) {
         let pthread_key = LocalKeyToPthreadKey(key);
-        let result = pthread_key_delete(pthread_key);
+        pthread_key_delete(pthread_key);
     }
 
     pub unsafe fn GetThreadLocal(key: i32) -> *mut rt::c_void {
@@ -997,7 +996,7 @@ impl Thread {
 
     pub unsafe fn SetThreadLocal(key: i32, value: *mut rt::c_void) {
         let pthread_key = LocalKeyToPthreadKey(key);
-        let result = pthread_setspecific(pthread_key, value);
+        pthread_setspecific(pthread_key, value);
     }
 }
 
@@ -1050,9 +1049,6 @@ impl Stack {
     pub unsafe fn GetCurrentStackPosition() -> Stack_StackSlot { Stack_StackSlot::new(rt::frame_address()) }
 }
 
-pub static PosixTimezoneCache_TYPE_INFO: rt::Const<rt::TypeInfo<*const rt::TypeInfo>> =
-    rt::Const::new(rt::TypeInfo::with_base(c"N2v84base18PosixTimezoneCacheE", TimezoneCache_TYPE_INFO.p()));
-
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct PosixTimezoneCache_vtable {
@@ -1073,7 +1069,7 @@ pub struct PosixTimezoneCache {
 pub static PosixTimezoneCache_VTABLE: rt::Const<(rt::VTable<PosixTimezoneCache_vtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: PosixTimezoneCache_TYPE_INFO.p() as *const rt::TypeInfo,
+        type_info: std::ptr::null(),
         slots: PosixTimezoneCache_vtable {
             LocalTimezone: |p0, p1| rt::pure_virtual(),
             DaylightSavingsOffset: PosixTimezoneCache::DaylightSavingsOffset,

@@ -40,8 +40,8 @@ impl V8SchemaAgentImpl {
             rt::temp!(t_2, unique_ptr_vector_unique_ptr_Domain);
             V8InspectorSessionImpl::supportedDomainsImpl(t_1.p(), (*this).m_session);
             *t_2.p() = make_unique_88ce(t_1.live());
-            unique_ptr_vector_unique_ptr_Domain::op_assign(result, t_2.live())
-        };
+            unique_ptr_vector_unique_ptr_Domain::op_assign(result, t_2.live());
+        }
         DispatchResponse::Success(ret);
     }
 }

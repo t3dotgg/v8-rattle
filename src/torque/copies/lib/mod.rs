@@ -18,6 +18,7 @@ pub mod __vector;
 pub mod deque;
 pub mod initializer_list;
 pub mod iomanip;
+pub mod ios;
 pub mod istream;
 pub mod list;
 pub mod map;

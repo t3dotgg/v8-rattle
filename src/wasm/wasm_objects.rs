@@ -71,11 +71,10 @@ use crate::src::copies::lib::__optional::optional::{
     optional_DisallowSandboxAccess, optional_MessageTemplate, optional_ResizableFlag,
     optional_shared_ptr_WasmWrapperHandle,
 };
-use crate::src::copies::lib::__utility::pair::{get_0_760f, get_1_fe2c};
 use crate::src::copies::lib::__vector::vector::{vector_WasmDataSegment, vector_WasmFunction, vector_WasmMemory};
 use crate::src::copies::lib::array::{array_const_i8_ptr_13, array_const_i8_ptr_8, array_u16_13, array_u16_8};
 use crate::src::copies::lib::unordered_map::{
-    __hash_map_iterator_cde8, op_eq___hash_map_const_iterator_38d2_ref, unordered_map_i32_shared_ptr_WasmWrapperHandle,
+    op_eq___hash_map_const_iterator_38d2_ref, unordered_map_i32_shared_ptr_WasmWrapperHandle,
 };
 use crate::src::debug::debug::Debug;
 use crate::src::execution::isolate::Isolate;
@@ -3774,8 +3773,8 @@ impl WasmMemoryObject {
         mut override_resizable: optional_ResizableFlag,
     ) -> DirectHandle_JSArrayBuffer {
         let _backing_store = rt::guard(&raw mut backing_store);
-        let mut new_buffer = DirectHandle_JSArrayBuffer::new();
         let bs_shared = BackingStore::is_shared(CppGCManaged_BackingStore_Ptr::op_arrow(&raw mut backing_store));
+        let new_buffer: DirectHandle_JSArrayBuffer;
         if *SharedFlag::to_bool_ref(&raw const bs_shared) {
             new_buffer = DirectHandle_JSArrayBuffer::new_JSArrayBuffer(Factory::NewJSSharedArrayBuffer(
                 Isolate::factory(isolate),
@@ -3815,7 +3814,6 @@ impl WasmMemoryObject {
             ),
             &raw mut maybe_old_buffer,
         );
-        if has_old_buffer {}
         // Check for maximum memory size.
         // Note: The {wasm::max_mem_pages()} limit is already checked in
         // {BackingStore::CopyWasmMemory}, and is irrelevant for
@@ -4730,7 +4728,7 @@ impl WasmTrustedInstanceData {
         src: u32,
         count: u32,
     ) -> optional_MessageTemplate {
-        let table_object = DirectHandle_WasmTableObject::new_Tagged_WasmTableObject(
+        let table_object = DirectHandle_WasmTableObject::new(
             Cast_WasmTableObject_Object_Tagged(
                 TaggedArrayBase_FixedArray_Object::get(
                     Self::tables(trusted_instance_data.op_arrow().op_arrow().op_arrow()).op_arrow()
@@ -5656,13 +5654,11 @@ impl WasmDispatchTableData {
 
     pub unsafe fn Add(this: *mut Self, mut index: i32, mut wrapper_handle: shared_ptr_WasmWrapperHandle) {
         let _wrapper_handle = rt::guard(&raw mut wrapper_handle);
-        let mut parts = unordered_map_i32_shared_ptr_WasmWrapperHandle::emplace_i32_ref_c3aa(
+        unordered_map_i32_shared_ptr_WasmWrapperHandle::emplace_i32_ref_c3aa(
             &raw mut (*this).wrappers_,
             &raw mut index,
             &raw mut wrapper_handle,
         );
-        let wrapper_cache: *mut __hash_map_iterator_cde8 = get_0_760f(&raw mut parts);
-        let was_inserted: *mut bool = get_1_fe2c(&raw mut parts);
     }
 
     pub unsafe fn Remove(this: *mut Self, index: i32) {
@@ -6814,8 +6810,8 @@ pub unsafe fn CreateStructMap(
     // We have to use the variable size sentinel because the instance size
     // stored directly in a Map is capped at 255 pointer sizes.
     let map_instance_size: i32 = kVariableSizeSentinel;
-    let mut real_instance_size: i32 = 0;
-    let mut instance_type: InstanceType = 0;
+    let real_instance_size: i32;
+    let instance_type: InstanceType;
     if StructTypeBase::is_descriptor(type_ as *const StructTypeBase)
         && (*v8_flags.p()).wasm_merged_descriptors.to_bool()
     {
@@ -6838,10 +6834,9 @@ pub unsafe fn CreateStructMap(
         num_supertypes,
         shared,
     );
-    let mut map = DirectHandle_Map::new();
     // TODO(manoskouk): Combine `shared` with contextful maps.
-    if *SharedFlag::to_bool_ref(&raw const shared) {
-        map = Factory::NewMapWithMetaMap(
+    let map: DirectHandle_Map = if *SharedFlag::to_bool_ref(&raw const shared) {
+        Factory::NewMapWithMetaMap(
             Isolate::factory(isolate),
             DirectHandle_Map::new_Map(FactoryBase_Factory::meta_map(
                 Isolate::factory(isolate) as *mut FactoryBase_Factory
@@ -6851,18 +6846,18 @@ pub unsafe fn CreateStructMap(
             elements_kind,
             inobject_properties,
             allocation_type::kSharedMap,
-        );
+        )
     } else if opt_native_context.is_null() {
-        map = DirectHandle_Map::new_Map(Factory::NewContextlessMap(
+        DirectHandle_Map::new_Map(Factory::NewContextlessMap(
             Isolate::factory(isolate),
             instance_type,
             map_instance_size,
             elements_kind,
             inobject_properties,
             allocation_type::kMap,
-        ));
+        ))
     } else {
-        map = Factory::NewContextfulMap_DirectHandle_NativeContext_InstanceType_i32_Ele(
+        Factory::NewContextfulMap_DirectHandle_NativeContext_InstanceType_i32_Ele(
             Isolate::factory(isolate),
             opt_native_context,
             instance_type,
@@ -6870,8 +6865,8 @@ pub unsafe fn CreateStructMap(
             elements_kind,
             inobject_properties,
             allocation_type::kMap,
-        );
-    }
+        )
+    };
     let _publish_guard = rt::scoped(SharedObjectConditionalSafePublishGuard::new(map.op_deref().base, shared));
     Map::set_wasm_type_info(map.op_arrow().op_arrow().op_arrow(), type_info.op_deref(), UPDATE_WRITE_BARRIER);
     Map::set_is_extensible(map.op_arrow().op_arrow().op_arrow(), false);
@@ -7380,8 +7375,7 @@ pub unsafe fn JSToWasmObject_WasmModule_ptr(
     unsafe_expected_type: ValueType,
     error_message: *mut *const i8,
 ) -> MaybeDirectHandle_Object {
-    let mut canonical = CanonicalValueType::new();
-    if unsafe_expected_type.base.has_index() {
+    let canonical: CanonicalValueType = if unsafe_expected_type.base.has_index() {
         let mut no_sandbox_access = optional_DisallowSandboxAccess::new();
         optional_DisallowSandboxAccess::__Cr_emplace_i8_array_ref_0_i8_array_ref_467_946bd(
             &raw mut no_sandbox_access,
@@ -7392,7 +7386,7 @@ pub unsafe fn JSToWasmObject_WasmModule_ptr(
             V8_Fatal,
             c"module != nullptr && module->has_type(unsafe_expected_type.ref_index())"
         );
-        canonical = WasmModule::canonical_type(module, unsafe_expected_type);
+        WasmModule::canonical_type(module, unsafe_expected_type)
     } else {
         let mut no_sandbox_access = optional_DisallowSandboxAccess::new();
         optional_DisallowSandboxAccess::__Cr_emplace_i8_array_ref_0_i8_array_ref_467_946bd(
@@ -7400,8 +7394,8 @@ pub unsafe fn JSToWasmObject_WasmModule_ptr(
             c"No sandbox access during SBXCHECK".as_ptr() as *const [i8; 34],
         );
         rt::check!(unsafe_expected_type.base.is_valid(), V8_Fatal, c"unsafe_expected_type.is_valid()");
-        canonical = CanonicalValueType { base: unsafe_expected_type.base };
-    }
+        CanonicalValueType { base: unsafe_expected_type.base }
+    };
     JSToWasmObject(isolate, value, canonical, error_message)
 }
 

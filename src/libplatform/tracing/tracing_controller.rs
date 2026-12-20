@@ -294,13 +294,13 @@ impl TracingController {
         // Slow path. Grab the lock.
         let _lock = rt::scoped(MutexGuard::new((*this).mutex_.get()));
         // Check the list again with lock in hand.
-        let mut category_group_enabled: *mut u8 = std::ptr::null_mut::<u8>();
         category_index = Acquire_Load_isize(g_category_index.p()) as usize;
         for i in 0..category_index {
             if strcmp(*(g_category_groups.p() as *mut *const i8).add(i), category_group) == 0 {
                 return (g_category_group_enabled.p() as *mut u8).add(i);
             }
         }
+        let category_group_enabled: *mut u8;
         if category_index < kMaxCategoryGroups {
             // Don't hold on to the category_group pointer, so that we can create
             // category groups with strings not known at compile time (this is

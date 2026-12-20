@@ -2090,8 +2090,8 @@ impl LoopUnrollingReducer_c2d0 {
                     },
                     false,
                     false,
-                )
-            };
+                );
+            }
             if Self::StopUnrollingIfUnreachable(this, optional_Block_ptr::new_Block_ptr_ref_0(output_graph_header)) {
                 return true;
             }
@@ -2229,8 +2229,8 @@ impl LoopUnrollingReducer_c2d0 {
                     },
                     false,
                     false,
-                )
-            };
+                );
+            }
             if Self::StopUnrollingIfUnreachable(this, optional_Block_ptr::new(nullopt)) {
                 return true;
             }

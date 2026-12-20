@@ -715,8 +715,8 @@ impl UtilsExtension_DisconnectSession_Lambda {
                     *(*this).context_task_runner,
                 );
                 t_1.live()
-            })
-        };
+            });
+        }
     }
 }
 
@@ -1256,8 +1256,7 @@ impl InspectorExtension {
             &raw const reason_view,
             &raw const details_view,
         );
-        let mut result = MaybeLocal_Value::new();
-        result = Function::Call(
+        let result: MaybeLocal_Value = Function::Call(
             Local_Function::op_arrow(&FunctionCallbackInfo_Value::op_index(info, 0).As_Function()),
             context,
             Local_Value::new_Object(Context::Global(Local_Context::op_arrow(&raw const context))),
@@ -1634,8 +1633,8 @@ pub unsafe fn FuzzInspector(data: *const u8, size: usize) {
             },
             rt::zeroed!(allocator_TaskRunner_ptr),
         );
-        SmallVector_TaskRunner_ptr_2::op_assign(task_runners.p(), t_5.live())
-    };
+        SmallVector_TaskRunner_ptr_2::op_assign(task_runners.p(), t_5.live());
+    }
     rt::local!(watchdog, Watchdog);
     Watchdog::ctor(watchdog, ready_semaphore);
     let _watchdog = rt::guard(watchdog);

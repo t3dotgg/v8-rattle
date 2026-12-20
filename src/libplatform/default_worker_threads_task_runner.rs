@@ -160,7 +160,7 @@ impl DefaultWorkerThreadsTaskRunner_WorkerThread {
                     // the 'real' amount of time, based on whatever clock the system call
                     // uses.
                     vector_WorkerThread_ptr::push_back(&raw mut (*(*this).runner_).idle_threads_, &mut { this });
-                    let notified = ConditionVariable::WaitFor(
+                    ConditionVariable::WaitFor(
                         &raw mut (*this).condition_var_,
                         &raw mut (*(*this).runner_).lock_,
                         &raw const next_task.wait_time,

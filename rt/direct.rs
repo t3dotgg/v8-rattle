@@ -32,7 +32,7 @@ macro_rules! direct {
         $(
             #[inline(always)]
             pub unsafe fn $name($($given: $type),*) -> $result {
-                crate::plain::transmute::<*const usize, unsafe fn($($type),*) -> $result>((words::$name.p() as *const usize).add(1))($($given),*)
+                crate::plain::transmute::<*const usize, unsafe fn($($type),*) -> $result>(crate::Pointer::address(words::$name.p()).cast_const().add(1))($($given),*)
             }
         )*
     };

@@ -41,7 +41,6 @@ pub unsafe fn __libcpp_deallocate___list_node_RootIndex_void_ptr(
     __n: __element_count,
     __align: usize,
 ) {
-    let size: usize = __n.wrapping_mul(size_of::<__list_node_RootIndex_void_ptr>());
     if __Cr___is_overaligned_for_new_usize_e19b5(__align) {
         rt::operator_delete_aligned(__ptr as *mut rt::c_void);
         return;
@@ -51,7 +50,6 @@ pub unsafe fn __libcpp_deallocate___list_node_RootIndex_void_ptr(
 
 #[inline]
 pub unsafe fn __libcpp_deallocate_ca09(__ptr: *mut __tree_node_8a31, __n: __element_count, __align: usize) {
-    let size: usize = __n.wrapping_mul(size_of::<__tree_node_8a31>());
     if __Cr___is_overaligned_for_new_usize_e19b5(__align) {
         rt::operator_delete_aligned(__ptr as *mut rt::c_void);
         return;
@@ -61,7 +59,6 @@ pub unsafe fn __libcpp_deallocate_ca09(__ptr: *mut __tree_node_8a31, __n: __elem
 
 #[inline]
 pub unsafe fn __libcpp_deallocate_LabelInfo(__ptr: *mut LabelInfo, __n: __element_count, __align: usize) {
-    let size: usize = __n.wrapping_mul(size_of::<LabelInfo>());
     if __Cr___is_overaligned_for_new_usize_e19b5(__align) {
         rt::operator_delete_aligned(__ptr as *mut rt::c_void);
         return;

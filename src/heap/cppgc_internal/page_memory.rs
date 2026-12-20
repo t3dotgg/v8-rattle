@@ -113,7 +113,7 @@ impl PageMemoryRegionTree {
     pub unsafe fn dtor(this: *mut Self) { map_const_u8_ptr_15b2::dtor(&raw mut (*this).set_); }
 
     pub unsafe fn Add(this: *mut Self, region: *mut PageMemoryRegion) {
-        let result = map_const_u8_ptr_15b2::emplace_u8_ptr_PageMemoryRegion_ptr_ref(
+        map_const_u8_ptr_15b2::emplace_u8_ptr_PageMemoryRegion_ptr_ref(
             &raw mut (*this).set_,
             PageMemoryRegion::region(region).base(),
             region,
@@ -121,7 +121,7 @@ impl PageMemoryRegionTree {
     }
 
     pub unsafe fn Remove(this: *mut Self, region: *mut PageMemoryRegion) {
-        let size = map_const_u8_ptr_15b2::erase(
+        map_const_u8_ptr_15b2::erase(
             &raw mut (*this).set_,
             &PageMemoryRegion::region(region).base() as *const *mut u8 as *const *const u8,
         );
@@ -145,8 +145,6 @@ impl NormalPageMemoryPool {
         }
         let pmr = *vector_PageMemoryRegion_ptr::back(&raw mut (*this).pool_);
         vector_PageMemoryRegion_ptr::pop_back(&raw mut (*this).pool_);
-        let base = PageMemoryRegion::region(pmr).base() as *mut rt::c_void;
-        let size: usize = PageMemoryRegion::region(pmr).size();
         pmr
     }
 
@@ -242,7 +240,7 @@ impl PageBackend {
         let _guard = rt::scoped(MutexGuard::new(&raw mut (*this).mutex_));
         let pmr = PageMemoryRegionTree::Lookup(&raw const (*this).page_memory_region_tree_, writeable_base);
         PageMemoryRegionTree::Remove(&raw mut (*this).page_memory_region_tree_, pmr);
-        let size = unordered_map_6e0e::erase(&raw mut (*this).large_page_memory_regions_, &raw const pmr);
+        unordered_map_6e0e::erase(&raw mut (*this).large_page_memory_regions_, &raw const pmr);
     }
 
     pub unsafe fn ReleasePooledPages(this: *mut Self) {
@@ -254,8 +252,7 @@ impl PageBackend {
             vector_PageMemoryRegion_ptr::begin(pooled_regions).__i_,
             vector_PageMemoryRegion_ptr::end(pooled_regions).__i_,
         ) {
-            let erased_count =
-                unordered_map_6e0e::erase(&raw mut (*this).normal_page_memory_regions_, &raw const region);
+            unordered_map_6e0e::erase(&raw mut (*this).normal_page_memory_regions_, &raw const region);
         }
     }
 }

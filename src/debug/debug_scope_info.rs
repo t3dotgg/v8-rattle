@@ -763,38 +763,38 @@ pub unsafe fn SerializeDebugScriptScopeInfo(
         rt::check!(_cmp, V8_Fatal, c"writer.cursor() == record + expected_size");
         i = i.wrapping_add(1);
     }
-    let mut final_string_table = DirectHandle_FixedArray::new();
-    if ZoneVector_const_AstRawString_ptr::empty(&raw const string_table) {
-        final_string_table = DirectHandle_FixedArray::new_FixedArray(FactoryBase_Factory::empty_fixed_array(
-            Isolate::factory(isolate) as *mut FactoryBase_Factory,
-        ));
-    } else {
-        let string_count =
-            checked_cast_u32_CheckOnFailure_usize(ZoneVector_const_AstRawString_ptr::size(&raw const string_table));
-        let table = FactoryBase_Factory::NewFixedArray(
-            Isolate::factory(isolate) as *mut FactoryBase_Factory,
-            string_count,
-            allocation_type::kOld,
-            AllocationHint::new(),
-        );
-        for i in 0..string_count {
-            let str_ = DirectHandle_InternalizedString::new_InternalizedString(AstRawString::string(
-                *ZoneVector_const_AstRawString_ptr::op_index(&raw mut string_table, i as usize),
-            ));
-            rt::check!(
-                IsInternalizedString_Tagged_HeapObject(str_.op_deref().base),
-                V8_Fatal,
-                c"IsInternalizedString(*str)"
+    let final_string_table: DirectHandle_FixedArray =
+        if ZoneVector_const_AstRawString_ptr::empty(&raw const string_table) {
+            DirectHandle_FixedArray::new_FixedArray(FactoryBase_Factory::empty_fixed_array(
+                Isolate::factory(isolate) as *mut FactoryBase_Factory
+            ))
+        } else {
+            let string_count =
+                checked_cast_u32_CheckOnFailure_usize(ZoneVector_const_AstRawString_ptr::size(&raw const string_table));
+            let table = FactoryBase_Factory::NewFixedArray(
+                Isolate::factory(isolate) as *mut FactoryBase_Factory,
+                string_count,
+                allocation_type::kOld,
+                AllocationHint::new(),
             );
-            TaggedArrayBase_FixedArray_Object::set(
-                table.op_arrow().op_arrow() as *mut TaggedArrayBase_FixedArray_Object,
-                i,
-                Tagged_Object::new_TaggedImpl_1_usize(str_.op_deref().base.base),
-                TaggedArrayBase_FixedArray_Object::kDefaultMode,
-            );
-        }
-        final_string_table = DirectHandle_FixedArray::new_FixedArray(table);
-    }
+            for i in 0..string_count {
+                let str_ = DirectHandle_InternalizedString::new_InternalizedString(AstRawString::string(
+                    *ZoneVector_const_AstRawString_ptr::op_index(&raw mut string_table, i as usize),
+                ));
+                rt::check!(
+                    IsInternalizedString_Tagged_HeapObject(str_.op_deref().base),
+                    V8_Fatal,
+                    c"IsInternalizedString(*str)"
+                );
+                TaggedArrayBase_FixedArray_Object::set(
+                    table.op_arrow().op_arrow() as *mut TaggedArrayBase_FixedArray_Object,
+                    i,
+                    Tagged_Object::new_TaggedImpl_1_usize(str_.op_deref().base.base),
+                    TaggedArrayBase_FixedArray_Object::kDefaultMode,
+                );
+            }
+            DirectHandle_FixedArray::new_FixedArray(table)
+        };
     Factory::NewDebugScriptScopeInfo(
         Isolate::factory(isolate),
         DirectHandle_ByteArray::new_ByteArray(byte_array),

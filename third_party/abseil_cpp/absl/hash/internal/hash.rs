@@ -379,15 +379,14 @@ pub unsafe fn CombineRawImpl(state: usize, value: usize) -> usize { Mix(state ^ 
 
 #[inline(always)]
 pub unsafe fn CombineSmallContiguousImpl(state: usize, first: *const u8, len: usize) -> usize {
-    let mut v: usize = 0;
-    if len >= 4 {
-        v = Read4To8(first, len);
+    let v: usize = if len >= 4 {
+        Read4To8(first, len)
     } else if len > 0 {
-        v = Read1To3(first, len) as usize;
+        Read1To3(first, len) as usize
     } else {
         // Empty string must modify the state.
-        v = 0x57;
-    }
+        0x57
+    };
     CombineRawImpl(state, v)
 }
 

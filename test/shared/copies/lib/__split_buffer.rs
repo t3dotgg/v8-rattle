@@ -1059,9 +1059,8 @@ impl __split_buffer_4f96 {
         __new_last: *mut DirectHandleUnchecked_JSFunction,
         p2: false_type,
     ) {
-        let mut end = __split_buffer_size_layout_be50::end(this as *mut __split_buffer_size_layout_be50);
         // Updating begin at every iteration is unnecessary because destruction can't throw.
-        end = __new_last;
+        let end: *mut DirectHandleUnchecked_JSFunction = __new_last;
         __split_buffer_size_layout_be50::__set_sentinel(this as *mut __split_buffer_size_layout_be50, end);
     }
 }
@@ -1069,9 +1068,8 @@ impl __split_buffer_4f96 {
 impl __split_buffer_Handle_Name_3a6a {
     #[inline]
     pub unsafe fn __destruct_at_end_false_type(this: *mut Self, __new_last: *mut Handle_Name, p2: false_type) {
-        let mut end = __split_buffer_size_layout_beca::end(this as *mut __split_buffer_size_layout_beca);
         // Updating begin at every iteration is unnecessary because destruction can't throw.
-        end = __new_last;
+        let end: *mut Handle_Name = __new_last;
         __split_buffer_size_layout_beca::__set_sentinel(this as *mut __split_buffer_size_layout_beca, end);
     }
 }
@@ -1079,9 +1077,8 @@ impl __split_buffer_Handle_Name_3a6a {
 impl __split_buffer_HeapEntry_ptr_b53f {
     #[inline]
     pub unsafe fn __destruct_at_end_false_type(this: *mut Self, __new_last: *mut *mut HeapEntry, p2: false_type) {
-        let mut end = __split_buffer_size_layout_7807::end(this as *mut __split_buffer_size_layout_7807);
         // Updating begin at every iteration is unnecessary because destruction can't throw.
-        end = __new_last;
+        let end: *mut *mut HeapEntry = __new_last;
         __split_buffer_size_layout_7807::__set_sentinel(this as *mut __split_buffer_size_layout_7807, end);
     }
 }

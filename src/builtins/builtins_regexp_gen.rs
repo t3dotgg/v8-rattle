@@ -1172,12 +1172,12 @@ impl RegExpBuiltinsAssembler {
             let native_context = CodeStubAssembler::LoadNativeContext(this as *mut CodeStubAssembler, context);
             let map =
                 CodeStubAssembler::LoadSlowObjectWithNullPrototypeMap(this as *mut CodeStubAssembler, native_context);
-            let mut properties = TNode_HeapObject::new();
-            properties = TNode_HeapObject::new_NameDictionary(CodeStubAssembler::AllocateNameDictionary_TNode_IntPtrT(
-                this as *mut CodeStubAssembler,
-                num_properties,
-                Flags_AllocationFlag_u8::new_AllocationFlag(code_stub_assembler_allocation_flag::kNone),
-            ));
+            let properties: TNode_HeapObject =
+                TNode_HeapObject::new_NameDictionary(CodeStubAssembler::AllocateNameDictionary_TNode_IntPtrT(
+                    this as *mut CodeStubAssembler,
+                    num_properties,
+                    Flags_AllocationFlag_u8::new_AllocationFlag(code_stub_assembler_allocation_flag::kNone),
+                ));
             let group_object = CodeStubAssembler::AllocateJSObjectFromMap(
                 this as *mut CodeStubAssembler,
                 map,
@@ -5256,7 +5256,6 @@ impl RegExpBuiltinsAssembler {
         is_unicode: TNode_BoolT,
         is_fastpath: bool,
     ) -> TNode_Number {
-        if is_fastpath {}
         // Default to last_index + 1.
         // TODO(pwong): Consider using TrySmiAdd for the fast path to reduce generated
         // code.
@@ -6850,8 +6849,8 @@ impl RegExpBuiltinsAssembler {
                     );
                     t_2.live()
                 },
-            )
-        };
+            );
+        }
         TypedCodeAssemblerVariable_String_::op_assign(
             var_result,
             Self::AppendStringSlice(

@@ -5,7 +5,7 @@
 //
 // From src/json/json-parser.cc, src/json/json-parser.h
 
-use crate::include::v8_maybe::{Just_ShouldThrow_148, Maybe_bool, Nothing_bool, kNullMaybe};
+use crate::include::v8_maybe::{Just_ShouldThrow_148, Maybe_bool, kNullMaybe};
 use crate::include::v8_source_location::SourceLocation;
 use crate::lib::__optional::nullopt_t::nullopt;
 use crate::lib::__system_error::errc::errc_;
@@ -598,12 +598,12 @@ impl JsonParseInternalizer {
         // When reviver_mode == kWithSource, the source text is passed
         // to the reviver if the reviver has not mucked with the originally parsed
         // value.
-        let mut reviver_mode: JsonParseInternalizer_ReviverMode = 0;
-        if 2 == Self::kWithSource && !Object::SameValue(value.op_deref(), snapshot.op_deref()) {
-            reviver_mode = Self::NoSource(2);
-        } else {
-            reviver_mode = 2;
-        }
+        let reviver_mode: JsonParseInternalizer_ReviverMode =
+            if 2 == Self::kWithSource && !Object::SameValue(value.op_deref(), snapshot.op_deref()) {
+                Self::NoSource(2)
+            } else {
+                2
+            };
         if IsJSReceiver(value.op_deref()) {
             // Value is non-primitive, so we may have to recurse deeper.
             let object = Cast_JSReceiver_Object_Handle(value, SourceLocation::CurrentIfDebug());
@@ -875,12 +875,12 @@ impl JsonParseInternalizer {
         // When reviver_mode == kWithSource, the source text is passed
         // to the reviver if the reviver has not mucked with the originally parsed
         // value.
-        let mut reviver_mode: JsonParseInternalizer_ReviverMode = 0;
-        if 0 == Self::kWithSource && !Object::SameValue(value.op_deref(), snapshot.op_deref()) {
-            reviver_mode = Self::NoSource(0);
-        } else {
-            reviver_mode = 0;
-        }
+        let reviver_mode: JsonParseInternalizer_ReviverMode =
+            if 0 == Self::kWithSource && !Object::SameValue(value.op_deref(), snapshot.op_deref()) {
+                Self::NoSource(0)
+            } else {
+                0
+            };
         if IsJSReceiver(value.op_deref()) {
             // Value is non-primitive, so we may have to recurse deeper.
             let object = Cast_JSReceiver_Object_Handle(value, SourceLocation::CurrentIfDebug());
@@ -1152,12 +1152,12 @@ impl JsonParseInternalizer {
         // When reviver_mode == kWithSource, the source text is passed
         // to the reviver if the reviver has not mucked with the originally parsed
         // value.
-        let mut reviver_mode: JsonParseInternalizer_ReviverMode = 0;
-        if 1 == Self::kWithSource && !Object::SameValue(value.op_deref(), snapshot.op_deref()) {
-            reviver_mode = Self::NoSource(1);
-        } else {
-            reviver_mode = 1;
-        }
+        let reviver_mode: JsonParseInternalizer_ReviverMode =
+            if 1 == Self::kWithSource && !Object::SameValue(value.op_deref(), snapshot.op_deref()) {
+                Self::NoSource(1)
+            } else {
+                1
+            };
         if IsJSReceiver(value.op_deref()) {
             // Value is non-primitive, so we may have to recurse deeper.
             let object = Cast_JSReceiver_Object_Handle(value, SourceLocation::CurrentIfDebug());
@@ -1432,14 +1432,13 @@ impl JsonParseInternalizer {
         {
             return false;
         }
-        let mut change_result = Nothing_bool();
-        if IsUndefined(result.op_deref()) {
-            change_result = JSReceiver::DeletePropertyOrElement_DirectHandle_Name(
+        let change_result: Maybe_bool = if IsUndefined(result.op_deref()) {
+            JSReceiver::DeletePropertyOrElement_DirectHandle_Name(
                 (*this).isolate_,
                 DirectHandle_JSReceiver::new_JSReceiver(holder),
                 DirectHandle_Name::new_String_(name),
                 language_mode::kSloppy,
-            );
+            )
         } else {
             let mut desc = PropertyDescriptor::new();
             PropertyDescriptor::set_value(
@@ -1449,14 +1448,14 @@ impl JsonParseInternalizer {
             PropertyDescriptor::set_configurable(&raw mut desc, true);
             PropertyDescriptor::set_enumerable(&raw mut desc, true);
             PropertyDescriptor::set_writable(&raw mut desc, true);
-            change_result = JSReceiver::DefineOwnProperty(
+            JSReceiver::DefineOwnProperty(
                 (*this).isolate_,
                 DirectHandle_JSReceiver::new_JSReceiver(holder),
                 DirectHandle_Object::new_String_(name),
                 &raw mut desc,
                 Just_ShouldThrow_148(kDontThrow),
-            );
-        }
+            )
+        };
         if change_result.IsEmpty() {
             return false;
         }
@@ -1488,14 +1487,13 @@ impl JsonParseInternalizer {
         {
             return false;
         }
-        let mut change_result = Nothing_bool();
-        if IsUndefined(result.op_deref()) {
-            change_result = JSReceiver::DeletePropertyOrElement_DirectHandle_Name(
+        let change_result: Maybe_bool = if IsUndefined(result.op_deref()) {
+            JSReceiver::DeletePropertyOrElement_DirectHandle_Name(
                 (*this).isolate_,
                 DirectHandle_JSReceiver::new_JSReceiver(holder),
                 DirectHandle_Name::new_String_(name),
                 language_mode::kSloppy,
-            );
+            )
         } else {
             let mut desc = PropertyDescriptor::new();
             PropertyDescriptor::set_value(
@@ -1505,14 +1503,14 @@ impl JsonParseInternalizer {
             PropertyDescriptor::set_configurable(&raw mut desc, true);
             PropertyDescriptor::set_enumerable(&raw mut desc, true);
             PropertyDescriptor::set_writable(&raw mut desc, true);
-            change_result = JSReceiver::DefineOwnProperty(
+            JSReceiver::DefineOwnProperty(
                 (*this).isolate_,
                 DirectHandle_JSReceiver::new_JSReceiver(holder),
                 DirectHandle_Object::new_String_(name),
                 &raw mut desc,
                 Just_ShouldThrow_148(kDontThrow),
-            );
-        }
+            )
+        };
         if change_result.IsEmpty() {
             return false;
         }
@@ -1544,14 +1542,13 @@ impl JsonParseInternalizer {
         {
             return false;
         }
-        let mut change_result = Nothing_bool();
-        if IsUndefined(result.op_deref()) {
-            change_result = JSReceiver::DeletePropertyOrElement_DirectHandle_Name(
+        let change_result: Maybe_bool = if IsUndefined(result.op_deref()) {
+            JSReceiver::DeletePropertyOrElement_DirectHandle_Name(
                 (*this).isolate_,
                 DirectHandle_JSReceiver::new_JSReceiver(holder),
                 DirectHandle_Name::new_String_(name),
                 language_mode::kSloppy,
-            );
+            )
         } else {
             let mut desc = PropertyDescriptor::new();
             PropertyDescriptor::set_value(
@@ -1561,14 +1558,14 @@ impl JsonParseInternalizer {
             PropertyDescriptor::set_configurable(&raw mut desc, true);
             PropertyDescriptor::set_enumerable(&raw mut desc, true);
             PropertyDescriptor::set_writable(&raw mut desc, true);
-            change_result = JSReceiver::DefineOwnProperty(
+            JSReceiver::DefineOwnProperty(
                 (*this).isolate_,
                 DirectHandle_JSReceiver::new_JSReceiver(holder),
                 DirectHandle_Object::new_String_(name),
                 &raw mut desc,
                 Just_ShouldThrow_148(kDontThrow),
-            );
-        }
+            )
+        };
         if change_result.IsEmpty() {
             return false;
         }
@@ -1785,7 +1782,6 @@ impl JsonParser_u8 {
         arg2: *mut DirectHandle_Object,
         pos: i32,
     ) -> MessageTemplate {
-        let mut message: MessageTemplate = 0;
         let factory = Self::factory(this);
         *arg = DirectHandle_Object::new_String_(FactoryBase_Factory::LookupSingleCharacterStringFromCode(
             factory as *mut FactoryBase_Factory,
@@ -1794,6 +1790,7 @@ impl JsonParser_u8 {
         let origin_source_length = String_::length((*this).original_source_.op_arrow().op_arrow()) as i32;
         // Only provide context for strings with at least
         // kMinOriginalSourceLengthForContext characters in length.
+        let message: MessageTemplate;
         if origin_source_length >= Self::kMinOriginalSourceLengthForContext {
             let mut substring_start: i32 = 0;
             let mut substring_end = origin_source_length;
@@ -1837,7 +1834,6 @@ impl JsonParser_u16 {
         arg2: *mut DirectHandle_Object,
         pos: i32,
     ) -> MessageTemplate {
-        let mut message: MessageTemplate = 0;
         let factory = Self::factory(this);
         *arg = DirectHandle_Object::new_String_(FactoryBase_Factory::LookupSingleCharacterStringFromCode(
             factory as *mut FactoryBase_Factory,
@@ -1846,6 +1842,7 @@ impl JsonParser_u16 {
         let origin_source_length = String_::length((*this).original_source_.op_arrow().op_arrow()) as i32;
         // Only provide context for strings with at least
         // kMinOriginalSourceLengthForContext characters in length.
+        let message: MessageTemplate;
         if origin_source_length >= Self::kMinOriginalSourceLengthForContext {
             let mut substring_start: i32 = 0;
             let mut substring_end = origin_source_length;
@@ -1890,28 +1887,21 @@ impl JsonParser_u8 {
         arg2: *mut DirectHandle_Object,
         pos: i32,
     ) -> MessageTemplate {
-        let mut message: MessageTemplate = 0;
-        match token {
-            json_token::EOS => {
-                message = message_template::kJsonParseUnexpectedEOS;
-            }
-            json_token::NUMBER => {
-                message = message_template::kJsonParseUnexpectedTokenNumber;
-            }
-            json_token::STRING => {
-                message = message_template::kJsonParseUnexpectedTokenString;
-            }
+        let message: MessageTemplate = match token {
+            json_token::EOS => message_template::kJsonParseUnexpectedEOS,
+            json_token::NUMBER => message_template::kJsonParseUnexpectedTokenNumber,
+            json_token::STRING => message_template::kJsonParseUnexpectedTokenString,
             _ => {
                 // Output entire string without ellipses and don't provide the token
                 // that was unexpected because it makes the error messages more confusing
                 if Self::IsSpecialString(this) {
                     *arg = DirectHandle_Object::new_String_((*this).original_source_);
-                    message = message_template::kJsonParseShortString;
+                    message_template::kJsonParseShortString
                 } else {
-                    message = Self::GetErrorMessageWithEllipses(this, arg, arg2, pos);
+                    Self::GetErrorMessageWithEllipses(this, arg, arg2, pos)
                 }
             }
-        }
+        };
         message
     }
 }
@@ -1924,28 +1914,21 @@ impl JsonParser_u16 {
         arg2: *mut DirectHandle_Object,
         pos: i32,
     ) -> MessageTemplate {
-        let mut message: MessageTemplate = 0;
-        match token {
-            json_token::EOS => {
-                message = message_template::kJsonParseUnexpectedEOS;
-            }
-            json_token::NUMBER => {
-                message = message_template::kJsonParseUnexpectedTokenNumber;
-            }
-            json_token::STRING => {
-                message = message_template::kJsonParseUnexpectedTokenString;
-            }
+        let message: MessageTemplate = match token {
+            json_token::EOS => message_template::kJsonParseUnexpectedEOS,
+            json_token::NUMBER => message_template::kJsonParseUnexpectedTokenNumber,
+            json_token::STRING => message_template::kJsonParseUnexpectedTokenString,
             _ => {
                 // Output entire string without ellipses and don't provide the token
                 // that was unexpected because it makes the error messages more confusing
                 if Self::IsSpecialString(this) {
                     *arg = DirectHandle_Object::new_String_((*this).original_source_);
-                    message = message_template::kJsonParseShortString;
+                    message_template::kJsonParseShortString
                 } else {
-                    message = Self::GetErrorMessageWithEllipses(this, arg, arg2, pos);
+                    Self::GetErrorMessageWithEllipses(this, arg, arg2, pos)
                 }
             }
-        }
+        };
         message
     }
 }
@@ -2915,10 +2898,9 @@ impl JsonParser_u8 {
                 return object;
             }
         }
-        let mut elements = Handle_FixedArrayBase::new();
         let mut elements_kind: ElementsKind = HOLEY_ELEMENTS;
         // First store the elements.
-        if (*cont).elements > 0 {
+        let elements: Handle_FixedArrayBase = if (*cont).elements > 0 {
             // Store as dictionary elements if that would use less memory.
             if ShouldConvertToSlowElements((*cont).elements, (*cont).max_index.wrapping_add(1)) {
                 let elms = HashTable_NumberDictionary_b611::New_Isolate(
@@ -2954,7 +2936,7 @@ impl JsonParser_u8 {
                     DirectHandle_JSObject::new_JSObject(Handle_JSObject::null()),
                 );
                 elements_kind = DICTIONARY_ELEMENTS;
-                elements = Handle_FixedArrayBase::new_NumberDictionary(elms);
+                Handle_FixedArrayBase::new_NumberDictionary(elms)
             } else {
                 let elms = FactoryBase_Factory::NewFixedArrayWithHoles(
                     Self::factory(this) as *mut FactoryBase_Factory,
@@ -2981,13 +2963,13 @@ impl JsonParser_u8 {
                         SKIP_WRITE_BARRIER,
                     );
                 }
-                elements = Handle_FixedArrayBase::new_FixedArray(elms);
+                Handle_FixedArrayBase::new_FixedArray(elms)
             }
         } else {
-            elements = Handle_FixedArrayBase::new_FixedArray(FactoryBase_Factory::empty_fixed_array(
-                Self::factory(this) as *mut FactoryBase_Factory,
-            ));
-        }
+            Handle_FixedArrayBase::new_FixedArray(FactoryBase_Factory::empty_fixed_array(
+                Self::factory(this) as *mut FactoryBase_Factory
+            ))
+        };
         // When tracking JSON source with a reviver, do not use mutable HeapNumbers.
         // In this mode, values are snapshotted at the beginning because the source is
         // only passed to the reviver if the reviver does not muck with the original
@@ -3147,10 +3129,9 @@ impl JsonParser_u8 {
                 return object;
             }
         }
-        let mut elements = Handle_FixedArrayBase::new();
         let mut elements_kind: ElementsKind = HOLEY_ELEMENTS;
         // First store the elements.
-        if (*cont).elements > 0 {
+        let elements: Handle_FixedArrayBase = if (*cont).elements > 0 {
             // Store as dictionary elements if that would use less memory.
             if ShouldConvertToSlowElements((*cont).elements, (*cont).max_index.wrapping_add(1)) {
                 let elms = HashTable_NumberDictionary_b611::New_Isolate(
@@ -3186,7 +3167,7 @@ impl JsonParser_u8 {
                     DirectHandle_JSObject::new_JSObject(Handle_JSObject::null()),
                 );
                 elements_kind = DICTIONARY_ELEMENTS;
-                elements = Handle_FixedArrayBase::new_NumberDictionary(elms);
+                Handle_FixedArrayBase::new_NumberDictionary(elms)
             } else {
                 let elms = FactoryBase_Factory::NewFixedArrayWithHoles(
                     Self::factory(this) as *mut FactoryBase_Factory,
@@ -3213,13 +3194,13 @@ impl JsonParser_u8 {
                         SKIP_WRITE_BARRIER,
                     );
                 }
-                elements = Handle_FixedArrayBase::new_FixedArray(elms);
+                Handle_FixedArrayBase::new_FixedArray(elms)
             }
         } else {
-            elements = Handle_FixedArrayBase::new_FixedArray(FactoryBase_Factory::empty_fixed_array(
-                Self::factory(this) as *mut FactoryBase_Factory,
-            ));
-        }
+            Handle_FixedArrayBase::new_FixedArray(FactoryBase_Factory::empty_fixed_array(
+                Self::factory(this) as *mut FactoryBase_Factory
+            ))
+        };
         // When tracking JSON source with a reviver, do not use mutable HeapNumbers.
         // In this mode, values are snapshotted at the beginning because the source is
         // only passed to the reviver if the reviver does not muck with the original
@@ -3373,10 +3354,9 @@ impl JsonParser_u16 {
                 return object;
             }
         }
-        let mut elements = Handle_FixedArrayBase::new();
         let mut elements_kind: ElementsKind = HOLEY_ELEMENTS;
         // First store the elements.
-        if (*cont).elements > 0 {
+        let elements: Handle_FixedArrayBase = if (*cont).elements > 0 {
             // Store as dictionary elements if that would use less memory.
             if ShouldConvertToSlowElements((*cont).elements, (*cont).max_index.wrapping_add(1)) {
                 let elms = HashTable_NumberDictionary_b611::New_Isolate(
@@ -3412,7 +3392,7 @@ impl JsonParser_u16 {
                     DirectHandle_JSObject::new_JSObject(Handle_JSObject::null()),
                 );
                 elements_kind = DICTIONARY_ELEMENTS;
-                elements = Handle_FixedArrayBase::new_NumberDictionary(elms);
+                Handle_FixedArrayBase::new_NumberDictionary(elms)
             } else {
                 let elms = FactoryBase_Factory::NewFixedArrayWithHoles(
                     Self::factory(this) as *mut FactoryBase_Factory,
@@ -3439,13 +3419,13 @@ impl JsonParser_u16 {
                         SKIP_WRITE_BARRIER,
                     );
                 }
-                elements = Handle_FixedArrayBase::new_FixedArray(elms);
+                Handle_FixedArrayBase::new_FixedArray(elms)
             }
         } else {
-            elements = Handle_FixedArrayBase::new_FixedArray(FactoryBase_Factory::empty_fixed_array(
-                Self::factory(this) as *mut FactoryBase_Factory,
-            ));
-        }
+            Handle_FixedArrayBase::new_FixedArray(FactoryBase_Factory::empty_fixed_array(
+                Self::factory(this) as *mut FactoryBase_Factory
+            ))
+        };
         // When tracking JSON source with a reviver, do not use mutable HeapNumbers.
         // In this mode, values are snapshotted at the beginning because the source is
         // only passed to the reviver if the reviver does not muck with the original
@@ -3605,10 +3585,9 @@ impl JsonParser_u16 {
                 return object;
             }
         }
-        let mut elements = Handle_FixedArrayBase::new();
         let mut elements_kind: ElementsKind = HOLEY_ELEMENTS;
         // First store the elements.
-        if (*cont).elements > 0 {
+        let elements: Handle_FixedArrayBase = if (*cont).elements > 0 {
             // Store as dictionary elements if that would use less memory.
             if ShouldConvertToSlowElements((*cont).elements, (*cont).max_index.wrapping_add(1)) {
                 let elms = HashTable_NumberDictionary_b611::New_Isolate(
@@ -3644,7 +3623,7 @@ impl JsonParser_u16 {
                     DirectHandle_JSObject::new_JSObject(Handle_JSObject::null()),
                 );
                 elements_kind = DICTIONARY_ELEMENTS;
-                elements = Handle_FixedArrayBase::new_NumberDictionary(elms);
+                Handle_FixedArrayBase::new_NumberDictionary(elms)
             } else {
                 let elms = FactoryBase_Factory::NewFixedArrayWithHoles(
                     Self::factory(this) as *mut FactoryBase_Factory,
@@ -3671,13 +3650,13 @@ impl JsonParser_u16 {
                         SKIP_WRITE_BARRIER,
                     );
                 }
-                elements = Handle_FixedArrayBase::new_FixedArray(elms);
+                Handle_FixedArrayBase::new_FixedArray(elms)
             }
         } else {
-            elements = Handle_FixedArrayBase::new_FixedArray(FactoryBase_Factory::empty_fixed_array(
-                Self::factory(this) as *mut FactoryBase_Factory,
-            ));
-        }
+            Handle_FixedArrayBase::new_FixedArray(FactoryBase_Factory::empty_fixed_array(
+                Self::factory(this) as *mut FactoryBase_Factory
+            ))
+        };
         // When tracking JSON source with a reviver, do not use mutable HeapNumbers.
         // In this mode, values are snapshotted at the beginning because the source is
         // only passed to the reviver if the reviver does not muck with the original
@@ -5592,7 +5571,7 @@ impl JsonParser_u8 {
             let length = SmallVector_i32_64::size(&raw const (*this).smi_elements_)
                 .wrapping_add(SmallVector_f64_64::size(&raw const (*this).double_elements_))
                 as i32;
-            let mut array = Handle_JSArray::new();
+            let array: Handle_JSArray;
             if !saw_double {
                 array = Factory::NewJSArray_ElementsKind(
                     Self::factory(this),
@@ -5762,7 +5741,7 @@ impl JsonParser_u16 {
             let length = SmallVector_i32_64::size(&raw const (*this).smi_elements_)
                 .wrapping_add(SmallVector_f64_64::size(&raw const (*this).double_elements_))
                 as i32;
-            let mut array = Handle_JSArray::new();
+            let array: Handle_JSArray;
             if !saw_double {
                 array = Factory::NewJSArray_ElementsKind(
                     Self::factory(this),
@@ -6468,16 +6447,15 @@ impl JsonParser_u8 {
                                     start.wrapping_add(i as usize),
                                 ));
                             let property_snapshot = DirectHandle_Object::new_Object((*property).value);
-                            let mut key = DirectHandle_String_::new();
-                            if (*property).string.is_index() {
-                                key = Factory::Uint32ToString(Self::factory(this), (*property).string.index(), true);
+                            let key: DirectHandle_String_ = if (*property).string.is_index() {
+                                Factory::Uint32ToString(Self::factory(this), (*property).string.index(), true)
                             } else {
-                                key = DirectHandle_String_::new_String_(Self::MakeString(
+                                DirectHandle_String_::new_String_(Self::MakeString(
                                     this,
                                     &raw const (*property).string,
                                     Handle_String_::new(),
-                                ));
-                            }
+                                ))
+                            };
                             table = ObjectMultiHashTableBase_ObjectTwoHashTable_2::Put(
                                 Self::isolate(this),
                                 table,
@@ -7166,16 +7144,15 @@ impl JsonParser_u16 {
                                     start.wrapping_add(i as usize),
                                 ));
                             let property_snapshot = DirectHandle_Object::new_Object((*property).value);
-                            let mut key = DirectHandle_String_::new();
-                            if (*property).string.is_index() {
-                                key = Factory::Uint32ToString(Self::factory(this), (*property).string.index(), true);
+                            let key: DirectHandle_String_ = if (*property).string.is_index() {
+                                Factory::Uint32ToString(Self::factory(this), (*property).string.index(), true)
                             } else {
-                                key = DirectHandle_String_::new_String_(Self::MakeString(
+                                DirectHandle_String_::new_String_(Self::MakeString(
                                     this,
                                     &raw const (*property).string,
                                     Handle_String_::new(),
-                                ));
-                            }
+                                ))
+                            };
                             table = ObjectMultiHashTableBase_ObjectTwoHashTable_2::Put(
                                 Self::isolate(this),
                                 table,
@@ -7407,7 +7384,7 @@ impl JsonParser_u8 {
                 return !DoubleToSmiInteger(*result_double, result_smi);
             }
         } else {
-            let found_error = Self::ReparseJsonDoubleForError(this, start);
+            Self::ReparseJsonDoubleForError(this, start);
         }
         *result_smi = 0;
         false
@@ -7435,7 +7412,7 @@ impl JsonParser_u16 {
                 return !DoubleToSmiInteger(*result_double, result_smi);
             }
         } else {
-            let found_error = Self::ReparseJsonDoubleForError(this, start);
+            Self::ReparseJsonDoubleForError(this, start);
         }
         *result_smi = 0;
         false
@@ -8660,7 +8637,7 @@ impl JsonParser_u8 {
             }
         }
         let mut result = Handle_Object::new();
-        let mut val_node = MaybeHandle_Object::new();
+        let val_node: MaybeHandle_Object;
         {
             rt::local!(parser, Self);
             Self::ctor(parser, isolate, source, script_details);
@@ -8719,7 +8696,7 @@ impl JsonParser_u16 {
             }
         }
         let mut result = Handle_Object::new();
-        let mut val_node = MaybeHandle_Object::new();
+        let val_node: MaybeHandle_Object;
         {
             rt::local!(parser, Self);
             Self::ctor(parser, isolate, source, script_details);

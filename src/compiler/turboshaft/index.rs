@@ -1155,16 +1155,6 @@ impl V_InternalizedString {
     pub unsafe fn new() -> Self { Self { base: OpIndex::new() } }
 }
 
-impl V_JSFunction {
-    #[inline]
-    pub unsafe fn new() -> Self { Self { base: OpIndex::new() } }
-}
-
-impl V_JSObject {
-    #[inline]
-    pub unsafe fn new() -> Self { Self { base: OpIndex::new() } }
-}
-
 impl V_Map {
     #[inline]
     pub unsafe fn new() -> Self { Self { base: OpIndex::new() } }
@@ -1190,22 +1180,12 @@ impl V_String_ {
     pub unsafe fn new() -> Self { Self { base: OpIndex::new() } }
 }
 
-impl V_TurbofanType {
-    #[inline]
-    pub unsafe fn new() -> Self { Self { base: OpIndex::new() } }
-}
-
 impl V_4d42 {
     #[inline]
     pub unsafe fn new() -> Self { Self { base: OpIndex::new() } }
 }
 
 impl V_Union_HeapNumber_Undefined {
-    #[inline]
-    pub unsafe fn new() -> Self { Self { base: OpIndex::new() } }
-}
-
-impl V_JSAny {
     #[inline]
     pub unsafe fn new() -> Self { Self { base: OpIndex::new() } }
 }
@@ -1220,17 +1200,7 @@ impl V_Number {
     pub unsafe fn new() -> Self { Self { base: OpIndex::new() } }
 }
 
-impl V_Union_String__WasmNull_Null {
-    #[inline]
-    pub unsafe fn new() -> Self { Self { base: OpIndex::new() } }
-}
-
 impl V_Union_WasmStruct_WasmCustomMap {
-    #[inline]
-    pub unsafe fn new() -> Self { Self { base: OpIndex::new() } }
-}
-
-impl V_WasmDispatchTable {
     #[inline]
     pub unsafe fn new() -> Self { Self { base: OpIndex::new() } }
 }
@@ -1270,11 +1240,6 @@ impl V_None_ {
     pub unsafe fn new() -> Self { Self { base: OpIndex::new() } }
 }
 
-impl V_Word64Pair {
-    #[inline]
-    pub unsafe fn new() -> Self { Self { base: OpIndex::new() } }
-}
-
 impl V_Float {
     #[inline]
     pub unsafe fn new() -> Self { Self { base: OpIndex::new() } }
@@ -1286,11 +1251,6 @@ impl V_Word {
 }
 
 impl V_CallTarget {
-    #[inline]
-    pub unsafe fn new() -> Self { Self { base: OpIndex::new() } }
-}
-
-impl V_Simd128 {
     #[inline]
     pub unsafe fn new() -> Self { Self { base: OpIndex::new() } }
 }

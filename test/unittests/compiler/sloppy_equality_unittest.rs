@@ -536,8 +536,8 @@ impl SloppyEqualityTest_SloppyEqualityTest_Test {
                 {
                     rt::temp!(t_1, string);
                     ostringstream::str__const(t_1.p(), src);
-                    v8_TestWithIsolate::TryRunJS(this as *mut v8_TestWithIsolate, string::c_str(t_1.live()))
-                };
+                    v8_TestWithIsolate::TryRunJS(this as *mut v8_TestWithIsolate, string::c_str(t_1.live()));
+                }
             }
         }
     }

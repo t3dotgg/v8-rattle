@@ -94,9 +94,6 @@ impl String__WriteFlags {
     pub const kReplaceInvalidUtf8: String__WriteFlags_Enum = 2;
 }
 
-pub static ExternalStringResourceBase_TYPE_INFO: rt::Const<rt::TypeInfo> =
-    rt::Const::new(rt::TypeInfo::new(c"N2v86String26ExternalStringResourceBaseE"));
-
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct String__ExternalStringResourceBase_vtable {
@@ -124,7 +121,7 @@ pub static String__ExternalStringResourceBase_VTABLE: rt::Const<(
     rt::VTable<String__ExternalStringResourceBase_vtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: ExternalStringResourceBase_TYPE_INFO.p(),
+    type_info: std::ptr::null(),
     slots: String__ExternalStringResourceBase_vtable {
         destroy: String__ExternalStringResourceBase::dtor,
         delete: |p0| unsafe {
@@ -259,10 +256,6 @@ impl String__ExternalStringResourceBase {
     pub unsafe fn Unlock(this: *const Self) {}
 }
 
-pub static ExternalStringResource_TYPE_INFO: rt::Const<rt::TypeInfo<*const rt::TypeInfo>> = rt::Const::new(
-    rt::TypeInfo::with_base(c"N2v86String22ExternalStringResourceE", ExternalStringResourceBase_TYPE_INFO.p()),
-);
-
 // *
 // An ExternalStringResource is a wrapper around a two-byte string
 // buffer that resides outside V8's heap. Implement an
@@ -297,7 +290,7 @@ pub struct String__ExternalStringResource_vtable {
 pub static String__ExternalStringResource_VTABLE: rt::Const<(rt::VTable<String__ExternalStringResource_vtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: ExternalStringResource_TYPE_INFO.p() as *const rt::TypeInfo,
+        type_info: std::ptr::null(),
         slots: String__ExternalStringResource_vtable {
             destroy: String__ExternalStringResource::dtor,
             delete: |p0| unsafe {
@@ -360,10 +353,6 @@ impl String__ExternalStringResource {
     }
 }
 
-pub static ExternalOneByteStringResource_TYPE_INFO: rt::Const<rt::TypeInfo<*const rt::TypeInfo>> = rt::Const::new(
-    rt::TypeInfo::with_base(c"N2v86String29ExternalOneByteStringResourceE", ExternalStringResourceBase_TYPE_INFO.p()),
-);
-
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct String__ExternalOneByteStringResource {
@@ -394,7 +383,7 @@ pub static String__ExternalOneByteStringResource_VTABLE: rt::Const<(
     rt::VTable<String__ExternalOneByteStringResource_vtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: ExternalOneByteStringResource_TYPE_INFO.p() as *const rt::TypeInfo,
+    type_info: std::ptr::null(),
     slots: String__ExternalOneByteStringResource_vtable {
         destroy: String__ExternalOneByteStringResource::dtor,
         delete: |p0| unsafe {
@@ -1070,13 +1059,13 @@ impl String_ {
     #[inline(always)]
     pub unsafe fn GetExternalStringResource(this: *const Self) -> *mut String__ExternalStringResource {
         let obj = ValueHelper::ValueAsAddress_String_(this);
-        let mut result = std::ptr::null_mut::<String__ExternalStringResource>();
-        if Internals::IsExternalTwoByteString(Internals::GetInstanceType(obj)) {
-            let isolate = Internals::GetCurrentIsolate();
-            result = Self::ReadExternalStringResource(isolate, obj) as *mut String__ExternalStringResource;
-        } else {
-            result = Self::GetExternalStringResourceSlow(this);
-        }
+        let result: *mut String__ExternalStringResource =
+            if Internals::IsExternalTwoByteString(Internals::GetInstanceType(obj)) {
+                let isolate = Internals::GetCurrentIsolate();
+                Self::ReadExternalStringResource(isolate, obj) as *mut String__ExternalStringResource
+            } else {
+                Self::GetExternalStringResourceSlow(this)
+            };
         result
     }
 
@@ -1084,13 +1073,13 @@ impl String_ {
     #[inline(always)]
     pub unsafe fn GetExternalOneByteStringResource(this: *const Self) -> *const String__ExternalOneByteStringResource {
         let obj = ValueHelper::ValueAsAddress_String_(this);
-        let mut result = std::ptr::null::<String__ExternalOneByteStringResource>();
-        if Internals::IsExternalOneByteString(Internals::GetInstanceType(obj)) {
-            let isolate = Internals::GetCurrentIsolate();
-            result = Self::ReadExternalStringResource(isolate, obj) as *const String__ExternalOneByteStringResource;
-        } else {
-            result = Self::GetExternalOneByteStringResourceSlow(this);
-        }
+        let result: *const String__ExternalOneByteStringResource =
+            if Internals::IsExternalOneByteString(Internals::GetInstanceType(obj)) {
+                let isolate = Internals::GetCurrentIsolate();
+                Self::ReadExternalStringResource(isolate, obj) as *const String__ExternalOneByteStringResource
+            } else {
+                Self::GetExternalOneByteStringResourceSlow(this)
+            };
         result
     }
 
@@ -1104,14 +1093,13 @@ impl String_ {
         let obj = ValueHelper::ValueAsAddress_String_(this);
         let type_: i32 = Internals::GetInstanceType(obj) & Internals::kStringRepresentationAndEncodingMask;
         *encoding_out = (type_ & Internals::kStringEncodingMask) as String__Encoding;
-        let mut resource = std::ptr::null_mut::<String__ExternalStringResourceBase>();
-        if type_ == Internals::kExternalOneByteRepresentationTag
+        let resource: *mut String__ExternalStringResourceBase = if type_ == Internals::kExternalOneByteRepresentationTag
             || type_ == Internals::kExternalTwoByteRepresentationTag
         {
-            resource = Self::ReadExternalStringResource(isolate, obj);
+            Self::ReadExternalStringResource(isolate, obj)
         } else {
-            resource = Self::GetExternalStringResourceBaseSlow(this, encoding_out);
-        }
+            Self::GetExternalStringResourceBaseSlow(this, encoding_out)
+        };
         resource
     }
 

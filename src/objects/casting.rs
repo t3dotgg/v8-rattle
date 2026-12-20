@@ -6682,22 +6682,22 @@ pub unsafe fn UncheckedCast_10b9(value: Tagged_HeapObject) -> Tagged_PromiseReso
 pub unsafe fn UncheckedCast_PropertyArray_HeapObject_Tagged_HeapObject(
     value: Tagged_HeapObject,
 ) -> Tagged_PropertyArray {
-    Tagged_PropertyArray::new_usize(value.base.ptr())
+    Tagged_PropertyArray::new(value.base.ptr())
 }
 
 #[inline]
 pub unsafe fn UncheckedCast_PropertyArray_Object(value: Tagged_Object) -> Tagged_PropertyArray {
-    Tagged_PropertyArray::new_usize(value.base.ptr())
+    Tagged_PropertyArray::new(value.base.ptr())
 }
 
 #[inline]
 pub unsafe fn UncheckedCast_PropertyArray_bbbf(value: Tagged_1f9b) -> Tagged_PropertyArray {
-    Tagged_PropertyArray::new_usize(value.base.base.ptr())
+    Tagged_PropertyArray::new(value.base.base.ptr())
 }
 
 #[inline]
 pub unsafe fn UncheckedCast_PropertyArray_45b5(value: Tagged_3308) -> Tagged_PropertyArray {
-    Tagged_PropertyArray::new_usize(value.base.base.ptr())
+    Tagged_PropertyArray::new(value.base.base.ptr())
 }
 
 #[inline]
@@ -6972,12 +6972,12 @@ pub unsafe fn UncheckedCast_afac(value: Tagged_Object) -> Tagged_RegExpBoilerpla
 
 #[inline]
 pub unsafe fn UncheckedCast_RegExpData_HeapObject(value: Tagged_HeapObject) -> Tagged_RegExpData {
-    Tagged_RegExpData::new_usize(value.base.ptr())
+    Tagged_RegExpData::new(value.base.ptr())
 }
 
 #[inline]
 pub unsafe fn UncheckedCast_RegExpData_Object(value: Tagged_Object) -> Tagged_RegExpData {
-    Tagged_RegExpData::new_usize(value.base.ptr())
+    Tagged_RegExpData::new(value.base.ptr())
 }
 
 #[inline]
@@ -8152,12 +8152,12 @@ pub unsafe fn UncheckedCast_ac18(value: Tagged_Union_Smi_TrustedObject) -> Tagge
 
 #[inline]
 pub unsafe fn UncheckedCast_Union_Smi_String__Object(value: Tagged_Object) -> Tagged_Union_Smi_String_ {
-    Tagged_Union_Smi_String_::new_usize(value.base.ptr())
+    Tagged_Union_Smi_String_::new(value.base.ptr())
 }
 
 #[inline]
 pub unsafe fn UncheckedCast_850e(value: Tagged_Union_Smi_String__ScopeInfo) -> Tagged_Union_Smi_String_ {
-    Tagged_Union_Smi_String_::new_usize(value.base.base.ptr())
+    Tagged_Union_Smi_String_::new(value.base.base.ptr())
 }
 
 #[inline]

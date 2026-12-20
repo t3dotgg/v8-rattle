@@ -475,8 +475,6 @@ impl HeapVisitor_Resetter {
             let mut begin_1 = NormalPage::begin(range_1);
             let end_1 = NormalPage::end(range_1);
             while NormalPage_IteratorImpl_HeapObjectHeader::op_ne(&raw const begin_1, end_1) {
-                let header: *mut HeapObjectHeader =
-                    NormalPage_IteratorImpl_HeapObjectHeader::op_deref(&raw mut begin_1);
                 NormalPage_IteratorImpl_HeapObjectHeader::op_inc(&raw mut begin_1);
             }
         }
@@ -501,8 +499,6 @@ impl HeapVisitor_YoungMarker {
             let mut begin_1 = NormalPage::begin(range_1);
             let end_1 = NormalPage::end(range_1);
             while NormalPage_IteratorImpl_HeapObjectHeader::op_ne(&raw const begin_1, end_1) {
-                let header: *mut HeapObjectHeader =
-                    NormalPage_IteratorImpl_HeapObjectHeader::op_deref(&raw mut begin_1);
                 NormalPage_IteratorImpl_HeapObjectHeader::op_inc(&raw mut begin_1);
             }
         }
@@ -527,8 +523,6 @@ impl HeapVisitor_AgeTableResetter {
             let mut begin_1 = NormalPage::begin(range_1);
             let end_1 = NormalPage::end(range_1);
             while NormalPage_IteratorImpl_HeapObjectHeader::op_ne(&raw const begin_1, end_1) {
-                let header: *mut HeapObjectHeader =
-                    NormalPage_IteratorImpl_HeapObjectHeader::op_deref(&raw mut begin_1);
                 NormalPage_IteratorImpl_HeapObjectHeader::op_inc(&raw mut begin_1);
             }
         }
@@ -553,8 +547,6 @@ impl HeapVisitor_CompressedSlotVisitor {
             let mut begin_1 = NormalPage::begin(range_1);
             let end_1 = NormalPage::end(range_1);
             while NormalPage_IteratorImpl_HeapObjectHeader::op_ne(&raw const begin_1, end_1) {
-                let header: *mut HeapObjectHeader =
-                    NormalPage_IteratorImpl_HeapObjectHeader::op_deref(&raw mut begin_1);
                 NormalPage_IteratorImpl_HeapObjectHeader::op_inc(&raw mut begin_1);
             }
         }
@@ -579,8 +571,6 @@ impl HeapVisitor_ConcurrentSweepTask {
             let mut begin_1 = NormalPage::begin(range_1);
             let end_1 = NormalPage::end(range_1);
             while NormalPage_IteratorImpl_HeapObjectHeader::op_ne(&raw const begin_1, end_1) {
-                let header: *mut HeapObjectHeader =
-                    NormalPage_IteratorImpl_HeapObjectHeader::op_deref(&raw mut begin_1);
                 NormalPage_IteratorImpl_HeapObjectHeader::op_inc(&raw mut begin_1);
             }
         }
@@ -605,8 +595,6 @@ impl HeapVisitor_MutatorThreadSweeper {
             let mut begin_1 = NormalPage::begin(range_1);
             let end_1 = NormalPage::end(range_1);
             while NormalPage_IteratorImpl_HeapObjectHeader::op_ne(&raw const begin_1, end_1) {
-                let header: *mut HeapObjectHeader =
-                    NormalPage_IteratorImpl_HeapObjectHeader::op_deref(&raw mut begin_1);
                 NormalPage_IteratorImpl_HeapObjectHeader::op_inc(&raw mut begin_1);
             }
         }
@@ -658,8 +646,6 @@ impl HeapVisitor_PrepareForSweepVisitor {
             let mut begin_1 = NormalPage::begin(range_1);
             let end_1 = NormalPage::end(range_1);
             while NormalPage_IteratorImpl_HeapObjectHeader::op_ne(&raw const begin_1, end_1) {
-                let header: *mut HeapObjectHeader =
-                    NormalPage_IteratorImpl_HeapObjectHeader::op_deref(&raw mut begin_1);
                 NormalPage_IteratorImpl_HeapObjectHeader::op_inc(&raw mut begin_1);
             }
         }
@@ -684,8 +670,6 @@ impl HeapVisitor_SlotRemover {
             let mut begin_1 = NormalPage::begin(range_1);
             let end_1 = NormalPage::end(range_1);
             while NormalPage_IteratorImpl_HeapObjectHeader::op_ne(&raw const begin_1, end_1) {
-                let header: *mut HeapObjectHeader =
-                    NormalPage_IteratorImpl_HeapObjectHeader::op_deref(&raw mut begin_1);
                 NormalPage_IteratorImpl_HeapObjectHeader::op_inc(&raw mut begin_1);
             }
         }

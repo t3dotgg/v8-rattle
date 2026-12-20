@@ -28,9 +28,7 @@ use crate::test_::benchmarks::cpp::cppgc::copies::lib::source_location::{
     __Cr_source_location___impl_value_e06e2, __Cr_source_location___impl_value_f82eb,
 };
 use crate::third_party::google_benchmark_chrome::src::include::benchmark::benchmark_api::{Benchmark, Fixture};
-use crate::third_party::google_benchmark_chrome::src::include::benchmark::state::{
-    State, State_StateIterator, State_StateIterator_Value,
-};
+use crate::third_party::google_benchmark_chrome::src::include::benchmark::state::{State, State_StateIterator};
 use crate::third_party::google_benchmark_chrome::src::src::benchmark_register::RegisterBenchmarkInternal;
 
 #[repr(C)]
@@ -272,7 +270,6 @@ impl Trace_Static_Benchmark {
         let mut begin_1 = State::begin(st);
         let end_1 = State::end(st);
         while begin_1.op_ne(&raw const end_1) {
-            let unused_: State_StateIterator_Value = begin_1.op_deref();
             DispatchTrace_8fd2(
                 &raw mut visitor as *mut Visitor,
                 &raw mut (*BasicPersistent_Holder_StrongPersistentPolicy::op_arrow(holder)).base_ref,
@@ -362,7 +359,6 @@ impl Trace_Dynamic_Benchmark {
         let mut begin_1 = State::begin(st);
         let end_1 = State::end(st);
         while begin_1.op_ne(&raw const end_1) {
-            let unused_: State_StateIterator_Value = begin_1.op_deref();
             DispatchTrace_ecea(
                 &raw mut visitor as *mut Visitor,
                 &raw mut (*BasicPersistent_Holder_StrongPersistentPolicy::op_arrow(holder)).mixin_ref,

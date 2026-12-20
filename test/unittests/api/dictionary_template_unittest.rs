@@ -1145,9 +1145,9 @@ impl DictionaryTemplateTest_PrototypeContext_Test {
             span_MaybeLocal_Value::new_2(&raw mut fast_values),
         );
         let object1 = Object::New(v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate));
-        let mut instance2 = Local_Object::new();
-        let mut instance3 = Local_Object::new();
-        let mut object2 = Local_Object::new();
+        let instance2: Local_Object;
+        let instance3: Local_Object;
+        let object2: Local_Object;
         {
             let context2 = Context::New(
                 v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate),

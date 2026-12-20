@@ -424,8 +424,8 @@ impl MaglevPhiRepresentationSelector {
                         &PrintNodeLabel::new(&raw const (*node).base.base),
                     ) as *mut ostream,
                     Some(endl_i8_char_traits_i8),
-                )
-            };
+                );
+            }
         }
         // {input_mask} represents the ValueRepresentation that {node} could have,
         // based on the ValueRepresentation of its inputs.
@@ -603,8 +603,8 @@ impl MaglevPhiRepresentationSelector {
         }
         let default_result: MaglevPhiRepresentationSelector_ProcessPhiResult =
             if has_tagged_phi_input { Self::kRetryOnChange } else { Self::kNone };
-        let mut use_reprs = UseRepresentationSet::new();
         // Since TruncatedInt32 is not reversible, we should always consider all uses.
+        let mut use_reprs: UseRepresentationSet;
         if Phi::is_loop_phi(node)
             && !Phi::same_loop_use_repr_hints(node).empty()
             && !Phi::same_loop_use_repr_hints(node).contains_only(use_representation::kTruncatedInt32)
@@ -628,8 +628,8 @@ impl MaglevPhiRepresentationSelector {
                             c" (same loop only)".as_ptr() as *const [i8; 18],
                         ) as *mut ostream,
                         Some(endl_i8_char_traits_i8),
-                    )
-                };
+                    );
+                }
             }
         } else {
             use_reprs = Phi::use_repr_hints(node);
@@ -649,8 +649,8 @@ impl MaglevPhiRepresentationSelector {
                             c" (all uses)".as_ptr() as *const [i8; 12],
                         ) as *mut ostream,
                         Some(endl_i8_char_traits_i8),
-                    )
-                };
+                    );
+                }
             }
         }
         let mut has_ignored_tagged_use: bool = false;
@@ -677,8 +677,8 @@ impl MaglevPhiRepresentationSelector {
                         input_reprs,
                     ) as *mut ostream,
                     Some(endl_i8_char_traits_i8),
-                )
-            };
+                );
+            }
         }
         if (*v8_flags.p()).trace_maglev_phi_untagging.to_bool() && Graph::is_tracing_enabled((*this).graph_) {
             {
@@ -687,8 +687,8 @@ impl MaglevPhiRepresentationSelector {
                 __Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_c80f4(
                     t_5.live(),
                     c"Untagging kinds: {".as_ptr() as *const [i8; 19],
-                )
-            };
+                );
+            }
             let mut is_first: bool = true;
             let mut i: i32 = 0;
             while i < NodeBase::input_count(&raw const (*node).base.base) {
@@ -699,8 +699,8 @@ impl MaglevPhiRepresentationSelector {
                         __Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_90ec3(
                             t_6.live(),
                             c", ".as_ptr() as *const [i8; 3],
-                        )
-                    };
+                        );
+                    }
                 }
                 is_first = false;
                 {
@@ -709,8 +709,8 @@ impl MaglevPhiRepresentationSelector {
                     op_shl_StdoutStream_UntaggingKind_0(
                         t_7.live(),
                         *SmallVector_UntaggingKind_8::op_index(untagging_kinds, i as usize),
-                    )
-                };
+                    );
+                }
                 i = i.wrapping_add(1);
             }
             {
@@ -722,8 +722,8 @@ impl MaglevPhiRepresentationSelector {
                         c"}".as_ptr() as *const [i8; 2],
                     ) as *mut ostream,
                     Some(endl_i8_char_traits_i8),
-                )
-            };
+                );
+            }
         }
         if use_reprs.contains(use_representation::kTagged)
             || use_reprs.contains(use_representation::kUint32)
@@ -739,8 +739,8 @@ impl MaglevPhiRepresentationSelector {
                             c"  => Leaving tagged [incompatible uses]".as_ptr() as *const [i8; 40],
                         ) as *mut ostream,
                         Some(endl_i8_char_traits_i8),
-                    )
-                };
+                    );
+                }
             }
             Self::EnsurePhiInputsTagged(this, node);
             return default_result;
@@ -759,34 +759,33 @@ impl MaglevPhiRepresentationSelector {
                             c"  => Leaving tagged [tagged or intptr inputs]".as_ptr() as *const [i8; 46],
                         ) as *mut ostream,
                         Some(endl_i8_char_traits_i8),
-                    )
-                };
+                    );
+                }
             }
             Self::EnsurePhiInputsTagged(this, node);
             return default_result;
         }
-        let mut possible_inputs = ValueRepresentationSet::new();
-        if input_reprs.contains(value_representation::kHoleyFloat64) {
-            possible_inputs = ValueRepresentationSet { bits_: 16 };
+        let possible_inputs: ValueRepresentationSet = if input_reprs.contains(value_representation::kHoleyFloat64) {
+            ValueRepresentationSet { bits_: 16 }
         } else if input_reprs.contains(value_representation::kFloat64)
             || input_reprs.contains(value_representation::kUint32)
         {
-            possible_inputs = ValueRepresentationSet { bits_: 24 };
+            ValueRepresentationSet { bits_: 24 }
         } else {
-            possible_inputs = ValueRepresentationSet { bits_: 26 };
-        }
-        let mut allowed_inputs_for_uses = ValueRepresentationSet::new();
-        if use_reprs.contains(use_representation::kTaggedForNumberToString) {
-            allowed_inputs_for_uses = ValueRepresentationSet { bits_: 10 };
-        } else if use_reprs.contains(use_representation::kInt32) {
-            allowed_inputs_for_uses = ValueRepresentationSet { bits_: 2 };
-        } else if use_reprs.contains(use_representation::kFloat64) {
-            // A Float64 use can also consume a HoleyFloat64 input, so a Phi with
-            // HoleyFloat64 inputs need not be kept tagged.
-            allowed_inputs_for_uses = ValueRepresentationSet { bits_: 26 };
-        } else {
-            allowed_inputs_for_uses = ValueRepresentationSet { bits_: 26 };
-        }
+            ValueRepresentationSet { bits_: 26 }
+        };
+        let allowed_inputs_for_uses: ValueRepresentationSet =
+            if use_reprs.contains(use_representation::kTaggedForNumberToString) {
+                ValueRepresentationSet { bits_: 10 }
+            } else if use_reprs.contains(use_representation::kInt32) {
+                ValueRepresentationSet { bits_: 2 }
+            } else if use_reprs.contains(use_representation::kFloat64) {
+                // A Float64 use can also consume a HoleyFloat64 input, so a Phi with
+                // HoleyFloat64 inputs need not be kept tagged.
+                ValueRepresentationSet { bits_: 26 }
+            } else {
+                ValueRepresentationSet { bits_: 26 }
+            };
         let intersection: ValueRepresentationSet = possible_inputs.op_and(allowed_inputs_for_uses);
         if (*v8_flags.p()).trace_maglev_phi_untagging.to_bool() && Graph::is_tracing_enabled((*this).graph_) {
             {
@@ -801,8 +800,8 @@ impl MaglevPhiRepresentationSelector {
                         intersection,
                     ) as *mut ostream,
                     Some(endl_i8_char_traits_i8),
-                )
-            };
+                );
+            }
         }
         if Self::ShouldSkipUntagging(this, node) {
             Self::EnsurePhiInputsTagged(this, node);
@@ -821,8 +820,8 @@ impl MaglevPhiRepresentationSelector {
                             c"  => Untagging to Int32".as_ptr() as *const [i8; 24],
                         ) as *mut ostream,
                         Some(endl_i8_char_traits_i8),
-                    )
-                };
+                    );
+                }
             }
             Self::ConvertTaggedPhiTo(this, node, value_representation::kInt32, untagging_kinds, false);
             return Self::kChanged;
@@ -841,8 +840,8 @@ impl MaglevPhiRepresentationSelector {
                             c"  => Untagging to TruncatedInt32".as_ptr() as *const [i8; 33],
                         ) as *mut ostream,
                         Some(endl_i8_char_traits_i8),
-                    )
-                };
+                    );
+                }
             }
             Self::ConvertTaggedPhiTo(this, node, value_representation::kInt32, untagging_kinds, true);
             return Self::kChanged;
@@ -857,8 +856,8 @@ impl MaglevPhiRepresentationSelector {
                             c"  => Untagging to kFloat64".as_ptr() as *const [i8; 27],
                         ) as *mut ostream,
                         Some(endl_i8_char_traits_i8),
-                    )
-                };
+                    );
+                }
             }
             Self::ConvertTaggedPhiTo(this, node, value_representation::kFloat64, untagging_kinds, false);
             return Self::kChanged;
@@ -873,8 +872,8 @@ impl MaglevPhiRepresentationSelector {
                             c"  => Untagging to HoleyFloat64".as_ptr() as *const [i8; 31],
                         ) as *mut ostream,
                         Some(endl_i8_char_traits_i8),
-                    )
-                };
+                    );
+                }
             }
             Self::ConvertTaggedPhiTo(this, node, value_representation::kHoleyFloat64, untagging_kinds, false);
             return Self::kChanged;
@@ -889,8 +888,8 @@ impl MaglevPhiRepresentationSelector {
                         c"  => Leaving tagged [incompatible inputs/uses]".as_ptr() as *const [i8; 47],
                     ) as *mut ostream,
                     Some(endl_i8_char_traits_i8),
-                )
-            };
+                );
+            }
         }
         Self::EnsurePhiInputsTagged(this, node);
         default_result
@@ -1238,8 +1237,8 @@ impl MaglevPhiRepresentationSelector {
                     {
                         rt::temp!(t_1, StdoutStream);
                         StdoutStream::ctor(t_1.p());
-                        ostream::__Cr_op_shl_fn_54236(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_9addd(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(op_shl_StdoutStream_PrintNodeLabel_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_90ec3(op_shl_StdoutStream_i32_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_d349c(t_1.live(), c"    @ Input ".as_ptr() as *const [i8; 13]), input_index), c" (".as_ptr() as *const [i8; 3]), &PrintNodeLabel::new(&raw const (*input).base.base)), c")".as_ptr() as *const [i8; 2]), c": Making Int32 instead of Smi".as_ptr() as *const [i8; 30]) as *mut ostream, Some(endl_i8_char_traits_i8))
-                    };
+                        ostream::__Cr_op_shl_fn_54236(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_9addd(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(op_shl_StdoutStream_PrintNodeLabel_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_90ec3(op_shl_StdoutStream_i32_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_d349c(t_1.live(), c"    @ Input ".as_ptr() as *const [i8; 13]), input_index), c" (".as_ptr() as *const [i8; 3]), &PrintNodeLabel::new(&raw const (*input).base.base)), c")".as_ptr() as *const [i8; 2]), c": Making Int32 instead of Smi".as_ptr() as *const [i8; 30]) as *mut ostream, Some(endl_i8_char_traits_i8));
+                    }
                 }
                 NodeBase::change_input(
                     &raw mut (*phi).base.base,
@@ -1252,8 +1251,8 @@ impl MaglevPhiRepresentationSelector {
                     {
                         rt::temp!(t_2, StdoutStream);
                         StdoutStream::ctor(t_2.p());
-                        ostream::__Cr_op_shl_fn_54236(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_41f9f(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(op_shl_StdoutStream_PrintNodeLabel_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_90ec3(op_shl_StdoutStream_i32_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_d349c(t_2.live(), c"    @ Input ".as_ptr() as *const [i8; 13]), input_index), c" (".as_ptr() as *const [i8; 3]), &PrintNodeLabel::new(&raw const (*input).base.base)), c")".as_ptr() as *const [i8; 2]), c": Making Float64 instead of Smi".as_ptr() as *const [i8; 32]) as *mut ostream, Some(endl_i8_char_traits_i8))
-                    };
+                        ostream::__Cr_op_shl_fn_54236(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_41f9f(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(op_shl_StdoutStream_PrintNodeLabel_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_90ec3(op_shl_StdoutStream_i32_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_d349c(t_2.live(), c"    @ Input ".as_ptr() as *const [i8; 13]), input_index), c" (".as_ptr() as *const [i8; 3]), &PrintNodeLabel::new(&raw const (*input).base.base)), c")".as_ptr() as *const [i8; 2]), c": Making Float64 instead of Smi".as_ptr() as *const [i8; 32]) as *mut ostream, Some(endl_i8_char_traits_i8));
+                    }
                 }
                 NodeBase::change_input(
                     &raw mut (*phi).base.base,
@@ -1273,8 +1272,8 @@ impl MaglevPhiRepresentationSelector {
                     {
                         rt::temp!(t_3, StdoutStream);
                         StdoutStream::ctor(t_3.p());
-                        ostream::__Cr_op_shl_fn_54236(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_bec36(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(op_shl_StdoutStream_PrintNodeLabel_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_90ec3(op_shl_StdoutStream_i32_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_d349c(t_3.live(), c"    @ Input ".as_ptr() as *const [i8; 13]), input_index), c" (".as_ptr() as *const [i8; 3]), &PrintNodeLabel::new(&raw const (*input).base.base)), c")".as_ptr() as *const [i8; 2]), c": Making HoleyFloat64 instead of Smi".as_ptr() as *const [i8; 37]) as *mut ostream, Some(endl_i8_char_traits_i8))
-                    };
+                        ostream::__Cr_op_shl_fn_54236(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_bec36(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(op_shl_StdoutStream_PrintNodeLabel_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_90ec3(op_shl_StdoutStream_i32_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_d349c(t_3.live(), c"    @ Input ".as_ptr() as *const [i8; 13]), input_index), c" (".as_ptr() as *const [i8; 3]), &PrintNodeLabel::new(&raw const (*input).base.base)), c")".as_ptr() as *const [i8; 2]), c": Making HoleyFloat64 instead of Smi".as_ptr() as *const [i8; 37]) as *mut ostream, Some(endl_i8_char_traits_i8));
+                    }
                 }
                 NodeBase::change_input(
                     &raw mut (*phi).base.base,
@@ -1333,8 +1332,8 @@ impl MaglevPhiRepresentationSelector {
                             c": Making Float64 instead of HeapConstant".as_ptr() as *const [i8; 41],
                         ) as *mut ostream,
                         Some(endl_i8_char_traits_i8),
-                    )
-                };
+                    );
+                }
             }
             NodeBase::change_input(
                 &raw mut (*phi).base.base,
@@ -1374,8 +1373,8 @@ impl MaglevPhiRepresentationSelector {
                             c": Making HoleyFloat64 instead of HeapConstant".as_ptr() as *const [i8; 46],
                         ) as *mut ostream,
                         Some(endl_i8_char_traits_i8),
-                    )
-                };
+                    );
+                }
             }
             let mut f64_ = Float64::FromBits(double_to_uint64(HeapNumberRef::value(&ObjectRef::AsHeapNumber(
                 &HeapConstant::object(constant).base,
@@ -1417,8 +1416,8 @@ impl MaglevPhiRepresentationSelector {
                             c": Making TruncatedInt32 instead of HeapConstant".as_ptr() as *const [i8; 48],
                         ) as *mut ostream,
                         Some(endl_i8_char_traits_i8),
-                    )
-                };
+                    );
+                }
             }
             let value = HeapNumberRef::value(&ObjectRef::AsHeapNumber(&HeapConstant::object(constant).base));
             let truncated_value = DoubleToInt32(value);
@@ -1453,8 +1452,8 @@ impl MaglevPhiRepresentationSelector {
                             c": Making Int32 instead of HeapConstant".as_ptr() as *const [i8; 39],
                         ) as *mut ostream,
                         Some(endl_i8_char_traits_i8),
-                    )
-                };
+                    );
+                }
             }
             let value = HeapNumberRef::value(&ObjectRef::AsHeapNumber(&HeapConstant::object(constant).base));
             NodeBase::change_input(
@@ -1476,8 +1475,7 @@ impl MaglevPhiRepresentationSelector {
         // Needs to insert a new conversion.
         let bypassed_input = ValueNode::UnwrapIdentities(NodeBase::input(&raw mut (*input).base.base, 0).node());
         let from_repr = ValueNode::value_representation(bypassed_input);
-        let mut new_input = std::ptr::null_mut::<ValueNode>();
-        if from_repr == repr {
+        let new_input: *mut ValueNode = if from_repr == repr {
             if (*v8_flags.p()).trace_maglev_phi_untagging.to_bool() && Graph::is_tracing_enabled((*this).graph_) {
                 {
                     rt::temp!(t_1, StdoutStream);
@@ -1503,93 +1501,83 @@ impl MaglevPhiRepresentationSelector {
                             c": Bypassing conversion".as_ptr() as *const [i8; 23],
                         ) as *mut ostream,
                         Some(endl_i8_char_traits_i8),
-                    )
-                };
+                    );
+                }
             }
-            new_input = bypassed_input;
+            bypassed_input
         } else {
             let conv_opcode = GetOpcodeForConversion(from_repr, repr, truncating);
             match conv_opcode {
-                opcode::kChangeInt32ToFloat64 => {
-                    new_input = Self::GetReplacementForPhiInputConversion_ChangeInt32ToFloat64(
-                        this,
-                        bypassed_input,
-                        phi,
-                        input_index as u32,
-                    );
-                }
+                opcode::kChangeInt32ToFloat64 => Self::GetReplacementForPhiInputConversion_ChangeInt32ToFloat64(
+                    this,
+                    bypassed_input,
+                    phi,
+                    input_index as u32,
+                ),
                 opcode::kChangeInt32ToHoleyFloat64 => {
-                    new_input = Self::GetReplacementForPhiInputConversion_ChangeInt32ToHoleyFloat64(
+                    Self::GetReplacementForPhiInputConversion_ChangeInt32ToHoleyFloat64(
                         this,
                         bypassed_input,
                         phi,
                         input_index as u32,
-                    );
+                    )
                 }
-                opcode::kChangeUint32ToFloat64 => {
-                    new_input = Self::GetReplacementForPhiInputConversion_ChangeUint32ToFloat64(
-                        this,
-                        bypassed_input,
-                        phi,
-                        input_index as u32,
-                    );
-                }
+                opcode::kChangeUint32ToFloat64 => Self::GetReplacementForPhiInputConversion_ChangeUint32ToFloat64(
+                    this,
+                    bypassed_input,
+                    phi,
+                    input_index as u32,
+                ),
                 opcode::kChangeUint32ToHoleyFloat64 => {
-                    new_input = Self::GetReplacementForPhiInputConversion_ChangeUint32ToHoleyFloat64(
+                    Self::GetReplacementForPhiInputConversion_ChangeUint32ToHoleyFloat64(
                         this,
                         bypassed_input,
                         phi,
                         input_index as u32,
-                    );
+                    )
                 }
                 opcode::kChangeFloat64ToHoleyFloat64 => {
-                    new_input = Self::GetReplacementForPhiInputConversion_ChangeFloat64ToHoleyFloat64(
+                    Self::GetReplacementForPhiInputConversion_ChangeFloat64ToHoleyFloat64(
                         this,
                         bypassed_input,
                         phi,
                         input_index as u32,
-                    );
+                    )
                 }
                 opcode::kTruncateHoleyFloat64ToInt32 => {
-                    new_input = Self::GetReplacementForPhiInputConversion_TruncateHoleyFloat64ToInt32(
+                    Self::GetReplacementForPhiInputConversion_TruncateHoleyFloat64ToInt32(
                         this,
                         bypassed_input,
                         phi,
                         input_index as u32,
-                    );
+                    )
                 }
-                opcode::kTruncateFloat64ToInt32 => {
-                    new_input = Self::GetReplacementForPhiInputConversion_TruncateFloat64ToInt32(
-                        this,
-                        bypassed_input,
-                        phi,
-                        input_index as u32,
-                    );
-                }
-                opcode::kTruncateUint32ToInt32 => {
-                    new_input = Self::GetReplacementForPhiInputConversion_TruncateUint32ToInt32(
-                        this,
-                        bypassed_input,
-                        phi,
-                        input_index as u32,
-                    );
-                }
+                opcode::kTruncateFloat64ToInt32 => Self::GetReplacementForPhiInputConversion_TruncateFloat64ToInt32(
+                    this,
+                    bypassed_input,
+                    phi,
+                    input_index as u32,
+                ),
+                opcode::kTruncateUint32ToInt32 => Self::GetReplacementForPhiInputConversion_TruncateUint32ToInt32(
+                    this,
+                    bypassed_input,
+                    phi,
+                    input_index as u32,
+                ),
                 opcode::kIdentity => {
                     if (*v8_flags.p()).trace_maglev_phi_untagging.to_bool() && Graph::is_tracing_enabled((*this).graph_)
                     {
                         {
                             rt::temp!(t_2, StdoutStream);
                             StdoutStream::ctor(t_2.p());
-                            ostream::__Cr_op_shl_fn_54236(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_2eb80(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(op_shl_StdoutStream_PrintNodeLabel_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_90ec3(op_shl_StdoutStream_i32_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_d349c(t_2.live(), c"    @ Input ".as_ptr() as *const [i8; 13]), input_index), c" (".as_ptr() as *const [i8; 3]), &PrintNodeLabel::new(&raw const (*input).base.base)), c")".as_ptr() as *const [i8; 2]), c": Bypassing conversion".as_ptr() as *const [i8; 23]) as *mut ostream, Some(endl_i8_char_traits_i8))
-                        };
+                            ostream::__Cr_op_shl_fn_54236(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_2eb80(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(op_shl_StdoutStream_PrintNodeLabel_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_90ec3(op_shl_StdoutStream_i32_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_d349c(t_2.live(), c"    @ Input ".as_ptr() as *const [i8; 13]), input_index), c" (".as_ptr() as *const [i8; 3]), &PrintNodeLabel::new(&raw const (*input).base.base)), c")".as_ptr() as *const [i8; 2]), c": Bypassing conversion".as_ptr() as *const [i8; 23]) as *mut ostream, Some(endl_i8_char_traits_i8));
+                        }
                     }
-                    new_input = bypassed_input;
+                    bypassed_input
                 }
-                _ => {
-                    rt::fatal!(V8_Fatal, c"unreachable code");
-                }
+                _ => rt::fatal!(V8_Fatal, c"unreachable code"),
             }
-        }
+        };
         NodeBase::change_input(&raw mut (*phi).base.base, input_index, new_input);
     }
 
@@ -1721,8 +1709,8 @@ impl MaglevPhiRepresentationSelector {
                         c": Eagerly untagging Phi on backedge".as_ptr() as *const [i8; 36],
                     ) as *mut ostream,
                     Some(endl_i8_char_traits_i8),
-                )
-            };
+                );
+            }
         }
     }
 
@@ -1762,8 +1750,8 @@ impl MaglevPhiRepresentationSelector {
                             c": Keeping untagged Phi input as-is".as_ptr() as *const [i8; 35],
                         ) as *mut ostream,
                         Some(endl_i8_char_traits_i8),
-                    )
-                };
+                    );
+                }
             }
             return;
         }
@@ -1793,8 +1781,8 @@ impl MaglevPhiRepresentationSelector {
                     {
                         rt::temp!(t_2, StdoutStream);
                         StdoutStream::ctor(t_2.p());
-                        ostream::__Cr_op_shl_fn_54236(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_e0e96(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(op_shl_StdoutStream_PrintNodeLabel_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_90ec3(op_shl_StdoutStream_i32_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_d349c(t_2.live(), c"    @ Input ".as_ptr() as *const [i8; 13]), input_index), c" (".as_ptr() as *const [i8; 3]), &PrintNodeLabel::new(&raw const (*input).base.base)), c")".as_ptr() as *const [i8; 2]), c": Converting phi input with a ChangeInt32ToFloat64".as_ptr() as *const [i8; 51]) as *mut ostream, Some(endl_i8_char_traits_i8))
-                    };
+                        ostream::__Cr_op_shl_fn_54236(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_e0e96(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(op_shl_StdoutStream_PrintNodeLabel_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_90ec3(op_shl_StdoutStream_i32_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_d349c(t_2.live(), c"    @ Input ".as_ptr() as *const [i8; 13]), input_index), c" (".as_ptr() as *const [i8; 3]), &PrintNodeLabel::new(&raw const (*input).base.base)), c")".as_ptr() as *const [i8; 2]), c": Converting phi input with a ChangeInt32ToFloat64".as_ptr() as *const [i8; 51]) as *mut ostream, Some(endl_i8_char_traits_i8));
+                    }
                 }
             } else {
                 NodeBase::change_input(
@@ -1818,8 +1806,8 @@ impl MaglevPhiRepresentationSelector {
                     {
                         rt::temp!(t_3, StdoutStream);
                         StdoutStream::ctor(t_3.p());
-                        ostream::__Cr_op_shl_fn_54236(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_55c31(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(op_shl_StdoutStream_PrintNodeLabel_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_90ec3(op_shl_StdoutStream_i32_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_d349c(t_3.live(), c"    @ Input ".as_ptr() as *const [i8; 13]), input_index), c" (".as_ptr() as *const [i8; 3]), &PrintNodeLabel::new(&raw const (*input).base.base)), c")".as_ptr() as *const [i8; 2]), c": Converting phi input with a ChangeInt32ToHoleyFloat64".as_ptr() as *const [i8; 56]) as *mut ostream, Some(endl_i8_char_traits_i8))
-                    };
+                        ostream::__Cr_op_shl_fn_54236(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_55c31(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(op_shl_StdoutStream_PrintNodeLabel_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_90ec3(op_shl_StdoutStream_i32_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_d349c(t_3.live(), c"    @ Input ".as_ptr() as *const [i8; 13]), input_index), c" (".as_ptr() as *const [i8; 3]), &PrintNodeLabel::new(&raw const (*input).base.base)), c")".as_ptr() as *const [i8; 2]), c": Converting phi input with a ChangeInt32ToHoleyFloat64".as_ptr() as *const [i8; 56]) as *mut ostream, Some(endl_i8_char_traits_i8));
+                    }
                 }
             }
             return;
@@ -1847,8 +1835,8 @@ impl MaglevPhiRepresentationSelector {
                     {
                         rt::temp!(t_4, StdoutStream);
                         StdoutStream::ctor(t_4.p());
-                        ostream::__Cr_op_shl_fn_54236(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_564b0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(op_shl_StdoutStream_PrintNodeLabel_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_90ec3(op_shl_StdoutStream_i32_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_d349c(t_4.live(), c"    @ Input ".as_ptr() as *const [i8; 13]), input_index), c" (".as_ptr() as *const [i8; 3]), &PrintNodeLabel::new(&raw const (*input).base.base)), c")".as_ptr() as *const [i8; 2]), c": Converting phi input with a TruncateFloat64ToInt32".as_ptr() as *const [i8; 53]) as *mut ostream, Some(endl_i8_char_traits_i8))
-                    };
+                        ostream::__Cr_op_shl_fn_54236(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_564b0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(op_shl_StdoutStream_PrintNodeLabel_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_90ec3(op_shl_StdoutStream_i32_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_d349c(t_4.live(), c"    @ Input ".as_ptr() as *const [i8; 13]), input_index), c" (".as_ptr() as *const [i8; 3]), &PrintNodeLabel::new(&raw const (*input).base.base)), c")".as_ptr() as *const [i8; 2]), c": Converting phi input with a TruncateFloat64ToInt32".as_ptr() as *const [i8; 53]) as *mut ostream, Some(endl_i8_char_traits_i8));
+                    }
                 }
                 return;
             }
@@ -1893,8 +1881,8 @@ impl MaglevPhiRepresentationSelector {
                             c": Converting phi input with a TruncateHoleyFloat64ToInt32".as_ptr() as *const [i8; 58],
                         ) as *mut ostream,
                         Some(endl_i8_char_traits_i8),
-                    )
-                };
+                    );
+                }
             }
             return;
         }
@@ -1939,8 +1927,8 @@ impl MaglevPhiRepresentationSelector {
                         c": Converting phi input with a ChangeFloat64ToHoleyFloat64".as_ptr() as *const [i8; 58],
                     ) as *mut ostream,
                     Some(endl_i8_char_traits_i8),
-                )
-            };
+                );
+            }
         }
     }
 
@@ -1983,8 +1971,8 @@ impl MaglevPhiRepresentationSelector {
                             {
                                 rt::temp!(t_1, StdoutStream);
                                 StdoutStream::ctor(t_1.p());
-                                ostream::__Cr_op_shl_fn_54236(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_8500f(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(op_shl_StdoutStream_PrintNodeLabel_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_90ec3(op_shl_StdoutStream_i32_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_d349c(t_1.live(), c"    @ Input ".as_ptr() as *const [i8; 13]), input_index), c" (".as_ptr() as *const [i8; 3]), &PrintNodeLabel::new(&raw const (*input).base.base)), c")".as_ptr() as *const [i8; 2]), c": Making Int32 0 instead of undefined".as_ptr() as *const [i8; 38]) as *mut ostream, Some(endl_i8_char_traits_i8))
-                            };
+                                ostream::__Cr_op_shl_fn_54236(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_8500f(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(op_shl_StdoutStream_PrintNodeLabel_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_90ec3(op_shl_StdoutStream_i32_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_d349c(t_1.live(), c"    @ Input ".as_ptr() as *const [i8; 13]), input_index), c" (".as_ptr() as *const [i8; 3]), &PrintNodeLabel::new(&raw const (*input).base.base)), c")".as_ptr() as *const [i8; 2]), c": Making Int32 0 instead of undefined".as_ptr() as *const [i8; 38]) as *mut ostream, Some(endl_i8_char_traits_i8));
+                            }
                         }
                         NodeBase::change_input(
                             &raw mut (*phi).base.base,
@@ -1998,8 +1986,8 @@ impl MaglevPhiRepresentationSelector {
                         {
                             rt::temp!(t_2, StdoutStream);
                             StdoutStream::ctor(t_2.p());
-                            ostream::__Cr_op_shl_fn_54236(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_c7178(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(op_shl_StdoutStream_PrintNodeLabel_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_90ec3(op_shl_StdoutStream_i32_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_d349c(t_2.live(), c"    @ Input ".as_ptr() as *const [i8; 13]), input_index), c" (".as_ptr() as *const [i8; 3]), &PrintNodeLabel::new(&raw const (*input).base.base)), c")".as_ptr() as *const [i8; 2]), c": Making undefined-pattern HoleyFloat64 instead of undefined".as_ptr() as *const [i8; 61]) as *mut ostream, Some(endl_i8_char_traits_i8))
-                        };
+                            ostream::__Cr_op_shl_fn_54236(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_c7178(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(op_shl_StdoutStream_PrintNodeLabel_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_90ec3(op_shl_StdoutStream_i32_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_d349c(t_2.live(), c"    @ Input ".as_ptr() as *const [i8; 13]), input_index), c" (".as_ptr() as *const [i8; 3]), &PrintNodeLabel::new(&raw const (*input).base.base)), c")".as_ptr() as *const [i8; 2]), c": Making undefined-pattern HoleyFloat64 instead of undefined".as_ptr() as *const [i8; 61]) as *mut ostream, Some(endl_i8_char_traits_i8));
+                        }
                     }
                     NodeBase::change_input(
                         &raw mut (*phi).base.base,
@@ -2054,8 +2042,8 @@ impl MaglevPhiRepresentationSelector {
                         {
                             rt::temp!(t_3, StdoutStream);
                             StdoutStream::ctor(t_3.p());
-                            ostream::__Cr_op_shl_fn_54236(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_66d92(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(op_shl_StdoutStream_PrintNodeLabel_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_90ec3(op_shl_StdoutStream_i32_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_d349c(t_3.live(), c"    @ Input ".as_ptr() as *const [i8; 13]), input_index), c" (".as_ptr() as *const [i8; 3]), &PrintNodeLabel::new(&raw const (*input).base.base)), c")".as_ptr() as *const [i8; 2]), c": Invalid input for untagged phi".as_ptr() as *const [i8; 33]) as *mut ostream, Some(endl_i8_char_traits_i8))
-                        };
+                            ostream::__Cr_op_shl_fn_54236(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_66d92(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(op_shl_StdoutStream_PrintNodeLabel_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_90ec3(op_shl_StdoutStream_i32_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_d349c(t_3.live(), c"    @ Input ".as_ptr() as *const [i8; 13]), input_index), c" (".as_ptr() as *const [i8; 3]), &PrintNodeLabel::new(&raw const (*input).base.base)), c")".as_ptr() as *const [i8; 2]), c": Invalid input for untagged phi".as_ptr() as *const [i8; 33]) as *mut ostream, Some(endl_i8_char_traits_i8));
+                        }
                     }
                     rt::fatal!(V8_Fatal, c"unreachable code");
                 }
@@ -2099,8 +2087,8 @@ impl MaglevPhiRepresentationSelector {
                         OpcodeToString(NodeBase::opcode_of_ChangeFloat64ToHoleyFloat64),
                     ) as *mut ostream,
                     Some(endl_i8_char_traits_i8),
-                )
-            };
+                );
+            }
         }
         &raw mut (*Self::AddNewNodeNoInputConversionAtBlockEnd_ChangeFloat64ToHoleyFloat64(
             this,
@@ -2150,8 +2138,8 @@ impl MaglevPhiRepresentationSelector {
                         OpcodeToString(NodeBase::opcode_of_ChangeInt32ToFloat64),
                     ) as *mut ostream,
                     Some(endl_i8_char_traits_i8),
-                )
-            };
+                );
+            }
         }
         &raw mut (*Self::AddNewNodeNoInputConversionAtBlockEnd_ChangeInt32ToFloat64(
             this,
@@ -2201,8 +2189,8 @@ impl MaglevPhiRepresentationSelector {
                         OpcodeToString(NodeBase::opcode_of_ChangeInt32ToHoleyFloat64),
                     ) as *mut ostream,
                     Some(endl_i8_char_traits_i8),
-                )
-            };
+                );
+            }
         }
         &raw mut (*Self::AddNewNodeNoInputConversionAtBlockEnd_ChangeInt32ToHoleyFloat64(
             this,
@@ -2252,8 +2240,8 @@ impl MaglevPhiRepresentationSelector {
                         OpcodeToString(NodeBase::opcode_of_ChangeUint32ToFloat64),
                     ) as *mut ostream,
                     Some(endl_i8_char_traits_i8),
-                )
-            };
+                );
+            }
         }
         &raw mut (*Self::AddNewNodeNoInputConversionAtBlockEnd_ChangeUint32ToFloat64(
             this,
@@ -2303,8 +2291,8 @@ impl MaglevPhiRepresentationSelector {
                         OpcodeToString(NodeBase::opcode_of_ChangeUint32ToHoleyFloat64),
                     ) as *mut ostream,
                     Some(endl_i8_char_traits_i8),
-                )
-            };
+                );
+            }
         }
         &raw mut (*Self::AddNewNodeNoInputConversionAtBlockEnd_ChangeUint32ToHoleyFloat64(
             this,
@@ -2354,8 +2342,8 @@ impl MaglevPhiRepresentationSelector {
                         OpcodeToString(NodeBase::opcode_of_TruncateFloat64ToInt32),
                     ) as *mut ostream,
                     Some(endl_i8_char_traits_i8),
-                )
-            };
+                );
+            }
         }
         &raw mut (*Self::AddNewNodeNoInputConversionAtBlockEnd_TruncateFloat64ToInt32(
             this,
@@ -2405,8 +2393,8 @@ impl MaglevPhiRepresentationSelector {
                         OpcodeToString(NodeBase::opcode_of_TruncateHoleyFloat64ToInt32),
                     ) as *mut ostream,
                     Some(endl_i8_char_traits_i8),
-                )
-            };
+                );
+            }
         }
         &raw mut (*Self::AddNewNodeNoInputConversionAtBlockEnd_TruncateHoleyFloat64ToInt32(
             this,
@@ -2456,8 +2444,8 @@ impl MaglevPhiRepresentationSelector {
                         OpcodeToString(NodeBase::opcode_of_TruncateUint32ToInt32),
                     ) as *mut ostream,
                     Some(endl_i8_char_traits_i8),
-                )
-            };
+                );
+            }
         }
         &raw mut (*Self::AddNewNodeNoInputConversionAtBlockEnd_TruncateUint32ToInt32(
             this,
@@ -3295,17 +3283,17 @@ impl MaglevPhiRepresentationSelector {
         pos: BasicBlockPosition,
         inputs: initializer_list_ValueNode_ptr,
     ) -> *mut ChangeFloat64ToHoleyFloat64 {
-        let mut new_node = std::ptr::null_mut::<ChangeFloat64ToHoleyFloat64>();
         MaglevReducer_MaglevPhiRepresentationSelector::SetNewNodePosition(&raw mut (*this).reducer_, pos);
-        if block == MaglevReducer_MaglevPhiRepresentationSelector::current_block(&raw const (*this).reducer_) {
-            new_node =
-                MaglevReducer_MaglevPhiRepresentationSelector::AddNewNodeNoInputConversion_ChangeFloat64ToHoleyFloat64(
-                    &raw mut (*this).reducer_,
-                    inputs,
-                );
+        let new_node: *mut ChangeFloat64ToHoleyFloat64 = if block
+            == MaglevReducer_MaglevPhiRepresentationSelector::current_block(&raw const (*this).reducer_)
+        {
+            MaglevReducer_MaglevPhiRepresentationSelector::AddNewNodeNoInputConversion_ChangeFloat64ToHoleyFloat64(
+                &raw mut (*this).reducer_,
+                inputs,
+            )
         } else {
-            new_node = MaglevReducer_MaglevPhiRepresentationSelector::AddUnbufferedNewNodeNoInputConversion_ChangeFloat64ToHoleyFloat64(&raw mut (*this).reducer_, block, inputs);
-        }
+            MaglevReducer_MaglevPhiRepresentationSelector::AddUnbufferedNewNodeNoInputConversion_ChangeFloat64ToHoleyFloat64(&raw mut (*this).reducer_, block, inputs)
+        };
         new_node
     }
 
@@ -3315,16 +3303,21 @@ impl MaglevPhiRepresentationSelector {
         pos: BasicBlockPosition,
         inputs: initializer_list_ValueNode_ptr,
     ) -> *mut ChangeInt32ToFloat64 {
-        let mut new_node = std::ptr::null_mut::<ChangeInt32ToFloat64>();
         MaglevReducer_MaglevPhiRepresentationSelector::SetNewNodePosition(&raw mut (*this).reducer_, pos);
-        if block == MaglevReducer_MaglevPhiRepresentationSelector::current_block(&raw const (*this).reducer_) {
-            new_node = MaglevReducer_MaglevPhiRepresentationSelector::AddNewNodeNoInputConversion_ChangeInt32ToFloat64(
+        let new_node: *mut ChangeInt32ToFloat64 = if block
+            == MaglevReducer_MaglevPhiRepresentationSelector::current_block(&raw const (*this).reducer_)
+        {
+            MaglevReducer_MaglevPhiRepresentationSelector::AddNewNodeNoInputConversion_ChangeInt32ToFloat64(
                 &raw mut (*this).reducer_,
                 inputs,
-            );
+            )
         } else {
-            new_node = MaglevReducer_MaglevPhiRepresentationSelector::AddUnbufferedNewNodeNoInputConversion_ChangeInt32ToFloat64(&raw mut (*this).reducer_, block, inputs);
-        }
+            MaglevReducer_MaglevPhiRepresentationSelector::AddUnbufferedNewNodeNoInputConversion_ChangeInt32ToFloat64(
+                &raw mut (*this).reducer_,
+                block,
+                inputs,
+            )
+        };
         new_node
     }
 
@@ -3334,17 +3327,17 @@ impl MaglevPhiRepresentationSelector {
         pos: BasicBlockPosition,
         inputs: initializer_list_ValueNode_ptr,
     ) -> *mut ChangeInt32ToHoleyFloat64 {
-        let mut new_node = std::ptr::null_mut::<ChangeInt32ToHoleyFloat64>();
         MaglevReducer_MaglevPhiRepresentationSelector::SetNewNodePosition(&raw mut (*this).reducer_, pos);
-        if block == MaglevReducer_MaglevPhiRepresentationSelector::current_block(&raw const (*this).reducer_) {
-            new_node =
-                MaglevReducer_MaglevPhiRepresentationSelector::AddNewNodeNoInputConversion_ChangeInt32ToHoleyFloat64(
-                    &raw mut (*this).reducer_,
-                    inputs,
-                );
+        let new_node: *mut ChangeInt32ToHoleyFloat64 = if block
+            == MaglevReducer_MaglevPhiRepresentationSelector::current_block(&raw const (*this).reducer_)
+        {
+            MaglevReducer_MaglevPhiRepresentationSelector::AddNewNodeNoInputConversion_ChangeInt32ToHoleyFloat64(
+                &raw mut (*this).reducer_,
+                inputs,
+            )
         } else {
-            new_node = MaglevReducer_MaglevPhiRepresentationSelector::AddUnbufferedNewNodeNoInputConversion_ChangeInt32ToHoleyFloat64(&raw mut (*this).reducer_, block, inputs);
-        }
+            MaglevReducer_MaglevPhiRepresentationSelector::AddUnbufferedNewNodeNoInputConversion_ChangeInt32ToHoleyFloat64(&raw mut (*this).reducer_, block, inputs)
+        };
         new_node
     }
 
@@ -3354,16 +3347,21 @@ impl MaglevPhiRepresentationSelector {
         pos: BasicBlockPosition,
         inputs: initializer_list_ValueNode_ptr,
     ) -> *mut ChangeUint32ToFloat64 {
-        let mut new_node = std::ptr::null_mut::<ChangeUint32ToFloat64>();
         MaglevReducer_MaglevPhiRepresentationSelector::SetNewNodePosition(&raw mut (*this).reducer_, pos);
-        if block == MaglevReducer_MaglevPhiRepresentationSelector::current_block(&raw const (*this).reducer_) {
-            new_node = MaglevReducer_MaglevPhiRepresentationSelector::AddNewNodeNoInputConversion_ChangeUint32ToFloat64(
+        let new_node: *mut ChangeUint32ToFloat64 = if block
+            == MaglevReducer_MaglevPhiRepresentationSelector::current_block(&raw const (*this).reducer_)
+        {
+            MaglevReducer_MaglevPhiRepresentationSelector::AddNewNodeNoInputConversion_ChangeUint32ToFloat64(
                 &raw mut (*this).reducer_,
                 inputs,
-            );
+            )
         } else {
-            new_node = MaglevReducer_MaglevPhiRepresentationSelector::AddUnbufferedNewNodeNoInputConversion_ChangeUint32ToFloat64(&raw mut (*this).reducer_, block, inputs);
-        }
+            MaglevReducer_MaglevPhiRepresentationSelector::AddUnbufferedNewNodeNoInputConversion_ChangeUint32ToFloat64(
+                &raw mut (*this).reducer_,
+                block,
+                inputs,
+            )
+        };
         new_node
     }
 
@@ -3373,17 +3371,17 @@ impl MaglevPhiRepresentationSelector {
         pos: BasicBlockPosition,
         inputs: initializer_list_ValueNode_ptr,
     ) -> *mut ChangeUint32ToHoleyFloat64 {
-        let mut new_node = std::ptr::null_mut::<ChangeUint32ToHoleyFloat64>();
         MaglevReducer_MaglevPhiRepresentationSelector::SetNewNodePosition(&raw mut (*this).reducer_, pos);
-        if block == MaglevReducer_MaglevPhiRepresentationSelector::current_block(&raw const (*this).reducer_) {
-            new_node =
-                MaglevReducer_MaglevPhiRepresentationSelector::AddNewNodeNoInputConversion_ChangeUint32ToHoleyFloat64(
-                    &raw mut (*this).reducer_,
-                    inputs,
-                );
+        let new_node: *mut ChangeUint32ToHoleyFloat64 = if block
+            == MaglevReducer_MaglevPhiRepresentationSelector::current_block(&raw const (*this).reducer_)
+        {
+            MaglevReducer_MaglevPhiRepresentationSelector::AddNewNodeNoInputConversion_ChangeUint32ToHoleyFloat64(
+                &raw mut (*this).reducer_,
+                inputs,
+            )
         } else {
-            new_node = MaglevReducer_MaglevPhiRepresentationSelector::AddUnbufferedNewNodeNoInputConversion_ChangeUint32ToHoleyFloat64(&raw mut (*this).reducer_, block, inputs);
-        }
+            MaglevReducer_MaglevPhiRepresentationSelector::AddUnbufferedNewNodeNoInputConversion_ChangeUint32ToHoleyFloat64(&raw mut (*this).reducer_, block, inputs)
+        };
         new_node
     }
 
@@ -3393,20 +3391,20 @@ impl MaglevPhiRepresentationSelector {
         pos: BasicBlockPosition,
         inputs: initializer_list_ValueNode_ptr,
     ) -> *mut CheckHoleyFloat64NotHoleOrUndefined {
-        let mut new_node = std::ptr::null_mut::<CheckHoleyFloat64NotHoleOrUndefined>();
         MaglevReducer_MaglevPhiRepresentationSelector::SetNewNodePosition(&raw mut (*this).reducer_, pos);
-        if block == MaglevReducer_MaglevPhiRepresentationSelector::current_block(&raw const (*this).reducer_) {
-            new_node = MaglevReducer_MaglevPhiRepresentationSelector::AddNewNodeNoInputConversion_6f21(
-                &raw mut (*this).reducer_,
-                inputs,
-            );
-        } else {
-            new_node = MaglevReducer_MaglevPhiRepresentationSelector::AddUnbufferedNewNodeNoInputConversion_4df6(
-                &raw mut (*this).reducer_,
-                block,
-                inputs,
-            );
-        }
+        let new_node: *mut CheckHoleyFloat64NotHoleOrUndefined =
+            if block == MaglevReducer_MaglevPhiRepresentationSelector::current_block(&raw const (*this).reducer_) {
+                MaglevReducer_MaglevPhiRepresentationSelector::AddNewNodeNoInputConversion_6f21(
+                    &raw mut (*this).reducer_,
+                    inputs,
+                )
+            } else {
+                MaglevReducer_MaglevPhiRepresentationSelector::AddUnbufferedNewNodeNoInputConversion_4df6(
+                    &raw mut (*this).reducer_,
+                    block,
+                    inputs,
+                )
+            };
         new_node
     }
 
@@ -3416,16 +3414,21 @@ impl MaglevPhiRepresentationSelector {
         pos: BasicBlockPosition,
         inputs: initializer_list_ValueNode_ptr,
     ) -> *mut CheckedFloat64ToInt32 {
-        let mut new_node = std::ptr::null_mut::<CheckedFloat64ToInt32>();
         MaglevReducer_MaglevPhiRepresentationSelector::SetNewNodePosition(&raw mut (*this).reducer_, pos);
-        if block == MaglevReducer_MaglevPhiRepresentationSelector::current_block(&raw const (*this).reducer_) {
-            new_node = MaglevReducer_MaglevPhiRepresentationSelector::AddNewNodeNoInputConversion_CheckedFloat64ToInt32(
+        let new_node: *mut CheckedFloat64ToInt32 = if block
+            == MaglevReducer_MaglevPhiRepresentationSelector::current_block(&raw const (*this).reducer_)
+        {
+            MaglevReducer_MaglevPhiRepresentationSelector::AddNewNodeNoInputConversion_CheckedFloat64ToInt32(
                 &raw mut (*this).reducer_,
                 inputs,
-            );
+            )
         } else {
-            new_node = MaglevReducer_MaglevPhiRepresentationSelector::AddUnbufferedNewNodeNoInputConversion_CheckedFloat64ToInt32(&raw mut (*this).reducer_, block, inputs);
-        }
+            MaglevReducer_MaglevPhiRepresentationSelector::AddUnbufferedNewNodeNoInputConversion_CheckedFloat64ToInt32(
+                &raw mut (*this).reducer_,
+                block,
+                inputs,
+            )
+        };
         new_node
     }
 
@@ -3436,22 +3439,22 @@ impl MaglevPhiRepresentationSelector {
         inputs: initializer_list_ValueNode_ptr,
         args: *mut NodeType,
     ) -> *mut CheckedNumberOrOddballToHoleyFloat64 {
-        let mut new_node = std::ptr::null_mut::<CheckedNumberOrOddballToHoleyFloat64>();
         MaglevReducer_MaglevPhiRepresentationSelector::SetNewNodePosition(&raw mut (*this).reducer_, pos);
-        if block == MaglevReducer_MaglevPhiRepresentationSelector::current_block(&raw const (*this).reducer_) {
-            new_node = MaglevReducer_MaglevPhiRepresentationSelector::AddNewNodeNoInputConversion_f236(
-                &raw mut (*this).reducer_,
-                inputs,
-                args,
-            );
-        } else {
-            new_node = MaglevReducer_MaglevPhiRepresentationSelector::AddUnbufferedNewNodeNoInputConversion_5df6(
-                &raw mut (*this).reducer_,
-                block,
-                inputs,
-                args,
-            );
-        }
+        let new_node: *mut CheckedNumberOrOddballToHoleyFloat64 =
+            if block == MaglevReducer_MaglevPhiRepresentationSelector::current_block(&raw const (*this).reducer_) {
+                MaglevReducer_MaglevPhiRepresentationSelector::AddNewNodeNoInputConversion_f236(
+                    &raw mut (*this).reducer_,
+                    inputs,
+                    args,
+                )
+            } else {
+                MaglevReducer_MaglevPhiRepresentationSelector::AddUnbufferedNewNodeNoInputConversion_5df6(
+                    &raw mut (*this).reducer_,
+                    block,
+                    inputs,
+                    args,
+                )
+            };
         new_node
     }
 
@@ -3461,17 +3464,21 @@ impl MaglevPhiRepresentationSelector {
         pos: BasicBlockPosition,
         inputs: initializer_list_ValueNode_ptr,
     ) -> *mut CheckedNumberToFloat64 {
-        let mut new_node = std::ptr::null_mut::<CheckedNumberToFloat64>();
         MaglevReducer_MaglevPhiRepresentationSelector::SetNewNodePosition(&raw mut (*this).reducer_, pos);
-        if block == MaglevReducer_MaglevPhiRepresentationSelector::current_block(&raw const (*this).reducer_) {
-            new_node =
-                MaglevReducer_MaglevPhiRepresentationSelector::AddNewNodeNoInputConversion_CheckedNumberToFloat64(
-                    &raw mut (*this).reducer_,
-                    inputs,
-                );
+        let new_node: *mut CheckedNumberToFloat64 = if block
+            == MaglevReducer_MaglevPhiRepresentationSelector::current_block(&raw const (*this).reducer_)
+        {
+            MaglevReducer_MaglevPhiRepresentationSelector::AddNewNodeNoInputConversion_CheckedNumberToFloat64(
+                &raw mut (*this).reducer_,
+                inputs,
+            )
         } else {
-            new_node = MaglevReducer_MaglevPhiRepresentationSelector::AddUnbufferedNewNodeNoInputConversion_CheckedNumberToFloat64(&raw mut (*this).reducer_, block, inputs);
-        }
+            MaglevReducer_MaglevPhiRepresentationSelector::AddUnbufferedNewNodeNoInputConversion_CheckedNumberToFloat64(
+                &raw mut (*this).reducer_,
+                block,
+                inputs,
+            )
+        };
         new_node
     }
 
@@ -3481,16 +3488,21 @@ impl MaglevPhiRepresentationSelector {
         pos: BasicBlockPosition,
         inputs: initializer_list_ValueNode_ptr,
     ) -> *mut CheckedNumberToInt32 {
-        let mut new_node = std::ptr::null_mut::<CheckedNumberToInt32>();
         MaglevReducer_MaglevPhiRepresentationSelector::SetNewNodePosition(&raw mut (*this).reducer_, pos);
-        if block == MaglevReducer_MaglevPhiRepresentationSelector::current_block(&raw const (*this).reducer_) {
-            new_node = MaglevReducer_MaglevPhiRepresentationSelector::AddNewNodeNoInputConversion_CheckedNumberToInt32(
+        let new_node: *mut CheckedNumberToInt32 = if block
+            == MaglevReducer_MaglevPhiRepresentationSelector::current_block(&raw const (*this).reducer_)
+        {
+            MaglevReducer_MaglevPhiRepresentationSelector::AddNewNodeNoInputConversion_CheckedNumberToInt32(
                 &raw mut (*this).reducer_,
                 inputs,
-            );
+            )
         } else {
-            new_node = MaglevReducer_MaglevPhiRepresentationSelector::AddUnbufferedNewNodeNoInputConversion_CheckedNumberToInt32(&raw mut (*this).reducer_, block, inputs);
-        }
+            MaglevReducer_MaglevPhiRepresentationSelector::AddUnbufferedNewNodeNoInputConversion_CheckedNumberToInt32(
+                &raw mut (*this).reducer_,
+                block,
+                inputs,
+            )
+        };
         new_node
     }
 
@@ -3500,21 +3512,20 @@ impl MaglevPhiRepresentationSelector {
         pos: BasicBlockPosition,
         inputs: initializer_list_ValueNode_ptr,
     ) -> *mut CheckedSmiUntag {
-        let mut new_node = std::ptr::null_mut::<CheckedSmiUntag>();
         MaglevReducer_MaglevPhiRepresentationSelector::SetNewNodePosition(&raw mut (*this).reducer_, pos);
-        if block == MaglevReducer_MaglevPhiRepresentationSelector::current_block(&raw const (*this).reducer_) {
-            new_node = MaglevReducer_MaglevPhiRepresentationSelector::AddNewNodeNoInputConversion_CheckedSmiUntag(
-                &raw mut (*this).reducer_,
-                inputs,
-            );
-        } else {
-            new_node =
+        let new_node: *mut CheckedSmiUntag =
+            if block == MaglevReducer_MaglevPhiRepresentationSelector::current_block(&raw const (*this).reducer_) {
+                MaglevReducer_MaglevPhiRepresentationSelector::AddNewNodeNoInputConversion_CheckedSmiUntag(
+                    &raw mut (*this).reducer_,
+                    inputs,
+                )
+            } else {
                 MaglevReducer_MaglevPhiRepresentationSelector::AddUnbufferedNewNodeNoInputConversion_CheckedSmiUntag(
                     &raw mut (*this).reducer_,
                     block,
                     inputs,
-                );
-        }
+                )
+            };
         new_node
     }
 
@@ -3525,17 +3536,23 @@ impl MaglevPhiRepresentationSelector {
         inputs: initializer_list_ValueNode_ptr,
         args: *mut NumberConversionMode,
     ) -> *mut Float64ToTagged {
-        let mut new_node = std::ptr::null_mut::<Float64ToTagged>();
         MaglevReducer_MaglevPhiRepresentationSelector::SetNewNodePosition(&raw mut (*this).reducer_, pos);
-        if block == MaglevReducer_MaglevPhiRepresentationSelector::current_block(&raw const (*this).reducer_) {
-            new_node = MaglevReducer_MaglevPhiRepresentationSelector::AddNewNodeNoInputConversion_Float64ToTagged_3cbe(
+        let new_node: *mut Float64ToTagged = if block
+            == MaglevReducer_MaglevPhiRepresentationSelector::current_block(&raw const (*this).reducer_)
+        {
+            MaglevReducer_MaglevPhiRepresentationSelector::AddNewNodeNoInputConversion_Float64ToTagged_3cbe(
                 &raw mut (*this).reducer_,
                 inputs,
                 args,
-            );
+            )
         } else {
-            new_node = MaglevReducer_MaglevPhiRepresentationSelector::AddUnbufferedNewNodeNoInputConversion_Float64ToTagged_9521(&raw mut (*this).reducer_, block, inputs, args);
-        }
+            MaglevReducer_MaglevPhiRepresentationSelector::AddUnbufferedNewNodeNoInputConversion_Float64ToTagged_9521(
+                &raw mut (*this).reducer_,
+                block,
+                inputs,
+                args,
+            )
+        };
         new_node
     }
 
@@ -3546,22 +3563,22 @@ impl MaglevPhiRepresentationSelector {
         inputs: initializer_list_ValueNode_ptr,
         args: *mut NumberConversionMode,
     ) -> *mut HoleyFloat64ToTagged {
-        let mut new_node = std::ptr::null_mut::<HoleyFloat64ToTagged>();
         MaglevReducer_MaglevPhiRepresentationSelector::SetNewNodePosition(&raw mut (*this).reducer_, pos);
-        if block == MaglevReducer_MaglevPhiRepresentationSelector::current_block(&raw const (*this).reducer_) {
-            new_node = MaglevReducer_MaglevPhiRepresentationSelector::AddNewNodeNoInputConversion_029b(
-                &raw mut (*this).reducer_,
-                inputs,
-                args,
-            );
-        } else {
-            new_node = MaglevReducer_MaglevPhiRepresentationSelector::AddUnbufferedNewNodeNoInputConversion_7033(
-                &raw mut (*this).reducer_,
-                block,
-                inputs,
-                args,
-            );
-        }
+        let new_node: *mut HoleyFloat64ToTagged =
+            if block == MaglevReducer_MaglevPhiRepresentationSelector::current_block(&raw const (*this).reducer_) {
+                MaglevReducer_MaglevPhiRepresentationSelector::AddNewNodeNoInputConversion_029b(
+                    &raw mut (*this).reducer_,
+                    inputs,
+                    args,
+                )
+            } else {
+                MaglevReducer_MaglevPhiRepresentationSelector::AddUnbufferedNewNodeNoInputConversion_7033(
+                    &raw mut (*this).reducer_,
+                    block,
+                    inputs,
+                    args,
+                )
+            };
         new_node
     }
 
@@ -3572,23 +3589,22 @@ impl MaglevPhiRepresentationSelector {
         inputs: initializer_list_ValueNode_ptr,
         args: *mut NumberConversionMode,
     ) -> *mut Int32ToNumber {
-        let mut new_node = std::ptr::null_mut::<Int32ToNumber>();
         MaglevReducer_MaglevPhiRepresentationSelector::SetNewNodePosition(&raw mut (*this).reducer_, pos);
-        if block == MaglevReducer_MaglevPhiRepresentationSelector::current_block(&raw const (*this).reducer_) {
-            new_node = MaglevReducer_MaglevPhiRepresentationSelector::AddNewNodeNoInputConversion_Int32ToNumber_70b4(
-                &raw mut (*this).reducer_,
-                inputs,
-                args,
-            );
-        } else {
-            new_node =
+        let new_node: *mut Int32ToNumber =
+            if block == MaglevReducer_MaglevPhiRepresentationSelector::current_block(&raw const (*this).reducer_) {
+                MaglevReducer_MaglevPhiRepresentationSelector::AddNewNodeNoInputConversion_Int32ToNumber_70b4(
+                    &raw mut (*this).reducer_,
+                    inputs,
+                    args,
+                )
+            } else {
                 MaglevReducer_MaglevPhiRepresentationSelector::AddUnbufferedNewNodeNoInputConversion_Int32ToNumber_7db7(
                     &raw mut (*this).reducer_,
                     block,
                     inputs,
                     args,
-                );
-        }
+                )
+            };
         new_node
     }
 
@@ -3599,22 +3615,22 @@ impl MaglevPhiRepresentationSelector {
         inputs: initializer_list_ValueNode_ptr,
         args: *mut NodeType,
     ) -> *mut TruncateCheckedNumberOrOddballToInt32 {
-        let mut new_node = std::ptr::null_mut::<TruncateCheckedNumberOrOddballToInt32>();
         MaglevReducer_MaglevPhiRepresentationSelector::SetNewNodePosition(&raw mut (*this).reducer_, pos);
-        if block == MaglevReducer_MaglevPhiRepresentationSelector::current_block(&raw const (*this).reducer_) {
-            new_node = MaglevReducer_MaglevPhiRepresentationSelector::AddNewNodeNoInputConversion_e267(
-                &raw mut (*this).reducer_,
-                inputs,
-                args,
-            );
-        } else {
-            new_node = MaglevReducer_MaglevPhiRepresentationSelector::AddUnbufferedNewNodeNoInputConversion_add8(
-                &raw mut (*this).reducer_,
-                block,
-                inputs,
-                args,
-            );
-        }
+        let new_node: *mut TruncateCheckedNumberOrOddballToInt32 =
+            if block == MaglevReducer_MaglevPhiRepresentationSelector::current_block(&raw const (*this).reducer_) {
+                MaglevReducer_MaglevPhiRepresentationSelector::AddNewNodeNoInputConversion_e267(
+                    &raw mut (*this).reducer_,
+                    inputs,
+                    args,
+                )
+            } else {
+                MaglevReducer_MaglevPhiRepresentationSelector::AddUnbufferedNewNodeNoInputConversion_add8(
+                    &raw mut (*this).reducer_,
+                    block,
+                    inputs,
+                    args,
+                )
+            };
         new_node
     }
 
@@ -3624,17 +3640,21 @@ impl MaglevPhiRepresentationSelector {
         pos: BasicBlockPosition,
         inputs: initializer_list_ValueNode_ptr,
     ) -> *mut TruncateFloat64ToInt32 {
-        let mut new_node = std::ptr::null_mut::<TruncateFloat64ToInt32>();
         MaglevReducer_MaglevPhiRepresentationSelector::SetNewNodePosition(&raw mut (*this).reducer_, pos);
-        if block == MaglevReducer_MaglevPhiRepresentationSelector::current_block(&raw const (*this).reducer_) {
-            new_node =
-                MaglevReducer_MaglevPhiRepresentationSelector::AddNewNodeNoInputConversion_TruncateFloat64ToInt32(
-                    &raw mut (*this).reducer_,
-                    inputs,
-                );
+        let new_node: *mut TruncateFloat64ToInt32 = if block
+            == MaglevReducer_MaglevPhiRepresentationSelector::current_block(&raw const (*this).reducer_)
+        {
+            MaglevReducer_MaglevPhiRepresentationSelector::AddNewNodeNoInputConversion_TruncateFloat64ToInt32(
+                &raw mut (*this).reducer_,
+                inputs,
+            )
         } else {
-            new_node = MaglevReducer_MaglevPhiRepresentationSelector::AddUnbufferedNewNodeNoInputConversion_TruncateFloat64ToInt32(&raw mut (*this).reducer_, block, inputs);
-        }
+            MaglevReducer_MaglevPhiRepresentationSelector::AddUnbufferedNewNodeNoInputConversion_TruncateFloat64ToInt32(
+                &raw mut (*this).reducer_,
+                block,
+                inputs,
+            )
+        };
         new_node
     }
 
@@ -3644,17 +3664,17 @@ impl MaglevPhiRepresentationSelector {
         pos: BasicBlockPosition,
         inputs: initializer_list_ValueNode_ptr,
     ) -> *mut TruncateHoleyFloat64ToInt32 {
-        let mut new_node = std::ptr::null_mut::<TruncateHoleyFloat64ToInt32>();
         MaglevReducer_MaglevPhiRepresentationSelector::SetNewNodePosition(&raw mut (*this).reducer_, pos);
-        if block == MaglevReducer_MaglevPhiRepresentationSelector::current_block(&raw const (*this).reducer_) {
-            new_node =
-                MaglevReducer_MaglevPhiRepresentationSelector::AddNewNodeNoInputConversion_TruncateHoleyFloat64ToInt32(
-                    &raw mut (*this).reducer_,
-                    inputs,
-                );
+        let new_node: *mut TruncateHoleyFloat64ToInt32 = if block
+            == MaglevReducer_MaglevPhiRepresentationSelector::current_block(&raw const (*this).reducer_)
+        {
+            MaglevReducer_MaglevPhiRepresentationSelector::AddNewNodeNoInputConversion_TruncateHoleyFloat64ToInt32(
+                &raw mut (*this).reducer_,
+                inputs,
+            )
         } else {
-            new_node = MaglevReducer_MaglevPhiRepresentationSelector::AddUnbufferedNewNodeNoInputConversion_TruncateHoleyFloat64ToInt32(&raw mut (*this).reducer_, block, inputs);
-        }
+            MaglevReducer_MaglevPhiRepresentationSelector::AddUnbufferedNewNodeNoInputConversion_TruncateHoleyFloat64ToInt32(&raw mut (*this).reducer_, block, inputs)
+        };
         new_node
     }
 
@@ -3664,16 +3684,21 @@ impl MaglevPhiRepresentationSelector {
         pos: BasicBlockPosition,
         inputs: initializer_list_ValueNode_ptr,
     ) -> *mut TruncateUint32ToInt32 {
-        let mut new_node = std::ptr::null_mut::<TruncateUint32ToInt32>();
         MaglevReducer_MaglevPhiRepresentationSelector::SetNewNodePosition(&raw mut (*this).reducer_, pos);
-        if block == MaglevReducer_MaglevPhiRepresentationSelector::current_block(&raw const (*this).reducer_) {
-            new_node = MaglevReducer_MaglevPhiRepresentationSelector::AddNewNodeNoInputConversion_TruncateUint32ToInt32(
+        let new_node: *mut TruncateUint32ToInt32 = if block
+            == MaglevReducer_MaglevPhiRepresentationSelector::current_block(&raw const (*this).reducer_)
+        {
+            MaglevReducer_MaglevPhiRepresentationSelector::AddNewNodeNoInputConversion_TruncateUint32ToInt32(
                 &raw mut (*this).reducer_,
                 inputs,
-            );
+            )
         } else {
-            new_node = MaglevReducer_MaglevPhiRepresentationSelector::AddUnbufferedNewNodeNoInputConversion_TruncateUint32ToInt32(&raw mut (*this).reducer_, block, inputs);
-        }
+            MaglevReducer_MaglevPhiRepresentationSelector::AddUnbufferedNewNodeNoInputConversion_TruncateUint32ToInt32(
+                &raw mut (*this).reducer_,
+                block,
+                inputs,
+            )
+        };
         new_node
     }
 
@@ -3684,22 +3709,22 @@ impl MaglevPhiRepresentationSelector {
         inputs: initializer_list_ValueNode_ptr,
         args: *mut NodeType,
     ) -> *mut TruncateUnsafeNumberOrOddballToInt32 {
-        let mut new_node = std::ptr::null_mut::<TruncateUnsafeNumberOrOddballToInt32>();
         MaglevReducer_MaglevPhiRepresentationSelector::SetNewNodePosition(&raw mut (*this).reducer_, pos);
-        if block == MaglevReducer_MaglevPhiRepresentationSelector::current_block(&raw const (*this).reducer_) {
-            new_node = MaglevReducer_MaglevPhiRepresentationSelector::AddNewNodeNoInputConversion_c5b1(
-                &raw mut (*this).reducer_,
-                inputs,
-                args,
-            );
-        } else {
-            new_node = MaglevReducer_MaglevPhiRepresentationSelector::AddUnbufferedNewNodeNoInputConversion_844c(
-                &raw mut (*this).reducer_,
-                block,
-                inputs,
-                args,
-            );
-        }
+        let new_node: *mut TruncateUnsafeNumberOrOddballToInt32 =
+            if block == MaglevReducer_MaglevPhiRepresentationSelector::current_block(&raw const (*this).reducer_) {
+                MaglevReducer_MaglevPhiRepresentationSelector::AddNewNodeNoInputConversion_c5b1(
+                    &raw mut (*this).reducer_,
+                    inputs,
+                    args,
+                )
+            } else {
+                MaglevReducer_MaglevPhiRepresentationSelector::AddUnbufferedNewNodeNoInputConversion_844c(
+                    &raw mut (*this).reducer_,
+                    block,
+                    inputs,
+                    args,
+                )
+            };
         new_node
     }
 
@@ -3709,17 +3734,17 @@ impl MaglevPhiRepresentationSelector {
         pos: BasicBlockPosition,
         inputs: initializer_list_ValueNode_ptr,
     ) -> *mut UnsafeHoleyFloat64ToFloat64 {
-        let mut new_node = std::ptr::null_mut::<UnsafeHoleyFloat64ToFloat64>();
         MaglevReducer_MaglevPhiRepresentationSelector::SetNewNodePosition(&raw mut (*this).reducer_, pos);
-        if block == MaglevReducer_MaglevPhiRepresentationSelector::current_block(&raw const (*this).reducer_) {
-            new_node =
-                MaglevReducer_MaglevPhiRepresentationSelector::AddNewNodeNoInputConversion_UnsafeHoleyFloat64ToFloat64(
-                    &raw mut (*this).reducer_,
-                    inputs,
-                );
+        let new_node: *mut UnsafeHoleyFloat64ToFloat64 = if block
+            == MaglevReducer_MaglevPhiRepresentationSelector::current_block(&raw const (*this).reducer_)
+        {
+            MaglevReducer_MaglevPhiRepresentationSelector::AddNewNodeNoInputConversion_UnsafeHoleyFloat64ToFloat64(
+                &raw mut (*this).reducer_,
+                inputs,
+            )
         } else {
-            new_node = MaglevReducer_MaglevPhiRepresentationSelector::AddUnbufferedNewNodeNoInputConversion_UnsafeHoleyFloat64ToFloat64(&raw mut (*this).reducer_, block, inputs);
-        }
+            MaglevReducer_MaglevPhiRepresentationSelector::AddUnbufferedNewNodeNoInputConversion_UnsafeHoleyFloat64ToFloat64(&raw mut (*this).reducer_, block, inputs)
+        };
         new_node
     }
 
@@ -3729,16 +3754,21 @@ impl MaglevPhiRepresentationSelector {
         pos: BasicBlockPosition,
         inputs: initializer_list_ValueNode_ptr,
     ) -> *mut UnsafeNumberToFloat64 {
-        let mut new_node = std::ptr::null_mut::<UnsafeNumberToFloat64>();
         MaglevReducer_MaglevPhiRepresentationSelector::SetNewNodePosition(&raw mut (*this).reducer_, pos);
-        if block == MaglevReducer_MaglevPhiRepresentationSelector::current_block(&raw const (*this).reducer_) {
-            new_node = MaglevReducer_MaglevPhiRepresentationSelector::AddNewNodeNoInputConversion_UnsafeNumberToFloat64(
+        let new_node: *mut UnsafeNumberToFloat64 = if block
+            == MaglevReducer_MaglevPhiRepresentationSelector::current_block(&raw const (*this).reducer_)
+        {
+            MaglevReducer_MaglevPhiRepresentationSelector::AddNewNodeNoInputConversion_UnsafeNumberToFloat64(
                 &raw mut (*this).reducer_,
                 inputs,
-            );
+            )
         } else {
-            new_node = MaglevReducer_MaglevPhiRepresentationSelector::AddUnbufferedNewNodeNoInputConversion_UnsafeNumberToFloat64(&raw mut (*this).reducer_, block, inputs);
-        }
+            MaglevReducer_MaglevPhiRepresentationSelector::AddUnbufferedNewNodeNoInputConversion_UnsafeNumberToFloat64(
+                &raw mut (*this).reducer_,
+                block,
+                inputs,
+            )
+        };
         new_node
     }
 
@@ -3748,16 +3778,21 @@ impl MaglevPhiRepresentationSelector {
         pos: BasicBlockPosition,
         inputs: initializer_list_ValueNode_ptr,
     ) -> *mut UnsafeSmiTagFloat64 {
-        let mut new_node = std::ptr::null_mut::<UnsafeSmiTagFloat64>();
         MaglevReducer_MaglevPhiRepresentationSelector::SetNewNodePosition(&raw mut (*this).reducer_, pos);
-        if block == MaglevReducer_MaglevPhiRepresentationSelector::current_block(&raw const (*this).reducer_) {
-            new_node = MaglevReducer_MaglevPhiRepresentationSelector::AddNewNodeNoInputConversion_UnsafeSmiTagFloat64(
+        let new_node: *mut UnsafeSmiTagFloat64 = if block
+            == MaglevReducer_MaglevPhiRepresentationSelector::current_block(&raw const (*this).reducer_)
+        {
+            MaglevReducer_MaglevPhiRepresentationSelector::AddNewNodeNoInputConversion_UnsafeSmiTagFloat64(
                 &raw mut (*this).reducer_,
                 inputs,
-            );
+            )
         } else {
-            new_node = MaglevReducer_MaglevPhiRepresentationSelector::AddUnbufferedNewNodeNoInputConversion_UnsafeSmiTagFloat64(&raw mut (*this).reducer_, block, inputs);
-        }
+            MaglevReducer_MaglevPhiRepresentationSelector::AddUnbufferedNewNodeNoInputConversion_UnsafeSmiTagFloat64(
+                &raw mut (*this).reducer_,
+                block,
+                inputs,
+            )
+        };
         new_node
     }
 
@@ -3767,17 +3802,17 @@ impl MaglevPhiRepresentationSelector {
         pos: BasicBlockPosition,
         inputs: initializer_list_ValueNode_ptr,
     ) -> *mut UnsafeSmiTagHoleyFloat64 {
-        let mut new_node = std::ptr::null_mut::<UnsafeSmiTagHoleyFloat64>();
         MaglevReducer_MaglevPhiRepresentationSelector::SetNewNodePosition(&raw mut (*this).reducer_, pos);
-        if block == MaglevReducer_MaglevPhiRepresentationSelector::current_block(&raw const (*this).reducer_) {
-            new_node =
-                MaglevReducer_MaglevPhiRepresentationSelector::AddNewNodeNoInputConversion_UnsafeSmiTagHoleyFloat64(
-                    &raw mut (*this).reducer_,
-                    inputs,
-                );
+        let new_node: *mut UnsafeSmiTagHoleyFloat64 = if block
+            == MaglevReducer_MaglevPhiRepresentationSelector::current_block(&raw const (*this).reducer_)
+        {
+            MaglevReducer_MaglevPhiRepresentationSelector::AddNewNodeNoInputConversion_UnsafeSmiTagHoleyFloat64(
+                &raw mut (*this).reducer_,
+                inputs,
+            )
         } else {
-            new_node = MaglevReducer_MaglevPhiRepresentationSelector::AddUnbufferedNewNodeNoInputConversion_UnsafeSmiTagHoleyFloat64(&raw mut (*this).reducer_, block, inputs);
-        }
+            MaglevReducer_MaglevPhiRepresentationSelector::AddUnbufferedNewNodeNoInputConversion_UnsafeSmiTagHoleyFloat64(&raw mut (*this).reducer_, block, inputs)
+        };
         new_node
     }
 
@@ -3787,21 +3822,20 @@ impl MaglevPhiRepresentationSelector {
         pos: BasicBlockPosition,
         inputs: initializer_list_ValueNode_ptr,
     ) -> *mut UnsafeSmiTagInt32 {
-        let mut new_node = std::ptr::null_mut::<UnsafeSmiTagInt32>();
         MaglevReducer_MaglevPhiRepresentationSelector::SetNewNodePosition(&raw mut (*this).reducer_, pos);
-        if block == MaglevReducer_MaglevPhiRepresentationSelector::current_block(&raw const (*this).reducer_) {
-            new_node = MaglevReducer_MaglevPhiRepresentationSelector::AddNewNodeNoInputConversion_UnsafeSmiTagInt32(
-                &raw mut (*this).reducer_,
-                inputs,
-            );
-        } else {
-            new_node =
+        let new_node: *mut UnsafeSmiTagInt32 =
+            if block == MaglevReducer_MaglevPhiRepresentationSelector::current_block(&raw const (*this).reducer_) {
+                MaglevReducer_MaglevPhiRepresentationSelector::AddNewNodeNoInputConversion_UnsafeSmiTagInt32(
+                    &raw mut (*this).reducer_,
+                    inputs,
+                )
+            } else {
                 MaglevReducer_MaglevPhiRepresentationSelector::AddUnbufferedNewNodeNoInputConversion_UnsafeSmiTagInt32(
                     &raw mut (*this).reducer_,
                     block,
                     inputs,
-                );
-        }
+                )
+            };
         new_node
     }
 
@@ -3811,21 +3845,20 @@ impl MaglevPhiRepresentationSelector {
         pos: BasicBlockPosition,
         inputs: initializer_list_ValueNode_ptr,
     ) -> *mut UnsafeSmiUntag {
-        let mut new_node = std::ptr::null_mut::<UnsafeSmiUntag>();
         MaglevReducer_MaglevPhiRepresentationSelector::SetNewNodePosition(&raw mut (*this).reducer_, pos);
-        if block == MaglevReducer_MaglevPhiRepresentationSelector::current_block(&raw const (*this).reducer_) {
-            new_node = MaglevReducer_MaglevPhiRepresentationSelector::AddNewNodeNoInputConversion_UnsafeSmiUntag(
-                &raw mut (*this).reducer_,
-                inputs,
-            );
-        } else {
-            new_node =
+        let new_node: *mut UnsafeSmiUntag =
+            if block == MaglevReducer_MaglevPhiRepresentationSelector::current_block(&raw const (*this).reducer_) {
+                MaglevReducer_MaglevPhiRepresentationSelector::AddNewNodeNoInputConversion_UnsafeSmiUntag(
+                    &raw mut (*this).reducer_,
+                    inputs,
+                )
+            } else {
                 MaglevReducer_MaglevPhiRepresentationSelector::AddUnbufferedNewNodeNoInputConversion_UnsafeSmiUntag(
                     &raw mut (*this).reducer_,
                     block,
                     inputs,
-                );
-        }
+                )
+            };
         new_node
     }
 
@@ -4013,8 +4046,8 @@ impl MaglevPhiRepresentationSelector {
                                 &raw const t_3
                             });
                             t_2.live()
-                        }), c") in function ".as_ptr() as *const [i8; 15]), MaglevCompilationInfo::function_name(Graph::compilation_info((*this).graph_))) as *mut ostream, Some(endl_i8_char_traits_i8))
-                    };
+                        }), c") in function ".as_ptr() as *const [i8; 15]), MaglevCompilationInfo::function_name(Graph::compilation_info((*this).graph_))) as *mut ostream, Some(endl_i8_char_traits_i8));
+                    }
                 }
                 return true;
             }
@@ -4065,8 +4098,8 @@ impl MaglevPhiRepresentationSelector {
                 __Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_d17ec(
                     t_1.live(),
                     c"\nMaglevPhiRepresentationSelector\n".as_ptr() as *const [i8; 34],
-                )
-            };
+                );
+            }
         }
         (*this).graph_ = graph;
     }
@@ -4080,8 +4113,8 @@ impl MaglevPhiRepresentationSelector {
                 __Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(
                     t_1.live(),
                     c"\n".as_ptr() as *const [i8; 2],
-                )
-            };
+                );
+            }
         }
     }
 }

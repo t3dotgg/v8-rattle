@@ -16,7 +16,7 @@
 //! `T::new(..)` or `rt::room!(T)`. One that a `ctor` makes, or a function that isn't inlined, is in memory whatever comes after that. So it is a `local!`:
 //! no zeros are stored that nobody reads. The same for buffers, and for more than about 128 bytes.
 
-use crate::zap;
+use crate::{Made, made, zap};
 use core::mem::MaybeUninit;
 
 /// A `T` whose bytes are all zero.
@@ -66,9 +66,9 @@ macro_rules! room {
 macro_rules! local {
     ($name:ident, $type:ty) => {
         let mut room = core::mem::MaybeUninit::<$type>::uninit();
-        let $name: *mut $type = room.as_mut_ptr();
         #[allow(unused_unsafe)]
-        unsafe { $crate::zap::blank_at($name) };
+        unsafe { $crate::zap::blank_at(room.as_mut_ptr()) };
+        let $name = $crate::made(room.as_mut_ptr());
     };
 }
 
@@ -171,15 +171,15 @@ impl<T: Destroy> Temp<T> {
     }
 
     #[inline(always)]
-    pub fn p(&self) -> *mut T {
-        self.object
+    pub fn p(&self) -> Made<T> {
+        made(self.object)
     }
 
     /// Says that the object is made now, and returns where.
     #[inline(always)]
-    pub fn live(&self) -> *mut T {
+    pub fn live(&self) -> Made<T> {
         unsafe { *self.is_live = true };
-        self.object
+        made(self.object)
     }
 }
 

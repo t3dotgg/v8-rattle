@@ -3817,7 +3817,6 @@ impl SmallVector_i32_0 {
             Self::Grow_usize(this, new_size);
         }
         let new_end: *mut i32 = (*this).begin_.add(new_size);
-        if new_end > (*this).end_ {}
         (*this).end_ = new_end;
     }
 }
@@ -3829,7 +3828,6 @@ impl SmallVector_i32_10 {
             Self::Grow_usize(this, new_size);
         }
         let new_end: *mut i32 = (*this).begin_.add(new_size);
-        if new_end > (*this).end_ {}
         (*this).end_ = new_end;
     }
 }
@@ -3841,7 +3839,6 @@ impl SmallVector_u8_10 {
             Self::Grow_usize(this, new_size);
         }
         let new_end: *mut u8 = (*this).begin_.add(new_size);
-        if new_end > (*this).end_ {}
         (*this).end_ = new_end;
     }
 }
@@ -3853,7 +3850,6 @@ impl SmallVector_u8_16 {
             Self::Grow_usize(this, new_size);
         }
         let new_end: *mut u8 = (*this).begin_.add(new_size);
-        if new_end > (*this).end_ {}
         (*this).end_ = new_end;
     }
 }
@@ -3865,7 +3861,6 @@ impl SmallVector_u8_220 {
             Self::Grow_usize(this, new_size);
         }
         let new_end: *mut u8 = (*this).begin_.add(new_size);
-        if new_end > (*this).end_ {}
         (*this).end_ = new_end;
     }
 }
@@ -3877,7 +3872,6 @@ impl SmallVector_u8_232 {
             Self::Grow_usize(this, new_size);
         }
         let new_end: *mut u8 = (*this).begin_.add(new_size);
-        if new_end > (*this).end_ {}
         (*this).end_ = new_end;
     }
 }
@@ -3889,7 +3883,6 @@ impl SmallVector_u8_255 {
             Self::Grow_usize(this, new_size);
         }
         let new_end: *mut u8 = (*this).begin_.add(new_size);
-        if new_end > (*this).end_ {}
         (*this).end_ = new_end;
     }
 }
@@ -3901,7 +3894,6 @@ impl SmallVector_u8_402 {
             Self::Grow_usize(this, new_size);
         }
         let new_end: *mut u8 = (*this).begin_.add(new_size);
-        if new_end > (*this).end_ {}
         (*this).end_ = new_end;
     }
 }
@@ -3913,7 +3905,6 @@ impl SmallVector_u8_652 {
             Self::Grow_usize(this, new_size);
         }
         let new_end: *mut u8 = (*this).begin_.add(new_size);
-        if new_end > (*this).end_ {}
         (*this).end_ = new_end;
     }
 }

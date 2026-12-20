@@ -2902,7 +2902,7 @@ impl MarkCompactTest_CompactionPartiallyAbortedPageIntraAbortedPointers_Test {
                 AllocationHint::new(),
             );
             TestWithHeapInternals::SealCurrentObjects(this as *mut TestWithHeapInternals);
-            let mut to_be_aborted_page: *mut NormalPage = std::ptr::null_mut::<NormalPage>();
+            let to_be_aborted_page: *mut NormalPage;
             {
                 let _temporary_scope = rt::scoped(crate::src::handles::handles::HandleScope::new(isolate));
                 {
@@ -3433,7 +3433,7 @@ impl MarkCompactTest_CompactionPartiallyAbortedPageWithRememberedSetEntries_Test
                 AllocationHint::new(),
             );
             TestWithHeapInternals::SealCurrentObjects(this as *mut TestWithHeapInternals);
-            let mut to_be_aborted_page: *mut NormalPage = std::ptr::null_mut::<NormalPage>();
+            let to_be_aborted_page: *mut NormalPage;
             {
                 let _temporary_scope = rt::scoped(crate::src::handles::handles::HandleScope::new(isolate));
                 {

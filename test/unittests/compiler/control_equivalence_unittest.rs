@@ -118,8 +118,8 @@ impl ControlEquivalenceTest {
                 op_shl_StdoutStream_GraphAsJSON_0(
                     t_1.live(),
                     &AsJSON_TFGraph_ref(GraphTest::graph(this as *mut GraphTest), table, table2),
-                )
-            };
+                );
+            }
         }
         let mut equivalence = ControlEquivalence::new(
             TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),

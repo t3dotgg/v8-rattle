@@ -477,7 +477,6 @@ impl CodeRange {
             ) {
                 return false;
             }
-            if immutable {}
             if !((**(params.page_allocator as *const *const PageAllocator_vtable)).DiscardSystemPages)(
                 params.page_allocator,
                 base,
@@ -503,16 +502,14 @@ impl CodeRange {
     pub unsafe fn GetPreferredRegion(radius_in_megabytes: usize, allocate_page_size: usize) -> AddressRegion {
         // Compute builtins location.
         let mut embedded_blob_code_start = Isolate::CurrentEmbeddedBlobCode() as usize;
-        let mut embedded_blob_code_end: usize = 0;
-        if embedded_blob_code_start == kNullAddress {
+        let embedded_blob_code_end: usize = if embedded_blob_code_start == kNullAddress {
             // When there's no embedded blob use address of a function from the binary
             // as an approximation.
             embedded_blob_code_start = rt::fn_address(FunctionInStaticBinaryForAddressHint as unsafe fn());
-            embedded_blob_code_end = embedded_blob_code_start.wrapping_add(1);
+            embedded_blob_code_start.wrapping_add(1)
         } else {
-            embedded_blob_code_end =
-                embedded_blob_code_start.wrapping_add(Isolate::CurrentEmbeddedBlobCodeSize() as usize);
-        }
+            embedded_blob_code_start.wrapping_add(Isolate::CurrentEmbeddedBlobCodeSize() as usize)
+        };
         // Fulfil requirement (a).
         let max_size: usize = usize::MAX;
         let radius: usize = radius_in_megabytes.wrapping_mul(MB as usize);

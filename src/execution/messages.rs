@@ -253,23 +253,22 @@ impl MessageHandler {
                 JSMessageObject::argument(message.op_arrow().op_arrow().op_arrow()),
                 isolate,
             );
-            let mut maybe_stringified = MaybeDirectHandle_Object::new();
             let mut stringified = DirectHandle_Object::new();
             // Make sure we don't leak uncaught internally generated Error objects.
-            if IsJSError(argument.op_deref()) {
-                maybe_stringified = MaybeDirectHandle_Object::new_String__DirectHandle_String_(
-                    Object::NoSideEffectsToString(isolate, argument),
-                );
+            let maybe_stringified: MaybeDirectHandle_Object = if IsJSError(argument.op_deref()) {
+                MaybeDirectHandle_Object::new_String__DirectHandle_String_(Object::NoSideEffectsToString(
+                    isolate, argument,
+                ))
             } else {
                 rt::local!(catcher, TryCatch);
                 TryCatch::ctor(catcher, isolate as *mut crate::include::v8_isolate::Isolate);
                 let _catcher = rt::guard(catcher);
                 TryCatch::SetVerbose(catcher, false);
                 TryCatch::SetCaptureMessage(catcher, false);
-                maybe_stringified = MaybeDirectHandle_Object::new_String__MaybeDirectHandle_String_(
-                    Object::ToString_Object_DirectHandle(isolate, argument),
-                );
-            }
+                MaybeDirectHandle_Object::new_String__MaybeDirectHandle_String_(Object::ToString_Object_DirectHandle(
+                    isolate, argument,
+                ))
+            };
             if !maybe_stringified.ToHandle_Object(&raw mut stringified) {
                 Isolate::clear_pending_message(isolate);
                 stringified = DirectHandle_Object::new_InternalizedString(FactoryBase_Factory::exception_string(
@@ -2094,47 +2093,46 @@ impl ErrorUtils {
         if callsite.is_null() {
             callsite = BuildDefaultCallSite(isolate, object);
         }
-        let mut error = DirectHandle_JSObject::new();
         let mut property_name = DirectHandle_String_::new();
-        if is_destructuring {
+        let error: DirectHandle_JSObject = if is_destructuring {
             if maybe_property_name.ToHandle_String_(&raw mut property_name) {
-                error = DirectHandle_JSObject::new_JSObject(Factory::NewTypeError_d8f2(
+                DirectHandle_JSObject::new_JSObject(Factory::NewTypeError_d8f2(
                     Isolate::factory(isolate),
                     message_template::kNonCoercibleWithProperty,
                     property_name,
                     callsite,
                     object,
-                ));
+                ))
             } else {
-                error = DirectHandle_JSObject::new_JSObject(Factory::NewTypeError_30a7(
+                DirectHandle_JSObject::new_JSObject(Factory::NewTypeError_30a7(
                     Isolate::factory(isolate),
                     message_template::kNonCoercible,
                     callsite,
                     object,
-                ));
+                ))
             }
         } else if !key.ToHandle_Object(&raw mut key_handle)
             || !maybe_property_name.ToHandle_String_(&raw mut property_name)
         {
-            error = DirectHandle_JSObject::new_JSObject(Factory::NewTypeError_DirectHandle_Object(
+            DirectHandle_JSObject::new_JSObject(Factory::NewTypeError_DirectHandle_Object(
                 Isolate::factory(isolate),
                 message_template::kNonObjectPropertyLoad,
                 object,
-            ));
+            ))
         } else if key_handle
             .op_deref()
             .base
             .op_eq_1_usize(ReadOnlyRoots::new_Isolate_ptr(isolate).iterator_symbol().base.base.base)
         {
-            error = Self::NewIteratorError(isolate, object);
+            Self::NewIteratorError(isolate, object)
         } else {
-            error = DirectHandle_JSObject::new_JSObject(Factory::NewTypeError_71f0(
+            DirectHandle_JSObject::new_JSObject(Factory::NewTypeError_71f0(
                 Isolate::factory(isolate),
                 message_template::kNonObjectPropertyLoadWithProperty,
                 object,
                 property_name,
-            ));
-        }
+            ))
+        };
         if location_computed {
             Isolate::ThrowAt(isolate, error, location);
         } else {

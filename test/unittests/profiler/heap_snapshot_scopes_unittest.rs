@@ -501,8 +501,8 @@ impl HeapSnapshotScopesTest {
         {
             rt::temp!(t_1, vector_SnapshotSourceScopeData);
             ExtractSourceScopes(t_1.p(), (*this).snapshot_);
-            vector_SnapshotSourceScopeData::op_assign(&raw mut (*this).scopes_, t_1.live())
-        };
+            vector_SnapshotSourceScopeData::op_assign(&raw mut (*this).scopes_, t_1.live());
+        }
     }
 
     #[inline]

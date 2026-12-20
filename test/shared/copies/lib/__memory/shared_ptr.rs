@@ -198,7 +198,6 @@ pub unsafe fn __allocate_shared_impl_ebb8(__alloc: allocator_TestPlatform) -> sh
     let ___guard = rt::guard(guard);
     let p_1 = __allocation_guard_f11e::__get(guard);
     __shared_ptr_emplace_TestPlatform_38ed::ctor(p_1, __alloc);
-    p_1;
     let control_block = __allocation_guard_f11e::__release_ptr(guard);
     shared_ptr_TestPlatform::__create_with_control_block_TestPlatform_896b(
         __shared_ptr_emplace_TestPlatform_38ed::__get_elem(control_block),

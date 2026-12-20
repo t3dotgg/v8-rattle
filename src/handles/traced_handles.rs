@@ -270,12 +270,10 @@ impl TracedNodeBlock {
         while (i as i32) < ((*this).capacity_ as i32).wrapping_sub(1) {
             let p_1 = Self::at(this, i);
             TracedNode::ctor(p_1, i, i.wrapping_add(1));
-            p_1;
             i = i.wrapping_add(1);
         }
         let p_2 = Self::at(this, (*this).capacity_.wrapping_sub(1));
         TracedNode::ctor(p_2, (*this).capacity_.wrapping_sub(1), Self::kInvalidFreeListNodeIndex);
-        p_2;
     }
 
     // static
@@ -304,7 +302,7 @@ pub unsafe fn SetSlotThreadSafe(slot: *mut *mut usize, val: *mut usize, order: m
 impl TracedHandles {
     #[inline(never)]
     pub unsafe fn RefillUsableNodeBlocks(this: *mut Self) {
-        let mut block = std::ptr::null_mut::<TracedNodeBlock>();
+        let block: *mut TracedNodeBlock;
         if vector_TracedNodeBlock_ptr::empty(&raw const (*this).empty_blocks_) {
             block = TracedNodeBlock::Create(this);
             (*this).block_size_bytes_ = (*this).block_size_bytes_.wrapping_add(TracedNodeBlock::size_bytes(block));
@@ -1451,7 +1449,7 @@ impl TracedHandles {
             ClearWeaknessProcessor::ProcessBlock_1(job, block);
             // The nodes are fully freed and accounted but still reported as locally
             // freed as we reuse the processor.
-            let locally_freed = TracedNodeBlock::ConsumeLocallyFreed(block);
+            TracedNodeBlock::ConsumeLocallyFreed(block);
         }
         HeapBase::LeaveNoGCScope(cpp_heap as *mut HeapBase);
         HeapBase::LeaveDisallowGCScope(cpp_heap as *mut HeapBase);

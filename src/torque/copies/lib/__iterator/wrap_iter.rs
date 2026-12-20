@@ -708,11 +708,6 @@ pub struct __wrap_iter_JsonValue_ptr {
     pub __i_: *mut JsonValue,
 }
 
-impl __wrap_iter_ExternMacro_ptr_ptr {
-    #[inline]
-    pub unsafe fn new() -> Self { Self { __i_: std::ptr::null_mut::<*const ExternMacro>() } }
-}
-
 impl __wrap_iter_const_JsonObject_ptr_ptr {
     #[inline]
     pub unsafe fn new_JsonObject_ptr_ptr_0(__u: __wrap_iter_JsonObject_ptr_ptr) -> Self { Self { __i_: __u.__i_ } }
@@ -1918,7 +1913,7 @@ impl __wrap_iter_const_Entry_ptr {
 
 impl __wrap_iter_ExternMacro_ptr_ptr {
     #[inline]
-    pub unsafe fn new_ExternMacro_ptr_ptr(__x: *mut *const ExternMacro) -> Self { Self { __i_: __x } }
+    pub unsafe fn new(__x: *mut *const ExternMacro) -> Self { Self { __i_: __x } }
 }
 
 impl __wrap_iter_const_Field_ptr {

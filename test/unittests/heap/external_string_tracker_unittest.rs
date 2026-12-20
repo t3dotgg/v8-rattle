@@ -355,7 +355,7 @@ impl ExternalStringTrackerTest_ExternalString_ExternalBackingStoreSizeDecreases_
         let backing_store_before = Heap::GetExternalStrinBytesForTesting(heap);
         {
             let _handle_scope = rt::scoped(HandleScope::new(isolate));
-            let es = MaybeLocal_String_::ToLocalChecked(&mut String_::NewExternalOneByte(
+            MaybeLocal_String_::ToLocalChecked(&mut String_::NewExternalOneByte(
                 isolate,
                 rt::new_at(
                     rt::operator_new(size_of::<TestOneByteResource>()) as *mut TestOneByteResource,

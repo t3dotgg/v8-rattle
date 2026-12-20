@@ -598,7 +598,7 @@ pub unsafe fn __RT_impl_Runtime_CompileLazy(args: RuntimeArguments, isolate: *mu
     if StackLimitCheck::JsHasOverflowed(&raw const check, (kStackSpaceRequiredForCompilation * KB) as usize) {
         return Isolate::StackOverflow(isolate);
     }
-    let sfi = DirectHandle_SharedFunctionInfo::new_Tagged_SharedFunctionInfo_Isolate_ptr(
+    DirectHandle_SharedFunctionInfo::new_Tagged_SharedFunctionInfo_Isolate_ptr(
         JSFunction::shared(function.op_arrow().op_arrow().op_arrow()),
         isolate,
     );
@@ -628,7 +628,7 @@ pub unsafe fn __RT_impl_Runtime_InstallBaselineCode(args: RuntimeArguments, isol
     );
     if !JSFunction::has_feedback_vector(function.op_arrow().op_arrow().op_arrow()) {
         let mut is_compiled_scope = IsCompiledScope::new_Tagged_SharedFunctionInfo(sfi.op_deref(), isolate);
-        let is_baseline_compiled_scope = IsBaselineCompiledScope::new(sfi.op_deref(), isolate);
+        IsBaselineCompiledScope::new(sfi.op_deref(), isolate);
         JSFunction::CreateAndAttachFeedbackVector(isolate, function, &raw mut is_compiled_scope);
     }
     let baseline_code = SharedFunctionInfo::baseline_code(sfi.op_arrow().op_arrow().op_arrow(), kAcquireLoad);
@@ -1078,7 +1078,7 @@ pub unsafe fn __RT_impl_Runtime_NotifyDeoptimized(args: RuntimeArguments, isolat
                     &raw mut outer_loop_osr_offset,
                 )
             {
-                let result = CompileOptimizedOSR(
+                CompileOptimizedOSR(
                     isolate,
                     DirectHandle_JSFunction::new_JSFunction(handle_JSFunction(function.op_deref(), isolate)),
                     code_kind::TURBOFAN_JS,

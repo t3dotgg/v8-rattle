@@ -324,7 +324,7 @@ impl Serializer {
     ) {
         if IsInaccessible(obj.op_deref()) {
             // Only some roots are inaccessible.
-            let result = Self::SerializeRoot(this, obj.op_deref());
+            Self::SerializeRoot(this, obj.op_deref());
             return;
         }
         if IsThinString_Tagged_HeapObject(obj.op_deref()) {
@@ -682,7 +682,7 @@ impl Serializer {
             return;
         }
         // Add the given object to the pending objects -> forward refs map.
-        let find_result = IdentityMap_vector_i32_ptr_8be8::FindOrInsert(
+        IdentityMap_vector_i32_ptr_8be8::FindOrInsert(
             &raw mut (*this).forward_refs_per_pending_object_,
             Tagged_Object::new_TaggedImpl_1_usize(obj.base),
         );
@@ -1184,8 +1184,7 @@ impl Serializer_ObjectSerializer {
         ));
         let length = String_::length(&raw const (*string.op_arrow().op_arrow().op_arrow()).base.base);
         let one_byte = IsExternalOneByteString_Tagged_HeapObject((*this).object_.op_deref());
-        let mut content = std::ptr::null::<u8>();
-        if one_byte {
+        let content: *const u8 = if one_byte {
             let ext_resource = ExternalOneByteString::resource(
                 Cast_c688(string, SourceLocation::CurrentIfDebug()).op_arrow().op_arrow().op_arrow(),
             );
@@ -1199,9 +1198,8 @@ impl Serializer_ObjectSerializer {
                 ((**(ext_resource as *const *const String__ExternalOneByteStringResource_vtable)).length)(ext_resource),
             );
             rt::check!(_cmp, V8_Fatal, c"length == ext_resource->length()");
-            content =
-                ((**(ext_resource as *const *const String__ExternalOneByteStringResource_vtable)).data)(ext_resource)
-                    as *const u8;
+            ((**(ext_resource as *const *const String__ExternalOneByteStringResource_vtable)).data)(ext_resource)
+                as *const u8
         } else {
             let ext_resource = ExternalTwoByteString::resource(
                 Cast_582b(string, SourceLocation::CurrentIfDebug()).op_arrow().op_arrow().op_arrow(),
@@ -1216,9 +1214,8 @@ impl Serializer_ObjectSerializer {
                 ((**(ext_resource as *const *const String__ExternalStringResource_vtable)).length)(ext_resource),
             );
             rt::check!(_cmp, V8_Fatal, c"length == ext_resource->length()");
-            content = ((**(ext_resource as *const *const String__ExternalStringResource_vtable)).data)(ext_resource)
-                as *const u8;
-        }
+            ((**(ext_resource as *const *const String__ExternalStringResource_vtable)).data)(ext_resource) as *const u8
+        };
         Self::SerializeStringAsSequentialString(this, one_byte, length, content);
     }
 
@@ -1262,10 +1259,10 @@ impl Serializer_ObjectSerializer {
             SourceLocation::CurrentIfDebug(),
         ));
         let mut map = Tagged_Map::new();
-        let mut content_size: i32 = 0;
-        let mut allocation_size: i32 = 0;
         // Find the map and size for the imaginary sequential string.
         let internalized = IsInternalizedString_Tagged_HeapObject((*this).object_.op_deref());
+        let content_size: i32;
+        let allocation_size: i32;
         if one_byte {
             Tagged_Map::op_assign_ReadOnly_Map(
                 &raw mut map,
@@ -1572,16 +1569,16 @@ impl Serializer_ObjectSerializer {
         tag: ExternalPointerTag,
     ) {
         let mut encoded_reference = ExternalReferenceEncoder_Value::new();
-        let mut encoded_successfully = false;
-        if Serializer::allow_unknown_external_references_for_testing((*this).serializer_) {
-            encoded_successfully = Maybe_Value::To(
-                &Serializer::TryEncodeExternalReference((*this).serializer_, target),
-                &raw mut encoded_reference,
-            );
-        } else {
-            encoded_reference = Serializer::EncodeExternalReference((*this).serializer_, target);
-            encoded_successfully = true;
-        }
+        let encoded_successfully: bool =
+            if Serializer::allow_unknown_external_references_for_testing((*this).serializer_) {
+                Maybe_Value::To(
+                    &Serializer::TryEncodeExternalReference((*this).serializer_, target),
+                    &raw mut encoded_reference,
+                )
+            } else {
+                encoded_reference = Serializer::EncodeExternalReference((*this).serializer_, target);
+                true
+            };
         if !encoded_successfully {
             rt::check!(
                 Serializer::allow_unknown_external_references_for_testing((*this).serializer_),

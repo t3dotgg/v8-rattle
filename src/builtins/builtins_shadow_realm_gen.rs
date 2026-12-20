@@ -735,8 +735,7 @@ impl CallWrappedFunctionAssembler {
         rt::local!(var_exception, TypedCodeAssemblerVariable_Object);
         TypedCodeAssemblerVariable_Object::ctor(var_exception, &raw mut (*this).base.base.base_CodeAssembler);
         let _var_exception = rt::guard(var_exception);
-        let mut result = TNode_Object::new();
-        {
+        let result: TNode_Object = {
             rt::local!(handler, ScopedExceptionHandler);
             ScopedExceptionHandler::ctor_CodeAssemblerLabel_ptr(
                 handler,
@@ -748,7 +747,7 @@ impl CallWrappedFunctionAssembler {
             let args_count = CodeAssembler::Int32Constant(&raw mut (*this).base.base.base_CodeAssembler, 0);
             // 9. Let result be the Completion Record of Call(target,
             // wrappedThisArgument, wrappedArgs).
-            result = CodeAssembler::CallBuiltin_Object_f126(
+            CodeAssembler::CallBuiltin_Object_f126(
                 &raw mut (*this).base.base.base_CodeAssembler,
                 builtin::CallVarargs,
                 TNode_Object::new_Context(target_context),
@@ -756,8 +755,8 @@ impl CallWrappedFunctionAssembler {
                 args_count,
                 argc,
                 wrapped_args,
-            );
-        }
+            )
+        };
         // 10. If result.[[Type]] is normal or result.[[Type]] is return, then
         // 10a. Return ? GetWrappedValue(callerRealm, result.[[Value]]).
         let wrapped_result = CodeAssembler::CallBuiltin_JSAny_938d(
@@ -1138,8 +1137,7 @@ impl ShadowRealmImportValueFulfilledAssembler {
         rt::local!(var_exception, TypedCodeAssemblerVariable_Object);
         TypedCodeAssemblerVariable_Object::ctor(var_exception, &raw mut (*this).base.base.base_CodeAssembler);
         let _var_exception = rt::guard(var_exception);
-        let mut value = TNode_Object::new();
-        {
+        let value: TNode_Object = {
             rt::local!(handler, ScopedExceptionHandler);
             ScopedExceptionHandler::ctor_CodeAssemblerLabel_ptr(
                 handler,
@@ -1148,14 +1146,14 @@ impl ShadowRealmImportValueFulfilledAssembler {
                 var_exception,
             );
             let _handler = rt::guard(handler);
-            value = CodeAssembler::CallRuntime_Object_2527(
+            CodeAssembler::CallRuntime_Object_2527(
                 &raw mut (*this).base.base.base_CodeAssembler,
                 Runtime::kGetModuleNamespaceExport,
                 TNode_Object::new_Context(eval_context),
                 exports,
                 export_name_string,
-            );
-        }
+            )
+        };
         // 9. Return ? GetWrappedValue(realm, value).
         let caller_context = CodeStubAssembler::LoadNativeContext(&raw mut (*this).base.base, context);
         let wrapped_result = CodeAssembler::CallBuiltin_Object_a126(

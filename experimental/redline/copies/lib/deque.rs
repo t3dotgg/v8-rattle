@@ -1043,7 +1043,6 @@ impl deque_string {
                     .as_ptr()
             )
         );
-        let old_sz = Self::__Cr_size_const_43995(this);
         let a: *mut allocator_string = Self::__Cr___alloc_ab975(this);
         allocator_traits_allocator_string::__Cr_destroy_string_0_allocator_string_ref_string_ptr_372_51522(
             *a,

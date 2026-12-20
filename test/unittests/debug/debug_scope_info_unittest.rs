@@ -12414,8 +12414,8 @@ pub unsafe fn Repeat(ret: *mut string, pattern: *const i8, count: i32) {
                 {
                     rt::temp!(t_1, string);
                     to_string_i32(t_1.p(), i);
-                    string::op_add_assign_string_ref(ret, t_1.live())
-                };
+                    string::op_add_assign_string_ref(ret, t_1.live());
+                }
                 p = p.add(1);
             } else {
                 string::op_add_assign(ret, *p);
@@ -12494,8 +12494,8 @@ impl DebugScopeInfoTest_FunctionVariableWithLargeContextIndex_Test {
         {
             rt::temp!(t_1, string);
             Repeat(t_1.p(), c"  var v%d = %d;\n".as_ptr(), kManyContextVariables);
-            string::op_add_assign_string_ref(source, t_1.live())
-        };
+            string::op_add_assign_string_ref(source, t_1.live());
+        }
         string::op_add_assign_i8_ptr(source, c"  eval(\"\");\n  return foo;\n});".as_ptr());
         let mut parsed = DebugScopeInfoTest::ParseAndSerialize(this as *mut DebugScopeInfoTest, string::c_str(source));
         let _parsed = rt::guard(&raw mut parsed);
@@ -12746,8 +12746,8 @@ impl DebugScopeInfoTest_ArgumentsWithLargeContextIndex_Test {
         {
             rt::temp!(t_1, string);
             Repeat(t_1.p(), c"q%d,".as_ptr(), kManyContextVariables);
-            string::op_add_assign_string_ref(source, t_1.live())
-        };
+            string::op_add_assign_string_ref(source, t_1.live());
+        }
         string::op_add_assign_i8_ptr(source, c"qLast) { eval(\"\"); return arguments; }".as_ptr());
         let mut parsed = DebugScopeInfoTest::ParseAndSerialize(this as *mut DebugScopeInfoTest, string::c_str(source));
         let _parsed = rt::guard(&raw mut parsed);
@@ -12998,8 +12998,8 @@ impl DebugScopeInfoTest_VariableWithLargeParameterSlotIndex_Test {
         {
             rt::temp!(t_1, string);
             Repeat(t_1.p(), c"p%d,".as_ptr(), kManyParameters);
-            string::op_add_assign_string_ref(source, t_1.live())
-        };
+            string::op_add_assign_string_ref(source, t_1.live());
+        }
         string::op_add_assign_i8_ptr(source, c"pLast) { return p0; }".as_ptr());
         let mut parsed = DebugScopeInfoTest::ParseAndSerialize(this as *mut DebugScopeInfoTest, string::c_str(source));
         let _parsed = rt::guard(&raw mut parsed);
@@ -13191,8 +13191,8 @@ impl DebugScopeInfoTest_ScopeWithVeryManyVariables_Test {
         {
             rt::temp!(t_1, string);
             Repeat(t_1.p(), c"var w%d;\n".as_ptr(), kManyLocals);
-            string::op_add_assign_string_ref(source, t_1.live())
-        };
+            string::op_add_assign_string_ref(source, t_1.live());
+        }
         string::op_add_assign_i8_ptr(source, c"return w0;\n}".as_ptr());
         let mut parsed = DebugScopeInfoTest::ParseAndSerialize(this as *mut DebugScopeInfoTest, string::c_str(source));
         let _parsed = rt::guard(&raw mut parsed);
@@ -13373,8 +13373,8 @@ impl DebugScopeInfoTest_ContextSlotIndexAboveUint16Max_Test {
         {
             rt::temp!(t_1, string);
             Repeat(t_1.p(), c"var w%d;\n".as_ptr(), kManyLocals);
-            string::op_add_assign_string_ref(source, t_1.live())
-        };
+            string::op_add_assign_string_ref(source, t_1.live());
+        }
         string::op_add_assign_i8_ptr(source, c"eval(\"\");\nreturn w0;\n}".as_ptr());
         let mut parsed = DebugScopeInfoTest::ParseAndSerialize(this as *mut DebugScopeInfoTest, string::c_str(source));
         let _parsed = rt::guard(&raw mut parsed);

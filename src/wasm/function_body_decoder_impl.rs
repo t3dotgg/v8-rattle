@@ -88,15 +88,12 @@ use crate::src::copies::lib::array::{
     array_ValueBase_FullValidationTag_3, array_ValueBase_FullValidationTag_4, array_ValueBase_FullValidationTag_5,
     array_ValueBase_NoValidationTag_2, array_ValueBase_NoValidationTag_3, array_ValueBase_NoValidationTag_4,
     array_ValueBase_NoValidationTag_5, get_0_ValueBase_FullValidationTag_2, get_0_ValueBase_FullValidationTag_3,
-    get_0_ValueBase_FullValidationTag_4, get_0_ValueBase_FullValidationTag_5, get_0_ValueBase_NoValidationTag_2,
-    get_0_ValueBase_NoValidationTag_3, get_0_ValueBase_NoValidationTag_4, get_0_ValueBase_NoValidationTag_5,
-    get_1_ValueBase_FullValidationTag_2, get_1_ValueBase_FullValidationTag_3, get_1_ValueBase_FullValidationTag_4,
-    get_1_ValueBase_FullValidationTag_5, get_1_ValueBase_NoValidationTag_2, get_1_ValueBase_NoValidationTag_3,
-    get_1_ValueBase_NoValidationTag_4, get_1_ValueBase_NoValidationTag_5, get_2_ValueBase_FullValidationTag_3,
-    get_2_ValueBase_FullValidationTag_4, get_2_ValueBase_FullValidationTag_5, get_2_ValueBase_NoValidationTag_3,
-    get_2_ValueBase_NoValidationTag_4, get_2_ValueBase_NoValidationTag_5, get_3_ValueBase_FullValidationTag_4,
-    get_3_ValueBase_FullValidationTag_5, get_3_ValueBase_NoValidationTag_4, get_3_ValueBase_NoValidationTag_5,
-    get_4_ValueBase_FullValidationTag_5, get_4_ValueBase_NoValidationTag_5,
+    get_0_ValueBase_NoValidationTag_2, get_0_ValueBase_NoValidationTag_3, get_0_ValueBase_NoValidationTag_4,
+    get_0_ValueBase_NoValidationTag_5, get_1_ValueBase_FullValidationTag_2, get_1_ValueBase_FullValidationTag_3,
+    get_1_ValueBase_NoValidationTag_2, get_1_ValueBase_NoValidationTag_3, get_1_ValueBase_NoValidationTag_4,
+    get_1_ValueBase_NoValidationTag_5, get_2_ValueBase_NoValidationTag_3, get_2_ValueBase_NoValidationTag_4,
+    get_2_ValueBase_NoValidationTag_5, get_3_ValueBase_NoValidationTag_4, get_3_ValueBase_NoValidationTag_5,
+    get_4_ValueBase_NoValidationTag_5,
 };
 use crate::src::copies::lib::initializer_list::{
     initializer_list_ValueBase_FullValidationTag, initializer_list_ValueBase_NoValidationTag,
@@ -1048,7 +1045,7 @@ pub unsafe fn read_heap_type_FullValidationTag(
     let heap_index: *mut isize = get_0_isize_u32(&raw mut parts);
     let length: *mut u32 = get_1_isize_u32(&raw mut parts);
     let mut exactness: Exactness = kAnySubtype;
-    let mut type_index: u32 = 0;
+    let type_index: u32;
     if *heap_index < 0 {
         // Concrete type indices (heap_index >= 0) are encoded as multi-byte s33
         // LEB128, whereas abstract heap types and type prefixes ('shared', 'exact')
@@ -1306,7 +1303,7 @@ pub unsafe fn read_heap_type_NoValidationTag(
     let heap_index: *mut isize = get_0_isize_u32(&raw mut parts);
     let length: *mut u32 = get_1_isize_u32(&raw mut parts);
     let mut exactness: Exactness = kAnySubtype;
-    let mut type_index: u32 = 0;
+    let type_index: u32;
     if *heap_index < 0 {
         // Concrete type indices (heap_index >= 0) are encoded as multi-byte s33
         // LEB128, whereas abstract heap types and type prefixes ('shared', 'exact')
@@ -5909,7 +5906,6 @@ impl wasm_FastZoneVector_Control_0a7e9 {
     ) {
         let p_1 = (*this).end_;
         LiftoffCompiler_Control::ctor_ControlKind_ref_2f46(p_1, args, args_2, args_3, args_4, args_5, args_6);
-        p_1;
         (*this).end_ = (*this).end_.add(1);
     }
 
@@ -5925,7 +5921,6 @@ impl wasm_FastZoneVector_Control_0a7e9 {
     ) {
         let p_1 = (*this).end_;
         LiftoffCompiler_Control::ctor_ControlKind_30cf(p_1, args, args_2, args_3, args_4, args_5, args_6);
-        p_1;
         (*this).end_ = (*this).end_.add(1);
     }
 }
@@ -5979,7 +5974,6 @@ impl FastZoneVector_6ef9 {
     ) {
         let p_1 = (*this).end_;
         ControlBase_Value_FullValidationTag::ctor(p_1, args, args_2, args_3, args_4, args_5, args_6);
-        p_1;
         (*this).end_ = (*this).end_.add(1);
     }
 }
@@ -6207,7 +6201,6 @@ impl wasm_FastZoneVector_Control_0a7e9 {
             while ptr != (*this).end_ {
                 let p_1 = new_ptr;
                 LiftoffCompiler_Control::ctor(p_1, ptr);
-                p_1;
                 ptr = ptr.add(1);
                 new_ptr = new_ptr.add(1);
             }
@@ -8535,44 +8528,33 @@ impl WasmDecoder_FullValidationTag {
         opcode: WasmOpcode,
         imm: *mut SimdLaneImmediate,
     ) -> bool {
-        let mut num_lanes: u8 = 0;
-        match opcode {
+        let num_lanes: u8 = match opcode {
             kExprF64x2ExtractLane
             | kExprF64x2ReplaceLane
             | kExprI64x2ExtractLane
             | kExprI64x2ReplaceLane
             | kExprS128Load64Lane
-            | kExprS128Store64Lane => {
-                num_lanes = 2;
-            }
+            | kExprS128Store64Lane => 2,
             kExprF32x4ExtractLane
             | kExprF32x4ReplaceLane
             | kExprI32x4ExtractLane
             | kExprI32x4ReplaceLane
             | kExprS128Load32Lane
-            | kExprS128Store32Lane => {
-                num_lanes = 4;
-            }
+            | kExprS128Store32Lane => 4,
             kExprF16x8ExtractLane
             | kExprF16x8ReplaceLane
             | kExprI16x8ExtractLaneS
             | kExprI16x8ExtractLaneU
             | kExprI16x8ReplaceLane
             | kExprS128Load16Lane
-            | kExprS128Store16Lane => {
-                num_lanes = 8;
-            }
+            | kExprS128Store16Lane => 8,
             kExprI8x16ExtractLaneS
             | kExprI8x16ExtractLaneU
             | kExprI8x16ReplaceLane
             | kExprS128Load8Lane
-            | kExprS128Store8Lane => {
-                num_lanes = 16;
-            }
-            _ => {
-                rt::fatal!(V8_Fatal, c"unreachable code");
-            }
-        }
+            | kExprS128Store8Lane => 16,
+            _ => rt::fatal!(V8_Fatal, c"unreachable code"),
+        };
         if !(!Decoder_FullValidationTag::validate || ((*imm).lane >= 0 && (*imm).lane < num_lanes)) {
             Self::DecodeError_const_u8_ptr_const_i8_ptr(this, pc, c"invalid lane index".as_ptr());
             false
@@ -8590,44 +8572,33 @@ impl WasmDecoder_NoValidationTag {
         opcode: WasmOpcode,
         imm: *mut SimdLaneImmediate,
     ) -> bool {
-        let mut num_lanes: u8 = 0;
-        match opcode {
+        let num_lanes: u8 = match opcode {
             kExprF64x2ExtractLane
             | kExprF64x2ReplaceLane
             | kExprI64x2ExtractLane
             | kExprI64x2ReplaceLane
             | kExprS128Load64Lane
-            | kExprS128Store64Lane => {
-                num_lanes = 2;
-            }
+            | kExprS128Store64Lane => 2,
             kExprF32x4ExtractLane
             | kExprF32x4ReplaceLane
             | kExprI32x4ExtractLane
             | kExprI32x4ReplaceLane
             | kExprS128Load32Lane
-            | kExprS128Store32Lane => {
-                num_lanes = 4;
-            }
+            | kExprS128Store32Lane => 4,
             kExprF16x8ExtractLane
             | kExprF16x8ReplaceLane
             | kExprI16x8ExtractLaneS
             | kExprI16x8ExtractLaneU
             | kExprI16x8ReplaceLane
             | kExprS128Load16Lane
-            | kExprS128Store16Lane => {
-                num_lanes = 8;
-            }
+            | kExprS128Store16Lane => 8,
             kExprI8x16ExtractLaneS
             | kExprI8x16ExtractLaneU
             | kExprI8x16ReplaceLane
             | kExprS128Load8Lane
-            | kExprS128Store8Lane => {
-                num_lanes = 16;
-            }
-            _ => {
-                rt::fatal!(V8_Fatal, c"unreachable code");
-            }
-        }
+            | kExprS128Store8Lane => 16,
+            _ => rt::fatal!(V8_Fatal, c"unreachable code"),
+        };
         if !(!Decoder_NoValidationTag::validate || ((*imm).lane >= 0 && (*imm).lane < num_lanes)) {
             Self::DecodeError_const_u8_ptr_const_i8_ptr(this, pc, c"invalid lane index".as_ptr());
             false
@@ -10752,7 +10723,6 @@ impl WasmDecoder_FullValidationTag {
                             c"segment index".as_ptr(),
                             Self::validate,
                         );
-                        if opcode == kExprArrayNewData || opcode == kExprArrayInitData {}
                         return length.wrapping_add((*array_imm).base.length).wrapping_add((*data_imm).length);
                     }
                     kExprRefCast
@@ -14422,7 +14392,6 @@ impl WasmDecoder_NoValidationTag {
                             c"segment index".as_ptr(),
                             Self::validate,
                         );
-                        if opcode == kExprArrayNewData || opcode == kExprArrayInitData {}
                         return length.wrapping_add((*array_imm).base.length).wrapping_add((*data_imm).length);
                     }
                     kExprRefCast
@@ -16974,7 +16943,6 @@ impl WasmFullDecoder_a2bc {
         let p_1 = &raw mut (*this).base.base.pc_;
         let a_2 = FunctionSig::GetReturn((*this).base.sig_, 0);
         (*c).end_merge.vals.first = ConstantExpressionInterface_Value::new_u8_ptr_ref_ValueType(*p_1, a_2);
-        if (*this).current_code_reachable_and_ok_ {}
         if (*(*this).base.current_inst_trace_).first == 0 {
             // Decode the function body.
             while (*this).base.base.pc_ < (*this).base.base.end_ {
@@ -16985,20 +16953,18 @@ impl WasmFullDecoder_a2bc {
                 wasm_FastZoneVector_Value_d1f84::EnsureMoreCapacity(&raw mut (*this).stack_, 1, (*this).base.zone_);
                 let first_byte = *(*this).base.base.pc_;
                 let opcode = first_byte as WasmOpcode;
-                if (*this).current_code_reachable_and_ok_ {}
-                let mut len: i32 = 0;
                 // Allowing two of the most common decoding functions to get inlined
                 // appears to be the sweet spot.
                 // Handling _all_ opcodes via a giant switch-statement has been tried
                 // and found to be slower than calling through the handler table.
-                if opcode == kExprLocalGet {
-                    len = Self::DecodeLocalGet(this, opcode);
+                let len: i32 = if opcode == kExprLocalGet {
+                    Self::DecodeLocalGet(this, opcode)
                 } else if opcode == kExprI32Const {
-                    len = Self::DecodeI32Const(this, opcode);
+                    Self::DecodeI32Const(this, opcode)
                 } else {
                     let handler = Self::GetOpcodeHandler(this, first_byte);
-                    len = rt::known(handler)(this, opcode);
-                }
+                    rt::known(handler)(this, opcode)
+                };
                 (*this).base.base.pc_ = (*this).base.base.pc_.offset(len as isize);
             }
         } else {
@@ -17014,7 +16980,6 @@ impl WasmFullDecoder_a2bc {
                             ),
                         );
                     }
-                    if (*this).current_code_reachable_and_ok_ {}
                     (*this).base.current_inst_trace_ = (*this).base.current_inst_trace_.add(1);
                 }
                 // Most operations only grow the stack by at least one element (unary
@@ -17024,9 +16989,8 @@ impl WasmFullDecoder_a2bc {
                 wasm_FastZoneVector_Value_d1f84::EnsureMoreCapacity(&raw mut (*this).stack_, 1, (*this).base.zone_);
                 let first_byte = *(*this).base.base.pc_;
                 let opcode = first_byte as WasmOpcode;
-                if (*this).current_code_reachable_and_ok_ {}
                 let handler = Self::GetOpcodeHandler(this, first_byte);
-                let mut len: i32 = rt::known(handler)(this, opcode);
+                let len: i32 = rt::known(handler)(this, opcode);
                 (*this).base.base.pc_ = (*this).base.base.pc_.offset(len as isize);
             }
         }
@@ -17078,7 +17042,6 @@ impl WasmFullDecoder_FullValidationTag_EmptyInterface {
             FunctionSig::return_count((*this).base.sig_) as u32,
             WasmFullDecoder_FullValidationTag_EmptyInterface_DecodeFunctionBody_Lambda { this_: this },
         );
-        if (*this).current_code_reachable_and_ok_ {}
         if (*(*this).base.current_inst_trace_).first == 0 {
             // Decode the function body.
             while (*this).base.base.pc_ < (*this).base.base.end_ {
@@ -17093,20 +17056,18 @@ impl WasmFullDecoder_FullValidationTag_EmptyInterface {
                 );
                 let first_byte = *(*this).base.base.pc_;
                 let opcode = first_byte as WasmOpcode;
-                if (*this).current_code_reachable_and_ok_ {}
-                let mut len: i32 = 0;
                 // Allowing two of the most common decoding functions to get inlined
                 // appears to be the sweet spot.
                 // Handling _all_ opcodes via a giant switch-statement has been tried
                 // and found to be slower than calling through the handler table.
-                if opcode == kExprLocalGet {
-                    len = Self::DecodeLocalGet(this, opcode);
+                let len: i32 = if opcode == kExprLocalGet {
+                    Self::DecodeLocalGet(this, opcode)
                 } else if opcode == kExprI32Const {
-                    len = Self::DecodeI32Const(this, opcode);
+                    Self::DecodeI32Const(this, opcode)
                 } else {
                     let handler = Self::GetOpcodeHandler(this, first_byte);
-                    len = rt::known(handler)(this, opcode);
-                }
+                    rt::known(handler)(this, opcode)
+                };
                 (*this).base.base.pc_ = (*this).base.base.pc_.offset(len as isize);
             }
         } else {
@@ -17122,7 +17083,6 @@ impl WasmFullDecoder_FullValidationTag_EmptyInterface {
                             ),
                         );
                     }
-                    if (*this).current_code_reachable_and_ok_ {}
                     (*this).base.current_inst_trace_ = (*this).base.current_inst_trace_.add(1);
                 }
                 // Most operations only grow the stack by at least one element (unary
@@ -17136,9 +17096,8 @@ impl WasmFullDecoder_FullValidationTag_EmptyInterface {
                 );
                 let first_byte = *(*this).base.base.pc_;
                 let opcode = first_byte as WasmOpcode;
-                if (*this).current_code_reachable_and_ok_ {}
                 let handler = Self::GetOpcodeHandler(this, first_byte);
-                let mut len: i32 = rt::known(handler)(this, opcode);
+                let len: i32 = rt::known(handler)(this, opcode);
                 (*this).base.base.pc_ = (*this).base.base.pc_.offset(len as isize);
             }
         }
@@ -17190,7 +17149,6 @@ impl WasmFullDecoder_NoValidationTag_6328 {
             FunctionSig::return_count((*this).base.sig_) as u32,
             WasmFullDecoder_NoValidationTag_6328_DecodeFunctionBody_Lambda { this_: this },
         );
-        if (*this).current_code_reachable_and_ok_ {}
         if (*(*this).base.current_inst_trace_).first == 0 {
             // Decode the function body.
             while (*this).base.base.pc_ < (*this).base.base.end_ {
@@ -17204,19 +17162,18 @@ impl WasmFullDecoder_NoValidationTag_6328 {
                 if (*this).current_code_reachable_and_ok_ {
                     WasmInJsInliningInterface_f3d6::NextInstruction(&raw mut (*this).interface_, this, opcode);
                 }
-                let mut len: i32 = 0;
                 // Allowing two of the most common decoding functions to get inlined
                 // appears to be the sweet spot.
                 // Handling _all_ opcodes via a giant switch-statement has been tried
                 // and found to be slower than calling through the handler table.
-                if opcode == kExprLocalGet {
-                    len = Self::DecodeLocalGet(this, opcode);
+                let len: i32 = if opcode == kExprLocalGet {
+                    Self::DecodeLocalGet(this, opcode)
                 } else if opcode == kExprI32Const {
-                    len = Self::DecodeI32Const(this, opcode);
+                    Self::DecodeI32Const(this, opcode)
                 } else {
                     let handler = Self::GetOpcodeHandler(this, first_byte);
-                    len = rt::known(handler)(this, opcode);
-                }
+                    rt::known(handler)(this, opcode)
+                };
                 (*this).base.base.pc_ = (*this).base.base.pc_.offset(len as isize);
             }
         } else {
@@ -17252,7 +17209,7 @@ impl WasmFullDecoder_NoValidationTag_6328 {
                     WasmInJsInliningInterface_f3d6::NextInstruction(&raw mut (*this).interface_, this, opcode);
                 }
                 let handler = Self::GetOpcodeHandler(this, first_byte);
-                let mut len: i32 = rt::known(handler)(this, opcode);
+                let len: i32 = rt::known(handler)(this, opcode);
                 (*this).base.base.pc_ = (*this).base.base.pc_.offset(len as isize);
             }
         }
@@ -17320,19 +17277,18 @@ impl WasmFullDecoder_NoValidationTag_LiftoffCompiler {
                 if (*this).current_code_reachable_and_ok_ {
                     LiftoffCompiler::NextInstruction(&raw mut (*this).interface_, this, opcode);
                 }
-                let mut len: i32 = 0;
                 // Allowing two of the most common decoding functions to get inlined
                 // appears to be the sweet spot.
                 // Handling _all_ opcodes via a giant switch-statement has been tried
                 // and found to be slower than calling through the handler table.
-                if opcode == kExprLocalGet {
-                    len = Self::DecodeLocalGet(this, opcode);
+                let len: i32 = if opcode == kExprLocalGet {
+                    Self::DecodeLocalGet(this, opcode)
                 } else if opcode == kExprI32Const {
-                    len = Self::DecodeI32Const(this, opcode);
+                    Self::DecodeI32Const(this, opcode)
                 } else {
                     let handler = Self::GetOpcodeHandler(this, first_byte);
-                    len = rt::known(handler)(this, opcode);
-                }
+                    rt::known(handler)(this, opcode)
+                };
                 (*this).base.base.pc_ = (*this).base.base.pc_.offset(len as isize);
             }
         } else {
@@ -17372,7 +17328,7 @@ impl WasmFullDecoder_NoValidationTag_LiftoffCompiler {
                     LiftoffCompiler::NextInstruction(&raw mut (*this).interface_, this, opcode);
                 }
                 let handler = Self::GetOpcodeHandler(this, first_byte);
-                let mut len: i32 = rt::known(handler)(this, opcode);
+                let len: i32 = rt::known(handler)(this, opcode);
                 (*this).base.base.pc_ = (*this).base.base.pc_.offset(len as isize);
             }
         }
@@ -17420,7 +17376,6 @@ impl WasmFullDecoder_NoValidationTag_cbac {
             FunctionSig::return_count((*this).base.sig_) as u32,
             WasmFullDecoder_NoValidationTag_cbac_DecodeFunctionBody_Lambda { this_: this },
         );
-        if (*this).current_code_reachable_and_ok_ {}
         if (*(*this).base.current_inst_trace_).first == 0 {
             // Decode the function body.
             while (*this).base.base.pc_ < (*this).base.base.end_ {
@@ -17434,19 +17389,18 @@ impl WasmFullDecoder_NoValidationTag_cbac {
                 if (*this).current_code_reachable_and_ok_ {
                     TurboshaftGraphBuildingInterface::NextInstruction(&raw mut (*this).interface_, this, opcode);
                 }
-                let mut len: i32 = 0;
                 // Allowing two of the most common decoding functions to get inlined
                 // appears to be the sweet spot.
                 // Handling _all_ opcodes via a giant switch-statement has been tried
                 // and found to be slower than calling through the handler table.
-                if opcode == kExprLocalGet {
-                    len = Self::DecodeLocalGet(this, opcode);
+                let len: i32 = if opcode == kExprLocalGet {
+                    Self::DecodeLocalGet(this, opcode)
                 } else if opcode == kExprI32Const {
-                    len = Self::DecodeI32Const(this, opcode);
+                    Self::DecodeI32Const(this, opcode)
                 } else {
                     let handler = Self::GetOpcodeHandler(this, first_byte);
-                    len = rt::known(handler)(this, opcode);
-                }
+                    rt::known(handler)(this, opcode)
+                };
                 (*this).base.base.pc_ = (*this).base.base.pc_.offset(len as isize);
             }
         } else {
@@ -17462,7 +17416,6 @@ impl WasmFullDecoder_NoValidationTag_cbac {
                             ),
                         );
                     }
-                    if (*this).current_code_reachable_and_ok_ {}
                     (*this).base.current_inst_trace_ = (*this).base.current_inst_trace_.add(1);
                 }
                 // Most operations only grow the stack by at least one element (unary
@@ -17476,7 +17429,7 @@ impl WasmFullDecoder_NoValidationTag_cbac {
                     TurboshaftGraphBuildingInterface::NextInstruction(&raw mut (*this).interface_, this, opcode);
                 }
                 let handler = Self::GetOpcodeHandler(this, first_byte);
-                let mut len: i32 = rt::known(handler)(this, opcode);
+                let len: i32 = rt::known(handler)(this, opcode);
                 (*this).base.base.pc_ = (*this).base.base.pc_.offset(len as isize);
             }
         }
@@ -18089,7 +18042,6 @@ impl WasmFullDecoder_FullValidationTag_EmptyInterface {
             );
             return 0;
         }
-        if (*this).current_code_reachable_and_ok_ {}
         // Return {0} if we failed, to not advance the pc past the end.
         if Decoder::failed(this as *const Decoder) {
             return 0;
@@ -18119,7 +18071,6 @@ impl WasmFullDecoder_NoValidationTag_6328 {
             );
             return 0;
         }
-        if (*this).current_code_reachable_and_ok_ {}
         // Return {0} if we failed, to not advance the pc past the end.
         if Decoder::failed(this as *const Decoder) {
             return 0;
@@ -18181,7 +18132,6 @@ impl WasmFullDecoder_NoValidationTag_cbac {
             );
             return 0;
         }
-        if (*this).current_code_reachable_and_ok_ {}
         // Return {0} if we failed, to not advance the pc past the end.
         if Decoder::failed(this as *const Decoder) {
             return 0;
@@ -25713,8 +25663,7 @@ impl WasmFullDecoder_FullValidationTag_EmptyInterface {
         ) {
             return 0;
         }
-        let block = Self::PushControl(this, kControlBlock, imm);
-        if (*this).current_code_reachable_and_ok_ {}
+        Self::PushControl(this, kControlBlock, imm);
         1u32.wrapping_add((*imm).length) as i32
     }
 }
@@ -25874,7 +25823,6 @@ impl WasmFullDecoder_FullValidationTag_EmptyInterface {
             Decoder::error_i8_ptr(this as *mut Decoder, c"rethrow not targeting catch or catch-all".as_ptr());
             return 0;
         }
-        if (*this).current_code_reachable_and_ok_ {}
         Self::MarkMightThrow(this);
         Self::EndControl(this);
         1u32.wrapping_add((*imm).length) as i32
@@ -26084,8 +26032,7 @@ impl WasmFullDecoder_FullValidationTag_EmptyInterface {
             );
             return 0;
         }
-        let args = Self::PopArgs_FunctionSig_ptr(this, (*(*imm).tag).ToFunctionSig());
-        if (*this).current_code_reachable_and_ok_ {}
+        Self::PopArgs_FunctionSig_ptr(this, (*(*imm).tag).ToFunctionSig());
         Self::MarkMightThrow(this);
         Self::EndControl(this);
         1u32.wrapping_add((*imm).base.length) as i32
@@ -26183,7 +26130,7 @@ impl WasmFullDecoder_NoValidationTag_LiftoffCompiler {
             );
             return 0;
         }
-        let args = Self::PopArgs_FunctionSig_ptr(this, (*(*imm).tag).ToFunctionSig());
+        Self::PopArgs_FunctionSig_ptr(this, (*(*imm).tag).ToFunctionSig());
         if (*this).current_code_reachable_and_ok_ {
             LiftoffCompiler::Throw(
                 &raw mut (*this).interface_,
@@ -26303,7 +26250,6 @@ impl WasmFullDecoder_FullValidationTag_EmptyInterface {
         let try_block = Self::PushControl(this, kControlTry, imm);
         (*try_block).previous_catch = (*this).current_catch_;
         (*this).current_catch_ = Self::control_depth(this).wrapping_sub(1) as i32;
-        if (*this).current_code_reachable_and_ok_ {}
         1u32.wrapping_add((*imm).length) as i32
     }
 }
@@ -26559,7 +26505,7 @@ impl WasmFullDecoder_FullValidationTag_EmptyInterface {
         for type_ in rt::values(range_1.begin(), range_1.end()) {
             Self::Push(this, type_);
         }
-        let values = Vector_ValueBase_FullValidationTag::new(
+        Vector_ValueBase_FullValidationTag::new(
             FastZoneVector_ValueBase_FullValidationTag::begin(&raw const (*this).stack_)
                 .offset((*c).stack_depth as isize),
             FunctionSig::parameter_count(sig),
@@ -27629,7 +27575,6 @@ impl WasmFullDecoder_FullValidationTag_EmptyInterface {
             *(*try_block).catch_cases.op_index(i as usize) = catch_case;
             i = i.wrapping_add(1);
         }
-        if (*this).current_code_reachable_and_ok_ {}
         1u32.wrapping_add((*block_imm).length)
             .wrapping_add(TryTableIterator_FullValidationTag::length(&raw const try_table_iterator)) as i32
     }
@@ -28120,8 +28065,7 @@ impl WasmFullDecoder_FullValidationTag_EmptyInterface {
             );
             return 0;
         }
-        let value = Self::Pop_IndependentHeapType(this, kWasmExnRef);
-        if (*this).current_code_reachable_and_ok_ {}
+        Self::Pop_IndependentHeapType(this, kWasmExnRef);
         Self::MarkMightThrow(this);
         Self::EndControl(this);
         1
@@ -28267,13 +28211,12 @@ impl WasmFullDecoder_FullValidationTag_EmptyInterface {
         let on_1 = ref_object.type_.base.kind();
         match on_1 {
             kBottom | kRef => {
-                if on_1 == kBottom {}
                 // For a non-nullable value, we won't take the branch, and can leave
                 // the stack as it is.
                 Self::Push_ValueBase_FullValidationTag(this, ref_object);
             }
             kRefNull => {
-                let result = Self::Push(this, ValueType::Ref(ref_object.type_.heap_type()));
+                Self::Push(this, ValueType::Ref(ref_object.type_.heap_type()));
                 // The result of br_on_null has the same value as the argument (but a
                 // non-nullable type).
                 if (*this).current_code_reachable_and_ok_ {
@@ -28326,7 +28269,6 @@ impl WasmFullDecoder_NoValidationTag_6328 {
         let on_1 = ref_object.base.type_.base.kind();
         match on_1 {
             kBottom | kRef => {
-                if on_1 == kBottom {}
                 // For a non-nullable value, we won't take the branch, and can leave
                 // the stack as it is.
                 Self::Push(this, ref_object);
@@ -28393,7 +28335,6 @@ impl WasmFullDecoder_NoValidationTag_LiftoffCompiler {
         let on_1 = ref_object.type_.base.kind();
         match on_1 {
             kBottom | kRef => {
-                if on_1 == kBottom {}
                 // For a non-nullable value, we won't take the branch, and can leave
                 // the stack as it is.
                 Self::Push_ValueBase_NoValidationTag(this, ref_object);
@@ -28460,7 +28401,6 @@ impl WasmFullDecoder_NoValidationTag_cbac {
         let on_1 = ref_object.base.type_.base.kind();
         match on_1 {
             kBottom | kRef => {
-                if on_1 == kBottom {}
                 // For a non-nullable value, we won't take the branch, and can leave
                 // the stack as it is.
                 Self::Push(this, ref_object);
@@ -28905,7 +28845,6 @@ impl WasmFullDecoder_FullValidationTag_EmptyInterface {
             return 0;
         }
         let block = Self::PushControl(this, kControlLoop, imm);
-        if (*this).current_code_reachable_and_ok_ {}
         // Loops have a merge point at block entry, hence push the merge values
         // (Phis in case of TurboFan) after calling the interface.
         // TODO(clemensb): Can we skip this (and the related PushMergeValues in
@@ -29070,9 +29009,8 @@ impl WasmFullDecoder_FullValidationTag_EmptyInterface {
         ) {
             return 0;
         }
-        let cond = Self::Pop_IndependentValueType(this, kWasmI32);
-        let if_block = Self::PushControl(this, kControlIf, imm);
-        if (*this).current_code_reachable_and_ok_ {}
+        Self::Pop_IndependentValueType(this, kWasmI32);
+        Self::PushControl(this, kControlIf, imm);
         1u32.wrapping_add((*imm).length) as i32
     }
 }
@@ -29488,7 +29426,6 @@ impl WasmFullDecoder_FullValidationTag_EmptyInterface {
                     && (FastZoneVector_dae2::size(&raw const (*this).control_) == 1
                         || ControlBase_b6fb::reachable(Self::control_at(this, 1)))
                 {}
-                if (*this).current_code_reachable_and_ok_ {}
             }
             Self::EndControl(this);
             Self::PopControl(this);
@@ -29545,7 +29482,7 @@ impl WasmFullDecoder_FullValidationTag_EmptyInterface {
                     Self::Push(this, ValueType::Ref(kWasmExnRef.to_HeapType()));
                     push_count = push_count.wrapping_add(1);
                 }
-                let values = Vector_ValueBase_FullValidationTag::new(
+                Vector_ValueBase_FullValidationTag::new(
                     FastZoneVector_ValueBase_FullValidationTag::begin(&raw const (*this).stack_)
                         .offset(FastZoneVector_ValueBase_FullValidationTag::size(&raw const (*this).stack_) as isize)
                         .offset((push_count as isize).wrapping_neg()),
@@ -30113,7 +30050,6 @@ impl WasmFullDecoder_FullValidationTag_EmptyInterface {
         let mut parts = Self::Pop_c105(this, kWasmBottom, kWasmBottom, kWasmI32);
         let tval: *mut ValueBase_FullValidationTag = get_0_ValueBase_FullValidationTag_3(&raw mut parts);
         let fval: *mut ValueBase_FullValidationTag = get_1_ValueBase_FullValidationTag_3(&raw mut parts);
-        let cond: *mut ValueBase_FullValidationTag = get_2_ValueBase_FullValidationTag_3(&raw mut parts);
         let mut result_type = (*tval).type_;
         if kWasmBottom.base.op_eq(result_type) {
             result_type = (*fval).type_;
@@ -30127,8 +30063,7 @@ impl WasmFullDecoder_FullValidationTag_EmptyInterface {
             );
             return 0;
         }
-        let result = Self::Push(this, result_type);
-        if (*this).current_code_reachable_and_ok_ {}
+        Self::Push(this, result_type);
         1
     }
 }
@@ -30287,12 +30222,8 @@ impl WasmFullDecoder_FullValidationTag_EmptyInterface {
         ) {
             return 0;
         }
-        let mut parts = Self::Pop_ValueType_9b36(this, (*imm).type_, (*imm).type_, kWasmI32);
-        let tval: *mut ValueBase_FullValidationTag = get_0_ValueBase_FullValidationTag_3(&raw mut parts);
-        let fval: *mut ValueBase_FullValidationTag = get_1_ValueBase_FullValidationTag_3(&raw mut parts);
-        let cond: *mut ValueBase_FullValidationTag = get_2_ValueBase_FullValidationTag_3(&raw mut parts);
-        let result = Self::Push(this, (*imm).type_);
-        if (*this).current_code_reachable_and_ok_ {}
+        Self::Pop_ValueType_9b36(this, (*imm).type_, (*imm).type_, kWasmI32);
+        Self::Push(this, (*imm).type_);
         1u32.wrapping_add((*imm).length) as i32
     }
 }
@@ -30627,7 +30558,7 @@ impl WasmFullDecoder_FullValidationTag_EmptyInterface {
         ) {
             return 0;
         }
-        let cond = Self::Pop_IndependentValueType(this, kWasmI32);
+        Self::Pop_IndependentValueType(this, kWasmI32);
         let c = Self::control_at(this, (*imm).depth);
         if !(!Decoder_FullValidationTag::validate || Self::TypeCheckBranch_1_1(this, c)) {
             return 0;
@@ -30791,7 +30722,7 @@ impl WasmFullDecoder_FullValidationTag_EmptyInterface {
             Self::validate,
         );
         let mut br_table_iterator = BranchTableIterator_FullValidationTag::new(this as *mut Decoder, imm);
-        let key = Self::Pop_IndependentValueType(this, kWasmI32);
+        Self::Pop_IndependentValueType(this, kWasmI32);
         if !(!Decoder_FullValidationTag::validate || Decoder::ok(this as *const Decoder)) {
             return 0;
         }
@@ -31299,7 +31230,6 @@ impl WasmFullDecoder_FullValidationTag_EmptyInterface {
         trace_msg: *mut WasmFullDecoder_FullValidationTag_EmptyInterface_TraceLine,
         opcode: WasmOpcode,
     ) -> i32 {
-        if (*this).current_code_reachable_and_ok_ {}
         Self::EndControl(this);
         1
     }
@@ -31416,8 +31346,7 @@ impl WasmFullDecoder_FullValidationTag_EmptyInterface {
             (*this).base.base.pc_.add(1),
             Self::validate,
         );
-        let value = Self::Push(this, kWasmI32.to_ValueType());
-        if (*this).current_code_reachable_and_ok_ {}
+        Self::Push(this, kWasmI32.to_ValueType());
         1u32.wrapping_add((*imm).length) as i32
     }
 }
@@ -31539,8 +31468,7 @@ impl WasmFullDecoder_FullValidationTag_EmptyInterface {
             (*this).base.base.pc_.add(1),
             Self::validate,
         );
-        let value = Self::Push(this, kWasmI64.to_ValueType());
-        if (*this).current_code_reachable_and_ok_ {}
+        Self::Push(this, kWasmI64.to_ValueType());
         1u32.wrapping_add((*imm).length) as i32
     }
 }
@@ -31652,8 +31580,7 @@ impl WasmFullDecoder_FullValidationTag_EmptyInterface {
     ) -> i32 {
         let imm =
             ImmF32Immediate::new_FullValidationTag(this as *mut Decoder, (*this).base.base.pc_.add(1), Self::validate);
-        let value = Self::Push(this, kWasmF32.to_ValueType());
-        if (*this).current_code_reachable_and_ok_ {}
+        Self::Push(this, kWasmF32.to_ValueType());
         1u32.wrapping_add(imm.length) as i32
     }
 }
@@ -31765,8 +31692,7 @@ impl WasmFullDecoder_FullValidationTag_EmptyInterface {
     ) -> i32 {
         let imm =
             ImmF64Immediate::new_FullValidationTag(this as *mut Decoder, (*this).base.base.pc_.add(1), Self::validate);
-        let value = Self::Push(this, kWasmF64.to_ValueType());
-        if (*this).current_code_reachable_and_ok_ {}
+        Self::Push(this, kWasmF64.to_ValueType());
         1u32.wrapping_add(imm.length) as i32
     }
 }
@@ -31930,8 +31856,7 @@ impl WasmFullDecoder_FullValidationTag_EmptyInterface {
             return 0;
         }
         let type_ = ValueType::RefNull((*imm).type_);
-        let value = Self::Push(this, type_);
-        if (*this).current_code_reachable_and_ok_ {}
+        Self::Push(this, type_);
         1u32.wrapping_add((*imm).length) as i32
     }
 }
@@ -32098,17 +32023,10 @@ impl WasmFullDecoder_FullValidationTag_EmptyInterface {
     ) -> i32 {
         WasmDetectedFeatures::add_reftypes((*this).base.detected_);
         let value = Self::Pop(this);
-        let result = Self::Push(this, kWasmI32.to_ValueType());
+        Self::Push(this, kWasmI32.to_ValueType());
         match value.type_.base.kind() {
-            kRefNull => {
-                if (*this).current_code_reachable_and_ok_ {}
-                1
-            }
-            kBottom | kRef => {
-                if (*this).current_code_reachable_and_ok_ {}
-                if (*this).current_code_reachable_and_ok_ {}
-                1
-            }
+            kRefNull => 1,
+            kBottom | kRef => 1,
             _ => {
                 Self::PopTypeError(this, 0, value, c"reference type".as_ptr());
                 0
@@ -32147,7 +32065,6 @@ impl WasmFullDecoder_NoValidationTag_6328 {
                 1
             }
             kBottom | kRef => {
-                if (*this).current_code_reachable_and_ok_ {}
                 if (*this).current_code_reachable_and_ok_ {
                     WasmInJsInliningInterface_f3d6::I32Const(&raw mut (*this).interface_, this, result, 0);
                 }
@@ -32225,7 +32142,6 @@ impl WasmFullDecoder_NoValidationTag_cbac {
                 1
             }
             kBottom | kRef => {
-                if (*this).current_code_reachable_and_ok_ {}
                 if (*this).current_code_reachable_and_ok_ {
                     TurboshaftGraphBuildingInterface::I32Const(&raw mut (*this).interface_, this, result, 0);
                 }
@@ -32342,8 +32258,7 @@ impl WasmFullDecoder_FullValidationTag_EmptyInterface {
         {
             result_type = result_type.AsExact(kExact);
         }
-        let value = Self::Push(this, result_type);
-        if (*this).current_code_reachable_and_ok_ {}
+        Self::Push(this, result_type);
         1u32.wrapping_add((*imm).length) as i32
     }
 }
@@ -32541,8 +32456,7 @@ impl WasmFullDecoder_FullValidationTag_EmptyInterface {
                 1
             }
             kRefNull => {
-                let result = Self::Push(this, ValueType::Ref(value.type_.heap_type()));
-                if (*this).current_code_reachable_and_ok_ {}
+                Self::Push(this, ValueType::Ref(value.type_.heap_type()));
                 1
             }
             _ => {
@@ -32737,11 +32651,10 @@ impl WasmFullDecoder_FullValidationTag_EmptyInterface {
             );
             return 0;
         }
-        let value = Self::Push(
+        Self::Push(
             this,
             WasmDecoder_FullValidationTag::local_type(this as *const WasmDecoder_FullValidationTag, (*imm).index),
         );
-        if (*this).current_code_reachable_and_ok_ {}
         1u32.wrapping_add((*imm).length) as i32
     }
 }
@@ -32918,11 +32831,10 @@ impl WasmFullDecoder_FullValidationTag_EmptyInterface {
         ) {
             return 0;
         }
-        let value = Self::Pop_ValueType(
+        Self::Pop_ValueType(
             this,
             WasmDecoder_FullValidationTag::local_type(this as *const WasmDecoder_FullValidationTag, (*imm).index),
         );
-        if (*this).current_code_reachable_and_ok_ {}
         Self::set_local_initialized(this, (*imm).index);
         1u32.wrapping_add((*imm).length) as i32
     }
@@ -33083,9 +32995,8 @@ impl WasmFullDecoder_FullValidationTag_EmptyInterface {
         }
         let local_type =
             WasmDecoder_FullValidationTag::local_type(this as *const WasmDecoder_FullValidationTag, (*imm).index);
-        let value = Self::Pop_ValueType(this, local_type);
-        let result = Self::Push(this, local_type);
-        if (*this).current_code_reachable_and_ok_ {}
+        Self::Pop_ValueType(this, local_type);
+        Self::Push(this, local_type);
         Self::set_local_initialized(this, (*imm).index);
         1u32.wrapping_add((*imm).length) as i32
     }
@@ -33225,7 +33136,6 @@ impl WasmFullDecoder_FullValidationTag_EmptyInterface {
         opcode: WasmOpcode,
     ) -> i32 {
         Self::Pop(this);
-        if (*this).current_code_reachable_and_ok_ {}
         1
     }
 }
@@ -33244,7 +33154,6 @@ impl WasmFullDecoder_NoValidationTag_6328 {
         opcode: WasmOpcode,
     ) -> i32 {
         Self::Pop(this);
-        if (*this).current_code_reachable_and_ok_ {}
         1
     }
 }
@@ -33284,7 +33193,6 @@ impl WasmFullDecoder_NoValidationTag_cbac {
         opcode: WasmOpcode,
     ) -> i32 {
         Self::Pop(this);
-        if (*this).current_code_reachable_and_ok_ {}
         1
     }
 }
@@ -33351,8 +33259,7 @@ impl WasmFullDecoder_FullValidationTag_EmptyInterface {
         ) {
             return 0;
         }
-        let result = Self::Push(this, (*(*imm).global).type_);
-        if (*this).current_code_reachable_and_ok_ {}
+        Self::Push(this, (*(*imm).global).type_);
         1u32.wrapping_add((*imm).base.length) as i32
     }
 }
@@ -33497,8 +33404,7 @@ impl WasmFullDecoder_FullValidationTag_EmptyInterface {
             );
             return 0;
         }
-        let value = Self::Pop_ValueType(this, (*(*imm).global).type_);
-        if (*this).current_code_reachable_and_ok_ {}
+        Self::Pop_ValueType(this, (*(*imm).global).type_);
         1u32.wrapping_add((*imm).base.length) as i32
     }
 }
@@ -33660,9 +33566,8 @@ impl WasmFullDecoder_FullValidationTag_EmptyInterface {
         ) {
             return 0;
         }
-        let index = Self::Pop_ValueType(this, Self::TableAddressType(this, (*imm).table));
-        let result = Self::Push(this, (*(*imm).table).type_);
-        if (*this).current_code_reachable_and_ok_ {}
+        Self::Pop_ValueType(this, Self::TableAddressType(this, (*imm).table));
+        Self::Push(this, (*(*imm).table).type_);
         1u32.wrapping_add((*imm).base.length) as i32
     }
 }
@@ -33819,10 +33724,7 @@ impl WasmFullDecoder_FullValidationTag_EmptyInterface {
             return 0;
         }
         let table_address_type = Self::TableAddressType(this, (*imm).table);
-        let mut parts = Self::Pop_ValueType_ValueType(this, table_address_type, (*(*imm).table).type_);
-        let index: *mut ValueBase_FullValidationTag = get_0_ValueBase_FullValidationTag_2(&raw mut parts);
-        let value: *mut ValueBase_FullValidationTag = get_1_ValueBase_FullValidationTag_2(&raw mut parts);
-        if (*this).current_code_reachable_and_ok_ {}
+        Self::Pop_ValueType_ValueType(this, table_address_type, (*(*imm).table).type_);
         1u32.wrapping_add((*imm).base.length) as i32
     }
 }
@@ -34140,9 +34042,8 @@ impl WasmFullDecoder_FullValidationTag_EmptyInterface {
             return 0;
         }
         let mem_type = Self::MemoryAddressType(this, (*imm).memory);
-        let value = Self::Pop_ValueType(this, mem_type);
-        let result = Self::Push(this, mem_type);
-        if (*this).current_code_reachable_and_ok_ {}
+        Self::Pop_ValueType(this, mem_type);
+        Self::Push(this, mem_type);
         1u32.wrapping_add((*imm).base.length) as i32
     }
 }
@@ -34298,8 +34199,7 @@ impl WasmFullDecoder_FullValidationTag_EmptyInterface {
             return 0;
         }
         let result_type = Self::MemoryAddressType(this, (*imm).memory);
-        let result = Self::Push(this, result_type);
-        if (*this).current_code_reachable_and_ok_ {}
+        Self::Push(this, result_type);
         1u32.wrapping_add((*imm).base.length) as i32
     }
 }
@@ -34444,9 +34344,8 @@ impl WasmFullDecoder_FullValidationTag_EmptyInterface {
         ) {
             return 0;
         }
-        let args = Self::PopArgs_FunctionSig_ptr(this, (*imm).sig);
-        let returns = Self::PushReturns(this, (*imm).sig);
-        if (*this).current_code_reachable_and_ok_ {}
+        Self::PopArgs_FunctionSig_ptr(this, (*imm).sig);
+        Self::PushReturns(this, (*imm).sig);
         Self::MarkMightThrow(this);
         1u32.wrapping_add((*imm).base.length) as i32
     }
@@ -34522,7 +34421,7 @@ impl WasmFullDecoder_NoValidationTag_LiftoffCompiler {
         ) {
             return 0;
         }
-        let args = Self::PopArgs_FunctionSig_ptr(this, (*imm).sig);
+        Self::PopArgs_FunctionSig_ptr(this, (*imm).sig);
         let returns = Self::PushReturns(this, (*imm).sig);
         if (*this).current_code_reachable_and_ok_ {
             LiftoffCompiler::CallDirect(
@@ -34610,10 +34509,9 @@ impl WasmFullDecoder_FullValidationTag_EmptyInterface {
         ) {
             return 0;
         }
-        let index = Self::Pop_ValueType(this, Self::TableAddressType(this, (*imm).table_imm.table));
-        let args = Self::PopArgs_FunctionSig_ptr(this, (*imm).sig);
-        let returns = Self::PushReturns(this, (*imm).sig);
-        if (*this).current_code_reachable_and_ok_ {}
+        Self::Pop_ValueType(this, Self::TableAddressType(this, (*imm).table_imm.table));
+        Self::PopArgs_FunctionSig_ptr(this, (*imm).sig);
+        Self::PushReturns(this, (*imm).sig);
         Self::MarkMightThrow(this);
         if !(*WasmModule::type_((*this).base.module_, (*imm).sig_imm.base.index)).is_final {
             // In this case we emit an rtt.canon as part of the indirect call.
@@ -34700,7 +34598,7 @@ impl WasmFullDecoder_NoValidationTag_LiftoffCompiler {
             return 0;
         }
         let index = Self::Pop_ValueType(this, Self::TableAddressType(this, (*imm).table_imm.table));
-        let args = Self::PopArgs_FunctionSig_ptr(this, (*imm).sig);
+        Self::PopArgs_FunctionSig_ptr(this, (*imm).sig);
         let returns = Self::PushReturns(this, (*imm).sig);
         if (*this).current_code_reachable_and_ok_ {
             LiftoffCompiler::CallIndirect(
@@ -34811,8 +34709,7 @@ impl WasmFullDecoder_FullValidationTag_EmptyInterface {
             );
             return 0;
         }
-        let args = Self::PopArgs_FunctionSig_ptr(this, (*imm).sig);
-        if (*this).current_code_reachable_and_ok_ {}
+        Self::PopArgs_FunctionSig_ptr(this, (*imm).sig);
         Self::EndControl(this);
         1u32.wrapping_add((*imm).base.length) as i32
     }
@@ -34905,7 +34802,7 @@ impl WasmFullDecoder_NoValidationTag_LiftoffCompiler {
             );
             return 0;
         }
-        let args = Self::PopArgs_FunctionSig_ptr(this, (*imm).sig);
+        Self::PopArgs_FunctionSig_ptr(this, (*imm).sig);
         if (*this).current_code_reachable_and_ok_ {
             LiftoffCompiler::ReturnCall(
                 &raw mut (*this).interface_,
@@ -35013,9 +34910,8 @@ impl WasmFullDecoder_FullValidationTag_EmptyInterface {
             );
             return 0;
         }
-        let index = Self::Pop_ValueType(this, Self::TableAddressType(this, (*imm).table_imm.table));
-        let args = Self::PopArgs_FunctionSig_ptr(this, (*imm).sig);
-        if (*this).current_code_reachable_and_ok_ {}
+        Self::Pop_ValueType(this, Self::TableAddressType(this, (*imm).table_imm.table));
+        Self::PopArgs_FunctionSig_ptr(this, (*imm).sig);
         Self::EndControl(this);
         if !(*WasmModule::type_((*this).base.module_, (*imm).sig_imm.base.index)).is_final {
             // In this case we emit an rtt.canon as part of the indirect call.
@@ -35124,7 +35020,7 @@ impl WasmFullDecoder_NoValidationTag_LiftoffCompiler {
             return 0;
         }
         let index = Self::Pop_ValueType(this, Self::TableAddressType(this, (*imm).table_imm.table));
-        let args = Self::PopArgs_FunctionSig_ptr(this, (*imm).sig);
+        Self::PopArgs_FunctionSig_ptr(this, (*imm).sig);
         if (*this).current_code_reachable_and_ok_ {
             LiftoffCompiler::ReturnCallIndirect(
                 &raw mut (*this).interface_,
@@ -35232,10 +35128,9 @@ impl WasmFullDecoder_FullValidationTag_EmptyInterface {
         ) {
             return 0;
         }
-        let func_ref = Self::Pop_ValueType(this, ValueType::RefNull(SigIndexImmediate::heap_type(imm)));
-        let args = Self::PopArgs_FunctionSig_ptr(this, (*imm).sig);
-        let returns = Self::PushReturns(this, (*imm).sig);
-        if (*this).current_code_reachable_and_ok_ {}
+        Self::Pop_ValueType(this, ValueType::RefNull(SigIndexImmediate::heap_type(imm)));
+        Self::PopArgs_FunctionSig_ptr(this, (*imm).sig);
+        Self::PushReturns(this, (*imm).sig);
         Self::MarkMightThrow(this);
         1u32.wrapping_add((*imm).base.length) as i32
     }
@@ -35316,7 +35211,7 @@ impl WasmFullDecoder_NoValidationTag_LiftoffCompiler {
             return 0;
         }
         let func_ref = Self::Pop_ValueType(this, ValueType::RefNull(SigIndexImmediate::heap_type(imm)));
-        let args = Self::PopArgs_FunctionSig_ptr(this, (*imm).sig);
+        Self::PopArgs_FunctionSig_ptr(this, (*imm).sig);
         let returns = Self::PushReturns(this, (*imm).sig);
         if (*this).current_code_reachable_and_ok_ {
             LiftoffCompiler::CallRef(
@@ -35421,9 +35316,8 @@ impl WasmFullDecoder_FullValidationTag_EmptyInterface {
             );
             return 0;
         }
-        let func_ref = Self::Pop_ValueType(this, ValueType::RefNull(SigIndexImmediate::heap_type(imm)));
-        let args = Self::PopArgs_FunctionSig_ptr(this, (*imm).sig);
-        if (*this).current_code_reachable_and_ok_ {}
+        Self::Pop_ValueType(this, ValueType::RefNull(SigIndexImmediate::heap_type(imm)));
+        Self::PopArgs_FunctionSig_ptr(this, (*imm).sig);
         Self::EndControl(this);
         1u32.wrapping_add((*imm).base.length) as i32
     }
@@ -35526,7 +35420,7 @@ impl WasmFullDecoder_NoValidationTag_LiftoffCompiler {
             return 0;
         }
         let func_ref = Self::Pop_ValueType(this, ValueType::RefNull(SigIndexImmediate::heap_type(imm)));
-        let args = Self::PopArgs_FunctionSig_ptr(this, (*imm).sig);
+        Self::PopArgs_FunctionSig_ptr(this, (*imm).sig);
         if (*this).current_code_reachable_and_ok_ {
             LiftoffCompiler::ReturnCallRef(
                 &raw mut (*this).interface_,
@@ -35670,8 +35564,7 @@ impl WasmFullDecoder_FullValidationTag_EmptyInterface {
             );
             return 0;
         }
-        let result = Self::Push(this, kWasmI32.to_ValueType());
-        if (*this).current_code_reachable_and_ok_ {}
+        Self::Push(this, kWasmI32.to_ValueType());
         1
     }
 }
@@ -36154,7 +36047,7 @@ impl WasmFullDecoder_FullValidationTag_EmptyInterface {
             return 0;
         }
         // Pop a function type.
-        let func_ref = Self::Pop_ValueType(
+        Self::Pop_ValueType(
             this,
             ValueType::RefNull_ModuleTypeIndex(
                 (*(*imm).cont_type).contfun_typeindex(),
@@ -36163,11 +36056,10 @@ impl WasmFullDecoder_FullValidationTag_EmptyInterface {
             ),
         );
         // Push a continuation type.
-        let value = Self::Push(
+        Self::Push(
             this,
             ValueType::Ref(ContIndexImmediate::heap_type(imm)).AsExactIfEnabled((*this).base.enabled_, kExact),
         );
-        if (*this).current_code_reachable_and_ok_ {}
         1u32.wrapping_add((*imm).base.length) as i32
     }
 }
@@ -36443,13 +36335,12 @@ impl WasmFullDecoder_FullValidationTag_EmptyInterface {
                 (*orig_cont_imm).base.index.base.index,
             );
         }
-        let orig_cont = Self::Pop_ValueType(this, ValueType::RefNull(ContIndexImmediate::heap_type(orig_cont_imm)));
-        let args = Self::PopSomeArgs(this, orig_cont_sig, delta);
-        let new_cont = Self::Push(
+        Self::Pop_ValueType(this, ValueType::RefNull(ContIndexImmediate::heap_type(orig_cont_imm)));
+        Self::PopSomeArgs(this, orig_cont_sig, delta);
+        Self::Push(
             this,
             ValueType::Ref(ContIndexImmediate::heap_type(new_cont_imm)).AsExactIfEnabled((*this).base.enabled_, kExact),
         );
-        if (*this).current_code_reachable_and_ok_ {}
         1u32.wrapping_add((*orig_cont_imm).base.length).wrapping_add((*new_cont_imm).base.length) as i32
     }
 }
@@ -36652,7 +36543,7 @@ impl WasmFullDecoder_NoValidationTag_LiftoffCompiler {
             );
         }
         let orig_cont = Self::Pop_ValueType(this, ValueType::RefNull(ContIndexImmediate::heap_type(orig_cont_imm)));
-        let args = Self::PopSomeArgs(this, orig_cont_sig, delta);
+        Self::PopSomeArgs(this, orig_cont_sig, delta);
         let new_cont = Self::Push(
             this,
             ValueType::Ref(ContIndexImmediate::heap_type(new_cont_imm)).AsExactIfEnabled((*this).base.enabled_, kExact),
@@ -37485,7 +37376,6 @@ impl WasmFullDecoder_NoValidationTag_cbac {
 impl WasmFullDecoder_FullValidationTag_EmptyInterface {
     #[inline]
     pub unsafe fn HandleEffects(this: *mut Self, handlers: Vector_HandlerCase) {
-        if (*this).current_code_reachable_and_ok_ {}
         let mut i: i32 = 0;
         while i < handlers.length() {
             if (*handlers.op_index(i as usize)).kind == kOnSuspend {
@@ -37503,19 +37393,14 @@ impl WasmFullDecoder_FullValidationTag_EmptyInterface {
                     push_count,
                     (*this).base.zone_,
                 );
-                let tag_params = Self::PushValueTypes(
-                    this,
-                    FunctionSig::parameters((*(*handlers.op_index(i as usize)).tag.tag).sig),
-                );
-                let suspend_cont = Self::Push(this, type_);
-                let handler: *const HandlerCase = handlers.op_index(i as usize);
-                if (*this).current_code_reachable_and_ok_ {}
+                Self::PushValueTypes(this, FunctionSig::parameters((*(*handlers.op_index(i as usize)).tag.tag).sig));
+                Self::Push(this, type_);
+                handlers.op_index(i as usize);
                 Self::Drop_(this, push_count);
                 (*ControlBase_b6fb::br_merge(target)).reached = true;
             }
             i = i.wrapping_add(1);
         }
-        if (*this).current_code_reachable_and_ok_ {}
     }
 }
 
@@ -37714,7 +37599,7 @@ impl WasmFullDecoder_FullValidationTag_EmptyInterface {
         ) {
             return 0;
         }
-        let cont_ref = Self::Pop_ValueType(this, ValueType::RefNull(ContIndexImmediate::heap_type(imm)));
+        Self::Pop_ValueType(this, ValueType::RefNull(ContIndexImmediate::heap_type(imm)));
         rt::local!(handler_table_imm, EffectHandlerTableImmediate);
         EffectHandlerTableImmediate::ctor_FullValidationTag(
             handler_table_imm,
@@ -37739,9 +37624,8 @@ impl WasmFullDecoder_FullValidationTag_EmptyInterface {
         }
         // Continuations are function-like values; check the args and returns.
         let contFunSig = WasmModule::signature((*this).base.module_, (*(*imm).cont_type).contfun_typeindex());
-        let args = Self::PopArgs_FunctionSig_ptr(this, contFunSig);
-        let returns = Self::PushReturns(this, contFunSig);
-        if (*this).current_code_reachable_and_ok_ {}
+        Self::PopArgs_FunctionSig_ptr(this, contFunSig);
+        Self::PushReturns(this, contFunSig);
         if (*this).current_code_reachable_and_ok_ {
             Self::MarkMightThrow(this);
             Self::HandleEffects(this, handlers);
@@ -37893,7 +37777,7 @@ impl WasmFullDecoder_NoValidationTag_LiftoffCompiler {
         }
         // Continuations are function-like values; check the args and returns.
         let contFunSig = WasmModule::signature((*this).base.module_, (*(*imm).cont_type).contfun_typeindex());
-        let args = Self::PopArgs_FunctionSig_ptr(this, contFunSig);
+        Self::PopArgs_FunctionSig_ptr(this, contFunSig);
         let returns = Self::PushReturns(this, contFunSig);
         if (*this).current_code_reachable_and_ok_ {
             LiftoffCompiler::Resume(
@@ -38034,7 +37918,7 @@ impl WasmFullDecoder_FullValidationTag_EmptyInterface {
         ) {
             return 0;
         }
-        let cont = Self::Pop_ValueType(this, ValueType::RefNull(ContIndexImmediate::heap_type(cont_imm)));
+        Self::Pop_ValueType(this, ValueType::RefNull(ContIndexImmediate::heap_type(cont_imm)));
         rt::local!(exc_imm, TagIndexImmediate);
         TagIndexImmediate::ctor_FullValidationTag(
             exc_imm,
@@ -38057,7 +37941,7 @@ impl WasmFullDecoder_FullValidationTag_EmptyInterface {
             );
             return 0;
         }
-        let args = Self::PopArgs_FunctionSig_ptr(this, (*(*exc_imm).tag).ToFunctionSig());
+        Self::PopArgs_FunctionSig_ptr(this, (*(*exc_imm).tag).ToFunctionSig());
         rt::local!(handler_table_imm, EffectHandlerTableImmediate);
         EffectHandlerTableImmediate::ctor_FullValidationTag(
             handler_table_imm,
@@ -38094,8 +37978,7 @@ impl WasmFullDecoder_FullValidationTag_EmptyInterface {
         }
         // The continuation might return, check the return type.
         let contFunSig = WasmModule::signature((*this).base.module_, (*(*cont_imm).cont_type).contfun_typeindex());
-        let returns = Self::PushReturns(this, contFunSig);
-        if (*this).current_code_reachable_and_ok_ {}
+        Self::PushReturns(this, contFunSig);
         if (*this).current_code_reachable_and_ok_ {
             Self::MarkMightThrow(this);
             Self::HandleEffects(this, handlers);
@@ -38284,7 +38167,7 @@ impl WasmFullDecoder_NoValidationTag_LiftoffCompiler {
             );
             return 0;
         }
-        let args = Self::PopArgs_FunctionSig_ptr(this, (*(*exc_imm).tag).ToFunctionSig());
+        Self::PopArgs_FunctionSig_ptr(this, (*(*exc_imm).tag).ToFunctionSig());
         rt::local!(handler_table_imm, EffectHandlerTableImmediate);
         EffectHandlerTableImmediate::ctor(
             handler_table_imm,
@@ -38501,8 +38384,8 @@ impl WasmFullDecoder_FullValidationTag_EmptyInterface {
         ) {
             return 0;
         }
-        let cont = Self::Pop_ValueType(this, ValueType::RefNull(ContIndexImmediate::heap_type(cont_imm)));
-        let exn = Self::Pop_IndependentHeapType(this, kWasmExnRef);
+        Self::Pop_ValueType(this, ValueType::RefNull(ContIndexImmediate::heap_type(cont_imm)));
+        Self::Pop_IndependentHeapType(this, kWasmExnRef);
         rt::local!(handler_table_imm, EffectHandlerTableImmediate);
         EffectHandlerTableImmediate::ctor_FullValidationTag(
             handler_table_imm,
@@ -38526,8 +38409,7 @@ impl WasmFullDecoder_FullValidationTag_EmptyInterface {
             return 0;
         }
         let contFunSig = WasmModule::signature((*this).base.module_, (*(*cont_imm).cont_type).contfun_typeindex());
-        let returns = Self::PushReturns(this, contFunSig);
-        if (*this).current_code_reachable_and_ok_ {}
+        Self::PushReturns(this, contFunSig);
         if (*this).current_code_reachable_and_ok_ {
             Self::MarkMightThrow(this);
             Self::HandleEffects(this, handlers);
@@ -38816,9 +38698,8 @@ impl WasmFullDecoder_FullValidationTag_EmptyInterface {
             return 0;
         }
         let sig: *const FunctionSig = (*(*imm).tag).ToFunctionSig();
-        let args = Self::PopArgs_FunctionSig_ptr(this, sig);
-        let returns = Self::PushReturns(this, sig);
-        if (*this).current_code_reachable_and_ok_ {}
+        Self::PopArgs_FunctionSig_ptr(this, sig);
+        Self::PushReturns(this, sig);
         Self::MarkMightThrow(this);
         1u32.wrapping_add((*imm).base.length) as i32
     }
@@ -38914,7 +38795,7 @@ impl WasmFullDecoder_NoValidationTag_LiftoffCompiler {
             return 0;
         }
         let sig: *const FunctionSig = (*(*imm).tag).ToFunctionSig();
-        let args = Self::PopArgs_FunctionSig_ptr(this, sig);
+        Self::PopArgs_FunctionSig_ptr(this, sig);
         let returns = Self::PushReturns(this, sig);
         if (*this).current_code_reachable_and_ok_ {
             LiftoffCompiler::Suspend(
@@ -39098,10 +38979,9 @@ impl WasmFullDecoder_FullValidationTag_EmptyInterface {
             );
             return 0;
         }
-        let cont_ref = Self::Pop_ValueType(this, ValueType::RefNull(ContIndexImmediate::heap_type(contimm)));
-        let args = Self::PopSomeArgs(this, cont_sig, (cont_args.size() as i32).wrapping_sub(1));
-        let returns = Self::PushParameters(this, return_sig);
-        if (*this).current_code_reachable_and_ok_ {}
+        Self::Pop_ValueType(this, ValueType::RefNull(ContIndexImmediate::heap_type(contimm)));
+        Self::PopSomeArgs(this, cont_sig, (cont_args.size() as i32).wrapping_sub(1));
+        Self::PushParameters(this, return_sig);
         if (*this).current_code_reachable_and_ok_ {
             Self::MarkMightThrow(this);
         }
@@ -39357,7 +39237,7 @@ impl WasmFullDecoder_NoValidationTag_LiftoffCompiler {
             return 0;
         }
         let cont_ref = Self::Pop_ValueType(this, ValueType::RefNull(ContIndexImmediate::heap_type(contimm)));
-        let args = Self::PopSomeArgs(this, cont_sig, (cont_args.size() as i32).wrapping_sub(1));
+        Self::PopSomeArgs(this, cont_sig, (cont_args.size() as i32).wrapping_sub(1));
         let returns = Self::PushParameters(this, return_sig);
         if (*this).current_code_reachable_and_ok_ {
             LiftoffCompiler::Switch(
@@ -43351,11 +43231,9 @@ impl WasmFullDecoder_FullValidationTag_EmptyInterface {
             return 0;
         }
         let address_type = Self::MemoryAddressType(this, imm.memory);
-        let index = Self::Pop_ValueType(this, address_type);
-        let result = Self::Push(this, type_.value_type());
-        if !Self::CheckStaticallyOutOfBounds(this, imm.memory, type_.size() as usize, imm.offset) {
-            if (*this).current_code_reachable_and_ok_ {}
-        }
+        Self::Pop_ValueType(this, address_type);
+        Self::Push(this, type_.value_type());
+        if !Self::CheckStaticallyOutOfBounds(this, imm.memory, type_.size() as usize, imm.offset) {}
         (prefix_len as u32).wrapping_add(imm.length) as i32
     }
 }
@@ -43486,12 +43364,10 @@ impl WasmFullDecoder_FullValidationTag_EmptyInterface {
             return 0;
         }
         let address_type = Self::MemoryAddressType(this, imm.memory);
-        let index = Self::Pop_ValueType(this, address_type);
-        let result = Self::Push(this, kWasmS128.to_ValueType());
+        Self::Pop_ValueType(this, address_type);
+        Self::Push(this, kWasmS128.to_ValueType());
         let op_size = if transform == load_transformation_kind::kExtend { 8i32 } else { type_.size() as i32 } as usize;
-        if !Self::CheckStaticallyOutOfBounds(this, imm.memory, op_size, imm.offset) {
-            if (*this).current_code_reachable_and_ok_ {}
-        }
+        if !Self::CheckStaticallyOutOfBounds(this, imm.memory, op_size, imm.offset) {}
         opcode_length.wrapping_add(imm.length) as i32
     }
 }
@@ -43649,13 +43525,9 @@ impl WasmFullDecoder_FullValidationTag_EmptyInterface {
             return 0;
         }
         let address_type = Self::MemoryAddressType(this, mem_imm.memory);
-        let mut parts = Self::Pop_ValueType_IndependentValueType(this, address_type, kWasmS128);
-        let index: *mut ValueBase_FullValidationTag = get_0_ValueBase_FullValidationTag_2(&raw mut parts);
-        let v128: *mut ValueBase_FullValidationTag = get_1_ValueBase_FullValidationTag_2(&raw mut parts);
-        let result = Self::Push(this, kWasmS128.to_ValueType());
-        if !Self::CheckStaticallyOutOfBounds(this, mem_imm.memory, type_.size() as usize, mem_imm.offset) {
-            if (*this).current_code_reachable_and_ok_ {}
-        }
+        Self::Pop_ValueType_IndependentValueType(this, address_type, kWasmS128);
+        Self::Push(this, kWasmS128.to_ValueType());
+        if !Self::CheckStaticallyOutOfBounds(this, mem_imm.memory, type_.size() as usize, mem_imm.offset) {}
         opcode_length.wrapping_add(mem_imm.length).wrapping_add(lane_imm.length) as i32
     }
 }
@@ -43844,12 +43716,8 @@ impl WasmFullDecoder_FullValidationTag_EmptyInterface {
             return 0;
         }
         let address_type = Self::MemoryAddressType(this, mem_imm.memory);
-        let mut parts = Self::Pop_ValueType_IndependentValueType(this, address_type, kWasmS128);
-        let index: *mut ValueBase_FullValidationTag = get_0_ValueBase_FullValidationTag_2(&raw mut parts);
-        let v128: *mut ValueBase_FullValidationTag = get_1_ValueBase_FullValidationTag_2(&raw mut parts);
-        if !Self::CheckStaticallyOutOfBounds(this, mem_imm.memory, type_.size() as usize, mem_imm.offset) {
-            if (*this).current_code_reachable_and_ok_ {}
-        }
+        Self::Pop_ValueType_IndependentValueType(this, address_type, kWasmS128);
+        if !Self::CheckStaticallyOutOfBounds(this, mem_imm.memory, type_.size() as usize, mem_imm.offset) {}
         opcode_length.wrapping_add(mem_imm.length).wrapping_add(lane_imm.length) as i32
     }
 }
@@ -44028,7 +43896,6 @@ impl WasmFullDecoder_FullValidationTag_EmptyInterface {
     ) -> bool {
         let statically_oob: bool = !IsInBounds_usize(offset, size, (*memory).max_memory_size);
         if statically_oob {
-            if (*this).current_code_reachable_and_ok_ {}
             Self::SetSucceedingCodeDynamicallyUnreachable(this);
         }
         statically_oob
@@ -44109,12 +43976,8 @@ impl WasmFullDecoder_FullValidationTag_EmptyInterface {
             return 0;
         }
         let address_type = Self::MemoryAddressType(this, imm.memory);
-        let mut parts = Self::Pop_ValueType_ValueType(this, address_type, store.value_type());
-        let index: *mut ValueBase_FullValidationTag = get_0_ValueBase_FullValidationTag_2(&raw mut parts);
-        let value: *mut ValueBase_FullValidationTag = get_1_ValueBase_FullValidationTag_2(&raw mut parts);
-        if !Self::CheckStaticallyOutOfBounds(this, imm.memory, store.size() as usize, imm.offset) {
-            if (*this).current_code_reachable_and_ok_ {}
-        }
+        Self::Pop_ValueType_ValueType(this, address_type, store.value_type());
+        if !Self::CheckStaticallyOutOfBounds(this, imm.memory, store.size() as usize, imm.offset) {}
         (prefix_len as u32).wrapping_add(imm.length) as i32
     }
 }
@@ -44241,13 +44104,12 @@ impl WasmFullDecoder_a2bc {
 impl WasmFullDecoder_FullValidationTag_EmptyInterface {
     #[inline]
     pub unsafe fn SimdConstOp(this: *mut Self, opcode_length: u32) -> u32 {
-        let imm = Simd128Immediate::new_FullValidationTag(
+        Simd128Immediate::new_FullValidationTag(
             this as *mut Decoder,
             (*this).base.base.pc_.offset(opcode_length as isize),
             Self::validate,
         );
-        let result = Self::Push(this, kWasmS128.to_ValueType());
-        if (*this).current_code_reachable_and_ok_ {}
+        Self::Push(this, kWasmS128.to_ValueType());
         opcode_length.wrapping_add(kSimd128Size as u32)
     }
 }
@@ -44624,11 +44486,8 @@ impl WasmFullDecoder_FullValidationTag_EmptyInterface {
         ) {
             return 0;
         }
-        let mut parts = Self::Pop_4a39(this, kWasmS128, kWasmS128);
-        let input0: *mut ValueBase_FullValidationTag = get_0_ValueBase_FullValidationTag_2(&raw mut parts);
-        let input1: *mut ValueBase_FullValidationTag = get_1_ValueBase_FullValidationTag_2(&raw mut parts);
-        let result = Self::Push(this, kWasmS128.to_ValueType());
-        if (*this).current_code_reachable_and_ok_ {}
+        Self::Pop_4a39(this, kWasmS128, kWasmS128);
+        Self::Push(this, kWasmS128.to_ValueType());
         opcode_length.wrapping_add(16)
     }
 }
@@ -44950,13 +44809,11 @@ impl WasmFullDecoder_FullValidationTag_EmptyInterface {
                     );
                     return 0;
                 }
-                let args = Self::PopArgs_FunctionSig_ptr(this, sig);
-                let results: *mut ValueBase_FullValidationTag = if FunctionSig::return_count(sig) == 0 {
-                    std::ptr::null_mut::<ValueBase_FullValidationTag>()
+                Self::PopArgs_FunctionSig_ptr(this, sig);
+                if FunctionSig::return_count(sig) == 0 {
                 } else {
-                    Self::PushReturns(this, sig)
-                };
-                if (*this).current_code_reachable_and_ok_ {}
+                    Self::PushReturns(this, sig);
+                }
                 opcode_length
             }
         }
@@ -45385,7 +45242,7 @@ impl WasmFullDecoder_NoValidationTag_LiftoffCompiler {
                     );
                     return 0;
                 }
-                let args = Self::PopArgs_FunctionSig_ptr(this, sig);
+                Self::PopArgs_FunctionSig_ptr(this, sig);
                 let results: *mut ValueBase_NoValidationTag = if FunctionSig::return_count(sig) == 0 {
                     std::ptr::null_mut::<ValueBase_NoValidationTag>()
                 } else {
@@ -46493,14 +46350,13 @@ impl WasmFullDecoder_FullValidationTag_EmptyInterface {
                 ) {
                     return 0;
                 }
-                let descriptor = Self::PopDescriptor(this, (*imm).base.index, opcode == kExprStructNewDesc);
-                let args = Self::PopArgs(this, (*imm).struct_type);
-                let value = Self::Push(
+                Self::PopDescriptor(this, (*imm).base.index, opcode == kExprStructNewDesc);
+                Self::PopArgs(this, (*imm).struct_type);
+                Self::Push(
                     this,
                     ValueType::Ref(StructIndexImmediate::heap_type(imm))
                         .AsExactIfEnabled((*this).base.enabled_, kExact),
                 );
-                if (*this).current_code_reachable_and_ok_ {}
                 opcode_length.wrapping_add((*imm).base.length) as i32
             }
             kExprStructNewDefault | kExprStructNewDefaultDesc => {
@@ -46543,13 +46399,12 @@ impl WasmFullDecoder_FullValidationTag_EmptyInterface {
                         i = i.wrapping_add(1);
                     }
                 }
-                let descriptor = Self::PopDescriptor(this, (*imm).base.index, opcode == kExprStructNewDefaultDesc);
-                let value = Self::Push(
+                Self::PopDescriptor(this, (*imm).base.index, opcode == kExprStructNewDefaultDesc);
+                Self::Push(
                     this,
                     ValueType::Ref(StructIndexImmediate::heap_type(imm))
                         .AsExactIfEnabled((*this).base.enabled_, kExact),
                 );
-                if (*this).current_code_reachable_and_ok_ {}
                 opcode_length.wrapping_add((*imm).base.length) as i32
             }
             kExprStructGet => {
@@ -46585,12 +46440,11 @@ impl WasmFullDecoder_FullValidationTag_EmptyInterface {
                     }
                     return 0;
                 }
-                let struct_obj = Self::Pop_ValueType(
+                Self::Pop_ValueType(
                     this,
                     ValueType::RefNull(StructIndexImmediate::heap_type(&raw const (*field).struct_imm)),
                 );
-                let value = Self::Push(this, field_type.Unpacked());
-                if (*this).current_code_reachable_and_ok_ {}
+                Self::Push(this, field_type.Unpacked());
                 opcode_length.wrapping_add((*field).length) as i32
             }
             kExprStructGetU | kExprStructGetS => {
@@ -46626,12 +46480,11 @@ impl WasmFullDecoder_FullValidationTag_EmptyInterface {
                     }
                     return 0;
                 }
-                let struct_obj = Self::Pop_ValueType(
+                Self::Pop_ValueType(
                     this,
                     ValueType::RefNull(StructIndexImmediate::heap_type(&raw const (*field).struct_imm)),
                 );
-                let value = Self::Push(this, field_type.Unpacked());
-                if (*this).current_code_reachable_and_ok_ {}
+                Self::Push(this, field_type.Unpacked());
                 opcode_length.wrapping_add((*field).length) as i32
             }
             kExprStructSet => {
@@ -46661,14 +46514,11 @@ impl WasmFullDecoder_FullValidationTag_EmptyInterface {
                     );
                     return 0;
                 }
-                let mut parts = Self::Pop_ValueType_ValueType(
+                Self::Pop_ValueType_ValueType(
                     this,
                     ValueType::RefNull(StructIndexImmediate::heap_type(&raw const (*field).struct_imm)),
                     StructType::field(struct_type, (*field).field_imm.index).Unpacked(),
                 );
-                let struct_obj: *mut ValueBase_FullValidationTag = get_0_ValueBase_FullValidationTag_2(&raw mut parts);
-                let field_value: *mut ValueBase_FullValidationTag = get_1_ValueBase_FullValidationTag_2(&raw mut parts);
-                if (*this).current_code_reachable_and_ok_ {}
                 opcode_length.wrapping_add((*field).length) as i32
             }
             kExprArrayNew => {
@@ -46687,19 +46537,15 @@ impl WasmFullDecoder_FullValidationTag_EmptyInterface {
                 ) {
                     return 0;
                 }
-                let mut parts_2 = Self::Pop_ValueType_IndependentValueType(
+                Self::Pop_ValueType_IndependentValueType(
                     this,
                     (*(*imm).array_type).element_type().Unpacked(),
                     kWasmI32,
                 );
-                let initial_value: *mut ValueBase_FullValidationTag =
-                    get_0_ValueBase_FullValidationTag_2(&raw mut parts_2);
-                let length: *mut ValueBase_FullValidationTag = get_1_ValueBase_FullValidationTag_2(&raw mut parts_2);
-                let value = Self::Push(
+                Self::Push(
                     this,
                     ValueType::Ref(ArrayIndexImmediate::heap_type(imm)).AsExactIfEnabled((*this).base.enabled_, kExact),
                 );
-                if (*this).current_code_reachable_and_ok_ {}
                 opcode_length.wrapping_add((*imm).base.length) as i32
             }
             kExprArrayNewDefault => {
@@ -46739,12 +46585,11 @@ impl WasmFullDecoder_FullValidationTag_EmptyInterface {
                     }
                     return 0;
                 }
-                let length = Self::Pop_IndependentValueType(this, kWasmI32);
-                let value = Self::Push(
+                Self::Pop_IndependentValueType(this, kWasmI32);
+                Self::Push(
                     this,
                     ValueType::Ref(ArrayIndexImmediate::heap_type(imm)).AsExactIfEnabled((*this).base.enabled_, kExact),
                 );
-                if (*this).current_code_reachable_and_ok_ {}
                 opcode_length.wrapping_add((*imm).base.length) as i32
             }
             kExprArrayNewData => {
@@ -46790,15 +46635,12 @@ impl WasmFullDecoder_FullValidationTag_EmptyInterface {
                 ) {
                     return 0;
                 }
-                let mut parts_3 = Self::Pop_4a39(this, kWasmI32, kWasmI32);
-                let offset: *mut ValueBase_FullValidationTag = get_0_ValueBase_FullValidationTag_2(&raw mut parts_3);
-                let length: *mut ValueBase_FullValidationTag = get_1_ValueBase_FullValidationTag_2(&raw mut parts_3);
-                let array = Self::Push(
+                Self::Pop_4a39(this, kWasmI32, kWasmI32);
+                Self::Push(
                     this,
                     ValueType::Ref(ArrayIndexImmediate::heap_type(array_imm))
                         .AsExactIfEnabled((*this).base.enabled_, kExact),
                 );
-                if (*this).current_code_reachable_and_ok_ {}
                 opcode_length.wrapping_add((*array_imm).base.length).wrapping_add((*data_segment).length) as i32
             }
             kExprArrayNewElem => {
@@ -46872,15 +46714,12 @@ impl WasmFullDecoder_FullValidationTag_EmptyInterface {
                     }
                     return 0;
                 }
-                let mut parts_4 = Self::Pop_4a39(this, kWasmI32, kWasmI32);
-                let offset: *mut ValueBase_FullValidationTag = get_0_ValueBase_FullValidationTag_2(&raw mut parts_4);
-                let length: *mut ValueBase_FullValidationTag = get_1_ValueBase_FullValidationTag_2(&raw mut parts_4);
-                let array = Self::Push(
+                Self::Pop_4a39(this, kWasmI32, kWasmI32);
+                Self::Push(
                     this,
                     ValueType::Ref(ArrayIndexImmediate::heap_type(array_imm))
                         .AsExactIfEnabled((*this).base.enabled_, kExact),
                 );
-                if (*this).current_code_reachable_and_ok_ {}
                 opcode_length.wrapping_add((*array_imm).base.length).wrapping_add((*elem_segment).length) as i32
             }
             kExprArrayInitData => {
@@ -46934,20 +46773,13 @@ impl WasmFullDecoder_FullValidationTag_EmptyInterface {
                 ) {
                     return 0;
                 }
-                let mut parts_5 = Self::Pop_ValueType_f508(
+                Self::Pop_ValueType_f508(
                     this,
                     ValueType::RefNull(ArrayIndexImmediate::heap_type(array_imm)),
                     kWasmI32,
                     kWasmI32,
                     kWasmI32,
                 );
-                let array: *mut ValueBase_FullValidationTag = get_0_ValueBase_FullValidationTag_4(&raw mut parts_5);
-                let array_index: *mut ValueBase_FullValidationTag =
-                    get_1_ValueBase_FullValidationTag_4(&raw mut parts_5);
-                let data_offset: *mut ValueBase_FullValidationTag =
-                    get_2_ValueBase_FullValidationTag_4(&raw mut parts_5);
-                let length: *mut ValueBase_FullValidationTag = get_3_ValueBase_FullValidationTag_4(&raw mut parts_5);
-                if (*this).current_code_reachable_and_ok_ {}
                 opcode_length.wrapping_add((*array_imm).base.length).wrapping_add((*data_segment).length) as i32
             }
             kExprArrayInitElem => {
@@ -47027,20 +46859,13 @@ impl WasmFullDecoder_FullValidationTag_EmptyInterface {
                     }
                     return 0;
                 }
-                let mut parts_6 = Self::Pop_ValueType_f508(
+                Self::Pop_ValueType_f508(
                     this,
                     ValueType::RefNull(ArrayIndexImmediate::heap_type(array_imm)),
                     kWasmI32,
                     kWasmI32,
                     kWasmI32,
                 );
-                let array: *mut ValueBase_FullValidationTag = get_0_ValueBase_FullValidationTag_4(&raw mut parts_6);
-                let array_index: *mut ValueBase_FullValidationTag =
-                    get_1_ValueBase_FullValidationTag_4(&raw mut parts_6);
-                let elem_offset: *mut ValueBase_FullValidationTag =
-                    get_2_ValueBase_FullValidationTag_4(&raw mut parts_6);
-                let length: *mut ValueBase_FullValidationTag = get_3_ValueBase_FullValidationTag_4(&raw mut parts_6);
-                if (*this).current_code_reachable_and_ok_ {}
                 opcode_length.wrapping_add((*array_imm).base.length).wrapping_add((*elem_segment).length) as i32
             }
             kExprArrayGetS | kExprArrayGetU => {
@@ -47075,15 +46900,12 @@ impl WasmFullDecoder_FullValidationTag_EmptyInterface {
                     }
                     return 0;
                 }
-                let mut parts_7 = Self::Pop_ValueType_IndependentValueType(
+                Self::Pop_ValueType_IndependentValueType(
                     this,
                     ValueType::RefNull(ArrayIndexImmediate::heap_type(imm)),
                     kWasmI32,
                 );
-                let array_obj: *mut ValueBase_FullValidationTag = get_0_ValueBase_FullValidationTag_2(&raw mut parts_7);
-                let index: *mut ValueBase_FullValidationTag = get_1_ValueBase_FullValidationTag_2(&raw mut parts_7);
-                let value = Self::Push(this, element_type.Unpacked());
-                if (*this).current_code_reachable_and_ok_ {}
+                Self::Push(this, element_type.Unpacked());
                 opcode_length.wrapping_add((*imm).base.length) as i32
             }
             kExprArrayGet => {
@@ -47117,15 +46939,12 @@ impl WasmFullDecoder_FullValidationTag_EmptyInterface {
                     }
                     return 0;
                 }
-                let mut parts_8 = Self::Pop_ValueType_IndependentValueType(
+                Self::Pop_ValueType_IndependentValueType(
                     this,
                     ValueType::RefNull(ArrayIndexImmediate::heap_type(imm)),
                     kWasmI32,
                 );
-                let array_obj: *mut ValueBase_FullValidationTag = get_0_ValueBase_FullValidationTag_2(&raw mut parts_8);
-                let index: *mut ValueBase_FullValidationTag = get_1_ValueBase_FullValidationTag_2(&raw mut parts_8);
-                let value = Self::Push(this, element_type.Unpacked());
-                if (*this).current_code_reachable_and_ok_ {}
+                Self::Push(this, element_type.Unpacked());
                 opcode_length.wrapping_add((*imm).base.length) as i32
             }
             kExprArraySet => {
@@ -47151,26 +46970,21 @@ impl WasmFullDecoder_FullValidationTag_EmptyInterface {
                     );
                     return 0;
                 }
-                let mut parts_9 = Self::Pop_ValueType_35a2(
+                Self::Pop_ValueType_35a2(
                     this,
                     ValueType::RefNull(ArrayIndexImmediate::heap_type(imm)),
                     kWasmI32,
                     (*(*imm).array_type).element_type().Unpacked(),
                 );
-                let array_obj: *mut ValueBase_FullValidationTag = get_0_ValueBase_FullValidationTag_3(&raw mut parts_9);
-                let index: *mut ValueBase_FullValidationTag = get_1_ValueBase_FullValidationTag_3(&raw mut parts_9);
-                let value: *mut ValueBase_FullValidationTag = get_2_ValueBase_FullValidationTag_3(&raw mut parts_9);
-                if (*this).current_code_reachable_and_ok_ {}
                 opcode_length.wrapping_add((*imm).base.length) as i32
             }
             kExprArrayLen => {
                 let is_shared: SharedFlag = Self::Peek(this, 0).type_.base.is_shared();
-                let array_obj = Self::Pop_IndependentHeapType(
+                Self::Pop_IndependentHeapType(
                     this,
                     IndependentHeapType::new_GenericKind(generic_kind::kArray, kNullable, is_shared),
                 );
-                let value = Self::Push(this, kWasmI32.to_ValueType());
-                if (*this).current_code_reachable_and_ok_ {}
+                Self::Push(this, kWasmI32.to_ValueType());
                 opcode_length as i32
             }
             kExprArrayCopy => {
@@ -47218,7 +47032,7 @@ impl WasmFullDecoder_FullValidationTag_EmptyInterface {
                     WasmDecoder_FullValidationTag::DecodeError_const_i8_ptr_u32_u32(this as *mut WasmDecoder_FullValidationTag, c"array.copy: source array's #%d element type is not a subtype of destination array's #%d element type".as_ptr(), (*src_imm).base.index.base.index, (*dst_imm).base.index.base.index);
                     return 0;
                 }
-                let mut parts_10 = Self::Pop_ValueType_4914(
+                Self::Pop_ValueType_4914(
                     this,
                     ValueType::RefNull(ArrayIndexImmediate::heap_type(dst_imm)),
                     kWasmI32,
@@ -47226,14 +47040,6 @@ impl WasmFullDecoder_FullValidationTag_EmptyInterface {
                     kWasmI32,
                     kWasmI32,
                 );
-                let dst: *mut ValueBase_FullValidationTag = get_0_ValueBase_FullValidationTag_5(&raw mut parts_10);
-                let dst_index: *mut ValueBase_FullValidationTag =
-                    get_1_ValueBase_FullValidationTag_5(&raw mut parts_10);
-                let src: *mut ValueBase_FullValidationTag = get_2_ValueBase_FullValidationTag_5(&raw mut parts_10);
-                let src_index: *mut ValueBase_FullValidationTag =
-                    get_3_ValueBase_FullValidationTag_5(&raw mut parts_10);
-                let length: *mut ValueBase_FullValidationTag = get_4_ValueBase_FullValidationTag_5(&raw mut parts_10);
-                if (*this).current_code_reachable_and_ok_ {}
                 opcode_length.wrapping_add((*dst_imm).base.length).wrapping_add((*src_imm).base.length) as i32
             }
             kExprArrayFill => {
@@ -47259,18 +47065,13 @@ impl WasmFullDecoder_FullValidationTag_EmptyInterface {
                     );
                     return 0;
                 }
-                let mut parts_11 = Self::Pop_ValueType_f82a(
+                Self::Pop_ValueType_f82a(
                     this,
                     ValueType::RefNull(ArrayIndexImmediate::heap_type(array_imm)),
                     kWasmI32,
                     (*(*array_imm).array_type).element_type().Unpacked(),
                     kWasmI32,
                 );
-                let array: *mut ValueBase_FullValidationTag = get_0_ValueBase_FullValidationTag_4(&raw mut parts_11);
-                let offset: *mut ValueBase_FullValidationTag = get_1_ValueBase_FullValidationTag_4(&raw mut parts_11);
-                let value: *mut ValueBase_FullValidationTag = get_2_ValueBase_FullValidationTag_4(&raw mut parts_11);
-                let length: *mut ValueBase_FullValidationTag = get_3_ValueBase_FullValidationTag_4(&raw mut parts_11);
-                if (*this).current_code_reachable_and_ok_ {}
                 opcode_length.wrapping_add((*array_imm).base.length) as i32
             }
             kExprArrayNewFixed => {
@@ -47312,19 +47113,17 @@ impl WasmFullDecoder_FullValidationTag_EmptyInterface {
                 vector_ValueType::ctor_usize(element_types, elem_count as usize, &element_type.Unpacked());
                 let _element_types = rt::guard(element_types);
                 let element_sig = FunctionSig::new(0, elem_count as usize, vector_ValueType::data(element_types));
-                let elements = Self::PopArgs_FunctionSig_ptr(this, &raw const element_sig);
-                let result = Self::Push(
+                Self::PopArgs_FunctionSig_ptr(this, &raw const element_sig);
+                Self::Push(
                     this,
                     ValueType::Ref(ArrayIndexImmediate::heap_type(array_imm))
                         .AsExactIfEnabled((*this).base.enabled_, kExact),
                 );
-                if (*this).current_code_reachable_and_ok_ {}
                 opcode_length.wrapping_add((*array_imm).base.length).wrapping_add((*length_imm).length) as i32
             }
             kExprRefI31 => {
-                let input = Self::Pop_IndependentValueType(this, kWasmI32);
-                let value = Self::Push(this, ValueType::Ref(kWasmI31Ref.to_HeapType()));
-                if (*this).current_code_reachable_and_ok_ {}
+                Self::Pop_IndependentValueType(this, kWasmI32);
+                Self::Push(this, ValueType::Ref(kWasmI31Ref.to_HeapType()));
                 opcode_length as i32
             }
             kExprRefI31Shared => {
@@ -47337,8 +47136,8 @@ impl WasmFullDecoder_FullValidationTag_EmptyInterface {
                     return 0;
                 }
                 WasmDetectedFeatures::add_shared((*this).base.detected_);
-                let input = Self::Pop_IndependentValueType(this, kWasmI32);
-                let value = Self::Push(
+                Self::Pop_IndependentValueType(this, kWasmI32);
+                Self::Push(
                     this,
                     IndependentHeapType::new_GenericKind(
                         generic_kind::kI31,
@@ -47348,27 +47147,24 @@ impl WasmFullDecoder_FullValidationTag_EmptyInterface {
                     .base
                     .to_ValueType(),
                 );
-                if (*this).current_code_reachable_and_ok_ {}
                 opcode_length as i32
             }
             kExprI31GetS => {
                 let is_shared: SharedFlag = Self::Peek(this, 0).type_.base.is_shared();
-                let i31 = Self::Pop_IndependentHeapType(
+                Self::Pop_IndependentHeapType(
                     this,
                     IndependentHeapType::new_GenericKind(generic_kind::kI31, kNullable, is_shared),
                 );
-                let value = Self::Push(this, kWasmI32.to_ValueType());
-                if (*this).current_code_reachable_and_ok_ {}
+                Self::Push(this, kWasmI32.to_ValueType());
                 opcode_length as i32
             }
             kExprI31GetU => {
                 let is_shared: SharedFlag = Self::Peek(this, 0).type_.base.is_shared();
-                let i31 = Self::Pop_IndependentHeapType(
+                Self::Pop_IndependentHeapType(
                     this,
                     IndependentHeapType::new_GenericKind(generic_kind::kI31, kNullable, is_shared),
                 );
-                let value = Self::Push(this, kWasmI32.to_ValueType());
-                if (*this).current_code_reachable_and_ok_ {}
+                Self::Push(this, kWasmI32.to_ValueType());
                 opcode_length as i32
             }
             kExprRefGetDesc => {
@@ -47436,12 +47232,11 @@ impl WasmFullDecoder_FullValidationTag_EmptyInterface {
                         result_exactness = kAnySubtype;
                     }
                 }
-                let desc = Self::Push(
+                Self::Push(
                     this,
                     ValueType::Ref(WasmModule::heap_type((*this).base.module_, (*type_).descriptor))
                         .AsExact(result_exactness),
                 );
-                if (*this).current_code_reachable_and_ok_ {}
                 opcode_length.wrapping_add((*imm).base.length) as i32
             }
             kExprRefCastDescEq | kExprRefCastDescEqNull => {
@@ -47505,15 +47300,14 @@ impl WasmFullDecoder_FullValidationTag_EmptyInterface {
                 let expected_desc_type: ValueType =
                     ValueType::RefNull(WasmModule::heap_type((*this).base.module_, expected_desc_index))
                         .AsExact((*imm).type_.base.exactness());
-                let desc = Self::Pop_ValueType(this, expected_desc_type);
+                Self::Pop_ValueType(this, expected_desc_type);
                 let expected_obj_type =
                     ValueType::Generic(generic_kind::kAny, kNullable, (*imm).type_.base.is_shared());
-                let obj = Self::Pop_ValueType(this, expected_obj_type);
+                Self::Pop_ValueType(this, expected_obj_type);
                 let null_succeeds: bool = opcode == kExprRefCastDescEqNull;
                 let target_type =
                     ValueType::RefMaybeNull((*imm).type_, if null_succeeds { kNullable } else { kNonNullable });
-                let value = Self::Push(this, target_type);
-                if (*this).current_code_reachable_and_ok_ {}
+                Self::Push(this, target_type);
                 opcode_length.wrapping_add((*imm).length) as i32
             }
             kExprRefCast | kExprRefCastNull => {
@@ -47603,7 +47397,7 @@ impl WasmFullDecoder_FullValidationTag_EmptyInterface {
                     return 0;
                 }
                 let null_succeeds: bool = opcode == kExprRefCastNull;
-                let value = Self::Push(
+                Self::Push(
                     this,
                     ValueType::RefMaybeNull(target_type, if null_succeeds { kNullable } else { kNonNullable }),
                 );
@@ -47620,7 +47414,8 @@ impl WasmFullDecoder_FullValidationTag_EmptyInterface {
                             // to the spec it technically is. Set it to spec-only reachable.
                             Self::SetSucceedingCodeDynamicallyUnreachable(this);
                         }
-                    } else if target_type.base.has_index() {
+                    } else {
+                        target_type.base.has_index();
                     }
                 }
                 opcode_length as i32
@@ -47645,7 +47440,7 @@ impl WasmFullDecoder_FullValidationTag_EmptyInterface {
                 opcode_length = opcode_length.wrapping_add((*imm).length);
                 let obj = Self::Pop(this);
                 let target_type = (*imm).type_;
-                let result = Self::Push(this, kWasmI32.to_ValueType());
+                Self::Push(this, kWasmI32.to_ValueType());
                 if !(!Decoder_FullValidationTag::validate
                     || ((obj.type_.base.is_ref() && IsSameTypeHierarchy(obj.type_.heap_type(), target_type))
                         || obj.type_.base.is_bottom()))
@@ -47720,7 +47515,7 @@ impl WasmFullDecoder_FullValidationTag_EmptyInterface {
                         // Type checking can still fail for null.
                         if obj.type_.base.is_nullable() && !null_succeeds {}
                     } else if !Self::TypeCheckAlwaysFails(this, obj, target_type, null_succeeds) {
-                        if target_type.base.has_index() {}
+                        target_type.base.has_index();
                     }
                 }
                 opcode_length as i32
@@ -47783,8 +47578,7 @@ impl WasmFullDecoder_FullValidationTag_EmptyInterface {
                     }
                     return 0;
                 }
-                let value = Self::Push(this, ValueType::Ref(target_type));
-                if (*this).current_code_reachable_and_ok_ {}
+                Self::Push(this, ValueType::Ref(target_type));
                 opcode_length as i32
             }
             kExprBrOnCast | kExprBrOnCastFail => Self::ParseBrOnCast(this, opcode, opcode_length),
@@ -47813,8 +47607,7 @@ impl WasmFullDecoder_FullValidationTag_EmptyInterface {
                 )
                 .base
                 .to_ValueType();
-                let intern_val = Self::Push(this, intern_type);
-                if (*this).current_code_reachable_and_ok_ {}
+                Self::Push(this, intern_type);
                 opcode_length as i32
             }
             kExprExternConvertAny => {
@@ -47830,8 +47623,7 @@ impl WasmFullDecoder_FullValidationTag_EmptyInterface {
                 )
                 .base
                 .to_ValueType();
-                let extern_val = Self::Push(this, extern_type);
-                if (*this).current_code_reachable_and_ok_ {}
+                Self::Push(this, extern_type);
                 opcode_length as i32
             }
             _ => {
@@ -49517,7 +49309,7 @@ impl WasmFullDecoder_NoValidationTag_LiftoffCompiler {
                     return 0;
                 }
                 let descriptor = Self::PopDescriptor(this, (*imm).base.index, opcode == kExprStructNewDesc);
-                let args = Self::PopArgs(this, (*imm).struct_type);
+                Self::PopArgs(this, (*imm).struct_type);
                 let value = Self::Push(
                     this,
                     ValueType::Ref(StructIndexImmediate::heap_type(imm))
@@ -50454,7 +50246,7 @@ impl WasmFullDecoder_NoValidationTag_LiftoffCompiler {
                 vector_ValueType::ctor_usize(element_types, elem_count as usize, &element_type.Unpacked());
                 let _element_types = rt::guard(element_types);
                 let element_sig = FunctionSig::new(0, elem_count as usize, vector_ValueType::data(element_types));
-                let elements = Self::PopArgs_FunctionSig_ptr(this, &raw const element_sig);
+                Self::PopArgs_FunctionSig_ptr(this, &raw const element_sig);
                 let result = Self::Push(
                     this,
                     ValueType::Ref(ArrayIndexImmediate::heap_type(array_imm))
@@ -51013,8 +50805,7 @@ impl WasmFullDecoder_NoValidationTag_LiftoffCompiler {
                     }
                     return 0;
                 }
-                let value = Self::Push(this, ValueType::Ref(target_type));
-                if (*this).current_code_reachable_and_ok_ {}
+                Self::Push(this, ValueType::Ref(target_type));
                 opcode_length as i32
             }
             kExprBrOnCast | kExprBrOnCastFail => Self::ParseBrOnCast(this, opcode, opcode_length),
@@ -53012,7 +52803,7 @@ impl WasmFullDecoder_FullValidationTag_EmptyInterface {
                     }
                     (*ControlBase_b6fb::br_merge(c)).reached = true;
                 } else if !Self::TypeCheckAlwaysFails(this, obj, target_type.heap_type(), null_succeeds) {
-                    if (*target_imm).type_.base.has_index() {}
+                    (*target_imm).type_.base.has_index();
                     (*ControlBase_b6fb::br_merge(c)).reached = true;
                 }
             }
@@ -53023,14 +52814,12 @@ impl WasmFullDecoder_FullValidationTag_EmptyInterface {
                 src_type.heap_type(),
                 if fallthrough_nullable { kNullable } else { kNonNullable },
             );
-            if (*this).current_code_reachable_and_ok_ {}
             pc_offset as i32
         } else {
             // The branch type is set based on the source type immediate (independent
             // of the actual stack value). If the target type is nullable, the branch
             // type is non-nullable.
             Self::Push(this, if flags.res_is_null { src_type.AsNonNull() } else { src_type });
-            if (*this).current_code_reachable_and_ok_ {}
             if !(!Decoder_FullValidationTag::validate || Self::TypeCheckBranch_1_1(this, c)) {
                 return 0;
             }
@@ -53051,7 +52840,7 @@ impl WasmFullDecoder_FullValidationTag_EmptyInterface {
                         (*ControlBase_b6fb::br_merge(c)).reached = true;
                     }
                 } else {
-                    if (*target_imm).type_.base.has_index() {}
+                    (*target_imm).type_.base.has_index();
                     (*ControlBase_b6fb::br_merge(c)).reached = true;
                 }
             }
@@ -53745,14 +53534,12 @@ impl WasmFullDecoder_NoValidationTag_LiftoffCompiler {
                 src_type.heap_type(),
                 if fallthrough_nullable { kNullable } else { kNonNullable },
             );
-            if (*this).current_code_reachable_and_ok_ {}
             pc_offset as i32
         } else {
             // The branch type is set based on the source type immediate (independent
             // of the actual stack value). If the target type is nullable, the branch
             // type is non-nullable.
             Self::Push(this, if flags.res_is_null { src_type.AsNonNull() } else { src_type });
-            if (*this).current_code_reachable_and_ok_ {}
             if !(!Decoder_NoValidationTag::validate || Self::TypeCheckBranch_1_1(this, c)) {
                 return 0;
             }
@@ -54287,17 +54074,14 @@ impl WasmFullDecoder_FullValidationTag_EmptyInterface {
             return 0;
         }
         let addr_type = Self::MemoryAddressType(this, (*imm).memory);
-        let mut parts = Self::Pop_ValueType_IndependentValueType(this, addr_type, kWasmI32);
-        let offset: *mut ValueBase_FullValidationTag = get_0_ValueBase_FullValidationTag_2(&raw mut parts);
-        let size: *mut ValueBase_FullValidationTag = get_1_ValueBase_FullValidationTag_2(&raw mut parts);
-        let result = Self::Push(
+        Self::Pop_ValueType_IndependentValueType(this, addr_type, kWasmI32);
+        Self::Push(
             this,
             ValueType::RefMaybeNull(
                 kWasmStringRef.to_HeapType(),
                 if null_on_invalid { kNullable } else { kNonNullable },
             ),
         );
-        if (*this).current_code_reachable_and_ok_ {}
         opcode_length.wrapping_add((*imm).base.length) as i32
     }
 }
@@ -54443,9 +54227,8 @@ impl WasmFullDecoder_a2bc {
 impl WasmFullDecoder_FullValidationTag_EmptyInterface {
     #[inline]
     pub unsafe fn DecodeStringMeasureWtf8(this: *mut Self, variant: Utf8Variant, opcode_length: u32) -> i32 {
-        let str_ = Self::Pop_IndependentHeapType(this, kWasmStringRef);
-        let result = Self::Push(this, kWasmI32.to_ValueType());
-        if (*this).current_code_reachable_and_ok_ {}
+        Self::Pop_IndependentHeapType(this, kWasmStringRef);
+        Self::Push(this, kWasmI32.to_ValueType());
         opcode_length as i32
     }
 }
@@ -54528,11 +54311,8 @@ impl WasmFullDecoder_FullValidationTag_EmptyInterface {
             return 0;
         }
         let addr_type = Self::MemoryAddressType(this, (*imm).memory);
-        let mut parts = Self::Pop_IndependentHeapType_ValueType(this, kWasmStringRef, addr_type);
-        let str_: *mut ValueBase_FullValidationTag = get_0_ValueBase_FullValidationTag_2(&raw mut parts);
-        let addr: *mut ValueBase_FullValidationTag = get_1_ValueBase_FullValidationTag_2(&raw mut parts);
-        let result = Self::Push(this, kWasmI32.to_ValueType());
-        if (*this).current_code_reachable_and_ok_ {}
+        Self::Pop_IndependentHeapType_ValueType(this, kWasmStringRef, addr_type);
+        Self::Push(this, kWasmI32.to_ValueType());
         opcode_length.wrapping_add((*imm).base.length) as i32
     }
 }
@@ -54672,14 +54452,9 @@ impl WasmFullDecoder_FullValidationTag_EmptyInterface {
             return 0;
         }
         let addr_type = Self::MemoryAddressType(this, (*imm).memory);
-        let mut parts = Self::Pop_971e(this, kWasmStringViewWtf8, addr_type, kWasmI32, kWasmI32);
-        let view: *mut ValueBase_FullValidationTag = get_0_ValueBase_FullValidationTag_4(&raw mut parts);
-        let addr: *mut ValueBase_FullValidationTag = get_1_ValueBase_FullValidationTag_4(&raw mut parts);
-        let pos: *mut ValueBase_FullValidationTag = get_2_ValueBase_FullValidationTag_4(&raw mut parts);
-        let bytes: *mut ValueBase_FullValidationTag = get_3_ValueBase_FullValidationTag_4(&raw mut parts);
-        let next_pos = Self::Push(this, kWasmI32.to_ValueType());
-        let bytes_out = Self::Push(this, kWasmI32.to_ValueType());
-        if (*this).current_code_reachable_and_ok_ {}
+        Self::Pop_971e(this, kWasmStringViewWtf8, addr_type, kWasmI32, kWasmI32);
+        Self::Push(this, kWasmI32.to_ValueType());
+        Self::Push(this, kWasmI32.to_ValueType());
         opcode_length.wrapping_add((*imm).base.length) as i32
     }
 }
@@ -54832,23 +54607,22 @@ impl WasmFullDecoder_a2bc {
 impl WasmFullDecoder_FullValidationTag_EmptyInterface {
     #[inline]
     pub unsafe fn DecodeStringNewWtf8Array(this: *mut Self, variant: Utf8Variant, opcode_length: u32) -> i32 {
-        let end = Self::Pop_i32(this, 2, kWasmI32.to_ValueType());
-        let start = Self::Pop_i32(this, 1, kWasmI32.to_ValueType());
-        let array = Self::PopPackedArray(
+        Self::Pop_i32(this, 2, kWasmI32.to_ValueType());
+        Self::Pop_i32(this, 1, kWasmI32.to_ValueType());
+        Self::PopPackedArray(
             this,
             0,
             kWasmI8.to_ValueType(),
             wasm_full_decoder_full_validation_tag_empty_interface_wasm_array_access::kRead,
         );
         let null_on_invalid: bool = variant == utf8_variant::kUtf8NoTrap;
-        let result = Self::Push(
+        Self::Push(
             this,
             ValueType::RefMaybeNull(
                 kWasmStringRef.to_HeapType(),
                 if null_on_invalid { kNullable } else { kNonNullable },
             ),
         );
-        if (*this).current_code_reachable_and_ok_ {}
         opcode_length as i32
     }
 }
@@ -54970,16 +54744,15 @@ impl WasmFullDecoder_a2bc {
 impl WasmFullDecoder_FullValidationTag_EmptyInterface {
     #[inline]
     pub unsafe fn DecodeStringEncodeWtf8Array(this: *mut Self, variant: Utf8Variant, opcode_length: u32) -> i32 {
-        let start = Self::Pop_i32(this, 2, kWasmI32.to_ValueType());
-        let array = Self::PopPackedArray(
+        Self::Pop_i32(this, 2, kWasmI32.to_ValueType());
+        Self::PopPackedArray(
             this,
             1,
             kWasmI8.to_ValueType(),
             wasm_full_decoder_full_validation_tag_empty_interface_wasm_array_access::kWrite,
         );
-        let str_ = Self::Pop_i32(this, 0, kWasmStringRef.base.to_ValueType());
-        let result = Self::Push(this, kWasmI32.to_ValueType());
-        if (*this).current_code_reachable_and_ok_ {}
+        Self::Pop_i32(this, 0, kWasmStringRef.base.to_ValueType());
+        Self::Push(this, kWasmI32.to_ValueType());
         opcode_length as i32
     }
 }
@@ -55365,11 +55138,8 @@ impl WasmFullDecoder_FullValidationTag_EmptyInterface {
                     return 0;
                 }
                 let addr_type = Self::MemoryAddressType(this, (*imm).memory);
-                let mut parts = Self::Pop_ValueType_IndependentValueType(this, addr_type, kWasmI32);
-                let offset: *mut ValueBase_FullValidationTag = get_0_ValueBase_FullValidationTag_2(&raw mut parts);
-                let size: *mut ValueBase_FullValidationTag = get_1_ValueBase_FullValidationTag_2(&raw mut parts);
-                let result = Self::Push(this, kWasmRefString.base.to_ValueType());
-                if (*this).current_code_reachable_and_ok_ {}
+                Self::Pop_ValueType_IndependentValueType(this, addr_type, kWasmI32);
+                Self::Push(this, kWasmRefString.base.to_ValueType());
                 opcode_length.wrapping_add((*imm).base.length) as i32
             }
             kExprStringConst => {
@@ -55387,16 +55157,14 @@ impl WasmFullDecoder_FullValidationTag_EmptyInterface {
                 ) {
                     return 0;
                 }
-                let result = Self::Push(this, kWasmRefString.base.to_ValueType());
-                if (*this).current_code_reachable_and_ok_ {}
+                Self::Push(this, kWasmRefString.base.to_ValueType());
                 opcode_length.wrapping_add((*imm).length) as i32
             }
             kExprStringMeasureUtf8 => Self::DecodeStringMeasureWtf8(this, utf8_variant::kUtf8, opcode_length),
             kExprStringMeasureWtf8 => Self::DecodeStringMeasureWtf8(this, utf8_variant::kWtf8, opcode_length),
             kExprStringMeasureWtf16 => {
-                let str_ = Self::Pop_IndependentHeapType(this, kWasmStringRef);
-                let result = Self::Push(this, kWasmI32.to_ValueType());
-                if (*this).current_code_reachable_and_ok_ {}
+                Self::Pop_IndependentHeapType(this, kWasmStringRef);
+                Self::Push(this, kWasmI32.to_ValueType());
                 opcode_length as i32
             }
             kExprStringEncodeUtf8 => Self::DecodeStringEncodeWtf8(this, utf8_variant::kUtf8, opcode_length),
@@ -55418,48 +55186,33 @@ impl WasmFullDecoder_FullValidationTag_EmptyInterface {
                     return 0;
                 }
                 let addr_type = Self::MemoryAddressType(this, (*imm).memory);
-                let mut parts_2 = Self::Pop_IndependentHeapType_ValueType(this, kWasmStringRef, addr_type);
-                let str_: *mut ValueBase_FullValidationTag = get_0_ValueBase_FullValidationTag_2(&raw mut parts_2);
-                let addr: *mut ValueBase_FullValidationTag = get_1_ValueBase_FullValidationTag_2(&raw mut parts_2);
-                let result = Self::Push(this, kWasmI32.to_ValueType());
-                if (*this).current_code_reachable_and_ok_ {}
+                Self::Pop_IndependentHeapType_ValueType(this, kWasmStringRef, addr_type);
+                Self::Push(this, kWasmI32.to_ValueType());
                 opcode_length.wrapping_add((*imm).base.length) as i32
             }
             kExprStringConcat => {
-                let mut parts_3 = Self::Pop_bf75(this, kWasmStringRef, kWasmStringRef);
-                let head: *mut ValueBase_FullValidationTag = get_0_ValueBase_FullValidationTag_2(&raw mut parts_3);
-                let tail: *mut ValueBase_FullValidationTag = get_1_ValueBase_FullValidationTag_2(&raw mut parts_3);
-                let result = Self::Push(this, kWasmRefString.base.to_ValueType());
-                if (*this).current_code_reachable_and_ok_ {}
+                Self::Pop_bf75(this, kWasmStringRef, kWasmStringRef);
+                Self::Push(this, kWasmRefString.base.to_ValueType());
                 opcode_length as i32
             }
             kExprStringEq => {
-                let mut parts_4 = Self::Pop_bf75(this, kWasmStringRef, kWasmStringRef);
-                let a: *mut ValueBase_FullValidationTag = get_0_ValueBase_FullValidationTag_2(&raw mut parts_4);
-                let b: *mut ValueBase_FullValidationTag = get_1_ValueBase_FullValidationTag_2(&raw mut parts_4);
-                let result = Self::Push(this, kWasmI32.to_ValueType());
-                if (*this).current_code_reachable_and_ok_ {}
+                Self::Pop_bf75(this, kWasmStringRef, kWasmStringRef);
+                Self::Push(this, kWasmI32.to_ValueType());
                 opcode_length as i32
             }
             kExprStringIsUSVSequence => {
-                let str_ = Self::Pop_IndependentHeapType(this, kWasmStringRef);
-                let result = Self::Push(this, kWasmI32.to_ValueType());
-                if (*this).current_code_reachable_and_ok_ {}
+                Self::Pop_IndependentHeapType(this, kWasmStringRef);
+                Self::Push(this, kWasmI32.to_ValueType());
                 opcode_length as i32
             }
             kExprStringAsWtf8 => {
-                let str_ = Self::Pop_IndependentHeapType(this, kWasmStringRef);
-                let result = Self::Push(this, kWasmStringViewWtf8.base.to_ValueType());
-                if (*this).current_code_reachable_and_ok_ {}
+                Self::Pop_IndependentHeapType(this, kWasmStringRef);
+                Self::Push(this, kWasmStringViewWtf8.base.to_ValueType());
                 opcode_length as i32
             }
             kExprStringViewWtf8Advance => {
-                let mut parts_5 = Self::Pop_1a5c(this, kWasmStringViewWtf8, kWasmI32, kWasmI32);
-                let view: *mut ValueBase_FullValidationTag = get_0_ValueBase_FullValidationTag_3(&raw mut parts_5);
-                let pos: *mut ValueBase_FullValidationTag = get_1_ValueBase_FullValidationTag_3(&raw mut parts_5);
-                let bytes: *mut ValueBase_FullValidationTag = get_2_ValueBase_FullValidationTag_3(&raw mut parts_5);
-                let result = Self::Push(this, kWasmI32.to_ValueType());
-                if (*this).current_code_reachable_and_ok_ {}
+                Self::Pop_1a5c(this, kWasmStringViewWtf8, kWasmI32, kWasmI32);
+                Self::Push(this, kWasmI32.to_ValueType());
                 opcode_length as i32
             }
             kExprStringViewWtf8EncodeUtf8 => Self::DecodeStringViewWtf8Encode(this, utf8_variant::kUtf8, opcode_length),
@@ -55468,32 +55221,23 @@ impl WasmFullDecoder_FullValidationTag_EmptyInterface {
             }
             kExprStringViewWtf8EncodeWtf8 => Self::DecodeStringViewWtf8Encode(this, utf8_variant::kWtf8, opcode_length),
             kExprStringViewWtf8Slice => {
-                let mut parts_6 = Self::Pop_1a5c(this, kWasmStringViewWtf8, kWasmI32, kWasmI32);
-                let view: *mut ValueBase_FullValidationTag = get_0_ValueBase_FullValidationTag_3(&raw mut parts_6);
-                let start: *mut ValueBase_FullValidationTag = get_1_ValueBase_FullValidationTag_3(&raw mut parts_6);
-                let end: *mut ValueBase_FullValidationTag = get_2_ValueBase_FullValidationTag_3(&raw mut parts_6);
-                let result = Self::Push(this, kWasmRefString.base.to_ValueType());
-                if (*this).current_code_reachable_and_ok_ {}
+                Self::Pop_1a5c(this, kWasmStringViewWtf8, kWasmI32, kWasmI32);
+                Self::Push(this, kWasmRefString.base.to_ValueType());
                 opcode_length as i32
             }
             kExprStringAsWtf16 => {
-                let str_ = Self::Pop_IndependentHeapType(this, kWasmStringRef);
-                let result = Self::Push(this, kWasmStringViewWtf16.base.to_ValueType());
-                if (*this).current_code_reachable_and_ok_ {}
+                Self::Pop_IndependentHeapType(this, kWasmStringRef);
+                Self::Push(this, kWasmStringViewWtf16.base.to_ValueType());
                 opcode_length as i32
             }
             kExprStringViewWtf16Length => {
-                let view = Self::Pop_IndependentHeapType(this, kWasmStringViewWtf16);
-                let result = Self::Push(this, kWasmI32.to_ValueType());
-                if (*this).current_code_reachable_and_ok_ {}
+                Self::Pop_IndependentHeapType(this, kWasmStringViewWtf16);
+                Self::Push(this, kWasmI32.to_ValueType());
                 opcode_length as i32
             }
             kExprStringViewWtf16GetCodeunit => {
-                let mut parts_7 = Self::Pop_d4cf(this, kWasmStringViewWtf16, kWasmI32);
-                let view: *mut ValueBase_FullValidationTag = get_0_ValueBase_FullValidationTag_2(&raw mut parts_7);
-                let pos: *mut ValueBase_FullValidationTag = get_1_ValueBase_FullValidationTag_2(&raw mut parts_7);
-                let result = Self::Push(this, kWasmI32.to_ValueType());
-                if (*this).current_code_reachable_and_ok_ {}
+                Self::Pop_d4cf(this, kWasmStringViewWtf16, kWasmI32);
+                Self::Push(this, kWasmI32.to_ValueType());
                 opcode_length as i32
             }
             kExprStringViewWtf16Encode => {
@@ -55512,61 +55256,38 @@ impl WasmFullDecoder_FullValidationTag_EmptyInterface {
                     return 0;
                 }
                 let addr_type = Self::MemoryAddressType(this, (*imm).memory);
-                let mut parts_8 = Self::Pop_971e(this, kWasmStringViewWtf16, addr_type, kWasmI32, kWasmI32);
-                let view: *mut ValueBase_FullValidationTag = get_0_ValueBase_FullValidationTag_4(&raw mut parts_8);
-                let addr: *mut ValueBase_FullValidationTag = get_1_ValueBase_FullValidationTag_4(&raw mut parts_8);
-                let pos: *mut ValueBase_FullValidationTag = get_2_ValueBase_FullValidationTag_4(&raw mut parts_8);
-                let codeunits: *mut ValueBase_FullValidationTag = get_3_ValueBase_FullValidationTag_4(&raw mut parts_8);
-                let result = Self::Push(this, kWasmI32.to_ValueType());
-                if (*this).current_code_reachable_and_ok_ {}
+                Self::Pop_971e(this, kWasmStringViewWtf16, addr_type, kWasmI32, kWasmI32);
+                Self::Push(this, kWasmI32.to_ValueType());
                 opcode_length.wrapping_add((*imm).base.length) as i32
             }
             kExprStringViewWtf16Slice => {
-                let mut parts_9 = Self::Pop_1a5c(this, kWasmStringViewWtf16, kWasmI32, kWasmI32);
-                let view: *mut ValueBase_FullValidationTag = get_0_ValueBase_FullValidationTag_3(&raw mut parts_9);
-                let start: *mut ValueBase_FullValidationTag = get_1_ValueBase_FullValidationTag_3(&raw mut parts_9);
-                let end: *mut ValueBase_FullValidationTag = get_2_ValueBase_FullValidationTag_3(&raw mut parts_9);
-                let result = Self::Push(this, kWasmRefString.base.to_ValueType());
-                if (*this).current_code_reachable_and_ok_ {}
+                Self::Pop_1a5c(this, kWasmStringViewWtf16, kWasmI32, kWasmI32);
+                Self::Push(this, kWasmRefString.base.to_ValueType());
                 opcode_length as i32
             }
             kExprStringAsIter => {
-                let str_ = Self::Pop_IndependentHeapType(this, kWasmStringRef);
-                let result = Self::Push(this, kWasmStringViewIter.base.to_ValueType());
-                if (*this).current_code_reachable_and_ok_ {}
+                Self::Pop_IndependentHeapType(this, kWasmStringRef);
+                Self::Push(this, kWasmStringViewIter.base.to_ValueType());
                 opcode_length as i32
             }
             kExprStringViewIterNext => {
-                let view = Self::Pop_IndependentHeapType(this, kWasmStringViewIter);
-                let result = Self::Push(this, kWasmI32.to_ValueType());
-                if (*this).current_code_reachable_and_ok_ {}
+                Self::Pop_IndependentHeapType(this, kWasmStringViewIter);
+                Self::Push(this, kWasmI32.to_ValueType());
                 opcode_length as i32
             }
             kExprStringViewIterAdvance => {
-                let mut parts_10 = Self::Pop_d4cf(this, kWasmStringViewIter, kWasmI32);
-                let view: *mut ValueBase_FullValidationTag = get_0_ValueBase_FullValidationTag_2(&raw mut parts_10);
-                let codepoints: *mut ValueBase_FullValidationTag =
-                    get_1_ValueBase_FullValidationTag_2(&raw mut parts_10);
-                let result = Self::Push(this, kWasmI32.to_ValueType());
-                if (*this).current_code_reachable_and_ok_ {}
+                Self::Pop_d4cf(this, kWasmStringViewIter, kWasmI32);
+                Self::Push(this, kWasmI32.to_ValueType());
                 opcode_length as i32
             }
             kExprStringViewIterRewind => {
-                let mut parts_11 = Self::Pop_d4cf(this, kWasmStringViewIter, kWasmI32);
-                let view: *mut ValueBase_FullValidationTag = get_0_ValueBase_FullValidationTag_2(&raw mut parts_11);
-                let codepoints: *mut ValueBase_FullValidationTag =
-                    get_1_ValueBase_FullValidationTag_2(&raw mut parts_11);
-                let result = Self::Push(this, kWasmI32.to_ValueType());
-                if (*this).current_code_reachable_and_ok_ {}
+                Self::Pop_d4cf(this, kWasmStringViewIter, kWasmI32);
+                Self::Push(this, kWasmI32.to_ValueType());
                 opcode_length as i32
             }
             kExprStringViewIterSlice => {
-                let mut parts_12 = Self::Pop_d4cf(this, kWasmStringViewIter, kWasmI32);
-                let view: *mut ValueBase_FullValidationTag = get_0_ValueBase_FullValidationTag_2(&raw mut parts_12);
-                let codepoints: *mut ValueBase_FullValidationTag =
-                    get_1_ValueBase_FullValidationTag_2(&raw mut parts_12);
-                let result = Self::Push(this, kWasmRefString.base.to_ValueType());
-                if (*this).current_code_reachable_and_ok_ {}
+                Self::Pop_d4cf(this, kWasmStringViewIter, kWasmI32);
+                Self::Push(this, kWasmRefString.base.to_ValueType());
                 opcode_length as i32
             }
             kExprStringNewUtf8Array => Self::DecodeStringNewWtf8Array(this, utf8_variant::kUtf8, opcode_length),
@@ -55578,16 +55299,15 @@ impl WasmFullDecoder_FullValidationTag_EmptyInterface {
             }
             kExprStringNewWtf8Array => Self::DecodeStringNewWtf8Array(this, utf8_variant::kWtf8, opcode_length),
             kExprStringNewWtf16Array => {
-                let end = Self::Pop_i32(this, 2, kWasmI32.to_ValueType());
-                let start = Self::Pop_i32(this, 1, kWasmI32.to_ValueType());
-                let array = Self::PopPackedArray(
+                Self::Pop_i32(this, 2, kWasmI32.to_ValueType());
+                Self::Pop_i32(this, 1, kWasmI32.to_ValueType());
+                Self::PopPackedArray(
                     this,
                     0,
                     kWasmI16.to_ValueType(),
                     wasm_full_decoder_full_validation_tag_empty_interface_wasm_array_access::kRead,
                 );
-                let result = Self::Push(this, kWasmRefString.base.to_ValueType());
-                if (*this).current_code_reachable_and_ok_ {}
+                Self::Push(this, kWasmRefString.base.to_ValueType());
                 opcode_length as i32
             }
             kExprStringEncodeUtf8Array => Self::DecodeStringEncodeWtf8Array(this, utf8_variant::kUtf8, opcode_length),
@@ -55596,36 +55316,30 @@ impl WasmFullDecoder_FullValidationTag_EmptyInterface {
             }
             kExprStringEncodeWtf8Array => Self::DecodeStringEncodeWtf8Array(this, utf8_variant::kWtf8, opcode_length),
             kExprStringEncodeWtf16Array => {
-                let start = Self::Pop_i32(this, 2, kWasmI32.to_ValueType());
-                let array = Self::PopPackedArray(
+                Self::Pop_i32(this, 2, kWasmI32.to_ValueType());
+                Self::PopPackedArray(
                     this,
                     1,
                     kWasmI16.to_ValueType(),
                     wasm_full_decoder_full_validation_tag_empty_interface_wasm_array_access::kWrite,
                 );
-                let str_ = Self::Pop_i32(this, 0, kWasmStringRef.base.to_ValueType());
-                let result = Self::Push(this, kWasmI32.to_ValueType());
-                if (*this).current_code_reachable_and_ok_ {}
+                Self::Pop_i32(this, 0, kWasmStringRef.base.to_ValueType());
+                Self::Push(this, kWasmI32.to_ValueType());
                 opcode_length as i32
             }
             kExprStringCompare => {
-                let mut parts_13 = Self::Pop_bf75(this, kWasmStringRef, kWasmStringRef);
-                let lhs: *mut ValueBase_FullValidationTag = get_0_ValueBase_FullValidationTag_2(&raw mut parts_13);
-                let rhs: *mut ValueBase_FullValidationTag = get_1_ValueBase_FullValidationTag_2(&raw mut parts_13);
-                let result = Self::Push(this, kWasmI32.to_ValueType());
-                if (*this).current_code_reachable_and_ok_ {}
+                Self::Pop_bf75(this, kWasmStringRef, kWasmStringRef);
+                Self::Push(this, kWasmI32.to_ValueType());
                 opcode_length as i32
             }
             kExprStringFromCodePoint => {
-                let code_point = Self::Pop_IndependentValueType(this, kWasmI32);
-                let result = Self::Push(this, kWasmRefString.base.to_ValueType());
-                if (*this).current_code_reachable_and_ok_ {}
+                Self::Pop_IndependentValueType(this, kWasmI32);
+                Self::Push(this, kWasmRefString.base.to_ValueType());
                 opcode_length as i32
             }
             kExprStringHash => {
-                let string = Self::Pop_IndependentHeapType(this, kWasmStringRef);
-                let result = Self::Push(this, kWasmI32.to_ValueType());
-                if (*this).current_code_reachable_and_ok_ {}
+                Self::Pop_IndependentHeapType(this, kWasmStringRef);
+                Self::Push(this, kWasmI32.to_ValueType());
                 opcode_length as i32
             }
             _ => {
@@ -57057,271 +56771,270 @@ impl WasmFullDecoder_a2bc {
             );
             return 0;
         }
-        let mut memtype = MachineType::new();
-        match opcode {
+        let memtype: MachineType = match opcode {
             kExprI32AtomicStore => {
                 WasmDetectedFeatures::add_threads((*this).base.detected_);
-                memtype = MachineType::Uint32();
+                MachineType::Uint32()
             }
             kExprI64AtomicStore => {
                 WasmDetectedFeatures::add_threads((*this).base.detected_);
-                memtype = MachineType::Uint64();
+                MachineType::Uint64()
             }
             kExprI32AtomicStore8U => {
                 WasmDetectedFeatures::add_threads((*this).base.detected_);
-                memtype = MachineType::Uint8();
+                MachineType::Uint8()
             }
             kExprI32AtomicStore16U => {
                 WasmDetectedFeatures::add_threads((*this).base.detected_);
-                memtype = MachineType::Uint16();
+                MachineType::Uint16()
             }
             kExprI64AtomicStore8U => {
                 WasmDetectedFeatures::add_threads((*this).base.detected_);
-                memtype = MachineType::Uint8();
+                MachineType::Uint8()
             }
             kExprI64AtomicStore16U => {
                 WasmDetectedFeatures::add_threads((*this).base.detected_);
-                memtype = MachineType::Uint16();
+                MachineType::Uint16()
             }
             kExprI64AtomicStore32U => {
                 WasmDetectedFeatures::add_threads((*this).base.detected_);
-                memtype = MachineType::Uint32();
+                MachineType::Uint32()
             }
             kExprAtomicNotify => {
                 WasmDetectedFeatures::add_threads((*this).base.detected_);
-                memtype = MachineType::Uint32();
+                MachineType::Uint32()
             }
             kExprI32AtomicWait => {
                 WasmDetectedFeatures::add_threads((*this).base.detected_);
-                memtype = MachineType::Uint32();
+                MachineType::Uint32()
             }
             kExprI64AtomicWait => {
                 WasmDetectedFeatures::add_threads((*this).base.detected_);
-                memtype = MachineType::Uint64();
+                MachineType::Uint64()
             }
             kExprI32AtomicLoad => {
                 WasmDetectedFeatures::add_threads((*this).base.detected_);
-                memtype = MachineType::Uint32();
+                MachineType::Uint32()
             }
             kExprI64AtomicLoad => {
                 WasmDetectedFeatures::add_threads((*this).base.detected_);
-                memtype = MachineType::Uint64();
+                MachineType::Uint64()
             }
             kExprI32AtomicLoad8U => {
                 WasmDetectedFeatures::add_threads((*this).base.detected_);
-                memtype = MachineType::Uint8();
+                MachineType::Uint8()
             }
             kExprI32AtomicLoad16U => {
                 WasmDetectedFeatures::add_threads((*this).base.detected_);
-                memtype = MachineType::Uint16();
+                MachineType::Uint16()
             }
             kExprI64AtomicLoad8U => {
                 WasmDetectedFeatures::add_threads((*this).base.detected_);
-                memtype = MachineType::Uint8();
+                MachineType::Uint8()
             }
             kExprI64AtomicLoad16U => {
                 WasmDetectedFeatures::add_threads((*this).base.detected_);
-                memtype = MachineType::Uint16();
+                MachineType::Uint16()
             }
             kExprI64AtomicLoad32U => {
                 WasmDetectedFeatures::add_threads((*this).base.detected_);
-                memtype = MachineType::Uint32();
+                MachineType::Uint32()
             }
             kExprI32AtomicAdd => {
                 WasmDetectedFeatures::add_threads((*this).base.detected_);
-                memtype = MachineType::Uint32();
+                MachineType::Uint32()
             }
             kExprI32AtomicAdd8U => {
                 WasmDetectedFeatures::add_threads((*this).base.detected_);
-                memtype = MachineType::Uint8();
+                MachineType::Uint8()
             }
             kExprI32AtomicAdd16U => {
                 WasmDetectedFeatures::add_threads((*this).base.detected_);
-                memtype = MachineType::Uint16();
+                MachineType::Uint16()
             }
             kExprI64AtomicAdd => {
                 WasmDetectedFeatures::add_threads((*this).base.detected_);
-                memtype = MachineType::Uint64();
+                MachineType::Uint64()
             }
             kExprI64AtomicAdd8U => {
                 WasmDetectedFeatures::add_threads((*this).base.detected_);
-                memtype = MachineType::Uint8();
+                MachineType::Uint8()
             }
             kExprI64AtomicAdd16U => {
                 WasmDetectedFeatures::add_threads((*this).base.detected_);
-                memtype = MachineType::Uint16();
+                MachineType::Uint16()
             }
             kExprI64AtomicAdd32U => {
                 WasmDetectedFeatures::add_threads((*this).base.detected_);
-                memtype = MachineType::Uint32();
+                MachineType::Uint32()
             }
             kExprI32AtomicSub => {
                 WasmDetectedFeatures::add_threads((*this).base.detected_);
-                memtype = MachineType::Uint32();
+                MachineType::Uint32()
             }
             kExprI64AtomicSub => {
                 WasmDetectedFeatures::add_threads((*this).base.detected_);
-                memtype = MachineType::Uint64();
+                MachineType::Uint64()
             }
             kExprI32AtomicSub8U => {
                 WasmDetectedFeatures::add_threads((*this).base.detected_);
-                memtype = MachineType::Uint8();
+                MachineType::Uint8()
             }
             kExprI32AtomicSub16U => {
                 WasmDetectedFeatures::add_threads((*this).base.detected_);
-                memtype = MachineType::Uint16();
+                MachineType::Uint16()
             }
             kExprI64AtomicSub8U => {
                 WasmDetectedFeatures::add_threads((*this).base.detected_);
-                memtype = MachineType::Uint8();
+                MachineType::Uint8()
             }
             kExprI64AtomicSub16U => {
                 WasmDetectedFeatures::add_threads((*this).base.detected_);
-                memtype = MachineType::Uint16();
+                MachineType::Uint16()
             }
             kExprI64AtomicSub32U => {
                 WasmDetectedFeatures::add_threads((*this).base.detected_);
-                memtype = MachineType::Uint32();
+                MachineType::Uint32()
             }
             kExprI32AtomicAnd => {
                 WasmDetectedFeatures::add_threads((*this).base.detected_);
-                memtype = MachineType::Uint32();
+                MachineType::Uint32()
             }
             kExprI64AtomicAnd => {
                 WasmDetectedFeatures::add_threads((*this).base.detected_);
-                memtype = MachineType::Uint64();
+                MachineType::Uint64()
             }
             kExprI32AtomicAnd8U => {
                 WasmDetectedFeatures::add_threads((*this).base.detected_);
-                memtype = MachineType::Uint8();
+                MachineType::Uint8()
             }
             kExprI32AtomicAnd16U => {
                 WasmDetectedFeatures::add_threads((*this).base.detected_);
-                memtype = MachineType::Uint16();
+                MachineType::Uint16()
             }
             kExprI64AtomicAnd8U => {
                 WasmDetectedFeatures::add_threads((*this).base.detected_);
-                memtype = MachineType::Uint8();
+                MachineType::Uint8()
             }
             kExprI64AtomicAnd16U => {
                 WasmDetectedFeatures::add_threads((*this).base.detected_);
-                memtype = MachineType::Uint16();
+                MachineType::Uint16()
             }
             kExprI64AtomicAnd32U => {
                 WasmDetectedFeatures::add_threads((*this).base.detected_);
-                memtype = MachineType::Uint32();
+                MachineType::Uint32()
             }
             kExprI32AtomicOr => {
                 WasmDetectedFeatures::add_threads((*this).base.detected_);
-                memtype = MachineType::Uint32();
+                MachineType::Uint32()
             }
             kExprI64AtomicOr => {
                 WasmDetectedFeatures::add_threads((*this).base.detected_);
-                memtype = MachineType::Uint64();
+                MachineType::Uint64()
             }
             kExprI32AtomicOr8U => {
                 WasmDetectedFeatures::add_threads((*this).base.detected_);
-                memtype = MachineType::Uint8();
+                MachineType::Uint8()
             }
             kExprI32AtomicOr16U => {
                 WasmDetectedFeatures::add_threads((*this).base.detected_);
-                memtype = MachineType::Uint16();
+                MachineType::Uint16()
             }
             kExprI64AtomicOr8U => {
                 WasmDetectedFeatures::add_threads((*this).base.detected_);
-                memtype = MachineType::Uint8();
+                MachineType::Uint8()
             }
             kExprI64AtomicOr16U => {
                 WasmDetectedFeatures::add_threads((*this).base.detected_);
-                memtype = MachineType::Uint16();
+                MachineType::Uint16()
             }
             kExprI64AtomicOr32U => {
                 WasmDetectedFeatures::add_threads((*this).base.detected_);
-                memtype = MachineType::Uint32();
+                MachineType::Uint32()
             }
             kExprI32AtomicXor => {
                 WasmDetectedFeatures::add_threads((*this).base.detected_);
-                memtype = MachineType::Uint32();
+                MachineType::Uint32()
             }
             kExprI64AtomicXor => {
                 WasmDetectedFeatures::add_threads((*this).base.detected_);
-                memtype = MachineType::Uint64();
+                MachineType::Uint64()
             }
             kExprI32AtomicXor8U => {
                 WasmDetectedFeatures::add_threads((*this).base.detected_);
-                memtype = MachineType::Uint8();
+                MachineType::Uint8()
             }
             kExprI32AtomicXor16U => {
                 WasmDetectedFeatures::add_threads((*this).base.detected_);
-                memtype = MachineType::Uint16();
+                MachineType::Uint16()
             }
             kExprI64AtomicXor8U => {
                 WasmDetectedFeatures::add_threads((*this).base.detected_);
-                memtype = MachineType::Uint8();
+                MachineType::Uint8()
             }
             kExprI64AtomicXor16U => {
                 WasmDetectedFeatures::add_threads((*this).base.detected_);
-                memtype = MachineType::Uint16();
+                MachineType::Uint16()
             }
             kExprI64AtomicXor32U => {
                 WasmDetectedFeatures::add_threads((*this).base.detected_);
-                memtype = MachineType::Uint32();
+                MachineType::Uint32()
             }
             kExprI32AtomicExchange => {
                 WasmDetectedFeatures::add_threads((*this).base.detected_);
-                memtype = MachineType::Uint32();
+                MachineType::Uint32()
             }
             kExprI64AtomicExchange => {
                 WasmDetectedFeatures::add_threads((*this).base.detected_);
-                memtype = MachineType::Uint64();
+                MachineType::Uint64()
             }
             kExprI32AtomicExchange8U => {
                 WasmDetectedFeatures::add_threads((*this).base.detected_);
-                memtype = MachineType::Uint8();
+                MachineType::Uint8()
             }
             kExprI32AtomicExchange16U => {
                 WasmDetectedFeatures::add_threads((*this).base.detected_);
-                memtype = MachineType::Uint16();
+                MachineType::Uint16()
             }
             kExprI64AtomicExchange8U => {
                 WasmDetectedFeatures::add_threads((*this).base.detected_);
-                memtype = MachineType::Uint8();
+                MachineType::Uint8()
             }
             kExprI64AtomicExchange16U => {
                 WasmDetectedFeatures::add_threads((*this).base.detected_);
-                memtype = MachineType::Uint16();
+                MachineType::Uint16()
             }
             kExprI64AtomicExchange32U => {
                 WasmDetectedFeatures::add_threads((*this).base.detected_);
-                memtype = MachineType::Uint32();
+                MachineType::Uint32()
             }
             kExprI32AtomicCompareExchange => {
                 WasmDetectedFeatures::add_threads((*this).base.detected_);
-                memtype = MachineType::Uint32();
+                MachineType::Uint32()
             }
             kExprI64AtomicCompareExchange => {
                 WasmDetectedFeatures::add_threads((*this).base.detected_);
-                memtype = MachineType::Uint64();
+                MachineType::Uint64()
             }
             kExprI32AtomicCompareExchange8U => {
                 WasmDetectedFeatures::add_threads((*this).base.detected_);
-                memtype = MachineType::Uint8();
+                MachineType::Uint8()
             }
             kExprI32AtomicCompareExchange16U => {
                 WasmDetectedFeatures::add_threads((*this).base.detected_);
-                memtype = MachineType::Uint16();
+                MachineType::Uint16()
             }
             kExprI64AtomicCompareExchange8U => {
                 WasmDetectedFeatures::add_threads((*this).base.detected_);
-                memtype = MachineType::Uint8();
+                MachineType::Uint8()
             }
             kExprI64AtomicCompareExchange16U => {
                 WasmDetectedFeatures::add_threads((*this).base.detected_);
-                memtype = MachineType::Uint16();
+                MachineType::Uint16()
             }
             kExprI64AtomicCompareExchange32U => {
                 WasmDetectedFeatures::add_threads((*this).base.detected_);
-                memtype = MachineType::Uint32();
+                MachineType::Uint32()
             }
             kExprAtomicFence => {
                 WasmDetectedFeatures::add_threads((*this).base.detected_);
@@ -57639,7 +57352,7 @@ impl WasmFullDecoder_a2bc {
                 );
                 return 0;
             }
-        }
+        };
         let element_size_log2 = ElementSizeLog2Of(memtype.representation()) as u32;
         let kind: MemoryAccessImmediate_Kind = if WasmOpcodes::IsAtomicRmwOpcode(opcode) {
             MemoryAccessImmediate::kAtomicRMW
@@ -57701,271 +57414,270 @@ impl WasmFullDecoder_FullValidationTag_EmptyInterface {
             );
             return 0;
         }
-        let mut memtype = MachineType::new();
-        match opcode {
+        let memtype: MachineType = match opcode {
             kExprI32AtomicStore => {
                 WasmDetectedFeatures::add_threads((*this).base.detected_);
-                memtype = MachineType::Uint32();
+                MachineType::Uint32()
             }
             kExprI64AtomicStore => {
                 WasmDetectedFeatures::add_threads((*this).base.detected_);
-                memtype = MachineType::Uint64();
+                MachineType::Uint64()
             }
             kExprI32AtomicStore8U => {
                 WasmDetectedFeatures::add_threads((*this).base.detected_);
-                memtype = MachineType::Uint8();
+                MachineType::Uint8()
             }
             kExprI32AtomicStore16U => {
                 WasmDetectedFeatures::add_threads((*this).base.detected_);
-                memtype = MachineType::Uint16();
+                MachineType::Uint16()
             }
             kExprI64AtomicStore8U => {
                 WasmDetectedFeatures::add_threads((*this).base.detected_);
-                memtype = MachineType::Uint8();
+                MachineType::Uint8()
             }
             kExprI64AtomicStore16U => {
                 WasmDetectedFeatures::add_threads((*this).base.detected_);
-                memtype = MachineType::Uint16();
+                MachineType::Uint16()
             }
             kExprI64AtomicStore32U => {
                 WasmDetectedFeatures::add_threads((*this).base.detected_);
-                memtype = MachineType::Uint32();
+                MachineType::Uint32()
             }
             kExprAtomicNotify => {
                 WasmDetectedFeatures::add_threads((*this).base.detected_);
-                memtype = MachineType::Uint32();
+                MachineType::Uint32()
             }
             kExprI32AtomicWait => {
                 WasmDetectedFeatures::add_threads((*this).base.detected_);
-                memtype = MachineType::Uint32();
+                MachineType::Uint32()
             }
             kExprI64AtomicWait => {
                 WasmDetectedFeatures::add_threads((*this).base.detected_);
-                memtype = MachineType::Uint64();
+                MachineType::Uint64()
             }
             kExprI32AtomicLoad => {
                 WasmDetectedFeatures::add_threads((*this).base.detected_);
-                memtype = MachineType::Uint32();
+                MachineType::Uint32()
             }
             kExprI64AtomicLoad => {
                 WasmDetectedFeatures::add_threads((*this).base.detected_);
-                memtype = MachineType::Uint64();
+                MachineType::Uint64()
             }
             kExprI32AtomicLoad8U => {
                 WasmDetectedFeatures::add_threads((*this).base.detected_);
-                memtype = MachineType::Uint8();
+                MachineType::Uint8()
             }
             kExprI32AtomicLoad16U => {
                 WasmDetectedFeatures::add_threads((*this).base.detected_);
-                memtype = MachineType::Uint16();
+                MachineType::Uint16()
             }
             kExprI64AtomicLoad8U => {
                 WasmDetectedFeatures::add_threads((*this).base.detected_);
-                memtype = MachineType::Uint8();
+                MachineType::Uint8()
             }
             kExprI64AtomicLoad16U => {
                 WasmDetectedFeatures::add_threads((*this).base.detected_);
-                memtype = MachineType::Uint16();
+                MachineType::Uint16()
             }
             kExprI64AtomicLoad32U => {
                 WasmDetectedFeatures::add_threads((*this).base.detected_);
-                memtype = MachineType::Uint32();
+                MachineType::Uint32()
             }
             kExprI32AtomicAdd => {
                 WasmDetectedFeatures::add_threads((*this).base.detected_);
-                memtype = MachineType::Uint32();
+                MachineType::Uint32()
             }
             kExprI32AtomicAdd8U => {
                 WasmDetectedFeatures::add_threads((*this).base.detected_);
-                memtype = MachineType::Uint8();
+                MachineType::Uint8()
             }
             kExprI32AtomicAdd16U => {
                 WasmDetectedFeatures::add_threads((*this).base.detected_);
-                memtype = MachineType::Uint16();
+                MachineType::Uint16()
             }
             kExprI64AtomicAdd => {
                 WasmDetectedFeatures::add_threads((*this).base.detected_);
-                memtype = MachineType::Uint64();
+                MachineType::Uint64()
             }
             kExprI64AtomicAdd8U => {
                 WasmDetectedFeatures::add_threads((*this).base.detected_);
-                memtype = MachineType::Uint8();
+                MachineType::Uint8()
             }
             kExprI64AtomicAdd16U => {
                 WasmDetectedFeatures::add_threads((*this).base.detected_);
-                memtype = MachineType::Uint16();
+                MachineType::Uint16()
             }
             kExprI64AtomicAdd32U => {
                 WasmDetectedFeatures::add_threads((*this).base.detected_);
-                memtype = MachineType::Uint32();
+                MachineType::Uint32()
             }
             kExprI32AtomicSub => {
                 WasmDetectedFeatures::add_threads((*this).base.detected_);
-                memtype = MachineType::Uint32();
+                MachineType::Uint32()
             }
             kExprI64AtomicSub => {
                 WasmDetectedFeatures::add_threads((*this).base.detected_);
-                memtype = MachineType::Uint64();
+                MachineType::Uint64()
             }
             kExprI32AtomicSub8U => {
                 WasmDetectedFeatures::add_threads((*this).base.detected_);
-                memtype = MachineType::Uint8();
+                MachineType::Uint8()
             }
             kExprI32AtomicSub16U => {
                 WasmDetectedFeatures::add_threads((*this).base.detected_);
-                memtype = MachineType::Uint16();
+                MachineType::Uint16()
             }
             kExprI64AtomicSub8U => {
                 WasmDetectedFeatures::add_threads((*this).base.detected_);
-                memtype = MachineType::Uint8();
+                MachineType::Uint8()
             }
             kExprI64AtomicSub16U => {
                 WasmDetectedFeatures::add_threads((*this).base.detected_);
-                memtype = MachineType::Uint16();
+                MachineType::Uint16()
             }
             kExprI64AtomicSub32U => {
                 WasmDetectedFeatures::add_threads((*this).base.detected_);
-                memtype = MachineType::Uint32();
+                MachineType::Uint32()
             }
             kExprI32AtomicAnd => {
                 WasmDetectedFeatures::add_threads((*this).base.detected_);
-                memtype = MachineType::Uint32();
+                MachineType::Uint32()
             }
             kExprI64AtomicAnd => {
                 WasmDetectedFeatures::add_threads((*this).base.detected_);
-                memtype = MachineType::Uint64();
+                MachineType::Uint64()
             }
             kExprI32AtomicAnd8U => {
                 WasmDetectedFeatures::add_threads((*this).base.detected_);
-                memtype = MachineType::Uint8();
+                MachineType::Uint8()
             }
             kExprI32AtomicAnd16U => {
                 WasmDetectedFeatures::add_threads((*this).base.detected_);
-                memtype = MachineType::Uint16();
+                MachineType::Uint16()
             }
             kExprI64AtomicAnd8U => {
                 WasmDetectedFeatures::add_threads((*this).base.detected_);
-                memtype = MachineType::Uint8();
+                MachineType::Uint8()
             }
             kExprI64AtomicAnd16U => {
                 WasmDetectedFeatures::add_threads((*this).base.detected_);
-                memtype = MachineType::Uint16();
+                MachineType::Uint16()
             }
             kExprI64AtomicAnd32U => {
                 WasmDetectedFeatures::add_threads((*this).base.detected_);
-                memtype = MachineType::Uint32();
+                MachineType::Uint32()
             }
             kExprI32AtomicOr => {
                 WasmDetectedFeatures::add_threads((*this).base.detected_);
-                memtype = MachineType::Uint32();
+                MachineType::Uint32()
             }
             kExprI64AtomicOr => {
                 WasmDetectedFeatures::add_threads((*this).base.detected_);
-                memtype = MachineType::Uint64();
+                MachineType::Uint64()
             }
             kExprI32AtomicOr8U => {
                 WasmDetectedFeatures::add_threads((*this).base.detected_);
-                memtype = MachineType::Uint8();
+                MachineType::Uint8()
             }
             kExprI32AtomicOr16U => {
                 WasmDetectedFeatures::add_threads((*this).base.detected_);
-                memtype = MachineType::Uint16();
+                MachineType::Uint16()
             }
             kExprI64AtomicOr8U => {
                 WasmDetectedFeatures::add_threads((*this).base.detected_);
-                memtype = MachineType::Uint8();
+                MachineType::Uint8()
             }
             kExprI64AtomicOr16U => {
                 WasmDetectedFeatures::add_threads((*this).base.detected_);
-                memtype = MachineType::Uint16();
+                MachineType::Uint16()
             }
             kExprI64AtomicOr32U => {
                 WasmDetectedFeatures::add_threads((*this).base.detected_);
-                memtype = MachineType::Uint32();
+                MachineType::Uint32()
             }
             kExprI32AtomicXor => {
                 WasmDetectedFeatures::add_threads((*this).base.detected_);
-                memtype = MachineType::Uint32();
+                MachineType::Uint32()
             }
             kExprI64AtomicXor => {
                 WasmDetectedFeatures::add_threads((*this).base.detected_);
-                memtype = MachineType::Uint64();
+                MachineType::Uint64()
             }
             kExprI32AtomicXor8U => {
                 WasmDetectedFeatures::add_threads((*this).base.detected_);
-                memtype = MachineType::Uint8();
+                MachineType::Uint8()
             }
             kExprI32AtomicXor16U => {
                 WasmDetectedFeatures::add_threads((*this).base.detected_);
-                memtype = MachineType::Uint16();
+                MachineType::Uint16()
             }
             kExprI64AtomicXor8U => {
                 WasmDetectedFeatures::add_threads((*this).base.detected_);
-                memtype = MachineType::Uint8();
+                MachineType::Uint8()
             }
             kExprI64AtomicXor16U => {
                 WasmDetectedFeatures::add_threads((*this).base.detected_);
-                memtype = MachineType::Uint16();
+                MachineType::Uint16()
             }
             kExprI64AtomicXor32U => {
                 WasmDetectedFeatures::add_threads((*this).base.detected_);
-                memtype = MachineType::Uint32();
+                MachineType::Uint32()
             }
             kExprI32AtomicExchange => {
                 WasmDetectedFeatures::add_threads((*this).base.detected_);
-                memtype = MachineType::Uint32();
+                MachineType::Uint32()
             }
             kExprI64AtomicExchange => {
                 WasmDetectedFeatures::add_threads((*this).base.detected_);
-                memtype = MachineType::Uint64();
+                MachineType::Uint64()
             }
             kExprI32AtomicExchange8U => {
                 WasmDetectedFeatures::add_threads((*this).base.detected_);
-                memtype = MachineType::Uint8();
+                MachineType::Uint8()
             }
             kExprI32AtomicExchange16U => {
                 WasmDetectedFeatures::add_threads((*this).base.detected_);
-                memtype = MachineType::Uint16();
+                MachineType::Uint16()
             }
             kExprI64AtomicExchange8U => {
                 WasmDetectedFeatures::add_threads((*this).base.detected_);
-                memtype = MachineType::Uint8();
+                MachineType::Uint8()
             }
             kExprI64AtomicExchange16U => {
                 WasmDetectedFeatures::add_threads((*this).base.detected_);
-                memtype = MachineType::Uint16();
+                MachineType::Uint16()
             }
             kExprI64AtomicExchange32U => {
                 WasmDetectedFeatures::add_threads((*this).base.detected_);
-                memtype = MachineType::Uint32();
+                MachineType::Uint32()
             }
             kExprI32AtomicCompareExchange => {
                 WasmDetectedFeatures::add_threads((*this).base.detected_);
-                memtype = MachineType::Uint32();
+                MachineType::Uint32()
             }
             kExprI64AtomicCompareExchange => {
                 WasmDetectedFeatures::add_threads((*this).base.detected_);
-                memtype = MachineType::Uint64();
+                MachineType::Uint64()
             }
             kExprI32AtomicCompareExchange8U => {
                 WasmDetectedFeatures::add_threads((*this).base.detected_);
-                memtype = MachineType::Uint8();
+                MachineType::Uint8()
             }
             kExprI32AtomicCompareExchange16U => {
                 WasmDetectedFeatures::add_threads((*this).base.detected_);
-                memtype = MachineType::Uint16();
+                MachineType::Uint16()
             }
             kExprI64AtomicCompareExchange8U => {
                 WasmDetectedFeatures::add_threads((*this).base.detected_);
-                memtype = MachineType::Uint8();
+                MachineType::Uint8()
             }
             kExprI64AtomicCompareExchange16U => {
                 WasmDetectedFeatures::add_threads((*this).base.detected_);
-                memtype = MachineType::Uint16();
+                MachineType::Uint16()
             }
             kExprI64AtomicCompareExchange32U => {
                 WasmDetectedFeatures::add_threads((*this).base.detected_);
-                memtype = MachineType::Uint32();
+                MachineType::Uint32()
             }
             kExprAtomicFence => {
                 WasmDetectedFeatures::add_threads((*this).base.detected_);
@@ -57989,7 +57701,6 @@ impl WasmFullDecoder_FullValidationTag_EmptyInterface {
                         return 0;
                     }
                 }
-                if (*this).current_code_reachable_and_ok_ {}
                 return opcode_length.wrapping_add(MemoryOrderImmediate::length);
             }
             kExprPause => {
@@ -58002,7 +57713,6 @@ impl WasmFullDecoder_FullValidationTag_EmptyInterface {
                     return 0;
                 }
                 WasmDetectedFeatures::add_shared((*this).base.detected_);
-                if (*this).current_code_reachable_and_ok_ {}
                 return opcode_length;
             }
             kExprStructAtomicGetS | kExprStructAtomicGetU => {
@@ -58061,11 +57771,8 @@ impl WasmFullDecoder_FullValidationTag_EmptyInterface {
                     this,
                     ValueType::RefNull(StructIndexImmediate::heap_type(&raw const (*field).struct_imm)),
                 );
-                let value = Self::Push(this, field_type.Unpacked());
-                if *SharedFlag::to_bool_ref(&struct_obj.type_.base.is_shared()) {
-                    if (*this).current_code_reachable_and_ok_ {}
-                } else if (*this).current_code_reachable_and_ok_ {
-                }
+                Self::Push(this, field_type.Unpacked());
+                if *SharedFlag::to_bool_ref(&struct_obj.type_.base.is_shared()) {}
                 return opcode_length.wrapping_add(MemoryOrderImmediate::length).wrapping_add((*field).length);
             }
             kExprStructAtomicGet => {
@@ -58136,11 +57843,8 @@ impl WasmFullDecoder_FullValidationTag_EmptyInterface {
                     this,
                     ValueType::RefNull(StructIndexImmediate::heap_type(&raw const (*field).struct_imm)),
                 );
-                let value = Self::Push(this, field_type.Unpacked());
-                if *SharedFlag::to_bool_ref(&struct_obj.type_.base.is_shared()) {
-                    if (*this).current_code_reachable_and_ok_ {}
-                } else if (*this).current_code_reachable_and_ok_ {
-                }
+                Self::Push(this, field_type.Unpacked());
+                if *SharedFlag::to_bool_ref(&struct_obj.type_.base.is_shared()) {}
                 return opcode_length.wrapping_add(MemoryOrderImmediate::length).wrapping_add((*field).length);
             }
             kExprStructAtomicSet => {
@@ -58227,11 +57931,7 @@ impl WasmFullDecoder_FullValidationTag_EmptyInterface {
                     field_type.Unpacked(),
                 );
                 let struct_obj: *mut ValueBase_FullValidationTag = get_0_ValueBase_FullValidationTag_2(&raw mut parts);
-                let field_value: *mut ValueBase_FullValidationTag = get_1_ValueBase_FullValidationTag_2(&raw mut parts);
-                if *SharedFlag::to_bool_ref(&(*struct_obj).type_.base.is_shared()) {
-                    if (*this).current_code_reachable_and_ok_ {}
-                } else if (*this).current_code_reachable_and_ok_ {
-                }
+                if *SharedFlag::to_bool_ref(&(*struct_obj).type_.base.is_shared()) {}
                 return opcode_length.wrapping_add((*field).length).wrapping_add(MemoryOrderImmediate::length);
             }
             kExprStructAtomicAdd
@@ -58313,17 +58013,12 @@ impl WasmFullDecoder_FullValidationTag_EmptyInterface {
                     }
                     return 0;
                 }
-                let mut parts_2 = Self::Pop_ValueType_ValueType(
+                Self::Pop_ValueType_ValueType(
                     this,
                     ValueType::RefNull(StructIndexImmediate::heap_type(&raw const (*field).struct_imm)),
                     field_type.Unpacked(),
                 );
-                let struct_obj: *mut ValueBase_FullValidationTag =
-                    get_0_ValueBase_FullValidationTag_2(&raw mut parts_2);
-                let field_value: *mut ValueBase_FullValidationTag =
-                    get_1_ValueBase_FullValidationTag_2(&raw mut parts_2);
-                let result = Self::Push(this, field_type.Unpacked());
-                if (*this).current_code_reachable_and_ok_ {}
+                Self::Push(this, field_type.Unpacked());
                 return opcode_length.wrapping_add((*field).length).wrapping_add(MemoryOrderImmediate::length);
             }
             kExprStructAtomicCompareExchange => {
@@ -58399,19 +58094,13 @@ impl WasmFullDecoder_FullValidationTag_EmptyInterface {
                     }
                     return 0;
                 }
-                let mut parts_3 = Self::Pop_ValueType_ValueType_ValueType(
+                Self::Pop_ValueType_ValueType_ValueType(
                     this,
                     ValueType::RefNull(StructIndexImmediate::heap_type(&raw const (*field).struct_imm)),
                     field_type.Unpacked(),
                     field_type.Unpacked(),
                 );
-                let struct_obj: *mut ValueBase_FullValidationTag =
-                    get_0_ValueBase_FullValidationTag_3(&raw mut parts_3);
-                let expected_value: *mut ValueBase_FullValidationTag =
-                    get_1_ValueBase_FullValidationTag_3(&raw mut parts_3);
-                let new_value: *mut ValueBase_FullValidationTag = get_2_ValueBase_FullValidationTag_3(&raw mut parts_3);
-                let result = Self::Push(this, field_type.Unpacked());
-                if (*this).current_code_reachable_and_ok_ {}
+                Self::Push(this, field_type.Unpacked());
                 return opcode_length.wrapping_add((*field).length).wrapping_add(MemoryOrderImmediate::length);
             }
             kExprStructWait => {
@@ -58477,22 +58166,14 @@ impl WasmFullDecoder_FullValidationTag_EmptyInterface {
                 } else {
                     field_type
                 };
-                let mut parts_4 = Self::Pop_ValueType_34ec(
+                Self::Pop_ValueType_34ec(
                     this,
                     ValueType::RefNull(StructIndexImmediate::heap_type(&raw const (*field).struct_imm)),
                     kWasmWaitqueueRef,
                     expected_type,
                     kWasmI64,
                 );
-                let struct_obj: *mut ValueBase_FullValidationTag =
-                    get_0_ValueBase_FullValidationTag_4(&raw mut parts_4);
-                let waitqueue: *mut ValueBase_FullValidationTag = get_1_ValueBase_FullValidationTag_4(&raw mut parts_4);
-                let expected_value: *mut ValueBase_FullValidationTag =
-                    get_2_ValueBase_FullValidationTag_4(&raw mut parts_4);
-                let timeout_ns: *mut ValueBase_FullValidationTag =
-                    get_3_ValueBase_FullValidationTag_4(&raw mut parts_4);
-                let result = Self::Push(this, kWasmI32.to_ValueType());
-                if (*this).current_code_reachable_and_ok_ {}
+                Self::Push(this, kWasmI32.to_ValueType());
                 return opcode_length.wrapping_add((*field).length);
             }
             kExprArrayWait => {
@@ -58556,7 +58237,7 @@ impl WasmFullDecoder_FullValidationTag_EmptyInterface {
                 } else {
                     element_type
                 };
-                let mut parts_5 = Self::Pop_ValueType_8c71(
+                Self::Pop_ValueType_8c71(
                     this,
                     ValueType::RefNull(ArrayIndexImmediate::heap_type(imm)),
                     kWasmWaitqueueRef,
@@ -58564,15 +58245,7 @@ impl WasmFullDecoder_FullValidationTag_EmptyInterface {
                     expected_type,
                     kWasmI64,
                 );
-                let array_obj: *mut ValueBase_FullValidationTag = get_0_ValueBase_FullValidationTag_5(&raw mut parts_5);
-                let waitqueue: *mut ValueBase_FullValidationTag = get_1_ValueBase_FullValidationTag_5(&raw mut parts_5);
-                let index: *mut ValueBase_FullValidationTag = get_2_ValueBase_FullValidationTag_5(&raw mut parts_5);
-                let expected_value: *mut ValueBase_FullValidationTag =
-                    get_3_ValueBase_FullValidationTag_5(&raw mut parts_5);
-                let timeout_ns: *mut ValueBase_FullValidationTag =
-                    get_4_ValueBase_FullValidationTag_5(&raw mut parts_5);
-                let result = Self::Push(this, kWasmI32.to_ValueType());
-                if (*this).current_code_reachable_and_ok_ {}
+                Self::Push(this, kWasmI32.to_ValueType());
                 return opcode_length.wrapping_add((*imm).base.length);
             }
             kExprWaitqueueNotify => {
@@ -58585,12 +58258,8 @@ impl WasmFullDecoder_FullValidationTag_EmptyInterface {
                     return 0;
                 }
                 WasmDetectedFeatures::add_shared((*this).base.detected_);
-                let mut parts_6 = Self::Pop_d4cf(this, kWasmWaitqueueRef, kWasmI32);
-                let waitqueue: *mut ValueBase_FullValidationTag = get_0_ValueBase_FullValidationTag_2(&raw mut parts_6);
-                let max_waiters: *mut ValueBase_FullValidationTag =
-                    get_1_ValueBase_FullValidationTag_2(&raw mut parts_6);
-                let result = Self::Push(this, kWasmI32.to_ValueType());
-                if (*this).current_code_reachable_and_ok_ {}
+                Self::Pop_d4cf(this, kWasmWaitqueueRef, kWasmI32);
+                Self::Push(this, kWasmI32.to_ValueType());
                 return opcode_length;
             }
             kExprWaitqueueNew => {
@@ -58603,8 +58272,7 @@ impl WasmFullDecoder_FullValidationTag_EmptyInterface {
                     return 0;
                 }
                 WasmDetectedFeatures::add_shared((*this).base.detected_);
-                let result = Self::Push(this, kWasmWaitqueueRef.AsNonNull().base.to_ValueType());
-                if (*this).current_code_reachable_and_ok_ {}
+                Self::Push(this, kWasmWaitqueueRef.AsNonNull().base.to_ValueType());
                 return opcode_length;
             }
             kExprPublish => {
@@ -58634,9 +58302,7 @@ impl WasmFullDecoder_FullValidationTag_EmptyInterface {
                     || kind == ref_type_kind::kArray
                     || value.type_.base.is_reference_to(generic_kind::kEq)
                     || value.type_.base.is_reference_to(generic_kind::kAny)
-                {
-                    if (*this).current_code_reachable_and_ok_ {}
-                }
+                {}
                 return opcode_length;
             }
             kExprArrayAtomicGet => {
@@ -58712,12 +58378,8 @@ impl WasmFullDecoder_FullValidationTag_EmptyInterface {
                     kWasmI32,
                 );
                 let array_obj: *mut ValueBase_FullValidationTag = get_0_ValueBase_FullValidationTag_2(&raw mut parts_7);
-                let index: *mut ValueBase_FullValidationTag = get_1_ValueBase_FullValidationTag_2(&raw mut parts_7);
-                let value = Self::Push(this, element_type.Unpacked());
-                if *SharedFlag::to_bool_ref(&(*array_obj).type_.base.is_shared()) {
-                    if (*this).current_code_reachable_and_ok_ {}
-                } else if (*this).current_code_reachable_and_ok_ {
-                }
+                Self::Push(this, element_type.Unpacked());
+                if *SharedFlag::to_bool_ref(&(*array_obj).type_.base.is_shared()) {}
                 return opcode_length.wrapping_add(MemoryOrderImmediate::length).wrapping_add((*imm).base.length);
             }
             kExprArrayAtomicGetS | kExprArrayAtomicGetU => {
@@ -58777,12 +58439,8 @@ impl WasmFullDecoder_FullValidationTag_EmptyInterface {
                     kWasmI32,
                 );
                 let array_obj: *mut ValueBase_FullValidationTag = get_0_ValueBase_FullValidationTag_2(&raw mut parts_8);
-                let index: *mut ValueBase_FullValidationTag = get_1_ValueBase_FullValidationTag_2(&raw mut parts_8);
-                let value = Self::Push(this, element_type.Unpacked());
-                if *SharedFlag::to_bool_ref(&(*array_obj).type_.base.is_shared()) {
-                    if (*this).current_code_reachable_and_ok_ {}
-                } else if (*this).current_code_reachable_and_ok_ {
-                }
+                Self::Push(this, element_type.Unpacked());
+                if *SharedFlag::to_bool_ref(&(*array_obj).type_.base.is_shared()) {}
                 return opcode_length.wrapping_add(MemoryOrderImmediate::length).wrapping_add((*imm).base.length);
             }
             kExprArrayAtomicSet => {
@@ -58858,19 +58516,13 @@ impl WasmFullDecoder_FullValidationTag_EmptyInterface {
                     }
                     return 0;
                 }
-                let mut parts_9 = Self::Pop_ValueType_35a2(
+                Self::Pop_ValueType_35a2(
                     this,
                     ValueType::RefNull(ArrayIndexImmediate::heap_type(imm)),
                     kWasmI32,
                     element_type.Unpacked(),
                 );
-                let array_obj: *mut ValueBase_FullValidationTag = get_0_ValueBase_FullValidationTag_3(&raw mut parts_9);
-                let index: *mut ValueBase_FullValidationTag = get_1_ValueBase_FullValidationTag_3(&raw mut parts_9);
-                let value: *mut ValueBase_FullValidationTag = get_2_ValueBase_FullValidationTag_3(&raw mut parts_9);
-                if *SharedFlag::to_bool_ref(&ArrayIndexImmediate::heap_type(imm).base.is_shared()) {
-                    if (*this).current_code_reachable_and_ok_ {}
-                } else if (*this).current_code_reachable_and_ok_ {
-                }
+                if *SharedFlag::to_bool_ref(&ArrayIndexImmediate::heap_type(imm).base.is_shared()) {}
                 return opcode_length.wrapping_add(MemoryOrderImmediate::length).wrapping_add((*imm).base.length);
             }
             kExprArrayAtomicAdd
@@ -58947,18 +58599,13 @@ impl WasmFullDecoder_FullValidationTag_EmptyInterface {
                     }
                     return 0;
                 }
-                let mut parts_10 = Self::Pop_ValueType_35a2(
+                Self::Pop_ValueType_35a2(
                     this,
                     ValueType::RefNull(ArrayIndexImmediate::heap_type(imm)),
                     kWasmI32,
                     element_type,
                 );
-                let array_obj: *mut ValueBase_FullValidationTag =
-                    get_0_ValueBase_FullValidationTag_3(&raw mut parts_10);
-                let index: *mut ValueBase_FullValidationTag = get_1_ValueBase_FullValidationTag_3(&raw mut parts_10);
-                let value: *mut ValueBase_FullValidationTag = get_2_ValueBase_FullValidationTag_3(&raw mut parts_10);
-                let result = Self::Push(this, element_type);
-                if (*this).current_code_reachable_and_ok_ {}
+                Self::Push(this, element_type);
                 return opcode_length.wrapping_add(MemoryOrderImmediate::length).wrapping_add((*imm).base.length);
             }
             kExprArrayAtomicCompareExchange => {
@@ -59029,22 +58676,14 @@ impl WasmFullDecoder_FullValidationTag_EmptyInterface {
                     }
                     return 0;
                 }
-                let mut parts_11 = Self::Pop_ValueType_79a9(
+                Self::Pop_ValueType_79a9(
                     this,
                     ValueType::RefNull(ArrayIndexImmediate::heap_type(imm)),
                     kWasmI32,
                     element_type,
                     element_type,
                 );
-                let array_obj: *mut ValueBase_FullValidationTag =
-                    get_0_ValueBase_FullValidationTag_4(&raw mut parts_11);
-                let index: *mut ValueBase_FullValidationTag = get_1_ValueBase_FullValidationTag_4(&raw mut parts_11);
-                let expected_value: *mut ValueBase_FullValidationTag =
-                    get_2_ValueBase_FullValidationTag_4(&raw mut parts_11);
-                let new_value: *mut ValueBase_FullValidationTag =
-                    get_3_ValueBase_FullValidationTag_4(&raw mut parts_11);
-                let result = Self::Push(this, element_type);
-                if (*this).current_code_reachable_and_ok_ {}
+                Self::Push(this, element_type);
                 return opcode_length.wrapping_add(MemoryOrderImmediate::length).wrapping_add((*imm).base.length);
             }
             _ => {
@@ -59055,7 +58694,7 @@ impl WasmFullDecoder_FullValidationTag_EmptyInterface {
                 );
                 return 0;
             }
-        }
+        };
         let element_size_log2 = ElementSizeLog2Of(memtype.representation()) as u32;
         let kind: MemoryAccessImmediate_Kind = if WasmOpcodes::IsAtomicRmwOpcode(opcode) {
             MemoryAccessImmediate::kAtomicRMW
@@ -59080,15 +58719,12 @@ impl WasmFullDecoder_FullValidationTag_EmptyInterface {
             );
         }
         let sig = WasmOpcodes::SignatureForAtomicOp(opcode, WasmMemory::is_memory64(imm.memory));
-        let args = Self::PopArgs_FunctionSig_ptr(this, sig);
-        let result: *mut ValueBase_FullValidationTag = if FunctionSig::return_count(sig) != 0 {
-            Self::Push(this, FunctionSig::GetReturn(sig, 0))
+        Self::PopArgs_FunctionSig_ptr(this, sig);
+        if FunctionSig::return_count(sig) != 0 {
+            Self::Push(this, FunctionSig::GetReturn(sig, 0));
         } else {
-            std::ptr::null_mut::<ValueBase_FullValidationTag>()
-        };
-        if !Self::CheckStaticallyOutOfBounds(this, imm.memory, memtype.MemSize() as usize, imm.offset) {
-            if (*this).current_code_reachable_and_ok_ {}
         }
+        if !Self::CheckStaticallyOutOfBounds(this, imm.memory, memtype.MemSize() as usize, imm.offset) {}
         opcode_length.wrapping_add(imm.length)
     }
 }
@@ -59105,271 +58741,270 @@ impl WasmFullDecoder_NoValidationTag_6328 {
             );
             return 0;
         }
-        let mut memtype = MachineType::new();
-        match opcode {
+        let memtype: MachineType = match opcode {
             kExprI32AtomicStore => {
                 WasmDetectedFeatures::add_threads((*this).base.detected_);
-                memtype = MachineType::Uint32();
+                MachineType::Uint32()
             }
             kExprI64AtomicStore => {
                 WasmDetectedFeatures::add_threads((*this).base.detected_);
-                memtype = MachineType::Uint64();
+                MachineType::Uint64()
             }
             kExprI32AtomicStore8U => {
                 WasmDetectedFeatures::add_threads((*this).base.detected_);
-                memtype = MachineType::Uint8();
+                MachineType::Uint8()
             }
             kExprI32AtomicStore16U => {
                 WasmDetectedFeatures::add_threads((*this).base.detected_);
-                memtype = MachineType::Uint16();
+                MachineType::Uint16()
             }
             kExprI64AtomicStore8U => {
                 WasmDetectedFeatures::add_threads((*this).base.detected_);
-                memtype = MachineType::Uint8();
+                MachineType::Uint8()
             }
             kExprI64AtomicStore16U => {
                 WasmDetectedFeatures::add_threads((*this).base.detected_);
-                memtype = MachineType::Uint16();
+                MachineType::Uint16()
             }
             kExprI64AtomicStore32U => {
                 WasmDetectedFeatures::add_threads((*this).base.detected_);
-                memtype = MachineType::Uint32();
+                MachineType::Uint32()
             }
             kExprAtomicNotify => {
                 WasmDetectedFeatures::add_threads((*this).base.detected_);
-                memtype = MachineType::Uint32();
+                MachineType::Uint32()
             }
             kExprI32AtomicWait => {
                 WasmDetectedFeatures::add_threads((*this).base.detected_);
-                memtype = MachineType::Uint32();
+                MachineType::Uint32()
             }
             kExprI64AtomicWait => {
                 WasmDetectedFeatures::add_threads((*this).base.detected_);
-                memtype = MachineType::Uint64();
+                MachineType::Uint64()
             }
             kExprI32AtomicLoad => {
                 WasmDetectedFeatures::add_threads((*this).base.detected_);
-                memtype = MachineType::Uint32();
+                MachineType::Uint32()
             }
             kExprI64AtomicLoad => {
                 WasmDetectedFeatures::add_threads((*this).base.detected_);
-                memtype = MachineType::Uint64();
+                MachineType::Uint64()
             }
             kExprI32AtomicLoad8U => {
                 WasmDetectedFeatures::add_threads((*this).base.detected_);
-                memtype = MachineType::Uint8();
+                MachineType::Uint8()
             }
             kExprI32AtomicLoad16U => {
                 WasmDetectedFeatures::add_threads((*this).base.detected_);
-                memtype = MachineType::Uint16();
+                MachineType::Uint16()
             }
             kExprI64AtomicLoad8U => {
                 WasmDetectedFeatures::add_threads((*this).base.detected_);
-                memtype = MachineType::Uint8();
+                MachineType::Uint8()
             }
             kExprI64AtomicLoad16U => {
                 WasmDetectedFeatures::add_threads((*this).base.detected_);
-                memtype = MachineType::Uint16();
+                MachineType::Uint16()
             }
             kExprI64AtomicLoad32U => {
                 WasmDetectedFeatures::add_threads((*this).base.detected_);
-                memtype = MachineType::Uint32();
+                MachineType::Uint32()
             }
             kExprI32AtomicAdd => {
                 WasmDetectedFeatures::add_threads((*this).base.detected_);
-                memtype = MachineType::Uint32();
+                MachineType::Uint32()
             }
             kExprI32AtomicAdd8U => {
                 WasmDetectedFeatures::add_threads((*this).base.detected_);
-                memtype = MachineType::Uint8();
+                MachineType::Uint8()
             }
             kExprI32AtomicAdd16U => {
                 WasmDetectedFeatures::add_threads((*this).base.detected_);
-                memtype = MachineType::Uint16();
+                MachineType::Uint16()
             }
             kExprI64AtomicAdd => {
                 WasmDetectedFeatures::add_threads((*this).base.detected_);
-                memtype = MachineType::Uint64();
+                MachineType::Uint64()
             }
             kExprI64AtomicAdd8U => {
                 WasmDetectedFeatures::add_threads((*this).base.detected_);
-                memtype = MachineType::Uint8();
+                MachineType::Uint8()
             }
             kExprI64AtomicAdd16U => {
                 WasmDetectedFeatures::add_threads((*this).base.detected_);
-                memtype = MachineType::Uint16();
+                MachineType::Uint16()
             }
             kExprI64AtomicAdd32U => {
                 WasmDetectedFeatures::add_threads((*this).base.detected_);
-                memtype = MachineType::Uint32();
+                MachineType::Uint32()
             }
             kExprI32AtomicSub => {
                 WasmDetectedFeatures::add_threads((*this).base.detected_);
-                memtype = MachineType::Uint32();
+                MachineType::Uint32()
             }
             kExprI64AtomicSub => {
                 WasmDetectedFeatures::add_threads((*this).base.detected_);
-                memtype = MachineType::Uint64();
+                MachineType::Uint64()
             }
             kExprI32AtomicSub8U => {
                 WasmDetectedFeatures::add_threads((*this).base.detected_);
-                memtype = MachineType::Uint8();
+                MachineType::Uint8()
             }
             kExprI32AtomicSub16U => {
                 WasmDetectedFeatures::add_threads((*this).base.detected_);
-                memtype = MachineType::Uint16();
+                MachineType::Uint16()
             }
             kExprI64AtomicSub8U => {
                 WasmDetectedFeatures::add_threads((*this).base.detected_);
-                memtype = MachineType::Uint8();
+                MachineType::Uint8()
             }
             kExprI64AtomicSub16U => {
                 WasmDetectedFeatures::add_threads((*this).base.detected_);
-                memtype = MachineType::Uint16();
+                MachineType::Uint16()
             }
             kExprI64AtomicSub32U => {
                 WasmDetectedFeatures::add_threads((*this).base.detected_);
-                memtype = MachineType::Uint32();
+                MachineType::Uint32()
             }
             kExprI32AtomicAnd => {
                 WasmDetectedFeatures::add_threads((*this).base.detected_);
-                memtype = MachineType::Uint32();
+                MachineType::Uint32()
             }
             kExprI64AtomicAnd => {
                 WasmDetectedFeatures::add_threads((*this).base.detected_);
-                memtype = MachineType::Uint64();
+                MachineType::Uint64()
             }
             kExprI32AtomicAnd8U => {
                 WasmDetectedFeatures::add_threads((*this).base.detected_);
-                memtype = MachineType::Uint8();
+                MachineType::Uint8()
             }
             kExprI32AtomicAnd16U => {
                 WasmDetectedFeatures::add_threads((*this).base.detected_);
-                memtype = MachineType::Uint16();
+                MachineType::Uint16()
             }
             kExprI64AtomicAnd8U => {
                 WasmDetectedFeatures::add_threads((*this).base.detected_);
-                memtype = MachineType::Uint8();
+                MachineType::Uint8()
             }
             kExprI64AtomicAnd16U => {
                 WasmDetectedFeatures::add_threads((*this).base.detected_);
-                memtype = MachineType::Uint16();
+                MachineType::Uint16()
             }
             kExprI64AtomicAnd32U => {
                 WasmDetectedFeatures::add_threads((*this).base.detected_);
-                memtype = MachineType::Uint32();
+                MachineType::Uint32()
             }
             kExprI32AtomicOr => {
                 WasmDetectedFeatures::add_threads((*this).base.detected_);
-                memtype = MachineType::Uint32();
+                MachineType::Uint32()
             }
             kExprI64AtomicOr => {
                 WasmDetectedFeatures::add_threads((*this).base.detected_);
-                memtype = MachineType::Uint64();
+                MachineType::Uint64()
             }
             kExprI32AtomicOr8U => {
                 WasmDetectedFeatures::add_threads((*this).base.detected_);
-                memtype = MachineType::Uint8();
+                MachineType::Uint8()
             }
             kExprI32AtomicOr16U => {
                 WasmDetectedFeatures::add_threads((*this).base.detected_);
-                memtype = MachineType::Uint16();
+                MachineType::Uint16()
             }
             kExprI64AtomicOr8U => {
                 WasmDetectedFeatures::add_threads((*this).base.detected_);
-                memtype = MachineType::Uint8();
+                MachineType::Uint8()
             }
             kExprI64AtomicOr16U => {
                 WasmDetectedFeatures::add_threads((*this).base.detected_);
-                memtype = MachineType::Uint16();
+                MachineType::Uint16()
             }
             kExprI64AtomicOr32U => {
                 WasmDetectedFeatures::add_threads((*this).base.detected_);
-                memtype = MachineType::Uint32();
+                MachineType::Uint32()
             }
             kExprI32AtomicXor => {
                 WasmDetectedFeatures::add_threads((*this).base.detected_);
-                memtype = MachineType::Uint32();
+                MachineType::Uint32()
             }
             kExprI64AtomicXor => {
                 WasmDetectedFeatures::add_threads((*this).base.detected_);
-                memtype = MachineType::Uint64();
+                MachineType::Uint64()
             }
             kExprI32AtomicXor8U => {
                 WasmDetectedFeatures::add_threads((*this).base.detected_);
-                memtype = MachineType::Uint8();
+                MachineType::Uint8()
             }
             kExprI32AtomicXor16U => {
                 WasmDetectedFeatures::add_threads((*this).base.detected_);
-                memtype = MachineType::Uint16();
+                MachineType::Uint16()
             }
             kExprI64AtomicXor8U => {
                 WasmDetectedFeatures::add_threads((*this).base.detected_);
-                memtype = MachineType::Uint8();
+                MachineType::Uint8()
             }
             kExprI64AtomicXor16U => {
                 WasmDetectedFeatures::add_threads((*this).base.detected_);
-                memtype = MachineType::Uint16();
+                MachineType::Uint16()
             }
             kExprI64AtomicXor32U => {
                 WasmDetectedFeatures::add_threads((*this).base.detected_);
-                memtype = MachineType::Uint32();
+                MachineType::Uint32()
             }
             kExprI32AtomicExchange => {
                 WasmDetectedFeatures::add_threads((*this).base.detected_);
-                memtype = MachineType::Uint32();
+                MachineType::Uint32()
             }
             kExprI64AtomicExchange => {
                 WasmDetectedFeatures::add_threads((*this).base.detected_);
-                memtype = MachineType::Uint64();
+                MachineType::Uint64()
             }
             kExprI32AtomicExchange8U => {
                 WasmDetectedFeatures::add_threads((*this).base.detected_);
-                memtype = MachineType::Uint8();
+                MachineType::Uint8()
             }
             kExprI32AtomicExchange16U => {
                 WasmDetectedFeatures::add_threads((*this).base.detected_);
-                memtype = MachineType::Uint16();
+                MachineType::Uint16()
             }
             kExprI64AtomicExchange8U => {
                 WasmDetectedFeatures::add_threads((*this).base.detected_);
-                memtype = MachineType::Uint8();
+                MachineType::Uint8()
             }
             kExprI64AtomicExchange16U => {
                 WasmDetectedFeatures::add_threads((*this).base.detected_);
-                memtype = MachineType::Uint16();
+                MachineType::Uint16()
             }
             kExprI64AtomicExchange32U => {
                 WasmDetectedFeatures::add_threads((*this).base.detected_);
-                memtype = MachineType::Uint32();
+                MachineType::Uint32()
             }
             kExprI32AtomicCompareExchange => {
                 WasmDetectedFeatures::add_threads((*this).base.detected_);
-                memtype = MachineType::Uint32();
+                MachineType::Uint32()
             }
             kExprI64AtomicCompareExchange => {
                 WasmDetectedFeatures::add_threads((*this).base.detected_);
-                memtype = MachineType::Uint64();
+                MachineType::Uint64()
             }
             kExprI32AtomicCompareExchange8U => {
                 WasmDetectedFeatures::add_threads((*this).base.detected_);
-                memtype = MachineType::Uint8();
+                MachineType::Uint8()
             }
             kExprI32AtomicCompareExchange16U => {
                 WasmDetectedFeatures::add_threads((*this).base.detected_);
-                memtype = MachineType::Uint16();
+                MachineType::Uint16()
             }
             kExprI64AtomicCompareExchange8U => {
                 WasmDetectedFeatures::add_threads((*this).base.detected_);
-                memtype = MachineType::Uint8();
+                MachineType::Uint8()
             }
             kExprI64AtomicCompareExchange16U => {
                 WasmDetectedFeatures::add_threads((*this).base.detected_);
-                memtype = MachineType::Uint16();
+                MachineType::Uint16()
             }
             kExprI64AtomicCompareExchange32U => {
                 WasmDetectedFeatures::add_threads((*this).base.detected_);
-                memtype = MachineType::Uint32();
+                MachineType::Uint32()
             }
             kExprAtomicFence => {
                 WasmDetectedFeatures::add_threads((*this).base.detected_);
@@ -60656,7 +60291,7 @@ impl WasmFullDecoder_NoValidationTag_6328 {
                 );
                 return 0;
             }
-        }
+        };
         let element_size_log2 = ElementSizeLog2Of(memtype.representation()) as u32;
         let kind: MemoryAccessImmediate_Kind = if WasmOpcodes::IsAtomicRmwOpcode(opcode) {
             MemoryAccessImmediate::kAtomicRMW
@@ -60716,271 +60351,270 @@ impl WasmFullDecoder_NoValidationTag_LiftoffCompiler {
             );
             return 0;
         }
-        let mut memtype = MachineType::new();
-        match opcode {
+        let memtype: MachineType = match opcode {
             kExprI32AtomicStore => {
                 WasmDetectedFeatures::add_threads((*this).base.detected_);
-                memtype = MachineType::Uint32();
+                MachineType::Uint32()
             }
             kExprI64AtomicStore => {
                 WasmDetectedFeatures::add_threads((*this).base.detected_);
-                memtype = MachineType::Uint64();
+                MachineType::Uint64()
             }
             kExprI32AtomicStore8U => {
                 WasmDetectedFeatures::add_threads((*this).base.detected_);
-                memtype = MachineType::Uint8();
+                MachineType::Uint8()
             }
             kExprI32AtomicStore16U => {
                 WasmDetectedFeatures::add_threads((*this).base.detected_);
-                memtype = MachineType::Uint16();
+                MachineType::Uint16()
             }
             kExprI64AtomicStore8U => {
                 WasmDetectedFeatures::add_threads((*this).base.detected_);
-                memtype = MachineType::Uint8();
+                MachineType::Uint8()
             }
             kExprI64AtomicStore16U => {
                 WasmDetectedFeatures::add_threads((*this).base.detected_);
-                memtype = MachineType::Uint16();
+                MachineType::Uint16()
             }
             kExprI64AtomicStore32U => {
                 WasmDetectedFeatures::add_threads((*this).base.detected_);
-                memtype = MachineType::Uint32();
+                MachineType::Uint32()
             }
             kExprAtomicNotify => {
                 WasmDetectedFeatures::add_threads((*this).base.detected_);
-                memtype = MachineType::Uint32();
+                MachineType::Uint32()
             }
             kExprI32AtomicWait => {
                 WasmDetectedFeatures::add_threads((*this).base.detected_);
-                memtype = MachineType::Uint32();
+                MachineType::Uint32()
             }
             kExprI64AtomicWait => {
                 WasmDetectedFeatures::add_threads((*this).base.detected_);
-                memtype = MachineType::Uint64();
+                MachineType::Uint64()
             }
             kExprI32AtomicLoad => {
                 WasmDetectedFeatures::add_threads((*this).base.detected_);
-                memtype = MachineType::Uint32();
+                MachineType::Uint32()
             }
             kExprI64AtomicLoad => {
                 WasmDetectedFeatures::add_threads((*this).base.detected_);
-                memtype = MachineType::Uint64();
+                MachineType::Uint64()
             }
             kExprI32AtomicLoad8U => {
                 WasmDetectedFeatures::add_threads((*this).base.detected_);
-                memtype = MachineType::Uint8();
+                MachineType::Uint8()
             }
             kExprI32AtomicLoad16U => {
                 WasmDetectedFeatures::add_threads((*this).base.detected_);
-                memtype = MachineType::Uint16();
+                MachineType::Uint16()
             }
             kExprI64AtomicLoad8U => {
                 WasmDetectedFeatures::add_threads((*this).base.detected_);
-                memtype = MachineType::Uint8();
+                MachineType::Uint8()
             }
             kExprI64AtomicLoad16U => {
                 WasmDetectedFeatures::add_threads((*this).base.detected_);
-                memtype = MachineType::Uint16();
+                MachineType::Uint16()
             }
             kExprI64AtomicLoad32U => {
                 WasmDetectedFeatures::add_threads((*this).base.detected_);
-                memtype = MachineType::Uint32();
+                MachineType::Uint32()
             }
             kExprI32AtomicAdd => {
                 WasmDetectedFeatures::add_threads((*this).base.detected_);
-                memtype = MachineType::Uint32();
+                MachineType::Uint32()
             }
             kExprI32AtomicAdd8U => {
                 WasmDetectedFeatures::add_threads((*this).base.detected_);
-                memtype = MachineType::Uint8();
+                MachineType::Uint8()
             }
             kExprI32AtomicAdd16U => {
                 WasmDetectedFeatures::add_threads((*this).base.detected_);
-                memtype = MachineType::Uint16();
+                MachineType::Uint16()
             }
             kExprI64AtomicAdd => {
                 WasmDetectedFeatures::add_threads((*this).base.detected_);
-                memtype = MachineType::Uint64();
+                MachineType::Uint64()
             }
             kExprI64AtomicAdd8U => {
                 WasmDetectedFeatures::add_threads((*this).base.detected_);
-                memtype = MachineType::Uint8();
+                MachineType::Uint8()
             }
             kExprI64AtomicAdd16U => {
                 WasmDetectedFeatures::add_threads((*this).base.detected_);
-                memtype = MachineType::Uint16();
+                MachineType::Uint16()
             }
             kExprI64AtomicAdd32U => {
                 WasmDetectedFeatures::add_threads((*this).base.detected_);
-                memtype = MachineType::Uint32();
+                MachineType::Uint32()
             }
             kExprI32AtomicSub => {
                 WasmDetectedFeatures::add_threads((*this).base.detected_);
-                memtype = MachineType::Uint32();
+                MachineType::Uint32()
             }
             kExprI64AtomicSub => {
                 WasmDetectedFeatures::add_threads((*this).base.detected_);
-                memtype = MachineType::Uint64();
+                MachineType::Uint64()
             }
             kExprI32AtomicSub8U => {
                 WasmDetectedFeatures::add_threads((*this).base.detected_);
-                memtype = MachineType::Uint8();
+                MachineType::Uint8()
             }
             kExprI32AtomicSub16U => {
                 WasmDetectedFeatures::add_threads((*this).base.detected_);
-                memtype = MachineType::Uint16();
+                MachineType::Uint16()
             }
             kExprI64AtomicSub8U => {
                 WasmDetectedFeatures::add_threads((*this).base.detected_);
-                memtype = MachineType::Uint8();
+                MachineType::Uint8()
             }
             kExprI64AtomicSub16U => {
                 WasmDetectedFeatures::add_threads((*this).base.detected_);
-                memtype = MachineType::Uint16();
+                MachineType::Uint16()
             }
             kExprI64AtomicSub32U => {
                 WasmDetectedFeatures::add_threads((*this).base.detected_);
-                memtype = MachineType::Uint32();
+                MachineType::Uint32()
             }
             kExprI32AtomicAnd => {
                 WasmDetectedFeatures::add_threads((*this).base.detected_);
-                memtype = MachineType::Uint32();
+                MachineType::Uint32()
             }
             kExprI64AtomicAnd => {
                 WasmDetectedFeatures::add_threads((*this).base.detected_);
-                memtype = MachineType::Uint64();
+                MachineType::Uint64()
             }
             kExprI32AtomicAnd8U => {
                 WasmDetectedFeatures::add_threads((*this).base.detected_);
-                memtype = MachineType::Uint8();
+                MachineType::Uint8()
             }
             kExprI32AtomicAnd16U => {
                 WasmDetectedFeatures::add_threads((*this).base.detected_);
-                memtype = MachineType::Uint16();
+                MachineType::Uint16()
             }
             kExprI64AtomicAnd8U => {
                 WasmDetectedFeatures::add_threads((*this).base.detected_);
-                memtype = MachineType::Uint8();
+                MachineType::Uint8()
             }
             kExprI64AtomicAnd16U => {
                 WasmDetectedFeatures::add_threads((*this).base.detected_);
-                memtype = MachineType::Uint16();
+                MachineType::Uint16()
             }
             kExprI64AtomicAnd32U => {
                 WasmDetectedFeatures::add_threads((*this).base.detected_);
-                memtype = MachineType::Uint32();
+                MachineType::Uint32()
             }
             kExprI32AtomicOr => {
                 WasmDetectedFeatures::add_threads((*this).base.detected_);
-                memtype = MachineType::Uint32();
+                MachineType::Uint32()
             }
             kExprI64AtomicOr => {
                 WasmDetectedFeatures::add_threads((*this).base.detected_);
-                memtype = MachineType::Uint64();
+                MachineType::Uint64()
             }
             kExprI32AtomicOr8U => {
                 WasmDetectedFeatures::add_threads((*this).base.detected_);
-                memtype = MachineType::Uint8();
+                MachineType::Uint8()
             }
             kExprI32AtomicOr16U => {
                 WasmDetectedFeatures::add_threads((*this).base.detected_);
-                memtype = MachineType::Uint16();
+                MachineType::Uint16()
             }
             kExprI64AtomicOr8U => {
                 WasmDetectedFeatures::add_threads((*this).base.detected_);
-                memtype = MachineType::Uint8();
+                MachineType::Uint8()
             }
             kExprI64AtomicOr16U => {
                 WasmDetectedFeatures::add_threads((*this).base.detected_);
-                memtype = MachineType::Uint16();
+                MachineType::Uint16()
             }
             kExprI64AtomicOr32U => {
                 WasmDetectedFeatures::add_threads((*this).base.detected_);
-                memtype = MachineType::Uint32();
+                MachineType::Uint32()
             }
             kExprI32AtomicXor => {
                 WasmDetectedFeatures::add_threads((*this).base.detected_);
-                memtype = MachineType::Uint32();
+                MachineType::Uint32()
             }
             kExprI64AtomicXor => {
                 WasmDetectedFeatures::add_threads((*this).base.detected_);
-                memtype = MachineType::Uint64();
+                MachineType::Uint64()
             }
             kExprI32AtomicXor8U => {
                 WasmDetectedFeatures::add_threads((*this).base.detected_);
-                memtype = MachineType::Uint8();
+                MachineType::Uint8()
             }
             kExprI32AtomicXor16U => {
                 WasmDetectedFeatures::add_threads((*this).base.detected_);
-                memtype = MachineType::Uint16();
+                MachineType::Uint16()
             }
             kExprI64AtomicXor8U => {
                 WasmDetectedFeatures::add_threads((*this).base.detected_);
-                memtype = MachineType::Uint8();
+                MachineType::Uint8()
             }
             kExprI64AtomicXor16U => {
                 WasmDetectedFeatures::add_threads((*this).base.detected_);
-                memtype = MachineType::Uint16();
+                MachineType::Uint16()
             }
             kExprI64AtomicXor32U => {
                 WasmDetectedFeatures::add_threads((*this).base.detected_);
-                memtype = MachineType::Uint32();
+                MachineType::Uint32()
             }
             kExprI32AtomicExchange => {
                 WasmDetectedFeatures::add_threads((*this).base.detected_);
-                memtype = MachineType::Uint32();
+                MachineType::Uint32()
             }
             kExprI64AtomicExchange => {
                 WasmDetectedFeatures::add_threads((*this).base.detected_);
-                memtype = MachineType::Uint64();
+                MachineType::Uint64()
             }
             kExprI32AtomicExchange8U => {
                 WasmDetectedFeatures::add_threads((*this).base.detected_);
-                memtype = MachineType::Uint8();
+                MachineType::Uint8()
             }
             kExprI32AtomicExchange16U => {
                 WasmDetectedFeatures::add_threads((*this).base.detected_);
-                memtype = MachineType::Uint16();
+                MachineType::Uint16()
             }
             kExprI64AtomicExchange8U => {
                 WasmDetectedFeatures::add_threads((*this).base.detected_);
-                memtype = MachineType::Uint8();
+                MachineType::Uint8()
             }
             kExprI64AtomicExchange16U => {
                 WasmDetectedFeatures::add_threads((*this).base.detected_);
-                memtype = MachineType::Uint16();
+                MachineType::Uint16()
             }
             kExprI64AtomicExchange32U => {
                 WasmDetectedFeatures::add_threads((*this).base.detected_);
-                memtype = MachineType::Uint32();
+                MachineType::Uint32()
             }
             kExprI32AtomicCompareExchange => {
                 WasmDetectedFeatures::add_threads((*this).base.detected_);
-                memtype = MachineType::Uint32();
+                MachineType::Uint32()
             }
             kExprI64AtomicCompareExchange => {
                 WasmDetectedFeatures::add_threads((*this).base.detected_);
-                memtype = MachineType::Uint64();
+                MachineType::Uint64()
             }
             kExprI32AtomicCompareExchange8U => {
                 WasmDetectedFeatures::add_threads((*this).base.detected_);
-                memtype = MachineType::Uint8();
+                MachineType::Uint8()
             }
             kExprI32AtomicCompareExchange16U => {
                 WasmDetectedFeatures::add_threads((*this).base.detected_);
-                memtype = MachineType::Uint16();
+                MachineType::Uint16()
             }
             kExprI64AtomicCompareExchange8U => {
                 WasmDetectedFeatures::add_threads((*this).base.detected_);
-                memtype = MachineType::Uint8();
+                MachineType::Uint8()
             }
             kExprI64AtomicCompareExchange16U => {
                 WasmDetectedFeatures::add_threads((*this).base.detected_);
-                memtype = MachineType::Uint16();
+                MachineType::Uint16()
             }
             kExprI64AtomicCompareExchange32U => {
                 WasmDetectedFeatures::add_threads((*this).base.detected_);
-                memtype = MachineType::Uint32();
+                MachineType::Uint32()
             }
             kExprAtomicFence => {
                 WasmDetectedFeatures::add_threads((*this).base.detected_);
@@ -62232,7 +61866,7 @@ impl WasmFullDecoder_NoValidationTag_LiftoffCompiler {
                 );
                 return 0;
             }
-        }
+        };
         let element_size_log2 = ElementSizeLog2Of(memtype.representation()) as u32;
         let kind: MemoryAccessImmediate_Kind = if WasmOpcodes::IsAtomicRmwOpcode(opcode) {
             MemoryAccessImmediate::kAtomicRMW
@@ -62257,7 +61891,7 @@ impl WasmFullDecoder_NoValidationTag_LiftoffCompiler {
             );
         }
         let sig = WasmOpcodes::SignatureForAtomicOp(opcode, WasmMemory::is_memory64(imm.memory));
-        let args = Self::PopArgs_FunctionSig_ptr(this, sig);
+        Self::PopArgs_FunctionSig_ptr(this, sig);
         let result: *mut ValueBase_NoValidationTag = if FunctionSig::return_count(sig) != 0 {
             Self::Push(this, FunctionSig::GetReturn(sig, 0))
         } else {
@@ -62292,271 +61926,270 @@ impl WasmFullDecoder_NoValidationTag_cbac {
             );
             return 0;
         }
-        let mut memtype = MachineType::new();
-        match opcode {
+        let memtype: MachineType = match opcode {
             kExprI32AtomicStore => {
                 WasmDetectedFeatures::add_threads((*this).base.detected_);
-                memtype = MachineType::Uint32();
+                MachineType::Uint32()
             }
             kExprI64AtomicStore => {
                 WasmDetectedFeatures::add_threads((*this).base.detected_);
-                memtype = MachineType::Uint64();
+                MachineType::Uint64()
             }
             kExprI32AtomicStore8U => {
                 WasmDetectedFeatures::add_threads((*this).base.detected_);
-                memtype = MachineType::Uint8();
+                MachineType::Uint8()
             }
             kExprI32AtomicStore16U => {
                 WasmDetectedFeatures::add_threads((*this).base.detected_);
-                memtype = MachineType::Uint16();
+                MachineType::Uint16()
             }
             kExprI64AtomicStore8U => {
                 WasmDetectedFeatures::add_threads((*this).base.detected_);
-                memtype = MachineType::Uint8();
+                MachineType::Uint8()
             }
             kExprI64AtomicStore16U => {
                 WasmDetectedFeatures::add_threads((*this).base.detected_);
-                memtype = MachineType::Uint16();
+                MachineType::Uint16()
             }
             kExprI64AtomicStore32U => {
                 WasmDetectedFeatures::add_threads((*this).base.detected_);
-                memtype = MachineType::Uint32();
+                MachineType::Uint32()
             }
             kExprAtomicNotify => {
                 WasmDetectedFeatures::add_threads((*this).base.detected_);
-                memtype = MachineType::Uint32();
+                MachineType::Uint32()
             }
             kExprI32AtomicWait => {
                 WasmDetectedFeatures::add_threads((*this).base.detected_);
-                memtype = MachineType::Uint32();
+                MachineType::Uint32()
             }
             kExprI64AtomicWait => {
                 WasmDetectedFeatures::add_threads((*this).base.detected_);
-                memtype = MachineType::Uint64();
+                MachineType::Uint64()
             }
             kExprI32AtomicLoad => {
                 WasmDetectedFeatures::add_threads((*this).base.detected_);
-                memtype = MachineType::Uint32();
+                MachineType::Uint32()
             }
             kExprI64AtomicLoad => {
                 WasmDetectedFeatures::add_threads((*this).base.detected_);
-                memtype = MachineType::Uint64();
+                MachineType::Uint64()
             }
             kExprI32AtomicLoad8U => {
                 WasmDetectedFeatures::add_threads((*this).base.detected_);
-                memtype = MachineType::Uint8();
+                MachineType::Uint8()
             }
             kExprI32AtomicLoad16U => {
                 WasmDetectedFeatures::add_threads((*this).base.detected_);
-                memtype = MachineType::Uint16();
+                MachineType::Uint16()
             }
             kExprI64AtomicLoad8U => {
                 WasmDetectedFeatures::add_threads((*this).base.detected_);
-                memtype = MachineType::Uint8();
+                MachineType::Uint8()
             }
             kExprI64AtomicLoad16U => {
                 WasmDetectedFeatures::add_threads((*this).base.detected_);
-                memtype = MachineType::Uint16();
+                MachineType::Uint16()
             }
             kExprI64AtomicLoad32U => {
                 WasmDetectedFeatures::add_threads((*this).base.detected_);
-                memtype = MachineType::Uint32();
+                MachineType::Uint32()
             }
             kExprI32AtomicAdd => {
                 WasmDetectedFeatures::add_threads((*this).base.detected_);
-                memtype = MachineType::Uint32();
+                MachineType::Uint32()
             }
             kExprI32AtomicAdd8U => {
                 WasmDetectedFeatures::add_threads((*this).base.detected_);
-                memtype = MachineType::Uint8();
+                MachineType::Uint8()
             }
             kExprI32AtomicAdd16U => {
                 WasmDetectedFeatures::add_threads((*this).base.detected_);
-                memtype = MachineType::Uint16();
+                MachineType::Uint16()
             }
             kExprI64AtomicAdd => {
                 WasmDetectedFeatures::add_threads((*this).base.detected_);
-                memtype = MachineType::Uint64();
+                MachineType::Uint64()
             }
             kExprI64AtomicAdd8U => {
                 WasmDetectedFeatures::add_threads((*this).base.detected_);
-                memtype = MachineType::Uint8();
+                MachineType::Uint8()
             }
             kExprI64AtomicAdd16U => {
                 WasmDetectedFeatures::add_threads((*this).base.detected_);
-                memtype = MachineType::Uint16();
+                MachineType::Uint16()
             }
             kExprI64AtomicAdd32U => {
                 WasmDetectedFeatures::add_threads((*this).base.detected_);
-                memtype = MachineType::Uint32();
+                MachineType::Uint32()
             }
             kExprI32AtomicSub => {
                 WasmDetectedFeatures::add_threads((*this).base.detected_);
-                memtype = MachineType::Uint32();
+                MachineType::Uint32()
             }
             kExprI64AtomicSub => {
                 WasmDetectedFeatures::add_threads((*this).base.detected_);
-                memtype = MachineType::Uint64();
+                MachineType::Uint64()
             }
             kExprI32AtomicSub8U => {
                 WasmDetectedFeatures::add_threads((*this).base.detected_);
-                memtype = MachineType::Uint8();
+                MachineType::Uint8()
             }
             kExprI32AtomicSub16U => {
                 WasmDetectedFeatures::add_threads((*this).base.detected_);
-                memtype = MachineType::Uint16();
+                MachineType::Uint16()
             }
             kExprI64AtomicSub8U => {
                 WasmDetectedFeatures::add_threads((*this).base.detected_);
-                memtype = MachineType::Uint8();
+                MachineType::Uint8()
             }
             kExprI64AtomicSub16U => {
                 WasmDetectedFeatures::add_threads((*this).base.detected_);
-                memtype = MachineType::Uint16();
+                MachineType::Uint16()
             }
             kExprI64AtomicSub32U => {
                 WasmDetectedFeatures::add_threads((*this).base.detected_);
-                memtype = MachineType::Uint32();
+                MachineType::Uint32()
             }
             kExprI32AtomicAnd => {
                 WasmDetectedFeatures::add_threads((*this).base.detected_);
-                memtype = MachineType::Uint32();
+                MachineType::Uint32()
             }
             kExprI64AtomicAnd => {
                 WasmDetectedFeatures::add_threads((*this).base.detected_);
-                memtype = MachineType::Uint64();
+                MachineType::Uint64()
             }
             kExprI32AtomicAnd8U => {
                 WasmDetectedFeatures::add_threads((*this).base.detected_);
-                memtype = MachineType::Uint8();
+                MachineType::Uint8()
             }
             kExprI32AtomicAnd16U => {
                 WasmDetectedFeatures::add_threads((*this).base.detected_);
-                memtype = MachineType::Uint16();
+                MachineType::Uint16()
             }
             kExprI64AtomicAnd8U => {
                 WasmDetectedFeatures::add_threads((*this).base.detected_);
-                memtype = MachineType::Uint8();
+                MachineType::Uint8()
             }
             kExprI64AtomicAnd16U => {
                 WasmDetectedFeatures::add_threads((*this).base.detected_);
-                memtype = MachineType::Uint16();
+                MachineType::Uint16()
             }
             kExprI64AtomicAnd32U => {
                 WasmDetectedFeatures::add_threads((*this).base.detected_);
-                memtype = MachineType::Uint32();
+                MachineType::Uint32()
             }
             kExprI32AtomicOr => {
                 WasmDetectedFeatures::add_threads((*this).base.detected_);
-                memtype = MachineType::Uint32();
+                MachineType::Uint32()
             }
             kExprI64AtomicOr => {
                 WasmDetectedFeatures::add_threads((*this).base.detected_);
-                memtype = MachineType::Uint64();
+                MachineType::Uint64()
             }
             kExprI32AtomicOr8U => {
                 WasmDetectedFeatures::add_threads((*this).base.detected_);
-                memtype = MachineType::Uint8();
+                MachineType::Uint8()
             }
             kExprI32AtomicOr16U => {
                 WasmDetectedFeatures::add_threads((*this).base.detected_);
-                memtype = MachineType::Uint16();
+                MachineType::Uint16()
             }
             kExprI64AtomicOr8U => {
                 WasmDetectedFeatures::add_threads((*this).base.detected_);
-                memtype = MachineType::Uint8();
+                MachineType::Uint8()
             }
             kExprI64AtomicOr16U => {
                 WasmDetectedFeatures::add_threads((*this).base.detected_);
-                memtype = MachineType::Uint16();
+                MachineType::Uint16()
             }
             kExprI64AtomicOr32U => {
                 WasmDetectedFeatures::add_threads((*this).base.detected_);
-                memtype = MachineType::Uint32();
+                MachineType::Uint32()
             }
             kExprI32AtomicXor => {
                 WasmDetectedFeatures::add_threads((*this).base.detected_);
-                memtype = MachineType::Uint32();
+                MachineType::Uint32()
             }
             kExprI64AtomicXor => {
                 WasmDetectedFeatures::add_threads((*this).base.detected_);
-                memtype = MachineType::Uint64();
+                MachineType::Uint64()
             }
             kExprI32AtomicXor8U => {
                 WasmDetectedFeatures::add_threads((*this).base.detected_);
-                memtype = MachineType::Uint8();
+                MachineType::Uint8()
             }
             kExprI32AtomicXor16U => {
                 WasmDetectedFeatures::add_threads((*this).base.detected_);
-                memtype = MachineType::Uint16();
+                MachineType::Uint16()
             }
             kExprI64AtomicXor8U => {
                 WasmDetectedFeatures::add_threads((*this).base.detected_);
-                memtype = MachineType::Uint8();
+                MachineType::Uint8()
             }
             kExprI64AtomicXor16U => {
                 WasmDetectedFeatures::add_threads((*this).base.detected_);
-                memtype = MachineType::Uint16();
+                MachineType::Uint16()
             }
             kExprI64AtomicXor32U => {
                 WasmDetectedFeatures::add_threads((*this).base.detected_);
-                memtype = MachineType::Uint32();
+                MachineType::Uint32()
             }
             kExprI32AtomicExchange => {
                 WasmDetectedFeatures::add_threads((*this).base.detected_);
-                memtype = MachineType::Uint32();
+                MachineType::Uint32()
             }
             kExprI64AtomicExchange => {
                 WasmDetectedFeatures::add_threads((*this).base.detected_);
-                memtype = MachineType::Uint64();
+                MachineType::Uint64()
             }
             kExprI32AtomicExchange8U => {
                 WasmDetectedFeatures::add_threads((*this).base.detected_);
-                memtype = MachineType::Uint8();
+                MachineType::Uint8()
             }
             kExprI32AtomicExchange16U => {
                 WasmDetectedFeatures::add_threads((*this).base.detected_);
-                memtype = MachineType::Uint16();
+                MachineType::Uint16()
             }
             kExprI64AtomicExchange8U => {
                 WasmDetectedFeatures::add_threads((*this).base.detected_);
-                memtype = MachineType::Uint8();
+                MachineType::Uint8()
             }
             kExprI64AtomicExchange16U => {
                 WasmDetectedFeatures::add_threads((*this).base.detected_);
-                memtype = MachineType::Uint16();
+                MachineType::Uint16()
             }
             kExprI64AtomicExchange32U => {
                 WasmDetectedFeatures::add_threads((*this).base.detected_);
-                memtype = MachineType::Uint32();
+                MachineType::Uint32()
             }
             kExprI32AtomicCompareExchange => {
                 WasmDetectedFeatures::add_threads((*this).base.detected_);
-                memtype = MachineType::Uint32();
+                MachineType::Uint32()
             }
             kExprI64AtomicCompareExchange => {
                 WasmDetectedFeatures::add_threads((*this).base.detected_);
-                memtype = MachineType::Uint64();
+                MachineType::Uint64()
             }
             kExprI32AtomicCompareExchange8U => {
                 WasmDetectedFeatures::add_threads((*this).base.detected_);
-                memtype = MachineType::Uint8();
+                MachineType::Uint8()
             }
             kExprI32AtomicCompareExchange16U => {
                 WasmDetectedFeatures::add_threads((*this).base.detected_);
-                memtype = MachineType::Uint16();
+                MachineType::Uint16()
             }
             kExprI64AtomicCompareExchange8U => {
                 WasmDetectedFeatures::add_threads((*this).base.detected_);
-                memtype = MachineType::Uint8();
+                MachineType::Uint8()
             }
             kExprI64AtomicCompareExchange16U => {
                 WasmDetectedFeatures::add_threads((*this).base.detected_);
-                memtype = MachineType::Uint16();
+                MachineType::Uint16()
             }
             kExprI64AtomicCompareExchange32U => {
                 WasmDetectedFeatures::add_threads((*this).base.detected_);
-                memtype = MachineType::Uint32();
+                MachineType::Uint32()
             }
             kExprAtomicFence => {
                 WasmDetectedFeatures::add_threads((*this).base.detected_);
@@ -63863,7 +63496,7 @@ impl WasmFullDecoder_NoValidationTag_cbac {
                 );
                 return 0;
             }
-        }
+        };
         let element_size_log2 = ElementSizeLog2Of(memtype.representation()) as u32;
         let kind: MemoryAccessImmediate_Kind = if WasmOpcodes::IsAtomicRmwOpcode(opcode) {
             MemoryAccessImmediate::kAtomicRMW
@@ -63957,11 +63590,7 @@ impl WasmFullDecoder_FullValidationTag_EmptyInterface {
                     return 0;
                 }
                 let mem_type = Self::MemoryAddressType(this, (*imm).memory.memory);
-                let mut parts = Self::Pop_ValueType_c8b2(this, mem_type, kWasmI32, kWasmI32);
-                let dst: *mut ValueBase_FullValidationTag = get_0_ValueBase_FullValidationTag_3(&raw mut parts);
-                let offset: *mut ValueBase_FullValidationTag = get_1_ValueBase_FullValidationTag_3(&raw mut parts);
-                let size: *mut ValueBase_FullValidationTag = get_2_ValueBase_FullValidationTag_3(&raw mut parts);
-                if (*this).current_code_reachable_and_ok_ {}
+                Self::Pop_ValueType_c8b2(this, mem_type, kWasmI32, kWasmI32);
                 opcode_length.wrapping_add((*imm).length)
             }
             kExprDataDrop => {
@@ -63980,7 +63609,6 @@ impl WasmFullDecoder_FullValidationTag_EmptyInterface {
                 ) {
                     return 0;
                 }
-                if (*this).current_code_reachable_and_ok_ {}
                 opcode_length.wrapping_add((*imm).length)
             }
             kExprMemoryCopy => {
@@ -64002,11 +63630,7 @@ impl WasmFullDecoder_FullValidationTag_EmptyInterface {
                 let src_type = Self::MemoryAddressType(this, (*imm).memory_src.memory);
                 // size_type = min(dst_type, src_type), where kI32 < kI64.
                 let size_type: ValueType = if kWasmI32.op_eq(dst_type) { kWasmI32.to_ValueType() } else { src_type };
-                let mut parts_2 = Self::Pop_ValueType_ValueType_ValueType(this, dst_type, src_type, size_type);
-                let dst: *mut ValueBase_FullValidationTag = get_0_ValueBase_FullValidationTag_3(&raw mut parts_2);
-                let src: *mut ValueBase_FullValidationTag = get_1_ValueBase_FullValidationTag_3(&raw mut parts_2);
-                let size: *mut ValueBase_FullValidationTag = get_2_ValueBase_FullValidationTag_3(&raw mut parts_2);
-                if (*this).current_code_reachable_and_ok_ {}
+                Self::Pop_ValueType_ValueType_ValueType(this, dst_type, src_type, size_type);
                 WasmDetectedFeatures::add_bulk_memory((*this).base.detected_);
                 opcode_length.wrapping_add((*imm).length)
             }
@@ -64026,11 +63650,7 @@ impl WasmFullDecoder_FullValidationTag_EmptyInterface {
                     return 0;
                 }
                 let mem_type = Self::MemoryAddressType(this, (*imm).memory);
-                let mut parts_3 = Self::Pop_ValueType_35a2(this, mem_type, kWasmI32, mem_type);
-                let dst: *mut ValueBase_FullValidationTag = get_0_ValueBase_FullValidationTag_3(&raw mut parts_3);
-                let value: *mut ValueBase_FullValidationTag = get_1_ValueBase_FullValidationTag_3(&raw mut parts_3);
-                let size: *mut ValueBase_FullValidationTag = get_2_ValueBase_FullValidationTag_3(&raw mut parts_3);
-                if (*this).current_code_reachable_and_ok_ {}
+                Self::Pop_ValueType_35a2(this, mem_type, kWasmI32, mem_type);
                 WasmDetectedFeatures::add_bulk_memory((*this).base.detected_);
                 opcode_length.wrapping_add((*imm).base.length)
             }
@@ -64050,11 +63670,7 @@ impl WasmFullDecoder_FullValidationTag_EmptyInterface {
                     return 0;
                 }
                 let table_address_type = Self::TableAddressType(this, (*imm).table.table);
-                let mut parts_4 = Self::Pop_ValueType_c8b2(this, table_address_type, kWasmI32, kWasmI32);
-                let dst: *mut ValueBase_FullValidationTag = get_0_ValueBase_FullValidationTag_3(&raw mut parts_4);
-                let src: *mut ValueBase_FullValidationTag = get_1_ValueBase_FullValidationTag_3(&raw mut parts_4);
-                let size: *mut ValueBase_FullValidationTag = get_2_ValueBase_FullValidationTag_3(&raw mut parts_4);
-                if (*this).current_code_reachable_and_ok_ {}
+                Self::Pop_ValueType_c8b2(this, table_address_type, kWasmI32, kWasmI32);
                 WasmDetectedFeatures::add_bulk_memory((*this).base.detected_);
                 opcode_length.wrapping_add((*imm).length)
             }
@@ -64074,7 +63690,6 @@ impl WasmFullDecoder_FullValidationTag_EmptyInterface {
                 ) {
                     return 0;
                 }
-                if (*this).current_code_reachable_and_ok_ {}
                 WasmDetectedFeatures::add_bulk_memory((*this).base.detected_);
                 opcode_length.wrapping_add((*imm).length)
             }
@@ -64097,11 +63712,7 @@ impl WasmFullDecoder_FullValidationTag_EmptyInterface {
                 let src_type = Self::TableAddressType(this, (*imm).table_src.table);
                 // size_type = min(dst_type, src_type), where kI32 < kI64.
                 let size_type: ValueType = if kWasmI32.op_eq(dst_type) { kWasmI32.to_ValueType() } else { src_type };
-                let mut parts_5 = Self::Pop_ValueType_ValueType_ValueType(this, dst_type, src_type, size_type);
-                let dst: *mut ValueBase_FullValidationTag = get_0_ValueBase_FullValidationTag_3(&raw mut parts_5);
-                let src: *mut ValueBase_FullValidationTag = get_1_ValueBase_FullValidationTag_3(&raw mut parts_5);
-                let size: *mut ValueBase_FullValidationTag = get_2_ValueBase_FullValidationTag_3(&raw mut parts_5);
-                if (*this).current_code_reachable_and_ok_ {}
+                Self::Pop_ValueType_ValueType_ValueType(this, dst_type, src_type, size_type);
                 WasmDetectedFeatures::add_bulk_memory((*this).base.detected_);
                 opcode_length.wrapping_add((*imm).length)
             }
@@ -64121,11 +63732,8 @@ impl WasmFullDecoder_FullValidationTag_EmptyInterface {
                     return 0;
                 }
                 let table_address_type = Self::TableAddressType(this, (*imm).table);
-                let mut parts_6 = Self::Pop_ValueType_ValueType(this, (*(*imm).table).type_, table_address_type);
-                let value: *mut ValueBase_FullValidationTag = get_0_ValueBase_FullValidationTag_2(&raw mut parts_6);
-                let delta: *mut ValueBase_FullValidationTag = get_1_ValueBase_FullValidationTag_2(&raw mut parts_6);
-                let result = Self::Push(this, table_address_type);
-                if (*this).current_code_reachable_and_ok_ {}
+                Self::Pop_ValueType_ValueType(this, (*(*imm).table).type_, table_address_type);
+                Self::Push(this, table_address_type);
                 WasmDetectedFeatures::add_reftypes((*this).base.detected_);
                 opcode_length.wrapping_add((*imm).base.length)
             }
@@ -64144,8 +63752,7 @@ impl WasmFullDecoder_FullValidationTag_EmptyInterface {
                 ) {
                     return 0;
                 }
-                let result = Self::Push(this, Self::TableAddressType(this, (*imm).table));
-                if (*this).current_code_reachable_and_ok_ {}
+                Self::Push(this, Self::TableAddressType(this, (*imm).table));
                 WasmDetectedFeatures::add_reftypes((*this).base.detected_);
                 opcode_length.wrapping_add((*imm).base.length)
             }
@@ -64165,16 +63772,12 @@ impl WasmFullDecoder_FullValidationTag_EmptyInterface {
                     return 0;
                 }
                 let table_address_type = Self::TableAddressType(this, (*imm).table);
-                let mut parts_7 = Self::Pop_ValueType_ValueType_ValueType(
+                Self::Pop_ValueType_ValueType_ValueType(
                     this,
                     table_address_type,
                     (*(*imm).table).type_,
                     table_address_type,
                 );
-                let start: *mut ValueBase_FullValidationTag = get_0_ValueBase_FullValidationTag_3(&raw mut parts_7);
-                let value: *mut ValueBase_FullValidationTag = get_1_ValueBase_FullValidationTag_3(&raw mut parts_7);
-                let count: *mut ValueBase_FullValidationTag = get_2_ValueBase_FullValidationTag_3(&raw mut parts_7);
-                if (*this).current_code_reachable_and_ok_ {}
                 WasmDetectedFeatures::add_reftypes((*this).base.detected_);
                 opcode_length.wrapping_add((*imm).base.length)
             }
@@ -64210,14 +63813,9 @@ impl WasmFullDecoder_FullValidationTag_EmptyInterface {
                     return 0;
                 }
                 WasmDetectedFeatures::add_wide_arithmetic((*this).base.detected_);
-                let mut parts_8 = Self::Pop_2649(this, kWasmI64, kWasmI64, kWasmI64, kWasmI64);
-                let a_lo: *mut ValueBase_FullValidationTag = get_0_ValueBase_FullValidationTag_4(&raw mut parts_8);
-                let a_hi: *mut ValueBase_FullValidationTag = get_1_ValueBase_FullValidationTag_4(&raw mut parts_8);
-                let b_lo: *mut ValueBase_FullValidationTag = get_2_ValueBase_FullValidationTag_4(&raw mut parts_8);
-                let b_hi: *mut ValueBase_FullValidationTag = get_3_ValueBase_FullValidationTag_4(&raw mut parts_8);
-                let result_l = Self::Push(this, kWasmI64.to_ValueType());
-                let result_h = Self::Push(this, kWasmI64.to_ValueType());
-                if (*this).current_code_reachable_and_ok_ {}
+                Self::Pop_2649(this, kWasmI64, kWasmI64, kWasmI64, kWasmI64);
+                Self::Push(this, kWasmI64.to_ValueType());
+                Self::Push(this, kWasmI64.to_ValueType());
                 opcode_length
             }
             kExprI64MulWideS | kExprI64MulWideU => {
@@ -64230,12 +63828,9 @@ impl WasmFullDecoder_FullValidationTag_EmptyInterface {
                     return 0;
                 }
                 WasmDetectedFeatures::add_wide_arithmetic((*this).base.detected_);
-                let mut parts_9 = Self::Pop_4a39(this, kWasmI64, kWasmI64);
-                let a: *mut ValueBase_FullValidationTag = get_0_ValueBase_FullValidationTag_2(&raw mut parts_9);
-                let b: *mut ValueBase_FullValidationTag = get_1_ValueBase_FullValidationTag_2(&raw mut parts_9);
-                let result_l = Self::Push(this, kWasmI64.to_ValueType());
-                let result_h = Self::Push(this, kWasmI64.to_ValueType());
-                if (*this).current_code_reachable_and_ok_ {}
+                Self::Pop_4a39(this, kWasmI64, kWasmI64);
+                Self::Push(this, kWasmI64.to_ValueType());
+                Self::Push(this, kWasmI64.to_ValueType());
                 opcode_length
             }
             kExprI64Sub128 => {
@@ -64248,14 +63843,9 @@ impl WasmFullDecoder_FullValidationTag_EmptyInterface {
                     return 0;
                 }
                 WasmDetectedFeatures::add_wide_arithmetic((*this).base.detected_);
-                let mut parts_10 = Self::Pop_2649(this, kWasmI64, kWasmI64, kWasmI64, kWasmI64);
-                let a_lo: *mut ValueBase_FullValidationTag = get_0_ValueBase_FullValidationTag_4(&raw mut parts_10);
-                let a_hi: *mut ValueBase_FullValidationTag = get_1_ValueBase_FullValidationTag_4(&raw mut parts_10);
-                let b_lo: *mut ValueBase_FullValidationTag = get_2_ValueBase_FullValidationTag_4(&raw mut parts_10);
-                let b_hi: *mut ValueBase_FullValidationTag = get_3_ValueBase_FullValidationTag_4(&raw mut parts_10);
-                let result_l = Self::Push(this, kWasmI64.to_ValueType());
-                let result_h = Self::Push(this, kWasmI64.to_ValueType());
-                if (*this).current_code_reachable_and_ok_ {}
+                Self::Pop_2649(this, kWasmI64, kWasmI64, kWasmI64, kWasmI64);
+                Self::Push(this, kWasmI64.to_ValueType());
+                Self::Push(this, kWasmI64.to_ValueType());
                 opcode_length
             }
             _ => {
@@ -75345,7 +74935,6 @@ impl WasmFullDecoder_FullValidationTag_EmptyInterface {
         {
             return false;
         }
-        if (*this).current_code_reachable_and_ok_ {}
         Self::EndControl(this);
         true
     }
@@ -75360,7 +74949,6 @@ impl WasmFullDecoder_FullValidationTag_EmptyInterface {
         {
             return false;
         }
-        if (*this).current_code_reachable_and_ok_ {}
         Self::EndControl(this);
         true
     }
@@ -75481,7 +75069,6 @@ impl WasmFullDecoder_FullValidationTag_EmptyInterface {
         if !(!Decoder_FullValidationTag::validate || Self::TypeCheckFallThru(this)) {
             return;
         }
-        if (*this).current_code_reachable_and_ok_ {}
         if ControlBase_b6fb::reachable(c) {
             (*c).end_merge.reached = true;
         }
@@ -76033,9 +75620,8 @@ impl WasmFullDecoder_FullValidationTag_EmptyInterface {
         return_type: ValueType,
         arg_type: ValueType,
     ) -> i32 {
-        let val = Self::Pop_ValueType(this, arg_type);
-        let ret_ = Self::Push(this, return_type);
-        if (*this).current_code_reachable_and_ok_ {}
+        Self::Pop_ValueType(this, arg_type);
+        Self::Push(this, return_type);
         1
     }
 }
@@ -76126,15 +75712,11 @@ impl WasmFullDecoder_FullValidationTag_EmptyInterface {
         lhs_type: ValueType,
         rhs_type: ValueType,
     ) -> i32 {
-        let mut parts = Self::Pop_ValueType_ValueType(this, lhs_type, rhs_type);
-        let lval: *mut ValueBase_FullValidationTag = get_0_ValueBase_FullValidationTag_2(&raw mut parts);
-        let rval: *mut ValueBase_FullValidationTag = get_1_ValueBase_FullValidationTag_2(&raw mut parts);
-        let ret_: *mut ValueBase_FullValidationTag = if kWasmVoid.base.op_eq(return_type) {
-            std::ptr::null_mut::<ValueBase_FullValidationTag>()
+        Self::Pop_ValueType_ValueType(this, lhs_type, rhs_type);
+        if kWasmVoid.base.op_eq(return_type) {
         } else {
-            Self::Push(this, return_type)
-        };
-        if (*this).current_code_reachable_and_ok_ {}
+            Self::Push(this, return_type);
+        }
         1
     }
 }

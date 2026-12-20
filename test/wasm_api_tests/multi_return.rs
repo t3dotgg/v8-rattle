@@ -34,26 +34,26 @@ pub unsafe fn Callback(args: *const vec_Val, results: *mut vec_Val) -> unique_pt
         rt::temp!(t_1, Val);
         Val::copy(t_1.p(), vec_Val::op_index_const(args, 3));
         let a_2 = t_1.live();
-        Val::op_assign(vec_Val::op_index(results, 0), a_2)
-    };
+        Val::op_assign(vec_Val::op_index(results, 0), a_2);
+    }
     {
         rt::temp!(t_3, Val);
         Val::copy(t_3.p(), vec_Val::op_index_const(args, 1));
         let a_4 = t_3.live();
-        Val::op_assign(vec_Val::op_index(results, 1), a_4)
-    };
+        Val::op_assign(vec_Val::op_index(results, 1), a_4);
+    }
     {
         rt::temp!(t_5, Val);
         Val::copy(t_5.p(), vec_Val::op_index_const(args, 2));
         let a_6 = t_5.live();
-        Val::op_assign(vec_Val::op_index(results, 2), a_6)
-    };
+        Val::op_assign(vec_Val::op_index(results, 2), a_6);
+    }
     {
         rt::temp!(t_7, Val);
         Val::copy(t_7.p(), vec_Val::op_index_const(args, 0));
         let a_8 = t_7.live();
-        Val::op_assign(vec_Val::op_index(results, 3), a_8)
-    };
+        Val::op_assign(vec_Val::op_index(results, 3), a_8);
+    }
     unique_ptr_Trap_destroyer::new_destroyer_0_mutrtcvoid(std::ptr::null_mut::<rt::c_void>())
 }
 

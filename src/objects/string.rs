@@ -2459,17 +2459,16 @@ impl SeqOneByteSubStringKey {
 impl SeqTwoByteSubStringKey {
     #[inline]
     pub unsafe fn PrepareForInsertion(this: *mut Self, isolate: *mut Isolate) {
-        let mut is_one_byte = false;
-        if (*this).one_byte_content_.base.base.base.base.base.has_value() {
-            is_one_byte = *optional_bool::__Cr_op_deref_978b4(&raw mut (*this).one_byte_content_);
+        let is_one_byte: bool = if (*this).one_byte_content_.base.base.base.base.base.has_value() {
+            *optional_bool::__Cr_op_deref_978b4(&raw mut (*this).one_byte_content_)
         } else {
             let no_gc = DisallowGarbageCollection::new();
-            is_one_byte = IsOnly8Bit(
+            IsOnly8Bit(
                 SeqTwoByteString::GetChars((*this).string_.op_arrow().op_arrow().op_arrow(), no_gc)
                     .offset((*this).from_ as isize),
                 StringTableKey::length(this as *const StringTableKey),
-            );
-        }
+            )
+        };
         if is_one_byte {
             let result = DirectHandle_SeqOneByteString::new_SeqOneByteString(
                 FactoryBase_Factory::AllocateRawOneByteInternalizedString(
@@ -4297,8 +4296,7 @@ impl String_ {
         let length: u32 = Self::length(raw_cons.op_arrow() as *const Self);
         let is_one_byte_representation: bool =
             Self::IsOneByteRepresentation(cons.op_arrow().op_arrow().op_arrow() as *const Self);
-        let mut result = DirectHandle_SeqString::new();
-        if is_one_byte_representation {
+        let result: DirectHandle_SeqString = if is_one_byte_representation {
             let flat = DirectHandle_SeqOneByteString::new_SeqOneByteString(
                 FactoryBase_Factory::NewRawOneByteString(
                     Isolate::factory(isolate) as *mut FactoryBase_Factory,
@@ -4337,7 +4335,7 @@ impl String_ {
                 Tagged_String_::new_ReadOnly_InternalizedString(ReadOnlyRoots::new_Isolate_ptr(isolate).empty_string()),
                 UPDATE_WRITE_BARRIER,
             );
-            result = DirectHandle_SeqString::new_SeqOneByteString(flat);
+            DirectHandle_SeqString::new_SeqOneByteString(flat)
         } else {
             let flat = DirectHandle_SeqTwoByteString::new_SeqTwoByteString(
                 FactoryBase_Factory::NewRawTwoByteString(
@@ -4377,8 +4375,8 @@ impl String_ {
                 Tagged_String_::new_ReadOnly_InternalizedString(ReadOnlyRoots::new_Isolate_ptr(isolate).empty_string()),
                 UPDATE_WRITE_BARRIER,
             );
-            result = DirectHandle_SeqString::new_SeqTwoByteString(flat);
-        }
+            DirectHandle_SeqString::new_SeqTwoByteString(flat)
+        };
         DirectHandle_String_::new_SeqString(result)
     }
 
@@ -4413,8 +4411,7 @@ impl String_ {
         }
         let length: u32 = Self::length(raw_cons.op_arrow() as *const Self);
         let is_one_byte_representation: bool = Self::IsOneByteRepresentation(cons.op_arrow().op_arrow() as *const Self);
-        let mut result = Handle_SeqString::new();
-        if is_one_byte_representation {
+        let result: Handle_SeqString = if is_one_byte_representation {
             let flat: Handle_SeqOneByteString = FactoryBase_Factory::NewRawOneByteString(
                 Isolate::factory(isolate) as *mut FactoryBase_Factory,
                 length,
@@ -4451,7 +4448,7 @@ impl String_ {
                 Tagged_String_::new_ReadOnly_InternalizedString(ReadOnlyRoots::new_Isolate_ptr(isolate).empty_string()),
                 UPDATE_WRITE_BARRIER,
             );
-            result = Handle_SeqString::new_SeqOneByteString(flat);
+            Handle_SeqString::new_SeqOneByteString(flat)
         } else {
             let flat: Handle_SeqTwoByteString = FactoryBase_Factory::NewRawTwoByteString(
                 Isolate::factory(isolate) as *mut FactoryBase_Factory,
@@ -4489,8 +4486,8 @@ impl String_ {
                 Tagged_String_::new_ReadOnly_InternalizedString(ReadOnlyRoots::new_Isolate_ptr(isolate).empty_string()),
                 UPDATE_WRITE_BARRIER,
             );
-            result = Handle_SeqString::new_SeqTwoByteString(flat);
-        }
+            Handle_SeqString::new_SeqTwoByteString(flat)
+        };
         Handle_String_::new_SeqString(result)
     }
 
@@ -9376,30 +9373,29 @@ impl String_ {
         } else if Self::length(y.op_arrow().op_arrow().op_arrow()) > prefix_length {
             result = comparison_result::kLessThan;
         }
-        let mut r: i32 = 0;
         let mut x_content = rt::room!(String__FlatContent);
         Self::GetFlatContent(&raw mut x_content, x.op_arrow().op_arrow().op_arrow(), &raw const no_gc);
         let mut y_content = rt::room!(String__FlatContent);
         Self::GetFlatContent(&raw mut y_content, y.op_arrow().op_arrow().op_arrow(), &raw const no_gc);
-        if String__FlatContent::IsOneByte(&raw const x_content) {
+        let r: i32 = if String__FlatContent::IsOneByte(&raw const x_content) {
             let x_chars = String__FlatContent::ToOneByteVector(&raw const x_content);
             if String__FlatContent::IsOneByte(&raw const y_content) {
                 let y_chars = String__FlatContent::ToOneByteVector(&raw const y_content);
-                r = CompareChars_u8_u8(x_chars.begin(), y_chars.begin(), prefix_length as usize);
+                CompareChars_u8_u8(x_chars.begin(), y_chars.begin(), prefix_length as usize)
             } else {
                 let y_chars = String__FlatContent::ToUC16Vector(&raw const y_content);
-                r = CompareChars_u8_u16(x_chars.begin(), y_chars.begin(), prefix_length as usize);
+                CompareChars_u8_u16(x_chars.begin(), y_chars.begin(), prefix_length as usize)
             }
         } else {
             let x_chars = String__FlatContent::ToUC16Vector(&raw const x_content);
             if String__FlatContent::IsOneByte(&raw const y_content) {
                 let y_chars = String__FlatContent::ToOneByteVector(&raw const y_content);
-                r = CompareChars_u16_u8(x_chars.begin(), y_chars.begin(), prefix_length as usize);
+                CompareChars_u16_u8(x_chars.begin(), y_chars.begin(), prefix_length as usize)
             } else {
                 let y_chars = String__FlatContent::ToUC16Vector(&raw const y_content);
-                r = CompareChars_u16_u16(x_chars.begin(), y_chars.begin(), prefix_length as usize);
+                CompareChars_u16_u16(x_chars.begin(), y_chars.begin(), prefix_length as usize)
             }
-        }
+        };
         if r < 0 {
             result = comparison_result::kLessThan;
         } else if r > 0 {
@@ -9863,9 +9859,8 @@ impl String_ {
                 ReadOnlyRoots::new_Isolate_ptr(isolate___4).exception().base.base.base,
             );
         }
-        let mut start_index: u32 = 0;
-        if IsNaN(position.op_deref()) {
-            start_index = Self::length(receiver_string.op_arrow().op_arrow().op_arrow());
+        let mut start_index: u32 = if IsNaN(position.op_deref()) {
+            Self::length(receiver_string.op_arrow().op_arrow().op_arrow())
         } else {
             let isolate___5 = isolate;
             if !Object::ToInteger_Object_DirectHandle(isolate, position).To_Object(&raw mut position) {
@@ -9873,8 +9868,8 @@ impl String_ {
                     ReadOnlyRoots::new_Isolate_ptr(isolate___5).exception().base.base.base,
                 );
             }
-            start_index = ToValidIndex(receiver_string.op_deref(), position.op_deref());
-        }
+            ToValidIndex(receiver_string.op_deref(), position.op_deref())
+        };
         let pattern_length = Self::length(search_string.op_arrow().op_arrow().op_arrow());
         let receiver_length = Self::length(receiver_string.op_arrow().op_arrow().op_arrow());
         if start_index.wrapping_add(pattern_length) > receiver_length {
@@ -9885,7 +9880,6 @@ impl String_ {
         }
         receiver_string = Self::Flatten_String__DirectHandle(isolate, receiver_string, allocation_type::kYoung);
         search_string = Self::Flatten_String__DirectHandle(isolate, search_string, allocation_type::kYoung);
-        let mut last_index: i32 = -1;
         let no_gc = DisallowGarbageCollection::new();
         let mut receiver_content = rt::room!(String__FlatContent);
         Self::GetFlatContent(
@@ -9895,37 +9889,37 @@ impl String_ {
         );
         let mut search_content = rt::room!(String__FlatContent);
         Self::GetFlatContent(&raw mut search_content, search_string.op_arrow().op_arrow().op_arrow(), &raw const no_gc);
-        if String__FlatContent::IsOneByte(&raw const search_content) {
+        let last_index: i32 = if String__FlatContent::IsOneByte(&raw const search_content) {
             let pat_vector = String__FlatContent::ToOneByteVector(&raw const search_content);
             if String__FlatContent::IsOneByte(&raw const receiver_content) {
-                last_index = StringMatchBackwards_u8_u8(
+                StringMatchBackwards_u8_u8(
                     String__FlatContent::ToOneByteVector(&raw const receiver_content),
                     pat_vector,
                     start_index as i32,
-                );
+                )
             } else {
-                last_index = StringMatchBackwards_u16_u8(
+                StringMatchBackwards_u16_u8(
                     String__FlatContent::ToUC16Vector(&raw const receiver_content),
                     pat_vector,
                     start_index as i32,
-                );
+                )
             }
         } else {
             let pat_vector = String__FlatContent::ToUC16Vector(&raw const search_content);
             if String__FlatContent::IsOneByte(&raw const receiver_content) {
-                last_index = StringMatchBackwards_u8_u16(
+                StringMatchBackwards_u8_u16(
                     String__FlatContent::ToOneByteVector(&raw const receiver_content),
                     pat_vector,
                     start_index as i32,
-                );
+                )
             } else {
-                last_index = StringMatchBackwards_u16_u16(
+                StringMatchBackwards_u16_u16(
                     String__FlatContent::ToUC16Vector(&raw const receiver_content),
                     pat_vector,
                     start_index as i32,
-                );
+                )
             }
-        }
+        };
         Tagged_Object::new_TaggedImpl_1_usize(Smi::FromInt(last_index).base)
     }
 
@@ -9991,17 +9985,16 @@ pub unsafe fn HashString_u8(
     }
     let mut buffer = unique_ptr_u8_array::new_default_delete_u8_array_0();
     let _buffer = rt::guard(&raw mut buffer);
-    let mut chars = std::ptr::null::<u8>();
-    if crate::src::objects::heap_object::IsConsString(string.base) {
+    let chars: *const u8 = if crate::src::objects::heap_object::IsConsString(string.base) {
         unique_ptr_u8_array::reset_u8_ptr_0(
             &raw mut buffer,
             rt::operator_new(rt::array_size::<u8>(length as usize, 0)) as *mut u8,
         );
         String_::WriteToFlat_u8_SharedStringAccessGuardIfNeeded_ref(string, buffer.get(), 0, length, access_guard);
-        chars = buffer.get();
+        buffer.get()
     } else {
-        chars = String_::GetDirectStringChars_u8(string.op_arrow(), &raw const no_gc, access_guard).add(start);
-    }
+        String_::GetDirectStringChars_u8(string.op_arrow(), &raw const no_gc, access_guard).add(start)
+    };
     StringHasher::HashSequentialString_u8(chars, length, seed, out_one_byte_content)
 }
 
@@ -10019,17 +10012,16 @@ pub unsafe fn HashString_u16(
     }
     let mut buffer = __Cr_unique_ptr_u16_array_96984::new_default_delete_u16_array_0();
     let _buffer = rt::guard(&raw mut buffer);
-    let mut chars = std::ptr::null::<u16>();
-    if crate::src::objects::heap_object::IsConsString(string.base) {
+    let chars: *const u16 = if crate::src::objects::heap_object::IsConsString(string.base) {
         __Cr_unique_ptr_u16_array_96984::reset_u16_ptr_0(
             &raw mut buffer,
             rt::operator_new(rt::array_size::<u16>(length as usize, 0)) as *mut u16,
         );
         String_::WriteToFlat_u16_SharedStringAccessGuardIfNeeded_ref(string, buffer.get(), 0, length, access_guard);
-        chars = buffer.get();
+        buffer.get()
     } else {
-        chars = String_::GetDirectStringChars_u16(string.op_arrow(), &raw const no_gc, access_guard).add(start);
-    }
+        String_::GetDirectStringChars_u16(string.op_arrow(), &raw const no_gc, access_guard).add(start)
+    };
     StringHasher::HashSequentialString_u16(chars, length, seed, out_one_byte_content)
 }
 
@@ -10054,7 +10046,7 @@ impl Name {
     // allows the compiler to inline it.
     pub unsafe fn set_raw_hash_field_if_empty(this: *mut Self, hash: u32) {
         let mut field_value = Name_Hash::new(Self::kEmptyHashField as u32);
-        let result = __atomic_base_Hash_0::compare_exchange_strong(
+        __atomic_base_Hash_0::compare_exchange_strong(
             &raw mut (*this).raw_hash_field_.base,
             &raw mut field_value,
             Name_Hash::new(hash),
@@ -10188,12 +10180,12 @@ impl SeqString {
                 Isolate::factory(isolate) as *mut FactoryBase_Factory,
             ));
         }
-        let mut new_size: i32 = 0;
-        let mut old_size: i32 = 0;
         let old_length = String_::length(string.op_arrow().op_arrow() as *const String_);
         if old_length <= new_length {
             return Handle_String_::new_SeqString(string);
         }
+        let new_size: i32;
+        let old_size: i32;
         if IsSeqOneByteString_Tagged_HeapObject(string.op_deref().base) {
             old_size = SeqOneByteString::SizeFor(old_length as i32);
             new_size = SeqOneByteString::SizeFor(new_length as i32);
@@ -10452,7 +10444,7 @@ impl ConsStringIterator {
             // Loop until the string is found which contains the target offset.
             let mut string = ConsString::first(cons_string.op_arrow());
             let mut length = String_::length(string.op_arrow());
-            let mut type_: i32 = 0;
+            let type_: i32;
             if consumed < offset.wrapping_add(length) {
                 // Target offset is in the left branch.
                 // Keep going if we're still in a ConString.

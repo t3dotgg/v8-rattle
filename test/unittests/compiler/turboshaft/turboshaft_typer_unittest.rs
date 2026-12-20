@@ -435,16 +435,14 @@ impl WordTyperTest_Add_Test_Word32Type {
         let mut Set = turboshaft_WordTyperTest_Add_Test_Word32Type_TestBody_Lambda_77_09bd2 { this_: this };
         let mut Range = turboshaft_WordTyperTest_Add_Test_Word32Type_TestBody_Lambda_77_4a1d7 { this_: this };
         {
-            let unused_tmp_array_for_use_macro: [Use; 4] = {
-                rt::temp!(t_1, Slices_Word32Type);
-                Slices_Word32Type::ctor(t_1.p(), initializer_list_Word32Type::new());
-                [
-                    Use::new_Slices_Word32Type(t_1.live()),
-                    Use::base_new_Lambda_ref_Lambda_ref_334_5b791(&raw mut Constant),
-                    Use::base_new_Lambda_ref_Lambda_ref_334_f4ba7(&raw mut Set),
-                    Use::base_new_Lambda_ref_Lambda_ref_334_f3e7c(&raw mut Range),
-                ]
-            };
+            rt::temp!(t_1, Slices_Word32Type);
+            Slices_Word32Type::ctor(t_1.p(), initializer_list_Word32Type::new());
+            [
+                Use::new_Slices_Word32Type(t_1.live()),
+                Use::base_new_Lambda_ref_Lambda_ref_334_5b791(&raw mut Constant),
+                Use::base_new_Lambda_ref_Lambda_ref_334_f4ba7(&raw mut Set),
+                Use::base_new_Lambda_ref_Lambda_ref_334_f3e7c(&raw mut Range),
+            ];
         }
         // Adding any.
         {
@@ -4885,16 +4883,14 @@ impl WordTyperTest_Add_Test_Word64Type {
         let mut Set = turboshaft_WordTyperTest_Add_Test_Word64Type_TestBody_Lambda_77_0f897 { this_: this };
         let mut Range = turboshaft_WordTyperTest_Add_Test_Word64Type_TestBody_Lambda_77_b266d { this_: this };
         {
-            let unused_tmp_array_for_use_macro: [Use; 4] = {
-                rt::temp!(t_1, Slices_Word64Type);
-                Slices_Word64Type::ctor(t_1.p(), initializer_list_Word64Type::new());
-                [
-                    Use::new_Slices_Word64Type(t_1.live()),
-                    Use::base_new_Lambda_ref_Lambda_ref_334_7eab7(&raw mut Constant),
-                    Use::base_new_Lambda_ref_Lambda_ref_334_6986e(&raw mut Set),
-                    Use::base_new_Lambda_ref_Lambda_ref_334_284ee(&raw mut Range),
-                ]
-            };
+            rt::temp!(t_1, Slices_Word64Type);
+            Slices_Word64Type::ctor(t_1.p(), initializer_list_Word64Type::new());
+            [
+                Use::new_Slices_Word64Type(t_1.live()),
+                Use::base_new_Lambda_ref_Lambda_ref_334_7eab7(&raw mut Constant),
+                Use::base_new_Lambda_ref_Lambda_ref_334_6986e(&raw mut Set),
+                Use::base_new_Lambda_ref_Lambda_ref_334_284ee(&raw mut Range),
+            ];
         }
         // Adding any.
         {
@@ -9500,16 +9496,14 @@ impl WordTyperTest_WidenExponential_Test_Word32Type {
         let mut Range =
             turboshaft_WordTyperTest_WidenExponential_Test_Word32Type_TestBody_Lambda_193_3f9e3 { this_: this };
         {
-            let unused_tmp_array_for_use_macro: [Use; 4] = {
-                rt::temp!(t_1, Slices_Word32Type);
-                Slices_Word32Type::ctor(t_1.p(), initializer_list_Word32Type::new());
-                [
-                    Use::new_Slices_Word32Type(t_1.live()),
-                    Use::base_new_Lambda_ref_Lambda_ref_334_b1327(&raw mut Constant),
-                    Use::base_new_Lambda_ref_Lambda_ref_334_bfe08(&raw mut Set),
-                    Use::base_new_Lambda_ref_Lambda_ref_334_7085e(&raw mut Range),
-                ]
-            };
+            rt::temp!(t_1, Slices_Word32Type);
+            Slices_Word32Type::ctor(t_1.p(), initializer_list_Word32Type::new());
+            [
+                Use::new_Slices_Word32Type(t_1.live()),
+                Use::base_new_Lambda_ref_Lambda_ref_334_b1327(&raw mut Constant),
+                Use::base_new_Lambda_ref_Lambda_ref_334_bfe08(&raw mut Set),
+                Use::base_new_Lambda_ref_Lambda_ref_334_7085e(&raw mut Range),
+            ];
         }
         let mut SizeOf = WordTyperTest_WidenExponential_Test_Word32Type_TestBody_Lambda_195 { _empty: 0 };
         let DoubledInSize =
@@ -13861,16 +13855,14 @@ impl WordTyperTest_WidenExponential_Test_Word64Type {
         let mut Range =
             turboshaft_WordTyperTest_WidenExponential_Test_Word64Type_TestBody_Lambda_193_1cfa4 { this_: this };
         {
-            let unused_tmp_array_for_use_macro: [Use; 4] = {
-                rt::temp!(t_1, Slices_Word64Type);
-                Slices_Word64Type::ctor(t_1.p(), initializer_list_Word64Type::new());
-                [
-                    Use::new_Slices_Word64Type(t_1.live()),
-                    Use::base_new_Lambda_ref_Lambda_ref_334_c3807(&raw mut Constant),
-                    Use::base_new_Lambda_ref_Lambda_ref_334_49212(&raw mut Set),
-                    Use::base_new_Lambda_ref_Lambda_ref_334_2421e(&raw mut Range),
-                ]
-            };
+            rt::temp!(t_1, Slices_Word64Type);
+            Slices_Word64Type::ctor(t_1.p(), initializer_list_Word64Type::new());
+            [
+                Use::new_Slices_Word64Type(t_1.live()),
+                Use::base_new_Lambda_ref_Lambda_ref_334_c3807(&raw mut Constant),
+                Use::base_new_Lambda_ref_Lambda_ref_334_49212(&raw mut Set),
+                Use::base_new_Lambda_ref_Lambda_ref_334_2421e(&raw mut Range),
+            ];
         }
         let mut SizeOf = WordTyperTest_WidenExponential_Test_Word64Type_TestBody_Lambda_195 { _empty: 0 };
         let DoubledInSize =
@@ -18442,16 +18434,14 @@ impl FloatTyperTest_Divide_Test_Float32Type {
         let kMZ: u32 = Float32Type::kMinusZero;
         let inf: f32 = f32::INFINITY;
         {
-            let unused_tmp_array_for_use_macro: [Use; 4] = {
-                rt::temp!(t_1, Slices_Float32Type);
-                Slices_Float32Type::ctor(t_1.p(), initializer_list_Float32Type::new());
-                [
-                    Use::new_Slices_Float32Type(t_1.live()),
-                    Use::base_new_Lambda_ref_Lambda_ref_334_82f9b(&raw mut Constant),
-                    Use::base_new_Lambda_ref_Lambda_ref_334_27452(&raw mut Set),
-                    Use::base_new_Lambda_ref_Lambda_ref_334_0ad20(&raw mut Range),
-                ]
-            };
+            rt::temp!(t_1, Slices_Float32Type);
+            Slices_Float32Type::ctor(t_1.p(), initializer_list_Float32Type::new());
+            [
+                Use::new_Slices_Float32Type(t_1.live()),
+                Use::base_new_Lambda_ref_Lambda_ref_334_82f9b(&raw mut Constant),
+                Use::base_new_Lambda_ref_Lambda_ref_334_27452(&raw mut Set),
+                Use::base_new_Lambda_ref_Lambda_ref_334_0ad20(&raw mut Range),
+            ];
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
@@ -19911,16 +19901,14 @@ impl FloatTyperTest_Divide_Test_Float64Type {
         let kMZ: u32 = Float64Type::kMinusZero;
         let inf: f64 = f64::INFINITY;
         {
-            let unused_tmp_array_for_use_macro: [Use; 4] = {
-                rt::temp!(t_1, Slices_Float64Type);
-                Slices_Float64Type::ctor(t_1.p(), initializer_list_Float64Type::new());
-                [
-                    Use::new_Slices_Float64Type(t_1.live()),
-                    Use::base_new_Lambda_ref_Lambda_ref_334_94f64(&raw mut Constant),
-                    Use::base_new_Lambda_ref_Lambda_ref_334_d6096(&raw mut Set),
-                    Use::base_new_Lambda_ref_Lambda_ref_334_47907(&raw mut Range),
-                ]
-            };
+            rt::temp!(t_1, Slices_Float64Type);
+            Slices_Float64Type::ctor(t_1.p(), initializer_list_Float64Type::new());
+            [
+                Use::new_Slices_Float64Type(t_1.live()),
+                Use::base_new_Lambda_ref_Lambda_ref_334_94f64(&raw mut Constant),
+                Use::base_new_Lambda_ref_Lambda_ref_334_d6096(&raw mut Set),
+                Use::base_new_Lambda_ref_Lambda_ref_334_47907(&raw mut Range),
+            ];
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
@@ -21479,16 +21467,14 @@ impl FloatTyperTest_SetWithSpecialsAndOverflow_Test_Float32Type {
             };
         let nan: f32 = nan_v_32;
         {
-            let unused_tmp_array_for_use_macro: [Use; 4] = {
-                rt::temp!(t_1, Slices_Float32Type);
-                Slices_Float32Type::ctor(t_1.p(), initializer_list_Float32Type::new());
-                [
-                    Use::new_Slices_Float32Type(t_1.live()),
-                    Use::base_new_Lambda_ref_Lambda_ref_334_160c1(&raw mut Constant),
-                    Use::base_new_Lambda_ref_Lambda_ref_334_25b28(&raw mut Set),
-                    Use::base_new_Lambda_ref_Lambda_ref_334_d6bfe(&raw mut Range),
-                ]
-            };
+            rt::temp!(t_1, Slices_Float32Type);
+            Slices_Float32Type::ctor(t_1.p(), initializer_list_Float32Type::new());
+            [
+                Use::new_Slices_Float32Type(t_1.live()),
+                Use::base_new_Lambda_ref_Lambda_ref_334_160c1(&raw mut Constant),
+                Use::base_new_Lambda_ref_Lambda_ref_334_25b28(&raw mut Set),
+                Use::base_new_Lambda_ref_Lambda_ref_334_d6bfe(&raw mut Range),
+            ];
         }
         // 1. Set with NaN, -0.0, duplicate values, and out-of-order floats.
         {
@@ -22140,16 +22126,14 @@ impl FloatTyperTest_SetWithSpecialsAndOverflow_Test_Float64Type {
             };
         let nan: f64 = nan_v_64;
         {
-            let unused_tmp_array_for_use_macro: [Use; 4] = {
-                rt::temp!(t_1, Slices_Float64Type);
-                Slices_Float64Type::ctor(t_1.p(), initializer_list_Float64Type::new());
-                [
-                    Use::new_Slices_Float64Type(t_1.live()),
-                    Use::base_new_Lambda_ref_Lambda_ref_334_242e1(&raw mut Constant),
-                    Use::base_new_Lambda_ref_Lambda_ref_334_20ae2(&raw mut Set),
-                    Use::base_new_Lambda_ref_Lambda_ref_334_f89b5(&raw mut Range),
-                ]
-            };
+            rt::temp!(t_1, Slices_Float64Type);
+            Slices_Float64Type::ctor(t_1.p(), initializer_list_Float64Type::new());
+            [
+                Use::new_Slices_Float64Type(t_1.live()),
+                Use::base_new_Lambda_ref_Lambda_ref_334_242e1(&raw mut Constant),
+                Use::base_new_Lambda_ref_Lambda_ref_334_20ae2(&raw mut Set),
+                Use::base_new_Lambda_ref_Lambda_ref_334_f89b5(&raw mut Range),
+            ];
         }
         // 1. Set with NaN, -0.0, duplicate values, and out-of-order floats.
         {

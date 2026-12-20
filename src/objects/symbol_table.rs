@@ -19,7 +19,7 @@ impl RegisteredSymbolTable {
             'next: {
                 let i = InternalIndex::op_deref(&raw mut begin_1);
                 let mut k = Tagged_Object::new();
-                if !HashTable_c424::ToKey(this as *mut HashTable_c424, roots, i, &raw mut k) {
+                if !HashTable_c424::ToKey_ReadOnlyRoots(this as *mut HashTable_c424, roots, i, &raw mut k) {
                     break 'next;
                 }
                 let e = Self::ValueAt(this, i);

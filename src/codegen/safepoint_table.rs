@@ -234,7 +234,6 @@ pub unsafe fn DecodeSafepointEntry_0(ptr: *mut *const u8, tagged_slots: *mut Uni
         *ptr = (*ptr).add(1);
         return;
     }
-    let cursor = UniqueArray_u8::data(tagged_slots);
     // Just skip the right number of bytes if actual decoding is not requested.
     if (first_byte & 1) == 0 {
         let num_bytes: u32 = read_uleb(ptr) >> 1;
@@ -801,9 +800,8 @@ pub unsafe fn CompareAndCreateXorPatch(
     // Find the last difference.
     // If the vectors have different lengths, then the end of the longer one
     // is the last difference. Otherwise, skip any identical tails.
-    let mut result_end: i32 = 0;
-    if a_length != b_length {
-        result_end = a_length.max(b_length);
+    let result_end: i32 = if a_length != b_length {
+        a_length.max(b_length)
     } else {
         let highest_bit: i32 = a_length.wrapping_sub(1);
         let mut result_end_word: i32 = highest_bit.wrapping_shr(kDataBitShift as u32);
@@ -814,8 +812,8 @@ pub unsafe fn CompareAndCreateXorPatch(
         b_word = *(*b).data_begin_.offset(result_end_word as isize);
         diff = a_word ^ b_word;
         let identical_tail = CountLeadingZeros_usize_64(diff) as i32;
-        result_end = result_end_word.wrapping_add(1).wrapping_mul(kDataBits).wrapping_sub(identical_tail);
-    }
+        result_end_word.wrapping_add(1).wrapping_mul(kDataBits).wrapping_sub(identical_tail)
+    };
     // Allocate and populate the result.
     let mut suffix_length = (result_end as u32).wrapping_sub(*common_prefix_bits) as i32;
     let result = Zone::New_BitVector_i32_ref_Zone_ptr_ref(zone, &raw mut suffix_length, &raw mut zone);
@@ -886,8 +884,8 @@ impl SafepointEntry {
         {
             rt::temp!(t_1, UniqueArray_u8);
             UniqueCopyOf_Vector_const_u8(t_1.p(), Self::tagged_slots(src));
-            UniqueArray_u8::op_assign_u8(&raw mut (*this).tagged_slots_, t_1.live())
-        };
+            UniqueArray_u8::op_assign_u8(&raw mut (*this).tagged_slots_, t_1.live());
+        }
     }
 
     #[inline]
@@ -898,8 +896,8 @@ impl SafepointEntry {
             {
                 rt::temp!(t_1, UniqueArray_u8);
                 UniqueArray_u8::New(t_1.p(), num_bytes);
-                UniqueArray_u8::op_assign_u8(&raw mut (*this).tagged_slots_, t_1.live())
-            };
+                UniqueArray_u8::op_assign_u8(&raw mut (*this).tagged_slots_, t_1.live());
+            }
         } else {
             fill_u8_ptr_i32(
                 UniqueArray_u8::begin(&raw const (*this).tagged_slots_),

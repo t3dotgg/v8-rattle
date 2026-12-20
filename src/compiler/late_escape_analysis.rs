@@ -96,19 +96,14 @@ impl LateEscapeAnalysis {
 }
 
 pub unsafe fn TryGetStoredValue(node: *mut Node) -> optional_Node_ptr {
-    let mut value_index: i32 = 0;
-    match Node::opcode(node) {
+    let value_index: i32 = match Node::opcode(node) {
         IrOpcode::kInitializeImmutableInObject
         | IrOpcode::kStore
         | IrOpcode::kStoreElement
-        | IrOpcode::kStoreToObject => {
-            value_index = 2;
-        }
-        IrOpcode::kStoreField => {
-            value_index = 1;
-        }
+        | IrOpcode::kStoreToObject => 2,
+        IrOpcode::kStoreField => 1,
         _ => return optional_Node_ptr::new(),
-    }
+    };
     optional_Node_ptr::new_Node_ptr_0(NodeProperties::GetValueInput(node, value_index))
 }
 

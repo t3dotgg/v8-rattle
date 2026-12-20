@@ -503,7 +503,6 @@ impl __function___policy_func_fn_0792c {
         {
             let p_1 = &raw mut (*this).__buf_.__small as *mut ImplementationVisitor_GenerateArrayLength_Lambda;
             ImplementationVisitor_GenerateArrayLength_Lambda::torque_ctor_Lambda_ref_a469e(p_1, __f);
-            p_1;
         } else {
             *(*this).__buf_.__large() = {
                 let p_2 = rt::operator_new(size_of::<ImplementationVisitor_GenerateArrayLength_Lambda>())
@@ -619,7 +618,6 @@ impl __function___policy_func_fn_99882 {
             let p_1 =
                 &raw mut (*this).__buf_.__small as *mut ImplementationVisitor_GenerateMacroFunctionDeclaration_Lambda;
             ImplementationVisitor_GenerateMacroFunctionDeclaration_Lambda::torque_ctor_Lambda_ref_057d2(p_1, __f);
-            p_1;
         } else {
             *(*this).__buf_.__large() = {
                 let p_2 = rt::operator_new(size_of::<ImplementationVisitor_GenerateMacroFunctionDeclaration_Lambda>())
@@ -649,7 +647,6 @@ impl __function___policy_func_fn_99882 {
             let p_1 = &raw mut (*this).__buf_.__small
                 as *mut ImplementationVisitor_GenerateExportedMacrosAssembler_Lambda_4503;
             ImplementationVisitor_GenerateExportedMacrosAssembler_Lambda_4503::torque_ctor_Lambda_ref_39dc0(p_1, __f);
-            p_1;
         } else {
             *(*this).__buf_.__large() = {
                 let p_2 =

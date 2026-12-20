@@ -27,8 +27,8 @@ impl __fn {
         {
             let mut t_1 = rt::room!(LoopInfo);
             exchange_LoopInfo_LoopInfo(&raw mut t_1, __x, __y);
-            LoopInfo::op_assign(__y, &raw mut t_1)
-        };
+            LoopInfo::op_assign(__y, &raw mut t_1);
+        }
     }
 }
 

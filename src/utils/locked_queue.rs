@@ -314,7 +314,7 @@ impl LockedQueue_TickSampleEventRecord {
 impl LockedQueue_bf67 {
     #[inline]
     pub unsafe fn Dequeue(this: *mut Self, record: *mut unique_ptr_BaselineBatchCompilerJob) -> bool {
-        let mut old_head: *mut LockedQueue_bf67_Node = std::ptr::null_mut::<LockedQueue_bf67_Node>();
+        let old_head: *mut LockedQueue_bf67_Node;
         {
             let _guard = rt::scoped(MutexGuard::new(&raw mut (*this).head_mutex_));
             old_head = (*this).head_;
@@ -324,7 +324,7 @@ impl LockedQueue_bf67 {
             }
             unique_ptr_BaselineBatchCompilerJob::op_assign(record, &raw mut (*next_node).value);
             (*this).head_ = next_node;
-            let old_size = __atomic_base_usize_1::fetch_sub(&raw mut (*this).size_.base, 1, memory_order_seq_cst);
+            __atomic_base_usize_1::fetch_sub(&raw mut (*this).size_.base, 1, memory_order_seq_cst);
         }
         if !old_head.is_null() {
             LockedQueue_bf67_Node::dtor(old_head);
@@ -337,8 +337,7 @@ impl LockedQueue_bf67 {
 impl LockedQueue_unique_ptr_MaglevCompilationJob {
     #[inline]
     pub unsafe fn Dequeue(this: *mut Self, record: *mut unique_ptr_MaglevCompilationJob) -> bool {
-        let mut old_head: *mut LockedQueue_unique_ptr_MaglevCompilationJob_Node =
-            std::ptr::null_mut::<LockedQueue_unique_ptr_MaglevCompilationJob_Node>();
+        let old_head: *mut LockedQueue_unique_ptr_MaglevCompilationJob_Node;
         {
             let _guard = rt::scoped(MutexGuard::new(&raw mut (*this).head_mutex_));
             old_head = (*this).head_;
@@ -348,7 +347,7 @@ impl LockedQueue_unique_ptr_MaglevCompilationJob {
             }
             unique_ptr_MaglevCompilationJob::op_assign(record, &raw mut (*next_node).value);
             (*this).head_ = next_node;
-            let old_size = __atomic_base_usize_1::fetch_sub(&raw mut (*this).size_.base, 1, memory_order_seq_cst);
+            __atomic_base_usize_1::fetch_sub(&raw mut (*this).size_.base, 1, memory_order_seq_cst);
         }
         if !old_head.is_null() {
             LockedQueue_unique_ptr_MaglevCompilationJob_Node::dtor(old_head);
@@ -361,8 +360,7 @@ impl LockedQueue_unique_ptr_MaglevCompilationJob {
 impl LockedQueue_CodeEventsContainer {
     #[inline]
     pub unsafe fn Dequeue(this: *mut Self, record: *mut CodeEventsContainer) -> bool {
-        let mut old_head: *mut LockedQueue_CodeEventsContainer_Node =
-            std::ptr::null_mut::<LockedQueue_CodeEventsContainer_Node>();
+        let old_head: *mut LockedQueue_CodeEventsContainer_Node;
         {
             let _guard = rt::scoped(MutexGuard::new(&raw mut (*this).head_mutex_));
             old_head = (*this).head_;
@@ -372,7 +370,7 @@ impl LockedQueue_CodeEventsContainer {
             }
             *record = (*next_node).value;
             (*this).head_ = next_node;
-            let old_size = __atomic_base_usize_1::fetch_sub(&raw mut (*this).size_.base, 1, memory_order_seq_cst);
+            __atomic_base_usize_1::fetch_sub(&raw mut (*this).size_.base, 1, memory_order_seq_cst);
         }
         if !old_head.is_null() {
             Malloced::op_delete(old_head as *mut rt::c_void);
@@ -384,8 +382,7 @@ impl LockedQueue_CodeEventsContainer {
 impl LockedQueue_TickSampleEventRecord {
     #[inline]
     pub unsafe fn Dequeue(this: *mut Self, record: *mut TickSampleEventRecord) -> bool {
-        let mut old_head: *mut LockedQueue_TickSampleEventRecord_Node =
-            std::ptr::null_mut::<LockedQueue_TickSampleEventRecord_Node>();
+        let old_head: *mut LockedQueue_TickSampleEventRecord_Node;
         {
             let _guard = rt::scoped(MutexGuard::new(&raw mut (*this).head_mutex_));
             old_head = (*this).head_;
@@ -395,7 +392,7 @@ impl LockedQueue_TickSampleEventRecord {
             }
             *record = (*next_node).value;
             (*this).head_ = next_node;
-            let old_size = __atomic_base_usize_1::fetch_sub(&raw mut (*this).size_.base, 1, memory_order_seq_cst);
+            __atomic_base_usize_1::fetch_sub(&raw mut (*this).size_.base, 1, memory_order_seq_cst);
         }
         if !old_head.is_null() {
             Malloced::op_delete(old_head as *mut rt::c_void);

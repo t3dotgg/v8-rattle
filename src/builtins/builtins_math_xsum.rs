@@ -210,7 +210,7 @@ impl Xsum {
             if ivalue == 0 {
                 return 0.0;
             }
-            let mut intv: isize = 0;
+            let mut intv: isize;
             if i == 0 {
                 intv = if ivalue >= 0 { ivalue } else { ivalue.wrapping_neg() };
                 intv >>= 1;

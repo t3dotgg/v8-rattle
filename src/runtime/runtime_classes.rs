@@ -255,9 +255,8 @@ pub unsafe fn ThrowNotSuperConstructor(
     constructor: DirectHandle_Object,
     function: DirectHandle_JSFunction,
 ) -> Tagged_Object {
-    let mut super_name = DirectHandle_String_::new();
-    if IsJSFunction(constructor.op_deref()) {
-        super_name = direct_handle_String_(
+    let mut super_name: DirectHandle_String_ = if IsJSFunction(constructor.op_deref()) {
+        direct_handle_String_(
             SharedFunctionInfo::Name(
                 JSFunction::shared(
                     Cast_JSFunction_Object_DirectHandle(constructor, SourceLocation::CurrentIfDebug())
@@ -268,15 +267,14 @@ pub unsafe fn ThrowNotSuperConstructor(
                 .op_arrow(),
             ),
             isolate,
-        );
-    } else if IsOddball(constructor.op_deref()) {
-        super_name = DirectHandle_String_::new_InternalizedString(FactoryBase_Factory::null_string(Isolate::factory(
-            isolate,
         )
-            as *mut FactoryBase_Factory));
+    } else if IsOddball(constructor.op_deref()) {
+        DirectHandle_String_::new_InternalizedString(FactoryBase_Factory::null_string(
+            Isolate::factory(isolate) as *mut FactoryBase_Factory
+        ))
     } else {
-        super_name = Object::NoSideEffectsToString(isolate, constructor);
-    }
+        Object::NoSideEffectsToString(isolate, constructor)
+    };
     // null constructor
     if String_::length(super_name.op_arrow().op_arrow().op_arrow()) == 0 {
         super_name = DirectHandle_String_::new_InternalizedString(FactoryBase_Factory::null_string(Isolate::factory(

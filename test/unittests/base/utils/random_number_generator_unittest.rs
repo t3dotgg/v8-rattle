@@ -948,8 +948,8 @@ impl RandomNumberGenerator_NextSampleInvalidParam_Test {
                                 {
                                     rt::temp!(t_2, vector_usize);
                                     RandomNumberGenerator::NextSample(t_2.p(), rng, 10, 11);
-                                    vector_usize::op_assign(&raw mut sample, t_2.live())
-                                };
+                                    vector_usize::op_assign(&raw mut sample, t_2.live());
+                                }
                             }
                             DeathTestImpl::Abort(gtest_dt as *mut DeathTestImpl, DeathTest::TEST_DID_NOT_DIE);
                         }
@@ -1122,8 +1122,8 @@ impl RandomNumberGenerator_NextSampleSlowInvalidParam1_Test {
                                         *t_3.p() = unordered_set_usize::new();
                                         t_3.live()
                                     });
-                                    vector_usize::op_assign(&raw mut sample, t_2.live())
-                                };
+                                    vector_usize::op_assign(&raw mut sample, t_2.live());
+                                }
                             }
                             DeathTestImpl::Abort(gtest_dt as *mut DeathTestImpl, DeathTest::TEST_DID_NOT_DIE);
                         }
@@ -1308,8 +1308,8 @@ impl RandomNumberGenerator_NextSampleSlowInvalidParam2_Test {
                                         );
                                         t_3.live()
                                     });
-                                    vector_usize::op_assign(&raw mut sample, t_2.live())
-                                };
+                                    vector_usize::op_assign(&raw mut sample, t_2.live());
+                                }
                             }
                             DeathTestImpl::Abort(gtest_dt as *mut DeathTestImpl, DeathTest::TEST_DID_NOT_DIE);
                         }
@@ -3618,7 +3618,7 @@ pub unsafe fn gtest_RandomSeedsRandomNumberGeneratorTest_EvalGenerateName_(
     ret: *mut string,
     info: *const TestParamInfo_i32,
 ) {
-    if AlwaysFalse() {}
+    AlwaysFalse();
     DefaultParamName_i32(ret, *info);
 }
 
@@ -3859,13 +3859,13 @@ pub unsafe fn RandomBitCorrelation(random_bit: i32) {
                     j = j.wrapping_sub(1);
                 }
                 (*history)[0] = random;
-                let mut predicted: i32 = 0;
-                if predictor_bit >= 0 {
-                    predicted =
-                        ((*(history as *mut u32).offset(ago as isize)).wrapping_shr(predictor_bit as u32) & 1) as i32;
+                let predicted: i32 = if predictor_bit >= 0 {
+                    ((*(history as *mut u32).offset(ago as isize)).wrapping_shr(predictor_bit as u32) & 1) as i32
+                } else if predictor_bit == -2 {
+                    0
                 } else {
-                    predicted = if predictor_bit == -2 { 0 } else { 1 };
-                }
+                    1
+                };
                 let bit = (random.wrapping_shr(random_bit as u32) & 1) as i32;
                 if bit == predicted {
                     m = m.wrapping_add(1);

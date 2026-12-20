@@ -6,7 +6,7 @@
 // From src/compiler/simplified-operator.cc, src/compiler/simplified-operator.h
 
 use crate::include::v8_fast_api_calls::CFunctionInfo;
-use crate::include::v8_internal::{ExternalPointerTag, kExternalPointerNullTag, kHeapObjectTag};
+use crate::include::v8_internal::{ExternalPointerTag, kHeapObjectTag};
 use crate::lib::__ostream::basic_ostream::{op_shl_char_traits_i8_i8_ptr, op_shl_char_traits_i8_u8, ostream};
 use crate::src::base::logging::V8_Fatal;
 use crate::src::base::strong_alias::SharedFlag;
@@ -79,7 +79,7 @@ use crate::src::handles::maybe_handles::MaybeHandle_Name;
 use crate::src::objects::elements_kind::ElementsKind;
 use crate::src::objects::internal_index::InternalIndex;
 use crate::src::objects::objects::Brief;
-use crate::src::sandbox::trusted_pointer_tag::{TrustedPointerTag, kTrustedPointerNullTag};
+use crate::src::sandbox::trusted_pointer_tag::TrustedPointerTag;
 use crate::src::wasm::struct_types::{ArrayType, StructType};
 use crate::src::wasm::value_type::{ModuleTypeIndex, ValueType, op_shl_ValueType};
 use crate::src::zone::zone::{Zone, ZoneObject};
@@ -36266,28 +36266,6 @@ impl FieldAccess {
         (*this).is_immutable = (*p1).is_immutable;
         (*this).shared_base = (*p1).shared_base;
         this
-    }
-
-    #[inline]
-    pub unsafe fn new() -> Self {
-        Self {
-            base_is_tagged: kTaggedBase,
-            offset: 0,
-            name: MaybeHandle_Name::new(),
-            map: OptionalMapRef::new(),
-            type_: Type::None_(),
-            machine_type: MachineType::None_(),
-            write_barrier_kind: kFullWriteBarrier,
-            creator_mnemonic: std::ptr::null::<i8>(),
-            const_field_info: ConstFieldInfo::None_(),
-            is_store_in_literal: false,
-            external_pointer_tag: kExternalPointerNullTag,
-            trusted_pointer_tag: kTrustedPointerNullTag,
-            maybe_initializing_or_transitioning_store: false,
-            is_bounded_size_access: false,
-            is_immutable: false,
-            shared_base: SharedFlag::base_new_bool_ref_758fd(false),
-        }
     }
 
     #[inline]

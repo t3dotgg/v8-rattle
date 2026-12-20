@@ -48,7 +48,7 @@ use crate::src::copies::lib::__optional::optional::{
 use crate::src::copies::lib::__vector::vector::vector_WasmFunction;
 use crate::src::debug::debug::Debug;
 use crate::src::diagnostics::code_tracer::CodeTracer_Scope;
-use crate::src::execution::isolate::{Isolate, MutexGuardIfOffThread_Isolate};
+use crate::src::execution::isolate::Isolate;
 use crate::src::execution::local_isolate::{LocalIsolate, MutexGuardIfOffThread_LocalIsolate};
 use crate::src::flags::flags::v8_flags;
 use crate::src::handles::handles::{
@@ -717,7 +717,6 @@ impl SharedFunctionInfo {
         {
             return Self::kExceedsBytecodeLimit;
         }
-        let mutex_guard = MutexGuardIfOffThread_Isolate::new(Isolate::shared_function_info_access(isolate), isolate);
         if Self::HasBreakInfo(this, Isolate::GetMainThreadIsolateUnsafe(isolate)) {
             return Self::kMayContainBreakPoints;
         }
@@ -1099,14 +1098,13 @@ impl SharedFunctionInfo {
     pub unsafe fn SetScopeInfo(this: *mut Self, scope_info: Tagged_ScopeInfo, mode: WriteBarrierMode) {
         // Move the existing name onto the ScopeInfo.
         let name_or_scope_info = Self::name_or_scope_info(this, kAcquireLoad);
-        let mut name = Tagged_Union_Smi_String_::new();
-        if IsScopeInfo(name_or_scope_info.base) {
-            name = ScopeInfo::FunctionName(
+        let name: Tagged_Union_Smi_String_ = if IsScopeInfo(name_or_scope_info.base) {
+            ScopeInfo::FunctionName(
                 Cast_ScopeInfo_3ed2(name_or_scope_info, SourceLocation::CurrentIfDebug()).op_arrow(),
-            );
+            )
         } else {
-            name = Cast_3567(name_or_scope_info, SourceLocation::CurrentIfDebug());
-        }
+            Cast_3567(name_or_scope_info, SourceLocation::CurrentIfDebug())
+        };
         // ScopeInfo can get promoted to read-only space. Now that we reuse them after
         // flushing bytecode, we'll actually reinstall read-only scopeinfos on
         // SharedFunctionInfos if they required a context. The read-only scopeinfos
@@ -1430,7 +1428,6 @@ impl SharedFunctionInfo {
 
     #[inline]
     pub unsafe fn GetBytecodeArray_Isolate(this: *const Self, isolate: *mut Isolate) -> Tagged_BytecodeArray {
-        let mutex_guard = MutexGuardIfOffThread_Isolate::new(Isolate::shared_function_info_access(isolate), isolate);
         let main_isolate = Isolate::GetMainThreadIsolateUnsafe(isolate);
         Self::GetBytecodeArrayInternal(this, main_isolate)
     }
@@ -2779,23 +2776,20 @@ impl SharedFunctionInfo {
     }
 
     pub unsafe fn CreateAndSetUncompiledData_Isolate(isolate: *mut Isolate, lit: *mut FunctionLiteral) {
-        let mut data = DirectHandle_UncompiledData::new();
         let scope_data = FunctionLiteral::produced_preparse_data(lit);
-        if !scope_data.is_null() {
+        let data: DirectHandle_UncompiledData = if !scope_data.is_null() {
             let preparse_data: Handle_PreparseData =
                 ((**(scope_data as *const *const ProducedPreparseData_vtable)).Serialize)(scope_data, isolate);
             if FunctionLiteral::should_parallel_compile(lit) {
-                data = DirectHandle_UncompiledData::new_a7ee(
-                    FactoryBase_Factory::NewUncompiledDataWithPreparseDataAndJob(
-                        Isolate::factory(isolate) as *mut FactoryBase_Factory,
-                        DirectHandle_String_::new_String_(FunctionLiteral::GetInferredName(lit, isolate)),
-                        FunctionLiteral::start_position(lit),
-                        FunctionLiteral::end_position(lit),
-                        DirectHandle_PreparseData::new_PreparseData(preparse_data),
-                    ),
-                );
+                DirectHandle_UncompiledData::new_a7ee(FactoryBase_Factory::NewUncompiledDataWithPreparseDataAndJob(
+                    Isolate::factory(isolate) as *mut FactoryBase_Factory,
+                    DirectHandle_String_::new_String_(FunctionLiteral::GetInferredName(lit, isolate)),
+                    FunctionLiteral::start_position(lit),
+                    FunctionLiteral::end_position(lit),
+                    DirectHandle_PreparseData::new_PreparseData(preparse_data),
+                ))
             } else {
-                data = DirectHandle_UncompiledData::new_UncompiledDataWithPreparseData(
+                DirectHandle_UncompiledData::new_UncompiledDataWithPreparseData(
                     FactoryBase_Factory::NewUncompiledDataWithPreparseData(
                         Isolate::factory(isolate) as *mut FactoryBase_Factory,
                         DirectHandle_String_::new_String_(FunctionLiteral::GetInferredName(lit, isolate)),
@@ -2803,25 +2797,23 @@ impl SharedFunctionInfo {
                         FunctionLiteral::end_position(lit),
                         DirectHandle_PreparseData::new_PreparseData(preparse_data),
                     ),
-                );
+                )
             }
         } else if FunctionLiteral::should_parallel_compile(lit) {
-            data = DirectHandle_UncompiledData::new_69fa(
-                FactoryBase_Factory::NewUncompiledDataWithoutPreparseDataWithJob(
-                    Isolate::factory(isolate) as *mut FactoryBase_Factory,
-                    DirectHandle_String_::new_String_(FunctionLiteral::GetInferredName(lit, isolate)),
-                    FunctionLiteral::start_position(lit),
-                    FunctionLiteral::end_position(lit),
-                ),
-            );
-        } else {
-            data = DirectHandle_UncompiledData::new_6225(FactoryBase_Factory::NewUncompiledDataWithoutPreparseData(
+            DirectHandle_UncompiledData::new_69fa(FactoryBase_Factory::NewUncompiledDataWithoutPreparseDataWithJob(
                 Isolate::factory(isolate) as *mut FactoryBase_Factory,
                 DirectHandle_String_::new_String_(FunctionLiteral::GetInferredName(lit, isolate)),
                 FunctionLiteral::start_position(lit),
                 FunctionLiteral::end_position(lit),
-            ));
-        }
+            ))
+        } else {
+            DirectHandle_UncompiledData::new_6225(FactoryBase_Factory::NewUncompiledDataWithoutPreparseData(
+                Isolate::factory(isolate) as *mut FactoryBase_Factory,
+                DirectHandle_String_::new_String_(FunctionLiteral::GetInferredName(lit, isolate)),
+                FunctionLiteral::start_position(lit),
+                FunctionLiteral::end_position(lit),
+            ))
+        };
         Self::set_uncompiled_data(
             FunctionLiteral::shared_function_info(lit).op_arrow().op_arrow(),
             data.op_deref(),
@@ -2830,13 +2822,12 @@ impl SharedFunctionInfo {
     }
 
     pub unsafe fn CreateAndSetUncompiledData_LocalIsolate(isolate: *mut LocalIsolate, lit: *mut FunctionLiteral) {
-        let mut data = DirectHandle_UncompiledData::new();
         let scope_data = FunctionLiteral::produced_preparse_data(lit);
-        if !scope_data.is_null() {
+        let data: DirectHandle_UncompiledData = if !scope_data.is_null() {
             let preparse_data: Handle_PreparseData =
                 ((**(scope_data as *const *const ProducedPreparseData_vtable)).Serialize_2)(scope_data, isolate);
             if FunctionLiteral::should_parallel_compile(lit) {
-                data = DirectHandle_UncompiledData::new_a7ee(
+                DirectHandle_UncompiledData::new_a7ee(
                     FactoryBase_LocalFactory::NewUncompiledDataWithPreparseDataAndJob(
                         LocalIsolate::factory(isolate) as *mut FactoryBase_LocalFactory,
                         DirectHandle_String_::new_String_(FunctionLiteral::GetInferredName_LocalIsolate_ptr(
@@ -2846,9 +2837,9 @@ impl SharedFunctionInfo {
                         FunctionLiteral::end_position(lit),
                         DirectHandle_PreparseData::new_PreparseData(preparse_data),
                     ),
-                );
+                )
             } else {
-                data = DirectHandle_UncompiledData::new_UncompiledDataWithPreparseData(
+                DirectHandle_UncompiledData::new_UncompiledDataWithPreparseData(
                     FactoryBase_LocalFactory::NewUncompiledDataWithPreparseData(
                         LocalIsolate::factory(isolate) as *mut FactoryBase_LocalFactory,
                         DirectHandle_String_::new_String_(FunctionLiteral::GetInferredName_LocalIsolate_ptr(
@@ -2858,26 +2849,25 @@ impl SharedFunctionInfo {
                         FunctionLiteral::end_position(lit),
                         DirectHandle_PreparseData::new_PreparseData(preparse_data),
                     ),
-                );
+                )
             }
         } else if FunctionLiteral::should_parallel_compile(lit) {
-            data = DirectHandle_UncompiledData::new_69fa(
+            DirectHandle_UncompiledData::new_69fa(
                 FactoryBase_LocalFactory::NewUncompiledDataWithoutPreparseDataWithJob(
                     LocalIsolate::factory(isolate) as *mut FactoryBase_LocalFactory,
                     DirectHandle_String_::new_String_(FunctionLiteral::GetInferredName_LocalIsolate_ptr(lit, isolate)),
                     FunctionLiteral::start_position(lit),
                     FunctionLiteral::end_position(lit),
                 ),
-            );
+            )
         } else {
-            data =
-                DirectHandle_UncompiledData::new_6225(FactoryBase_LocalFactory::NewUncompiledDataWithoutPreparseData(
-                    LocalIsolate::factory(isolate) as *mut FactoryBase_LocalFactory,
-                    DirectHandle_String_::new_String_(FunctionLiteral::GetInferredName_LocalIsolate_ptr(lit, isolate)),
-                    FunctionLiteral::start_position(lit),
-                    FunctionLiteral::end_position(lit),
-                ));
-        }
+            DirectHandle_UncompiledData::new_6225(FactoryBase_LocalFactory::NewUncompiledDataWithoutPreparseData(
+                LocalIsolate::factory(isolate) as *mut FactoryBase_LocalFactory,
+                DirectHandle_String_::new_String_(FunctionLiteral::GetInferredName_LocalIsolate_ptr(lit, isolate)),
+                FunctionLiteral::start_position(lit),
+                FunctionLiteral::end_position(lit),
+            ))
+        };
         Self::set_uncompiled_data(
             FunctionLiteral::shared_function_info(lit).op_arrow().op_arrow(),
             data.op_deref(),
@@ -2920,12 +2910,11 @@ impl SharedFunctionInfo {
     }
 
     pub unsafe fn SetFunctionTokenPosition(this: *mut Self, function_token_position: i32, start_position: i32) {
-        let mut offset: i32 = 0;
-        if function_token_position == kNoSourcePosition {
-            offset = 0;
+        let mut offset: i32 = if function_token_position == kNoSourcePosition {
+            0
         } else {
-            offset = start_position.wrapping_sub(function_token_position);
-        }
+            start_position.wrapping_sub(function_token_position)
+        };
         if offset > Self::kMaximumFunctionTokenOffset {
             offset = Self::kFunctionTokenOutOfRange as i32;
         }

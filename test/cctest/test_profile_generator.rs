@@ -72,7 +72,7 @@ use crate::src::flags::flags::{FlagValue_bool, v8_flags};
 use crate::src::init::v8::V8;
 use crate::src::logging::code_events::log_event_listener_code_tag;
 use crate::src::objects::abstract_code::AbstractCode;
-use crate::src::objects::casting::{Cast_JSFunction_JSReceiver_Handle, Cast_JSFunction_d281};
+use crate::src::objects::casting::Cast_JSFunction_d281;
 use crate::src::objects::js_function::JSFunction;
 use crate::src::profiler::cpu_profiler::{CpuProfiler, ProfilerEventsProcessor};
 use crate::src::profiler::profile_generator::{
@@ -1514,8 +1514,8 @@ pub unsafe fn TestSymbolizeTickSample() {
     {
         rt::temp!(t_1, Symbolizer_SymbolizedSample);
         Symbolizer::SymbolizeTickSample(t_1.p(), symbolizer, sample2);
-        Symbolizer_SymbolizedSample::op_assign(symbolized, t_1.live())
-    };
+        Symbolizer_SymbolizedSample::op_assign(symbolized, t_1.live());
+    }
     ProfileStackTrace::__Cr_op_assign_ProfileStackTrace_ref_aa7a0(stack_trace, &raw const (*symbolized).stack_trace);
     let _cmp = CmpEQImpl_i32_usize(4, ProfileStackTrace::size(stack_trace));
     rt::check!(_cmp, V8_Fatal, c"4 == stack_trace.size()");
@@ -1540,8 +1540,8 @@ pub unsafe fn TestSymbolizeTickSample() {
     {
         rt::temp!(t_2, Symbolizer_SymbolizedSample);
         Symbolizer::SymbolizeTickSample(t_2.p(), symbolizer, sample3);
-        Symbolizer_SymbolizedSample::op_assign(symbolized, t_2.live())
-    };
+        Symbolizer_SymbolizedSample::op_assign(symbolized, t_2.live());
+    }
     ProfileStackTrace::__Cr_op_assign_ProfileStackTrace_ref_aa7a0(stack_trace, &raw const (*symbolized).stack_trace);
     let _cmp = CmpEQImpl_i32_usize(3, ProfileStackTrace::size(stack_trace));
     rt::check!(_cmp, V8_Fatal, c"3 == stack_trace.size()");
@@ -1675,8 +1675,8 @@ pub unsafe fn TestSampleIds() {
     {
         rt::temp!(t_2, Symbolizer_SymbolizedSample);
         Symbolizer::SymbolizeTickSample(t_2.p(), symbolizer, sample2);
-        Symbolizer_SymbolizedSample::op_assign(symbolized, t_2.live())
-    };
+        Symbolizer_SymbolizedSample::op_assign(symbolized, t_2.live());
+    }
     CpuProfilesCollection::AddPathToCurrentProfiles(
         profiles,
         (*sample2).timestamp,
@@ -1701,8 +1701,8 @@ pub unsafe fn TestSampleIds() {
     {
         rt::temp!(t_3, Symbolizer_SymbolizedSample);
         Symbolizer::SymbolizeTickSample(t_3.p(), symbolizer, sample3);
-        Symbolizer_SymbolizedSample::op_assign(symbolized, t_3.live())
-    };
+        Symbolizer_SymbolizedSample::op_assign(symbolized, t_3.live());
+    }
     CpuProfilesCollection::AddPathToCurrentProfiles(
         profiles,
         (*sample3).timestamp,
@@ -2332,8 +2332,8 @@ pub unsafe fn TestMaxSamplesCallback(platform: *mut MockPlatform) {
     {
         rt::temp!(t_2, Symbolizer_SymbolizedSample);
         Symbolizer::SymbolizeTickSample(t_2.p(), symbolizer, sample2);
-        Symbolizer_SymbolizedSample::op_assign(symbolized, t_2.live())
-    };
+        Symbolizer_SymbolizedSample::op_assign(symbolized, t_2.live());
+    }
     CpuProfilesCollection::AddPathToCurrentProfiles(
         profiles,
         (*sample2).timestamp,
@@ -2361,8 +2361,8 @@ pub unsafe fn TestMaxSamplesCallback(platform: *mut MockPlatform) {
     {
         rt::temp!(t_3, Symbolizer_SymbolizedSample);
         Symbolizer::SymbolizeTickSample(t_3.p(), symbolizer, sample3);
-        Symbolizer_SymbolizedSample::op_assign(symbolized, t_3.live())
-    };
+        Symbolizer_SymbolizedSample::op_assign(symbolized, t_3.live());
+    }
     CpuProfilesCollection::AddPathToCurrentProfiles(
         profiles,
         (*sample3).timestamp,
@@ -2839,8 +2839,8 @@ pub unsafe fn TestLineNumber() {
                 t_1.live()
             },
             unique_ptr_DiscardedSamplesDelegate::new_a231(std::ptr::null_mut::<rt::c_void>()),
-        )
-    };
+        );
+    }
     CompileRun(*line_number_test_source_profile_time_functions.p());
     ProfilerEventsProcessor::StopSynchronously(CpuProfiler::processor(profiler));
     let is_lazy: bool = (*v8_flags.p()).lazy.to_bool();
@@ -2906,12 +2906,7 @@ pub unsafe fn TestBailoutReason() {
     ProfilerExtension::internal_set_profiler_CpuProfiler_ptr_9acef(iprofiler.get());
     let _cmp = CmpEQImpl_i32_i32(0, CpuProfiler::GetProfilesCount(iprofiler.op_arrow()));
     rt::check!(_cmp, V8_Fatal, c"0 == iprofiler->GetProfilesCount()");
-    let function: Local_Function =
-        CompileRun(c"function Debugger() {\n  startProfiling();\n}Debugger".as_ptr()).As_Function();
-    let i_function = Cast_JSFunction_JSReceiver_Handle(
-        Utils::OpenHandle_Function_ptr(Local_Function::op_deref(&raw const function), false),
-        SourceLocation::CurrentIfDebug(),
-    );
+    CompileRun(c"function Debugger() {\n  startProfiling();\n}Debugger".as_ptr()).As_Function();
     CompileRun(c"%PrepareFunctionForOptimization(Debugger);%OptimizeFunctionOnNextCall(Debugger);%NeverOptimizeFunction(Debugger);Debugger();stopProfiling()".as_ptr());
     let _cmp = CmpEQImpl_i32_i32(1, CpuProfiler::GetProfilesCount(iprofiler.op_arrow()));
     rt::check!(_cmp, V8_Fatal, c"1 == iprofiler->GetProfilesCount()");
@@ -2982,8 +2977,8 @@ pub unsafe fn TestNodeSourceTypes() {
             t_1.live(),
             LineAndColumn { line: CpuProfileNode::kNoLineNumberInfo, column: CpuProfileNode::kNoColumnNumberInfo },
             true,
-        )
-    };
+        );
+    }
     let mut builtin_entry = CodeEntry::new(
         log_event_listener_code_tag::kBuiltin,
         c"builtin".as_ptr(),
@@ -3012,8 +3007,8 @@ pub unsafe fn TestNodeSourceTypes() {
             t_3.live(),
             LineAndColumn { line: CpuProfileNode::kNoLineNumberInfo, column: CpuProfileNode::kNoColumnNumberInfo },
             true,
-        )
-    };
+        );
+    }
     let mut callback_entry = CodeEntry::new(
         log_event_listener_code_tag::kCallback,
         c"callback".as_ptr(),
@@ -3042,8 +3037,8 @@ pub unsafe fn TestNodeSourceTypes() {
             t_5.live(),
             LineAndColumn { line: CpuProfileNode::kNoLineNumberInfo, column: CpuProfileNode::kNoColumnNumberInfo },
             true,
-        )
-    };
+        );
+    }
     let mut regex_entry = CodeEntry::new(
         log_event_listener_code_tag::kRegExp,
         c"regex".as_ptr(),
@@ -3072,8 +3067,8 @@ pub unsafe fn TestNodeSourceTypes() {
             t_7.live(),
             LineAndColumn { line: CpuProfileNode::kNoLineNumberInfo, column: CpuProfileNode::kNoColumnNumberInfo },
             true,
-        )
-    };
+        );
+    }
     let mut stub_entry = CodeEntry::new(
         log_event_listener_code_tag::kStub,
         c"stub".as_ptr(),
@@ -3102,8 +3097,8 @@ pub unsafe fn TestNodeSourceTypes() {
             t_9.live(),
             LineAndColumn { line: CpuProfileNode::kNoLineNumberInfo, column: CpuProfileNode::kNoColumnNumberInfo },
             true,
-        )
-    };
+        );
+    }
     {
         let mut t_12 = rt::room!([*mut CodeEntry; 1]);
         rt::temp!(t_11, vector_CodeEntry_ptr);
@@ -3122,8 +3117,8 @@ pub unsafe fn TestNodeSourceTypes() {
             t_11.live(),
             LineAndColumn { line: CpuProfileNode::kNoLineNumberInfo, column: CpuProfileNode::kNoColumnNumberInfo },
             true,
-        )
-    };
+        );
+    }
     {
         let mut t_14 = rt::room!([*mut CodeEntry; 1]);
         rt::temp!(t_13, vector_CodeEntry_ptr);
@@ -3142,8 +3137,8 @@ pub unsafe fn TestNodeSourceTypes() {
             t_13.live(),
             LineAndColumn { line: CpuProfileNode::kNoLineNumberInfo, column: CpuProfileNode::kNoColumnNumberInfo },
             true,
-        )
-    };
+        );
+    }
     {
         let mut t_16 = rt::room!([*mut CodeEntry; 1]);
         rt::temp!(t_15, vector_CodeEntry_ptr);
@@ -3162,8 +3157,8 @@ pub unsafe fn TestNodeSourceTypes() {
             t_15.live(),
             LineAndColumn { line: CpuProfileNode::kNoLineNumberInfo, column: CpuProfileNode::kNoColumnNumberInfo },
             true,
-        )
-    };
+        );
+    }
     {
         let mut t_18 = rt::room!([*mut CodeEntry; 1]);
         rt::temp!(t_17, vector_CodeEntry_ptr);
@@ -3182,8 +3177,8 @@ pub unsafe fn TestNodeSourceTypes() {
             t_17.live(),
             LineAndColumn { line: CpuProfileNode::kNoLineNumberInfo, column: CpuProfileNode::kNoColumnNumberInfo },
             true,
-        )
-    };
+        );
+    }
     let root = ProfileTree::root(tree);
     rt::check!(!root.is_null(), V8_Fatal, c"root");
     let _cmp = CmpEQImpl_SourceType_SourceType(ProfileNode::source_type(root), CpuProfileNode::kInternal);

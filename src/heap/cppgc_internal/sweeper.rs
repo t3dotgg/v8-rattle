@@ -1987,8 +1987,8 @@ impl PrepareForSweepVisitor {
             SpaceStates::op_assign((*this).space_states_, {
                 SpaceStates::ctor(t_1.p(), RawHeap::size(raw_heap));
                 t_1.live()
-            })
-        };
+            });
+        }
         HeapVisitor_PrepareForSweepVisitor::Traverse(this as *mut HeapVisitor_PrepareForSweepVisitor, raw_heap);
     }
 

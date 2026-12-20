@@ -399,14 +399,13 @@ impl Sandbox {
         }
         // If the maximum reservation size is less than the size of the sandbox, we
         // can only create a partially-reserved sandbox.
-        let mut success = false;
         let mut reservation_size: usize = kSandboxSize.min(max_reservation_size);
-        if reservation_size < kSandboxSize {
-            success = Self::InitializeAsPartiallyReservedSandbox(this, platform, vas, kSandboxSize, reservation_size);
+        let mut success: bool = if reservation_size < kSandboxSize {
+            Self::InitializeAsPartiallyReservedSandbox(this, platform, vas, kSandboxSize, reservation_size)
         } else {
             let use_guard_regions: bool = true;
-            success = Self::Initialize_usize(this, platform, vas, kSandboxSize, use_guard_regions);
-        }
+            Self::Initialize_usize(this, platform, vas, kSandboxSize, use_guard_regions)
+        };
         // Fall back to creating a (smaller) partially reserved sandbox.
         while !success && reservation_size > kSandboxMinimumReservationSize {
             reservation_size = reservation_size / 2;
@@ -497,8 +496,8 @@ impl Sandbox {
             ((**(this_1 as *const *const VirtualAddressSpace_vtable)).SetName)(this_1, {
                 string::ctor_0(t_2.p(), *Sandbox_kSandboxAddressSpaceName.p(), rt::zeroed!(allocator_i8));
                 t_2.live()
-            })
-        };
+            });
+        }
         ExcludeReservationFromCoreDump(
             VirtualAddressSpace::base((*this).address_space_.op_arrow()),
             VirtualAddressSpace::size((*this).address_space_.op_arrow()),

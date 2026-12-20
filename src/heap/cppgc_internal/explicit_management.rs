@@ -113,7 +113,7 @@ pub unsafe fn Grow(
     if (*lab).start() == HeapObjectHeader::ObjectEnd_0(header) && (*lab).size() >= size_delta {
         // LABs are considered used memory which means that no allocated size
         // adjustments are needed.
-        let delta_start = NormalPageSpace_LinearAllocationBuffer::Allocate(lab, size_delta);
+        NormalPageSpace_LinearAllocationBuffer::Allocate(lab, size_delta);
         HeapObjectHeader::SetAllocatedSize(header, new_size);
         let heap_base: *mut HeapBase = RawHeap::heap(BaseSpace::raw_heap(normal_space as *mut BaseSpace));
         if HeapBase::generational_gc_supported(heap_base) {

@@ -160,8 +160,8 @@ pub unsafe fn PrintDependencyGroups(mut groups: Flags_DependencyGroup_u32) {
         {
             rt::temp!(t_1, StdoutStream);
             StdoutStream::ctor(t_1.p());
-            op_shl_StdoutStream_const_i8_ptr_0(t_1.live(), DependentCode::DependencyGroupName(group))
-        };
+            op_shl_StdoutStream_const_i8_ptr_0(t_1.live(), DependentCode::DependencyGroupName(group));
+        }
         Flags_DependencyGroup_u32::op_and_assign(&raw mut groups, op_not(group));
         if groups.to_u32() != 0 {
             {
@@ -170,8 +170,8 @@ pub unsafe fn PrintDependencyGroups(mut groups: Flags_DependencyGroup_u32) {
                 __Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(
                     t_2.live(),
                     c",".as_ptr() as *const [i8; 2],
-                )
-            };
+                );
+            }
         }
     }
 }
@@ -202,8 +202,8 @@ impl DependentCode {
                         object,
                     ),
                     c"] in groups [".as_ptr() as *const [i8; 14],
-                )
-            };
+                );
+            }
             PrintDependencyGroups(groups);
             {
                 rt::temp!(t_2, StdoutStream);
@@ -211,8 +211,8 @@ impl DependentCode {
                 __Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_90ec3(
                     t_2.live(),
                     c"]\n".as_ptr() as *const [i8; 3],
-                )
-            };
+                );
+            }
         }
         let old_deps =
             Handle_DependentCode::new_Tagged_DependentCode(Self::GetDependentCode(object.op_deref()), isolate);

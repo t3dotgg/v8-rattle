@@ -190,8 +190,8 @@ impl ThreadsTest_ThreadIdValidation_Test {
                 unique_ptr_ThreadIdValidationThread::op_assign(
                     (&raw mut threads as *mut unique_ptr_ThreadIdValidationThread).offset(i as isize),
                     a_3,
-                )
-            };
+                );
+            }
             i = i.wrapping_sub(1);
         }
         rt::check!(Thread::Start(threads[0].op_arrow() as *mut Thread), V8_Fatal, c"threads[0]->Start()");

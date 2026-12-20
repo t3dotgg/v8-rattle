@@ -299,14 +299,13 @@ impl Compiler {
         if id < 0 {
             return Self::NoMatch(this);
         }
-        let mut pl = rt::room!(PatchList);
-        if nongreedy {
+        let pl: PatchList = if nongreedy {
             Prog_Inst::InitAlt((*this).inst_.op_index(id), 0, a.begin);
-            pl = PatchList::Mk((id << 1) as u32);
+            PatchList::Mk((id << 1) as u32)
         } else {
             Prog_Inst::InitAlt((*this).inst_.op_index(id), a.begin, 0);
-            pl = PatchList::Mk(((id << 1) | 1) as u32);
-        }
+            PatchList::Mk(((id << 1) | 1) as u32)
+        };
         PatchList::Patch((*this).inst_.data(), a.end, id as u32);
         Frag::new_u32(a.begin, pl, a.nullable)
     }
@@ -323,14 +322,13 @@ impl Compiler {
         if id < 0 {
             return Self::NoMatch(this);
         }
-        let mut pl = rt::room!(PatchList);
-        if nongreedy {
+        let pl: PatchList = if nongreedy {
             Prog_Inst::InitAlt((*this).inst_.op_index(id), 0, a.begin);
-            pl = PatchList::Mk((id << 1) as u32);
+            PatchList::Mk((id << 1) as u32)
         } else {
             Prog_Inst::InitAlt((*this).inst_.op_index(id), a.begin, 0);
-            pl = PatchList::Mk(((id << 1) | 1) as u32);
-        }
+            PatchList::Mk(((id << 1) | 1) as u32)
+        };
         PatchList::Patch((*this).inst_.data(), a.end, id as u32);
         Frag::new_u32(id as u32, pl, true)
     }
@@ -344,14 +342,13 @@ impl Compiler {
         if id < 0 {
             return Self::NoMatch(this);
         }
-        let mut pl = rt::room!(PatchList);
-        if nongreedy {
+        let pl: PatchList = if nongreedy {
             Prog_Inst::InitAlt((*this).inst_.op_index(id), 0, a.begin);
-            pl = PatchList::Mk((id << 1) as u32);
+            PatchList::Mk((id << 1) as u32)
         } else {
             Prog_Inst::InitAlt((*this).inst_.op_index(id), a.begin, 0);
-            pl = PatchList::Mk(((id << 1) | 1) as u32);
-        }
+            PatchList::Mk(((id << 1) | 1) as u32)
+        };
         Frag::new_u32(id as u32, PatchList::Append((*this).inst_.data(), pl, a.end), true)
     }
 
@@ -414,12 +411,11 @@ impl Compiler {
 // A Rune is a name for a Unicode code point.
 // Returns maximum rune encoded by UTF-8 sequence of length len.
 pub unsafe fn MaxRune(len: i32) -> i32 {
-    let mut b: i32 = 0;
-    if len == 1 {
-        b = 7;
+    let b: i32 = if len == 1 {
+        7
     } else {
-        b = 8i32.wrapping_sub(len.wrapping_add(1)).wrapping_add(6i32.wrapping_mul(len.wrapping_sub(1)));
-    }
+        8i32.wrapping_sub(len.wrapping_add(1)).wrapping_add(6i32.wrapping_mul(len.wrapping_sub(1)))
+    };
     1i32.wrapping_shl(b as u32).wrapping_sub(1)
 }
 
@@ -517,14 +513,13 @@ impl Compiler {
             Prog_Inst::InitAlt((*this).inst_.op_index(alt), root as u32, id as u32);
             return alt;
         }
-        let mut br: i32 = 0;
-        if f.end.head == 0 {
-            br = root;
+        let mut br: i32 = if f.end.head == 0 {
+            root
         } else if (f.end.head & 1) != 0 {
-            br = Prog_Inst::out1((*this).inst_.op_index(f.begin as i32));
+            Prog_Inst::out1((*this).inst_.op_index(f.begin as i32))
         } else {
-            br = Prog_Inst::out((*this).inst_.op_index(f.begin as i32));
-        }
+            Prog_Inst::out((*this).inst_.op_index(f.begin as i32))
+        };
         if Self::IsCachedRuneByteSuffix(this, br) {
             // We can't fiddle with cached suffixes, so make a clone of the head.
             let byterange = Self::AllocInst(this, 1);
@@ -643,7 +638,7 @@ impl Compiler {
         // permitting overlong encodings in E0 and F0 sequences and code points
         // over 10FFFF in F4 sequences, the size of the bytecode and the number
         // of equivalence classes are reduced significantly.
-        let mut id: i32 = 0;
+        let mut id: i32;
         if (*this).reversed_ {
             // Prefix factoring matters, but we don't have to handle it here
             // because the rune range trie logic takes care of that already.
@@ -716,7 +711,7 @@ impl Compiler {
         let mut ulo = rt::room!([u8; 4]);
         let mut uhi = rt::room!([u8; 4]);
         let n = runetochar(&raw mut ulo as *mut i8, &raw const lo);
-        let m = runetochar(&raw mut uhi as *mut i8, &raw const hi);
+        runetochar(&raw mut uhi as *mut i8, &raw const hi);
         // The logic below encodes this thinking:
         //
         // 1. When we have built the whole suffix, we know that it cannot

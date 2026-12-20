@@ -4,7 +4,7 @@
 //
 // From test/unittests/sandbox/segmented-table-unittest.cc
 
-use crate::include::v8_internal::{kNullAddress, kNullAddress_};
+use crate::include::v8_internal::kNullAddress_;
 use crate::lib::__memory::allocator::allocator_i8;
 use crate::lib::string::string;
 use crate::lib::string_view::string_view;
@@ -3608,7 +3608,7 @@ impl SegmentedTableBaseDeathTest_AccessAfterTearDownCrashes_Test {
                         DeathTest::EXECUTE_TEST => {
                             let _gtest_sentinel = rt::scoped(DeathTest_ReturnSentinel::new(gtest_dt));
                             if AlwaysTrue() {
-                                let mut addr: usize = kNullAddress;
+                                let addr: usize;
                                 {
                                     let mut table = TestSegmentedTable::new();
                                     let _table = rt::guard(&raw mut table);

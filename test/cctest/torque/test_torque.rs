@@ -1054,7 +1054,7 @@ pub unsafe fn TestTestCatch1() {
     rt::local!(m, TestTorqueAssembler);
     TestTorqueAssembler::ctor(m, CodeAssemblerTester::state(asm_tester));
     let _m = rt::guard(m);
-    let result = TorqueGeneratedExportedMacrosAssembler::TestCatch1(
+    TorqueGeneratedExportedMacrosAssembler::TestCatch1(
         &raw mut (*m).base.base_TorqueGeneratedExportedMacrosAssembler,
         CodeAssembler::UncheckedCast_Context_Context(
             &raw mut (*m).base.base_CodeAssembler,
@@ -1106,7 +1106,7 @@ pub unsafe fn TestTestCatch2() {
     rt::local!(m, TestTorqueAssembler);
     TestTorqueAssembler::ctor(m, CodeAssemblerTester::state(asm_tester));
     let _m = rt::guard(m);
-    let result = TorqueGeneratedExportedMacrosAssembler::TestCatch2(
+    TorqueGeneratedExportedMacrosAssembler::TestCatch2(
         &raw mut (*m).base.base_TorqueGeneratedExportedMacrosAssembler,
         CodeAssembler::UncheckedCast_Context_Context(
             &raw mut (*m).base.base_CodeAssembler,
@@ -1158,7 +1158,7 @@ pub unsafe fn TestTestCatch3() {
     rt::local!(m, TestTorqueAssembler);
     TestTorqueAssembler::ctor(m, CodeAssemblerTester::state(asm_tester));
     let _m = rt::guard(m);
-    let result = TorqueGeneratedExportedMacrosAssembler::TestCatch3(
+    TorqueGeneratedExportedMacrosAssembler::TestCatch3(
         &raw mut (*m).base.base_TorqueGeneratedExportedMacrosAssembler,
         CodeAssembler::UncheckedCast_Context_Context(
             &raw mut (*m).base.base_CodeAssembler,

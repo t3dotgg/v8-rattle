@@ -2,7 +2,6 @@ pub mod copy;
 pub mod copy_move_common;
 pub mod copy_n;
 pub mod find;
-pub mod find_first_of;
 pub mod in_out_result;
 pub mod iter_swap;
 pub mod iterator_operations;

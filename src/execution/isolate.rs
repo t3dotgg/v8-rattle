@@ -1821,7 +1821,7 @@ pub static isolate_counter: rt::Global<atomic_i32> = rt::Global::zeroed();
 impl Isolate {
     pub unsafe fn FindOrAllocatePerThreadDataForThisThread(this: *mut Self) -> *mut Isolate_PerIsolateThreadData {
         let thread_id = ThreadId::Current();
-        let mut per_thread: *mut Isolate_PerIsolateThreadData = std::ptr::null_mut::<Isolate_PerIsolateThreadData>();
+        let mut per_thread: *mut Isolate_PerIsolateThreadData;
         {
             let _lock_guard = rt::scoped(MutexGuard::new(&raw mut (*this).thread_data_table_mutex_));
             per_thread = Isolate_ThreadDataTable::Lookup(&raw mut (*this).thread_data_table_, thread_id);
@@ -1859,11 +1859,10 @@ impl Isolate {
         this: *mut Self,
         thread_id: ThreadId,
     ) -> *mut Isolate_PerIsolateThreadData {
-        let mut per_thread: *mut Isolate_PerIsolateThreadData = std::ptr::null_mut::<Isolate_PerIsolateThreadData>();
-        {
+        let per_thread: *mut Isolate_PerIsolateThreadData = {
             let _lock_guard = rt::scoped(MutexGuard::new(&raw mut (*this).thread_data_table_mutex_));
-            per_thread = Isolate_ThreadDataTable::Lookup(&raw mut (*this).thread_data_table_, thread_id);
-        }
+            Isolate_ThreadDataTable::Lookup(&raw mut (*this).thread_data_table_, thread_id)
+        };
         per_thread
     }
 
@@ -3983,7 +3982,7 @@ impl Isolate {
         // the API, or a negative limit to indicate the opposite), or we
         // collect a "detailed stack trace" eagerly and stash that away.
         if (*this).capture_stack_trace_for_uncaught_exceptions_ {
-            let mut stack_trace = DirectHandle_StackTraceInfo::new();
+            let stack_trace: DirectHandle_StackTraceInfo;
             if IsUndefined_Tagged_HeapObject(call_site_infos_or_formatted_stack.op_deref().base)
                 || ((*this).stack_trace_for_uncaught_exceptions_options_ as i32
                     & StackTrace::kExposeFramesAcrossSecurityOrigins as i32)
@@ -4064,22 +4063,21 @@ impl Isolate {
         maybe_error_object: DirectHandle_JSReceiver,
     ) -> Handle_FixedArray {
         let lookup = ErrorUtils::GetErrorStackProperty(this, maybe_error_object);
-        let mut raw_data = Handle_FixedArray::new();
-        if IsFixedArray(lookup.error_stack.op_deref()) {
-            raw_data = Cast_FixedArray_Object_Handle(lookup.error_stack, SourceLocation::CurrentIfDebug());
+        let mut raw_data: Handle_FixedArray = if IsFixedArray(lookup.error_stack.op_deref()) {
+            Cast_FixedArray_Object_Handle(lookup.error_stack, SourceLocation::CurrentIfDebug())
         } else if IsErrorStackData(lookup.error_stack.op_deref()) {
             let error_stack_data =
                 Cast_ErrorStackData_Object_Handle(lookup.error_stack, SourceLocation::CurrentIfDebug());
             if !ErrorStackData::HasRawDataForCallSiteInfos(error_stack_data.op_arrow().op_arrow()) {
                 return FactoryBase_Factory::empty_fixed_array(Self::factory(this) as *mut FactoryBase_Factory);
             }
-            raw_data = handle_FixedArray(
+            handle_FixedArray(
                 ErrorStackData::raw_data_for_call_site_infos(error_stack_data.op_arrow().op_arrow()),
                 this,
-            );
+            )
         } else {
             return FactoryBase_Factory::empty_fixed_array(Self::factory(this) as *mut FactoryBase_Factory);
-        }
+        };
         raw_data = CallSiteInfo::ExpandDeferredFrames(this, raw_data);
         let frame_count = (*SafeHeapObjectSize::base_value_a903e(&mut FixedArrayBase::ulength(
             &raw const (*raw_data.op_arrow().op_arrow()).base.base,
@@ -4836,8 +4834,8 @@ impl MinimalStackPrinter {
             op_shl_i8_char_traits_i8_allocator_i8((&raw mut (*this).out_ as *mut u8).add(16) as *mut ostream, {
                 String_::ToStdString(t_1.p(), value.op_arrow());
                 t_1.live()
-            })
-        };
+            });
+        }
     }
 
     #[inline]
@@ -4925,8 +4923,6 @@ impl Isolate {
         }
         // Get the data object from access check info.
         let _scope = rt::scoped(HandleScope::new(this));
-        let mut data = DirectHandle_Object::new();
-        let no_gc = DisallowGarbageCollection::new();
         let access_check_info = AccessCheckInfo::Get(this, receiver);
         if access_check_info.base.is_null() {
             let isolate___2 = this;
@@ -4940,7 +4936,7 @@ impl Isolate {
             );
             return MaybeDirectHandle_Object::new_NullMaybeType(kNullMaybe);
         }
-        data = direct_handle_Object(AccessCheckInfo::data(access_check_info.op_arrow()), this);
+        let data: DirectHandle_Object = direct_handle_Object(AccessCheckInfo::data(access_check_info.op_arrow()), this);
         {
             // Leaving JavaScript.
             let _state = rt::scoped(VMState_6::new(this));
@@ -4995,14 +4991,13 @@ impl Isolate {
             }
         }
         let _scope = rt::scoped(HandleScope::new(this));
-        let mut data = DirectHandle_Object::new();
         let access_check_info = AccessCheckInfo::Get(this, receiver);
         if access_check_info.base.is_null() {
             return false;
         }
         let fun_obj = AccessCheckInfo::callback(access_check_info.op_arrow()).base;
         let callback: Option<unsafe fn(usize, usize, usize) -> bool> = ToCData_fn_78(this, fun_obj);
-        data = direct_handle_Object(AccessCheckInfo::data(access_check_info.op_arrow()), this);
+        let data: DirectHandle_Object = direct_handle_Object(AccessCheckInfo::data(access_check_info.op_arrow()), this);
         {
             // Leaving JavaScript.
             let _state = rt::scoped(VMState_6::new(this));
@@ -6044,8 +6039,7 @@ impl Isolate {
                     }
                     if StackFrame::is_optimized_js(frame) {
                         // Remove per-frame stored materialized objects.
-                        let removed =
-                            MaterializedObjectStore::Remove((*this).materialized_object_store_, StackFrame::fp(frame));
+                        MaterializedObjectStore::Remove((*this).materialized_object_store_, StackFrame::fp(frame));
                     }
                 }
                 StackFrameIterator::Advance(iter);
@@ -6226,8 +6220,8 @@ impl StackFrameSummaryIterator {
                     this_2,
                     rt::same_bytes(AllowAllocation::new(true)),
                 );
-                FrameSummaries::op_assign(&raw mut (*this).summaries_, t_1.live())
-            };
+                FrameSummaries::op_assign(&raw mut (*this).summaries_, t_1.live());
+            }
             if FrameSummaries::size(&raw const (*this).summaries_) == 0 {
                 // We may have encountered a Builtin::kWasmMethodWrapper. Skip it.
                 StackFrameIterator::Advance(&raw mut (*this).stack_iterator_);
@@ -6440,18 +6434,17 @@ impl Isolate {
             let mut include_frame: bool = true;
             if should_include_frame_callback.is_some() {
                 let raw_script_name = CallSiteInfo::GetScriptNameOrSourceURL(frame.op_arrow().op_arrow().op_arrow());
-                let mut script_name_local = Local_String_::new();
                 let v8_isolate = this as *mut crate::include::v8_isolate::Isolate;
-                if IsString(raw_script_name) {
+                let script_name_local: Local_String_ = if IsString(raw_script_name) {
                     let script_name =
                         DirectHandle_String_::new_String_(Handle_String_::new_Tagged_String__Isolate_ptr(
                             Cast_String__Object_Tagged(raw_script_name, SourceLocation::CurrentIfDebug()),
                             this,
                         ));
-                    script_name_local = Utils::ToLocal_DirectHandle_String_(script_name);
+                    Utils::ToLocal_DirectHandle_String_(script_name)
                 } else {
-                    script_name_local = crate::include::v8_primitive::String_::Empty(v8_isolate);
-                }
+                    crate::include::v8_primitive::String_::Empty(v8_isolate)
+                };
                 include_frame = rt::known(should_include_frame_callback)(v8_isolate, rt::same_bytes(script_name_local));
             }
             if include_frame {
@@ -6787,12 +6780,11 @@ impl Isolate {
         if !Self::is_catchable_by_javascript(this, exception_obj) {
             return;
         }
-        let mut should_report_exception = false;
-        if top_handler == isolate_exception_handler_type::kExternalTryCatch {
-            should_report_exception = TryCatch::IsVerbose(Self::try_catch_handler(this));
+        let should_report_exception: bool = if top_handler == isolate_exception_handler_type::kExternalTryCatch {
+            TryCatch::IsVerbose(Self::try_catch_handler(this))
         } else {
-            should_report_exception = true;
-        }
+            true
+        };
         // Actually report the pending message to all message handlers.
         if !IsTheHole(message_obj) && should_report_exception {
             let _scope = rt::scoped(HandleScope::new(this));
@@ -7078,13 +7070,12 @@ pub unsafe fn TouchesRegister(iterator: *const BytecodeArrayIterator, index: i32
     while i < num_operands {
         if Bytecodes::IsRegisterOperandType(*operand_types.offset(i as isize)) {
             let base_index: i32 = BytecodeArrayIterator::GetRegisterOperand(iterator, i).index();
-            let mut num_registers: u32 = 0;
-            if Bytecodes::IsRegisterListOperandType(*operand_types.offset(i as isize)) {
+            let num_registers: u32 = if Bytecodes::IsRegisterListOperandType(*operand_types.offset(i as isize)) {
                 i = i.wrapping_add(1);
-                num_registers = BytecodeArrayIterator::GetRegisterCountOperand(iterator, i);
+                BytecodeArrayIterator::GetRegisterCountOperand(iterator, i)
             } else {
-                num_registers = Bytecodes::GetNumberOfRegistersRepresentedBy(*operand_types.offset(i as isize));
-            }
+                Bytecodes::GetNumberOfRegistersRepresentedBy(*operand_types.offset(i as isize))
+            };
             if base_index <= index
                 && index < base_index.wrapping_add(checked_cast_i32_CheckOnFailure_u32(num_registers))
             {
@@ -8966,18 +8957,13 @@ impl Isolate {
                             false,
                         ),
                     );
-                    let mut name = DirectHandle_Name::new();
-                    if PropertyCallbackArguments::IsNamed_Value(callback_info) {
-                        name = PropertyCallbackArguments::GetPropertyName_Value(callback_info);
+                    let name: DirectHandle_Name = if PropertyCallbackArguments::IsNamed_Value(callback_info) {
+                        PropertyCallbackArguments::GetPropertyName_Value(callback_info)
                     } else {
                         let index = PropertyCallbackArguments::GetPropertyIndex_Value(callback_info);
                         // TODO(ishell): consider just querying the cache without updating it.
-                        name = DirectHandle_Name::new_String_(Factory::SizeToString(
-                            Self::factory(this),
-                            index as usize,
-                            true,
-                        ));
-                    }
+                        DirectHandle_Name::new_String_(Factory::SizeToString(Self::factory(this), index as usize, true))
+                    };
                     // Currently we call only ApiGetters from JS code.
                     Self::ReportExceptionPropertyCallback(
                         this,
@@ -9018,7 +9004,7 @@ impl Isolate {
                     ApiAccessorExitFrame::holder(frame as *const ApiAccessorExitFrame),
                     this,
                 );
-                let mut name = DirectHandle_Name::new_Tagged_Name_Isolate_ptr(
+                let name = DirectHandle_Name::new_Tagged_Name_Isolate_ptr(
                     ApiNamedAccessorExitFrame::property_name(frame),
                     this,
                 );
@@ -11691,15 +11677,14 @@ impl Isolate {
                 &mut rt::scoped(make_unique_37f4(this)).0,
             );
         }
-        let mut code_cage = std::ptr::null_mut::<VirtualMemoryCage>();
-        if !Heap::code_range(&raw mut (*this).heap_).is_null() {
-            code_cage = Heap::code_range(&raw mut (*this).heap_) as *mut VirtualMemoryCage;
+        let code_cage: *mut VirtualMemoryCage = if !Heap::code_range(&raw mut (*this).heap_).is_null() {
+            Heap::code_range(&raw mut (*this).heap_) as *mut VirtualMemoryCage
         } else {
             rt::check!((*this).jitless_, V8_Fatal, c"jitless_");
             // In jitless mode the code space pages will be allocated in the main
             // pointer compression cage.
-            code_cage = IsolateGroup::GetPtrComprCage((*this).isolate_group_);
-        }
+            IsolateGroup::GetPtrComprCage((*this).isolate_group_)
+        };
         (*this).code_cage_base_ =
             ExternalCodeCompressionScheme::PrepareCageBaseAddress(VirtualMemoryCage::base(code_cage));
         let _cmp = CmpEQImpl_usize_usize(ExternalCodeCompressionScheme::base(), (*this).code_cage_base_);
@@ -11921,7 +11906,6 @@ impl Isolate {
         Self::clear_exception(this);
         Self::clear_pending_message(this);
         // Quiet the heap NaN if needed on target platform.
-        if !create_heap_objects {}
         if (*v8_flags.p()).trace_turbo.to_bool() {
             // Create an empty file.
             {
@@ -11935,8 +11919,8 @@ impl Isolate {
                     }),
                     ios_base::trunc,
                 );
-                t_30.live()
-            };
+                t_30.live();
+            }
         }
         Tagged_Object::op_assign(
             &raw mut (*this).isolate_data_.continuation_preserved_embedder_data_,
@@ -11966,7 +11950,6 @@ impl Isolate {
             let ms = TimeDelta::InMillisecondsF(&ElapsedTimer::Elapsed(&raw const timer));
             PrintF(c"[Initializing isolate from scratch took %0.3f ms]\n".as_ptr(), rt::va!(ms));
         }
-        if (*this).initialized_from_snapshot_ {}
         // A read-only heap deserialized from a snapshot was already protected when
         // it was set up. One created from scratch only has its holes now.
         if create_heap_objects {
@@ -12571,7 +12554,7 @@ impl Isolate {
         let mut dictionary = Cast_c04e(Self::root_handle(this, dictionary_index), SourceLocation::CurrentIfDebug());
         let entry =
             HashTable_c424::FindEntry_Isolate(dictionary.op_arrow().op_arrow() as *mut HashTable_c424, this, key);
-        let mut symbol = DirectHandle_Symbol::new();
+        let symbol: DirectHandle_Symbol;
         if entry.is_not_found() {
             symbol = DirectHandle_Symbol::new_Symbol(if private_symbol {
                 Factory::NewPrivateSymbol(Self::factory(this), allocation_type::kOld)
@@ -12816,8 +12799,8 @@ impl Isolate {
             Self::clear_exception(this);
             return NewRejectedPromise(this, api_context, exception);
         }
-        let mut host_defined_options = DirectHandle_FixedArray::new();
-        let mut resource_name = DirectHandle_Object::new();
+        let host_defined_options: DirectHandle_FixedArray;
+        let resource_name: DirectHandle_Object;
         if maybe_referrer.is_null() {
             host_defined_options = DirectHandle_FixedArray::new_FixedArray(FactoryBase_Factory::empty_fixed_array(
                 Self::factory(this) as *mut FactoryBase_Factory,
@@ -14014,8 +13997,8 @@ impl Isolate {
                     );
                     t_1.live()
                 },
-            )
-        };
+            );
+        }
     }
 
     pub unsafe fn clear_cached_icu_object(this: *mut Self, cache_type: Isolate_ICUObjectCacheType) {
@@ -14027,8 +14010,8 @@ impl Isolate {
                     Isolate_ICUObjectCacheEntry::ctor(t_1.p());
                     t_1.live()
                 },
-            )
-        };
+            );
+        }
     }
 
     pub unsafe fn clear_cached_icu_objects(this: *mut Self) {
@@ -14067,9 +14050,9 @@ impl StackLimitCheck {
     pub unsafe fn WasmHasOverflowed(this: *const Self, gap: usize) -> bool {
         let stack_guard = Isolate::stack_guard((*this).isolate_);
         let active_stack = IsolateData::active_stack(Isolate::isolate_data((*this).isolate_));
-        let mut sp: usize = 0;
-        let mut limit: usize = 0;
         let fp = (*Isolate::thread_local_top((*this).isolate_)).c_entry_fp_;
+        let sp: usize;
+        let limit: usize;
         if StackMemory::Contains(active_stack, fp) {
             // If wasm was running on a secondary stack, we had to switch to the central
             // stack to perform this check, and the current SP is not relevant in this
@@ -14136,12 +14119,11 @@ impl Isolate {
     pub unsafe fn AddCodeMemoryRange(this: *mut Self, mut range: MemoryRange) {
         let _guard = rt::scoped(MutexGuard::new(&raw mut (*this).code_pages_mutex_));
         let old_code_pages = Self::GetCodePages(this);
-        let mut new_code_pages = std::ptr::null_mut::<vector_MemoryRange>();
-        if old_code_pages == &raw mut (*this).code_pages_buffer1_ {
-            new_code_pages = &raw mut (*this).code_pages_buffer2_;
+        let new_code_pages: *mut vector_MemoryRange = if old_code_pages == &raw mut (*this).code_pages_buffer1_ {
+            &raw mut (*this).code_pages_buffer2_
         } else {
-            new_code_pages = &raw mut (*this).code_pages_buffer1_;
-        }
+            &raw mut (*this).code_pages_buffer1_
+        };
         // Copy all existing data from the old vector to the new vector and insert the
         // new page.
         vector_MemoryRange::clear(new_code_pages);
@@ -14316,12 +14298,13 @@ impl Isolate {
         outer_scope_info: DirectHandle_ScopeInfo,
         locals_blocklist: DirectHandle_StringSet,
     ) {
-        let mut cache = Handle_EphemeronHashTable::new();
-        if crate::src::objects::heap_object::IsEphemeronHashTable(Heap::locals_block_list_cache(Self::heap(this))) {
-            cache = handle_EphemeronHashTable(
+        let mut cache: Handle_EphemeronHashTable = if crate::src::objects::heap_object::IsEphemeronHashTable(
+            Heap::locals_block_list_cache(Self::heap(this)),
+        ) {
+            handle_EphemeronHashTable(
                 Cast_605f(Heap::locals_block_list_cache(Self::heap(this)), SourceLocation::CurrentIfDebug()),
                 this,
-            );
+            )
         } else {
             rt::check!(
                 IsUndefined_Tagged_HeapObject(Heap::locals_block_list_cache(Self::heap(this))),
@@ -14329,24 +14312,23 @@ impl Isolate {
                 c"IsUndefined(heap()->locals_block_list_cache())"
             );
             let kInitialCapacity: i32 = 8;
-            cache = HashTable_0777::New_Isolate(
+            HashTable_0777::New_Isolate(
                 this,
                 kInitialCapacity as u32,
                 allocation_type::kYoung,
                 USE_DEFAULT_MINIMUM_CAPACITY,
-            );
-        }
-        let mut value = DirectHandle_Object::new();
-        if !outer_scope_info.is_null() {
-            value = DirectHandle_Object::new_Tuple2(Factory::NewTuple2(
+            )
+        };
+        let value: DirectHandle_Object = if !outer_scope_info.is_null() {
+            DirectHandle_Object::new_Tuple2(Factory::NewTuple2(
                 Self::factory(this),
                 DirectHandle_Object::new_ScopeInfo(outer_scope_info),
                 DirectHandle_Object::new_StringSet(locals_blocklist),
                 allocation_type::kYoung,
-            ));
+            ))
         } else {
-            value = DirectHandle_Object::new_StringSet(locals_blocklist);
-        }
+            DirectHandle_Object::new_StringSet(locals_blocklist)
+        };
         rt::check!(!value.is_null(), V8_Fatal, c"!value.is_null()");
         cache = ObjectHashTableBase_9f5f::Put(this, cache, DirectHandle_Object::new_ScopeInfo(scope_info), value);
         Heap::set_locals_block_list_cache(Self::heap(this), cache.op_deref().base);
@@ -16947,17 +16929,6 @@ impl StackTraceFailureMessage {
     pub const kMiddleMarker: usize = 0xdecade33;
 
     pub const kEndMarker: usize = 0xdecade36;
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MutexGuardIfOffThread_Isolate {
-    pub _empty: u8,
-}
-
-impl MutexGuardIfOffThread_Isolate {
-    #[inline]
-    pub unsafe fn new(mutex: *mut Mutex, isolate: *mut Isolate) -> Self { Self { _empty: 0 } }
 }
 
 // Set the current isolate for the thread *without* entering the isolate. Used

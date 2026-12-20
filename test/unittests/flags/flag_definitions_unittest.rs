@@ -2823,7 +2823,7 @@ pub unsafe fn gtest_ExperimentalFlagImplicationExperimentalFlagImplicationTest_E
     info: *const TestParamInfo_FlagAndName,
 ) {
     if AlwaysFalse() {
-        let t = make_tuple_e701(&mut GetFlagImplicationTestVariants(), Some(FlagNameToTestName));
+        make_tuple_e701(&mut GetFlagImplicationTestVariants(), Some(FlagNameToTestName));
     }
     FlagNameToTestName(ret, *info);
 }

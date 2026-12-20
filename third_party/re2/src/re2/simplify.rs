@@ -47,8 +47,8 @@ impl Regexp {
         {
             rt::temp!(t_1, string);
             Self::ToString(t_1.p(), sre);
-            string::__Cr_op_assign_string_ref_7549b(dst, t_1.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(dst, t_1.live());
+        }
         Self::Decref(sre);
         true
     }

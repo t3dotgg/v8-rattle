@@ -625,7 +625,7 @@ impl BaseConsumedPreparseData_Tagged_PreparseData {
     ) -> *mut ProducedPreparseData {
         // The skippable function *must* be the next function in the data. Use the
         // start position as a sanity check.
-        let reading_scope = BaseConsumedPreparseData_Tagged_PreparseData_ByteData_ReadingScope::new(this);
+        BaseConsumedPreparseData_Tagged_PreparseData_ByteData_ReadingScope::new(this);
         rt::check!(
             (*(*this).scope_data_.op_arrow())
                 .HasRemainingBytes(PreparseByteDataConstants::kSkippableFunctionMinDataSize),
@@ -685,7 +685,7 @@ impl BaseConsumedPreparseData_ZoneVectorWrapper {
     ) -> *mut ProducedPreparseData {
         // The skippable function *must* be the next function in the data. Use the
         // start position as a sanity check.
-        let reading_scope = BaseConsumedPreparseData_ZoneVectorWrapper_ByteData_ReadingScope::new(this);
+        BaseConsumedPreparseData_ZoneVectorWrapper_ByteData_ReadingScope::new(this);
         rt::check!(
             BaseConsumedPreparseData_ZoneVectorWrapper_ByteData::HasRemainingBytes(
                 (*this).scope_data_.op_arrow(),
@@ -740,7 +740,7 @@ impl BaseConsumedPreparseData_Tagged_PreparseData {
         ast_value_factory: *mut AstValueFactory,
         zone: *mut Zone,
     ) {
-        let reading_scope = BaseConsumedPreparseData_Tagged_PreparseData_ByteData_ReadingScope::new(this);
+        BaseConsumedPreparseData_Tagged_PreparseData_ByteData_ReadingScope::new(this);
         Self::RestoreDataForScope(this, scope as *mut Scope, ast_value_factory, zone);
     }
 }
@@ -752,7 +752,7 @@ impl BaseConsumedPreparseData_ZoneVectorWrapper {
         ast_value_factory: *mut AstValueFactory,
         zone: *mut Zone,
     ) {
-        let reading_scope = BaseConsumedPreparseData_ZoneVectorWrapper_ByteData_ReadingScope::new(this);
+        BaseConsumedPreparseData_ZoneVectorWrapper_ByteData_ReadingScope::new(this);
         Self::RestoreDataForScope(this, scope as *mut Scope, ast_value_factory, zone);
     }
 }

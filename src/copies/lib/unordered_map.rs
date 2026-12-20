@@ -503,8 +503,8 @@ pub struct __unordered_map_hasher_i32_8b7c {
 
 impl __unordered_map_hasher_i32_8b7c {
     #[inline]
-    pub unsafe fn op_assign(this: *mut Self, mut p1: Self) -> *mut Self {
-        hash_i32::__Cr_op_assign_hash_i32_ref_c5c71(this as *mut hash_i32, *(&raw mut p1 as *mut hash_i32));
+    pub unsafe fn op_assign(this: *mut Self, p1: *mut Self) -> *mut Self {
+        hash_i32::__Cr_op_assign_hash_i32_ref_c5c71(this as *mut hash_i32, *(p1 as *mut hash_i32));
         this
     }
 }
@@ -547,8 +547,8 @@ pub struct __unordered_map_hasher_i32_422f {
 
 impl __unordered_map_hasher_i32_422f {
     #[inline]
-    pub unsafe fn op_assign(this: *mut Self, mut p1: Self) -> *mut Self {
-        hash_i32::__Cr_op_assign_hash_i32_ref_c5c71(this as *mut hash_i32, *(&raw mut p1 as *mut hash_i32));
+    pub unsafe fn op_assign(this: *mut Self, p1: *mut Self) -> *mut Self {
+        hash_i32::__Cr_op_assign_hash_i32_ref_c5c71(this as *mut hash_i32, *(p1 as *mut hash_i32));
         this
     }
 }
@@ -717,7 +717,7 @@ pub struct __unordered_map_hasher_bce2 {
 
 impl __unordered_map_hasher_bce2 {
     #[inline]
-    pub unsafe fn op_assign(this: *mut Self, p1: Self) -> *mut Self { this }
+    pub unsafe fn op_assign(this: *mut Self, p1: *const Self) -> *mut Self { this }
 }
 
 #[repr(C)]
@@ -782,8 +782,8 @@ pub struct __unordered_map_hasher_u32_d650 {
 
 impl __unordered_map_hasher_u32_d650 {
     #[inline]
-    pub unsafe fn op_assign(this: *mut Self, mut p1: Self) -> *mut Self {
-        hash_u32::op_assign(this as *mut hash_u32, *(&raw mut p1 as *mut hash_u32));
+    pub unsafe fn op_assign(this: *mut Self, p1: *mut Self) -> *mut Self {
+        hash_u32::op_assign(this as *mut hash_u32, *(p1 as *mut hash_u32));
         this
     }
 }
@@ -1204,7 +1204,7 @@ pub struct __unordered_map_hasher_String16_cf84 {
 
 impl __unordered_map_hasher_String16_cf84 {
     #[inline]
-    pub unsafe fn op_assign(this: *mut Self, p1: Self) -> *mut Self { this }
+    pub unsafe fn op_assign(this: *mut Self, p1: *mut Self) -> *mut Self { this }
 }
 
 #[repr(C)]
@@ -3004,11 +3004,8 @@ pub struct __unordered_map_equal_i32_c8e5 {
 
 impl __unordered_map_equal_i32_c8e5 {
     #[inline]
-    pub unsafe fn op_assign(this: *mut Self, mut p1: Self) -> *mut Self {
-        equal_to_i32::__Cr_op_assign_equal_to_i32_ref_27af1(
-            this as *mut equal_to_i32,
-            *(&raw mut p1 as *mut equal_to_i32),
-        );
+    pub unsafe fn op_assign(this: *mut Self, p1: *mut Self) -> *mut Self {
+        equal_to_i32::__Cr_op_assign_equal_to_i32_ref_27af1(this as *mut equal_to_i32, *(p1 as *mut equal_to_i32));
         this
     }
 }
@@ -3051,11 +3048,8 @@ pub struct __unordered_map_equal_i32_188f {
 
 impl __unordered_map_equal_i32_188f {
     #[inline]
-    pub unsafe fn op_assign(this: *mut Self, mut p1: Self) -> *mut Self {
-        equal_to_i32::__Cr_op_assign_equal_to_i32_ref_27af1(
-            this as *mut equal_to_i32,
-            *(&raw mut p1 as *mut equal_to_i32),
-        );
+    pub unsafe fn op_assign(this: *mut Self, p1: *mut Self) -> *mut Self {
+        equal_to_i32::__Cr_op_assign_equal_to_i32_ref_27af1(this as *mut equal_to_i32, *(p1 as *mut equal_to_i32));
         this
     }
 }
@@ -3224,10 +3218,10 @@ pub struct __unordered_map_equal_00f9 {
 
 impl __unordered_map_equal_00f9 {
     #[inline]
-    pub unsafe fn op_assign(this: *mut Self, mut p1: Self) -> *mut Self {
+    pub unsafe fn op_assign(this: *mut Self, p1: *const Self) -> *mut Self {
         equal_to_tuple_ValueNode_ptr_i32::op_assign(
             this as *mut equal_to_tuple_ValueNode_ptr_i32,
-            *(&raw mut p1 as *mut equal_to_tuple_ValueNode_ptr_i32),
+            *(p1 as *const equal_to_tuple_ValueNode_ptr_i32),
         );
         this
     }
@@ -3295,8 +3289,8 @@ pub struct __unordered_map_equal_u32_67ca {
 
 impl __unordered_map_equal_u32_67ca {
     #[inline]
-    pub unsafe fn op_assign(this: *mut Self, mut p1: Self) -> *mut Self {
-        equal_to_u32::op_assign(this as *mut equal_to_u32, *(&raw mut p1 as *mut equal_to_u32));
+    pub unsafe fn op_assign(this: *mut Self, p1: *mut Self) -> *mut Self {
+        equal_to_u32::op_assign(this as *mut equal_to_u32, *(p1 as *mut equal_to_u32));
         this
     }
 }
@@ -3717,8 +3711,8 @@ pub struct __unordered_map_equal_String16_7d4d {
 
 impl __unordered_map_equal_String16_7d4d {
     #[inline]
-    pub unsafe fn op_assign(this: *mut Self, mut p1: Self) -> *mut Self {
-        equal_to_String16::op_assign(this as *mut equal_to_String16, *(&raw mut p1 as *mut equal_to_String16));
+    pub unsafe fn op_assign(this: *mut Self, p1: *mut Self) -> *mut Self {
+        equal_to_String16::op_assign(this as *mut equal_to_String16, *(p1 as *mut equal_to_String16));
         this
     }
 }

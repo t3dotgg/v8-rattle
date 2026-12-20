@@ -150,8 +150,8 @@ pub unsafe fn RegisterSetUpTearDownTestSuiteFunctions(
             },
             &raw mut set_up_test_suite,
             &raw mut tear_down_test_suite,
-        )
-    };
+        );
+    }
 }
 
 pub unsafe fn GetSetUpTestSuite(suite_name: string_view) -> Option<unsafe fn()> {

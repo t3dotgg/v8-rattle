@@ -180,8 +180,8 @@ impl MutexBase {
                         c"failed with error ".as_ptr(),
                     ),
                     gtest_error,
-                )
-            };
+                );
+            }
         }
         (*this).owner_ = pthread_self();
         (*this).has_owner_ = true;
@@ -214,8 +214,8 @@ impl MutexBase {
                         c"failed with error ".as_ptr(),
                     ),
                     gtest_error,
-                )
-            };
+                );
+            }
         }
     }
 
@@ -241,8 +241,8 @@ impl MutexBase {
                         c"The current thread is not holding the mutex @".as_ptr(),
                     ),
                     this as *const rt::c_void,
-                )
-            };
+                );
+            }
         }
     }
 }
@@ -277,8 +277,8 @@ impl Mutex {
                         c"failed with error ".as_ptr(),
                     ),
                     gtest_error,
-                )
-            };
+                );
+            }
         }
         (*this).base.has_owner_ = false;
     }
@@ -304,8 +304,8 @@ impl Mutex {
                         c"failed with error ".as_ptr(),
                     ),
                     gtest_error,
-                )
-            };
+                );
+            }
         }
     }
 }
@@ -485,8 +485,8 @@ impl ThreadLocal_vector_TraceInfo {
                         c"failed with error ".as_ptr(),
                     ),
                     gtest_error,
-                )
-            };
+                );
+            }
         }
         __Cr_unique_ptr_ValueHolderFactory_1bc62::dtor(&raw mut (*this).default_factory_);
     }
@@ -516,8 +516,8 @@ impl ThreadLocal_Sequence_ptr {
                         c"failed with error ".as_ptr(),
                     ),
                     gtest_error,
-                )
-            };
+                );
+            }
         }
         __Cr_unique_ptr_ValueHolderFactory_ce79c::dtor(&raw mut (*this).default_factory_);
     }
@@ -547,8 +547,8 @@ impl ThreadLocal_a690 {
                         c"failed with error ".as_ptr(),
                     ),
                     gtest_error,
-                )
-            };
+                );
+            }
         }
         __Cr_unique_ptr_ValueHolderFactory_83256::dtor(&raw mut (*this).default_factory_);
     }
@@ -772,8 +772,8 @@ impl ThreadLocal_vector_TraceInfo {
                         c"failed with error ".as_ptr(),
                     ),
                     gtest_error,
-                )
-            };
+                );
+            }
         }
         key
     }
@@ -805,8 +805,8 @@ impl ThreadLocal_Sequence_ptr {
                         c"failed with error ".as_ptr(),
                     ),
                     gtest_error,
-                )
-            };
+                );
+            }
         }
         key
     }
@@ -838,8 +838,8 @@ impl ThreadLocal_a690 {
                         c"failed with error ".as_ptr(),
                     ),
                     gtest_error,
-                )
-            };
+                );
+            }
         }
         key
     }
@@ -879,8 +879,8 @@ impl ThreadLocal_vector_TraceInfo {
                         c"failed with error ".as_ptr(),
                     ),
                     gtest_error,
-                )
-            };
+                );
+            }
         }
         ThreadLocal_vector_TraceInfo_ValueHolder::pointer(new_holder)
     }
@@ -918,8 +918,8 @@ impl ThreadLocal_Sequence_ptr {
                         c"failed with error ".as_ptr(),
                     ),
                     gtest_error,
-                )
-            };
+                );
+            }
         }
         ThreadLocal_Sequence_ptr_ValueHolder::pointer(new_holder)
     }
@@ -956,8 +956,8 @@ impl ThreadLocal_a690 {
                         c"failed with error ".as_ptr(),
                     ),
                     gtest_error,
-                )
-            };
+                );
+            }
         }
         ThreadLocal_a690_ValueHolder::pointer(new_holder)
     }

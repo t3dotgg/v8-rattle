@@ -68,44 +68,44 @@ impl BenchmarkInstance {
                     {
                         rt::temp!(t_1, string);
                         StrFormat(t_1.p(), c"%s:".as_ptr(), rt::va!(string::c_str(arg_name)));
-                        string::op_add_assign_string_ref(&raw mut (*this).name_.args, t_1.live())
-                    };
+                        string::op_add_assign_string_ref(&raw mut (*this).name_.args, t_1.live());
+                    }
                 }
             }
             {
                 rt::temp!(t_2, string);
                 StrFormat(t_2.p(), c"%ld".as_ptr(), rt::va!(*arg));
-                string::op_add_assign_string_ref(&raw mut (*this).name_.args, t_2.live())
-            };
+                string::op_add_assign_string_ref(&raw mut (*this).name_.args, t_2.live());
+            }
             arg_i = arg_i.wrapping_add(1);
         }
         if !IsZero((*benchmark).min_time_) {
             {
                 rt::temp!(t_3, string);
                 StrFormat(t_3.p(), c"min_time:%0.3f".as_ptr(), rt::va!((*(*this).benchmark_).min_time_));
-                string::__Cr_op_assign_string_ref_7549b(&raw mut (*this).name_.min_time, t_3.live())
-            };
+                string::__Cr_op_assign_string_ref_7549b(&raw mut (*this).name_.min_time, t_3.live());
+            }
         }
         if !IsZero((*benchmark).min_warmup_time_) {
             {
                 rt::temp!(t_4, string);
                 StrFormat(t_4.p(), c"min_warmup_time:%0.3f".as_ptr(), rt::va!((*(*this).benchmark_).min_warmup_time_));
-                string::__Cr_op_assign_string_ref_7549b(&raw mut (*this).name_.min_warmup_time, t_4.live())
-            };
+                string::__Cr_op_assign_string_ref_7549b(&raw mut (*this).name_.min_warmup_time, t_4.live());
+            }
         }
         if (*(*this).benchmark_).iterations_ != 0 {
             {
                 rt::temp!(t_5, string);
                 StrFormat(t_5.p(), c"iterations:%lu".as_ptr(), rt::va!((*(*this).benchmark_).iterations_ as usize));
-                string::__Cr_op_assign_string_ref_7549b(&raw mut (*this).name_.iterations, t_5.live())
-            };
+                string::__Cr_op_assign_string_ref_7549b(&raw mut (*this).name_.iterations, t_5.live());
+            }
         }
         if (*(*this).benchmark_).repetitions_ != 0 {
             {
                 rt::temp!(t_6, string);
                 StrFormat(t_6.p(), c"repeats:%d".as_ptr(), rt::va!((*(*this).benchmark_).repetitions_));
-                string::__Cr_op_assign_string_ref_7549b(&raw mut (*this).name_.repetitions, t_6.live())
-            };
+                string::__Cr_op_assign_string_ref_7549b(&raw mut (*this).name_.repetitions, t_6.live());
+            }
         }
         if (*(*this).benchmark_).measure_process_cpu_time_ {
             string::op_assign_i8_ptr(&raw mut (*this).name_.time_type, c"process_time".as_ptr());
@@ -125,8 +125,8 @@ impl BenchmarkInstance {
             {
                 rt::temp!(t_7, string);
                 StrFormat(t_7.p(), c"threads:%d".as_ptr(), rt::va!((*this).threads_));
-                string::__Cr_op_assign_string_ref_7549b(&raw mut (*this).name_.threads, t_7.live())
-            };
+                string::__Cr_op_assign_string_ref_7549b(&raw mut (*this).name_.threads, t_7.live());
+            }
         }
     }
 

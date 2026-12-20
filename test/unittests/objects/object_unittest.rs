@@ -2661,8 +2661,7 @@ impl Object_StructListOrder_Test {
                 return;
             }
         }
-        let mut current_type = current as InstanceType;
-        current_type = instance_types::PROMISE_FULFILL_REACTION_JOB_TASK_TYPE;
+        let mut current_type: InstanceType = instance_types::PROMISE_FULFILL_REACTION_JOB_TASK_TYPE;
         current = current_type as i32;
         {
             let mut gtest_ar = rt::room!(AssertionResult);

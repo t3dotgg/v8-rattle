@@ -51076,7 +51076,6 @@ impl BytecodeAnalysis_BytecodeAnalysisImpl {
                 Self::PushLoop(this, loop_header, loop_end, current_offset);
                 if current_offset == osr_loop_end_offset_ {
                     (*(*this).res_).osr_entry_point_ = loop_header;
-                } else if current_offset < osr_loop_end_offset_ {
                 }
                 // Save the index so that we can do another pass later.
                 if Self::analyze_liveness(this) {
@@ -51624,8 +51623,8 @@ impl BytecodeAnalysis_BytecodeAnalysisImpl {
                         current_offset,
                     ),
                     c": ".as_ptr(),
-                )
-            };
+                );
+            }
             ostream::__Cr_op_shl_fn_54236(
                 BytecodeArrayIterator::PrintCurrentBytecodeTo(iterator, os),
                 Some(endl_i8_char_traits_i8),

@@ -441,7 +441,6 @@ pub unsafe fn __libcpp_deallocate_ExecutionItem(
     __n: __element_count,
     __align: usize,
 ) {
-    let size: usize = __n.wrapping_mul(size_of::<TryExecuteBundle_ExecutionItem>());
     if __Cr___is_overaligned_for_new_usize_e19b5(__align) {
         rt::operator_delete_aligned(__ptr as *mut rt::c_void);
         return;
@@ -451,7 +450,6 @@ pub unsafe fn __libcpp_deallocate_ExecutionItem(
 
 #[inline]
 pub unsafe fn __libcpp_deallocate_a6f9(__ptr: *mut __hash_node_590e, __n: __element_count, __align: usize) {
-    let size: usize = __n.wrapping_mul(size_of::<__hash_node_590e>());
     if __Cr___is_overaligned_for_new_usize_e19b5(__align) {
         rt::operator_delete_aligned(__ptr as *mut rt::c_void);
         return;
@@ -461,7 +459,6 @@ pub unsafe fn __libcpp_deallocate_a6f9(__ptr: *mut __hash_node_590e, __n: __elem
 
 #[inline]
 pub unsafe fn __libcpp_deallocate_d9aa(__ptr: *mut __hash_node_459f, __n: __element_count, __align: usize) {
-    let size: usize = __n.wrapping_mul(size_of::<__hash_node_459f>());
     if __Cr___is_overaligned_for_new_usize_e19b5(__align) {
         rt::operator_delete_aligned(__ptr as *mut rt::c_void);
         return;
@@ -471,7 +468,6 @@ pub unsafe fn __libcpp_deallocate_d9aa(__ptr: *mut __hash_node_459f, __n: __elem
 
 #[inline]
 pub unsafe fn __libcpp_deallocate_faf7(__ptr: *mut __hash_node_53bb, __n: __element_count, __align: usize) {
-    let size: usize = __n.wrapping_mul(size_of::<__hash_node_53bb>());
     if __Cr___is_overaligned_for_new_usize_e19b5(__align) {
         rt::operator_delete_aligned(__ptr as *mut rt::c_void);
         return;
@@ -481,7 +477,6 @@ pub unsafe fn __libcpp_deallocate_faf7(__ptr: *mut __hash_node_53bb, __n: __elem
 
 #[inline]
 pub unsafe fn __libcpp_deallocate_c10f(__ptr: *mut __hash_node_b4a9, __n: __element_count, __align: usize) {
-    let size: usize = __n.wrapping_mul(size_of::<__hash_node_b4a9>());
     if __Cr___is_overaligned_for_new_usize_e19b5(__align) {
         rt::operator_delete_aligned(__ptr as *mut rt::c_void);
         return;
@@ -491,7 +486,6 @@ pub unsafe fn __libcpp_deallocate_c10f(__ptr: *mut __hash_node_b4a9, __n: __elem
 
 #[inline]
 pub unsafe fn __libcpp_deallocate_8ddc(__ptr: *mut __hash_node_e68e, __n: __element_count, __align: usize) {
-    let size: usize = __n.wrapping_mul(size_of::<__hash_node_e68e>());
     if __Cr___is_overaligned_for_new_usize_e19b5(__align) {
         rt::operator_delete_aligned(__ptr as *mut rt::c_void);
         return;
@@ -501,7 +495,6 @@ pub unsafe fn __libcpp_deallocate_8ddc(__ptr: *mut __hash_node_e68e, __n: __elem
 
 #[inline]
 pub unsafe fn __libcpp_deallocate_e7d2(__ptr: *mut __hash_node_f514, __n: __element_count, __align: usize) {
-    let size: usize = __n.wrapping_mul(size_of::<__hash_node_f514>());
     if __Cr___is_overaligned_for_new_usize_e19b5(__align) {
         rt::operator_delete_aligned(__ptr as *mut rt::c_void);
         return;
@@ -515,7 +508,6 @@ pub unsafe fn __libcpp_deallocate_015d(
     __n: __element_count,
     __align: usize,
 ) {
-    let size: usize = __n.wrapping_mul(size_of::<__hash_node_shared_ptr_Worker_void_ptr>());
     if __Cr___is_overaligned_for_new_usize_e19b5(__align) {
         rt::operator_delete_aligned(__ptr as *mut rt::c_void);
         return;
@@ -529,7 +521,6 @@ pub unsafe fn __libcpp_deallocate_937d(
     __n: __element_count,
     __align: usize,
 ) {
-    let size: usize = __n.wrapping_mul(size_of::<__hash_node_DynamicImportData_ptr_void_ptr>());
     if __Cr___is_overaligned_for_new_usize_e19b5(__align) {
         rt::operator_delete_aligned(__ptr as *mut rt::c_void);
         return;
@@ -539,7 +530,6 @@ pub unsafe fn __libcpp_deallocate_937d(
 
 #[inline]
 pub unsafe fn __libcpp_deallocate_7e75(__ptr: *mut *mut __hash_node_base_779f, __n: __element_count, __align: usize) {
-    let size: usize = __n.wrapping_mul(size_of::<*mut __hash_node_base_779f>());
     if __Cr___is_overaligned_for_new_usize_e19b5(__align) {
         rt::operator_delete_aligned(__ptr as *mut rt::c_void);
         return;
@@ -549,7 +539,6 @@ pub unsafe fn __libcpp_deallocate_7e75(__ptr: *mut *mut __hash_node_base_779f, _
 
 #[inline]
 pub unsafe fn __libcpp_deallocate_7f69(__ptr: *mut *mut __hash_node_base_db03, __n: __element_count, __align: usize) {
-    let size: usize = __n.wrapping_mul(size_of::<*mut __hash_node_base_db03>());
     if __Cr___is_overaligned_for_new_usize_e19b5(__align) {
         rt::operator_delete_aligned(__ptr as *mut rt::c_void);
         return;
@@ -559,7 +548,6 @@ pub unsafe fn __libcpp_deallocate_7f69(__ptr: *mut *mut __hash_node_base_db03, _
 
 #[inline]
 pub unsafe fn __libcpp_deallocate_4082(__ptr: *mut *mut __hash_node_base_aa4e, __n: __element_count, __align: usize) {
-    let size: usize = __n.wrapping_mul(size_of::<*mut __hash_node_base_aa4e>());
     if __Cr___is_overaligned_for_new_usize_e19b5(__align) {
         rt::operator_delete_aligned(__ptr as *mut rt::c_void);
         return;
@@ -569,7 +557,6 @@ pub unsafe fn __libcpp_deallocate_4082(__ptr: *mut *mut __hash_node_base_aa4e, _
 
 #[inline]
 pub unsafe fn __libcpp_deallocate_ec64(__ptr: *mut *mut __hash_node_base_327d, __n: __element_count, __align: usize) {
-    let size: usize = __n.wrapping_mul(size_of::<*mut __hash_node_base_327d>());
     if __Cr___is_overaligned_for_new_usize_e19b5(__align) {
         rt::operator_delete_aligned(__ptr as *mut rt::c_void);
         return;
@@ -579,7 +566,6 @@ pub unsafe fn __libcpp_deallocate_ec64(__ptr: *mut *mut __hash_node_base_327d, _
 
 #[inline]
 pub unsafe fn __libcpp_deallocate_b916(__ptr: *mut *mut __hash_node_base_683f, __n: __element_count, __align: usize) {
-    let size: usize = __n.wrapping_mul(size_of::<*mut __hash_node_base_683f>());
     if __Cr___is_overaligned_for_new_usize_e19b5(__align) {
         rt::operator_delete_aligned(__ptr as *mut rt::c_void);
         return;
@@ -589,7 +575,6 @@ pub unsafe fn __libcpp_deallocate_b916(__ptr: *mut *mut __hash_node_base_683f, _
 
 #[inline]
 pub unsafe fn __libcpp_deallocate_32cd(__ptr: *mut *mut __hash_node_base_0b61, __n: __element_count, __align: usize) {
-    let size: usize = __n.wrapping_mul(size_of::<*mut __hash_node_base_0b61>());
     if __Cr___is_overaligned_for_new_usize_e19b5(__align) {
         rt::operator_delete_aligned(__ptr as *mut rt::c_void);
         return;
@@ -599,7 +584,6 @@ pub unsafe fn __libcpp_deallocate_32cd(__ptr: *mut *mut __hash_node_base_0b61, _
 
 #[inline]
 pub unsafe fn __libcpp_deallocate_8d0d(__ptr: *mut *mut __hash_node_base_5a7b, __n: __element_count, __align: usize) {
-    let size: usize = __n.wrapping_mul(size_of::<*mut __hash_node_base_5a7b>());
     if __Cr___is_overaligned_for_new_usize_e19b5(__align) {
         rt::operator_delete_aligned(__ptr as *mut rt::c_void);
         return;
@@ -609,7 +593,6 @@ pub unsafe fn __libcpp_deallocate_8d0d(__ptr: *mut *mut __hash_node_base_5a7b, _
 
 #[inline]
 pub unsafe fn __libcpp_deallocate_5c62(__ptr: *mut *mut __hash_node_base_256c, __n: __element_count, __align: usize) {
-    let size: usize = __n.wrapping_mul(size_of::<*mut __hash_node_base_256c>());
     if __Cr___is_overaligned_for_new_usize_e19b5(__align) {
         rt::operator_delete_aligned(__ptr as *mut rt::c_void);
         return;
@@ -619,7 +602,6 @@ pub unsafe fn __libcpp_deallocate_5c62(__ptr: *mut *mut __hash_node_base_256c, _
 
 #[inline]
 pub unsafe fn __libcpp_deallocate_4d3b(__ptr: *mut __map_iterator_fbf0, __n: __element_count, __align: usize) {
-    let size: usize = __n.wrapping_mul(size_of::<__map_iterator_fbf0>());
     if __Cr___is_overaligned_for_new_usize_e19b5(__align) {
         rt::operator_delete_aligned(__ptr as *mut rt::c_void);
         return;
@@ -629,7 +611,6 @@ pub unsafe fn __libcpp_deallocate_4d3b(__ptr: *mut __map_iterator_fbf0, __n: __e
 
 #[inline]
 pub unsafe fn __libcpp_deallocate_25f8(__ptr: *mut __shared_ptr_emplace_53f5, __n: __element_count, __align: usize) {
-    let size: usize = __n.wrapping_mul(size_of::<__shared_ptr_emplace_53f5>());
     if __Cr___is_overaligned_for_new_usize_e19b5(__align) {
         rt::operator_delete_aligned(__ptr as *mut rt::c_void);
         return;
@@ -643,7 +624,6 @@ pub unsafe fn __libcpp_deallocate_5730(
     __n: __element_count,
     __align: usize,
 ) {
-    let size: usize = __n.wrapping_mul(size_of::<__shared_ptr_emplace_AsyncHooksWrap_2d72>());
     if __Cr___is_overaligned_for_new_usize_e19b5(__align) {
         rt::operator_delete_aligned(__ptr as *mut rt::c_void);
         return;
@@ -653,7 +633,6 @@ pub unsafe fn __libcpp_deallocate_5730(
 
 #[inline]
 pub unsafe fn __libcpp_deallocate_daf0(__ptr: *mut __shared_ptr_emplace_9352, __n: __element_count, __align: usize) {
-    let size: usize = __n.wrapping_mul(size_of::<__shared_ptr_emplace_9352>());
     if __Cr___is_overaligned_for_new_usize_e19b5(__align) {
         rt::operator_delete_aligned(__ptr as *mut rt::c_void);
         return;
@@ -663,7 +642,6 @@ pub unsafe fn __libcpp_deallocate_daf0(__ptr: *mut __shared_ptr_emplace_9352, __
 
 #[inline]
 pub unsafe fn __libcpp_deallocate_81c9(__ptr: *mut __shared_ptr_emplace_1142, __n: __element_count, __align: usize) {
-    let size: usize = __n.wrapping_mul(size_of::<__shared_ptr_emplace_1142>());
     if __Cr___is_overaligned_for_new_usize_e19b5(__align) {
         rt::operator_delete_aligned(__ptr as *mut rt::c_void);
         return;
@@ -677,7 +655,6 @@ pub unsafe fn __libcpp_deallocate_a80b(
     __n: __element_count,
     __align: usize,
 ) {
-    let size: usize = __n.wrapping_mul(size_of::<__shared_ptr_emplace_Worker_allocator_Worker>());
     if __Cr___is_overaligned_for_new_usize_e19b5(__align) {
         rt::operator_delete_aligned(__ptr as *mut rt::c_void);
         return;
@@ -687,7 +664,6 @@ pub unsafe fn __libcpp_deallocate_a80b(
 
 #[inline]
 pub unsafe fn __libcpp_deallocate_5d0f(__ptr: *mut __tree_node_be16, __n: __element_count, __align: usize) {
-    let size: usize = __n.wrapping_mul(size_of::<__tree_node_be16>());
     if __Cr___is_overaligned_for_new_usize_e19b5(__align) {
         rt::operator_delete_aligned(__ptr as *mut rt::c_void);
         return;
@@ -697,7 +673,6 @@ pub unsafe fn __libcpp_deallocate_5d0f(__ptr: *mut __tree_node_be16, __n: __elem
 
 #[inline]
 pub unsafe fn __libcpp_deallocate_dc88(__ptr: *mut __tree_node_87d6, __n: __element_count, __align: usize) {
-    let size: usize = __n.wrapping_mul(size_of::<__tree_node_87d6>());
     if __Cr___is_overaligned_for_new_usize_e19b5(__align) {
         rt::operator_delete_aligned(__ptr as *mut rt::c_void);
         return;
@@ -707,7 +682,6 @@ pub unsafe fn __libcpp_deallocate_dc88(__ptr: *mut __tree_node_87d6, __n: __elem
 
 #[inline]
 pub unsafe fn __libcpp_deallocate_fffd(__ptr: *mut __tree_node_6a53, __n: __element_count, __align: usize) {
-    let size: usize = __n.wrapping_mul(size_of::<__tree_node_6a53>());
     if __Cr___is_overaligned_for_new_usize_e19b5(__align) {
         rt::operator_delete_aligned(__ptr as *mut rt::c_void);
         return;
@@ -717,7 +691,6 @@ pub unsafe fn __libcpp_deallocate_fffd(__ptr: *mut __tree_node_6a53, __n: __elem
 
 #[inline]
 pub unsafe fn __libcpp_deallocate_0a56(__ptr: *mut __tree_node_d746, __n: __element_count, __align: usize) {
-    let size: usize = __n.wrapping_mul(size_of::<__tree_node_d746>());
     if __Cr___is_overaligned_for_new_usize_e19b5(__align) {
         rt::operator_delete_aligned(__ptr as *mut rt::c_void);
         return;
@@ -727,7 +700,6 @@ pub unsafe fn __libcpp_deallocate_0a56(__ptr: *mut __tree_node_d746, __n: __elem
 
 #[inline]
 pub unsafe fn __libcpp_deallocate_ba5f(__ptr: *mut __tree_node_60e9, __n: __element_count, __align: usize) {
-    let size: usize = __n.wrapping_mul(size_of::<__tree_node_60e9>());
     if __Cr___is_overaligned_for_new_usize_e19b5(__align) {
         rt::operator_delete_aligned(__ptr as *mut rt::c_void);
         return;
@@ -737,7 +709,6 @@ pub unsafe fn __libcpp_deallocate_ba5f(__ptr: *mut __tree_node_60e9, __n: __elem
 
 #[inline]
 pub unsafe fn __libcpp_deallocate_52fa(__ptr: *mut __tree_node_c5ae, __n: __element_count, __align: usize) {
-    let size: usize = __n.wrapping_mul(size_of::<__tree_node_c5ae>());
     if __Cr___is_overaligned_for_new_usize_e19b5(__align) {
         rt::operator_delete_aligned(__ptr as *mut rt::c_void);
         return;
@@ -751,7 +722,6 @@ pub unsafe fn __libcpp_deallocate_4387(
     __n: __element_count,
     __align: usize,
 ) {
-    let size: usize = __n.wrapping_mul(size_of::<__tree_node_shared_ptr_Worker_void_ptr>());
     if __Cr___is_overaligned_for_new_usize_e19b5(__align) {
         rt::operator_delete_aligned(__ptr as *mut rt::c_void);
         return;
@@ -765,7 +735,6 @@ pub unsafe fn __libcpp_deallocate_pair_string_Counter_ptr(
     __n: __element_count,
     __align: usize,
 ) {
-    let size: usize = __n.wrapping_mul(size_of::<pair_string_Counter_ptr>());
     if __Cr___is_overaligned_for_new_usize_e19b5(__align) {
         rt::operator_delete_aligned(__ptr as *mut rt::c_void);
         return;
@@ -779,7 +748,6 @@ pub unsafe fn __libcpp_deallocate_83d5(
     __n: __element_count,
     __align: usize,
 ) {
-    let size: usize = __n.wrapping_mul(size_of::<pair_Global_String__Global_Module>());
     if __Cr___is_overaligned_for_new_usize_e19b5(__align) {
         rt::operator_delete_aligned(__ptr as *mut rt::c_void);
         return;
@@ -793,7 +761,6 @@ pub unsafe fn __libcpp_deallocate_shared_ptr_AsyncHooksWrap(
     __n: __element_count,
     __align: usize,
 ) {
-    let size: usize = __n.wrapping_mul(size_of::<shared_ptr_AsyncHooksWrap>());
     if __Cr___is_overaligned_for_new_usize_e19b5(__align) {
         rt::operator_delete_aligned(__ptr as *mut rt::c_void);
         return;
@@ -803,7 +770,6 @@ pub unsafe fn __libcpp_deallocate_shared_ptr_AsyncHooksWrap(
 
 #[inline]
 pub unsafe fn __libcpp_deallocate_cd69(__ptr: *mut tuple_Global_Promise_67ea, __n: __element_count, __align: usize) {
-    let size: usize = __n.wrapping_mul(size_of::<tuple_Global_Promise_67ea>());
     if __Cr___is_overaligned_for_new_usize_e19b5(__align) {
         rt::operator_delete_aligned(__ptr as *mut rt::c_void);
         return;
@@ -817,7 +783,6 @@ pub unsafe fn __libcpp_deallocate_unique_ptr_SerializationData(
     __n: __element_count,
     __align: usize,
 ) {
-    let size: usize = __n.wrapping_mul(size_of::<unique_ptr_SerializationData>());
     if __Cr___is_overaligned_for_new_usize_e19b5(__align) {
         rt::operator_delete_aligned(__ptr as *mut rt::c_void);
         return;
@@ -831,7 +796,6 @@ pub unsafe fn __libcpp_deallocate_AsyncContext_ptr(
     __n: __element_count,
     __align: usize,
 ) {
-    let size: usize = __n.wrapping_mul(size_of::<*mut AsyncContext>());
     if __Cr___is_overaligned_for_new_usize_e19b5(__align) {
         rt::operator_delete_aligned(__ptr as *mut rt::c_void);
         return;
@@ -841,7 +805,6 @@ pub unsafe fn __libcpp_deallocate_AsyncContext_ptr(
 
 #[inline]
 pub unsafe fn __libcpp_deallocate_AsyncContext(__ptr: *mut AsyncContext, __n: __element_count, __align: usize) {
-    let size: usize = __n.wrapping_mul(size_of::<AsyncContext>());
     if __Cr___is_overaligned_for_new_usize_e19b5(__align) {
         rt::operator_delete_aligned(__ptr as *mut rt::c_void);
         return;
@@ -851,7 +814,6 @@ pub unsafe fn __libcpp_deallocate_AsyncContext(__ptr: *mut AsyncContext, __n: __
 
 #[inline]
 pub unsafe fn __libcpp_deallocate_BundlePart(__ptr: *mut BundlePart, __n: __element_count, __align: usize) {
-    let size: usize = __n.wrapping_mul(size_of::<BundlePart>());
     if __Cr___is_overaligned_for_new_usize_e19b5(__align) {
         rt::operator_delete_aligned(__ptr as *mut rt::c_void);
         return;
@@ -865,7 +827,6 @@ pub unsafe fn __libcpp_deallocate_Global_SharedArrayBuffer(
     __n: __element_count,
     __align: usize,
 ) {
-    let size: usize = __n.wrapping_mul(size_of::<Global_SharedArrayBuffer>());
     if __Cr___is_overaligned_for_new_usize_e19b5(__align) {
         rt::operator_delete_aligned(__ptr as *mut rt::c_void);
         return;
@@ -879,7 +840,6 @@ pub unsafe fn __libcpp_deallocate_Global_WasmModuleObject(
     __n: __element_count,
     __align: usize,
 ) {
-    let size: usize = __n.wrapping_mul(size_of::<Global_WasmModuleObject>());
     if __Cr___is_overaligned_for_new_usize_e19b5(__align) {
         rt::operator_delete_aligned(__ptr as *mut rt::c_void);
         return;
@@ -889,7 +849,6 @@ pub unsafe fn __libcpp_deallocate_Global_WasmModuleObject(
 
 #[inline]
 pub unsafe fn __libcpp_deallocate_Realm(__ptr: *mut Realm, __n: __element_count, __align: usize) {
-    let size: usize = __n.wrapping_mul(size_of::<Realm>());
     if __Cr___is_overaligned_for_new_usize_e19b5(__align) {
         rt::operator_delete_aligned(__ptr as *mut rt::c_void);
         return;

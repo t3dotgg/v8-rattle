@@ -84,8 +84,7 @@ impl LockedQueue_unique_ptr_Task {
 
     #[inline]
     pub unsafe fn Dequeue(this: *mut Self, record: *mut unique_ptr_Task) -> bool {
-        let mut old_head: *mut LockedQueue_unique_ptr_Task_Node =
-            std::ptr::null_mut::<LockedQueue_unique_ptr_Task_Node>();
+        let old_head: *mut LockedQueue_unique_ptr_Task_Node;
         {
             let _guard = rt::scoped(MutexGuard::new(&raw mut (*this).head_mutex_));
             old_head = (*this).head_;
@@ -95,7 +94,7 @@ impl LockedQueue_unique_ptr_Task {
             }
             unique_ptr_Task::op_assign(record, &raw mut (*next_node).value);
             (*this).head_ = next_node;
-            let old_size = __atomic_base_usize_1::fetch_sub(&raw mut (*this).size_.base, 1, memory_order_seq_cst);
+            __atomic_base_usize_1::fetch_sub(&raw mut (*this).size_.base, 1, memory_order_seq_cst);
         }
         if !old_head.is_null() {
             LockedQueue_unique_ptr_Task_Node::dtor(old_head);

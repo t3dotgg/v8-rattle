@@ -776,8 +776,8 @@ impl DomainDispatcher {
                 rt::temp!(t_2, unique_ptr_Serializable);
                 DispatchResponse::v8_crdtp_ctor_DispatchResponse_ref_b561a(t_1.p(), response);
                 *t_2.p() = CreateErrorResponse(call_id, t_1.live());
-                unique_ptr_Serializable::op_assign(&raw mut serializable, t_2.live())
-            };
+                unique_ptr_Serializable::op_assign(&raw mut serializable, t_2.live());
+            }
         } else {
             unique_ptr_Serializable::op_assign(
                 &raw mut serializable,

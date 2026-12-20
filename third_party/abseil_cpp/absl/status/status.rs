@@ -236,8 +236,8 @@ impl Status {
             {
                 rt::temp!(t_1, string);
                 string::ctor_string_view_0(t_1.p(), context, rt::zeroed!(allocator_i8));
-                string::__Cr_op_assign_string_ref_7549b(&raw mut (*rep_ptr).message_, t_1.live())
-            };
+                string::__Cr_op_assign_string_ref_7549b(&raw mut (*rep_ptr).message_, t_1.live());
+            }
         } else {
             StrAppend_string_ptr_AlphaNum_ref_AlphaNum_ref(
                 &raw mut (*rep_ptr).message_,
@@ -279,8 +279,8 @@ pub unsafe fn op_shl_Status_ref(os: *mut ostream, x: *const Status) -> *mut ostr
     {
         rt::temp!(t_1, string);
         Status::ToString(t_1.p(), x, status_to_string_mode::kWithEverything);
-        op_shl_i8_char_traits_i8_allocator_i8(os, t_1.live())
-    };
+        op_shl_i8_char_traits_i8_allocator_i8(os, t_1.live());
+    }
     os
 }
 
@@ -691,7 +691,6 @@ impl Status {
             return;
         }
         (*this).rep_ = Self::AddSourceLocationImpl((*this).rep_, loc);
-        let okay = Self::ok(this);
     }
 
     #[inline]
@@ -880,7 +879,6 @@ pub unsafe fn MakeErrorFromStringView_13(ret: *mut Status, message: string_view,
     let _out = rt::guard(ret);
     // -Wassume warning complains about potential side effects of `ok()`, so use a
     // local to avoid that.
-    let ok = Status::ok(ret);
     _out.forget();
 }
 

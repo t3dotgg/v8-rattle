@@ -64,9 +64,7 @@ use crate::test_::unittests::copies::lib::__memory::unique_ptr::{
     unique_ptr_a13c, unique_ptr_b001, unique_ptr_b133, unique_ptr_d150, unique_ptr_d192, unique_ptr_e014,
     unique_ptr_ec5b, unique_ptr_f44d, unique_ptr_f91b,
 };
-use crate::test_::unittests::copies::lib::__utility::pair::{
-    get_0_const_i32_MutablePage_ptr, get_1_const_i32_MutablePage_ptr,
-};
+use crate::test_::unittests::copies::lib::__utility::pair::get_1_const_i32_MutablePage_ptr;
 use crate::test_::unittests::copies::lib::__vector::vector::vector_ObjectRequest;
 use crate::test_::unittests::copies::lib::initializer_list::initializer_list_ObjectRequest;
 use crate::test_::unittests::copies::lib::map::{
@@ -334,7 +332,6 @@ impl InnerPointerResolutionTest {
         let end_1 = map_i32_MutablePage_ptr::end(&raw mut (*this).pages_);
         while op_ne___map_iterator_ae25_ref(begin_1, end_1) {
             let mut parts = *__map_iterator_ae25::op_deref(&raw const begin_1);
-            let id: *const i32 = get_0_const_i32_MutablePage_ptr(&raw mut parts);
             let page: *mut *mut MutablePage = get_1_const_i32_MutablePage_ptr(&raw mut parts);
             MemoryAllocator::Free(Self::allocator(this), memory_allocator_free_mode::kImmediately, *page);
             __map_iterator_ae25::op_inc(&raw mut begin_1);
@@ -773,7 +770,6 @@ impl InnerPointerResolutionTest {
         let end_2 = map_i32_MutablePage_ptr::end(&raw mut (*this).pages_);
         while op_ne___map_iterator_ae25_ref(begin_2, end_2) {
             let mut parts = *__map_iterator_ae25::op_deref(&raw const begin_2);
-            let id: *const i32 = get_0_const_i32_MutablePage_ptr(&raw mut parts);
             let page: *mut *mut MutablePage = get_1_const_i32_MutablePage_ptr(&raw mut parts);
             let outside_ptr: usize = BasePage::area_start(*page as *const BasePage).wrapping_sub(3);
             Self::RunTestOutside(this, outside_ptr);
@@ -1034,8 +1030,8 @@ impl InnerPointerResolutionTest_NothingMarked_Test {
                     __size_: 9,
                 },
             );
-            InnerPointerResolutionTest::CreateObjectsInPage(this as *mut InnerPointerResolutionTest, t_1.live())
-        };
+            InnerPointerResolutionTest::CreateObjectsInPage(this as *mut InnerPointerResolutionTest, t_1.live());
+        }
         InnerPointerResolutionTest::TestAll(this as *mut InnerPointerResolutionTest);
     }
 }
@@ -1230,8 +1226,8 @@ impl InnerPointerResolutionTest_AllMarked_Test {
                     __size_: 9,
                 },
             );
-            InnerPointerResolutionTest::CreateObjectsInPage(this as *mut InnerPointerResolutionTest, t_1.live())
-        };
+            InnerPointerResolutionTest::CreateObjectsInPage(this as *mut InnerPointerResolutionTest, t_1.live());
+        }
         InnerPointerResolutionTest::TestAll(this as *mut InnerPointerResolutionTest);
     }
 }
@@ -1426,8 +1422,8 @@ impl InnerPointerResolutionTest_SomeMarked_Test {
                     __size_: 9,
                 },
             );
-            InnerPointerResolutionTest::CreateObjectsInPage(this as *mut InnerPointerResolutionTest, t_1.live())
-        };
+            InnerPointerResolutionTest::CreateObjectsInPage(this as *mut InnerPointerResolutionTest, t_1.live());
+        }
         InnerPointerResolutionTest::TestAll(this as *mut InnerPointerResolutionTest);
     }
 }
@@ -1622,8 +1618,8 @@ impl InnerPointerResolutionTest_MarkedAreas_Test {
                     __size_: 9,
                 },
             );
-            InnerPointerResolutionTest::CreateObjectsInPage(this as *mut InnerPointerResolutionTest, t_1.live())
-        };
+            InnerPointerResolutionTest::CreateObjectsInPage(this as *mut InnerPointerResolutionTest, t_1.live());
+        }
         InnerPointerResolutionTest::TestAll(this as *mut InnerPointerResolutionTest);
     }
 }
@@ -1794,8 +1790,8 @@ impl InnerPointerResolutionTest_ThreeMarkedObjectsInSameCell_Test {
                     __size_: 6,
                 },
             );
-            InnerPointerResolutionTest::CreateObjectsInPage(this as *mut InnerPointerResolutionTest, t_1.live())
-        };
+            InnerPointerResolutionTest::CreateObjectsInPage(this as *mut InnerPointerResolutionTest, t_1.live());
+        }
         InnerPointerResolutionTest::TestAll(this as *mut InnerPointerResolutionTest);
     }
 }
@@ -1966,8 +1962,8 @@ impl InnerPointerResolutionTest_ThreeMarkedAreasInSameCell_Test {
                     __size_: 6,
                 },
             );
-            InnerPointerResolutionTest::CreateObjectsInPage(this as *mut InnerPointerResolutionTest, t_1.live())
-        };
+            InnerPointerResolutionTest::CreateObjectsInPage(this as *mut InnerPointerResolutionTest, t_1.live());
+        }
         InnerPointerResolutionTest::TestAll(this as *mut InnerPointerResolutionTest);
     }
 }
@@ -2091,8 +2087,8 @@ impl InnerPointerResolutionTest_SmallMarkedAreaAtPageStart_Test {
                     __size_: 1,
                 },
             );
-            InnerPointerResolutionTest::CreateObjectsInPage(this as *mut InnerPointerResolutionTest, t_1.live())
-        };
+            InnerPointerResolutionTest::CreateObjectsInPage(this as *mut InnerPointerResolutionTest, t_1.live());
+        }
         InnerPointerResolutionTest::TestAll(this as *mut InnerPointerResolutionTest);
     }
 }
@@ -2228,8 +2224,8 @@ impl InnerPointerResolutionTest_SmallMarkedAreaAtPageStartUntilCellBoundary_Test
                     __size_: 2,
                 },
             );
-            InnerPointerResolutionTest::CreateObjectsInPage(this as *mut InnerPointerResolutionTest, t_1.live())
-        };
+            InnerPointerResolutionTest::CreateObjectsInPage(this as *mut InnerPointerResolutionTest, t_1.live());
+        }
         InnerPointerResolutionTest::TestAll(this as *mut InnerPointerResolutionTest);
     }
 }
@@ -2365,8 +2361,8 @@ impl InnerPointerResolutionTest_LargeMarkedAreaAtPageStart_Test {
                     __size_: 2,
                 },
             );
-            InnerPointerResolutionTest::CreateObjectsInPage(this as *mut InnerPointerResolutionTest, t_1.live())
-        };
+            InnerPointerResolutionTest::CreateObjectsInPage(this as *mut InnerPointerResolutionTest, t_1.live());
+        }
         InnerPointerResolutionTest::TestAll(this as *mut InnerPointerResolutionTest);
     }
 }
@@ -2502,8 +2498,8 @@ impl InnerPointerResolutionTest_LargeMarkedAreaAtPageStartUntilCellBoundary_Test
                     __size_: 2,
                 },
             );
-            InnerPointerResolutionTest::CreateObjectsInPage(this as *mut InnerPointerResolutionTest, t_1.live())
-        };
+            InnerPointerResolutionTest::CreateObjectsInPage(this as *mut InnerPointerResolutionTest, t_1.live());
+        }
         InnerPointerResolutionTest::TestAll(this as *mut InnerPointerResolutionTest);
     }
 }
@@ -2640,8 +2636,8 @@ impl InnerPointerResolutionTest_SmallMarkedAreaStartingAtCellBoundary_Test {
                     __size_: 2,
                 },
             );
-            InnerPointerResolutionTest::CreateObjectsInPage(this as *mut InnerPointerResolutionTest, t_1.live())
-        };
+            InnerPointerResolutionTest::CreateObjectsInPage(this as *mut InnerPointerResolutionTest, t_1.live());
+        }
         InnerPointerResolutionTest::TestAll(this as *mut InnerPointerResolutionTest);
     }
 }
@@ -2777,8 +2773,8 @@ impl InnerPointerResolutionTest_LargeMarkedAreaStartingAtCellBoundary_Test {
                     __size_: 2,
                 },
             );
-            InnerPointerResolutionTest::CreateObjectsInPage(this as *mut InnerPointerResolutionTest, t_1.live())
-        };
+            InnerPointerResolutionTest::CreateObjectsInPage(this as *mut InnerPointerResolutionTest, t_1.live());
+        }
         InnerPointerResolutionTest::TestAll(this as *mut InnerPointerResolutionTest);
     }
 }
@@ -2923,8 +2919,8 @@ impl InnerPointerResolutionTest_SmallMarkedAreaEndingAtCellBoundary_Test {
                     __size_: 3,
                 },
             );
-            InnerPointerResolutionTest::CreateObjectsInPage(this as *mut InnerPointerResolutionTest, t_1.live())
-        };
+            InnerPointerResolutionTest::CreateObjectsInPage(this as *mut InnerPointerResolutionTest, t_1.live());
+        }
         InnerPointerResolutionTest::TestAll(this as *mut InnerPointerResolutionTest);
     }
 }
@@ -3069,8 +3065,8 @@ impl InnerPointerResolutionTest_LargeMarkedAreaEndingAtCellBoundary_Test {
                     __size_: 3,
                 },
             );
-            InnerPointerResolutionTest::CreateObjectsInPage(this as *mut InnerPointerResolutionTest, t_1.live())
-        };
+            InnerPointerResolutionTest::CreateObjectsInPage(this as *mut InnerPointerResolutionTest, t_1.live());
+        }
         InnerPointerResolutionTest::TestAll(this as *mut InnerPointerResolutionTest);
     }
 }
@@ -3224,8 +3220,8 @@ impl InnerPointerResolutionTest_TwoSmallMarkedAreasAtCellBoundaries_Test {
                     __size_: 4,
                 },
             );
-            InnerPointerResolutionTest::CreateObjectsInPage(this as *mut InnerPointerResolutionTest, t_1.live())
-        };
+            InnerPointerResolutionTest::CreateObjectsInPage(this as *mut InnerPointerResolutionTest, t_1.live());
+        }
         InnerPointerResolutionTest::TestAll(this as *mut InnerPointerResolutionTest);
     }
 }
@@ -3359,8 +3355,8 @@ impl InnerPointerResolutionTest_MarkedAreaOfOneCell_Test {
                     __size_: 2,
                 },
             );
-            InnerPointerResolutionTest::CreateObjectsInPage(this as *mut InnerPointerResolutionTest, t_1.live())
-        };
+            InnerPointerResolutionTest::CreateObjectsInPage(this as *mut InnerPointerResolutionTest, t_1.live());
+        }
         InnerPointerResolutionTest::TestAll(this as *mut InnerPointerResolutionTest);
     }
 }
@@ -3494,8 +3490,8 @@ impl InnerPointerResolutionTest_MarkedAreaOfManyCells_Test {
                     __size_: 2,
                 },
             );
-            InnerPointerResolutionTest::CreateObjectsInPage(this as *mut InnerPointerResolutionTest, t_1.live())
-        };
+            InnerPointerResolutionTest::CreateObjectsInPage(this as *mut InnerPointerResolutionTest, t_1.live());
+        }
         InnerPointerResolutionTest::TestAll(this as *mut InnerPointerResolutionTest);
     }
 }
@@ -3655,8 +3651,8 @@ impl InnerPointerResolutionTest_TwoPages_Test {
                     __size_: 5,
                 },
             );
-            InnerPointerResolutionTest::CreateObjectsInPage(this as *mut InnerPointerResolutionTest, t_1.live())
-        };
+            InnerPointerResolutionTest::CreateObjectsInPage(this as *mut InnerPointerResolutionTest, t_1.live());
+        }
         {
             let mut t_4 = rt::room!([InnerPointerResolutionTest_ObjectRequest; 8]);
             rt::temp!(t_3, vector_ObjectRequest);
@@ -3743,8 +3739,8 @@ impl InnerPointerResolutionTest_TwoPages_Test {
                     __size_: 8,
                 },
             );
-            InnerPointerResolutionTest::CreateObjectsInPage(this as *mut InnerPointerResolutionTest, t_3.live())
-        };
+            InnerPointerResolutionTest::CreateObjectsInPage(this as *mut InnerPointerResolutionTest, t_3.live());
+        }
         InnerPointerResolutionTest::TestAll(this as *mut InnerPointerResolutionTest);
     }
 }
@@ -3869,8 +3865,8 @@ impl InnerPointerResolutionTest_OneLargePage_Test {
                 );
                 t_2.live()
             });
-            t_1.live()
-        };
+            t_1.live();
+        }
         InnerPointerResolutionTest::TestAll(this as *mut InnerPointerResolutionTest);
     }
 }
@@ -4007,8 +4003,8 @@ impl InnerPointerResolutionTest_SeveralLargePages_Test {
                 );
                 t_2.live()
             });
-            t_1.live()
-        };
+            t_1.live();
+        }
         InnerPointerResolutionTest::TestAll(this as *mut InnerPointerResolutionTest);
     }
 }
@@ -4168,8 +4164,8 @@ impl InnerPointerResolutionTest_PagesOfBothKind_Test {
                     __size_: 5,
                 },
             );
-            InnerPointerResolutionTest::CreateObjectsInPage(this as *mut InnerPointerResolutionTest, t_1.live())
-        };
+            InnerPointerResolutionTest::CreateObjectsInPage(this as *mut InnerPointerResolutionTest, t_1.live());
+        }
         {
             let mut t_4 = rt::room!([InnerPointerResolutionTest_ObjectRequest; 8]);
             rt::temp!(t_3, vector_ObjectRequest);
@@ -4256,8 +4252,8 @@ impl InnerPointerResolutionTest_PagesOfBothKind_Test {
                     __size_: 8,
                 },
             );
-            InnerPointerResolutionTest::CreateObjectsInPage(this as *mut InnerPointerResolutionTest, t_3.live())
-        };
+            InnerPointerResolutionTest::CreateObjectsInPage(this as *mut InnerPointerResolutionTest, t_3.live());
+        }
         {
             let mut t_7 = rt::room!([InnerPointerResolutionTest_ObjectRequest; 2]);
             rt::temp!(t_6, vector_ObjectRequest);
@@ -4294,8 +4290,8 @@ impl InnerPointerResolutionTest_PagesOfBothKind_Test {
                 );
                 t_6.live()
             });
-            t_5.live()
-        };
+            t_5.live();
+        }
         InnerPointerResolutionTest::TestAll(this as *mut InnerPointerResolutionTest);
     }
 }
@@ -4542,8 +4538,8 @@ impl InnerPointerResolutionTest_FreePages_Test {
                     __size_: 8,
                 },
             );
-            InnerPointerResolutionTest::CreateObjectsInPage(this as *mut InnerPointerResolutionTest, t_3.live())
-        };
+            InnerPointerResolutionTest::CreateObjectsInPage(this as *mut InnerPointerResolutionTest, t_3.live());
+        }
         let mut large_pages = rt::room!(vector_i32);
         {
             let mut t_6 = rt::room!([InnerPointerResolutionTest_ObjectRequest; 2]);
@@ -4716,14 +4712,14 @@ impl InnerPointerResolutionHeapTest_UnusedRegularYoungPages_Test {
         let _weak2 = rt::guard(&raw mut weak2);
         let mut strong = Persistent_FixedArray::new();
         let _strong = rt::guard(&raw mut strong);
-        let mut inner_ptr1: usize = 0;
-        let mut inner_ptr2: usize = 0;
-        let mut inner_ptr3: usize = 0;
-        let mut outside_ptr1: usize = 0;
-        let mut outside_ptr2: usize = 0;
-        let mut page1 = std::ptr::null_mut::<MemoryChunk>();
-        let mut page2 = std::ptr::null_mut::<MemoryChunk>();
         let allocator = Heap::memory_allocator(TestWithHeapInternals::heap(this as *const TestWithHeapInternals));
+        let inner_ptr1: usize;
+        let inner_ptr2: usize;
+        let inner_ptr3: usize;
+        let outside_ptr1: usize;
+        let outside_ptr2: usize;
+        let page1: *mut MemoryChunk;
+        let page2: *mut MemoryChunk;
         {
             let _handle_scope = rt::scoped(HandleScope::new(WithInternalIsolateMixin_091f::isolate(
                 this as *const WithInternalIsolateMixin_091f,
@@ -6289,7 +6285,7 @@ impl InnerPointerResolutionHeapTest_UnusedLargeYoungPage_Test {
         let _no_stack_scanning = rt::guard(no_stack_scanning);
         let mut weak = Global_FixedArray::new();
         let _weak = rt::guard(&raw mut weak);
-        let mut inner_ptr: usize = 0;
+        let inner_ptr: usize;
         {
             let _scope = rt::scoped(HandleScope::new(WithInternalIsolateMixin_091f::isolate(
                 this as *const WithInternalIsolateMixin_091f,

@@ -20,7 +20,7 @@ use crate::test_::unittests::copies::lib::__memory::unique_ptr::{
     make_unique_c99c, unique_ptr_026b, unique_ptr_824b, unique_ptr_ba7b,
 };
 use crate::test_::unittests::copies::lib::__utility::pair::{
-    get_0_VirtualMemory_9423, get_1_VirtualMemory_a71e, make_pair_VirtualMemory_2739, pair_VirtualMemory_bce6,
+    get_1_VirtualMemory_a71e, make_pair_VirtualMemory_2739, pair_VirtualMemory_bce6,
 };
 use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::gtest::internal_CmpHelperNE_usize_usize_i8_ptr_i8_ptr_usize_ref_usize_ref_1477_f75db;
 use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
@@ -308,7 +308,6 @@ impl RedZoneTest_AddWholeReservationAsRedZone_Test {
         rt::local!(parts, pair_VirtualMemory_bce6);
         InitializeReservationAndAllocator(parts);
         let unused_ = rt::guard(parts);
-        let reservation: *mut VirtualMemory = get_0_VirtualMemory_9423(parts);
         let allocator: *mut unique_ptr_BoundedPageAllocator = get_1_VirtualMemory_a71e(parts);
         let mut red_zones = RedZones::new();
         let _red_zones = rt::guard(&raw mut red_zones);
@@ -578,7 +577,6 @@ impl RedZoneTest_SplitOnce_Test {
         rt::local!(parts, pair_VirtualMemory_bce6);
         InitializeReservationAndAllocator(parts);
         let unused_ = rt::guard(parts);
-        let reservation: *mut VirtualMemory = get_0_VirtualMemory_9423(parts);
         let allocator: *mut unique_ptr_BoundedPageAllocator = get_1_VirtualMemory_a71e(parts);
         let mut red_zones = RedZones::new();
         let _red_zones = rt::guard(&raw mut red_zones);
@@ -849,7 +847,6 @@ impl RedZoneTest_SplitAll_Test {
         rt::local!(parts, pair_VirtualMemory_bce6);
         InitializeReservationAndAllocator(parts);
         let unused_ = rt::guard(parts);
-        let reservation: *mut VirtualMemory = get_0_VirtualMemory_9423(parts);
         let allocator: *mut unique_ptr_BoundedPageAllocator = get_1_VirtualMemory_a71e(parts);
         let mut red_zones = RedZones::new();
         let _red_zones = rt::guard(&raw mut red_zones);

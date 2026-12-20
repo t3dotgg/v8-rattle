@@ -460,7 +460,7 @@ pub unsafe fn StringAdd_StringConstant_Internalize(
         Cast_Object_MaybeObject_Tagged(FeedbackNexus::GetFeedbackExtra(nexus), SourceLocation::CurrentIfDebug()),
         isolate,
     );
-    let mut cache = Handle_SimpleNameDictionary::new();
+    let cache: Handle_SimpleNameDictionary;
     if cache_obj
         .op_deref()
         .base

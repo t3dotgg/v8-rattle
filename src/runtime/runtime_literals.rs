@@ -184,9 +184,9 @@ impl JSObjectWalkVisitor_AllocationSiteUsageContext {
         if !IsJSArray_Tagged_HeapObject(value.op_deref().base) {
             return Self::StructureWalk(this, value);
         }
-        let current_site = DirectHandle_AllocationSite::new_AllocationSite(AllocationSiteUsageContext::EnterNewScope(
-            Self::site_context(this),
-        ));
+        DirectHandle_AllocationSite::new_AllocationSite(AllocationSiteUsageContext::EnterNewScope(Self::site_context(
+            this,
+        )));
         let copy_of_value = Self::StructureWalk(this, value);
         copy_of_value
     }
@@ -229,8 +229,7 @@ impl JSObjectWalkVisitor_AllocationSiteCreationContext {
             let _mutex_guard = rt::scoped(MutexGuard::new(Isolate::boilerplate_migration_access(isolate)));
             JSObject::MigrateInstance(isolate, DirectHandle_JSObject::new_JSObject(object));
         }
-        let mut copy = Handle_JSObject::new();
-        copy = object;
+        let copy: Handle_JSObject = object;
         let _scope = rt::scoped(HandleScope::new(isolate));
         // Deep copy own properties. Arrays only have 1 property "length".
         if !IsJSArray_Tagged_HeapObject(copy.op_deref().base) {
@@ -273,22 +272,19 @@ impl JSObjectWalkVisitor_AllocationSiteCreationContext {
                             );
                         }
                     } else if copying && details.representation().IsDouble() {
-                        let mut value = Handle_d16d::new();
-                        if IsUninitializedHeapNumber(raw) {
-                            value = Handle_d16d::new_UninitializedHeapNumber(
-                                FactoryBase_Factory::NewUninitializedHeapNumber_0(
-                                    Isolate::factory(isolate) as *mut FactoryBase_Factory
-                                ),
-                            );
+                        let mut value: Handle_d16d = if IsUninitializedHeapNumber(raw) {
+                            Handle_d16d::new_UninitializedHeapNumber(FactoryBase_Factory::NewUninitializedHeapNumber_0(
+                                Isolate::factory(isolate) as *mut FactoryBase_Factory,
+                            ))
                         } else {
                             let bits = HeapNumber::value_as_bits(
                                 Cast_HeapNumber_Object_Tagged(raw, SourceLocation::CurrentIfDebug()).op_arrow(),
                             );
-                            value = Handle_d16d::new_HeapNumber(FactoryBase_Factory::NewHeapNumberFromBits_0(
+                            Handle_d16d::new_HeapNumber(FactoryBase_Factory::NewHeapNumberFromBits_0(
                                 Isolate::factory(isolate) as *mut FactoryBase_Factory,
                                 bits,
-                            ));
-                        }
+                            ))
+                        };
                         JSObject::FastPropertyAtPut(
                             copy.op_arrow().op_arrow(),
                             index,
@@ -499,7 +495,6 @@ impl JSObjectWalkVisitor_AllocationSiteUsageContext {
             let _mutex_guard = rt::scoped(MutexGuard::new(Isolate::boilerplate_migration_access(isolate)));
             JSObject::MigrateInstance(isolate, DirectHandle_JSObject::new_JSObject(object));
         }
-        let mut copy = Handle_JSObject::new();
         let mut site_to_pass = DirectHandle_AllocationSite::new();
         if AllocationSiteUsageContext::ShouldTrackAllocationSite(
             Self::site_context(this),
@@ -507,7 +502,7 @@ impl JSObjectWalkVisitor_AllocationSiteUsageContext {
         ) {
             site_to_pass = AllocationSiteContext::current(Self::site_context(this) as *mut AllocationSiteContext);
         }
-        copy = Factory::CopyJSObjectWithAllocationSite(
+        let copy: Handle_JSObject = Factory::CopyJSObjectWithAllocationSite(
             Isolate::factory(isolate),
             DirectHandle_JSObject::new_JSObject(object),
             site_to_pass,
@@ -554,22 +549,19 @@ impl JSObjectWalkVisitor_AllocationSiteUsageContext {
                             );
                         }
                     } else if copying && details.representation().IsDouble() {
-                        let mut value = Handle_d16d::new();
-                        if IsUninitializedHeapNumber(raw) {
-                            value = Handle_d16d::new_UninitializedHeapNumber(
-                                FactoryBase_Factory::NewUninitializedHeapNumber_0(
-                                    Isolate::factory(isolate) as *mut FactoryBase_Factory
-                                ),
-                            );
+                        let mut value: Handle_d16d = if IsUninitializedHeapNumber(raw) {
+                            Handle_d16d::new_UninitializedHeapNumber(FactoryBase_Factory::NewUninitializedHeapNumber_0(
+                                Isolate::factory(isolate) as *mut FactoryBase_Factory,
+                            ))
                         } else {
                             let bits = HeapNumber::value_as_bits(
                                 Cast_HeapNumber_Object_Tagged(raw, SourceLocation::CurrentIfDebug()).op_arrow(),
                             );
-                            value = Handle_d16d::new_HeapNumber(FactoryBase_Factory::NewHeapNumberFromBits_0(
+                            Handle_d16d::new_HeapNumber(FactoryBase_Factory::NewHeapNumberFromBits_0(
                                 Isolate::factory(isolate) as *mut FactoryBase_Factory,
                                 bits,
-                            ));
-                        }
+                            ))
+                        };
                         JSObject::FastPropertyAtPut(
                             copy.op_arrow().op_arrow(),
                             index,
@@ -781,7 +773,7 @@ impl AllocationSiteCreationContext {
 
     #[inline]
     pub unsafe fn EnterNewScope(this: *mut Self) -> Handle_AllocationSite {
-        let mut scope_site = Handle_AllocationSite::new();
+        let scope_site: Handle_AllocationSite;
         if AllocationSiteContext::top(this as *mut AllocationSiteContext).is_null() {
             // We are creating the top level AllocationSite as opposed to a nested
             // AllocationSite.
@@ -987,7 +979,7 @@ pub unsafe fn CreateObjectLiteralWithNullProto(
         object_boilerplate_description.op_arrow().op_arrow().op_arrow(),
     );
     for index in 0..length {
-        let key = DirectHandle_30d8::new_Tagged_a697(
+        let key = DirectHandle_30d8::new(
             ObjectBoilerplateDescription::name(object_boilerplate_description.op_arrow().op_arrow().op_arrow(), index),
             isolate,
         );
@@ -1248,7 +1240,7 @@ pub unsafe fn CreateObjectLiteral(
     flags: i32,
     allocation: AllocationType,
 ) -> Handle_JSObject {
-    let native_context = DirectHandle_NativeContext::new_NativeContext(Isolate::native_context(isolate));
+    DirectHandle_NativeContext::new_NativeContext(Isolate::native_context(isolate));
     let has_null_prototype: bool = (flags & ObjectLiteral::kHasNullPrototype as i32) != 0;
     if has_null_prototype {
         return CreateObjectLiteralWithNullProto(isolate, object_boilerplate_description, flags, allocation);
@@ -1278,8 +1270,8 @@ pub unsafe fn CreateObjectLiteral(
         }
     }
     // Then allocate the appropriate element container.
-    let mut elements = DirectHandle_FixedArray::new();
-    let mut elements_kind: ElementsKind = 0;
+    let elements: DirectHandle_FixedArray;
+    let elements_kind: ElementsKind;
     if use_fast_elements {
         elements_kind = HOLEY_ELEMENTS;
         if element_count > 0 {
@@ -1401,7 +1393,7 @@ pub unsafe fn CreateArrayLiteral(
         isolate,
     );
     // Create the JSArray.
-    let mut copied_elements_values = Handle_FixedArrayBase::new();
+    let copied_elements_values: Handle_FixedArrayBase;
     if IsDoubleElementsKind(constant_elements_kind) {
         copied_elements_values = Handle_FixedArrayBase::new_FixedDoubleArray(Factory::CopyFixedDoubleArray(
             Isolate::factory(isolate),
@@ -1536,8 +1528,8 @@ pub unsafe fn CreateLiteral_ArrayLiteralHelper(
         ),
         isolate,
     );
-    let mut site = Handle_AllocationSite::new();
-    let mut boilerplate = Handle_JSObject::new();
+    let site: Handle_AllocationSite;
+    let boilerplate: Handle_JSObject;
     if HasBoilerplate(DirectHandle_Object::new_Object(literal_site)) {
         site = Cast_AllocationSite_Object_Handle(literal_site, SourceLocation::CurrentIfDebug());
         boilerplate = Handle_JSObject::new_Tagged_JSObject_Isolate_ptr(
@@ -1603,8 +1595,8 @@ pub unsafe fn CreateLiteral_ObjectLiteralHelper(
         ),
         isolate,
     );
-    let mut site = Handle_AllocationSite::new();
-    let mut boilerplate = Handle_JSObject::new();
+    let site: Handle_AllocationSite;
+    let boilerplate: Handle_JSObject;
     if HasBoilerplate(DirectHandle_Object::new_Object(literal_site)) {
         site = Cast_AllocationSite_Object_Handle(literal_site, SourceLocation::CurrentIfDebug());
         boilerplate = Handle_JSObject::new_Tagged_JSObject_Isolate_ptr(

@@ -1165,8 +1165,8 @@ impl JSDurationFormat {
                     fmt as *const NumberFormatterSettings_LocalizedNumberFormatter,
                     createInstanceByName(string::c_str(numbering_system), &raw mut status),
                 );
-                op_assign_LocalizedNumberFormatter_ref(fmt, t_10.live())
-            };
+                op_assign_LocalizedNumberFormatter_ref(fmt, t_10.live());
+            }
         }
         let managed_number_formatter =
             Managed_LocalizedNumberFormatter::From(isolate, 0, make_shared_4656(fmt), allocation_type::kYoung);
@@ -1890,8 +1890,8 @@ pub unsafe fn Output(
                 nfOpts as *const NumberFormatterSettings_LocalizedNumberFormatter,
                 UNUM_SIGN_NEVER,
             );
-            op_assign_LocalizedNumberFormatter_ref(nfOpts, t_1.live())
-        };
+            op_assign_LocalizedNumberFormatter_ref(nfOpts, t_1.live());
+        }
     }
     let mut status: UErrorCode = U_ZERO_ERROR;
     rt::local!(formatted, FormattedNumber);
@@ -2057,7 +2057,6 @@ pub unsafe fn OutputFractional(
     rt::local!(nfOpts, LocalizedNumberFormatter);
     number_ctor_LocalizedNumberFormatter_ref_e0363(nfOpts, fmt);
     let _nfOpts = rt::guard(nfOpts);
-    let mut addToLast = false;
     // i. If displayNegativeSign is true, then
     if display_negative_sign {
         // 1. Set displayNegativeSign to false.
@@ -2071,10 +2070,10 @@ pub unsafe fn OutputFractional(
                 nfOpts as *const NumberFormatterSettings_LocalizedNumberFormatter,
                 UNUM_SIGN_NEVER,
             );
-            op_assign_LocalizedNumberFormatter_ref(nfOpts, t_1.live())
-        };
+            op_assign_LocalizedNumberFormatter_ref(nfOpts, t_1.live());
+        }
     }
-    match style {
+    let addToLast: bool = match style {
         js_duration_format_field_style::k2Digit => {
             {
                 let mut t_4 = rt::room!(IntegerWidth);
@@ -2095,9 +2094,9 @@ pub unsafe fn OutputFractional(
                     } as *mut NumberFormatterSettings_LocalizedNumberFormatter,
                     UNUM_GROUPING_OFF,
                 );
-                op_assign_LocalizedNumberFormatter_ref(nfOpts, t_2.live())
-            };
-            addToLast = true;
+                op_assign_LocalizedNumberFormatter_ref(nfOpts, t_2.live());
+            }
+            true
         }
         js_duration_format_field_style::kNumeric => {
             {
@@ -2107,9 +2106,9 @@ pub unsafe fn OutputFractional(
                     nfOpts as *const NumberFormatterSettings_LocalizedNumberFormatter,
                     UNUM_GROUPING_OFF,
                 );
-                op_assign_LocalizedNumberFormatter_ref(nfOpts, t_5.live())
-            };
-            addToLast = true;
+                op_assign_LocalizedNumberFormatter_ref(nfOpts, t_5.live());
+            }
+            true
         }
         _ => {
             {
@@ -2127,11 +2126,11 @@ pub unsafe fn OutputFractional(
                     } as *mut NumberFormatterSettings_LocalizedNumberFormatter,
                     ToUNumberUnitWidth(style),
                 );
-                op_assign_LocalizedNumberFormatter_ref(nfOpts, t_6.live())
-            };
-            addToLast = false;
+                op_assign_LocalizedNumberFormatter_ref(nfOpts, t_6.live());
+            }
+            false
         }
-    }
+    };
     // Pass in the value as int64_t and ask ICU to scale down.
     {
         rt::temp!(t_9, Scale);
@@ -2140,8 +2139,8 @@ pub unsafe fn OutputFractional(
             crate::imports::powerOfTen(t_9.p(), powerOfTen.wrapping_neg());
             t_9.live()
         });
-        op_assign_LocalizedNumberFormatter_ref(nfOpts, t_8.live())
-    };
+        op_assign_LocalizedNumberFormatter_ref(nfOpts, t_8.live());
+    }
     let factor = rt::f80_to_i64(pow_rtf80_i32_0(rt::f80_from_bits(0xa000000000000000, 0x4002), powerOfTen)) as isize;
     let bound: isize = rt::div(isize::MAX, factor).wrapping_sub(1);
     let mut status: UErrorCode = U_ZERO_ERROR;
@@ -2483,9 +2482,9 @@ pub unsafe fn DurationRecordToListOfFormattedNumber(
         );
     }
     let fractional_digits = JSDurationFormat::fractional_digits(df.op_arrow().op_arrow().op_arrow());
-    let mut maximumFractionDigits: i32 = 0;
-    let mut minimumFractionDigits: i32 = 0;
     // 2. If durationFormat.[[FractionalDigits]] is undefined, then
+    let maximumFractionDigits: i32;
+    let minimumFractionDigits: i32;
     if fractional_digits as u32 == JSDurationFormat::kUndefinedFractionalDigits {
         // a. Let maximumFractionDigits be 9𝔽.
         maximumFractionDigits = 9;
@@ -2697,8 +2696,8 @@ pub unsafe fn DurationRecordToListOfFormattedNumber(
             separator,
             parts,
             strings,
-        )
-    };
+        );
+    }
 }
 
 pub unsafe fn StyleToWidth(style: JSDurationFormat_Style) -> UListFormatterWidth {

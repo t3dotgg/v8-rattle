@@ -32,9 +32,7 @@ use crate::test_::benchmarks::cpp::copies::lib::__memory::unique_ptr::{
     make_unique_27a3, make_unique_2d85, make_unique_ab09, make_unique_bad9, make_unique_f633, unique_ptr_Benchmark,
 };
 use crate::third_party::google_benchmark_chrome::src::include::benchmark::benchmark_api::{Benchmark, Fixture};
-use crate::third_party::google_benchmark_chrome::src::include::benchmark::state::{
-    State, State_StateIterator, State_StateIterator_Value,
-};
+use crate::third_party::google_benchmark_chrome::src::include::benchmark::state::{State, State_StateIterator};
 use crate::third_party::google_benchmark_chrome::src::include::benchmark::utils::DoNotOptimize_Local_Value;
 use crate::third_party::google_benchmark_chrome::src::src::benchmark_register::RegisterBenchmarkInternal;
 
@@ -403,7 +401,6 @@ impl FastApiBenchmark_FastCallToEmptyCallback_Benchmark {
         let mut begin_1 = State::begin(st);
         let end_1 = State::end(st);
         while begin_1.op_ne(&raw const end_1) {
-            let unused_: State_StateIterator_Value = begin_1.op_deref();
             let mut result = MaybeLocal_Value::ToLocalChecked(&mut Script::Run(
                 v8_Local_Script_c65f6::op_arrow(&raw const script),
                 context,
@@ -488,7 +485,6 @@ impl FastApiBenchmark_RegularCallToEmptyCallback_Benchmark {
         let mut begin_1 = State::begin(st);
         let end_1 = State::end(st);
         while begin_1.op_ne(&raw const end_1) {
-            let unused_: State_StateIterator_Value = begin_1.op_deref();
             let mut result = MaybeLocal_Value::ToLocalChecked(&mut Script::Run(
                 v8_Local_Script_c65f6::op_arrow(&raw const script),
                 context,
@@ -573,7 +569,6 @@ impl FastApiBenchmark_FastOneByteString_Benchmark {
         let mut begin_1 = State::begin(st);
         let end_1 = State::end(st);
         while begin_1.op_ne(&raw const end_1) {
-            let unused_: State_StateIterator_Value = begin_1.op_deref();
             let mut result = MaybeLocal_Value::ToLocalChecked(&mut Script::Run(
                 v8_Local_Script_c65f6::op_arrow(&raw const script),
                 context,
@@ -658,7 +653,6 @@ impl FastApiBenchmark_FastStringValueView_Benchmark {
         let mut begin_1 = State::begin(st);
         let end_1 = State::end(st);
         while begin_1.op_ne(&raw const end_1) {
-            let unused_: State_StateIterator_Value = begin_1.op_deref();
             let mut result = MaybeLocal_Value::ToLocalChecked(&mut Script::Run(
                 v8_Local_Script_c65f6::op_arrow(&raw const script),
                 context,
@@ -743,7 +737,6 @@ impl FastApiBenchmark_RegularString_Benchmark {
         let mut begin_1 = State::begin(st);
         let end_1 = State::end(st);
         while begin_1.op_ne(&raw const end_1) {
-            let unused_: State_StateIterator_Value = begin_1.op_deref();
             let mut result = MaybeLocal_Value::ToLocalChecked(&mut Script::Run(
                 v8_Local_Script_c65f6::op_arrow(&raw const script),
                 context,

@@ -1521,13 +1521,13 @@ impl SafepointTableTest_NoTaggedSlots_Test {
         {
             rt::temp!(t_1, SafepointTableBuilder_Safepoint);
             SafepointTableBuilder::DefineSafepoint(t_1.p(), builder, assembler, 10);
-            t_1.live()
-        };
+            t_1.live();
+        }
         {
             rt::temp!(t_2, SafepointTableBuilder_Safepoint);
             SafepointTableBuilder::DefineSafepoint(t_2.p(), builder, assembler, 20);
-            t_2.live()
-        };
+            t_2.live();
+        }
         SafepointTableBuilder::Emit(builder, assembler, SafepointTableTest_NoTaggedSlots_Test_TestBody_kStackSlotCount);
         let mut fake_code = AssemblerBase::ReleaseBuffer(assembler as *mut AssemblerBase);
         let _fake_code = rt::guard(&raw mut fake_code);
@@ -1727,8 +1727,8 @@ impl SafepointTableTest_Basic_Test {
         {
             rt::temp!(t_1, SafepointTableBuilder_Safepoint);
             SafepointTableBuilder::DefineSafepoint(t_1.p(), builder, assembler, 0x143);
-            t_1.live()
-        };
+            t_1.live();
+        }
         SafepointTableBuilder::Emit(builder, assembler, SafepointTableTest_Basic_Test_TestBody_kStackSlotCount);
         let mut fake_code = AssemblerBase::ReleaseBuffer(assembler as *mut AssemblerBase);
         let _fake_code = rt::guard(&raw mut fake_code);

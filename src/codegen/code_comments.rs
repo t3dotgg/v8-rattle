@@ -76,7 +76,7 @@ impl CodeCommentsWriter {
             Assembler::dd(assm, CodeCommentEntry::comment_length(i.op_arrow()));
             let range_1: *mut string = &raw mut (*i.op_arrow()).comment;
             for c in rt::values(string::begin(range_1).__i_, string::end(range_1).__i_) {
-                let ensure_space = EnsureSpace::new(assm);
+                EnsureSpace::new(assm);
                 Assembler::db(assm, c as u8);
             }
             Assembler::db(assm, 0);

@@ -5,13 +5,12 @@
 // From src/base/template-utils.h
 
 use crate::lib::__utility::integer_sequence::integer_sequence_usize_0;
-use crate::lib::tuple::tuple;
 use crate::src::copies::lib::__type_traits::integral_constant::{
     integral_constant_usize_0, integral_constant_usize_1, integral_constant_usize_2, integral_constant_usize_3,
     integral_constant_usize_4,
 };
 use crate::src::copies::lib::__utility::integer_sequence::{
-    integer_sequence_usize, integer_sequence_usize_0_1, integer_sequence_usize_0_1_2, integer_sequence_usize_0_1_2_3,
+    integer_sequence_usize_0_1, integer_sequence_usize_0_1_2, integer_sequence_usize_0_1_2_3,
     integer_sequence_usize_0_1_2_3_4, integer_sequence_usize_0_1_2_3_4_5, integer_sequence_usize_0_1_2_3_4_5_6,
 };
 use crate::src::copies::lib::tuple::{
@@ -103,7 +102,7 @@ use crate::src::copies::lib::tuple::{
     tuple_Register_Register_Register, tuple_Register_Register_i32, tuple_Register_ba97, tuple_Register_cabd,
     tuple_Register_i32_Register, tuple_Register_ref, tuple_Register_ref_551a, tuple_Register_ref_a90c,
     tuple_Register_ref_ba4c, tuple_V_Map, tuple_V_Object_V_Word32_V_Word32, tuple_V_Word64, tuple_XMMRegister,
-    tuple_XMMRegister_ref, tuple_a240, tuple_a753, tuple_bb99, tuple_bbe0, tuple_bool, tuple_bool_V_Map,
+    tuple_XMMRegister_ref, tuple_a240, tuple_a753, tuple_bb99, tuple_bbe0, tuple_bool_V_Map,
     tuple_bool_V_Object_V_Word32_V_Word32, tuple_bool_V_Word64, tuple_d722, tuple_f901, tuple_f97c,
     tuple_i32_Input_Input_Input_Input, tuple_i32_Input_Input_af18,
 };
@@ -167,9 +166,6 @@ use crate::src::maglev::maglev_assembler::{
 };
 
 #[inline]
-pub unsafe fn tuple_slice_impl_0_tuple(tpl: tuple, p2: integer_sequence_usize) -> tuple { rt::zeroed!(tuple) }
-
-#[inline]
 pub unsafe fn tuple_slice_impl_0_cce2(
     tpl: *const tuple_i32_Input_Input_af18,
     p2: integer_sequence_usize_0_1_2_3_4,
@@ -186,11 +182,6 @@ pub unsafe fn tuple_slice_impl_0_cce2(
 #[inline]
 pub unsafe fn tuple_slice_impl_0_f1e2(tpl: *const tuple_9ccf, p2: integer_sequence_usize_0) -> tuple_9ccf {
     tuple_9ccf::new__And_0(*get_0_c677(tpl))
-}
-
-#[inline]
-pub unsafe fn tuple_slice_impl_0_46b8(tpl: *const tuple_9ccf, p2: integer_sequence_usize) -> tuple {
-    rt::zeroed!(tuple)
 }
 
 #[inline]
@@ -801,11 +792,6 @@ pub unsafe fn tuple_slice_impl_1_tuple_bool_V_Word64_0(
 }
 
 #[inline]
-pub unsafe fn tuple_slice_impl_1_tuple_bool(tpl: *const tuple_bool, p2: integer_sequence_usize) -> tuple {
-    rt::zeroed!(tuple)
-}
-
-#[inline]
 pub unsafe fn tuple_slice_impl_1_41e4(tpl: *const tuple_d722, p2: integer_sequence_usize_0) -> tuple_7bad {
     tuple_7bad::new__And_0(*get_1_ef7b(tpl))
 }
@@ -813,14 +799,6 @@ pub unsafe fn tuple_slice_impl_1_41e4(tpl: *const tuple_d722, p2: integer_sequen
 #[inline]
 pub unsafe fn tuple_slice_impl_1_eddf(tpl: *const tuple_7a62, p2: integer_sequence_usize_0) -> tuple_bb99 {
     tuple_bb99::new__And_0(*get_1_d425(tpl))
-}
-
-#[inline]
-pub unsafe fn tuple_slice_impl_1_tuple_Handle_FeedbackVector(
-    tpl: *const tuple_Handle_FeedbackVector,
-    p2: integer_sequence_usize,
-) -> tuple {
-    rt::zeroed!(tuple)
 }
 
 #[inline]
@@ -895,16 +873,6 @@ pub unsafe fn tuple_slice_impl_1_97b8(tpl: *const tuple_7eb5, p2: integer_sequen
 #[inline]
 pub unsafe fn tuple_slice_impl_1_d87b(tpl: *const tuple_3902, p2: integer_sequence_usize_0) -> tuple_Input {
     tuple_Input::new_Input_ref_0(*get_1_8199(tpl))
-}
-
-#[inline]
-pub unsafe fn tuple_slice_impl_1_tuple_Register(tpl: *const tuple_Register, p2: integer_sequence_usize) -> tuple {
-    rt::zeroed!(tuple)
-}
-
-#[inline]
-pub unsafe fn tuple_slice_impl_1_tuple_XMMRegister(tpl: *const tuple_XMMRegister, p2: integer_sequence_usize) -> tuple {
-    rt::zeroed!(tuple)
 }
 
 #[inline]
@@ -1223,179 +1191,11 @@ pub unsafe fn tuple_slice_impl_1_tuple_Input_ref_Input_ref_0(
 }
 
 #[inline]
-pub unsafe fn tuple_slice_impl_1_tuple_Input(tpl: *const tuple_Input, p2: integer_sequence_usize) -> tuple {
-    rt::zeroed!(tuple)
-}
-
-#[inline]
-pub unsafe fn tuple_slice_impl_2_tuple_Handle_ScopeInfo_u32(
-    tpl: *const tuple_Handle_ScopeInfo_u32,
-    p2: integer_sequence_usize,
-) -> tuple {
-    rt::zeroed!(tuple)
-}
-
-#[inline]
-pub unsafe fn tuple_slice_impl_2_cc66(tpl: *const tuple_a240, p2: integer_sequence_usize) -> tuple {
-    rt::zeroed!(tuple)
-}
-
-#[inline]
-pub unsafe fn tuple_slice_impl_2_tuple_Register_Register(
-    tpl: *const tuple_Register_Register,
-    p2: integer_sequence_usize,
-) -> tuple {
-    rt::zeroed!(tuple)
-}
-
-#[inline]
-pub unsafe fn tuple_slice_impl_2_tuple_Input_u32(tpl: *const tuple_Input_u32, p2: integer_sequence_usize) -> tuple {
-    rt::zeroed!(tuple)
-}
-
-#[inline]
-pub unsafe fn tuple_slice_impl_2_tuple_Input_Tagged_Smi(
-    tpl: *const tuple_Input_Tagged_Smi,
-    p2: integer_sequence_usize,
-) -> tuple {
-    rt::zeroed!(tuple)
-}
-
-#[inline]
-pub unsafe fn tuple_slice_impl_2_tuple_Input_Input(tpl: *const tuple_Input_Input, p2: integer_sequence_usize) -> tuple {
-    rt::zeroed!(tuple)
-}
-
-#[inline]
-pub unsafe fn tuple_slice_impl_3_2c92(tpl: *const tuple_f97c, p2: integer_sequence_usize) -> tuple {
-    rt::zeroed!(tuple)
-}
-
-#[inline]
-pub unsafe fn tuple_slice_impl_3_1f57(tpl: *const tuple_Handle_Name_a4c2, p2: integer_sequence_usize) -> tuple {
-    rt::zeroed!(tuple)
-}
-
-#[inline]
-pub unsafe fn tuple_slice_impl_3_tuple_Register_i32_Register(
-    tpl: *const tuple_Register_i32_Register,
-    p2: integer_sequence_usize,
-) -> tuple {
-    rt::zeroed!(tuple)
-}
-
-#[inline]
-pub unsafe fn tuple_slice_impl_3_tuple_Register_Register_i32(
-    tpl: *const tuple_Register_Register_i32,
-    p2: integer_sequence_usize,
-) -> tuple {
-    rt::zeroed!(tuple)
-}
-
-#[inline]
-pub unsafe fn tuple_slice_impl_3_f3d8(
-    tpl: *const tuple_Register_Register_Register,
-    p2: integer_sequence_usize,
-) -> tuple {
-    rt::zeroed!(tuple)
-}
-
-#[inline]
-pub unsafe fn tuple_slice_impl_3_tuple_Input_i32_i32(
-    tpl: *const tuple_Input_i32_i32,
-    p2: integer_sequence_usize,
-) -> tuple {
-    rt::zeroed!(tuple)
-}
-
-#[inline]
-pub unsafe fn tuple_slice_impl_3_f185(
-    tpl: *const tuple_Input_i32_Handle_BytecodeArray,
-    p2: integer_sequence_usize,
-) -> tuple {
-    rt::zeroed!(tuple)
-}
-
-#[inline]
 pub unsafe fn tuple_slice_impl_3_6661(
     tpl: *const tuple_Input_i32_Input_70b9,
     p2: integer_sequence_usize_0,
 ) -> tuple_9ccf {
     tuple_9ccf::new__And_0(*get_3_Input_i32_c240(tpl))
-}
-
-#[inline]
-pub unsafe fn tuple_slice_impl_3_82bc(tpl: *const tuple_Input_ee41, p2: integer_sequence_usize) -> tuple {
-    rt::zeroed!(tuple)
-}
-
-#[inline]
-pub unsafe fn tuple_slice_impl_3_1037(tpl: *const tuple_Input_6124, p2: integer_sequence_usize) -> tuple {
-    rt::zeroed!(tuple)
-}
-
-#[inline]
-pub unsafe fn tuple_slice_impl_3_tuple_Input_Input_Register(
-    tpl: *const tuple_Input_Input_Register,
-    p2: integer_sequence_usize,
-) -> tuple {
-    rt::zeroed!(tuple)
-}
-
-#[inline]
-pub unsafe fn tuple_slice_impl_3_tuple_Input_Input_Tagged_Smi(
-    tpl: *const tuple_Input_Input_Tagged_Smi,
-    p2: integer_sequence_usize,
-) -> tuple {
-    rt::zeroed!(tuple)
-}
-
-#[inline]
-pub unsafe fn tuple_slice_impl_3_tuple_Input_Input_Input(
-    tpl: *const tuple_Input_Input_Input,
-    p2: integer_sequence_usize,
-) -> tuple {
-    rt::zeroed!(tuple)
-}
-
-#[inline]
-pub unsafe fn tuple_slice_impl_4_bf6f(tpl: *const tuple_bbe0, p2: integer_sequence_usize) -> tuple {
-    rt::zeroed!(tuple)
-}
-
-#[inline]
-pub unsafe fn tuple_slice_impl_4_52bf(tpl: *const tuple_4568, p2: integer_sequence_usize) -> tuple {
-    rt::zeroed!(tuple)
-}
-
-#[inline]
-pub unsafe fn tuple_slice_impl_4_9bd4(tpl: *const tuple_0611, p2: integer_sequence_usize) -> tuple {
-    rt::zeroed!(tuple)
-}
-
-#[inline]
-pub unsafe fn tuple_slice_impl_4_2641(tpl: *const tuple_Handle_Name_a9a5, p2: integer_sequence_usize) -> tuple {
-    rt::zeroed!(tuple)
-}
-
-#[inline]
-pub unsafe fn tuple_slice_impl_4_22ca(tpl: *const tuple_411e, p2: integer_sequence_usize) -> tuple {
-    rt::zeroed!(tuple)
-}
-
-#[inline]
-pub unsafe fn tuple_slice_impl_4_e286(tpl: *const tuple_Register_cabd, p2: integer_sequence_usize) -> tuple {
-    rt::zeroed!(tuple)
-}
-
-#[inline]
-pub unsafe fn tuple_slice_impl_4_b9c7(tpl: *const tuple_Input_6f93, p2: integer_sequence_usize) -> tuple {
-    rt::zeroed!(tuple)
-}
-
-#[inline]
-pub unsafe fn tuple_slice_impl_4_4f20(tpl: *const tuple_Input_8f1e, p2: integer_sequence_usize) -> tuple {
-    rt::zeroed!(tuple)
 }
 
 #[inline]
@@ -1407,37 +1207,6 @@ pub unsafe fn tuple_slice_impl_4_17c5(
 }
 
 #[inline]
-pub unsafe fn tuple_slice_impl_4_tuple_Input_Input_i32_i32(
-    tpl: *const tuple_Input_Input_i32_i32,
-    p2: integer_sequence_usize,
-) -> tuple {
-    rt::zeroed!(tuple)
-}
-
-#[inline]
-pub unsafe fn tuple_slice_impl_4_d6cb(tpl: *const tuple_Input_Input_i32_9b4b, p2: integer_sequence_usize) -> tuple {
-    rt::zeroed!(tuple)
-}
-
-#[inline]
-pub unsafe fn tuple_slice_impl_4_5e11(tpl: *const tuple_Input_Input_i32_bfed, p2: integer_sequence_usize) -> tuple {
-    rt::zeroed!(tuple)
-}
-
-#[inline]
-pub unsafe fn tuple_slice_impl_4_7218(tpl: *const tuple_Input_Input_cbec, p2: integer_sequence_usize) -> tuple {
-    rt::zeroed!(tuple)
-}
-
-#[inline]
-pub unsafe fn tuple_slice_impl_4_tuple_Input_Input_Input_Input(
-    tpl: *const tuple_Input_Input_Input_Input,
-    p2: integer_sequence_usize,
-) -> tuple {
-    rt::zeroed!(tuple)
-}
-
-#[inline]
 pub unsafe fn tuple_slice_impl_5_3d5b(
     tpl: *const tuple_i32_Input_Input_af18,
     p2: integer_sequence_usize_0,
@@ -1446,31 +1215,11 @@ pub unsafe fn tuple_slice_impl_5_3d5b(
 }
 
 #[inline]
-pub unsafe fn tuple_slice_impl_5_3e2d(tpl: *const tuple_Register_ba97, p2: integer_sequence_usize) -> tuple {
-    rt::zeroed!(tuple)
-}
-
-#[inline]
-pub unsafe fn tuple_slice_impl_5_67ea(tpl: *const tuple_Input_f56c, p2: integer_sequence_usize) -> tuple {
-    rt::zeroed!(tuple)
-}
-
-#[inline]
 pub unsafe fn tuple_slice_impl_5_f67c(
     tpl: *const tuple_Input_Input_i32_4ed5,
     p2: integer_sequence_usize_0_1,
 ) -> tuple_d722 {
     tuple_d722::new__And_0(*get_5_Input_Input_cb28(tpl), *get_6_Input_Input_5408(tpl))
-}
-
-#[inline]
-pub unsafe fn tuple_slice_impl_5_2347(tpl: *const tuple_Input_Input_f31f, p2: integer_sequence_usize) -> tuple {
-    rt::zeroed!(tuple)
-}
-
-#[inline]
-pub unsafe fn tuple_slice_impl_5_65d4(tpl: *const tuple_Input_Input_3c3b, p2: integer_sequence_usize) -> tuple {
-    rt::zeroed!(tuple)
 }
 
 #[inline]
@@ -3903,16 +3652,6 @@ pub unsafe fn detail_tuple_for_each_with_index_impl_tuple_Input_Lambda_ref_0_tup
 
 // Get the first N elements from a tuple.
 #[inline]
-pub unsafe fn tuple_head_0_tuple_ref(tpl: tuple) -> tuple {
-    tuple_slice_impl_0_tuple(tpl, rt::zeroed!(integer_sequence_usize))
-}
-
-#[inline]
-pub unsafe fn tuple_head_0_c5b1(tpl: *mut tuple_9ccf) -> tuple {
-    tuple_slice_impl_0_46b8(tpl, rt::zeroed!(integer_sequence_usize))
-}
-
-#[inline]
 pub unsafe fn tuple_head_1_c8f0(tpl: *mut tuple_d722) -> tuple_Handle_FeedbackVector {
     tuple_slice_impl_0_1c76(tpl, rt::zeroed!(integer_sequence_usize_0))
 }
@@ -4152,11 +3891,6 @@ pub unsafe fn tuple_head_5_b22c(tpl: *mut tuple_Input_Input_d82d) -> tuple_Input
 
 // Drop the first N elements from a tuple.
 #[inline]
-pub unsafe fn tuple_drop_0_tuple_ref(tpl: tuple) -> tuple {
-    tuple_slice_impl_0_tuple(tpl, rt::zeroed!(integer_sequence_usize))
-}
-
-#[inline]
 pub unsafe fn tuple_drop_0_dd60(tpl: *mut tuple_9ccf) -> tuple_9ccf {
     tuple_slice_impl_0_f1e2(tpl, rt::zeroed!(integer_sequence_usize_0))
 }
@@ -4232,11 +3966,6 @@ pub unsafe fn tuple_drop_1_tuple_bool_V_Word64_ref(tpl: *mut tuple_bool_V_Word64
 }
 
 #[inline]
-pub unsafe fn tuple_drop_1_tuple_bool_ref(tpl: *mut tuple_bool) -> tuple {
-    tuple_slice_impl_1_tuple_bool(tpl, rt::zeroed!(integer_sequence_usize))
-}
-
-#[inline]
 pub unsafe fn tuple_drop_1_9b39(tpl: *mut tuple_d722) -> tuple_7bad {
     tuple_slice_impl_1_41e4(tpl, rt::zeroed!(integer_sequence_usize_0))
 }
@@ -4244,11 +3973,6 @@ pub unsafe fn tuple_drop_1_9b39(tpl: *mut tuple_d722) -> tuple_7bad {
 #[inline]
 pub unsafe fn tuple_drop_1_77d1(tpl: *mut tuple_7a62) -> tuple_bb99 {
     tuple_slice_impl_1_eddf(tpl, rt::zeroed!(integer_sequence_usize_0))
-}
-
-#[inline]
-pub unsafe fn tuple_drop_1_82d4(tpl: *mut tuple_Handle_FeedbackVector) -> tuple {
-    tuple_slice_impl_1_tuple_Handle_FeedbackVector(tpl, rt::zeroed!(integer_sequence_usize))
 }
 
 #[inline]
@@ -4304,16 +4028,6 @@ pub unsafe fn tuple_drop_1_c030(tpl: *mut tuple_7eb5) -> tuple_Input_Input {
 #[inline]
 pub unsafe fn tuple_drop_1_2fcf(tpl: *mut tuple_3902) -> tuple_Input {
     tuple_slice_impl_1_d87b(tpl, rt::zeroed!(integer_sequence_usize_0))
-}
-
-#[inline]
-pub unsafe fn tuple_drop_1_tuple_Register_ref(tpl: *mut tuple_Register) -> tuple {
-    tuple_slice_impl_1_tuple_Register(tpl, rt::zeroed!(integer_sequence_usize))
-}
-
-#[inline]
-pub unsafe fn tuple_drop_1_tuple_XMMRegister_ref(tpl: *mut tuple_XMMRegister) -> tuple {
-    tuple_slice_impl_1_tuple_XMMRegister(tpl, rt::zeroed!(integer_sequence_usize))
 }
 
 #[inline]
@@ -4442,143 +4156,8 @@ pub unsafe fn tuple_drop_1_tuple_Input_ref_Input_ref_ref(tpl: *mut tuple_Input_r
 }
 
 #[inline]
-pub unsafe fn tuple_drop_1_tuple_Input_ref(tpl: *mut tuple_Input) -> tuple {
-    tuple_slice_impl_1_tuple_Input(tpl, rt::zeroed!(integer_sequence_usize))
-}
-
-#[inline]
-pub unsafe fn tuple_drop_2_tuple_Handle_ScopeInfo_u32_ref(tpl: *mut tuple_Handle_ScopeInfo_u32) -> tuple {
-    tuple_slice_impl_2_tuple_Handle_ScopeInfo_u32(tpl, rt::zeroed!(integer_sequence_usize))
-}
-
-#[inline]
-pub unsafe fn tuple_drop_2_b393(tpl: *mut tuple_a240) -> tuple {
-    tuple_slice_impl_2_cc66(tpl, rt::zeroed!(integer_sequence_usize))
-}
-
-#[inline]
-pub unsafe fn tuple_drop_2_tuple_Register_Register_ref(tpl: *mut tuple_Register_Register) -> tuple {
-    tuple_slice_impl_2_tuple_Register_Register(tpl, rt::zeroed!(integer_sequence_usize))
-}
-
-#[inline]
-pub unsafe fn tuple_drop_2_tuple_Input_u32_ref(tpl: *mut tuple_Input_u32) -> tuple {
-    tuple_slice_impl_2_tuple_Input_u32(tpl, rt::zeroed!(integer_sequence_usize))
-}
-
-#[inline]
-pub unsafe fn tuple_drop_2_tuple_Input_Tagged_Smi_ref(tpl: *mut tuple_Input_Tagged_Smi) -> tuple {
-    tuple_slice_impl_2_tuple_Input_Tagged_Smi(tpl, rt::zeroed!(integer_sequence_usize))
-}
-
-#[inline]
-pub unsafe fn tuple_drop_2_tuple_Input_Input_ref(tpl: *mut tuple_Input_Input) -> tuple {
-    tuple_slice_impl_2_tuple_Input_Input(tpl, rt::zeroed!(integer_sequence_usize))
-}
-
-#[inline]
-pub unsafe fn tuple_drop_3_4070(tpl: *mut tuple_f97c) -> tuple {
-    tuple_slice_impl_3_2c92(tpl, rt::zeroed!(integer_sequence_usize))
-}
-
-#[inline]
-pub unsafe fn tuple_drop_3_16ff(tpl: *mut tuple_Handle_Name_a4c2) -> tuple {
-    tuple_slice_impl_3_1f57(tpl, rt::zeroed!(integer_sequence_usize))
-}
-
-#[inline]
-pub unsafe fn tuple_drop_3_1faf(tpl: *mut tuple_Register_i32_Register) -> tuple {
-    tuple_slice_impl_3_tuple_Register_i32_Register(tpl, rt::zeroed!(integer_sequence_usize))
-}
-
-#[inline]
-pub unsafe fn tuple_drop_3_9a9e(tpl: *mut tuple_Register_Register_i32) -> tuple {
-    tuple_slice_impl_3_tuple_Register_Register_i32(tpl, rt::zeroed!(integer_sequence_usize))
-}
-
-#[inline]
-pub unsafe fn tuple_drop_3_42d4(tpl: *mut tuple_Register_Register_Register) -> tuple {
-    tuple_slice_impl_3_f3d8(tpl, rt::zeroed!(integer_sequence_usize))
-}
-
-#[inline]
-pub unsafe fn tuple_drop_3_tuple_Input_i32_i32_ref(tpl: *mut tuple_Input_i32_i32) -> tuple {
-    tuple_slice_impl_3_tuple_Input_i32_i32(tpl, rt::zeroed!(integer_sequence_usize))
-}
-
-#[inline]
-pub unsafe fn tuple_drop_3_4498(tpl: *mut tuple_Input_i32_Handle_BytecodeArray) -> tuple {
-    tuple_slice_impl_3_f185(tpl, rt::zeroed!(integer_sequence_usize))
-}
-
-#[inline]
 pub unsafe fn tuple_drop_3_16dc(tpl: *mut tuple_Input_i32_Input_70b9) -> tuple_9ccf {
     tuple_slice_impl_3_6661(tpl, rt::zeroed!(integer_sequence_usize_0))
-}
-
-#[inline]
-pub unsafe fn tuple_drop_3_cccb(tpl: *mut tuple_Input_ee41) -> tuple {
-    tuple_slice_impl_3_82bc(tpl, rt::zeroed!(integer_sequence_usize))
-}
-
-#[inline]
-pub unsafe fn tuple_drop_3_efba(tpl: *mut tuple_Input_6124) -> tuple {
-    tuple_slice_impl_3_1037(tpl, rt::zeroed!(integer_sequence_usize))
-}
-
-#[inline]
-pub unsafe fn tuple_drop_3_tuple_Input_Input_Register_ref(tpl: *mut tuple_Input_Input_Register) -> tuple {
-    tuple_slice_impl_3_tuple_Input_Input_Register(tpl, rt::zeroed!(integer_sequence_usize))
-}
-
-#[inline]
-pub unsafe fn tuple_drop_3_3ca3(tpl: *mut tuple_Input_Input_Tagged_Smi) -> tuple {
-    tuple_slice_impl_3_tuple_Input_Input_Tagged_Smi(tpl, rt::zeroed!(integer_sequence_usize))
-}
-
-#[inline]
-pub unsafe fn tuple_drop_3_tuple_Input_Input_Input_ref(tpl: *mut tuple_Input_Input_Input) -> tuple {
-    tuple_slice_impl_3_tuple_Input_Input_Input(tpl, rt::zeroed!(integer_sequence_usize))
-}
-
-#[inline]
-pub unsafe fn tuple_drop_4_ff6e(tpl: *mut tuple_bbe0) -> tuple {
-    tuple_slice_impl_4_bf6f(tpl, rt::zeroed!(integer_sequence_usize))
-}
-
-#[inline]
-pub unsafe fn tuple_drop_4_3483(tpl: *mut tuple_4568) -> tuple {
-    tuple_slice_impl_4_52bf(tpl, rt::zeroed!(integer_sequence_usize))
-}
-
-#[inline]
-pub unsafe fn tuple_drop_4_bdaa(tpl: *mut tuple_0611) -> tuple {
-    tuple_slice_impl_4_9bd4(tpl, rt::zeroed!(integer_sequence_usize))
-}
-
-#[inline]
-pub unsafe fn tuple_drop_4_9b79(tpl: *mut tuple_Handle_Name_a9a5) -> tuple {
-    tuple_slice_impl_4_2641(tpl, rt::zeroed!(integer_sequence_usize))
-}
-
-#[inline]
-pub unsafe fn tuple_drop_4_f687(tpl: *mut tuple_411e) -> tuple {
-    tuple_slice_impl_4_22ca(tpl, rt::zeroed!(integer_sequence_usize))
-}
-
-#[inline]
-pub unsafe fn tuple_drop_4_7c5c(tpl: *mut tuple_Register_cabd) -> tuple {
-    tuple_slice_impl_4_e286(tpl, rt::zeroed!(integer_sequence_usize))
-}
-
-#[inline]
-pub unsafe fn tuple_drop_4_3bcd(tpl: *mut tuple_Input_6f93) -> tuple {
-    tuple_slice_impl_4_b9c7(tpl, rt::zeroed!(integer_sequence_usize))
-}
-
-#[inline]
-pub unsafe fn tuple_drop_4_1ed1(tpl: *mut tuple_Input_8f1e) -> tuple {
-    tuple_slice_impl_4_4f20(tpl, rt::zeroed!(integer_sequence_usize))
 }
 
 #[inline]
@@ -4587,58 +4166,13 @@ pub unsafe fn tuple_drop_4_cad2(tpl: *mut tuple_Input_Input_i32_f137) -> tuple_7
 }
 
 #[inline]
-pub unsafe fn tuple_drop_4_tuple_Input_Input_i32_i32_ref(tpl: *mut tuple_Input_Input_i32_i32) -> tuple {
-    tuple_slice_impl_4_tuple_Input_Input_i32_i32(tpl, rt::zeroed!(integer_sequence_usize))
-}
-
-#[inline]
-pub unsafe fn tuple_drop_4_0c13(tpl: *mut tuple_Input_Input_i32_9b4b) -> tuple {
-    tuple_slice_impl_4_d6cb(tpl, rt::zeroed!(integer_sequence_usize))
-}
-
-#[inline]
-pub unsafe fn tuple_drop_4_3925(tpl: *mut tuple_Input_Input_i32_bfed) -> tuple {
-    tuple_slice_impl_4_5e11(tpl, rt::zeroed!(integer_sequence_usize))
-}
-
-#[inline]
-pub unsafe fn tuple_drop_4_479c(tpl: *mut tuple_Input_Input_cbec) -> tuple {
-    tuple_slice_impl_4_7218(tpl, rt::zeroed!(integer_sequence_usize))
-}
-
-#[inline]
-pub unsafe fn tuple_drop_4_d41c(tpl: *mut tuple_Input_Input_Input_Input) -> tuple {
-    tuple_slice_impl_4_tuple_Input_Input_Input_Input(tpl, rt::zeroed!(integer_sequence_usize))
-}
-
-#[inline]
 pub unsafe fn tuple_drop_5_4ef2(tpl: *mut tuple_i32_Input_Input_af18) -> tuple_Handle_FeedbackVector {
     tuple_slice_impl_5_3d5b(tpl, rt::zeroed!(integer_sequence_usize_0))
 }
 
 #[inline]
-pub unsafe fn tuple_drop_5_5a39(tpl: *mut tuple_Register_ba97) -> tuple {
-    tuple_slice_impl_5_3e2d(tpl, rt::zeroed!(integer_sequence_usize))
-}
-
-#[inline]
-pub unsafe fn tuple_drop_5_65be(tpl: *mut tuple_Input_f56c) -> tuple {
-    tuple_slice_impl_5_67ea(tpl, rt::zeroed!(integer_sequence_usize))
-}
-
-#[inline]
 pub unsafe fn tuple_drop_5_5436(tpl: *mut tuple_Input_Input_i32_4ed5) -> tuple_d722 {
     tuple_slice_impl_5_f67c(tpl, rt::zeroed!(integer_sequence_usize_0_1))
-}
-
-#[inline]
-pub unsafe fn tuple_drop_5_721a(tpl: *mut tuple_Input_Input_f31f) -> tuple {
-    tuple_slice_impl_5_2347(tpl, rt::zeroed!(integer_sequence_usize))
-}
-
-#[inline]
-pub unsafe fn tuple_drop_5_c2e9(tpl: *mut tuple_Input_Input_3c3b) -> tuple {
-    tuple_slice_impl_5_65d4(tpl, rt::zeroed!(integer_sequence_usize))
 }
 
 #[inline]

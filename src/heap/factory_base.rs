@@ -21256,17 +21256,16 @@ impl FactoryBase_Factory {
                 return Cast_String__Object_Handle(cached, SourceLocation::CurrentIfDebug());
             }
         }
-        let mut result = Handle_String_::new();
-        if value == 0.0 {
-            result = Handle_String_::new_InternalizedString(Self::zero_string(this));
+        let result: Handle_String_ = if value == 0.0 {
+            Handle_String_::new_InternalizedString(Self::zero_string(this))
         } else if isnan_f64(value) {
-            result = Handle_String_::new_InternalizedString(Self::NaN_string(this));
+            Handle_String_::new_InternalizedString(Self::NaN_string(this))
         } else {
             rt::local!(arr, [i8; 32]);
             let buffer = Vector_i8::new_i8_ptr(arr as *mut i8, size_of::<[i8; 32]>());
             let string = DoubleToStringView(value, buffer);
-            result = StringViewToString_Factory(this, string, mode);
-        }
+            StringViewToString_Factory(this, string, mode)
+        };
         if mode != number_cache_mode::kIgnore {
             DoubleStringCache::Set(Self::isolate(this), entry, value_bits, DirectHandle_String_::new_String_(result));
         }
@@ -21290,17 +21289,16 @@ impl FactoryBase_LocalFactory {
         }
         // LocalFactory does not have access to number string cache, only
         // main thread Factory does (since it's a mutable root).
-        let mut result = Handle_String_::new();
-        if value == 0.0 {
-            result = Handle_String_::new_InternalizedString(Self::zero_string(this));
+        let result: Handle_String_ = if value == 0.0 {
+            Handle_String_::new_InternalizedString(Self::zero_string(this))
         } else if isnan_f64(value) {
-            result = Handle_String_::new_InternalizedString(Self::NaN_string(this));
+            Handle_String_::new_InternalizedString(Self::NaN_string(this))
         } else {
             rt::local!(arr, [i8; 32]);
             let buffer = Vector_i8::new_i8_ptr(arr as *mut i8, size_of::<[i8; 32]>());
             let string = DoubleToStringView(value, buffer);
-            result = StringViewToString_LocalFactory(this, string, mode);
-        }
+            StringViewToString_LocalFactory(this, string, mode)
+        };
         result
     }
 }
@@ -21335,13 +21333,12 @@ impl FactoryBase_Factory {
                 return Cast_String__Object_Handle(cached, SourceLocation::CurrentIfDebug());
             }
         }
-        let mut result = Handle_String_::new();
-        {
+        let result: Handle_String_ = {
             rt::local!(arr, [i8; 32]);
             let buffer = Vector_i8::new_i8_ptr(arr as *mut i8, size_of::<[i8; 32]>());
             let string = IntToStringView(number.value(), buffer);
-            result = StringViewToString_Factory(this, string, mode);
-        }
+            StringViewToString_Factory(this, string, mode)
+        };
         if mode != number_cache_mode::kIgnore {
             SmiStringCache::Set(Self::isolate(this), entry, number, DirectHandle_String_::new_String_(result));
         }
@@ -21380,13 +21377,12 @@ impl FactoryBase_LocalFactory {
         }
         // LocalFactory does not have access to the number_string_cache, only
         // main thread Factory does (since it's a mutable root).
-        let mut result = Handle_String_::new();
-        {
+        let result: Handle_String_ = {
             rt::local!(arr, [i8; 32]);
             let buffer = Vector_i8::new_i8_ptr(arr as *mut i8, size_of::<[i8; 32]>());
             let string = IntToStringView(number.value(), buffer);
-            result = StringViewToString_LocalFactory(this, string, mode);
-        }
+            StringViewToString_LocalFactory(this, string, mode)
+        };
         // Compute the hash here (rather than letting the caller take care of it) so
         // that the "cache hit" case above doesn't have to bother with it.
         let raw: Tagged_String_ = result.op_deref();

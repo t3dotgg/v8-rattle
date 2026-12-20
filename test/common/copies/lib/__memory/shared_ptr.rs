@@ -1503,7 +1503,6 @@ pub unsafe fn __allocate_shared_impl_3fb8(
     let ___guard = rt::guard(guard);
     let p_1 = __allocation_guard_92ce::__get(guard);
     __shared_ptr_emplace_ddb2::ctor_TaskRunner_ptr_3f4e(p_1, __alloc, __args, __args_3, __args_4, __args_5);
-    p_1;
     let control_block = __allocation_guard_92ce::__release_ptr(guard);
     shared_ptr_FrontendChannelImpl::__create_with_control_block_6ae3(
         __shared_ptr_emplace_ddb2::__get_elem(control_block),
@@ -1521,7 +1520,6 @@ pub unsafe fn __allocate_shared_impl_704e(
     let ___guard = rt::guard(guard);
     let p_1 = __allocation_guard_a78a::__get(guard);
     __shared_ptr_emplace_f0f1::ctor_Isolate_ptr_ref_bool_ptr(p_1, __alloc, __args, __args_3);
-    p_1;
     let control_block = __allocation_guard_a78a::__release_ptr(guard);
     shared_ptr_AsyncFuzzerResolver::__create_with_control_block_df96(
         __shared_ptr_emplace_f0f1::__get_elem(control_block),
@@ -1538,7 +1536,6 @@ pub unsafe fn __allocate_shared_impl_b4c8(
     let ___guard = rt::guard(guard);
     let p_1 = __allocation_guard_edcf::__get(guard);
     __shared_ptr_emplace_TestResolver_7f9d::ctor_Isolate_ptr_ref(p_1, __alloc, __args);
-    p_1;
     let control_block = __allocation_guard_edcf::__release_ptr(guard);
     shared_ptr_TestResolver::__create_with_control_block_TestResolver_c873(
         __shared_ptr_emplace_TestResolver_7f9d::__get_elem(control_block),
@@ -1557,7 +1554,6 @@ pub unsafe fn __allocate_shared_impl_8998(
     let ___guard = rt::guard(guard);
     let p_1 = __allocation_guard_abbc::__get(guard);
     __shared_ptr_emplace_FuncData_allocator_FuncData::ctor_Store_ptr_ref_ef33(p_1, __alloc, __args, __args_3, __args_4);
-    p_1;
     let control_block = __allocation_guard_abbc::__release_ptr(guard);
     shared_ptr_FuncData::__create_with_control_block_FuncData_0e8a(
         __shared_ptr_emplace_FuncData_allocator_FuncData::__get_elem(control_block),
@@ -1575,7 +1571,6 @@ pub unsafe fn __allocate_shared_impl_5c6f(
     let ___guard = rt::guard(guard);
     let p_1 = __allocation_guard_8f39::__get(guard);
     __shared_ptr_emplace_ManagedData_b81a::ctor_void_ptr_ref_fn_ref(p_1, __alloc, __args, __args_3);
-    p_1;
     let control_block = __allocation_guard_8f39::__release_ptr(guard);
     shared_ptr_ManagedData::__create_with_control_block_ManagedData_6179(
         __shared_ptr_emplace_ManagedData_b81a::__get_elem(control_block),

@@ -1838,8 +1838,8 @@ impl StatsCollectorTest_ObserveAllocatedObjectSizeIncreaseAndDecrease_Test {
                 140,
                 c"observer".as_ptr(),
                 c"AllocatedObjectSizeIncreased(kMinReportedSize)".as_ptr(),
-            )
-        };
+            );
+        }
         StatsCollectorTest::FakeAllocate(this as *mut StatsCollectorTest, kMinReportedSize);
         {
             rt::temp!(t_5, Matcher_usize);
@@ -1858,8 +1858,8 @@ impl StatsCollectorTest_ObserveAllocatedObjectSizeIncreaseAndDecrease_Test {
                 142,
                 c"observer".as_ptr(),
                 c"AllocatedObjectSizeDecreased(kMinReportedSize)".as_ptr(),
-            )
-        };
+            );
+        }
         StatsCollectorTest::FakeFree(this as *mut StatsCollectorTest, kMinReportedSize);
         StatsCollector::UnregisterObserver(
             &raw mut (*this).base.stats,
@@ -2001,8 +2001,8 @@ impl StatsCollectorTest_ObserveResetAllocatedObjectSize_Test {
                 162,
                 c"observer".as_ptr(),
                 c"AllocatedObjectSizeIncreased(kMinReportedSize)".as_ptr(),
-            )
-        };
+            );
+        }
         StatsCollectorTest::FakeAllocate(this as *mut StatsCollectorTest, kMinReportedSize);
         {
             rt::temp!(t_5, Matcher_usize);
@@ -2021,8 +2021,8 @@ impl StatsCollectorTest_ObserveResetAllocatedObjectSize_Test {
                 164,
                 c"observer".as_ptr(),
                 c"ResetAllocatedObjectSize(64)".as_ptr(),
-            )
-        };
+            );
+        }
         FakeGC(&raw mut (*this).base.stats, 64);
         StatsCollector::UnregisterObserver(
             &raw mut (*this).base.stats,
@@ -2157,8 +2157,8 @@ impl StatsCollectorTest_ObserveAllocatedMemoryIncreaseAndDecrease_Test {
                 173,
                 c"observer".as_ptr(),
                 c"AllocatedSizeIncreased(kAllocatedMemorySize)".as_ptr(),
-            )
-        };
+            );
+        }
         StatsCollector::NotifyAllocatedMemory(
             &raw mut (*this).base.stats,
             StatsCollectorTest_ObserveAllocatedMemoryIncreaseAndDecrease_Test_TestBody_kAllocatedMemorySize as isize,
@@ -2183,8 +2183,8 @@ impl StatsCollectorTest_ObserveAllocatedMemoryIncreaseAndDecrease_Test {
                 176,
                 c"observer".as_ptr(),
                 c"AllocatedSizeDecreased(kFreedMemorySize)".as_ptr(),
-            )
-        };
+            );
+        }
         StatsCollector::NotifyFreedMemory(
             &raw mut (*this).base.stats,
             StatsCollectorTest_ObserveAllocatedMemoryIncreaseAndDecrease_Test_TestBody_kFreedMemorySize as isize,
@@ -2445,8 +2445,8 @@ impl StatsCollectorTest_ObserverTriggersGC_Test {
                 219,
                 c"mock_observer".as_ptr(),
                 c"ResetAllocatedObjectSize(kMinReportedSize * kSurvivalRatio)".as_ptr(),
-            )
-        };
+            );
+        }
         {
             rt::temp!(t_5, Matcher_usize);
             rt::temp!(t_4, internal_MockSpec_fn_079f7);
@@ -2464,8 +2464,8 @@ impl StatsCollectorTest_ObserverTriggersGC_Test {
                 221,
                 c"gc_observer".as_ptr(),
                 c"ResetAllocatedObjectSize(kMinReportedSize * kSurvivalRatio)".as_ptr(),
-            )
-        };
+            );
+        }
         {
             rt::temp!(t_8, Matcher_usize);
             rt::temp!(t_7, internal_MockSpec_fn_079f7);
@@ -2483,8 +2483,8 @@ impl StatsCollectorTest_ObserverTriggersGC_Test {
                 226,
                 c"mock_observer".as_ptr(),
                 c"AllocatedObjectSizeIncreased(0)".as_ptr(),
-            )
-        };
+            );
+        }
         // Trigger scenario.
         StatsCollectorTest::FakeAllocate(this as *mut StatsCollectorTest, kMinReportedSize);
         {

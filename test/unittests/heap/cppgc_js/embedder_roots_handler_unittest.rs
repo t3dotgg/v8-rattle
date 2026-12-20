@@ -175,8 +175,8 @@ pub unsafe fn ConstructNonDroppableJSObject(
     {
         rt::local!(t_5, TracedReference_Object);
         TracedReference_Object::ctor_Object(t_5, isolate, object);
-        TracedReference_Object::v8_op_assign_TracedReference_Object_ref_21268(handle, t_5)
-    };
+        TracedReference_Object::v8_op_assign_TracedReference_Object_ref_21268(handle, t_5);
+    }
     {
         let mut gtest_are_ = AssertionResultExpectation {
             assertion_result: AssertionResult::new_bool_0((*handle).base.base.base.IsEmpty()),
@@ -265,8 +265,8 @@ pub unsafe fn ConstructNonDroppableJSApiObject(
     {
         rt::local!(t_5, TracedReference_Object);
         TracedReference_Object::ctor_Object(t_5, isolate, object);
-        TracedReference_Object::v8_op_assign_TracedReference_Object_ref_21268(handle, t_5)
-    };
+        TracedReference_Object::v8_op_assign_TracedReference_Object_ref_21268(handle, t_5);
+    }
     {
         let mut gtest_are_ = AssertionResultExpectation {
             assertion_result: AssertionResult::new_bool_0((*handle).base.base.base.IsEmpty()),
@@ -360,8 +360,8 @@ pub unsafe fn ConstructDroppableJSApiObject(
             object,
             TracedReference_Object_IsDroppable { _empty: 0 },
         );
-        TracedReference_Object::v8_op_assign_TracedReference_Object_ref_21268(handle, t_5)
-    };
+        TracedReference_Object::v8_op_assign_TracedReference_Object_ref_21268(handle, t_5);
+    }
     {
         let mut gtest_are_ = AssertionResultExpectation {
             assertion_result: AssertionResult::new_bool_0((*handle).base.base.base.IsEmpty()),

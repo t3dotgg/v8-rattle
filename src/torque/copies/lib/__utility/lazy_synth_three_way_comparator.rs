@@ -581,11 +581,6 @@ impl __Cr___lazy_synth_three_way_comparator_less_i8_array_string_0ba60 {
     pub unsafe fn __Cr_new_less_ref_34e86(p1: less) -> Self { Self { _empty: 0 } }
 }
 
-impl __lazy_synth_three_way_comparator_less_251b {
-    #[inline]
-    pub unsafe fn new(p1: less) -> Self { Self { _empty: 0 } }
-}
-
 impl __lazy_synth_three_way_comparator_less_string_string {
     #[inline]
     pub unsafe fn __Cr_new_less_ref_d5727(p1: less) -> Self { Self { _empty: 0 } }

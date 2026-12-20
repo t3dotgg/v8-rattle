@@ -37789,20 +37789,10 @@ impl __get_pair_0 {
     pub unsafe fn get_const_isize_5fbd(__p: *mut pair_const_isize_649c) -> *const isize { &raw const (*__p).first }
 
     #[inline]
-    pub unsafe fn get_const_usize_unique_ptr_WasmCode(__p: *mut pair_const_usize_unique_ptr_WasmCode) -> *const usize {
-        &raw const (*__p).first
-    }
-
-    #[inline]
     pub unsafe fn get_428d(__p: *mut pair_55a2) -> *mut __tree_iterator_d404 { &raw mut (*__p).first }
 
     #[inline]
     pub unsafe fn get_7ea9(__p: *mut pair_9527) -> *mut shared_ptr_TaskRunner { &raw mut (*__p).first }
-
-    #[inline]
-    pub unsafe fn get_InstanceType_MapRef(__p: *mut pair_InstanceType_MapRef) -> *mut InstanceType {
-        &raw mut (*__p).first
-    }
 
     #[inline]
     pub unsafe fn get_ba9c(__p: *mut pair_49fb) -> *const *mut crate::src::execution::isolate::Isolate {
@@ -37837,13 +37827,7 @@ impl __get_pair_0 {
     pub unsafe fn get_cd8d(__p: *mut pair_7c56) -> *const *mut NativeModule { &raw const (*__p).first }
 
     #[inline]
-    pub unsafe fn get_ec6b(__p: *mut pair_c823) -> *const *mut NativeModule { &raw const (*__p).first }
-
-    #[inline]
     pub unsafe fn get_ab7c(__p: *mut pair_8f31) -> *const *mut NativeModule { &raw const (*__p).first }
-
-    #[inline]
-    pub unsafe fn get_const_i32_Segment(__p: *const pair_const_i32_Segment) -> *const i32 { &raw const (*__p).first }
 
     #[inline]
     pub unsafe fn get_const_i32_unordered_set_i32(__p: *const pair_const_i32_unordered_set_i32) -> *const i32 {
@@ -37851,30 +37835,7 @@ impl __get_pair_0 {
     }
 
     #[inline]
-    pub unsafe fn get_const_i32_vector_i32(__p: *const pair_const_i32_vector_i32) -> *const i32 {
-        &raw const (*__p).first
-    }
-
-    #[inline]
-    pub unsafe fn get_const_i32_Int32Constant_ptr(__p: *const pair_const_i32_Int32Constant_ptr) -> *const i32 {
-        &raw const (*__p).first
-    }
-
-    #[inline]
-    pub unsafe fn get_const_i32_SmiConstant_ptr(__p: *const pair_const_i32_SmiConstant_ptr) -> *const i32 {
-        &raw const (*__p).first
-    }
-
-    #[inline]
-    pub unsafe fn get_const_i32_3de2(__p: *const pair_const_i32_7628) -> *const i32 { &raw const (*__p).first }
-
-    #[inline]
-    pub unsafe fn get_const_isize_IntPtrConstant_ptr(__p: *const pair_const_isize_IntPtrConstant_ptr) -> *const isize {
-        &raw const (*__p).first
-    }
-
-    #[inline]
-    pub unsafe fn get_ac82_pair_b633_ref(__p: *const pair_b633) -> *const array_u8_16 { &raw const (*__p).first }
+    pub unsafe fn get_ac82(__p: *const pair_b633) -> *const array_u8_16 { &raw const (*__p).first }
 
     #[inline]
     pub unsafe fn get_const_pair_usize_usize_u32(
@@ -37896,53 +37857,7 @@ impl __get_pair_0 {
     }
 
     #[inline]
-    pub unsafe fn get_const_u32_Uint32Constant_ptr(__p: *const pair_const_u32_Uint32Constant_ptr) -> *const u32 {
-        &raw const (*__p).first
-    }
-
-    #[inline]
-    pub unsafe fn get_const_u32_NameMap(__p: *const pair_const_u32_NameMap) -> *const u32 { &raw const (*__p).first }
-
-    #[inline]
-    pub unsafe fn get_const_u32_FunctionTypeFeedback(__p: *const pair_const_u32_FunctionTypeFeedback) -> *const u32 {
-        &raw const (*__p).first
-    }
-
-    #[inline]
     pub unsafe fn get_const_usize_u32(__p: *const pair_const_usize_u32) -> *const usize { &raw const (*__p).first }
-
-    #[inline]
-    pub unsafe fn get_const_usize_WasmCodePointer(__p: *const pair_const_usize_WasmCodePointer) -> *const usize {
-        &raw const (*__p).first
-    }
-
-    #[inline]
-    pub unsafe fn get_const_usize_Float64Constant_ptr(
-        __p: *const pair_const_usize_Float64Constant_ptr,
-    ) -> *const usize {
-        &raw const (*__p).first
-    }
-
-    #[inline]
-    pub unsafe fn get_const_usize_HeapConstant_ptr(__p: *const pair_const_usize_HeapConstant_ptr) -> *const usize {
-        &raw const (*__p).first
-    }
-
-    #[inline]
-    pub unsafe fn get_const_usize_9577(__p: *const pair_const_usize_70c8) -> *const usize { &raw const (*__p).first }
-
-    #[inline]
-    pub unsafe fn get_const_RootIndex_RootConstant_ptr(
-        __p: *const pair_const_RootIndex_RootConstant_ptr,
-    ) -> *const RootIndex {
-        &raw const (*__p).first
-    }
-
-    #[inline]
-    pub unsafe fn get_d869(__p: *const pair_3580) -> *const HeapObjectRef { &raw const (*__p).first }
-
-    #[inline]
-    pub unsafe fn get_c0f5(__p: *const pair_2ce0) -> *const HeapObjectRef { &raw const (*__p).first }
 
     #[inline]
     pub unsafe fn get_const_Block_ptr_LoopInfo(__p: *const pair_const_Block_ptr_LoopInfo) -> *const *const Block {
@@ -37968,12 +37883,6 @@ impl __get_pair_0 {
     ) -> *const *const crate::src::maglev::maglev_ir::VirtualObject {
         &raw const (*__p).first
     }
-
-    #[inline]
-    pub unsafe fn get_93cd(__p: *const pair_c9b4) -> *const *const WasmCode { &raw const (*__p).first }
-
-    #[inline]
-    pub unsafe fn get_1842(__p: *const pair_1b3a) -> *const __hash_const_iterator_d0c6 { &raw const (*__p).first }
 
     #[inline]
     pub unsafe fn get_95ab(__p: *const __Cr_pair_0767_40767) -> *const pair_ValueNode_ptr_ValueNode_ptr {
@@ -38016,16 +37925,6 @@ impl __get_pair_0 {
     }
 
     #[inline]
-    pub unsafe fn get_f88c(__p: *const pair_c629) -> *const *mut crate::src::execution::isolate::Isolate {
-        &raw const (*__p).first
-    }
-
-    #[inline]
-    pub unsafe fn get_22a1(__p: *const pair_24f3) -> *const *mut crate::src::execution::isolate::Isolate {
-        &raw const (*__p).first
-    }
-
-    #[inline]
     pub unsafe fn get_const_Node_ptr_6f33(__p: *const pair_const_Node_ptr_e8ba) -> *const *mut Node {
         &raw const (*__p).first
     }
@@ -38056,9 +37955,6 @@ impl __get_pair_0 {
     pub unsafe fn get_a707(__p: *const pair_7c56) -> *const *mut NativeModule { &raw const (*__p).first }
 
     #[inline]
-    pub unsafe fn get_dd16(__p: *const pair_c823) -> *const *mut NativeModule { &raw const (*__p).first }
-
-    #[inline]
     pub unsafe fn __Cr_get_iterator_bool_pair_iterator_bool_ref_563_774ff(
         __p: *mut __Cr_pair_iterator_bool_7527f,
     ) -> *mut raw_hash_set_fec1_iterator {
@@ -38073,13 +37969,6 @@ impl __get_pair_0 {
     }
 
     #[inline]
-    pub unsafe fn __Cr_get_iterator_bool_pair_iterator_bool_ref_563_1966e(
-        __p: *mut __Cr_pair_iterator_bool_53a16,
-    ) -> *mut raw_hash_set_872d_iterator {
-        &raw mut (*__p).first
-    }
-
-    #[inline]
     pub unsafe fn get_bool_bool(__p: *mut pair_bool_bool) -> *mut bool { &raw mut (*__p).first }
 
     #[inline]
@@ -38090,9 +37979,6 @@ impl __get_pair_0 {
 
     #[inline]
     pub unsafe fn get_const_u32_u32(__p: *mut pair_const_u32_u32) -> *const u32 { &raw const (*__p).first }
-
-    #[inline]
-    pub unsafe fn get_const_u32_ab8d(__p: *mut pair_const_u32_e47d) -> *const u32 { &raw const (*__p).first }
 
     #[inline]
     pub unsafe fn get_const_u32_CompilationPriority(__p: *mut pair_const_u32_CompilationPriority) -> *const u32 {
@@ -38231,18 +38117,6 @@ impl __get_pair_0 {
     pub unsafe fn get_isize_u32(__p: *mut pair_isize_u32) -> *mut isize { &raw mut (*__p).first }
 
     #[inline]
-    pub unsafe fn get_c30b(__p: *mut pair_6f3b) -> *mut __hash_const_iterator_0cb0 { &raw mut (*__p).first }
-
-    #[inline]
-    pub unsafe fn get_303a(__p: *mut pair_56cd) -> *mut __hash_map_iterator_cde8 { &raw mut (*__p).first }
-
-    #[inline]
-    pub unsafe fn get_ac82(__p: *mut pair_214f) -> *mut __hash_map_iterator_bed7 { &raw mut (*__p).first }
-
-    #[inline]
-    pub unsafe fn get_bace(__p: *mut pair_d998) -> *mut __hash_map_iterator_3137 { &raw mut (*__p).first }
-
-    #[inline]
     pub unsafe fn get_5d71(__p: *mut pair_54ef) -> *mut __hash_map_iterator_9441 { &raw mut (*__p).first }
 
     #[inline]
@@ -38256,12 +38130,6 @@ impl __get_pair_0 {
 
     #[inline]
     pub unsafe fn get_92b5(__p: *mut pair_fdb2) -> *mut __map_iterator_4502 { &raw mut (*__p).first }
-
-    #[inline]
-    pub unsafe fn get_42d5(__p: *mut pair_1f71) -> *mut __map_iterator_c526 { &raw mut (*__p).first }
-
-    #[inline]
-    pub unsafe fn get_3d22(__p: *mut pair_2d16) -> *mut __tree_const_iterator_RpoNumber_8633 { &raw mut (*__p).first }
 
     #[inline]
     pub unsafe fn get_cdce(__p: *mut pair_69e9) -> *mut *mut __Cr_pair_0767_40767 { &raw mut (*__p).first }
@@ -38303,9 +38171,6 @@ impl __get_pair_0 {
     pub unsafe fn get_usize_usize_563(__p: *mut pair_usize_usize) -> *mut usize { &raw mut (*__p).first }
 
     #[inline]
-    pub unsafe fn get_334b(__p: *mut pair_cca7) -> *mut LocalVector_Module { &raw mut (*__p).first }
-
-    #[inline]
     pub unsafe fn __Cr_get_iterator_bool_pair_iterator_bool_ref_563_c8ea9(
         __p: *mut __Cr_pair_iterator_bool_a2dd1,
     ) -> *mut SmallMap_e939_iterator {
@@ -38320,23 +38185,9 @@ impl __get_pair_0 {
     }
 
     #[inline]
-    pub unsafe fn __Cr_get_iterator_bool_pair_iterator_bool_ref_563_e5731(
-        __p: *mut __Cr_pair_iterator_bool_037f2,
-    ) -> *mut SmallMap_aef9_iterator {
-        &raw mut (*__p).first
-    }
-
-    #[inline]
     pub unsafe fn __Cr_get_iterator_bool_pair_iterator_bool_ref_563_772cc(
         __p: *mut __Cr_pair_iterator_bool_26206,
     ) -> *mut SmallMap_b8ea_iterator {
-        &raw mut (*__p).first
-    }
-
-    #[inline]
-    pub unsafe fn __Cr_get_iterator_bool_pair_iterator_bool_ref_563_510ac(
-        __p: *mut __Cr_pair_iterator_bool_bf757,
-    ) -> *mut SmallMap_4241_iterator {
         &raw mut (*__p).first
     }
 
@@ -38543,13 +38394,6 @@ impl __get_pair_0 {
     }
 
     #[inline]
-    pub unsafe fn get_WasmCode_ptr_SafepointEntry_ref(
-        __p: *mut pair_WasmCode_ptr_SafepointEntry_ref,
-    ) -> *mut *mut WasmCode {
-        &raw mut (*__p).first
-    }
-
-    #[inline]
     pub unsafe fn get_WasmCompilationResult_Kind(
         __p: *mut pair_WasmCompilationResult_Kind,
     ) -> *mut WasmCompilationResult {
@@ -38625,13 +38469,6 @@ impl __get_pair_1 {
 
     #[inline]
     pub unsafe fn get_const_Phi_ptr_Phi_ptr(__p: *mut pair_const_Phi_ptr_Phi_ptr) -> *mut *mut Phi {
-        &raw mut (*__p).second
-    }
-
-    #[inline]
-    pub unsafe fn get_const_ValueNode_ptr_NodeUse(
-        __p: *mut pair_const_ValueNode_ptr_NodeUse,
-    ) -> *mut LiveRangeAndNextUseProcessor_NodeUse {
         &raw mut (*__p).second
     }
 
@@ -38901,13 +38738,6 @@ impl __get_pair_1 {
     }
 
     #[inline]
-    pub unsafe fn __Cr_get_iterator_bool_pair_iterator_bool_ref_586_6c6a5(
-        __p: *mut __Cr_pair_iterator_bool_53a16,
-    ) -> *mut bool {
-        &raw mut (*__p).second
-    }
-
-    #[inline]
     pub unsafe fn get_bool_bool(__p: *mut pair_bool_bool) -> *mut bool { &raw mut (*__p).second }
 
     #[inline]
@@ -38915,9 +38745,6 @@ impl __get_pair_1 {
 
     #[inline]
     pub unsafe fn get_bool_SharedFlag(__p: *mut pair_bool_SharedFlag) -> *mut SharedFlag { &raw mut (*__p).second }
-
-    #[inline]
-    pub unsafe fn get_const_u32_u32(__p: *mut pair_const_u32_u32) -> *mut u32 { &raw mut (*__p).second }
 
     #[inline]
     pub unsafe fn get_const_u32_a589(__p: *mut pair_const_u32_e47d) -> *mut Vector_InliningTree_ptr {
@@ -38933,11 +38760,6 @@ impl __get_pair_1 {
 
     #[inline]
     pub unsafe fn get_9748(__p: *mut pair_c714) -> *mut Tagged_HeapObject { &raw mut (*__p).second }
-
-    #[inline]
-    pub unsafe fn get_const_MoveKey_Dummy(__p: *mut pair_const_MoveKey_Dummy) -> *mut MoveOptimizer_MigrateMoves_Dummy {
-        &raw mut (*__p).second
-    }
 
     #[inline]
     pub unsafe fn get_const_MoveKey_usize(__p: *mut pair_const_MoveKey_usize) -> *mut usize { &raw mut (*__p).second }
@@ -39066,9 +38888,6 @@ impl __get_pair_1 {
     pub unsafe fn get_190f(__p: *mut pair_6f3b) -> *mut bool { &raw mut (*__p).second }
 
     #[inline]
-    pub unsafe fn get_7079(__p: *mut pair_56cd) -> *mut bool { &raw mut (*__p).second }
-
-    #[inline]
     pub unsafe fn get_2c73(__p: *mut pair_214f) -> *mut bool { &raw mut (*__p).second }
 
     #[inline]
@@ -39085,12 +38904,6 @@ impl __get_pair_1 {
 
     #[inline]
     pub unsafe fn get_0042(__p: *mut pair_82aa) -> *mut bool { &raw mut (*__p).second }
-
-    #[inline]
-    pub unsafe fn get_9bf7(__p: *mut pair_fdb2) -> *mut bool { &raw mut (*__p).second }
-
-    #[inline]
-    pub unsafe fn get_5492(__p: *mut pair_1f71) -> *mut bool { &raw mut (*__p).second }
 
     #[inline]
     pub unsafe fn get_6515(__p: *mut pair_2d16) -> *mut bool { &raw mut (*__p).second }
@@ -39154,22 +38967,8 @@ impl __get_pair_1 {
     }
 
     #[inline]
-    pub unsafe fn __Cr_get_iterator_bool_pair_iterator_bool_ref_586_94ff1(
-        __p: *mut __Cr_pair_iterator_bool_037f2,
-    ) -> *mut bool {
-        &raw mut (*__p).second
-    }
-
-    #[inline]
     pub unsafe fn __Cr_get_iterator_bool_pair_iterator_bool_ref_586_55e0e(
         __p: *mut __Cr_pair_iterator_bool_26206,
-    ) -> *mut bool {
-        &raw mut (*__p).second
-    }
-
-    #[inline]
-    pub unsafe fn __Cr_get_iterator_bool_pair_iterator_bool_ref_586_80622(
-        __p: *mut __Cr_pair_iterator_bool_bf757,
     ) -> *mut bool {
         &raw mut (*__p).second
     }
@@ -39258,11 +39057,6 @@ impl __get_pair_1 {
 
     #[inline]
     pub unsafe fn get_ScopeInfoRef_bool(__p: *mut pair_ScopeInfoRef_bool) -> *mut bool { &raw mut (*__p).second }
-
-    #[inline]
-    pub unsafe fn get_cc0e(__p: *mut pair_d755) -> *mut LinearScanAllocator_ChooseOneOfTwoPredecessorStates_Dummy {
-        &raw mut (*__p).second
-    }
 
     #[inline]
     pub unsafe fn get_const_TopLevelLiveRange_ptr_i32(__p: *mut pair_const_TopLevelLiveRange_ptr_i32) -> *mut i32 {
@@ -39422,20 +39216,10 @@ pub unsafe fn get_0_const_isize_1b0d(__p: *mut pair_const_isize_649c) -> *const 
 }
 
 #[inline]
-pub unsafe fn get_0_const_usize_ab3f(__p: *mut pair_const_usize_unique_ptr_WasmCode) -> *const usize {
-    __get_pair_0::get_const_usize_unique_ptr_WasmCode(__p)
-}
-
-#[inline]
 pub unsafe fn get_0_918c(__p: *mut pair_55a2) -> *mut __tree_iterator_d404 { __get_pair_0::get_428d(__p) }
 
 #[inline]
 pub unsafe fn get_0_843b(__p: *mut pair_9527) -> *mut shared_ptr_TaskRunner { __get_pair_0::get_7ea9(__p) }
-
-#[inline]
-pub unsafe fn get_0_InstanceType_MapRef(__p: *mut pair_InstanceType_MapRef) -> *mut InstanceType {
-    __get_pair_0::get_InstanceType_MapRef(__p)
-}
 
 #[inline]
 pub unsafe fn get_0_0829(__p: *mut pair_49fb) -> *const *mut crate::src::execution::isolate::Isolate {
@@ -39468,9 +39252,6 @@ pub unsafe fn get_0_const_ValueNode_ptr_NodeUse(__p: *mut pair_const_ValueNode_p
 
 #[inline]
 pub unsafe fn get_0_012d(__p: *mut pair_7c56) -> *const *mut NativeModule { __get_pair_0::get_cd8d(__p) }
-
-#[inline]
-pub unsafe fn get_0_1ef4(__p: *mut pair_c823) -> *const *mut NativeModule { __get_pair_0::get_ec6b(__p) }
 
 #[inline]
 pub unsafe fn get_0_7ace(__p: *mut pair_8f31) -> *const *mut NativeModule { __get_pair_0::get_ab7c(__p) }
@@ -39524,13 +39305,6 @@ pub unsafe fn get_1_const_Phi_ptr_Phi_ptr(__p: *mut pair_const_Phi_ptr_Phi_ptr) 
 }
 
 #[inline]
-pub unsafe fn get_1_const_ValueNode_ptr_NodeUse(
-    __p: *mut pair_const_ValueNode_ptr_NodeUse,
-) -> *mut LiveRangeAndNextUseProcessor_NodeUse {
-    __get_pair_1::get_const_ValueNode_ptr_NodeUse(__p)
-}
-
-#[inline]
 pub unsafe fn get_1_2e8e(__p: *mut pair_7c56) -> *mut unique_ptr_NativeModuleInfo { __get_pair_1::get_d76e(__p) }
 
 #[inline]
@@ -39542,42 +39316,12 @@ pub unsafe fn get_1_4588(__p: *mut pair_8f31) -> *mut WasmEngine_IsolateInfo_Cod
 }
 
 #[inline]
-pub unsafe fn get_0_const_i32_Segment(__p: *const pair_const_i32_Segment) -> *const i32 {
-    __get_pair_0::get_const_i32_Segment(__p)
-}
-
-#[inline]
 pub unsafe fn get_0_const_i32_unordered_set_i32(__p: *const pair_const_i32_unordered_set_i32) -> *const i32 {
     __get_pair_0::get_const_i32_unordered_set_i32(__p)
 }
 
 #[inline]
-pub unsafe fn get_0_const_i32_vector_i32(__p: *const pair_const_i32_vector_i32) -> *const i32 {
-    __get_pair_0::get_const_i32_vector_i32(__p)
-}
-
-#[inline]
-pub unsafe fn get_0_const_i32_Int32Constant_ptr(__p: *const pair_const_i32_Int32Constant_ptr) -> *const i32 {
-    __get_pair_0::get_const_i32_Int32Constant_ptr(__p)
-}
-
-#[inline]
-pub unsafe fn get_0_const_i32_SmiConstant_ptr(__p: *const pair_const_i32_SmiConstant_ptr) -> *const i32 {
-    __get_pair_0::get_const_i32_SmiConstant_ptr(__p)
-}
-
-#[inline]
-pub unsafe fn get_0_const_i32_535d(__p: *const pair_const_i32_7628) -> *const i32 {
-    __get_pair_0::get_const_i32_3de2(__p)
-}
-
-#[inline]
-pub unsafe fn get_0_const_isize_IntPtrConstant_ptr(__p: *const pair_const_isize_IntPtrConstant_ptr) -> *const isize {
-    __get_pair_0::get_const_isize_IntPtrConstant_ptr(__p)
-}
-
-#[inline]
-pub unsafe fn get_0_fb6f(__p: *const pair_b633) -> *const array_u8_16 { __get_pair_0::get_ac82_pair_b633_ref(__p) }
+pub unsafe fn get_0_fb6f(__p: *const pair_b633) -> *const array_u8_16 { __get_pair_0::get_ac82(__p) }
 
 #[inline]
 pub unsafe fn get_0_const_pair_usize_usize_u32(__p: *const pair_const_pair_usize_usize_u32) -> *const pair_usize_usize {
@@ -39595,55 +39339,9 @@ pub unsafe fn get_0_const_u32_SmallVector_u8_8(__p: *const pair_const_u32_SmallV
 }
 
 #[inline]
-pub unsafe fn get_0_const_u32_Uint32Constant_ptr(__p: *const pair_const_u32_Uint32Constant_ptr) -> *const u32 {
-    __get_pair_0::get_const_u32_Uint32Constant_ptr(__p)
-}
-
-#[inline]
-pub unsafe fn get_0_const_u32_NameMap(__p: *const pair_const_u32_NameMap) -> *const u32 {
-    __get_pair_0::get_const_u32_NameMap(__p)
-}
-
-#[inline]
-pub unsafe fn get_0_const_u32_FunctionTypeFeedback(__p: *const pair_const_u32_FunctionTypeFeedback) -> *const u32 {
-    __get_pair_0::get_const_u32_FunctionTypeFeedback(__p)
-}
-
-#[inline]
 pub unsafe fn get_0_const_usize_u32(__p: *const pair_const_usize_u32) -> *const usize {
     __get_pair_0::get_const_usize_u32(__p)
 }
-
-#[inline]
-pub unsafe fn get_0_const_usize_WasmCodePointer(__p: *const pair_const_usize_WasmCodePointer) -> *const usize {
-    __get_pair_0::get_const_usize_WasmCodePointer(__p)
-}
-
-#[inline]
-pub unsafe fn get_0_const_usize_1660(__p: *const pair_const_usize_Float64Constant_ptr) -> *const usize {
-    __get_pair_0::get_const_usize_Float64Constant_ptr(__p)
-}
-
-#[inline]
-pub unsafe fn get_0_const_usize_HeapConstant_ptr(__p: *const pair_const_usize_HeapConstant_ptr) -> *const usize {
-    __get_pair_0::get_const_usize_HeapConstant_ptr(__p)
-}
-
-#[inline]
-pub unsafe fn get_0_const_usize_c1db(__p: *const pair_const_usize_70c8) -> *const usize {
-    __get_pair_0::get_const_usize_9577(__p)
-}
-
-#[inline]
-pub unsafe fn get_0_131a(__p: *const pair_const_RootIndex_RootConstant_ptr) -> *const RootIndex {
-    __get_pair_0::get_const_RootIndex_RootConstant_ptr(__p)
-}
-
-#[inline]
-pub unsafe fn get_0_b546(__p: *const pair_3580) -> *const HeapObjectRef { __get_pair_0::get_d869(__p) }
-
-#[inline]
-pub unsafe fn get_0_f61d(__p: *const pair_2ce0) -> *const HeapObjectRef { __get_pair_0::get_c0f5(__p) }
 
 #[inline]
 pub unsafe fn get_0_const_Block_ptr_LoopInfo(__p: *const pair_const_Block_ptr_LoopInfo) -> *const *const Block {
@@ -39669,12 +39367,6 @@ pub unsafe fn get_0_const_VirtualObject_ptr_i32(
 ) -> *const *const crate::src::maglev::maglev_ir::VirtualObject {
     __get_pair_0::get_const_VirtualObject_ptr_i32(__p)
 }
-
-#[inline]
-pub unsafe fn get_0_142b(__p: *const pair_c9b4) -> *const *const WasmCode { __get_pair_0::get_93cd(__p) }
-
-#[inline]
-pub unsafe fn get_0_2fbd(__p: *const pair_1b3a) -> *const __hash_const_iterator_d0c6 { __get_pair_0::get_1842(__p) }
 
 #[inline]
 pub unsafe fn get_0_691c(__p: *const __Cr_pair_0767_40767) -> *const pair_ValueNode_ptr_ValueNode_ptr {
@@ -39719,16 +39411,6 @@ pub unsafe fn get_0_Handle_String__Handle_Object(
 }
 
 #[inline]
-pub unsafe fn get_0_7e3e(__p: *const pair_c629) -> *const *mut crate::src::execution::isolate::Isolate {
-    __get_pair_0::get_f88c(__p)
-}
-
-#[inline]
-pub unsafe fn get_0_4cfd(__p: *const pair_24f3) -> *const *mut crate::src::execution::isolate::Isolate {
-    __get_pair_0::get_22a1(__p)
-}
-
-#[inline]
 pub unsafe fn get_0_const_Node_ptr_a768(__p: *const pair_const_Node_ptr_e8ba) -> *const *mut Node {
     __get_pair_0::get_const_Node_ptr_6f33(__p)
 }
@@ -39755,9 +39437,6 @@ pub unsafe fn get_0_ModuleTypeIndex_u32(__p: *const pair_ModuleTypeIndex_u32) ->
 
 #[inline]
 pub unsafe fn get_0_44cd(__p: *const pair_7c56) -> *const *mut NativeModule { __get_pair_0::get_a707(__p) }
-
-#[inline]
-pub unsafe fn get_0_ee3e(__p: *const pair_c823) -> *const *mut NativeModule { __get_pair_0::get_dd16(__p) }
 
 #[inline]
 pub unsafe fn get_1_const_i32_Segment(__p: *const pair_const_i32_Segment) -> *const Stack_Segment {
@@ -40006,13 +39685,6 @@ pub unsafe fn __Cr_get_0_iterator_bool_pair_iterator_bool_ref_610_8761d(
 }
 
 #[inline]
-pub unsafe fn __Cr_get_0_iterator_bool_pair_iterator_bool_ref_610_c15bd(
-    __p: *mut __Cr_pair_iterator_bool_53a16,
-) -> *mut raw_hash_set_872d_iterator {
-    __get_pair_0::__Cr_get_iterator_bool_pair_iterator_bool_ref_563_1966e(__p)
-}
-
-#[inline]
 pub unsafe fn get_0_bool_bool(__p: *mut pair_bool_bool) -> *mut bool { __get_pair_0::get_bool_bool(__p) }
 
 #[inline]
@@ -40025,11 +39697,6 @@ pub unsafe fn get_0_bool_SharedFlag(__p: *mut pair_bool_SharedFlag) -> *mut bool
 
 #[inline]
 pub unsafe fn get_0_const_u32_u32(__p: *mut pair_const_u32_u32) -> *const u32 { __get_pair_0::get_const_u32_u32(__p) }
-
-#[inline]
-pub unsafe fn get_0_const_u32_aca1(__p: *mut pair_const_u32_e47d) -> *const u32 {
-    __get_pair_0::get_const_u32_ab8d(__p)
-}
 
 #[inline]
 pub unsafe fn get_0_const_u32_CompilationPriority(__p: *mut pair_const_u32_CompilationPriority) -> *const u32 {
@@ -40168,18 +39835,6 @@ pub unsafe fn get_0_i32_ValueType(__p: *mut pair_i32_ValueType) -> *mut i32 { __
 pub unsafe fn get_0_isize_u32(__p: *mut pair_isize_u32) -> *mut isize { __get_pair_0::get_isize_u32(__p) }
 
 #[inline]
-pub unsafe fn get_0_4930(__p: *mut pair_6f3b) -> *mut __hash_const_iterator_0cb0 { __get_pair_0::get_c30b(__p) }
-
-#[inline]
-pub unsafe fn get_0_760f(__p: *mut pair_56cd) -> *mut __hash_map_iterator_cde8 { __get_pair_0::get_303a(__p) }
-
-#[inline]
-pub unsafe fn get_0_efdf(__p: *mut pair_214f) -> *mut __hash_map_iterator_bed7 { __get_pair_0::get_ac82(__p) }
-
-#[inline]
-pub unsafe fn get_0_4bf5(__p: *mut pair_d998) -> *mut __hash_map_iterator_3137 { __get_pair_0::get_bace(__p) }
-
-#[inline]
 pub unsafe fn get_0_f8c5(__p: *mut pair_54ef) -> *mut __hash_map_iterator_9441 { __get_pair_0::get_5d71(__p) }
 
 #[inline]
@@ -40193,14 +39848,6 @@ pub unsafe fn get_0_3554(__p: *mut pair_82aa) -> *mut __map_iterator_13f5 { __ge
 
 #[inline]
 pub unsafe fn get_0_e8a6(__p: *mut pair_fdb2) -> *mut __map_iterator_4502 { __get_pair_0::get_92b5(__p) }
-
-#[inline]
-pub unsafe fn get_0_5a6a(__p: *mut pair_1f71) -> *mut __map_iterator_c526 { __get_pair_0::get_42d5(__p) }
-
-#[inline]
-pub unsafe fn get_0_bde3(__p: *mut pair_2d16) -> *mut __tree_const_iterator_RpoNumber_8633 {
-    __get_pair_0::get_3d22(__p)
-}
 
 #[inline]
 pub unsafe fn get_0_84f2(__p: *mut pair_69e9) -> *mut *mut __Cr_pair_0767_40767 { __get_pair_0::get_cdce(__p) }
@@ -40248,9 +39895,6 @@ pub unsafe fn get_0_usize_u32(__p: *mut pair_usize_u32) -> *mut usize { __get_pa
 pub unsafe fn get_0_usize_usize_610(__p: *mut pair_usize_usize) -> *mut usize { __get_pair_0::get_usize_usize_563(__p) }
 
 #[inline]
-pub unsafe fn get_0_e4f4(__p: *mut pair_cca7) -> *mut LocalVector_Module { __get_pair_0::get_334b(__p) }
-
-#[inline]
 pub unsafe fn __Cr_get_0_iterator_bool_pair_iterator_bool_ref_610_f7034(
     __p: *mut __Cr_pair_iterator_bool_a2dd1,
 ) -> *mut SmallMap_e939_iterator {
@@ -40265,24 +39909,10 @@ pub unsafe fn __Cr_get_0_iterator_bool_pair_iterator_bool_ref_610_77c8a(
 }
 
 #[inline]
-pub unsafe fn __Cr_get_0_iterator_bool_pair_iterator_bool_ref_610_4b52b(
-    __p: *mut __Cr_pair_iterator_bool_037f2,
-) -> *mut SmallMap_aef9_iterator {
-    __get_pair_0::__Cr_get_iterator_bool_pair_iterator_bool_ref_563_e5731(__p)
-}
-
-#[inline]
 pub unsafe fn __Cr_get_0_iterator_bool_pair_iterator_bool_ref_610_ebad8(
     __p: *mut __Cr_pair_iterator_bool_26206,
 ) -> *mut SmallMap_b8ea_iterator {
     __get_pair_0::__Cr_get_iterator_bool_pair_iterator_bool_ref_563_772cc(__p)
-}
-
-#[inline]
-pub unsafe fn __Cr_get_0_iterator_bool_pair_iterator_bool_ref_610_dd24c(
-    __p: *mut __Cr_pair_iterator_bool_bf757,
-) -> *mut SmallMap_4241_iterator {
-    __get_pair_0::__Cr_get_iterator_bool_pair_iterator_bool_ref_563_510ac(__p)
 }
 
 #[inline]
@@ -40508,11 +40138,6 @@ pub unsafe fn get_0_WasmCode_ptr_6f77(__p: *mut pair_WasmCode_ptr_39b9) -> *mut 
 }
 
 #[inline]
-pub unsafe fn get_0_WasmCode_ptr_2039(__p: *mut pair_WasmCode_ptr_SafepointEntry_ref) -> *mut *mut WasmCode {
-    __get_pair_0::get_WasmCode_ptr_SafepointEntry_ref(__p)
-}
-
-#[inline]
 pub unsafe fn get_0_WasmCompilationResult_Kind(
     __p: *mut pair_WasmCompilationResult_Kind,
 ) -> *mut WasmCompilationResult {
@@ -40542,13 +40167,6 @@ pub unsafe fn __Cr_get_1_iterator_bool_pair_iterator_bool_ref_610_fa9fd(
 }
 
 #[inline]
-pub unsafe fn __Cr_get_1_iterator_bool_pair_iterator_bool_ref_610_17b84(
-    __p: *mut __Cr_pair_iterator_bool_53a16,
-) -> *mut bool {
-    __get_pair_1::__Cr_get_iterator_bool_pair_iterator_bool_ref_586_6c6a5(__p)
-}
-
-#[inline]
 pub unsafe fn get_1_bool_bool(__p: *mut pair_bool_bool) -> *mut bool { __get_pair_1::get_bool_bool(__p) }
 
 #[inline]
@@ -40558,9 +40176,6 @@ pub unsafe fn get_1_bool_usize(__p: *mut pair_bool_usize) -> *mut usize { __get_
 pub unsafe fn get_1_bool_SharedFlag(__p: *mut pair_bool_SharedFlag) -> *mut SharedFlag {
     __get_pair_1::get_bool_SharedFlag(__p)
 }
-
-#[inline]
-pub unsafe fn get_1_const_u32_u32(__p: *mut pair_const_u32_u32) -> *mut u32 { __get_pair_1::get_const_u32_u32(__p) }
 
 #[inline]
 pub unsafe fn get_1_const_u32_c2ae(__p: *mut pair_const_u32_e47d) -> *mut Vector_InliningTree_ptr {
@@ -40576,11 +40191,6 @@ pub unsafe fn get_1_const_u32_CompilationPriority(
 
 #[inline]
 pub unsafe fn get_1_5873(__p: *mut pair_c714) -> *mut Tagged_HeapObject { __get_pair_1::get_9748(__p) }
-
-#[inline]
-pub unsafe fn get_1_const_MoveKey_Dummy(__p: *mut pair_const_MoveKey_Dummy) -> *mut MoveOptimizer_MigrateMoves_Dummy {
-    __get_pair_1::get_const_MoveKey_Dummy(__p)
-}
 
 #[inline]
 pub unsafe fn get_1_const_MoveKey_usize(__p: *mut pair_const_MoveKey_usize) -> *mut usize {
@@ -40713,9 +40323,6 @@ pub unsafe fn get_1_isize_u32(__p: *mut pair_isize_u32) -> *mut u32 { __get_pair
 pub unsafe fn get_1_5bb8(__p: *mut pair_6f3b) -> *mut bool { __get_pair_1::get_190f(__p) }
 
 #[inline]
-pub unsafe fn get_1_fe2c(__p: *mut pair_56cd) -> *mut bool { __get_pair_1::get_7079(__p) }
-
-#[inline]
 pub unsafe fn get_1_267a(__p: *mut pair_214f) -> *mut bool { __get_pair_1::get_2c73(__p) }
 
 #[inline]
@@ -40732,12 +40339,6 @@ pub unsafe fn get_1_efb4(__p: *mut pair_f590) -> *mut bool { __get_pair_1::get_1
 
 #[inline]
 pub unsafe fn get_1_3c4c(__p: *mut pair_82aa) -> *mut bool { __get_pair_1::get_0042(__p) }
-
-#[inline]
-pub unsafe fn get_1_f79b(__p: *mut pair_fdb2) -> *mut bool { __get_pair_1::get_9bf7(__p) }
-
-#[inline]
-pub unsafe fn get_1_fa93(__p: *mut pair_1f71) -> *mut bool { __get_pair_1::get_5492(__p) }
 
 #[inline]
 pub unsafe fn get_1_6ef1(__p: *mut pair_2d16) -> *mut bool { __get_pair_1::get_6515(__p) }
@@ -40803,24 +40404,10 @@ pub unsafe fn __Cr_get_1_iterator_bool_pair_iterator_bool_ref_610_1510a(
 }
 
 #[inline]
-pub unsafe fn __Cr_get_1_iterator_bool_pair_iterator_bool_ref_610_33826(
-    __p: *mut __Cr_pair_iterator_bool_037f2,
-) -> *mut bool {
-    __get_pair_1::__Cr_get_iterator_bool_pair_iterator_bool_ref_586_94ff1(__p)
-}
-
-#[inline]
 pub unsafe fn __Cr_get_1_iterator_bool_pair_iterator_bool_ref_610_bbc40(
     __p: *mut __Cr_pair_iterator_bool_26206,
 ) -> *mut bool {
     __get_pair_1::__Cr_get_iterator_bool_pair_iterator_bool_ref_586_55e0e(__p)
-}
-
-#[inline]
-pub unsafe fn __Cr_get_1_iterator_bool_pair_iterator_bool_ref_610_3998e(
-    __p: *mut __Cr_pair_iterator_bool_bf757,
-) -> *mut bool {
-    __get_pair_1::__Cr_get_iterator_bool_pair_iterator_bool_ref_586_80622(__p)
 }
 
 #[inline]
@@ -40912,11 +40499,6 @@ pub unsafe fn get_1_ArchInstResource_i8(__p: *mut pair_ArchInstResource_i8) -> *
 #[inline]
 pub unsafe fn get_1_ScopeInfoRef_bool(__p: *mut pair_ScopeInfoRef_bool) -> *mut bool {
     __get_pair_1::get_ScopeInfoRef_bool(__p)
-}
-
-#[inline]
-pub unsafe fn get_1_9bce(__p: *mut pair_d755) -> *mut LinearScanAllocator_ChooseOneOfTwoPredecessorStates_Dummy {
-    __get_pair_1::get_cc0e(__p)
 }
 
 #[inline]

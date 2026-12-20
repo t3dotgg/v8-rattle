@@ -307,8 +307,8 @@ pub unsafe fn ValuesEquivalent(init_lhs: *const WasmValue, init_rhs: *const Wasm
                         &Brief::new_1(lhs_ref.base),
                     ),
                     c"\n".as_ptr() as *const [i8; 2],
-                )
-            };
+                );
+            }
             V8_Fatal(
                 c"Equivalence checking for instance type %d is not implemented (find printed object in output above)\n"
                     .as_ptr(),
@@ -489,8 +489,8 @@ pub unsafe fn PrintValue(os: *mut ostream, value: *const WasmValue) {
                 {
                     rt::temp!(t_1, string);
                     WasmValue::to_string(t_1.p(), &raw const current_val);
-                    op_shl_i8_char_traits_i8_allocator_i8(os, t_1.live())
-                };
+                    op_shl_i8_char_traits_i8_allocator_i8(os, t_1.live());
+                }
             } else if WasmValue::type_(&raw const current_val).base.is_ref() {
                 let ref_: Tagged_Object = WasmValue::to_ref(&raw const current_val).op_deref();
                 if IsNull(ref_) || IsWasmNull(ref_) {
@@ -506,8 +506,8 @@ pub unsafe fn PrintValue(os: *mut ostream, value: *const WasmValue) {
                                 t_2.live()
                             }),
                             c">".as_ptr(),
-                        )
-                    };
+                        );
+                    }
                     continue;
                 }
                 if unordered_set_usize::count(&raw const seen_objects, &ref_.base.ptr()) != 0 {
@@ -567,8 +567,8 @@ pub unsafe fn PrintValue(os: *mut ostream, value: *const WasmValue) {
                                 t_4.live()
                             }),
                             c">".as_ptr(),
-                        )
-                    };
+                        );
+                    }
                 }
             } else {
                 op_shl_char_traits_i8_i8_ptr(os, c"?".as_ptr());
@@ -1143,8 +1143,8 @@ pub unsafe fn CompileReferenceModule(
             shared_ptr_const_WasmModule::new_WasmModule_0(module),
             code_size_estimate,
         );
-        shared_ptr_NativeModule::__Cr_op_assign_shared_ptr_NativeModule_ref_b74f8(&raw mut native_module, t_2.live())
-    };
+        shared_ptr_NativeModule::__Cr_op_assign_shared_ptr_NativeModule_ref_b74f8(&raw mut native_module, t_2.live());
+    }
     {
         rt::temp!(t_4, UniqueArray_u8);
         rt::temp!(t_3, UniqueArray_const_u8);
@@ -2089,7 +2089,7 @@ pub unsafe fn ExecuteAgainstReference(
     // Reset the vectors to store the traces for the actual run.
     MemoryTrace::clear(&raw mut (*traces).memory_trace);
     GlobalTrace::clear(&raw mut (*traces).global_trace);
-    let mut module_object_traced = DirectHandle_WasmModuleObject::new();
+    let module_object_traced: DirectHandle_WasmModuleObject;
     {
         rt::local!(thrower, ErrorThrower);
         ErrorThrower::ctor(thrower, isolate, c"ExecuteAgainstReference (traced compile)".as_ptr());

@@ -433,8 +433,8 @@ impl ExpectationBase {
         {
             rt::temp!(t_1, string);
             FormatFileLocation(t_1.p(), Self::file(this), Self::line(this));
-            op_shl_char_traits_i8_i8_ptr(op_shl_i8_char_traits_i8_allocator_i8(os, t_1.live()), c" ".as_ptr())
-        };
+            op_shl_char_traits_i8_i8_ptr(op_shl_i8_char_traits_i8_allocator_i8(os, t_1.live()), c" ".as_ptr());
+        }
     }
 }
 
@@ -577,8 +577,8 @@ impl UntypedFunctionMockerBase_FailureCleanupHandler {
                     stringstream::str__const(t_1.p(), (*this).why);
                     t_1.live()
                 },
-            )
-        };
+            );
+        }
         if !(*this).found {
             // No expectation matches this call - reports a failure.
             {

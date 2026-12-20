@@ -17221,8 +17221,6 @@ impl deque_56e4 {
                     .as_ptr()
             )
         );
-        let old_sz = Self::size(this);
-        let a: *mut RecyclingZoneAllocator_120f = Self::__alloc(this);
         let p_1 = Self::__size(this);
         *p_1 = (*p_1).wrapping_sub(1);
         (*this).__start_ = (*this).__start_.wrapping_add(1);
@@ -17240,8 +17238,6 @@ impl deque_pair_i32_V8StackTraceId {
                     .as_ptr()
             )
         );
-        let old_sz = Self::size(this);
-        let a: *mut allocator_pair_i32_V8StackTraceId = Self::__alloc(this);
         let p_1 = Self::__size(this);
         *p_1 = (*p_1).wrapping_sub(1);
         (*this).__start_ = (*this).__start_.wrapping_add(1);
@@ -17259,8 +17255,6 @@ impl deque_pair_usize_usize {
                     .as_ptr()
             )
         );
-        let old_sz = Self::size(this);
-        let a: *mut allocator_pair_usize_usize = Self::__alloc(this);
         let p_1 = Self::__size(this);
         *p_1 = (*p_1).wrapping_sub(1);
         (*this).__start_ = (*this).__start_.wrapping_add(1);
@@ -17278,7 +17272,6 @@ impl deque_pair_Nestability_unique_ptr_Task {
                     .as_ptr()
             )
         );
-        let old_sz = Self::size(this);
         let a: *mut allocator_pair_Nestability_unique_ptr_Task = Self::__alloc(this);
         allocator_traits_ca48::destroy_3a2d(
             *a,
@@ -17302,8 +17295,6 @@ impl deque_pair_fn_void_ptr {
                     .as_ptr()
             )
         );
-        let old_sz = Self::size(this);
-        let a: *mut __Cr_allocator_pair_fn_void_ptr_54781 = Self::__alloc(this);
         let p_1 = Self::__size(this);
         *p_1 = (*p_1).wrapping_sub(1);
         (*this).__start_ = (*this).__start_.wrapping_add(1);
@@ -17321,7 +17312,6 @@ impl deque_unique_ptr_IdleTask {
                     .as_ptr()
             )
         );
-        let old_sz = Self::size(this);
         let a: *mut allocator_unique_ptr_IdleTask = Self::__alloc(this);
         allocator_traits_allocator_unique_ptr_IdleTask::destroy_unique_ptr_IdleTask_0(
             *a,
@@ -17345,7 +17335,6 @@ impl deque_unique_ptr_Task {
                     .as_ptr()
             )
         );
-        let old_sz = Self::size(this);
         let a: *mut allocator_unique_ptr_Task = Self::__alloc(this);
         allocator_traits_allocator_unique_ptr_Task::destroy_unique_ptr_Task_0(
             *a,
@@ -17369,7 +17358,6 @@ impl deque_0f0e {
                     .as_ptr()
             )
         );
-        let old_sz = Self::size(this);
         let a: *mut allocator_8103 = Self::__alloc(this);
         allocator_traits_c11d::destroy_366a(
             *a,
@@ -17393,7 +17381,6 @@ impl deque_unique_ptr_DelayedEventBase {
                     .as_ptr()
             )
         );
-        let old_sz = Self::size(this);
         let a: *mut allocator_unique_ptr_DelayedEventBase = Self::__alloc(this);
         allocator_traits_2b48::destroy_unique_ptr_DelayedEventBase_0(
             *a,
@@ -17417,7 +17404,6 @@ impl deque_unique_ptr_V8ConsoleMessage {
                     .as_ptr()
             )
         );
-        let old_sz = Self::size(this);
         let a: *mut allocator_unique_ptr_V8ConsoleMessage = Self::__alloc(this);
         allocator_traits_319e::destroy_unique_ptr_V8ConsoleMessage_0(
             *a,
@@ -17441,7 +17427,6 @@ impl deque_vector_DeserializationUnit {
                     .as_ptr()
             )
         );
-        let old_sz = Self::size(this);
         let a: *mut allocator_vector_DeserializationUnit = Self::__alloc(this);
         allocator_traits_a53d::destroy_vector_DeserializationUnit_0(
             *a,
@@ -17465,8 +17450,6 @@ impl deque_TurbofanCompilationJob_ptr {
                     .as_ptr()
             )
         );
-        let old_sz = Self::size(this);
-        let a: *mut allocator_TurbofanCompilationJob_ptr = Self::__alloc(this);
         let p_1 = Self::__size(this);
         *p_1 = (*p_1).wrapping_sub(1);
         (*this).__start_ = (*this).__start_.wrapping_add(1);
@@ -17484,8 +17467,6 @@ impl deque_BasicBlock_ptr_10e1 {
                     .as_ptr()
             )
         );
-        let old_sz = Self::size(this);
-        let a: *mut RecyclingZoneAllocator_BasicBlock_ptr = Self::__alloc(this);
         let p_1 = Self::__size(this);
         *p_1 = (*p_1).wrapping_sub(1);
         (*this).__start_ = (*this).__start_.wrapping_add(1);
@@ -17503,8 +17484,6 @@ impl deque_Node_ptr {
                     .as_ptr()
             )
         );
-        let old_sz = Self::size(this);
-        let a: *mut __Cr_allocator_Node_ptr_7b282 = Self::__alloc(this);
         let p_1 = Self::__size(this);
         *p_1 = (*p_1).wrapping_sub(1);
         (*this).__start_ = (*this).__start_.wrapping_add(1);
@@ -17522,8 +17501,6 @@ impl deque_Node_ptr_4d47 {
                     .as_ptr()
             )
         );
-        let old_sz = Self::size(this);
-        let a: *mut RecyclingZoneAllocator_Node_ptr = Self::__alloc(this);
         let p_1 = Self::__size(this);
         *p_1 = (*p_1).wrapping_sub(1);
         (*this).__start_ = (*this).__start_.wrapping_add(1);
@@ -17541,8 +17518,6 @@ impl deque_OpIndex_0940 {
                     .as_ptr()
             )
         );
-        let old_sz = Self::size(this);
-        let a: *mut RecyclingZoneAllocator_OpIndex = Self::__alloc(this);
         let p_1 = Self::__size(this);
         *p_1 = (*p_1).wrapping_sub(1);
         (*this).__start_ = (*this).__start_.wrapping_add(1);
@@ -17560,7 +17535,6 @@ impl deque_CachedScript {
                     .as_ptr()
             )
         );
-        let old_sz = Self::size(this);
         let a: *mut allocator_CachedScript = Self::__alloc(this);
         allocator_traits_allocator_CachedScript::destroy_CachedScript_0(
             *a,
@@ -17584,9 +17558,7 @@ impl __Cr_deque_State_d032c {
                     .as_ptr()
             )
         );
-        let old_sz = Self::size(this);
-        let a: *mut __Cr_allocator_State_f7dd1 = Self::__alloc(this);
-        let p: usize = Self::size(this).wrapping_add((*this).__start_).wrapping_sub(1);
+        Self::size(this).wrapping_add((*this).__start_).wrapping_sub(1);
         let p_1 = Self::__size(this);
         *p_1 = (*p_1).wrapping_sub(1);
         Self::__maybe_remove_back_spare(this, true);
@@ -17603,9 +17575,7 @@ impl deque_i32 {
                     .as_ptr()
             )
         );
-        let old_sz = Self::size(this);
-        let a: *mut allocator_i32 = Self::__alloc(this);
-        let p: usize = Self::size(this).wrapping_add((*this).__start_).wrapping_sub(1);
+        Self::size(this).wrapping_add((*this).__start_).wrapping_sub(1);
         let p_1 = Self::__size(this);
         *p_1 = (*p_1).wrapping_sub(1);
         Self::__maybe_remove_back_spare(this, true);
@@ -17622,9 +17592,7 @@ impl deque_i32_RecyclingZoneAllocator_i32 {
                     .as_ptr()
             )
         );
-        let old_sz = Self::size(this);
-        let a: *mut RecyclingZoneAllocator_i32 = Self::__alloc(this);
-        let p: usize = Self::size(this).wrapping_add((*this).__start_).wrapping_sub(1);
+        Self::size(this).wrapping_add((*this).__start_).wrapping_sub(1);
         let p_1 = Self::__size(this);
         *p_1 = (*p_1).wrapping_sub(1);
         Self::__maybe_remove_back_spare(this, true);
@@ -17641,7 +17609,6 @@ impl deque___state_i8 {
                     .as_ptr()
             )
         );
-        let old_sz = Self::size(this);
         let a: *mut allocator___state_i8 = Self::__alloc(this);
         let p: usize = Self::size(this).wrapping_add((*this).__start_).wrapping_sub(1);
         allocator_traits_allocator___state_i8::destroy___state_i8_0(
@@ -17664,9 +17631,7 @@ impl deque_pair_Tagged_String__i32 {
                     .as_ptr()
             )
         );
-        let old_sz = Self::size(this);
-        let a: *mut allocator_pair_Tagged_String__i32 = Self::__alloc(this);
-        let p: usize = Self::size(this).wrapping_add((*this).__start_).wrapping_sub(1);
+        Self::size(this).wrapping_add((*this).__start_).wrapping_sub(1);
         let p_1 = Self::__size(this);
         *p_1 = (*p_1).wrapping_sub(1);
         Self::__maybe_remove_back_spare(this, true);
@@ -17683,9 +17648,7 @@ impl deque_usize_2cf9 {
                     .as_ptr()
             )
         );
-        let old_sz = Self::size(this);
-        let a: *mut RecyclingZoneAllocator_usize = Self::__alloc(this);
-        let p: usize = Self::size(this).wrapping_add((*this).__start_).wrapping_sub(1);
+        Self::size(this).wrapping_add((*this).__start_).wrapping_sub(1);
         let p_1 = Self::__size(this);
         *p_1 = (*p_1).wrapping_sub(1);
         Self::__maybe_remove_back_spare(this, true);
@@ -17702,9 +17665,7 @@ impl deque_bdaa {
                     .as_ptr()
             )
         );
-        let old_sz = Self::size(this);
-        let a: *mut RecyclingZoneAllocator_0574 = Self::__alloc(this);
-        let p: usize = Self::size(this).wrapping_add((*this).__start_).wrapping_sub(1);
+        Self::size(this).wrapping_add((*this).__start_).wrapping_sub(1);
         let p_1 = Self::__size(this);
         *p_1 = (*p_1).wrapping_sub(1);
         Self::__maybe_remove_back_spare(this, true);
@@ -17721,9 +17682,7 @@ impl deque_LoopStackEntry_c079 {
                     .as_ptr()
             )
         );
-        let old_sz = Self::size(this);
-        let a: *mut RecyclingZoneAllocator_LoopStackEntry = Self::__alloc(this);
-        let p: usize = Self::size(this).wrapping_add((*this).__start_).wrapping_sub(1);
+        Self::size(this).wrapping_add((*this).__start_).wrapping_sub(1);
         let p_1 = Self::__size(this);
         *p_1 = (*p_1).wrapping_sub(1);
         Self::__maybe_remove_back_spare(this, true);
@@ -17740,9 +17699,7 @@ impl deque_ExceptionHandler_bb29 {
                     .as_ptr()
             )
         );
-        let old_sz = Self::size(this);
-        let a: *mut RecyclingZoneAllocator_ExceptionHandler = Self::__alloc(this);
-        let p: usize = Self::size(this).wrapping_add((*this).__start_).wrapping_sub(1);
+        Self::size(this).wrapping_add((*this).__start_).wrapping_sub(1);
         let p_1 = Self::__size(this);
         *p_1 = (*p_1).wrapping_sub(1);
         Self::__maybe_remove_back_spare(this, true);
@@ -17759,9 +17716,7 @@ impl deque_IteratorsStates_9124 {
                     .as_ptr()
             )
         );
-        let old_sz = Self::size(this);
-        let a: *mut RecyclingZoneAllocator_IteratorsStates = Self::__alloc(this);
-        let p: usize = Self::size(this).wrapping_add((*this).__start_).wrapping_sub(1);
+        Self::size(this).wrapping_add((*this).__start_).wrapping_sub(1);
         let p_1 = Self::__size(this);
         *p_1 = (*p_1).wrapping_sub(1);
         Self::__maybe_remove_back_spare(this, true);
@@ -17778,9 +17733,7 @@ impl deque_DFSStackEntry_fc16 {
                     .as_ptr()
             )
         );
-        let old_sz = Self::size(this);
-        let a: *mut RecyclingZoneAllocator_DFSStackEntry = Self::__alloc(this);
-        let p: usize = Self::size(this).wrapping_add((*this).__start_).wrapping_sub(1);
+        Self::size(this).wrapping_add((*this).__start_).wrapping_sub(1);
         let p_1 = Self::__size(this);
         *p_1 = (*p_1).wrapping_sub(1);
         Self::__maybe_remove_back_spare(this, true);
@@ -17797,9 +17750,7 @@ impl deque_NodeState_1aea {
                     .as_ptr()
             )
         );
-        let old_sz = Self::size(this);
-        let a: *mut internal_RecyclingZoneAllocator_NodeState_4261c = Self::__alloc(this);
-        let p: usize = Self::size(this).wrapping_add((*this).__start_).wrapping_sub(1);
+        Self::size(this).wrapping_add((*this).__start_).wrapping_sub(1);
         let p_1 = Self::__size(this);
         *p_1 = (*p_1).wrapping_sub(1);
         Self::__maybe_remove_back_spare(this, true);
@@ -17816,9 +17767,7 @@ impl deque_NodeState_4cfa {
                     .as_ptr()
             )
         );
-        let old_sz = Self::size(this);
-        let a: *mut internal_RecyclingZoneAllocator_NodeState_bd13e = Self::__alloc(this);
-        let p: usize = Self::size(this).wrapping_add((*this).__start_).wrapping_sub(1);
+        Self::size(this).wrapping_add((*this).__start_).wrapping_sub(1);
         let p_1 = Self::__size(this);
         *p_1 = (*p_1).wrapping_sub(1);
         Self::__maybe_remove_back_spare(this, true);
@@ -17835,9 +17784,7 @@ impl deque_Node_ptr_4d47 {
                     .as_ptr()
             )
         );
-        let old_sz = Self::size(this);
-        let a: *mut RecyclingZoneAllocator_Node_ptr = Self::__alloc(this);
-        let p: usize = Self::size(this).wrapping_add((*this).__start_).wrapping_sub(1);
+        Self::size(this).wrapping_add((*this).__start_).wrapping_sub(1);
         let p_1 = Self::__size(this);
         *p_1 = (*p_1).wrapping_sub(1);
         Self::__maybe_remove_back_spare(this, true);
@@ -17854,9 +17801,7 @@ impl deque_NodeState_f858 {
                     .as_ptr()
             )
         );
-        let old_sz = Self::size(this);
-        let a: *mut internal_RecyclingZoneAllocator_NodeState_9628a = Self::__alloc(this);
-        let p: usize = Self::size(this).wrapping_add((*this).__start_).wrapping_sub(1);
+        Self::size(this).wrapping_add((*this).__start_).wrapping_sub(1);
         let p_1 = Self::__size(this);
         *p_1 = (*p_1).wrapping_sub(1);
         Self::__maybe_remove_back_spare(this, true);
@@ -17873,9 +17818,7 @@ impl deque_RpoNumber_4d12 {
                     .as_ptr()
             )
         );
-        let old_sz = Self::size(this);
-        let a: *mut RecyclingZoneAllocator_RpoNumber = Self::__alloc(this);
-        let p: usize = Self::size(this).wrapping_add((*this).__start_).wrapping_sub(1);
+        Self::size(this).wrapping_add((*this).__start_).wrapping_sub(1);
         let p_1 = Self::__size(this);
         *p_1 = (*p_1).wrapping_sub(1);
         Self::__maybe_remove_back_spare(this, true);
@@ -17892,9 +17835,7 @@ impl deque_SnapshotData_afd0 {
                     .as_ptr()
             )
         );
-        let old_sz = Self::size(this);
-        let a: *mut internal_RecyclingZoneAllocator_SnapshotData_d42ce = Self::__alloc(this);
-        let p: usize = Self::size(this).wrapping_add((*this).__start_).wrapping_sub(1);
+        Self::size(this).wrapping_add((*this).__start_).wrapping_sub(1);
         let p_1 = Self::__size(this);
         *p_1 = (*p_1).wrapping_sub(1);
         Self::__maybe_remove_back_spare(this, true);
@@ -17911,9 +17852,7 @@ impl deque_SnapshotData_7069 {
                     .as_ptr()
             )
         );
-        let old_sz = Self::size(this);
-        let a: *mut internal_RecyclingZoneAllocator_SnapshotData_4ef00 = Self::__alloc(this);
-        let p: usize = Self::size(this).wrapping_add((*this).__start_).wrapping_sub(1);
+        Self::size(this).wrapping_add((*this).__start_).wrapping_sub(1);
         let p_1 = Self::__size(this);
         *p_1 = (*p_1).wrapping_sub(1);
         Self::__maybe_remove_back_spare(this, true);
@@ -17930,9 +17869,7 @@ impl deque_SnapshotData_a200 {
                     .as_ptr()
             )
         );
-        let old_sz = Self::size(this);
-        let a: *mut internal_RecyclingZoneAllocator_SnapshotData_dcdaa = Self::__alloc(this);
-        let p: usize = Self::size(this).wrapping_add((*this).__start_).wrapping_sub(1);
+        Self::size(this).wrapping_add((*this).__start_).wrapping_sub(1);
         let p_1 = Self::__size(this);
         *p_1 = (*p_1).wrapping_sub(1);
         Self::__maybe_remove_back_spare(this, true);
@@ -17949,9 +17886,7 @@ impl deque_SnapshotData_c65f {
                     .as_ptr()
             )
         );
-        let old_sz = Self::size(this);
-        let a: *mut internal_RecyclingZoneAllocator_SnapshotData_faffd = Self::__alloc(this);
-        let p: usize = Self::size(this).wrapping_add((*this).__start_).wrapping_sub(1);
+        Self::size(this).wrapping_add((*this).__start_).wrapping_sub(1);
         let p_1 = Self::__size(this);
         *p_1 = (*p_1).wrapping_sub(1);
         Self::__maybe_remove_back_spare(this, true);
@@ -17968,9 +17903,7 @@ impl deque_SnapshotData_bcc7 {
                     .as_ptr()
             )
         );
-        let old_sz = Self::size(this);
-        let a: *mut internal_RecyclingZoneAllocator_SnapshotData_8f521 = Self::__alloc(this);
-        let p: usize = Self::size(this).wrapping_add((*this).__start_).wrapping_sub(1);
+        Self::size(this).wrapping_add((*this).__start_).wrapping_sub(1);
         let p_1 = Self::__size(this);
         *p_1 = (*p_1).wrapping_sub(1);
         Self::__maybe_remove_back_spare(this, true);
@@ -17987,9 +17920,7 @@ impl deque_SnapshotData_50f3 {
                     .as_ptr()
             )
         );
-        let old_sz = Self::size(this);
-        let a: *mut internal_RecyclingZoneAllocator_SnapshotData_b67b5 = Self::__alloc(this);
-        let p: usize = Self::size(this).wrapping_add((*this).__start_).wrapping_sub(1);
+        Self::size(this).wrapping_add((*this).__start_).wrapping_sub(1);
         let p_1 = Self::__size(this);
         *p_1 = (*p_1).wrapping_sub(1);
         Self::__maybe_remove_back_spare(this, true);
@@ -18006,9 +17937,7 @@ impl deque_SnapshotData_881b {
                     .as_ptr()
             )
         );
-        let old_sz = Self::size(this);
-        let a: *mut internal_RecyclingZoneAllocator_SnapshotData_de640 = Self::__alloc(this);
-        let p: usize = Self::size(this).wrapping_add((*this).__start_).wrapping_sub(1);
+        Self::size(this).wrapping_add((*this).__start_).wrapping_sub(1);
         let p_1 = Self::__size(this);
         *p_1 = (*p_1).wrapping_sub(1);
         Self::__maybe_remove_back_spare(this, true);
@@ -18025,9 +17954,7 @@ impl deque_SnapshotData_46ac {
                     .as_ptr()
             )
         );
-        let old_sz = Self::size(this);
-        let a: *mut internal_RecyclingZoneAllocator_SnapshotData_2b7b6 = Self::__alloc(this);
-        let p: usize = Self::size(this).wrapping_add((*this).__start_).wrapping_sub(1);
+        Self::size(this).wrapping_add((*this).__start_).wrapping_sub(1);
         let p_1 = Self::__size(this);
         *p_1 = (*p_1).wrapping_sub(1);
         Self::__maybe_remove_back_spare(this, true);
@@ -18044,9 +17971,7 @@ impl deque_SnapshotData_e104 {
                     .as_ptr()
             )
         );
-        let old_sz = Self::size(this);
-        let a: *mut internal_RecyclingZoneAllocator_SnapshotData_2f703 = Self::__alloc(this);
-        let p: usize = Self::size(this).wrapping_add((*this).__start_).wrapping_sub(1);
+        Self::size(this).wrapping_add((*this).__start_).wrapping_sub(1);
         let p_1 = Self::__size(this);
         *p_1 = (*p_1).wrapping_sub(1);
         Self::__maybe_remove_back_spare(this, true);
@@ -18063,9 +17988,7 @@ impl deque_SnapshotData_5019 {
                     .as_ptr()
             )
         );
-        let old_sz = Self::size(this);
-        let a: *mut internal_RecyclingZoneAllocator_SnapshotData_79755 = Self::__alloc(this);
-        let p: usize = Self::size(this).wrapping_add((*this).__start_).wrapping_sub(1);
+        Self::size(this).wrapping_add((*this).__start_).wrapping_sub(1);
         let p_1 = Self::__size(this);
         *p_1 = (*p_1).wrapping_sub(1);
         Self::__maybe_remove_back_spare(this, true);
@@ -18082,9 +18005,7 @@ impl deque_SnapshotData_be82 {
                     .as_ptr()
             )
         );
-        let old_sz = Self::size(this);
-        let a: *mut internal_RecyclingZoneAllocator_SnapshotData_c9ef4 = Self::__alloc(this);
-        let p: usize = Self::size(this).wrapping_add((*this).__start_).wrapping_sub(1);
+        Self::size(this).wrapping_add((*this).__start_).wrapping_sub(1);
         let p_1 = Self::__size(this);
         *p_1 = (*p_1).wrapping_sub(1);
         Self::__maybe_remove_back_spare(this, true);
@@ -18101,9 +18022,7 @@ impl deque_LoopEffects_ptr_a090 {
                     .as_ptr()
             )
         );
-        let old_sz = Self::size(this);
-        let a: *mut RecyclingZoneAllocator_LoopEffects_ptr = Self::__alloc(this);
-        let p: usize = Self::size(this).wrapping_add((*this).__start_).wrapping_sub(1);
+        Self::size(this).wrapping_add((*this).__start_).wrapping_sub(1);
         let p_1 = Self::__size(this);
         *p_1 = (*p_1).wrapping_sub(1);
         Self::__maybe_remove_back_spare(this, true);
@@ -18120,9 +18039,7 @@ impl deque_bcc4 {
                     .as_ptr()
             )
         );
-        let old_sz = Self::size(this);
-        let a: *mut RecyclingZoneAllocator_HandlerTableEntry = Self::__alloc(this);
-        let p: usize = Self::size(this).wrapping_add((*this).__start_).wrapping_sub(1);
+        Self::size(this).wrapping_add((*this).__start_).wrapping_sub(1);
         let p_1 = Self::__size(this);
         *p_1 = (*p_1).wrapping_sub(1);
         Self::__maybe_remove_back_spare(this, true);
@@ -18139,9 +18056,7 @@ impl __Cr_deque_State_8b705 {
                     .as_ptr()
             )
         );
-        let old_sz = Self::size(this);
-        let a: *mut __Cr_allocator_State_e6ba3 = Self::__alloc(this);
-        let p: usize = Self::size(this).wrapping_add((*this).__start_).wrapping_sub(1);
+        Self::size(this).wrapping_add((*this).__start_).wrapping_sub(1);
         let p_1 = Self::__size(this);
         *p_1 = (*p_1).wrapping_sub(1);
         Self::__maybe_remove_back_spare(this, true);
@@ -18151,7 +18066,6 @@ impl __Cr_deque_State_8b705 {
 impl deque_pair_Nestability_unique_ptr_Task {
     pub unsafe fn erase(this: *mut Self, __f: __deque_iterator_eb47) -> __deque_iterator_fe89 {
         rt::check!(!op_eq___deque_iterator_eb47_ref(__f, __deque_iterator_eb47::new_1166(Self::end(this))), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"deque:2334: libc++ Hardening assertion __f != end() failed: deque::erase(iterator) called with a non-dereferenceable iterator\n".as_ptr()));
-        let old_sz = Self::size(this);
         let b = Self::begin(this);
         let pos = op_sub___deque_iterator_eb47_ref(__f, __deque_iterator_eb47::new_1166(b));
         let p: __deque_iterator_fe89 = b.op_add(pos);
@@ -18181,13 +18095,11 @@ impl deque_TurbofanCompilationJob_ptr {
         __l: __deque_iterator_3904,
     ) -> __deque_iterator_31f5 {
         rt::check!(__Cr_op_le_strong_ordering__CmpUnspecifiedParam_20143(op_cmp___deque_iterator_3904_ref(__f, __l), _CmpUnspecifiedParam { _empty: 0 }), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"deque:2360: libc++ Hardening assertion __f <= __l failed: deque::erase(first, last) called with an invalid range\n".as_ptr()));
-        let old_sz = Self::size(this);
         let n = op_sub___deque_iterator_3904_ref(__l, __f);
         let mut b = Self::begin(this);
         let pos = op_sub___deque_iterator_3904_ref(__f, __deque_iterator_3904::new_6dc3(b));
         let p: __deque_iterator_31f5 = b.op_add(pos);
         if n > 0 {
-            let a: *mut allocator_TurbofanCompilationJob_ptr = Self::__alloc(this);
             if pos as usize <= Self::size(this).wrapping_sub(n as usize) / 2 {
                 let i = move_backward_0746(b, p, p.op_add(n));
                 while !op_eq___deque_iterator_31f5_ref(b, i) {

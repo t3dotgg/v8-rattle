@@ -792,8 +792,8 @@ pub unsafe fn GenBuiltinInstanceDecl(ctx: *mut GenContext, cg: *mut CodeGen, out
     let r: *mut Random = GenContext::rng(ctx);
     let t = T(ctx);
     let contents = Random::Chance(r, Tunable::call(kBuiltinInstanceDeclContentsChance.p()));
-    let mut value: *mut Expression = std::ptr::null_mut::<Expression>();
     let mut type_: JsType = js_type::kUnknown;
+    let value: *mut Expression;
     match Random::Index(r, 8) {
         0 => {
             let length = RandomSize(r, (*ctx).env, Tunable::AsInt(kBuiltinInstanceDeclMaxArrayLength.p()) as isize);
@@ -1212,8 +1212,7 @@ pub unsafe fn GenIterableDecl(ctx: *mut GenContext, cg: *mut CodeGen, out: *mut 
     let _safe = rt::scoped(CannotThrowScope::new(ctx));
     let r: *mut Random = GenContext::rng(ctx);
     let t = T(ctx);
-    let mut method: *mut FunctionExpression = std::ptr::null_mut::<FunctionExpression>();
-    if Random::Chance(r, Tunable::call(kIterableDeclGeneratorChance.p())) {
+    let method: *mut FunctionExpression = if Random::Chance(r, Tunable::call(kIterableDeclGeneratorChance.p())) {
         let mut body = vector_Statement_ptr::new();
         let _body = rt::guard(&raw mut body);
         let yields: i32 =
@@ -1224,14 +1223,14 @@ pub unsafe fn GenIterableDecl(ctx: *mut GenContext, cg: *mut CodeGen, out: *mut 
                 &mut CodeGen::Stmt(cg, Yield(t, PlainValue(ctx, cg), false) as *mut Expression),
             );
         }
-        method = Function(
+        Function(
             t,
             string_view { __data_: rt::EMPTY.as_ptr(), __size_: 0 },
             &mut rt::scoped(vector_string_view::new()).0,
             &mut rt::scoped(vector_Statement_ptr::new_vector_Statement_ptr_ref(&raw mut body)).0,
             false,
             true,
-        );
+        )
     } else {
         // A counter n starts at K, and next() decrements it. The test `n < 0`
         // ends the iteration after K values for any K >= 0.
@@ -1362,7 +1361,7 @@ pub unsafe fn GenIterableDecl(ctx: *mut GenContext, cg: *mut CodeGen, out: *mut 
             rt::temp!(t_10, vector_Node_ptr);
             let mut t_11 = rt::room!([*mut Statement; 2]);
             rt::temp!(t_8, vector_Statement_ptr);
-            method = Function(
+            Function(
                 t,
                 string_view { __data_: rt::EMPTY.as_ptr(), __size_: 0 },
                 {
@@ -1393,9 +1392,9 @@ pub unsafe fn GenIterableDecl(ctx: *mut GenContext, cg: *mut CodeGen, out: *mut 
                 },
                 false,
                 false,
-            );
+            )
         }
-    }
+    };
     let iterable: *mut Expression = {
         let mut t_13 = rt::room!([*mut Node; 1]);
         rt::temp!(t_12, vector_Node_ptr);
@@ -1554,8 +1553,8 @@ pub unsafe fn DisposeMethod(
                         0.5,
                     )),
                 );
-                vector_Statement_ptr::op_assign(&raw mut body, t_1.live())
-            };
+                vector_Statement_ptr::op_assign(&raw mut body, t_1.live());
+            }
         }
     }
     Function(
@@ -2472,20 +2471,19 @@ pub unsafe fn ResizeOp(ctx: *mut GenContext, buffer: *mut BufferState, out: *mut
     let r: *mut Random = GenContext::rng(ctx);
     let t = T(ctx);
     let known: bool = (*buffer).length >= 0;
-    let mut length: isize = 0;
-    if known {
+    let length: isize = if known {
         // At most max_length bytes more: a huge length is slow to fill.
         let low: isize = if (*buffer).shared { (*buffer).length } else { 0 };
-        length = Random::Range(
+        Random::Range(
             r,
             low,
             (*buffer)
                 .max_length
                 .min((*buffer).length.wrapping_add(Tunable::AsInt(kResizableBufferMaxLength.p()) as isize)),
-        );
+        )
     } else {
-        length = RandomSize(r, (*ctx).env, Tunable::AsInt(kResizableBufferMaxLength.p()) as isize);
-    }
+        RandomSize(r, (*ctx).env, Tunable::AsInt(kResizableBufferMaxLength.p()) as isize)
+    };
     let call: *mut Expression = {
         let mut t_2 = rt::room!([*mut Expression; 1]);
         rt::temp!(t_1, vector_Expression_ptr);
@@ -2571,12 +2569,12 @@ pub unsafe fn DataViewOp(
         .add(Random::Index(r, size_of::<[DataViewType; 11]>() / size_of::<DataViewType>()));
     let current: isize = if (*buffer).length >= 0 { CurrentLength(view, (*buffer).length) } else { -1 };
     let in_bounds: bool = current >= (*type_).size as isize;
-    let mut offset: *mut Expression = std::ptr::null_mut::<Expression>();
-    if in_bounds && !Random::Chance(r, Tunable::call(kResizableBufferEdgeIndexChance.p())) {
-        offset = Num(t, Random::Range(r, 0, current.wrapping_sub((*type_).size as isize)) as f64) as *mut Expression;
+    let offset: *mut Expression = if in_bounds && !Random::Chance(r, Tunable::call(kResizableBufferEdgeIndexChance.p()))
+    {
+        Num(t, Random::Range(r, 0, current.wrapping_sub((*type_).size as isize)) as f64) as *mut Expression
     } else {
         // The last element, or one byte past it.
-        offset = Binary(
+        Binary(
             t,
             binary_op::kSub,
             Member(
@@ -2585,8 +2583,8 @@ pub unsafe fn DataViewOp(
                 string_view { __data_: c"byteLength".as_ptr(), __size_: 10 },
             ) as *mut Expression,
             Num(t, (*type_).size.wrapping_sub(if Random::Coin(r) { 0 } else { 1 }) as f64) as *mut Expression,
-        ) as *mut Expression;
-    }
+        ) as *mut Expression
+    };
     let guard: bool = !in_bounds || !(*offset).base.Is_NumericLiteral();
     rt::local!(args, vector_Expression_ptr);
     vector_Expression_ptr::ctor_initializer_list_Expression_ptr(
@@ -3060,7 +3058,7 @@ pub unsafe fn GenResizableBuffer(ctx: *mut GenContext, cg: *mut CodeGen, out: *m
         buffer.shared = shared;
     } else {
         let plan = RandomBufferPlan(ctx);
-        let mut init = NewResizableBuffer(t, &raw const plan);
+        let init = NewResizableBuffer(t, &raw const plan);
         Push(
             out,
             CodeGen::Declare(
@@ -3084,15 +3082,14 @@ pub unsafe fn GenResizableBuffer(ctx: *mut GenContext, cg: *mut CodeGen, out: *m
         if !Random::Chance(r, Tunable::call(kResizableBufferDataViewChance.p())) {
             view.kind = RandomTypedArrayKind(ctx);
         }
-        let mut init: *mut Expression = std::ptr::null_mut::<Expression>();
-        if buffer.length >= 0 {
-            init = NewView(ctx, buffer.name, buffer.length, view.kind, &raw mut view.offset, &raw mut view.length);
+        let init: *mut Expression = if buffer.length >= 0 {
+            NewView(ctx, buffer.name, buffer.length, view.kind, &raw mut view.offset, &raw mut view.length)
         } else {
             // The length is not known: a view that tracks it is always valid.
             {
                 let mut t_2 = rt::room!([*mut Expression; 1]);
                 rt::temp!(t_1, vector_Expression_ptr);
-                init = New(
+                New(
                     t,
                     Id(
                         t,
@@ -3115,9 +3112,9 @@ pub unsafe fn GenResizableBuffer(ctx: *mut GenContext, cg: *mut CodeGen, out: *m
                         );
                         t_1.live()
                     },
-                ) as *mut Expression;
+                ) as *mut Expression
             }
-        }
+        };
         Push(
             out,
             CodeGen::Declare(
@@ -3417,8 +3414,7 @@ pub unsafe fn GenForOfUsing(ctx: *mut GenContext, cg: *mut CodeGen, out: *mut ve
             &mut UsingOperand(ctx, cg, await_using || for_await),
         );
     }
-    let mut iterable: *mut Expression = std::ptr::null_mut::<Expression>();
-    if for_await && Random::Chance(r, Tunable::call(kForOfUsingGeneratorChance.p())) {
+    let iterable: *mut Expression = if for_await && Random::Chance(r, Tunable::call(kForOfUsingGeneratorChance.p())) {
         let gen_ = Builder::FreshName((*ctx).builder, string_view { __data_: c"g".as_ptr(), __size_: 1 });
         let mut body = vector_Statement_ptr::new();
         let _body = rt::guard(&raw mut body);
@@ -3443,12 +3439,11 @@ pub unsafe fn GenForOfUsing(ctx: *mut GenContext, cg: *mut CodeGen, out: *mut ve
             ) as *mut Statement,
         );
         GenContext::Declare(ctx, gen_, js_type::kFunction, false);
-        iterable =
-            Call(t, Id(t, gen_) as *mut Expression, &mut rt::scoped(vector_Expression_ptr::new()).0) as *mut Expression;
+        Call(t, Id(t, gen_) as *mut Expression, &mut rt::scoped(vector_Expression_ptr::new()).0) as *mut Expression
     } else {
-        iterable = Array(t, &mut rt::scoped(vector_Expression_ptr::new_vector_Expression_ptr_ref(&raw mut values)).0)
-            as *mut Expression;
-    }
+        Array(t, &mut rt::scoped(vector_Expression_ptr::new_vector_Expression_ptr_ref(&raw mut values)).0)
+            as *mut Expression
+    };
     let name = Builder::FreshName((*ctx).builder, string_view { __data_: c"e".as_ptr(), __size_: 1 });
     rt::local!(inner, GenContext);
     GenContext::Inner(inner, ctx, true, false);
@@ -3635,8 +3630,8 @@ pub unsafe fn StackCallback(
                     0.5,
                 )),
             );
-            vector_Statement_ptr::op_assign(&raw mut body, t_1.live())
-        };
+            vector_Statement_ptr::op_assign(&raw mut body, t_1.live());
+        }
         *may_throw = true;
     } else {
         let target = CodeGen::MutableVariable(&raw mut inner, js_type::kUnknown);
@@ -3694,7 +3689,7 @@ pub unsafe fn GenDisposableStackOps(ctx: *mut GenContext, cg: *mut CodeGen, out:
         Tunable::AsInt(kDisposableStackMinOps.p()).max(Tunable::AsInt(kDisposableStackMaxOps.p())) as isize,
     ) as i32;
     for _ in 0..ops {
-        let mut call: *mut Expression = std::ptr::null_mut::<Expression>();
+        let call: *mut Expression;
         match Random::Index(r, 3) {
             0 => {
                 // use() takes a disposable, null or undefined. It returns it.
@@ -4226,8 +4221,8 @@ pub unsafe fn NativeArgumentsFor(cg: *mut CodeGen, name: string_view, args: *mut
         {
             rt::temp!(t_1, vector_Expression_ptr);
             AllocationTimeoutArguments(t_1.p(), ctx);
-            vector_Expression_ptr::op_assign(args, t_1.live())
-        };
+            vector_Expression_ptr::op_assign(args, t_1.live());
+        }
     } else if op_eq_i8_char_traits_i8_1(
         name,
         string_view { __data_: c"SetDispatchTableGCInterval".as_ptr(), __size_: 26 },

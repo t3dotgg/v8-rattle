@@ -3640,8 +3640,8 @@ impl BitVectorTest_MoveConstructorInline_Test {
         {
             rt::local!(t_33, BitVector);
             BitVector::ctor_i32(t_33, 31, TestWithZone::zone(this as *mut TestWithZone));
-            BitVector::op_assign(v, t_33)
-        };
+            BitVector::op_assign(v, t_33);
+        }
         BitVector::Add(v, 22);
         BitVector::Add(v, 28);
         {
@@ -4187,8 +4187,8 @@ impl BitVectorTest_MoveAssignInline_Test {
         {
             rt::local!(t_33, BitVector);
             BitVector::ctor_i32(t_33, 31, TestWithZone::zone(this as *mut TestWithZone));
-            BitVector::op_assign(v, t_33)
-        };
+            BitVector::op_assign(v, t_33);
+        }
         BitVector::Add(v, 22);
         BitVector::Add(v, 28);
         {
@@ -4733,8 +4733,8 @@ impl BitVectorTest_MoveConstructorLarge_Test {
         {
             rt::local!(t_33, BitVector);
             BitVector::ctor_i32(t_33, 205, TestWithZone::zone(this as *mut TestWithZone));
-            BitVector::op_assign(v, t_33)
-        };
+            BitVector::op_assign(v, t_33);
+        }
         BitVector::Add(v, 22);
         BitVector::Add(v, 134);
         {
@@ -5280,8 +5280,8 @@ impl BitVectorTest_MoveAssignLarge_Test {
         {
             rt::local!(t_33, BitVector);
             BitVector::ctor_i32(t_33, 205, TestWithZone::zone(this as *mut TestWithZone));
-            BitVector::op_assign(v, t_33)
-        };
+            BitVector::op_assign(v, t_33);
+        }
         BitVector::Add(v, 22);
         BitVector::Add(v, 134);
         {

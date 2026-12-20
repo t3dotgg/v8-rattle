@@ -627,8 +627,7 @@ impl DeoptimizationLiteral_Read_Lambda_114 {
         convert: *mut __Cr_function_fn_28de9,
     ) -> usize {
         let value: i32 = (buffer.data() as *const i32).read_unaligned();
-        let mut result_value = Tagged_Smi::new();
-        result_value = __Cr_function_fn_28de9::call(convert, value);
+        let result_value: Tagged_Smi = __Cr_function_fn_28de9::call(convert, value);
         *out = DeoptimizationLiteral::new_Tagged_Smi(result_value);
         size_of::<i32>() + DeoptimizationLiteral_Read_kSizeOfKind
     }
@@ -670,8 +669,7 @@ impl DeoptimizationLiteral_Read_Lambda_114 {
     ) -> usize {
         let mut value = Float32::new();
         rt::memcpy_inline(&raw mut value as *mut rt::c_void, buffer.data() as *const rt::c_void, size_of::<Float32>());
-        let mut result_value = Float32::new();
-        result_value =
+        let result_value: Float32 =
             if __Cr_function_fn_0af0c::to_bool(convert) { __Cr_function_fn_0af0c::call(convert, value) } else { value };
         *out = DeoptimizationLiteral::new_Float32(result_value);
         size_of::<Float32>() + DeoptimizationLiteral_Read_kSizeOfKind
@@ -686,8 +684,7 @@ impl DeoptimizationLiteral_Read_Lambda_114 {
     ) -> usize {
         let mut value = Float64::new();
         rt::memcpy_inline(&raw mut value as *mut rt::c_void, buffer.data() as *const rt::c_void, size_of::<Float64>());
-        let mut result_value = Float64::new();
-        result_value =
+        let result_value: Float64 =
             if __Cr_function_fn_a3f28::to_bool(convert) { __Cr_function_fn_a3f28::call(convert, value) } else { value };
         *out = DeoptimizationLiteral::new_Float64(result_value);
         size_of::<Float64>() + DeoptimizationLiteral_Read_kSizeOfKind
@@ -861,7 +858,7 @@ impl DeoptTranslationIterator {
     }
 
     pub unsafe fn EnterBeginOpcode(this: *mut Self) -> DeoptimizationFrameTranslation_FrameCount {
-        let opcode = Self::NextOpcode(this);
+        Self::NextOpcode(this);
         Self::NextOperand(this);
         let frame_count = Self::NextOperand(this);
         let jsframe_count = Self::NextOperand(this);

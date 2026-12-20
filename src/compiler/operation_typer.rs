@@ -875,8 +875,8 @@ impl OperationTyper {
                 let labs: f64 = rt::max(abs_f64(lmin), abs_f64(lmax));
                 let rabs: f64 = rt::max(abs_f64(rmin), abs_f64(rmax)) - 1.0;
                 let abs: f64 = rt::min(labs, rabs);
-                let mut min: f64 = 0.0;
-                let mut max: f64 = 0.0;
+                let min: f64;
+                let max: f64;
                 if lmin >= 0.0 {
                     // {lhs} positive.
                     min = 0.0;

@@ -3326,8 +3326,8 @@ impl GcHistogram {
             unique_ptr_GcHistogram::op_assign(
                 map_string_unique_ptr_GcHistogram::op_index(GcHistogram_histograms_.p(), t_3.live()),
                 a_2,
-            )
-        };
+            );
+        }
         {
             rt::temp!(t_5, string);
             string::ctor_0(t_5.p(), name, rt::zeroed!(allocator_i8));

@@ -13630,7 +13630,6 @@ impl SmallVector_bool_32_ZoneBoolAllocator {
             Self::Grow(this, new_size);
         }
         let new_end: *mut bool = (*this).begin_.add(new_size);
-        if new_end > (*this).end_ {}
         (*this).end_ = new_end;
     }
 }
@@ -13642,7 +13641,6 @@ impl SmallVector_i8_128 {
             Self::Grow(this, new_size);
         }
         let new_end: *mut i8 = (*this).begin_.add(new_size);
-        if new_end > (*this).end_ {}
         (*this).end_ = new_end;
     }
 }
@@ -13654,7 +13652,6 @@ impl SmallVector_const_BasicBlock_ptr_16 {
             Self::Grow(this, new_size);
         }
         let new_end: *mut *const BasicBlock = (*this).begin_.add(new_size);
-        if new_end > (*this).end_ {}
         (*this).end_ = new_end;
     }
 }
@@ -13666,7 +13663,6 @@ impl SmallVector_f64_16 {
             Self::Grow_usize(this, new_size);
         }
         let new_end: *mut f64 = (*this).begin_.add(new_size);
-        if new_end > (*this).end_ {}
         (*this).end_ = new_end;
     }
 }
@@ -13678,7 +13674,6 @@ impl SmallVector_f64_64 {
             Self::Grow_usize(this, new_size);
         }
         let new_end: *mut f64 = (*this).begin_.add(new_size);
-        if new_end > (*this).end_ {}
         (*this).end_ = new_end;
     }
 }
@@ -13690,7 +13685,6 @@ impl SmallVector_f32_16 {
             Self::Grow_usize(this, new_size);
         }
         let new_end: *mut f32 = (*this).begin_.add(new_size);
-        if new_end > (*this).end_ {}
         (*this).end_ = new_end;
     }
 }
@@ -13702,7 +13696,6 @@ impl SmallVector_i32_16 {
             Self::Grow_usize(this, new_size);
         }
         let new_end: *mut i32 = (*this).begin_.add(new_size);
-        if new_end > (*this).end_ {}
         (*this).end_ = new_end;
     }
 }
@@ -13714,7 +13707,6 @@ impl SmallVector_i32_64 {
             Self::Grow_usize(this, new_size);
         }
         let new_end: *mut i32 = (*this).begin_.add(new_size);
-        if new_end > (*this).end_ {}
         (*this).end_ = new_end;
     }
 }
@@ -13726,7 +13718,6 @@ impl SmallVector_i32_8 {
             Self::Grow(this, new_size);
         }
         let new_end: *mut i32 = (*this).begin_.add(new_size);
-        if new_end > (*this).end_ {}
         (*this).end_ = new_end;
     }
 }
@@ -13738,7 +13729,6 @@ impl SmallVector_u8_32 {
             Self::Grow(this, new_size);
         }
         let new_end: *mut u8 = (*this).begin_.add(new_size);
-        if new_end > (*this).end_ {}
         (*this).end_ = new_end;
     }
 }
@@ -13750,7 +13740,6 @@ impl SmallVector_u8_64 {
             Self::Grow(this, new_size);
         }
         let new_end: *mut u8 = (*this).begin_.add(new_size);
-        if new_end > (*this).end_ {}
         (*this).end_ = new_end;
     }
 }
@@ -13762,7 +13751,6 @@ impl SmallVector_u32_16 {
             Self::Grow_usize(this, new_size);
         }
         let new_end: *mut u32 = (*this).begin_.add(new_size);
-        if new_end > (*this).end_ {}
         (*this).end_ = new_end;
     }
 }
@@ -13774,7 +13762,6 @@ impl SmallVector_usize_16 {
             Self::Grow_usize(this, new_size);
         }
         let new_end: *mut usize = (*this).begin_.add(new_size);
-        if new_end > (*this).end_ {}
         (*this).end_ = new_end;
     }
 }
@@ -13786,7 +13773,6 @@ impl SmallVector_usize_32 {
             Self::Grow(this, new_size);
         }
         let new_end: *mut usize = (*this).begin_.add(new_size);
-        if new_end > (*this).end_ {}
         (*this).end_ = new_end;
     }
 }
@@ -13798,7 +13784,6 @@ impl SmallVector_UseCounterFeature_8 {
             Self::Grow_usize(this, new_size);
         }
         let new_end: *mut Isolate_UseCounterFeature = (*this).begin_.add(new_size);
-        if new_end > (*this).end_ {}
         (*this).end_ = new_end;
     }
 }
@@ -13880,7 +13865,6 @@ impl SmallVector_d51e {
             Self::Grow_usize(this, new_size);
         }
         let new_end: *mut *mut InstructionScheduler_ScheduleGraphNode = (*this).begin_.add(new_size);
-        if new_end > (*this).end_ {}
         (*this).end_ = new_end;
     }
 }
@@ -13892,7 +13876,6 @@ impl SmallVector_Node_ptr_1 {
             Self::Grow(this, new_size);
         }
         let new_end: *mut *mut Node = (*this).begin_.add(new_size);
-        if new_end > (*this).end_ {}
         (*this).end_ = new_end;
     }
 }
@@ -13904,7 +13887,6 @@ impl SmallVector_Node_ptr_10 {
             Self::Grow(this, new_size);
         }
         let new_end: *mut *mut Node = (*this).begin_.add(new_size);
-        if new_end > (*this).end_ {}
         (*this).end_ = new_end;
     }
 }
@@ -13916,7 +13898,6 @@ impl SmallVector_Node_ptr_16 {
             Self::Grow_usize(this, new_size);
         }
         let new_end: *mut *mut Node = (*this).begin_.add(new_size);
-        if new_end > (*this).end_ {}
         (*this).end_ = new_end;
     }
 }
@@ -13928,7 +13909,6 @@ impl SmallVector_Node_ptr_19 {
             Self::Grow(this, new_size);
         }
         let new_end: *mut *mut Node = (*this).begin_.add(new_size);
-        if new_end > (*this).end_ {}
         (*this).end_ = new_end;
     }
 }
@@ -13940,7 +13920,6 @@ impl SmallVector_Node_ptr_4 {
             Self::Grow_usize(this, new_size);
         }
         let new_end: *mut *mut Node = (*this).begin_.add(new_size);
-        if new_end > (*this).end_ {}
         (*this).end_ = new_end;
     }
 }
@@ -13952,7 +13931,6 @@ impl SmallVector_Node_ptr_8 {
             Self::Grow(this, new_size);
         }
         let new_end: *mut *mut Node = (*this).begin_.add(new_size);
-        if new_end > (*this).end_ {}
         (*this).end_ = new_end;
     }
 }
@@ -14020,7 +13998,6 @@ impl SmallVector_ControlNode_ptr_16 {
             Self::Grow(this, new_size);
         }
         let new_end: *mut *mut ControlNode = (*this).begin_.add(new_size);
-        if new_end > (*this).end_ {}
         (*this).end_ = new_end;
     }
 }
@@ -14032,7 +14009,6 @@ impl SmallVector_ValueNode_ptr_8 {
             Self::Grow_usize(this, new_size);
         }
         let new_end: *mut *mut ValueNode = (*this).begin_.add(new_size);
-        if new_end > (*this).end_ {}
         (*this).end_ = new_end;
     }
 }
@@ -15702,7 +15678,6 @@ impl SmallVector_TranslatedFrame_3 {
         (*this).end_ = (*this).end_.add(1);
         let p_1 = storage as *mut TranslatedFrame;
         TranslatedFrame::ctor(p_1, args);
-        p_1;
     }
 }
 

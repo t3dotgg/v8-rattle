@@ -1735,7 +1735,7 @@ impl GlobalHandleVector_InterceptorInfo_Iterator_ {
 impl GlobalHandleVector_AccessorInfo_Iterator_ {
     #[inline]
     pub unsafe fn op_deref(this: *mut Self) -> Handle_AccessorInfo {
-        Handle_AccessorInfo::new_usize_ptr((*this).it_.__Cr_op_deref_const_74620())
+        Handle_AccessorInfo::new((*this).it_.__Cr_op_deref_const_74620())
     }
 }
 

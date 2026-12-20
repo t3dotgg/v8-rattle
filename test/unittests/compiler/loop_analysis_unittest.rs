@@ -223,8 +223,8 @@ impl LoopFinderTester {
                 {
                     rt::temp!(t_1, StdoutStream);
                     StdoutStream::ctor(t_1.p());
-                    op_shl_StdoutStream_AsRPO_0(t_1.live(), &AsRPO::new(&raw const (*this).graph))
-                };
+                    op_shl_StdoutStream_AsRPO_0(t_1.live(), &AsRPO::new(&raw const (*this).graph));
+                }
             }
             rt::local!(zone, Zone);
             Zone::ctor(zone, Isolate::allocator((*this).isolate), c"GetLoopTree".as_ptr());

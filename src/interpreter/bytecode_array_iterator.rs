@@ -398,9 +398,9 @@ impl BytecodeArrayIterator {
     }
 
     pub unsafe fn GetJumpTableTargetOffsets(this: *const Self) -> JumpTableTargetOffsets {
-        let mut table_start: u32 = 0;
-        let mut table_size: u32 = 0;
-        let mut case_value_base: i32 = 0;
+        let table_start: u32;
+        let table_size: u32;
+        let case_value_base: i32;
         if Self::current_bytecode(this) == bytecode::kSwitchOnGeneratorState {
             table_start = Self::GetConstantPoolIndexOperand(this, 1);
             table_size = Self::GetUnsignedImmediateOperand(this, 2);

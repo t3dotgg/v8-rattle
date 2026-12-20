@@ -34,21 +34,20 @@ use crate::src::compiler::turboshaft::operations::{
     ArrayGetOp, ArrayLengthOp, ArraySetOp, ArraySetOp_Kind, AssertNotNullOp, AssumeMapOp, AtomicRMWOp,
     AtomicRMWOp_BinOp, AtomicWord32PairOp, AtomicWord32PairOp_Kind, BigIntBinopOp, BigIntBinopOp_Kind,
     BigIntComparisonOp, BigIntComparisonOp_Kind, BigIntUnaryOp, BigIntUnaryOp_Kind, BitcastWord32PairToFloat64Op,
-    BranchOp, CallOp, CatchBlockBeginOp, ChangeOp, ChangeOp_Assumption, ChangeOp_Kind, ChangeOrDeoptOp,
-    ChangeOrDeoptOp_Kind, CheckEqualsInternalizedStringOp, CheckHomomorphicOp, CheckMaglevTypeOp, CheckMapsOp,
-    CheckTurboshaftTypeOfOp, CheckedClosureOp, CommentOp, CompareMapsOp, ComparisonOp, ComparisonOp_Kind, ConstantOp,
-    ConstantOp_Kind, ConstantOp_Storage, ConvertJSPrimitiveToObjectOp, ConvertJSPrimitiveToUntaggedOp,
-    ConvertJSPrimitiveToUntaggedOp_InputAssumptions, ConvertJSPrimitiveToUntaggedOp_UntaggedKind,
-    ConvertJSPrimitiveToUntaggedOrDeoptOp, ConvertJSPrimitiveToUntaggedOrDeoptOp_JSPrimitiveKind,
-    ConvertJSPrimitiveToUntaggedOrDeoptOp_UntaggedKind, ConvertOp, ConvertOp_Kind, ConvertUntaggedToJSPrimitiveOp,
-    ConvertUntaggedToJSPrimitiveOp_InputInterpretation, ConvertUntaggedToJSPrimitiveOp_JSPrimitiveKind,
-    ConvertWordToSmiOrDeoptOp, ConvertWordToSmiOrDeoptOp_InputInterpretation, DeadOp, DebugBreakOp, DebugPrintOp,
-    DeoptimizeIfOp, DeoptimizeOp, DoubleArrayMinMaxOp, DoubleArrayMinMaxOp_Kind, EnsureWritableFastElementsOp,
-    ExternConvertAnyOp, FastApiCallOp, FastApiCallParameters, FindOrderedHashEntryOp, FindOrderedHashEntryOp_Kind,
-    Float64SameValueOp, FloatBinopOp, FloatBinopOp_Kind, FloatIsOp, FloatUnaryOp, FloatUnaryOp_Kind, FrameConstantOp,
-    FrameConstantOp_Kind, FrameStateOp, GenericBinopOp, GenericBinopOp_Kind, GenericUnopOp, GenericUnopOp_Kind,
-    GetContinuationPreservedEmbedderDataOp, GlobalGetOp, GlobalSetOp, GotoOp, IsNullOp, IsRootConstantOp,
-    JSStackCheckOp, JSStackCheckOp_Kind, LoadDataViewElementOp, LoadDictionaryFieldOp, LoadExternalPointerOp,
+    CallOp, ChangeOp, ChangeOp_Assumption, ChangeOp_Kind, ChangeOrDeoptOp, ChangeOrDeoptOp_Kind,
+    CheckEqualsInternalizedStringOp, CheckHomomorphicOp, CheckMaglevTypeOp, CheckMapsOp, CheckTurboshaftTypeOfOp,
+    CheckedClosureOp, CompareMapsOp, ComparisonOp, ComparisonOp_Kind, ConstantOp, ConstantOp_Kind, ConstantOp_Storage,
+    ConvertJSPrimitiveToObjectOp, ConvertJSPrimitiveToUntaggedOp, ConvertJSPrimitiveToUntaggedOp_InputAssumptions,
+    ConvertJSPrimitiveToUntaggedOp_UntaggedKind, ConvertJSPrimitiveToUntaggedOrDeoptOp,
+    ConvertJSPrimitiveToUntaggedOrDeoptOp_JSPrimitiveKind, ConvertJSPrimitiveToUntaggedOrDeoptOp_UntaggedKind,
+    ConvertOp, ConvertOp_Kind, ConvertUntaggedToJSPrimitiveOp, ConvertUntaggedToJSPrimitiveOp_InputInterpretation,
+    ConvertUntaggedToJSPrimitiveOp_JSPrimitiveKind, ConvertWordToSmiOrDeoptOp,
+    ConvertWordToSmiOrDeoptOp_InputInterpretation, DeadOp, DebugBreakOp, DebugPrintOp, DeoptimizeIfOp,
+    DoubleArrayMinMaxOp, DoubleArrayMinMaxOp_Kind, EnsureWritableFastElementsOp, ExternConvertAnyOp,
+    FastApiCallParameters, FindOrderedHashEntryOp, FindOrderedHashEntryOp_Kind, Float64SameValueOp, FloatBinopOp,
+    FloatBinopOp_Kind, FloatIsOp, FloatUnaryOp, FloatUnaryOp_Kind, FrameConstantOp, FrameConstantOp_Kind, FrameStateOp,
+    GenericBinopOp_Kind, GenericUnopOp_Kind, GetContinuationPreservedEmbedderDataOp, GlobalGetOp, GlobalSetOp,
+    IsNullOp, IsRootConstantOp, JSStackCheckOp, JSStackCheckOp_Kind, LoadDataViewElementOp, LoadExternalPointerOp,
     LoadFieldByIndexOp, LoadMessageOp, LoadOp, LoadOp_Kind, LoadRootRegisterOp, LoadStackArgumentOp,
     LoadStackPointerOp, LoadTrustedPointerOp, LoadTypedElementOp, MajorGCForCompilerTestingOp, MakeTupleOp,
     MaybeGrowFastElementsOp, MemoryBarrierOp, MemoryCopyOp, MemoryFillOp, NewArgumentsElementsOp, NewArrayOp,
@@ -107,11 +106,11 @@ use crate::src::compiler::turboshaft::operations::{
     OperationT_Word64AddSub128BinopOp, OperationT_Word64MulWideOp, OperationT_WordBinopDeoptOnOverflowOp,
     OperationT_WordBinopOp, OperationT_WordUnaryOp, OperationT_b460, OperationT_ce60, OperationT_f9dd, OsrValueOp,
     OverflowCheckedBinopOp, OverflowCheckedBinopOp_Kind, OverflowCheckedUnaryOp, OverflowCheckedUnaryOp_Kind,
-    ParameterOp, PauseOp, PendingLoopPhiOp, PhiOp, PrepareForLoopOp, ProcessWasmArgumentOp, ProjectionOp, RetainOp,
-    ReturnOp, RootConstantOp, RttCanonOp, RuntimeAbortOp, SameValueOp, SameValueOp_Mode, SelectOp,
-    SelectOp_Implementation, SetContinuationPreservedEmbedderDataOp, SetStackPointerOp, ShiftOp, ShiftOp_Kind,
-    Simd128BinopOp, Simd128BinopOp_Kind, Simd128ConstantOp, Simd128ExtractLaneOp, Simd128ExtractLaneOp_Kind,
-    Simd128LaneMemoryOp, Simd128LaneMemoryOp_LaneKind, Simd128LaneMemoryOp_Mode, Simd128LoadPairDeinterleaveOp,
+    ParameterOp, PauseOp, PhiOp, PrepareForLoopOp, ProcessWasmArgumentOp, ProjectionOp, RetainOp, RootConstantOp,
+    RttCanonOp, RuntimeAbortOp, SameValueOp, SameValueOp_Mode, SelectOp, SelectOp_Implementation,
+    SetContinuationPreservedEmbedderDataOp, SetStackPointerOp, ShiftOp, ShiftOp_Kind, Simd128BinopOp,
+    Simd128BinopOp_Kind, Simd128ConstantOp, Simd128ExtractLaneOp, Simd128ExtractLaneOp_Kind, Simd128LaneMemoryOp,
+    Simd128LaneMemoryOp_LaneKind, Simd128LaneMemoryOp_Mode, Simd128LoadPairDeinterleaveOp,
     Simd128LoadPairDeinterleaveOp_Kind, Simd128LoadTransformOp, Simd128LoadTransformOp_TransformKind,
     Simd128MoveLaneOp, Simd128ReduceOp, Simd128ReduceOp_Kind, Simd128ReplaceLaneOp, Simd128ReplaceLaneOp_Kind,
     Simd128ShiftOp, Simd128ShiftOp_Kind, Simd128ShuffleOp, Simd128ShuffleOp_Kind, Simd128SplatOp, Simd128SplatOp_Kind,
@@ -122,18 +121,17 @@ use crate::src::compiler::turboshaft::operations::{
     Simd256UnpackOp, Simd256UnpackOp_Kind, SimdPack128To256Op, StackPointerGreaterThanOp, StackSlotOp, StaticAssertOp,
     StoreDataViewElementOp, StoreMessageOp, StoreOp, StoreTypedElementOp, StringAsWtf16Op, StringAtOp, StringAtOp_Kind,
     StringComparisonOp, StringComparisonOp_Kind, StringConcatOp, StringFromCodePointAtOp, StringIndexOfOp,
-    StringLengthOp, StringLocaleCompareIntlOp, StringOrOddballStrictEqualOp, StringPrepareForGetCodeUnitOp,
-    StringSliceOp, StringSubstringOp, StringToCaseIntlOp, StringToCaseIntlOp_Kind, StructAtomicRMWOp, StructGetOp,
-    StructSetOp, StructSetOp_Kind, SwitchOp, TSCallDescriptor, TaggedBitcastOp, TaggedBitcastOp_Kind, TailCallOp,
-    ToNumberOrNumericOp, TransitionAndStoreArrayElementOp, TransitionAndStoreArrayElementOp_Kind,
+    StringLengthOp, StringOrOddballStrictEqualOp, StringSliceOp, StringSubstringOp, StringToCaseIntlOp_Kind,
+    StructAtomicRMWOp, StructGetOp, StructSetOp, StructSetOp_Kind, TSCallDescriptor, TaggedBitcastOp,
+    TaggedBitcastOp_Kind, TransitionAndStoreArrayElementOp, TransitionAndStoreArrayElementOp_Kind,
     TransitionElementsKindOp, TransitionElementsKindOrCheckMapOp, TrapIfOp, TruncateJSPrimitiveToUntaggedOp,
     TruncateJSPrimitiveToUntaggedOp_InputAssumptions, TruncateJSPrimitiveToUntaggedOp_UntaggedKind,
-    TruncateJSPrimitiveToWord32OrDeoptOp, TryChangeOp, TryChangeOp_Kind, TypedArrayLengthOp, UnreachableOp,
-    WasmAllocateArrayOp, WasmAllocateStructOp, WasmFXArgBufferOp, WasmIncCoverageCounterOp, WasmRefFuncOp,
-    WasmStackCheckOp, WasmTrapOp, WasmTypeAnnotationOp, WasmTypeCastOp, WasmTypeCheckOp, WeakCollectionGetOp,
-    Word32PairBinopOp, Word32PairBinopOp_Kind, Word64Add3Op, Word64AddSub128BinopOp, Word64AddSub128BinopOp_Kind,
-    Word64MulWideOp, Word64MulWideOp_Kind, WordBinopDeoptOnOverflowOp, WordBinopDeoptOnOverflowOp_Kind, WordBinopOp,
-    WordBinopOp_Kind, WordUnaryOp, WordUnaryOp_Kind, hashing_strategy,
+    TruncateJSPrimitiveToWord32OrDeoptOp, TryChangeOp, TryChangeOp_Kind, TypedArrayLengthOp, WasmAllocateArrayOp,
+    WasmAllocateStructOp, WasmFXArgBufferOp, WasmIncCoverageCounterOp, WasmRefFuncOp, WasmStackCheckOp,
+    WasmTypeAnnotationOp, WasmTypeCastOp, WasmTypeCheckOp, WeakCollectionGetOp, Word32PairBinopOp,
+    Word32PairBinopOp_Kind, Word64Add3Op, Word64AddSub128BinopOp, Word64AddSub128BinopOp_Kind, Word64MulWideOp,
+    Word64MulWideOp_Kind, WordBinopDeoptOnOverflowOp, WordBinopDeoptOnOverflowOp_Kind, WordBinopOp, WordBinopOp_Kind,
+    WordUnaryOp, WordUnaryOp_Kind, hashing_strategy,
 };
 use crate::src::compiler::turboshaft::representations::{
     FloatRepresentation, MemoryRepresentation, RegisterRepresentation, WordRepresentation,
@@ -3894,12 +3892,8 @@ impl ValueNumberingReducer_c194 {
             if (*optional_OpEffects::value(&raw mut effects)).can_write() {
                 (*this).current_epoch_ = (*this).current_epoch_.wrapping_add(1);
             }
-        } else {
-            let op: *const AbortCSADcheckOp =
-                Operation::Cast_AbortCSADcheckOp_const(Assembler_GraphVisitor_f4d1::Get(Self::Asm(this), idx));
-            if OperationT_AbortCSADcheckOp::Effects().can_write() {
-                (*this).current_epoch_ = (*this).current_epoch_.wrapping_add(1);
-            }
+        } else if OperationT_AbortCSADcheckOp::Effects().can_write() {
+            (*this).current_epoch_ = (*this).current_epoch_.wrapping_add(1);
         }
     }
 
@@ -3910,12 +3904,8 @@ impl ValueNumberingReducer_c194 {
             if (*optional_OpEffects::value(&raw mut effects)).can_write() {
                 (*this).current_epoch_ = (*this).current_epoch_.wrapping_add(1);
             }
-        } else {
-            let op: *const AllocateOp =
-                Operation::Cast_AllocateOp_const(Assembler_GraphVisitor_f4d1::Get(Self::Asm(this), idx));
-            if OperationT_AllocateOp::Effects().can_write() {
-                (*this).current_epoch_ = (*this).current_epoch_.wrapping_add(1);
-            }
+        } else if OperationT_AllocateOp::Effects().can_write() {
+            (*this).current_epoch_ = (*this).current_epoch_.wrapping_add(1);
         }
     }
 
@@ -3926,12 +3916,8 @@ impl ValueNumberingReducer_c194 {
             if (*optional_OpEffects::value(&raw mut effects)).can_write() {
                 (*this).current_epoch_ = (*this).current_epoch_.wrapping_add(1);
             }
-        } else {
-            let op: *const AnyConvertExternOp =
-                Operation::Cast_AnyConvertExternOp_const(Assembler_GraphVisitor_f4d1::Get(Self::Asm(this), idx));
-            if OperationT_AnyConvertExternOp::Effects().can_write() {
-                (*this).current_epoch_ = (*this).current_epoch_.wrapping_add(1);
-            }
+        } else if OperationT_AnyConvertExternOp::Effects().can_write() {
+            (*this).current_epoch_ = (*this).current_epoch_.wrapping_add(1);
         }
     }
 
@@ -3942,12 +3928,8 @@ impl ValueNumberingReducer_c194 {
             if (*optional_OpEffects::value(&raw mut effects)).can_write() {
                 (*this).current_epoch_ = (*this).current_epoch_.wrapping_add(1);
             }
-        } else {
-            let op: *const ArgumentsLengthOp =
-                Operation::Cast_ArgumentsLengthOp_const(Assembler_GraphVisitor_f4d1::Get(Self::Asm(this), idx));
-            if OperationT_ArgumentsLengthOp::Effects().can_write() {
-                (*this).current_epoch_ = (*this).current_epoch_.wrapping_add(1);
-            }
+        } else if OperationT_ArgumentsLengthOp::Effects().can_write() {
+            (*this).current_epoch_ = (*this).current_epoch_.wrapping_add(1);
         }
     }
 
@@ -4022,12 +4004,8 @@ impl ValueNumberingReducer_c194 {
             if (*optional_OpEffects::value(&raw mut effects)).can_write() {
                 (*this).current_epoch_ = (*this).current_epoch_.wrapping_add(1);
             }
-        } else {
-            let op: *const AssertNotNullOp =
-                Operation::Cast_AssertNotNullOp_const(Assembler_GraphVisitor_f4d1::Get(Self::Asm(this), idx));
-            if OperationT_AssertNotNullOp::Effects().can_write() {
-                (*this).current_epoch_ = (*this).current_epoch_.wrapping_add(1);
-            }
+        } else if OperationT_AssertNotNullOp::Effects().can_write() {
+            (*this).current_epoch_ = (*this).current_epoch_.wrapping_add(1);
         }
     }
 
@@ -4038,12 +4016,8 @@ impl ValueNumberingReducer_c194 {
             if (*optional_OpEffects::value(&raw mut effects)).can_write() {
                 (*this).current_epoch_ = (*this).current_epoch_.wrapping_add(1);
             }
-        } else {
-            let op: *const AssumeMapOp =
-                Operation::Cast_AssumeMapOp_const(Assembler_GraphVisitor_f4d1::Get(Self::Asm(this), idx));
-            if OperationT_AssumeMapOp::Effects().can_write() {
-                (*this).current_epoch_ = (*this).current_epoch_.wrapping_add(1);
-            }
+        } else if OperationT_AssumeMapOp::Effects().can_write() {
+            (*this).current_epoch_ = (*this).current_epoch_.wrapping_add(1);
         }
     }
 
@@ -4086,12 +4060,8 @@ impl ValueNumberingReducer_c194 {
             if (*optional_OpEffects::value(&raw mut effects)).can_write() {
                 (*this).current_epoch_ = (*this).current_epoch_.wrapping_add(1);
             }
-        } else {
-            let op: *const BigIntBinopOp =
-                Operation::Cast_BigIntBinopOp_const(Assembler_GraphVisitor_f4d1::Get(Self::Asm(this), idx));
-            if OperationT_BigIntBinopOp::Effects().can_write() {
-                (*this).current_epoch_ = (*this).current_epoch_.wrapping_add(1);
-            }
+        } else if OperationT_BigIntBinopOp::Effects().can_write() {
+            (*this).current_epoch_ = (*this).current_epoch_.wrapping_add(1);
         }
     }
 
@@ -4102,12 +4072,8 @@ impl ValueNumberingReducer_c194 {
             if (*optional_OpEffects::value(&raw mut effects)).can_write() {
                 (*this).current_epoch_ = (*this).current_epoch_.wrapping_add(1);
             }
-        } else {
-            let op: *const BigIntComparisonOp =
-                Operation::Cast_BigIntComparisonOp_const(Assembler_GraphVisitor_f4d1::Get(Self::Asm(this), idx));
-            if OperationT_BigIntComparisonOp::Effects().can_write() {
-                (*this).current_epoch_ = (*this).current_epoch_.wrapping_add(1);
-            }
+        } else if OperationT_BigIntComparisonOp::Effects().can_write() {
+            (*this).current_epoch_ = (*this).current_epoch_.wrapping_add(1);
         }
     }
 
@@ -4118,12 +4084,8 @@ impl ValueNumberingReducer_c194 {
             if (*optional_OpEffects::value(&raw mut effects)).can_write() {
                 (*this).current_epoch_ = (*this).current_epoch_.wrapping_add(1);
             }
-        } else {
-            let op: *const BigIntUnaryOp =
-                Operation::Cast_BigIntUnaryOp_const(Assembler_GraphVisitor_f4d1::Get(Self::Asm(this), idx));
-            if OperationT_BigIntUnaryOp::Effects().can_write() {
-                (*this).current_epoch_ = (*this).current_epoch_.wrapping_add(1);
-            }
+        } else if OperationT_BigIntUnaryOp::Effects().can_write() {
+            (*this).current_epoch_ = (*this).current_epoch_.wrapping_add(1);
         }
     }
 
@@ -4134,13 +4096,8 @@ impl ValueNumberingReducer_c194 {
             if (*optional_OpEffects::value(&raw mut effects)).can_write() {
                 (*this).current_epoch_ = (*this).current_epoch_.wrapping_add(1);
             }
-        } else {
-            let op: *const BitcastWord32PairToFloat64Op = Operation::Cast_BitcastWord32PairToFloat64Op_const(
-                Assembler_GraphVisitor_f4d1::Get(Self::Asm(this), idx),
-            );
-            if OperationT_BitcastWord32PairToFloat64Op::Effects().can_write() {
-                (*this).current_epoch_ = (*this).current_epoch_.wrapping_add(1);
-            }
+        } else if OperationT_BitcastWord32PairToFloat64Op::Effects().can_write() {
+            (*this).current_epoch_ = (*this).current_epoch_.wrapping_add(1);
         }
     }
 
@@ -4151,12 +4108,8 @@ impl ValueNumberingReducer_c194 {
             if (*optional_OpEffects::value(&raw mut effects)).can_write() {
                 (*this).current_epoch_ = (*this).current_epoch_.wrapping_add(1);
             }
-        } else {
-            let op: *const BranchOp =
-                Operation::Cast_BranchOp_const(Assembler_GraphVisitor_f4d1::Get(Self::Asm(this), idx));
-            if OperationT_BranchOp::Effects().can_write() {
-                (*this).current_epoch_ = (*this).current_epoch_.wrapping_add(1);
-            }
+        } else if OperationT_BranchOp::Effects().can_write() {
+            (*this).current_epoch_ = (*this).current_epoch_.wrapping_add(1);
         }
     }
 
@@ -4183,12 +4136,8 @@ impl ValueNumberingReducer_c194 {
             if (*optional_OpEffects::value(&raw mut effects)).can_write() {
                 (*this).current_epoch_ = (*this).current_epoch_.wrapping_add(1);
             }
-        } else {
-            let op: *const CatchBlockBeginOp =
-                Operation::Cast_CatchBlockBeginOp(Assembler_GraphVisitor_f4d1::Get(Self::Asm(this), idx));
-            if OperationT_CatchBlockBeginOp::Effects().can_write() {
-                (*this).current_epoch_ = (*this).current_epoch_.wrapping_add(1);
-            }
+        } else if OperationT_CatchBlockBeginOp::Effects().can_write() {
+            (*this).current_epoch_ = (*this).current_epoch_.wrapping_add(1);
         }
     }
 
@@ -4199,12 +4148,8 @@ impl ValueNumberingReducer_c194 {
             if (*optional_OpEffects::value(&raw mut effects)).can_write() {
                 (*this).current_epoch_ = (*this).current_epoch_.wrapping_add(1);
             }
-        } else {
-            let op: *const ChangeOp =
-                Operation::Cast_ChangeOp_const(Assembler_GraphVisitor_f4d1::Get(Self::Asm(this), idx));
-            if OperationT_ChangeOp::Effects().can_write() {
-                (*this).current_epoch_ = (*this).current_epoch_.wrapping_add(1);
-            }
+        } else if OperationT_ChangeOp::Effects().can_write() {
+            (*this).current_epoch_ = (*this).current_epoch_.wrapping_add(1);
         }
     }
 
@@ -4215,12 +4160,8 @@ impl ValueNumberingReducer_c194 {
             if (*optional_OpEffects::value(&raw mut effects)).can_write() {
                 (*this).current_epoch_ = (*this).current_epoch_.wrapping_add(1);
             }
-        } else {
-            let op: *const ChangeOrDeoptOp =
-                Operation::Cast_ChangeOrDeoptOp_const(Assembler_GraphVisitor_f4d1::Get(Self::Asm(this), idx));
-            if OperationT_ChangeOrDeoptOp::Effects().can_write() {
-                (*this).current_epoch_ = (*this).current_epoch_.wrapping_add(1);
-            }
+        } else if OperationT_ChangeOrDeoptOp::Effects().can_write() {
+            (*this).current_epoch_ = (*this).current_epoch_.wrapping_add(1);
         }
     }
 
@@ -4231,13 +4172,8 @@ impl ValueNumberingReducer_c194 {
             if (*optional_OpEffects::value(&raw mut effects)).can_write() {
                 (*this).current_epoch_ = (*this).current_epoch_.wrapping_add(1);
             }
-        } else {
-            let op: *const CheckEqualsInternalizedStringOp = Operation::Cast_CheckEqualsInternalizedStringOp_const(
-                Assembler_GraphVisitor_f4d1::Get(Self::Asm(this), idx),
-            );
-            if OperationT_CheckEqualsInternalizedStringOp::Effects().can_write() {
-                (*this).current_epoch_ = (*this).current_epoch_.wrapping_add(1);
-            }
+        } else if OperationT_CheckEqualsInternalizedStringOp::Effects().can_write() {
+            (*this).current_epoch_ = (*this).current_epoch_.wrapping_add(1);
         }
     }
 
@@ -4248,12 +4184,8 @@ impl ValueNumberingReducer_c194 {
             if (*optional_OpEffects::value(&raw mut effects)).can_write() {
                 (*this).current_epoch_ = (*this).current_epoch_.wrapping_add(1);
             }
-        } else {
-            let op: *const CheckHomomorphicOp =
-                Operation::Cast_CheckHomomorphicOp_const(Assembler_GraphVisitor_f4d1::Get(Self::Asm(this), idx));
-            if OperationT_CheckHomomorphicOp::Effects().can_write() {
-                (*this).current_epoch_ = (*this).current_epoch_.wrapping_add(1);
-            }
+        } else if OperationT_CheckHomomorphicOp::Effects().can_write() {
+            (*this).current_epoch_ = (*this).current_epoch_.wrapping_add(1);
         }
     }
 
@@ -4264,12 +4196,8 @@ impl ValueNumberingReducer_c194 {
             if (*optional_OpEffects::value(&raw mut effects)).can_write() {
                 (*this).current_epoch_ = (*this).current_epoch_.wrapping_add(1);
             }
-        } else {
-            let op: *const CheckMaglevTypeOp =
-                Operation::Cast_CheckMaglevTypeOp_const(Assembler_GraphVisitor_f4d1::Get(Self::Asm(this), idx));
-            if OperationT_CheckMaglevTypeOp::Effects().can_write() {
-                (*this).current_epoch_ = (*this).current_epoch_.wrapping_add(1);
-            }
+        } else if OperationT_CheckMaglevTypeOp::Effects().can_write() {
+            (*this).current_epoch_ = (*this).current_epoch_.wrapping_add(1);
         }
     }
 
@@ -4280,12 +4208,8 @@ impl ValueNumberingReducer_c194 {
             if (*optional_OpEffects::value(&raw mut effects)).can_write() {
                 (*this).current_epoch_ = (*this).current_epoch_.wrapping_add(1);
             }
-        } else {
-            let op: *const CheckMapsOp =
-                Operation::Cast_CheckMapsOp_const(Assembler_GraphVisitor_f4d1::Get(Self::Asm(this), idx));
-            if OperationT_CheckMapsOp::Effects().can_write() {
-                (*this).current_epoch_ = (*this).current_epoch_.wrapping_add(1);
-            }
+        } else if OperationT_CheckMapsOp::Effects().can_write() {
+            (*this).current_epoch_ = (*this).current_epoch_.wrapping_add(1);
         }
     }
 
@@ -4296,12 +4220,8 @@ impl ValueNumberingReducer_c194 {
             if (*optional_OpEffects::value(&raw mut effects)).can_write() {
                 (*this).current_epoch_ = (*this).current_epoch_.wrapping_add(1);
             }
-        } else {
-            let op: *const CheckTurboshaftTypeOfOp =
-                Operation::Cast_CheckTurboshaftTypeOfOp_const(Assembler_GraphVisitor_f4d1::Get(Self::Asm(this), idx));
-            if OperationT_CheckTurboshaftTypeOfOp::Effects().can_write() {
-                (*this).current_epoch_ = (*this).current_epoch_.wrapping_add(1);
-            }
+        } else if OperationT_CheckTurboshaftTypeOfOp::Effects().can_write() {
+            (*this).current_epoch_ = (*this).current_epoch_.wrapping_add(1);
         }
     }
 
@@ -4312,12 +4232,8 @@ impl ValueNumberingReducer_c194 {
             if (*optional_OpEffects::value(&raw mut effects)).can_write() {
                 (*this).current_epoch_ = (*this).current_epoch_.wrapping_add(1);
             }
-        } else {
-            let op: *const CheckedClosureOp =
-                Operation::Cast_CheckedClosureOp_const(Assembler_GraphVisitor_f4d1::Get(Self::Asm(this), idx));
-            if OperationT_CheckedClosureOp::Effects().can_write() {
-                (*this).current_epoch_ = (*this).current_epoch_.wrapping_add(1);
-            }
+        } else if OperationT_CheckedClosureOp::Effects().can_write() {
+            (*this).current_epoch_ = (*this).current_epoch_.wrapping_add(1);
         }
     }
 
@@ -4328,12 +4244,8 @@ impl ValueNumberingReducer_c194 {
             if (*optional_OpEffects::value(&raw mut effects)).can_write() {
                 (*this).current_epoch_ = (*this).current_epoch_.wrapping_add(1);
             }
-        } else {
-            let op: *const CommentOp =
-                Operation::Cast_CommentOp_const(Assembler_GraphVisitor_f4d1::Get(Self::Asm(this), idx));
-            if OperationT_CommentOp::Effects().can_write() {
-                (*this).current_epoch_ = (*this).current_epoch_.wrapping_add(1);
-            }
+        } else if OperationT_CommentOp::Effects().can_write() {
+            (*this).current_epoch_ = (*this).current_epoch_.wrapping_add(1);
         }
     }
 
@@ -4344,12 +4256,8 @@ impl ValueNumberingReducer_c194 {
             if (*optional_OpEffects::value(&raw mut effects)).can_write() {
                 (*this).current_epoch_ = (*this).current_epoch_.wrapping_add(1);
             }
-        } else {
-            let op: *const CompareMapsOp =
-                Operation::Cast_CompareMapsOp_const(Assembler_GraphVisitor_f4d1::Get(Self::Asm(this), idx));
-            if OperationT_CompareMapsOp::Effects().can_write() {
-                (*this).current_epoch_ = (*this).current_epoch_.wrapping_add(1);
-            }
+        } else if OperationT_CompareMapsOp::Effects().can_write() {
+            (*this).current_epoch_ = (*this).current_epoch_.wrapping_add(1);
         }
     }
 
@@ -4360,12 +4268,8 @@ impl ValueNumberingReducer_c194 {
             if (*optional_OpEffects::value(&raw mut effects)).can_write() {
                 (*this).current_epoch_ = (*this).current_epoch_.wrapping_add(1);
             }
-        } else {
-            let op: *const ComparisonOp =
-                Operation::Cast_ComparisonOp_const(Assembler_GraphVisitor_f4d1::Get(Self::Asm(this), idx));
-            if OperationT_ComparisonOp::Effects().can_write() {
-                (*this).current_epoch_ = (*this).current_epoch_.wrapping_add(1);
-            }
+        } else if OperationT_ComparisonOp::Effects().can_write() {
+            (*this).current_epoch_ = (*this).current_epoch_.wrapping_add(1);
         }
     }
 
@@ -4376,12 +4280,8 @@ impl ValueNumberingReducer_c194 {
             if (*optional_OpEffects::value(&raw mut effects)).can_write() {
                 (*this).current_epoch_ = (*this).current_epoch_.wrapping_add(1);
             }
-        } else {
-            let op: *const ConstantOp =
-                Operation::Cast_ConstantOp_const(Assembler_GraphVisitor_f4d1::Get(Self::Asm(this), idx));
-            if OperationT_ConstantOp::Effects().can_write() {
-                (*this).current_epoch_ = (*this).current_epoch_.wrapping_add(1);
-            }
+        } else if OperationT_ConstantOp::Effects().can_write() {
+            (*this).current_epoch_ = (*this).current_epoch_.wrapping_add(1);
         }
     }
 
@@ -4392,13 +4292,8 @@ impl ValueNumberingReducer_c194 {
             if (*optional_OpEffects::value(&raw mut effects)).can_write() {
                 (*this).current_epoch_ = (*this).current_epoch_.wrapping_add(1);
             }
-        } else {
-            let op: *const ConvertJSPrimitiveToObjectOp = Operation::Cast_ConvertJSPrimitiveToObjectOp_const(
-                Assembler_GraphVisitor_f4d1::Get(Self::Asm(this), idx),
-            );
-            if OperationT_ConvertJSPrimitiveToObjectOp::Effects().can_write() {
-                (*this).current_epoch_ = (*this).current_epoch_.wrapping_add(1);
-            }
+        } else if OperationT_ConvertJSPrimitiveToObjectOp::Effects().can_write() {
+            (*this).current_epoch_ = (*this).current_epoch_.wrapping_add(1);
         }
     }
 
@@ -4409,13 +4304,8 @@ impl ValueNumberingReducer_c194 {
             if (*optional_OpEffects::value(&raw mut effects)).can_write() {
                 (*this).current_epoch_ = (*this).current_epoch_.wrapping_add(1);
             }
-        } else {
-            let op: *const ConvertJSPrimitiveToUntaggedOp = Operation::Cast_ConvertJSPrimitiveToUntaggedOp_const(
-                Assembler_GraphVisitor_f4d1::Get(Self::Asm(this), idx),
-            );
-            if OperationT_ConvertJSPrimitiveToUntaggedOp::Effects().can_write() {
-                (*this).current_epoch_ = (*this).current_epoch_.wrapping_add(1);
-            }
+        } else if OperationT_ConvertJSPrimitiveToUntaggedOp::Effects().can_write() {
+            (*this).current_epoch_ = (*this).current_epoch_.wrapping_add(1);
         }
     }
 
@@ -4426,12 +4316,8 @@ impl ValueNumberingReducer_c194 {
             if (*optional_OpEffects::value(&raw mut effects)).can_write() {
                 (*this).current_epoch_ = (*this).current_epoch_.wrapping_add(1);
             }
-        } else {
-            let op: *const ConvertJSPrimitiveToUntaggedOrDeoptOp =
-                Operation::Cast_b24d(Assembler_GraphVisitor_f4d1::Get(Self::Asm(this), idx));
-            if OperationT_83b8::Effects().can_write() {
-                (*this).current_epoch_ = (*this).current_epoch_.wrapping_add(1);
-            }
+        } else if OperationT_83b8::Effects().can_write() {
+            (*this).current_epoch_ = (*this).current_epoch_.wrapping_add(1);
         }
     }
 
@@ -4442,12 +4328,8 @@ impl ValueNumberingReducer_c194 {
             if (*optional_OpEffects::value(&raw mut effects)).can_write() {
                 (*this).current_epoch_ = (*this).current_epoch_.wrapping_add(1);
             }
-        } else {
-            let op: *const ConvertOp =
-                Operation::Cast_ConvertOp_const(Assembler_GraphVisitor_f4d1::Get(Self::Asm(this), idx));
-            if OperationT_ConvertOp::Effects().can_write() {
-                (*this).current_epoch_ = (*this).current_epoch_.wrapping_add(1);
-            }
+        } else if OperationT_ConvertOp::Effects().can_write() {
+            (*this).current_epoch_ = (*this).current_epoch_.wrapping_add(1);
         }
     }
 
@@ -4458,13 +4340,8 @@ impl ValueNumberingReducer_c194 {
             if (*optional_OpEffects::value(&raw mut effects)).can_write() {
                 (*this).current_epoch_ = (*this).current_epoch_.wrapping_add(1);
             }
-        } else {
-            let op: *const ConvertUntaggedToJSPrimitiveOp = Operation::Cast_ConvertUntaggedToJSPrimitiveOp_const(
-                Assembler_GraphVisitor_f4d1::Get(Self::Asm(this), idx),
-            );
-            if OperationT_ConvertUntaggedToJSPrimitiveOp::Effects().can_write() {
-                (*this).current_epoch_ = (*this).current_epoch_.wrapping_add(1);
-            }
+        } else if OperationT_ConvertUntaggedToJSPrimitiveOp::Effects().can_write() {
+            (*this).current_epoch_ = (*this).current_epoch_.wrapping_add(1);
         }
     }
 
@@ -4475,12 +4352,8 @@ impl ValueNumberingReducer_c194 {
             if (*optional_OpEffects::value(&raw mut effects)).can_write() {
                 (*this).current_epoch_ = (*this).current_epoch_.wrapping_add(1);
             }
-        } else {
-            let op: *const ConvertWordToSmiOrDeoptOp =
-                Operation::Cast_ConvertWordToSmiOrDeoptOp_const(Assembler_GraphVisitor_f4d1::Get(Self::Asm(this), idx));
-            if OperationT_ConvertWordToSmiOrDeoptOp::Effects().can_write() {
-                (*this).current_epoch_ = (*this).current_epoch_.wrapping_add(1);
-            }
+        } else if OperationT_ConvertWordToSmiOrDeoptOp::Effects().can_write() {
+            (*this).current_epoch_ = (*this).current_epoch_.wrapping_add(1);
         }
     }
 
@@ -4491,12 +4364,8 @@ impl ValueNumberingReducer_c194 {
             if (*optional_OpEffects::value(&raw mut effects)).can_write() {
                 (*this).current_epoch_ = (*this).current_epoch_.wrapping_add(1);
             }
-        } else {
-            let op: *const DeadOp =
-                Operation::Cast_DeadOp_const(Assembler_GraphVisitor_f4d1::Get(Self::Asm(this), idx));
-            if OperationT_DeadOp::Effects().can_write() {
-                (*this).current_epoch_ = (*this).current_epoch_.wrapping_add(1);
-            }
+        } else if OperationT_DeadOp::Effects().can_write() {
+            (*this).current_epoch_ = (*this).current_epoch_.wrapping_add(1);
         }
     }
 
@@ -4507,12 +4376,8 @@ impl ValueNumberingReducer_c194 {
             if (*optional_OpEffects::value(&raw mut effects)).can_write() {
                 (*this).current_epoch_ = (*this).current_epoch_.wrapping_add(1);
             }
-        } else {
-            let op: *const DebugBreakOp =
-                Operation::Cast_DebugBreakOp_const(Assembler_GraphVisitor_f4d1::Get(Self::Asm(this), idx));
-            if OperationT_DebugBreakOp::Effects().can_write() {
-                (*this).current_epoch_ = (*this).current_epoch_.wrapping_add(1);
-            }
+        } else if OperationT_DebugBreakOp::Effects().can_write() {
+            (*this).current_epoch_ = (*this).current_epoch_.wrapping_add(1);
         }
     }
 
@@ -4523,12 +4388,8 @@ impl ValueNumberingReducer_c194 {
             if (*optional_OpEffects::value(&raw mut effects)).can_write() {
                 (*this).current_epoch_ = (*this).current_epoch_.wrapping_add(1);
             }
-        } else {
-            let op: *const DebugPrintOp =
-                Operation::Cast_DebugPrintOp_const(Assembler_GraphVisitor_f4d1::Get(Self::Asm(this), idx));
-            if OperationT_DebugPrintOp::Effects().can_write() {
-                (*this).current_epoch_ = (*this).current_epoch_.wrapping_add(1);
-            }
+        } else if OperationT_DebugPrintOp::Effects().can_write() {
+            (*this).current_epoch_ = (*this).current_epoch_.wrapping_add(1);
         }
     }
 
@@ -4539,12 +4400,8 @@ impl ValueNumberingReducer_c194 {
             if (*optional_OpEffects::value(&raw mut effects)).can_write() {
                 (*this).current_epoch_ = (*this).current_epoch_.wrapping_add(1);
             }
-        } else {
-            let op: *const DeoptimizeIfOp =
-                Operation::Cast_DeoptimizeIfOp_const(Assembler_GraphVisitor_f4d1::Get(Self::Asm(this), idx));
-            if OperationT_DeoptimizeIfOp::Effects().can_write() {
-                (*this).current_epoch_ = (*this).current_epoch_.wrapping_add(1);
-            }
+        } else if OperationT_DeoptimizeIfOp::Effects().can_write() {
+            (*this).current_epoch_ = (*this).current_epoch_.wrapping_add(1);
         }
     }
 
@@ -4555,12 +4412,8 @@ impl ValueNumberingReducer_c194 {
             if (*optional_OpEffects::value(&raw mut effects)).can_write() {
                 (*this).current_epoch_ = (*this).current_epoch_.wrapping_add(1);
             }
-        } else {
-            let op: *const DeoptimizeOp =
-                Operation::Cast_DeoptimizeOp(Assembler_GraphVisitor_f4d1::Get(Self::Asm(this), idx));
-            if OperationT_DeoptimizeOp::Effects().can_write() {
-                (*this).current_epoch_ = (*this).current_epoch_.wrapping_add(1);
-            }
+        } else if OperationT_DeoptimizeOp::Effects().can_write() {
+            (*this).current_epoch_ = (*this).current_epoch_.wrapping_add(1);
         }
     }
 
@@ -4571,12 +4424,8 @@ impl ValueNumberingReducer_c194 {
             if (*optional_OpEffects::value(&raw mut effects)).can_write() {
                 (*this).current_epoch_ = (*this).current_epoch_.wrapping_add(1);
             }
-        } else {
-            let op: *const DoubleArrayMinMaxOp =
-                Operation::Cast_DoubleArrayMinMaxOp_const(Assembler_GraphVisitor_f4d1::Get(Self::Asm(this), idx));
-            if OperationT_DoubleArrayMinMaxOp::Effects().can_write() {
-                (*this).current_epoch_ = (*this).current_epoch_.wrapping_add(1);
-            }
+        } else if OperationT_DoubleArrayMinMaxOp::Effects().can_write() {
+            (*this).current_epoch_ = (*this).current_epoch_.wrapping_add(1);
         }
     }
 
@@ -4587,13 +4436,8 @@ impl ValueNumberingReducer_c194 {
             if (*optional_OpEffects::value(&raw mut effects)).can_write() {
                 (*this).current_epoch_ = (*this).current_epoch_.wrapping_add(1);
             }
-        } else {
-            let op: *const EnsureWritableFastElementsOp = Operation::Cast_EnsureWritableFastElementsOp_const(
-                Assembler_GraphVisitor_f4d1::Get(Self::Asm(this), idx),
-            );
-            if OperationT_EnsureWritableFastElementsOp::Effects().can_write() {
-                (*this).current_epoch_ = (*this).current_epoch_.wrapping_add(1);
-            }
+        } else if OperationT_EnsureWritableFastElementsOp::Effects().can_write() {
+            (*this).current_epoch_ = (*this).current_epoch_.wrapping_add(1);
         }
     }
 
@@ -4604,12 +4448,8 @@ impl ValueNumberingReducer_c194 {
             if (*optional_OpEffects::value(&raw mut effects)).can_write() {
                 (*this).current_epoch_ = (*this).current_epoch_.wrapping_add(1);
             }
-        } else {
-            let op: *const ExternConvertAnyOp =
-                Operation::Cast_ExternConvertAnyOp_const(Assembler_GraphVisitor_f4d1::Get(Self::Asm(this), idx));
-            if OperationT_ExternConvertAnyOp::Effects().can_write() {
-                (*this).current_epoch_ = (*this).current_epoch_.wrapping_add(1);
-            }
+        } else if OperationT_ExternConvertAnyOp::Effects().can_write() {
+            (*this).current_epoch_ = (*this).current_epoch_.wrapping_add(1);
         }
     }
 
@@ -4620,12 +4460,8 @@ impl ValueNumberingReducer_c194 {
             if (*optional_OpEffects::value(&raw mut effects)).can_write() {
                 (*this).current_epoch_ = (*this).current_epoch_.wrapping_add(1);
             }
-        } else {
-            let op: *const FastApiCallOp =
-                Operation::Cast_FastApiCallOp_const(Assembler_GraphVisitor_f4d1::Get(Self::Asm(this), idx));
-            if OperationT_FastApiCallOp::Effects().can_write() {
-                (*this).current_epoch_ = (*this).current_epoch_.wrapping_add(1);
-            }
+        } else if OperationT_FastApiCallOp::Effects().can_write() {
+            (*this).current_epoch_ = (*this).current_epoch_.wrapping_add(1);
         }
     }
 
@@ -4652,12 +4488,8 @@ impl ValueNumberingReducer_c194 {
             if (*optional_OpEffects::value(&raw mut effects)).can_write() {
                 (*this).current_epoch_ = (*this).current_epoch_.wrapping_add(1);
             }
-        } else {
-            let op: *const Float64SameValueOp =
-                Operation::Cast_Float64SameValueOp_const(Assembler_GraphVisitor_f4d1::Get(Self::Asm(this), idx));
-            if OperationT_Float64SameValueOp::Effects().can_write() {
-                (*this).current_epoch_ = (*this).current_epoch_.wrapping_add(1);
-            }
+        } else if OperationT_Float64SameValueOp::Effects().can_write() {
+            (*this).current_epoch_ = (*this).current_epoch_.wrapping_add(1);
         }
     }
 
@@ -4668,12 +4500,8 @@ impl ValueNumberingReducer_c194 {
             if (*optional_OpEffects::value(&raw mut effects)).can_write() {
                 (*this).current_epoch_ = (*this).current_epoch_.wrapping_add(1);
             }
-        } else {
-            let op: *const FloatBinopOp =
-                Operation::Cast_FloatBinopOp_const(Assembler_GraphVisitor_f4d1::Get(Self::Asm(this), idx));
-            if OperationT_FloatBinopOp::Effects().can_write() {
-                (*this).current_epoch_ = (*this).current_epoch_.wrapping_add(1);
-            }
+        } else if OperationT_FloatBinopOp::Effects().can_write() {
+            (*this).current_epoch_ = (*this).current_epoch_.wrapping_add(1);
         }
     }
 
@@ -4684,12 +4512,8 @@ impl ValueNumberingReducer_c194 {
             if (*optional_OpEffects::value(&raw mut effects)).can_write() {
                 (*this).current_epoch_ = (*this).current_epoch_.wrapping_add(1);
             }
-        } else {
-            let op: *const FloatIsOp =
-                Operation::Cast_FloatIsOp_const(Assembler_GraphVisitor_f4d1::Get(Self::Asm(this), idx));
-            if OperationT_FloatIsOp::Effects().can_write() {
-                (*this).current_epoch_ = (*this).current_epoch_.wrapping_add(1);
-            }
+        } else if OperationT_FloatIsOp::Effects().can_write() {
+            (*this).current_epoch_ = (*this).current_epoch_.wrapping_add(1);
         }
     }
 
@@ -4700,12 +4524,8 @@ impl ValueNumberingReducer_c194 {
             if (*optional_OpEffects::value(&raw mut effects)).can_write() {
                 (*this).current_epoch_ = (*this).current_epoch_.wrapping_add(1);
             }
-        } else {
-            let op: *const FloatUnaryOp =
-                Operation::Cast_FloatUnaryOp_const(Assembler_GraphVisitor_f4d1::Get(Self::Asm(this), idx));
-            if OperationT_FloatUnaryOp::Effects().can_write() {
-                (*this).current_epoch_ = (*this).current_epoch_.wrapping_add(1);
-            }
+        } else if OperationT_FloatUnaryOp::Effects().can_write() {
+            (*this).current_epoch_ = (*this).current_epoch_.wrapping_add(1);
         }
     }
 
@@ -4716,12 +4536,8 @@ impl ValueNumberingReducer_c194 {
             if (*optional_OpEffects::value(&raw mut effects)).can_write() {
                 (*this).current_epoch_ = (*this).current_epoch_.wrapping_add(1);
             }
-        } else {
-            let op: *const FrameConstantOp =
-                Operation::Cast_FrameConstantOp_const(Assembler_GraphVisitor_f4d1::Get(Self::Asm(this), idx));
-            if OperationT_FrameConstantOp::Effects().can_write() {
-                (*this).current_epoch_ = (*this).current_epoch_.wrapping_add(1);
-            }
+        } else if OperationT_FrameConstantOp::Effects().can_write() {
+            (*this).current_epoch_ = (*this).current_epoch_.wrapping_add(1);
         }
     }
 
@@ -4732,12 +4548,8 @@ impl ValueNumberingReducer_c194 {
             if (*optional_OpEffects::value(&raw mut effects)).can_write() {
                 (*this).current_epoch_ = (*this).current_epoch_.wrapping_add(1);
             }
-        } else {
-            let op: *const FrameStateOp =
-                Operation::Cast_FrameStateOp_const(Assembler_GraphVisitor_f4d1::Get(Self::Asm(this), idx));
-            if OperationT_FrameStateOp::Effects().can_write() {
-                (*this).current_epoch_ = (*this).current_epoch_.wrapping_add(1);
-            }
+        } else if OperationT_FrameStateOp::Effects().can_write() {
+            (*this).current_epoch_ = (*this).current_epoch_.wrapping_add(1);
         }
     }
 
@@ -4748,12 +4560,8 @@ impl ValueNumberingReducer_c194 {
             if (*optional_OpEffects::value(&raw mut effects)).can_write() {
                 (*this).current_epoch_ = (*this).current_epoch_.wrapping_add(1);
             }
-        } else {
-            let op: *const GenericBinopOp =
-                Operation::Cast_GenericBinopOp_const(Assembler_GraphVisitor_f4d1::Get(Self::Asm(this), idx));
-            if OperationT_GenericBinopOp::Effects().can_write() {
-                (*this).current_epoch_ = (*this).current_epoch_.wrapping_add(1);
-            }
+        } else if OperationT_GenericBinopOp::Effects().can_write() {
+            (*this).current_epoch_ = (*this).current_epoch_.wrapping_add(1);
         }
     }
 
@@ -4764,12 +4572,8 @@ impl ValueNumberingReducer_c194 {
             if (*optional_OpEffects::value(&raw mut effects)).can_write() {
                 (*this).current_epoch_ = (*this).current_epoch_.wrapping_add(1);
             }
-        } else {
-            let op: *const GenericUnopOp =
-                Operation::Cast_GenericUnopOp_const(Assembler_GraphVisitor_f4d1::Get(Self::Asm(this), idx));
-            if OperationT_GenericUnopOp::Effects().can_write() {
-                (*this).current_epoch_ = (*this).current_epoch_.wrapping_add(1);
-            }
+        } else if OperationT_GenericUnopOp::Effects().can_write() {
+            (*this).current_epoch_ = (*this).current_epoch_.wrapping_add(1);
         }
     }
 
@@ -4780,12 +4584,8 @@ impl ValueNumberingReducer_c194 {
             if (*optional_OpEffects::value(&raw mut effects)).can_write() {
                 (*this).current_epoch_ = (*this).current_epoch_.wrapping_add(1);
             }
-        } else {
-            let op: *const GetContinuationPreservedEmbedderDataOp =
-                Operation::Cast_078e(Assembler_GraphVisitor_f4d1::Get(Self::Asm(this), idx));
-            if OperationT_b460::Effects().can_write() {
-                (*this).current_epoch_ = (*this).current_epoch_.wrapping_add(1);
-            }
+        } else if OperationT_b460::Effects().can_write() {
+            (*this).current_epoch_ = (*this).current_epoch_.wrapping_add(1);
         }
     }
 
@@ -4796,12 +4596,8 @@ impl ValueNumberingReducer_c194 {
             if (*optional_OpEffects::value(&raw mut effects)).can_write() {
                 (*this).current_epoch_ = (*this).current_epoch_.wrapping_add(1);
             }
-        } else {
-            let op: *const GlobalGetOp =
-                Operation::Cast_GlobalGetOp_const(Assembler_GraphVisitor_f4d1::Get(Self::Asm(this), idx));
-            if OperationT_GlobalGetOp::Effects().can_write() {
-                (*this).current_epoch_ = (*this).current_epoch_.wrapping_add(1);
-            }
+        } else if OperationT_GlobalGetOp::Effects().can_write() {
+            (*this).current_epoch_ = (*this).current_epoch_.wrapping_add(1);
         }
     }
 
@@ -4812,12 +4608,8 @@ impl ValueNumberingReducer_c194 {
             if (*optional_OpEffects::value(&raw mut effects)).can_write() {
                 (*this).current_epoch_ = (*this).current_epoch_.wrapping_add(1);
             }
-        } else {
-            let op: *const GlobalSetOp =
-                Operation::Cast_GlobalSetOp_const(Assembler_GraphVisitor_f4d1::Get(Self::Asm(this), idx));
-            if OperationT_GlobalSetOp::Effects().can_write() {
-                (*this).current_epoch_ = (*this).current_epoch_.wrapping_add(1);
-            }
+        } else if OperationT_GlobalSetOp::Effects().can_write() {
+            (*this).current_epoch_ = (*this).current_epoch_.wrapping_add(1);
         }
     }
 
@@ -4828,12 +4620,8 @@ impl ValueNumberingReducer_c194 {
             if (*optional_OpEffects::value(&raw mut effects)).can_write() {
                 (*this).current_epoch_ = (*this).current_epoch_.wrapping_add(1);
             }
-        } else {
-            let op: *const GotoOp =
-                Operation::Cast_GotoOp_const(Assembler_GraphVisitor_f4d1::Get(Self::Asm(this), idx));
-            if OperationT_GotoOp::Effects().can_write() {
-                (*this).current_epoch_ = (*this).current_epoch_.wrapping_add(1);
-            }
+        } else if OperationT_GotoOp::Effects().can_write() {
+            (*this).current_epoch_ = (*this).current_epoch_.wrapping_add(1);
         }
     }
 
@@ -4844,12 +4632,8 @@ impl ValueNumberingReducer_c194 {
             if (*optional_OpEffects::value(&raw mut effects)).can_write() {
                 (*this).current_epoch_ = (*this).current_epoch_.wrapping_add(1);
             }
-        } else {
-            let op: *const IsNullOp =
-                Operation::Cast_IsNullOp_const(Assembler_GraphVisitor_f4d1::Get(Self::Asm(this), idx));
-            if OperationT_IsNullOp::Effects().can_write() {
-                (*this).current_epoch_ = (*this).current_epoch_.wrapping_add(1);
-            }
+        } else if OperationT_IsNullOp::Effects().can_write() {
+            (*this).current_epoch_ = (*this).current_epoch_.wrapping_add(1);
         }
     }
 
@@ -4860,12 +4644,8 @@ impl ValueNumberingReducer_c194 {
             if (*optional_OpEffects::value(&raw mut effects)).can_write() {
                 (*this).current_epoch_ = (*this).current_epoch_.wrapping_add(1);
             }
-        } else {
-            let op: *const IsRootConstantOp =
-                Operation::Cast_IsRootConstantOp_const(Assembler_GraphVisitor_f4d1::Get(Self::Asm(this), idx));
-            if OperationT_IsRootConstantOp::Effects().can_write() {
-                (*this).current_epoch_ = (*this).current_epoch_.wrapping_add(1);
-            }
+        } else if OperationT_IsRootConstantOp::Effects().can_write() {
+            (*this).current_epoch_ = (*this).current_epoch_.wrapping_add(1);
         }
     }
 
@@ -4892,12 +4672,8 @@ impl ValueNumberingReducer_c194 {
             if (*optional_OpEffects::value(&raw mut effects)).can_write() {
                 (*this).current_epoch_ = (*this).current_epoch_.wrapping_add(1);
             }
-        } else {
-            let op: *const LoadDataViewElementOp =
-                Operation::Cast_LoadDataViewElementOp_const(Assembler_GraphVisitor_f4d1::Get(Self::Asm(this), idx));
-            if OperationT_LoadDataViewElementOp::Effects().can_write() {
-                (*this).current_epoch_ = (*this).current_epoch_.wrapping_add(1);
-            }
+        } else if OperationT_LoadDataViewElementOp::Effects().can_write() {
+            (*this).current_epoch_ = (*this).current_epoch_.wrapping_add(1);
         }
     }
 
@@ -4908,12 +4684,8 @@ impl ValueNumberingReducer_c194 {
             if (*optional_OpEffects::value(&raw mut effects)).can_write() {
                 (*this).current_epoch_ = (*this).current_epoch_.wrapping_add(1);
             }
-        } else {
-            let op: *const LoadDictionaryFieldOp =
-                Operation::Cast_LoadDictionaryFieldOp_const(Assembler_GraphVisitor_f4d1::Get(Self::Asm(this), idx));
-            if OperationT_LoadDictionaryFieldOp::Effects().can_write() {
-                (*this).current_epoch_ = (*this).current_epoch_.wrapping_add(1);
-            }
+        } else if OperationT_LoadDictionaryFieldOp::Effects().can_write() {
+            (*this).current_epoch_ = (*this).current_epoch_.wrapping_add(1);
         }
     }
 
@@ -4924,12 +4696,8 @@ impl ValueNumberingReducer_c194 {
             if (*optional_OpEffects::value(&raw mut effects)).can_write() {
                 (*this).current_epoch_ = (*this).current_epoch_.wrapping_add(1);
             }
-        } else {
-            let op: *const LoadExternalPointerOp =
-                Operation::Cast_LoadExternalPointerOp_const(Assembler_GraphVisitor_f4d1::Get(Self::Asm(this), idx));
-            if OperationT_LoadExternalPointerOp::Effects().can_write() {
-                (*this).current_epoch_ = (*this).current_epoch_.wrapping_add(1);
-            }
+        } else if OperationT_LoadExternalPointerOp::Effects().can_write() {
+            (*this).current_epoch_ = (*this).current_epoch_.wrapping_add(1);
         }
     }
 
@@ -4940,12 +4708,8 @@ impl ValueNumberingReducer_c194 {
             if (*optional_OpEffects::value(&raw mut effects)).can_write() {
                 (*this).current_epoch_ = (*this).current_epoch_.wrapping_add(1);
             }
-        } else {
-            let op: *const LoadFieldByIndexOp =
-                Operation::Cast_LoadFieldByIndexOp_const(Assembler_GraphVisitor_f4d1::Get(Self::Asm(this), idx));
-            if OperationT_LoadFieldByIndexOp::Effects().can_write() {
-                (*this).current_epoch_ = (*this).current_epoch_.wrapping_add(1);
-            }
+        } else if OperationT_LoadFieldByIndexOp::Effects().can_write() {
+            (*this).current_epoch_ = (*this).current_epoch_.wrapping_add(1);
         }
     }
 
@@ -4956,12 +4720,8 @@ impl ValueNumberingReducer_c194 {
             if (*optional_OpEffects::value(&raw mut effects)).can_write() {
                 (*this).current_epoch_ = (*this).current_epoch_.wrapping_add(1);
             }
-        } else {
-            let op: *const LoadMessageOp =
-                Operation::Cast_LoadMessageOp_const(Assembler_GraphVisitor_f4d1::Get(Self::Asm(this), idx));
-            if OperationT_LoadMessageOp::Effects().can_write() {
-                (*this).current_epoch_ = (*this).current_epoch_.wrapping_add(1);
-            }
+        } else if OperationT_LoadMessageOp::Effects().can_write() {
+            (*this).current_epoch_ = (*this).current_epoch_.wrapping_add(1);
         }
     }
 
@@ -4988,12 +4748,8 @@ impl ValueNumberingReducer_c194 {
             if (*optional_OpEffects::value(&raw mut effects)).can_write() {
                 (*this).current_epoch_ = (*this).current_epoch_.wrapping_add(1);
             }
-        } else {
-            let op: *const LoadRootRegisterOp =
-                Operation::Cast_LoadRootRegisterOp_const(Assembler_GraphVisitor_f4d1::Get(Self::Asm(this), idx));
-            if OperationT_LoadRootRegisterOp::Effects().can_write() {
-                (*this).current_epoch_ = (*this).current_epoch_.wrapping_add(1);
-            }
+        } else if OperationT_LoadRootRegisterOp::Effects().can_write() {
+            (*this).current_epoch_ = (*this).current_epoch_.wrapping_add(1);
         }
     }
 
@@ -5004,12 +4760,8 @@ impl ValueNumberingReducer_c194 {
             if (*optional_OpEffects::value(&raw mut effects)).can_write() {
                 (*this).current_epoch_ = (*this).current_epoch_.wrapping_add(1);
             }
-        } else {
-            let op: *const LoadStackArgumentOp =
-                Operation::Cast_LoadStackArgumentOp_const(Assembler_GraphVisitor_f4d1::Get(Self::Asm(this), idx));
-            if OperationT_LoadStackArgumentOp::Effects().can_write() {
-                (*this).current_epoch_ = (*this).current_epoch_.wrapping_add(1);
-            }
+        } else if OperationT_LoadStackArgumentOp::Effects().can_write() {
+            (*this).current_epoch_ = (*this).current_epoch_.wrapping_add(1);
         }
     }
 
@@ -5020,12 +4772,8 @@ impl ValueNumberingReducer_c194 {
             if (*optional_OpEffects::value(&raw mut effects)).can_write() {
                 (*this).current_epoch_ = (*this).current_epoch_.wrapping_add(1);
             }
-        } else {
-            let op: *const LoadStackPointerOp =
-                Operation::Cast_LoadStackPointerOp_const(Assembler_GraphVisitor_f4d1::Get(Self::Asm(this), idx));
-            if OperationT_LoadStackPointerOp::Effects().can_write() {
-                (*this).current_epoch_ = (*this).current_epoch_.wrapping_add(1);
-            }
+        } else if OperationT_LoadStackPointerOp::Effects().can_write() {
+            (*this).current_epoch_ = (*this).current_epoch_.wrapping_add(1);
         }
     }
 
@@ -5052,12 +4800,8 @@ impl ValueNumberingReducer_c194 {
             if (*optional_OpEffects::value(&raw mut effects)).can_write() {
                 (*this).current_epoch_ = (*this).current_epoch_.wrapping_add(1);
             }
-        } else {
-            let op: *const LoadTypedElementOp =
-                Operation::Cast_LoadTypedElementOp_const(Assembler_GraphVisitor_f4d1::Get(Self::Asm(this), idx));
-            if OperationT_LoadTypedElementOp::Effects().can_write() {
-                (*this).current_epoch_ = (*this).current_epoch_.wrapping_add(1);
-            }
+        } else if OperationT_LoadTypedElementOp::Effects().can_write() {
+            (*this).current_epoch_ = (*this).current_epoch_.wrapping_add(1);
         }
     }
 
@@ -5068,13 +4812,8 @@ impl ValueNumberingReducer_c194 {
             if (*optional_OpEffects::value(&raw mut effects)).can_write() {
                 (*this).current_epoch_ = (*this).current_epoch_.wrapping_add(1);
             }
-        } else {
-            let op: *const MajorGCForCompilerTestingOp = Operation::Cast_MajorGCForCompilerTestingOp_const(
-                Assembler_GraphVisitor_f4d1::Get(Self::Asm(this), idx),
-            );
-            if OperationT_MajorGCForCompilerTestingOp::Effects().can_write() {
-                (*this).current_epoch_ = (*this).current_epoch_.wrapping_add(1);
-            }
+        } else if OperationT_MajorGCForCompilerTestingOp::Effects().can_write() {
+            (*this).current_epoch_ = (*this).current_epoch_.wrapping_add(1);
         }
     }
 
@@ -5085,12 +4824,8 @@ impl ValueNumberingReducer_c194 {
             if (*optional_OpEffects::value(&raw mut effects)).can_write() {
                 (*this).current_epoch_ = (*this).current_epoch_.wrapping_add(1);
             }
-        } else {
-            let op: *const MakeTupleOp =
-                Operation::Cast_MakeTupleOp_const(Assembler_GraphVisitor_f4d1::Get(Self::Asm(this), idx));
-            if OperationT_MakeTupleOp::Effects().can_write() {
-                (*this).current_epoch_ = (*this).current_epoch_.wrapping_add(1);
-            }
+        } else if OperationT_MakeTupleOp::Effects().can_write() {
+            (*this).current_epoch_ = (*this).current_epoch_.wrapping_add(1);
         }
     }
 
@@ -5101,12 +4836,8 @@ impl ValueNumberingReducer_c194 {
             if (*optional_OpEffects::value(&raw mut effects)).can_write() {
                 (*this).current_epoch_ = (*this).current_epoch_.wrapping_add(1);
             }
-        } else {
-            let op: *const MaybeGrowFastElementsOp =
-                Operation::Cast_MaybeGrowFastElementsOp_const(Assembler_GraphVisitor_f4d1::Get(Self::Asm(this), idx));
-            if OperationT_MaybeGrowFastElementsOp::Effects().can_write() {
-                (*this).current_epoch_ = (*this).current_epoch_.wrapping_add(1);
-            }
+        } else if OperationT_MaybeGrowFastElementsOp::Effects().can_write() {
+            (*this).current_epoch_ = (*this).current_epoch_.wrapping_add(1);
         }
     }
 
@@ -5117,12 +4848,8 @@ impl ValueNumberingReducer_c194 {
             if (*optional_OpEffects::value(&raw mut effects)).can_write() {
                 (*this).current_epoch_ = (*this).current_epoch_.wrapping_add(1);
             }
-        } else {
-            let op: *const MemoryBarrierOp =
-                Operation::Cast_MemoryBarrierOp_const(Assembler_GraphVisitor_f4d1::Get(Self::Asm(this), idx));
-            if OperationT_MemoryBarrierOp::Effects().can_write() {
-                (*this).current_epoch_ = (*this).current_epoch_.wrapping_add(1);
-            }
+        } else if OperationT_MemoryBarrierOp::Effects().can_write() {
+            (*this).current_epoch_ = (*this).current_epoch_.wrapping_add(1);
         }
     }
 
@@ -5133,12 +4860,8 @@ impl ValueNumberingReducer_c194 {
             if (*optional_OpEffects::value(&raw mut effects)).can_write() {
                 (*this).current_epoch_ = (*this).current_epoch_.wrapping_add(1);
             }
-        } else {
-            let op: *const MemoryCopyOp =
-                Operation::Cast_MemoryCopyOp_const(Assembler_GraphVisitor_f4d1::Get(Self::Asm(this), idx));
-            if OperationT_MemoryCopyOp::Effects().can_write() {
-                (*this).current_epoch_ = (*this).current_epoch_.wrapping_add(1);
-            }
+        } else if OperationT_MemoryCopyOp::Effects().can_write() {
+            (*this).current_epoch_ = (*this).current_epoch_.wrapping_add(1);
         }
     }
 
@@ -5149,12 +4872,8 @@ impl ValueNumberingReducer_c194 {
             if (*optional_OpEffects::value(&raw mut effects)).can_write() {
                 (*this).current_epoch_ = (*this).current_epoch_.wrapping_add(1);
             }
-        } else {
-            let op: *const MemoryFillOp =
-                Operation::Cast_MemoryFillOp_const(Assembler_GraphVisitor_f4d1::Get(Self::Asm(this), idx));
-            if OperationT_MemoryFillOp::Effects().can_write() {
-                (*this).current_epoch_ = (*this).current_epoch_.wrapping_add(1);
-            }
+        } else if OperationT_MemoryFillOp::Effects().can_write() {
+            (*this).current_epoch_ = (*this).current_epoch_.wrapping_add(1);
         }
     }
 
@@ -5165,12 +4884,8 @@ impl ValueNumberingReducer_c194 {
             if (*optional_OpEffects::value(&raw mut effects)).can_write() {
                 (*this).current_epoch_ = (*this).current_epoch_.wrapping_add(1);
             }
-        } else {
-            let op: *const NewArgumentsElementsOp =
-                Operation::Cast_NewArgumentsElementsOp_const(Assembler_GraphVisitor_f4d1::Get(Self::Asm(this), idx));
-            if OperationT_NewArgumentsElementsOp::Effects().can_write() {
-                (*this).current_epoch_ = (*this).current_epoch_.wrapping_add(1);
-            }
+        } else if OperationT_NewArgumentsElementsOp::Effects().can_write() {
+            (*this).current_epoch_ = (*this).current_epoch_.wrapping_add(1);
         }
     }
 
@@ -5181,12 +4896,8 @@ impl ValueNumberingReducer_c194 {
             if (*optional_OpEffects::value(&raw mut effects)).can_write() {
                 (*this).current_epoch_ = (*this).current_epoch_.wrapping_add(1);
             }
-        } else {
-            let op: *const NewArrayOp =
-                Operation::Cast_NewArrayOp_const(Assembler_GraphVisitor_f4d1::Get(Self::Asm(this), idx));
-            if OperationT_NewArrayOp::Effects().can_write() {
-                (*this).current_epoch_ = (*this).current_epoch_.wrapping_add(1);
-            }
+        } else if OperationT_NewArrayOp::Effects().can_write() {
+            (*this).current_epoch_ = (*this).current_epoch_.wrapping_add(1);
         }
     }
 
@@ -5197,12 +4908,8 @@ impl ValueNumberingReducer_c194 {
             if (*optional_OpEffects::value(&raw mut effects)).can_write() {
                 (*this).current_epoch_ = (*this).current_epoch_.wrapping_add(1);
             }
-        } else {
-            let op: *const NewConsStringOp =
-                Operation::Cast_NewConsStringOp_const(Assembler_GraphVisitor_f4d1::Get(Self::Asm(this), idx));
-            if OperationT_NewConsStringOp::Effects().can_write() {
-                (*this).current_epoch_ = (*this).current_epoch_.wrapping_add(1);
-            }
+        } else if OperationT_NewConsStringOp::Effects().can_write() {
+            (*this).current_epoch_ = (*this).current_epoch_.wrapping_add(1);
         }
     }
 
@@ -5213,12 +4920,8 @@ impl ValueNumberingReducer_c194 {
             if (*optional_OpEffects::value(&raw mut effects)).can_write() {
                 (*this).current_epoch_ = (*this).current_epoch_.wrapping_add(1);
             }
-        } else {
-            let op: *const NullOp =
-                Operation::Cast_NullOp_const(Assembler_GraphVisitor_f4d1::Get(Self::Asm(this), idx));
-            if OperationT_NullOp::Effects().can_write() {
-                (*this).current_epoch_ = (*this).current_epoch_.wrapping_add(1);
-            }
+        } else if OperationT_NullOp::Effects().can_write() {
+            (*this).current_epoch_ = (*this).current_epoch_.wrapping_add(1);
         }
     }
 
@@ -5229,12 +4932,8 @@ impl ValueNumberingReducer_c194 {
             if (*optional_OpEffects::value(&raw mut effects)).can_write() {
                 (*this).current_epoch_ = (*this).current_epoch_.wrapping_add(1);
             }
-        } else {
-            let op: *const ObjectIsNumericValueOp =
-                Operation::Cast_ObjectIsNumericValueOp_const(Assembler_GraphVisitor_f4d1::Get(Self::Asm(this), idx));
-            if OperationT_ObjectIsNumericValueOp::Effects().can_write() {
-                (*this).current_epoch_ = (*this).current_epoch_.wrapping_add(1);
-            }
+        } else if OperationT_ObjectIsNumericValueOp::Effects().can_write() {
+            (*this).current_epoch_ = (*this).current_epoch_.wrapping_add(1);
         }
     }
 
@@ -5245,12 +4944,8 @@ impl ValueNumberingReducer_c194 {
             if (*optional_OpEffects::value(&raw mut effects)).can_write() {
                 (*this).current_epoch_ = (*this).current_epoch_.wrapping_add(1);
             }
-        } else {
-            let op: *const ObjectIsOp =
-                Operation::Cast_ObjectIsOp_const(Assembler_GraphVisitor_f4d1::Get(Self::Asm(this), idx));
-            if OperationT_ObjectIsOp::Effects().can_write() {
-                (*this).current_epoch_ = (*this).current_epoch_.wrapping_add(1);
-            }
+        } else if OperationT_ObjectIsOp::Effects().can_write() {
+            (*this).current_epoch_ = (*this).current_epoch_.wrapping_add(1);
         }
     }
 
@@ -5261,12 +4956,8 @@ impl ValueNumberingReducer_c194 {
             if (*optional_OpEffects::value(&raw mut effects)).can_write() {
                 (*this).current_epoch_ = (*this).current_epoch_.wrapping_add(1);
             }
-        } else {
-            let op: *const OsrValueOp =
-                Operation::Cast_OsrValueOp_const(Assembler_GraphVisitor_f4d1::Get(Self::Asm(this), idx));
-            if OperationT_OsrValueOp::Effects().can_write() {
-                (*this).current_epoch_ = (*this).current_epoch_.wrapping_add(1);
-            }
+        } else if OperationT_OsrValueOp::Effects().can_write() {
+            (*this).current_epoch_ = (*this).current_epoch_.wrapping_add(1);
         }
     }
 
@@ -5277,12 +4968,8 @@ impl ValueNumberingReducer_c194 {
             if (*optional_OpEffects::value(&raw mut effects)).can_write() {
                 (*this).current_epoch_ = (*this).current_epoch_.wrapping_add(1);
             }
-        } else {
-            let op: *const OverflowCheckedBinopOp =
-                Operation::Cast_OverflowCheckedBinopOp_const(Assembler_GraphVisitor_f4d1::Get(Self::Asm(this), idx));
-            if OperationT_OverflowCheckedBinopOp::Effects().can_write() {
-                (*this).current_epoch_ = (*this).current_epoch_.wrapping_add(1);
-            }
+        } else if OperationT_OverflowCheckedBinopOp::Effects().can_write() {
+            (*this).current_epoch_ = (*this).current_epoch_.wrapping_add(1);
         }
     }
 
@@ -5293,12 +4980,8 @@ impl ValueNumberingReducer_c194 {
             if (*optional_OpEffects::value(&raw mut effects)).can_write() {
                 (*this).current_epoch_ = (*this).current_epoch_.wrapping_add(1);
             }
-        } else {
-            let op: *const OverflowCheckedUnaryOp =
-                Operation::Cast_OverflowCheckedUnaryOp_const(Assembler_GraphVisitor_f4d1::Get(Self::Asm(this), idx));
-            if OperationT_OverflowCheckedUnaryOp::Effects().can_write() {
-                (*this).current_epoch_ = (*this).current_epoch_.wrapping_add(1);
-            }
+        } else if OperationT_OverflowCheckedUnaryOp::Effects().can_write() {
+            (*this).current_epoch_ = (*this).current_epoch_.wrapping_add(1);
         }
     }
 
@@ -5309,12 +4992,8 @@ impl ValueNumberingReducer_c194 {
             if (*optional_OpEffects::value(&raw mut effects)).can_write() {
                 (*this).current_epoch_ = (*this).current_epoch_.wrapping_add(1);
             }
-        } else {
-            let op: *const ParameterOp =
-                Operation::Cast_ParameterOp_const(Assembler_GraphVisitor_f4d1::Get(Self::Asm(this), idx));
-            if OperationT_ParameterOp::Effects().can_write() {
-                (*this).current_epoch_ = (*this).current_epoch_.wrapping_add(1);
-            }
+        } else if OperationT_ParameterOp::Effects().can_write() {
+            (*this).current_epoch_ = (*this).current_epoch_.wrapping_add(1);
         }
     }
 
@@ -5325,12 +5004,8 @@ impl ValueNumberingReducer_c194 {
             if (*optional_OpEffects::value(&raw mut effects)).can_write() {
                 (*this).current_epoch_ = (*this).current_epoch_.wrapping_add(1);
             }
-        } else {
-            let op: *const PauseOp =
-                Operation::Cast_PauseOp_const(Assembler_GraphVisitor_f4d1::Get(Self::Asm(this), idx));
-            if OperationT_PauseOp::Effects().can_write() {
-                (*this).current_epoch_ = (*this).current_epoch_.wrapping_add(1);
-            }
+        } else if OperationT_PauseOp::Effects().can_write() {
+            (*this).current_epoch_ = (*this).current_epoch_.wrapping_add(1);
         }
     }
 
@@ -5341,12 +5016,8 @@ impl ValueNumberingReducer_c194 {
             if (*optional_OpEffects::value(&raw mut effects)).can_write() {
                 (*this).current_epoch_ = (*this).current_epoch_.wrapping_add(1);
             }
-        } else {
-            let op: *const PendingLoopPhiOp =
-                Operation::Cast_PendingLoopPhiOp_const(Assembler_GraphVisitor_f4d1::Get(Self::Asm(this), idx));
-            if OperationT_PendingLoopPhiOp::Effects().can_write() {
-                (*this).current_epoch_ = (*this).current_epoch_.wrapping_add(1);
-            }
+        } else if OperationT_PendingLoopPhiOp::Effects().can_write() {
+            (*this).current_epoch_ = (*this).current_epoch_.wrapping_add(1);
         }
     }
 
@@ -5357,11 +5028,8 @@ impl ValueNumberingReducer_c194 {
             if (*optional_OpEffects::value(&raw mut effects)).can_write() {
                 (*this).current_epoch_ = (*this).current_epoch_.wrapping_add(1);
             }
-        } else {
-            let op: *const PhiOp = Operation::Cast_PhiOp_const(Assembler_GraphVisitor_f4d1::Get(Self::Asm(this), idx));
-            if OperationT_PhiOp::Effects().can_write() {
-                (*this).current_epoch_ = (*this).current_epoch_.wrapping_add(1);
-            }
+        } else if OperationT_PhiOp::Effects().can_write() {
+            (*this).current_epoch_ = (*this).current_epoch_.wrapping_add(1);
         }
     }
 
@@ -5372,12 +5040,8 @@ impl ValueNumberingReducer_c194 {
             if (*optional_OpEffects::value(&raw mut effects)).can_write() {
                 (*this).current_epoch_ = (*this).current_epoch_.wrapping_add(1);
             }
-        } else {
-            let op: *const PrepareForLoopOp =
-                Operation::Cast_PrepareForLoopOp_const(Assembler_GraphVisitor_f4d1::Get(Self::Asm(this), idx));
-            if OperationT_PrepareForLoopOp::Effects().can_write() {
-                (*this).current_epoch_ = (*this).current_epoch_.wrapping_add(1);
-            }
+        } else if OperationT_PrepareForLoopOp::Effects().can_write() {
+            (*this).current_epoch_ = (*this).current_epoch_.wrapping_add(1);
         }
     }
 
@@ -5388,12 +5052,8 @@ impl ValueNumberingReducer_c194 {
             if (*optional_OpEffects::value(&raw mut effects)).can_write() {
                 (*this).current_epoch_ = (*this).current_epoch_.wrapping_add(1);
             }
-        } else {
-            let op: *const ProcessWasmArgumentOp =
-                Operation::Cast_ProcessWasmArgumentOp_const(Assembler_GraphVisitor_f4d1::Get(Self::Asm(this), idx));
-            if OperationT_ProcessWasmArgumentOp::Effects().can_write() {
-                (*this).current_epoch_ = (*this).current_epoch_.wrapping_add(1);
-            }
+        } else if OperationT_ProcessWasmArgumentOp::Effects().can_write() {
+            (*this).current_epoch_ = (*this).current_epoch_.wrapping_add(1);
         }
     }
 
@@ -5404,12 +5064,8 @@ impl ValueNumberingReducer_c194 {
             if (*optional_OpEffects::value(&raw mut effects)).can_write() {
                 (*this).current_epoch_ = (*this).current_epoch_.wrapping_add(1);
             }
-        } else {
-            let op: *const ProjectionOp =
-                Operation::Cast_ProjectionOp_const(Assembler_GraphVisitor_f4d1::Get(Self::Asm(this), idx));
-            if OperationT_ProjectionOp::Effects().can_write() {
-                (*this).current_epoch_ = (*this).current_epoch_.wrapping_add(1);
-            }
+        } else if OperationT_ProjectionOp::Effects().can_write() {
+            (*this).current_epoch_ = (*this).current_epoch_.wrapping_add(1);
         }
     }
 
@@ -5425,12 +5081,8 @@ impl ValueNumberingReducer_c194 {
             if (*optional_OpEffects::value(&raw mut effects)).can_write() {
                 (*this).current_epoch_ = (*this).current_epoch_.wrapping_add(1);
             }
-        } else {
-            let op: *const ReturnOp =
-                Operation::Cast_ReturnOp_const(Assembler_GraphVisitor_f4d1::Get(Self::Asm(this), idx));
-            if OperationT_ReturnOp::Effects().can_write() {
-                (*this).current_epoch_ = (*this).current_epoch_.wrapping_add(1);
-            }
+        } else if OperationT_ReturnOp::Effects().can_write() {
+            (*this).current_epoch_ = (*this).current_epoch_.wrapping_add(1);
         }
     }
 
@@ -5441,12 +5093,8 @@ impl ValueNumberingReducer_c194 {
             if (*optional_OpEffects::value(&raw mut effects)).can_write() {
                 (*this).current_epoch_ = (*this).current_epoch_.wrapping_add(1);
             }
-        } else {
-            let op: *const RootConstantOp =
-                Operation::Cast_RootConstantOp_const(Assembler_GraphVisitor_f4d1::Get(Self::Asm(this), idx));
-            if OperationT_RootConstantOp::Effects().can_write() {
-                (*this).current_epoch_ = (*this).current_epoch_.wrapping_add(1);
-            }
+        } else if OperationT_RootConstantOp::Effects().can_write() {
+            (*this).current_epoch_ = (*this).current_epoch_.wrapping_add(1);
         }
     }
 
@@ -5457,12 +5105,8 @@ impl ValueNumberingReducer_c194 {
             if (*optional_OpEffects::value(&raw mut effects)).can_write() {
                 (*this).current_epoch_ = (*this).current_epoch_.wrapping_add(1);
             }
-        } else {
-            let op: *const RttCanonOp =
-                Operation::Cast_RttCanonOp_const(Assembler_GraphVisitor_f4d1::Get(Self::Asm(this), idx));
-            if OperationT_RttCanonOp::Effects().can_write() {
-                (*this).current_epoch_ = (*this).current_epoch_.wrapping_add(1);
-            }
+        } else if OperationT_RttCanonOp::Effects().can_write() {
+            (*this).current_epoch_ = (*this).current_epoch_.wrapping_add(1);
         }
     }
 
@@ -5473,12 +5117,8 @@ impl ValueNumberingReducer_c194 {
             if (*optional_OpEffects::value(&raw mut effects)).can_write() {
                 (*this).current_epoch_ = (*this).current_epoch_.wrapping_add(1);
             }
-        } else {
-            let op: *const RuntimeAbortOp =
-                Operation::Cast_RuntimeAbortOp_const(Assembler_GraphVisitor_f4d1::Get(Self::Asm(this), idx));
-            if OperationT_RuntimeAbortOp::Effects().can_write() {
-                (*this).current_epoch_ = (*this).current_epoch_.wrapping_add(1);
-            }
+        } else if OperationT_RuntimeAbortOp::Effects().can_write() {
+            (*this).current_epoch_ = (*this).current_epoch_.wrapping_add(1);
         }
     }
 
@@ -5489,12 +5129,8 @@ impl ValueNumberingReducer_c194 {
             if (*optional_OpEffects::value(&raw mut effects)).can_write() {
                 (*this).current_epoch_ = (*this).current_epoch_.wrapping_add(1);
             }
-        } else {
-            let op: *const SameValueOp =
-                Operation::Cast_SameValueOp_const(Assembler_GraphVisitor_f4d1::Get(Self::Asm(this), idx));
-            if OperationT_SameValueOp::Effects().can_write() {
-                (*this).current_epoch_ = (*this).current_epoch_.wrapping_add(1);
-            }
+        } else if OperationT_SameValueOp::Effects().can_write() {
+            (*this).current_epoch_ = (*this).current_epoch_.wrapping_add(1);
         }
     }
 
@@ -5505,12 +5141,8 @@ impl ValueNumberingReducer_c194 {
             if (*optional_OpEffects::value(&raw mut effects)).can_write() {
                 (*this).current_epoch_ = (*this).current_epoch_.wrapping_add(1);
             }
-        } else {
-            let op: *const SelectOp =
-                Operation::Cast_SelectOp_const(Assembler_GraphVisitor_f4d1::Get(Self::Asm(this), idx));
-            if OperationT_SelectOp::Effects().can_write() {
-                (*this).current_epoch_ = (*this).current_epoch_.wrapping_add(1);
-            }
+        } else if OperationT_SelectOp::Effects().can_write() {
+            (*this).current_epoch_ = (*this).current_epoch_.wrapping_add(1);
         }
     }
 
@@ -5521,12 +5153,8 @@ impl ValueNumberingReducer_c194 {
             if (*optional_OpEffects::value(&raw mut effects)).can_write() {
                 (*this).current_epoch_ = (*this).current_epoch_.wrapping_add(1);
             }
-        } else {
-            let op: *const SetContinuationPreservedEmbedderDataOp =
-                Operation::Cast_3ee5(Assembler_GraphVisitor_f4d1::Get(Self::Asm(this), idx));
-            if OperationT_ce60::Effects().can_write() {
-                (*this).current_epoch_ = (*this).current_epoch_.wrapping_add(1);
-            }
+        } else if OperationT_ce60::Effects().can_write() {
+            (*this).current_epoch_ = (*this).current_epoch_.wrapping_add(1);
         }
     }
 
@@ -5537,12 +5165,8 @@ impl ValueNumberingReducer_c194 {
             if (*optional_OpEffects::value(&raw mut effects)).can_write() {
                 (*this).current_epoch_ = (*this).current_epoch_.wrapping_add(1);
             }
-        } else {
-            let op: *const SetStackPointerOp =
-                Operation::Cast_SetStackPointerOp_const(Assembler_GraphVisitor_f4d1::Get(Self::Asm(this), idx));
-            if OperationT_SetStackPointerOp::Effects().can_write() {
-                (*this).current_epoch_ = (*this).current_epoch_.wrapping_add(1);
-            }
+        } else if OperationT_SetStackPointerOp::Effects().can_write() {
+            (*this).current_epoch_ = (*this).current_epoch_.wrapping_add(1);
         }
     }
 
@@ -5553,12 +5177,8 @@ impl ValueNumberingReducer_c194 {
             if (*optional_OpEffects::value(&raw mut effects)).can_write() {
                 (*this).current_epoch_ = (*this).current_epoch_.wrapping_add(1);
             }
-        } else {
-            let op: *const ShiftOp =
-                Operation::Cast_ShiftOp_const(Assembler_GraphVisitor_f4d1::Get(Self::Asm(this), idx));
-            if OperationT_ShiftOp::Effects().can_write() {
-                (*this).current_epoch_ = (*this).current_epoch_.wrapping_add(1);
-            }
+        } else if OperationT_ShiftOp::Effects().can_write() {
+            (*this).current_epoch_ = (*this).current_epoch_.wrapping_add(1);
         }
     }
 
@@ -5569,12 +5189,8 @@ impl ValueNumberingReducer_c194 {
             if (*optional_OpEffects::value(&raw mut effects)).can_write() {
                 (*this).current_epoch_ = (*this).current_epoch_.wrapping_add(1);
             }
-        } else {
-            let op: *const Simd128BinopOp =
-                Operation::Cast_Simd128BinopOp_const(Assembler_GraphVisitor_f4d1::Get(Self::Asm(this), idx));
-            if OperationT_Simd128BinopOp::Effects().can_write() {
-                (*this).current_epoch_ = (*this).current_epoch_.wrapping_add(1);
-            }
+        } else if OperationT_Simd128BinopOp::Effects().can_write() {
+            (*this).current_epoch_ = (*this).current_epoch_.wrapping_add(1);
         }
     }
 
@@ -5585,12 +5201,8 @@ impl ValueNumberingReducer_c194 {
             if (*optional_OpEffects::value(&raw mut effects)).can_write() {
                 (*this).current_epoch_ = (*this).current_epoch_.wrapping_add(1);
             }
-        } else {
-            let op: *const Simd128ConstantOp =
-                Operation::Cast_Simd128ConstantOp_const(Assembler_GraphVisitor_f4d1::Get(Self::Asm(this), idx));
-            if OperationT_Simd128ConstantOp::Effects().can_write() {
-                (*this).current_epoch_ = (*this).current_epoch_.wrapping_add(1);
-            }
+        } else if OperationT_Simd128ConstantOp::Effects().can_write() {
+            (*this).current_epoch_ = (*this).current_epoch_.wrapping_add(1);
         }
     }
 
@@ -5601,12 +5213,8 @@ impl ValueNumberingReducer_c194 {
             if (*optional_OpEffects::value(&raw mut effects)).can_write() {
                 (*this).current_epoch_ = (*this).current_epoch_.wrapping_add(1);
             }
-        } else {
-            let op: *const Simd128ExtractLaneOp =
-                Operation::Cast_Simd128ExtractLaneOp_const(Assembler_GraphVisitor_f4d1::Get(Self::Asm(this), idx));
-            if OperationT_Simd128ExtractLaneOp::Effects().can_write() {
-                (*this).current_epoch_ = (*this).current_epoch_.wrapping_add(1);
-            }
+        } else if OperationT_Simd128ExtractLaneOp::Effects().can_write() {
+            (*this).current_epoch_ = (*this).current_epoch_.wrapping_add(1);
         }
     }
 
@@ -5666,12 +5274,8 @@ impl ValueNumberingReducer_c194 {
             if (*optional_OpEffects::value(&raw mut effects)).can_write() {
                 (*this).current_epoch_ = (*this).current_epoch_.wrapping_add(1);
             }
-        } else {
-            let op: *const Simd128MoveLaneOp =
-                Operation::Cast_Simd128MoveLaneOp_const(Assembler_GraphVisitor_f4d1::Get(Self::Asm(this), idx));
-            if OperationT_Simd128MoveLaneOp::Effects().can_write() {
-                (*this).current_epoch_ = (*this).current_epoch_.wrapping_add(1);
-            }
+        } else if OperationT_Simd128MoveLaneOp::Effects().can_write() {
+            (*this).current_epoch_ = (*this).current_epoch_.wrapping_add(1);
         }
     }
 
@@ -5682,12 +5286,8 @@ impl ValueNumberingReducer_c194 {
             if (*optional_OpEffects::value(&raw mut effects)).can_write() {
                 (*this).current_epoch_ = (*this).current_epoch_.wrapping_add(1);
             }
-        } else {
-            let op: *const Simd128ReduceOp =
-                Operation::Cast_Simd128ReduceOp_const(Assembler_GraphVisitor_f4d1::Get(Self::Asm(this), idx));
-            if OperationT_Simd128ReduceOp::Effects().can_write() {
-                (*this).current_epoch_ = (*this).current_epoch_.wrapping_add(1);
-            }
+        } else if OperationT_Simd128ReduceOp::Effects().can_write() {
+            (*this).current_epoch_ = (*this).current_epoch_.wrapping_add(1);
         }
     }
 
@@ -5698,12 +5298,8 @@ impl ValueNumberingReducer_c194 {
             if (*optional_OpEffects::value(&raw mut effects)).can_write() {
                 (*this).current_epoch_ = (*this).current_epoch_.wrapping_add(1);
             }
-        } else {
-            let op: *const Simd128ReplaceLaneOp =
-                Operation::Cast_Simd128ReplaceLaneOp_const(Assembler_GraphVisitor_f4d1::Get(Self::Asm(this), idx));
-            if OperationT_Simd128ReplaceLaneOp::Effects().can_write() {
-                (*this).current_epoch_ = (*this).current_epoch_.wrapping_add(1);
-            }
+        } else if OperationT_Simd128ReplaceLaneOp::Effects().can_write() {
+            (*this).current_epoch_ = (*this).current_epoch_.wrapping_add(1);
         }
     }
 
@@ -5714,12 +5310,8 @@ impl ValueNumberingReducer_c194 {
             if (*optional_OpEffects::value(&raw mut effects)).can_write() {
                 (*this).current_epoch_ = (*this).current_epoch_.wrapping_add(1);
             }
-        } else {
-            let op: *const Simd128ShiftOp =
-                Operation::Cast_Simd128ShiftOp_const(Assembler_GraphVisitor_f4d1::Get(Self::Asm(this), idx));
-            if OperationT_Simd128ShiftOp::Effects().can_write() {
-                (*this).current_epoch_ = (*this).current_epoch_.wrapping_add(1);
-            }
+        } else if OperationT_Simd128ShiftOp::Effects().can_write() {
+            (*this).current_epoch_ = (*this).current_epoch_.wrapping_add(1);
         }
     }
 
@@ -5730,12 +5322,8 @@ impl ValueNumberingReducer_c194 {
             if (*optional_OpEffects::value(&raw mut effects)).can_write() {
                 (*this).current_epoch_ = (*this).current_epoch_.wrapping_add(1);
             }
-        } else {
-            let op: *const Simd128ShuffleOp =
-                Operation::Cast_Simd128ShuffleOp_const(Assembler_GraphVisitor_f4d1::Get(Self::Asm(this), idx));
-            if OperationT_Simd128ShuffleOp::Effects().can_write() {
-                (*this).current_epoch_ = (*this).current_epoch_.wrapping_add(1);
-            }
+        } else if OperationT_Simd128ShuffleOp::Effects().can_write() {
+            (*this).current_epoch_ = (*this).current_epoch_.wrapping_add(1);
         }
     }
 
@@ -5746,12 +5334,8 @@ impl ValueNumberingReducer_c194 {
             if (*optional_OpEffects::value(&raw mut effects)).can_write() {
                 (*this).current_epoch_ = (*this).current_epoch_.wrapping_add(1);
             }
-        } else {
-            let op: *const Simd128SplatOp =
-                Operation::Cast_Simd128SplatOp_const(Assembler_GraphVisitor_f4d1::Get(Self::Asm(this), idx));
-            if OperationT_Simd128SplatOp::Effects().can_write() {
-                (*this).current_epoch_ = (*this).current_epoch_.wrapping_add(1);
-            }
+        } else if OperationT_Simd128SplatOp::Effects().can_write() {
+            (*this).current_epoch_ = (*this).current_epoch_.wrapping_add(1);
         }
     }
 
@@ -5762,12 +5346,8 @@ impl ValueNumberingReducer_c194 {
             if (*optional_OpEffects::value(&raw mut effects)).can_write() {
                 (*this).current_epoch_ = (*this).current_epoch_.wrapping_add(1);
             }
-        } else {
-            let op: *const Simd128TernaryOp =
-                Operation::Cast_Simd128TernaryOp_const(Assembler_GraphVisitor_f4d1::Get(Self::Asm(this), idx));
-            if OperationT_Simd128TernaryOp::Effects().can_write() {
-                (*this).current_epoch_ = (*this).current_epoch_.wrapping_add(1);
-            }
+        } else if OperationT_Simd128TernaryOp::Effects().can_write() {
+            (*this).current_epoch_ = (*this).current_epoch_.wrapping_add(1);
         }
     }
 
@@ -5778,12 +5358,8 @@ impl ValueNumberingReducer_c194 {
             if (*optional_OpEffects::value(&raw mut effects)).can_write() {
                 (*this).current_epoch_ = (*this).current_epoch_.wrapping_add(1);
             }
-        } else {
-            let op: *const Simd128TestOp =
-                Operation::Cast_Simd128TestOp_const(Assembler_GraphVisitor_f4d1::Get(Self::Asm(this), idx));
-            if OperationT_Simd128TestOp::Effects().can_write() {
-                (*this).current_epoch_ = (*this).current_epoch_.wrapping_add(1);
-            }
+        } else if OperationT_Simd128TestOp::Effects().can_write() {
+            (*this).current_epoch_ = (*this).current_epoch_.wrapping_add(1);
         }
     }
 
@@ -5794,12 +5370,8 @@ impl ValueNumberingReducer_c194 {
             if (*optional_OpEffects::value(&raw mut effects)).can_write() {
                 (*this).current_epoch_ = (*this).current_epoch_.wrapping_add(1);
             }
-        } else {
-            let op: *const Simd128UnaryOp =
-                Operation::Cast_Simd128UnaryOp_const(Assembler_GraphVisitor_f4d1::Get(Self::Asm(this), idx));
-            if OperationT_Simd128UnaryOp::Effects().can_write() {
-                (*this).current_epoch_ = (*this).current_epoch_.wrapping_add(1);
-            }
+        } else if OperationT_Simd128UnaryOp::Effects().can_write() {
+            (*this).current_epoch_ = (*this).current_epoch_.wrapping_add(1);
         }
     }
 
@@ -5810,12 +5382,8 @@ impl ValueNumberingReducer_c194 {
             if (*optional_OpEffects::value(&raw mut effects)).can_write() {
                 (*this).current_epoch_ = (*this).current_epoch_.wrapping_add(1);
             }
-        } else {
-            let op: *const Simd256BinopOp =
-                Operation::Cast_Simd256BinopOp_const(Assembler_GraphVisitor_f4d1::Get(Self::Asm(this), idx));
-            if OperationT_Simd256BinopOp::Effects().can_write() {
-                (*this).current_epoch_ = (*this).current_epoch_.wrapping_add(1);
-            }
+        } else if OperationT_Simd256BinopOp::Effects().can_write() {
+            (*this).current_epoch_ = (*this).current_epoch_.wrapping_add(1);
         }
     }
 
@@ -5826,12 +5394,8 @@ impl ValueNumberingReducer_c194 {
             if (*optional_OpEffects::value(&raw mut effects)).can_write() {
                 (*this).current_epoch_ = (*this).current_epoch_.wrapping_add(1);
             }
-        } else {
-            let op: *const Simd256ConstantOp =
-                Operation::Cast_Simd256ConstantOp_const(Assembler_GraphVisitor_f4d1::Get(Self::Asm(this), idx));
-            if OperationT_Simd256ConstantOp::Effects().can_write() {
-                (*this).current_epoch_ = (*this).current_epoch_.wrapping_add(1);
-            }
+        } else if OperationT_Simd256ConstantOp::Effects().can_write() {
+            (*this).current_epoch_ = (*this).current_epoch_.wrapping_add(1);
         }
     }
 
@@ -5842,12 +5406,8 @@ impl ValueNumberingReducer_c194 {
             if (*optional_OpEffects::value(&raw mut effects)).can_write() {
                 (*this).current_epoch_ = (*this).current_epoch_.wrapping_add(1);
             }
-        } else {
-            let op: *const Simd256Extract128LaneOp =
-                Operation::Cast_Simd256Extract128LaneOp_const(Assembler_GraphVisitor_f4d1::Get(Self::Asm(this), idx));
-            if OperationT_Simd256Extract128LaneOp::Effects().can_write() {
-                (*this).current_epoch_ = (*this).current_epoch_.wrapping_add(1);
-            }
+        } else if OperationT_Simd256Extract128LaneOp::Effects().can_write() {
+            (*this).current_epoch_ = (*this).current_epoch_.wrapping_add(1);
         }
     }
 
@@ -5874,12 +5434,8 @@ impl ValueNumberingReducer_c194 {
             if (*optional_OpEffects::value(&raw mut effects)).can_write() {
                 (*this).current_epoch_ = (*this).current_epoch_.wrapping_add(1);
             }
-        } else {
-            let op: *const Simd256ShiftOp =
-                Operation::Cast_Simd256ShiftOp_const(Assembler_GraphVisitor_f4d1::Get(Self::Asm(this), idx));
-            if OperationT_Simd256ShiftOp::Effects().can_write() {
-                (*this).current_epoch_ = (*this).current_epoch_.wrapping_add(1);
-            }
+        } else if OperationT_Simd256ShiftOp::Effects().can_write() {
+            (*this).current_epoch_ = (*this).current_epoch_.wrapping_add(1);
         }
     }
 
@@ -5890,12 +5446,8 @@ impl ValueNumberingReducer_c194 {
             if (*optional_OpEffects::value(&raw mut effects)).can_write() {
                 (*this).current_epoch_ = (*this).current_epoch_.wrapping_add(1);
             }
-        } else {
-            let op: *const Simd256ShufdOp =
-                Operation::Cast_Simd256ShufdOp_const(Assembler_GraphVisitor_f4d1::Get(Self::Asm(this), idx));
-            if OperationT_Simd256ShufdOp::Effects().can_write() {
-                (*this).current_epoch_ = (*this).current_epoch_.wrapping_add(1);
-            }
+        } else if OperationT_Simd256ShufdOp::Effects().can_write() {
+            (*this).current_epoch_ = (*this).current_epoch_.wrapping_add(1);
         }
     }
 
@@ -5906,12 +5458,8 @@ impl ValueNumberingReducer_c194 {
             if (*optional_OpEffects::value(&raw mut effects)).can_write() {
                 (*this).current_epoch_ = (*this).current_epoch_.wrapping_add(1);
             }
-        } else {
-            let op: *const Simd256ShufpsOp =
-                Operation::Cast_Simd256ShufpsOp_const(Assembler_GraphVisitor_f4d1::Get(Self::Asm(this), idx));
-            if OperationT_Simd256ShufpsOp::Effects().can_write() {
-                (*this).current_epoch_ = (*this).current_epoch_.wrapping_add(1);
-            }
+        } else if OperationT_Simd256ShufpsOp::Effects().can_write() {
+            (*this).current_epoch_ = (*this).current_epoch_.wrapping_add(1);
         }
     }
 
@@ -5922,12 +5470,8 @@ impl ValueNumberingReducer_c194 {
             if (*optional_OpEffects::value(&raw mut effects)).can_write() {
                 (*this).current_epoch_ = (*this).current_epoch_.wrapping_add(1);
             }
-        } else {
-            let op: *const Simd256SplatOp =
-                Operation::Cast_Simd256SplatOp_const(Assembler_GraphVisitor_f4d1::Get(Self::Asm(this), idx));
-            if OperationT_Simd256SplatOp::Effects().can_write() {
-                (*this).current_epoch_ = (*this).current_epoch_.wrapping_add(1);
-            }
+        } else if OperationT_Simd256SplatOp::Effects().can_write() {
+            (*this).current_epoch_ = (*this).current_epoch_.wrapping_add(1);
         }
     }
 
@@ -5938,12 +5482,8 @@ impl ValueNumberingReducer_c194 {
             if (*optional_OpEffects::value(&raw mut effects)).can_write() {
                 (*this).current_epoch_ = (*this).current_epoch_.wrapping_add(1);
             }
-        } else {
-            let op: *const Simd256TernaryOp =
-                Operation::Cast_Simd256TernaryOp_const(Assembler_GraphVisitor_f4d1::Get(Self::Asm(this), idx));
-            if OperationT_Simd256TernaryOp::Effects().can_write() {
-                (*this).current_epoch_ = (*this).current_epoch_.wrapping_add(1);
-            }
+        } else if OperationT_Simd256TernaryOp::Effects().can_write() {
+            (*this).current_epoch_ = (*this).current_epoch_.wrapping_add(1);
         }
     }
 
@@ -5954,12 +5494,8 @@ impl ValueNumberingReducer_c194 {
             if (*optional_OpEffects::value(&raw mut effects)).can_write() {
                 (*this).current_epoch_ = (*this).current_epoch_.wrapping_add(1);
             }
-        } else {
-            let op: *const Simd256UnaryOp =
-                Operation::Cast_Simd256UnaryOp_const(Assembler_GraphVisitor_f4d1::Get(Self::Asm(this), idx));
-            if OperationT_Simd256UnaryOp::Effects().can_write() {
-                (*this).current_epoch_ = (*this).current_epoch_.wrapping_add(1);
-            }
+        } else if OperationT_Simd256UnaryOp::Effects().can_write() {
+            (*this).current_epoch_ = (*this).current_epoch_.wrapping_add(1);
         }
     }
 
@@ -5970,12 +5506,8 @@ impl ValueNumberingReducer_c194 {
             if (*optional_OpEffects::value(&raw mut effects)).can_write() {
                 (*this).current_epoch_ = (*this).current_epoch_.wrapping_add(1);
             }
-        } else {
-            let op: *const Simd256UnpackOp =
-                Operation::Cast_Simd256UnpackOp_const(Assembler_GraphVisitor_f4d1::Get(Self::Asm(this), idx));
-            if OperationT_Simd256UnpackOp::Effects().can_write() {
-                (*this).current_epoch_ = (*this).current_epoch_.wrapping_add(1);
-            }
+        } else if OperationT_Simd256UnpackOp::Effects().can_write() {
+            (*this).current_epoch_ = (*this).current_epoch_.wrapping_add(1);
         }
     }
 
@@ -5986,12 +5518,8 @@ impl ValueNumberingReducer_c194 {
             if (*optional_OpEffects::value(&raw mut effects)).can_write() {
                 (*this).current_epoch_ = (*this).current_epoch_.wrapping_add(1);
             }
-        } else {
-            let op: *const SimdPack128To256Op =
-                Operation::Cast_SimdPack128To256Op_const(Assembler_GraphVisitor_f4d1::Get(Self::Asm(this), idx));
-            if OperationT_SimdPack128To256Op::Effects().can_write() {
-                (*this).current_epoch_ = (*this).current_epoch_.wrapping_add(1);
-            }
+        } else if OperationT_SimdPack128To256Op::Effects().can_write() {
+            (*this).current_epoch_ = (*this).current_epoch_.wrapping_add(1);
         }
     }
 
@@ -6002,12 +5530,8 @@ impl ValueNumberingReducer_c194 {
             if (*optional_OpEffects::value(&raw mut effects)).can_write() {
                 (*this).current_epoch_ = (*this).current_epoch_.wrapping_add(1);
             }
-        } else {
-            let op: *const StackPointerGreaterThanOp =
-                Operation::Cast_StackPointerGreaterThanOp_const(Assembler_GraphVisitor_f4d1::Get(Self::Asm(this), idx));
-            if OperationT_StackPointerGreaterThanOp::Effects().can_write() {
-                (*this).current_epoch_ = (*this).current_epoch_.wrapping_add(1);
-            }
+        } else if OperationT_StackPointerGreaterThanOp::Effects().can_write() {
+            (*this).current_epoch_ = (*this).current_epoch_.wrapping_add(1);
         }
     }
 
@@ -6018,12 +5542,8 @@ impl ValueNumberingReducer_c194 {
             if (*optional_OpEffects::value(&raw mut effects)).can_write() {
                 (*this).current_epoch_ = (*this).current_epoch_.wrapping_add(1);
             }
-        } else {
-            let op: *const StackSlotOp =
-                Operation::Cast_StackSlotOp_const(Assembler_GraphVisitor_f4d1::Get(Self::Asm(this), idx));
-            if OperationT_StackSlotOp::Effects().can_write() {
-                (*this).current_epoch_ = (*this).current_epoch_.wrapping_add(1);
-            }
+        } else if OperationT_StackSlotOp::Effects().can_write() {
+            (*this).current_epoch_ = (*this).current_epoch_.wrapping_add(1);
         }
     }
 
@@ -6034,12 +5554,8 @@ impl ValueNumberingReducer_c194 {
             if (*optional_OpEffects::value(&raw mut effects)).can_write() {
                 (*this).current_epoch_ = (*this).current_epoch_.wrapping_add(1);
             }
-        } else {
-            let op: *const StaticAssertOp =
-                Operation::Cast_StaticAssertOp_const(Assembler_GraphVisitor_f4d1::Get(Self::Asm(this), idx));
-            if OperationT_StaticAssertOp::Effects().can_write() {
-                (*this).current_epoch_ = (*this).current_epoch_.wrapping_add(1);
-            }
+        } else if OperationT_StaticAssertOp::Effects().can_write() {
+            (*this).current_epoch_ = (*this).current_epoch_.wrapping_add(1);
         }
     }
 
@@ -6050,12 +5566,8 @@ impl ValueNumberingReducer_c194 {
             if (*optional_OpEffects::value(&raw mut effects)).can_write() {
                 (*this).current_epoch_ = (*this).current_epoch_.wrapping_add(1);
             }
-        } else {
-            let op: *const StoreDataViewElementOp =
-                Operation::Cast_StoreDataViewElementOp_const(Assembler_GraphVisitor_f4d1::Get(Self::Asm(this), idx));
-            if OperationT_StoreDataViewElementOp::Effects().can_write() {
-                (*this).current_epoch_ = (*this).current_epoch_.wrapping_add(1);
-            }
+        } else if OperationT_StoreDataViewElementOp::Effects().can_write() {
+            (*this).current_epoch_ = (*this).current_epoch_.wrapping_add(1);
         }
     }
 
@@ -6066,12 +5578,8 @@ impl ValueNumberingReducer_c194 {
             if (*optional_OpEffects::value(&raw mut effects)).can_write() {
                 (*this).current_epoch_ = (*this).current_epoch_.wrapping_add(1);
             }
-        } else {
-            let op: *const StoreMessageOp =
-                Operation::Cast_StoreMessageOp_const(Assembler_GraphVisitor_f4d1::Get(Self::Asm(this), idx));
-            if OperationT_StoreMessageOp::Effects().can_write() {
-                (*this).current_epoch_ = (*this).current_epoch_.wrapping_add(1);
-            }
+        } else if OperationT_StoreMessageOp::Effects().can_write() {
+            (*this).current_epoch_ = (*this).current_epoch_.wrapping_add(1);
         }
     }
 
@@ -6098,12 +5606,8 @@ impl ValueNumberingReducer_c194 {
             if (*optional_OpEffects::value(&raw mut effects)).can_write() {
                 (*this).current_epoch_ = (*this).current_epoch_.wrapping_add(1);
             }
-        } else {
-            let op: *const StoreTypedElementOp =
-                Operation::Cast_StoreTypedElementOp_const(Assembler_GraphVisitor_f4d1::Get(Self::Asm(this), idx));
-            if OperationT_StoreTypedElementOp::Effects().can_write() {
-                (*this).current_epoch_ = (*this).current_epoch_.wrapping_add(1);
-            }
+        } else if OperationT_StoreTypedElementOp::Effects().can_write() {
+            (*this).current_epoch_ = (*this).current_epoch_.wrapping_add(1);
         }
     }
 
@@ -6114,12 +5618,8 @@ impl ValueNumberingReducer_c194 {
             if (*optional_OpEffects::value(&raw mut effects)).can_write() {
                 (*this).current_epoch_ = (*this).current_epoch_.wrapping_add(1);
             }
-        } else {
-            let op: *const StringAsWtf16Op =
-                Operation::Cast_StringAsWtf16Op_const(Assembler_GraphVisitor_f4d1::Get(Self::Asm(this), idx));
-            if OperationT_StringAsWtf16Op::Effects().can_write() {
-                (*this).current_epoch_ = (*this).current_epoch_.wrapping_add(1);
-            }
+        } else if OperationT_StringAsWtf16Op::Effects().can_write() {
+            (*this).current_epoch_ = (*this).current_epoch_.wrapping_add(1);
         }
     }
 
@@ -6130,12 +5630,8 @@ impl ValueNumberingReducer_c194 {
             if (*optional_OpEffects::value(&raw mut effects)).can_write() {
                 (*this).current_epoch_ = (*this).current_epoch_.wrapping_add(1);
             }
-        } else {
-            let op: *const StringAtOp =
-                Operation::Cast_StringAtOp_const(Assembler_GraphVisitor_f4d1::Get(Self::Asm(this), idx));
-            if OperationT_StringAtOp::Effects().can_write() {
-                (*this).current_epoch_ = (*this).current_epoch_.wrapping_add(1);
-            }
+        } else if OperationT_StringAtOp::Effects().can_write() {
+            (*this).current_epoch_ = (*this).current_epoch_.wrapping_add(1);
         }
     }
 
@@ -6146,12 +5642,8 @@ impl ValueNumberingReducer_c194 {
             if (*optional_OpEffects::value(&raw mut effects)).can_write() {
                 (*this).current_epoch_ = (*this).current_epoch_.wrapping_add(1);
             }
-        } else {
-            let op: *const StringComparisonOp =
-                Operation::Cast_StringComparisonOp_const(Assembler_GraphVisitor_f4d1::Get(Self::Asm(this), idx));
-            if OperationT_StringComparisonOp::Effects().can_write() {
-                (*this).current_epoch_ = (*this).current_epoch_.wrapping_add(1);
-            }
+        } else if OperationT_StringComparisonOp::Effects().can_write() {
+            (*this).current_epoch_ = (*this).current_epoch_.wrapping_add(1);
         }
     }
 
@@ -6162,12 +5654,8 @@ impl ValueNumberingReducer_c194 {
             if (*optional_OpEffects::value(&raw mut effects)).can_write() {
                 (*this).current_epoch_ = (*this).current_epoch_.wrapping_add(1);
             }
-        } else {
-            let op: *const StringConcatOp =
-                Operation::Cast_StringConcatOp_const(Assembler_GraphVisitor_f4d1::Get(Self::Asm(this), idx));
-            if OperationT_StringConcatOp::Effects().can_write() {
-                (*this).current_epoch_ = (*this).current_epoch_.wrapping_add(1);
-            }
+        } else if OperationT_StringConcatOp::Effects().can_write() {
+            (*this).current_epoch_ = (*this).current_epoch_.wrapping_add(1);
         }
     }
 
@@ -6178,12 +5666,8 @@ impl ValueNumberingReducer_c194 {
             if (*optional_OpEffects::value(&raw mut effects)).can_write() {
                 (*this).current_epoch_ = (*this).current_epoch_.wrapping_add(1);
             }
-        } else {
-            let op: *const StringFromCodePointAtOp =
-                Operation::Cast_StringFromCodePointAtOp_const(Assembler_GraphVisitor_f4d1::Get(Self::Asm(this), idx));
-            if OperationT_StringFromCodePointAtOp::Effects().can_write() {
-                (*this).current_epoch_ = (*this).current_epoch_.wrapping_add(1);
-            }
+        } else if OperationT_StringFromCodePointAtOp::Effects().can_write() {
+            (*this).current_epoch_ = (*this).current_epoch_.wrapping_add(1);
         }
     }
 
@@ -6194,12 +5678,8 @@ impl ValueNumberingReducer_c194 {
             if (*optional_OpEffects::value(&raw mut effects)).can_write() {
                 (*this).current_epoch_ = (*this).current_epoch_.wrapping_add(1);
             }
-        } else {
-            let op: *const StringIndexOfOp =
-                Operation::Cast_StringIndexOfOp_const(Assembler_GraphVisitor_f4d1::Get(Self::Asm(this), idx));
-            if OperationT_StringIndexOfOp::Effects().can_write() {
-                (*this).current_epoch_ = (*this).current_epoch_.wrapping_add(1);
-            }
+        } else if OperationT_StringIndexOfOp::Effects().can_write() {
+            (*this).current_epoch_ = (*this).current_epoch_.wrapping_add(1);
         }
     }
 
@@ -6210,12 +5690,8 @@ impl ValueNumberingReducer_c194 {
             if (*optional_OpEffects::value(&raw mut effects)).can_write() {
                 (*this).current_epoch_ = (*this).current_epoch_.wrapping_add(1);
             }
-        } else {
-            let op: *const StringLengthOp =
-                Operation::Cast_StringLengthOp_const(Assembler_GraphVisitor_f4d1::Get(Self::Asm(this), idx));
-            if OperationT_StringLengthOp::Effects().can_write() {
-                (*this).current_epoch_ = (*this).current_epoch_.wrapping_add(1);
-            }
+        } else if OperationT_StringLengthOp::Effects().can_write() {
+            (*this).current_epoch_ = (*this).current_epoch_.wrapping_add(1);
         }
     }
 
@@ -6226,12 +5702,8 @@ impl ValueNumberingReducer_c194 {
             if (*optional_OpEffects::value(&raw mut effects)).can_write() {
                 (*this).current_epoch_ = (*this).current_epoch_.wrapping_add(1);
             }
-        } else {
-            let op: *const StringLocaleCompareIntlOp =
-                Operation::Cast_StringLocaleCompareIntlOp_const(Assembler_GraphVisitor_f4d1::Get(Self::Asm(this), idx));
-            if OperationT_StringLocaleCompareIntlOp::Effects().can_write() {
-                (*this).current_epoch_ = (*this).current_epoch_.wrapping_add(1);
-            }
+        } else if OperationT_StringLocaleCompareIntlOp::Effects().can_write() {
+            (*this).current_epoch_ = (*this).current_epoch_.wrapping_add(1);
         }
     }
 
@@ -6242,13 +5714,8 @@ impl ValueNumberingReducer_c194 {
             if (*optional_OpEffects::value(&raw mut effects)).can_write() {
                 (*this).current_epoch_ = (*this).current_epoch_.wrapping_add(1);
             }
-        } else {
-            let op: *const StringOrOddballStrictEqualOp = Operation::Cast_StringOrOddballStrictEqualOp_const(
-                Assembler_GraphVisitor_f4d1::Get(Self::Asm(this), idx),
-            );
-            if OperationT_StringOrOddballStrictEqualOp::Effects().can_write() {
-                (*this).current_epoch_ = (*this).current_epoch_.wrapping_add(1);
-            }
+        } else if OperationT_StringOrOddballStrictEqualOp::Effects().can_write() {
+            (*this).current_epoch_ = (*this).current_epoch_.wrapping_add(1);
         }
     }
 
@@ -6259,13 +5726,8 @@ impl ValueNumberingReducer_c194 {
             if (*optional_OpEffects::value(&raw mut effects)).can_write() {
                 (*this).current_epoch_ = (*this).current_epoch_.wrapping_add(1);
             }
-        } else {
-            let op: *const StringPrepareForGetCodeUnitOp = Operation::Cast_StringPrepareForGetCodeUnitOp_const(
-                Assembler_GraphVisitor_f4d1::Get(Self::Asm(this), idx),
-            );
-            if OperationT_StringPrepareForGetCodeUnitOp::Effects().can_write() {
-                (*this).current_epoch_ = (*this).current_epoch_.wrapping_add(1);
-            }
+        } else if OperationT_StringPrepareForGetCodeUnitOp::Effects().can_write() {
+            (*this).current_epoch_ = (*this).current_epoch_.wrapping_add(1);
         }
     }
 
@@ -6276,12 +5738,8 @@ impl ValueNumberingReducer_c194 {
             if (*optional_OpEffects::value(&raw mut effects)).can_write() {
                 (*this).current_epoch_ = (*this).current_epoch_.wrapping_add(1);
             }
-        } else {
-            let op: *const StringSliceOp =
-                Operation::Cast_StringSliceOp_const(Assembler_GraphVisitor_f4d1::Get(Self::Asm(this), idx));
-            if OperationT_StringSliceOp::Effects().can_write() {
-                (*this).current_epoch_ = (*this).current_epoch_.wrapping_add(1);
-            }
+        } else if OperationT_StringSliceOp::Effects().can_write() {
+            (*this).current_epoch_ = (*this).current_epoch_.wrapping_add(1);
         }
     }
 
@@ -6292,12 +5750,8 @@ impl ValueNumberingReducer_c194 {
             if (*optional_OpEffects::value(&raw mut effects)).can_write() {
                 (*this).current_epoch_ = (*this).current_epoch_.wrapping_add(1);
             }
-        } else {
-            let op: *const StringSubstringOp =
-                Operation::Cast_StringSubstringOp_const(Assembler_GraphVisitor_f4d1::Get(Self::Asm(this), idx));
-            if OperationT_StringSubstringOp::Effects().can_write() {
-                (*this).current_epoch_ = (*this).current_epoch_.wrapping_add(1);
-            }
+        } else if OperationT_StringSubstringOp::Effects().can_write() {
+            (*this).current_epoch_ = (*this).current_epoch_.wrapping_add(1);
         }
     }
 
@@ -6308,12 +5762,8 @@ impl ValueNumberingReducer_c194 {
             if (*optional_OpEffects::value(&raw mut effects)).can_write() {
                 (*this).current_epoch_ = (*this).current_epoch_.wrapping_add(1);
             }
-        } else {
-            let op: *const StringToCaseIntlOp =
-                Operation::Cast_StringToCaseIntlOp_const(Assembler_GraphVisitor_f4d1::Get(Self::Asm(this), idx));
-            if OperationT_StringToCaseIntlOp::Effects().can_write() {
-                (*this).current_epoch_ = (*this).current_epoch_.wrapping_add(1);
-            }
+        } else if OperationT_StringToCaseIntlOp::Effects().can_write() {
+            (*this).current_epoch_ = (*this).current_epoch_.wrapping_add(1);
         }
     }
 
@@ -6372,12 +5822,8 @@ impl ValueNumberingReducer_c194 {
             if (*optional_OpEffects::value(&raw mut effects)).can_write() {
                 (*this).current_epoch_ = (*this).current_epoch_.wrapping_add(1);
             }
-        } else {
-            let op: *const SwitchOp =
-                Operation::Cast_SwitchOp_const(Assembler_GraphVisitor_f4d1::Get(Self::Asm(this), idx));
-            if OperationT_SwitchOp::Effects().can_write() {
-                (*this).current_epoch_ = (*this).current_epoch_.wrapping_add(1);
-            }
+        } else if OperationT_SwitchOp::Effects().can_write() {
+            (*this).current_epoch_ = (*this).current_epoch_.wrapping_add(1);
         }
     }
 
@@ -6404,12 +5850,8 @@ impl ValueNumberingReducer_c194 {
             if (*optional_OpEffects::value(&raw mut effects)).can_write() {
                 (*this).current_epoch_ = (*this).current_epoch_.wrapping_add(1);
             }
-        } else {
-            let op: *const TailCallOp =
-                Operation::Cast_TailCallOp(Assembler_GraphVisitor_f4d1::Get(Self::Asm(this), idx));
-            if OperationT_TailCallOp::Effects().can_write() {
-                (*this).current_epoch_ = (*this).current_epoch_.wrapping_add(1);
-            }
+        } else if OperationT_TailCallOp::Effects().can_write() {
+            (*this).current_epoch_ = (*this).current_epoch_.wrapping_add(1);
         }
     }
 
@@ -6420,12 +5862,8 @@ impl ValueNumberingReducer_c194 {
             if (*optional_OpEffects::value(&raw mut effects)).can_write() {
                 (*this).current_epoch_ = (*this).current_epoch_.wrapping_add(1);
             }
-        } else {
-            let op: *const ToNumberOrNumericOp =
-                Operation::Cast_ToNumberOrNumericOp_const(Assembler_GraphVisitor_f4d1::Get(Self::Asm(this), idx));
-            if OperationT_ToNumberOrNumericOp::Effects().can_write() {
-                (*this).current_epoch_ = (*this).current_epoch_.wrapping_add(1);
-            }
+        } else if OperationT_ToNumberOrNumericOp::Effects().can_write() {
+            (*this).current_epoch_ = (*this).current_epoch_.wrapping_add(1);
         }
     }
 
@@ -6436,13 +5874,8 @@ impl ValueNumberingReducer_c194 {
             if (*optional_OpEffects::value(&raw mut effects)).can_write() {
                 (*this).current_epoch_ = (*this).current_epoch_.wrapping_add(1);
             }
-        } else {
-            let op: *const TransitionAndStoreArrayElementOp = Operation::Cast_TransitionAndStoreArrayElementOp_const(
-                Assembler_GraphVisitor_f4d1::Get(Self::Asm(this), idx),
-            );
-            if OperationT_TransitionAndStoreArrayElementOp::Effects().can_write() {
-                (*this).current_epoch_ = (*this).current_epoch_.wrapping_add(1);
-            }
+        } else if OperationT_TransitionAndStoreArrayElementOp::Effects().can_write() {
+            (*this).current_epoch_ = (*this).current_epoch_.wrapping_add(1);
         }
     }
 
@@ -6453,12 +5886,8 @@ impl ValueNumberingReducer_c194 {
             if (*optional_OpEffects::value(&raw mut effects)).can_write() {
                 (*this).current_epoch_ = (*this).current_epoch_.wrapping_add(1);
             }
-        } else {
-            let op: *const TransitionElementsKindOp =
-                Operation::Cast_TransitionElementsKindOp_const(Assembler_GraphVisitor_f4d1::Get(Self::Asm(this), idx));
-            if OperationT_TransitionElementsKindOp::Effects().can_write() {
-                (*this).current_epoch_ = (*this).current_epoch_.wrapping_add(1);
-            }
+        } else if OperationT_TransitionElementsKindOp::Effects().can_write() {
+            (*this).current_epoch_ = (*this).current_epoch_.wrapping_add(1);
         }
     }
 
@@ -6469,12 +5898,8 @@ impl ValueNumberingReducer_c194 {
             if (*optional_OpEffects::value(&raw mut effects)).can_write() {
                 (*this).current_epoch_ = (*this).current_epoch_.wrapping_add(1);
             }
-        } else {
-            let op: *const TransitionElementsKindOrCheckMapOp =
-                Operation::Cast_b2d7(Assembler_GraphVisitor_f4d1::Get(Self::Asm(this), idx));
-            if OperationT_f9dd::Effects().can_write() {
-                (*this).current_epoch_ = (*this).current_epoch_.wrapping_add(1);
-            }
+        } else if OperationT_f9dd::Effects().can_write() {
+            (*this).current_epoch_ = (*this).current_epoch_.wrapping_add(1);
         }
     }
 
@@ -6485,12 +5910,8 @@ impl ValueNumberingReducer_c194 {
             if (*optional_OpEffects::value(&raw mut effects)).can_write() {
                 (*this).current_epoch_ = (*this).current_epoch_.wrapping_add(1);
             }
-        } else {
-            let op: *const TrapIfOp =
-                Operation::Cast_TrapIfOp_const(Assembler_GraphVisitor_f4d1::Get(Self::Asm(this), idx));
-            if OperationT_TrapIfOp::Effects().can_write() {
-                (*this).current_epoch_ = (*this).current_epoch_.wrapping_add(1);
-            }
+        } else if OperationT_TrapIfOp::Effects().can_write() {
+            (*this).current_epoch_ = (*this).current_epoch_.wrapping_add(1);
         }
     }
 
@@ -6501,13 +5922,8 @@ impl ValueNumberingReducer_c194 {
             if (*optional_OpEffects::value(&raw mut effects)).can_write() {
                 (*this).current_epoch_ = (*this).current_epoch_.wrapping_add(1);
             }
-        } else {
-            let op: *const TruncateJSPrimitiveToUntaggedOp = Operation::Cast_TruncateJSPrimitiveToUntaggedOp_const(
-                Assembler_GraphVisitor_f4d1::Get(Self::Asm(this), idx),
-            );
-            if OperationT_TruncateJSPrimitiveToUntaggedOp::Effects().can_write() {
-                (*this).current_epoch_ = (*this).current_epoch_.wrapping_add(1);
-            }
+        } else if OperationT_TruncateJSPrimitiveToUntaggedOp::Effects().can_write() {
+            (*this).current_epoch_ = (*this).current_epoch_.wrapping_add(1);
         }
     }
 
@@ -6518,12 +5934,8 @@ impl ValueNumberingReducer_c194 {
             if (*optional_OpEffects::value(&raw mut effects)).can_write() {
                 (*this).current_epoch_ = (*this).current_epoch_.wrapping_add(1);
             }
-        } else {
-            let op: *const TruncateJSPrimitiveToWord32OrDeoptOp =
-                Operation::Cast_149d(Assembler_GraphVisitor_f4d1::Get(Self::Asm(this), idx));
-            if OperationT_8435::Effects().can_write() {
-                (*this).current_epoch_ = (*this).current_epoch_.wrapping_add(1);
-            }
+        } else if OperationT_8435::Effects().can_write() {
+            (*this).current_epoch_ = (*this).current_epoch_.wrapping_add(1);
         }
     }
 
@@ -6534,12 +5946,8 @@ impl ValueNumberingReducer_c194 {
             if (*optional_OpEffects::value(&raw mut effects)).can_write() {
                 (*this).current_epoch_ = (*this).current_epoch_.wrapping_add(1);
             }
-        } else {
-            let op: *const TryChangeOp =
-                Operation::Cast_TryChangeOp_const(Assembler_GraphVisitor_f4d1::Get(Self::Asm(this), idx));
-            if OperationT_TryChangeOp::Effects().can_write() {
-                (*this).current_epoch_ = (*this).current_epoch_.wrapping_add(1);
-            }
+        } else if OperationT_TryChangeOp::Effects().can_write() {
+            (*this).current_epoch_ = (*this).current_epoch_.wrapping_add(1);
         }
     }
 
@@ -6550,12 +5958,8 @@ impl ValueNumberingReducer_c194 {
             if (*optional_OpEffects::value(&raw mut effects)).can_write() {
                 (*this).current_epoch_ = (*this).current_epoch_.wrapping_add(1);
             }
-        } else {
-            let op: *const TypedArrayLengthOp =
-                Operation::Cast_TypedArrayLengthOp_const(Assembler_GraphVisitor_f4d1::Get(Self::Asm(this), idx));
-            if OperationT_TypedArrayLengthOp::Effects().can_write() {
-                (*this).current_epoch_ = (*this).current_epoch_.wrapping_add(1);
-            }
+        } else if OperationT_TypedArrayLengthOp::Effects().can_write() {
+            (*this).current_epoch_ = (*this).current_epoch_.wrapping_add(1);
         }
     }
 
@@ -6566,12 +5970,8 @@ impl ValueNumberingReducer_c194 {
             if (*optional_OpEffects::value(&raw mut effects)).can_write() {
                 (*this).current_epoch_ = (*this).current_epoch_.wrapping_add(1);
             }
-        } else {
-            let op: *const UnreachableOp =
-                Operation::Cast_UnreachableOp(Assembler_GraphVisitor_f4d1::Get(Self::Asm(this), idx));
-            if OperationT_UnreachableOp::Effects().can_write() {
-                (*this).current_epoch_ = (*this).current_epoch_.wrapping_add(1);
-            }
+        } else if OperationT_UnreachableOp::Effects().can_write() {
+            (*this).current_epoch_ = (*this).current_epoch_.wrapping_add(1);
         }
     }
 
@@ -6582,12 +5982,8 @@ impl ValueNumberingReducer_c194 {
             if (*optional_OpEffects::value(&raw mut effects)).can_write() {
                 (*this).current_epoch_ = (*this).current_epoch_.wrapping_add(1);
             }
-        } else {
-            let op: *const WasmAllocateArrayOp =
-                Operation::Cast_WasmAllocateArrayOp_const(Assembler_GraphVisitor_f4d1::Get(Self::Asm(this), idx));
-            if OperationT_WasmAllocateArrayOp::Effects().can_write() {
-                (*this).current_epoch_ = (*this).current_epoch_.wrapping_add(1);
-            }
+        } else if OperationT_WasmAllocateArrayOp::Effects().can_write() {
+            (*this).current_epoch_ = (*this).current_epoch_.wrapping_add(1);
         }
     }
 
@@ -6598,12 +5994,8 @@ impl ValueNumberingReducer_c194 {
             if (*optional_OpEffects::value(&raw mut effects)).can_write() {
                 (*this).current_epoch_ = (*this).current_epoch_.wrapping_add(1);
             }
-        } else {
-            let op: *const WasmAllocateStructOp =
-                Operation::Cast_WasmAllocateStructOp_const(Assembler_GraphVisitor_f4d1::Get(Self::Asm(this), idx));
-            if OperationT_WasmAllocateStructOp::Effects().can_write() {
-                (*this).current_epoch_ = (*this).current_epoch_.wrapping_add(1);
-            }
+        } else if OperationT_WasmAllocateStructOp::Effects().can_write() {
+            (*this).current_epoch_ = (*this).current_epoch_.wrapping_add(1);
         }
     }
 
@@ -6614,12 +6006,8 @@ impl ValueNumberingReducer_c194 {
             if (*optional_OpEffects::value(&raw mut effects)).can_write() {
                 (*this).current_epoch_ = (*this).current_epoch_.wrapping_add(1);
             }
-        } else {
-            let op: *const WasmFXArgBufferOp =
-                Operation::Cast_WasmFXArgBufferOp_const(Assembler_GraphVisitor_f4d1::Get(Self::Asm(this), idx));
-            if OperationT_WasmFXArgBufferOp::Effects().can_write() {
-                (*this).current_epoch_ = (*this).current_epoch_.wrapping_add(1);
-            }
+        } else if OperationT_WasmFXArgBufferOp::Effects().can_write() {
+            (*this).current_epoch_ = (*this).current_epoch_.wrapping_add(1);
         }
     }
 
@@ -6630,12 +6018,8 @@ impl ValueNumberingReducer_c194 {
             if (*optional_OpEffects::value(&raw mut effects)).can_write() {
                 (*this).current_epoch_ = (*this).current_epoch_.wrapping_add(1);
             }
-        } else {
-            let op: *const WasmIncCoverageCounterOp =
-                Operation::Cast_WasmIncCoverageCounterOp_const(Assembler_GraphVisitor_f4d1::Get(Self::Asm(this), idx));
-            if OperationT_WasmIncCoverageCounterOp::Effects().can_write() {
-                (*this).current_epoch_ = (*this).current_epoch_.wrapping_add(1);
-            }
+        } else if OperationT_WasmIncCoverageCounterOp::Effects().can_write() {
+            (*this).current_epoch_ = (*this).current_epoch_.wrapping_add(1);
         }
     }
 
@@ -6646,12 +6030,8 @@ impl ValueNumberingReducer_c194 {
             if (*optional_OpEffects::value(&raw mut effects)).can_write() {
                 (*this).current_epoch_ = (*this).current_epoch_.wrapping_add(1);
             }
-        } else {
-            let op: *const WasmRefFuncOp =
-                Operation::Cast_WasmRefFuncOp_const(Assembler_GraphVisitor_f4d1::Get(Self::Asm(this), idx));
-            if OperationT_WasmRefFuncOp::Effects().can_write() {
-                (*this).current_epoch_ = (*this).current_epoch_.wrapping_add(1);
-            }
+        } else if OperationT_WasmRefFuncOp::Effects().can_write() {
+            (*this).current_epoch_ = (*this).current_epoch_.wrapping_add(1);
         }
     }
 
@@ -6678,12 +6058,8 @@ impl ValueNumberingReducer_c194 {
             if (*optional_OpEffects::value(&raw mut effects)).can_write() {
                 (*this).current_epoch_ = (*this).current_epoch_.wrapping_add(1);
             }
-        } else {
-            let op: *const WasmTrapOp =
-                Operation::Cast_WasmTrapOp(Assembler_GraphVisitor_f4d1::Get(Self::Asm(this), idx));
-            if OperationT_WasmTrapOp::Effects().can_write() {
-                (*this).current_epoch_ = (*this).current_epoch_.wrapping_add(1);
-            }
+        } else if OperationT_WasmTrapOp::Effects().can_write() {
+            (*this).current_epoch_ = (*this).current_epoch_.wrapping_add(1);
         }
     }
 
@@ -6694,12 +6070,8 @@ impl ValueNumberingReducer_c194 {
             if (*optional_OpEffects::value(&raw mut effects)).can_write() {
                 (*this).current_epoch_ = (*this).current_epoch_.wrapping_add(1);
             }
-        } else {
-            let op: *const WasmTypeAnnotationOp =
-                Operation::Cast_WasmTypeAnnotationOp_const(Assembler_GraphVisitor_f4d1::Get(Self::Asm(this), idx));
-            if OperationT_WasmTypeAnnotationOp::Effects().can_write() {
-                (*this).current_epoch_ = (*this).current_epoch_.wrapping_add(1);
-            }
+        } else if OperationT_WasmTypeAnnotationOp::Effects().can_write() {
+            (*this).current_epoch_ = (*this).current_epoch_.wrapping_add(1);
         }
     }
 
@@ -6710,12 +6082,8 @@ impl ValueNumberingReducer_c194 {
             if (*optional_OpEffects::value(&raw mut effects)).can_write() {
                 (*this).current_epoch_ = (*this).current_epoch_.wrapping_add(1);
             }
-        } else {
-            let op: *const WasmTypeCastOp =
-                Operation::Cast_WasmTypeCastOp_const(Assembler_GraphVisitor_f4d1::Get(Self::Asm(this), idx));
-            if OperationT_WasmTypeCastOp::Effects().can_write() {
-                (*this).current_epoch_ = (*this).current_epoch_.wrapping_add(1);
-            }
+        } else if OperationT_WasmTypeCastOp::Effects().can_write() {
+            (*this).current_epoch_ = (*this).current_epoch_.wrapping_add(1);
         }
     }
 
@@ -6726,12 +6094,8 @@ impl ValueNumberingReducer_c194 {
             if (*optional_OpEffects::value(&raw mut effects)).can_write() {
                 (*this).current_epoch_ = (*this).current_epoch_.wrapping_add(1);
             }
-        } else {
-            let op: *const WasmTypeCheckOp =
-                Operation::Cast_WasmTypeCheckOp_const(Assembler_GraphVisitor_f4d1::Get(Self::Asm(this), idx));
-            if OperationT_WasmTypeCheckOp::Effects().can_write() {
-                (*this).current_epoch_ = (*this).current_epoch_.wrapping_add(1);
-            }
+        } else if OperationT_WasmTypeCheckOp::Effects().can_write() {
+            (*this).current_epoch_ = (*this).current_epoch_.wrapping_add(1);
         }
     }
 
@@ -6742,12 +6106,8 @@ impl ValueNumberingReducer_c194 {
             if (*optional_OpEffects::value(&raw mut effects)).can_write() {
                 (*this).current_epoch_ = (*this).current_epoch_.wrapping_add(1);
             }
-        } else {
-            let op: *const WeakCollectionGetOp =
-                Operation::Cast_WeakCollectionGetOp_const(Assembler_GraphVisitor_f4d1::Get(Self::Asm(this), idx));
-            if OperationT_WeakCollectionGetOp::Effects().can_write() {
-                (*this).current_epoch_ = (*this).current_epoch_.wrapping_add(1);
-            }
+        } else if OperationT_WeakCollectionGetOp::Effects().can_write() {
+            (*this).current_epoch_ = (*this).current_epoch_.wrapping_add(1);
         }
     }
 
@@ -6758,12 +6118,8 @@ impl ValueNumberingReducer_c194 {
             if (*optional_OpEffects::value(&raw mut effects)).can_write() {
                 (*this).current_epoch_ = (*this).current_epoch_.wrapping_add(1);
             }
-        } else {
-            let op: *const Word32PairBinopOp =
-                Operation::Cast_Word32PairBinopOp_const(Assembler_GraphVisitor_f4d1::Get(Self::Asm(this), idx));
-            if OperationT_Word32PairBinopOp::Effects().can_write() {
-                (*this).current_epoch_ = (*this).current_epoch_.wrapping_add(1);
-            }
+        } else if OperationT_Word32PairBinopOp::Effects().can_write() {
+            (*this).current_epoch_ = (*this).current_epoch_.wrapping_add(1);
         }
     }
 
@@ -6774,12 +6130,8 @@ impl ValueNumberingReducer_c194 {
             if (*optional_OpEffects::value(&raw mut effects)).can_write() {
                 (*this).current_epoch_ = (*this).current_epoch_.wrapping_add(1);
             }
-        } else {
-            let op: *const Word64Add3Op =
-                Operation::Cast_Word64Add3Op_const(Assembler_GraphVisitor_f4d1::Get(Self::Asm(this), idx));
-            if OperationT_Word64Add3Op::Effects().can_write() {
-                (*this).current_epoch_ = (*this).current_epoch_.wrapping_add(1);
-            }
+        } else if OperationT_Word64Add3Op::Effects().can_write() {
+            (*this).current_epoch_ = (*this).current_epoch_.wrapping_add(1);
         }
     }
 
@@ -6790,12 +6142,8 @@ impl ValueNumberingReducer_c194 {
             if (*optional_OpEffects::value(&raw mut effects)).can_write() {
                 (*this).current_epoch_ = (*this).current_epoch_.wrapping_add(1);
             }
-        } else {
-            let op: *const Word64AddSub128BinopOp =
-                Operation::Cast_Word64AddSub128BinopOp_const(Assembler_GraphVisitor_f4d1::Get(Self::Asm(this), idx));
-            if OperationT_Word64AddSub128BinopOp::Effects().can_write() {
-                (*this).current_epoch_ = (*this).current_epoch_.wrapping_add(1);
-            }
+        } else if OperationT_Word64AddSub128BinopOp::Effects().can_write() {
+            (*this).current_epoch_ = (*this).current_epoch_.wrapping_add(1);
         }
     }
 
@@ -6806,12 +6154,8 @@ impl ValueNumberingReducer_c194 {
             if (*optional_OpEffects::value(&raw mut effects)).can_write() {
                 (*this).current_epoch_ = (*this).current_epoch_.wrapping_add(1);
             }
-        } else {
-            let op: *const Word64MulWideOp =
-                Operation::Cast_Word64MulWideOp_const(Assembler_GraphVisitor_f4d1::Get(Self::Asm(this), idx));
-            if OperationT_Word64MulWideOp::Effects().can_write() {
-                (*this).current_epoch_ = (*this).current_epoch_.wrapping_add(1);
-            }
+        } else if OperationT_Word64MulWideOp::Effects().can_write() {
+            (*this).current_epoch_ = (*this).current_epoch_.wrapping_add(1);
         }
     }
 
@@ -6822,13 +6166,8 @@ impl ValueNumberingReducer_c194 {
             if (*optional_OpEffects::value(&raw mut effects)).can_write() {
                 (*this).current_epoch_ = (*this).current_epoch_.wrapping_add(1);
             }
-        } else {
-            let op: *const WordBinopDeoptOnOverflowOp = Operation::Cast_WordBinopDeoptOnOverflowOp_const(
-                Assembler_GraphVisitor_f4d1::Get(Self::Asm(this), idx),
-            );
-            if OperationT_WordBinopDeoptOnOverflowOp::Effects().can_write() {
-                (*this).current_epoch_ = (*this).current_epoch_.wrapping_add(1);
-            }
+        } else if OperationT_WordBinopDeoptOnOverflowOp::Effects().can_write() {
+            (*this).current_epoch_ = (*this).current_epoch_.wrapping_add(1);
         }
     }
 
@@ -6839,12 +6178,8 @@ impl ValueNumberingReducer_c194 {
             if (*optional_OpEffects::value(&raw mut effects)).can_write() {
                 (*this).current_epoch_ = (*this).current_epoch_.wrapping_add(1);
             }
-        } else {
-            let op: *const WordBinopOp =
-                Operation::Cast_WordBinopOp_const(Assembler_GraphVisitor_f4d1::Get(Self::Asm(this), idx));
-            if OperationT_WordBinopOp::Effects().can_write() {
-                (*this).current_epoch_ = (*this).current_epoch_.wrapping_add(1);
-            }
+        } else if OperationT_WordBinopOp::Effects().can_write() {
+            (*this).current_epoch_ = (*this).current_epoch_.wrapping_add(1);
         }
     }
 
@@ -6855,12 +6190,8 @@ impl ValueNumberingReducer_c194 {
             if (*optional_OpEffects::value(&raw mut effects)).can_write() {
                 (*this).current_epoch_ = (*this).current_epoch_.wrapping_add(1);
             }
-        } else {
-            let op: *const WordUnaryOp =
-                Operation::Cast_WordUnaryOp_const(Assembler_GraphVisitor_f4d1::Get(Self::Asm(this), idx));
-            if OperationT_WordUnaryOp::Effects().can_write() {
-                (*this).current_epoch_ = (*this).current_epoch_.wrapping_add(1);
-            }
+        } else if OperationT_WordUnaryOp::Effects().can_write() {
+            (*this).current_epoch_ = (*this).current_epoch_.wrapping_add(1);
         }
     }
 

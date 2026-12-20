@@ -536,16 +536,15 @@ impl Shell {
         if !GetTimeouts(info, &raw mut read_timeout, &raw mut total_timeout) {
             return;
         }
-        let mut command_args = Local_Array::new();
-        if FunctionCallbackInfo_Value::Length(info) > 1 {
+        let command_args: Local_Array = if FunctionCallbackInfo_Value::Length(info) > 1 {
             if !Value::IsArray(Local_Value::op_arrow(&FunctionCallbackInfo_Value::op_index(info, 1))) {
                 ThrowError_36(isolate, c"system: Argument 2 must be an array".as_ptr() as *const [i8; 36]);
                 return;
             }
-            command_args = FunctionCallbackInfo_Value::op_index(info, 1).As_Array();
+            FunctionCallbackInfo_Value::op_index(info, 1).As_Array()
         } else {
-            command_args = Array::New(isolate, 0);
-        }
+            Array::New(isolate, 0)
+        };
         if Array::Length(Local_Array::op_arrow(&raw const command_args)) > ExecArgs::kMaxArgs {
             ThrowError_31(isolate, c"Too many arguments to system()".as_ptr() as *const [i8; 31]);
             return;

@@ -7412,7 +7412,7 @@ impl SnapshotTable_bool {
         predecessors: base_Vector_const_Snapshot_16db9,
         change_callback: *const NoChangeCallback,
     ) -> *mut SnapshotTable_bool_SnapshotData {
-        let mut common_ancestor = std::ptr::null_mut::<SnapshotTable_bool_SnapshotData>();
+        let mut common_ancestor: *mut SnapshotTable_bool_SnapshotData;
         if predecessors.empty() {
             common_ancestor = (*this).root_snapshot_;
         } else {
@@ -7454,7 +7454,7 @@ impl SnapshotTable_const_ValueNode_ptr {
         predecessors: base_Vector_const_Snapshot_08047,
         change_callback: *const NoChangeCallback,
     ) -> *mut SnapshotTable_const_ValueNode_ptr_SnapshotData {
-        let mut common_ancestor = std::ptr::null_mut::<SnapshotTable_const_ValueNode_ptr_SnapshotData>();
+        let mut common_ancestor: *mut SnapshotTable_const_ValueNode_ptr_SnapshotData;
         if predecessors.empty() {
             common_ancestor = (*this).root_snapshot_;
         } else {
@@ -7499,7 +7499,7 @@ impl SnapshotTable_MapMaskAndOr {
         predecessors: base_Vector_const_Snapshot_413f4,
         change_callback: *const NoChangeCallback,
     ) -> *mut SnapshotTable_MapMaskAndOr_SnapshotData {
-        let mut common_ancestor = std::ptr::null_mut::<SnapshotTable_MapMaskAndOr_SnapshotData>();
+        let mut common_ancestor: *mut SnapshotTable_MapMaskAndOr_SnapshotData;
         if predecessors.empty() {
             common_ancestor = (*this).root_snapshot_;
         } else {
@@ -7542,7 +7542,7 @@ impl turboshaft_SnapshotTable_OpIndex_KeyData_c8e9b {
         predecessors: base_Vector_const_Snapshot_e95c6,
         change_callback: *const ChangeTrackingSnapshotTable_24f2_StartNewSnapshot_Lambda,
     ) -> *mut turboshaft_SnapshotTable_OpIndex_KeyData_SnapshotData_81496 {
-        let mut common_ancestor = std::ptr::null_mut::<turboshaft_SnapshotTable_OpIndex_KeyData_SnapshotData_81496>();
+        let mut common_ancestor: *mut turboshaft_SnapshotTable_OpIndex_KeyData_SnapshotData_81496;
         if predecessors.empty() {
             common_ancestor = (*this).root_snapshot_;
         } else {
@@ -7593,7 +7593,7 @@ impl turboshaft_SnapshotTable_OpIndex_KeyData_c8e9b {
         predecessors: base_Vector_const_Snapshot_e95c6,
         change_callback: *const turboshaft_ChangeTrackingSnapshotTable_24f2_StartNewSnapshot_Lambda_Lambda_544_bea82,
     ) -> *mut turboshaft_SnapshotTable_OpIndex_KeyData_SnapshotData_81496 {
-        let mut common_ancestor = std::ptr::null_mut::<turboshaft_SnapshotTable_OpIndex_KeyData_SnapshotData_81496>();
+        let mut common_ancestor: *mut turboshaft_SnapshotTable_OpIndex_KeyData_SnapshotData_81496;
         if predecessors.empty() {
             common_ancestor = (*this).root_snapshot_;
         } else {
@@ -7644,7 +7644,7 @@ impl turboshaft_SnapshotTable_OpIndex_KeyData_c8e9b {
         predecessors: base_Vector_const_Snapshot_e95c6,
         change_callback: *const turboshaft_ChangeTrackingSnapshotTable_24f2_StartNewSnapshot_Lambda_Lambda_544_f2d37,
     ) -> *mut turboshaft_SnapshotTable_OpIndex_KeyData_SnapshotData_81496 {
-        let mut common_ancestor = std::ptr::null_mut::<turboshaft_SnapshotTable_OpIndex_KeyData_SnapshotData_81496>();
+        let mut common_ancestor: *mut turboshaft_SnapshotTable_OpIndex_KeyData_SnapshotData_81496;
         if predecessors.empty() {
             common_ancestor = (*this).root_snapshot_;
         } else {
@@ -7697,7 +7697,7 @@ impl SnapshotTable_OpIndex_VariableData {
         predecessors: base_Vector_const_Snapshot_d349a,
         change_callback: *const ChangeTrackingSnapshotTable_VariableTable_bacf_StartNewSnapshot_Lambda,
     ) -> *mut SnapshotTable_OpIndex_VariableData_SnapshotData {
-        let mut common_ancestor = std::ptr::null_mut::<SnapshotTable_OpIndex_VariableData_SnapshotData>();
+        let mut common_ancestor: *mut SnapshotTable_OpIndex_VariableData_SnapshotData;
         if predecessors.empty() {
             common_ancestor = (*this).root_snapshot_;
         } else {
@@ -7744,7 +7744,7 @@ impl SnapshotTable_OpIndex_VariableData {
         predecessors: base_Vector_const_Snapshot_d349a,
         change_callback: *const ChangeTrackingSnapshotTable_VariableTable_a790_StartNewSnapshot_Lambda_Lambda,
     ) -> *mut SnapshotTable_OpIndex_VariableData_SnapshotData {
-        let mut common_ancestor = std::ptr::null_mut::<SnapshotTable_OpIndex_VariableData_SnapshotData>();
+        let mut common_ancestor: *mut SnapshotTable_OpIndex_VariableData_SnapshotData;
         if predecessors.empty() {
             common_ancestor = (*this).root_snapshot_;
         } else {
@@ -7791,7 +7791,7 @@ impl SnapshotTable_OpIndex_VariableData {
         predecessors: base_Vector_const_Snapshot_d349a,
         change_callback: *const ChangeTrackingSnapshotTable_VariableTable_76bf_StartNewSnapshot_Lambda_Lambda,
     ) -> *mut SnapshotTable_OpIndex_VariableData_SnapshotData {
-        let mut common_ancestor = std::ptr::null_mut::<SnapshotTable_OpIndex_VariableData_SnapshotData>();
+        let mut common_ancestor: *mut SnapshotTable_OpIndex_VariableData_SnapshotData;
         if predecessors.empty() {
             common_ancestor = (*this).root_snapshot_;
         } else {
@@ -7838,7 +7838,7 @@ impl SnapshotTable_OpIndex_VariableData {
         predecessors: base_Vector_const_Snapshot_d349a,
         change_callback: *const ChangeTrackingSnapshotTable_VariableTable_b62e_StartNewSnapshot_Lambda_Lambda,
     ) -> *mut SnapshotTable_OpIndex_VariableData_SnapshotData {
-        let mut common_ancestor = std::ptr::null_mut::<SnapshotTable_OpIndex_VariableData_SnapshotData>();
+        let mut common_ancestor: *mut SnapshotTable_OpIndex_VariableData_SnapshotData;
         if predecessors.empty() {
             common_ancestor = (*this).root_snapshot_;
         } else {
@@ -7885,7 +7885,7 @@ impl SnapshotTable_OpIndex_VariableData {
         predecessors: base_Vector_const_Snapshot_d349a,
         change_callback: *const ChangeTrackingSnapshotTable_VariableTable_a88b_StartNewSnapshot_Lambda_Lambda,
     ) -> *mut SnapshotTable_OpIndex_VariableData_SnapshotData {
-        let mut common_ancestor = std::ptr::null_mut::<SnapshotTable_OpIndex_VariableData_SnapshotData>();
+        let mut common_ancestor: *mut SnapshotTable_OpIndex_VariableData_SnapshotData;
         if predecessors.empty() {
             common_ancestor = (*this).root_snapshot_;
         } else {
@@ -7932,7 +7932,7 @@ impl SnapshotTable_OpIndex_VariableData {
         predecessors: base_Vector_const_Snapshot_d349a,
         change_callback: *const ChangeTrackingSnapshotTable_VariableTable_da33_StartNewSnapshot_Lambda_Lambda,
     ) -> *mut SnapshotTable_OpIndex_VariableData_SnapshotData {
-        let mut common_ancestor = std::ptr::null_mut::<SnapshotTable_OpIndex_VariableData_SnapshotData>();
+        let mut common_ancestor: *mut SnapshotTable_OpIndex_VariableData_SnapshotData;
         if predecessors.empty() {
             common_ancestor = (*this).root_snapshot_;
         } else {
@@ -7979,7 +7979,7 @@ impl SnapshotTable_OpIndex_VariableData {
         predecessors: base_Vector_const_Snapshot_d349a,
         change_callback: *const ChangeTrackingSnapshotTable_VariableTable_801d_StartNewSnapshot_Lambda_Lambda,
     ) -> *mut SnapshotTable_OpIndex_VariableData_SnapshotData {
-        let mut common_ancestor = std::ptr::null_mut::<SnapshotTable_OpIndex_VariableData_SnapshotData>();
+        let mut common_ancestor: *mut SnapshotTable_OpIndex_VariableData_SnapshotData;
         if predecessors.empty() {
             common_ancestor = (*this).root_snapshot_;
         } else {
@@ -8026,7 +8026,7 @@ impl SnapshotTable_OpIndex_VariableData {
         predecessors: base_Vector_const_Snapshot_d349a,
         change_callback: *const ChangeTrackingSnapshotTable_VariableTable_9f26_StartNewSnapshot_Lambda_Lambda,
     ) -> *mut SnapshotTable_OpIndex_VariableData_SnapshotData {
-        let mut common_ancestor = std::ptr::null_mut::<SnapshotTable_OpIndex_VariableData_SnapshotData>();
+        let mut common_ancestor: *mut SnapshotTable_OpIndex_VariableData_SnapshotData;
         if predecessors.empty() {
             common_ancestor = (*this).root_snapshot_;
         } else {
@@ -8073,7 +8073,7 @@ impl SnapshotTable_OpIndex_VariableData {
         predecessors: base_Vector_const_Snapshot_d349a,
         change_callback: *const ChangeTrackingSnapshotTable_VariableTable_db39_StartNewSnapshot_Lambda_Lambda,
     ) -> *mut SnapshotTable_OpIndex_VariableData_SnapshotData {
-        let mut common_ancestor = std::ptr::null_mut::<SnapshotTable_OpIndex_VariableData_SnapshotData>();
+        let mut common_ancestor: *mut SnapshotTable_OpIndex_VariableData_SnapshotData;
         if predecessors.empty() {
             common_ancestor = (*this).root_snapshot_;
         } else {
@@ -8120,7 +8120,7 @@ impl SnapshotTable_OpIndex_VariableData {
         predecessors: base_Vector_const_Snapshot_d349a,
         change_callback: *const ChangeTrackingSnapshotTable_VariableTable_2643_StartNewSnapshot_Lambda_Lambda,
     ) -> *mut SnapshotTable_OpIndex_VariableData_SnapshotData {
-        let mut common_ancestor = std::ptr::null_mut::<SnapshotTable_OpIndex_VariableData_SnapshotData>();
+        let mut common_ancestor: *mut SnapshotTable_OpIndex_VariableData_SnapshotData;
         if predecessors.empty() {
             common_ancestor = (*this).root_snapshot_;
         } else {
@@ -8167,7 +8167,7 @@ impl SnapshotTable_OpIndex_VariableData {
         predecessors: base_Vector_const_Snapshot_d349a,
         change_callback: *const ChangeTrackingSnapshotTable_VariableTable_35ce_StartNewSnapshot_Lambda_Lambda,
     ) -> *mut SnapshotTable_OpIndex_VariableData_SnapshotData {
-        let mut common_ancestor = std::ptr::null_mut::<SnapshotTable_OpIndex_VariableData_SnapshotData>();
+        let mut common_ancestor: *mut SnapshotTable_OpIndex_VariableData_SnapshotData;
         if predecessors.empty() {
             common_ancestor = (*this).root_snapshot_;
         } else {
@@ -8214,7 +8214,7 @@ impl SnapshotTable_OpIndex_VariableData {
         predecessors: base_Vector_const_Snapshot_d349a,
         change_callback: *const ChangeTrackingSnapshotTable_VariableTable_4a28_StartNewSnapshot_Lambda_Lambda,
     ) -> *mut SnapshotTable_OpIndex_VariableData_SnapshotData {
-        let mut common_ancestor = std::ptr::null_mut::<SnapshotTable_OpIndex_VariableData_SnapshotData>();
+        let mut common_ancestor: *mut SnapshotTable_OpIndex_VariableData_SnapshotData;
         if predecessors.empty() {
             common_ancestor = (*this).root_snapshot_;
         } else {
@@ -8261,7 +8261,7 @@ impl SnapshotTable_OpIndex_VariableData {
         predecessors: base_Vector_const_Snapshot_d349a,
         change_callback: *const ChangeTrackingSnapshotTable_VariableTable_0ed4_StartNewSnapshot_Lambda_Lambda,
     ) -> *mut SnapshotTable_OpIndex_VariableData_SnapshotData {
-        let mut common_ancestor = std::ptr::null_mut::<SnapshotTable_OpIndex_VariableData_SnapshotData>();
+        let mut common_ancestor: *mut SnapshotTable_OpIndex_VariableData_SnapshotData;
         if predecessors.empty() {
             common_ancestor = (*this).root_snapshot_;
         } else {
@@ -8308,7 +8308,7 @@ impl SnapshotTable_OpIndex_VariableData {
         predecessors: base_Vector_const_Snapshot_d349a,
         change_callback: *const ChangeTrackingSnapshotTable_VariableTable_23fe_StartNewSnapshot_Lambda_Lambda,
     ) -> *mut SnapshotTable_OpIndex_VariableData_SnapshotData {
-        let mut common_ancestor = std::ptr::null_mut::<SnapshotTable_OpIndex_VariableData_SnapshotData>();
+        let mut common_ancestor: *mut SnapshotTable_OpIndex_VariableData_SnapshotData;
         if predecessors.empty() {
             common_ancestor = (*this).root_snapshot_;
         } else {
@@ -8355,7 +8355,7 @@ impl SnapshotTable_OpIndex_VariableData {
         predecessors: base_Vector_const_Snapshot_d349a,
         change_callback: *const ChangeTrackingSnapshotTable_VariableTable_4206_StartNewSnapshot_Lambda_Lambda,
     ) -> *mut SnapshotTable_OpIndex_VariableData_SnapshotData {
-        let mut common_ancestor = std::ptr::null_mut::<SnapshotTable_OpIndex_VariableData_SnapshotData>();
+        let mut common_ancestor: *mut SnapshotTable_OpIndex_VariableData_SnapshotData;
         if predecessors.empty() {
             common_ancestor = (*this).root_snapshot_;
         } else {
@@ -8402,7 +8402,7 @@ impl SnapshotTable_OpIndex_VariableData {
         predecessors: base_Vector_const_Snapshot_d349a,
         change_callback: *const ChangeTrackingSnapshotTable_VariableTable_ca29_StartNewSnapshot_Lambda_Lambda,
     ) -> *mut SnapshotTable_OpIndex_VariableData_SnapshotData {
-        let mut common_ancestor = std::ptr::null_mut::<SnapshotTable_OpIndex_VariableData_SnapshotData>();
+        let mut common_ancestor: *mut SnapshotTable_OpIndex_VariableData_SnapshotData;
         if predecessors.empty() {
             common_ancestor = (*this).root_snapshot_;
         } else {
@@ -8449,7 +8449,7 @@ impl SnapshotTable_OpIndex_VariableData {
         predecessors: base_Vector_const_Snapshot_d349a,
         change_callback: *const ChangeTrackingSnapshotTable_VariableTable_bacf_StartNewSnapshot_Lambda_Lambda,
     ) -> *mut SnapshotTable_OpIndex_VariableData_SnapshotData {
-        let mut common_ancestor = std::ptr::null_mut::<SnapshotTable_OpIndex_VariableData_SnapshotData>();
+        let mut common_ancestor: *mut SnapshotTable_OpIndex_VariableData_SnapshotData;
         if predecessors.empty() {
             common_ancestor = (*this).root_snapshot_;
         } else {
@@ -8496,7 +8496,7 @@ impl SnapshotTable_OpIndex_VariableData {
         predecessors: base_Vector_const_Snapshot_d349a,
         change_callback: *const ChangeTrackingSnapshotTable_VariableTable_937e_StartNewSnapshot_Lambda_Lambda,
     ) -> *mut SnapshotTable_OpIndex_VariableData_SnapshotData {
-        let mut common_ancestor = std::ptr::null_mut::<SnapshotTable_OpIndex_VariableData_SnapshotData>();
+        let mut common_ancestor: *mut SnapshotTable_OpIndex_VariableData_SnapshotData;
         if predecessors.empty() {
             common_ancestor = (*this).root_snapshot_;
         } else {
@@ -8543,7 +8543,7 @@ impl SnapshotTable_OpIndex_VariableData {
         predecessors: base_Vector_const_Snapshot_d349a,
         change_callback: *const ChangeTrackingSnapshotTable_VariableTable_bf93_StartNewSnapshot_Lambda_Lambda,
     ) -> *mut SnapshotTable_OpIndex_VariableData_SnapshotData {
-        let mut common_ancestor = std::ptr::null_mut::<SnapshotTable_OpIndex_VariableData_SnapshotData>();
+        let mut common_ancestor: *mut SnapshotTable_OpIndex_VariableData_SnapshotData;
         if predecessors.empty() {
             common_ancestor = (*this).root_snapshot_;
         } else {
@@ -8590,7 +8590,7 @@ impl SnapshotTable_OpIndex_VariableData {
         predecessors: base_Vector_const_Snapshot_d349a,
         change_callback: *const ChangeTrackingSnapshotTable_VariableTable_0662_StartNewSnapshot_Lambda_Lambda,
     ) -> *mut SnapshotTable_OpIndex_VariableData_SnapshotData {
-        let mut common_ancestor = std::ptr::null_mut::<SnapshotTable_OpIndex_VariableData_SnapshotData>();
+        let mut common_ancestor: *mut SnapshotTable_OpIndex_VariableData_SnapshotData;
         if predecessors.empty() {
             common_ancestor = (*this).root_snapshot_;
         } else {
@@ -8637,7 +8637,7 @@ impl SnapshotTable_OpIndex_VariableData {
         predecessors: base_Vector_const_Snapshot_d349a,
         change_callback: *const ChangeTrackingSnapshotTable_VariableTable_f16b_StartNewSnapshot_Lambda_Lambda,
     ) -> *mut SnapshotTable_OpIndex_VariableData_SnapshotData {
-        let mut common_ancestor = std::ptr::null_mut::<SnapshotTable_OpIndex_VariableData_SnapshotData>();
+        let mut common_ancestor: *mut SnapshotTable_OpIndex_VariableData_SnapshotData;
         if predecessors.empty() {
             common_ancestor = (*this).root_snapshot_;
         } else {
@@ -8684,7 +8684,7 @@ impl SnapshotTable_OpIndex_VariableData {
         predecessors: base_Vector_const_Snapshot_d349a,
         change_callback: *const ChangeTrackingSnapshotTable_VariableTable_8d08_StartNewSnapshot_Lambda_Lambda,
     ) -> *mut SnapshotTable_OpIndex_VariableData_SnapshotData {
-        let mut common_ancestor = std::ptr::null_mut::<SnapshotTable_OpIndex_VariableData_SnapshotData>();
+        let mut common_ancestor: *mut SnapshotTable_OpIndex_VariableData_SnapshotData;
         if predecessors.empty() {
             common_ancestor = (*this).root_snapshot_;
         } else {
@@ -8731,7 +8731,7 @@ impl SnapshotTable_OpIndex_VariableData {
         predecessors: base_Vector_const_Snapshot_d349a,
         change_callback: *const ChangeTrackingSnapshotTable_VariableTable_ec9e_StartNewSnapshot_Lambda_Lambda,
     ) -> *mut SnapshotTable_OpIndex_VariableData_SnapshotData {
-        let mut common_ancestor = std::ptr::null_mut::<SnapshotTable_OpIndex_VariableData_SnapshotData>();
+        let mut common_ancestor: *mut SnapshotTable_OpIndex_VariableData_SnapshotData;
         if predecessors.empty() {
             common_ancestor = (*this).root_snapshot_;
         } else {
@@ -8778,7 +8778,7 @@ impl SnapshotTable_OpIndex_VariableData {
         predecessors: base_Vector_const_Snapshot_d349a,
         change_callback: *const ChangeTrackingSnapshotTable_VariableTable_88c8_StartNewSnapshot_Lambda_Lambda,
     ) -> *mut SnapshotTable_OpIndex_VariableData_SnapshotData {
-        let mut common_ancestor = std::ptr::null_mut::<SnapshotTable_OpIndex_VariableData_SnapshotData>();
+        let mut common_ancestor: *mut SnapshotTable_OpIndex_VariableData_SnapshotData;
         if predecessors.empty() {
             common_ancestor = (*this).root_snapshot_;
         } else {
@@ -8825,7 +8825,7 @@ impl SnapshotTable_OpIndex_VariableData {
         predecessors: base_Vector_const_Snapshot_d349a,
         change_callback: *const ChangeTrackingSnapshotTable_VariableTable_ad6a_StartNewSnapshot_Lambda_Lambda,
     ) -> *mut SnapshotTable_OpIndex_VariableData_SnapshotData {
-        let mut common_ancestor = std::ptr::null_mut::<SnapshotTable_OpIndex_VariableData_SnapshotData>();
+        let mut common_ancestor: *mut SnapshotTable_OpIndex_VariableData_SnapshotData;
         if predecessors.empty() {
             common_ancestor = (*this).root_snapshot_;
         } else {
@@ -8872,7 +8872,7 @@ impl SnapshotTable_OpIndex_VariableData {
         predecessors: base_Vector_const_Snapshot_d349a,
         change_callback: *const ChangeTrackingSnapshotTable_VariableTable_7b85_StartNewSnapshot_Lambda_Lambda,
     ) -> *mut SnapshotTable_OpIndex_VariableData_SnapshotData {
-        let mut common_ancestor = std::ptr::null_mut::<SnapshotTable_OpIndex_VariableData_SnapshotData>();
+        let mut common_ancestor: *mut SnapshotTable_OpIndex_VariableData_SnapshotData;
         if predecessors.empty() {
             common_ancestor = (*this).root_snapshot_;
         } else {
@@ -8919,7 +8919,7 @@ impl SnapshotTable_OpIndex_VariableData {
         predecessors: base_Vector_const_Snapshot_d349a,
         change_callback: *const ChangeTrackingSnapshotTable_VariableTable_d2b5_StartNewSnapshot_Lambda_Lambda,
     ) -> *mut SnapshotTable_OpIndex_VariableData_SnapshotData {
-        let mut common_ancestor = std::ptr::null_mut::<SnapshotTable_OpIndex_VariableData_SnapshotData>();
+        let mut common_ancestor: *mut SnapshotTable_OpIndex_VariableData_SnapshotData;
         if predecessors.empty() {
             common_ancestor = (*this).root_snapshot_;
         } else {
@@ -8966,7 +8966,7 @@ impl SnapshotTable_OpIndex_VariableData {
         predecessors: base_Vector_const_Snapshot_d349a,
         change_callback: *const ChangeTrackingSnapshotTable_VariableTable_2a62_StartNewSnapshot_Lambda_Lambda,
     ) -> *mut SnapshotTable_OpIndex_VariableData_SnapshotData {
-        let mut common_ancestor = std::ptr::null_mut::<SnapshotTable_OpIndex_VariableData_SnapshotData>();
+        let mut common_ancestor: *mut SnapshotTable_OpIndex_VariableData_SnapshotData;
         if predecessors.empty() {
             common_ancestor = (*this).root_snapshot_;
         } else {
@@ -9013,7 +9013,7 @@ impl SnapshotTable_OpIndex_VariableData {
         predecessors: base_Vector_const_Snapshot_d349a,
         change_callback: *const ChangeTrackingSnapshotTable_VariableTable_c906_StartNewSnapshot_Lambda_Lambda,
     ) -> *mut SnapshotTable_OpIndex_VariableData_SnapshotData {
-        let mut common_ancestor = std::ptr::null_mut::<SnapshotTable_OpIndex_VariableData_SnapshotData>();
+        let mut common_ancestor: *mut SnapshotTable_OpIndex_VariableData_SnapshotData;
         if predecessors.empty() {
             common_ancestor = (*this).root_snapshot_;
         } else {
@@ -9060,7 +9060,7 @@ impl SnapshotTable_OpIndex_VariableData {
         predecessors: base_Vector_const_Snapshot_d349a,
         change_callback: *const ChangeTrackingSnapshotTable_VariableTable_cca1_StartNewSnapshot_Lambda_Lambda,
     ) -> *mut SnapshotTable_OpIndex_VariableData_SnapshotData {
-        let mut common_ancestor = std::ptr::null_mut::<SnapshotTable_OpIndex_VariableData_SnapshotData>();
+        let mut common_ancestor: *mut SnapshotTable_OpIndex_VariableData_SnapshotData;
         if predecessors.empty() {
             common_ancestor = (*this).root_snapshot_;
         } else {
@@ -9107,7 +9107,7 @@ impl SnapshotTable_OpIndex_VariableData {
         predecessors: base_Vector_const_Snapshot_d349a,
         change_callback: *const ChangeTrackingSnapshotTable_VariableTable_688f_StartNewSnapshot_Lambda_Lambda,
     ) -> *mut SnapshotTable_OpIndex_VariableData_SnapshotData {
-        let mut common_ancestor = std::ptr::null_mut::<SnapshotTable_OpIndex_VariableData_SnapshotData>();
+        let mut common_ancestor: *mut SnapshotTable_OpIndex_VariableData_SnapshotData;
         if predecessors.empty() {
             common_ancestor = (*this).root_snapshot_;
         } else {
@@ -9156,7 +9156,7 @@ impl turboshaft_SnapshotTable_OpIndex_KeyData_219c9 {
         predecessors: base_Vector_const_Snapshot_c0b00,
         change_callback: *const ChangeTrackingSnapshotTable_cc27_StartNewSnapshot_Lambda,
     ) -> *mut turboshaft_SnapshotTable_OpIndex_KeyData_SnapshotData_295db {
-        let mut common_ancestor = std::ptr::null_mut::<turboshaft_SnapshotTable_OpIndex_KeyData_SnapshotData_295db>();
+        let mut common_ancestor: *mut turboshaft_SnapshotTable_OpIndex_KeyData_SnapshotData_295db;
         if predecessors.empty() {
             common_ancestor = (*this).root_snapshot_;
         } else {
@@ -9207,7 +9207,7 @@ impl turboshaft_SnapshotTable_OpIndex_KeyData_219c9 {
         predecessors: base_Vector_const_Snapshot_c0b00,
         change_callback: *const turboshaft_ChangeTrackingSnapshotTable_cc27_StartNewSnapshot_Lambda_Lambda_544_82d4f,
     ) -> *mut turboshaft_SnapshotTable_OpIndex_KeyData_SnapshotData_295db {
-        let mut common_ancestor = std::ptr::null_mut::<turboshaft_SnapshotTable_OpIndex_KeyData_SnapshotData_295db>();
+        let mut common_ancestor: *mut turboshaft_SnapshotTable_OpIndex_KeyData_SnapshotData_295db;
         if predecessors.empty() {
             common_ancestor = (*this).root_snapshot_;
         } else {
@@ -9258,7 +9258,7 @@ impl turboshaft_SnapshotTable_OpIndex_KeyData_219c9 {
         predecessors: base_Vector_const_Snapshot_c0b00,
         change_callback: *const turboshaft_ChangeTrackingSnapshotTable_cc27_StartNewSnapshot_Lambda_Lambda_544_50adb,
     ) -> *mut turboshaft_SnapshotTable_OpIndex_KeyData_SnapshotData_295db {
-        let mut common_ancestor = std::ptr::null_mut::<turboshaft_SnapshotTable_OpIndex_KeyData_SnapshotData_295db>();
+        let mut common_ancestor: *mut turboshaft_SnapshotTable_OpIndex_KeyData_SnapshotData_295db;
         if predecessors.empty() {
             common_ancestor = (*this).root_snapshot_;
         } else {
@@ -9311,7 +9311,7 @@ impl SnapshotTable_8e6a {
         predecessors: base_Vector_const_Snapshot_7996d,
         change_callback: *const turboshaft_ChangeTrackingSnapshotTable_eb02_StartNewSnapshot_Lambda_Lambda_544_9f39c,
     ) -> *mut SnapshotTable_8e6a_SnapshotData {
-        let mut common_ancestor = std::ptr::null_mut::<SnapshotTable_8e6a_SnapshotData>();
+        let mut common_ancestor: *mut SnapshotTable_8e6a_SnapshotData;
         if predecessors.empty() {
             common_ancestor = (*this).root_snapshot_;
         } else {
@@ -9355,7 +9355,7 @@ impl SnapshotTable_8e6a {
         predecessors: base_Vector_const_Snapshot_7996d,
         change_callback: *const turboshaft_ChangeTrackingSnapshotTable_eb02_StartNewSnapshot_Lambda_Lambda_544_8d13d,
     ) -> *mut SnapshotTable_8e6a_SnapshotData {
-        let mut common_ancestor = std::ptr::null_mut::<SnapshotTable_8e6a_SnapshotData>();
+        let mut common_ancestor: *mut SnapshotTable_8e6a_SnapshotData;
         if predecessors.empty() {
             common_ancestor = (*this).root_snapshot_;
         } else {
@@ -9401,7 +9401,7 @@ impl SnapshotTable_Type {
         predecessors: base_Vector_const_Snapshot_dcefe,
         change_callback: *const NoChangeCallback,
     ) -> *mut SnapshotTable_Type_SnapshotData {
-        let mut common_ancestor = std::ptr::null_mut::<SnapshotTable_Type_SnapshotData>();
+        let mut common_ancestor: *mut SnapshotTable_Type_SnapshotData;
         if predecessors.empty() {
             common_ancestor = (*this).root_snapshot_;
         } else {
@@ -9443,7 +9443,7 @@ impl SnapshotTable_ValueNode_ptr {
         predecessors: base_Vector_const_Snapshot_f9634,
         change_callback: *const NoChangeCallback,
     ) -> *mut SnapshotTable_ValueNode_ptr_SnapshotData {
-        let mut common_ancestor = std::ptr::null_mut::<SnapshotTable_ValueNode_ptr_SnapshotData>();
+        let mut common_ancestor: *mut SnapshotTable_ValueNode_ptr_SnapshotData;
         if predecessors.empty() {
             common_ancestor = (*this).root_snapshot_;
         } else {
@@ -9486,7 +9486,7 @@ impl FieldValuesTable {
         predecessors: base_Vector_const_Snapshot_df2df,
         change_callback: *const NoChangeCallback,
     ) -> *mut FieldValuesTable_SnapshotData {
-        let mut common_ancestor = std::ptr::null_mut::<FieldValuesTable_SnapshotData>();
+        let mut common_ancestor: *mut FieldValuesTable_SnapshotData;
         if predecessors.empty() {
             common_ancestor = (*this).root_snapshot_;
         } else {
@@ -9528,7 +9528,7 @@ impl SnapshotTable_ValueType {
         predecessors: base_Vector_const_Snapshot_215e4,
         change_callback: *const NoChangeCallback,
     ) -> *mut SnapshotTable_ValueType_SnapshotData {
-        let mut common_ancestor = std::ptr::null_mut::<SnapshotTable_ValueType_SnapshotData>();
+        let mut common_ancestor: *mut SnapshotTable_ValueType_SnapshotData;
         if predecessors.empty() {
             common_ancestor = (*this).root_snapshot_;
         } else {
@@ -9619,7 +9619,7 @@ impl SnapshotTable_bool {
                     predecessor_count as usize,
                 ),
             );
-            if Self::Set(this, key, value) {}
+            Self::Set(this, key, value);
         }
     }
 
@@ -9676,7 +9676,7 @@ impl SnapshotTable_bool {
                     predecessor_count as usize,
                 ),
             );
-            if Self::Set(this, key, value) {}
+            Self::Set(this, key, value);
         }
     }
 
@@ -9733,7 +9733,7 @@ impl SnapshotTable_bool {
                     predecessor_count as usize,
                 ),
             );
-            if Self::Set(this, key, value) {}
+            Self::Set(this, key, value);
         }
     }
 
@@ -9790,7 +9790,7 @@ impl SnapshotTable_bool {
                     predecessor_count as usize,
                 ),
             );
-            if Self::Set(this, key, value) {}
+            Self::Set(this, key, value);
         }
     }
 }
@@ -9849,7 +9849,7 @@ impl SnapshotTable_MapMaskAndOr {
                     predecessor_count as usize,
                 ),
             );
-            if Self::Set(this, key, value) {}
+            Self::Set(this, key, value);
         }
     }
 
@@ -9906,7 +9906,7 @@ impl SnapshotTable_MapMaskAndOr {
                     predecessor_count as usize,
                 ),
             );
-            if Self::Set(this, key, value) {}
+            Self::Set(this, key, value);
         }
     }
 }
@@ -12323,7 +12323,7 @@ impl SnapshotTable_Type {
                     predecessor_count as usize,
                 ),
             );
-            if Self::Set(this, key, value) {}
+            Self::Set(this, key, value);
         }
     }
 
@@ -12380,7 +12380,7 @@ impl SnapshotTable_Type {
                     predecessor_count as usize,
                 ),
             );
-            if Self::Set(this, key, value) {}
+            Self::Set(this, key, value);
         }
     }
 
@@ -12437,7 +12437,7 @@ impl SnapshotTable_Type {
                     predecessor_count as usize,
                 ),
             );
-            if Self::Set(this, key, value) {}
+            Self::Set(this, key, value);
         }
     }
 
@@ -12494,7 +12494,7 @@ impl SnapshotTable_Type {
                     predecessor_count as usize,
                 ),
             );
-            if Self::Set(this, key, value) {}
+            Self::Set(this, key, value);
         }
     }
 }
@@ -12554,7 +12554,7 @@ impl SnapshotTable_ValueNode_ptr {
                     predecessor_count as usize,
                 ),
             );
-            if Self::Set(this, key, value) {}
+            Self::Set(this, key, value);
         }
     }
 }
@@ -12613,7 +12613,7 @@ impl FieldValuesTable {
                     predecessor_count as usize,
                 ),
             );
-            if Self::Set(this, key, value) {}
+            Self::Set(this, key, value);
         }
     }
 }
@@ -12672,7 +12672,7 @@ impl SnapshotTable_ValueType {
                     predecessor_count as usize,
                 ),
             );
-            if Self::Set(this, key, value) {}
+            Self::Set(this, key, value);
         }
     }
 }

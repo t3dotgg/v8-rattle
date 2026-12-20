@@ -29,7 +29,6 @@ use crate::src::codegen::x64::register_x64::{Register, XMMRegister, kReturnRegis
 use crate::src::compiler::backend::instruction::{
     AllocatedOperand, InstructionOperand, LocationOperand, UnallocatedOperand, op_shl_InstructionOperand_ref,
 };
-use crate::src::compiler::heap_refs::HeapObjectRef;
 use crate::src::copies::base::iterator::Reversed_Graph;
 use crate::src::copies::base::logging::{CmpEQImpl_f9cc, CmpGEImpl_i32_i32, CmpGTImpl_u32_u32};
 use crate::src::copies::lib::__algorithm::upper_bound::upper_bound_105e;
@@ -41,12 +40,9 @@ use crate::src::copies::lib::__memory::allocator::allocator_ControlNode_ptr;
 use crate::src::copies::lib::__memory::unique_ptr::unique_ptr_MaglevPrintingVisitor;
 use crate::src::copies::lib::__ostream::basic_ostream::endl_i8_char_traits_i8;
 use crate::src::copies::lib::__utility::pair::{
-    get_0_131a, get_0_b546, get_0_const_i32_535d, get_0_const_i32_Int32Constant_ptr, get_0_const_i32_SmiConstant_ptr,
-    get_0_const_isize_IntPtrConstant_ptr, get_0_const_u32_Uint32Constant_ptr, get_0_const_usize_1660,
-    get_0_const_usize_HeapConstant_ptr, get_0_const_usize_c1db, get_0_f61d, get_1_4a96, get_1_5874, get_1_c351,
-    get_1_const_i32_189b, get_1_const_i32_Int32Constant_ptr, get_1_const_i32_SmiConstant_ptr,
-    get_1_const_isize_IntPtrConstant_ptr, get_1_const_u32_Uint32Constant_ptr, get_1_const_usize_2a7b,
-    get_1_const_usize_HeapConstant_ptr, get_1_const_usize_d931, pair_2ce0, pair_3580,
+    get_1_4a96, get_1_5874, get_1_c351, get_1_const_i32_189b, get_1_const_i32_Int32Constant_ptr,
+    get_1_const_i32_SmiConstant_ptr, get_1_const_isize_IntPtrConstant_ptr, get_1_const_u32_Uint32Constant_ptr,
+    get_1_const_usize_2a7b, get_1_const_usize_HeapConstant_ptr, get_1_const_usize_d931, pair_2ce0, pair_3580,
     pair_const_RootIndex_RootConstant_ptr, pair_const_i32_7628, pair_const_i32_Int32Constant_ptr,
     pair_const_i32_SmiConstant_ptr, pair_const_isize_IntPtrConstant_ptr, pair_const_u32_Uint32Constant_ptr,
     pair_const_usize_70c8, pair_const_usize_Float64Constant_ptr, pair_const_usize_HeapConstant_ptr,
@@ -92,7 +88,6 @@ use crate::src::maglev::maglev_regalloc_node_info::{
     GetRegisterHint_Register, GetRegisterHint_XMMRegister, InputLocation, RegallocNodeInfo, RegallocValueNodeInfo,
     ValueLocation,
 };
-use crate::src::roots::roots::RootIndex;
 use crate::src::zone::zone::Zone;
 use crate::src::zone::zone_containers::{
     ZoneMap_HeapObjectRef_9652, ZoneMap_HeapObjectRef_HeapConstant_ptr, ZoneMap_RootIndex_RootConstant_ptr,
@@ -127,15 +122,14 @@ pub unsafe fn NearestPostDominatingHole(node: *mut ControlNode) -> *mut ControlN
     // fallthrough (jump to the immediately next block). Otherwise, it will point
     // to the nearest post-dominating hole in its own "next" field.
     if NodeBase::Is_Jump(node as *const NodeBase) || NodeBase::Is_CheckpointedJump(node as *const NodeBase) {
-        let mut target = std::ptr::null_mut::<BasicBlock>();
         let jmp = NodeBase::TryCast_Jump(node as *mut NodeBase);
-        if !jmp.is_null() {
-            target = UnconditionalControlNode::target(&raw const (*jmp).base.base.base.base);
+        let target: *mut BasicBlock = if !jmp.is_null() {
+            UnconditionalControlNode::target(&raw const (*jmp).base.base.base.base)
         } else {
-            target = UnconditionalControlNode::target(
+            UnconditionalControlNode::target(
                 &raw const (*NodeBase::Cast_CheckpointedJump(node as *mut NodeBase)).base.base.base.base,
-            );
-        }
+            )
+        };
         if IsTargetOfNodeFallthrough(node, target) {
             return ControlNode::next_post_dominating_hole(node);
         }
@@ -547,7 +541,6 @@ impl StraightForwardRegisterAllocator {
         let end_1 = map_HeapObjectRef_8da3::end(range_1 as *mut map_HeapObjectRef_8da3);
         while op_ne___map_iterator_6d94_ref(begin_1, end_1) {
             let parts: *const pair_3580 = __map_iterator_6d94::op_deref(&raw const begin_1);
-            let ref_: *const HeapObjectRef = get_0_b546(parts);
             let constant: *const *mut HeapConstant = get_1_c351(parts);
             RegallocValueNodeInfo::SetConstantLocation(ValueNode::regalloc_info(
                 &raw const (**constant).base.base.base.base,
@@ -560,7 +553,6 @@ impl StraightForwardRegisterAllocator {
         while op_ne___map_iterator_d85a_ref(begin_2, end_2) {
             let parts_2: *const pair_const_RootIndex_RootConstant_ptr =
                 __map_iterator_d85a::op_deref(&raw const begin_2);
-            let index: *const RootIndex = get_0_131a(parts_2);
             let constant: *const *mut RootConstant = get_1_5874(parts_2);
             RegallocValueNodeInfo::SetConstantLocation(ValueNode::regalloc_info(*constant as *const ValueNode));
             __map_iterator_d85a::op_inc(&raw mut begin_2);
@@ -570,7 +562,6 @@ impl StraightForwardRegisterAllocator {
         let end_3 = map_i32_62c8::end(range_3 as *mut map_i32_62c8);
         while op_ne___map_iterator_9c8f_ref(begin_3, end_3) {
             let parts_3: *const pair_const_i32_SmiConstant_ptr = __map_iterator_9c8f::op_deref(&raw const begin_3);
-            let value: *const i32 = get_0_const_i32_SmiConstant_ptr(parts_3);
             let constant: *const *mut SmiConstant = get_1_const_i32_SmiConstant_ptr(parts_3);
             RegallocValueNodeInfo::SetConstantLocation(ValueNode::regalloc_info(
                 &raw const (**constant).base.base.base.base,
@@ -582,7 +573,6 @@ impl StraightForwardRegisterAllocator {
         let end_4 = map_i32_5a35::end(range_4 as *mut map_i32_5a35);
         while op_ne___map_iterator_6a1d_ref(begin_4, end_4) {
             let parts_4: *const pair_const_i32_7628 = __map_iterator_6a1d::op_deref(&raw const begin_4);
-            let value: *const i32 = get_0_const_i32_535d(parts_4);
             let constant: *const *mut TaggedIndexConstant = get_1_const_i32_189b(parts_4);
             RegallocValueNodeInfo::SetConstantLocation(ValueNode::regalloc_info(
                 &raw const (**constant).base.base.base.base,
@@ -594,7 +584,6 @@ impl StraightForwardRegisterAllocator {
         let end_5 = map_i32_ae10::end(range_5 as *mut map_i32_ae10);
         while op_ne___map_iterator_0f06_ref(begin_5, end_5) {
             let parts_5: *const pair_const_i32_Int32Constant_ptr = __map_iterator_0f06::op_deref(&raw const begin_5);
-            let value: *const i32 = get_0_const_i32_Int32Constant_ptr(parts_5);
             let constant: *const *mut Int32Constant = get_1_const_i32_Int32Constant_ptr(parts_5);
             RegallocValueNodeInfo::SetConstantLocation(ValueNode::regalloc_info(*constant as *const ValueNode));
             __map_iterator_0f06::op_inc(&raw mut begin_5);
@@ -604,7 +593,6 @@ impl StraightForwardRegisterAllocator {
         let end_6 = map_u32_07c7::end(range_6 as *mut map_u32_07c7);
         while op_ne___map_iterator_6750_ref(begin_6, end_6) {
             let parts_6: *const pair_const_u32_Uint32Constant_ptr = __map_iterator_6750::op_deref(&raw const begin_6);
-            let value: *const u32 = get_0_const_u32_Uint32Constant_ptr(parts_6);
             let constant: *const *mut Uint32Constant = get_1_const_u32_Uint32Constant_ptr(parts_6);
             RegallocValueNodeInfo::SetConstantLocation(ValueNode::regalloc_info(*constant as *const ValueNode));
             __map_iterator_6750::op_inc(&raw mut begin_6);
@@ -614,7 +602,6 @@ impl StraightForwardRegisterAllocator {
         let end_7 = map_isize_9533::end(range_7 as *mut map_isize_9533);
         while op_ne___map_iterator_8b3f_ref(begin_7, end_7) {
             let parts_7: *const pair_const_isize_IntPtrConstant_ptr = __map_iterator_8b3f::op_deref(&raw const begin_7);
-            let value: *const isize = get_0_const_isize_IntPtrConstant_ptr(parts_7);
             let constant: *const *mut IntPtrConstant = get_1_const_isize_IntPtrConstant_ptr(parts_7);
             RegallocValueNodeInfo::SetConstantLocation(ValueNode::regalloc_info(
                 &raw const (**constant).base.base.base.base,
@@ -627,7 +614,6 @@ impl StraightForwardRegisterAllocator {
         while op_ne___map_iterator_311d_ref(begin_8, end_8) {
             let parts_8: *const pair_const_usize_Float64Constant_ptr =
                 __map_iterator_311d::op_deref(&raw const begin_8);
-            let value: *const usize = get_0_const_usize_1660(parts_8);
             let constant: *const *mut Float64Constant = get_1_const_usize_2a7b(parts_8);
             RegallocValueNodeInfo::SetConstantLocation(ValueNode::regalloc_info(
                 &raw const (**constant).base.base.base.base,
@@ -639,7 +625,6 @@ impl StraightForwardRegisterAllocator {
         let end_9 = map_usize_4ac8::end(range_9 as *mut map_usize_4ac8);
         while op_ne___map_iterator_24ac_ref(begin_9, end_9) {
             let parts_9: *const pair_const_usize_70c8 = __map_iterator_24ac::op_deref(&raw const begin_9);
-            let value: *const usize = get_0_const_usize_c1db(parts_9);
             let constant: *const *mut HoleyFloat64Constant = get_1_const_usize_d931(parts_9);
             RegallocValueNodeInfo::SetConstantLocation(ValueNode::regalloc_info(
                 &raw const (**constant).base.base.base.base,
@@ -651,7 +636,6 @@ impl StraightForwardRegisterAllocator {
         let end_10 = map_usize_1d63::end(range_10 as *mut map_usize_1d63);
         while op_ne___map_iterator_8796_ref(begin_10, end_10) {
             let parts_10: *const pair_const_usize_HeapConstant_ptr = __map_iterator_8796::op_deref(&raw const begin_10);
-            let value: *const usize = get_0_const_usize_HeapConstant_ptr(parts_10);
             let constant: *const *mut HeapConstant = get_1_const_usize_HeapConstant_ptr(parts_10);
             RegallocValueNodeInfo::SetConstantLocation(ValueNode::regalloc_info(
                 &raw const (**constant).base.base.base.base,
@@ -663,7 +647,6 @@ impl StraightForwardRegisterAllocator {
         let end_11 = map_HeapObjectRef_9a85::end(range_11 as *mut map_HeapObjectRef_9a85);
         while op_ne___map_iterator_7cb0_ref(begin_11, end_11) {
             let parts_11: *const pair_2ce0 = __map_iterator_7cb0::op_deref(&raw const begin_11);
-            let ref_: *const HeapObjectRef = get_0_f61d(parts_11);
             let constant: *const *mut TrustedConstant = get_1_4a96(parts_11);
             RegallocValueNodeInfo::SetConstantLocation(ValueNode::regalloc_info(
                 &raw const (**constant).base.base.base.base,
@@ -842,8 +825,8 @@ impl StraightForwardRegisterAllocator {
                                         MaglevPrintingVisitor::Process((*this).printing_visitor_.op_arrow(), phi, {
                                             Self::GetCurrentState(t_5, this);
                                             t_5
-                                        })
-                                    };
+                                        });
+                                    }
                                     ostream::__Cr_op_shl_fn_54236(
                                         op_shl_InstructionOperand_ref(
                                             op_shl_char_traits_i8_i8_ptr(
@@ -893,8 +876,8 @@ impl StraightForwardRegisterAllocator {
                                         MaglevPrintingVisitor::Process((*this).printing_visitor_.op_arrow(), phi, {
                                             Self::GetCurrentState(t_6, this);
                                             t_6
-                                        })
-                                    };
+                                        });
+                                    }
                                     ostream::__Cr_op_shl_fn_54236(
                                         op_shl_InstructionOperand_ref(
                                             op_shl_char_traits_i8_i8_ptr(
@@ -927,8 +910,8 @@ impl StraightForwardRegisterAllocator {
                                         MaglevPrintingVisitor::Process((*this).printing_visitor_.op_arrow(), phi, {
                                             Self::GetCurrentState(t_7, this);
                                             t_7
-                                        })
-                                    };
+                                        });
+                                    }
                                     ostream::__Cr_op_shl_fn_54236(
                                         op_shl_InstructionOperand_ref(
                                             op_shl_char_traits_i8_i8_ptr(
@@ -966,8 +949,8 @@ impl StraightForwardRegisterAllocator {
                                 MaglevPrintingVisitor::Process((*this).printing_visitor_.op_arrow(), phi, {
                                     Self::GetCurrentState(t_9, this);
                                     t_9
-                                })
-                            };
+                                });
+                            }
                             ostream::__Cr_op_shl_fn_54236(
                                 op_shl_InstructionOperand_ref(
                                     op_shl_char_traits_i8_i8_ptr(
@@ -1270,8 +1253,8 @@ impl StraightForwardRegisterAllocator {
                 MaglevPrintingVisitor::Process_NodeBase_ptr((*this).printing_visitor_.op_arrow(), node, {
                     Self::GetCurrentState(t_1, this);
                     t_1
-                })
-            };
+                });
+            }
             op_shl_char_traits_i8_i8_ptr(
                 MaglevPrintingVisitor::os((*this).printing_visitor_.op_arrow()),
                 c"live regs: ".as_ptr(),
@@ -1616,8 +1599,8 @@ impl StraightForwardRegisterAllocator {
                     MaglevPrintingVisitor::Process_ControlNode_ptr((*this).printing_visitor_.op_arrow(), node, {
                         Self::GetCurrentState(t_1, this);
                         t_1
-                    })
-                };
+                    });
+                }
             }
         } else if NodeBase::Is_Deopt(node as *const NodeBase) {
             Self::AllocateEagerDeopt(this, NodeBase::eager_deopt_info(node as *mut NodeBase));
@@ -1627,8 +1610,8 @@ impl StraightForwardRegisterAllocator {
                     MaglevPrintingVisitor::Process_ControlNode_ptr((*this).printing_visitor_.op_arrow(), node, {
                         Self::GetCurrentState(t_2, this);
                         t_2
-                    })
-                };
+                    });
+                }
             }
         } else if NodeBase::Is_Throw(node as *const NodeBase) {
             Self::AllocateNode(this, node as *mut NodeBase);
@@ -1687,8 +1670,8 @@ impl StraightForwardRegisterAllocator {
                         MaglevPrintingVisitor::Process_ControlNode_ptr((*this).printing_visitor_.op_arrow(), node, {
                             Self::GetCurrentState(t_3, this);
                             t_3
-                        })
-                    };
+                        });
+                    }
                 }
             } else {
                 Self::AssignInputs(this, node as *mut NodeBase);
@@ -1705,8 +1688,8 @@ impl StraightForwardRegisterAllocator {
                         MaglevPrintingVisitor::Process_ControlNode_ptr((*this).printing_visitor_.op_arrow(), node, {
                             Self::GetCurrentState(t_4, this);
                             t_4
-                        })
-                    };
+                        });
+                    }
                 }
                 // Finally, initialize the merge states of branch targets, including the
                 // fallthrough, with the final state after all allocation
@@ -1808,8 +1791,8 @@ impl StraightForwardRegisterAllocator {
                             MaglevPrintingVisitor::Process((*this).printing_visitor_.op_arrow(), phi, {
                                 Self::GetCurrentState(t_2, this);
                                 t_2
-                            })
-                        };
+                            });
+                        }
                         ostream::__Cr_op_shl_fn_54236(
                             op_shl_InstructionOperand_ref(
                                 op_shl_char_traits_i8_i8_ptr(
@@ -1834,8 +1817,7 @@ impl StraightForwardRegisterAllocator {
         source: InstructionOperand,
         mut target: AllocatedOperand,
     ) {
-        let mut gap_move = std::ptr::null_mut::<Node>();
-        if source.IsConstant() {
+        let mut gap_move: *mut Node = if source.IsConstant() {
             if (*v8_flags.p()).trace_maglev_regalloc.to_bool() {
                 ostream::__Cr_op_shl_fn_54236(
                     op_shl_PrintNodeLabel_ref(
@@ -1854,7 +1836,7 @@ impl StraightForwardRegisterAllocator {
                     Some(endl_i8_char_traits_i8),
                 );
             }
-            gap_move = &raw mut (*NodeBase::New_ConstantGapMove_2bda(
+            &raw mut (*NodeBase::New_ConstantGapMove_2bda(
                 MaglevCompilationInfo::zone((*this).compilation_info_),
                 0,
                 &raw mut node,
@@ -1863,7 +1845,7 @@ impl StraightForwardRegisterAllocator {
             .base
             .base
             .base
-            .base;
+            .base
         } else {
             if (*v8_flags.p()).trace_maglev_regalloc.to_bool() {
                 ostream::__Cr_op_shl_fn_54236(
@@ -1889,7 +1871,7 @@ impl StraightForwardRegisterAllocator {
                     Some(endl_i8_char_traits_i8),
                 );
             }
-            gap_move = &raw mut (*NodeBase::New_GapMove_5488(
+            &raw mut (*NodeBase::New_GapMove_5488(
                 MaglevCompilationInfo::zone((*this).compilation_info_),
                 0,
                 &mut AllocatedOperand::cast_InstructionOperand_ref(&raw const source),
@@ -1898,8 +1880,8 @@ impl StraightForwardRegisterAllocator {
             .base
             .base
             .base
-            .base;
-        }
+            .base
+        };
         NodeBase::set_regalloc_info(
             gap_move as *mut NodeBase,
             Zone::New_RegallocNodeInfo_Zone_ptr_i32(
@@ -2122,12 +2104,11 @@ pub struct StraightForwardRegisterAllocator_AssignArbitraryRegisterInput_Lambda 
 impl StraightForwardRegisterAllocator_AssignArbitraryRegisterInput_Lambda {
     #[inline]
     pub unsafe fn call(this: *const Self) -> AllocatedOperand {
-        let mut existing_register_location = InstructionOperand::new();
         let hint = InputHint(*(*this).result_node, *(*this).input);
-        if *(*this).is_clobbered {
+        let existing_register_location: InstructionOperand = if *(*this).is_clobbered {
             // For clobbered inputs, we want to pick a different register than
             // non-clobbered inputs, so that we don't clobber those.
-            existing_register_location = if ValueNode::use_double_register(*(*this).node) {
+            if ValueNode::use_double_register(*(*this).node) {
                 RegisterFrameState_XMMRegister::TryChooseUnblockedInputRegister(
                     &raw mut (*(*this).this_).double_registers_,
                     *(*this).node,
@@ -2137,7 +2118,7 @@ impl StraightForwardRegisterAllocator_AssignArbitraryRegisterInput_Lambda {
                     &raw mut (*(*this).this_).general_registers_,
                     *(*this).node,
                 )
-            };
+            }
         } else {
             let value_node = NodeBase::TryCast_ValueNode(*(*this).result_node);
             // Only use the hint if it helps with the result's allocation due to
@@ -2147,7 +2128,7 @@ impl StraightForwardRegisterAllocator_AssignArbitraryRegisterInput_Lambda {
             } else {
                 InstructionOperand::new()
             };
-            existing_register_location = if ValueNode::use_double_register(*(*this).node) {
+            if ValueNode::use_double_register(*(*this).node) {
                 RegisterFrameState_XMMRegister::TryChooseInputRegister(
                     &raw mut (*(*this).this_).double_registers_,
                     *(*this).node,
@@ -2159,8 +2140,8 @@ impl StraightForwardRegisterAllocator_AssignArbitraryRegisterInput_Lambda {
                     *(*this).node,
                     &raw const result_hint,
                 )
-            };
-        }
+            }
+        };
         // Reuse an existing register if possible.
         if existing_register_location.IsAnyLocationOperand() {
             if (*v8_flags.p()).trace_maglev_regalloc.to_bool() {
@@ -2530,7 +2511,6 @@ impl StraightForwardRegisterAllocator_SaveRegisterSnapshot_Lambda_1692 {
 
 impl StraightForwardRegisterAllocator {
     pub unsafe fn AllocateSpillSlot(this: *mut Self, node: *mut ValueNode) {
-        let mut free_slot: u32 = 0;
         let is_tagged: bool =
             NodeBase::properties(&raw const (*node).base.base).value_representation() == value_representation::kTagged;
         let slot_size: u32 = 1;
@@ -2540,6 +2520,7 @@ impl StraightForwardRegisterAllocator {
             if is_tagged { &raw mut (*this).tagged_ } else { &raw mut (*this).untagged_ };
         let representation = ValueNode::GetMachineRepresentation(node);
         // TODO(victorgomes): We don't currently reuse double slots on arm.
+        let free_slot: u32;
         if !(*v8_flags.p()).maglev_reuse_stack_slots.to_bool()
             || slot_size > 1
             || vector_SpillSlotInfo::empty(&raw const (*slots).free_slots)
@@ -2738,7 +2719,6 @@ impl StraightForwardRegisterAllocator {
         node: *mut ValueNode,
         hint: *const InstructionOperand,
     ) -> AllocatedOperand {
-        let allocation = InstructionOperand::new();
         if ValueNode::use_double_register(node) {
             if RegisterFrameState_XMMRegister::UnblockedFreeIsEmpty(&raw const (*this).double_registers_) {
                 Self::FreeUnblockedRegister_XMMRegister(this, RegListBase_XMMRegister::new());

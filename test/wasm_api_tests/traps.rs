@@ -779,8 +779,8 @@ impl WasmCapiTest_Traps_Test {
         {
             rt::temp!(t_60, vec_unique_ptr_Frame_destroyer);
             Trap::trace(t_60.p(), wasm_trap.op_arrow());
-            vec_unique_ptr_Frame_destroyer::op_assign(trace, t_60.live())
-        };
+            vec_unique_ptr_Frame_destroyer::op_assign(trace, t_60.live());
+        }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_u32_usize(

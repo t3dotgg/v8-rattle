@@ -82,11 +82,11 @@ impl StackGuard {
 
     pub unsafe fn SetStackLimitForStackSwitching(this: *mut Self, limit: usize) {
         // Try to compare and swap the new jslimit without the ExecutionAccess lock.
-        let old_jslimit = Relaxed_CompareAndSwap_isize(
+        Relaxed_CompareAndSwap_isize(
             &raw mut (*this).thread_local_.jslimit_,
             (*this).thread_local_.real_jslimit_ as isize,
             limit as isize,
-        ) as usize;
+        );
         // Either way, set the real limit. This does not require synchronization.
         (*this).thread_local_.real_jslimit_ = limit;
     }

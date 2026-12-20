@@ -142,14 +142,14 @@ use crate::src::copies::lib::tuple::{
     get_16_i16_i16_ae8f, get_17_i16_i16_476f, get_18_i16_i16_df20, get_19_i16_i16_a535, get_1_StandardCharacterSet_u32,
     get_1_i16_i16_9658, get_1_i16_i16_b1a5, get_1_i16_i16_u16_3fea, get_1_i16_i16_u16_i32_u32_u32,
     get_1_i16_i16_u16_u16_i32_u32_u32, get_1_i16_i16_u16_u32_i32_u32_u32, get_1_i16_i16_u32_cefa, get_1_i16_i32_u32,
-    get_1_i16_u32, get_1_u16_StackCheckFlag, get_1_u16_i16, get_1_u16_i32, get_1_u16_i32_u32, get_1_u16_u16,
-    get_1_u16_u16_u16_u32, get_1_u16_u16_u32, get_1_u16_u32, get_1_u16_u32_u32, get_1_u32_const_u8_ptr, get_1_u32_u32,
-    get_1_u32_u32_u32_1102, get_2_i16_i16_69b3, get_2_i16_i16_95d0, get_2_i16_i16_u16_044b,
-    get_2_i16_i16_u16_i32_u32_u32, get_2_i16_i16_u16_u16_i32_u32_u32, get_2_i16_i16_u16_u32_i32_u32_u32,
-    get_2_i16_i16_u32_24ae, get_2_i16_i32_u32, get_2_u16_i32_u32, get_2_u16_u16_u16_u32, get_2_u16_u16_u32,
-    get_2_u16_u32_u32, get_2_u32_u32_u32_1102, get_3_i16_i16_8b36, get_3_i16_i16_ee6d, get_3_i16_i16_u16_0370,
-    get_3_i16_i16_u16_i32_u32_u32, get_3_i16_i16_u16_u16_i32_u32_u32, get_3_i16_i16_u16_u32_i32_u32_u32,
-    get_3_i16_i16_u32_0fcb, get_3_u16_u16_u16_u32, get_4_i16_i16_27e0, get_4_i16_i16_48e5, get_4_i16_i16_u16_a47b,
+    get_1_i16_u32, get_1_u16_i16, get_1_u16_i32, get_1_u16_i32_u32, get_1_u16_u16, get_1_u16_u16_u16_u32,
+    get_1_u16_u16_u32, get_1_u16_u32, get_1_u16_u32_u32, get_1_u32_const_u8_ptr, get_1_u32_u32, get_1_u32_u32_u32_1102,
+    get_2_i16_i16_69b3, get_2_i16_i16_95d0, get_2_i16_i16_u16_044b, get_2_i16_i16_u16_i32_u32_u32,
+    get_2_i16_i16_u16_u16_i32_u32_u32, get_2_i16_i16_u16_u32_i32_u32_u32, get_2_i16_i16_u32_24ae, get_2_i16_i32_u32,
+    get_2_u16_i32_u32, get_2_u16_u16_u16_u32, get_2_u16_u16_u32, get_2_u16_u32_u32, get_2_u32_u32_u32_1102,
+    get_3_i16_i16_8b36, get_3_i16_i16_ee6d, get_3_i16_i16_u16_0370, get_3_i16_i16_u16_i32_u32_u32,
+    get_3_i16_i16_u16_u16_i32_u32_u32, get_3_i16_i16_u16_u32_i32_u32_u32, get_3_i16_i16_u32_0fcb,
+    get_3_u16_u16_u16_u32, get_4_i16_i16_27e0, get_4_i16_i16_48e5, get_4_i16_i16_u16_a47b,
     get_4_i16_i16_u16_i32_u32_u32, get_4_i16_i16_u16_u16_i32_u32_u32, get_4_i16_i16_u16_u32_i32_u32_u32,
     get_4_i16_i16_u32_90e8, get_5_i16_i16_1dc3, get_5_i16_i16_bbf2, get_5_i16_i16_u16_55e0,
     get_5_i16_i16_u16_i32_u32_u32, get_5_i16_i16_u16_u16_i32_u32_u32, get_5_i16_i16_u16_u32_i32_u32_u32,
@@ -212,10 +212,9 @@ use crate::src::regexp::regexp_bytecodes::{
     BytecodeOperandsBase_8_7_7, BytecodeOperandsBase_9_7_5, Bytecodes, bytecode,
 };
 use crate::src::regexp::regexp_flags::IsEitherUnicode;
-use crate::src::regexp::regexp_macro_assembler::{RegExpMacroAssembler, RegExpMacroAssembler_StackCheckFlag};
+use crate::src::regexp::regexp_macro_assembler::RegExpMacroAssembler;
 use crate::src::regexp::regexp_stack::Stack;
 use crate::src::regexp::regexp_utils::Utils;
-use crate::src::sandbox::hardware_support::ExitSandboxScope;
 use crate::src::utils::memcopy::MemCopy;
 use crate::src::utils::utils::{CompareCharsEqual_u16_u16, CompareCharsEqual_u8_u8};
 
@@ -559,8 +558,7 @@ pub unsafe fn HandleInterrupts_u8(
             return ThrowStackOverflow(isolate, call_origin);
         } else if StackLimitCheck::InterruptRequested(&raw mut check, stack_guard_interrupt_level::kAnyEffect) {
             let was_one_byte = String_::IsOneByteRepresentationUnderneath(*subject_string_out);
-            let mut result = Tagged_Object::new();
-            result =
+            let result: Tagged_Object =
                 StackGuard::HandleInterrupts(Isolate::stack_guard(isolate), stack_guard_interrupt_level::kAnyEffect);
             if IsExceptionHole(result) {
                 return IrregexpInterpreter::EXCEPTION;
@@ -617,8 +615,7 @@ pub unsafe fn HandleInterrupts_u16(
             return ThrowStackOverflow(isolate, call_origin);
         } else if StackLimitCheck::InterruptRequested(&raw mut check, stack_guard_interrupt_level::kAnyEffect) {
             let was_one_byte = String_::IsOneByteRepresentationUnderneath(*subject_string_out);
-            let mut result = Tagged_Object::new();
-            result =
+            let result: Tagged_Object =
                 StackGuard::HandleInterrupts(Isolate::stack_guard(isolate), stack_guard_interrupt_level::kAnyEffect);
             if IsExceptionHole(result) {
                 return IrregexpInterpreter::EXCEPTION;
@@ -655,7 +652,6 @@ pub unsafe fn CheckBitInTable(current_char: u32, table: *const u8) -> bool {
 pub unsafe fn IndexIsInBounds(index: i32, length: i32) -> bool { (index as usize) < length as usize }
 
 pub unsafe fn CheckSpecialClassRanges_u8(current_char: u32, character_set: StandardCharacterSet) -> bool {
-    let is_one_byte: bool = size_of::<u8>() == 1;
     match character_set {
         standard_character_set::kWhitespace => {
             if current_char == b' ' as u32 || IsInRange_u32_i8(current_char, 9, 13) || current_char == 0xA0 {
@@ -706,7 +702,6 @@ pub unsafe fn CheckSpecialClassRanges_u8(current_char: u32, character_set: Stand
 }
 
 pub unsafe fn CheckSpecialClassRanges_u16(current_char: u32, character_set: StandardCharacterSet) -> bool {
-    let is_one_byte: bool = size_of::<u16>() == 1;
     match character_set {
         standard_character_set::kWhitespace => {
             if current_char == b' ' as u32 || IsInRange_u32_i8(current_char, 9, 13) || current_char == 0xA0 {
@@ -827,8 +822,6 @@ pub unsafe fn RawMatch_u8(
                     );
                     let mut parts_2 = argument_tuple;
                     let register_index: *mut u16 = get_0_u16_StackCheckFlag(&raw mut parts_2);
-                    let stack_check: *mut RegExpMacroAssembler_StackCheckFlag =
-                        get_1_u16_StackCheckFlag(&raw mut parts_2);
                     next_pc = pc.offset(Bytecodes::Size_Bytecode(current_bc) as isize);
                     if !BacktrackStack::push(
                         backtrack_stack,
@@ -2001,8 +1994,6 @@ pub unsafe fn RawMatch_u16(
                     );
                     let mut parts_2 = argument_tuple;
                     let register_index: *mut u16 = get_0_u16_StackCheckFlag(&raw mut parts_2);
-                    let stack_check: *mut RegExpMacroAssembler_StackCheckFlag =
-                        get_1_u16_StackCheckFlag(&raw mut parts_2);
                     next_pc = pc.offset(Bytecodes::Size_Bytecode(current_bc) as isize);
                     if !BacktrackStack::push(
                         backtrack_stack,
@@ -5783,7 +5774,6 @@ impl IrregexpInterpreter {
         regexp_data: usize,
     ) -> i32 {
         // TODO(422992937): investigate running the interpreter in sandboxed mode.
-        let unsandboxed = ExitSandboxScope::new();
         rt::local!(no_js, DisallowJavascriptExecution);
         DisallowJavascriptExecution::ctor_Isolate_ptr(no_js, isolate);
         let _no_js = rt::guard(no_js);

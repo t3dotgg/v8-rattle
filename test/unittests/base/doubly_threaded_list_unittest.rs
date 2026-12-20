@@ -1023,7 +1023,6 @@ impl DoublyThreadedListTest_IteratorTest_Test {
         let mut begin_1 = base_DoublyThreadedList_Elem_ptr_723e6::begin(&raw const list);
         let end_1 = base_DoublyThreadedList_Elem_ptr_723e6::end(&raw const list);
         while !base_DoublyThreadedList_Elem_ptr_iterator_98ae7::op_eq(&raw mut begin_1, end_1) {
-            let e = base_DoublyThreadedList_Elem_ptr_iterator_98ae7::op_deref(&raw mut begin_1);
             count = count.wrapping_add(1);
             base_DoublyThreadedList_Elem_ptr_iterator_98ae7::op_inc(&raw mut begin_1);
         }

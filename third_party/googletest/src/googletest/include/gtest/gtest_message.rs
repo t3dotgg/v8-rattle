@@ -93,8 +93,8 @@ impl Message {
                     Self::GetString(t_2.p(), msg);
                     t_2.live()
                 },
-            )
-        };
+            );
+        }
         this
     }
 

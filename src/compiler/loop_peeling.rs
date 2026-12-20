@@ -79,9 +79,8 @@ impl LoopPeeler {
         // Replace the entry to the loop with the output of the peeled iteration.
         // ============================================================================
         let loop_node = LoopTree::GetLoopControl((*this).loop_tree_, loop_);
-        let mut new_entry = std::ptr::null_mut::<Node>();
         let backedges: i32 = Node::InputCount(loop_node).wrapping_sub(1);
-        if backedges > 1 {
+        let new_entry: *mut Node = if backedges > 1 {
             // Multiple backedges from original loop, therefore multiple output edges
             // from the peeled iteration.
             let mut inputs = internal_ZoneVector_Node_ptr_45226::new((*this).tmp_zone_);
@@ -135,7 +134,7 @@ impl LoopPeeler {
                     }
                 }
             }
-            new_entry = merge;
+            merge
         } else {
             // Only one backedge, simply replace the input to loop with output of
             // peeling.
@@ -143,8 +142,8 @@ impl LoopPeeler {
             for node in rt::values(range_4.begin(), range_4.end()) {
                 Node::ReplaceInput(node, 0, NodeCopier::map(copier, Node::InputAt(node, 1)));
             }
-            new_entry = NodeCopier::map(copier, Node::InputAt(loop_node, 1));
-        }
+            NodeCopier::map(copier, Node::InputAt(loop_node, 1))
+        };
         Node::ReplaceInput(loop_node, 0, new_entry);
         // ============================================================================
         // Change the exit and exit markers to merge/phi/effect-phi.

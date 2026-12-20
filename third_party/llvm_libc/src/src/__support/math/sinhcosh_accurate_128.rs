@@ -151,8 +151,7 @@ pub unsafe fn exp_pm_accurate_128(x: f64, is_sinh: bool) -> f64 {
     //   w   = v^2 in [0, 1)      (lsb = 2^-128).
     let mut k_p: i32 = 0;
     let mut u_is_neg: bool = false;
-    let mut v = rt::room!(Frac128);
-    if exp_x >= -6 {
+    let v: Frac128 = if exp_x >= -6 {
         // Since p.val[3] has lsb = 2^(exp_x - 62), the 2^-5 bit of |z| is at bit
         // shr = 57 - exp_x (in [48, 63]) of p.val[3]:
         let shr: i32 = 57i32.wrapping_sub(exp_x);
@@ -171,7 +170,7 @@ pub unsafe fn exp_pm_accurate_128(x: f64, is_sinh: bool) -> f64 {
         // When u < 0 (k_twice is odd), one's-complement negation (~u_bits) gives
         // v = 32 * |u| in [0, 1) to within 2^-128:
         u_is_neg = (k_twice & 1) != 0;
-        v = if u_is_neg { Frac128::op_not(u_bits) } else { *u_bits };
+        if u_is_neg { Frac128::op_not(u_bits) } else { *u_bits }
     } else {
         // For cosh with exp_x in [-27, -7], |z| < 2^-5 so k_p = 0, u = |z| >= 0,
         // and v = 32 * |z| is obtained by shifting the top 128 bits of p right by
@@ -182,8 +181,8 @@ pub unsafe fn exp_pm_accurate_128(x: f64, is_sinh: bool) -> f64 {
             p_hi,
             &[*array_usize_4::op_index(&raw mut p.val, 2), *array_usize_4::op_index(&raw mut p.val, 3)],
         );
-        v = (*p_hi).op_shr(shift_v);
-    }
+        (*p_hi).op_shr(shift_v)
+    };
     let w = Frac128::op_mul(&raw const v, v);
     // Decompose k_p = 16 * hi_p + idx_p and k_m = -k_p = 16 * hi_m + idx_m:
     //   (e^|x| -/+ e^-|x|) / 2 = 2^hi_p * (m_p * 2^u -/+ m_m * 2^-u)

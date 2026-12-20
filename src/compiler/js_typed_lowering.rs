@@ -1281,7 +1281,7 @@ impl JSTypedLowering {
         let mut r = JSBinopReduction::new(this, node);
         if JSBinopReduction::BothInputsAre(&raw mut r, Type::String_()) {
             // If both inputs are definitely strings, perform a string comparison.
-            let mut stringOp = std::ptr::null::<Operator>();
+            let stringOp: *const Operator;
             match Node::opcode(node) {
                 IrOpcode::kJSLessThan => {
                     stringOp = SimplifiedOperatorBuilder::StringLessThan(Self::simplified(this));
@@ -1302,8 +1302,8 @@ impl JSTypedLowering {
             JSBinopReduction::ChangeToPureOperator(&raw mut r, stringOp, Type::Any());
             return Reducer::Changed(node);
         }
-        let mut less_than = std::ptr::null::<Operator>();
-        let mut less_than_or_equal = std::ptr::null::<Operator>();
+        let less_than: *const Operator;
+        let less_than_or_equal: *const Operator;
         if JSBinopReduction::BothInputsAre(&raw mut r, Type::Signed32())
             || JSBinopReduction::BothInputsAre(&raw mut r, Type::Unsigned32())
         {
@@ -1322,7 +1322,7 @@ impl JSTypedLowering {
         } else {
             return Reducer::NoChange();
         }
-        let mut comparison = std::ptr::null::<Operator>();
+        let comparison: *const Operator;
         match Node::opcode(node) {
             IrOpcode::kJSLessThan => {
                 comparison = less_than;
@@ -2883,8 +2883,8 @@ impl JSTypedLowering {
                     );
                     t_3.live()
                 },
-            )
-        };
+            );
+        }
         AdvancedReducer::ReplaceWithValue(
             this as *mut AdvancedReducer,
             node,
@@ -2970,8 +2970,8 @@ impl JSTypedLowering_ReduceJSStoreContext_Lambda_1763 {
                     );
                     t_3.live()
                 },
-            ))
-        };
+            ));
+        }
     }
 }
 
@@ -3040,8 +3040,8 @@ impl JSTypedLowering {
                 );
             }
         }
-        let mut field_access = FieldAccess::new();
-        let mut index: i32 = 0;
+        let field_access: FieldAccess;
+        let index: i32;
         if SourceTextModuleDescriptor::GetCellIndexKind(cell_index) == SourceTextModuleDescriptor::kExport {
             field_access = AccessBuilder::ForModuleRegularExports();
             index = cell_index.wrapping_sub(1);
@@ -3143,8 +3143,8 @@ pub unsafe fn ReduceBuiltin(
     // Unify representations between construct and call nodes. For construct
     // nodes, the receiver is undefined. For call nodes, the new_target is
     // undefined.
-    let mut new_target = std::ptr::null_mut::<Node>();
     let zone = MachineGraph::zone(jsgraph as *const MachineGraph);
+    let new_target: *mut Node;
     if Node::opcode(node) == IrOpcode::kJSConstruct {
         new_target = JSConstructNode::new_target(&JSConstructNode::new(node)).to_Node_ptr();
         Node::ReplaceInput(node, JSConstructNode::NewTargetIndex(), JSGraph::UndefinedConstant(jsgraph).to_Node_ptr());
@@ -4047,7 +4047,6 @@ impl JSTypedLowering {
                     branch,
                 );
                 let mut etrue: *mut Node = effect.base.to_Node_ptr();
-                let mut cache_array_true = std::ptr::null_mut::<Node>();
                 // Load the enum cache from the {enumerator} map.
                 let descriptor_array: *mut Node = {
                     let mut t_1 = rt::room!(FieldAccess);
@@ -4077,7 +4076,7 @@ impl JSTypedLowering {
                     );
                     etrue
                 };
-                {
+                let cache_array_true: *mut Node = {
                     let mut t_3 = rt::room!(FieldAccess);
                     etrue = TFGraph::NewNode_Node_ptr_Node_ptr_Node_ptr(
                         Self::graph(this),
@@ -4089,8 +4088,8 @@ impl JSTypedLowering {
                         etrue,
                         if_map,
                     );
-                    cache_array_true = etrue;
-                }
+                    etrue
+                };
                 // Load the enum length of the {enumerator} map.
                 let bit_field3: *mut Node = {
                     let mut t_4 = rt::room!(FieldAccess);
@@ -4118,10 +4117,9 @@ impl JSTypedLowering {
                     branch,
                 );
                 let mut efalse: *mut Node = effect.base.to_Node_ptr();
-                let mut cache_length_false = std::ptr::null_mut::<Node>();
                 // The {enumerator} is the FixedArray with the keys to iterate.
                 let cache_array_false: *mut Node = enumerator;
-                {
+                let cache_length_false: *mut Node = {
                     let mut t_5 = rt::room!(FieldAccess);
                     efalse = TFGraph::NewNode_Node_ptr_Node_ptr_Node_ptr(
                         Self::graph(this),
@@ -4133,8 +4131,8 @@ impl JSTypedLowering {
                         efalse,
                         if_fixed_array,
                     );
-                    cache_length_false = efalse;
-                }
+                    efalse
+                };
                 // Rewrite the uses of the {node}.
                 Control::op_assign(
                     &raw mut control,

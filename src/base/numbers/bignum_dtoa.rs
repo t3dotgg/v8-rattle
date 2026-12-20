@@ -116,18 +116,13 @@ pub unsafe fn GenerateShortestDigits(
         // boundary we can stop. In this case we simply round down (discarding the
         // remainder).
         // Similarly we test if we can round up (using the upper boundary).
-        let mut in_delta_room_minus = false;
-        let mut in_delta_room_plus = false;
-        if is_even {
-            in_delta_room_minus = Bignum::LessEqual(numerator, delta_minus);
+        let in_delta_room_minus: bool =
+            if is_even { Bignum::LessEqual(numerator, delta_minus) } else { Bignum::Less(numerator, delta_minus) };
+        let in_delta_room_plus: bool = if is_even {
+            Bignum::PlusCompare(numerator, delta_plus, denominator) >= 0
         } else {
-            in_delta_room_minus = Bignum::Less(numerator, delta_minus);
-        }
-        if is_even {
-            in_delta_room_plus = Bignum::PlusCompare(numerator, delta_plus, denominator) >= 0;
-        } else {
-            in_delta_room_plus = Bignum::PlusCompare(numerator, delta_plus, denominator) > 0;
-        }
+            Bignum::PlusCompare(numerator, delta_plus, denominator) > 0
+        };
         if !in_delta_room_minus && !in_delta_room_plus {
             // Prepare for next iteration.
             Bignum::Times10(numerator);
@@ -516,14 +511,13 @@ pub unsafe fn FixupMultiply10(
     delta_minus: *mut Bignum,
     delta_plus: *mut Bignum,
 ) {
-    let mut in_range = false;
-    if is_even {
+    let in_range: bool = if is_even {
         // For IEEE doubles half-way cases (in decimal system numbers ending with 5)
         // are rounded to the closest floating-point number with even significand.
-        in_range = Bignum::PlusCompare(numerator, delta_plus, denominator) >= 0;
+        Bignum::PlusCompare(numerator, delta_plus, denominator) >= 0
     } else {
-        in_range = Bignum::PlusCompare(numerator, delta_plus, denominator) > 0;
-    }
+        Bignum::PlusCompare(numerator, delta_plus, denominator) > 0
+    };
     if in_range {
         // Since numerator + delta_plus >= denominator we already have
         // 1 <= numerator/denominator < 10. Simply update the estimated_power.

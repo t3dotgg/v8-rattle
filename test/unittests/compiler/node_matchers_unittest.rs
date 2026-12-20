@@ -562,10 +562,10 @@ impl NodeMatcherTest_ScaledWithOffset32Matcher_Test {
         let mut m2 = TFGraph::NewNode_Node_ptr_Node_ptr(GraphTest::graph(this as *mut GraphTest), m_op, p1, d2);
         let m3 = TFGraph::NewNode_Node_ptr_Node_ptr(GraphTest::graph(this as *mut GraphTest), m_op, p1, d3);
         let mut m4 = TFGraph::NewNode_Node_ptr_Node_ptr(GraphTest::graph(this as *mut GraphTest), m_op, p1, d4);
-        let m5 = TFGraph::NewNode_Node_ptr_Node_ptr(GraphTest::graph(this as *mut GraphTest), m_op, p1, d5);
-        let m7 = TFGraph::NewNode_Node_ptr_Node_ptr(GraphTest::graph(this as *mut GraphTest), m_op, p1, d7);
+        TFGraph::NewNode_Node_ptr_Node_ptr(GraphTest::graph(this as *mut GraphTest), m_op, p1, d5);
+        TFGraph::NewNode_Node_ptr_Node_ptr(GraphTest::graph(this as *mut GraphTest), m_op, p1, d7);
         let mut m8 = TFGraph::NewNode_Node_ptr_Node_ptr(GraphTest::graph(this as *mut GraphTest), m_op, p1, d8);
-        let m9 = TFGraph::NewNode_Node_ptr_Node_ptr(GraphTest::graph(this as *mut GraphTest), m_op, p1, d9);
+        TFGraph::NewNode_Node_ptr_Node_ptr(GraphTest::graph(this as *mut GraphTest), m_op, p1, d9);
         let s_op = MachineOperatorBuilder::Word32Shl(NodeMatcherTest::machine(this as *mut NodeMatcherTest));
         let mut s0 = TFGraph::NewNode_Node_ptr_Node_ptr(GraphTest::graph(this as *mut GraphTest), s_op, p1, d0);
         let mut s1 = TFGraph::NewNode_Node_ptr_Node_ptr(GraphTest::graph(this as *mut GraphTest), s_op, p1, d1);
@@ -4410,7 +4410,7 @@ impl NodeMatcherTest_ScaledWithOffset64Matcher_Test {
         let mut m3 = TFGraph::NewNode_Node_ptr_Node_ptr(GraphTest::graph(this as *mut GraphTest), m_op, p1, d3);
         let mut m4 = TFGraph::NewNode_Node_ptr_Node_ptr(GraphTest::graph(this as *mut GraphTest), m_op, p1, d4);
         let mut m5 = TFGraph::NewNode_Node_ptr_Node_ptr(GraphTest::graph(this as *mut GraphTest), m_op, p1, d5);
-        let m7 = TFGraph::NewNode_Node_ptr_Node_ptr(GraphTest::graph(this as *mut GraphTest), m_op, p1, d7);
+        TFGraph::NewNode_Node_ptr_Node_ptr(GraphTest::graph(this as *mut GraphTest), m_op, p1, d7);
         let mut m8 = TFGraph::NewNode_Node_ptr_Node_ptr(GraphTest::graph(this as *mut GraphTest), m_op, p1, d8);
         let mut m9 = TFGraph::NewNode_Node_ptr_Node_ptr(GraphTest::graph(this as *mut GraphTest), m_op, p1, d9);
         let s_op = MachineOperatorBuilder::Word64Shl(NodeMatcherTest::machine(this as *mut NodeMatcherTest));
@@ -8586,7 +8586,7 @@ impl NodeMatcherTest_BranchMatcher_match_Test {
                 CommonOperatorBuilder::IfTrue(GraphTest::common(this as *mut GraphTest)),
                 branch,
             );
-            let other = TFGraph::NewNode_Node_ptr(
+            TFGraph::NewNode_Node_ptr(
                 GraphTest::graph(this as *mut GraphTest),
                 CommonOperatorBuilder::IfValue(GraphTest::common(this as *mut GraphTest), 33, 0, branch_hint::kNone),
                 branch,
@@ -8824,7 +8824,7 @@ impl NodeMatcherTest_BranchMatcher_fail_Test {
                 zero,
                 TFGraph::start(GraphTest::graph(this as *mut GraphTest)),
             );
-            let if_true = TFGraph::NewNode_Node_ptr(
+            TFGraph::NewNode_Node_ptr(
                 GraphTest::graph(this as *mut GraphTest),
                 CommonOperatorBuilder::IfTrue(GraphTest::common(this as *mut GraphTest)),
                 branch,
@@ -8879,7 +8879,7 @@ impl NodeMatcherTest_BranchMatcher_fail_Test {
                 zero,
                 TFGraph::start(GraphTest::graph(this as *mut GraphTest)),
             );
-            let if_false = TFGraph::NewNode_Node_ptr(
+            TFGraph::NewNode_Node_ptr(
                 GraphTest::graph(this as *mut GraphTest),
                 CommonOperatorBuilder::IfFalse(GraphTest::common(this as *mut GraphTest)),
                 branch,

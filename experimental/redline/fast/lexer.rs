@@ -273,8 +273,8 @@ pub unsafe fn DecodeUtf8(text: string_view, pos: usize, length: *mut usize) -> u
         *length = 1;
         return b0 as u32;
     }
-    let mut extra: i32 = 0;
-    let mut c: u32 = 0;
+    let extra: i32;
+    let mut c: u32;
     if (b0 & 0xE0) == 0xC0 {
         extra = 1;
         c = (b0 & 0x1F) as u32;
@@ -469,8 +469,8 @@ impl Lexer {
         {
             rt::temp!(t_1, Token);
             Token::ctor(t_1.p());
-            Token::fast_op_assign_Token_ref_ea357(&raw mut (*this).token_, t_1.live())
-        };
+            Token::fast_op_assign_Token_ref_ea357(&raw mut (*this).token_, t_1.live());
+        }
         (*this).token_.newline_before = newline_seen;
         (*this).token_start_ = (*this).pos_;
         (*this).token_.start = (*this).pos_ as i32;
@@ -1123,8 +1123,8 @@ impl Lexer {
             {
                 rt::temp!(t_5, string);
                 op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3667(t_5.p(), saved_digits, exponent);
-                string::__Cr_op_assign_string_ref_7549b(digits, t_5.live())
-            };
+                string::__Cr_op_assign_string_ref_7549b(digits, t_5.live());
+            }
             integer_only = false;
         }
         if integer_only
@@ -1615,8 +1615,8 @@ impl Lexer {
         {
             rt::temp!(t_1, Token);
             Token::ctor(t_1.p());
-            Token::fast_op_assign_Token_ref_ea357(&raw mut (*this).token_, t_1.live())
-        };
+            Token::fast_op_assign_Token_ref_ea357(&raw mut (*this).token_, t_1.live());
+        }
         (*this).token_.newline_before = newline_before;
         (*this).token_.start = (*this).token_start_ as i32;
         Self::ScanTemplateSpan(this, false);
@@ -1633,8 +1633,8 @@ impl Lexer {
         {
             rt::temp!(t_1, Token);
             Token::ctor(t_1.p());
-            Token::fast_op_assign_Token_ref_ea357(&raw mut (*this).token_, t_1.live())
-        };
+            Token::fast_op_assign_Token_ref_ea357(&raw mut (*this).token_, t_1.live());
+        }
         (*this).token_.newline_before = newline_before;
         (*this).token_.start = (*this).token_start_ as i32;
         rt::local!(pattern, string);

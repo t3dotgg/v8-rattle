@@ -32,8 +32,8 @@ use crate::src::codegen::machine_type::MachineType;
 use crate::src::common::globals::{allocation_type, branch_hint, kAdditiveSafeIntegerFeedbackShift, kTaggedAligned};
 use crate::src::compiler::access_builder::AccessBuilder;
 use crate::src::compiler::common_operator::{
-    ArgumentsStateTypeOf, AssertParameters, AssertParametersOf, BranchHintOf, CallDescriptorOf, DeoptimizeParametersOf,
-    FrameState, HeapConstantOf, IfValueParameters, IfValueParametersOf, ObjectIdOf, OsrValueIndexOf, ParameterIndexOf,
+    ArgumentsStateTypeOf, AssertParametersOf, BranchHintOf, CallDescriptorOf, DeoptimizeParametersOf, FrameState,
+    HeapConstantOf, IfValueParameters, IfValueParametersOf, ObjectIdOf, OsrValueIndexOf, ParameterIndexOf,
     ParameterInfo, ParameterInfoOf, PhiRepresentationOf, ProjectionIndexOf, SelectParameters, SelectParametersOf,
     StaticAssertSourceOf, TrapIdOf, TypedObjectStateInfo,
 };
@@ -3972,14 +3972,13 @@ impl GraphBuilder {
                         _ => {}
                     }
                 }
-                let mut high = V_Word32::new();
-                let mut low = Self::Map_Word32(this, Node::InputAt(node, 1));
-                if Node::opcode(Node::InputAt(node, 0)) == IrOpcode::kFloat64InsertHighWord32 {
+                let low = Self::Map_Word32(this, Node::InputAt(node, 1));
+                let high: V_Word32 = if Node::opcode(Node::InputAt(node, 0)) == IrOpcode::kFloat64InsertHighWord32 {
                     // We can turn this into a single operation.
-                    high = Self::Map_Word32(this, Node::InputAt(Node::InputAt(node, 0), 1));
+                    Self::Map_Word32(this, Node::InputAt(Node::InputAt(node, 0), 1))
                 } else {
                     // We need to extract the high word to combine it.
-                    high = AssemblerOpInterface_9451::Float64ExtractHighWord32(
+                    AssemblerOpInterface_9451::Float64ExtractHighWord32(
                         &raw mut (*Self::Asm(this))
                             .base_ExplicitTruncationReducer_14fc
                             .base
@@ -3991,8 +3990,8 @@ impl GraphBuilder {
                             .base
                             .base,
                         ConstOrV_Float64_f64::new_OpIndex(Self::Map(this, Node::InputAt(node, 0))),
-                    );
-                }
+                    )
+                };
                 AssemblerOpInterface_9451::BitcastWord32PairToFloat64(
                     &raw mut (*Self::Asm(this))
                         .base_ExplicitTruncationReducer_14fc
@@ -4010,14 +4009,13 @@ impl GraphBuilder {
                 .base
             }
             IrOpcode::kFloat64InsertHighWord32 => {
-                let mut high = Self::Map_Word32(this, Node::InputAt(node, 1));
-                let mut low = V_Word32::new();
-                if Node::opcode(Node::InputAt(node, 0)) == IrOpcode::kFloat64InsertLowWord32 {
+                let high = Self::Map_Word32(this, Node::InputAt(node, 1));
+                let low: V_Word32 = if Node::opcode(Node::InputAt(node, 0)) == IrOpcode::kFloat64InsertLowWord32 {
                     // We can turn this into a single operation.
-                    low = Self::Map_Word32(this, Node::InputAt(Node::InputAt(node, 0), 1));
+                    Self::Map_Word32(this, Node::InputAt(Node::InputAt(node, 0), 1))
                 } else {
                     // We need to extract the low word to combine it.
-                    low = AssemblerOpInterface_9451::Float64ExtractLowWord32(
+                    AssemblerOpInterface_9451::Float64ExtractLowWord32(
                         &raw mut (*Self::Asm(this))
                             .base_ExplicitTruncationReducer_14fc
                             .base
@@ -4029,8 +4027,8 @@ impl GraphBuilder {
                             .base
                             .base,
                         ConstOrV_Float64_f64::new_Float64(Self::Map_Float64(this, Node::InputAt(node, 0))),
-                    );
-                }
+                    )
+                };
                 AssemblerOpInterface_9451::BitcastWord32PairToFloat64(
                     &raw mut (*Self::Asm(this))
                         .base_ExplicitTruncationReducer_14fc
@@ -9500,8 +9498,7 @@ impl GraphBuilder {
             IrOpcode::kAssertType => {
                 let mut type_ = *OpParameter_Type(Node::op(node));
                 rt::check!(Type::CanBeAsserted(&raw const type_), V8_Fatal, c"type.CanBeAsserted()");
-                let mut allocated_type = V_TurbofanType::new();
-                {
+                let allocated_type: V_TurbofanType = {
                     let mut unparked_scope = optional_UnparkedScope::new();
                     let _unparked_scope = rt::guard(&raw mut unparked_scope);
                     if LocalHeap::IsParked(LocalHeap::Current()) {
@@ -9510,7 +9507,7 @@ impl GraphBuilder {
                             &mut Isolate::main_thread_local_isolate((*this).isolate),
                         );
                     }
-                    allocated_type = AssemblerOpInterface_9451::HeapConstant_TurbofanType(
+                    AssemblerOpInterface_9451::HeapConstant_TurbofanType(
                         &raw mut (*Self::Asm(this))
                             .base_ExplicitTruncationReducer_14fc
                             .base
@@ -9522,8 +9519,8 @@ impl GraphBuilder {
                             .base
                             .base,
                         Type::AllocateOnHeap(&raw mut type_, Isolate::factory((*this).isolate)),
-                    );
-                }
+                    )
+                };
                 AssemblerOpInterface_9451::CallBuiltin_CheckTurbofanType(
                     &raw mut (*Self::Asm(this))
                         .base_ExplicitTruncationReducer_14fc
@@ -9692,7 +9689,7 @@ impl GraphBuilder {
                 OpIndex::Invalid()
             }
             IrOpcode::kAssert => {
-                let p: *const AssertParameters = AssertParametersOf(Node::op(node));
+                AssertParametersOf(Node::op(node));
                 OpIndex::Invalid()
             }
             IrOpcode::kBitcastTaggedToWordForTagAndSmiBits => {
@@ -14392,30 +14389,15 @@ impl GraphBuilder {
                 let left_high = V_Word32::new_OpIndex(Self::Map(this, Node::InputAt(node, 1)));
                 let right_low = V_Word32::new_OpIndex(Self::Map(this, Node::InputAt(node, 2)));
                 let right_high = V_Word32::new_OpIndex(Self::Map(this, Node::InputAt(node, 3)));
-                let mut kind: Word32PairBinopOp_Kind = 0;
-                match Node::opcode(node) {
-                    IrOpcode::kInt32PairAdd => {
-                        kind = word32_pair_binop_op_kind::kAdd;
-                    }
-                    IrOpcode::kInt32PairSub => {
-                        kind = word32_pair_binop_op_kind::kSub;
-                    }
-                    IrOpcode::kInt32PairMul => {
-                        kind = word32_pair_binop_op_kind::kMul;
-                    }
-                    IrOpcode::kWord32PairShl => {
-                        kind = word32_pair_binop_op_kind::kShiftLeft;
-                    }
-                    IrOpcode::kWord32PairSar => {
-                        kind = word32_pair_binop_op_kind::kShiftRightArithmetic;
-                    }
-                    IrOpcode::kWord32PairShr => {
-                        kind = word32_pair_binop_op_kind::kShiftRightLogical;
-                    }
-                    _ => {
-                        rt::fatal!(V8_Fatal, c"unreachable code");
-                    }
-                }
+                let mut kind: Word32PairBinopOp_Kind = match Node::opcode(node) {
+                    IrOpcode::kInt32PairAdd => word32_pair_binop_op_kind::kAdd,
+                    IrOpcode::kInt32PairSub => word32_pair_binop_op_kind::kSub,
+                    IrOpcode::kInt32PairMul => word32_pair_binop_op_kind::kMul,
+                    IrOpcode::kWord32PairShl => word32_pair_binop_op_kind::kShiftLeft,
+                    IrOpcode::kWord32PairSar => word32_pair_binop_op_kind::kShiftRightArithmetic,
+                    IrOpcode::kWord32PairShr => word32_pair_binop_op_kind::kShiftRightLogical,
+                    _ => rt::fatal!(V8_Fatal, c"unreachable code"),
+                };
                 AssemblerOpInterface_9451::Word32PairBinop(
                     &raw mut (*Self::Asm(this))
                         .base_ExplicitTruncationReducer_14fc

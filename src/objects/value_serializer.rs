@@ -514,7 +514,7 @@ impl ValueSerializer {
         let requested_capacity: usize =
             required_capacity.max((*this).buffer_capacity_.wrapping_mul(2)).wrapping_add(64);
         let mut provided_capacity: usize = 0;
-        let mut new_buffer: *mut rt::c_void = std::ptr::null_mut::<rt::c_void>();
+        let new_buffer: *mut rt::c_void;
         if !(*this).delegate_.is_null() {
             new_buffer = ((**((*this).delegate_ as *const *const ValueSerializer_Delegate_vtable))
                 .ReallocateBufferMemory)(
@@ -672,24 +672,13 @@ impl ValueSerializer {
     }
 
     pub unsafe fn WriteOddball(this: *mut Self, oddball: Tagged_Oddball) {
-        let mut tag: SerializationTag = serialization_tag::kUndefined;
-        match Oddball::kind(oddball.op_arrow()) {
-            Oddball::kUndefined => {
-                tag = serialization_tag::kUndefined;
-            }
-            Oddball::kFalse => {
-                tag = serialization_tag::kFalse;
-            }
-            Oddball::kTrue => {
-                tag = serialization_tag::kTrue;
-            }
-            Oddball::kNull => {
-                tag = serialization_tag::kNull;
-            }
-            _ => {
-                rt::fatal!(V8_Fatal, c"unreachable code");
-            }
-        }
+        let tag: SerializationTag = match Oddball::kind(oddball.op_arrow()) {
+            Oddball::kUndefined => serialization_tag::kUndefined,
+            Oddball::kFalse => serialization_tag::kFalse,
+            Oddball::kTrue => serialization_tag::kTrue,
+            Oddball::kNull => serialization_tag::kNull,
+            _ => rt::fatal!(V8_Fatal, c"unreachable code"),
+        };
         Self::WriteTag(this, tag);
     }
 
@@ -999,8 +988,7 @@ impl ValueSerializer {
 
     pub unsafe fn WriteJSArray(this: *mut Self, array: DirectHandle_JSArray) -> Maybe_bool {
         let mut length: u32 = 0;
-        let valid_length =
-            Object::ToArrayLength(JSArray::length(array.op_arrow().op_arrow().op_arrow()).base, &raw mut length);
+        Object::ToArrayLength(JSArray::length(array.op_arrow().op_arrow().op_arrow()).base, &raw mut length);
         // To keep things simple, for now we decide between dense and sparse
         // serialization based on elements kind. A more principled heuristic could
         // count the elements, but would need to take care to note which indices
@@ -1492,7 +1480,6 @@ impl ValueSerializer {
                 let mut backing_store = JSArrayBuffer::GetBackingStore(array_buffer.op_arrow().op_arrow().op_arrow());
                 let _backing_store_2 = rt::guard(&raw mut backing_store);
                 if backing_store.to_bool() {
-                    let mut id: u32 = 0;
                     let it = find_1b6b(
                         __Cr_vector_shared_ptr_BackingStore_ac584::begin(
                             &raw mut (*this).shared_immutable_backing_stores_,
@@ -1502,6 +1489,7 @@ impl ValueSerializer {
                         ),
                         &raw const backing_store,
                     );
+                    let id: u32;
                     if !op_eq___wrap_iter_shared_ptr_BackingStore_ptr_ref(
                         it,
                         __Cr_vector_shared_ptr_BackingStore_ac584::end(
@@ -1838,8 +1826,7 @@ impl ValueSerializer {
             return Nothing_bool();
         }
         let v8_isolate = (*this).isolate_ as *mut crate::include::v8_isolate::Isolate;
-        let result: Maybe_bool = ((**((*this).delegate_ as *const *const ValueSerializer_Delegate_vtable))
-            .WriteHostObject)(
+        ((**((*this).delegate_ as *const *const ValueSerializer_Delegate_vtable)).WriteHostObject)(
             (*this).delegate_,
             v8_isolate,
             rt::same_bytes(Utils::ToLocal_DirectHandle_JSObject(object)),
@@ -2075,7 +2062,7 @@ impl ValueDeserializer {
     }
 
     pub unsafe fn ConsumeTag(this: *mut Self, peeked_tag: SerializationTag) {
-        let actual_tag = Maybe_SerializationTag::ToChecked(&Self::ReadTag(this));
+        Maybe_SerializationTag::ToChecked(&Self::ReadTag(this));
     }
 
     pub unsafe fn ReadTag(this: *mut Self) -> Maybe_SerializationTag {
@@ -3042,7 +3029,7 @@ impl ValueDeserializer {
     ) -> MaybeDirectHandle_JSPrimitiveWrapper {
         let id: u32 = (*this).next_id_;
         (*this).next_id_ = id.wrapping_add(1);
-        let mut value = DirectHandle_JSPrimitiveWrapper::new();
+        let value: DirectHandle_JSPrimitiveWrapper;
         match tag {
             serialization_tag::kTrueObject => {
                 value = DirectHandle_JSPrimitiveWrapper::new_JSPrimitiveWrapper(Cast_0543(
@@ -3748,7 +3735,7 @@ impl ValueDeserializer {
             return MaybeDirectHandle_Object::new_JSObject_MaybeDirectHandle_JSObject(MaybeDirectHandle_JSObject::new());
         }
         // Read error type constructor.
-        let mut constructor = DirectHandle_JSFunction::new();
+        let constructor: DirectHandle_JSFunction;
         match tag {
             error_tag::kEvalErrorPrototype => {
                 constructor = DirectHandle_JSFunction::new_JSFunction(Isolate::eval_error_function((*this).isolate_));

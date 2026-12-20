@@ -411,8 +411,8 @@ pub unsafe fn SerializeMap(
                         rt::temp!(t_7, unique_ptr_StringValue);
                         toProtocolString(t_6.p(), isolate, keyString);
                         *t_7.p() = StringValue::create_String16_ref(t_6.live());
-                        unique_ptr_Value::op_assign_StringValue_719a(&raw mut keyProtocolValue, t_7.live())
-                    };
+                        unique_ptr_Value::op_assign_StringValue_719a(&raw mut keyProtocolValue, t_7.live());
+                    }
                 } else {
                     let mut keyDictionaryProtocolValue =
                         unique_ptr_DictionaryValue::new_default_delete_DictionaryValue_0();
@@ -622,8 +622,8 @@ pub unsafe fn SerializeObjectValue(
             rt::temp!(t_7, unique_ptr_StringValue);
             toProtocolString(t_6.p(), isolate, keyString);
             *t_7.p() = StringValue::create_String16_ref(t_6.live());
-            unique_ptr_Value::op_assign_StringValue_719a(&raw mut keyProtocolValue, t_7.live())
-        };
+            unique_ptr_Value::op_assign_StringValue_719a(&raw mut keyProtocolValue, t_7.live());
+        }
         if !MaybeLocal_Value::ToLocal_Value(
             &Object::Get_Local_Context_Local_Value(Local_Object::op_arrow(&raw const value), context, keyV8Value),
             &raw mut propertyV8Value,

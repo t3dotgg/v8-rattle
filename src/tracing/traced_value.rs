@@ -85,8 +85,8 @@ impl TracedValue {
         {
             rt::temp!(t_1, string);
             to_string_i32(t_1.p(), value);
-            string::op_add_assign_string_ref(&raw mut (*this).data_, t_1.live())
-        };
+            string::op_add_assign_string_ref(&raw mut (*this).data_, t_1.live());
+        }
     }
 
     pub unsafe fn SetUnsignedInteger(this: *mut Self, name: *const i8, value: usize) {
@@ -94,8 +94,8 @@ impl TracedValue {
         {
             rt::temp!(t_1, string);
             to_string_usize(t_1.p(), value);
-            string::op_add_assign_string_ref(&raw mut (*this).data_, t_1.live())
-        };
+            string::op_add_assign_string_ref(&raw mut (*this).data_, t_1.live());
+        }
     }
 
     pub unsafe fn SetDouble(this: *mut Self, name: *const i8, value: f64) {
@@ -143,8 +143,8 @@ impl TracedValue {
         {
             rt::temp!(t_1, string);
             to_string_i32(t_1.p(), value);
-            string::op_add_assign_string_ref(&raw mut (*this).data_, t_1.live())
-        };
+            string::op_add_assign_string_ref(&raw mut (*this).data_, t_1.live());
+        }
     }
 
     pub unsafe fn AppendDouble(this: *mut Self, value: f64) {

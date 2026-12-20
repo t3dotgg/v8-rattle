@@ -718,9 +718,6 @@ impl SwissNameDictionary {
     // static
     #[inline]
     pub unsafe fn MaxCapacity() -> u32 {
-        let kPerEntrySize =
-            ((Self::kDataTableEntryCount * kTaggedSize as u32 + kOneByteSize as u32 + kOneByteSize as u32) as usize
-                + size_of::<u32>()) as u32;
         let result: u32 = 38347920;
         result
     }

@@ -731,8 +731,8 @@ pub unsafe fn PrepareInsertCommon(common: *mut CommonFields) { CommonFields::inc
 #[inline]
 pub unsafe fn DoSanitizeOnSetCtrl(c: CommonFields, i: usize, h: ctrl_t, slot_size: usize) {
     let cap: usize = c.capacity();
-    let slot_i: *const i8 = (c.slot_array(cap) as *const i8).add(i.wrapping_mul(slot_size));
-    if IsFull(h) {}
+    (c.slot_array(cap) as *const i8).add(i.wrapping_mul(slot_size));
+    IsFull(h);
 }
 
 // Sets `ctrl[i]` to `h`.
@@ -1025,7 +1025,7 @@ pub unsafe fn ClearBackingArrayNoReuse(c: *mut CommonFields, policy: *const Allo
     // infoz. Check `IsSampled()` once so `c.infoz()` is not re-evaluated before
     // each cold Hashtablez call.
     let infoz = CommonFields::infoz(c);
-    if infoz.IsSampled() {}
+    infoz.IsSampled();
     DeallocBackingArrayImpl(c, policy);
     *c = if (*policy).base.soo_enabled {
         CommonFields::new(soo_tag_t { _empty: 0 })
@@ -1488,7 +1488,6 @@ pub const kNoRehash: usize = usize::MAX;
 #[inline(never)]
 #[cold]
 pub unsafe fn ReportResizeToInfoz(common: *mut CommonFields, infoz: HashtablezInfoHandle, total_probe_length: usize) {
-    if total_probe_length != kNoRehash {}
     CommonFields::set_has_infoz(common);
     CommonFields::set_infoz(common, infoz);
 }
@@ -1524,7 +1523,6 @@ pub unsafe fn AllocBackingArray(
     } else {
         CustomAllocate(RawHashSetLayout::alloc_size(layout), policy, common)
     } as *mut i8;
-    let old_generation: u8 = (*(common as *const CommonFieldsGenerationInfoDisabled)).generation();
     BackingArrayPtrs {
         ctrl: mem.add(RawHashSetLayout::control_offset(layout)) as *mut ctrl_t,
         slots: mem.add(RawHashSetLayout::slot_offset(layout)) as *mut rt::c_void,
@@ -1590,7 +1588,7 @@ pub unsafe fn ResizeTableWithSeedChangeImpl(
     // set even if `infoz` is not sampled (see
     // `ReportResizeToInfozAndForceSample`).
     let mut infoz = rt::room!(HashtablezInfoHandle);
-    let mut has_infoz = false;
+    let has_infoz: bool;
     if force_sample_soo {
         _ = &raw mut infoz;
         _ = &mut ForcedTrySample(alloc_policy as *const HashtableTypeInfo);
@@ -2919,7 +2917,7 @@ pub unsafe fn GrowToNextCapacityAndPrepareInsert(
     ResetGrowthLeft(new_capacity, old_size.wrapping_add(1), common);
     let new_h2 = H2(new_hash);
     let mut total_probe_length: usize = 0;
-    let mut find_info = rt::room!(FindInfo);
+    let find_info: FindInfo;
     if is_single_group(new_capacity) {
         GrowIntoSingleGroupShuffleControlBytes(
             old_ctrl,
@@ -3322,7 +3320,6 @@ pub unsafe fn GrowSooTableToNextCapacityAndPrepareInsert_1_1(
     // Target slot is placed at index 1, but capacity is at
     // minimum 3. So we are allowed to copy at least twice as much
     // memory.
-    let next_slot = SlotAddress(target_slot, 1, slot_size);
     rt::memcpy_inline(target_slot, CommonFields::soo_data(common), 1usize);
     CommonFields::set_control(common, parts.ctrl);
     new_slot
@@ -3385,7 +3382,6 @@ pub unsafe fn GrowSooTableToNextCapacityAndPrepareInsert_4_1(
     // Target slot is placed at index 1, but capacity is at
     // minimum 3. So we are allowed to copy at least twice as much
     // memory.
-    let next_slot = SlotAddress(target_slot, 1, slot_size);
     rt::memcpy_inline(target_slot, CommonFields::soo_data(common), 4usize);
     CommonFields::set_control(common, parts.ctrl);
     new_slot
@@ -3448,7 +3444,6 @@ pub unsafe fn GrowSooTableToNextCapacityAndPrepareInsert_8_1(
     // Target slot is placed at index 1, but capacity is at
     // minimum 3. So we are allowed to copy at least twice as much
     // memory.
-    let next_slot = SlotAddress(target_slot, 1, slot_size);
     rt::memcpy_inline(target_slot, CommonFields::soo_data(common), 8usize);
     CommonFields::set_control(common, parts.ctrl);
     new_slot
@@ -3819,12 +3814,6 @@ pub struct uninitialized_tag_t {
 pub struct no_seed_empty_tag_t {
     pub _empty: u8,
 }
-
-// Returns whether `n` is a valid capacity (i.e., number of slots).
-//
-// A valid capacity is a non-zero integer `2^m - 1`.
-#[inline]
-pub unsafe fn IsValidCapacity(n: usize) -> bool { (n.wrapping_add(1) & n) == 0 && n > 0 }
 
 // Whether a table is small enough that we don't need to hash any keys.
 #[inline]
@@ -4356,9 +4345,6 @@ pub struct CommonFieldsGenerationInfoDisabled {
 impl CommonFieldsGenerationInfoDisabled {
     #[inline]
     pub unsafe fn should_rehash_for_bug_detection_on_move(self, p1: usize) -> bool { false }
-
-    #[inline]
-    pub unsafe fn generation(self) -> u8 { 0 }
 
     #[inline]
     pub unsafe fn generation_ptr(self) -> *mut u8 { std::ptr::null_mut::<u8>() }

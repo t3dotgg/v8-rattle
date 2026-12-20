@@ -138,7 +138,7 @@ unsafe fn is_awaited(kinds: &[Kind]) -> bool {
 
 /// Room for what is thrown. `throw` comes when the object is made.
 pub unsafe fn exception<T>() -> *mut T {
-    crate::operator_new(size_of::<T>()).cast::<T>()
+    crate::alloc::operator_new(size_of::<T>()).cast::<T>()
 }
 
 #[cold]
@@ -153,7 +153,7 @@ pub unsafe fn throw_plain<T>(object: *mut T, kinds: &'static [Kind]) {
 }
 
 unsafe fn throw_with(object: *mut c_void, kinds: &'static [Kind], destroy: Option<unsafe fn(*mut c_void)>) {
-    let room = crate::operator_new(size_of::<Exception>()).cast::<Exception>();
+    let room = crate::alloc::operator_new(size_of::<Exception>()).cast::<Exception>();
     room.write(Exception { object, kinds, destroy, handlers: 0, outer: core::ptr::null_mut() });
     *thrown() = room;
     if !is_awaited(kinds) {
@@ -178,8 +178,8 @@ pub struct Caught<T>(*mut T);
 
 impl<T> Caught<T> {
     #[inline(always)]
-    pub fn p(&self) -> *mut T {
-        self.0
+    pub fn p(&self) -> crate::Made<T> {
+        crate::made(self.0)
     }
 }
 
@@ -198,8 +198,8 @@ impl<T> Drop for Caught<T> {
                 if let Some(destroy) = (*done).destroy {
                     destroy((*done).object);
                 }
-                crate::operator_delete((*done).object);
-                crate::operator_delete(done.cast());
+                crate::alloc::operator_delete((*done).object);
+                crate::alloc::operator_delete(done.cast());
             }
         }
     }
@@ -290,7 +290,7 @@ impl<T: Destroy> Drop for Parts<T> {
     #[inline(always)]
     fn drop(&mut self) {
         if is_thrown() {
-            unsafe { crate::destroy_array(self.0, *self.1) };
+            unsafe { crate::object::destroy_array(self.0, *self.1) };
         }
     }
 }
@@ -320,7 +320,7 @@ pub unsafe fn construct_array_of_parts<T: Destroy, F: FnMut(*mut T)>(first: *mut
     while i < count {
         construct(first.add(i));
         if is_thrown() {
-            crate::destroy_array(first, i);
+            crate::object::destroy_array(first, i);
             return;
         }
         i = i.wrapping_add(1);

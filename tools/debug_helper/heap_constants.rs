@@ -46,8 +46,8 @@ pub unsafe fn FindKnownObject(ret: *mut string, address: usize, heap_addresses: 
             {
                 rt::temp!(t_1, string);
                 op_add_i8_char_traits_i8_allocator_i8(t_1.p(), c"maybe ".as_ptr(), sub_result);
-                string::op_add_assign_string_ref(ret, t_1.live())
-            };
+                string::op_add_assign_string_ref(ret, t_1.live());
+            }
         }
     }
     if (*heap_addresses).old_space_first_page == 0 {
@@ -82,8 +82,8 @@ pub unsafe fn FindKnownObject(ret: *mut string, address: usize, heap_addresses: 
                     },
                     sub_result,
                 );
-                string::__Cr_op_assign_string_ref_7549b(ret, t_2.live())
-            };
+                string::__Cr_op_assign_string_ref_7549b(ret, t_2.live());
+            }
         }
     }
     if (*heap_addresses).read_only_space_first_page == 0 {
@@ -118,8 +118,8 @@ pub unsafe fn FindKnownObject(ret: *mut string, address: usize, heap_addresses: 
                     },
                     sub_result,
                 );
-                string::__Cr_op_assign_string_ref_7549b(ret, t_5.live())
-            };
+                string::__Cr_op_assign_string_ref_7549b(ret, t_5.live());
+            }
         }
     }
     _result.forget();

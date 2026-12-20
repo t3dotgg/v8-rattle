@@ -2259,7 +2259,6 @@ impl __hash_node_destructor_8f46 {
 impl __hash_node_destructor_cd6e {
     #[inline]
     pub unsafe fn call(this: *mut Self, __p: *mut __hash_node_const_i8_ptr_void_ptr) {
-        if (*this).__value_constructed {}
         if !__p.is_null() {
             allocator_traits_76c9::deallocate((*this).__na_, __p, 1);
         }
@@ -2269,7 +2268,6 @@ impl __hash_node_destructor_cd6e {
 impl __hash_node_destructor_4144 {
     #[inline]
     pub unsafe fn call(this: *mut Self, __p: *mut __hash_node_const_HeapEntry_ptr_void_ptr) {
-        if (*this).__value_constructed {}
         if !__p.is_null() {
             allocator_traits_5448::deallocate((*this).__na_, __p, 1);
         }
@@ -2324,7 +2322,6 @@ impl __hash_node_destructor_329b {
 impl __hash_node_destructor_812a {
     #[inline]
     pub unsafe fn call(this: *mut Self, __p: *mut __hash_node_85c7) {
-        if (*this).__value_constructed {}
         if !__p.is_null() {
             allocator_traits_4135::deallocate((*this).__na_, __p, 1);
         }
@@ -2334,7 +2331,6 @@ impl __hash_node_destructor_812a {
 impl __hash_node_destructor_f996 {
     #[inline]
     pub unsafe fn call(this: *mut Self, __p: *mut __hash_node_InlineCacheState_void_ptr) {
-        if (*this).__value_constructed {}
         if !__p.is_null() {
             allocator_traits_395e::deallocate((*this).__na_, __p, 1);
         }
@@ -2344,7 +2340,6 @@ impl __hash_node_destructor_f996 {
 impl __hash_node_destructor_235d {
     #[inline]
     pub unsafe fn call(this: *mut Self, __p: *mut __hash_node_OpIndex_void_ptr) {
-        if (*this).__value_constructed {}
         if !__p.is_null() {
             allocator_traits_9ce5::deallocate((*this).__na_, __p, 1);
         }
@@ -2354,7 +2349,6 @@ impl __hash_node_destructor_235d {
 impl __hash_node_destructor_7fbc {
     #[inline]
     pub unsafe fn call(this: *mut Self, __p: *mut __hash_node_NodeType_void_ptr) {
-        if (*this).__value_constructed {}
         if !__p.is_null() {
             allocator_traits_81fa::deallocate((*this).__na_, __p, 1);
         }
@@ -2364,7 +2358,6 @@ impl __hash_node_destructor_7fbc {
 impl __hash_node_destructor_a33e {
     #[inline]
     pub unsafe fn call(this: *mut Self, __p: *mut __Cr___hash_node_MockJobHandle_ptr_void_ptr_7525d) {
-        if (*this).__value_constructed {}
         if !__p.is_null() {
             allocator_traits_61b7::deallocate((*this).__na_, __p, 1);
         }
@@ -2374,7 +2367,6 @@ impl __hash_node_destructor_a33e {
 impl __hash_node_destructor_18d9 {
     #[inline]
     pub unsafe fn call(this: *mut Self, __p: *mut __Cr___hash_node_MockJobHandle_ptr_void_ptr_c3294) {
-        if (*this).__value_constructed {}
         if !__p.is_null() {
             allocator_traits_8100::deallocate((*this).__na_, __p, 1);
         }
@@ -2384,7 +2376,6 @@ impl __hash_node_destructor_18d9 {
 impl __hash_node_destructor_8f46 {
     #[inline]
     pub unsafe fn call(this: *mut Self, __p: *mut __hash_node_CanonicalTypeIndex_void_ptr) {
-        if (*this).__value_constructed {}
         if !__p.is_null() {
             allocator_traits_85af::deallocate((*this).__na_, __p, 1);
         }
@@ -6078,8 +6069,8 @@ impl __hash_table_89cd {
         if this as *const Self == __other {
             return this;
         }
-        __unordered_map_hasher_i32_59a3::op_assign(Self::hash_function(this), *Self::hash_function_const(__other));
-        __unordered_map_equal_i32_7bb9::op_assign(Self::key_eq(this), *Self::key_eq_const(__other));
+        __unordered_map_hasher_i32_59a3::op_assign(Self::hash_function(this), Self::hash_function_const(__other));
+        __unordered_map_equal_i32_7bb9::op_assign(Self::key_eq(this), Self::key_eq_const(__other));
         *Self::max_load_factor(this) = Self::max_load_factor_const(__other);
         if Self::size_const(__other) == 0 {
             Self::clear(this);

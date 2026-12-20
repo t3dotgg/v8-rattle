@@ -2168,13 +2168,13 @@ impl AccessInfoFactory {
             )
         {
             let field_index = FieldIndex::ForInObjectOffset(offset_of!(JSArray, length_) as i32, FieldIndex::kTagged);
-            let mut field_type = Type::NonInternal();
             let mut field_representation = Representation::Tagged();
             // The JSArray::length property is a smi in the range
             // [0, FixedDoubleArray::kMaxLength] in case of fast double
             // elements, a smi in the range [0, FixedArray::kMaxLength]
             // in case of other fast elements, and [0, kMaxUInt32] in
             // case of other arrays.
+            let field_type: Type;
             if IsDoubleElementsKind(MapRef::elements_kind(&raw const map)) {
                 field_type = (*(*this).type_cache_).kFixedDoubleArrayLengthType;
                 field_representation = Representation::Smi();

@@ -78,7 +78,7 @@ use crate::src::heap::factory_base::FactoryBase_LocalFactory;
 use crate::src::heap::heap::Heap;
 use crate::src::init::v8::{V8, V8_kNoOOMDetails};
 use crate::src::sandbox::trusted_pointer_tag::{TrustedPointerTag, kTrustedPointerNullTag};
-use crate::src::utils::allocation::{Malloced, Malloced_TYPE_INFO};
+use crate::src::utils::allocation::Malloced;
 use crate::src::utils::ostreams::StdoutStream;
 use crate::third_party::abseil_cpp::absl::container::flat_hash_map::flat_hash_map_usize_46d1;
 
@@ -290,13 +290,11 @@ impl AssemblerBase {
 
     pub unsafe fn ComputeNewBufferSize(this: *mut Self, strategy: AssemblerBase_BufferGrowthStrategy) -> i32 {
         let old_size = Self::buffer_size(this);
-        let mut new_size_64: isize = 0;
-        if strategy == assembler_base_buffer_growth_strategy::kDouble {
-            new_size_64 = 2i64.wrapping_mul(old_size as i64) as isize;
+        let new_size_64: isize = if strategy == assembler_base_buffer_growth_strategy::kDouble {
+            2i64.wrapping_mul(old_size as i64) as isize
         } else {
-            new_size_64 =
-                (2i64.wrapping_mul(old_size as i64) as isize).min((old_size as isize).wrapping_add((1 * MB) as isize));
-        }
+            (2i64.wrapping_mul(old_size as i64) as isize).min((old_size as isize).wrapping_add((1 * MB) as isize))
+        };
         if new_size_64 > Self::kMaximalBufferSize as isize {
             V8::FatalProcessOutOfMemory(
                 std::ptr::null_mut::<Isolate>(),
@@ -353,11 +351,11 @@ impl Assembler {
         id: i32,
     ) {
         if position.IsKnown() {
-            let space = EnsureSpace::new(this);
+            EnsureSpace::new(this);
             Self::RecordRelocInfo(this, RelocInfo::DEOPT_SCRIPT_OFFSET, position.ScriptOffset() as isize);
             Self::RecordRelocInfo(this, RelocInfo::DEOPT_INLINING_ID, position.InliningId() as isize);
         }
-        let space = EnsureSpace::new(this);
+        EnsureSpace::new(this);
         Self::RecordRelocInfo(this, RelocInfo::DEOPT_REASON, reason as isize);
         Self::RecordRelocInfo(this, RelocInfo::DEOPT_ID, id as isize);
     }
@@ -389,7 +387,7 @@ impl AssemblerBase {
         let end_1 = forward_list_HeapNumberRequest::end(&raw mut (*this).heap_number_requests_);
         while op_ne___forward_list_iterator_3bae_ref(begin_1, end_1) {
             let request: *mut HeapNumberRequest = __forward_list_iterator_3bae::op_deref(&raw const begin_1);
-            let mut object = Handle_HeapNumber::new();
+            let object: Handle_HeapNumber;
             if (*v8_flags.p()).deduplicate_heap_number_requests.to_bool() {
                 let cache_key = bit_cast_usize_f64(&(*request).heap_number());
                 let it = raw_hash_set_89de::find_usize(&raw mut previous_requests.base.base, &raw const cache_key);
@@ -731,9 +729,6 @@ impl SlotDescriptor {
     pub unsafe fn new(tag: TrustedPointerTag) -> Self { Self { trusted_pointer_tag_: tag } }
 }
 
-pub static AssemblerBase_TYPE_INFO: rt::Const<rt::TypeInfo<*const rt::TypeInfo>> =
-    rt::Const::new(rt::TypeInfo::with_base(c"N2v88internal13AssemblerBaseE", Malloced_TYPE_INFO.p()));
-
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct AssemblerBase_vtable {
@@ -899,8 +894,8 @@ impl AssemblerBase {
                         SourceLocation::ToString(t_2.p(), &raw const loc);
                         t_2.live()
                     });
-                    string::op_add_assign_string_ref(comment_str, t_1.live())
-                };
+                    string::op_add_assign_string_ref(comment_str, t_1.live());
+                }
             }
             {
                 rt::temp!(t_3, string);

@@ -316,8 +316,8 @@ pub unsafe fn EmitKytheInlineMetadata(stream: *mut ostream, rules: *const vector
                 },
             ),
             c"\n".as_ptr(),
-        )
-    };
+        );
+    }
 }
 
 impl ImplementationVisitor {
@@ -470,60 +470,52 @@ impl ImplementationVisitor {
         );
         let _scope = rt::guard(scope);
         let _stack_scope = rt::scoped(ImplementationVisitor_StackScope::new(this));
-        let mut result = std::ptr::null::<Type>();
-        match (*stmt).base.kind {
+        let result: *const Type = match (*stmt).base.kind {
             ast_node_kind::kBlockStatement => {
-                result = rt::ok!(Self::Visit_BlockStatement_ptr(this, BlockStatement::cast(stmt as *mut AstNode)));
+                rt::ok!(Self::Visit_BlockStatement_ptr(this, BlockStatement::cast(stmt as *mut AstNode)))
             }
             ast_node_kind::kExpressionStatement => {
-                result =
-                    rt::ok!(Self::Visit_ExpressionStatement_ptr(this, ExpressionStatement::cast(stmt as *mut AstNode)));
+                rt::ok!(Self::Visit_ExpressionStatement_ptr(this, ExpressionStatement::cast(stmt as *mut AstNode)))
             }
             ast_node_kind::kIfStatement => {
-                result = rt::ok!(Self::Visit_IfStatement_ptr(this, IfStatement::cast(stmt as *mut AstNode)));
+                rt::ok!(Self::Visit_IfStatement_ptr(this, IfStatement::cast(stmt as *mut AstNode)))
             }
             ast_node_kind::kWhileStatement => {
-                result = rt::ok!(Self::Visit_WhileStatement_ptr(this, WhileStatement::cast(stmt as *mut AstNode)));
+                rt::ok!(Self::Visit_WhileStatement_ptr(this, WhileStatement::cast(stmt as *mut AstNode)))
             }
             ast_node_kind::kTypeswitchStatement => {
-                result = Self::Visit_TypeswitchStatement_ptr(this, TypeswitchStatement::cast(stmt as *mut AstNode));
+                Self::Visit_TypeswitchStatement_ptr(this, TypeswitchStatement::cast(stmt as *mut AstNode))
             }
             ast_node_kind::kForLoopStatement => {
-                result = rt::ok!(Self::Visit_ForLoopStatement_ptr(this, ForLoopStatement::cast(stmt as *mut AstNode)));
+                rt::ok!(Self::Visit_ForLoopStatement_ptr(this, ForLoopStatement::cast(stmt as *mut AstNode)))
             }
             ast_node_kind::kBreakStatement => {
-                result = rt::ok!(Self::Visit_BreakStatement_ptr(this, BreakStatement::cast(stmt as *mut AstNode)));
+                rt::ok!(Self::Visit_BreakStatement_ptr(this, BreakStatement::cast(stmt as *mut AstNode)))
             }
             ast_node_kind::kContinueStatement => {
-                result =
-                    rt::ok!(Self::Visit_ContinueStatement_ptr(this, ContinueStatement::cast(stmt as *mut AstNode)));
+                rt::ok!(Self::Visit_ContinueStatement_ptr(this, ContinueStatement::cast(stmt as *mut AstNode)))
             }
             ast_node_kind::kReturnStatement => {
-                result = rt::ok!(Self::Visit_ReturnStatement_ptr(this, ReturnStatement::cast(stmt as *mut AstNode)));
+                rt::ok!(Self::Visit_ReturnStatement_ptr(this, ReturnStatement::cast(stmt as *mut AstNode)))
             }
             ast_node_kind::kDebugStatement => {
-                result = rt::ok!(Self::Visit_DebugStatement_ptr(this, DebugStatement::cast(stmt as *mut AstNode)));
+                rt::ok!(Self::Visit_DebugStatement_ptr(this, DebugStatement::cast(stmt as *mut AstNode)))
             }
             ast_node_kind::kAssertStatement => {
-                result = rt::ok!(Self::Visit_AssertStatement_ptr(this, AssertStatement::cast(stmt as *mut AstNode)));
+                rt::ok!(Self::Visit_AssertStatement_ptr(this, AssertStatement::cast(stmt as *mut AstNode)))
             }
             ast_node_kind::kTailCallStatement => {
-                result =
-                    rt::ok!(Self::Visit_TailCallStatement_ptr(this, TailCallStatement::cast(stmt as *mut AstNode)));
+                rt::ok!(Self::Visit_TailCallStatement_ptr(this, TailCallStatement::cast(stmt as *mut AstNode)))
             }
-            ast_node_kind::kVarDeclarationStatement => {
-                result = rt::ok!(Self::Visit_VarDeclarationStatement_ptr(
-                    this,
-                    VarDeclarationStatement::cast(stmt as *mut AstNode)
-                ));
-            }
+            ast_node_kind::kVarDeclarationStatement => rt::ok!(Self::Visit_VarDeclarationStatement_ptr(
+                this,
+                VarDeclarationStatement::cast(stmt as *mut AstNode)
+            )),
             ast_node_kind::kGotoStatement => {
-                result = rt::ok!(Self::Visit_GotoStatement_ptr(this, GotoStatement::cast(stmt as *mut AstNode)));
+                rt::ok!(Self::Visit_GotoStatement_ptr(this, GotoStatement::cast(stmt as *mut AstNode)))
             }
-            _ => {
-                rt::fatal!(V8_Fatal, c"unreachable code");
-            }
-        }
+            _ => rt::fatal!(V8_Fatal, c"unreachable code"),
+        };
         result
     }
 
@@ -576,8 +568,8 @@ impl ImplementationVisitor {
                                     },
                                 ),
                                 c"\n".as_ptr() as *const [i8; 2],
-                            )
-                        };
+                            );
+                        }
                     }
                     __tree_const_iterator_CppInclude_d6fb::op_inc(&raw mut begin_3);
                 }
@@ -610,8 +602,8 @@ impl ImplementationVisitor {
                             c"-tq-csa.h\"\n".as_ptr(),
                         );
                         t_2.live()
-                    })
-                };
+                    });
+                }
                 // Now that required include files are collected while generating the
                 // file, we only know the full set at the end. Insert a marker here that
                 // is replaced with the list of includes at the very end.
@@ -713,8 +705,8 @@ impl ImplementationVisitor {
                                 },
                             ),
                             c".h\"\n\n".as_ptr() as *const [i8; 6],
-                        )
-                    };
+                        );
+                    }
                 }
                 {
                     rt::temp!(t_13, string);
@@ -1028,8 +1020,8 @@ impl ImplementationVisitor_Visit_Lambda {
                     t_2.live()
                 });
                 t_1.live()
-            })
-        };
+            });
+        }
         rt::local!(expression_result, VisitResult);
         rt::ok!(ImplementationVisitor::Visit_Expression_ptr(
             expression_result,
@@ -1116,8 +1108,8 @@ impl ImplementationVisitor {
                         c"extern classes are currently only supported in the default namespace".as_ptr()
                             as *const [i8; 69],
                     );
-                    t_1.live()
-                };
+                    t_1.live();
+                }
             }
         }
     }
@@ -1217,8 +1209,8 @@ impl ImplementationVisitor {
                         t_2.live()
                     },
                     true
-                ))
-            };
+                ));
+            }
         }
         let mut count: usize = 0;
         for arg in
@@ -1361,8 +1353,8 @@ impl ImplementationVisitor {
                         });
                         t_13.live()
                     },
-                )
-            };
+                );
+            }
         } else {
             {
                 rt::temp!(t_14, VisitResult);
@@ -1493,8 +1485,8 @@ impl ImplementationVisitor {
                         },
                     );
                     t_1.live()
-                })
-            };
+                });
+            }
         }
         Function::PrintBeginDefinition(f, Self::csa_ccfile(this), 0);
         if (*this).output_type_ == output_type::kCSA {
@@ -1530,8 +1522,8 @@ impl ImplementationVisitor {
                         t_4.live()
                     },
                     &raw mut lowered_parameters
-                ))
-            };
+                ));
+            }
             let range: StackRange = {
                 rt::temp!(t_6, vector_const_Type_ptr);
                 Stack_const_Type_ptr::PushMany(&raw mut lowered_parameter_types, {
@@ -1580,8 +1572,8 @@ impl ImplementationVisitor {
                         );
                     }
                     t_7.live()
-                })
-            };
+                });
+            }
         }
         let mut i: usize = 0;
         while i < vector_Identifier_ptr::size(
@@ -1642,8 +1634,8 @@ impl ImplementationVisitor {
                     t_15.live()
                 });
                 t_14.live()
-            })
-        };
+            });
+        }
         let mut label_blocks = vector_Block_ptr::new();
         let _label_blocks = rt::guard(&raw mut label_blocks);
         for label_info in rt::each(
@@ -1661,8 +1653,8 @@ impl ImplementationVisitor {
                     Stack_const_Type_ptr::PushMany(&raw mut label_input_stack, {
                         rt::ok!(LowerType(t_16.p(), type_));
                         t_16.live()
-                    })
-                };
+                    });
+                }
             }
             let block = CfgAssembler::NewBlock(
                 Self::assembler(this),
@@ -1791,8 +1783,8 @@ impl ImplementationVisitor {
                         t_24.live()
                     }));
                     t_23.live()
-                })
-            };
+                });
+            }
         } else {
             rt::local!(csa_generator, CSAGenerator);
             CSAGenerator::ctor(
@@ -1811,8 +1803,8 @@ impl ImplementationVisitor {
                         t_26.live()
                     }));
                     t_25.live()
-                })
-            };
+                });
+            }
         }
         optional_CfgAssembler::op_assign(&raw mut (*this).assembler_, nullopt);
         if has_return_value {
@@ -2013,8 +2005,8 @@ impl ImplementationVisitor {
                             ))
                             .base
                             .pos,
-                        )
-                    };
+                        );
+                    }
                 }
                 op_shl_char_traits_i8_i8_ptr(
                     op_shl_char_traits_i8_i8_ptr(
@@ -2111,8 +2103,8 @@ impl ImplementationVisitor {
                             t_10.live()
                         },
                         true
-                    ))
-                };
+                    ));
+                }
             }
             let mut i: usize = 0;
             while i < (*signature).implicit_count {
@@ -2271,8 +2263,8 @@ impl ImplementationVisitor {
                                     t_14.live()
                                 },
                                 param_pos,
-                            )
-                        };
+                            );
+                        }
                         vector_const_Type_ptr::op_assign_initializer_list_const_Type_ptr(
                             &raw mut expected_types,
                             initializer_list_const_Type_ptr {
@@ -2314,8 +2306,8 @@ impl ImplementationVisitor {
                                     t_15.live()
                                 },
                                 param_pos,
-                            )
-                        };
+                            );
+                        }
                     }
                 }
                 i = i.wrapping_add(1);
@@ -2384,8 +2376,8 @@ impl ImplementationVisitor {
                                 },
                             ),
                             c");\n".as_ptr(),
-                        )
-                    };
+                        );
+                    }
                     op_shl_char_traits_i8_i8_ptr(
                         op_shl_i8_char_traits_i8_allocator_i8(
                             op_shl_char_traits_i8_i8_ptr(Self::csa_ccfile(this), c"  USE(".as_ptr()),
@@ -2461,8 +2453,8 @@ impl ImplementationVisitor {
                                 },
                             ),
                             c");\n".as_ptr(),
-                        )
-                    };
+                        );
+                    }
                     op_shl_char_traits_i8_i8_ptr(
                         op_shl_i8_char_traits_i8_allocator_i8(
                             op_shl_char_traits_i8_i8_ptr(Self::csa_ccfile(this), c"  USE(".as_ptr()),
@@ -2501,8 +2493,8 @@ impl ImplementationVisitor {
                         }),
                     ),
                     c"));\n".as_ptr(),
-                )
-            };
+                );
+            }
         }
         {
             rt::temp!(t_27, Stack_const_Type_ptr);
@@ -2513,8 +2505,8 @@ impl ImplementationVisitor {
                     t_27.live()
                 });
                 t_26.live()
-            })
-        };
+            });
+        }
         let body_result = rt::ok!(Self::Visit_Statement_ptr(
             this,
             *optional_Statement_ptr::__Cr_op_deref_4471d(&mut Callable::body(builtin as *const Callable))
@@ -2551,8 +2543,8 @@ impl ImplementationVisitor {
                 Stack_string::ctor(t_29.p(), &raw const parameters);
                 t_29.live()
             }));
-            t_28.live()
-        };
+            t_28.live();
+        }
         optional_CfgAssembler::op_assign(&raw mut (*this).assembler_, nullopt);
         op_shl_char_traits_i8_i8_ptr(Self::csa_ccfile(this), c"}\n\n".as_ptr());
     }
@@ -2602,8 +2594,8 @@ impl ImplementationVisitor {
                         *optional_Expression_ptr::op_deref(&raw mut (*stmt).initializer)
                     ));
                     t_1.live()
-                })
-            };
+                });
+            }
             if type_.to_bool() {
                 {
                     rt::temp!(t_3, VisitResult);
@@ -2622,8 +2614,8 @@ impl ImplementationVisitor {
                             }
                         ));
                         t_2.live()
-                    })
-                };
+                    });
+                }
             }
             type_ = optional_const_Type_ptr::new_const_Type_ptr_0(VisitResult::type_(optional_VisitResult::op_arrow(
                 &raw mut init_result,
@@ -2670,8 +2662,8 @@ impl ImplementationVisitor {
                         t_8.live()
                     }));
                     t_7.live()
-                })
-            };
+                });
+            }
         } else {
             let this_9 = *optional_const_Type_ptr::__Cr_op_deref_e21cc(&raw mut type_);
             if ((**(this_9 as *const *const Type_vtable)).IsConstexpr)(this_9) {
@@ -2753,8 +2745,8 @@ impl ImplementationVisitor {
                         CfgAssembler::TopRange(Self::assembler(this), vector_const_Type_ptr::size(lowered_types)),
                     );
                     t_19.live()
-                })
-            };
+                });
+            }
         }
         rt::local!(ref_, LocationReference);
         {
@@ -2809,8 +2801,8 @@ impl ImplementationVisitor {
                     t_23.live()
                 },
                 false
-            ))
-        };
+            ));
+        }
         rt::ok!(TypeOracle::GetVoidType())
     }
 
@@ -2877,10 +2869,10 @@ impl ImplementationVisitor {
                 VisitResult::torque_op_assign_VisitResult_ref_6850e(ret, {
                     rt::ok!(Self::Visit_Expression_ptr(t_3.p(), this, (*expr).if_true));
                     t_3.live()
-                })
-            };
+                });
+            }
             rt::ok!(CfgAssembler::Goto(Self::assembler(this), true_conversion_block));
-            let mut common_type = std::ptr::null::<Type>();
+            let common_type: *const Type;
             {
                 CfgAssembler::Bind(Self::assembler(this), false_block);
                 let mut right_scope = ImplementationVisitor_StackScope::new(this);
@@ -2890,8 +2882,8 @@ impl ImplementationVisitor {
                     VisitResult::torque_op_assign_VisitResult_ref_6850e(&raw mut right, {
                         rt::ok!(Self::Visit_Expression_ptr(t_4.p(), this, (*expr).if_false));
                         t_4.live()
-                    })
-                };
+                    });
+                }
                 common_type =
                     rt::ok!(Self::GetCommonType(this, VisitResult::type_(ret), VisitResult::type_(&raw const right)));
                 {
@@ -2907,8 +2899,8 @@ impl ImplementationVisitor {
                             t_6.live()
                         }));
                         t_5.live()
-                    })
-                };
+                    });
+                }
                 rt::ok!(CfgAssembler::Goto(Self::assembler(this), done_block));
             }
             CfgAssembler::Bind(Self::assembler(this), true_conversion_block);
@@ -2925,8 +2917,8 @@ impl ImplementationVisitor {
                         t_9.live()
                     }));
                     t_8.live()
-                })
-            };
+                });
+            }
             rt::ok!(CfgAssembler::Goto(Self::assembler(this), done_block));
         }
         CfgAssembler::Bind(Self::assembler(this), done_block);
@@ -3022,8 +3014,8 @@ impl ImplementationVisitor {
                     t_7.live()
                 }));
                 t_6.live()
-            })
-        };
+            });
+        }
         rt::ok!(Self::GenerateBranch(this, left_result, true_block, false_block));
         CfgAssembler::Bind(Self::assembler(this), true_block);
         rt::local!(true_result, VisitResult);
@@ -3049,8 +3041,8 @@ impl ImplementationVisitor {
                         t_9.live()
                     }));
                     t_8.live()
-                })
-            };
+                });
+            }
         }
         rt::ok!(CfgAssembler::Goto(Self::assembler(this), done_block));
         CfgAssembler::Bind(Self::assembler(this), done_block);
@@ -3150,8 +3142,8 @@ impl ImplementationVisitor {
                     t_7.live()
                 }));
                 t_6.live()
-            })
-        };
+            });
+        }
         rt::ok!(Self::GenerateBranch(this, left_result, true_block, false_block));
         CfgAssembler::Bind(Self::assembler(this), true_block);
         let mut true_result = VisitResult::new();
@@ -3172,8 +3164,8 @@ impl ImplementationVisitor {
                 {
                     rt::temp!(t_8, MessageBuilder);
                     torque_Lint_i8_array_ref_i8_array_ref_84_2b12d(t_8.p(), c"Please use & rather than && when checking multiple bitfield values, to avoid complexity in generated code.".as_ptr() as *const [i8; 107]);
-                    t_8.live()
-                };
+                    t_8.live();
+                }
             }
             {
                 rt::temp!(t_11, VisitResult);
@@ -3188,8 +3180,8 @@ impl ImplementationVisitor {
                         t_10.live()
                     }));
                     t_9.live()
-                })
-            };
+                });
+            }
         }
         rt::ok!(CfgAssembler::Goto(Self::assembler(this), done_block));
         CfgAssembler::Bind(Self::assembler(this), false_block);
@@ -3250,8 +3242,8 @@ impl ImplementationVisitor {
                     },
                 );
                 t_2.live()
-            })
-        };
+            });
+        }
         let mut assignment_value = rt::room!(VisitResult);
         {
             rt::temp!(t_5, string);
@@ -3318,8 +3310,8 @@ impl ImplementationVisitor {
                 VisitResult::torque_op_assign_VisitResult_ref_6850e(&raw mut assignment_value, {
                     rt::ok!(Self::Visit_Expression_ptr(t_1.p(), this, (*expr).value));
                     t_1.live()
-                })
-            };
+                });
+            }
             let mut args = Arguments::new();
             let _args = rt::guard(&raw mut args);
             {
@@ -3344,8 +3336,8 @@ impl ImplementationVisitor {
                         },
                     );
                     t_2.live()
-                })
-            };
+                });
+            }
             {
                 rt::temp!(t_6, string);
                 rt::temp!(t_7, Arguments);
@@ -3373,8 +3365,8 @@ impl ImplementationVisitor {
                         false
                     ));
                     t_5.live()
-                })
-            };
+                });
+            }
             rt::ok!(Self::GenerateAssignToLocation(this, location_ref, &raw const assignment_value));
         } else {
             {
@@ -3382,8 +3374,8 @@ impl ImplementationVisitor {
                 VisitResult::torque_op_assign_VisitResult_ref_6850e(&raw mut assignment_value, {
                     rt::ok!(Self::Visit_Expression_ptr(t_9.p(), this, (*expr).value));
                     t_9.live()
-                })
-            };
+                });
+            }
             rt::ok!(Self::GenerateAssignToLocation(this, location_ref, &raw const assignment_value));
         }
         {
@@ -3696,8 +3688,8 @@ impl ImplementationVisitor {
                         t_2.live()
                     }));
                     t_1.live()
-                })
-            };
+                });
+            }
             {
                 rt::temp!(t_4, VisitResult);
                 rt::temp!(t_3, VisitResult);
@@ -3818,8 +3810,8 @@ impl ImplementationVisitor {
                             PositionAsString(t_5.p(), (*stmt).base.base.pos);
                             t_5.live()
                         },
-                    )
-                };
+                    );
+                }
                 {
                     rt::temp!(t_6, string);
                     {
@@ -3860,8 +3852,8 @@ impl ImplementationVisitor {
                 )
             };
             rt::ok!(Self::GenerateExpressionBranch(this, (*stmt).condition, true_block, false_block));
-            let mut done_block = std::ptr::null_mut::<Block>();
             let mut live: bool = false;
+            let done_block: *mut Block;
             if has_else {
                 done_block = CfgAssembler::NewBlock(
                     Self::assembler(this),
@@ -4174,8 +4166,8 @@ impl ImplementationVisitor {
                     },
                     false
                 ));
-                t_4.live()
-            };
+                t_4.live();
+            }
             return rt::ok!(TypeOracle::GetVoidType());
         }
         let do_check: bool =
@@ -4435,7 +4427,6 @@ impl ImplementationVisitor {
         let parameter_count = vector_Identifier_ptr::size(&raw const (*(*expr).label_block).parameters.names);
         let mut parameters = vector_VisitResult::new();
         let _parameters = rt::guard(&raw mut parameters);
-        let mut label_block: *mut Block = std::ptr::null_mut::<Block>();
         let done_block = CfgAssembler::NewBlock(
             Self::assembler(this),
             &mut rt::scoped(optional_Stack_const_Type_ptr::new(nullopt)).0,
@@ -4443,6 +4434,7 @@ impl ImplementationVisitor {
         );
         *ret = VisitResult::new();
         let _try_result = rt::guard(ret);
+        let label_block: *mut Block;
         {
             rt::local!(source_position, ContextualVariable_e4cb_Scope);
             ContextualVariable_e4cb_Scope::base_ctor_SourcePosition_ref_SourcePosition_ref_39_a16c4(
@@ -4523,8 +4515,8 @@ impl ImplementationVisitor {
                 VisitResult::torque_op_assign_VisitResult_ref_6850e(ret, {
                     rt::ok!(Self::Visit_Expression_ptr(t_4.p(), this, (*expr).try_expression));
                     t_4.live()
-                })
-            };
+                });
+            }
             if VisitResult::type_(ret) != rt::ok!(TypeOracle::GetNeverType()) {
                 {
                     rt::temp!(t_6, VisitResult);
@@ -4535,8 +4527,8 @@ impl ImplementationVisitor {
                             t_6.live()
                         }));
                         t_5.live()
-                    })
-                };
+                    });
+                }
                 rt::ok!(CfgAssembler::Goto(Self::assembler(this), done_block));
             }
         }
@@ -4545,8 +4537,7 @@ impl ImplementationVisitor {
         // fall through, but the label does, then overall the try-label block
         // returns type void.
         CfgAssembler::Bind(Self::assembler(this), label_block);
-        let mut label_result = std::ptr::null::<Type>();
-        {
+        let label_result: *const Type = {
             let mut parameter_bindings = BlockBindings_LocalValue::new(ContextualVariable_6d75::Get());
             let _parameter_bindings = rt::guard(&raw mut parameter_bindings);
             for i in 0..parameter_count {
@@ -4584,11 +4575,11 @@ impl ImplementationVisitor {
                             t_7.live()
                         },
                         false
-                    ))
-                };
+                    ));
+                }
             }
-            label_result = rt::ok!(Self::Visit_Statement_ptr(this, (*(*expr).label_block).body));
-        }
+            rt::ok!(Self::Visit_Statement_ptr(this, (*(*expr).label_block).body))
+        };
         if !Type::IsVoidOrNever(VisitResult::type_(ret)) && Type::IsVoid(label_result) {
             {
                 torque_ReportError_i8_array_ref_i8_array_ref_95_984ff(
@@ -4610,8 +4601,8 @@ impl ImplementationVisitor {
                         *VisitResult::stack_range(ret),
                     );
                     t_11.live()
-                })
-            };
+                });
+            }
         }
         if !Type::IsNever(VisitResult::type_(ret)) {
             CfgAssembler::Bind(Self::assembler(this), done_block);
@@ -4689,8 +4680,8 @@ impl ImplementationVisitor {
                         &raw const (*field).name_and_type.name,
                     ),
                     a_2,
-                )
-            };
+                );
+            }
         }
         _result.forget();
     }
@@ -4810,8 +4801,8 @@ impl ImplementationVisitor {
                     t_14.live()
                 }));
                 t_13.live()
-            })
-        };
+            });
+        }
         StackRange::Extend(&raw mut result_range, *VisitResult::stack_range(offset));
         let type_ = rt::ok!(TypeOracle::GetReferenceType((*field).name_and_type.type_, (*field).const_qualified));
         {
@@ -5031,8 +5022,8 @@ impl ImplementationVisitor {
                         },
                         false
                     ));
-                    t_3.live()
-                };
+                    t_3.live();
+                }
             } else {
                 rt::ok!(Self::GenerateAssignToLocation(this, field, initializer_value));
             }
@@ -5082,8 +5073,8 @@ impl ImplementationVisitor {
                         t_2.live()
                     },
                     true
-                ))
-            };
+                ));
+            }
             __map_const_iterator_12b0::op_inc(&raw mut begin_1);
         }
         rt::local!(length, VisitResult);
@@ -5231,8 +5222,8 @@ impl ImplementationVisitor {
                             },
                         );
                         t_1.live()
-                    })
-                };
+                    });
+                }
             }
         }
         {
@@ -5382,8 +5373,8 @@ impl ImplementationVisitor {
                             t_2.live()
                         });
                         t_1.live()
-                    })
-                };
+                    });
+                }
             }
         }
         {
@@ -5439,8 +5430,8 @@ impl ImplementationVisitor {
                                     },
                                 );
                                 t_1.live()
-                            })
-                        };
+                            });
+                        }
                     }
                     VisitResult::torque_op_assign_VisitResult_ref_f17c7(
                         map_string_VisitResult::op_index(&raw mut (*ret).offsets, &raw const (*f).name_and_type.name),
@@ -5460,8 +5451,8 @@ impl ImplementationVisitor {
                             tuple_usize_ref_string_ref::op_assign_usize_string_0(
                                 &mut tie_usize_string(&raw mut element_size, element_size_string),
                                 a_4,
-                            )
-                        };
+                            );
+                        }
                         rt::local!(array_element_size, VisitResult);
                         rt::ok!(CppConstant(
                             array_element_size,
@@ -5513,8 +5504,8 @@ impl ImplementationVisitor {
                                     },
                                 );
                                 t_5.live()
-                            })
-                        };
+                            });
+                        }
                         {
                             rt::temp!(t_11, [string; 1]);
                             rt::temp!(t_10, vector_string);
@@ -5571,8 +5562,8 @@ impl ImplementationVisitor {
                                     false
                                 ));
                                 t_8.live()
-                            })
-                        };
+                            });
+                        }
                     }
                 }
                 __wrap_iter_Field_ptr::op_inc(&raw mut begin_1);
@@ -5599,8 +5590,8 @@ impl ImplementationVisitor {
                         t_17.live()
                     });
                     t_16.live()
-                })
-            };
+                });
+            }
         } else {
             VisitResult::torque_op_assign_VisitResult_ref_f17c7(&raw mut (*ret).size, &raw const offset);
         }
@@ -5625,8 +5616,8 @@ impl ImplementationVisitor {
                         },
                     );
                     t_20.live()
-                })
-            };
+                });
+            }
             {
                 rt::temp!(t_26, [string; 1]);
                 rt::temp!(t_25, vector_string);
@@ -5678,8 +5669,8 @@ impl ImplementationVisitor {
                         false
                     ));
                     t_23.live()
-                })
-            };
+                });
+            }
         }
         _layout.forget();
     }
@@ -5836,8 +5827,8 @@ impl ImplementationVisitor {
                         false
                     ));
                     t_5.live()
-                })
-            };
+                });
+            }
             rt::local!(current_pos, ContextualVariable_e4cb_Scope);
             ContextualVariable_e4cb_Scope::base_ctor_SourcePosition_ref_SourcePosition_ref_39_a16c4(
                 current_pos,
@@ -6308,8 +6299,8 @@ impl ImplementationVisitor {
                         string::op_add_assign_string_ref(&raw mut csa_cc, {
                             stringstream::str__const(t_4.p(), ss);
                             t_4.live()
-                        })
-                    };
+                        });
+                    }
                 }
                 // TODO(torque-builder): Pass file directly.
                 {
@@ -6691,24 +6682,24 @@ impl ImplementationVisitor {
                                 parameter_type
                             ));
                             t_14.live()
-                        })
-                    };
+                        });
+                    }
                 } else if ((**(parameter_type as *const *const Type_vtable)).IsConstexpr)(parameter_type) {
                     {
                         rt::temp!(t_15, string);
                         string::__Cr_op_assign_string_ref_7549b(type_, {
                             rt::ok!(Type::TagglifiedCppTypeName(t_15.p(), parameter_type));
                             t_15.live()
-                        })
-                    };
+                        });
+                    }
                 } else {
                     {
                         rt::temp!(t_16, string);
                         string::__Cr_op_assign_string_ref_7549b(type_, {
                             rt::ok!(Type::GetGeneratedTypeName(t_16.p(), parameter_type));
                             t_16.live()
-                        })
-                    };
+                        });
+                    }
                 }
                 {
                     rt::temp!(t_17, string);
@@ -6793,8 +6784,8 @@ impl ImplementationVisitor {
                         string::op_add_assign_string_ref(generated_type_name, {
                             rt::ok!(Type::GetGeneratedTNodeTypeName(t_24.p(), type_));
                             t_24.live()
-                        })
-                    };
+                        });
+                    }
                     string::op_add_assign_i8_ptr(generated_type_name, c">*".as_ptr());
                 }
                 {
@@ -6826,8 +6817,8 @@ impl ImplementationVisitor {
                 vector_string::__Cr_op_assign_vector_string_ref_837b1(generated_parameter_names, {
                     Function::GetParameterNames(t_28.p(), ret);
                     t_28.live()
-                })
-            };
+                });
+            }
             if ignore_first_parameter {
                 vector_string::__Cr_erase___wrap_iter_const_string_ptr_e65ed(
                     generated_parameter_names,
@@ -6938,8 +6929,8 @@ pub unsafe fn FailCallableLookup(
                         fail_reason,
                     ),
                     c"\n".as_ptr(),
-                )
-            };
+                );
+            }
         }
     }
     {
@@ -7099,7 +7090,6 @@ impl ImplementationVisitor {
         specialization_types: *const vector_const_Type_ptr,
         silence_errors: bool,
     ) -> *mut Callable {
-        let mut result: *mut Callable = std::ptr::null_mut::<Callable>();
         let mut overloads = vector_Declarable_ptr::new();
         let _overloads = rt::guard(&raw mut overloads);
         let mut overload_signatures = vector_Signature::new();
@@ -7285,22 +7275,22 @@ impl ImplementationVisitor {
             }
         }
         let generic = GenericCallable::DynamicCast(*vector_Declarable_ptr::op_index(&raw mut overloads, best));
-        if !generic.is_null() {
+        let result: *mut Callable = if !generic.is_null() {
             rt::local!(inference, TypeArgumentInference);
             rt::ok!(Self::InferSpecializationTypes(inference, this, generic, specialization_types, parameter_types));
             let _inference_2 = rt::guard(inference);
             {
                 rt::temp!(t_10, SpecializationKey_GenericCallable);
-                result = rt::ok!(GetOrCreateSpecialization({
+                rt::ok!(GetOrCreateSpecialization({
                     let v_11 = t_10.p();
                     (*v_11).generic = generic;
                     TypeArgumentInference::GetResult(&raw mut (*v_11).specialized_types, inference);
                     t_10.live()
-                }));
+                }))
             }
         } else {
-            result = Callable::cast(*vector_Declarable_ptr::op_index(&raw mut overloads, best));
-        }
+            Callable::cast(*vector_Declarable_ptr::op_index(&raw mut overloads, best))
+        };
         let caller_size = vector_const_Type_ptr::size(parameter_types);
         let callee_size: usize = vector_const_Type_ptr::size(Signature::types(Callable::signature(result)))
             .wrapping_sub((*Callable::signature(result)).implicit_count);
@@ -7335,8 +7325,8 @@ impl ImplementationVisitor {
                         to_string_usize(t_13.p(), caller_size);
                         t_13.live()
                     },
-                )
-            };
+                );
+            }
             {
                 rt::temp!(t_14, string);
                 {
@@ -7360,7 +7350,6 @@ impl ImplementationVisitor {
         specialization_types: *const vector_const_Type_ptr,
         silence_errors: bool,
     ) -> *mut Callable {
-        let mut result: *mut Callable = std::ptr::null_mut::<Callable>();
         let mut overloads = vector_Declarable_ptr::new();
         let _overloads = rt::guard(&raw mut overloads);
         let mut overload_signatures = vector_Signature::new();
@@ -7546,22 +7535,22 @@ impl ImplementationVisitor {
             }
         }
         let generic = GenericCallable::DynamicCast(*vector_Declarable_ptr::op_index(&raw mut overloads, best));
-        if !generic.is_null() {
+        let result: *mut Callable = if !generic.is_null() {
             rt::local!(inference, TypeArgumentInference);
             rt::ok!(Self::InferSpecializationTypes(inference, this, generic, specialization_types, parameter_types));
             let _inference_2 = rt::guard(inference);
             {
                 rt::temp!(t_10, SpecializationKey_GenericCallable);
-                result = rt::ok!(GetOrCreateSpecialization({
+                rt::ok!(GetOrCreateSpecialization({
                     let v_11 = t_10.p();
                     (*v_11).generic = generic;
                     TypeArgumentInference::GetResult(&raw mut (*v_11).specialized_types, inference);
                     t_10.live()
-                }));
+                }))
             }
         } else {
-            result = Callable::cast(*vector_Declarable_ptr::op_index(&raw mut overloads, best));
-        }
+            Callable::cast(*vector_Declarable_ptr::op_index(&raw mut overloads, best))
+        };
         let caller_size = vector_const_Type_ptr::size(parameter_types);
         let callee_size: usize = vector_const_Type_ptr::size(Signature::types(Callable::signature(result)))
             .wrapping_sub((*Callable::signature(result)).implicit_count);
@@ -7596,8 +7585,8 @@ impl ImplementationVisitor {
                         to_string_usize(t_13.p(), caller_size);
                         t_13.live()
                     },
-                )
-            };
+                );
+            }
             {
                 rt::temp!(t_14, string);
                 {
@@ -7779,14 +7768,13 @@ impl ImplementationVisitor {
     }
 
     pub unsafe fn GetCommonType(this: *mut Self, left: *const Type, right: *const Type) -> *const Type {
-        let mut common_type = std::ptr::null::<Type>();
-        if rt::ok!(IsAssignableFrom(left, right)) {
-            common_type = left;
+        let mut common_type: *const Type = if rt::ok!(IsAssignableFrom(left, right)) {
+            left
         } else if rt::ok!(IsAssignableFrom(right, left)) {
-            common_type = right;
+            right
         } else {
-            common_type = rt::ok!(TypeOracle::GetUnionType_Type_ptr(left, right));
-        }
+            rt::ok!(TypeOracle::GetUnionType_Type_ptr(left, right))
+        };
         common_type = ((**(common_type as *const *const Type_vtable)).NonConstexprVersion)(common_type);
         common_type
     }
@@ -7866,8 +7854,8 @@ impl ImplementationVisitor {
                     VisitResult::torque_op_assign_VisitResult_ref_6850e(
                         vector_VisitResult::op_index(&raw mut values, i),
                         a_3,
-                    )
-                };
+                    );
+                }
                 StackRange::Extend(
                     &raw mut struct_range,
                     *VisitResult::stack_range(vector_VisitResult::op_index(&raw mut values, i)),
@@ -7902,8 +7890,8 @@ impl ImplementationVisitor {
                         t_7.live()
                     }));
                     t_6.live()
-                })
-            };
+                });
+            }
             {
                 rt::temp!(t_9, string);
                 rt::temp!(t_12, [VisitResult; 1]);
@@ -7943,8 +7931,8 @@ impl ImplementationVisitor {
                         false
                     ));
                     t_8.live()
-                })
-            };
+                });
+            }
             {
                 rt::temp!(t_16, string);
                 rt::temp!(t_19, [VisitResult; 1]);
@@ -7994,8 +7982,8 @@ impl ImplementationVisitor {
                         false
                     ));
                     t_15.live()
-                })
-            };
+                });
+            }
             // Set each field in the result. If these fields are constexpr, then all of
             // this initialization will end up reduced to a single value during TurboFan
             // optimization.
@@ -8040,8 +8028,8 @@ impl ImplementationVisitor {
                         VisitResult::torque_op_assign_VisitResult_ref_6850e(
                             vector_VisitResult::op_index(&raw mut values, i),
                             a_25,
-                        )
-                    };
+                        );
+                    }
                     {
                         rt::temp!(t_27, VisitResult);
                         rt::temp!(t_28, VisitResult);
@@ -8066,8 +8054,8 @@ impl ImplementationVisitor {
                                 true
                             ));
                             t_26.live()
-                        })
-                    };
+                        });
+                    }
                 }
                 i = i.wrapping_add(1);
             }
@@ -8093,13 +8081,13 @@ impl ImplementationVisitor {
         {
             rt::temp!(t_1, VisitResult);
             rt::ok!(Self::GenerateCopy(t_1.p(), this, bitfield_struct));
-            t_1.live()
-        };
+            t_1.live();
+        }
         {
             rt::temp!(t_2, VisitResult);
             rt::ok!(Self::GenerateCopy(t_2.p(), this, value));
-            t_2.live()
-        };
+            t_2.live();
+        }
         {
             rt::temp!(t_4, BitField);
             rt::temp!(t_3, StoreBitFieldInstruction);
@@ -8452,8 +8440,8 @@ impl ImplementationVisitor {
                         VisitResult::torque_op_assign_VisitResult_ref_6850e(ref_, {
                             rt::ok!(Self::GenerateCopy(t_14.p(), this, ref_));
                             t_14.live()
-                        })
-                    };
+                        });
+                    }
                     rt::local!(ref_offset, VisitResult);
                     {
                         rt::temp!(t_15, VisitResult);
@@ -8551,8 +8539,8 @@ impl ImplementationVisitor {
                                 t_26.live()
                             }));
                             t_25.live()
-                        })
-                    };
+                        });
+                    }
                 }
                 {
                     rt::temp!(t_27, VisitResult);
@@ -9251,8 +9239,8 @@ impl ImplementationVisitor {
                     {
                         rt::temp!(t_14, VisitResult);
                         rt::ok!(Self::GenerateCopy(t_14.p(), this, LocationReference::heap_reference(reference)));
-                        t_14.live()
-                    };
+                        t_14.live();
+                    }
                     let sync = LocationReference::heap_reference_synchronization(reference);
                     rt::ok!(CfgAssembler::Emit(
                         Self::assembler(this),
@@ -9381,8 +9369,8 @@ impl ImplementationVisitor {
                     },
                     false
                 ));
-                t_1.live()
-            };
+                t_1.live();
+            }
         } else if LocationReference::IsVariableAccess(reference) {
             rt::local!(variable, VisitResult);
             VisitResult::torque_ctor_VisitResult_ref_dcf38(variable, LocationReference::variable(reference));
@@ -9514,8 +9502,8 @@ impl ImplementationVisitor {
                         },
                         false
                     ));
-                    t_7.live()
-                };
+                    t_7.live();
+                }
             } else {
                 let mut struct_type = Type::StructSupertype(referenced_type);
                 if struct_type.to_bool() {
@@ -9584,8 +9572,8 @@ impl ImplementationVisitor {
                     {
                         rt::temp!(t_23, VisitResult);
                         rt::ok!(Self::GenerateCopy(t_23.p(), this, LocationReference::heap_reference(reference)));
-                        t_23.live()
-                    };
+                        t_23.live();
+                    }
                     rt::local!(converted_assignment_value, VisitResult);
                     {
                         rt::temp!(t_24, VisitResult);
@@ -9792,8 +9780,8 @@ impl ImplementationVisitor {
                         to_string_usize(t_3.p(), vector_const_Type_ptr::size(&raw const parameter_types));
                         t_3.live()
                     },
-                )
-            };
+                );
+            }
             {
                 rt::temp!(t_4, string);
                 {
@@ -9852,8 +9840,8 @@ impl ImplementationVisitor {
             VisitResult::torque_op_assign_VisitResult_ref_6850e(callee_result, {
                 rt::ok!(Self::GenerateCopy(t_6.p(), this, callee_result));
                 t_6.live()
-            })
-        };
+            });
+        }
         let mut arg_range = CfgAssembler::TopRange(Self::assembler(this), 0);
         let mut current: usize = 0;
         while current < vector_VisitResult::size(&raw const (*arguments).parameters.base) {
@@ -9921,8 +9909,8 @@ impl ImplementationVisitor {
                 VisitResult::torque_op_assign_VisitResult_ref_6850e(&raw mut converted, {
                     rt::ok!(Self::GenerateCopy(t_1.p(), this, parameter));
                     t_1.live()
-                })
-            };
+                });
+            }
         } else {
             {
                 rt::temp!(t_3, VisitResult);
@@ -9933,8 +9921,8 @@ impl ImplementationVisitor {
                         t_3.live()
                     }));
                     t_2.live()
-                })
-            };
+                });
+            }
         }
         vector_VisitResult::__Cr_push_back_VisitResult_ref_b85de(converted_arguments, &raw const converted);
         if !inline_macro {
@@ -10018,8 +10006,8 @@ pub unsafe fn GetClassInstanceTypeRange(ret: *mut pair_string_string, class_type
                     },
                 );
                 t_2.live()
-            })
-        };
+            });
+        }
     } else {
         {
             torque_ReportError_i8_array_ref_i8_array_ref_95_6ad30(c"%Min/MaxInstanceType must take a class type that is either a string or has a generated instance type range".as_ptr() as *const [i8; 107]);
@@ -10068,8 +10056,8 @@ impl ImplementationVisitor {
                             outer_return_type,
                             c".".as_ptr() as *const [i8; 2]
                         ));
-                        t_1.live()
-                    };
+                        t_1.live();
+                    }
                 }
             } else {
                 {
@@ -10078,8 +10066,8 @@ impl ImplementationVisitor {
                         t_2.p(),
                         c"Tail calls are only allowed from builtins".as_ptr() as *const [i8; 42],
                     );
-                    t_2.live()
-                };
+                    t_2.live();
+                }
             }
         }
         let mut inline_macro: bool =
@@ -10345,8 +10333,8 @@ impl ImplementationVisitor {
                         },
                     ),
                     c")".as_ptr(),
-                )
-            };
+                );
+            }
             {
                 rt::temp!(t_19, string);
                 {
@@ -10496,8 +10484,8 @@ impl ImplementationVisitor {
                                             },
                                         ),
                                         c"(state_".as_ptr(),
-                                    )
-                                };
+                                    );
+                                }
                                 first = false;
                             } else {
                                 let extern_macro =
@@ -10543,8 +10531,8 @@ impl ImplementationVisitor {
                                         },
                                     ),
                                     c"(accessor".as_ptr(),
-                                )
-                            };
+                                );
+                            }
                             first = false;
                         }
                         _ => {}
@@ -10740,8 +10728,8 @@ impl ImplementationVisitor {
                                         },
                                     ),
                                     c")".as_ptr(),
-                                )
-                            };
+                                );
+                            }
                             {
                                 rt::temp!(t_37, string);
                                 {
@@ -10773,8 +10761,8 @@ impl ImplementationVisitor {
                                     ));
                                     t_38.live()
                                 })
-                            ))
-                        };
+                            ));
+                        }
                         let mut j: usize = 0;
                         let range_4: *const vector_const_Type_ptr = &raw const (*LabelDeclarationVector::op_index(
                             &raw const (*Callable::signature(callable)).labels,
@@ -10888,8 +10876,8 @@ impl ImplementationVisitor {
                                             type_,
                                             c" is not known.".as_ptr() as *const [i8; 15]
                                         ));
-                                        t_39.live()
-                                    };
+                                        t_39.live();
+                                    }
                                 }
                             }
                             rt::ok!(CppConstant(ret, return_type, size_string));
@@ -11120,8 +11108,8 @@ impl ImplementationVisitor {
                                         },
                                     ),
                                     c">(".as_ptr(),
-                                )
-                            };
+                                );
+                            }
                             op_shl_i8_char_traits_i8_allocator_i8(
                                 (result as *mut u8).add(16) as *mut ostream,
                                 vector_string::__Cr_op_index_usize_17402(&raw mut constexpr_arguments, 0),
@@ -11362,8 +11350,8 @@ impl ImplementationVisitor {
                                 {
                                     rt::temp!(t_59, MessageBuilder);
                                     torque_Error_i8_array_ref_i8_array_ref_80_f4869(t_59.p(), c"The second type parameter to %FieldSlice must be the precise slice type for the named field".as_ptr() as *const [i8; 92]);
-                                    t_59.live()
-                                };
+                                    t_59.live();
+                                }
                             }
                             rt::local!(ref_, LocationReference);
                             {
@@ -11580,8 +11568,8 @@ impl ImplementationVisitor {
             vector_Binding_LocalLabel_ptr::op_assign(&raw mut arguments.labels, {
                 rt::ok!(Self::LabelsFromIdentifiers(t_6.p(), this, &raw const (*expr).labels));
                 t_6.live()
-            })
-        };
+            });
+        }
         if !has_template_arguments
             && vector_string::__Cr_empty_const_5d452(&raw const (*name).namespace_qualification)
             && rt::ok!(Self::TryLookupLocalValue(this, &raw const (*name).name)).to_bool()
@@ -11730,8 +11718,8 @@ impl ImplementationVisitor {
                         },
                     );
                     t_1.live()
-                })
-            };
+                });
+            }
         }
         let target_type = optional_const_AggregateType_ptr::value_or_mutrtcvoid(
             &mut Type::AggregateSupertype(*optional_const_Type_ptr::__Cr_op_deref_29aad(&mut rt::ok!(
@@ -11762,8 +11750,8 @@ impl ImplementationVisitor {
             vector_Binding_LocalLabel_ptr::op_assign(&raw mut arguments.labels, {
                 rt::ok!(Self::LabelsFromIdentifiers(t_5.p(), this, &raw const (*expr).labels));
                 t_5.live()
-            })
-        };
+            });
+        }
         let mut argument_types = rt::room!(vector_const_Type_ptr);
         VisitResultVector::ComputeTypeVector(&raw mut argument_types, &raw const arguments.parameters);
         let _argument_types = rt::guard(&raw mut argument_types);
@@ -11919,8 +11907,8 @@ impl ImplementationVisitor {
                     t_2.live()
                 }));
                 t_1.live()
-            })
-        };
+            });
+        }
         rt::ok!(Self::GenerateBranch(this, expression_result, true_block, false_block));
     }
 
@@ -12113,8 +12101,8 @@ impl ImplementationVisitor {
                             TopType::reason(t_19.p(), top_type);
                             t_19.live()
                         },
-                    )
-                };
+                    );
+                }
             } else {
                 rt::ok!(op_shl(
                     op_shl_char_traits_i8_i8_ptr(
@@ -12471,8 +12459,8 @@ impl ImplementationVisitor {
                         },
                         false
                     ));
-                    t_2.live()
-                };
+                    t_2.live();
+                }
                 rt::ok!(CfgAssembler::Goto_usize(
                     Self::assembler(this),
                     (**optional_Binding_LocalLabel_ptr::op_deref(&raw mut catch_handler)).base.block,
@@ -12542,8 +12530,8 @@ impl ImplementationVisitor {
                         },
                         false
                     ));
-                    t_10.live()
-                };
+                    t_10.live();
+                }
                 rt::ok!(CfgAssembler::Goto_usize(
                     Self::assembler(this),
                     (**optional_Binding_LocalLabel_ptr::op_deref(&raw mut catch_handler)).base.block,
@@ -12852,8 +12840,8 @@ impl ImplementationVisitor {
                                         CamelifyString(t_2.p(), &raw const (*parameter).value);
                                         t_2.live()
                                     },
-                                )
-                            };
+                                );
+                            }
                             i = i.wrapping_add(1);
                         }
                         op_shl_char_traits_i8_i8_ptr(
@@ -12887,8 +12875,8 @@ impl ImplementationVisitor {
                                         rt::ok!(MachineTypeString(t_3.p(), type_));
                                         t_3.live()
                                     },
-                                )
-                            };
+                                );
+                            }
                             is_first = false;
                             i = i.wrapping_add(1);
                         }
@@ -12961,8 +12949,8 @@ impl ImplementationVisitor {
                                         CamelifyString(t_4.p(), &raw const (*parameter).value);
                                         t_4.live()
                                     },
-                                )
-                            };
+                                );
+                            }
                             i = i.wrapping_add(1);
                         }
                     }
@@ -13211,8 +13199,8 @@ impl FieldOffsetsGenerator {
                 tuple_usize_ref_string_ref::op_assign_usize_string_0(
                     &mut tie_usize_string(&raw mut field_size, size_string),
                     a_3,
-                )
-            };
+                );
+            }
         } else if (*f).index_is_constant {
             let literal = IntegerLiteralExpression::DynamicCast(
                 (*optional_ClassFieldIndexInfo::op_arrow_const(&raw const (*f).index)).expr as *mut AstNode,
@@ -13231,8 +13219,8 @@ impl FieldOffsetsGenerator {
                         tuple_usize_ref_string_ref::op_assign_usize_string_0(
                             &mut tie_usize_string(&raw mut element_size, element_size_string),
                             a_5,
-                        )
-                    };
+                        );
+                    }
                     {
                         rt::temp!(t_10, string);
                         rt::temp!(t_9, string);
@@ -13273,8 +13261,8 @@ impl FieldOffsetsGenerator {
                                 c")".as_ptr(),
                             );
                             t_6.live()
-                        })
-                    };
+                        });
+                    }
                 }
             }
         }
@@ -13393,8 +13381,8 @@ impl FieldOffsetsGenerator {
                         t_1.live()
                     },
                     (*f).pos,
-                )
-            };
+                );
+            }
         }
         if (((**(field_type as *const *const Type_vtable)).IsSubtypeOf)(
             field_type,
@@ -13451,8 +13439,8 @@ impl FieldOffsetsGenerator {
                             },
                         ),
                         c" to which it belongs has already been finished.".as_ptr(),
-                    )
-                };
+                    );
+                }
                 {
                     rt::temp!(t_3, string);
                     rt::temp!(t_2, MessageBuilder);
@@ -13465,8 +13453,8 @@ impl FieldOffsetsGenerator {
                             t_2.live()
                         },
                         (*f).pos,
-                    )
-                };
+                    );
+                }
             }
         }
         Self::End(this, (*this).current_section_);
@@ -13570,8 +13558,8 @@ impl ImplementationVisitor {
                             c".h".as_ptr(),
                         );
                         t_1.live()
-                    })
-                };
+                    });
+                }
             }
             let mut begin_2 = set_string::__Cr_begin_8e8e6(headers);
             let end_2 = set_string::__Cr_end_b8ad5(headers);
@@ -13892,8 +13880,8 @@ impl ClassFieldOffsetGenerator {
                     c" + 1".as_ptr(),
                 );
                 t_3.live()
-            })
-        };
+            });
+        }
     }
 
     #[inline]
@@ -14032,8 +14020,8 @@ impl ClassFieldOffsetGenerator_WriteFieldOffsetGetter_Lambda {
                     },
                 ),
                 c"(*static_cast<const D*>(this))));\n".as_ptr(),
-            )
-        };
+            );
+        }
     }
 }
 
@@ -14388,8 +14376,8 @@ impl CppClassGenerator {
                         c"));\n".as_ptr(),
                     );
                     t_8.live()
-                })
-            };
+                });
+            }
         }
         op_shl_char_traits_i8_i8_ptr((*this).impl_, c"};\n\n".as_ptr());
     }
@@ -14465,8 +14453,8 @@ impl ImplementationVisitor {
                         set_string::__Cr_insert_string_ref_7deed(generated_names, {
                             rt::ok!(Type::GetGeneratedTNodeTypeName(t_4.p(), type_ as *const Type));
                             t_4.live()
-                        })
-                    };
+                        });
+                    }
                 }
             }
             let mut begin_2 = set_string::__Cr_begin_8e8e6(generated_names);
@@ -14574,8 +14562,8 @@ impl ImplementationVisitor {
                                 },
                             ),
                             c"\n".as_ptr(),
-                        )
-                    };
+                        );
+                    }
                 }
                 __tree_const_iterator_CppInclude_d6fb::op_inc(&raw mut begin_1);
             }
@@ -14691,8 +14679,8 @@ impl ImplementationVisitor {
                     op_shl_i8_char_traits_i8_allocator_i8((cc_contents as *mut u8).add(16) as *mut ostream, {
                         stringstream::str__const(t_4.p(), alias_checks);
                         t_4.live()
-                    })
-                };
+                    });
+                }
                 op_shl_char_traits_i8_i8_ptr((cc_contents as *mut u8).add(16) as *mut ostream, c"  }\n\n".as_ptr());
             }
             op_shl_char_traits_i8_i8_ptr((cc_contents as *mut u8).add(16) as *mut ostream, c"};\n".as_ptr());
@@ -14790,8 +14778,8 @@ impl ImplementationVisitor {
                                 },
                             ),
                             c"\n".as_ptr(),
-                        )
-                    };
+                        );
+                    }
                 }
                 __tree_const_iterator_CppInclude_d6fb::op_inc(&raw mut begin_1);
             }
@@ -14831,8 +14819,8 @@ impl ImplementationVisitor {
                                 c"-tq-csa.h\"\n".as_ptr(),
                             );
                             t_3.live()
-                        })
-                    };
+                        });
+                    }
                 }
             }
             {
@@ -15295,8 +15283,8 @@ impl ImplementationVisitor {
                             },
                         ),
                         c" {\n".as_ptr(),
-                    )
-                };
+                    );
+                }
                 let range_2: *const vector_Field = rt::ok!(AggregateType::fields(struct_type as *const AggregateType));
                 for field in rt::each(vector_Field::begin_const(range_2).__i_, vector_Field::end_const(range_2).__i_) {
                     {
@@ -15310,8 +15298,8 @@ impl ImplementationVisitor {
                                 rt::ok!(Type::GetGeneratedTypeName(t_5.p(), (*field).name_and_type.type_));
                                 t_5.live()
                             },
-                        )
-                    };
+                        );
+                    }
                     op_shl_char_traits_i8_i8_ptr(
                         op_shl_i8_char_traits_i8_allocator_i8(
                             op_shl_char_traits_i8_i8_ptr(
@@ -15347,8 +15335,8 @@ impl ImplementationVisitor {
                             op_shl_i8_char_traits_i8_allocator_i8((h_contents as *mut u8).add(16) as *mut ostream, {
                                 rt::ok!(Type::GetGeneratedTypeName(t_6.p(), lowered_type));
                                 t_6.live()
-                            })
-                        };
+                            });
+                        }
                     }
                 }
                 let mut all_fields = vector_string::__Cr_new_47bef();
@@ -15493,8 +15481,8 @@ pub unsafe fn ReportAllUnusedMacros() {
                         t_3.live()
                     },
                     Declarable::IdentifierPosition(macro_ as *const Declarable),
-                )
-            };
+                );
+            }
         }
     }
 }
@@ -15737,15 +15725,15 @@ impl LocationReference {
             optional_string::__Cr_op_assign_string_0_string_ref_444_2a0fe(&raw mut (*ret).eval_function_, {
                 string::ctor_0(t_1.p(), c"[]".as_ptr(), rt::zeroed!(allocator_i8));
                 t_1.live()
-            })
-        };
+            });
+        }
         {
             rt::temp!(t_2, string);
             optional_string::__Cr_op_assign_string_0_string_ref_444_2a0fe(&raw mut (*ret).assign_function_, {
                 string::ctor_0(t_2.p(), c"[]=".as_ptr(), rt::zeroed!(allocator_i8));
                 t_2.live()
-            })
-        };
+            });
+        }
         {
             rt::temp!(t_4, [VisitResult; 2]);
             rt::temp!(t_3, VisitResultVector);
@@ -15765,8 +15753,8 @@ impl LocationReference {
                     },
                 );
                 t_3.live()
-            })
-        };
+            });
+        }
         _result.forget();
     }
 
@@ -15779,8 +15767,8 @@ impl LocationReference {
             optional_string::__Cr_op_assign_string_0_string_ref_444_2a0fe(&raw mut (*ret).eval_function_, {
                 op_add_i8_char_traits_i8_allocator_i8(t_1.p(), c".".as_ptr(), fieldname);
                 t_1.live()
-            })
-        };
+            });
+        }
         {
             rt::temp!(t_3, string);
             rt::temp!(t_2, string);
@@ -15794,8 +15782,8 @@ impl LocationReference {
                     c"=".as_ptr(),
                 );
                 t_2.live()
-            })
-        };
+            });
+        }
         {
             rt::temp!(t_5, [VisitResult; 1]);
             rt::temp!(t_4, VisitResultVector);
@@ -15812,8 +15800,8 @@ impl LocationReference {
                     },
                 );
                 t_4.live()
-            })
-        };
+            });
+        }
         _result.forget();
     }
 
@@ -16292,8 +16280,8 @@ impl Binding_LocalLabel {
                         t_1.live()
                     },
                     (*this).declaration_position_,
-                )
-            };
+                );
+            }
         }
         if Self::CheckWritten(this) && !(*this).written_ && !Self::SkipLintCheck(this) {
             {
@@ -16314,8 +16302,8 @@ impl Binding_LocalLabel {
                         t_3.live()
                     },
                     (*this).declaration_position_,
-                )
-            };
+                );
+            }
         }
         optional_Binding_LocalLabel_ptr::op_assign(
             unordered_map_string_e2d2::op_index(
@@ -16351,8 +16339,8 @@ impl Binding_LocalValue {
                         t_1.live()
                     },
                     (*this).declaration_position_,
-                )
-            };
+                );
+            }
         }
         if rt::ok!(Self::CheckWritten(this), rt::uncaught()) && !(*this).written_ && !Self::SkipLintCheck(this) {
             {
@@ -16373,8 +16361,8 @@ impl Binding_LocalValue {
                         t_3.live()
                     },
                     (*this).declaration_position_,
-                )
-            };
+                );
+            }
         }
         optional_Binding_LocalValue_ptr::op_assign(
             unordered_map_string_06d4::op_index(

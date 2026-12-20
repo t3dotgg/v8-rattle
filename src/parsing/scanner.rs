@@ -1526,7 +1526,7 @@ impl Scanner {
                         Self::AddRawLiteralChar(this, lastChar);
                     }
                 } else {
-                    let success = Self::ScanEscape_1(this);
+                    Self::ScanEscape_1(this);
                     // For templates, invalid escape sequence checking is handled in the
                     // parser.
                     Scanner_ErrorState::MoveErrorTo(&raw mut scanner_error_state, (*this).next_);
@@ -2055,9 +2055,6 @@ impl Scanner {
     }
 }
 
-pub static Utf16CharacterStream_TYPE_INFO: rt::Const<rt::TypeInfo> =
-    rt::Const::new(rt::TypeInfo::new(c"N2v88internal20Utf16CharacterStreamE"));
-
 // ---------------------------------------------------------------------
 // Buffered stream of UTF-16 code units, using an internal UTF-16 buffer.
 // A code unit is a 16 bit value representing either a 16 bit code point
@@ -2101,7 +2098,7 @@ pub struct Utf16CharacterStream {
 pub static Utf16CharacterStream_VTABLE: rt::Const<(rt::VTable<Utf16CharacterStream_vtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: Utf16CharacterStream_TYPE_INFO.p(),
+        type_info: std::ptr::null(),
         slots: Utf16CharacterStream_vtable {
             destroy: Utf16CharacterStream::dtor,
             delete: |p0| unsafe {
@@ -2732,13 +2729,13 @@ impl Scanner {
 
     #[inline]
     pub unsafe fn HasLineTerminatorAfterNext(this: *mut Self) -> bool {
-        let ensure_next_next = Self::PeekAhead(this);
+        Self::PeekAhead(this);
         (*Self::next_next(this)).after_line_terminator
     }
 
     #[inline]
     pub unsafe fn HasLineTerminatorAfterNextNext(this: *mut Self) -> bool {
-        let ensure_next_next_next = Self::PeekAheadAhead(this);
+        Self::PeekAheadAhead(this);
         (*Self::next_next_next(this)).after_line_terminator
     }
 

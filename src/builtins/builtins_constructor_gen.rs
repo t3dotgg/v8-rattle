@@ -1884,18 +1884,11 @@ impl ConstructorBuiltinsAssembler {
             ),
         );
         let native_context = CodeStubAssembler::LoadNativeContext(this as *mut CodeStubAssembler, context);
-        let mut index: Context_Field = 0;
-        match scope_type {
-            EVAL_SCOPE => {
-                index = Context::EVAL_CONTEXT_MAP_INDEX;
-            }
-            FUNCTION_SCOPE => {
-                index = Context::FUNCTION_CONTEXT_MAP_INDEX;
-            }
-            _ => {
-                rt::fatal!(V8_Fatal, c"unreachable code");
-            }
-        }
+        let index: Context_Field = match scope_type {
+            EVAL_SCOPE => Context::EVAL_CONTEXT_MAP_INDEX,
+            FUNCTION_SCOPE => Context::FUNCTION_CONTEXT_MAP_INDEX,
+            _ => rt::fatal!(V8_Fatal, c"unreachable code"),
+        };
         let map = CodeAssembler_CheckedNode_Object_1::to_TNode_Map_Map(&mut CodeAssembler::Cast_Object(
             &raw mut (*this).base.base_CodeAssembler,
             TorqueGeneratedExportedMacrosAssembler::LoadContextElementNoCell(

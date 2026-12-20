@@ -53,8 +53,8 @@ use crate::src::compiler::write_barrier_kind::kNoWriteBarrier;
 use crate::src::copies::lib::__functional::function::__Cr_function_fn_f9fd1;
 use crate::src::copies::lib::__optional::optional::{optional_bool, optional_isize};
 use crate::src::copies::lib::tuple::{
-    get_0_bool_1102, get_0_bool_LoopLabel_Label, get_1_bool_LoopLabel_Label, get_2_bool_LoopLabel_Label,
-    tuple_ConstOrV_Word32_u32, tuple_V_BigInt, tuple_bool_LoopLabel_Label,
+    get_0_bool_LoopLabel_Label, get_1_bool_LoopLabel_Label, get_2_bool_LoopLabel_Label, tuple_ConstOrV_Word32_u32,
+    tuple_V_BigInt, tuple_bool_LoopLabel_Label,
 };
 use crate::src::execution::isolate::Isolate;
 use crate::src::heap::factory::Factory;
@@ -408,12 +408,11 @@ impl FeedbackCollectorReducer_35d3 {
             done,
             rt::zeroed!(tuple),
         );
-        let mut parts = AssemblerOpInterface_4a7d::ControlFlowHelper_Bind_Label(
+        AssemblerOpInterface_4a7d::ControlFlowHelper_Bind_Label(
             &raw mut (*Self::Asm(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base,
             done,
             SourceLocation::CurrentIfDebug(),
         );
-        let is_bound_399: *mut bool = get_0_bool_1102(&raw mut parts);
     }
 
     #[inline]
@@ -553,12 +552,11 @@ impl FeedbackCollectorReducer_35d3 {
             done,
             rt::zeroed!(tuple),
         );
-        let mut parts = AssemblerOpInterface_4a7d::ControlFlowHelper_Bind_Label(
+        AssemblerOpInterface_4a7d::ControlFlowHelper_Bind_Label(
             &raw mut (*Self::Asm(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base,
             done,
             SourceLocation::CurrentIfDebug(),
         );
-        let is_bound_491: *mut bool = get_0_bool_1102(&raw mut parts);
     }
 }
 
@@ -1134,7 +1132,7 @@ impl BuiltinsReducer_3ab1 {
                     }
                 }
                 // Not HeapNumber (or BigInt if conversion == kToNumeric).
-                if FeedbackCollectorReducer_35d3::HasFeedbackCollector() {}
+                FeedbackCollectorReducer_35d3::HasFeedbackCollector();
                 {
                     let mut state = rt::room!(AssemblerOpInterface_4a7d_ControlFlowHelper_IfState);
                     let mut iteration: i32 = 0;
@@ -1248,12 +1246,11 @@ impl BuiltinsReducer_3ab1 {
                     }
                 }
                 // Not an oddball either -> convert.
-                let mut converted_value = V_Object::new();
                 FeedbackCollectorReducer_35d3::OverwriteFeedback(
                     &raw mut (*Self::Asm(this)).base_NumberBuiltinsReducer_5626.base.base.base,
                     BinaryOperationFeedback::kAny as i32,
                 );
-                converted_value = V_Object::new_Numeric(Self::CallBuiltin_NonNumberToNumeric(
+                let converted_value: V_Object = V_Object::new_Numeric(Self::CallBuiltin_NonNumberToNumeric(
                     &raw mut (*Self::Asm(this)).base_NumberBuiltinsReducer_5626.base.base,
                     context,
                     &builtin_NonNumberToNumeric_Arguments {

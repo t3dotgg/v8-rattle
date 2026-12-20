@@ -63,7 +63,6 @@ impl FilteredRE2 {
     pub unsafe fn op_assign(this: *mut Self, other: *mut Self) -> *mut Self {
         Self::dtor(this);
         Self::ctor_FilteredRE2_ref(this, other);
-        this;
         this
     }
 

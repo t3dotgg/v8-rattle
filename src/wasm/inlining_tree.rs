@@ -17,7 +17,7 @@ use crate::src::copies::lib::__iterator::wrap_iter::{
     __wrap_iter_const_pair_u32_u8_ptr, op_eq___wrap_iter_const_pair_u32_u8_ptr_ref,
 };
 use crate::src::copies::lib::__utility::pair::{
-    get_0_const_u32_aca1, get_0_u32_u8, get_1_const_u32_c2ae, get_1_u32_u8, make_pair_f64_u32, op_cmp_f64_u32_f64_u32,
+    get_0_u32_u8, get_1_const_u32_c2ae, get_1_u32_u8, make_pair_f64_u32, op_cmp_f64_u32_f64_u32,
 };
 use crate::src::copies::lib::__vector::vector::{vector_WasmFunction, vector_pair_u32_CallTargetVector, vector_pair_u32_u8};
 use crate::src::copies::lib::map::{
@@ -699,7 +699,6 @@ impl InliningTree {
                     let end_3 = map_u32_4b6c::end(range_3 as *mut map_u32_4b6c);
                     while op_ne___map_iterator_c685_ref(begin_3, end_3) {
                         let mut parts = *__map_iterator_c685::op_deref(&raw const begin_3);
-                        let offset: *const u32 = get_0_const_u32_aca1(&raw mut parts);
                         let cases: *mut Vector_InliningTree_ptr = get_1_const_u32_c2ae(&raw mut parts);
                         let range_4: *mut Vector_InliningTree_ptr = cases;
                         for call in rt::values((*range_4).begin(), (*range_4).end()) {

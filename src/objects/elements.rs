@@ -967,7 +967,7 @@ pub unsafe fn CopyPackedSmiToDoubleElements(
 ) {
     let to_base_len = *SafeHeapObjectSize::base_value_a903e(&mut FixedArrayBase::ulength(to_base.op_arrow()));
     let mut copy_size = raw_copy_size;
-    let mut to_end: u32 = 0;
+    let to_end: u32;
     if raw_copy_size == kCopyToEndAndInitializeToHole {
         copy_size = packed_size.wrapping_sub(from_start);
         to_end = to_base_len;
@@ -22104,17 +22104,16 @@ impl ElementsAccessorBase_e23f {
             );
         } else {
             // Calculate a new capacity for the array.
-            let mut new_capacity: u32 = 0;
-            if capacity == 0 {
+            let new_capacity: u32 = if capacity == 0 {
                 // If the existing capacity is zero, assume we are setting the length to
                 // presize to the exact size we want.
-                new_capacity = length;
+                length
             } else {
                 // Otherwise, assume we want exponential growing semantics, and grow as
                 // if we were pushing. We might not grow enough for the length, so take
                 // the max of hte two values.
-                new_capacity = length.max(JSObject::NewElementsCapacity(capacity));
-            }
+                length.max(JSObject::NewElementsCapacity(capacity))
+            };
             if Self::GrowCapacityAndConvertImpl(
                 isolate,
                 DirectHandle_JSObject::new_JSArray_DirectHandle_JSArray(array),
@@ -22200,17 +22199,16 @@ impl ElementsAccessorBase_4feb {
             );
         } else {
             // Calculate a new capacity for the array.
-            let mut new_capacity: u32 = 0;
-            if capacity == 0 {
+            let new_capacity: u32 = if capacity == 0 {
                 // If the existing capacity is zero, assume we are setting the length to
                 // presize to the exact size we want.
-                new_capacity = length;
+                length
             } else {
                 // Otherwise, assume we want exponential growing semantics, and grow as
                 // if we were pushing. We might not grow enough for the length, so take
                 // the max of hte two values.
-                new_capacity = length.max(JSObject::NewElementsCapacity(capacity));
-            }
+                length.max(JSObject::NewElementsCapacity(capacity))
+            };
             if Self::GrowCapacityAndConvertImpl(
                 isolate,
                 DirectHandle_JSObject::new_JSArray_DirectHandle_JSArray(array),
@@ -22296,17 +22294,16 @@ impl ElementsAccessorBase_7ce7 {
             );
         } else {
             // Calculate a new capacity for the array.
-            let mut new_capacity: u32 = 0;
-            if capacity == 0 {
+            let new_capacity: u32 = if capacity == 0 {
                 // If the existing capacity is zero, assume we are setting the length to
                 // presize to the exact size we want.
-                new_capacity = length;
+                length
             } else {
                 // Otherwise, assume we want exponential growing semantics, and grow as
                 // if we were pushing. We might not grow enough for the length, so take
                 // the max of hte two values.
-                new_capacity = length.max(JSObject::NewElementsCapacity(capacity));
-            }
+                length.max(JSObject::NewElementsCapacity(capacity))
+            };
             if Self::GrowCapacityAndConvertImpl(
                 isolate,
                 DirectHandle_JSObject::new_JSArray_DirectHandle_JSArray(array),
@@ -22391,17 +22388,16 @@ impl ElementsAccessorBase_e8a3 {
             );
         } else {
             // Calculate a new capacity for the array.
-            let mut new_capacity: u32 = 0;
-            if capacity == 0 {
+            let new_capacity: u32 = if capacity == 0 {
                 // If the existing capacity is zero, assume we are setting the length to
                 // presize to the exact size we want.
-                new_capacity = length;
+                length
             } else {
                 // Otherwise, assume we want exponential growing semantics, and grow as
                 // if we were pushing. We might not grow enough for the length, so take
                 // the max of hte two values.
-                new_capacity = length.max(JSObject::NewElementsCapacity(capacity));
-            }
+                length.max(JSObject::NewElementsCapacity(capacity))
+            };
             if Self::GrowCapacityAndConvertImpl(
                 isolate,
                 DirectHandle_JSObject::new_JSArray_DirectHandle_JSArray(array),
@@ -22487,17 +22483,16 @@ impl ElementsAccessorBase_c3ba {
             );
         } else {
             // Calculate a new capacity for the array.
-            let mut new_capacity: u32 = 0;
-            if capacity == 0 {
+            let new_capacity: u32 = if capacity == 0 {
                 // If the existing capacity is zero, assume we are setting the length to
                 // presize to the exact size we want.
-                new_capacity = length;
+                length
             } else {
                 // Otherwise, assume we want exponential growing semantics, and grow as
                 // if we were pushing. We might not grow enough for the length, so take
                 // the max of hte two values.
-                new_capacity = length.max(JSObject::NewElementsCapacity(capacity));
-            }
+                length.max(JSObject::NewElementsCapacity(capacity))
+            };
             if Self::GrowCapacityAndConvertImpl(
                 isolate,
                 DirectHandle_JSObject::new_JSArray_DirectHandle_JSArray(array),
@@ -22583,17 +22578,16 @@ impl ElementsAccessorBase_2cfb {
             );
         } else {
             // Calculate a new capacity for the array.
-            let mut new_capacity: u32 = 0;
-            if capacity == 0 {
+            let new_capacity: u32 = if capacity == 0 {
                 // If the existing capacity is zero, assume we are setting the length to
                 // presize to the exact size we want.
-                new_capacity = length;
+                length
             } else {
                 // Otherwise, assume we want exponential growing semantics, and grow as
                 // if we were pushing. We might not grow enough for the length, so take
                 // the max of hte two values.
-                new_capacity = length.max(JSObject::NewElementsCapacity(capacity));
-            }
+                length.max(JSObject::NewElementsCapacity(capacity))
+            };
             if Self::GrowCapacityAndConvertImpl(
                 isolate,
                 DirectHandle_JSObject::new_JSArray_DirectHandle_JSArray(array),
@@ -22679,17 +22673,16 @@ impl ElementsAccessorBase_1026 {
             );
         } else {
             // Calculate a new capacity for the array.
-            let mut new_capacity: u32 = 0;
-            if capacity == 0 {
+            let new_capacity: u32 = if capacity == 0 {
                 // If the existing capacity is zero, assume we are setting the length to
                 // presize to the exact size we want.
-                new_capacity = length;
+                length
             } else {
                 // Otherwise, assume we want exponential growing semantics, and grow as
                 // if we were pushing. We might not grow enough for the length, so take
                 // the max of hte two values.
-                new_capacity = length.max(JSObject::NewElementsCapacity(capacity));
-            }
+                length.max(JSObject::NewElementsCapacity(capacity))
+            };
             if StringWrapperElementsAccessor_479f::GrowCapacityAndConvertImpl(
                 isolate,
                 DirectHandle_JSObject::new_JSArray_DirectHandle_JSArray(array),
@@ -22775,17 +22768,16 @@ impl ElementsAccessorBase_1ae6 {
             );
         } else {
             // Calculate a new capacity for the array.
-            let mut new_capacity: u32 = 0;
-            if capacity == 0 {
+            let new_capacity: u32 = if capacity == 0 {
                 // If the existing capacity is zero, assume we are setting the length to
                 // presize to the exact size we want.
-                new_capacity = length;
+                length
             } else {
                 // Otherwise, assume we want exponential growing semantics, and grow as
                 // if we were pushing. We might not grow enough for the length, so take
                 // the max of hte two values.
-                new_capacity = length.max(JSObject::NewElementsCapacity(capacity));
-            }
+                length.max(JSObject::NewElementsCapacity(capacity))
+            };
             if StringWrapperElementsAccessor_ab1b::GrowCapacityAndConvertImpl(
                 isolate,
                 DirectHandle_JSObject::new_JSArray_DirectHandle_JSArray(array),
@@ -24586,10 +24578,9 @@ impl ElementsAccessorBase_8021 {
         src_index: u32,
         dst_index: u32,
     ) -> MaybeDirectHandle_FixedArrayBase {
-        let mut new_elements = DirectHandle_FixedArrayBase::new();
         // TODO(victorgomes): Retrieve native context in optimized code
         // and remove the check isolate->context().is_null().
-        if IsDoubleElementsKind(Self::kind()) {
+        let new_elements: DirectHandle_FixedArrayBase = if IsDoubleElementsKind(Self::kind()) {
             if !Isolate::context(isolate).base.is_null()
                 && !IsInRange_u32_u32(capacity, 0, PrimitiveArrayBase_FixedDoubleArray_f64::kMaxLength)
             {
@@ -24607,11 +24598,11 @@ impl ElementsAccessorBase_8021 {
                 );
                 return MaybeDirectHandle_FixedArrayBase::new(kNullMaybe);
             }
-            new_elements = DirectHandle_FixedArrayBase::new_FixedArrayBase(FactoryBase_Factory::NewFixedDoubleArray(
+            DirectHandle_FixedArrayBase::new_FixedArrayBase(FactoryBase_Factory::NewFixedDoubleArray(
                 Isolate::factory(isolate) as *mut FactoryBase_Factory,
                 capacity,
                 allocation_type::kYoung,
-            ));
+            ))
         } else {
             if !Isolate::context(isolate).base.is_null() && !IsInRange_u32_u32(capacity, 0, FixedArray::kMaxLength) {
                 let isolate___2 = isolate;
@@ -24628,13 +24619,13 @@ impl ElementsAccessorBase_8021 {
                 );
                 return MaybeDirectHandle_FixedArrayBase::new(kNullMaybe);
             }
-            new_elements = DirectHandle_FixedArrayBase::new_FixedArray(FactoryBase_Factory::NewFixedArray(
+            DirectHandle_FixedArrayBase::new_FixedArray(FactoryBase_Factory::NewFixedArray(
                 Isolate::factory(isolate) as *mut FactoryBase_Factory,
                 capacity,
                 allocation_type::kYoung,
                 AllocationHint::new(),
-            ));
-        }
+            ))
+        };
         let mut packed_size: u32 = kPackedSizeNotKnown;
         if IsFastPackedElementsKind(from_kind) && IsJSArray_Tagged_HeapObject(object.op_deref().base) {
             packed_size = Smi::ToUInt(
@@ -24669,10 +24660,9 @@ impl ElementsAccessorBase_e23f {
         src_index: u32,
         dst_index: u32,
     ) -> MaybeDirectHandle_FixedArrayBase {
-        let mut new_elements = DirectHandle_FixedArrayBase::new();
         // TODO(victorgomes): Retrieve native context in optimized code
         // and remove the check isolate->context().is_null().
-        if IsDoubleElementsKind(Self::kind()) {
+        let new_elements: DirectHandle_FixedArrayBase = if IsDoubleElementsKind(Self::kind()) {
             if !Isolate::context(isolate).base.is_null()
                 && !IsInRange_u32_u32(capacity, 0, PrimitiveArrayBase_FixedDoubleArray_f64::kMaxLength)
             {
@@ -24690,11 +24680,11 @@ impl ElementsAccessorBase_e23f {
                 );
                 return MaybeDirectHandle_FixedArrayBase::new(kNullMaybe);
             }
-            new_elements = DirectHandle_FixedArrayBase::new_FixedArrayBase(FactoryBase_Factory::NewFixedDoubleArray(
+            DirectHandle_FixedArrayBase::new_FixedArrayBase(FactoryBase_Factory::NewFixedDoubleArray(
                 Isolate::factory(isolate) as *mut FactoryBase_Factory,
                 capacity,
                 allocation_type::kYoung,
-            ));
+            ))
         } else {
             if !Isolate::context(isolate).base.is_null() && !IsInRange_u32_u32(capacity, 0, FixedArray::kMaxLength) {
                 let isolate___2 = isolate;
@@ -24711,13 +24701,13 @@ impl ElementsAccessorBase_e23f {
                 );
                 return MaybeDirectHandle_FixedArrayBase::new(kNullMaybe);
             }
-            new_elements = DirectHandle_FixedArrayBase::new_FixedArray(FactoryBase_Factory::NewFixedArray(
+            DirectHandle_FixedArrayBase::new_FixedArray(FactoryBase_Factory::NewFixedArray(
                 Isolate::factory(isolate) as *mut FactoryBase_Factory,
                 capacity,
                 allocation_type::kYoung,
                 AllocationHint::new(),
-            ));
-        }
+            ))
+        };
         let mut packed_size: u32 = kPackedSizeNotKnown;
         if IsFastPackedElementsKind(from_kind) && IsJSArray_Tagged_HeapObject(object.op_deref().base) {
             packed_size = Smi::ToUInt(
@@ -24752,10 +24742,9 @@ impl ElementsAccessorBase_e1db {
         src_index: u32,
         dst_index: u32,
     ) -> MaybeDirectHandle_FixedArrayBase {
-        let mut new_elements = DirectHandle_FixedArrayBase::new();
         // TODO(victorgomes): Retrieve native context in optimized code
         // and remove the check isolate->context().is_null().
-        if IsDoubleElementsKind(Self::kind()) {
+        let new_elements: DirectHandle_FixedArrayBase = if IsDoubleElementsKind(Self::kind()) {
             if !Isolate::context(isolate).base.is_null()
                 && !IsInRange_u32_u32(capacity, 0, PrimitiveArrayBase_FixedDoubleArray_f64::kMaxLength)
             {
@@ -24773,11 +24762,11 @@ impl ElementsAccessorBase_e1db {
                 );
                 return MaybeDirectHandle_FixedArrayBase::new(kNullMaybe);
             }
-            new_elements = DirectHandle_FixedArrayBase::new_FixedArrayBase(FactoryBase_Factory::NewFixedDoubleArray(
+            DirectHandle_FixedArrayBase::new_FixedArrayBase(FactoryBase_Factory::NewFixedDoubleArray(
                 Isolate::factory(isolate) as *mut FactoryBase_Factory,
                 capacity,
                 allocation_type::kYoung,
-            ));
+            ))
         } else {
             if !Isolate::context(isolate).base.is_null() && !IsInRange_u32_u32(capacity, 0, FixedArray::kMaxLength) {
                 let isolate___2 = isolate;
@@ -24794,13 +24783,13 @@ impl ElementsAccessorBase_e1db {
                 );
                 return MaybeDirectHandle_FixedArrayBase::new(kNullMaybe);
             }
-            new_elements = DirectHandle_FixedArrayBase::new_FixedArray(FactoryBase_Factory::NewFixedArray(
+            DirectHandle_FixedArrayBase::new_FixedArray(FactoryBase_Factory::NewFixedArray(
                 Isolate::factory(isolate) as *mut FactoryBase_Factory,
                 capacity,
                 allocation_type::kYoung,
                 AllocationHint::new(),
-            ));
-        }
+            ))
+        };
         let mut packed_size: u32 = kPackedSizeNotKnown;
         if IsFastPackedElementsKind(from_kind) && IsJSArray_Tagged_HeapObject(object.op_deref().base) {
             packed_size = Smi::ToUInt(
@@ -24835,10 +24824,9 @@ impl ElementsAccessorBase_7705 {
         src_index: u32,
         dst_index: u32,
     ) -> MaybeDirectHandle_FixedArrayBase {
-        let mut new_elements = DirectHandle_FixedArrayBase::new();
         // TODO(victorgomes): Retrieve native context in optimized code
         // and remove the check isolate->context().is_null().
-        if IsDoubleElementsKind(Self::kind()) {
+        let new_elements: DirectHandle_FixedArrayBase = if IsDoubleElementsKind(Self::kind()) {
             if !Isolate::context(isolate).base.is_null()
                 && !IsInRange_u32_u32(capacity, 0, PrimitiveArrayBase_FixedDoubleArray_f64::kMaxLength)
             {
@@ -24856,11 +24844,11 @@ impl ElementsAccessorBase_7705 {
                 );
                 return MaybeDirectHandle_FixedArrayBase::new(kNullMaybe);
             }
-            new_elements = DirectHandle_FixedArrayBase::new_FixedArrayBase(FactoryBase_Factory::NewFixedDoubleArray(
+            DirectHandle_FixedArrayBase::new_FixedArrayBase(FactoryBase_Factory::NewFixedDoubleArray(
                 Isolate::factory(isolate) as *mut FactoryBase_Factory,
                 capacity,
                 allocation_type::kYoung,
-            ));
+            ))
         } else {
             if !Isolate::context(isolate).base.is_null() && !IsInRange_u32_u32(capacity, 0, FixedArray::kMaxLength) {
                 let isolate___2 = isolate;
@@ -24877,13 +24865,13 @@ impl ElementsAccessorBase_7705 {
                 );
                 return MaybeDirectHandle_FixedArrayBase::new(kNullMaybe);
             }
-            new_elements = DirectHandle_FixedArrayBase::new_FixedArray(FactoryBase_Factory::NewFixedArray(
+            DirectHandle_FixedArrayBase::new_FixedArray(FactoryBase_Factory::NewFixedArray(
                 Isolate::factory(isolate) as *mut FactoryBase_Factory,
                 capacity,
                 allocation_type::kYoung,
                 AllocationHint::new(),
-            ));
-        }
+            ))
+        };
         let mut packed_size: u32 = kPackedSizeNotKnown;
         if IsFastPackedElementsKind(from_kind) && IsJSArray_Tagged_HeapObject(object.op_deref().base) {
             packed_size = Smi::ToUInt(
@@ -24918,10 +24906,9 @@ impl ElementsAccessorBase_4feb {
         src_index: u32,
         dst_index: u32,
     ) -> MaybeDirectHandle_FixedArrayBase {
-        let mut new_elements = DirectHandle_FixedArrayBase::new();
         // TODO(victorgomes): Retrieve native context in optimized code
         // and remove the check isolate->context().is_null().
-        if IsDoubleElementsKind(Self::kind()) {
+        let new_elements: DirectHandle_FixedArrayBase = if IsDoubleElementsKind(Self::kind()) {
             if !Isolate::context(isolate).base.is_null()
                 && !IsInRange_u32_u32(capacity, 0, PrimitiveArrayBase_FixedDoubleArray_f64::kMaxLength)
             {
@@ -24939,11 +24926,11 @@ impl ElementsAccessorBase_4feb {
                 );
                 return MaybeDirectHandle_FixedArrayBase::new(kNullMaybe);
             }
-            new_elements = DirectHandle_FixedArrayBase::new_FixedArrayBase(FactoryBase_Factory::NewFixedDoubleArray(
+            DirectHandle_FixedArrayBase::new_FixedArrayBase(FactoryBase_Factory::NewFixedDoubleArray(
                 Isolate::factory(isolate) as *mut FactoryBase_Factory,
                 capacity,
                 allocation_type::kYoung,
-            ));
+            ))
         } else {
             if !Isolate::context(isolate).base.is_null() && !IsInRange_u32_u32(capacity, 0, FixedArray::kMaxLength) {
                 let isolate___2 = isolate;
@@ -24960,13 +24947,13 @@ impl ElementsAccessorBase_4feb {
                 );
                 return MaybeDirectHandle_FixedArrayBase::new(kNullMaybe);
             }
-            new_elements = DirectHandle_FixedArrayBase::new_FixedArray(FactoryBase_Factory::NewFixedArray(
+            DirectHandle_FixedArrayBase::new_FixedArray(FactoryBase_Factory::NewFixedArray(
                 Isolate::factory(isolate) as *mut FactoryBase_Factory,
                 capacity,
                 allocation_type::kYoung,
                 AllocationHint::new(),
-            ));
-        }
+            ))
+        };
         let mut packed_size: u32 = kPackedSizeNotKnown;
         if IsFastPackedElementsKind(from_kind) && IsJSArray_Tagged_HeapObject(object.op_deref().base) {
             packed_size = Smi::ToUInt(
@@ -25001,10 +24988,9 @@ impl ElementsAccessorBase_564a {
         src_index: u32,
         dst_index: u32,
     ) -> MaybeDirectHandle_FixedArrayBase {
-        let mut new_elements = DirectHandle_FixedArrayBase::new();
         // TODO(victorgomes): Retrieve native context in optimized code
         // and remove the check isolate->context().is_null().
-        if IsDoubleElementsKind(Self::kind()) {
+        let new_elements: DirectHandle_FixedArrayBase = if IsDoubleElementsKind(Self::kind()) {
             if !Isolate::context(isolate).base.is_null()
                 && !IsInRange_u32_u32(capacity, 0, PrimitiveArrayBase_FixedDoubleArray_f64::kMaxLength)
             {
@@ -25022,11 +25008,11 @@ impl ElementsAccessorBase_564a {
                 );
                 return MaybeDirectHandle_FixedArrayBase::new(kNullMaybe);
             }
-            new_elements = DirectHandle_FixedArrayBase::new_FixedArrayBase(FactoryBase_Factory::NewFixedDoubleArray(
+            DirectHandle_FixedArrayBase::new_FixedArrayBase(FactoryBase_Factory::NewFixedDoubleArray(
                 Isolate::factory(isolate) as *mut FactoryBase_Factory,
                 capacity,
                 allocation_type::kYoung,
-            ));
+            ))
         } else {
             if !Isolate::context(isolate).base.is_null() && !IsInRange_u32_u32(capacity, 0, FixedArray::kMaxLength) {
                 let isolate___2 = isolate;
@@ -25043,13 +25029,13 @@ impl ElementsAccessorBase_564a {
                 );
                 return MaybeDirectHandle_FixedArrayBase::new(kNullMaybe);
             }
-            new_elements = DirectHandle_FixedArrayBase::new_FixedArray(FactoryBase_Factory::NewFixedArray(
+            DirectHandle_FixedArrayBase::new_FixedArray(FactoryBase_Factory::NewFixedArray(
                 Isolate::factory(isolate) as *mut FactoryBase_Factory,
                 capacity,
                 allocation_type::kYoung,
                 AllocationHint::new(),
-            ));
-        }
+            ))
+        };
         let mut packed_size: u32 = kPackedSizeNotKnown;
         if IsFastPackedElementsKind(from_kind) && IsJSArray_Tagged_HeapObject(object.op_deref().base) {
             packed_size = Smi::ToUInt(
@@ -25084,10 +25070,9 @@ impl ElementsAccessorBase_7ce7 {
         src_index: u32,
         dst_index: u32,
     ) -> MaybeDirectHandle_FixedArrayBase {
-        let mut new_elements = DirectHandle_FixedArrayBase::new();
         // TODO(victorgomes): Retrieve native context in optimized code
         // and remove the check isolate->context().is_null().
-        if IsDoubleElementsKind(Self::kind()) {
+        let new_elements: DirectHandle_FixedArrayBase = if IsDoubleElementsKind(Self::kind()) {
             if !Isolate::context(isolate).base.is_null()
                 && !IsInRange_u32_u32(capacity, 0, PrimitiveArrayBase_FixedDoubleArray_f64::kMaxLength)
             {
@@ -25105,11 +25090,11 @@ impl ElementsAccessorBase_7ce7 {
                 );
                 return MaybeDirectHandle_FixedArrayBase::new(kNullMaybe);
             }
-            new_elements = DirectHandle_FixedArrayBase::new_FixedArrayBase(FactoryBase_Factory::NewFixedDoubleArray(
+            DirectHandle_FixedArrayBase::new_FixedArrayBase(FactoryBase_Factory::NewFixedDoubleArray(
                 Isolate::factory(isolate) as *mut FactoryBase_Factory,
                 capacity,
                 allocation_type::kYoung,
-            ));
+            ))
         } else {
             if !Isolate::context(isolate).base.is_null() && !IsInRange_u32_u32(capacity, 0, FixedArray::kMaxLength) {
                 let isolate___2 = isolate;
@@ -25126,13 +25111,13 @@ impl ElementsAccessorBase_7ce7 {
                 );
                 return MaybeDirectHandle_FixedArrayBase::new(kNullMaybe);
             }
-            new_elements = DirectHandle_FixedArrayBase::new_FixedArray(FactoryBase_Factory::NewFixedArray(
+            DirectHandle_FixedArrayBase::new_FixedArray(FactoryBase_Factory::NewFixedArray(
                 Isolate::factory(isolate) as *mut FactoryBase_Factory,
                 capacity,
                 allocation_type::kYoung,
                 AllocationHint::new(),
-            ));
-        }
+            ))
+        };
         let mut packed_size: u32 = kPackedSizeNotKnown;
         if IsFastPackedElementsKind(from_kind) && IsJSArray_Tagged_HeapObject(object.op_deref().base) {
             packed_size = Smi::ToUInt(
@@ -25167,10 +25152,9 @@ impl ElementsAccessorBase_e8a3 {
         src_index: u32,
         dst_index: u32,
     ) -> MaybeDirectHandle_FixedArrayBase {
-        let mut new_elements = DirectHandle_FixedArrayBase::new();
         // TODO(victorgomes): Retrieve native context in optimized code
         // and remove the check isolate->context().is_null().
-        if IsDoubleElementsKind(Self::kind()) {
+        let new_elements: DirectHandle_FixedArrayBase = if IsDoubleElementsKind(Self::kind()) {
             if !Isolate::context(isolate).base.is_null()
                 && !IsInRange_u32_u32(capacity, 0, PrimitiveArrayBase_FixedDoubleArray_f64::kMaxLength)
             {
@@ -25188,11 +25172,11 @@ impl ElementsAccessorBase_e8a3 {
                 );
                 return MaybeDirectHandle_FixedArrayBase::new(kNullMaybe);
             }
-            new_elements = DirectHandle_FixedArrayBase::new_FixedArrayBase(FactoryBase_Factory::NewFixedDoubleArray(
+            DirectHandle_FixedArrayBase::new_FixedArrayBase(FactoryBase_Factory::NewFixedDoubleArray(
                 Isolate::factory(isolate) as *mut FactoryBase_Factory,
                 capacity,
                 allocation_type::kYoung,
-            ));
+            ))
         } else {
             if !Isolate::context(isolate).base.is_null() && !IsInRange_u32_u32(capacity, 0, FixedArray::kMaxLength) {
                 let isolate___2 = isolate;
@@ -25209,13 +25193,13 @@ impl ElementsAccessorBase_e8a3 {
                 );
                 return MaybeDirectHandle_FixedArrayBase::new(kNullMaybe);
             }
-            new_elements = DirectHandle_FixedArrayBase::new_FixedArray(FactoryBase_Factory::NewFixedArray(
+            DirectHandle_FixedArrayBase::new_FixedArray(FactoryBase_Factory::NewFixedArray(
                 Isolate::factory(isolate) as *mut FactoryBase_Factory,
                 capacity,
                 allocation_type::kYoung,
                 AllocationHint::new(),
-            ));
-        }
+            ))
+        };
         let mut packed_size: u32 = kPackedSizeNotKnown;
         if IsFastPackedElementsKind(from_kind) && IsJSArray_Tagged_HeapObject(object.op_deref().base) {
             packed_size = Smi::ToUInt(
@@ -25250,10 +25234,9 @@ impl ElementsAccessorBase_d18f {
         src_index: u32,
         dst_index: u32,
     ) -> MaybeDirectHandle_FixedArrayBase {
-        let mut new_elements = DirectHandle_FixedArrayBase::new();
         // TODO(victorgomes): Retrieve native context in optimized code
         // and remove the check isolate->context().is_null().
-        if IsDoubleElementsKind(Self::kind()) {
+        let new_elements: DirectHandle_FixedArrayBase = if IsDoubleElementsKind(Self::kind()) {
             if !Isolate::context(isolate).base.is_null()
                 && !IsInRange_u32_u32(capacity, 0, PrimitiveArrayBase_FixedDoubleArray_f64::kMaxLength)
             {
@@ -25271,11 +25254,11 @@ impl ElementsAccessorBase_d18f {
                 );
                 return MaybeDirectHandle_FixedArrayBase::new(kNullMaybe);
             }
-            new_elements = DirectHandle_FixedArrayBase::new_FixedArrayBase(FactoryBase_Factory::NewFixedDoubleArray(
+            DirectHandle_FixedArrayBase::new_FixedArrayBase(FactoryBase_Factory::NewFixedDoubleArray(
                 Isolate::factory(isolate) as *mut FactoryBase_Factory,
                 capacity,
                 allocation_type::kYoung,
-            ));
+            ))
         } else {
             if !Isolate::context(isolate).base.is_null() && !IsInRange_u32_u32(capacity, 0, FixedArray::kMaxLength) {
                 let isolate___2 = isolate;
@@ -25292,13 +25275,13 @@ impl ElementsAccessorBase_d18f {
                 );
                 return MaybeDirectHandle_FixedArrayBase::new(kNullMaybe);
             }
-            new_elements = DirectHandle_FixedArrayBase::new_FixedArray(FactoryBase_Factory::NewFixedArray(
+            DirectHandle_FixedArrayBase::new_FixedArray(FactoryBase_Factory::NewFixedArray(
                 Isolate::factory(isolate) as *mut FactoryBase_Factory,
                 capacity,
                 allocation_type::kYoung,
                 AllocationHint::new(),
-            ));
-        }
+            ))
+        };
         let mut packed_size: u32 = kPackedSizeNotKnown;
         if IsFastPackedElementsKind(from_kind) && IsJSArray_Tagged_HeapObject(object.op_deref().base) {
             packed_size = Smi::ToUInt(
@@ -25333,10 +25316,9 @@ impl ElementsAccessorBase_3ba8 {
         src_index: u32,
         dst_index: u32,
     ) -> MaybeDirectHandle_FixedArrayBase {
-        let mut new_elements = DirectHandle_FixedArrayBase::new();
         // TODO(victorgomes): Retrieve native context in optimized code
         // and remove the check isolate->context().is_null().
-        if IsDoubleElementsKind(Self::kind()) {
+        let new_elements: DirectHandle_FixedArrayBase = if IsDoubleElementsKind(Self::kind()) {
             if !Isolate::context(isolate).base.is_null()
                 && !IsInRange_u32_u32(capacity, 0, PrimitiveArrayBase_FixedDoubleArray_f64::kMaxLength)
             {
@@ -25354,11 +25336,11 @@ impl ElementsAccessorBase_3ba8 {
                 );
                 return MaybeDirectHandle_FixedArrayBase::new(kNullMaybe);
             }
-            new_elements = DirectHandle_FixedArrayBase::new_FixedArrayBase(FactoryBase_Factory::NewFixedDoubleArray(
+            DirectHandle_FixedArrayBase::new_FixedArrayBase(FactoryBase_Factory::NewFixedDoubleArray(
                 Isolate::factory(isolate) as *mut FactoryBase_Factory,
                 capacity,
                 allocation_type::kYoung,
-            ));
+            ))
         } else {
             if !Isolate::context(isolate).base.is_null() && !IsInRange_u32_u32(capacity, 0, FixedArray::kMaxLength) {
                 let isolate___2 = isolate;
@@ -25375,13 +25357,13 @@ impl ElementsAccessorBase_3ba8 {
                 );
                 return MaybeDirectHandle_FixedArrayBase::new(kNullMaybe);
             }
-            new_elements = DirectHandle_FixedArrayBase::new_FixedArray(FactoryBase_Factory::NewFixedArray(
+            DirectHandle_FixedArrayBase::new_FixedArray(FactoryBase_Factory::NewFixedArray(
                 Isolate::factory(isolate) as *mut FactoryBase_Factory,
                 capacity,
                 allocation_type::kYoung,
                 AllocationHint::new(),
-            ));
-        }
+            ))
+        };
         let mut packed_size: u32 = kPackedSizeNotKnown;
         if IsFastPackedElementsKind(from_kind) && IsJSArray_Tagged_HeapObject(object.op_deref().base) {
             packed_size = Smi::ToUInt(
@@ -25416,10 +25398,9 @@ impl ElementsAccessorBase_c3ba {
         src_index: u32,
         dst_index: u32,
     ) -> MaybeDirectHandle_FixedArrayBase {
-        let mut new_elements = DirectHandle_FixedArrayBase::new();
         // TODO(victorgomes): Retrieve native context in optimized code
         // and remove the check isolate->context().is_null().
-        if IsDoubleElementsKind(Self::kind()) {
+        let new_elements: DirectHandle_FixedArrayBase = if IsDoubleElementsKind(Self::kind()) {
             if !Isolate::context(isolate).base.is_null()
                 && !IsInRange_u32_u32(capacity, 0, PrimitiveArrayBase_FixedDoubleArray_f64::kMaxLength)
             {
@@ -25437,11 +25418,11 @@ impl ElementsAccessorBase_c3ba {
                 );
                 return MaybeDirectHandle_FixedArrayBase::new(kNullMaybe);
             }
-            new_elements = DirectHandle_FixedArrayBase::new_FixedArrayBase(FactoryBase_Factory::NewFixedDoubleArray(
+            DirectHandle_FixedArrayBase::new_FixedArrayBase(FactoryBase_Factory::NewFixedDoubleArray(
                 Isolate::factory(isolate) as *mut FactoryBase_Factory,
                 capacity,
                 allocation_type::kYoung,
-            ));
+            ))
         } else {
             if !Isolate::context(isolate).base.is_null() && !IsInRange_u32_u32(capacity, 0, FixedArray::kMaxLength) {
                 let isolate___2 = isolate;
@@ -25458,13 +25439,13 @@ impl ElementsAccessorBase_c3ba {
                 );
                 return MaybeDirectHandle_FixedArrayBase::new(kNullMaybe);
             }
-            new_elements = DirectHandle_FixedArrayBase::new_FixedArray(FactoryBase_Factory::NewFixedArray(
+            DirectHandle_FixedArrayBase::new_FixedArray(FactoryBase_Factory::NewFixedArray(
                 Isolate::factory(isolate) as *mut FactoryBase_Factory,
                 capacity,
                 allocation_type::kYoung,
                 AllocationHint::new(),
-            ));
-        }
+            ))
+        };
         let mut packed_size: u32 = kPackedSizeNotKnown;
         if IsFastPackedElementsKind(from_kind) && IsJSArray_Tagged_HeapObject(object.op_deref().base) {
             packed_size = Smi::ToUInt(
@@ -25499,10 +25480,9 @@ impl ElementsAccessorBase_ec33 {
         src_index: u32,
         dst_index: u32,
     ) -> MaybeDirectHandle_FixedArrayBase {
-        let mut new_elements = DirectHandle_FixedArrayBase::new();
         // TODO(victorgomes): Retrieve native context in optimized code
         // and remove the check isolate->context().is_null().
-        if IsDoubleElementsKind(Self::kind()) {
+        let new_elements: DirectHandle_FixedArrayBase = if IsDoubleElementsKind(Self::kind()) {
             if !Isolate::context(isolate).base.is_null()
                 && !IsInRange_u32_u32(capacity, 0, PrimitiveArrayBase_FixedDoubleArray_f64::kMaxLength)
             {
@@ -25520,11 +25500,11 @@ impl ElementsAccessorBase_ec33 {
                 );
                 return MaybeDirectHandle_FixedArrayBase::new(kNullMaybe);
             }
-            new_elements = DirectHandle_FixedArrayBase::new_FixedArrayBase(FactoryBase_Factory::NewFixedDoubleArray(
+            DirectHandle_FixedArrayBase::new_FixedArrayBase(FactoryBase_Factory::NewFixedDoubleArray(
                 Isolate::factory(isolate) as *mut FactoryBase_Factory,
                 capacity,
                 allocation_type::kYoung,
-            ));
+            ))
         } else {
             if !Isolate::context(isolate).base.is_null() && !IsInRange_u32_u32(capacity, 0, FixedArray::kMaxLength) {
                 let isolate___2 = isolate;
@@ -25541,13 +25521,13 @@ impl ElementsAccessorBase_ec33 {
                 );
                 return MaybeDirectHandle_FixedArrayBase::new(kNullMaybe);
             }
-            new_elements = DirectHandle_FixedArrayBase::new_FixedArray(FactoryBase_Factory::NewFixedArray(
+            DirectHandle_FixedArrayBase::new_FixedArray(FactoryBase_Factory::NewFixedArray(
                 Isolate::factory(isolate) as *mut FactoryBase_Factory,
                 capacity,
                 allocation_type::kYoung,
                 AllocationHint::new(),
-            ));
-        }
+            ))
+        };
         let mut packed_size: u32 = kPackedSizeNotKnown;
         if IsFastPackedElementsKind(from_kind) && IsJSArray_Tagged_HeapObject(object.op_deref().base) {
             packed_size = Smi::ToUInt(
@@ -25582,10 +25562,9 @@ impl ElementsAccessorBase_2cfb {
         src_index: u32,
         dst_index: u32,
     ) -> MaybeDirectHandle_FixedArrayBase {
-        let mut new_elements = DirectHandle_FixedArrayBase::new();
         // TODO(victorgomes): Retrieve native context in optimized code
         // and remove the check isolate->context().is_null().
-        if IsDoubleElementsKind(Self::kind()) {
+        let new_elements: DirectHandle_FixedArrayBase = if IsDoubleElementsKind(Self::kind()) {
             if !Isolate::context(isolate).base.is_null()
                 && !IsInRange_u32_u32(capacity, 0, PrimitiveArrayBase_FixedDoubleArray_f64::kMaxLength)
             {
@@ -25603,11 +25582,11 @@ impl ElementsAccessorBase_2cfb {
                 );
                 return MaybeDirectHandle_FixedArrayBase::new(kNullMaybe);
             }
-            new_elements = DirectHandle_FixedArrayBase::new_FixedArrayBase(FactoryBase_Factory::NewFixedDoubleArray(
+            DirectHandle_FixedArrayBase::new_FixedArrayBase(FactoryBase_Factory::NewFixedDoubleArray(
                 Isolate::factory(isolate) as *mut FactoryBase_Factory,
                 capacity,
                 allocation_type::kYoung,
-            ));
+            ))
         } else {
             if !Isolate::context(isolate).base.is_null() && !IsInRange_u32_u32(capacity, 0, FixedArray::kMaxLength) {
                 let isolate___2 = isolate;
@@ -25624,13 +25603,13 @@ impl ElementsAccessorBase_2cfb {
                 );
                 return MaybeDirectHandle_FixedArrayBase::new(kNullMaybe);
             }
-            new_elements = DirectHandle_FixedArrayBase::new_FixedArray(FactoryBase_Factory::NewFixedArray(
+            DirectHandle_FixedArrayBase::new_FixedArray(FactoryBase_Factory::NewFixedArray(
                 Isolate::factory(isolate) as *mut FactoryBase_Factory,
                 capacity,
                 allocation_type::kYoung,
                 AllocationHint::new(),
-            ));
-        }
+            ))
+        };
         let mut packed_size: u32 = kPackedSizeNotKnown;
         if IsFastPackedElementsKind(from_kind) && IsJSArray_Tagged_HeapObject(object.op_deref().base) {
             packed_size = Smi::ToUInt(
@@ -25665,10 +25644,9 @@ impl ElementsAccessorBase_3ca3 {
         src_index: u32,
         dst_index: u32,
     ) -> MaybeDirectHandle_FixedArrayBase {
-        let mut new_elements = DirectHandle_FixedArrayBase::new();
         // TODO(victorgomes): Retrieve native context in optimized code
         // and remove the check isolate->context().is_null().
-        if IsDoubleElementsKind(Self::kind()) {
+        let new_elements: DirectHandle_FixedArrayBase = if IsDoubleElementsKind(Self::kind()) {
             if !Isolate::context(isolate).base.is_null()
                 && !IsInRange_u32_u32(capacity, 0, PrimitiveArrayBase_FixedDoubleArray_f64::kMaxLength)
             {
@@ -25686,11 +25664,11 @@ impl ElementsAccessorBase_3ca3 {
                 );
                 return MaybeDirectHandle_FixedArrayBase::new(kNullMaybe);
             }
-            new_elements = DirectHandle_FixedArrayBase::new_FixedArrayBase(FactoryBase_Factory::NewFixedDoubleArray(
+            DirectHandle_FixedArrayBase::new_FixedArrayBase(FactoryBase_Factory::NewFixedDoubleArray(
                 Isolate::factory(isolate) as *mut FactoryBase_Factory,
                 capacity,
                 allocation_type::kYoung,
-            ));
+            ))
         } else {
             if !Isolate::context(isolate).base.is_null() && !IsInRange_u32_u32(capacity, 0, FixedArray::kMaxLength) {
                 let isolate___2 = isolate;
@@ -25707,13 +25685,13 @@ impl ElementsAccessorBase_3ca3 {
                 );
                 return MaybeDirectHandle_FixedArrayBase::new(kNullMaybe);
             }
-            new_elements = DirectHandle_FixedArrayBase::new_FixedArray(FactoryBase_Factory::NewFixedArray(
+            DirectHandle_FixedArrayBase::new_FixedArray(FactoryBase_Factory::NewFixedArray(
                 Isolate::factory(isolate) as *mut FactoryBase_Factory,
                 capacity,
                 allocation_type::kYoung,
                 AllocationHint::new(),
-            ));
-        }
+            ))
+        };
         let mut packed_size: u32 = kPackedSizeNotKnown;
         if IsFastPackedElementsKind(from_kind) && IsJSArray_Tagged_HeapObject(object.op_deref().base) {
             packed_size = Smi::ToUInt(
@@ -25748,10 +25726,9 @@ impl ElementsAccessorBase_1026 {
         src_index: u32,
         dst_index: u32,
     ) -> MaybeDirectHandle_FixedArrayBase {
-        let mut new_elements = DirectHandle_FixedArrayBase::new();
         // TODO(victorgomes): Retrieve native context in optimized code
         // and remove the check isolate->context().is_null().
-        if IsDoubleElementsKind(Self::kind()) {
+        let new_elements: DirectHandle_FixedArrayBase = if IsDoubleElementsKind(Self::kind()) {
             if !Isolate::context(isolate).base.is_null()
                 && !IsInRange_u32_u32(capacity, 0, PrimitiveArrayBase_FixedDoubleArray_f64::kMaxLength)
             {
@@ -25769,11 +25746,11 @@ impl ElementsAccessorBase_1026 {
                 );
                 return MaybeDirectHandle_FixedArrayBase::new(kNullMaybe);
             }
-            new_elements = DirectHandle_FixedArrayBase::new_FixedArrayBase(FactoryBase_Factory::NewFixedDoubleArray(
+            DirectHandle_FixedArrayBase::new_FixedArrayBase(FactoryBase_Factory::NewFixedDoubleArray(
                 Isolate::factory(isolate) as *mut FactoryBase_Factory,
                 capacity,
                 allocation_type::kYoung,
-            ));
+            ))
         } else {
             if !Isolate::context(isolate).base.is_null() && !IsInRange_u32_u32(capacity, 0, FixedArray::kMaxLength) {
                 let isolate___2 = isolate;
@@ -25790,13 +25767,13 @@ impl ElementsAccessorBase_1026 {
                 );
                 return MaybeDirectHandle_FixedArrayBase::new(kNullMaybe);
             }
-            new_elements = DirectHandle_FixedArrayBase::new_FixedArray(FactoryBase_Factory::NewFixedArray(
+            DirectHandle_FixedArrayBase::new_FixedArray(FactoryBase_Factory::NewFixedArray(
                 Isolate::factory(isolate) as *mut FactoryBase_Factory,
                 capacity,
                 allocation_type::kYoung,
                 AllocationHint::new(),
-            ));
-        }
+            ))
+        };
         let mut packed_size: u32 = kPackedSizeNotKnown;
         if IsFastPackedElementsKind(from_kind) && IsJSArray_Tagged_HeapObject(object.op_deref().base) {
             packed_size = Smi::ToUInt(
@@ -25831,10 +25808,9 @@ impl ElementsAccessorBase_b582 {
         src_index: u32,
         dst_index: u32,
     ) -> MaybeDirectHandle_FixedArrayBase {
-        let mut new_elements = DirectHandle_FixedArrayBase::new();
         // TODO(victorgomes): Retrieve native context in optimized code
         // and remove the check isolate->context().is_null().
-        if IsDoubleElementsKind(Self::kind()) {
+        let new_elements: DirectHandle_FixedArrayBase = if IsDoubleElementsKind(Self::kind()) {
             if !Isolate::context(isolate).base.is_null()
                 && !IsInRange_u32_u32(capacity, 0, PrimitiveArrayBase_FixedDoubleArray_f64::kMaxLength)
             {
@@ -25852,11 +25828,11 @@ impl ElementsAccessorBase_b582 {
                 );
                 return MaybeDirectHandle_FixedArrayBase::new(kNullMaybe);
             }
-            new_elements = DirectHandle_FixedArrayBase::new_FixedArrayBase(FactoryBase_Factory::NewFixedDoubleArray(
+            DirectHandle_FixedArrayBase::new_FixedArrayBase(FactoryBase_Factory::NewFixedDoubleArray(
                 Isolate::factory(isolate) as *mut FactoryBase_Factory,
                 capacity,
                 allocation_type::kYoung,
-            ));
+            ))
         } else {
             if !Isolate::context(isolate).base.is_null() && !IsInRange_u32_u32(capacity, 0, FixedArray::kMaxLength) {
                 let isolate___2 = isolate;
@@ -25873,13 +25849,13 @@ impl ElementsAccessorBase_b582 {
                 );
                 return MaybeDirectHandle_FixedArrayBase::new(kNullMaybe);
             }
-            new_elements = DirectHandle_FixedArrayBase::new_FixedArray(FactoryBase_Factory::NewFixedArray(
+            DirectHandle_FixedArrayBase::new_FixedArray(FactoryBase_Factory::NewFixedArray(
                 Isolate::factory(isolate) as *mut FactoryBase_Factory,
                 capacity,
                 allocation_type::kYoung,
                 AllocationHint::new(),
-            ));
-        }
+            ))
+        };
         let mut packed_size: u32 = kPackedSizeNotKnown;
         if IsFastPackedElementsKind(from_kind) && IsJSArray_Tagged_HeapObject(object.op_deref().base) {
             packed_size = Smi::ToUInt(
@@ -25914,10 +25890,9 @@ impl ElementsAccessorBase_1ae6 {
         src_index: u32,
         dst_index: u32,
     ) -> MaybeDirectHandle_FixedArrayBase {
-        let mut new_elements = DirectHandle_FixedArrayBase::new();
         // TODO(victorgomes): Retrieve native context in optimized code
         // and remove the check isolate->context().is_null().
-        if IsDoubleElementsKind(Self::kind()) {
+        let new_elements: DirectHandle_FixedArrayBase = if IsDoubleElementsKind(Self::kind()) {
             if !Isolate::context(isolate).base.is_null()
                 && !IsInRange_u32_u32(capacity, 0, PrimitiveArrayBase_FixedDoubleArray_f64::kMaxLength)
             {
@@ -25935,11 +25910,11 @@ impl ElementsAccessorBase_1ae6 {
                 );
                 return MaybeDirectHandle_FixedArrayBase::new(kNullMaybe);
             }
-            new_elements = DirectHandle_FixedArrayBase::new_FixedArrayBase(FactoryBase_Factory::NewFixedDoubleArray(
+            DirectHandle_FixedArrayBase::new_FixedArrayBase(FactoryBase_Factory::NewFixedDoubleArray(
                 Isolate::factory(isolate) as *mut FactoryBase_Factory,
                 capacity,
                 allocation_type::kYoung,
-            ));
+            ))
         } else {
             if !Isolate::context(isolate).base.is_null() && !IsInRange_u32_u32(capacity, 0, FixedArray::kMaxLength) {
                 let isolate___2 = isolate;
@@ -25956,13 +25931,13 @@ impl ElementsAccessorBase_1ae6 {
                 );
                 return MaybeDirectHandle_FixedArrayBase::new(kNullMaybe);
             }
-            new_elements = DirectHandle_FixedArrayBase::new_FixedArray(FactoryBase_Factory::NewFixedArray(
+            DirectHandle_FixedArrayBase::new_FixedArray(FactoryBase_Factory::NewFixedArray(
                 Isolate::factory(isolate) as *mut FactoryBase_Factory,
                 capacity,
                 allocation_type::kYoung,
                 AllocationHint::new(),
-            ));
-        }
+            ))
+        };
         let mut packed_size: u32 = kPackedSizeNotKnown;
         if IsFastPackedElementsKind(from_kind) && IsJSArray_Tagged_HeapObject(object.op_deref().base) {
             packed_size = Smi::ToUInt(
@@ -25997,10 +25972,9 @@ impl ElementsAccessorBase_db52 {
         src_index: u32,
         dst_index: u32,
     ) -> MaybeDirectHandle_FixedArrayBase {
-        let mut new_elements = DirectHandle_FixedArrayBase::new();
         // TODO(victorgomes): Retrieve native context in optimized code
         // and remove the check isolate->context().is_null().
-        if IsDoubleElementsKind(Self::kind()) {
+        let new_elements: DirectHandle_FixedArrayBase = if IsDoubleElementsKind(Self::kind()) {
             if !Isolate::context(isolate).base.is_null()
                 && !IsInRange_u32_u32(capacity, 0, PrimitiveArrayBase_FixedDoubleArray_f64::kMaxLength)
             {
@@ -26018,11 +25992,11 @@ impl ElementsAccessorBase_db52 {
                 );
                 return MaybeDirectHandle_FixedArrayBase::new(kNullMaybe);
             }
-            new_elements = DirectHandle_FixedArrayBase::new_FixedArrayBase(FactoryBase_Factory::NewFixedDoubleArray(
+            DirectHandle_FixedArrayBase::new_FixedArrayBase(FactoryBase_Factory::NewFixedDoubleArray(
                 Isolate::factory(isolate) as *mut FactoryBase_Factory,
                 capacity,
                 allocation_type::kYoung,
-            ));
+            ))
         } else {
             if !Isolate::context(isolate).base.is_null() && !IsInRange_u32_u32(capacity, 0, FixedArray::kMaxLength) {
                 let isolate___2 = isolate;
@@ -26039,13 +26013,13 @@ impl ElementsAccessorBase_db52 {
                 );
                 return MaybeDirectHandle_FixedArrayBase::new(kNullMaybe);
             }
-            new_elements = DirectHandle_FixedArrayBase::new_FixedArray(FactoryBase_Factory::NewFixedArray(
+            DirectHandle_FixedArrayBase::new_FixedArray(FactoryBase_Factory::NewFixedArray(
                 Isolate::factory(isolate) as *mut FactoryBase_Factory,
                 capacity,
                 allocation_type::kYoung,
                 AllocationHint::new(),
-            ));
-        }
+            ))
+        };
         let mut packed_size: u32 = kPackedSizeNotKnown;
         if IsFastPackedElementsKind(from_kind) && IsJSArray_Tagged_HeapObject(object.op_deref().base) {
             packed_size = Smi::ToUInt(
@@ -26080,10 +26054,9 @@ impl ElementsAccessorBase_4e81 {
         src_index: u32,
         dst_index: u32,
     ) -> MaybeDirectHandle_FixedArrayBase {
-        let mut new_elements = DirectHandle_FixedArrayBase::new();
         // TODO(victorgomes): Retrieve native context in optimized code
         // and remove the check isolate->context().is_null().
-        if IsDoubleElementsKind(Self::kind()) {
+        let new_elements: DirectHandle_FixedArrayBase = if IsDoubleElementsKind(Self::kind()) {
             if !Isolate::context(isolate).base.is_null()
                 && !IsInRange_u32_u32(capacity, 0, PrimitiveArrayBase_FixedDoubleArray_f64::kMaxLength)
             {
@@ -26101,11 +26074,11 @@ impl ElementsAccessorBase_4e81 {
                 );
                 return MaybeDirectHandle_FixedArrayBase::new(kNullMaybe);
             }
-            new_elements = DirectHandle_FixedArrayBase::new_FixedArrayBase(FactoryBase_Factory::NewFixedDoubleArray(
+            DirectHandle_FixedArrayBase::new_FixedArrayBase(FactoryBase_Factory::NewFixedDoubleArray(
                 Isolate::factory(isolate) as *mut FactoryBase_Factory,
                 capacity,
                 allocation_type::kYoung,
-            ));
+            ))
         } else {
             if !Isolate::context(isolate).base.is_null() && !IsInRange_u32_u32(capacity, 0, FixedArray::kMaxLength) {
                 let isolate___2 = isolate;
@@ -26122,13 +26095,13 @@ impl ElementsAccessorBase_4e81 {
                 );
                 return MaybeDirectHandle_FixedArrayBase::new(kNullMaybe);
             }
-            new_elements = DirectHandle_FixedArrayBase::new_FixedArray(FactoryBase_Factory::NewFixedArray(
+            DirectHandle_FixedArrayBase::new_FixedArray(FactoryBase_Factory::NewFixedArray(
                 Isolate::factory(isolate) as *mut FactoryBase_Factory,
                 capacity,
                 allocation_type::kYoung,
                 AllocationHint::new(),
-            ));
-        }
+            ))
+        };
         let mut packed_size: u32 = kPackedSizeNotKnown;
         if IsFastPackedElementsKind(from_kind) && IsJSArray_Tagged_HeapObject(object.op_deref().base) {
             packed_size = Smi::ToUInt(
@@ -26163,10 +26136,9 @@ impl ElementsAccessorBase_9e2e {
         src_index: u32,
         dst_index: u32,
     ) -> MaybeDirectHandle_FixedArrayBase {
-        let mut new_elements = DirectHandle_FixedArrayBase::new();
         // TODO(victorgomes): Retrieve native context in optimized code
         // and remove the check isolate->context().is_null().
-        if IsDoubleElementsKind(Self::kind()) {
+        let new_elements: DirectHandle_FixedArrayBase = if IsDoubleElementsKind(Self::kind()) {
             if !Isolate::context(isolate).base.is_null()
                 && !IsInRange_u32_u32(capacity, 0, PrimitiveArrayBase_FixedDoubleArray_f64::kMaxLength)
             {
@@ -26184,11 +26156,11 @@ impl ElementsAccessorBase_9e2e {
                 );
                 return MaybeDirectHandle_FixedArrayBase::new(kNullMaybe);
             }
-            new_elements = DirectHandle_FixedArrayBase::new_FixedArrayBase(FactoryBase_Factory::NewFixedDoubleArray(
+            DirectHandle_FixedArrayBase::new_FixedArrayBase(FactoryBase_Factory::NewFixedDoubleArray(
                 Isolate::factory(isolate) as *mut FactoryBase_Factory,
                 capacity,
                 allocation_type::kYoung,
-            ));
+            ))
         } else {
             if !Isolate::context(isolate).base.is_null() && !IsInRange_u32_u32(capacity, 0, FixedArray::kMaxLength) {
                 let isolate___2 = isolate;
@@ -26205,13 +26177,13 @@ impl ElementsAccessorBase_9e2e {
                 );
                 return MaybeDirectHandle_FixedArrayBase::new(kNullMaybe);
             }
-            new_elements = DirectHandle_FixedArrayBase::new_FixedArray(FactoryBase_Factory::NewFixedArray(
+            DirectHandle_FixedArrayBase::new_FixedArray(FactoryBase_Factory::NewFixedArray(
                 Isolate::factory(isolate) as *mut FactoryBase_Factory,
                 capacity,
                 allocation_type::kYoung,
                 AllocationHint::new(),
-            ));
-        }
+            ))
+        };
         let mut packed_size: u32 = kPackedSizeNotKnown;
         if IsFastPackedElementsKind(from_kind) && IsJSArray_Tagged_HeapObject(object.op_deref().base) {
             packed_size = Smi::ToUInt(
@@ -26246,10 +26218,9 @@ impl ElementsAccessorBase_58be {
         src_index: u32,
         dst_index: u32,
     ) -> MaybeDirectHandle_FixedArrayBase {
-        let mut new_elements = DirectHandle_FixedArrayBase::new();
         // TODO(victorgomes): Retrieve native context in optimized code
         // and remove the check isolate->context().is_null().
-        if IsDoubleElementsKind(Self::kind()) {
+        let new_elements: DirectHandle_FixedArrayBase = if IsDoubleElementsKind(Self::kind()) {
             if !Isolate::context(isolate).base.is_null()
                 && !IsInRange_u32_u32(capacity, 0, PrimitiveArrayBase_FixedDoubleArray_f64::kMaxLength)
             {
@@ -26267,11 +26238,11 @@ impl ElementsAccessorBase_58be {
                 );
                 return MaybeDirectHandle_FixedArrayBase::new(kNullMaybe);
             }
-            new_elements = DirectHandle_FixedArrayBase::new_FixedArrayBase(FactoryBase_Factory::NewFixedDoubleArray(
+            DirectHandle_FixedArrayBase::new_FixedArrayBase(FactoryBase_Factory::NewFixedDoubleArray(
                 Isolate::factory(isolate) as *mut FactoryBase_Factory,
                 capacity,
                 allocation_type::kYoung,
-            ));
+            ))
         } else {
             if !Isolate::context(isolate).base.is_null() && !IsInRange_u32_u32(capacity, 0, FixedArray::kMaxLength) {
                 let isolate___2 = isolate;
@@ -26288,13 +26259,13 @@ impl ElementsAccessorBase_58be {
                 );
                 return MaybeDirectHandle_FixedArrayBase::new(kNullMaybe);
             }
-            new_elements = DirectHandle_FixedArrayBase::new_FixedArray(FactoryBase_Factory::NewFixedArray(
+            DirectHandle_FixedArrayBase::new_FixedArray(FactoryBase_Factory::NewFixedArray(
                 Isolate::factory(isolate) as *mut FactoryBase_Factory,
                 capacity,
                 allocation_type::kYoung,
                 AllocationHint::new(),
-            ));
-        }
+            ))
+        };
         let mut packed_size: u32 = kPackedSizeNotKnown;
         if IsFastPackedElementsKind(from_kind) && IsJSArray_Tagged_HeapObject(object.op_deref().base) {
             packed_size = Smi::ToUInt(
@@ -26329,10 +26300,9 @@ impl ElementsAccessorBase_dc5a {
         src_index: u32,
         dst_index: u32,
     ) -> MaybeDirectHandle_FixedArrayBase {
-        let mut new_elements = DirectHandle_FixedArrayBase::new();
         // TODO(victorgomes): Retrieve native context in optimized code
         // and remove the check isolate->context().is_null().
-        if IsDoubleElementsKind(Self::kind()) {
+        let new_elements: DirectHandle_FixedArrayBase = if IsDoubleElementsKind(Self::kind()) {
             if !Isolate::context(isolate).base.is_null()
                 && !IsInRange_u32_u32(capacity, 0, PrimitiveArrayBase_FixedDoubleArray_f64::kMaxLength)
             {
@@ -26350,11 +26320,11 @@ impl ElementsAccessorBase_dc5a {
                 );
                 return MaybeDirectHandle_FixedArrayBase::new(kNullMaybe);
             }
-            new_elements = DirectHandle_FixedArrayBase::new_FixedArrayBase(FactoryBase_Factory::NewFixedDoubleArray(
+            DirectHandle_FixedArrayBase::new_FixedArrayBase(FactoryBase_Factory::NewFixedDoubleArray(
                 Isolate::factory(isolate) as *mut FactoryBase_Factory,
                 capacity,
                 allocation_type::kYoung,
-            ));
+            ))
         } else {
             if !Isolate::context(isolate).base.is_null() && !IsInRange_u32_u32(capacity, 0, FixedArray::kMaxLength) {
                 let isolate___2 = isolate;
@@ -26371,13 +26341,13 @@ impl ElementsAccessorBase_dc5a {
                 );
                 return MaybeDirectHandle_FixedArrayBase::new(kNullMaybe);
             }
-            new_elements = DirectHandle_FixedArrayBase::new_FixedArray(FactoryBase_Factory::NewFixedArray(
+            DirectHandle_FixedArrayBase::new_FixedArray(FactoryBase_Factory::NewFixedArray(
                 Isolate::factory(isolate) as *mut FactoryBase_Factory,
                 capacity,
                 allocation_type::kYoung,
                 AllocationHint::new(),
-            ));
-        }
+            ))
+        };
         let mut packed_size: u32 = kPackedSizeNotKnown;
         if IsFastPackedElementsKind(from_kind) && IsJSArray_Tagged_HeapObject(object.op_deref().base) {
             packed_size = Smi::ToUInt(
@@ -26412,10 +26382,9 @@ impl ElementsAccessorBase_6d36 {
         src_index: u32,
         dst_index: u32,
     ) -> MaybeDirectHandle_FixedArrayBase {
-        let mut new_elements = DirectHandle_FixedArrayBase::new();
         // TODO(victorgomes): Retrieve native context in optimized code
         // and remove the check isolate->context().is_null().
-        if IsDoubleElementsKind(Self::kind()) {
+        let new_elements: DirectHandle_FixedArrayBase = if IsDoubleElementsKind(Self::kind()) {
             if !Isolate::context(isolate).base.is_null()
                 && !IsInRange_u32_u32(capacity, 0, PrimitiveArrayBase_FixedDoubleArray_f64::kMaxLength)
             {
@@ -26433,11 +26402,11 @@ impl ElementsAccessorBase_6d36 {
                 );
                 return MaybeDirectHandle_FixedArrayBase::new(kNullMaybe);
             }
-            new_elements = DirectHandle_FixedArrayBase::new_FixedArrayBase(FactoryBase_Factory::NewFixedDoubleArray(
+            DirectHandle_FixedArrayBase::new_FixedArrayBase(FactoryBase_Factory::NewFixedDoubleArray(
                 Isolate::factory(isolate) as *mut FactoryBase_Factory,
                 capacity,
                 allocation_type::kYoung,
-            ));
+            ))
         } else {
             if !Isolate::context(isolate).base.is_null() && !IsInRange_u32_u32(capacity, 0, FixedArray::kMaxLength) {
                 let isolate___2 = isolate;
@@ -26454,13 +26423,13 @@ impl ElementsAccessorBase_6d36 {
                 );
                 return MaybeDirectHandle_FixedArrayBase::new(kNullMaybe);
             }
-            new_elements = DirectHandle_FixedArrayBase::new_FixedArray(FactoryBase_Factory::NewFixedArray(
+            DirectHandle_FixedArrayBase::new_FixedArray(FactoryBase_Factory::NewFixedArray(
                 Isolate::factory(isolate) as *mut FactoryBase_Factory,
                 capacity,
                 allocation_type::kYoung,
                 AllocationHint::new(),
-            ));
-        }
+            ))
+        };
         let mut packed_size: u32 = kPackedSizeNotKnown;
         if IsFastPackedElementsKind(from_kind) && IsJSArray_Tagged_HeapObject(object.op_deref().base) {
             packed_size = Smi::ToUInt(
@@ -26495,10 +26464,9 @@ impl ElementsAccessorBase_9f73 {
         src_index: u32,
         dst_index: u32,
     ) -> MaybeDirectHandle_FixedArrayBase {
-        let mut new_elements = DirectHandle_FixedArrayBase::new();
         // TODO(victorgomes): Retrieve native context in optimized code
         // and remove the check isolate->context().is_null().
-        if IsDoubleElementsKind(Self::kind()) {
+        let new_elements: DirectHandle_FixedArrayBase = if IsDoubleElementsKind(Self::kind()) {
             if !Isolate::context(isolate).base.is_null()
                 && !IsInRange_u32_u32(capacity, 0, PrimitiveArrayBase_FixedDoubleArray_f64::kMaxLength)
             {
@@ -26516,11 +26484,11 @@ impl ElementsAccessorBase_9f73 {
                 );
                 return MaybeDirectHandle_FixedArrayBase::new(kNullMaybe);
             }
-            new_elements = DirectHandle_FixedArrayBase::new_FixedArrayBase(FactoryBase_Factory::NewFixedDoubleArray(
+            DirectHandle_FixedArrayBase::new_FixedArrayBase(FactoryBase_Factory::NewFixedDoubleArray(
                 Isolate::factory(isolate) as *mut FactoryBase_Factory,
                 capacity,
                 allocation_type::kYoung,
-            ));
+            ))
         } else {
             if !Isolate::context(isolate).base.is_null() && !IsInRange_u32_u32(capacity, 0, FixedArray::kMaxLength) {
                 let isolate___2 = isolate;
@@ -26537,13 +26505,13 @@ impl ElementsAccessorBase_9f73 {
                 );
                 return MaybeDirectHandle_FixedArrayBase::new(kNullMaybe);
             }
-            new_elements = DirectHandle_FixedArrayBase::new_FixedArray(FactoryBase_Factory::NewFixedArray(
+            DirectHandle_FixedArrayBase::new_FixedArray(FactoryBase_Factory::NewFixedArray(
                 Isolate::factory(isolate) as *mut FactoryBase_Factory,
                 capacity,
                 allocation_type::kYoung,
                 AllocationHint::new(),
-            ));
-        }
+            ))
+        };
         let mut packed_size: u32 = kPackedSizeNotKnown;
         if IsFastPackedElementsKind(from_kind) && IsJSArray_Tagged_HeapObject(object.op_deref().base) {
             packed_size = Smi::ToUInt(
@@ -26578,10 +26546,9 @@ impl ElementsAccessorBase_c76b {
         src_index: u32,
         dst_index: u32,
     ) -> MaybeDirectHandle_FixedArrayBase {
-        let mut new_elements = DirectHandle_FixedArrayBase::new();
         // TODO(victorgomes): Retrieve native context in optimized code
         // and remove the check isolate->context().is_null().
-        if IsDoubleElementsKind(Self::kind()) {
+        let new_elements: DirectHandle_FixedArrayBase = if IsDoubleElementsKind(Self::kind()) {
             if !Isolate::context(isolate).base.is_null()
                 && !IsInRange_u32_u32(capacity, 0, PrimitiveArrayBase_FixedDoubleArray_f64::kMaxLength)
             {
@@ -26599,11 +26566,11 @@ impl ElementsAccessorBase_c76b {
                 );
                 return MaybeDirectHandle_FixedArrayBase::new(kNullMaybe);
             }
-            new_elements = DirectHandle_FixedArrayBase::new_FixedArrayBase(FactoryBase_Factory::NewFixedDoubleArray(
+            DirectHandle_FixedArrayBase::new_FixedArrayBase(FactoryBase_Factory::NewFixedDoubleArray(
                 Isolate::factory(isolate) as *mut FactoryBase_Factory,
                 capacity,
                 allocation_type::kYoung,
-            ));
+            ))
         } else {
             if !Isolate::context(isolate).base.is_null() && !IsInRange_u32_u32(capacity, 0, FixedArray::kMaxLength) {
                 let isolate___2 = isolate;
@@ -26620,13 +26587,13 @@ impl ElementsAccessorBase_c76b {
                 );
                 return MaybeDirectHandle_FixedArrayBase::new(kNullMaybe);
             }
-            new_elements = DirectHandle_FixedArrayBase::new_FixedArray(FactoryBase_Factory::NewFixedArray(
+            DirectHandle_FixedArrayBase::new_FixedArray(FactoryBase_Factory::NewFixedArray(
                 Isolate::factory(isolate) as *mut FactoryBase_Factory,
                 capacity,
                 allocation_type::kYoung,
                 AllocationHint::new(),
-            ));
-        }
+            ))
+        };
         let mut packed_size: u32 = kPackedSizeNotKnown;
         if IsFastPackedElementsKind(from_kind) && IsJSArray_Tagged_HeapObject(object.op_deref().base) {
             packed_size = Smi::ToUInt(
@@ -26661,10 +26628,9 @@ impl ElementsAccessorBase_e0dd {
         src_index: u32,
         dst_index: u32,
     ) -> MaybeDirectHandle_FixedArrayBase {
-        let mut new_elements = DirectHandle_FixedArrayBase::new();
         // TODO(victorgomes): Retrieve native context in optimized code
         // and remove the check isolate->context().is_null().
-        if IsDoubleElementsKind(Self::kind()) {
+        let new_elements: DirectHandle_FixedArrayBase = if IsDoubleElementsKind(Self::kind()) {
             if !Isolate::context(isolate).base.is_null()
                 && !IsInRange_u32_u32(capacity, 0, PrimitiveArrayBase_FixedDoubleArray_f64::kMaxLength)
             {
@@ -26682,11 +26648,11 @@ impl ElementsAccessorBase_e0dd {
                 );
                 return MaybeDirectHandle_FixedArrayBase::new(kNullMaybe);
             }
-            new_elements = DirectHandle_FixedArrayBase::new_FixedArrayBase(FactoryBase_Factory::NewFixedDoubleArray(
+            DirectHandle_FixedArrayBase::new_FixedArrayBase(FactoryBase_Factory::NewFixedDoubleArray(
                 Isolate::factory(isolate) as *mut FactoryBase_Factory,
                 capacity,
                 allocation_type::kYoung,
-            ));
+            ))
         } else {
             if !Isolate::context(isolate).base.is_null() && !IsInRange_u32_u32(capacity, 0, FixedArray::kMaxLength) {
                 let isolate___2 = isolate;
@@ -26703,13 +26669,13 @@ impl ElementsAccessorBase_e0dd {
                 );
                 return MaybeDirectHandle_FixedArrayBase::new(kNullMaybe);
             }
-            new_elements = DirectHandle_FixedArrayBase::new_FixedArray(FactoryBase_Factory::NewFixedArray(
+            DirectHandle_FixedArrayBase::new_FixedArray(FactoryBase_Factory::NewFixedArray(
                 Isolate::factory(isolate) as *mut FactoryBase_Factory,
                 capacity,
                 allocation_type::kYoung,
                 AllocationHint::new(),
-            ));
-        }
+            ))
+        };
         let mut packed_size: u32 = kPackedSizeNotKnown;
         if IsFastPackedElementsKind(from_kind) && IsJSArray_Tagged_HeapObject(object.op_deref().base) {
             packed_size = Smi::ToUInt(
@@ -26744,10 +26710,9 @@ impl ElementsAccessorBase_0c95 {
         src_index: u32,
         dst_index: u32,
     ) -> MaybeDirectHandle_FixedArrayBase {
-        let mut new_elements = DirectHandle_FixedArrayBase::new();
         // TODO(victorgomes): Retrieve native context in optimized code
         // and remove the check isolate->context().is_null().
-        if IsDoubleElementsKind(Self::kind()) {
+        let new_elements: DirectHandle_FixedArrayBase = if IsDoubleElementsKind(Self::kind()) {
             if !Isolate::context(isolate).base.is_null()
                 && !IsInRange_u32_u32(capacity, 0, PrimitiveArrayBase_FixedDoubleArray_f64::kMaxLength)
             {
@@ -26765,11 +26730,11 @@ impl ElementsAccessorBase_0c95 {
                 );
                 return MaybeDirectHandle_FixedArrayBase::new(kNullMaybe);
             }
-            new_elements = DirectHandle_FixedArrayBase::new_FixedArrayBase(FactoryBase_Factory::NewFixedDoubleArray(
+            DirectHandle_FixedArrayBase::new_FixedArrayBase(FactoryBase_Factory::NewFixedDoubleArray(
                 Isolate::factory(isolate) as *mut FactoryBase_Factory,
                 capacity,
                 allocation_type::kYoung,
-            ));
+            ))
         } else {
             if !Isolate::context(isolate).base.is_null() && !IsInRange_u32_u32(capacity, 0, FixedArray::kMaxLength) {
                 let isolate___2 = isolate;
@@ -26786,13 +26751,13 @@ impl ElementsAccessorBase_0c95 {
                 );
                 return MaybeDirectHandle_FixedArrayBase::new(kNullMaybe);
             }
-            new_elements = DirectHandle_FixedArrayBase::new_FixedArray(FactoryBase_Factory::NewFixedArray(
+            DirectHandle_FixedArrayBase::new_FixedArray(FactoryBase_Factory::NewFixedArray(
                 Isolate::factory(isolate) as *mut FactoryBase_Factory,
                 capacity,
                 allocation_type::kYoung,
                 AllocationHint::new(),
-            ));
-        }
+            ))
+        };
         let mut packed_size: u32 = kPackedSizeNotKnown;
         if IsFastPackedElementsKind(from_kind) && IsJSArray_Tagged_HeapObject(object.op_deref().base) {
             packed_size = Smi::ToUInt(
@@ -26827,10 +26792,9 @@ impl ElementsAccessorBase_1224 {
         src_index: u32,
         dst_index: u32,
     ) -> MaybeDirectHandle_FixedArrayBase {
-        let mut new_elements = DirectHandle_FixedArrayBase::new();
         // TODO(victorgomes): Retrieve native context in optimized code
         // and remove the check isolate->context().is_null().
-        if IsDoubleElementsKind(Self::kind()) {
+        let new_elements: DirectHandle_FixedArrayBase = if IsDoubleElementsKind(Self::kind()) {
             if !Isolate::context(isolate).base.is_null()
                 && !IsInRange_u32_u32(capacity, 0, PrimitiveArrayBase_FixedDoubleArray_f64::kMaxLength)
             {
@@ -26848,11 +26812,11 @@ impl ElementsAccessorBase_1224 {
                 );
                 return MaybeDirectHandle_FixedArrayBase::new(kNullMaybe);
             }
-            new_elements = DirectHandle_FixedArrayBase::new_FixedArrayBase(FactoryBase_Factory::NewFixedDoubleArray(
+            DirectHandle_FixedArrayBase::new_FixedArrayBase(FactoryBase_Factory::NewFixedDoubleArray(
                 Isolate::factory(isolate) as *mut FactoryBase_Factory,
                 capacity,
                 allocation_type::kYoung,
-            ));
+            ))
         } else {
             if !Isolate::context(isolate).base.is_null() && !IsInRange_u32_u32(capacity, 0, FixedArray::kMaxLength) {
                 let isolate___2 = isolate;
@@ -26869,13 +26833,13 @@ impl ElementsAccessorBase_1224 {
                 );
                 return MaybeDirectHandle_FixedArrayBase::new(kNullMaybe);
             }
-            new_elements = DirectHandle_FixedArrayBase::new_FixedArray(FactoryBase_Factory::NewFixedArray(
+            DirectHandle_FixedArrayBase::new_FixedArray(FactoryBase_Factory::NewFixedArray(
                 Isolate::factory(isolate) as *mut FactoryBase_Factory,
                 capacity,
                 allocation_type::kYoung,
                 AllocationHint::new(),
-            ));
-        }
+            ))
+        };
         let mut packed_size: u32 = kPackedSizeNotKnown;
         if IsFastPackedElementsKind(from_kind) && IsJSArray_Tagged_HeapObject(object.op_deref().base) {
             packed_size = Smi::ToUInt(
@@ -26910,10 +26874,9 @@ impl ElementsAccessorBase_6c0a {
         src_index: u32,
         dst_index: u32,
     ) -> MaybeDirectHandle_FixedArrayBase {
-        let mut new_elements = DirectHandle_FixedArrayBase::new();
         // TODO(victorgomes): Retrieve native context in optimized code
         // and remove the check isolate->context().is_null().
-        if IsDoubleElementsKind(Self::kind()) {
+        let new_elements: DirectHandle_FixedArrayBase = if IsDoubleElementsKind(Self::kind()) {
             if !Isolate::context(isolate).base.is_null()
                 && !IsInRange_u32_u32(capacity, 0, PrimitiveArrayBase_FixedDoubleArray_f64::kMaxLength)
             {
@@ -26931,11 +26894,11 @@ impl ElementsAccessorBase_6c0a {
                 );
                 return MaybeDirectHandle_FixedArrayBase::new(kNullMaybe);
             }
-            new_elements = DirectHandle_FixedArrayBase::new_FixedArrayBase(FactoryBase_Factory::NewFixedDoubleArray(
+            DirectHandle_FixedArrayBase::new_FixedArrayBase(FactoryBase_Factory::NewFixedDoubleArray(
                 Isolate::factory(isolate) as *mut FactoryBase_Factory,
                 capacity,
                 allocation_type::kYoung,
-            ));
+            ))
         } else {
             if !Isolate::context(isolate).base.is_null() && !IsInRange_u32_u32(capacity, 0, FixedArray::kMaxLength) {
                 let isolate___2 = isolate;
@@ -26952,13 +26915,13 @@ impl ElementsAccessorBase_6c0a {
                 );
                 return MaybeDirectHandle_FixedArrayBase::new(kNullMaybe);
             }
-            new_elements = DirectHandle_FixedArrayBase::new_FixedArray(FactoryBase_Factory::NewFixedArray(
+            DirectHandle_FixedArrayBase::new_FixedArray(FactoryBase_Factory::NewFixedArray(
                 Isolate::factory(isolate) as *mut FactoryBase_Factory,
                 capacity,
                 allocation_type::kYoung,
                 AllocationHint::new(),
-            ));
-        }
+            ))
+        };
         let mut packed_size: u32 = kPackedSizeNotKnown;
         if IsFastPackedElementsKind(from_kind) && IsJSArray_Tagged_HeapObject(object.op_deref().base) {
             packed_size = Smi::ToUInt(
@@ -26993,10 +26956,9 @@ impl ElementsAccessorBase_8b6b {
         src_index: u32,
         dst_index: u32,
     ) -> MaybeDirectHandle_FixedArrayBase {
-        let mut new_elements = DirectHandle_FixedArrayBase::new();
         // TODO(victorgomes): Retrieve native context in optimized code
         // and remove the check isolate->context().is_null().
-        if IsDoubleElementsKind(Self::kind()) {
+        let new_elements: DirectHandle_FixedArrayBase = if IsDoubleElementsKind(Self::kind()) {
             if !Isolate::context(isolate).base.is_null()
                 && !IsInRange_u32_u32(capacity, 0, PrimitiveArrayBase_FixedDoubleArray_f64::kMaxLength)
             {
@@ -27014,11 +26976,11 @@ impl ElementsAccessorBase_8b6b {
                 );
                 return MaybeDirectHandle_FixedArrayBase::new(kNullMaybe);
             }
-            new_elements = DirectHandle_FixedArrayBase::new_FixedArrayBase(FactoryBase_Factory::NewFixedDoubleArray(
+            DirectHandle_FixedArrayBase::new_FixedArrayBase(FactoryBase_Factory::NewFixedDoubleArray(
                 Isolate::factory(isolate) as *mut FactoryBase_Factory,
                 capacity,
                 allocation_type::kYoung,
-            ));
+            ))
         } else {
             if !Isolate::context(isolate).base.is_null() && !IsInRange_u32_u32(capacity, 0, FixedArray::kMaxLength) {
                 let isolate___2 = isolate;
@@ -27035,13 +26997,13 @@ impl ElementsAccessorBase_8b6b {
                 );
                 return MaybeDirectHandle_FixedArrayBase::new(kNullMaybe);
             }
-            new_elements = DirectHandle_FixedArrayBase::new_FixedArray(FactoryBase_Factory::NewFixedArray(
+            DirectHandle_FixedArrayBase::new_FixedArray(FactoryBase_Factory::NewFixedArray(
                 Isolate::factory(isolate) as *mut FactoryBase_Factory,
                 capacity,
                 allocation_type::kYoung,
                 AllocationHint::new(),
-            ));
-        }
+            ))
+        };
         let mut packed_size: u32 = kPackedSizeNotKnown;
         if IsFastPackedElementsKind(from_kind) && IsJSArray_Tagged_HeapObject(object.op_deref().base) {
             packed_size = Smi::ToUInt(
@@ -27076,10 +27038,9 @@ impl ElementsAccessorBase_2fc6 {
         src_index: u32,
         dst_index: u32,
     ) -> MaybeDirectHandle_FixedArrayBase {
-        let mut new_elements = DirectHandle_FixedArrayBase::new();
         // TODO(victorgomes): Retrieve native context in optimized code
         // and remove the check isolate->context().is_null().
-        if IsDoubleElementsKind(Self::kind()) {
+        let new_elements: DirectHandle_FixedArrayBase = if IsDoubleElementsKind(Self::kind()) {
             if !Isolate::context(isolate).base.is_null()
                 && !IsInRange_u32_u32(capacity, 0, PrimitiveArrayBase_FixedDoubleArray_f64::kMaxLength)
             {
@@ -27097,11 +27058,11 @@ impl ElementsAccessorBase_2fc6 {
                 );
                 return MaybeDirectHandle_FixedArrayBase::new(kNullMaybe);
             }
-            new_elements = DirectHandle_FixedArrayBase::new_FixedArrayBase(FactoryBase_Factory::NewFixedDoubleArray(
+            DirectHandle_FixedArrayBase::new_FixedArrayBase(FactoryBase_Factory::NewFixedDoubleArray(
                 Isolate::factory(isolate) as *mut FactoryBase_Factory,
                 capacity,
                 allocation_type::kYoung,
-            ));
+            ))
         } else {
             if !Isolate::context(isolate).base.is_null() && !IsInRange_u32_u32(capacity, 0, FixedArray::kMaxLength) {
                 let isolate___2 = isolate;
@@ -27118,13 +27079,13 @@ impl ElementsAccessorBase_2fc6 {
                 );
                 return MaybeDirectHandle_FixedArrayBase::new(kNullMaybe);
             }
-            new_elements = DirectHandle_FixedArrayBase::new_FixedArray(FactoryBase_Factory::NewFixedArray(
+            DirectHandle_FixedArrayBase::new_FixedArray(FactoryBase_Factory::NewFixedArray(
                 Isolate::factory(isolate) as *mut FactoryBase_Factory,
                 capacity,
                 allocation_type::kYoung,
                 AllocationHint::new(),
-            ));
-        }
+            ))
+        };
         let mut packed_size: u32 = kPackedSizeNotKnown;
         if IsFastPackedElementsKind(from_kind) && IsJSArray_Tagged_HeapObject(object.op_deref().base) {
             packed_size = Smi::ToUInt(
@@ -27159,10 +27120,9 @@ impl ElementsAccessorBase_1069 {
         src_index: u32,
         dst_index: u32,
     ) -> MaybeDirectHandle_FixedArrayBase {
-        let mut new_elements = DirectHandle_FixedArrayBase::new();
         // TODO(victorgomes): Retrieve native context in optimized code
         // and remove the check isolate->context().is_null().
-        if IsDoubleElementsKind(Self::kind()) {
+        let new_elements: DirectHandle_FixedArrayBase = if IsDoubleElementsKind(Self::kind()) {
             if !Isolate::context(isolate).base.is_null()
                 && !IsInRange_u32_u32(capacity, 0, PrimitiveArrayBase_FixedDoubleArray_f64::kMaxLength)
             {
@@ -27180,11 +27140,11 @@ impl ElementsAccessorBase_1069 {
                 );
                 return MaybeDirectHandle_FixedArrayBase::new(kNullMaybe);
             }
-            new_elements = DirectHandle_FixedArrayBase::new_FixedArrayBase(FactoryBase_Factory::NewFixedDoubleArray(
+            DirectHandle_FixedArrayBase::new_FixedArrayBase(FactoryBase_Factory::NewFixedDoubleArray(
                 Isolate::factory(isolate) as *mut FactoryBase_Factory,
                 capacity,
                 allocation_type::kYoung,
-            ));
+            ))
         } else {
             if !Isolate::context(isolate).base.is_null() && !IsInRange_u32_u32(capacity, 0, FixedArray::kMaxLength) {
                 let isolate___2 = isolate;
@@ -27201,13 +27161,13 @@ impl ElementsAccessorBase_1069 {
                 );
                 return MaybeDirectHandle_FixedArrayBase::new(kNullMaybe);
             }
-            new_elements = DirectHandle_FixedArrayBase::new_FixedArray(FactoryBase_Factory::NewFixedArray(
+            DirectHandle_FixedArrayBase::new_FixedArray(FactoryBase_Factory::NewFixedArray(
                 Isolate::factory(isolate) as *mut FactoryBase_Factory,
                 capacity,
                 allocation_type::kYoung,
                 AllocationHint::new(),
-            ));
-        }
+            ))
+        };
         let mut packed_size: u32 = kPackedSizeNotKnown;
         if IsFastPackedElementsKind(from_kind) && IsJSArray_Tagged_HeapObject(object.op_deref().base) {
             packed_size = Smi::ToUInt(
@@ -27242,10 +27202,9 @@ impl ElementsAccessorBase_1458 {
         src_index: u32,
         dst_index: u32,
     ) -> MaybeDirectHandle_FixedArrayBase {
-        let mut new_elements = DirectHandle_FixedArrayBase::new();
         // TODO(victorgomes): Retrieve native context in optimized code
         // and remove the check isolate->context().is_null().
-        if IsDoubleElementsKind(Self::kind()) {
+        let new_elements: DirectHandle_FixedArrayBase = if IsDoubleElementsKind(Self::kind()) {
             if !Isolate::context(isolate).base.is_null()
                 && !IsInRange_u32_u32(capacity, 0, PrimitiveArrayBase_FixedDoubleArray_f64::kMaxLength)
             {
@@ -27263,11 +27222,11 @@ impl ElementsAccessorBase_1458 {
                 );
                 return MaybeDirectHandle_FixedArrayBase::new(kNullMaybe);
             }
-            new_elements = DirectHandle_FixedArrayBase::new_FixedArrayBase(FactoryBase_Factory::NewFixedDoubleArray(
+            DirectHandle_FixedArrayBase::new_FixedArrayBase(FactoryBase_Factory::NewFixedDoubleArray(
                 Isolate::factory(isolate) as *mut FactoryBase_Factory,
                 capacity,
                 allocation_type::kYoung,
-            ));
+            ))
         } else {
             if !Isolate::context(isolate).base.is_null() && !IsInRange_u32_u32(capacity, 0, FixedArray::kMaxLength) {
                 let isolate___2 = isolate;
@@ -27284,13 +27243,13 @@ impl ElementsAccessorBase_1458 {
                 );
                 return MaybeDirectHandle_FixedArrayBase::new(kNullMaybe);
             }
-            new_elements = DirectHandle_FixedArrayBase::new_FixedArray(FactoryBase_Factory::NewFixedArray(
+            DirectHandle_FixedArrayBase::new_FixedArray(FactoryBase_Factory::NewFixedArray(
                 Isolate::factory(isolate) as *mut FactoryBase_Factory,
                 capacity,
                 allocation_type::kYoung,
                 AllocationHint::new(),
-            ));
-        }
+            ))
+        };
         let mut packed_size: u32 = kPackedSizeNotKnown;
         if IsFastPackedElementsKind(from_kind) && IsJSArray_Tagged_HeapObject(object.op_deref().base) {
             packed_size = Smi::ToUInt(
@@ -27325,10 +27284,9 @@ impl ElementsAccessorBase_bde3 {
         src_index: u32,
         dst_index: u32,
     ) -> MaybeDirectHandle_FixedArrayBase {
-        let mut new_elements = DirectHandle_FixedArrayBase::new();
         // TODO(victorgomes): Retrieve native context in optimized code
         // and remove the check isolate->context().is_null().
-        if IsDoubleElementsKind(Self::kind()) {
+        let new_elements: DirectHandle_FixedArrayBase = if IsDoubleElementsKind(Self::kind()) {
             if !Isolate::context(isolate).base.is_null()
                 && !IsInRange_u32_u32(capacity, 0, PrimitiveArrayBase_FixedDoubleArray_f64::kMaxLength)
             {
@@ -27346,11 +27304,11 @@ impl ElementsAccessorBase_bde3 {
                 );
                 return MaybeDirectHandle_FixedArrayBase::new(kNullMaybe);
             }
-            new_elements = DirectHandle_FixedArrayBase::new_FixedArrayBase(FactoryBase_Factory::NewFixedDoubleArray(
+            DirectHandle_FixedArrayBase::new_FixedArrayBase(FactoryBase_Factory::NewFixedDoubleArray(
                 Isolate::factory(isolate) as *mut FactoryBase_Factory,
                 capacity,
                 allocation_type::kYoung,
-            ));
+            ))
         } else {
             if !Isolate::context(isolate).base.is_null() && !IsInRange_u32_u32(capacity, 0, FixedArray::kMaxLength) {
                 let isolate___2 = isolate;
@@ -27367,13 +27325,13 @@ impl ElementsAccessorBase_bde3 {
                 );
                 return MaybeDirectHandle_FixedArrayBase::new(kNullMaybe);
             }
-            new_elements = DirectHandle_FixedArrayBase::new_FixedArray(FactoryBase_Factory::NewFixedArray(
+            DirectHandle_FixedArrayBase::new_FixedArray(FactoryBase_Factory::NewFixedArray(
                 Isolate::factory(isolate) as *mut FactoryBase_Factory,
                 capacity,
                 allocation_type::kYoung,
                 AllocationHint::new(),
-            ));
-        }
+            ))
+        };
         let mut packed_size: u32 = kPackedSizeNotKnown;
         if IsFastPackedElementsKind(from_kind) && IsJSArray_Tagged_HeapObject(object.op_deref().base) {
             packed_size = Smi::ToUInt(
@@ -27408,10 +27366,9 @@ impl ElementsAccessorBase_f08e {
         src_index: u32,
         dst_index: u32,
     ) -> MaybeDirectHandle_FixedArrayBase {
-        let mut new_elements = DirectHandle_FixedArrayBase::new();
         // TODO(victorgomes): Retrieve native context in optimized code
         // and remove the check isolate->context().is_null().
-        if IsDoubleElementsKind(Self::kind()) {
+        let new_elements: DirectHandle_FixedArrayBase = if IsDoubleElementsKind(Self::kind()) {
             if !Isolate::context(isolate).base.is_null()
                 && !IsInRange_u32_u32(capacity, 0, PrimitiveArrayBase_FixedDoubleArray_f64::kMaxLength)
             {
@@ -27429,11 +27386,11 @@ impl ElementsAccessorBase_f08e {
                 );
                 return MaybeDirectHandle_FixedArrayBase::new(kNullMaybe);
             }
-            new_elements = DirectHandle_FixedArrayBase::new_FixedArrayBase(FactoryBase_Factory::NewFixedDoubleArray(
+            DirectHandle_FixedArrayBase::new_FixedArrayBase(FactoryBase_Factory::NewFixedDoubleArray(
                 Isolate::factory(isolate) as *mut FactoryBase_Factory,
                 capacity,
                 allocation_type::kYoung,
-            ));
+            ))
         } else {
             if !Isolate::context(isolate).base.is_null() && !IsInRange_u32_u32(capacity, 0, FixedArray::kMaxLength) {
                 let isolate___2 = isolate;
@@ -27450,13 +27407,13 @@ impl ElementsAccessorBase_f08e {
                 );
                 return MaybeDirectHandle_FixedArrayBase::new(kNullMaybe);
             }
-            new_elements = DirectHandle_FixedArrayBase::new_FixedArray(FactoryBase_Factory::NewFixedArray(
+            DirectHandle_FixedArrayBase::new_FixedArray(FactoryBase_Factory::NewFixedArray(
                 Isolate::factory(isolate) as *mut FactoryBase_Factory,
                 capacity,
                 allocation_type::kYoung,
                 AllocationHint::new(),
-            ));
-        }
+            ))
+        };
         let mut packed_size: u32 = kPackedSizeNotKnown;
         if IsFastPackedElementsKind(from_kind) && IsJSArray_Tagged_HeapObject(object.op_deref().base) {
             packed_size = Smi::ToUInt(
@@ -27491,10 +27448,9 @@ impl ElementsAccessorBase_9e5c {
         src_index: u32,
         dst_index: u32,
     ) -> MaybeDirectHandle_FixedArrayBase {
-        let mut new_elements = DirectHandle_FixedArrayBase::new();
         // TODO(victorgomes): Retrieve native context in optimized code
         // and remove the check isolate->context().is_null().
-        if IsDoubleElementsKind(Self::kind()) {
+        let new_elements: DirectHandle_FixedArrayBase = if IsDoubleElementsKind(Self::kind()) {
             if !Isolate::context(isolate).base.is_null()
                 && !IsInRange_u32_u32(capacity, 0, PrimitiveArrayBase_FixedDoubleArray_f64::kMaxLength)
             {
@@ -27512,11 +27468,11 @@ impl ElementsAccessorBase_9e5c {
                 );
                 return MaybeDirectHandle_FixedArrayBase::new(kNullMaybe);
             }
-            new_elements = DirectHandle_FixedArrayBase::new_FixedArrayBase(FactoryBase_Factory::NewFixedDoubleArray(
+            DirectHandle_FixedArrayBase::new_FixedArrayBase(FactoryBase_Factory::NewFixedDoubleArray(
                 Isolate::factory(isolate) as *mut FactoryBase_Factory,
                 capacity,
                 allocation_type::kYoung,
-            ));
+            ))
         } else {
             if !Isolate::context(isolate).base.is_null() && !IsInRange_u32_u32(capacity, 0, FixedArray::kMaxLength) {
                 let isolate___2 = isolate;
@@ -27533,13 +27489,13 @@ impl ElementsAccessorBase_9e5c {
                 );
                 return MaybeDirectHandle_FixedArrayBase::new(kNullMaybe);
             }
-            new_elements = DirectHandle_FixedArrayBase::new_FixedArray(FactoryBase_Factory::NewFixedArray(
+            DirectHandle_FixedArrayBase::new_FixedArray(FactoryBase_Factory::NewFixedArray(
                 Isolate::factory(isolate) as *mut FactoryBase_Factory,
                 capacity,
                 allocation_type::kYoung,
                 AllocationHint::new(),
-            ));
-        }
+            ))
+        };
         let mut packed_size: u32 = kPackedSizeNotKnown;
         if IsFastPackedElementsKind(from_kind) && IsJSArray_Tagged_HeapObject(object.op_deref().base) {
             packed_size = Smi::ToUInt(
@@ -27574,10 +27530,9 @@ impl ElementsAccessorBase_09c7 {
         src_index: u32,
         dst_index: u32,
     ) -> MaybeDirectHandle_FixedArrayBase {
-        let mut new_elements = DirectHandle_FixedArrayBase::new();
         // TODO(victorgomes): Retrieve native context in optimized code
         // and remove the check isolate->context().is_null().
-        if IsDoubleElementsKind(Self::kind()) {
+        let new_elements: DirectHandle_FixedArrayBase = if IsDoubleElementsKind(Self::kind()) {
             if !Isolate::context(isolate).base.is_null()
                 && !IsInRange_u32_u32(capacity, 0, PrimitiveArrayBase_FixedDoubleArray_f64::kMaxLength)
             {
@@ -27595,11 +27550,11 @@ impl ElementsAccessorBase_09c7 {
                 );
                 return MaybeDirectHandle_FixedArrayBase::new(kNullMaybe);
             }
-            new_elements = DirectHandle_FixedArrayBase::new_FixedArrayBase(FactoryBase_Factory::NewFixedDoubleArray(
+            DirectHandle_FixedArrayBase::new_FixedArrayBase(FactoryBase_Factory::NewFixedDoubleArray(
                 Isolate::factory(isolate) as *mut FactoryBase_Factory,
                 capacity,
                 allocation_type::kYoung,
-            ));
+            ))
         } else {
             if !Isolate::context(isolate).base.is_null() && !IsInRange_u32_u32(capacity, 0, FixedArray::kMaxLength) {
                 let isolate___2 = isolate;
@@ -27616,13 +27571,13 @@ impl ElementsAccessorBase_09c7 {
                 );
                 return MaybeDirectHandle_FixedArrayBase::new(kNullMaybe);
             }
-            new_elements = DirectHandle_FixedArrayBase::new_FixedArray(FactoryBase_Factory::NewFixedArray(
+            DirectHandle_FixedArrayBase::new_FixedArray(FactoryBase_Factory::NewFixedArray(
                 Isolate::factory(isolate) as *mut FactoryBase_Factory,
                 capacity,
                 allocation_type::kYoung,
                 AllocationHint::new(),
-            ));
-        }
+            ))
+        };
         let mut packed_size: u32 = kPackedSizeNotKnown;
         if IsFastPackedElementsKind(from_kind) && IsJSArray_Tagged_HeapObject(object.op_deref().base) {
             packed_size = Smi::ToUInt(
@@ -27657,10 +27612,9 @@ impl ElementsAccessorBase_c9c0 {
         src_index: u32,
         dst_index: u32,
     ) -> MaybeDirectHandle_FixedArrayBase {
-        let mut new_elements = DirectHandle_FixedArrayBase::new();
         // TODO(victorgomes): Retrieve native context in optimized code
         // and remove the check isolate->context().is_null().
-        if IsDoubleElementsKind(Self::kind()) {
+        let new_elements: DirectHandle_FixedArrayBase = if IsDoubleElementsKind(Self::kind()) {
             if !Isolate::context(isolate).base.is_null()
                 && !IsInRange_u32_u32(capacity, 0, PrimitiveArrayBase_FixedDoubleArray_f64::kMaxLength)
             {
@@ -27678,11 +27632,11 @@ impl ElementsAccessorBase_c9c0 {
                 );
                 return MaybeDirectHandle_FixedArrayBase::new(kNullMaybe);
             }
-            new_elements = DirectHandle_FixedArrayBase::new_FixedArrayBase(FactoryBase_Factory::NewFixedDoubleArray(
+            DirectHandle_FixedArrayBase::new_FixedArrayBase(FactoryBase_Factory::NewFixedDoubleArray(
                 Isolate::factory(isolate) as *mut FactoryBase_Factory,
                 capacity,
                 allocation_type::kYoung,
-            ));
+            ))
         } else {
             if !Isolate::context(isolate).base.is_null() && !IsInRange_u32_u32(capacity, 0, FixedArray::kMaxLength) {
                 let isolate___2 = isolate;
@@ -27699,13 +27653,13 @@ impl ElementsAccessorBase_c9c0 {
                 );
                 return MaybeDirectHandle_FixedArrayBase::new(kNullMaybe);
             }
-            new_elements = DirectHandle_FixedArrayBase::new_FixedArray(FactoryBase_Factory::NewFixedArray(
+            DirectHandle_FixedArrayBase::new_FixedArray(FactoryBase_Factory::NewFixedArray(
                 Isolate::factory(isolate) as *mut FactoryBase_Factory,
                 capacity,
                 allocation_type::kYoung,
                 AllocationHint::new(),
-            ));
-        }
+            ))
+        };
         let mut packed_size: u32 = kPackedSizeNotKnown;
         if IsFastPackedElementsKind(from_kind) && IsJSArray_Tagged_HeapObject(object.op_deref().base) {
             packed_size = Smi::ToUInt(
@@ -27740,10 +27694,9 @@ impl ElementsAccessorBase_56ca {
         src_index: u32,
         dst_index: u32,
     ) -> MaybeDirectHandle_FixedArrayBase {
-        let mut new_elements = DirectHandle_FixedArrayBase::new();
         // TODO(victorgomes): Retrieve native context in optimized code
         // and remove the check isolate->context().is_null().
-        if IsDoubleElementsKind(Self::kind()) {
+        let new_elements: DirectHandle_FixedArrayBase = if IsDoubleElementsKind(Self::kind()) {
             if !Isolate::context(isolate).base.is_null()
                 && !IsInRange_u32_u32(capacity, 0, PrimitiveArrayBase_FixedDoubleArray_f64::kMaxLength)
             {
@@ -27761,11 +27714,11 @@ impl ElementsAccessorBase_56ca {
                 );
                 return MaybeDirectHandle_FixedArrayBase::new(kNullMaybe);
             }
-            new_elements = DirectHandle_FixedArrayBase::new_FixedArrayBase(FactoryBase_Factory::NewFixedDoubleArray(
+            DirectHandle_FixedArrayBase::new_FixedArrayBase(FactoryBase_Factory::NewFixedDoubleArray(
                 Isolate::factory(isolate) as *mut FactoryBase_Factory,
                 capacity,
                 allocation_type::kYoung,
-            ));
+            ))
         } else {
             if !Isolate::context(isolate).base.is_null() && !IsInRange_u32_u32(capacity, 0, FixedArray::kMaxLength) {
                 let isolate___2 = isolate;
@@ -27782,13 +27735,13 @@ impl ElementsAccessorBase_56ca {
                 );
                 return MaybeDirectHandle_FixedArrayBase::new(kNullMaybe);
             }
-            new_elements = DirectHandle_FixedArrayBase::new_FixedArray(FactoryBase_Factory::NewFixedArray(
+            DirectHandle_FixedArrayBase::new_FixedArray(FactoryBase_Factory::NewFixedArray(
                 Isolate::factory(isolate) as *mut FactoryBase_Factory,
                 capacity,
                 allocation_type::kYoung,
                 AllocationHint::new(),
-            ));
-        }
+            ))
+        };
         let mut packed_size: u32 = kPackedSizeNotKnown;
         if IsFastPackedElementsKind(from_kind) && IsJSArray_Tagged_HeapObject(object.op_deref().base) {
             packed_size = Smi::ToUInt(
@@ -27823,10 +27776,9 @@ impl ElementsAccessorBase_cb9f {
         src_index: u32,
         dst_index: u32,
     ) -> MaybeDirectHandle_FixedArrayBase {
-        let mut new_elements = DirectHandle_FixedArrayBase::new();
         // TODO(victorgomes): Retrieve native context in optimized code
         // and remove the check isolate->context().is_null().
-        if IsDoubleElementsKind(Self::kind()) {
+        let new_elements: DirectHandle_FixedArrayBase = if IsDoubleElementsKind(Self::kind()) {
             if !Isolate::context(isolate).base.is_null()
                 && !IsInRange_u32_u32(capacity, 0, PrimitiveArrayBase_FixedDoubleArray_f64::kMaxLength)
             {
@@ -27844,11 +27796,11 @@ impl ElementsAccessorBase_cb9f {
                 );
                 return MaybeDirectHandle_FixedArrayBase::new(kNullMaybe);
             }
-            new_elements = DirectHandle_FixedArrayBase::new_FixedArrayBase(FactoryBase_Factory::NewFixedDoubleArray(
+            DirectHandle_FixedArrayBase::new_FixedArrayBase(FactoryBase_Factory::NewFixedDoubleArray(
                 Isolate::factory(isolate) as *mut FactoryBase_Factory,
                 capacity,
                 allocation_type::kYoung,
-            ));
+            ))
         } else {
             if !Isolate::context(isolate).base.is_null() && !IsInRange_u32_u32(capacity, 0, FixedArray::kMaxLength) {
                 let isolate___2 = isolate;
@@ -27865,13 +27817,13 @@ impl ElementsAccessorBase_cb9f {
                 );
                 return MaybeDirectHandle_FixedArrayBase::new(kNullMaybe);
             }
-            new_elements = DirectHandle_FixedArrayBase::new_FixedArray(FactoryBase_Factory::NewFixedArray(
+            DirectHandle_FixedArrayBase::new_FixedArray(FactoryBase_Factory::NewFixedArray(
                 Isolate::factory(isolate) as *mut FactoryBase_Factory,
                 capacity,
                 allocation_type::kYoung,
                 AllocationHint::new(),
-            ));
-        }
+            ))
+        };
         let mut packed_size: u32 = kPackedSizeNotKnown;
         if IsFastPackedElementsKind(from_kind) && IsJSArray_Tagged_HeapObject(object.op_deref().base) {
             packed_size = Smi::ToUInt(
@@ -27906,10 +27858,9 @@ impl ElementsAccessorBase_cb43 {
         src_index: u32,
         dst_index: u32,
     ) -> MaybeDirectHandle_FixedArrayBase {
-        let mut new_elements = DirectHandle_FixedArrayBase::new();
         // TODO(victorgomes): Retrieve native context in optimized code
         // and remove the check isolate->context().is_null().
-        if IsDoubleElementsKind(Self::kind()) {
+        let new_elements: DirectHandle_FixedArrayBase = if IsDoubleElementsKind(Self::kind()) {
             if !Isolate::context(isolate).base.is_null()
                 && !IsInRange_u32_u32(capacity, 0, PrimitiveArrayBase_FixedDoubleArray_f64::kMaxLength)
             {
@@ -27927,11 +27878,11 @@ impl ElementsAccessorBase_cb43 {
                 );
                 return MaybeDirectHandle_FixedArrayBase::new(kNullMaybe);
             }
-            new_elements = DirectHandle_FixedArrayBase::new_FixedArrayBase(FactoryBase_Factory::NewFixedDoubleArray(
+            DirectHandle_FixedArrayBase::new_FixedArrayBase(FactoryBase_Factory::NewFixedDoubleArray(
                 Isolate::factory(isolate) as *mut FactoryBase_Factory,
                 capacity,
                 allocation_type::kYoung,
-            ));
+            ))
         } else {
             if !Isolate::context(isolate).base.is_null() && !IsInRange_u32_u32(capacity, 0, FixedArray::kMaxLength) {
                 let isolate___2 = isolate;
@@ -27948,13 +27899,13 @@ impl ElementsAccessorBase_cb43 {
                 );
                 return MaybeDirectHandle_FixedArrayBase::new(kNullMaybe);
             }
-            new_elements = DirectHandle_FixedArrayBase::new_FixedArray(FactoryBase_Factory::NewFixedArray(
+            DirectHandle_FixedArrayBase::new_FixedArray(FactoryBase_Factory::NewFixedArray(
                 Isolate::factory(isolate) as *mut FactoryBase_Factory,
                 capacity,
                 allocation_type::kYoung,
                 AllocationHint::new(),
-            ));
-        }
+            ))
+        };
         let mut packed_size: u32 = kPackedSizeNotKnown;
         if IsFastPackedElementsKind(from_kind) && IsJSArray_Tagged_HeapObject(object.op_deref().base) {
             packed_size = Smi::ToUInt(
@@ -58371,7 +58322,7 @@ impl DictionaryElementsAccessor {
             );
             dictionary = grown;
         }
-        let new_dictionary = Dictionary_NumberDictionary_34b2::Add_Isolate_DirectHandle(
+        Dictionary_NumberDictionary_34b2::Add_Isolate_DirectHandle(
             isolate,
             dictionary,
             index,
@@ -58714,7 +58665,7 @@ impl DictionaryElementsAccessor {
                 return result;
             }
         }
-        let original_elements_kind = JSObject::GetElementsKind(receiver.op_arrow().op_arrow().op_arrow());
+        JSObject::GetElementsKind(receiver.op_arrow().op_arrow().op_arrow());
         let mut dictionary = DirectHandle_NumberDictionary::new_Tagged_NumberDictionary(
             Cast_NumberDictionary_16ea(
                 JSObject::elements(receiver.op_arrow().op_arrow().op_arrow()),
@@ -58902,7 +58853,7 @@ impl DictionaryElementsAccessor {
         if Self::IndexOfValueFastPath(isolate, receiver, value, start_from, length, &raw mut fast_result) {
             return fast_result;
         }
-        let original_elements_kind = JSObject::GetElementsKind(receiver.op_arrow().op_arrow().op_arrow());
+        JSObject::GetElementsKind(receiver.op_arrow().op_arrow().op_arrow());
         let mut dictionary = DirectHandle_NumberDictionary::new_Tagged_NumberDictionary(
             Cast_NumberDictionary_16ea(
                 JSObject::elements(receiver.op_arrow().op_arrow().op_arrow()),
@@ -69583,12 +69534,9 @@ impl FastElementsAccessor_de7e {
             if !Self::HasEntryImpl(isolate, elements.op_deref(), entry) {
                 continue;
             }
-            let mut value = DirectHandle_Object::new();
-            value = DirectHandle_Object::new_Object(FastDoubleElementsAccessor_6118::GetImpl(
-                isolate,
-                elements.op_deref(),
-                entry,
-            ));
+            let mut value: DirectHandle_Object = DirectHandle_Object::new_Object(
+                FastDoubleElementsAccessor_6118::GetImpl(isolate, elements.op_deref(), entry),
+            );
             if IsName(value.op_deref()) {
                 value =
                     DirectHandle_Object::new_Name_DirectHandle_Name(Factory::InternalizeName_Name_DirectHandle_Name(
@@ -69629,8 +69577,7 @@ impl FastElementsAccessor_920f {
             if !Self::HasEntryImpl(isolate, elements.op_deref(), entry) {
                 continue;
             }
-            let mut value = DirectHandle_Object::new();
-            value = DirectHandle_Object::new_Object(ElementsAccessorBase_e1db::GetImpl(
+            let mut value: DirectHandle_Object = DirectHandle_Object::new_Object(ElementsAccessorBase_e1db::GetImpl(
                 isolate,
                 elements.op_deref(),
                 entry,
@@ -69675,8 +69622,7 @@ impl FastElementsAccessor_4e07 {
             if !Self::HasEntryImpl(isolate, elements.op_deref(), entry) {
                 continue;
             }
-            let mut value = DirectHandle_Object::new();
-            value = DirectHandle_Object::new_Object(ElementsAccessorBase_7705::GetImpl(
+            let mut value: DirectHandle_Object = DirectHandle_Object::new_Object(ElementsAccessorBase_7705::GetImpl(
                 isolate,
                 elements.op_deref(),
                 entry,
@@ -69721,8 +69667,7 @@ impl FastElementsAccessor_4c33 {
             if !Self::HasEntryImpl(isolate, elements.op_deref(), entry) {
                 continue;
             }
-            let mut value = DirectHandle_Object::new();
-            value = DirectHandle_Object::new_Object(ElementsAccessorBase_4feb::GetImpl(
+            let mut value: DirectHandle_Object = DirectHandle_Object::new_Object(ElementsAccessorBase_4feb::GetImpl(
                 isolate,
                 elements.op_deref(),
                 entry,
@@ -69767,8 +69712,7 @@ impl FastElementsAccessor_c62b {
             if !Self::HasEntryImpl(isolate, elements.op_deref(), entry) {
                 continue;
             }
-            let mut value = DirectHandle_Object::new();
-            value = DirectHandle_Object::new_Object(ElementsAccessorBase_564a::GetImpl(
+            let mut value: DirectHandle_Object = DirectHandle_Object::new_Object(ElementsAccessorBase_564a::GetImpl(
                 isolate,
                 elements.op_deref(),
                 entry,
@@ -69813,8 +69757,7 @@ impl FastElementsAccessor_a821 {
             if !Self::HasEntryImpl(isolate, elements.op_deref(), entry) {
                 continue;
             }
-            let mut value = DirectHandle_Object::new();
-            value = DirectHandle_Object::new_Object(ElementsAccessorBase_7ce7::GetImpl(
+            let mut value: DirectHandle_Object = DirectHandle_Object::new_Object(ElementsAccessorBase_7ce7::GetImpl(
                 isolate,
                 elements.op_deref(),
                 entry,
@@ -69859,12 +69802,9 @@ impl FastElementsAccessor_0056 {
             if !Self::HasEntryImpl(isolate, elements.op_deref(), entry) {
                 continue;
             }
-            let mut value = DirectHandle_Object::new();
-            value = DirectHandle_Object::new_Object(FastDoubleElementsAccessor_1fa8::GetImpl(
-                isolate,
-                elements.op_deref(),
-                entry,
-            ));
+            let mut value: DirectHandle_Object = DirectHandle_Object::new_Object(
+                FastDoubleElementsAccessor_1fa8::GetImpl(isolate, elements.op_deref(), entry),
+            );
             if IsName(value.op_deref()) {
                 value =
                     DirectHandle_Object::new_Name_DirectHandle_Name(Factory::InternalizeName_Name_DirectHandle_Name(
@@ -69905,8 +69845,7 @@ impl FastElementsAccessor_4a16 {
             if !Self::HasEntryImpl(isolate, elements.op_deref(), entry) {
                 continue;
             }
-            let mut value = DirectHandle_Object::new();
-            value = DirectHandle_Object::new_Object(ElementsAccessorBase_d18f::GetImpl(
+            let mut value: DirectHandle_Object = DirectHandle_Object::new_Object(ElementsAccessorBase_d18f::GetImpl(
                 isolate,
                 elements.op_deref(),
                 entry,
@@ -69951,8 +69890,7 @@ impl FastElementsAccessor_abd9 {
             if !Self::HasEntryImpl(isolate, elements.op_deref(), entry) {
                 continue;
             }
-            let mut value = DirectHandle_Object::new();
-            value = DirectHandle_Object::new_Object(ElementsAccessorBase_3ba8::GetImpl(
+            let mut value: DirectHandle_Object = DirectHandle_Object::new_Object(ElementsAccessorBase_3ba8::GetImpl(
                 isolate,
                 elements.op_deref(),
                 entry,
@@ -69997,8 +69935,7 @@ impl FastElementsAccessor_6265 {
             if !Self::HasEntryImpl(isolate, elements.op_deref(), entry) {
                 continue;
             }
-            let mut value = DirectHandle_Object::new();
-            value = DirectHandle_Object::new_Object(ElementsAccessorBase_c3ba::GetImpl(
+            let mut value: DirectHandle_Object = DirectHandle_Object::new_Object(ElementsAccessorBase_c3ba::GetImpl(
                 isolate,
                 elements.op_deref(),
                 entry,
@@ -70043,8 +69980,7 @@ impl FastElementsAccessor_eaa6 {
             if !Self::HasEntryImpl(isolate, elements.op_deref(), entry) {
                 continue;
             }
-            let mut value = DirectHandle_Object::new();
-            value = DirectHandle_Object::new_Object(ElementsAccessorBase_ec33::GetImpl(
+            let mut value: DirectHandle_Object = DirectHandle_Object::new_Object(ElementsAccessorBase_ec33::GetImpl(
                 isolate,
                 elements.op_deref(),
                 entry,
@@ -70089,8 +70025,7 @@ impl FastElementsAccessor_10de {
             if !Self::HasEntryImpl(isolate, elements.op_deref(), entry) {
                 continue;
             }
-            let mut value = DirectHandle_Object::new();
-            value = DirectHandle_Object::new_Object(ElementsAccessorBase_2cfb::GetImpl(
+            let mut value: DirectHandle_Object = DirectHandle_Object::new_Object(ElementsAccessorBase_2cfb::GetImpl(
                 isolate,
                 elements.op_deref(),
                 entry,
@@ -70129,9 +70064,8 @@ impl FastElementsAccessor_de7e {
         }
         let new_length: u32 = length.wrapping_sub(1);
         let remove_index: u32 = if remove_position == AT_START { 0 } else { new_length };
-        let mut result = Tagged_Object::new();
         let mut raw_receiver: Tagged_JSArray = receiver.op_deref();
-        result = FastDoubleElementsAccessor_6118::GetImpl(
+        let result: Tagged_Object = FastDoubleElementsAccessor_6118::GetImpl(
             isolate,
             JSObject::elements(raw_receiver.op_arrow() as *const JSObject),
             InternalIndex::new(remove_index as usize),
@@ -70208,9 +70142,8 @@ impl FastElementsAccessor_4c33 {
         );
         let new_length: u32 = length.wrapping_sub(1);
         let remove_index: u32 = if remove_position == AT_START { 0 } else { new_length };
-        let mut result = Tagged_Object::new();
         let raw_receiver: Tagged_JSArray = receiver.op_deref();
-        result = TaggedArrayBase_FixedArray_Object::get(
+        let result: Tagged_Object = TaggedArrayBase_FixedArray_Object::get(
             Cast_FixedArray_FixedArrayBase_Tagged(
                 JSObject::elements(raw_receiver.op_arrow() as *const JSObject),
                 SourceLocation::CurrentIfDebug(),
@@ -70288,9 +70221,8 @@ impl FastElementsAccessor_a821 {
         );
         let new_length: u32 = length.wrapping_sub(1);
         let remove_index: u32 = if remove_position == AT_START { 0 } else { new_length };
-        let mut result = Tagged_Object::new();
         let raw_receiver: Tagged_JSArray = receiver.op_deref();
-        result = TaggedArrayBase_FixedArray_Object::get(
+        let result: Tagged_Object = TaggedArrayBase_FixedArray_Object::get(
             Cast_FixedArray_FixedArrayBase_Tagged(
                 JSObject::elements(raw_receiver.op_arrow() as *const JSObject),
                 SourceLocation::CurrentIfDebug(),
@@ -70364,9 +70296,8 @@ impl FastElementsAccessor_0056 {
         }
         let new_length: u32 = length.wrapping_sub(1);
         let remove_index: u32 = if remove_position == AT_START { 0 } else { new_length };
-        let mut result = Tagged_Object::new();
         let mut raw_receiver: Tagged_JSArray = receiver.op_deref();
-        result = FastDoubleElementsAccessor_1fa8::GetImpl(
+        let result: Tagged_Object = FastDoubleElementsAccessor_1fa8::GetImpl(
             isolate,
             JSObject::elements(raw_receiver.op_arrow() as *const JSObject),
             InternalIndex::new(remove_index as usize),
@@ -70443,9 +70374,8 @@ impl FastElementsAccessor_6265 {
         );
         let new_length: u32 = length.wrapping_sub(1);
         let remove_index: u32 = if remove_position == AT_START { 0 } else { new_length };
-        let mut result = Tagged_Object::new();
         let raw_receiver: Tagged_JSArray = receiver.op_deref();
-        result = TaggedArrayBase_FixedArray_Object::get(
+        let result: Tagged_Object = TaggedArrayBase_FixedArray_Object::get(
             Cast_FixedArray_FixedArrayBase_Tagged(
                 JSObject::elements(raw_receiver.op_arrow() as *const JSObject),
                 SourceLocation::CurrentIfDebug(),
@@ -70523,9 +70453,8 @@ impl FastElementsAccessor_10de {
         );
         let new_length: u32 = length.wrapping_sub(1);
         let remove_index: u32 = if remove_position == AT_START { 0 } else { new_length };
-        let mut result = Tagged_Object::new();
         let raw_receiver: Tagged_JSArray = receiver.op_deref();
-        result = TaggedArrayBase_FixedArray_Object::get(
+        let result: Tagged_Object = TaggedArrayBase_FixedArray_Object::get(
             Cast_FixedArray_FixedArrayBase_Tagged(
                 JSObject::elements(raw_receiver.op_arrow() as *const JSObject),
                 SourceLocation::CurrentIfDebug(),
@@ -107272,7 +107201,6 @@ impl BigInt64ElementsAccessor {
                     }
                     return Just_bool_148(false);
                 }
-            } else if search_value == 0.0 {
             }
             if Self::ToTypedSearchValue(search_value, &raw mut typed_search_value) {
                 return Just_bool_148(false);
@@ -107352,7 +107280,6 @@ impl BigUint64ElementsAccessor {
                     }
                     return Just_bool_148(false);
                 }
-            } else if search_value == 0.0 {
             }
             if Self::ToTypedSearchValue(search_value, &raw mut typed_search_value) {
                 return Just_bool_148(false);
@@ -107519,7 +107446,6 @@ impl Float32ElementsAccessor {
                     }
                     return Just_bool_148(false);
                 }
-            } else if search_value == 0.0 {
             }
             if Self::ToTypedSearchValue(search_value, &raw mut typed_search_value) {
                 return Just_bool_148(false);
@@ -107599,7 +107525,6 @@ impl Float64ElementsAccessor {
                     }
                     return Just_bool_148(false);
                 }
-            } else if search_value == 0.0 {
             }
             if Self::ToTypedSearchValue(search_value, &raw mut typed_search_value) {
                 return Just_bool_148(false);
@@ -107679,7 +107604,6 @@ impl Int16ElementsAccessor {
                     }
                     return Just_bool_148(false);
                 }
-            } else if search_value == 0.0 {
             }
             if Self::ToTypedSearchValue(search_value, &raw mut typed_search_value) {
                 return Just_bool_148(false);
@@ -107759,7 +107683,6 @@ impl Int32ElementsAccessor {
                     }
                     return Just_bool_148(false);
                 }
-            } else if search_value == 0.0 {
             }
             if Self::ToTypedSearchValue(search_value, &raw mut typed_search_value) {
                 return Just_bool_148(false);
@@ -107839,7 +107762,6 @@ impl Int8ElementsAccessor {
                     }
                     return Just_bool_148(false);
                 }
-            } else if search_value == 0.0 {
             }
             if Self::ToTypedSearchValue(search_value, &raw mut typed_search_value) {
                 return Just_bool_148(false);
@@ -107919,7 +107841,6 @@ impl RabGsabBigInt64ElementsAccessor {
                     }
                     return Just_bool_148(false);
                 }
-            } else if search_value == 0.0 {
             }
             if Self::ToTypedSearchValue(search_value, &raw mut typed_search_value) {
                 return Just_bool_148(false);
@@ -107999,7 +107920,6 @@ impl RabGsabBigUint64ElementsAccessor {
                     }
                     return Just_bool_148(false);
                 }
-            } else if search_value == 0.0 {
             }
             if Self::ToTypedSearchValue(search_value, &raw mut typed_search_value) {
                 return Just_bool_148(false);
@@ -108166,7 +108086,6 @@ impl RabGsabFloat32ElementsAccessor {
                     }
                     return Just_bool_148(false);
                 }
-            } else if search_value == 0.0 {
             }
             if Self::ToTypedSearchValue(search_value, &raw mut typed_search_value) {
                 return Just_bool_148(false);
@@ -108246,7 +108165,6 @@ impl RabGsabFloat64ElementsAccessor {
                     }
                     return Just_bool_148(false);
                 }
-            } else if search_value == 0.0 {
             }
             if Self::ToTypedSearchValue(search_value, &raw mut typed_search_value) {
                 return Just_bool_148(false);
@@ -108326,7 +108244,6 @@ impl RabGsabInt16ElementsAccessor {
                     }
                     return Just_bool_148(false);
                 }
-            } else if search_value == 0.0 {
             }
             if Self::ToTypedSearchValue(search_value, &raw mut typed_search_value) {
                 return Just_bool_148(false);
@@ -108406,7 +108323,6 @@ impl RabGsabInt32ElementsAccessor {
                     }
                     return Just_bool_148(false);
                 }
-            } else if search_value == 0.0 {
             }
             if Self::ToTypedSearchValue(search_value, &raw mut typed_search_value) {
                 return Just_bool_148(false);
@@ -108486,7 +108402,6 @@ impl RabGsabInt8ElementsAccessor {
                     }
                     return Just_bool_148(false);
                 }
-            } else if search_value == 0.0 {
             }
             if Self::ToTypedSearchValue(search_value, &raw mut typed_search_value) {
                 return Just_bool_148(false);
@@ -108566,7 +108481,6 @@ impl RabGsabUint16ElementsAccessor {
                     }
                     return Just_bool_148(false);
                 }
-            } else if search_value == 0.0 {
             }
             if Self::ToTypedSearchValue(search_value, &raw mut typed_search_value) {
                 return Just_bool_148(false);
@@ -108646,7 +108560,6 @@ impl RabGsabUint32ElementsAccessor {
                     }
                     return Just_bool_148(false);
                 }
-            } else if search_value == 0.0 {
             }
             if Self::ToTypedSearchValue(search_value, &raw mut typed_search_value) {
                 return Just_bool_148(false);
@@ -108726,7 +108639,6 @@ impl RabGsabUint8ClampedElementsAccessor {
                     }
                     return Just_bool_148(false);
                 }
-            } else if search_value == 0.0 {
             }
             if Self::ToTypedSearchValue(search_value, &raw mut typed_search_value) {
                 return Just_bool_148(false);
@@ -108806,7 +108718,6 @@ impl RabGsabUint8ElementsAccessor {
                     }
                     return Just_bool_148(false);
                 }
-            } else if search_value == 0.0 {
             }
             if Self::ToTypedSearchValue(search_value, &raw mut typed_search_value) {
                 return Just_bool_148(false);
@@ -108886,7 +108797,6 @@ impl Uint16ElementsAccessor {
                     }
                     return Just_bool_148(false);
                 }
-            } else if search_value == 0.0 {
             }
             if Self::ToTypedSearchValue(search_value, &raw mut typed_search_value) {
                 return Just_bool_148(false);
@@ -108966,7 +108876,6 @@ impl Uint32ElementsAccessor {
                     }
                     return Just_bool_148(false);
                 }
-            } else if search_value == 0.0 {
             }
             if Self::ToTypedSearchValue(search_value, &raw mut typed_search_value) {
                 return Just_bool_148(false);
@@ -109046,7 +108955,6 @@ impl Uint8ClampedElementsAccessor {
                     }
                     return Just_bool_148(false);
                 }
-            } else if search_value == 0.0 {
             }
             if Self::ToTypedSearchValue(search_value, &raw mut typed_search_value) {
                 return Just_bool_148(false);
@@ -109126,7 +109034,6 @@ impl Uint8ElementsAccessor {
                     }
                     return Just_bool_148(false);
                 }
-            } else if search_value == 0.0 {
             }
             if Self::ToTypedSearchValue(search_value, &raw mut typed_search_value) {
                 return Just_bool_148(false);
@@ -109199,7 +109106,6 @@ impl BigInt64ElementsAccessor {
                 if isnan_f64(search_value) {
                     return Just_isize(-1);
                 }
-            } else if search_value == 0.0 {
             }
             if Self::ToTypedSearchValue(search_value, &raw mut typed_search_value) {
                 return Just_isize(-1);
@@ -109272,7 +109178,6 @@ impl BigUint64ElementsAccessor {
                 if isnan_f64(search_value) {
                     return Just_isize(-1);
                 }
-            } else if search_value == 0.0 {
             }
             if Self::ToTypedSearchValue(search_value, &raw mut typed_search_value) {
                 return Just_isize(-1);
@@ -109425,7 +109330,6 @@ impl Float32ElementsAccessor {
                 if isnan_f64(search_value) {
                     return Just_isize(-1);
                 }
-            } else if search_value == 0.0 {
             }
             if Self::ToTypedSearchValue(search_value, &raw mut typed_search_value) {
                 return Just_isize(-1);
@@ -109498,7 +109402,6 @@ impl Float64ElementsAccessor {
                 if isnan_f64(search_value) {
                     return Just_isize(-1);
                 }
-            } else if search_value == 0.0 {
             }
             if Self::ToTypedSearchValue(search_value, &raw mut typed_search_value) {
                 return Just_isize(-1);
@@ -109571,7 +109474,6 @@ impl Int16ElementsAccessor {
                 if isnan_f64(search_value) {
                     return Just_isize(-1);
                 }
-            } else if search_value == 0.0 {
             }
             if Self::ToTypedSearchValue(search_value, &raw mut typed_search_value) {
                 return Just_isize(-1);
@@ -109644,7 +109546,6 @@ impl Int32ElementsAccessor {
                 if isnan_f64(search_value) {
                     return Just_isize(-1);
                 }
-            } else if search_value == 0.0 {
             }
             if Self::ToTypedSearchValue(search_value, &raw mut typed_search_value) {
                 return Just_isize(-1);
@@ -109717,7 +109618,6 @@ impl Int8ElementsAccessor {
                 if isnan_f64(search_value) {
                     return Just_isize(-1);
                 }
-            } else if search_value == 0.0 {
             }
             if Self::ToTypedSearchValue(search_value, &raw mut typed_search_value) {
                 return Just_isize(-1);
@@ -109790,7 +109690,6 @@ impl RabGsabBigInt64ElementsAccessor {
                 if isnan_f64(search_value) {
                     return Just_isize(-1);
                 }
-            } else if search_value == 0.0 {
             }
             if Self::ToTypedSearchValue(search_value, &raw mut typed_search_value) {
                 return Just_isize(-1);
@@ -109863,7 +109762,6 @@ impl RabGsabBigUint64ElementsAccessor {
                 if isnan_f64(search_value) {
                     return Just_isize(-1);
                 }
-            } else if search_value == 0.0 {
             }
             if Self::ToTypedSearchValue(search_value, &raw mut typed_search_value) {
                 return Just_isize(-1);
@@ -110016,7 +109914,6 @@ impl RabGsabFloat32ElementsAccessor {
                 if isnan_f64(search_value) {
                     return Just_isize(-1);
                 }
-            } else if search_value == 0.0 {
             }
             if Self::ToTypedSearchValue(search_value, &raw mut typed_search_value) {
                 return Just_isize(-1);
@@ -110089,7 +109986,6 @@ impl RabGsabFloat64ElementsAccessor {
                 if isnan_f64(search_value) {
                     return Just_isize(-1);
                 }
-            } else if search_value == 0.0 {
             }
             if Self::ToTypedSearchValue(search_value, &raw mut typed_search_value) {
                 return Just_isize(-1);
@@ -110162,7 +110058,6 @@ impl RabGsabInt16ElementsAccessor {
                 if isnan_f64(search_value) {
                     return Just_isize(-1);
                 }
-            } else if search_value == 0.0 {
             }
             if Self::ToTypedSearchValue(search_value, &raw mut typed_search_value) {
                 return Just_isize(-1);
@@ -110235,7 +110130,6 @@ impl RabGsabInt32ElementsAccessor {
                 if isnan_f64(search_value) {
                     return Just_isize(-1);
                 }
-            } else if search_value == 0.0 {
             }
             if Self::ToTypedSearchValue(search_value, &raw mut typed_search_value) {
                 return Just_isize(-1);
@@ -110308,7 +110202,6 @@ impl RabGsabInt8ElementsAccessor {
                 if isnan_f64(search_value) {
                     return Just_isize(-1);
                 }
-            } else if search_value == 0.0 {
             }
             if Self::ToTypedSearchValue(search_value, &raw mut typed_search_value) {
                 return Just_isize(-1);
@@ -110381,7 +110274,6 @@ impl RabGsabUint16ElementsAccessor {
                 if isnan_f64(search_value) {
                     return Just_isize(-1);
                 }
-            } else if search_value == 0.0 {
             }
             if Self::ToTypedSearchValue(search_value, &raw mut typed_search_value) {
                 return Just_isize(-1);
@@ -110454,7 +110346,6 @@ impl RabGsabUint32ElementsAccessor {
                 if isnan_f64(search_value) {
                     return Just_isize(-1);
                 }
-            } else if search_value == 0.0 {
             }
             if Self::ToTypedSearchValue(search_value, &raw mut typed_search_value) {
                 return Just_isize(-1);
@@ -110527,7 +110418,6 @@ impl RabGsabUint8ClampedElementsAccessor {
                 if isnan_f64(search_value) {
                     return Just_isize(-1);
                 }
-            } else if search_value == 0.0 {
             }
             if Self::ToTypedSearchValue(search_value, &raw mut typed_search_value) {
                 return Just_isize(-1);
@@ -110600,7 +110490,6 @@ impl RabGsabUint8ElementsAccessor {
                 if isnan_f64(search_value) {
                     return Just_isize(-1);
                 }
-            } else if search_value == 0.0 {
             }
             if Self::ToTypedSearchValue(search_value, &raw mut typed_search_value) {
                 return Just_isize(-1);
@@ -110673,7 +110562,6 @@ impl Uint16ElementsAccessor {
                 if isnan_f64(search_value) {
                     return Just_isize(-1);
                 }
-            } else if search_value == 0.0 {
             }
             if Self::ToTypedSearchValue(search_value, &raw mut typed_search_value) {
                 return Just_isize(-1);
@@ -110746,7 +110634,6 @@ impl Uint32ElementsAccessor {
                 if isnan_f64(search_value) {
                     return Just_isize(-1);
                 }
-            } else if search_value == 0.0 {
             }
             if Self::ToTypedSearchValue(search_value, &raw mut typed_search_value) {
                 return Just_isize(-1);
@@ -110819,7 +110706,6 @@ impl Uint8ClampedElementsAccessor {
                 if isnan_f64(search_value) {
                     return Just_isize(-1);
                 }
-            } else if search_value == 0.0 {
             }
             if Self::ToTypedSearchValue(search_value, &raw mut typed_search_value) {
                 return Just_isize(-1);
@@ -110892,7 +110778,6 @@ impl Uint8ElementsAccessor {
                 if isnan_f64(search_value) {
                     return Just_isize(-1);
                 }
-            } else if search_value == 0.0 {
             }
             if Self::ToTypedSearchValue(search_value, &raw mut typed_search_value) {
                 return Just_isize(-1);
@@ -136365,7 +136250,7 @@ impl BigInt64ElementsAccessor {
         );
         rt::check!(_cmp, V8_Fatal, c"destination->GetLengthOrOutOfBounds(out_of_bounds) >= length");
         rt::check!(!out_of_bounds, V8_Fatal, c"!out_of_bounds");
-        let dest_length = JSTypedArray::GetLength(destination.op_arrow());
+        JSTypedArray::GetLength(destination.op_arrow());
         let kind = JSObject::GetElementsKind(source.op_arrow() as *const JSObject);
         let destination_shared: IsSharedBuffer = if *SharedFlag::to_bool_ref(&JSArrayBuffer::is_shared(
             JSArrayBufferView::buffer(destination.op_arrow() as *const JSArrayBufferView).op_arrow(),
@@ -136504,7 +136389,7 @@ impl BigUint64ElementsAccessor {
         );
         rt::check!(_cmp, V8_Fatal, c"destination->GetLengthOrOutOfBounds(out_of_bounds) >= length");
         rt::check!(!out_of_bounds, V8_Fatal, c"!out_of_bounds");
-        let dest_length = JSTypedArray::GetLength(destination.op_arrow());
+        JSTypedArray::GetLength(destination.op_arrow());
         let kind = JSObject::GetElementsKind(source.op_arrow() as *const JSObject);
         let destination_shared: IsSharedBuffer = if *SharedFlag::to_bool_ref(&JSArrayBuffer::is_shared(
             JSArrayBufferView::buffer(destination.op_arrow() as *const JSArrayBufferView).op_arrow(),
@@ -136643,7 +136528,7 @@ impl Float16ElementsAccessor {
         );
         rt::check!(_cmp, V8_Fatal, c"destination->GetLengthOrOutOfBounds(out_of_bounds) >= length");
         rt::check!(!out_of_bounds, V8_Fatal, c"!out_of_bounds");
-        let dest_length = JSTypedArray::GetLength(destination.op_arrow());
+        JSTypedArray::GetLength(destination.op_arrow());
         let kind = JSObject::GetElementsKind(source.op_arrow() as *const JSObject);
         let destination_shared: IsSharedBuffer = if *SharedFlag::to_bool_ref(&JSArrayBuffer::is_shared(
             JSArrayBufferView::buffer(destination.op_arrow() as *const JSArrayBufferView).op_arrow(),
@@ -136782,7 +136667,7 @@ impl Float32ElementsAccessor {
         );
         rt::check!(_cmp, V8_Fatal, c"destination->GetLengthOrOutOfBounds(out_of_bounds) >= length");
         rt::check!(!out_of_bounds, V8_Fatal, c"!out_of_bounds");
-        let dest_length = JSTypedArray::GetLength(destination.op_arrow());
+        JSTypedArray::GetLength(destination.op_arrow());
         let kind = JSObject::GetElementsKind(source.op_arrow() as *const JSObject);
         let destination_shared: IsSharedBuffer = if *SharedFlag::to_bool_ref(&JSArrayBuffer::is_shared(
             JSArrayBufferView::buffer(destination.op_arrow() as *const JSArrayBufferView).op_arrow(),
@@ -136921,7 +136806,7 @@ impl Float64ElementsAccessor {
         );
         rt::check!(_cmp, V8_Fatal, c"destination->GetLengthOrOutOfBounds(out_of_bounds) >= length");
         rt::check!(!out_of_bounds, V8_Fatal, c"!out_of_bounds");
-        let dest_length = JSTypedArray::GetLength(destination.op_arrow());
+        JSTypedArray::GetLength(destination.op_arrow());
         let kind = JSObject::GetElementsKind(source.op_arrow() as *const JSObject);
         let destination_shared: IsSharedBuffer = if *SharedFlag::to_bool_ref(&JSArrayBuffer::is_shared(
             JSArrayBufferView::buffer(destination.op_arrow() as *const JSArrayBufferView).op_arrow(),
@@ -137060,7 +136945,7 @@ impl Int16ElementsAccessor {
         );
         rt::check!(_cmp, V8_Fatal, c"destination->GetLengthOrOutOfBounds(out_of_bounds) >= length");
         rt::check!(!out_of_bounds, V8_Fatal, c"!out_of_bounds");
-        let dest_length = JSTypedArray::GetLength(destination.op_arrow());
+        JSTypedArray::GetLength(destination.op_arrow());
         let kind = JSObject::GetElementsKind(source.op_arrow() as *const JSObject);
         let destination_shared: IsSharedBuffer = if *SharedFlag::to_bool_ref(&JSArrayBuffer::is_shared(
             JSArrayBufferView::buffer(destination.op_arrow() as *const JSArrayBufferView).op_arrow(),
@@ -137199,7 +137084,7 @@ impl Int32ElementsAccessor {
         );
         rt::check!(_cmp, V8_Fatal, c"destination->GetLengthOrOutOfBounds(out_of_bounds) >= length");
         rt::check!(!out_of_bounds, V8_Fatal, c"!out_of_bounds");
-        let dest_length = JSTypedArray::GetLength(destination.op_arrow());
+        JSTypedArray::GetLength(destination.op_arrow());
         let kind = JSObject::GetElementsKind(source.op_arrow() as *const JSObject);
         let destination_shared: IsSharedBuffer = if *SharedFlag::to_bool_ref(&JSArrayBuffer::is_shared(
             JSArrayBufferView::buffer(destination.op_arrow() as *const JSArrayBufferView).op_arrow(),
@@ -137338,7 +137223,7 @@ impl Int8ElementsAccessor {
         );
         rt::check!(_cmp, V8_Fatal, c"destination->GetLengthOrOutOfBounds(out_of_bounds) >= length");
         rt::check!(!out_of_bounds, V8_Fatal, c"!out_of_bounds");
-        let dest_length = JSTypedArray::GetLength(destination.op_arrow());
+        JSTypedArray::GetLength(destination.op_arrow());
         let kind = JSObject::GetElementsKind(source.op_arrow() as *const JSObject);
         let destination_shared: IsSharedBuffer = if *SharedFlag::to_bool_ref(&JSArrayBuffer::is_shared(
             JSArrayBufferView::buffer(destination.op_arrow() as *const JSArrayBufferView).op_arrow(),
@@ -137477,7 +137362,7 @@ impl RabGsabBigInt64ElementsAccessor {
         );
         rt::check!(_cmp, V8_Fatal, c"destination->GetLengthOrOutOfBounds(out_of_bounds) >= length");
         rt::check!(!out_of_bounds, V8_Fatal, c"!out_of_bounds");
-        let dest_length = JSTypedArray::GetLength(destination.op_arrow());
+        JSTypedArray::GetLength(destination.op_arrow());
         let kind = JSObject::GetElementsKind(source.op_arrow() as *const JSObject);
         let destination_shared: IsSharedBuffer = if *SharedFlag::to_bool_ref(&JSArrayBuffer::is_shared(
             JSArrayBufferView::buffer(destination.op_arrow() as *const JSArrayBufferView).op_arrow(),
@@ -137616,7 +137501,7 @@ impl RabGsabBigUint64ElementsAccessor {
         );
         rt::check!(_cmp, V8_Fatal, c"destination->GetLengthOrOutOfBounds(out_of_bounds) >= length");
         rt::check!(!out_of_bounds, V8_Fatal, c"!out_of_bounds");
-        let dest_length = JSTypedArray::GetLength(destination.op_arrow());
+        JSTypedArray::GetLength(destination.op_arrow());
         let kind = JSObject::GetElementsKind(source.op_arrow() as *const JSObject);
         let destination_shared: IsSharedBuffer = if *SharedFlag::to_bool_ref(&JSArrayBuffer::is_shared(
             JSArrayBufferView::buffer(destination.op_arrow() as *const JSArrayBufferView).op_arrow(),
@@ -137755,7 +137640,7 @@ impl RabGsabFloat16ElementsAccessor {
         );
         rt::check!(_cmp, V8_Fatal, c"destination->GetLengthOrOutOfBounds(out_of_bounds) >= length");
         rt::check!(!out_of_bounds, V8_Fatal, c"!out_of_bounds");
-        let dest_length = JSTypedArray::GetLength(destination.op_arrow());
+        JSTypedArray::GetLength(destination.op_arrow());
         let kind = JSObject::GetElementsKind(source.op_arrow() as *const JSObject);
         let destination_shared: IsSharedBuffer = if *SharedFlag::to_bool_ref(&JSArrayBuffer::is_shared(
             JSArrayBufferView::buffer(destination.op_arrow() as *const JSArrayBufferView).op_arrow(),
@@ -137894,7 +137779,7 @@ impl RabGsabFloat32ElementsAccessor {
         );
         rt::check!(_cmp, V8_Fatal, c"destination->GetLengthOrOutOfBounds(out_of_bounds) >= length");
         rt::check!(!out_of_bounds, V8_Fatal, c"!out_of_bounds");
-        let dest_length = JSTypedArray::GetLength(destination.op_arrow());
+        JSTypedArray::GetLength(destination.op_arrow());
         let kind = JSObject::GetElementsKind(source.op_arrow() as *const JSObject);
         let destination_shared: IsSharedBuffer = if *SharedFlag::to_bool_ref(&JSArrayBuffer::is_shared(
             JSArrayBufferView::buffer(destination.op_arrow() as *const JSArrayBufferView).op_arrow(),
@@ -138033,7 +137918,7 @@ impl RabGsabFloat64ElementsAccessor {
         );
         rt::check!(_cmp, V8_Fatal, c"destination->GetLengthOrOutOfBounds(out_of_bounds) >= length");
         rt::check!(!out_of_bounds, V8_Fatal, c"!out_of_bounds");
-        let dest_length = JSTypedArray::GetLength(destination.op_arrow());
+        JSTypedArray::GetLength(destination.op_arrow());
         let kind = JSObject::GetElementsKind(source.op_arrow() as *const JSObject);
         let destination_shared: IsSharedBuffer = if *SharedFlag::to_bool_ref(&JSArrayBuffer::is_shared(
             JSArrayBufferView::buffer(destination.op_arrow() as *const JSArrayBufferView).op_arrow(),
@@ -138172,7 +138057,7 @@ impl RabGsabInt16ElementsAccessor {
         );
         rt::check!(_cmp, V8_Fatal, c"destination->GetLengthOrOutOfBounds(out_of_bounds) >= length");
         rt::check!(!out_of_bounds, V8_Fatal, c"!out_of_bounds");
-        let dest_length = JSTypedArray::GetLength(destination.op_arrow());
+        JSTypedArray::GetLength(destination.op_arrow());
         let kind = JSObject::GetElementsKind(source.op_arrow() as *const JSObject);
         let destination_shared: IsSharedBuffer = if *SharedFlag::to_bool_ref(&JSArrayBuffer::is_shared(
             JSArrayBufferView::buffer(destination.op_arrow() as *const JSArrayBufferView).op_arrow(),
@@ -138311,7 +138196,7 @@ impl RabGsabInt32ElementsAccessor {
         );
         rt::check!(_cmp, V8_Fatal, c"destination->GetLengthOrOutOfBounds(out_of_bounds) >= length");
         rt::check!(!out_of_bounds, V8_Fatal, c"!out_of_bounds");
-        let dest_length = JSTypedArray::GetLength(destination.op_arrow());
+        JSTypedArray::GetLength(destination.op_arrow());
         let kind = JSObject::GetElementsKind(source.op_arrow() as *const JSObject);
         let destination_shared: IsSharedBuffer = if *SharedFlag::to_bool_ref(&JSArrayBuffer::is_shared(
             JSArrayBufferView::buffer(destination.op_arrow() as *const JSArrayBufferView).op_arrow(),
@@ -138450,7 +138335,7 @@ impl RabGsabInt8ElementsAccessor {
         );
         rt::check!(_cmp, V8_Fatal, c"destination->GetLengthOrOutOfBounds(out_of_bounds) >= length");
         rt::check!(!out_of_bounds, V8_Fatal, c"!out_of_bounds");
-        let dest_length = JSTypedArray::GetLength(destination.op_arrow());
+        JSTypedArray::GetLength(destination.op_arrow());
         let kind = JSObject::GetElementsKind(source.op_arrow() as *const JSObject);
         let destination_shared: IsSharedBuffer = if *SharedFlag::to_bool_ref(&JSArrayBuffer::is_shared(
             JSArrayBufferView::buffer(destination.op_arrow() as *const JSArrayBufferView).op_arrow(),
@@ -138589,7 +138474,7 @@ impl RabGsabUint16ElementsAccessor {
         );
         rt::check!(_cmp, V8_Fatal, c"destination->GetLengthOrOutOfBounds(out_of_bounds) >= length");
         rt::check!(!out_of_bounds, V8_Fatal, c"!out_of_bounds");
-        let dest_length = JSTypedArray::GetLength(destination.op_arrow());
+        JSTypedArray::GetLength(destination.op_arrow());
         let kind = JSObject::GetElementsKind(source.op_arrow() as *const JSObject);
         let destination_shared: IsSharedBuffer = if *SharedFlag::to_bool_ref(&JSArrayBuffer::is_shared(
             JSArrayBufferView::buffer(destination.op_arrow() as *const JSArrayBufferView).op_arrow(),
@@ -138728,7 +138613,7 @@ impl RabGsabUint32ElementsAccessor {
         );
         rt::check!(_cmp, V8_Fatal, c"destination->GetLengthOrOutOfBounds(out_of_bounds) >= length");
         rt::check!(!out_of_bounds, V8_Fatal, c"!out_of_bounds");
-        let dest_length = JSTypedArray::GetLength(destination.op_arrow());
+        JSTypedArray::GetLength(destination.op_arrow());
         let kind = JSObject::GetElementsKind(source.op_arrow() as *const JSObject);
         let destination_shared: IsSharedBuffer = if *SharedFlag::to_bool_ref(&JSArrayBuffer::is_shared(
             JSArrayBufferView::buffer(destination.op_arrow() as *const JSArrayBufferView).op_arrow(),
@@ -138867,7 +138752,7 @@ impl RabGsabUint8ClampedElementsAccessor {
         );
         rt::check!(_cmp, V8_Fatal, c"destination->GetLengthOrOutOfBounds(out_of_bounds) >= length");
         rt::check!(!out_of_bounds, V8_Fatal, c"!out_of_bounds");
-        let dest_length = JSTypedArray::GetLength(destination.op_arrow());
+        JSTypedArray::GetLength(destination.op_arrow());
         let kind = JSObject::GetElementsKind(source.op_arrow() as *const JSObject);
         let destination_shared: IsSharedBuffer = if *SharedFlag::to_bool_ref(&JSArrayBuffer::is_shared(
             JSArrayBufferView::buffer(destination.op_arrow() as *const JSArrayBufferView).op_arrow(),
@@ -139006,7 +138891,7 @@ impl RabGsabUint8ElementsAccessor {
         );
         rt::check!(_cmp, V8_Fatal, c"destination->GetLengthOrOutOfBounds(out_of_bounds) >= length");
         rt::check!(!out_of_bounds, V8_Fatal, c"!out_of_bounds");
-        let dest_length = JSTypedArray::GetLength(destination.op_arrow());
+        JSTypedArray::GetLength(destination.op_arrow());
         let kind = JSObject::GetElementsKind(source.op_arrow() as *const JSObject);
         let destination_shared: IsSharedBuffer = if *SharedFlag::to_bool_ref(&JSArrayBuffer::is_shared(
             JSArrayBufferView::buffer(destination.op_arrow() as *const JSArrayBufferView).op_arrow(),
@@ -139145,7 +139030,7 @@ impl Uint16ElementsAccessor {
         );
         rt::check!(_cmp, V8_Fatal, c"destination->GetLengthOrOutOfBounds(out_of_bounds) >= length");
         rt::check!(!out_of_bounds, V8_Fatal, c"!out_of_bounds");
-        let dest_length = JSTypedArray::GetLength(destination.op_arrow());
+        JSTypedArray::GetLength(destination.op_arrow());
         let kind = JSObject::GetElementsKind(source.op_arrow() as *const JSObject);
         let destination_shared: IsSharedBuffer = if *SharedFlag::to_bool_ref(&JSArrayBuffer::is_shared(
             JSArrayBufferView::buffer(destination.op_arrow() as *const JSArrayBufferView).op_arrow(),
@@ -139284,7 +139169,7 @@ impl Uint32ElementsAccessor {
         );
         rt::check!(_cmp, V8_Fatal, c"destination->GetLengthOrOutOfBounds(out_of_bounds) >= length");
         rt::check!(!out_of_bounds, V8_Fatal, c"!out_of_bounds");
-        let dest_length = JSTypedArray::GetLength(destination.op_arrow());
+        JSTypedArray::GetLength(destination.op_arrow());
         let kind = JSObject::GetElementsKind(source.op_arrow() as *const JSObject);
         let destination_shared: IsSharedBuffer = if *SharedFlag::to_bool_ref(&JSArrayBuffer::is_shared(
             JSArrayBufferView::buffer(destination.op_arrow() as *const JSArrayBufferView).op_arrow(),
@@ -139423,7 +139308,7 @@ impl Uint8ClampedElementsAccessor {
         );
         rt::check!(_cmp, V8_Fatal, c"destination->GetLengthOrOutOfBounds(out_of_bounds) >= length");
         rt::check!(!out_of_bounds, V8_Fatal, c"!out_of_bounds");
-        let dest_length = JSTypedArray::GetLength(destination.op_arrow());
+        JSTypedArray::GetLength(destination.op_arrow());
         let kind = JSObject::GetElementsKind(source.op_arrow() as *const JSObject);
         let destination_shared: IsSharedBuffer = if *SharedFlag::to_bool_ref(&JSArrayBuffer::is_shared(
             JSArrayBufferView::buffer(destination.op_arrow() as *const JSArrayBufferView).op_arrow(),
@@ -139562,7 +139447,7 @@ impl Uint8ElementsAccessor {
         );
         rt::check!(_cmp, V8_Fatal, c"destination->GetLengthOrOutOfBounds(out_of_bounds) >= length");
         rt::check!(!out_of_bounds, V8_Fatal, c"!out_of_bounds");
-        let dest_length = JSTypedArray::GetLength(destination.op_arrow());
+        JSTypedArray::GetLength(destination.op_arrow());
         let kind = JSObject::GetElementsKind(source.op_arrow() as *const JSObject);
         let destination_shared: IsSharedBuffer = if *SharedFlag::to_bool_ref(&JSArrayBuffer::is_shared(
             JSArrayBufferView::buffer(destination.op_arrow() as *const JSArrayBufferView).op_arrow(),
@@ -177446,26 +177331,25 @@ pub unsafe fn ArrayConstructInitializeElements(
     );
     // Allocate an appropriately typed elements array.
     let mut elements_kind = JSObject::GetElementsKind(array.op_arrow().op_arrow().op_arrow() as *const JSObject);
-    let mut elms = DirectHandle_FixedArrayBase::new();
-    if IsDoubleElementsKind(elements_kind) {
-        elms = DirectHandle_FixedArrayBase::new_FixedArrayBase(Cast_FixedArrayBase_4d02(
+    let elms: DirectHandle_FixedArrayBase = if IsDoubleElementsKind(elements_kind) {
+        DirectHandle_FixedArrayBase::new_FixedArrayBase(Cast_FixedArrayBase_4d02(
             FactoryBase_Factory::NewFixedDoubleArray(
                 factory as *mut FactoryBase_Factory,
                 number_of_elements,
                 allocation_type::kYoung,
             ),
             SourceLocation::CurrentIfDebug(),
-        ));
+        ))
     } else {
-        elms = DirectHandle_FixedArrayBase::new_FixedArrayBase(Cast_FixedArrayBase_FixedArray_Handle(
+        DirectHandle_FixedArrayBase::new_FixedArrayBase(Cast_FixedArrayBase_FixedArray_Handle(
             FactoryBase_Factory::NewFixedArrayWithHoles(
                 factory as *mut FactoryBase_Factory,
                 number_of_elements,
                 allocation_type::kYoung,
             ),
             SourceLocation::CurrentIfDebug(),
-        ));
-    }
+        ))
+    };
     // Fill in the content
     match elements_kind {
         HOLEY_SMI_ELEMENTS | PACKED_SMI_ELEMENTS => {
@@ -177786,354 +177670,343 @@ impl ElementsAccessor {
         // can either use an array with 256 entries or have an explicit bounds-check
         // on access. The latter is probably more expensive.
         if ElementsAccessor_InitializeOncePerProcess_accessor_array_guard.begin() {
-            *ElementsAccessor_InitializeOncePerProcess_accessor_array.p() = {
-                rt::local!(v_42, [*mut Self; 256]);
-                *(v_42 as *mut *mut Self) = &raw mut (*rt::new_at(
-                    rt::operator_new(size_of::<FastPackedSmiElementsAccessor>()) as *mut FastPackedSmiElementsAccessor,
-                    FastPackedSmiElementsAccessor::new(),
-                ))
-                .base
-                .base
-                .base
-                .base
-                .base;
-                *(v_42 as *mut *mut Self).add(1) = &raw mut (*rt::new_at(
-                    rt::operator_new(size_of::<FastHoleySmiElementsAccessor>()) as *mut FastHoleySmiElementsAccessor,
-                    FastHoleySmiElementsAccessor::new(),
-                ))
-                .base
-                .base
-                .base
-                .base
-                .base;
-                *(v_42 as *mut *mut Self).add(2) = &raw mut (*rt::new_at(
-                    rt::operator_new(size_of::<FastPackedObjectElementsAccessor>())
-                        as *mut FastPackedObjectElementsAccessor,
-                    FastPackedObjectElementsAccessor::new(),
-                ))
-                .base
-                .base
-                .base
-                .base
-                .base;
-                *(v_42 as *mut *mut Self).add(3) = &raw mut (*rt::new_at(
-                    rt::operator_new(size_of::<FastHoleyObjectElementsAccessor>())
-                        as *mut FastHoleyObjectElementsAccessor,
-                    FastHoleyObjectElementsAccessor::new(),
-                ))
-                .base
-                .base
-                .base
-                .base
-                .base;
-                *(v_42 as *mut *mut Self).add(4) = &raw mut (*rt::new_at(
-                    rt::operator_new(size_of::<FastPackedDoubleElementsAccessor>())
-                        as *mut FastPackedDoubleElementsAccessor,
-                    FastPackedDoubleElementsAccessor::new(),
-                ))
-                .base
-                .base
-                .base
-                .base
-                .base;
-                *(v_42 as *mut *mut Self).add(5) = &raw mut (*rt::new_at(
-                    rt::operator_new(size_of::<FastHoleyDoubleElementsAccessor>())
-                        as *mut FastHoleyDoubleElementsAccessor,
-                    FastHoleyDoubleElementsAccessor::new(),
-                ))
-                .base
-                .base
-                .base
-                .base
-                .base;
-                *(v_42 as *mut *mut Self).add(6) = &raw mut (*rt::new_at(
-                    rt::operator_new(size_of::<FastPackedNonextensibleObjectElementsAccessor>())
-                        as *mut FastPackedNonextensibleObjectElementsAccessor,
-                    FastPackedNonextensibleObjectElementsAccessor::new(),
-                ))
-                .base
-                .base
-                .base
-                .base
-                .base
-                .base;
-                *(v_42 as *mut *mut Self).add(7) = &raw mut (*rt::new_at(
-                    rt::operator_new(size_of::<FastHoleyNonextensibleObjectElementsAccessor>())
-                        as *mut FastHoleyNonextensibleObjectElementsAccessor,
-                    FastHoleyNonextensibleObjectElementsAccessor::new(),
-                ))
-                .base
-                .base
-                .base
-                .base
-                .base
-                .base;
-                *(v_42 as *mut *mut Self).add(8) = &raw mut (*rt::new_at(
-                    rt::operator_new(size_of::<FastPackedSealedObjectElementsAccessor>())
-                        as *mut FastPackedSealedObjectElementsAccessor,
-                    FastPackedSealedObjectElementsAccessor::new(),
-                ))
-                .base
-                .base
-                .base
-                .base
-                .base
-                .base;
-                *(v_42 as *mut *mut Self).add(9) = &raw mut (*rt::new_at(
-                    rt::operator_new(size_of::<FastHoleySealedObjectElementsAccessor>())
-                        as *mut FastHoleySealedObjectElementsAccessor,
-                    FastHoleySealedObjectElementsAccessor::new(),
-                ))
-                .base
-                .base
-                .base
-                .base
-                .base
-                .base;
-                *(v_42 as *mut *mut Self).add(10) = &raw mut (*rt::new_at(
-                    rt::operator_new(size_of::<FastPackedFrozenObjectElementsAccessor>())
-                        as *mut FastPackedFrozenObjectElementsAccessor,
-                    FastPackedFrozenObjectElementsAccessor::new(),
-                ))
-                .base
-                .base
-                .base
-                .base
-                .base
-                .base;
-                *(v_42 as *mut *mut Self).add(11) = &raw mut (*rt::new_at(
-                    rt::operator_new(size_of::<FastHoleyFrozenObjectElementsAccessor>())
-                        as *mut FastHoleyFrozenObjectElementsAccessor,
-                    FastHoleyFrozenObjectElementsAccessor::new(),
-                ))
-                .base
-                .base
-                .base
-                .base
-                .base
-                .base;
-                *(v_42 as *mut *mut Self).add(12) = &raw mut (*rt::new_at(
-                    rt::operator_new(size_of::<DictionaryElementsAccessor>()) as *mut DictionaryElementsAccessor,
-                    DictionaryElementsAccessor::new(),
-                ))
-                .base
-                .base
-                .base;
-                *(v_42 as *mut *mut Self).add(13) = &raw mut (*rt::new_at(
-                    rt::operator_new(size_of::<FastSloppyArgumentsElementsAccessor>())
-                        as *mut FastSloppyArgumentsElementsAccessor,
-                    FastSloppyArgumentsElementsAccessor::new(),
-                ))
-                .base
-                .base
-                .base
-                .base;
-                *(v_42 as *mut *mut Self).add(14) = &raw mut (*rt::new_at(
-                    rt::operator_new(size_of::<SlowSloppyArgumentsElementsAccessor>())
-                        as *mut SlowSloppyArgumentsElementsAccessor,
-                    SlowSloppyArgumentsElementsAccessor::new(),
-                ))
-                .base
-                .base
-                .base
-                .base;
-                *(v_42 as *mut *mut Self).add(15) = &raw mut (*rt::new_at(
-                    rt::operator_new(size_of::<FastStringWrapperElementsAccessor>())
-                        as *mut FastStringWrapperElementsAccessor,
-                    FastStringWrapperElementsAccessor::new(),
-                ))
-                .base
-                .base
-                .base
-                .base;
-                *(v_42 as *mut *mut Self).add(16) = &raw mut (*rt::new_at(
-                    rt::operator_new(size_of::<SlowStringWrapperElementsAccessor>())
-                        as *mut SlowStringWrapperElementsAccessor,
-                    SlowStringWrapperElementsAccessor::new(),
-                ))
-                .base
-                .base
-                .base
-                .base;
-                *(v_42 as *mut *mut Self).add(17) = &raw mut (*rt::new_at(
-                    rt::operator_new(size_of::<Uint8ElementsAccessor>()) as *mut Uint8ElementsAccessor,
-                    Uint8ElementsAccessor::new(),
-                ))
-                .base
-                .base
-                .base;
-                *(v_42 as *mut *mut Self).add(18) = &raw mut (*rt::new_at(
-                    rt::operator_new(size_of::<Int8ElementsAccessor>()) as *mut Int8ElementsAccessor,
-                    Int8ElementsAccessor::new(),
-                ))
-                .base
-                .base
-                .base;
-                *(v_42 as *mut *mut Self).add(19) = &raw mut (*rt::new_at(
-                    rt::operator_new(size_of::<Uint16ElementsAccessor>()) as *mut Uint16ElementsAccessor,
-                    Uint16ElementsAccessor::new(),
-                ))
-                .base
-                .base
-                .base;
-                *(v_42 as *mut *mut Self).add(20) = &raw mut (*rt::new_at(
-                    rt::operator_new(size_of::<Int16ElementsAccessor>()) as *mut Int16ElementsAccessor,
-                    Int16ElementsAccessor::new(),
-                ))
-                .base
-                .base
-                .base;
-                *(v_42 as *mut *mut Self).add(21) = &raw mut (*rt::new_at(
-                    rt::operator_new(size_of::<Uint32ElementsAccessor>()) as *mut Uint32ElementsAccessor,
-                    Uint32ElementsAccessor::new(),
-                ))
-                .base
-                .base
-                .base;
-                *(v_42 as *mut *mut Self).add(22) = &raw mut (*rt::new_at(
-                    rt::operator_new(size_of::<Int32ElementsAccessor>()) as *mut Int32ElementsAccessor,
-                    Int32ElementsAccessor::new(),
-                ))
-                .base
-                .base
-                .base;
-                *(v_42 as *mut *mut Self).add(23) = &raw mut (*rt::new_at(
-                    rt::operator_new(size_of::<BigUint64ElementsAccessor>()) as *mut BigUint64ElementsAccessor,
-                    BigUint64ElementsAccessor::new(),
-                ))
-                .base
-                .base
-                .base;
-                *(v_42 as *mut *mut Self).add(24) = &raw mut (*rt::new_at(
-                    rt::operator_new(size_of::<BigInt64ElementsAccessor>()) as *mut BigInt64ElementsAccessor,
-                    BigInt64ElementsAccessor::new(),
-                ))
-                .base
-                .base
-                .base;
-                *(v_42 as *mut *mut Self).add(25) = &raw mut (*rt::new_at(
-                    rt::operator_new(size_of::<Uint8ClampedElementsAccessor>()) as *mut Uint8ClampedElementsAccessor,
-                    Uint8ClampedElementsAccessor::new(),
-                ))
-                .base
-                .base
-                .base;
-                *(v_42 as *mut *mut Self).add(26) = &raw mut (*rt::new_at(
-                    rt::operator_new(size_of::<Float32ElementsAccessor>()) as *mut Float32ElementsAccessor,
-                    Float32ElementsAccessor::new(),
-                ))
-                .base
-                .base
-                .base;
-                *(v_42 as *mut *mut Self).add(27) = &raw mut (*rt::new_at(
-                    rt::operator_new(size_of::<Float64ElementsAccessor>()) as *mut Float64ElementsAccessor,
-                    Float64ElementsAccessor::new(),
-                ))
-                .base
-                .base
-                .base;
-                *(v_42 as *mut *mut Self).add(28) = &raw mut (*rt::new_at(
-                    rt::operator_new(size_of::<Float16ElementsAccessor>()) as *mut Float16ElementsAccessor,
-                    Float16ElementsAccessor::new(),
-                ))
-                .base
-                .base
-                .base;
-                *(v_42 as *mut *mut Self).add(29) = &raw mut (*rt::new_at(
-                    rt::operator_new(size_of::<RabGsabUint8ElementsAccessor>()) as *mut RabGsabUint8ElementsAccessor,
-                    RabGsabUint8ElementsAccessor::new(),
-                ))
-                .base
-                .base
-                .base;
-                *(v_42 as *mut *mut Self).add(30) = &raw mut (*rt::new_at(
-                    rt::operator_new(size_of::<RabGsabInt8ElementsAccessor>()) as *mut RabGsabInt8ElementsAccessor,
-                    RabGsabInt8ElementsAccessor::new(),
-                ))
-                .base
-                .base
-                .base;
-                *(v_42 as *mut *mut Self).add(31) = &raw mut (*rt::new_at(
-                    rt::operator_new(size_of::<RabGsabUint16ElementsAccessor>()) as *mut RabGsabUint16ElementsAccessor,
-                    RabGsabUint16ElementsAccessor::new(),
-                ))
-                .base
-                .base
-                .base;
-                *(v_42 as *mut *mut Self).add(32) = &raw mut (*rt::new_at(
-                    rt::operator_new(size_of::<RabGsabInt16ElementsAccessor>()) as *mut RabGsabInt16ElementsAccessor,
-                    RabGsabInt16ElementsAccessor::new(),
-                ))
-                .base
-                .base
-                .base;
-                *(v_42 as *mut *mut Self).add(33) = &raw mut (*rt::new_at(
-                    rt::operator_new(size_of::<RabGsabUint32ElementsAccessor>()) as *mut RabGsabUint32ElementsAccessor,
-                    RabGsabUint32ElementsAccessor::new(),
-                ))
-                .base
-                .base
-                .base;
-                *(v_42 as *mut *mut Self).add(34) = &raw mut (*rt::new_at(
-                    rt::operator_new(size_of::<RabGsabInt32ElementsAccessor>()) as *mut RabGsabInt32ElementsAccessor,
-                    RabGsabInt32ElementsAccessor::new(),
-                ))
-                .base
-                .base
-                .base;
-                *(v_42 as *mut *mut Self).add(35) = &raw mut (*rt::new_at(
-                    rt::operator_new(size_of::<RabGsabBigUint64ElementsAccessor>())
-                        as *mut RabGsabBigUint64ElementsAccessor,
-                    RabGsabBigUint64ElementsAccessor::new(),
-                ))
-                .base
-                .base
-                .base;
-                *(v_42 as *mut *mut Self).add(36) = &raw mut (*rt::new_at(
-                    rt::operator_new(size_of::<RabGsabBigInt64ElementsAccessor>())
-                        as *mut RabGsabBigInt64ElementsAccessor,
-                    RabGsabBigInt64ElementsAccessor::new(),
-                ))
-                .base
-                .base
-                .base;
-                *(v_42 as *mut *mut Self).add(37) = &raw mut (*rt::new_at(
-                    rt::operator_new(size_of::<RabGsabUint8ClampedElementsAccessor>())
-                        as *mut RabGsabUint8ClampedElementsAccessor,
-                    RabGsabUint8ClampedElementsAccessor::new(),
-                ))
-                .base
-                .base
-                .base;
-                *(v_42 as *mut *mut Self).add(38) = &raw mut (*rt::new_at(
-                    rt::operator_new(size_of::<RabGsabFloat32ElementsAccessor>())
-                        as *mut RabGsabFloat32ElementsAccessor,
-                    RabGsabFloat32ElementsAccessor::new(),
-                ))
-                .base
-                .base
-                .base;
-                *(v_42 as *mut *mut Self).add(39) = &raw mut (*rt::new_at(
-                    rt::operator_new(size_of::<RabGsabFloat64ElementsAccessor>())
-                        as *mut RabGsabFloat64ElementsAccessor,
-                    RabGsabFloat64ElementsAccessor::new(),
-                ))
-                .base
-                .base
-                .base;
-                *(v_42 as *mut *mut Self).add(40) = &raw mut (*rt::new_at(
-                    rt::operator_new(size_of::<RabGsabFloat16ElementsAccessor>())
-                        as *mut RabGsabFloat16ElementsAccessor,
-                    RabGsabFloat16ElementsAccessor::new(),
-                ))
-                .base
-                .base
-                .base;
-                rt::construct_array((v_42 as *mut *mut Self).add(41), 215usize, |e_84| {
-                    *e_84 = std::ptr::null_mut::<Self>()
-                });
-                *v_42
-            };
+            let a_1 = ElementsAccessor_InitializeOncePerProcess_accessor_array.p() as *mut *mut Self;
+            *a_1 = &raw mut (*rt::new_at(
+                rt::operator_new(size_of::<FastPackedSmiElementsAccessor>()) as *mut FastPackedSmiElementsAccessor,
+                FastPackedSmiElementsAccessor::new(),
+            ))
+            .base
+            .base
+            .base
+            .base
+            .base;
+            *a_1.add(1) = &raw mut (*rt::new_at(
+                rt::operator_new(size_of::<FastHoleySmiElementsAccessor>()) as *mut FastHoleySmiElementsAccessor,
+                FastHoleySmiElementsAccessor::new(),
+            ))
+            .base
+            .base
+            .base
+            .base
+            .base;
+            *a_1.add(2) = &raw mut (*rt::new_at(
+                rt::operator_new(size_of::<FastPackedObjectElementsAccessor>())
+                    as *mut FastPackedObjectElementsAccessor,
+                FastPackedObjectElementsAccessor::new(),
+            ))
+            .base
+            .base
+            .base
+            .base
+            .base;
+            *a_1.add(3) = &raw mut (*rt::new_at(
+                rt::operator_new(size_of::<FastHoleyObjectElementsAccessor>()) as *mut FastHoleyObjectElementsAccessor,
+                FastHoleyObjectElementsAccessor::new(),
+            ))
+            .base
+            .base
+            .base
+            .base
+            .base;
+            *a_1.add(4) = &raw mut (*rt::new_at(
+                rt::operator_new(size_of::<FastPackedDoubleElementsAccessor>())
+                    as *mut FastPackedDoubleElementsAccessor,
+                FastPackedDoubleElementsAccessor::new(),
+            ))
+            .base
+            .base
+            .base
+            .base
+            .base;
+            *a_1.add(5) = &raw mut (*rt::new_at(
+                rt::operator_new(size_of::<FastHoleyDoubleElementsAccessor>()) as *mut FastHoleyDoubleElementsAccessor,
+                FastHoleyDoubleElementsAccessor::new(),
+            ))
+            .base
+            .base
+            .base
+            .base
+            .base;
+            *a_1.add(6) = &raw mut (*rt::new_at(
+                rt::operator_new(size_of::<FastPackedNonextensibleObjectElementsAccessor>())
+                    as *mut FastPackedNonextensibleObjectElementsAccessor,
+                FastPackedNonextensibleObjectElementsAccessor::new(),
+            ))
+            .base
+            .base
+            .base
+            .base
+            .base
+            .base;
+            *a_1.add(7) = &raw mut (*rt::new_at(
+                rt::operator_new(size_of::<FastHoleyNonextensibleObjectElementsAccessor>())
+                    as *mut FastHoleyNonextensibleObjectElementsAccessor,
+                FastHoleyNonextensibleObjectElementsAccessor::new(),
+            ))
+            .base
+            .base
+            .base
+            .base
+            .base
+            .base;
+            *a_1.add(8) = &raw mut (*rt::new_at(
+                rt::operator_new(size_of::<FastPackedSealedObjectElementsAccessor>())
+                    as *mut FastPackedSealedObjectElementsAccessor,
+                FastPackedSealedObjectElementsAccessor::new(),
+            ))
+            .base
+            .base
+            .base
+            .base
+            .base
+            .base;
+            *a_1.add(9) = &raw mut (*rt::new_at(
+                rt::operator_new(size_of::<FastHoleySealedObjectElementsAccessor>())
+                    as *mut FastHoleySealedObjectElementsAccessor,
+                FastHoleySealedObjectElementsAccessor::new(),
+            ))
+            .base
+            .base
+            .base
+            .base
+            .base
+            .base;
+            *a_1.add(10) = &raw mut (*rt::new_at(
+                rt::operator_new(size_of::<FastPackedFrozenObjectElementsAccessor>())
+                    as *mut FastPackedFrozenObjectElementsAccessor,
+                FastPackedFrozenObjectElementsAccessor::new(),
+            ))
+            .base
+            .base
+            .base
+            .base
+            .base
+            .base;
+            *a_1.add(11) = &raw mut (*rt::new_at(
+                rt::operator_new(size_of::<FastHoleyFrozenObjectElementsAccessor>())
+                    as *mut FastHoleyFrozenObjectElementsAccessor,
+                FastHoleyFrozenObjectElementsAccessor::new(),
+            ))
+            .base
+            .base
+            .base
+            .base
+            .base
+            .base;
+            *a_1.add(12) = &raw mut (*rt::new_at(
+                rt::operator_new(size_of::<DictionaryElementsAccessor>()) as *mut DictionaryElementsAccessor,
+                DictionaryElementsAccessor::new(),
+            ))
+            .base
+            .base
+            .base;
+            *a_1.add(13) = &raw mut (*rt::new_at(
+                rt::operator_new(size_of::<FastSloppyArgumentsElementsAccessor>())
+                    as *mut FastSloppyArgumentsElementsAccessor,
+                FastSloppyArgumentsElementsAccessor::new(),
+            ))
+            .base
+            .base
+            .base
+            .base;
+            *a_1.add(14) = &raw mut (*rt::new_at(
+                rt::operator_new(size_of::<SlowSloppyArgumentsElementsAccessor>())
+                    as *mut SlowSloppyArgumentsElementsAccessor,
+                SlowSloppyArgumentsElementsAccessor::new(),
+            ))
+            .base
+            .base
+            .base
+            .base;
+            *a_1.add(15) = &raw mut (*rt::new_at(
+                rt::operator_new(size_of::<FastStringWrapperElementsAccessor>())
+                    as *mut FastStringWrapperElementsAccessor,
+                FastStringWrapperElementsAccessor::new(),
+            ))
+            .base
+            .base
+            .base
+            .base;
+            *a_1.add(16) = &raw mut (*rt::new_at(
+                rt::operator_new(size_of::<SlowStringWrapperElementsAccessor>())
+                    as *mut SlowStringWrapperElementsAccessor,
+                SlowStringWrapperElementsAccessor::new(),
+            ))
+            .base
+            .base
+            .base
+            .base;
+            *a_1.add(17) = &raw mut (*rt::new_at(
+                rt::operator_new(size_of::<Uint8ElementsAccessor>()) as *mut Uint8ElementsAccessor,
+                Uint8ElementsAccessor::new(),
+            ))
+            .base
+            .base
+            .base;
+            *a_1.add(18) = &raw mut (*rt::new_at(
+                rt::operator_new(size_of::<Int8ElementsAccessor>()) as *mut Int8ElementsAccessor,
+                Int8ElementsAccessor::new(),
+            ))
+            .base
+            .base
+            .base;
+            *a_1.add(19) = &raw mut (*rt::new_at(
+                rt::operator_new(size_of::<Uint16ElementsAccessor>()) as *mut Uint16ElementsAccessor,
+                Uint16ElementsAccessor::new(),
+            ))
+            .base
+            .base
+            .base;
+            *a_1.add(20) = &raw mut (*rt::new_at(
+                rt::operator_new(size_of::<Int16ElementsAccessor>()) as *mut Int16ElementsAccessor,
+                Int16ElementsAccessor::new(),
+            ))
+            .base
+            .base
+            .base;
+            *a_1.add(21) = &raw mut (*rt::new_at(
+                rt::operator_new(size_of::<Uint32ElementsAccessor>()) as *mut Uint32ElementsAccessor,
+                Uint32ElementsAccessor::new(),
+            ))
+            .base
+            .base
+            .base;
+            *a_1.add(22) = &raw mut (*rt::new_at(
+                rt::operator_new(size_of::<Int32ElementsAccessor>()) as *mut Int32ElementsAccessor,
+                Int32ElementsAccessor::new(),
+            ))
+            .base
+            .base
+            .base;
+            *a_1.add(23) = &raw mut (*rt::new_at(
+                rt::operator_new(size_of::<BigUint64ElementsAccessor>()) as *mut BigUint64ElementsAccessor,
+                BigUint64ElementsAccessor::new(),
+            ))
+            .base
+            .base
+            .base;
+            *a_1.add(24) = &raw mut (*rt::new_at(
+                rt::operator_new(size_of::<BigInt64ElementsAccessor>()) as *mut BigInt64ElementsAccessor,
+                BigInt64ElementsAccessor::new(),
+            ))
+            .base
+            .base
+            .base;
+            *a_1.add(25) = &raw mut (*rt::new_at(
+                rt::operator_new(size_of::<Uint8ClampedElementsAccessor>()) as *mut Uint8ClampedElementsAccessor,
+                Uint8ClampedElementsAccessor::new(),
+            ))
+            .base
+            .base
+            .base;
+            *a_1.add(26) = &raw mut (*rt::new_at(
+                rt::operator_new(size_of::<Float32ElementsAccessor>()) as *mut Float32ElementsAccessor,
+                Float32ElementsAccessor::new(),
+            ))
+            .base
+            .base
+            .base;
+            *a_1.add(27) = &raw mut (*rt::new_at(
+                rt::operator_new(size_of::<Float64ElementsAccessor>()) as *mut Float64ElementsAccessor,
+                Float64ElementsAccessor::new(),
+            ))
+            .base
+            .base
+            .base;
+            *a_1.add(28) = &raw mut (*rt::new_at(
+                rt::operator_new(size_of::<Float16ElementsAccessor>()) as *mut Float16ElementsAccessor,
+                Float16ElementsAccessor::new(),
+            ))
+            .base
+            .base
+            .base;
+            *a_1.add(29) = &raw mut (*rt::new_at(
+                rt::operator_new(size_of::<RabGsabUint8ElementsAccessor>()) as *mut RabGsabUint8ElementsAccessor,
+                RabGsabUint8ElementsAccessor::new(),
+            ))
+            .base
+            .base
+            .base;
+            *a_1.add(30) = &raw mut (*rt::new_at(
+                rt::operator_new(size_of::<RabGsabInt8ElementsAccessor>()) as *mut RabGsabInt8ElementsAccessor,
+                RabGsabInt8ElementsAccessor::new(),
+            ))
+            .base
+            .base
+            .base;
+            *a_1.add(31) = &raw mut (*rt::new_at(
+                rt::operator_new(size_of::<RabGsabUint16ElementsAccessor>()) as *mut RabGsabUint16ElementsAccessor,
+                RabGsabUint16ElementsAccessor::new(),
+            ))
+            .base
+            .base
+            .base;
+            *a_1.add(32) = &raw mut (*rt::new_at(
+                rt::operator_new(size_of::<RabGsabInt16ElementsAccessor>()) as *mut RabGsabInt16ElementsAccessor,
+                RabGsabInt16ElementsAccessor::new(),
+            ))
+            .base
+            .base
+            .base;
+            *a_1.add(33) = &raw mut (*rt::new_at(
+                rt::operator_new(size_of::<RabGsabUint32ElementsAccessor>()) as *mut RabGsabUint32ElementsAccessor,
+                RabGsabUint32ElementsAccessor::new(),
+            ))
+            .base
+            .base
+            .base;
+            *a_1.add(34) = &raw mut (*rt::new_at(
+                rt::operator_new(size_of::<RabGsabInt32ElementsAccessor>()) as *mut RabGsabInt32ElementsAccessor,
+                RabGsabInt32ElementsAccessor::new(),
+            ))
+            .base
+            .base
+            .base;
+            *a_1.add(35) = &raw mut (*rt::new_at(
+                rt::operator_new(size_of::<RabGsabBigUint64ElementsAccessor>())
+                    as *mut RabGsabBigUint64ElementsAccessor,
+                RabGsabBigUint64ElementsAccessor::new(),
+            ))
+            .base
+            .base
+            .base;
+            *a_1.add(36) = &raw mut (*rt::new_at(
+                rt::operator_new(size_of::<RabGsabBigInt64ElementsAccessor>()) as *mut RabGsabBigInt64ElementsAccessor,
+                RabGsabBigInt64ElementsAccessor::new(),
+            ))
+            .base
+            .base
+            .base;
+            *a_1.add(37) = &raw mut (*rt::new_at(
+                rt::operator_new(size_of::<RabGsabUint8ClampedElementsAccessor>())
+                    as *mut RabGsabUint8ClampedElementsAccessor,
+                RabGsabUint8ClampedElementsAccessor::new(),
+            ))
+            .base
+            .base
+            .base;
+            *a_1.add(38) = &raw mut (*rt::new_at(
+                rt::operator_new(size_of::<RabGsabFloat32ElementsAccessor>()) as *mut RabGsabFloat32ElementsAccessor,
+                RabGsabFloat32ElementsAccessor::new(),
+            ))
+            .base
+            .base
+            .base;
+            *a_1.add(39) = &raw mut (*rt::new_at(
+                rt::operator_new(size_of::<RabGsabFloat64ElementsAccessor>()) as *mut RabGsabFloat64ElementsAccessor,
+                RabGsabFloat64ElementsAccessor::new(),
+            ))
+            .base
+            .base
+            .base;
+            *a_1.add(40) = &raw mut (*rt::new_at(
+                rt::operator_new(size_of::<RabGsabFloat16ElementsAccessor>()) as *mut RabGsabFloat16ElementsAccessor,
+                RabGsabFloat16ElementsAccessor::new(),
+            ))
+            .base
+            .base
+            .base;
+            rt::construct_array(a_1.add(41), 215usize, |e_43| *e_43 = std::ptr::null_mut::<Self>());
             ElementsAccessor_InitializeOncePerProcess_accessor_array_guard.end();
         }
         // Check that the ELEMENTS_LIST macro is in the same order as the ElementsKind

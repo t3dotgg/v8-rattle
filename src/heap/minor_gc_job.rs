@@ -27,15 +27,14 @@ use crate::src::heap::paged_spaces::{PagedSpaceBase, StickySpace};
 use crate::src::tasks::cancelable_task::{Cancelable, CancelableTask, CancelableTaskManager};
 
 pub unsafe fn YoungGenerationTaskTriggerSize(heap: *mut Heap) -> usize {
-    let mut young_capacity: usize = 0;
-    if FlagValues::sticky_mark_bits.to_bool() {
+    let young_capacity: usize = if FlagValues::sticky_mark_bits.to_bool() {
         // TODO(333906585): Adjust parameters.
-        young_capacity = PagedSpaceBase::Capacity(Heap::sticky_space(heap) as *const PagedSpaceBase)
-            .wrapping_sub(StickySpace::old_objects_size(Heap::sticky_space(heap)));
+        PagedSpaceBase::Capacity(Heap::sticky_space(heap) as *const PagedSpaceBase)
+            .wrapping_sub(StickySpace::old_objects_size(Heap::sticky_space(heap)))
     } else {
         let this_1 = Heap::new_space(heap) as *const NewSpace;
-        young_capacity = ((**(this_1 as *const *const NewSpace_vtable)).TotalCapacity)(this_1);
-    }
+        ((**(this_1 as *const *const NewSpace_vtable)).TotalCapacity)(this_1)
+    };
     young_capacity.wrapping_mul((*v8_flags.p()).minor_gc_task_trigger.to_u32() as usize) / 100
 }
 

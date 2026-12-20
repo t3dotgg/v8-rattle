@@ -6504,16 +6504,6 @@ impl __vector_layout_Global_allocator_Global {
     pub unsafe fn __size(this: *const Self) -> usize { (*this).__size_ }
 }
 
-impl __vector_layout_6a1d {
-    #[inline]
-    pub unsafe fn __size(this: *const Self) -> usize { (*this).__size_ }
-}
-
-impl __vector_layout_ApiGenerator_6f78 {
-    #[inline]
-    pub unsafe fn __size(this: *const Self) -> usize { (*this).__size_ }
-}
-
 impl __vector_layout_ArgSpec_allocator_ArgSpec {
     #[inline]
     pub unsafe fn __size(this: *const Self) -> usize { (*this).__size_ }
@@ -6655,11 +6645,6 @@ impl __vector_layout_PrivateName_32e1 {
 }
 
 impl __vector_layout_Reducer_ptr_5e4c {
-    #[inline]
-    pub unsafe fn __size(this: *const Self) -> usize { (*this).__size_ }
-}
-
-impl __vector_layout_ShapesGenerator_5727 {
     #[inline]
     pub unsafe fn __size(this: *const Self) -> usize { (*this).__size_ }
 }

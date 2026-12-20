@@ -115,24 +115,24 @@ impl MemoryChunk {
 
     // static
     pub unsafe fn MetadataTableIndex(chunk_address: usize) -> u32 {
-        let mut index: u32 = 0;
-        if V8HeapCompressionScheme::GetPtrComprCageBaseAddress(chunk_address) == V8HeapCompressionScheme::base() {
-            let offset = V8HeapCompressionScheme::CompressAny(chunk_address);
-            index = (MemoryChunkConstants::kMainCageMetadataOffset as u32)
-                .wrapping_add(offset.wrapping_shr(kPageSizeBits as u32));
-        } else if VirtualMemoryCage::region(IsolateGroup::GetTrustedPtrComprCage(IsolateGroup::current()))
-            .contains(chunk_address)
-        {
-            let offset = TrustedSpaceCompressionScheme::CompressAny(chunk_address);
-            index = (MemoryChunkConstants::kTrustedSpaceMetadataOffset as u32)
-                .wrapping_add(offset.wrapping_shr(kPageSizeBits as u32));
-        } else {
-            let code_range = IsolateGroup::GetCodeRange(IsolateGroup::current());
-            let offset =
-                chunk_address.wrapping_sub(VirtualMemoryCage::base(code_range as *const VirtualMemoryCage)) as u32;
-            index = (MemoryChunkConstants::kCodeRangeMetadataOffset as u32)
-                .wrapping_add(offset.wrapping_shr(kPageSizeBits as u32));
-        }
+        let index: u32 =
+            if V8HeapCompressionScheme::GetPtrComprCageBaseAddress(chunk_address) == V8HeapCompressionScheme::base() {
+                let offset = V8HeapCompressionScheme::CompressAny(chunk_address);
+                (MemoryChunkConstants::kMainCageMetadataOffset as u32)
+                    .wrapping_add(offset.wrapping_shr(kPageSizeBits as u32))
+            } else if VirtualMemoryCage::region(IsolateGroup::GetTrustedPtrComprCage(IsolateGroup::current()))
+                .contains(chunk_address)
+            {
+                let offset = TrustedSpaceCompressionScheme::CompressAny(chunk_address);
+                (MemoryChunkConstants::kTrustedSpaceMetadataOffset as u32)
+                    .wrapping_add(offset.wrapping_shr(kPageSizeBits as u32))
+            } else {
+                let code_range = IsolateGroup::GetCodeRange(IsolateGroup::current());
+                let offset =
+                    chunk_address.wrapping_sub(VirtualMemoryCage::base(code_range as *const VirtualMemoryCage)) as u32;
+                (MemoryChunkConstants::kCodeRangeMetadataOffset as u32)
+                    .wrapping_add(offset.wrapping_shr(kPageSizeBits as u32))
+            };
         index
     }
 

@@ -173,7 +173,7 @@ impl PrefinalizerTest_PrefinalizerCalledOnDeadObject_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         *GCed_prefinalizer_callcount.p() = 0;
-        let object = cppgc_MakeGarbageCollected_GCed_AllocationHandle_ref_336_d36bd(TestWithHeap::GetAllocationHandle(
+        cppgc_MakeGarbageCollected_GCed_AllocationHandle_ref_336_d36bd(TestWithHeap::GetAllocationHandle(
             &raw const (*this).base.base,
         ));
         {
@@ -635,9 +635,9 @@ impl PrefinalizerTest_PrefinalizerCalledOnDeadMixinObject_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         *Mixin_prefinalizer_callcount.p() = 0;
-        let object = cppgc_MakeGarbageCollected_GCedWithMixin_AllocationHandle_ref_336_1323f(
-            TestWithHeap::GetAllocationHandle(&raw const (*this).base.base),
-        );
+        cppgc_MakeGarbageCollected_GCedWithMixin_AllocationHandle_ref_336_1323f(TestWithHeap::GetAllocationHandle(
+            &raw const (*this).base.base,
+        ));
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_u32_usize(
@@ -1419,8 +1419,7 @@ impl PrefinalizerTest_PrefinalizerInvocationPreservesOrder_Test {
         *BaseMixin_prefinalizer_callcount.p() = 0;
         *InheritingMixin_prefinalizer_callcount.p() = 0;
         *GCedWithMixins_prefinalizer_callcount.p() = 0;
-        let object =
-            MakeGarbageCollected_GCedWithMixins(TestWithHeap::GetAllocationHandle(&raw const (*this).base.base));
+        MakeGarbageCollected_GCedWithMixins(TestWithHeap::GetAllocationHandle(&raw const (*this).base.base));
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_u32_usize(

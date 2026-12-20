@@ -437,8 +437,8 @@ pub unsafe fn SplitQualification(ret: *mut vector_string, name: *mut string) {
             string::__Cr_op_assign_string_ref_7549b(name, {
                 string::substr(t_2.p(), name, start, usize::MAX);
                 t_2.live()
-            })
-        };
+            });
+        }
     }
     _namespaces.forget();
 }
@@ -881,8 +881,8 @@ pub unsafe fn TypeExpressionKey(ret: *mut string, type_: *mut TypeExpression) {
                     op_shl_i8_char_traits_i8_allocator_i8((s as *mut u8).add(16) as *mut ostream, {
                         rt::ok!(TypeExpressionKey(t_1.p(), argument));
                         t_1.live()
-                    })
-                };
+                    });
+                }
             }
             op_shl_char_traits_i8_i8_ptr((s as *mut u8).add(16) as *mut ostream, c">".as_ptr());
         }
@@ -985,8 +985,8 @@ pub unsafe fn ExpressionKey(ret: *mut string, expr: *mut Expression) {
                     op_shl_i8_char_traits_i8_allocator_i8((s as *mut u8).add(16) as *mut ostream, {
                         rt::ok!(TypeExpressionKey(t_1.p(), argument));
                         t_1.live()
-                    })
-                };
+                    });
+                }
             }
             op_shl_char_traits_i8_i8_ptr((s as *mut u8).add(16) as *mut ostream, c">".as_ptr());
         }
@@ -1068,8 +1068,8 @@ pub unsafe fn ExpressionKey(ret: *mut string, expr: *mut Expression) {
                         },
                     ),
                     c")".as_ptr(),
-                )
-            };
+                );
+            }
             stringstream::str__const(ret, s);
             return;
         }
@@ -1081,8 +1081,8 @@ pub unsafe fn ExpressionKey(ret: *mut string, expr: *mut Expression) {
                     t_6.live()
                 }),
                 c"(".as_ptr(),
-            )
-        };
+            );
+        }
         let mut first: bool = true;
         let range_3: *mut vector_Expression_ptr = &raw mut (*call).arguments;
         for argument in rt::values(vector_Expression_ptr::begin(range_3).__i_, vector_Expression_ptr::end(range_3).__i_)
@@ -1096,8 +1096,8 @@ pub unsafe fn ExpressionKey(ret: *mut string, expr: *mut Expression) {
                 op_shl_i8_char_traits_i8_allocator_i8((s as *mut u8).add(16) as *mut ostream, {
                     rt::ok!(ExpressionKey(t_7.p(), argument));
                     t_7.live()
-                })
-            };
+                });
+            }
         }
         op_shl_char_traits_i8_i8_ptr((s as *mut u8).add(16) as *mut ostream, c")".as_ptr());
         stringstream::str__const(ret, s);
@@ -1222,8 +1222,8 @@ pub unsafe fn FieldKey(ret: *mut string, field: *const ClassFieldExpression) {
                     },
                 ),
                 c"]".as_ptr(),
-            )
-        };
+            );
+        }
     }
     {
         rt::temp!(t_2, string);
@@ -1233,8 +1233,8 @@ pub unsafe fn FieldKey(ret: *mut string, field: *const ClassFieldExpression) {
                 rt::ok!(TypeExpressionKey(t_2.p(), (*field).name_and_type.type_));
                 t_2.live()
             },
-        )
-    };
+        );
+    }
     if (*field).const_qualified {
         op_shl_char_traits_i8_i8_ptr((s as *mut u8).add(16) as *mut ostream, c" const".as_ptr());
     }
@@ -2065,8 +2065,8 @@ impl LayoutVerifier {
                             t_2.live()
                         },
                         ClassType::GetPosition(type_),
-                    )
-                };
+                    );
+                }
             }
             return;
         }
@@ -2096,8 +2096,8 @@ impl LayoutVerifier {
                         t_3.live()
                     },
                     ClassType::GetPosition(type_),
-                )
-            };
+                );
+            }
             return;
         }
         rt::local!(torque_base, string);
@@ -2123,8 +2123,8 @@ impl LayoutVerifier {
                         t_4.live()
                     },
                     ClassType::GetPosition(type_),
-                )
-            };
+                );
+            }
             return;
         }
         let mut base_size: usize = {
@@ -2169,8 +2169,8 @@ impl LayoutVerifier {
                         t_6.live()
                     },
                     ClassType::GetPosition(type_),
-                )
-            };
+                );
+            }
         }
     }
 
@@ -2217,8 +2217,8 @@ impl LayoutVerifier {
                             t_1.live()
                         },
                         ClassType::GetPosition(type_),
-                    )
-                };
+                    );
+                }
                 return;
             }
         } else {
@@ -2248,8 +2248,8 @@ impl LayoutVerifier {
                             t_3.live()
                         },
                         ClassType::GetPosition(type_),
-                    )
-                };
+                    );
+                }
                 return;
             }
             let mut i = vector_const_JsonObject_ptr::size(json_fields);
@@ -2272,8 +2272,8 @@ impl LayoutVerifier {
                                 t_6.live()
                             },
                             (*vector_Field::op_index_const(torque_fields, i)).pos,
-                        )
-                    };
+                        );
+                    }
                     return;
                 }
                 i = i.wrapping_add(1);
@@ -2327,8 +2327,8 @@ impl LayoutVerifier {
                             t_8.live()
                         },
                         ClassType::GetPosition(type_),
-                    )
-                };
+                    );
+                }
             }
         } else if torque_size.base.base.base.base.base.__Cr_has_value_const_ae4cb() {
             if *optional_usize::__Cr_op_deref_9e926(&raw mut torque_size) != size
@@ -2351,8 +2351,8 @@ impl LayoutVerifier {
                             t_10.live()
                         },
                         ClassType::GetPosition(type_),
-                    )
-                };
+                    );
+                }
             }
         } else {
             // A named array extent can leave a fixed C++ layout dynamic in Torque.
@@ -2389,8 +2389,8 @@ impl LayoutVerifier {
                             t_11.live()
                         },
                         ClassType::GetPosition(type_),
-                    )
-                };
+                    );
+                }
             } else {
                 let mut last_offset: usize = {
                     rt::temp!(t_12, string);
@@ -2445,8 +2445,8 @@ impl LayoutVerifier {
                                 t_14.live()
                             },
                             ClassType::GetPosition(type_),
-                        )
-                    };
+                        );
+                    }
                 }
             }
         }
@@ -2527,8 +2527,8 @@ impl LayoutVerifier {
                         t_6.live()
                     },
                     (*field).pos,
-                )
-            };
+                );
+            }
             return;
         }
         if __optional_storage_base_ClassFieldIndexInfo::has_value(&raw const (*field).index.base.base.base.base.base)
@@ -2547,8 +2547,8 @@ impl LayoutVerifier {
                         t_7.live()
                     },
                     (*field).pos,
-                )
-            };
+                );
+            }
             return;
         }
         let mut offset: usize = {
@@ -2593,8 +2593,8 @@ impl LayoutVerifier {
                         t_9.live()
                     },
                     (*field).pos,
-                )
-            };
+                );
+            }
         }
         let mut size: usize = {
             rt::temp!(t_11, string);
@@ -2646,8 +2646,8 @@ impl LayoutVerifier {
                             t_14.live()
                         },
                         (*field).pos,
-                    )
-                };
+                    );
+                }
             } else {
                 let mut torque_extent = ConstantIndexExtent(field);
                 if torque_extent.base.base.base.base.base.__Cr_has_value_const_ae4cb()
@@ -2671,8 +2671,8 @@ impl LayoutVerifier {
                                 t_15.live()
                             },
                             (*field).pos,
-                        )
-                    };
+                        );
+                    }
                 }
             }
         } else if __optional_storage_base_ClassFieldIndexInfo::has_value(
@@ -2691,8 +2691,8 @@ impl LayoutVerifier {
                         t_16.live()
                     },
                     (*field).pos,
-                )
-            };
+                );
+            }
         }
         let element_size: usize = {
             rt::temp!(t_17, tuple_usize_string);
@@ -2723,8 +2723,8 @@ impl LayoutVerifier {
                         t_18.live()
                     },
                     (*field).pos,
-                )
-            };
+                );
+            }
         }
         {
             rt::temp!(t_20, string);
@@ -2806,8 +2806,8 @@ impl LayoutVerifier {
                         t_3.live()
                     },
                     (*field).pos,
-                )
-            };
+                );
+            }
             return;
         }
         rt::local!(struct_name, string);
@@ -2838,8 +2838,8 @@ impl LayoutVerifier {
                         t_6.live()
                     },
                     (*field).pos,
-                )
-            };
+                );
+            }
             return;
         }
         let bits: *const JsonValue = {
@@ -2889,8 +2889,8 @@ impl LayoutVerifier {
                         t_9.live()
                     },
                     BitFieldStructType::GetPosition(type_),
-                )
-            };
+                );
+            }
             return;
         }
         let mut i: usize = 0;
@@ -2958,8 +2958,8 @@ impl LayoutVerifier {
                                 t_14.live()
                             },
                             (*torque_bit).pos,
-                        )
-                    };
+                        );
+                    }
                     break 'next;
                 }
                 let mut offset: usize = {
@@ -2997,8 +2997,8 @@ impl LayoutVerifier {
                                 t_16.live()
                             },
                             (*torque_bit).pos,
-                        )
-                    };
+                        );
+                    }
                 }
             }
             i = i.wrapping_add(1);
@@ -3081,8 +3081,8 @@ impl LayoutVerifier {
                         t_6.live()
                     },
                     (*field).pos,
-                )
-            };
+                );
+            }
             return;
         }
         if !__optional_storage_base_ClassFieldIndexInfo::has_value(&raw const (*field).index.base.base.base.base.base)
@@ -3101,8 +3101,8 @@ impl LayoutVerifier {
                         t_7.live()
                     },
                     (*field).pos,
-                )
-            };
+                );
+            }
             return;
         }
         let mut offset: usize = {
@@ -3147,8 +3147,8 @@ impl LayoutVerifier {
                         t_9.live()
                     },
                     (*field).pos,
-                )
-            };
+                );
+            }
         }
         let mut element_size: usize = {
             rt::temp!(t_11, string);
@@ -3186,8 +3186,8 @@ impl LayoutVerifier {
                         t_13.live()
                     },
                     (*field).pos,
-                )
-            };
+                );
+            }
         }
         let length: *const string = rt::ok!(AnnotationArgument(
             class_record,
@@ -3226,8 +3226,8 @@ impl LayoutVerifier {
                         t_14.live()
                     },
                     (*field).pos,
-                )
-            };
+                );
+            }
         }
         {
             rt::temp!(t_15, string);
@@ -3312,8 +3312,8 @@ impl LayoutVerifier {
                         t_2.live()
                     },
                     (*field).pos,
-                )
-            };
+                );
+            }
         }
     }
 
@@ -3347,8 +3347,8 @@ impl LayoutVerifier {
                         t_1.live()
                     },
                     (*field).pos,
-                )
-            };
+                );
+            }
         }
         let synchronization = rt::ok!(ReadSynchronization(record, context));
         if (*field).synchronization != synchronization {
@@ -3377,8 +3377,8 @@ impl LayoutVerifier {
                         t_4.live()
                     },
                     (*field).pos,
-                )
-            };
+                );
+            }
         }
         let mut custom_weak = rt::ok!(HasAnnotation(
             record,
@@ -3403,8 +3403,8 @@ impl LayoutVerifier {
                         t_7.live()
                     },
                     (*field).pos,
-                )
-            };
+                );
+            }
         }
     }
 }
@@ -3612,9 +3612,9 @@ impl LayoutImporter {
             // the C++ position for diagnostics and compare, then rebuild at the
             // Torque position and replace the declaration.
             let mut decl = (*__map_iterator_12ae::op_arrow(&raw const it)).second;
-            let mut parent = std::ptr::null_mut::<TypeExpression>();
             let mut entries = vector_BitFieldDeclaration::new();
             let _entries = rt::guard(&raw mut entries);
+            let parent: *mut TypeExpression;
             {
                 rt::local!(position_scope, ContextualVariable_e4cb_Scope);
                 ContextualVariable_e4cb_Scope::base_ctor_SourcePosition_ref_SourcePosition_ref_39_a16c4(
@@ -3634,8 +3634,8 @@ impl LayoutImporter {
                             std::ptr::null::<vector_SourcePosition>()
                         ));
                         t_8.live()
-                    })
-                };
+                    });
+                }
             }
             if !rt::ok!(Self::BitFieldStructsEquivalent(this, decl, parent, &raw const entries)) {
                 continue;
@@ -3663,8 +3663,8 @@ impl LayoutImporter {
                 vector_BitFieldDeclaration::op_assign(&raw mut (*decl).fields, {
                     rt::ok!(Self::BitFieldEntries(t_9.p(), this, cpp_name, s, &raw const torque_positions));
                     t_9.live()
-                })
-            };
+                });
+            }
         }
     }
 
@@ -3720,8 +3720,8 @@ impl LayoutImporter {
                         t_3.live()
                     },
                     (*(decl as *const AstNode)).pos,
-                )
-            };
+                );
+            }
             return false;
         }
         if vector_BitFieldDeclaration::size(&raw const (*decl).fields) != vector_BitFieldDeclaration::size(built) {
@@ -3749,8 +3749,8 @@ impl LayoutImporter {
                         t_6.live()
                     },
                     (*(decl as *const AstNode)).pos,
-                )
-            };
+                );
+            }
             return false;
         }
         let mut equivalent: bool = true;
@@ -3807,8 +3807,8 @@ impl LayoutImporter {
                             (*(*vector_BitFieldDeclaration::op_index(&raw const (*decl).fields, i)).name_and_type.name)
                                 .base
                                 .pos,
-                        )
-                    };
+                        );
+                    }
                     equivalent = false;
                 }
             }
@@ -4269,8 +4269,8 @@ impl LayoutImporter {
                             t_1.live()
                         },
                         (*(decl as *mut AstNode)).pos,
-                    )
-                };
+                    );
+                }
             }
             return;
         }
@@ -4376,8 +4376,8 @@ impl LayoutImporter {
                     &raw const torque_positions
                 ));
                 t_3.live()
-            })
-        };
+            });
+        }
         vector_ClassFieldExpression::__Cr_op_assign_vector_ClassFieldExpression_ref_31d4c(
             &raw mut (*decl).fields,
             &raw mut fields,
@@ -4601,8 +4601,8 @@ impl LayoutImporter {
                     } else {
                         &raw mut (*(*vector_ClassFieldExpression::front(declared)).name_and_type.name).base.pos
                     },
-                )
-            };
+                );
+            }
             return false;
         }
         let mut equivalent: bool = true;
@@ -4640,8 +4640,8 @@ impl LayoutImporter {
                                 t_4.live()
                             },
                             (*(*vector_ClassFieldExpression::op_index(declared, i)).name_and_type.name).base.pos,
-                        )
-                    };
+                        );
+                    }
                     equivalent = false;
                 }
             }
@@ -4700,18 +4700,17 @@ impl LayoutImporter {
                     &raw const context
                 ))
             };
-            let mut extent_expr = std::ptr::null_mut::<Expression>();
             let extent_name = rt::ok!(AnnotationArgument(
                 record,
                 string_view { __data_: c"V8_TQ_EXTENT_NAME".as_ptr(), __size_: 17 },
                 &raw const context
             ));
-            if !extent_name.is_null() {
+            let extent_expr: *mut Expression = if !extent_name.is_null() {
                 // The size checks verify the V8_TQ_EXTENT_NAME expression.
-                extent_expr = rt::ok!(ParseTorqueExpression(extent_name));
+                rt::ok!(ParseTorqueExpression(extent_name))
             } else {
-                extent_expr = MakeNode_f263(IntegerLiteral::new(false, extent)) as *mut Expression;
-            }
+                MakeNode_f263(IntegerLiteral::new(false, extent)) as *mut Expression
+            };
             optional_ClassFieldIndexInfo::op_assign_ClassFieldIndexInfo_0(
                 &raw mut index,
                 ClassFieldIndexInfo { expr: extent_expr, optional: false },
@@ -5294,8 +5293,8 @@ impl LayoutImporter {
                                     c"::".as_ptr(),
                                 );
                                 t_4.live()
-                            })
-                        };
+                            });
+                        }
                     }
                 }
             }
@@ -5309,8 +5308,8 @@ impl LayoutImporter {
                     c">".as_ptr(),
                 );
                 t_5.live()
-            })
-        };
+            });
+        }
         for entry in rt::each_in(kClassTemplateInstantiations.p()) {
             if op_eq_i8_char_traits_i8_allocator_i8(&raw const key, (*entry).cpp) {
                 return (*entry).torque;

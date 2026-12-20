@@ -206,7 +206,7 @@ impl DateCache {
     // Implements LocalTimeZonedjustment(t, isUTC)
     // ECMA 262 - https://tc39.es/ecma262/#sec-local-time-zone-adjustment
     pub unsafe fn GetLocalOffsetFromOS(this: *mut Self, mut time_ms: isize, is_utc: bool) -> i32 {
-        let mut offset = 0.0f64;
+        let mut offset: f64;
         if (*v8_flags.p()).icu_timezone_data.to_bool() {
             offset = ((**((*this).tz_cache_ as *const *const TimezoneCache_vtable)).LocalTimeOffset)(
                 (*this).tz_cache_,
@@ -900,20 +900,15 @@ pub unsafe fn ParseDateTimeString(isolate: *mut Isolate, mut str_: DirectHandle_
     let no_gc = DisallowGarbageCollection::new();
     let mut str_content = rt::room!(String__FlatContent);
     String_::GetFlatContent(&raw mut str_content, str_.op_arrow().op_arrow().op_arrow(), &raw const no_gc);
-    let mut result = false;
-    if String__FlatContent::IsOneByte(&raw const str_content) {
-        result = DateParser::Parse_const_u8(
+    let result: bool = if String__FlatContent::IsOneByte(&raw const str_content) {
+        DateParser::Parse_const_u8(
             isolate,
             String__FlatContent::ToOneByteVector(&raw const str_content),
             out as *mut f64,
-        );
+        )
     } else {
-        result = DateParser::Parse_const_u16(
-            isolate,
-            String__FlatContent::ToUC16Vector(&raw const str_content),
-            out as *mut f64,
-        );
-    }
+        DateParser::Parse_const_u16(isolate, String__FlatContent::ToUC16Vector(&raw const str_content), out as *mut f64)
+    };
     if !result {
         return f64::NAN;
     }

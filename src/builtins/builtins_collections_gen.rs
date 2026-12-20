@@ -176,9 +176,8 @@ use crate::src::builtins::copies::src::compiler::code_assembler::{
 };
 use crate::src::builtins::copies::src::zone::zone_containers::ZoneVector_CodeAssemblerVariable_ptr;
 use crate::src::codegen::code_stub_assembler::{
-    CodeStubArguments, CodeStubAssembler, CodeStubAssembler_TYPE_INFO, PrototypeCheckAssembler,
-    PrototypeCheckAssembler_DescriptorIndexNameValue, code_stub_assembler_allocation_flag,
-    code_stub_assembler_index_advance_mode,
+    CodeStubArguments, CodeStubAssembler, PrototypeCheckAssembler, PrototypeCheckAssembler_DescriptorIndexNameValue,
+    code_stub_assembler_allocation_flag, code_stub_assembler_index_advance_mode,
 };
 use crate::src::codegen::external_reference::ExternalReference;
 use crate::src::codegen::interface_descriptors::{
@@ -1636,7 +1635,6 @@ impl CollectionsBuiltinsAssembler {
             )),
         );
         // Walk the bucket chain.
-        let mut entry_start = TNode_IntPtrT::new();
         rt::local!(if_key_found, CodeAssemblerLabel);
         CodeAssemblerLabel::ctor(
             if_key_found,
@@ -1644,6 +1642,7 @@ impl CollectionsBuiltinsAssembler {
             CodeAssemblerLabel::kNonDeferred,
         );
         let _if_key_found = rt::guard(if_key_found);
+        let entry_start: TNode_IntPtrT;
         {
             rt::local!(var_entry, TypedCodeAssemblerVariable_IntPtrT);
             TypedCodeAssemblerVariable_IntPtrT::ctor_TNode_IntPtrT(
@@ -1796,7 +1795,6 @@ impl CollectionsBuiltinsAssembler {
             )),
         );
         // Walk the bucket chain.
-        let mut entry_start = TNode_IntPtrT::new();
         rt::local!(if_key_found, CodeAssemblerLabel);
         CodeAssemblerLabel::ctor(
             if_key_found,
@@ -1804,6 +1802,7 @@ impl CollectionsBuiltinsAssembler {
             CodeAssemblerLabel::kNonDeferred,
         );
         let _if_key_found = rt::guard(if_key_found);
+        let entry_start: TNode_IntPtrT;
         {
             rt::local!(var_entry, TypedCodeAssemblerVariable_IntPtrT);
             TypedCodeAssemblerVariable_IntPtrT::ctor_TNode_IntPtrT(
@@ -5386,8 +5385,8 @@ impl CollectionsBuiltinsAssembler {
                 CollectionsBuiltinsAssembler_TransitionOrderedHashSetNoUpdate_Lambda { _empty: 0 },
             );
             let mut t_3: pair_a0c8 = Self::Transition_OrderedHashSet(this, table_arg, index_arg, t_1.live());
-            tuple_a65e::op_assign_77bd(&mut tie_48a3(&raw mut table, &raw mut index), &raw mut t_3)
-        };
+            tuple_a65e::op_assign_77bd(&mut tie_48a3(&raw mut table, &raw mut index), &raw mut t_3);
+        }
         TorqueStructOrderedHashSetIndexPair { table, index }
     }
 }
@@ -5481,8 +5480,6 @@ impl CollectionsBuiltinsAssembler {
         index: TNode_IntPtrT,
         if_end: *mut CodeAssemblerLabel,
     ) -> tuple_TNode_JSAny_92e7 {
-        let mut entry_key = TNode_JSAny::new();
-        let mut entry_start_position = TNode_Int32T::new();
         rt::local!(var_index, TypedCodeAssemblerVariable_Int32T);
         TypedCodeAssemblerVariable_Int32T::ctor_TNode_Int32T(
             var_index,
@@ -5517,7 +5514,7 @@ impl CollectionsBuiltinsAssembler {
             if_end,
             goto_hint::kNone,
         );
-        entry_start_position = CodeAssembler::Int32Add(
+        let entry_start_position: TNode_Int32T = CodeAssembler::Int32Add(
             &raw mut (*this).base.base.base_CodeAssembler,
             CodeAssembler::Int32Mul(
                 &raw mut (*this).base.base.base_CodeAssembler,
@@ -5529,7 +5526,7 @@ impl CollectionsBuiltinsAssembler {
             ),
             number_of_buckets,
         );
-        entry_key = Self::UnsafeLoadKeyFromOrderedHashTableEntry_OrderedHashMap(
+        let entry_key: TNode_JSAny = Self::UnsafeLoadKeyFromOrderedHashTableEntry_OrderedHashMap(
             this,
             table,
             CodeStubAssembler::ChangePositiveInt32ToIntPtr(&raw mut (*this).base.base, entry_start_position),
@@ -5570,8 +5567,6 @@ impl CollectionsBuiltinsAssembler {
         index: TNode_IntPtrT,
         if_end: *mut CodeAssemblerLabel,
     ) -> tuple_TNode_JSAny_92e7 {
-        let mut entry_key = TNode_JSAny::new();
-        let mut entry_start_position = TNode_Int32T::new();
         rt::local!(var_index, TypedCodeAssemblerVariable_Int32T);
         TypedCodeAssemblerVariable_Int32T::ctor_TNode_Int32T(
             var_index,
@@ -5606,7 +5601,7 @@ impl CollectionsBuiltinsAssembler {
             if_end,
             goto_hint::kNone,
         );
-        entry_start_position = CodeAssembler::Int32Add(
+        let entry_start_position: TNode_Int32T = CodeAssembler::Int32Add(
             &raw mut (*this).base.base.base_CodeAssembler,
             CodeAssembler::Int32Mul(
                 &raw mut (*this).base.base.base_CodeAssembler,
@@ -5618,7 +5613,7 @@ impl CollectionsBuiltinsAssembler {
             ),
             number_of_buckets,
         );
-        entry_key = Self::UnsafeLoadKeyFromOrderedHashTableEntry_OrderedHashSet(
+        let entry_key: TNode_JSAny = Self::UnsafeLoadKeyFromOrderedHashTableEntry_OrderedHashSet(
             this,
             table,
             CodeStubAssembler::ChangePositiveInt32ToIntPtr(&raw mut (*this).base.base, entry_start_position),
@@ -9544,8 +9539,8 @@ impl MapPrototypeForEachAssembler {
                     t_1.live()
                 },
             );
-            tuple_6058::op_assign_36a8(&mut tie_0742(&raw mut table, &raw mut index), &raw mut t_3)
-        };
+            tuple_6058::op_assign_36a8(&mut tie_0742(&raw mut table, &raw mut index), &raw mut t_3);
+        }
         // Read the next entry from the {table}, skipping holes.
         let mut entry_key = TNode_JSAny::new();
         let mut entry_start_position = TNode_IntPtrT::new();
@@ -11019,8 +11014,8 @@ impl SetPrototypeForEachAssembler {
                     t_1.live()
                 },
             );
-            tuple_a65e::op_assign_77bd(&mut tie_48a3(&raw mut table, &raw mut index), &raw mut t_3)
-        };
+            tuple_a65e::op_assign_77bd(&mut tie_48a3(&raw mut table, &raw mut index), &raw mut t_3);
+        }
         // Read the next entry from the {table}, skipping holes.
         let mut entry_key = TNode_JSAny::new();
         let mut entry_start_position = TNode_IntPtrT::new();
@@ -12907,8 +12902,8 @@ impl WeakCollectionsBuiltinsAssembler {
         let _if_found = rt::guard(if_found);
         CodeAssembler::Goto(&raw mut (*this).base.base.base_CodeAssembler, loop_);
         CodeStubAssembler::Bind(&raw mut (*this).base.base, loop_);
-        let mut key_index = TNode_IntPtrT::new();
-        key_index = Self::KeyIndexFromEntry(this, TypedCodeAssemblerVariable_IntPtrT::value(var_entry));
+        let key_index: TNode_IntPtrT =
+            Self::KeyIndexFromEntry(this, TypedCodeAssemblerVariable_IntPtrT::value(var_entry));
         let entry_key = CodeStubAssembler::UnsafeLoadFixedArrayElement_TNode_IntPtrT(
             &raw mut (*this).base.base,
             CodeAssembler_CheckedNode_HeapObject_1::to_TNode_FixedArray_FixedArray(
@@ -16009,13 +16004,6 @@ impl WeakSetPrototypeHasAssembler {
     }
 }
 
-pub static BaseCollectionsAssembler_TYPE_INFO: rt::Const<rt::TypeInfo<rt::Bases<1>>> =
-    rt::Const::new(rt::TypeInfo::with_bases(
-        c"N2v88internal24BaseCollectionsAssemblerE",
-        0,
-        [rt::BaseInfo::at(CodeStubAssembler_TYPE_INFO.p() as *const rt::TypeInfo, 8, true)],
-    ));
-
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct BaseCollectionsAssembler_vtable {
@@ -16046,7 +16034,7 @@ pub struct BaseCollectionsAssembler {
 pub static BaseCollectionsAssembler_VTABLE: rt::Const<(rt::VTable<BaseCollectionsAssembler_vtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: BaseCollectionsAssembler_TYPE_INFO.p() as *const rt::TypeInfo,
+        type_info: std::ptr::null(),
         slots: BaseCollectionsAssembler_vtable {
             destroy: BaseCollectionsAssembler::dtor,
             delete: |p0| unsafe {
@@ -16077,12 +16065,6 @@ impl BaseCollectionsAssembler {
     pub const kWeakMap: BaseCollectionsAssembler_Variant = 2;
     pub const kWeakSet: BaseCollectionsAssembler_Variant = 3;
 }
-
-pub static CollectionsBuiltinsAssembler_TYPE_INFO: rt::Const<rt::TypeInfo<*const rt::TypeInfo>> =
-    rt::Const::new(rt::TypeInfo::with_base(
-        c"N2v88internal28CollectionsBuiltinsAssemblerE",
-        BaseCollectionsAssembler_TYPE_INFO.p() as *const rt::TypeInfo,
-    ));
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -16118,7 +16100,7 @@ impl rt::Destroy for CollectionsBuiltinsAssembler {
 pub static CollectionsBuiltinsAssembler_VTABLE: rt::Const<(rt::VTable<CollectionsBuiltinsAssembler_vtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: CollectionsBuiltinsAssembler_TYPE_INFO.p() as *const rt::TypeInfo,
+        type_info: std::ptr::null(),
         slots: CollectionsBuiltinsAssembler_vtable {
             destroy: CollectionsBuiltinsAssembler::dtor,
             delete: |p0| unsafe {
@@ -16266,12 +16248,6 @@ impl CollectionsBuiltinsAssembler {
     }
 }
 
-pub static WeakCollectionsBuiltinsAssembler_TYPE_INFO: rt::Const<rt::TypeInfo<*const rt::TypeInfo>> =
-    rt::Const::new(rt::TypeInfo::with_base(
-        c"N2v88internal32WeakCollectionsBuiltinsAssemblerE",
-        BaseCollectionsAssembler_TYPE_INFO.p() as *const rt::TypeInfo,
-    ));
-
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct WeakCollectionsBuiltinsAssembler {
@@ -16306,7 +16282,7 @@ impl rt::Destroy for WeakCollectionsBuiltinsAssembler {
 pub static WeakCollectionsBuiltinsAssembler_VTABLE: rt::Const<(rt::VTable<WeakCollectionsBuiltinsAssembler_vtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: WeakCollectionsBuiltinsAssembler_TYPE_INFO.p() as *const rt::TypeInfo,
+        type_info: std::ptr::null(),
         slots: WeakCollectionsBuiltinsAssembler_vtable {
             destroy: WeakCollectionsBuiltinsAssembler::dtor,
             delete: |p0| unsafe {

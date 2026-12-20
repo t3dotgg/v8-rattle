@@ -190,13 +190,13 @@ pub unsafe fn MakeCheckOpString_Tagged_Smi_ref_Tagged_Smi_ref(
         {
             rt::temp!(t_1, string);
             PrintCheckOperand_Tagged_Smi(t_1.p(), *lhs);
-            string::__Cr_op_assign_string_ref_7549b(tmp_lhs_str, t_1.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(tmp_lhs_str, t_1.live());
+        }
         {
             rt::temp!(t_2, string);
             PrintCheckOperand_Tagged_Smi(t_2.p(), *rhs);
-            string::__Cr_op_assign_string_ref_7549b(tmp_rhs_str, t_2.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(tmp_rhs_str, t_2.live());
+        }
         let lhs_str: string_view = if kLhsIsPrintable {
             string::to_string_view(tmp_lhs_str)
         } else {
@@ -261,13 +261,13 @@ pub unsafe fn MakeCheckOpString_f64_f64(lhs: f64, rhs: f64, msg: *const i8) -> *
         {
             rt::temp!(t_1, string);
             PrintCheckOperand_f64(t_1.p(), lhs);
-            string::__Cr_op_assign_string_ref_7549b(tmp_lhs_str, t_1.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(tmp_lhs_str, t_1.live());
+        }
         {
             rt::temp!(t_2, string);
             PrintCheckOperand_f64(t_2.p(), rhs);
-            string::__Cr_op_assign_string_ref_7549b(tmp_rhs_str, t_2.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(tmp_rhs_str, t_2.live());
+        }
         let lhs_str: string_view = if kLhsIsPrintable {
             string::to_string_view(tmp_lhs_str)
         } else {
@@ -332,13 +332,13 @@ pub unsafe fn MakeCheckOpString_i32_u32(lhs: i32, rhs: u32, msg: *const i8) -> *
         {
             rt::temp!(t_1, string);
             PrintCheckOperand_i32(t_1.p(), lhs);
-            string::__Cr_op_assign_string_ref_7549b(tmp_lhs_str, t_1.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(tmp_lhs_str, t_1.live());
+        }
         {
             rt::temp!(t_2, string);
             PrintCheckOperand_u32(t_2.p(), rhs);
-            string::__Cr_op_assign_string_ref_7549b(tmp_rhs_str, t_2.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(tmp_rhs_str, t_2.live());
+        }
         let lhs_str: string_view = if kLhsIsPrintable {
             string::to_string_view(tmp_lhs_str)
         } else {
@@ -403,13 +403,13 @@ pub unsafe fn MakeCheckOpString_isize_u8(lhs: isize, rhs: u8, msg: *const i8) ->
         {
             rt::temp!(t_1, string);
             PrintCheckOperand_isize(t_1.p(), lhs);
-            string::__Cr_op_assign_string_ref_7549b(tmp_lhs_str, t_1.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(tmp_lhs_str, t_1.live());
+        }
         {
             rt::temp!(t_2, string);
             PrintCheckOperand_u8(t_2.p(), rhs);
-            string::__Cr_op_assign_string_ref_7549b(tmp_rhs_str, t_2.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(tmp_rhs_str, t_2.live());
+        }
         let lhs_str: string_view = if kLhsIsPrintable {
             string::to_string_view(tmp_lhs_str)
         } else {
@@ -474,13 +474,13 @@ pub unsafe fn MakeCheckOpString_i8_u32(lhs: i8, rhs: u32, msg: *const i8) -> *mu
         {
             rt::temp!(t_1, string);
             PrintCheckOperand_i8_141(t_1.p(), lhs);
-            string::__Cr_op_assign_string_ref_7549b(tmp_lhs_str, t_1.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(tmp_lhs_str, t_1.live());
+        }
         {
             rt::temp!(t_2, string);
             PrintCheckOperand_u32(t_2.p(), rhs);
-            string::__Cr_op_assign_string_ref_7549b(tmp_rhs_str, t_2.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(tmp_rhs_str, t_2.live());
+        }
         let lhs_str: string_view = if kLhsIsPrintable {
             string::to_string_view(tmp_lhs_str)
         } else {
@@ -545,13 +545,13 @@ pub unsafe fn MakeCheckOpString_u32_i32(lhs: u32, rhs: i32, msg: *const i8) -> *
         {
             rt::temp!(t_1, string);
             PrintCheckOperand_u32(t_1.p(), lhs);
-            string::__Cr_op_assign_string_ref_7549b(tmp_lhs_str, t_1.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(tmp_lhs_str, t_1.live());
+        }
         {
             rt::temp!(t_2, string);
             PrintCheckOperand_i32(t_2.p(), rhs);
-            string::__Cr_op_assign_string_ref_7549b(tmp_rhs_str, t_2.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(tmp_rhs_str, t_2.live());
+        }
         let lhs_str: string_view = if kLhsIsPrintable {
             string::to_string_view(tmp_lhs_str)
         } else {
@@ -616,13 +616,13 @@ pub unsafe fn MakeCheckOpString_usize_i32(lhs: usize, rhs: i32, msg: *const i8) 
         {
             rt::temp!(t_1, string);
             PrintCheckOperand_usize(t_1.p(), lhs);
-            string::__Cr_op_assign_string_ref_7549b(tmp_lhs_str, t_1.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(tmp_lhs_str, t_1.live());
+        }
         {
             rt::temp!(t_2, string);
             PrintCheckOperand_i32(t_2.p(), rhs);
-            string::__Cr_op_assign_string_ref_7549b(tmp_rhs_str, t_2.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(tmp_rhs_str, t_2.live());
+        }
         let lhs_str: string_view = if kLhsIsPrintable {
             string::to_string_view(tmp_lhs_str)
         } else {

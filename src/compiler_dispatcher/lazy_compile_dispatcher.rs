@@ -460,7 +460,7 @@ impl LazyCompileDispatcher {
             ShortPrint_1_usize__IO_FILE_ptr(function.op_deref().base.base, *stdout.p());
             PrintF(c" now\n".as_ptr(), rt::va!());
         }
-        let mut job = std::ptr::null_mut::<LazyCompileDispatcher_Job>();
+        let job: *mut LazyCompileDispatcher_Job;
         {
             let mut lock = MutexGuard::new(&raw mut (*this).mutex_);
             let _lock = rt::guard(&raw mut lock);
@@ -711,7 +711,7 @@ impl LazyCompileDispatcher {
             if ((**(delegate as *const *const JobDelegate_vtable)).ShouldYield)(delegate) {
                 return;
             }
-            let mut job: *mut LazyCompileDispatcher_Job = std::ptr::null_mut::<LazyCompileDispatcher_Job>();
+            let job: *mut LazyCompileDispatcher_Job;
             {
                 let _lock = rt::scoped(MutexGuard::new(&raw mut (*this).mutex_));
                 if vector_Job_ptr::empty(&raw const (*this).pending_background_jobs_) {
@@ -756,7 +756,7 @@ impl LazyCompileDispatcher {
             }
         }
         while !((**(delegate as *const *const JobDelegate_vtable)).ShouldYield)(delegate) {
-            let mut job: *mut LazyCompileDispatcher_Job = std::ptr::null_mut::<LazyCompileDispatcher_Job>();
+            let job: *mut LazyCompileDispatcher_Job;
             {
                 let _lock_3 = rt::scoped(MutexGuard::new(&raw mut (*this).mutex_));
                 if vector_Job_ptr::empty(&raw const (*this).jobs_to_dispose_) {

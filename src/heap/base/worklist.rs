@@ -1818,8 +1818,8 @@ impl Worklist_Tagged_EphemeronHashTable_128 {
 
 impl Worklist_EphemeronPairItem_64 {
     pub unsafe fn Merge(this: *mut Self, other: *mut Self) {
-        let mut other_top = std::ptr::null_mut::<Worklist_EphemeronPairItem_64_Segment>();
-        let mut other_size: usize = 0;
+        let other_top: *mut Worklist_EphemeronPairItem_64_Segment;
+        let other_size: usize;
         {
             let _guard = rt::scoped(MutexGuard::new(&raw mut (*other).lock_));
             if (*other).top_.is_null() {
@@ -1848,8 +1848,8 @@ impl Worklist_EphemeronPairItem_64 {
 
 impl Worklist_Ephemeron_64 {
     pub unsafe fn Merge(this: *mut Self, other: *mut Self) {
-        let mut other_top = std::ptr::null_mut::<Worklist_Ephemeron_64_Segment>();
-        let mut other_size: usize = 0;
+        let other_top: *mut Worklist_Ephemeron_64_Segment;
+        let other_size: usize;
         {
             let _guard = rt::scoped(MutexGuard::new(&raw mut (*other).lock_));
             if (*other).top_.is_null() {
@@ -1878,8 +1878,8 @@ impl Worklist_Ephemeron_64 {
 
 impl Worklist_Tagged_HeapObject_64 {
     pub unsafe fn Merge(this: *mut Self, other: *mut Self) {
-        let mut other_top = std::ptr::null_mut::<Worklist_Tagged_HeapObject_64_Segment>();
-        let mut other_size: usize = 0;
+        let other_top: *mut Worklist_Tagged_HeapObject_64_Segment;
+        let other_size: usize;
         {
             let _guard = rt::scoped(MutexGuard::new(&raw mut (*other).lock_));
             if (*other).top_.is_null() {

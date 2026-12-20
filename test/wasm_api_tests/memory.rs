@@ -338,8 +338,8 @@ impl WasmCapiTest_Memory_Test {
             rt::temp!(t_23, Val);
             Val::i32_(t_23.p(), 0);
             let a_24 = t_23.live();
-            Val::op_assign(vec_Val::op_index(&raw mut args, 0), a_24)
-        };
+            Val::op_assign(vec_Val::op_index(&raw mut args, 0), a_24);
+        }
         &mut rt::scoped(Func::call(load_func, &raw const args, &raw mut result)).0 as *mut unique_ptr_Trap_destroyer;
         {
             let mut gtest_ar = rt::room!(AssertionResult);
@@ -373,8 +373,8 @@ impl WasmCapiTest_Memory_Test {
             rt::temp!(t_28, Val);
             Val::i32_(t_28.p(), 0x1000);
             let a_29 = t_28.live();
-            Val::op_assign(vec_Val::op_index(&raw mut args, 0), a_29)
-        };
+            Val::op_assign(vec_Val::op_index(&raw mut args, 0), a_29);
+        }
         &mut rt::scoped(Func::call(load_func, &raw const args, &raw mut result)).0 as *mut unique_ptr_Trap_destroyer;
         {
             let mut gtest_ar = rt::room!(AssertionResult);
@@ -408,8 +408,8 @@ impl WasmCapiTest_Memory_Test {
             rt::temp!(t_33, Val);
             Val::i32_(t_33.p(), 0x1003);
             let a_34 = t_33.live();
-            Val::op_assign(vec_Val::op_index(&raw mut args, 0), a_34)
-        };
+            Val::op_assign(vec_Val::op_index(&raw mut args, 0), a_34);
+        }
         &mut rt::scoped(Func::call(load_func, &raw const args, &raw mut result)).0 as *mut unique_ptr_Trap_destroyer;
         {
             let mut gtest_ar = rt::room!(AssertionResult);
@@ -443,8 +443,8 @@ impl WasmCapiTest_Memory_Test {
             rt::temp!(t_38, Val);
             Val::i32_(t_38.p(), 0x1FFFF);
             let a_39 = t_38.live();
-            Val::op_assign(vec_Val::op_index(&raw mut args, 0), a_39)
-        };
+            Val::op_assign(vec_Val::op_index(&raw mut args, 0), a_39);
+        }
         &mut rt::scoped(Func::call(load_func, &raw const args, &raw mut result)).0 as *mut unique_ptr_Trap_destroyer;
         {
             let mut gtest_ar = rt::room!(AssertionResult);
@@ -478,8 +478,8 @@ impl WasmCapiTest_Memory_Test {
             rt::temp!(t_43, Val);
             Val::i32_(t_43.p(), 0x20000);
             let a_44 = t_43.live();
-            Val::op_assign(vec_Val::op_index(&raw mut args, 0), a_44)
-        };
+            Val::op_assign(vec_Val::op_index(&raw mut args, 0), a_44);
+        }
         let mut trap = Func::call(load_func, &raw const args, &raw mut result);
         let _trap = rt::guard(&raw mut trap);
         {
@@ -515,14 +515,14 @@ impl WasmCapiTest_Memory_Test {
             rt::temp!(t_48, Val);
             Val::i32_(t_48.p(), 0x1002);
             let a_49 = t_48.live();
-            Val::op_assign(vec_Val::op_index(&raw mut args, 0), a_49)
-        };
+            Val::op_assign(vec_Val::op_index(&raw mut args, 0), a_49);
+        }
         {
             rt::temp!(t_50, Val);
             Val::i32_(t_50.p(), 6);
             let a_51 = t_50.live();
-            Val::op_assign(vec_Val::op_index(&raw mut args, 1), a_51)
-        };
+            Val::op_assign(vec_Val::op_index(&raw mut args, 1), a_51);
+        }
         unique_ptr_Trap_destroyer::op_assign_unique_ptr_Trap_destroyer_ref(
             &raw mut trap,
             &mut rt::scoped(Func::call(store_func, &raw const args, &raw mut empty_rets)).0,
@@ -558,8 +558,8 @@ impl WasmCapiTest_Memory_Test {
             rt::temp!(t_55, Val);
             Val::i32_(t_55.p(), 0x20000);
             let a_56 = t_55.live();
-            Val::op_assign(vec_Val::op_index(&raw mut args, 0), a_56)
-        };
+            Val::op_assign(vec_Val::op_index(&raw mut args, 0), a_56);
+        }
         unique_ptr_Trap_destroyer::op_assign_unique_ptr_Trap_destroyer_ref(
             &raw mut trap,
             &mut rt::scoped(Func::call(store_func, &raw const args, &raw mut empty_rets)).0,
@@ -649,8 +649,8 @@ impl WasmCapiTest_Memory_Test {
             rt::temp!(t_66, Val);
             Val::i32_(t_66.p(), 0x1002);
             let a_67 = t_66.live();
-            Val::op_assign(vec_Val::op_index(&raw mut args, 0), a_67)
-        };
+            Val::op_assign(vec_Val::op_index(&raw mut args, 0), a_67);
+        }
         &mut rt::scoped(Func::call(load_func, &raw const args, &raw mut result)).0 as *mut unique_ptr_Trap_destroyer;
         {
             let mut gtest_ar = rt::room!(AssertionResult);
@@ -683,8 +683,8 @@ impl WasmCapiTest_Memory_Test {
             rt::temp!(t_71, Val);
             Val::i32_(t_71.p(), 0x1003);
             let a_72 = t_71.live();
-            Val::op_assign(vec_Val::op_index(&raw mut args, 0), a_72)
-        };
+            Val::op_assign(vec_Val::op_index(&raw mut args, 0), a_72);
+        }
         &mut rt::scoped(Func::call(load_func, &raw const args, &raw mut result)).0 as *mut unique_ptr_Trap_destroyer;
         {
             let mut gtest_ar = rt::room!(AssertionResult);
@@ -798,8 +798,8 @@ impl WasmCapiTest_Memory_Test {
             rt::temp!(t_85, Val);
             Val::i32_(t_85.p(), 0x20000);
             let a_86 = t_85.live();
-            Val::op_assign(vec_Val::op_index(&raw mut args, 0), a_86)
-        };
+            Val::op_assign(vec_Val::op_index(&raw mut args, 0), a_86);
+        }
         unique_ptr_Trap_destroyer::op_assign_unique_ptr_Trap_destroyer_ref(
             &raw mut trap,
             &mut rt::scoped(Func::call(load_func, &raw const args, &raw mut result)).0,
@@ -893,8 +893,8 @@ impl WasmCapiTest_Memory_Test {
             rt::temp!(t_96, Val);
             Val::i32_(t_96.p(), 0x30000);
             let a_97 = t_96.live();
-            Val::op_assign(vec_Val::op_index(&raw mut args, 0), a_97)
-        };
+            Val::op_assign(vec_Val::op_index(&raw mut args, 0), a_97);
+        }
         unique_ptr_Trap_destroyer::op_assign_unique_ptr_Trap_destroyer_ref(
             &raw mut trap,
             &mut rt::scoped(Func::call(load_func, &raw const args, &raw mut result)).0,

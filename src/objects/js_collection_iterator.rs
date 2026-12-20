@@ -6,7 +6,8 @@
 // From src/objects/js-collection-iterator-inl.h, src/objects/js-collection-iterator.h
 
 use crate::src::objects::js_objects::JSObject;
-use crate::src::objects::objects::WriteBarrierMode;
+use crate::src::objects::objects::{UPDATE_WRITE_BARRIER, WriteBarrierMode};
+use crate::src::objects::smi::Smi;
 use crate::src::objects::tagged::Tagged_Object;
 use crate::src::objects::tagged_field::TaggedMember_Object;
 
@@ -62,4 +63,37 @@ pub struct OrderedHashTableIterator_JSMapIterator_OrderedHashMap {
 #[derive(Clone, Copy)]
 pub struct OrderedHashTableIterator_JSSetIterator_OrderedHashSet {
     pub base: JSCollectionIterator,
+}
+
+impl OrderedHashTableIterator_JSMapIterator_OrderedHashMap {
+    // Move the index forward one.
+    #[inline]
+    pub unsafe fn MoveNext(this: *mut Self) {
+        JSCollectionIterator::set_index(
+            this as *mut JSCollectionIterator,
+            Tagged_Object::new_TaggedImpl_1_usize(
+                Smi::FromInt(
+                    Smi::ToInt(JSCollectionIterator::index(this as *const JSCollectionIterator)).wrapping_add(1),
+                )
+                .base,
+            ),
+            UPDATE_WRITE_BARRIER,
+        );
+    }
+}
+
+impl OrderedHashTableIterator_JSSetIterator_OrderedHashSet {
+    #[inline]
+    pub unsafe fn MoveNext(this: *mut Self) {
+        JSCollectionIterator::set_index(
+            this as *mut JSCollectionIterator,
+            Tagged_Object::new_TaggedImpl_1_usize(
+                Smi::FromInt(
+                    Smi::ToInt(JSCollectionIterator::index(this as *const JSCollectionIterator)).wrapping_add(1),
+                )
+                .base,
+            ),
+            UPDATE_WRITE_BARRIER,
+        );
+    }
 }

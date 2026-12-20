@@ -82,19 +82,18 @@ pub unsafe fn FastD2UI(mut x: f64) -> u32 {
 #[inline]
 pub unsafe fn DoubleToFloat16(value: f64) -> u16 {
     let mut in_ = bit_cast_usize_f64(&raw const value);
-    let mut out: u16 = 0;
     // Take the absolute value of the input.
     let sign: usize = in_ & kFP64SignMask;
     in_ ^= sign;
-    if in_ >= kFP16InfinityAndNaNInfimum {
+    let mut out: u16 = if in_ >= kFP16InfinityAndNaNInfimum {
         // Result is infinity or NaN.
-        out = if in_ > kFP64Infinity { kFP16qNaN } else { kFP16Infinity };
+        if in_ > kFP64Infinity { kFP16qNaN } else { kFP16Infinity }
     } else if in_ < kFP16DenormalThreshold {
         // Result is a denormal or zero. Use the magic value and FP addition to
         // align 10 mantissa bits at the bottom of the float. Depends on FP
         // addition being round-to-nearest-even.
         let temp: f64 = bit_cast_f64_usize(&raw const in_) + bit_cast_f64_usize(kFP64To16DenormalMagic_.p());
-        out = bit_cast_usize_f64(&raw const temp).wrapping_sub(kFP64To16DenormalMagic) as u16;
+        bit_cast_usize_f64(&raw const temp).wrapping_sub(kFP64To16DenormalMagic) as u16
     } else {
         // Remember if the result mantissa will be odd before rounding.
         let mant_odd: usize = in_.wrapping_shr((kFP64MantissaBits - kFP16MantissaBits) as u32) & 1;
@@ -107,8 +106,8 @@ pub unsafe fn DoubleToFloat16(value: f64) -> u16 {
         // mant_odd ensures ties are rounded to even.
         in_ = in_.wrapping_add(kFP64To16RebiasExponentAndRound);
         in_ = in_.wrapping_add(mant_odd);
-        out = in_.wrapping_shr((kFP64MantissaBits - kFP16MantissaBits) as u32) as u16;
-    }
+        in_.wrapping_shr((kFP64MantissaBits - kFP16MantissaBits) as u32) as u16
+    };
     out |= (sign >> 48) as u16;
     out
 }
@@ -171,12 +170,11 @@ pub unsafe fn DoubleToInt32(x: f64) -> i32 {
     }
     let d = Double::new(x);
     let exponent: i32 = d.Exponent();
-    let mut bits: usize = 0;
-    if exponent < 0 {
+    let bits: usize = if exponent < 0 {
         if exponent <= -Double::kSignificandSize {
             return 0;
         }
-        bits = d.Significand().wrapping_shr(exponent.wrapping_neg() as u32);
+        d.Significand().wrapping_shr(exponent.wrapping_neg() as u32)
     } else {
         if exponent > 31 {
             return 0;
@@ -184,8 +182,8 @@ pub unsafe fn DoubleToInt32(x: f64) -> i32 {
         // Masking to a 32-bit value ensures that the result of the
         // static_cast<int64_t> below is not the minimal int64_t value,
         // which would overflow on multiplication with d.Sign().
-        bits = d.Significand().wrapping_shl(exponent as u32) & 0xFFFFFFFF;
-    }
+        d.Significand().wrapping_shl(exponent as u32) & 0xFFFFFFFF
+    };
     d.Sign().wrapping_mul(bits as i32)
 }
 
@@ -200,7 +198,7 @@ pub unsafe fn DoubleToWebIDLInt64(x: f64) -> isize {
     }
     let d = Double::new(x);
     let exponent: i32 = d.Exponent();
-    let mut bits: usize = 0;
+    let bits: usize;
     if exponent < 0 {
         if exponent <= -Double::kSignificandSize {
             return 0;
@@ -687,13 +685,12 @@ pub unsafe fn InternalStringToIntDouble_1_u8(
     let lim_a: i32 = 89;
     let lim_A: i32 = 57;
     loop {
-        let mut digit: i32 = 0;
-        if *current >= b'0' && (*current as i32) < 50 {
-            digit = (*current as i8 as i32).wrapping_sub(b'0' as i32);
+        let digit: i32 = if *current >= b'0' && (*current as i32) < 50 {
+            (*current as i8 as i32).wrapping_sub(b'0' as i32)
         } else if *current >= b'a' && (*current as i32) < lim_a {
-            digit = (*current as i8 as i32).wrapping_sub(b'a' as i32).wrapping_add(10);
+            (*current as i8 as i32).wrapping_sub(b'a' as i32).wrapping_add(10)
         } else if *current >= b'A' && (*current as i32) < lim_A {
-            digit = (*current as i8 as i32).wrapping_sub(b'A' as i32).wrapping_add(10);
+            (*current as i8 as i32).wrapping_sub(b'A' as i32).wrapping_add(10)
         } else {
             // We've not found any digits, this must be junk.
             if current == start {
@@ -703,7 +700,7 @@ pub unsafe fn InternalStringToIntDouble_1_u8(
                 break;
             }
             return JunkStringValue();
-        }
+        };
         number = number.wrapping_mul(radix as isize).wrapping_add(digit as isize);
         let mut overflow = (number >> 53) as i32;
         if overflow != 0 {
@@ -788,13 +785,12 @@ pub unsafe fn InternalStringToIntDouble_1_u16(
     let lim_a: i32 = 89;
     let lim_A: i32 = 57;
     loop {
-        let mut digit: i32 = 0;
-        if *current >= b'0' as u16 && (*current as i32) < 50 {
-            digit = (*current as i8 as i32).wrapping_sub(b'0' as i32);
+        let digit: i32 = if *current >= b'0' as u16 && (*current as i32) < 50 {
+            (*current as i8 as i32).wrapping_sub(b'0' as i32)
         } else if *current >= b'a' as u16 && (*current as i32) < lim_a {
-            digit = (*current as i8 as i32).wrapping_sub(b'a' as i32).wrapping_add(10);
+            (*current as i8 as i32).wrapping_sub(b'a' as i32).wrapping_add(10)
         } else if *current >= b'A' as u16 && (*current as i32) < lim_A {
-            digit = (*current as i8 as i32).wrapping_sub(b'A' as i32).wrapping_add(10);
+            (*current as i8 as i32).wrapping_sub(b'A' as i32).wrapping_add(10)
         } else {
             // We've not found any digits, this must be junk.
             if current == start {
@@ -804,7 +800,7 @@ pub unsafe fn InternalStringToIntDouble_1_u16(
                 break;
             }
             return JunkStringValue();
-        }
+        };
         number = number.wrapping_mul(radix as isize).wrapping_add(digit as isize);
         let mut overflow = (number >> 53) as i32;
         if overflow != 0 {
@@ -889,13 +885,12 @@ pub unsafe fn InternalStringToIntDouble_2_u8(
     let lim_a: i32 = 91;
     let lim_A: i32 = 59;
     loop {
-        let mut digit: i32 = 0;
-        if *current >= b'0' && (*current as i32) < 52 {
-            digit = (*current as i8 as i32).wrapping_sub(b'0' as i32);
+        let digit: i32 = if *current >= b'0' && (*current as i32) < 52 {
+            (*current as i8 as i32).wrapping_sub(b'0' as i32)
         } else if *current >= b'a' && (*current as i32) < lim_a {
-            digit = (*current as i8 as i32).wrapping_sub(b'a' as i32).wrapping_add(10);
+            (*current as i8 as i32).wrapping_sub(b'a' as i32).wrapping_add(10)
         } else if *current >= b'A' && (*current as i32) < lim_A {
-            digit = (*current as i8 as i32).wrapping_sub(b'A' as i32).wrapping_add(10);
+            (*current as i8 as i32).wrapping_sub(b'A' as i32).wrapping_add(10)
         } else {
             // We've not found any digits, this must be junk.
             if current == start {
@@ -905,7 +900,7 @@ pub unsafe fn InternalStringToIntDouble_2_u8(
                 break;
             }
             return JunkStringValue();
-        }
+        };
         number = number.wrapping_mul(radix as isize).wrapping_add(digit as isize);
         let mut overflow = (number >> 53) as i32;
         if overflow != 0 {
@@ -990,13 +985,12 @@ pub unsafe fn InternalStringToIntDouble_2_u16(
     let lim_a: i32 = 91;
     let lim_A: i32 = 59;
     loop {
-        let mut digit: i32 = 0;
-        if *current >= b'0' as u16 && (*current as i32) < 52 {
-            digit = (*current as i8 as i32).wrapping_sub(b'0' as i32);
+        let digit: i32 = if *current >= b'0' as u16 && (*current as i32) < 52 {
+            (*current as i8 as i32).wrapping_sub(b'0' as i32)
         } else if *current >= b'a' as u16 && (*current as i32) < lim_a {
-            digit = (*current as i8 as i32).wrapping_sub(b'a' as i32).wrapping_add(10);
+            (*current as i8 as i32).wrapping_sub(b'a' as i32).wrapping_add(10)
         } else if *current >= b'A' as u16 && (*current as i32) < lim_A {
-            digit = (*current as i8 as i32).wrapping_sub(b'A' as i32).wrapping_add(10);
+            (*current as i8 as i32).wrapping_sub(b'A' as i32).wrapping_add(10)
         } else {
             // We've not found any digits, this must be junk.
             if current == start {
@@ -1006,7 +1000,7 @@ pub unsafe fn InternalStringToIntDouble_2_u16(
                 break;
             }
             return JunkStringValue();
-        }
+        };
         number = number.wrapping_mul(radix as isize).wrapping_add(digit as isize);
         let mut overflow = (number >> 53) as i32;
         if overflow != 0 {
@@ -1091,13 +1085,12 @@ pub unsafe fn InternalStringToIntDouble_3_u8(
     let lim_a: i32 = 95;
     let lim_A: i32 = 63;
     loop {
-        let mut digit: i32 = 0;
-        if *current >= b'0' && (*current as i32) < 56 {
-            digit = (*current as i8 as i32).wrapping_sub(b'0' as i32);
+        let digit: i32 = if *current >= b'0' && (*current as i32) < 56 {
+            (*current as i8 as i32).wrapping_sub(b'0' as i32)
         } else if *current >= b'a' && (*current as i32) < lim_a {
-            digit = (*current as i8 as i32).wrapping_sub(b'a' as i32).wrapping_add(10);
+            (*current as i8 as i32).wrapping_sub(b'a' as i32).wrapping_add(10)
         } else if *current >= b'A' && (*current as i32) < lim_A {
-            digit = (*current as i8 as i32).wrapping_sub(b'A' as i32).wrapping_add(10);
+            (*current as i8 as i32).wrapping_sub(b'A' as i32).wrapping_add(10)
         } else {
             // We've not found any digits, this must be junk.
             if current == start {
@@ -1107,7 +1100,7 @@ pub unsafe fn InternalStringToIntDouble_3_u8(
                 break;
             }
             return JunkStringValue();
-        }
+        };
         number = number.wrapping_mul(radix as isize).wrapping_add(digit as isize);
         let mut overflow = (number >> 53) as i32;
         if overflow != 0 {
@@ -1192,13 +1185,12 @@ pub unsafe fn InternalStringToIntDouble_3_u16(
     let lim_a: i32 = 95;
     let lim_A: i32 = 63;
     loop {
-        let mut digit: i32 = 0;
-        if *current >= b'0' as u16 && (*current as i32) < 56 {
-            digit = (*current as i8 as i32).wrapping_sub(b'0' as i32);
+        let digit: i32 = if *current >= b'0' as u16 && (*current as i32) < 56 {
+            (*current as i8 as i32).wrapping_sub(b'0' as i32)
         } else if *current >= b'a' as u16 && (*current as i32) < lim_a {
-            digit = (*current as i8 as i32).wrapping_sub(b'a' as i32).wrapping_add(10);
+            (*current as i8 as i32).wrapping_sub(b'a' as i32).wrapping_add(10)
         } else if *current >= b'A' as u16 && (*current as i32) < lim_A {
-            digit = (*current as i8 as i32).wrapping_sub(b'A' as i32).wrapping_add(10);
+            (*current as i8 as i32).wrapping_sub(b'A' as i32).wrapping_add(10)
         } else {
             // We've not found any digits, this must be junk.
             if current == start {
@@ -1208,7 +1200,7 @@ pub unsafe fn InternalStringToIntDouble_3_u16(
                 break;
             }
             return JunkStringValue();
-        }
+        };
         number = number.wrapping_mul(radix as isize).wrapping_add(digit as isize);
         let mut overflow = (number >> 53) as i32;
         if overflow != 0 {
@@ -1293,13 +1285,12 @@ pub unsafe fn InternalStringToIntDouble_4_u8(
     let lim_a: i32 = 103;
     let lim_A: i32 = 71;
     loop {
-        let mut digit: i32 = 0;
-        if *current >= b'0' && (*current as i32) < 58 {
-            digit = (*current as i8 as i32).wrapping_sub(b'0' as i32);
+        let digit: i32 = if *current >= b'0' && (*current as i32) < 58 {
+            (*current as i8 as i32).wrapping_sub(b'0' as i32)
         } else if *current >= b'a' && (*current as i32) < lim_a {
-            digit = (*current as i8 as i32).wrapping_sub(b'a' as i32).wrapping_add(10);
+            (*current as i8 as i32).wrapping_sub(b'a' as i32).wrapping_add(10)
         } else if *current >= b'A' && (*current as i32) < lim_A {
-            digit = (*current as i8 as i32).wrapping_sub(b'A' as i32).wrapping_add(10);
+            (*current as i8 as i32).wrapping_sub(b'A' as i32).wrapping_add(10)
         } else {
             // We've not found any digits, this must be junk.
             if current == start {
@@ -1309,7 +1300,7 @@ pub unsafe fn InternalStringToIntDouble_4_u8(
                 break;
             }
             return JunkStringValue();
-        }
+        };
         number = number.wrapping_mul(radix as isize).wrapping_add(digit as isize);
         let mut overflow = (number >> 53) as i32;
         if overflow != 0 {
@@ -1394,13 +1385,12 @@ pub unsafe fn InternalStringToIntDouble_4_u16(
     let lim_a: i32 = 103;
     let lim_A: i32 = 71;
     loop {
-        let mut digit: i32 = 0;
-        if *current >= b'0' as u16 && (*current as i32) < 58 {
-            digit = (*current as i8 as i32).wrapping_sub(b'0' as i32);
+        let digit: i32 = if *current >= b'0' as u16 && (*current as i32) < 58 {
+            (*current as i8 as i32).wrapping_sub(b'0' as i32)
         } else if *current >= b'a' as u16 && (*current as i32) < lim_a {
-            digit = (*current as i8 as i32).wrapping_sub(b'a' as i32).wrapping_add(10);
+            (*current as i8 as i32).wrapping_sub(b'a' as i32).wrapping_add(10)
         } else if *current >= b'A' as u16 && (*current as i32) < lim_A {
-            digit = (*current as i8 as i32).wrapping_sub(b'A' as i32).wrapping_add(10);
+            (*current as i8 as i32).wrapping_sub(b'A' as i32).wrapping_add(10)
         } else {
             // We've not found any digits, this must be junk.
             if current == start {
@@ -1410,7 +1400,7 @@ pub unsafe fn InternalStringToIntDouble_4_u16(
                 break;
             }
             return JunkStringValue();
-        }
+        };
         number = number.wrapping_mul(radix as isize).wrapping_add(digit as isize);
         let mut overflow = (number >> 53) as i32;
         if overflow != 0 {
@@ -1495,13 +1485,12 @@ pub unsafe fn InternalStringToIntDouble_5_u8(
     let lim_a: i32 = 119;
     let lim_A: i32 = 87;
     loop {
-        let mut digit: i32 = 0;
-        if *current >= b'0' && (*current as i32) < 58 {
-            digit = (*current as i8 as i32).wrapping_sub(b'0' as i32);
+        let digit: i32 = if *current >= b'0' && (*current as i32) < 58 {
+            (*current as i8 as i32).wrapping_sub(b'0' as i32)
         } else if *current >= b'a' && (*current as i32) < lim_a {
-            digit = (*current as i8 as i32).wrapping_sub(b'a' as i32).wrapping_add(10);
+            (*current as i8 as i32).wrapping_sub(b'a' as i32).wrapping_add(10)
         } else if *current >= b'A' && (*current as i32) < lim_A {
-            digit = (*current as i8 as i32).wrapping_sub(b'A' as i32).wrapping_add(10);
+            (*current as i8 as i32).wrapping_sub(b'A' as i32).wrapping_add(10)
         } else {
             // We've not found any digits, this must be junk.
             if current == start {
@@ -1511,7 +1500,7 @@ pub unsafe fn InternalStringToIntDouble_5_u8(
                 break;
             }
             return JunkStringValue();
-        }
+        };
         number = number.wrapping_mul(radix as isize).wrapping_add(digit as isize);
         let mut overflow = (number >> 53) as i32;
         if overflow != 0 {
@@ -1596,13 +1585,12 @@ pub unsafe fn InternalStringToIntDouble_5_u16(
     let lim_a: i32 = 119;
     let lim_A: i32 = 87;
     loop {
-        let mut digit: i32 = 0;
-        if *current >= b'0' as u16 && (*current as i32) < 58 {
-            digit = (*current as i8 as i32).wrapping_sub(b'0' as i32);
+        let digit: i32 = if *current >= b'0' as u16 && (*current as i32) < 58 {
+            (*current as i8 as i32).wrapping_sub(b'0' as i32)
         } else if *current >= b'a' as u16 && (*current as i32) < lim_a {
-            digit = (*current as i8 as i32).wrapping_sub(b'a' as i32).wrapping_add(10);
+            (*current as i8 as i32).wrapping_sub(b'a' as i32).wrapping_add(10)
         } else if *current >= b'A' as u16 && (*current as i32) < lim_A {
-            digit = (*current as i8 as i32).wrapping_sub(b'A' as i32).wrapping_add(10);
+            (*current as i8 as i32).wrapping_sub(b'A' as i32).wrapping_add(10)
         } else {
             // We've not found any digits, this must be junk.
             if current == start {
@@ -1612,7 +1600,7 @@ pub unsafe fn InternalStringToIntDouble_5_u16(
                 break;
             }
             return JunkStringValue();
-        }
+        };
         number = number.wrapping_mul(radix as isize).wrapping_add(digit as isize);
         let mut overflow = (number >> 53) as i32;
         if overflow != 0 {
@@ -2275,7 +2263,7 @@ impl NumberParseIntHelper {
         // fast_float never matches a fractional part (since the integer loop stops
         // at a non-digit, which cannot be '0'), while chars_format::fixed disables
         // exponent parsing.
-        let ret_ = from_chars_advanced_f64_i8_i8_ptr(
+        from_chars_advanced_f64_i8_i8_ptr(
             current_uc,
             end_uc,
             &raw mut (*this).result_,
@@ -2294,7 +2282,7 @@ impl NumberParseIntHelper {
         // fast_float never matches a fractional part (since the integer loop stops
         // at a non-digit, which cannot be '0'), while chars_format::fixed disables
         // exponent parsing.
-        let ret_ = from_chars_advanced_f64_u16_u16_ptr(
+        from_chars_advanced_f64_u16_u16_ptr(
             current_uc,
             end_uc,
             &raw mut (*this).result_,
@@ -2333,17 +2321,16 @@ impl NumberParseIntHelper {
             let mut part: u32 = 0;
             let mut multiplier: u32 = 1;
             loop {
-                let mut d: u32 = 0;
-                if *current >= b'0' && (*current as i32) < lim_0 {
-                    d = (*current as i32).wrapping_sub(b'0' as i32) as u32;
+                let d: u32 = if *current >= b'0' && (*current as i32) < lim_0 {
+                    (*current as i32).wrapping_sub(b'0' as i32) as u32
                 } else if *current >= b'a' && (*current as i32) < lim_a {
-                    d = (*current as i32).wrapping_sub(b'a' as i32).wrapping_add(10) as u32;
+                    (*current as i32).wrapping_sub(b'a' as i32).wrapping_add(10) as u32
                 } else if *current >= b'A' && (*current as i32) < lim_A {
-                    d = (*current as i32).wrapping_sub(b'A' as i32).wrapping_add(10) as u32;
+                    (*current as i32).wrapping_sub(b'A' as i32).wrapping_add(10) as u32
                 } else {
                     done = true;
                     break;
-                }
+                };
                 // Update the value of the part as long as the multiplier fits
                 // in 32 bits. When we can't guarantee that the next iteration
                 // will not overflow the multiplier, we stop parsing the part
@@ -2394,17 +2381,16 @@ impl NumberParseIntHelper {
             let mut part: u32 = 0;
             let mut multiplier: u32 = 1;
             loop {
-                let mut d: u32 = 0;
-                if *current >= b'0' as u16 && (*current as i32) < lim_0 {
-                    d = (*current as i32).wrapping_sub(b'0' as i32) as u32;
+                let d: u32 = if *current >= b'0' as u16 && (*current as i32) < lim_0 {
+                    (*current as i32).wrapping_sub(b'0' as i32) as u32
                 } else if *current >= b'a' as u16 && (*current as i32) < lim_a {
-                    d = (*current as i32).wrapping_sub(b'a' as i32).wrapping_add(10) as u32;
+                    (*current as i32).wrapping_sub(b'a' as i32).wrapping_add(10) as u32
                 } else if *current >= b'A' as u16 && (*current as i32) < lim_A {
-                    d = (*current as i32).wrapping_sub(b'A' as i32).wrapping_add(10) as u32;
+                    (*current as i32).wrapping_sub(b'A' as i32).wrapping_add(10) as u32
                 } else {
                     done = true;
                     break;
-                }
+                };
                 // Update the value of the part as long as the multiplier fits
                 // in 32 bits. When we can't guarantee that the next iteration
                 // will not overflow the multiplier, we stop parsing the part
@@ -2982,17 +2968,16 @@ impl StringToBigIntHelper_LocalIsolate {
             Platform_Deleter::new(Processor::platform(processor)),
         );
         let _sandbox_storage = rt::guard(&raw mut sandbox_storage);
-        let mut digit_storage = std::ptr::null_mut::<usize>();
-        if num_digits <= kStackStorageSize {
-            digit_storage = stack_storage as *mut usize;
+        let digit_storage: *mut usize = if num_digits <= kStackStorageSize {
+            stack_storage as *mut usize
         } else {
             let this_1 = Processor::platform(processor);
             unique_ptr_usize_array_Deleter::reset_usize_ptr_0(
                 &raw mut sandbox_storage,
                 ((**(this_1 as *const *const Platform_vtable)).Allocate)(this_1, num_digits as usize),
             );
-            digit_storage = sandbox_storage.get();
-        }
+            sandbox_storage.get()
+        };
         let mut digits = RWDigits::new(digit_storage, num_digits);
         let mut status = Processor::FromString(processor, digits, &raw mut (*this).accumulator_);
         let mut num_chars = ToStringResultLength(digits.base, 10, false);
@@ -3448,10 +3433,8 @@ pub unsafe fn DoubleToPrecisionStringView(mut value: f64, p: i32, buffer: Vector
         &raw mut decimal_point,
     );
     let exponent: i32 = decimal_point.wrapping_sub(1);
-    let mut result = string_view::__Cr_new_41bb1();
-    if exponent < -6 || exponent >= p {
-        result =
-            CreateExponentialRepresentation(decimal_rep as *mut i8, decimal_rep_length, exponent, negative, p, buffer);
+    let result: string_view = if exponent < -6 || exponent >= p {
+        CreateExponentialRepresentation(decimal_rep as *mut i8, decimal_rep_length, exponent, negative, p, buffer)
     } else {
         // Use fixed notation.
         let mut builder = SimpleStringBuilder::new(buffer.begin(), buffer.size());
@@ -3493,11 +3476,11 @@ pub unsafe fn DoubleToPrecisionStringView(mut value: f64, p: i32, buffer: Vector
                 );
             }
         }
-        result = string_view::__Cr_new_i8_ptr_i8_ptr_i8_ptr_i8_ptr_340_0dac0(
+        string_view::__Cr_new_i8_ptr_i8_ptr_i8_ptr_i8_ptr_340_0dac0(
             buffer.begin(),
             SimpleStringBuilder::Finalize(&raw mut builder),
-        );
-    }
+        )
+    };
     result
 }
 

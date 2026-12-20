@@ -369,8 +369,8 @@ pub unsafe fn Parse(ret: *mut Maybe_GCOptions, isolate: *mut Isolate, info: *con
                 {
                     rt::temp!(t_2, string);
                     string::ctor_0(t_2.p(), buffer.get(), rt::zeroed!(allocator_i8));
-                    string::__Cr_op_assign_string_ref_7549b(&raw mut options.filename, t_2.live())
-                };
+                    string::__Cr_op_assign_string_ref_7549b(&raw mut options.filename, t_2.live());
+                }
                 rt::check!(found_options_object, V8_Fatal, c"found_options_object");
             }
         }

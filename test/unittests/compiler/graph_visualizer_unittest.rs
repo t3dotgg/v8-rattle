@@ -139,8 +139,8 @@ impl GraphVisualizerTest_NodeWithNullInputReachableFromEnd_Test {
         {
             rt::temp!(t_1, StdoutStream);
             StdoutStream::ctor(t_1.p());
-            op_shl_StdoutStream_GraphAsJSON_0(t_1.live(), &AsJSON_TFGraph_ref(graph, table, table2))
-        };
+            op_shl_StdoutStream_GraphAsJSON_0(t_1.live(), &AsJSON_TFGraph_ref(graph, table, table2));
+        }
     }
 }
 
@@ -265,8 +265,8 @@ impl GraphVisualizerTest_NodeWithNullControlReachableFromEnd_Test {
         {
             rt::temp!(t_1, StdoutStream);
             StdoutStream::ctor(t_1.p());
-            op_shl_StdoutStream_GraphAsJSON_0(t_1.live(), &AsJSON_TFGraph_ref(graph, table, table2))
-        };
+            op_shl_StdoutStream_GraphAsJSON_0(t_1.live(), &AsJSON_TFGraph_ref(graph, table, table2));
+        }
     }
 }
 
@@ -391,8 +391,8 @@ impl GraphVisualizerTest_NodeWithNullInputReachableFromStart_Test {
         {
             rt::temp!(t_1, StdoutStream);
             StdoutStream::ctor(t_1.p());
-            op_shl_StdoutStream_GraphAsJSON_0(t_1.live(), &AsJSON_TFGraph_ref(graph, table, table2))
-        };
+            op_shl_StdoutStream_GraphAsJSON_0(t_1.live(), &AsJSON_TFGraph_ref(graph, table, table2));
+        }
     }
 }
 
@@ -511,8 +511,8 @@ impl GraphVisualizerTest_NodeWithNullControlReachableFromStart_Test {
         {
             rt::temp!(t_1, StdoutStream);
             StdoutStream::ctor(t_1.p());
-            op_shl_StdoutStream_GraphAsJSON_0(t_1.live(), &AsJSON_TFGraph_ref(graph, table, table2))
-        };
+            op_shl_StdoutStream_GraphAsJSON_0(t_1.live(), &AsJSON_TFGraph_ref(graph, table, table2));
+        }
     }
 }
 
@@ -642,8 +642,8 @@ impl GraphVisualizerTest_NodeNetworkOfDummiesReachableFromEnd_Test {
         {
             rt::temp!(t_1, StdoutStream);
             StdoutStream::ctor(t_1.p());
-            op_shl_StdoutStream_GraphAsJSON_0(t_1.live(), &AsJSON_TFGraph_ref(graph, table, table2))
-        };
+            op_shl_StdoutStream_GraphAsJSON_0(t_1.live(), &AsJSON_TFGraph_ref(graph, table, table2));
+        }
     }
 }
 

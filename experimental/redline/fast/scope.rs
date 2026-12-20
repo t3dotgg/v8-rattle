@@ -1842,8 +1842,8 @@ pub unsafe fn RenameAllBindings(
                         t_3.live()
                     },
                 );
-                string::__Cr_op_assign_string_ref_7549b(candidate, t_1.live())
-            };
+                string::__Cr_op_assign_string_ref_7549b(candidate, t_1.live());
+            }
             counter = counter.wrapping_add(1);
             if raw_hash_set_FlatHashSetPolicy_string_view::count_string(
                 ScopeAnalysis::all_names(analysis) as *const raw_hash_set_FlatHashSetPolicy_string_view,
@@ -1885,8 +1885,8 @@ impl ScopeAnalysis {
                             c" %.*s".as_ptr(),
                             rt::va!((*id).name.__Cr_size_const_ed89c() as i32, (*id).name.__Cr_data_const_6cc5d()),
                         );
-                        string::op_add_assign_string_ref(ret, t_1.live())
-                    };
+                        string::op_add_assign_string_ref(ret, t_1.live());
+                    }
                 }
                 __wrap_iter_const_Identifier_ptr_ptr::op_inc(&raw mut begin_1);
             }
@@ -1924,8 +1924,8 @@ impl ScopeAnalysis_Dump_Lambda {
                     ),
                 );
                 t_1.live()
-            })
-        };
+            });
+        }
         let range_1: *const vector_Binding_ptr = &raw const (*scope).bindings;
         let mut begin_1 = vector_Binding_ptr::begin_const(range_1);
         let end_1 = vector_Binding_ptr::end_const(range_1);
@@ -1945,16 +1945,16 @@ impl ScopeAnalysis_Dump_Lambda {
                         ),
                     );
                     t_2.live()
-                })
-            };
+                });
+            }
             if !(*binding).identifier.is_null() {
                 {
                     rt::temp!(t_3, string);
                     string::op_add_assign_string_ref((*this).out, {
                         StringPrintf(t_3.p(), c" (n%u)".as_ptr(), rt::va!((*(*binding).identifier).base.base.id));
                         t_3.live()
-                    })
-                };
+                    });
+                }
             }
             {
                 rt::temp!(t_4, string);
@@ -1970,8 +1970,8 @@ impl ScopeAnalysis_Dump_Lambda {
                         ),
                     );
                     t_4.live()
-                })
-            };
+                });
+            }
             if !vector_Identifier_ptr::empty(&raw const (*binding).references) {
                 string::op_add_assign_i8_ptr((*this).out, c" [".as_ptr());
                 let mut i: usize = 0;
@@ -1993,8 +1993,8 @@ impl ScopeAnalysis_Dump_Lambda {
                                 ),
                             );
                             t_5.live()
-                        })
-                    };
+                        });
+                    }
                     i = i.wrapping_add(1);
                 }
                 if vector_Identifier_ptr::size(&raw const (*binding).references) > 8 {

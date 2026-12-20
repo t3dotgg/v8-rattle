@@ -59,8 +59,7 @@ use crate::src::wasm::wasm_limits::{
     kV8MaxWasmFunctionParams, kV8MaxWasmFunctionReturns, kV8MaxWasmFunctionSize, kV8MaxWasmGlobals,
 };
 use crate::src::wasm::wasm_module::{
-    CallTarget, ModuleWireBytes, WasmDataSegment, WasmDebugSymbols, WasmGlobal, WasmModule, WasmModuleSignatureStorage,
-    WasmTag, WireBytesRef,
+    CallTarget, ModuleWireBytes, WasmDataSegment, WasmDebugSymbols, WasmGlobal, WasmModule, WasmTag, WireBytesRef,
 };
 use crate::src::wasm::wasm_opcodes::{
     kExprArrayNewDefault, kExprArrayNewFixed, kExprBlock, kExprBrIf, kExprElse, kExprEnd, kExprF32Const, kExprF64Const,
@@ -154,7 +153,7 @@ use crate::test_::unittests::copies::lib::__memory::unique_ptr::{
     unique_ptr_f885, unique_ptr_f99a, unique_ptr_fcba, unique_ptr_fcc6, unique_ptr_fd66, unique_ptr_fe23,
     unique_ptr_fec8,
 };
-use crate::test_::unittests::copies::lib::__utility::pair::{get_0_00ea, get_1_c981, make_pair_u32_u8};
+use crate::test_::unittests::copies::lib::__utility::pair::{get_1_c981, make_pair_u32_u8};
 use crate::test_::unittests::copies::src::base::vector::{
     ArrayVector_const_u8_10, ArrayVector_const_u8_11, ArrayVector_const_u8_12, ArrayVector_const_u8_13,
     ArrayVector_const_u8_14, ArrayVector_const_u8_15, ArrayVector_const_u8_16, ArrayVector_const_u8_17,
@@ -30458,7 +30457,6 @@ impl WasmSignatureDecodeTest_Ok_v_v_Test {
             ArrayVector_const_u8_3(WasmSignatureDecodeTest_Ok_v_v_Test_TestBody_data.p()),
         );
         let unused_ = rt::guard(&raw mut parts);
-        let storage: *mut WasmModuleSignatureStorage = get_0_00ea(&raw mut parts);
         let sig: *mut *const FunctionSig = get_1_c981(&raw mut parts);
         {
             let mut gtest_are_ = AssertionResultExpectation {
@@ -30674,7 +30672,6 @@ impl WasmSignatureDecodeTest_Ok_t_v_Test {
                     ArrayVector_const_u8_4(&raw const data),
                 );
                 let unused_ = rt::guard(&raw mut parts);
-                let storage: *mut WasmModuleSignatureStorage = get_0_00ea(&raw mut parts);
                 let sig: *mut *const FunctionSig = get_1_c981(&raw mut parts);
                 rt::local!(gtest_trace_2964, ScopedTrace);
                 {
@@ -30935,7 +30932,6 @@ impl WasmSignatureDecodeTest_Ok_v_t_Test {
                     ArrayVector_const_u8_4(&raw const data),
                 );
                 let unused_ = rt::guard(&raw mut parts);
-                let storage: *mut WasmModuleSignatureStorage = get_0_00ea(&raw mut parts);
                 let sig: *mut *const FunctionSig = get_1_c981(&raw mut parts);
                 rt::local!(gtest_trace_2980, ScopedTrace);
                 {
@@ -31199,7 +31195,6 @@ impl WasmSignatureDecodeTest_Ok_t_t_Test {
                         ArrayVector_const_u8_5(&raw const data),
                     );
                     let unused_ = rt::guard(&raw mut parts);
-                    let storage: *mut WasmModuleSignatureStorage = get_0_00ea(&raw mut parts);
                     let sig: *mut *const FunctionSig = get_1_c981(&raw mut parts);
                     rt::local!(gtest_trace_2998, ScopedTrace);
                     {
@@ -31492,7 +31487,6 @@ impl WasmSignatureDecodeTest_Ok_i_tt_Test {
                         ArrayVector_const_u8_6(&raw const data),
                     );
                     let unused_ = rt::guard(&raw mut parts);
-                    let storage: *mut WasmModuleSignatureStorage = get_0_00ea(&raw mut parts);
                     let sig: *mut *const FunctionSig = get_1_c981(&raw mut parts);
                     rt::local!(gtest_trace_3020, ScopedTrace);
                     {
@@ -31821,7 +31815,6 @@ impl WasmSignatureDecodeTest_Ok_tt_tt_Test {
                         ArrayVector_const_u8_7(&raw const data),
                     );
                     let unused_ = rt::guard(&raw mut parts);
-                    let storage: *mut WasmModuleSignatureStorage = get_0_00ea(&raw mut parts);
                     let sig: *mut *const FunctionSig = get_1_c981(&raw mut parts);
                     rt::local!(gtest_trace_3042, ScopedTrace);
                     {
@@ -32218,7 +32211,6 @@ impl WasmSignatureDecodeTest_Simd_Test {
                 ArrayVector_const_u8_4(WasmSignatureDecodeTest_Simd_Test_TestBody_data.p()),
             );
             let unused_ = rt::guard(&raw mut parts);
-            let storage: *mut WasmModuleSignatureStorage = get_0_00ea(&raw mut parts);
             let sig: *mut *const FunctionSig = get_1_c981(&raw mut parts);
             {
                 let mut gtest_are_ = AssertionResultExpectation {

@@ -46,8 +46,8 @@ pub unsafe fn Str(t: *mut Tree, value: string_view) -> *mut StringLiteral {
     {
         rt::temp!(t_1, string);
         string::ctor_string_view_0(t_1.p(), value, rt::zeroed!(allocator_i8));
-        string::__Cr_op_assign_string_ref_7549b(&raw mut (*s).value, t_1.live())
-    };
+        string::__Cr_op_assign_string_ref_7549b(&raw mut (*s).value, t_1.live());
+    }
     s
 }
 
@@ -109,8 +109,8 @@ pub unsafe fn Template(
         {
             rt::temp!(t_1, string);
             string::ctor_string_view_0(t_1.p(), *vector_string_view::op_index(strings, i), rt::zeroed!(allocator_i8));
-            string::__Cr_op_assign_string_ref_7549b(&raw mut (*e).cooked, t_1.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(&raw mut (*e).cooked, t_1.live());
+        }
         (*e).tail = i.wrapping_add(1) == vector_string_view::size(strings);
         vector_TemplateElement_ptr::push_back(&raw mut (*tl).quasis, &raw const e);
         i = i.wrapping_add(1);

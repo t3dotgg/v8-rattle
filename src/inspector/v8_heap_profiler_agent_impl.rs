@@ -666,8 +666,8 @@ impl V8HeapProfilerAgentImpl_HeapSnapshotTask {
                     &raw const (*this).m_protocolOptions,
                     stackState,
                 );
-                DispatchResponse::op_assign(response, t_1.live())
-            };
+                DispatchResponse::op_assign(response, t_1.live());
+            }
         }
         // The rest of this function runs without the mutex, because Node expects to
         // be able to dispose the profiler agent during the callback, which would
@@ -808,8 +808,8 @@ impl V8HeapProfilerAgentImpl {
                     optional_bool::new_i32_0(flags & HeapProfiler::kSamplingIncludeObjectsCollectedByMajorGC as i32),
                     optional_bool::new_i32_0(flags & HeapProfiler::kSamplingIncludeObjectsCollectedByMinorGC as i32),
                 );
-                t_8.live()
-            };
+                t_8.live();
+            }
         }
     }
 
@@ -884,8 +884,8 @@ impl V8HeapProfilerAgentImpl {
                 },
                 embedder_stack_state::kMayContainHeapPointers,
             );
-            t_1.live()
-        };
+            t_1.live();
+        }
         Self::stopTrackingHeapObjectsInternal(this);
         DispatchResponse::Success(ret);
     }
@@ -1118,8 +1118,8 @@ impl V8HeapProfilerAgentImpl {
                 },
                 false,
             );
-            __Cr_unique_ptr_RemoteObject_46b3c::op_assign(result, t_7.live())
-        };
+            __Cr_unique_ptr_RemoteObject_46b3c::op_assign(result, t_7.live());
+        }
         if !(*result).to_bool() {
             {
                 rt::temp!(t_8, string);
@@ -1225,8 +1225,8 @@ impl V8HeapProfilerAgentImpl {
         {
             rt::temp!(t_1, String16);
             String16::fromInteger_usize(t_1.p(), id as usize);
-            String16::v8_inspector_op_assign_String16_ref_3cee2(heapSnapshotObjectId, t_1.live())
-        };
+            String16::v8_inspector_op_assign_String16_ref_3cee2(heapSnapshotObjectId, t_1.live());
+        }
         DispatchResponse::Success(ret);
     }
 

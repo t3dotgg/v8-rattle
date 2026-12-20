@@ -48,7 +48,7 @@ use crate::src::copies::lib::__memory::unique_ptr::{
     make_unique_vector_i32_0, unique_ptr_CachedData, unique_ptr_ConsumeCodeCacheTask, unique_ptr_ExternalSourceStream,
     unique_ptr_ScriptStreamingTask, unique_ptr_vector_i32,
 };
-use crate::src::copies::lib::__utility::pair::{get_0_e4f4, get_1_89fb, pair_cca7};
+use crate::src::copies::lib::__utility::pair::{get_1_89fb, pair_cca7};
 use crate::src::copies::lib::__vector::vector::vector_i32;
 use crate::src::objects::casting::Cast_JSFunction_Object_Handle;
 use crate::src::objects::code::Code;
@@ -70,6 +70,7 @@ use crate::test_::unittests::copies::lib::__memory::unique_ptr::{
     unique_ptr_7711, unique_ptr_7ae9, unique_ptr_7dd3, unique_ptr_8d0e, unique_ptr_8de0, unique_ptr_a87c,
     unique_ptr_aa80, unique_ptr_aac8, unique_ptr_b159, unique_ptr_b15d, unique_ptr_c187, unique_ptr_fd91,
 };
+use crate::test_::unittests::copies::lib::__utility::pair::get_0_e4f4;
 use crate::test_::unittests::copies::lib::map::{
     __map_iterator_c7a0, map_string_unique_ptr_vector_i32, op_eq___map_iterator_c7a0_ref,
 };
@@ -138,14 +139,14 @@ pub unsafe fn ResolveToTopLevelAwait(
         {
             rt::temp!(t_1, string);
             op_add_i8_char_traits_i8_allocator_i8(t_1.p(), c"const should_resolve = false;\n".as_ptr(), source_string);
-            string::__Cr_op_assign_string_ref_7549b(source_string, t_1.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(source_string, t_1.live());
+        }
     } else if strncmp(String__Utf8Value::op_deref(specifier_string), c"resolve".as_ptr(), 7) == 0 {
         {
             rt::temp!(t_2, string);
             op_add_i8_char_traits_i8_allocator_i8(t_2.p(), c"const should_resolve = true;\n".as_ptr(), source_string);
-            string::__Cr_op_assign_string_ref_7549b(source_string, t_2.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(source_string, t_2.live());
+        }
     } else {
         rt::fatal!(V8_Fatal, c"unreachable code");
     }

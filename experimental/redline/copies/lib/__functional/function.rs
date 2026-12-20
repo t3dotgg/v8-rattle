@@ -2035,7 +2035,6 @@ impl __function___policy_func_fn_371f9 {
         {
             let p_1 = &raw mut (*this).__buf_.__small as *mut Run_Lambda_282;
             Run_Lambda_282::local_ctor_Lambda_ref_0a12d(p_1, __f);
-            p_1;
         } else {
             let p_2 = rt::operator_new(size_of::<Run_Lambda_282>()) as *mut Run_Lambda_282;
             Run_Lambda_282::local_ctor_Lambda_ref_0a12d(p_2, __f);
@@ -2098,7 +2097,6 @@ impl __function___policy_func_fn_371f9 {
         {
             let p_1 = &raw mut (*this).__buf_.__small as *mut Shell_Reduce_Lambda_1002;
             Shell_Reduce_Lambda_1002::local_ctor_Lambda_ref_abe1b(p_1, __f);
-            p_1;
         } else {
             let p_2 = rt::operator_new(size_of::<Shell_Reduce_Lambda_1002>()) as *mut Shell_Reduce_Lambda_1002;
             Shell_Reduce_Lambda_1002::local_ctor_Lambda_ref_abe1b(p_2, __f);
@@ -2120,7 +2118,6 @@ impl __function___policy_func_fn_371f9 {
         {
             let p_1 = &raw mut (*this).__buf_.__small as *mut Shell_Reduce_Lambda_1016;
             Shell_Reduce_Lambda_1016::local_ctor_Lambda_ref_dafdb(p_1, __f);
-            p_1;
         } else {
             let p_2 = rt::operator_new(size_of::<Shell_Reduce_Lambda_1016>()) as *mut Shell_Reduce_Lambda_1016;
             Shell_Reduce_Lambda_1016::local_ctor_Lambda_ref_dafdb(p_2, __f);

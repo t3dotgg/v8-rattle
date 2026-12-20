@@ -302,8 +302,8 @@ impl ExpectCppGCToV8GenerationalBarrierToFire {
         {
             rt::temp!(t_1, set_usize);
             YoungWrapperCollector::get_wrappers(t_1.p(), visitor);
-            set_usize::op_assign(&raw mut (*this).young_wrappers_before_, t_1.live())
-        };
+            set_usize::op_assign(&raw mut (*this).young_wrappers_before_, t_1.live());
+        }
         let mut diff = vector_usize::__Cr_new_ed013();
         let _diff = rt::guard(&raw mut diff);
         set_intersection_5152(
@@ -489,8 +489,8 @@ impl ExpectCppGCToV8NoGenerationalBarrier {
         {
             rt::temp!(t_1, set_usize);
             YoungWrapperCollector::get_wrappers(t_1.p(), visitor);
-            set_usize::op_assign(&raw mut (*this).young_wrappers_before_, t_1.live())
-        };
+            set_usize::op_assign(&raw mut (*this).young_wrappers_before_, t_1.live());
+        }
     }
 
     #[inline]
@@ -1612,11 +1612,11 @@ impl YoungUnifiedHeapTest_GenerationalBarrierCppGCToV8NoInitializingStoreBarrier
                 ),
                 &raw mut local,
             );
-            let copied_wrappable = MakeGarbageCollected_Wrappable_Wrappable_ref(
+            MakeGarbageCollected_Wrappable_Wrappable_ref(
                 UnifiedHeapTest::allocation_handle(this as *mut UnifiedHeapTest),
                 wrappable,
             );
-            let moved_wrappable = MakeGarbageCollected_Wrappable_Wrappable(
+            MakeGarbageCollected_Wrappable_Wrappable(
                 UnifiedHeapTest::allocation_handle(this as *mut UnifiedHeapTest),
                 wrappable,
             );
@@ -2235,7 +2235,7 @@ impl YoungUnifiedHeapTest_GenerationalBarrierCppGCToV8ReferenceCopy_Test {
                     }
                 }
             }
-            let mut another_wrappable_object: *mut Wrappable = std::ptr::null_mut::<Wrappable>();
+            let another_wrappable_object: *mut Wrappable;
             {
                 // Assign to young host and expect no barrier.
                 rt::local!(expect_no_barrier, ExpectCppGCToV8NoGenerationalBarrier);
@@ -2599,7 +2599,7 @@ impl YoungUnifiedHeapTest_GenerationalBarrierCppGCToV8ReferenceMove_Test {
                     }
                 }
             }
-            let mut another_wrappable_object: *mut Wrappable = std::ptr::null_mut::<Wrappable>();
+            let another_wrappable_object: *mut Wrappable;
             {
                 // Assign to young host and expect no barrier.
                 rt::local!(expect_no_barrier, ExpectCppGCToV8NoGenerationalBarrier);

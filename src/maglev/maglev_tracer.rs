@@ -182,8 +182,8 @@ impl Tracer {
         {
             rt::temp!(t_1, string);
             stringstream::str__const(t_1.p(), ss);
-            string::__Cr_op_assign_string_ref_7549b(&raw mut (*this).cached_prefix_, t_1.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(&raw mut (*this).cached_prefix_, t_1.live());
+        }
     }
 
     #[inline]

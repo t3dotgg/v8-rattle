@@ -2978,7 +2978,7 @@ pub unsafe fn log1p(x: f64) -> f64 {
                 if xbits.base.base.is_inf() && xbits.base.is_pos() {
                     return x;
                 }
-                if xbits.base.base.is_signaling_nan() {}
+                xbits.base.base.is_signaling_nan();
                 return FPBits_f64::get_val(&FPRepSem_2_FPBits_f64::quiet_nan(Sign::POS, 0));
             }
             x_dd.hi = x;

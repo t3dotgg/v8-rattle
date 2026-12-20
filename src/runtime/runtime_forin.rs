@@ -65,7 +65,7 @@ pub unsafe fn TryCreateEnumeratorHolder(
     if !IsFastPackedElementsKind(elements_kind) {
         return MaybeDirectHandle_ForInEnumeratorHolder::new();
     }
-    let mut elem_len: u32 = 0;
+    let elem_len: u32;
     if IsJSArray_Tagged_HeapObject(object.op_deref().base) {
         let length = JSArray::length(
             Cast_JSArray_JSObject_Tagged(object.op_deref(), SourceLocation::CurrentIfDebug()).op_arrow(),

@@ -35951,8 +35951,8 @@ impl WithParamInterface_i32 {
                         c"GetParam() can only be called inside a value-parameterized test ".as_ptr(),
                     ),
                     c"-- did you intend to write TEST_P instead of TEST_F?".as_ptr(),
-                )
-            };
+                );
+            }
         }
         *WithParamInterface_i32_parameter_.p()
     }
@@ -35979,8 +35979,8 @@ impl WithParamInterface_path {
                         c"GetParam() can only be called inside a value-parameterized test ".as_ptr(),
                     ),
                     c"-- did you intend to write TEST_P instead of TEST_F?".as_ptr(),
-                )
-            };
+                );
+            }
         }
         *WithParamInterface_path_parameter_.p()
     }
@@ -36007,8 +36007,8 @@ impl WithParamInterface_tuple_bool_bool {
                         c"GetParam() can only be called inside a value-parameterized test ".as_ptr(),
                     ),
                     c"-- did you intend to write TEST_P instead of TEST_F?".as_ptr(),
-                )
-            };
+                );
+            }
         }
         *WithParamInterface_tuple_bool_bool_parameter_.p()
     }
@@ -36035,8 +36035,8 @@ impl WithParamInterface_tuple_i32_TestCaseData {
                         c"GetParam() can only be called inside a value-parameterized test ".as_ptr(),
                     ),
                     c"-- did you intend to write TEST_P instead of TEST_F?".as_ptr(),
-                )
-            };
+                );
+            }
         }
         *WithParamInterface_tuple_i32_TestCaseData_parameter_.p()
     }
@@ -36063,8 +36063,8 @@ impl WithParamInterface_0b51 {
                         c"GetParam() can only be called inside a value-parameterized test ".as_ptr(),
                     ),
                     c"-- did you intend to write TEST_P instead of TEST_F?".as_ptr(),
-                )
-            };
+                );
+            }
         }
         *WithParamInterface_0b51_parameter_.p()
     }
@@ -36091,8 +36091,8 @@ impl WithParamInterface_3ae1 {
                         c"GetParam() can only be called inside a value-parameterized test ".as_ptr(),
                     ),
                     c"-- did you intend to write TEST_P instead of TEST_F?".as_ptr(),
-                )
-            };
+                );
+            }
         }
         *WithParamInterface_3ae1_parameter_.p()
     }
@@ -36119,8 +36119,8 @@ impl WithParamInterface_tuple_ParameterType_i32 {
                         c"GetParam() can only be called inside a value-parameterized test ".as_ptr(),
                     ),
                     c"-- did you intend to write TEST_P instead of TEST_F?".as_ptr(),
-                )
-            };
+                );
+            }
         }
         *WithParamInterface_tuple_ParameterType_i32_parameter_.p()
     }
@@ -36147,8 +36147,8 @@ impl WithParamInterface_tuple_ValueType_bool_SharedFlag {
                         c"GetParam() can only be called inside a value-parameterized test ".as_ptr(),
                     ),
                     c"-- did you intend to write TEST_P instead of TEST_F?".as_ptr(),
-                )
-            };
+                );
+            }
         }
         *WithParamInterface_tuple_ValueType_bool_SharedFlag_parameter_.p()
     }
@@ -36175,8 +36175,8 @@ impl WithParamInterface_tuple_ValueType_SharedFlag {
                         c"GetParam() can only be called inside a value-parameterized test ".as_ptr(),
                     ),
                     c"-- did you intend to write TEST_P instead of TEST_F?".as_ptr(),
-                )
-            };
+                );
+            }
         }
         *WithParamInterface_tuple_ValueType_SharedFlag_parameter_.p()
     }
@@ -36203,8 +36203,8 @@ impl WithParamInterface_FlagAndName {
                         c"GetParam() can only be called inside a value-parameterized test ".as_ptr(),
                     ),
                     c"-- did you intend to write TEST_P instead of TEST_F?".as_ptr(),
-                )
-            };
+                );
+            }
         }
         *WithParamInterface_FlagAndName_parameter_.p()
     }
@@ -36231,8 +36231,8 @@ impl WithParamInterface_MachineType {
                         c"GetParam() can only be called inside a value-parameterized test ".as_ptr(),
                     ),
                     c"-- did you intend to write TEST_P instead of TEST_F?".as_ptr(),
-                )
-            };
+                );
+            }
         }
         *WithParamInterface_MachineType_parameter_.p()
     }
@@ -36259,8 +36259,8 @@ impl WithParamInterface_MicrotaskQueueTestConfig {
                         c"GetParam() can only be called inside a value-parameterized test ".as_ptr(),
                     ),
                     c"-- did you intend to write TEST_P instead of TEST_F?".as_ptr(),
-                )
-            };
+                );
+            }
         }
         *WithParamInterface_MicrotaskQueueTestConfig_parameter_.p()
     }
@@ -36287,8 +36287,8 @@ impl WithParamInterface_FunctionId {
                         c"GetParam() can only be called inside a value-parameterized test ".as_ptr(),
                     ),
                     c"-- did you intend to write TEST_P instead of TEST_F?".as_ptr(),
-                )
-            };
+                );
+            }
         }
         *WithParamInterface_FunctionId_parameter_.p()
     }
@@ -36315,8 +36315,8 @@ impl WithParamInterface_ElementAccess {
                         c"GetParam() can only be called inside a value-parameterized test ".as_ptr(),
                     ),
                     c"-- did you intend to write TEST_P instead of TEST_F?".as_ptr(),
-                )
-            };
+                );
+            }
         }
         *WithParamInterface_ElementAccess_parameter_.p()
     }
@@ -36343,8 +36343,8 @@ impl testing_WithParamInterface_SharedOperator_09a11 {
                         c"GetParam() can only be called inside a value-parameterized test ".as_ptr(),
                     ),
                     c"-- did you intend to write TEST_P instead of TEST_F?".as_ptr(),
-                )
-            };
+                );
+            }
         }
         *testing_WithParamInterface_SharedOperator_parameter__ba242.p()
     }
@@ -36371,8 +36371,8 @@ impl testing_WithParamInterface_SharedOperator_735d3 {
                         c"GetParam() can only be called inside a value-parameterized test ".as_ptr(),
                     ),
                     c"-- did you intend to write TEST_P instead of TEST_F?".as_ptr(),
-                )
-            };
+                );
+            }
         }
         *testing_WithParamInterface_SharedOperator_parameter__90d60.p()
     }
@@ -36399,8 +36399,8 @@ impl WithParamInterface_PureOperator {
                         c"GetParam() can only be called inside a value-parameterized test ".as_ptr(),
                     ),
                     c"-- did you intend to write TEST_P instead of TEST_F?".as_ptr(),
-                )
-            };
+                );
+            }
         }
         *WithParamInterface_PureOperator_parameter_.p()
     }
@@ -36427,8 +36427,8 @@ impl WithParamInterface_BinaryOperation {
                         c"GetParam() can only be called inside a value-parameterized test ".as_ptr(),
                     ),
                     c"-- did you intend to write TEST_P instead of TEST_F?".as_ptr(),
-                )
-            };
+                );
+            }
         }
         *WithParamInterface_BinaryOperation_parameter_.p()
     }
@@ -36455,8 +36455,8 @@ impl WithParamInterface_LoadWithToInt64Extension {
                         c"GetParam() can only be called inside a value-parameterized test ".as_ptr(),
                     ),
                     c"-- did you intend to write TEST_P instead of TEST_F?".as_ptr(),
-                )
-            };
+                );
+            }
         }
         *WithParamInterface_LoadWithToInt64Extension_parameter_.p()
     }
@@ -36483,8 +36483,8 @@ impl WithParamInterface_MachInst2 {
                         c"GetParam() can only be called inside a value-parameterized test ".as_ptr(),
                     ),
                     c"-- did you intend to write TEST_P instead of TEST_F?".as_ptr(),
-                )
-            };
+                );
+            }
         }
         *WithParamInterface_MachInst2_parameter_.p()
     }
@@ -36511,8 +36511,8 @@ impl WithParamInterface_MemoryAccess {
                         c"GetParam() can only be called inside a value-parameterized test ".as_ptr(),
                     ),
                     c"-- did you intend to write TEST_P instead of TEST_F?".as_ptr(),
-                )
-            };
+                );
+            }
         }
         *WithParamInterface_MemoryAccess_parameter_.p()
     }
@@ -36539,8 +36539,8 @@ impl WithParamInterface_AddOrSub128 {
                         c"GetParam() can only be called inside a value-parameterized test ".as_ptr(),
                     ),
                     c"-- did you intend to write TEST_P instead of TEST_F?".as_ptr(),
-                )
-            };
+                );
+            }
         }
         *WithParamInterface_AddOrSub128_parameter_.p()
     }
@@ -36567,8 +36567,8 @@ impl WithParamInterface_ArchShuffle {
                         c"GetParam() can only be called inside a value-parameterized test ".as_ptr(),
                     ),
                     c"-- did you intend to write TEST_P instead of TEST_F?".as_ptr(),
-                )
-            };
+                );
+            }
         }
         *WithParamInterface_ArchShuffle_parameter_.p()
     }
@@ -36595,8 +36595,8 @@ impl WithParamInterface_BoundedLoop {
                         c"GetParam() can only be called inside a value-parameterized test ".as_ptr(),
                     ),
                     c"-- did you intend to write TEST_P instead of TEST_F?".as_ptr(),
-                )
-            };
+                );
+            }
         }
         *WithParamInterface_BoundedLoop_parameter_.p()
     }
@@ -36623,8 +36623,8 @@ impl WithParamInterface_BoundedPartialLoop {
                         c"GetParam() can only be called inside a value-parameterized test ".as_ptr(),
                     ),
                     c"-- did you intend to write TEST_P instead of TEST_F?".as_ptr(),
-                )
-            };
+                );
+            }
         }
         *WithParamInterface_BoundedPartialLoop_parameter_.p()
     }
@@ -36651,8 +36651,8 @@ impl WithParamInterface_OverflowBinopOp {
                         c"GetParam() can only be called inside a value-parameterized test ".as_ptr(),
                     ),
                     c"-- did you intend to write TEST_P instead of TEST_F?".as_ptr(),
-                )
-            };
+                );
+            }
         }
         *WithParamInterface_OverflowBinopOp_parameter_.p()
     }
@@ -36679,8 +36679,8 @@ impl WithParamInterface_ShuffleWithZeroInput {
                         c"GetParam() can only be called inside a value-parameterized test ".as_ptr(),
                     ),
                     c"-- did you intend to write TEST_P instead of TEST_F?".as_ptr(),
-                )
-            };
+                );
+            }
         }
         *WithParamInterface_ShuffleWithZeroInput_parameter_.p()
     }
@@ -36707,8 +36707,8 @@ impl WithParamInterface_SwizzleConstants {
                         c"GetParam() can only be called inside a value-parameterized test ".as_ptr(),
                     ),
                     c"-- did you intend to write TEST_P instead of TEST_F?".as_ptr(),
-                )
-            };
+                );
+            }
         }
         *WithParamInterface_SwizzleConstants_parameter_.p()
     }
@@ -36735,8 +36735,8 @@ impl WithParamInterface_AddressType {
                         c"GetParam() can only be called inside a value-parameterized test ".as_ptr(),
                     ),
                     c"-- did you intend to write TEST_P instead of TEST_F?".as_ptr(),
-                )
-            };
+                );
+            }
         }
         *WithParamInterface_AddressType_parameter_.p()
     }
@@ -36763,8 +36763,8 @@ impl WithParamInterface_CompileType {
                         c"GetParam() can only be called inside a value-parameterized test ".as_ptr(),
                     ),
                     c"-- did you intend to write TEST_P instead of TEST_F?".as_ptr(),
-                )
-            };
+                );
+            }
         }
         *WithParamInterface_CompileType_parameter_.p()
     }
@@ -36791,8 +36791,8 @@ impl WithParamInterface_TrapHandlerStyle {
                         c"GetParam() can only be called inside a value-parameterized test ".as_ptr(),
                     ),
                     c"-- did you intend to write TEST_P instead of TEST_F?".as_ptr(),
-                )
-            };
+                );
+            }
         }
         *WithParamInterface_TrapHandlerStyle_parameter_.p()
     }

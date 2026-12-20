@@ -221,8 +221,8 @@ impl BranchElimination {
         // The input values of phi should be true(1) and false(0).
         let mfirst_value = Int32Matcher::new(first_value);
         let msecond_value = Int32Matcher::new(second_value);
-        let mut predecessor_true: *mut Node = std::ptr::null_mut::<Node>();
-        let mut predecessor_false: *mut Node = std::ptr::null_mut::<Node>();
+        let predecessor_true: *mut Node;
+        let predecessor_false: *mut Node;
         if Int32Matcher::Is(&raw const mfirst_value, &1) && Int32Matcher::Is(&raw const msecond_value, &0) {
             predecessor_true = predecessor0;
             predecessor_false = predecessor1;

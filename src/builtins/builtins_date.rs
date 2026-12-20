@@ -106,7 +106,7 @@ pub unsafe fn Builtin_Impl_DateConstructor(args: BuiltinArguments, isolate: *mut
         BuiltinArguments::new_target(&raw const args),
         SourceLocation::CurrentIfDebug(),
     ));
-    let mut time_val = 0.0f64;
+    let mut time_val: f64;
     if argc == 0 {
         time_val = JSDate::CurrentTimeValue(isolate) as f64;
     } else if argc == 1 {

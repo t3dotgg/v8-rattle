@@ -62,7 +62,6 @@ use crate::src::copies::base::logging::CmpNEImpl_i32_i32;
 use crate::src::copies::base::platform::mutex::RecursiveMutexGuard;
 use crate::src::copies::include::v8_internal::WrappedIterator_cab9;
 use crate::src::copies::lib::__functional::operations::equal_to_18ea;
-use crate::src::copies::lib::__hash_table::__hash_const_iterator_0cb0;
 use crate::src::copies::lib::__memory::unique_ptr::{
     make_unique_JitLogger_0505, make_unique_LogFile_41ad, make_unique_LowLevelLogger_e32d, make_unique_NameBuffer_0,
     make_unique_PerfBasicLogger_4ec2, make_unique_PerfJitLogger_Isolate_ptr_ref_0,
@@ -74,7 +73,7 @@ use crate::src::copies::lib::__memory::unique_ptr::{
 };
 use crate::src::copies::lib::__optional::optional::{optional_BytecodeOffsetIterator, optional_VMState_9};
 use crate::src::copies::lib::__tree::op_ne___tree_const_iterator_i32_50d3_ref;
-use crate::src::copies::lib::__utility::pair::{get_0_4930, get_1_5bb8, pair_d290};
+use crate::src::copies::lib::__utility::pair::{get_1_5bb8, pair_d290};
 use crate::src::copies::lib::__vector::vector::{vector_61ba, vector_WasmFunction, vector_line_info_t};
 use crate::src::copies::lib::set::set_i32;
 use crate::src::copies::lib::unordered_set::unordered_set_b965;
@@ -1475,7 +1474,7 @@ impl LowLevelLogger {
     }
 
     pub unsafe fn LogWriteBytes(this: *mut Self, bytes: *const i8, size: usize) {
-        let rv = fwrite(bytes as *const rt::c_void, 1, size, (*this).ll_output_handle_);
+        fwrite(bytes as *const rt::c_void, 1, size, (*this).ll_output_handle_);
     }
 
     pub unsafe fn CodeMovingGCEvent(this: *mut Self) {
@@ -1725,8 +1724,8 @@ impl JitLogger {
                                 {
                                     rt::temp!(t_1, string);
                                     WasmModuleSourceMap::GetFilename(t_1.p(), source_map, offset as usize);
-                                    string::__Cr_op_assign_string_ref_7549b(filename, t_1.live())
-                                };
+                                    string::__Cr_op_assign_string_ref_7549b(filename, t_1.live());
+                                }
                             }
                             vector_line_info_t::push_back(
                                 &raw mut mapping_info,
@@ -3357,8 +3356,8 @@ impl V8FileLogger {
                     *V8FileLogger_kNext.p(),
                 ),
                 reason,
-            )
-        };
+            );
+        }
         LogFile_MessageBuilder::WriteToLogFile(msg);
     }
 
@@ -4439,8 +4438,8 @@ impl V8FileLogger {
             {
                 rt::temp!(t_1, string);
                 ostringstream::str__const(t_1.p(), buffer);
-                LogFile_MessageBuilder::op_shl_const_i8_ptr(msg, string::c_str(t_1.live()))
-            };
+                LogFile_MessageBuilder::op_shl_const_i8_ptr(msg, string::c_str(t_1.live()));
+            }
         }
         LogFile_MessageBuilder::WriteToLogFile(msg);
     }
@@ -4616,7 +4615,6 @@ impl EnumerateCompiledFunctions_Lambda_2181 {
     #[inline]
     pub unsafe fn call(this: *const Self, mut sfi: Tagged_SharedFunctionInfo, mut c: Tagged_AbstractCode) {
         let mut parts = unordered_set_b965::emplace_e766((*this).seen, &raw mut sfi, &raw mut c);
-        let iter: *mut __hash_const_iterator_0cb0 = get_0_4930(&raw mut parts);
         let inserted: *mut bool = get_1_5bb8(&raw mut parts);
         if *inserted {
             vector_61ba::emplace_back_0555(
@@ -4800,8 +4798,8 @@ impl V8FileLogger {
             rt::temp!(t_2, unique_ptr_LogFile);
             ostringstream::str__const(t_1.p(), log_file_name);
             *t_2.p() = make_unique_LogFile_41ad(this, t_1.live());
-            unique_ptr_LogFile::op_assign(&raw mut (*this).log_file_, t_2.live())
-        };
+            unique_ptr_LogFile::op_assign(&raw mut (*this).log_file_, t_2.live());
+        }
         if (*v8_flags.p()).perf_basic_prof.to_bool() {
             unique_ptr_PerfBasicLogger::op_assign(
                 &raw mut (*this).perf_basic_logger_,
@@ -4831,8 +4829,8 @@ impl V8FileLogger {
                 ostringstream::str__const(t_4.p(), log_file_name);
                 let a_5 = string::c_str(t_4.live());
                 *t_6.p() = make_unique_LowLevelLogger_e32d(isolate, a_5);
-                unique_ptr_LowLevelLogger::op_assign(&raw mut (*this).ll_logger_, t_6.live())
-            };
+                unique_ptr_LowLevelLogger::op_assign(&raw mut (*this).ll_logger_, t_6.live());
+            }
             rt::check!(
                 Logger::AddListener(Self::logger(this), &raw mut (*(*this).ll_logger_.get()).base.base),
                 V8_Fatal,
@@ -4988,7 +4986,7 @@ impl V8FileLogger {
 impl ExistingCodeLogger {
     pub unsafe fn LogCodeObject(this: *mut Self, object: Tagged_AbstractCode) {
         let _scope = rt::scoped(HandleScope::new((*this).isolate_));
-        let abstract_code = DirectHandle_AbstractCode::new_Tagged_AbstractCode(object, (*this).isolate_);
+        let abstract_code = DirectHandle_AbstractCode::new(object, (*this).isolate_);
         let mut tag: LogEventListener_CodeTag = log_event_listener_code_tag::kStub;
         let mut description: *const i8 = c"Unknown code from before profiling".as_ptr();
         match AbstractCode::kind(abstract_code.op_arrow().op_arrow().op_arrow()) {

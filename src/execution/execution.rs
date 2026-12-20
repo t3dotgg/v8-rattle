@@ -497,7 +497,7 @@ pub unsafe fn Invoke(isolate: *mut Isolate, params: *const InvokeParams) -> Mayb
                 ),
                 isolate,
             );
-            let mut value = Builtins::InvokeApiFunction(
+            let value = Builtins::InvokeApiFunction(
                 isolate,
                 (*params).is_construct,
                 fun_data,
@@ -609,9 +609,8 @@ pub unsafe fn Invoke(isolate: *mut Isolate, params: *const InvokeParams) -> Mayb
         }
     }
     // Placeholder for return value.
-    let mut value = Tagged_Object::new();
     let code = JSEntry(isolate, (*params).execution_target, (*params).is_construct);
-    {
+    let value: Tagged_Object = {
         // Save and restore context around invocation.
         rt::local!(save, SaveContext);
         SaveContext::ctor(save, isolate);
@@ -634,7 +633,7 @@ pub unsafe fn Invoke(isolate: *mut Isolate, params: *const InvokeParams) -> Mayb
             let argc = (*params).args.size() as i32;
             let argv = (*params).args.data() as *mut *mut usize;
             // Block the allocation of handles without explicit handle scopes.
-            value = Tagged_Object::new_usize(GeneratedCode_usize_usize_6ec8::Call(
+            Tagged_Object::new_usize(GeneratedCode_usize_usize_6ec8::Call(
                 &raw mut stub_entry.base,
                 IsolateData::isolate_root(Isolate::isolate_data(isolate)),
                 orig_func,
@@ -642,7 +641,7 @@ pub unsafe fn Invoke(isolate: *mut Isolate, params: *const InvokeParams) -> Mayb
                 recv,
                 JSParameterCount(argc) as isize,
                 argv,
-            ));
+            ))
         } else {
             // clang-format off
             // return value: tagged pointers
@@ -654,13 +653,13 @@ pub unsafe fn Invoke(isolate: *mut Isolate, params: *const InvokeParams) -> Mayb
                     Code::instruction_start(code.op_arrow().op_arrow().op_arrow()),
                 ));
             // Block the allocation of handles without explicit handle scopes.
-            value = Tagged_Object::new_usize(GeneratedCode_usize_usize_MicrotaskQueue_ptr::Call(
+            Tagged_Object::new_usize(GeneratedCode_usize_usize_MicrotaskQueue_ptr::Call(
                 &raw mut stub_entry.base,
                 IsolateData::isolate_root(Isolate::isolate_data(isolate)),
                 (*params).microtask_queue,
-            ));
+            ))
         }
-    }
+    };
     // Update the pending exception flag and return the value.
     let has_exception = IsExceptionHole(value);
     if has_exception {
@@ -673,7 +672,6 @@ pub unsafe fn Invoke(isolate: *mut Isolate, params: *const InvokeParams) -> Mayb
 }
 
 pub unsafe fn InvokeWithTryCatch(isolate: *mut Isolate, params: *const InvokeParams) -> MaybeDirectHandle_Object {
-    let mut maybe_result = MaybeDirectHandle_Object::new();
     if !(*params).exception_out.is_null() {
         *(*params).exception_out = MaybeDirectHandle_Object::new();
     }
@@ -687,7 +685,8 @@ pub unsafe fn InvokeWithTryCatch(isolate: *mut Isolate, params: *const InvokePar
     TryCatch::SetVerbose(catcher, false);
     TryCatch::SetCaptureMessage(catcher, false);
     Isolate::MarkTryCatchInternal(catcher);
-    maybe_result = MaybeDirectHandle_Object::new_Object_MaybeHandle_Object(Invoke(isolate, params));
+    let maybe_result: MaybeDirectHandle_Object =
+        MaybeDirectHandle_Object::new_Object_MaybeHandle_Object(Invoke(isolate, params));
     if !maybe_result.is_null() {
         return maybe_result;
     }

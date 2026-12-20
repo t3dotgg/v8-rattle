@@ -133,8 +133,8 @@ pub unsafe fn GetNextRandomSeed(seed: i32) -> i32 {
                     kMaxRandomSeed,
                 ),
                 c"].".as_ptr(),
-            )
-        };
+            );
+        }
     }
     let next_seed: i32 = seed.wrapping_add(1);
     if next_seed > kMaxRandomSeed { 1 } else { next_seed }
@@ -363,8 +363,8 @@ pub unsafe fn ShuffleRange_i32(random: *mut Random, begin: i32, end: i32, v: *mu
                     size,
                 ),
                 c"].".as_ptr(),
-            )
-        };
+            );
+        }
     }
     if !IsTrue(begin <= end && end <= size) {
         {
@@ -399,8 +399,8 @@ pub unsafe fn ShuffleRange_i32(random: *mut Random, begin: i32, end: i32, v: *mu
                     size,
                 ),
                 c"].".as_ptr(),
-            )
-        };
+            );
+        }
     }
     // Fisher-Yates shuffle, from
     // https://en.wikipedia.org/wiki/Fisher-Yates_shuffle
@@ -892,8 +892,8 @@ impl UnitTestImpl {
             {
                 rt::temp!(t_1, FilePath);
                 FilePath::GetCurrentDir(t_1.p());
-                FilePath::op_assign(&raw mut (*this).original_working_dir_, t_1.live())
-            };
+                FilePath::op_assign(&raw mut (*this).original_working_dir_, t_1.live());
+            }
             if !IsTrue(!FilePath::IsEmpty(&raw const (*this).original_working_dir_)) {
                 {
                     rt::temp!(t_2, GTestLog);
@@ -909,8 +909,8 @@ impl UnitTestImpl {
                             c"Condition !original_working_dir_.IsEmpty() failed. ".as_ptr(),
                         ),
                         c"Failed to get the current working directory.".as_ptr(),
-                    )
-                };
+                    );
+                }
             }
         }
         TestSuite::AddTestInfo(
@@ -1064,8 +1064,8 @@ pub unsafe fn ParseNaturalNumber_i32(str_: *const string, number: *mut i32) -> b
             op_shl_char_traits_i8_i8_ptr(
                 GTestLog::GetStream(t_1.live()),
                 c"Condition sizeof(Integer) <= sizeof(parsed) failed. ".as_ptr(),
-            )
-        };
+            );
+        }
     }
     let result = parsed as i32;
     if parse_success && result as u64 == parsed {
@@ -1290,8 +1290,8 @@ impl StreamingListener_SocketWriter {
                         c"Condition sockfd_ != -1 failed. ".as_ptr(),
                     ),
                     c"Send() can be called only when there is a connection.".as_ptr(),
-                )
-            };
+                );
+            }
         }
         let len = string::length(message);
         if write((*this).sockfd_, string::c_str(message) as *const rt::c_void, len) != len as isize {
@@ -1315,8 +1315,8 @@ impl StreamingListener_SocketWriter {
                         c":".as_ptr(),
                     ),
                     &raw const (*this).port_num_,
-                )
-            };
+                );
+            }
         }
     }
 
@@ -1338,8 +1338,8 @@ impl StreamingListener_SocketWriter {
                         c"Condition sockfd_ != -1 failed. ".as_ptr(),
                     ),
                     c"CloseConnection() can be called only when there is a connection.".as_ptr(),
-                )
-            };
+                );
+            }
         }
         close((*this).sockfd_);
         (*this).sockfd_ = -1;

@@ -66,7 +66,7 @@ impl WasmWrapperHandle {
     pub unsafe fn dtor(this: *mut Self) {
         let wasm_code = __atomic_base_WasmCode_ptr_0::load(&raw const (*this).code_.base, memory_order_acquire);
         if !wasm_code.is_null() {
-            let should_free = WasmCode::DecRef(wasm_code);
+            WasmCode::DecRef(wasm_code);
         }
         WasmCodePointerTable::FreeEntry(GetProcessWideWasmCodePointerTable(), (*this).code_pointer_);
     }
@@ -185,16 +185,16 @@ impl WasmImportWrapperCache {
                         (*cache_key).expected_arity,
                         (*cache_key).suspend,
                     );
-                    WasmCompilationResult::op_assign(result, t_1.live())
-                };
+                    WasmCompilationResult::op_assign(result, t_1.live());
+                }
                 code_kind = WasmCode::kWasmToJsWrapper;
             }
             import_call_kind::kWasmToCapi => {
                 {
                     rt::temp!(t_2, WasmCompilationResult);
                     CompileWasmCapiCallWrapper(t_2.p(), (*cache_key).sig);
-                    WasmCompilationResult::op_assign(result, t_2.live())
-                };
+                    WasmCompilationResult::op_assign(result, t_2.live());
+                }
                 code_kind = WasmCode::kWasmToCapiWrapper;
             }
             _ => {}
@@ -215,8 +215,7 @@ impl WasmImportWrapperCache {
         let _result = rt::guard(result);
         let mut wrapper_handle = make_shared_6fcd(kNullAddress, CanonicalSig::signature_hash(sig));
         let _wrapper_handle = rt::guard(&raw mut wrapper_handle);
-        let mut wasm_code = std::ptr::null_mut::<WasmCode>();
-        {
+        let wasm_code: *mut WasmCode = {
             let mut cache_scope = WasmWrapperCache_ImportWrapperCacheKey_ModificationScope::new(
                 this as *mut WasmWrapperCache_ImportWrapperCacheKey,
             );
@@ -224,15 +223,15 @@ impl WasmImportWrapperCache {
             {
                 rt::temp!(t_1, WasmCompilationResult);
                 WasmCompilationResult::ctor_WasmCompilationResult_ref(t_1.p(), result);
-                wasm_code = WasmWrapperCache_ImportWrapperCacheKey_ModificationScope::AddWrapper(
+                WasmWrapperCache_ImportWrapperCacheKey_ModificationScope::AddWrapper(
                     &raw mut cache_scope,
                     t_1.live(),
                     WasmCode::kWasmToJsWrapper,
                     CanonicalSig::signature_hash(sig),
                     shared_ptr_WasmWrapperHandle::__Cr_new_shared_ptr_WasmWrapperHandle_ref_f6071(wrapper_handle),
-                );
+                )
             }
-        }
+        };
         // To avoid lock order inversion, code printing must happen after the
         // end of the {cache_scope}.
         WasmCode::MaybePrint(wasm_code);

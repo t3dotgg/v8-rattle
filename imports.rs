@@ -2506,6 +2506,7 @@ unsafe extern "C" {
     pub fn logf(p0: f32) -> f32;
     pub fn log(p0: f64) -> f64;
     pub fn log1pf(p0: f32) -> f32;
+    pub fn nexttowardf(p0: f32, p1: rt::InMemory<[u64; 3]>) -> f32;
     #[link_name = "_ZNKSt4__Cr10error_code7messageEv"]
     pub fn message(p0: *mut string, p1: *const error_code);
     #[link_name = "_ZNSt4__Cr6thread6detachEv"]

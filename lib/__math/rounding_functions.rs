@@ -8,6 +8,8 @@
 //
 // From third_party/libc++/src/include/__math/rounding_functions.h
 
+#[cfg(feature = "unittests")]
+use crate::imports::nexttowardf;
 #[cfg(feature = "v8")]
 use crate::imports::nextafterf;
 
@@ -29,12 +31,7 @@ pub unsafe fn nextafter(__x: f32, __y: f32) -> f32 { nextafterf(__x, __y) }
 
 #[cfg(feature = "unittests")]
 #[inline]
-pub unsafe fn nexttoward(__x: f32, __y: rt::f80) -> f32 { nexttowardf(__x, __y) }
-
-#[cfg(feature = "unittests")]
-pub unsafe fn nexttowardf(p0: f32, p1: rt::f80) -> f32 {
-    rt::gap("never defined: nexttowardf, third_party/libc++/src/include/__math/rounding_functions.h:170")
-}
+pub unsafe fn nexttoward(__x: f32, __y: rt::f80) -> f32 { nexttowardf(__x, rt::same_bytes(__y)) }
 
 #[inline]
 pub unsafe fn trunc(__x: f32) -> f32 { rt::math::trunc(__x as f64) as f32 }

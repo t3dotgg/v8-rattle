@@ -158,7 +158,6 @@ impl ExternalizeStringExtension {
             );
             return;
         }
-        let mut result: bool = false;
         let string = Utils::OpenDirectHandle_String__ptr(
             Local_String_::op_deref(&FunctionCallbackInfo_Value::op_index(info, 0).As_String_()),
             false,
@@ -185,6 +184,7 @@ impl ExternalizeStringExtension {
             }
             return;
         }
+        let result: bool;
         if externalize_as_one_byte {
             let resource: *mut OwningExternalOneByteStringResource = rt::new_at(
                 rt::operator_new(size_of::<OwningExternalOneByteStringResource>())

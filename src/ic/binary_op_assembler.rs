@@ -1083,11 +1083,6 @@ impl BinaryOpAssembler {
         rt::local!(var_result, TypedCodeAssemblerVariable_Object);
         TypedCodeAssemblerVariable_Object::ctor(var_result, &raw mut (*this).base.base_CodeAssembler);
         let _var_result = rt::guard(var_result);
-        let const_str_operand = *if as_variant == add_string_constant_and_internalize_variant::kLhsIsStringConstant {
-            &raw mut lhs
-        } else {
-            &raw mut rhs
-        };
         let other_operand = *if as_variant == add_string_constant_and_internalize_variant::kLhsIsStringConstant {
             &raw mut rhs
         } else {
@@ -1222,8 +1217,7 @@ impl BinaryOpAssembler {
                 rt::EMPTY.as_ptr(),
             ));
         // Get or create the cache object.
-        let mut cache = TNode_SimpleNameDictionary::new();
-        {
+        let cache: TNode_SimpleNameDictionary = {
             rt::local!(next, CodeAssemblerLabel);
             CodeAssemblerLabel::ctor(next, &raw mut (*this).base.base_CodeAssembler, CodeAssemblerLabel::kNonDeferred);
             let _next_3 = rt::guard(next);
@@ -1273,14 +1267,14 @@ impl BinaryOpAssembler {
             );
             CodeAssembler::Goto(&raw mut (*this).base.base_CodeAssembler, next);
             CodeStubAssembler::Bind(this as *mut CodeStubAssembler, next);
-            cache = CodeAssembler_CheckedNode_Object_1::to_TNode_SimpleNameDictionary_SimpleNameDictionary(
+            CodeAssembler_CheckedNode_Object_1::to_TNode_SimpleNameDictionary_SimpleNameDictionary(
                 &mut CodeAssembler::Cast_Object(
                     &raw mut (*this).base.base_CodeAssembler,
                     TypedCodeAssemblerVariable_Object::value(var_maybe_cache),
                     rt::EMPTY.as_ptr(),
                 ),
-            );
-        }
+            )
+        };
         {
             rt::local!(var_entry, TypedCodeAssemblerVariable_IntPtrT);
             TypedCodeAssemblerVariable_IntPtrT::ctor(var_entry, &raw mut (*this).base.base_CodeAssembler);
@@ -2276,57 +2270,44 @@ impl BinaryOpAssembler {
         CodeAssembler::Goto(&raw mut (*this).base.base_CodeAssembler, call_stub);
         CodeStubAssembler::Bind(this as *mut CodeStubAssembler, call_stub);
         __Cr_function_fn_964f8::call(feedback_updater, TypedCodeAssemblerVariable_Smi::value(var_type_feedback));
-        let mut result = TNode_Object::new();
-        match op {
-            operation::kSubtract => {
-                result = CodeAssembler::CallBuiltin_Object_TNode_Object_TNode_Object(
-                    &raw mut (*this).base.base_CodeAssembler,
-                    builtin::Subtract,
-                    TNode_Object::new_Context(__Cr_function_fn_baa93::call(context)),
-                    lhs,
-                    rhs,
-                );
-            }
-            operation::kMultiply => {
-                result = CodeAssembler::CallBuiltin_Object_TNode_Object_TNode_Object(
-                    &raw mut (*this).base.base_CodeAssembler,
-                    builtin::Multiply,
-                    TNode_Object::new_Context(__Cr_function_fn_baa93::call(context)),
-                    lhs,
-                    rhs,
-                );
-            }
-            operation::kDivide => {
-                result = CodeAssembler::CallBuiltin_Object_TNode_Object_TNode_Object(
-                    &raw mut (*this).base.base_CodeAssembler,
-                    builtin::Divide,
-                    TNode_Object::new_Context(__Cr_function_fn_baa93::call(context)),
-                    lhs,
-                    rhs,
-                );
-            }
-            operation::kModulus => {
-                result = CodeAssembler::CallBuiltin_Object_TNode_Object_TNode_Object(
-                    &raw mut (*this).base.base_CodeAssembler,
-                    builtin::Modulus,
-                    TNode_Object::new_Context(__Cr_function_fn_baa93::call(context)),
-                    lhs,
-                    rhs,
-                );
-            }
-            operation::kExponentiate => {
-                result = CodeAssembler::CallBuiltin_Object_TNode_Object_TNode_Object(
-                    &raw mut (*this).base.base_CodeAssembler,
-                    builtin::Exponentiate,
-                    TNode_Object::new_Context(__Cr_function_fn_baa93::call(context)),
-                    lhs,
-                    rhs,
-                );
-            }
-            _ => {
-                rt::fatal!(V8_Fatal, c"unreachable code");
-            }
-        }
+        let result: TNode_Object = match op {
+            operation::kSubtract => CodeAssembler::CallBuiltin_Object_TNode_Object_TNode_Object(
+                &raw mut (*this).base.base_CodeAssembler,
+                builtin::Subtract,
+                TNode_Object::new_Context(__Cr_function_fn_baa93::call(context)),
+                lhs,
+                rhs,
+            ),
+            operation::kMultiply => CodeAssembler::CallBuiltin_Object_TNode_Object_TNode_Object(
+                &raw mut (*this).base.base_CodeAssembler,
+                builtin::Multiply,
+                TNode_Object::new_Context(__Cr_function_fn_baa93::call(context)),
+                lhs,
+                rhs,
+            ),
+            operation::kDivide => CodeAssembler::CallBuiltin_Object_TNode_Object_TNode_Object(
+                &raw mut (*this).base.base_CodeAssembler,
+                builtin::Divide,
+                TNode_Object::new_Context(__Cr_function_fn_baa93::call(context)),
+                lhs,
+                rhs,
+            ),
+            operation::kModulus => CodeAssembler::CallBuiltin_Object_TNode_Object_TNode_Object(
+                &raw mut (*this).base.base_CodeAssembler,
+                builtin::Modulus,
+                TNode_Object::new_Context(__Cr_function_fn_baa93::call(context)),
+                lhs,
+                rhs,
+            ),
+            operation::kExponentiate => CodeAssembler::CallBuiltin_Object_TNode_Object_TNode_Object(
+                &raw mut (*this).base.base_CodeAssembler,
+                builtin::Exponentiate,
+                TNode_Object::new_Context(__Cr_function_fn_baa93::call(context)),
+                lhs,
+                rhs,
+            ),
+            _ => rt::fatal!(V8_Fatal, c"unreachable code"),
+        };
         TypedCodeAssemblerVariable_Object::op_assign(var_result, result);
         CodeAssembler::Goto(&raw mut (*this).base.base_CodeAssembler, end);
         CodeStubAssembler::Bind(this as *mut CodeStubAssembler, end);

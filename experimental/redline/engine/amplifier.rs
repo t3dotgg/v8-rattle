@@ -17,9 +17,7 @@ use crate::experimental::redline::copies::lib::__memory::unique_ptr::{
     make_unique_FlagsStrategy_Settings_0, make_unique_NoneStrategy_0, op_eq_Tree_default_delete_Tree,
     unique_ptr_AmplifyStrategy,
 };
-use crate::experimental::redline::copies::lib::__utility::pair::{
-    get_0_string_JsonValue, get_1_string_JsonValue, pair_string_JsonValue,
-};
+use crate::experimental::redline::copies::lib::__utility::pair::{get_0_string_JsonValue, pair_string_JsonValue};
 use crate::experimental::redline::copies::lib::__vector::vector::{
     vector_AmplifyStrategyInfo, vector_JsonValue, vector_ParamSpec, vector_Rule, vector_Statement_ptr,
     vector_pair_string_JsonValue,
@@ -179,8 +177,8 @@ pub unsafe fn RulesJson(ret: *mut string, rules: *const vector_Rule) {
                         t_2.live()
                     },
                 );
-                string::op_add_assign_string_ref(out, t_1.live())
-            };
+                string::op_add_assign_string_ref(out, t_1.live());
+            }
         }
         i = i.wrapping_add(1);
     }
@@ -421,7 +419,6 @@ impl FlagsStrategy {
                 {
                     let parts: *const pair_string_JsonValue = begin_1.op_deref();
                     let key: *const string = get_0_string_JsonValue(parts);
-                    let value: *const JsonValue = get_1_string_JsonValue(parts);
                     let mut specs = rt::room!(vector_ParamSpec);
                     Self::Specs(&raw mut specs);
                     let _specs = rt::guard(&raw mut specs);
@@ -445,8 +442,8 @@ impl FlagsStrategy {
                                 },
                                 c"\" for strategy flags".as_ptr(),
                             );
-                            string::__Cr_op_assign_string_ref_7549b(error, t_1.live())
-                        };
+                            string::__Cr_op_assign_string_ref_7549b(error, t_1.live());
+                        }
                         return false;
                     }
                 }
@@ -518,8 +515,8 @@ impl FlagsStrategy {
                         string_view { __data_: c"args".as_ptr(), __size_: 4 },
                         string_view { __data_: rt::EMPTY.as_ptr(), __size_: 0 },
                     );
-                    string::__Cr_op_assign_string_ref_7549b(&raw mut (*r).args, t_3.live())
-                };
+                    string::__Cr_op_assign_string_ref_7549b(&raw mut (*r).args, t_3.live());
+                }
                 let range_3: *const vector_JsonValue =
                     JsonValue::as_array(JsonValue::Get(rule, string_view { __data_: c"frames".as_ptr(), __size_: 6 }));
                 for frame in rt::each(vector_JsonValue::begin(range_3).__i_, vector_JsonValue::end_const(range_3).__i_)
@@ -630,8 +627,8 @@ impl FlagsStrategy {
                     RulesJson(t_1.p(), &raw const (*this).s_.rules);
                     t_1.live()
                 }),
-            )
-        };
+            );
+        }
         _o.forget();
     }
 
@@ -687,8 +684,8 @@ impl FlagsStrategy {
                 {
                     rt::temp!(t_2, string);
                     WrapInTry(t_2.p(), &raw const (*request).program);
-                    string::__Cr_op_assign_string_ref_7549b(wrapped, t_2.live())
-                };
+                    string::__Cr_op_assign_string_ref_7549b(wrapped, t_2.live());
+                }
                 if !string::empty(wrapped) && !FlagsStrategy_Amplify_Lambda::call(&raw const write, wrapped) {
                     _result.forget();
                     return;
@@ -759,8 +756,8 @@ impl FlagsStrategy {
                                 c"cannot start d8: ".as_ptr(),
                                 &raw const (*run).error,
                             );
-                            string::__Cr_op_assign_string_ref_7549b(&raw mut (*ret).note, t_3.live())
-                        };
+                            string::__Cr_op_assign_string_ref_7549b(&raw mut (*ret).note, t_3.live());
+                        }
                         _result.forget();
                         return;
                     }
@@ -801,8 +798,8 @@ impl FlagsStrategy {
                         runs
                     ),
                 );
-                string::op_add_assign_string_ref(tried, t_5.live())
-            };
+                string::op_add_assign_string_ref(tried, t_5.live());
+            }
             if hits > (*ret).hits || (*ret).processes == 0 {
                 (*ret).hits = hits;
                 (*ret).processes = runs;
@@ -837,8 +834,8 @@ impl FlagsStrategy {
                             t_9.live()
                         },
                     );
-                    string::__Cr_op_assign_string_ref_7549b(&raw mut (*ret).args, t_6.live())
-                };
+                    string::__Cr_op_assign_string_ref_7549b(&raw mut (*ret).args, t_6.live());
+                }
             }
             if hits >= (*this).s_.min_hits {
                 (*ret).amplified = true;
@@ -929,8 +926,8 @@ impl FlagsStrategy_Amplify_Lambda {
                         write_error,
                     );
                     t_2.live()
-                })
-            };
+                });
+            }
             return false;
         }
         true
@@ -1040,8 +1037,8 @@ pub unsafe fn CreateAmplifyStrategy(
             },
             c"\" (known: flags, none)".as_ptr(),
         );
-        string::__Cr_op_assign_string_ref_7549b(error, t_1.live())
-    };
+        string::__Cr_op_assign_string_ref_7549b(error, t_1.live());
+    }
     unique_ptr_AmplifyStrategy::new_default_delete_AmplifyStrategy_0_mutrtcvoid(std::ptr::null_mut::<rt::c_void>())
 }
 

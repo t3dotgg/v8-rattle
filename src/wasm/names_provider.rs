@@ -242,8 +242,8 @@ impl NamesProvider {
                 rt::zeroed!(allocator_i8),
             );
             let a_2 = t_1.live();
-            string::__Cr_op_assign_string_ref_7549b(map_u32_string::op_index(target, &raw const (*import).index), a_2)
-        };
+            string::__Cr_op_assign_string_ref_7549b(map_u32_string::op_index(target, &raw const (*import).index), a_2);
+        }
     }
 
     pub unsafe fn ComputeExportName(this: *mut Self, ex: *const WasmExport, target: *mut map_u32_string) {
@@ -271,8 +271,8 @@ impl NamesProvider {
                 rt::zeroed!(allocator_i8),
             );
             let a_2 = t_1.live();
-            string::__Cr_op_assign_string_ref_7549b(map_u32_string::op_index(target, &raw const (*ex).index), a_2)
-        };
+            string::__Cr_op_assign_string_ref_7549b(map_u32_string::op_index(target, &raw const (*ex).index), a_2);
+        }
     }
 }
 
@@ -572,8 +572,8 @@ impl NamesProvider {
             {
                 rt::temp!(t_1, string);
                 HeapType::name(t_1.p(), &raw const type_);
-                op_shl_string_ref(out, t_1.live())
-            };
+                op_shl_string_ref(out, t_1.live());
+            }
         }
     }
 
@@ -589,8 +589,8 @@ impl NamesProvider {
             {
                 rt::temp!(t_1, string);
                 ValueTypeBase::name(t_1.p(), &raw const type_.base);
-                op_shl_string_ref(out, t_1.live())
-            };
+                op_shl_string_ref(out, t_1.live());
+            }
         }
     }
 }
@@ -746,8 +746,8 @@ impl CanonicalTypeNamesProvider {
             {
                 rt::temp!(t_1, string);
                 ValueTypeBase::name(t_1.p(), &raw const type_.base);
-                op_shl_string_ref(out, t_1.live())
-            };
+                op_shl_string_ref(out, t_1.live());
+            }
         }
     }
 

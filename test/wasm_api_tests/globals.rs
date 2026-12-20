@@ -1143,32 +1143,32 @@ impl WasmCapiTest_Globals_Test {
             rt::temp!(t_97, Val);
             Val::f32_(t_97.p(), 73.0);
             let a_98 = t_97.live();
-            Val::op_assign(vec_Val::op_index(&raw mut args, 0), a_98)
-        };
+            Val::op_assign(vec_Val::op_index(&raw mut args, 0), a_98);
+        }
         &mut rt::scoped(Func::call(set_var_f32_import, &raw const args, &raw mut empty_rets)).0
             as *mut unique_ptr_Trap_destroyer;
         {
             rt::temp!(t_99, Val);
             Val::i64__isize(t_99.p(), 74);
             let a_100 = t_99.live();
-            Val::op_assign(vec_Val::op_index(&raw mut args, 0), a_100)
-        };
+            Val::op_assign(vec_Val::op_index(&raw mut args, 0), a_100);
+        }
         &mut rt::scoped(Func::call(set_var_i64_import, &raw const args, &raw mut empty_rets)).0
             as *mut unique_ptr_Trap_destroyer;
         {
             rt::temp!(t_101, Val);
             Val::f32_(t_101.p(), 75.0);
             let a_102 = t_101.live();
-            Val::op_assign(vec_Val::op_index(&raw mut args, 0), a_102)
-        };
+            Val::op_assign(vec_Val::op_index(&raw mut args, 0), a_102);
+        }
         &mut rt::scoped(Func::call(set_var_f32_export, &raw const args, &raw mut empty_rets)).0
             as *mut unique_ptr_Trap_destroyer;
         {
             rt::temp!(t_103, Val);
             Val::i64__isize(t_103.p(), 76);
             let a_104 = t_103.live();
-            Val::op_assign(vec_Val::op_index(&raw mut args, 0), a_104)
-        };
+            Val::op_assign(vec_Val::op_index(&raw mut args, 0), a_104);
+        }
         &mut rt::scoped(Func::call(set_var_i64_export, &raw const args, &raw mut empty_rets)).0
             as *mut unique_ptr_Trap_destroyer;
         {

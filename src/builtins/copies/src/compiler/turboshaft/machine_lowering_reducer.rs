@@ -53,11 +53,10 @@ use crate::src::compiler::write_barrier_kind::{kMapWriteBarrier, kNoWriteBarrier
 use crate::src::copies::base::logging::CmpEQImpl_a0ad;
 use crate::src::copies::lib::__optional::optional::optional_bool;
 use crate::src::copies::lib::tuple::{
-    get_0_bool_1102, get_0_bool_62c0, get_0_bool_V_BigInt, get_0_bool_V_Boolean, get_0_bool_V_Float64,
-    get_0_bool_V_Number, get_0_bool_V_String_, get_0_bool_V_Word32, get_1_bool_821b, get_1_bool_V_BigInt,
-    get_1_bool_V_Boolean, get_1_bool_V_Float64, get_1_bool_V_Number, get_1_bool_V_String_, get_1_bool_V_Word32,
-    tuple_ConstOrV_Float64_f64, tuple_ConstOrV_Word32_u32, tuple_V_BigInt, tuple_V_Boolean, tuple_V_Number,
-    tuple_V_String_, tuple_V_Union_HeapNumber_Undefined,
+    get_0_bool_1102, get_1_bool_821b, get_1_bool_V_BigInt, get_1_bool_V_Boolean, get_1_bool_V_Float64,
+    get_1_bool_V_Number, get_1_bool_V_String_, get_1_bool_V_Word32, tuple_ConstOrV_Float64_f64,
+    tuple_ConstOrV_Word32_u32, tuple_V_BigInt, tuple_V_Boolean, tuple_V_Number, tuple_V_String_,
+    tuple_V_Union_HeapNumber_Undefined,
 };
 use crate::src::execution::isolate::Isolate;
 use crate::src::execution::isolate_data::IsolateData;
@@ -209,7 +208,6 @@ impl MachineLoweringReducer_43c5 {
                     done,
                     SourceLocation::CurrentIfDebug(),
                 );
-                let is_bound_721: *mut bool = get_0_bool_V_Word32(&raw mut parts);
                 let result: *mut V_Word32 = get_1_bool_V_Word32(&raw mut parts);
                 return *result;
             }
@@ -274,7 +272,6 @@ impl MachineLoweringReducer_43c5 {
                     done,
                     SourceLocation::CurrentIfDebug(),
                 );
-                let is_bound_733: *mut bool = get_0_bool_V_Word32(&raw mut parts_2);
                 let result: *mut V_Word32 = get_1_bool_V_Word32(&raw mut parts_2);
                 return *result;
             }
@@ -355,7 +352,6 @@ impl MachineLoweringReducer_43c5 {
                     done,
                     SourceLocation::CurrentIfDebug(),
                 );
-                let is_bound_745: *mut bool = get_0_bool_V_Word32(&raw mut parts_3);
                 let result: *mut V_Word32 = get_1_bool_V_Word32(&raw mut parts_3);
                 return *result;
             }
@@ -449,7 +445,6 @@ impl MachineLoweringReducer_43c5 {
                     done,
                     SourceLocation::CurrentIfDebug(),
                 );
-                let is_bound_767: *mut bool = get_0_bool_V_Word32(&raw mut parts_4);
                 let result: *mut V_Word32 = get_1_bool_V_Word32(&raw mut parts_4);
                 return *result;
             }
@@ -623,7 +618,6 @@ impl MachineLoweringReducer_43c5 {
                     done,
                     SourceLocation::CurrentIfDebug(),
                 );
-                let is_bound_782: *mut bool = get_0_bool_V_Word32(&raw mut parts_5);
                 let result: *mut V_Word32 = get_1_bool_V_Word32(&raw mut parts_5);
                 return *result;
             }
@@ -812,7 +806,6 @@ impl MachineLoweringReducer_43c5 {
                     done,
                     SourceLocation::CurrentIfDebug(),
                 );
-                let is_bound_805: *mut bool = get_0_bool_V_Word32(&raw mut parts_6);
                 let result: *mut V_Word32 = get_1_bool_V_Word32(&raw mut parts_6);
                 return *result;
             }
@@ -947,7 +940,6 @@ impl MachineLoweringReducer_43c5 {
                         done,
                         SourceLocation::CurrentIfDebug(),
                     );
-                    let is_bound_819: *mut bool = get_0_bool_V_Word32(&raw mut parts_7);
                     let result: *mut V_Word32 = get_1_bool_V_Word32(&raw mut parts_7);
                     return *result;
                 }
@@ -1149,7 +1141,6 @@ impl MachineLoweringReducer_43c5 {
                     done,
                     SourceLocation::CurrentIfDebug(),
                 );
-                let is_bound_961: *mut bool = get_0_bool_V_BigInt(&raw mut parts);
                 let result: *mut V_BigInt = get_1_bool_V_BigInt(&raw mut parts);
                 return V_JSPrimitive::new_BigInt(*result);
             }
@@ -1244,7 +1235,6 @@ impl MachineLoweringReducer_43c5 {
                             done,
                             SourceLocation::CurrentIfDebug(),
                         );
-                        let is_bound_984: *mut bool = get_0_bool_V_Number(&raw mut parts_3);
                         let result: *mut V_Number = get_1_bool_V_Number(&raw mut parts_3);
                         return V_JSPrimitive::new_Number(*result);
                     } else {
@@ -1351,7 +1341,6 @@ impl MachineLoweringReducer_43c5 {
                             done,
                             SourceLocation::CurrentIfDebug(),
                         );
-                        let is_bound_996: *mut bool = get_0_bool_V_Number(&raw mut parts_4);
                         let result: *mut V_Number = get_1_bool_V_Number(&raw mut parts_4);
                         return V_JSPrimitive::new_Number(*result);
                     }
@@ -1492,7 +1481,6 @@ impl MachineLoweringReducer_43c5 {
                             done,
                             SourceLocation::CurrentIfDebug(),
                         );
-                        let is_bound_1021: *mut bool = get_0_bool_V_Number(&raw mut parts_6);
                         let result: *mut V_Number = get_1_bool_V_Number(&raw mut parts_6);
                         return V_JSPrimitive::new_Number(*result);
                     } else {
@@ -1611,7 +1599,6 @@ impl MachineLoweringReducer_43c5 {
                             done,
                             SourceLocation::CurrentIfDebug(),
                         );
-                        let is_bound_1033: *mut bool = get_0_bool_V_Number(&raw mut parts_7);
                         let result: *mut V_Number = get_1_bool_V_Number(&raw mut parts_7);
                         return V_JSPrimitive::new_Number(*result);
                     }
@@ -1845,30 +1832,29 @@ impl MachineLoweringReducer_43c5 {
                         done,
                         SourceLocation::CurrentIfDebug(),
                     );
-                    let is_bound_1066: *mut bool = get_0_bool_V_Number(&raw mut parts_9);
                     let result: *mut V_Number = get_1_bool_V_Number(&raw mut parts_9);
                     return V_JSPrimitive::new_Number(*result);
                 }
             }
             convert_untagged_to_js_primitive_op_js_primitive_kind::kHeapNumber => {
-                let mut f64_input = V_Float64::new();
-                if op_eq_MaybeRegisterRepresentation(input_rep.base, RegisterRepresentation::Word32().base) {
-                    f64_input = AssemblerOpInterface_4a7d::ChangeInt32ToFloat64(
-                        &raw mut (*Self::Asm(this))
-                            .base_NumberBuiltinsReducer_5626
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base,
-                        ConstOrV_Word32_u32::new_Word32(V_Word32::Cast_Untagged(input)),
-                    );
-                } else {
-                    f64_input = V_Float64::Cast_Untagged(input);
-                }
+                let f64_input: V_Float64 =
+                    if op_eq_MaybeRegisterRepresentation(input_rep.base, RegisterRepresentation::Word32().base) {
+                        AssemblerOpInterface_4a7d::ChangeInt32ToFloat64(
+                            &raw mut (*Self::Asm(this))
+                                .base_NumberBuiltinsReducer_5626
+                                .base
+                                .base
+                                .base
+                                .base
+                                .base
+                                .base
+                                .base
+                                .base,
+                            ConstOrV_Word32_u32::new_Word32(V_Word32::Cast_Untagged(input)),
+                        )
+                    } else {
+                        V_Float64::Cast_Untagged(input)
+                    };
                 return V_JSPrimitive::new_HeapNumber(Self::AllocateHeapNumber(this, f64_input));
             }
             convert_untagged_to_js_primitive_op_js_primitive_kind::kHeapNumberOrUndefined => {
@@ -2115,7 +2101,6 @@ impl MachineLoweringReducer_43c5 {
                     done,
                     SourceLocation::CurrentIfDebug(),
                 );
-                let is_bound_1144: *mut bool = get_0_bool_62c0(&raw mut parts_10);
                 let result: *mut V_Union_HeapNumber_Undefined = get_1_bool_821b(&raw mut parts_10);
                 return V_JSPrimitive::new_Union_HeapNumber_Undefined(*result);
             }
@@ -2260,7 +2245,6 @@ impl MachineLoweringReducer_43c5 {
                     done,
                     SourceLocation::CurrentIfDebug(),
                 );
-                let is_bound_1165: *mut bool = get_0_bool_V_Boolean(&raw mut parts_11);
                 let result: *mut V_Boolean = get_1_bool_V_Boolean(&raw mut parts_11);
                 return V_JSPrimitive::new_Boolean(*result);
             }
@@ -2827,7 +2811,6 @@ impl MachineLoweringReducer_43c5 {
                             done,
                             SourceLocation::CurrentIfDebug(),
                         );
-                        let is_bound_3895: *mut bool = get_0_bool_V_Float64(&raw mut parts);
                         let result: *mut V_Float64 = get_1_bool_V_Float64(&raw mut parts);
                         return V_Float::new_Float64(*result);
                     } else if kind == float_unary_op_kind::kRoundDown {
@@ -3305,7 +3288,6 @@ impl MachineLoweringReducer_43c5 {
                             done,
                             SourceLocation::CurrentIfDebug(),
                         );
-                        let is_bound_3946: *mut bool = get_0_bool_V_Float64(&raw mut parts_2);
                         let result: *mut V_Float64 = get_1_bool_V_Float64(&raw mut parts_2);
                         return V_Float::new_Float64(*result);
                     } else if kind == float_unary_op_kind::kRoundTiesEven {
@@ -3505,7 +3487,6 @@ impl MachineLoweringReducer_43c5 {
                             done,
                             SourceLocation::CurrentIfDebug(),
                         );
-                        let is_bound_3976: *mut bool = get_0_bool_V_Float64(&raw mut parts_3);
                         let result: *mut V_Float64 = get_1_bool_V_Float64(&raw mut parts_3);
                         return V_Float::new_Float64(*result);
                     } else if kind == float_unary_op_kind::kRoundToZero {
@@ -4005,7 +3986,6 @@ impl MachineLoweringReducer_43c5 {
                             done,
                             SourceLocation::CurrentIfDebug(),
                         );
-                        let is_bound_4031: *mut bool = get_0_bool_V_Float64(&raw mut parts_4);
                         let result: *mut V_Float64 = get_1_bool_V_Float64(&raw mut parts_4);
                         return V_Float::new_Float64(*result);
                     }
@@ -4222,7 +4202,6 @@ impl MachineLoweringReducer_43c5 {
             done,
             SourceLocation::CurrentIfDebug(),
         );
-        let is_bound_4470: *mut bool = get_0_bool_V_String_(&raw mut parts);
         let result: *mut V_String_ = get_1_bool_V_String_(&raw mut parts);
         *result
     }
@@ -4346,7 +4325,6 @@ impl MachineLoweringReducer_43c5 {
             done,
             SourceLocation::CurrentIfDebug(),
         );
-        let is_bound_4517: *mut bool = get_0_bool_V_String_(&raw mut parts);
         let result: *mut V_String_ = get_1_bool_V_String_(&raw mut parts);
         *result
     }

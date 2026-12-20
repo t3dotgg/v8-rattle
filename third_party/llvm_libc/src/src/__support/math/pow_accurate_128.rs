@@ -294,7 +294,6 @@ pub unsafe fn pow_accurate(x: f64, y: f64, is_neg: bool, x_e: i32, idx_x: u32, d
     if unbiased_exp < -1022 {
         shift = 74i32.wrapping_sub((-1022i32).wrapping_sub(unbiased_exp));
     }
-    let mut is_boundary_candidate: bool = false;
     // Lauter & Lefevre (2009) showed that if x^y is not an exact 54-bit number,
     // the distance to the nearest 54-bit boundary is at least:
     //   |x^y - o_54(x^y)| / x^y >= 2^-114.
@@ -304,7 +303,7 @@ pub unsafe fn pow_accurate(x: f64, y: f64, is_neg: bool, x_e: i32, idx_x: u32, d
     // the nearest boundary, 2^(shift - 1) <= 2^12, is strictly less than
     // eps_bound, making every value a candidate. Checking shift >= 14 also
     // prevents undefined negative shifts for denormals.
-    if shift >= 14 {
+    let is_boundary_candidate: bool = if shift >= 14 {
         // Distance from r.mantissa to the nearest multiple of 2^shift:
         let mask: BigInt_128_0 = {
             let mut t_1 = rt::room!(BigInt_128_0);
@@ -346,8 +345,8 @@ pub unsafe fn pow_accurate(x: f64, y: f64, is_neg: bool, x_e: i32, idx_x: u32, d
             {
                 let mut t_6 = rt::room!(BigInt_128_0);
                 BigInt_128_0::ctor_usize_void(&raw mut t_6, rt::f64_to_usize(abs_y));
-                BigInt_128_0::op_add_assign(&raw mut eps_bound, &t_6.op_shl(5))
-            };
+                BigInt_128_0::op_add_assign(&raw mut eps_bound, &t_6.op_shl(5));
+            }
         } else {
             {
                 let mut t_7 = rt::room!(BigInt_128_0);
@@ -355,10 +354,10 @@ pub unsafe fn pow_accurate(x: f64, y: f64, is_neg: bool, x_e: i32, idx_x: u32, d
                 eps_bound = t_7.op_shl(64);
             }
         }
-        is_boundary_candidate = op_lt(&raw const dist, &raw const eps_bound);
+        op_lt(&raw const dist, &raw const eps_bound)
     } else {
-        is_boundary_candidate = true;
-    }
+        true
+    };
     if is_boundary_candidate {
         let mut exact_m: usize = 0;
         let mut exact_exp: i32 = 0;

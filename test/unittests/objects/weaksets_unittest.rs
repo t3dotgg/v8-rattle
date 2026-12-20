@@ -229,8 +229,7 @@ impl WeakSetsTest_WeakSet_Weakness_Test {
         let global_handles =
             Isolate::global_handles(WithIsolateScopeMixin_0583::i_isolate(this as *const WithIsolateScopeMixin_0583));
         // Keep global reference to the key.
-        let mut key = Handle_Object::new();
-        {
+        let mut key: Handle_Object = {
             let _inner_scope = rt::scoped(HandleScope::new(WithIsolateScopeMixin_0583::i_isolate(
                 this as *const WithIsolateScopeMixin_0583,
             )));
@@ -249,8 +248,8 @@ impl WeakSetsTest_WeakSet_Weakness_Test {
                 MaybeDirectHandle_AllocationSite::new_NullMaybeHandleType(kNullMaybeHandle),
                 new_js_object_type::kMaybeEmbedderFieldsAndNoApiWrapper,
             ));
-            key = Handle_Object::new_JSObject(GlobalHandles::Create_JSObject(global_handles, object.op_deref()));
-        }
+            Handle_Object::new_JSObject(GlobalHandles::Create_JSObject(global_handles, object.op_deref()))
+        };
         rt::check!(!GlobalHandles::IsWeak(key.base.location()), V8_Fatal, c"!global_handles->IsWeak(key.location())");
         // Put entry into weak set.
         {

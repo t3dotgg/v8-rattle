@@ -39,10 +39,8 @@ use crate::test_::unittests::compiler::turboshaft::turboshaft_typer_unittest::{
     turboshaft_WordTyperTest_WidenExponential_Test_Word64Type_TestBody_Lambda_193_60181,
     turboshaft_WordTyperTest_WidenExponential_Test_Word64Type_TestBody_Lambda_193_aef8b,
 };
-use crate::test_::unittests::copies::lib::array::{array_4c83, array_f64_2, array_i16_8, array_u32_4};
+use crate::test_::unittests::copies::lib::array::{array_f64_2, array_i16_8, array_u32_4};
 use crate::test_::unittests::copies::src::handles::handles::Handle_CppGCManaged_DeleteCounter;
-use crate::test_::unittests::heap::cppgc::heap_unittest::Foo;
-use crate::test_::unittests::heap::cppgc::marking_visitor_unittest::GCedWithInConstructionCallbackWithMember;
 
 #[inline(always)]
 pub unsafe fn bit_cast_f64_u64(source: *const u64) -> f64 {
@@ -294,18 +292,6 @@ impl Use {
     }
 
     #[inline]
-    pub unsafe fn new_f32x4_ref(p1: *mut rt::x86::__m128) -> Self { Self { _empty: 0 } }
-
-    #[inline]
-    pub unsafe fn new_Foo_ptr_ref(p1: *mut *mut Foo) -> Self { Self { _empty: 0 } }
-
-    #[inline]
-    pub unsafe fn new_632a(p1: *mut *mut GCedWithInConstructionCallbackWithMember) -> Self { Self { _empty: 0 } }
-
-    #[inline]
-    pub unsafe fn new_i32_ptr_ref(p1: *mut *mut i32) -> Self { Self { _empty: 0 } }
-
-    #[inline]
     pub unsafe fn new_1c36(p1: *mut pair_cca7) -> Self { Self { _empty: 0 } }
 
     #[inline]
@@ -343,9 +329,6 @@ impl Use {
 
     #[inline]
     pub unsafe fn new_Slices_Word64Type(p1: *mut Slices_Word64Type) -> Self { Self { _empty: 0 } }
-
-    #[inline]
-    pub unsafe fn new_9b15(p1: *mut array_4c83) -> Self { Self { _empty: 0 } }
 }
 
 // Bounds checks for float to integer conversions, which does truncation. Hence,

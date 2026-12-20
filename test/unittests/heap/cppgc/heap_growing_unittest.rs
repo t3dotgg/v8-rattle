@@ -427,8 +427,8 @@ impl HeapGrowingTest_ConservativeGCInvoked_Test {
                 c"gc".as_ptr(),
                 c"CollectGarbage(::testing::Field( &GCConfig::stack_state, StackState::kMayContainHeapPointers))"
                     .as_ptr(),
-            )
-        };
+            );
+        }
         FakeAllocate(stats_collector, 100 * kMB);
     }
 }
@@ -570,8 +570,8 @@ impl HeapGrowingTest_InitialHeapSize_Test {
                 c"gc".as_ptr(),
                 c"CollectGarbage(::testing::Field( &GCConfig::stack_state, StackState::kMayContainHeapPointers))"
                     .as_ptr(),
-            )
-        };
+            );
+        }
         FakeAllocate(stats_collector, kObjectSize);
     }
 }
@@ -1110,8 +1110,8 @@ impl HeapGrowingTest_IncrementalGCStarted_Test {
                         .as_ptr(),
                 ),
                 0,
-            )
-        };
+            );
+        }
         {
             rt::temp!(t_6, Matcher_GCConfig);
             rt::temp!(t_5, internal_MockSpec_fn_a2b42);
@@ -1129,8 +1129,8 @@ impl HeapGrowingTest_IncrementalGCStarted_Test {
                 162,
                 c"gc".as_ptr(),
                 c"StartIncrementalGarbageCollection(::testing::_)".as_ptr(),
-            )
-        };
+            );
+        }
         // Allocate 1 byte less the limit for atomic gc to trigger incremental gc.
         FakeAllocate(stats_collector, HeapGrowing::limit_for_atomic_gc(growing).wrapping_sub(1));
     }
@@ -1272,8 +1272,8 @@ impl HeapGrowingTest_IncrementalGCFinalized_Test {
                         .as_ptr(),
                 ),
                 0,
-            )
-        };
+            );
+        }
         {
             rt::temp!(t_6, Matcher_GCConfig);
             rt::temp!(t_5, internal_MockSpec_fn_a2b42);
@@ -1291,8 +1291,8 @@ impl HeapGrowingTest_IncrementalGCFinalized_Test {
                 178,
                 c"gc".as_ptr(),
                 c"StartIncrementalGarbageCollection(::testing::_)".as_ptr(),
-            )
-        };
+            );
+        }
         // Allocate 1 byte less the limit for atomic gc to trigger incremental gc.
         let bytes_for_incremental_gc: usize = HeapGrowing::limit_for_atomic_gc(growing).wrapping_sub(1);
         FakeAllocate(stats_collector, bytes_for_incremental_gc);
@@ -1319,8 +1319,8 @@ impl HeapGrowingTest_IncrementalGCFinalized_Test {
                 c"gc".as_ptr(),
                 c"CollectGarbage(::testing::Field( &GCConfig::stack_state, StackState::kMayContainHeapPointers))"
                     .as_ptr(),
-            )
-        };
+            );
+        }
         {
             rt::temp!(t_13, Matcher_GCConfig);
             rt::temp!(t_12, internal_MockSpec_fn_a2b42);
@@ -1341,8 +1341,8 @@ impl HeapGrowingTest_IncrementalGCFinalized_Test {
                     c"StartIncrementalGarbageCollection(::testing::_)".as_ptr(),
                 ),
                 0,
-            )
-        };
+            );
+        }
         // Allocate the rest needed to trigger atomic gc ().
         FakeAllocate(stats_collector, StatsCollector::kAllocationThresholdBytes);
     }

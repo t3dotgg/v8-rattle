@@ -1239,7 +1239,7 @@ impl AssemblerX64Test_AssemblerX64XchglOperations_Test {
                 TestingAssemblerBuffer::start(this_5)
             },
         );
-        let result = GeneratedCode_usize_usize_ptr_usize_ptr::Call(&raw mut f, &raw mut left, &raw mut right);
+        GeneratedCode_usize_usize_ptr_usize_ptr::Call(&raw mut f, &raw mut left, &raw mut right);
         let _cmp = CmpEQImpl_i32_usize(0x0000_0000_4000_0000, left);
         rt::check!(_cmp, V8_Fatal, c"0x0000'0000'4000'0000 == left");
         let _cmp = CmpEQImpl_i32_usize(0x0000_0000_2000_0000, right);
@@ -1396,7 +1396,7 @@ impl AssemblerX64Test_AssemblerX64OrlOperations_Test {
                 TestingAssemblerBuffer::start(this_3)
             },
         );
-        let result = GeneratedCode_usize_usize_ptr_usize_ptr::Call(&raw mut f, &raw mut left, &raw mut right);
+        GeneratedCode_usize_usize_ptr_usize_ptr::Call(&raw mut f, &raw mut left, &raw mut right);
         let _cmp = CmpEQImpl_isize_usize(0x1000_0000_6000_0000, left);
         rt::check!(_cmp, V8_Fatal, c"0x1000'0000'6000'0000 == left");
     }
@@ -1691,7 +1691,7 @@ impl AssemblerX64Test_AssemblerX64SublOperations_Test {
                 TestingAssemblerBuffer::start(this_3)
             },
         );
-        let result = GeneratedCode_usize_usize_ptr_usize_ptr::Call(&raw mut f, &raw mut left, &raw mut right);
+        GeneratedCode_usize_usize_ptr_usize_ptr::Call(&raw mut f, &raw mut left, &raw mut right);
         let _cmp = CmpEQImpl_isize_usize(0x1000_0000_E000_0000, left);
         rt::check!(_cmp, V8_Fatal, c"0x1000'0000'E000'0000 == left");
     }
@@ -2160,7 +2160,7 @@ impl AssemblerX64Test_AssemblerX64XorlOperations_Test {
                 TestingAssemblerBuffer::start(this_3)
             },
         );
-        let result = GeneratedCode_usize_usize_ptr_usize_ptr::Call(&raw mut f, &raw mut left, &raw mut right);
+        GeneratedCode_usize_usize_ptr_usize_ptr::Call(&raw mut f, &raw mut left, &raw mut right);
         let _cmp = CmpEQImpl_isize_usize(0x1000_0000_4000_0000, left);
         rt::check!(_cmp, V8_Fatal, c"0x1000'0000'4000'0000 == left");
     }

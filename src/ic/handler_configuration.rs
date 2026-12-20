@@ -675,12 +675,11 @@ impl LoadHandler {
         maybe_data1: MaybeObjectDirectHandle,
         maybe_data2: MaybeObjectDirectHandle,
     ) -> Handle_LoadHandler {
-        let mut data1 = MaybeObjectDirectHandle::new();
-        if maybe_data1.is_null() {
-            data1 = MaybeObjectDirectHandle::Weak(DirectHandle_Object::new_JSReceiver_DirectHandle_JSReceiver(holder));
+        let data1: MaybeObjectDirectHandle = if maybe_data1.is_null() {
+            MaybeObjectDirectHandle::Weak(DirectHandle_Object::new_JSReceiver_DirectHandle_JSReceiver(holder))
         } else {
-            data1 = maybe_data1;
-        }
+            maybe_data1
+        };
         let data_size =
             GetHandlerDataSize_LoadHandler(isolate, &raw mut smi_handler, lookup_start_object_map, data1, maybe_data2);
         let validity_cell =
@@ -727,7 +726,7 @@ impl LoadHandler {
             Map::GetOrCreatePrototypeChainValidityCell(lookup_start_object_map, isolate, &raw mut prototype_info),
         );
         // Try to fetch cached handler if it was already created.
-        let mut handler_index: i32 = 0;
+        let handler_index: i32;
         if validity_cell.op_deref().base.base.op_eq_1_usize(Map::kNoValidityCellSentinel.base) {
             // Lookup on lookup start object isn't supported in case of a simple smi
             // handler.
@@ -1063,12 +1062,11 @@ impl StoreHandler {
         maybe_data1: MaybeObjectDirectHandle,
         maybe_data2: MaybeObjectDirectHandle,
     ) -> Handle_Object {
-        let mut data1 = MaybeObjectDirectHandle::new();
-        if maybe_data1.is_null() {
-            data1 = MaybeObjectDirectHandle::Weak(DirectHandle_Object::new_JSReceiver_DirectHandle_JSReceiver(holder));
+        let data1: MaybeObjectDirectHandle = if maybe_data1.is_null() {
+            MaybeObjectDirectHandle::Weak(DirectHandle_Object::new_JSReceiver_DirectHandle_JSReceiver(holder))
         } else {
-            data1 = maybe_data1;
-        }
+            maybe_data1
+        };
         let data_size =
             GetHandlerDataSize_StoreHandler(isolate, &raw mut smi_handler, receiver_map, data1, maybe_data2);
         let validity_cell =

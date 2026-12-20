@@ -29,8 +29,8 @@ impl FieldIndex {
     pub unsafe fn ForPropertyIndex(map: Tagged_Map, mut property_index: i32, representation: Representation) -> Self {
         let inobject_property_count = Map::GetInObjectProperties(map.op_arrow());
         let is_inobject: bool = property_index < inobject_property_count;
-        let mut first_field_offset_in_storage: i32 = 0;
-        let mut offset: i32 = 0;
+        let first_field_offset_in_storage: i32;
+        let offset: i32;
         if is_inobject {
             first_field_offset_in_storage = Map::GetInObjectPropertyOffset(map.op_arrow(), 0);
             offset = Map::GetInObjectPropertyOffset(map.op_arrow(), property_index);
@@ -81,12 +81,11 @@ impl FieldIndex {
         let offset: i32 = (details.field_offset() as i32).wrapping_mul(kTaggedSize);
         let encoding = Self::FieldEncoding(details.representation());
         let inobject_property_count = Map::GetInObjectProperties(map.op_arrow());
-        let mut first_field_offset_in_storage: i32 = 0;
-        if is_inobject {
-            first_field_offset_in_storage = Map::GetInObjectPropertyOffset(map.op_arrow(), 0);
+        let first_field_offset_in_storage: i32 = if is_inobject {
+            Map::GetInObjectPropertyOffset(map.op_arrow(), 0)
         } else {
-            first_field_offset_in_storage = PropertyArray::OffsetOfDataStart_PropertyArray();
-        }
+            PropertyArray::OffsetOfDataStart_PropertyArray()
+        };
         Self::new_bool(is_inobject, offset, encoding, inobject_property_count, first_field_offset_in_storage)
     }
 }

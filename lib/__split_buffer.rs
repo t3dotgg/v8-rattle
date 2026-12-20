@@ -49,9 +49,6 @@ impl __split_buffer_pointer_layout_1e63 {
     pub unsafe fn __Cr_begin_bc6c6(this: *mut Self) -> *mut *mut string { (*this).__begin_ }
 
     #[inline]
-    pub unsafe fn __Cr_end_e8361(this: *mut Self) -> *mut *mut string { (*this).__end_ }
-
-    #[inline]
     pub unsafe fn __Cr_capacity_const_e39ed(this: *const Self) -> usize {
         rt::ptr_diff((*this).__back_cap_, (*this).__front_cap_) as usize
     }
@@ -212,9 +209,6 @@ impl __split_buffer_size_layout_fe78 {
 }
 
 impl __split_buffer_size_layout_9e88 {
-    #[inline]
-    pub unsafe fn __Cr_end_cda6b(this: *mut Self) -> *mut usize { (*this).__begin_.add((*this).__size_) }
-
     #[inline]
     pub unsafe fn __Cr_end_33f47(this: *mut Self) -> *mut usize { (*this).__begin_.add((*this).__size_) }
 }
@@ -826,10 +820,8 @@ impl __split_buffer_string_ptr_3201 {
         __new_last: *mut *mut string,
         p2: false_type,
     ) {
-        let mut end =
-            __split_buffer_pointer_layout_1e63::__Cr_end_e8361(this as *mut __split_buffer_pointer_layout_1e63);
         // Updating begin at every iteration is unnecessary because destruction can't throw.
-        end = __new_last;
+        let end: *mut *mut string = __new_last;
         __split_buffer_pointer_layout_1e63::__Cr___set_sentinel_string_ptr_ptr_d2287(
             this as *mut __split_buffer_pointer_layout_1e63,
             end,
@@ -861,9 +853,8 @@ impl __split_buffer_string_a8b6 {
 impl __split_buffer_usize_3b9e {
     #[inline]
     pub unsafe fn __destruct_at_end_false_type(this: *mut Self, __new_last: *mut usize, p2: false_type) {
-        let mut end = __split_buffer_size_layout_9e88::__Cr_end_cda6b(this as *mut __split_buffer_size_layout_9e88);
         // Updating begin at every iteration is unnecessary because destruction can't throw.
-        end = __new_last;
+        let end: *mut usize = __new_last;
         __split_buffer_size_layout_9e88::__Cr___set_sentinel_usize_ptr_6479e(
             this as *mut __split_buffer_size_layout_9e88,
             end,
@@ -874,9 +865,8 @@ impl __split_buffer_usize_3b9e {
 impl __split_buffer_MemoryRegion_1d53 {
     #[inline]
     pub unsafe fn __destruct_at_end_false_type(this: *mut Self, __new_last: *mut MemoryRegion, p2: false_type) {
-        let mut end = __split_buffer_size_layout_1e79::end(this as *mut __split_buffer_size_layout_1e79);
         // Updating begin at every iteration is unnecessary because destruction can't throw.
-        end = __new_last;
+        let end: *mut MemoryRegion = __new_last;
         __split_buffer_size_layout_1e79::__set_sentinel(this as *mut __split_buffer_size_layout_1e79, end);
     }
 }

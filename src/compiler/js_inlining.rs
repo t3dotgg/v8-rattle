@@ -263,8 +263,8 @@ impl JSInliner {
                                 c"linking to surrounding exception handler.".as_ptr() as *const [i8; 42],
                             ),
                             c"\n".as_ptr() as *const [i8; 2],
-                        )
-                    };
+                        );
+                    }
                 }
             }
             let mut on_exception_nodes = internal_ZoneVector_Node_ptr_45226::new((*this).local_zone_);
@@ -466,9 +466,8 @@ impl JSInliner {
         );
         let op0 = CommonOperatorBuilder::StateValues(Self::common(this), 0, SparseInputMask::Dense());
         let node0 = TFGraph::NewNode(Self::graph(this), op0);
-        let mut params_node: *mut Node = std::ptr::null_mut::<Node>();
         let skip_params: bool = frame_state_type == frame_state_type::kWasmInlinedIntoJS;
-        if skip_params {
+        let params_node: *mut Node = if skip_params {
             // For wasm inlined into JS the frame state doesn't need to be used for
             // deopts. Also, due to different calling conventions, there isn't a
             // receiver at input 1. We still need to store an undefined node here as the
@@ -477,11 +476,11 @@ impl JSInliner {
             // inline FrameStates are closer to JS FrameStates without affecting
             // performance?
             let op_param = CommonOperatorBuilder::StateValues(Self::common(this), 1, SparseInputMask::Dense());
-            params_node = TFGraph::NewNode_TNode_Undefined(
+            TFGraph::NewNode_TNode_Undefined(
                 Self::graph(this),
                 op_param,
                 JSGraph::UndefinedConstant(Self::jsgraph(this)),
-            );
+            )
         } else {
             let mut params = internal_ZoneVector_Node_ptr_45226::new((*this).local_zone_);
             internal_ZoneVector_Node_ptr_45226::internal_push_back_Node_ptr_ref_4fc4d(
@@ -499,14 +498,14 @@ impl JSInliner {
                 internal_ZoneVector_Node_ptr_45226::size(&raw const params) as i32,
                 SparseInputMask::Dense(),
             );
-            params_node = TFGraph::NewNode_i32(
+            TFGraph::NewNode_i32(
                 Self::graph(this),
                 op_param,
                 internal_ZoneVector_Node_ptr_45226::size(&raw const params) as i32,
                 internal_ZoneVector_Node_ptr_45226::front(&raw mut params),
                 false,
-            );
-        }
+            )
+        };
         if context.is_null() {
             context = JSGraph::UndefinedConstant(Self::jsgraph(this)).to_Node_ptr();
         }
@@ -682,8 +681,8 @@ impl JSInliner {
                         c" for inlining".as_ptr() as *const [i8; 14],
                     ),
                     c"\n".as_ptr() as *const [i8; 2],
-                )
-            };
+                );
+            }
         }
         if native_module as *const NativeModule != (*this).wasm_native_module_ {
             if (*v8_flags.p()).trace_turbo_inlining.to_bool() {
@@ -697,8 +696,8 @@ impl JSInliner {
                                 as *const [i8; 65],
                         ),
                         c"\n".as_ptr() as *const [i8; 2],
-                    )
-                };
+                    );
+                }
             }
             return JSInliner_WasmInlineResult {
                 can_inline_body: false,
@@ -721,8 +720,8 @@ impl JSInliner {
                                 as *const [i8; 62],
                         ),
                         c"\n".as_ptr() as *const [i8; 2],
-                    )
-                };
+                    );
+                }
             }
             return JSInliner_WasmInlineResult {
                 can_inline_body: false,
@@ -783,9 +782,9 @@ impl JSInliner {
             inline_result = Self::TryWasmInlining(this, &raw const call_node);
         }
         // Create the subgraph for the wrapper inlinee.
-        let mut wrapper_start_node = std::ptr::null_mut::<Node>();
-        let mut wrapper_end_node = std::ptr::null_mut::<Node>();
-        let mut subgraph_min_node_id: usize = 0;
+        let wrapper_start_node: *mut Node;
+        let wrapper_end_node: *mut Node;
+        let subgraph_min_node_id: usize;
         {
             let _scope = rt::scoped(TFGraph_SubgraphScope::new(Self::graph(this)));
             TFGraph::SetEnd(Self::graph(this), std::ptr::null_mut::<Node>());
@@ -1094,8 +1093,8 @@ impl JSInliner {
                                 as *const [i8; 70],
                         ),
                         c"\n".as_ptr() as *const [i8; 2],
-                    )
-                };
+                    );
+                }
             }
             return Reducer::NoChange();
         }
@@ -1127,8 +1126,8 @@ impl JSInliner {
                             c" because constructor is not constructable.".as_ptr() as *const [i8; 43],
                         ),
                         c"\n".as_ptr() as *const [i8; 2],
-                    )
-                };
+                    );
+                }
             }
             return Reducer::NoChange();
         }
@@ -1161,8 +1160,8 @@ impl JSInliner {
                             c" because callee is a class constructor.".as_ptr() as *const [i8; 40],
                         ),
                         c"\n".as_ptr() as *const [i8; 2],
-                    )
-                };
+                    );
+                }
             }
             return Reducer::NoChange();
         }
@@ -1196,8 +1195,8 @@ impl JSInliner {
                                     as *const [i8; 68],
                             ),
                             c"\n".as_ptr() as *const [i8; 2],
-                        )
-                    };
+                        );
+                    }
                 }
                 return Reducer::NoChange();
             }
@@ -1244,8 +1243,8 @@ impl JSInliner {
                             c" because source positions are missing.".as_ptr() as *const [i8; 39],
                         ),
                         c"\n".as_ptr() as *const [i8; 2],
-                    )
-                };
+                    );
+                }
             }
             return Reducer::NoChange();
         }
@@ -1274,8 +1273,8 @@ impl JSInliner {
                         if !exception_target.is_null() { c" (inside try-block)".as_ptr() } else { rt::EMPTY.as_ptr() },
                     ),
                     c"\n".as_ptr() as *const [i8; 2],
-                )
-            };
+                );
+            }
         }
         let bytecode_array = SharedFunctionInfoRef::GetBytecodeArray(
             OptionalSharedFunctionInfoRef_ArrowOperatorHelper::op_arrow(&mut shared_info.op_arrow()),
@@ -1305,8 +1304,8 @@ impl JSInliner {
             OptimizedCompilationInfo::set_could_not_inline_all_candidates((*this).info_);
         }
         // Create the subgraph for the inlinee.
-        let mut start_node = std::ptr::null_mut::<Node>();
-        let mut end = std::ptr::null_mut::<Node>();
+        let start_node: *mut Node;
+        let end: *mut Node;
         {
             // Run the BytecodeGraphBuilder to create the subgraph.
             let _scope = rt::scoped(TFGraph_SubgraphScope::new(Self::graph(this)));
@@ -1392,30 +1391,30 @@ impl JSInliner {
             if NeedsImplicitReceiver(shared_info.op_deref()) {
                 let mut effect: Effect = n.base.base.effect();
                 let control: Control = n.base.base.control();
-                let mut frame_state_inside = std::ptr::null_mut::<Node>();
                 let m = HeapObjectMatcher::new(new_target);
-                if ValueMatcher_Handle_HeapObject_25::HasResolvedValue(&raw const m.base)
-                    && ObjectRef::IsJSFunction(&HeapObjectMatcher::Ref(&raw const m, Self::broker(this)).base)
-                {
-                    // If {new_target} is a JSFunction, then we cannot deopt in the
-                    // NewObject call. Therefore we do not need the artificial frame state.
-                    frame_state_inside = frame_state.base.base.to_Node_ptr();
-                } else {
-                    frame_state_inside = Self::CreateArtificialFrameState(
-                        this,
-                        node,
-                        frame_state,
-                        JSConstructNode::ArgumentCount(&raw const n),
-                        frame_state_type::kConstructCreateStub,
-                        shared_info.op_deref(),
-                        OptionalBytecodeArrayRef::new_BytecodeArrayRef(bytecode_array),
-                        caller_context,
-                        std::ptr::null_mut::<Node>(),
-                    )
-                    .base
-                    .base
-                    .to_Node_ptr();
-                }
+                let frame_state_inside: *mut Node =
+                    if ValueMatcher_Handle_HeapObject_25::HasResolvedValue(&raw const m.base)
+                        && ObjectRef::IsJSFunction(&HeapObjectMatcher::Ref(&raw const m, Self::broker(this)).base)
+                    {
+                        // If {new_target} is a JSFunction, then we cannot deopt in the
+                        // NewObject call. Therefore we do not need the artificial frame state.
+                        frame_state.base.base.to_Node_ptr()
+                    } else {
+                        Self::CreateArtificialFrameState(
+                            this,
+                            node,
+                            frame_state,
+                            JSConstructNode::ArgumentCount(&raw const n),
+                            frame_state_type::kConstructCreateStub,
+                            shared_info.op_deref(),
+                            OptionalBytecodeArrayRef::new_BytecodeArrayRef(bytecode_array),
+                            caller_context,
+                            std::ptr::null_mut::<Node>(),
+                        )
+                        .base
+                        .base
+                        .to_Node_ptr()
+                    };
                 let create = TFGraph::NewNode_Node_ptr_0334(
                     Self::graph(this),
                     JSOperatorBuilder::Create(Self::javascript(this)),

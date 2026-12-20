@@ -1220,7 +1220,6 @@ impl InstructionSelector {
         let state: *mut FrameStateOp = Operation::Cast_FrameStateOp(Graph::Get(Self::schedule(this), state_node));
         let mut it = FrameStateData::iterator((*state).data, FrameStateOp::state_values(state));
         let mut entries: usize = 0;
-        let initial_size = InstructionOperandVector::size(inputs);
         if !FrameStateDescriptor::outer_state(descriptor).is_null() {
             entries = entries.wrapping_add(Self::AddInputsToFrameStateDescriptor(
                 this,
@@ -1833,16 +1832,15 @@ impl InstructionSelector {
                 // related code.
                 let mut location = CallDescriptor::GetInputLocation((*buffer).descriptor, 0);
                 let location_is_fixed_register: bool = location.IsRegister() && !location.IsAnyRegister();
-                let mut op = InstructionOperand::new();
                 // If earlier phases specified a particular register, don't override
                 // their choice.
-                if location_is_fixed_register {
-                    op = OperandGenerator::UseLocation(&raw mut g, callee, location);
+                let mut op: InstructionOperand = if location_is_fixed_register {
+                    OperandGenerator::UseLocation(&raw mut g, callee, location)
                 } else if call_use_fixed_target_reg {
-                    op = OperandGenerator::UseFixed(&raw mut g, callee, kJavaScriptCallCodeStartRegister);
+                    OperandGenerator::UseFixed(&raw mut g, callee, kJavaScriptCallCodeStartRegister)
                 } else {
-                    op = OperandGenerator::UseRegister(&raw mut g, callee);
-                }
+                    OperandGenerator::UseRegister(&raw mut g, callee)
+                };
                 InstructionOperandVector::internal_push_back_InstructionOperand_ref_54839(
                     &raw mut (*buffer).instruction_args,
                     &raw const op,
@@ -3283,25 +3281,14 @@ impl InstructionSelector {
             Self::UpdateMaxPushedArgumentCount(this, stack_param_delta as usize);
         }
         // Select the appropriate opcode based on the call type.
-        let mut opcode: u32 = 0;
         let mut temps = InstructionOperandVector::new(Self::zone(this));
-        match CallDescriptor::kind(callee) {
-            CallDescriptor::kCallCodeObject => {
-                opcode = kArchTailCallCodeObject;
-            }
-            CallDescriptor::kCallAddress => {
-                opcode = kArchTailCallAddress;
-            }
-            CallDescriptor::kCallWasmFunction => {
-                opcode = kArchTailCallWasm;
-            }
-            CallDescriptor::kCallWasmFunctionIndirect => {
-                opcode = kArchTailCallWasmIndirect;
-            }
-            _ => {
-                rt::fatal!(V8_Fatal, c"unreachable code");
-            }
-        }
+        let mut opcode: u32 = match CallDescriptor::kind(callee) {
+            CallDescriptor::kCallCodeObject => kArchTailCallCodeObject,
+            CallDescriptor::kCallAddress => kArchTailCallAddress,
+            CallDescriptor::kCallWasmFunction => kArchTailCallWasm,
+            CallDescriptor::kCallWasmFunctionIndirect => kArchTailCallWasmIndirect,
+            _ => rt::fatal!(V8_Fatal, c"unreachable code"),
+        };
         opcode = EncodeCallDescriptorFlags(opcode, CallDescriptor::flags(callee));
         Self::Emit_u32_InstructionOperand_usize_InstructionOperand(
             this,
@@ -3610,7 +3597,6 @@ impl InstructionSelector {
     }
 
     pub unsafe fn VisitComment(this: *mut Self, node: OpIndex) {
-        let g = OperandGenerator::new(this);
         let comment: *const CommentOp = Operation::Cast_CommentOp(Graph::Get(Self::turboshaft_graph(this), node));
         let mut operand = InstructionSequence::AddImmediate(
             Self::sequence(this),

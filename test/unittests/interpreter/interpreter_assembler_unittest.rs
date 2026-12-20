@@ -582,8 +582,8 @@ impl InterpreterAssemblerTest_InterpreterAssemblerForTest {
                             },
                         );
                         t_9.live()
-                    })
-                };
+                    });
+                }
                 i = i.wrapping_add(1);
             }
             {
@@ -701,8 +701,8 @@ impl InterpreterAssemblerTest_InterpreterAssemblerForTest {
                             },
                         );
                         t_9.live()
-                    })
-                };
+                    });
+                }
                 i = i.wrapping_add(1);
             }
             {
@@ -817,8 +817,8 @@ impl InterpreterAssemblerTest_InterpreterAssemblerForTest {
                             },
                         );
                         t_9.live()
-                    })
-                };
+                    });
+                }
                 i = i.wrapping_add(1);
             }
             {
@@ -976,8 +976,8 @@ impl InterpreterAssemblerTest_InterpreterAssemblerForTest {
                             },
                         );
                         t_9.live()
-                    })
-                };
+                    });
+                }
                 i = i.wrapping_add(1);
             }
             {

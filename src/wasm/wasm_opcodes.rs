@@ -2985,20 +2985,29 @@ pub static kNumericExprSigTable: rt::Const<array_WasmOpcodeSig_256> = rt::Const:
 impl WasmOpcodes {
     #[inline]
     pub unsafe fn Signature(opcode: WasmOpcode) -> *const FunctionSig {
-        match Self::ExtractPrefix(opcode) {
-            0 => *(kCachedSigs.p() as *const *const FunctionSig).offset(*array_WasmOpcodeSig_256::op_index(kShortSigTable.p(), opcode as usize) as isize),
-            253 /* kSimdPrefix */ => {
+        match Self::ExtractPrefix(opcode) as WasmOpcode {
+            0 => *(kCachedSigs.p() as *const *const FunctionSig)
+                .offset(*array_WasmOpcodeSig_256::op_index(kShortSigTable.p(), opcode as usize) as isize),
+            kSimdPrefix => {
                 // Handle SIMD MVP opcodes (in [0xfd00, 0xfdff]).
                 if opcode as i32 <= 0xfdff {
-                    return *(kCachedSigs.p() as *const *const FunctionSig).offset(*array_WasmOpcodeSig_256::op_index(kSimdExprSigTable.p(), (opcode as i32 & 0xff) as usize) as isize);
+                    return *(kCachedSigs.p() as *const *const FunctionSig).offset(*array_WasmOpcodeSig_256::op_index(
+                        kSimdExprSigTable.p(),
+                        (opcode as i32 & 0xff) as usize,
+                    ) as isize);
                 }
                 // Handle relaxed SIMD opcodes (in [0xfd100, 0xfd1ff]).
                 if Self::IsRelaxedSimdOpcode(opcode) {
-                    return *(kCachedSigs.p() as *const *const FunctionSig).offset(*array_WasmOpcodeSig_256::op_index(kRelaxedSimdExprSigTable.p(), (opcode as i32 & 0xff) as usize) as isize);
+                    return *(kCachedSigs.p() as *const *const FunctionSig).offset(*array_WasmOpcodeSig_256::op_index(
+                        kRelaxedSimdExprSigTable.p(),
+                        (opcode as i32 & 0xff) as usize,
+                    ) as isize);
                 }
                 std::ptr::null::<FunctionSig>()
             }
-            252 /* kNumericPrefix */ => *(kCachedSigs.p() as *const *const FunctionSig).offset(*array_WasmOpcodeSig_256::op_index(kNumericExprSigTable.p(), (opcode as i32 & 0xff) as usize) as isize),
+            kNumericPrefix => *(kCachedSigs.p() as *const *const FunctionSig)
+                .offset(*array_WasmOpcodeSig_256::op_index(kNumericExprSigTable.p(), (opcode as i32 & 0xff) as usize)
+                    as isize),
             _ => rt::fatal!(V8_Fatal, c"unreachable code"),
         }
     }

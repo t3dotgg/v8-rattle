@@ -79,7 +79,7 @@ use crate::src::base::hashmap_entry::{
     TemplateHashMapEntry_isize_u32, TemplateHashMapEntry_usize_ObjectData_ptr, TemplateHashMapEntry_void_ptr_void_ptr,
 };
 use crate::src::base::logging::{CmpLTImpl_usize_usize, V8_Fatal};
-use crate::src::base::macros::{RoundUp_usize, Use};
+use crate::src::base::macros::RoundUp_usize;
 use crate::src::base::strong_alias::{CanThrow, LazyDeoptOnThrow, SharedFlag};
 use crate::src::base::threaded_list::{
     ThreadedListBase_Alternatives_EmptyBase, ThreadedListBase_LessEqualConstraint_EmptyBase,
@@ -722,7 +722,6 @@ impl Zone {
         }
         let result = (*this).position_;
         (*this).position_ = (*this).position_.wrapping_add(size_with_redzone);
-        let redzone_position: usize = result.wrapping_add(size);
         result as *mut rt::c_void
     }
 
@@ -744,12 +743,6 @@ impl Zone {
         Segment::set_next(keep, std::ptr::null_mut::<Segment>());
         Self::DeleteAll(this);
         AccountingAllocator::TraceZoneCreation((*this).allocator_, this);
-        {
-            let unused_tmp_array_for_use_macro: [Use; 2] = [
-                Use::new_void_ptr(&mut (Segment::start(keep) as *mut rt::c_void)),
-                Use::new_usize(&mut Segment::capacity(keep)),
-            ];
-        }
         Segment::ZapContents(keep);
         (*this).segment_head_ = keep;
         (*this).position_ = RoundUp_usize(Segment::start(keep), Self::kAlignmentInBytes as isize);
@@ -788,12 +781,6 @@ impl Zone {
     }
 
     pub unsafe fn ReleaseSegment(this: *mut Self, segment: *mut Segment) {
-        {
-            let unused_tmp_array_for_use_macro: [Use; 2] = [
-                Use::new_void_ptr(&mut (Segment::start(segment) as *mut rt::c_void)),
-                Use::new_usize(&mut Segment::capacity(segment)),
-            ];
-        }
         AccountingAllocator::ReturnSegment((*this).allocator_, segment);
     }
 
@@ -881,7 +868,7 @@ impl ZoneSnapshot {
         // Un-poison the trailing segment content so we can reuse or zap it later.
         if !(*this).segment_head_.is_null() {
             let start = (*this).position_ as *mut rt::c_void;
-            let length: usize = Segment::end(current).wrapping_sub(start as usize);
+            Segment::end(current).wrapping_sub(start as usize);
         }
         // Reset the Zone to the stored state.
         atomic_usize::op_assign(&raw mut (*zone).allocation_size_, (*this).allocation_size_);

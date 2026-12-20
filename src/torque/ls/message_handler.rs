@@ -156,13 +156,11 @@ pub unsafe fn ResetCompilationErrorDiagnostics(writer: *mut __Cr_function_fn_b67
             );
         }
         {
-            let unused_tmp_array_for_use_macro: [Use; 1] = {
-                let mut t_3 = rt::room!(PublishDiagnosticsParams);
-                [Use::new_usize(&mut PublishDiagnosticsParams::diagnostics_size({
-                    PublishDiagnosticsNotification::params(&raw mut t_3, notification);
-                    &raw mut t_3
-                }))]
-            };
+            let mut t_3 = rt::room!(PublishDiagnosticsParams);
+            [Use::new_usize(&mut PublishDiagnosticsParams::diagnostics_size({
+                PublishDiagnosticsNotification::params(&raw mut t_3, notification);
+                &raw mut t_3
+            }))];
         }
         {
             rt::temp!(t_4, JsonValue);
@@ -470,8 +468,7 @@ pub unsafe fn HandleInitializeRequest(request: *mut InitializeRequest, writer: *
             });
             &raw mut t_2
         });
-        &raw mut t_1
-    };
+    }
     {
         let mut t_5 = rt::room!(InitializeResult);
         let mut t_4 = rt::room!(ServerCapabilities);

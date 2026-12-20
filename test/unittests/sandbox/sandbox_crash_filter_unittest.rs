@@ -119,7 +119,7 @@ impl SandboxCrashFilterTest_SandboxCrashFilterUnaddressableAccess_Test {
                             if AlwaysTrue() {
                                 SandboxTesting::Enable(sandbox_testing_mode::kForTesting);
                                 let p = (1u64 << 62) as usize as *mut i8;
-                                let c: i8 = rt::load_volatile(p);
+                                rt::load_volatile(p);
                             }
                             DeathTestImpl::Abort(gtest_dt as *mut DeathTestImpl, DeathTest::TEST_DID_NOT_DIE);
                         }
@@ -288,7 +288,7 @@ impl SandboxCrashFilterTest_SandboxCrashFilterZeroSegmentBaseAccess_Test {
                             if AlwaysTrue() {
                                 SandboxTesting::Enable(sandbox_testing_mode::kForTesting);
                                 let p = 0x10000usize as *mut i8;
-                                let c: i8 = rt::load_volatile(p);
+                                rt::load_volatile(p);
                             }
                             DeathTestImpl::Abort(gtest_dt as *mut DeathTestImpl, DeathTest::TEST_DID_NOT_DIE);
                         }
@@ -457,7 +457,7 @@ impl SandboxCrashFilterTest_SandboxCrashFilterZeroSegmentPaddingAccess_Test {
                             if AlwaysTrue() {
                                 SandboxTesting::Enable(sandbox_testing_mode::kForTesting);
                                 let p = (kZeroSegmentBaseSize + kZeroSegmentPadding - 1) as *mut i8;
-                                let c: i8 = rt::load_volatile(p);
+                                rt::load_volatile(p);
                             }
                             DeathTestImpl::Abort(gtest_dt as *mut DeathTestImpl, DeathTest::TEST_DID_NOT_DIE);
                         }

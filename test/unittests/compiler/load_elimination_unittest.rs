@@ -261,8 +261,8 @@ impl LoadEliminationTest_LoadElementAndLoadElement_Test {
                 59,
                 c"editor".as_ptr(),
                 c"ReplaceWithValue(load2, load1, load1, _)".as_ptr(),
-            )
-        };
+            );
+        }
         let r = LoadElimination::Reduce(&raw mut load_elimination, load2);
         {
             let mut gtest_are_ = AssertionResultExpectation {
@@ -512,8 +512,8 @@ impl LoadEliminationTest_StoreElementAndLoadElement_Test {
                 86,
                 c"editor".as_ptr(),
                 c"ReplaceWithValue(load, value, store, _)".as_ptr(),
-            )
-        };
+            );
+        }
         let r = LoadElimination::Reduce(&raw mut load_elimination, load);
         {
             let mut gtest_are_ = AssertionResultExpectation {
@@ -785,8 +785,8 @@ impl LoadEliminationTest_StoreElementAndStoreFieldAndLoadElement_Test {
                 118,
                 c"editor".as_ptr(),
                 c"ReplaceWithValue(load, value, store2, _)".as_ptr(),
-            )
-        };
+            );
+        }
         let r = LoadElimination::Reduce(&raw mut load_elimination, load);
         {
             let mut gtest_are_ = AssertionResultExpectation {
@@ -1044,8 +1044,8 @@ impl LoadEliminationTest_LoadFieldAndLoadField_Test {
                 144,
                 c"editor".as_ptr(),
                 c"ReplaceWithValue(load2, load1, load1, _)".as_ptr(),
-            )
-        };
+            );
+        }
         let r = LoadElimination::Reduce(&raw mut load_elimination, load2);
         {
             let mut gtest_are_ = AssertionResultExpectation {
@@ -1305,8 +1305,8 @@ impl LoadEliminationTest_StoreFieldAndLoadField_Test {
                 170,
                 c"editor".as_ptr(),
                 c"ReplaceWithValue(load, value, store, _)".as_ptr(),
-            )
-        };
+            );
+        }
         let r = LoadElimination::Reduce(&raw mut load_elimination, load);
         {
             let mut gtest_are_ = AssertionResultExpectation {
@@ -1811,8 +1811,8 @@ impl LoadEliminationTest_StoreFieldAndStoreElementAndLoadField_Test {
                 242,
                 c"editor".as_ptr(),
                 c"ReplaceWithValue(load, value, store2, _)".as_ptr(),
-            )
-        };
+            );
+        }
         let r = LoadElimination::Reduce(&raw mut load_elimination, load);
         {
             let mut gtest_are_ = AssertionResultExpectation {
@@ -3089,8 +3089,8 @@ impl LoadEliminationTest_LoadFieldWithTypeMismatch_Test {
                 411,
                 c"editor".as_ptr(),
                 c"ReplaceWithValue(load, IsTypeGuard(value, _), _, _)".as_ptr(),
-            )
-        };
+            );
+        }
         let r = LoadElimination::Reduce(&raw mut load_elimination, load);
         {
             let mut gtest_are_ = AssertionResultExpectation {
@@ -3653,8 +3653,8 @@ impl LoadEliminationTest_AliasAnalysisForFinishRegion_Test {
                 493,
                 c"editor".as_ptr(),
                 c"ReplaceWithValue(load, value0, effect, _)".as_ptr(),
-            )
-        };
+            );
+        }
         let r = LoadElimination::Reduce(&raw mut load_elimination, load);
         {
             let mut gtest_are_ = AssertionResultExpectation {

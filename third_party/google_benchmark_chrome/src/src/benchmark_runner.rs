@@ -263,8 +263,8 @@ impl ThreadRunnerDefault {
                     &raw mut t_3
                 });
                 let a_2 = t_1.live();
-                thread::op_assign(vector_thread::op_index(&raw mut (*this).pool, ti), a_2)
-            };
+                thread::op_assign(vector_thread::op_index(&raw mut (*this).pool, ti), a_2);
+            }
             ti = ti.wrapping_add(1);
         }
         // And run one thread here directly.
@@ -443,8 +443,8 @@ impl BenchmarkRunner {
                     &raw const (*this).iters,
                 ),
                 c"\n".as_ptr() as *const [i8; 2],
-            )
-        };
+            );
+        }
         let mut manager = unique_ptr_ThreadManager::new_default_delete_ThreadManager_0();
         let _manager = rt::guard(&raw mut manager);
         let p_2 = rt::operator_new(size_of::<ThreadManager>()) as *mut ThreadManager;
@@ -622,8 +622,8 @@ impl BenchmarkRunner {
             {
                 rt::temp!(t_1, BenchmarkRunner_IterationResults);
                 Self::DoNIterations(t_1.p(), this);
-                BenchmarkRunner_IterationResults::op_assign(i_warmup, t_1.live())
-            };
+                BenchmarkRunner_IterationResults::op_assign(i_warmup, t_1.live());
+            }
             BenchmarkInstance::Teardown((*this).b);
             let finish = Self::ShouldReportIterationResults(this, i_warmup);
             if finish {
@@ -708,8 +708,8 @@ impl BenchmarkRunner {
             {
                 rt::temp!(t_1, BenchmarkRunner_IterationResults);
                 Self::DoNIterations(t_1.p(), this);
-                BenchmarkRunner_IterationResults::op_assign(i, t_1.live())
-            };
+                BenchmarkRunner_IterationResults::op_assign(i, t_1.live());
+            }
             BenchmarkInstance::Teardown((*this).b);
             // Do we consider the results to be significant?
             // If we are doing repetitions, and the first repetition was already done,
@@ -768,8 +768,8 @@ impl BenchmarkRunner {
         {
             rt::temp!(t_1, vector_Run);
             ComputeStats(t_1.p(), &raw const (*this).run_results.non_aggregates);
-            vector_Run::op_assign(&raw mut (*this).run_results.aggregates_only, t_1.live())
-        };
+            vector_Run::op_assign(&raw mut (*this).run_results.aggregates_only, t_1.live());
+        }
         &raw mut (*this).run_results
     }
 }

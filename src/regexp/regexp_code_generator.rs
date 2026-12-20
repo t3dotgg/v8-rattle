@@ -4132,9 +4132,7 @@ impl CodeGenerator {
     }
 
     pub unsafe fn Visit_36(this: *mut Self) {
-        let argument_tuple = Self::GetArgumentValuesAsTuple_BytecodeOperands_36(this);
-        let mut parts = argument_tuple;
-        let return_code: *mut i16 = get_0_i16(&raw mut parts);
+        Self::GetArgumentValuesAsTuple_BytecodeOperands_36(this);
         ((**((*this).masm_ as *const *const RegExpMacroAssembler_vtable)).Backtrack)((*this).masm_);
     }
 }

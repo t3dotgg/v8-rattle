@@ -10,11 +10,9 @@ use crate::src::base::logging::V8_Fatal;
 use crate::src::base::platform::time::{Time, TimeDelta};
 
 impl Semaphore {
-    pub unsafe fn ctor(this: *mut Self, count: i32) {
-        let result = sem_init(&raw mut (*this).native_handle_, 0, count as u32);
-    }
+    pub unsafe fn ctor(this: *mut Self, count: i32) { sem_init(&raw mut (*this).native_handle_, 0, count as u32); }
 
-    pub unsafe fn dtor(this: *mut Self) { let result = sem_destroy(&raw mut (*this).native_handle_); }
+    pub unsafe fn dtor(this: *mut Self) { sem_destroy(&raw mut (*this).native_handle_); }
 
     pub unsafe fn Signal(this: *mut Self) {
         let result = sem_post(&raw mut (*this).native_handle_);

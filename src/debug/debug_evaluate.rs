@@ -363,7 +363,6 @@ impl DebugEvaluate {
         if throw_on_side_effect {
             Debug::StopSideEffectCheckMode(Isolate::debug(isolate));
         }
-        if !success {}
         MaybeDirectHandle_Object::new_Object_MaybeHandle_Object(if success {
             MaybeHandle_Object::new_Object(result)
         } else {

@@ -675,8 +675,7 @@ impl AccessCheckTest_GetOwnPropertyDescriptor_Test {
         Context_Scope::ctor(context_scope, accessing_context);
         let _context_scope = rt::guard(context_scope);
         let no_access_str = v8_TestWithIsolate::NewString(this as *mut v8_TestWithIsolate, c"no access".as_ptr());
-        let mut result = Local_Value::new();
-        result = MaybeLocal_Value::ToLocalChecked(&mut CompileRun(v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate), c"var m = null; try {  Object.getOwnPropertyDescriptor(this, 'property')      .get.call(other);} catch(e) {  m = e.message;};m".as_ptr()));
+        let mut result: Local_Value = MaybeLocal_Value::ToLocalChecked(&mut CompileRun(v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate), c"var m = null; try {  Object.getOwnPropertyDescriptor(this, 'property')      .get.call(other);} catch(e) {  m = e.message;};m".as_ptr()));
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(Maybe_bool::FromJust(&mut Value::Equals(

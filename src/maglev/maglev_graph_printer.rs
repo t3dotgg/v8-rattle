@@ -185,12 +185,12 @@ impl Connection {
 
     #[inline]
     pub unsafe fn ToString(self) -> *const i8 {
-        match self.connected {
+        match self.connected as ConnectionLocation {
             0 => return c" ".as_ptr(),
-            1 /* kTop */ => return c"╵".as_ptr(),
-            2 /* kLeft */ => return c"╴".as_ptr(),
-            4 /* kRight */ => return c"╶".as_ptr(),
-            8 /* kBottom */ => return c"╷".as_ptr(),
+            kTop => return c"╵".as_ptr(),
+            kLeft => return c"╴".as_ptr(),
+            kRight => return c"╶".as_ptr(),
+            kBottom => return c"╷".as_ptr(),
             3 => return c"╯".as_ptr(),
             5 => return c"╰".as_ptr(),
             10 => return c"╮".as_ptr(),
@@ -1198,8 +1198,8 @@ impl PrintSingleDeoptFrame_Lambda_471 {
                     t_1.live()
                 }),
                 c":".as_ptr(),
-            )
-        };
+            );
+        }
         if !(*(*this).lazy_deopt_info_if_top_frame).is_null()
             && LazyDeoptInfo::IsResultRegister(*(*this).lazy_deopt_info_if_top_frame, reg)
         {
@@ -12551,8 +12551,8 @@ impl PrintExceptionHandlerPoint_Call_Lambda {
                     c":".as_ptr(),
                 ),
                 &PrintNodeLabel::new(&raw const (*node).base.base),
-            )
-        };
+            );
+        }
     }
 }
 
@@ -12579,8 +12579,8 @@ impl PrintExceptionHandlerPoint_CallBuiltin_Lambda {
                     c":".as_ptr(),
                 ),
                 &PrintNodeLabel::new(&raw const (*node).base.base),
-            )
-        };
+            );
+        }
     }
 }
 
@@ -12607,8 +12607,8 @@ impl PrintExceptionHandlerPoint_CallForwardVarargs_Lambda {
                     c":".as_ptr(),
                 ),
                 &PrintNodeLabel::new(&raw const (*node).base.base),
-            )
-        };
+            );
+        }
     }
 }
 
@@ -12635,8 +12635,8 @@ impl PrintExceptionHandlerPoint_CallKnownApiFunction_Lambda {
                     c":".as_ptr(),
                 ),
                 &PrintNodeLabel::new(&raw const (*node).base.base),
-            )
-        };
+            );
+        }
     }
 }
 
@@ -12663,8 +12663,8 @@ impl PrintExceptionHandlerPoint_CallKnownBuiltin_Lambda {
                     c":".as_ptr(),
                 ),
                 &PrintNodeLabel::new(&raw const (*node).base.base),
-            )
-        };
+            );
+        }
     }
 }
 
@@ -12691,8 +12691,8 @@ impl PrintExceptionHandlerPoint_CallKnownJSFunction_Lambda {
                     c":".as_ptr(),
                 ),
                 &PrintNodeLabel::new(&raw const (*node).base.base),
-            )
-        };
+            );
+        }
     }
 }
 
@@ -12719,8 +12719,8 @@ impl PrintExceptionHandlerPoint_CallRuntime_Lambda {
                     c":".as_ptr(),
                 ),
                 &PrintNodeLabel::new(&raw const (*node).base.base),
-            )
-        };
+            );
+        }
     }
 }
 
@@ -12747,8 +12747,8 @@ impl PrintExceptionHandlerPoint_CallSelf_Lambda {
                     c":".as_ptr(),
                 ),
                 &PrintNodeLabel::new(&raw const (*node).base.base),
-            )
-        };
+            );
+        }
     }
 }
 
@@ -12775,8 +12775,8 @@ impl PrintExceptionHandlerPoint_CallWithArrayLike_Lambda {
                     c":".as_ptr(),
                 ),
                 &PrintNodeLabel::new(&raw const (*node).base.base),
-            )
-        };
+            );
+        }
     }
 }
 
@@ -12803,8 +12803,8 @@ impl PrintExceptionHandlerPoint_CallWithSpread_Lambda {
                     c":".as_ptr(),
                 ),
                 &PrintNodeLabel::new(&raw const (*node).base.base),
-            )
-        };
+            );
+        }
     }
 }
 
@@ -12831,8 +12831,8 @@ impl PrintExceptionHandlerPoint_CheckDerivedConstructResult_Lambda {
                     c":".as_ptr(),
                 ),
                 &PrintNodeLabel::new(&raw const (*node).base.base),
-            )
-        };
+            );
+        }
     }
 }
 
@@ -12859,8 +12859,8 @@ impl PrintExceptionHandlerPoint_Construct_Lambda {
                     c":".as_ptr(),
                 ),
                 &PrintNodeLabel::new(&raw const (*node).base.base),
-            )
-        };
+            );
+        }
     }
 }
 
@@ -12887,8 +12887,8 @@ impl PrintExceptionHandlerPoint_ConstructForwardVarargs_Lambda {
                     c":".as_ptr(),
                 ),
                 &PrintNodeLabel::new(&raw const (*node).base.base),
-            )
-        };
+            );
+        }
     }
 }
 
@@ -12915,8 +12915,8 @@ impl PrintExceptionHandlerPoint_ConstructWithSpread_Lambda {
                     c":".as_ptr(),
                 ),
                 &PrintNodeLabel::new(&raw const (*node).base.base),
-            )
-        };
+            );
+        }
     }
 }
 
@@ -12943,8 +12943,8 @@ impl PrintExceptionHandlerPoint_CreateArrayLiteral_Lambda {
                     c":".as_ptr(),
                 ),
                 &PrintNodeLabel::new(&raw const (*node).base.base),
-            )
-        };
+            );
+        }
     }
 }
 
@@ -12971,8 +12971,8 @@ impl PrintExceptionHandlerPoint_CreateObjectLiteral_Lambda {
                     c":".as_ptr(),
                 ),
                 &PrintNodeLabel::new(&raw const (*node).base.base),
-            )
-        };
+            );
+        }
     }
 }
 
@@ -12999,8 +12999,8 @@ impl PrintExceptionHandlerPoint_CreateRegExpLiteral_Lambda {
                     c":".as_ptr(),
                 ),
                 &PrintNodeLabel::new(&raw const (*node).base.base),
-            )
-        };
+            );
+        }
     }
 }
 
@@ -13027,8 +13027,8 @@ impl PrintExceptionHandlerPoint_CreateShallowArrayLiteral_Lambda {
                     c":".as_ptr(),
                 ),
                 &PrintNodeLabel::new(&raw const (*node).base.base),
-            )
-        };
+            );
+        }
     }
 }
 
@@ -13055,8 +13055,8 @@ impl PrintExceptionHandlerPoint_CreateShallowObjectLiteral_Lambda {
                     c":".as_ptr(),
                 ),
                 &PrintNodeLabel::new(&raw const (*node).base.base),
-            )
-        };
+            );
+        }
     }
 }
 
@@ -13083,8 +13083,8 @@ impl PrintExceptionHandlerPoint_DefineKeyedOwnGeneric_Lambda {
                     c":".as_ptr(),
                 ),
                 &PrintNodeLabel::new(&raw const (*node).base.base),
-            )
-        };
+            );
+        }
     }
 }
 
@@ -13111,8 +13111,8 @@ impl PrintExceptionHandlerPoint_DefineNamedOwnGeneric_Lambda {
                     c":".as_ptr(),
                 ),
                 &PrintNodeLabel::new(&raw const (*node).base.base),
-            )
-        };
+            );
+        }
     }
 }
 
@@ -13139,8 +13139,8 @@ impl PrintExceptionHandlerPoint_DeleteProperty_Lambda {
                     c":".as_ptr(),
                 ),
                 &PrintNodeLabel::new(&raw const (*node).base.base),
-            )
-        };
+            );
+        }
     }
 }
 
@@ -13167,8 +13167,8 @@ impl PrintExceptionHandlerPoint_ForInNext_Lambda {
                     c":".as_ptr(),
                 ),
                 &PrintNodeLabel::new(&raw const (*node).base.base),
-            )
-        };
+            );
+        }
     }
 }
 
@@ -13195,8 +13195,8 @@ impl PrintExceptionHandlerPoint_GenericAdd_Lambda {
                     c":".as_ptr(),
                 ),
                 &PrintNodeLabel::new(&raw const (*node).base.base),
-            )
-        };
+            );
+        }
     }
 }
 
@@ -13223,8 +13223,8 @@ impl PrintExceptionHandlerPoint_GenericBitwiseAnd_Lambda {
                     c":".as_ptr(),
                 ),
                 &PrintNodeLabel::new(&raw const (*node).base.base),
-            )
-        };
+            );
+        }
     }
 }
 
@@ -13251,8 +13251,8 @@ impl PrintExceptionHandlerPoint_GenericBitwiseNot_Lambda {
                     c":".as_ptr(),
                 ),
                 &PrintNodeLabel::new(&raw const (*node).base.base),
-            )
-        };
+            );
+        }
     }
 }
 
@@ -13279,8 +13279,8 @@ impl PrintExceptionHandlerPoint_GenericBitwiseOr_Lambda {
                     c":".as_ptr(),
                 ),
                 &PrintNodeLabel::new(&raw const (*node).base.base),
-            )
-        };
+            );
+        }
     }
 }
 
@@ -13307,8 +13307,8 @@ impl PrintExceptionHandlerPoint_GenericBitwiseXor_Lambda {
                     c":".as_ptr(),
                 ),
                 &PrintNodeLabel::new(&raw const (*node).base.base),
-            )
-        };
+            );
+        }
     }
 }
 
@@ -13335,8 +13335,8 @@ impl PrintExceptionHandlerPoint_GenericDecrement_Lambda {
                     c":".as_ptr(),
                 ),
                 &PrintNodeLabel::new(&raw const (*node).base.base),
-            )
-        };
+            );
+        }
     }
 }
 
@@ -13363,8 +13363,8 @@ impl PrintExceptionHandlerPoint_GenericDivide_Lambda {
                     c":".as_ptr(),
                 ),
                 &PrintNodeLabel::new(&raw const (*node).base.base),
-            )
-        };
+            );
+        }
     }
 }
 
@@ -13391,8 +13391,8 @@ impl PrintExceptionHandlerPoint_GenericEqual_Lambda {
                     c":".as_ptr(),
                 ),
                 &PrintNodeLabel::new(&raw const (*node).base.base),
-            )
-        };
+            );
+        }
     }
 }
 
@@ -13419,8 +13419,8 @@ impl PrintExceptionHandlerPoint_GenericExponentiate_Lambda {
                     c":".as_ptr(),
                 ),
                 &PrintNodeLabel::new(&raw const (*node).base.base),
-            )
-        };
+            );
+        }
     }
 }
 
@@ -13447,8 +13447,8 @@ impl PrintExceptionHandlerPoint_GenericGreaterThan_Lambda {
                     c":".as_ptr(),
                 ),
                 &PrintNodeLabel::new(&raw const (*node).base.base),
-            )
-        };
+            );
+        }
     }
 }
 
@@ -13475,8 +13475,8 @@ impl PrintExceptionHandlerPoint_GenericGreaterThanOrEqual_Lambda {
                     c":".as_ptr(),
                 ),
                 &PrintNodeLabel::new(&raw const (*node).base.base),
-            )
-        };
+            );
+        }
     }
 }
 
@@ -13503,8 +13503,8 @@ impl PrintExceptionHandlerPoint_GenericIncrement_Lambda {
                     c":".as_ptr(),
                 ),
                 &PrintNodeLabel::new(&raw const (*node).base.base),
-            )
-        };
+            );
+        }
     }
 }
 
@@ -13531,8 +13531,8 @@ impl PrintExceptionHandlerPoint_GenericLessThan_Lambda {
                     c":".as_ptr(),
                 ),
                 &PrintNodeLabel::new(&raw const (*node).base.base),
-            )
-        };
+            );
+        }
     }
 }
 
@@ -13559,8 +13559,8 @@ impl PrintExceptionHandlerPoint_GenericLessThanOrEqual_Lambda {
                     c":".as_ptr(),
                 ),
                 &PrintNodeLabel::new(&raw const (*node).base.base),
-            )
-        };
+            );
+        }
     }
 }
 
@@ -13587,8 +13587,8 @@ impl PrintExceptionHandlerPoint_GenericModulus_Lambda {
                     c":".as_ptr(),
                 ),
                 &PrintNodeLabel::new(&raw const (*node).base.base),
-            )
-        };
+            );
+        }
     }
 }
 
@@ -13615,8 +13615,8 @@ impl PrintExceptionHandlerPoint_GenericMultiply_Lambda {
                     c":".as_ptr(),
                 ),
                 &PrintNodeLabel::new(&raw const (*node).base.base),
-            )
-        };
+            );
+        }
     }
 }
 
@@ -13643,8 +13643,8 @@ impl PrintExceptionHandlerPoint_GenericNegate_Lambda {
                     c":".as_ptr(),
                 ),
                 &PrintNodeLabel::new(&raw const (*node).base.base),
-            )
-        };
+            );
+        }
     }
 }
 
@@ -13671,8 +13671,8 @@ impl PrintExceptionHandlerPoint_GenericShiftLeft_Lambda {
                     c":".as_ptr(),
                 ),
                 &PrintNodeLabel::new(&raw const (*node).base.base),
-            )
-        };
+            );
+        }
     }
 }
 
@@ -13699,8 +13699,8 @@ impl PrintExceptionHandlerPoint_GenericShiftRight_Lambda {
                     c":".as_ptr(),
                 ),
                 &PrintNodeLabel::new(&raw const (*node).base.base),
-            )
-        };
+            );
+        }
     }
 }
 
@@ -13727,8 +13727,8 @@ impl PrintExceptionHandlerPoint_GenericShiftRightLogical_Lambda {
                     c":".as_ptr(),
                 ),
                 &PrintNodeLabel::new(&raw const (*node).base.base),
-            )
-        };
+            );
+        }
     }
 }
 
@@ -13755,8 +13755,8 @@ impl PrintExceptionHandlerPoint_GenericStrictEqual_Lambda {
                     c":".as_ptr(),
                 ),
                 &PrintNodeLabel::new(&raw const (*node).base.base),
-            )
-        };
+            );
+        }
     }
 }
 
@@ -13783,8 +13783,8 @@ impl PrintExceptionHandlerPoint_GenericSubtract_Lambda {
                     c":".as_ptr(),
                 ),
                 &PrintNodeLabel::new(&raw const (*node).base.base),
-            )
-        };
+            );
+        }
     }
 }
 
@@ -13811,8 +13811,8 @@ impl PrintExceptionHandlerPoint_GetIterator_Lambda {
                     c":".as_ptr(),
                 ),
                 &PrintNodeLabel::new(&raw const (*node).base.base),
-            )
-        };
+            );
+        }
     }
 }
 
@@ -13839,8 +13839,8 @@ impl PrintExceptionHandlerPoint_GetKeyedGeneric_Lambda {
                     c":".as_ptr(),
                 ),
                 &PrintNodeLabel::new(&raw const (*node).base.base),
-            )
-        };
+            );
+        }
     }
 }
 
@@ -13867,8 +13867,8 @@ impl PrintExceptionHandlerPoint_GetTemplateObject_Lambda {
                     c":".as_ptr(),
                 ),
                 &PrintNodeLabel::new(&raw const (*node).base.base),
-            )
-        };
+            );
+        }
     }
 }
 
@@ -13895,8 +13895,8 @@ impl PrintExceptionHandlerPoint_HasInPrototypeChain_Lambda {
                     c":".as_ptr(),
                 ),
                 &PrintNodeLabel::new(&raw const (*node).base.base),
-            )
-        };
+            );
+        }
     }
 }
 
@@ -13923,8 +13923,8 @@ impl PrintExceptionHandlerPoint_LoadDictionaryField_Lambda {
                     c":".as_ptr(),
                 ),
                 &PrintNodeLabel::new(&raw const (*node).base.base),
-            )
-        };
+            );
+        }
     }
 }
 
@@ -13951,8 +13951,8 @@ impl PrintExceptionHandlerPoint_LoadGlobal_Lambda {
                     c":".as_ptr(),
                 ),
                 &PrintNodeLabel::new(&raw const (*node).base.base),
-            )
-        };
+            );
+        }
     }
 }
 
@@ -13979,8 +13979,8 @@ impl PrintExceptionHandlerPoint_LoadNamedFromSuperGeneric_Lambda {
                     c":".as_ptr(),
                 ),
                 &PrintNodeLabel::new(&raw const (*node).base.base),
-            )
-        };
+            );
+        }
     }
 }
 
@@ -14007,8 +14007,8 @@ impl PrintExceptionHandlerPoint_LoadNamedGeneric_Lambda {
                     c":".as_ptr(),
                 ),
                 &PrintNodeLabel::new(&raw const (*node).base.base),
-            )
-        };
+            );
+        }
     }
 }
 
@@ -14035,8 +14035,8 @@ impl PrintExceptionHandlerPoint_ObjectIsArray_Lambda {
                     c":".as_ptr(),
                 ),
                 &PrintNodeLabel::new(&raw const (*node).base.base),
-            )
-        };
+            );
+        }
     }
 }
 
@@ -14063,8 +14063,8 @@ impl PrintExceptionHandlerPoint_SetKeyedGeneric_Lambda {
                     c":".as_ptr(),
                 ),
                 &PrintNodeLabel::new(&raw const (*node).base.base),
-            )
-        };
+            );
+        }
     }
 }
 
@@ -14091,8 +14091,8 @@ impl PrintExceptionHandlerPoint_SetNamedGeneric_Lambda {
                     c":".as_ptr(),
                 ),
                 &PrintNodeLabel::new(&raw const (*node).base.base),
-            )
-        };
+            );
+        }
     }
 }
 
@@ -14119,8 +14119,8 @@ impl PrintExceptionHandlerPoint_StoreGlobal_Lambda {
                     c":".as_ptr(),
                 ),
                 &PrintNodeLabel::new(&raw const (*node).base.base),
-            )
-        };
+            );
+        }
     }
 }
 
@@ -14147,8 +14147,8 @@ impl PrintExceptionHandlerPoint_StoreInArrayLiteralGeneric_Lambda {
                     c":".as_ptr(),
                 ),
                 &PrintNodeLabel::new(&raw const (*node).base.base),
-            )
-        };
+            );
+        }
     }
 }
 
@@ -14175,8 +14175,8 @@ impl PrintExceptionHandlerPoint_StringConcat_Lambda {
                     c":".as_ptr(),
                 ),
                 &PrintNodeLabel::new(&raw const (*node).base.base),
-            )
-        };
+            );
+        }
     }
 }
 
@@ -14203,8 +14203,8 @@ impl PrintExceptionHandlerPoint_StringLocaleCompareIntl_Lambda {
                     c":".as_ptr(),
                 ),
                 &PrintNodeLabel::new(&raw const (*node).base.base),
-            )
-        };
+            );
+        }
     }
 }
 
@@ -14231,8 +14231,8 @@ impl PrintExceptionHandlerPoint_TestInstanceOf_Lambda {
                     c":".as_ptr(),
                 ),
                 &PrintNodeLabel::new(&raw const (*node).base.base),
-            )
-        };
+            );
+        }
     }
 }
 
@@ -14259,8 +14259,8 @@ impl PrintExceptionHandlerPoint_Throw_Lambda {
                     c":".as_ptr(),
                 ),
                 &PrintNodeLabel::new(&raw const (*node).base.base),
-            )
-        };
+            );
+        }
     }
 }
 
@@ -14287,8 +14287,8 @@ impl PrintExceptionHandlerPoint_ThrowIfNotCallable_Lambda {
                     c":".as_ptr(),
                 ),
                 &PrintNodeLabel::new(&raw const (*node).base.base),
-            )
-        };
+            );
+        }
     }
 }
 
@@ -14315,8 +14315,8 @@ impl PrintExceptionHandlerPoint_ThrowIfNotSuperConstructor_Lambda {
                     c":".as_ptr(),
                 ),
                 &PrintNodeLabel::new(&raw const (*node).base.base),
-            )
-        };
+            );
+        }
     }
 }
 
@@ -14343,8 +14343,8 @@ impl PrintExceptionHandlerPoint_ThrowReferenceErrorIfTdzHole_Lambda {
                     c":".as_ptr(),
                 ),
                 &PrintNodeLabel::new(&raw const (*node).base.base),
-            )
-        };
+            );
+        }
     }
 }
 
@@ -14371,8 +14371,8 @@ impl PrintExceptionHandlerPoint_e4bb_Lambda {
                     c":".as_ptr(),
                 ),
                 &PrintNodeLabel::new(&raw const (*node).base.base),
-            )
-        };
+            );
+        }
     }
 }
 
@@ -14399,8 +14399,8 @@ impl PrintExceptionHandlerPoint_ThrowSuperNotCalledIfTdzHole_Lambda {
                     c":".as_ptr(),
                 ),
                 &PrintNodeLabel::new(&raw const (*node).base.base),
-            )
-        };
+            );
+        }
     }
 }
 
@@ -14427,8 +14427,8 @@ impl PrintExceptionHandlerPoint_ToName_Lambda {
                     c":".as_ptr(),
                 ),
                 &PrintNodeLabel::new(&raw const (*node).base.base),
-            )
-        };
+            );
+        }
     }
 }
 
@@ -14455,8 +14455,8 @@ impl PrintExceptionHandlerPoint_ToNumberOrNumeric_Lambda {
                     c":".as_ptr(),
                 ),
                 &PrintNodeLabel::new(&raw const (*node).base.base),
-            )
-        };
+            );
+        }
     }
 }
 
@@ -14483,8 +14483,8 @@ impl PrintExceptionHandlerPoint_ToObject_Lambda {
                     c":".as_ptr(),
                 ),
                 &PrintNodeLabel::new(&raw const (*node).base.base),
-            )
-        };
+            );
+        }
     }
 }
 
@@ -14511,8 +14511,8 @@ impl PrintExceptionHandlerPoint_ToString_Lambda {
                     c":".as_ptr(),
                 ),
                 &PrintNodeLabel::new(&raw const (*node).base.base),
-            )
-        };
+            );
+        }
     }
 }
 
@@ -16416,8 +16416,8 @@ impl MaglevPrintingVisitor {
                         string::ctor_0(t_4.p(), c"VO".as_ptr(), rt::zeroed!(allocator_i8));
                     }
                     t_4.live()
-                })
-            };
+                });
+            }
         } else {
             {
                 let mut t_7 = rt::room!(Register);
@@ -16435,8 +16435,8 @@ impl MaglevPrintingVisitor {
                         t_6.live()
                     }),
                     c" (".as_ptr(),
-                )
-            };
+                );
+            }
             // Manually walk Phi inputs to print just the node labels, without
             // input locations (which are shown in the predecessor block's gap
             // moves).
@@ -17050,8 +17050,8 @@ impl MaglevPrintingVisitor {
                                     }
                                     t_23.live()
                                 },
-                            )
-                        };
+                            );
+                        }
                         if Self::has_regalloc_data(this) {
                             op_shl_InstructionOperand_ref(
                                 op_shl_char_traits_i8_i8_ptr((*this).os_, c" ".as_ptr()),

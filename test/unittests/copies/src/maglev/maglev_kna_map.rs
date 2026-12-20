@@ -1776,7 +1776,6 @@ impl KnaMap_i32_i32_4 {
         while KnaMap_i32_i32_4_const_iterator::op_ne(&raw const begin_1, &raw const end_1) {
             let parts: *const pair_i32_i32 = KnaMap_i32_i32_4_const_iterator::op_deref(&raw const begin_1);
             let k: *const i32 = get_0_i32_i32(parts);
-            let v: *const i32 = get_1_i32_i32(parts);
             if KnaMapTest_RunRandomizedDifferentialAgainstStdMap_KnaMap_i32_i32_4_Lambda_230::call(remap_key, *k) != *k
             {
                 any_changed = true;
@@ -1834,7 +1833,6 @@ impl KnaMap_i32_i32 {
         while KnaMap_i32_i32_const_iterator::op_ne(&raw const begin_1, &raw const end_1) {
             let parts: *const pair_i32_i32 = KnaMap_i32_i32_const_iterator::op_deref(&raw const begin_1);
             let k: *const i32 = get_0_i32_i32(parts);
-            let v: *const i32 = get_1_i32_i32(parts);
             if KnaMapTest_RunRandomizedDifferentialAgainstStdMap_KnaMap_i32_i32_Lambda_230::call(remap_key, *k) != *k {
                 any_changed = true;
                 break;
@@ -9320,7 +9318,7 @@ impl KnaMap_u32_MockAvailableExpression_4 {
 impl KnaMap_i32_i32_4 {
     #[inline]
     pub unsafe fn AllocLeaf(this: *mut Self) -> *mut KnaMap_i32_i32_4_LeafNode {
-        let mut node = std::ptr::null_mut::<KnaMap_i32_i32_4_LeafNode>();
+        let node: *mut KnaMap_i32_i32_4_LeafNode;
         if !(*(*this).pool_).free_leaves.is_null() {
             node = (*(*this).pool_).free_leaves;
             (*(*this).pool_).free_leaves = *(*node).next_free();
@@ -9340,7 +9338,7 @@ impl KnaMap_i32_i32_4 {
 impl KnaMap_i32_i32 {
     #[inline]
     pub unsafe fn AllocLeaf(this: *mut Self) -> *mut KnaMap_i32_i32_LeafNode {
-        let mut node = std::ptr::null_mut::<KnaMap_i32_i32_LeafNode>();
+        let node: *mut KnaMap_i32_i32_LeafNode;
         if !(*(*this).pool_).free_leaves.is_null() {
             node = (*(*this).pool_).free_leaves;
             (*(*this).pool_).free_leaves = *(*node).next_free();
@@ -9360,7 +9358,7 @@ impl KnaMap_i32_i32 {
 impl KnaMap_i32_MockNodeInfo_4 {
     #[inline]
     pub unsafe fn AllocLeaf(this: *mut Self) -> *mut KnaMap_i32_MockNodeInfo_4_LeafNode {
-        let mut node = std::ptr::null_mut::<KnaMap_i32_MockNodeInfo_4_LeafNode>();
+        let node: *mut KnaMap_i32_MockNodeInfo_4_LeafNode;
         if !(*(*this).pool_).free_leaves.is_null() {
             node = (*(*this).pool_).free_leaves;
             (*(*this).pool_).free_leaves = *(*node).next_free();
@@ -9380,7 +9378,7 @@ impl KnaMap_i32_MockNodeInfo_4 {
 impl KnaMap_i32_KnaMap_i32_i32_4_4 {
     #[inline]
     pub unsafe fn AllocLeaf(this: *mut Self) -> *mut KnaMap_i32_KnaMap_i32_i32_4_4_LeafNode {
-        let mut node = std::ptr::null_mut::<KnaMap_i32_KnaMap_i32_i32_4_4_LeafNode>();
+        let node: *mut KnaMap_i32_KnaMap_i32_i32_4_4_LeafNode;
         if !(*(*this).pool_).free_leaves.is_null() {
             node = (*(*this).pool_).free_leaves;
             (*(*this).pool_).free_leaves = *(*node).next_free();
@@ -9400,7 +9398,7 @@ impl KnaMap_i32_KnaMap_i32_i32_4_4 {
 impl KnaMap_u32_MockAvailableExpression_4 {
     #[inline]
     pub unsafe fn AllocLeaf(this: *mut Self) -> *mut KnaMap_u32_MockAvailableExpression_4_LeafNode {
-        let mut node = std::ptr::null_mut::<KnaMap_u32_MockAvailableExpression_4_LeafNode>();
+        let node: *mut KnaMap_u32_MockAvailableExpression_4_LeafNode;
         if !(*(*this).pool_).free_leaves.is_null() {
             node = (*(*this).pool_).free_leaves;
             (*(*this).pool_).free_leaves = *(*node).next_free();
@@ -9420,7 +9418,7 @@ impl KnaMap_u32_MockAvailableExpression_4 {
 impl KnaMap_i32_i32_4 {
     #[inline]
     pub unsafe fn AllocInternal(this: *mut Self) -> *mut KnaMap_i32_i32_4_InternalNode {
-        let mut node = std::ptr::null_mut::<KnaMap_i32_i32_4_InternalNode>();
+        let node: *mut KnaMap_i32_i32_4_InternalNode;
         if !(*(*this).pool_).free_internals.is_null() {
             node = (*(*this).pool_).free_internals;
             (*(*this).pool_).free_internals = *(*node).next_free();
@@ -9440,7 +9438,7 @@ impl KnaMap_i32_i32_4 {
 impl KnaMap_i32_i32 {
     #[inline]
     pub unsafe fn AllocInternal(this: *mut Self) -> *mut KnaMap_i32_i32_InternalNode {
-        let mut node = std::ptr::null_mut::<KnaMap_i32_i32_InternalNode>();
+        let node: *mut KnaMap_i32_i32_InternalNode;
         if !(*(*this).pool_).free_internals.is_null() {
             node = (*(*this).pool_).free_internals;
             (*(*this).pool_).free_internals = *(*node).next_free();
@@ -9460,7 +9458,7 @@ impl KnaMap_i32_i32 {
 impl KnaMap_i32_MockNodeInfo_4 {
     #[inline]
     pub unsafe fn AllocInternal(this: *mut Self) -> *mut KnaMap_i32_MockNodeInfo_4_InternalNode {
-        let mut node = std::ptr::null_mut::<KnaMap_i32_MockNodeInfo_4_InternalNode>();
+        let node: *mut KnaMap_i32_MockNodeInfo_4_InternalNode;
         if !(*(*this).pool_).free_internals.is_null() {
             node = (*(*this).pool_).free_internals;
             (*(*this).pool_).free_internals = *(*node).next_free();
@@ -9480,7 +9478,7 @@ impl KnaMap_i32_MockNodeInfo_4 {
 impl KnaMap_i32_KnaMap_i32_i32_4_4 {
     #[inline]
     pub unsafe fn AllocInternal(this: *mut Self) -> *mut KnaMap_i32_KnaMap_i32_i32_4_4_InternalNode {
-        let mut node = std::ptr::null_mut::<KnaMap_i32_KnaMap_i32_i32_4_4_InternalNode>();
+        let node: *mut KnaMap_i32_KnaMap_i32_i32_4_4_InternalNode;
         if !(*(*this).pool_).free_internals.is_null() {
             node = (*(*this).pool_).free_internals;
             (*(*this).pool_).free_internals = *(*node).next_free();
@@ -9500,7 +9498,7 @@ impl KnaMap_i32_KnaMap_i32_i32_4_4 {
 impl KnaMap_u32_MockAvailableExpression_4 {
     #[inline]
     pub unsafe fn AllocInternal(this: *mut Self) -> *mut KnaMap_u32_MockAvailableExpression_4_InternalNode {
-        let mut node = std::ptr::null_mut::<KnaMap_u32_MockAvailableExpression_4_InternalNode>();
+        let node: *mut KnaMap_u32_MockAvailableExpression_4_InternalNode;
         if !(*(*this).pool_).free_internals.is_null() {
             node = (*(*this).pool_).free_internals;
             (*(*this).pool_).free_internals = *(*node).next_free();
@@ -9574,7 +9572,6 @@ impl KnaMap_i32_i32_4 {
         }
         if (*node).is_leaf {
             let leaf = node as *mut KnaMap_i32_i32_4_LeafNode;
-            let entries = KnaMap_i32_i32_4_LeafNode::entries(leaf);
             *(*leaf).next_free() = (*(*this).pool_).free_leaves;
             (*(*this).pool_).free_leaves = leaf;
         } else {
@@ -9603,7 +9600,6 @@ impl KnaMap_i32_i32 {
         }
         if (*node).is_leaf {
             let leaf = node as *mut KnaMap_i32_i32_LeafNode;
-            let entries = KnaMap_i32_i32_LeafNode::entries(leaf);
             *(*leaf).next_free() = (*(*this).pool_).free_leaves;
             (*(*this).pool_).free_leaves = leaf;
         } else {
@@ -9632,7 +9628,6 @@ impl KnaMap_i32_MockNodeInfo_4 {
         }
         if (*node).is_leaf {
             let leaf = node as *mut KnaMap_i32_MockNodeInfo_4_LeafNode;
-            let entries = KnaMap_i32_MockNodeInfo_4_LeafNode::entries(leaf);
             *(*leaf).next_free() = (*(*this).pool_).free_leaves;
             (*(*this).pool_).free_leaves = leaf;
         } else {
@@ -9702,7 +9697,6 @@ impl KnaMap_u32_MockAvailableExpression_4 {
         }
         if (*node).is_leaf {
             let leaf = node as *mut KnaMap_u32_MockAvailableExpression_4_LeafNode;
-            let entries = KnaMap_u32_MockAvailableExpression_4_LeafNode::entries(leaf);
             *(*leaf).next_free() = (*(*this).pool_).free_leaves;
             (*(*this).pool_).free_leaves = leaf;
         } else {
@@ -10766,16 +10760,15 @@ impl KnaMap_i32_i32_4 {
         }
         // Split full leaf into `leaf` (left) and `right`.
         let right = Self::AllocLeaf(this);
-        let mut inserted_ptr: *mut pair_i32_i32 = std::ptr::null_mut::<pair_i32_i32>();
         let left_entries = KnaMap_i32_i32_4_LeafNode::entries(leaf);
         let right_entries = KnaMap_i32_i32_4_LeafNode::entries(right);
-        if pos <= Self::kMinKeys {
+        let inserted_ptr: *mut pair_i32_i32 = if pos <= Self::kMinKeys {
             for i in 0..Self::kMinKeys {
                 rt::new_at(right_entries.add(i), *left_entries.add(Self::kMinKeys.wrapping_add(i)));
             }
             (*right).base.num_keys = Self::kMinKeys as u16;
             (*leaf).base.num_keys = Self::kMinKeys as u16;
-            inserted_ptr = Self::InsertIntoNonFullLeaf(leaf, pos, k);
+            Self::InsertIntoNonFullLeaf(leaf, pos, k)
         } else {
             let kSplit: usize = Self::kMinKeys + 1;
             let kRightInitial: usize = 1;
@@ -10784,8 +10777,8 @@ impl KnaMap_i32_i32_4 {
             }
             (*leaf).base.num_keys = kSplit as u16;
             (*right).base.num_keys = kRightInitial as u16;
-            inserted_ptr = Self::InsertIntoNonFullLeaf(right, pos.wrapping_sub(kSplit), k);
-        }
+            Self::InsertIntoNonFullLeaf(right, pos.wrapping_sub(kSplit), k)
+        };
         let mut up_key = *KnaMap_i32_i32_4_LeafNode::key(right, 0);
         let mut up_child = right as *mut KnaMap_i32_i32_4_TreeNodeBase;
         let mut d: i32 = (depth as i32).wrapping_sub(1);
@@ -10908,18 +10901,15 @@ impl KnaMap_i32_i32_4 {
         }
         // Split full leaf into `leaf` (left) and `right`.
         let right = Self::AllocLeaf(this);
-        let mut inserted_ptr: *mut pair_i32_i32 = std::ptr::null_mut::<pair_i32_i32>();
         let left_entries = KnaMap_i32_i32_4_LeafNode::entries(leaf);
         let right_entries = KnaMap_i32_i32_4_LeafNode::entries(right);
-        if pos <= Self::kMinKeys {
+        let inserted_ptr: *mut pair_i32_i32 = if pos <= Self::kMinKeys {
             for i in 0..Self::kMinKeys {
                 rt::new_at(right_entries.add(i), *left_entries.add(Self::kMinKeys.wrapping_add(i)));
             }
             (*right).base.num_keys = Self::kMinKeys as u16;
             (*leaf).base.num_keys = Self::kMinKeys as u16;
-            inserted_ptr = Self::maglev_InsertIntoNonFullLeaf_i32_ref_LeafNode_ptr_usize_i32_ref_i32_ref_1078_903bd(
-                leaf, pos, k, args,
-            );
+            Self::maglev_InsertIntoNonFullLeaf_i32_ref_LeafNode_ptr_usize_i32_ref_i32_ref_1078_903bd(leaf, pos, k, args)
         } else {
             let kSplit: usize = Self::kMinKeys + 1;
             let kRightInitial: usize = 1;
@@ -10928,13 +10918,13 @@ impl KnaMap_i32_i32_4 {
             }
             (*leaf).base.num_keys = kSplit as u16;
             (*right).base.num_keys = kRightInitial as u16;
-            inserted_ptr = Self::maglev_InsertIntoNonFullLeaf_i32_ref_LeafNode_ptr_usize_i32_ref_i32_ref_1078_903bd(
+            Self::maglev_InsertIntoNonFullLeaf_i32_ref_LeafNode_ptr_usize_i32_ref_i32_ref_1078_903bd(
                 right,
                 pos.wrapping_sub(kSplit),
                 k,
                 args,
-            );
-        }
+            )
+        };
         let mut up_key = *KnaMap_i32_i32_4_LeafNode::key(right, 0);
         let mut up_child = right as *mut KnaMap_i32_i32_4_TreeNodeBase;
         let mut d: i32 = (depth as i32).wrapping_sub(1);
@@ -11057,18 +11047,15 @@ impl KnaMap_i32_i32_4 {
         }
         // Split full leaf into `leaf` (left) and `right`.
         let right = Self::AllocLeaf(this);
-        let mut inserted_ptr: *mut pair_i32_i32 = std::ptr::null_mut::<pair_i32_i32>();
         let left_entries = KnaMap_i32_i32_4_LeafNode::entries(leaf);
         let right_entries = KnaMap_i32_i32_4_LeafNode::entries(right);
-        if pos <= Self::kMinKeys {
+        let inserted_ptr: *mut pair_i32_i32 = if pos <= Self::kMinKeys {
             for i in 0..Self::kMinKeys {
                 rt::new_at(right_entries.add(i), *left_entries.add(Self::kMinKeys.wrapping_add(i)));
             }
             (*right).base.num_keys = Self::kMinKeys as u16;
             (*leaf).base.num_keys = Self::kMinKeys as u16;
-            inserted_ptr = Self::maglev_InsertIntoNonFullLeaf_i32_ref_LeafNode_ptr_usize_i32_ref_i32_ref_1078_f1e3a(
-                leaf, pos, k, args,
-            );
+            Self::maglev_InsertIntoNonFullLeaf_i32_ref_LeafNode_ptr_usize_i32_ref_i32_ref_1078_f1e3a(leaf, pos, k, args)
         } else {
             let kSplit: usize = Self::kMinKeys + 1;
             let kRightInitial: usize = 1;
@@ -11077,13 +11064,13 @@ impl KnaMap_i32_i32_4 {
             }
             (*leaf).base.num_keys = kSplit as u16;
             (*right).base.num_keys = kRightInitial as u16;
-            inserted_ptr = Self::maglev_InsertIntoNonFullLeaf_i32_ref_LeafNode_ptr_usize_i32_ref_i32_ref_1078_f1e3a(
+            Self::maglev_InsertIntoNonFullLeaf_i32_ref_LeafNode_ptr_usize_i32_ref_i32_ref_1078_f1e3a(
                 right,
                 pos.wrapping_sub(kSplit),
                 k,
                 args,
-            );
-        }
+            )
+        };
         let mut up_key = *KnaMap_i32_i32_4_LeafNode::key(right, 0);
         let mut up_child = right as *mut KnaMap_i32_i32_4_TreeNodeBase;
         let mut d: i32 = (depth as i32).wrapping_sub(1);
@@ -11198,16 +11185,15 @@ impl KnaMap_i32_i32_4 {
         }
         // Split full leaf into `leaf` (left) and `right`.
         let right = Self::AllocLeaf(this);
-        let mut inserted_ptr: *mut pair_i32_i32 = std::ptr::null_mut::<pair_i32_i32>();
         let left_entries = KnaMap_i32_i32_4_LeafNode::entries(leaf);
         let right_entries = KnaMap_i32_i32_4_LeafNode::entries(right);
-        if pos <= Self::kMinKeys {
+        let inserted_ptr: *mut pair_i32_i32 = if pos <= Self::kMinKeys {
             for i in 0..Self::kMinKeys {
                 rt::new_at(right_entries.add(i), *left_entries.add(Self::kMinKeys.wrapping_add(i)));
             }
             (*right).base.num_keys = Self::kMinKeys as u16;
             (*leaf).base.num_keys = Self::kMinKeys as u16;
-            inserted_ptr = Self::InsertIntoNonFullLeaf_i32(leaf, pos, k, args);
+            Self::InsertIntoNonFullLeaf_i32(leaf, pos, k, args)
         } else {
             let kSplit: usize = Self::kMinKeys + 1;
             let kRightInitial: usize = 1;
@@ -11216,8 +11202,8 @@ impl KnaMap_i32_i32_4 {
             }
             (*leaf).base.num_keys = kSplit as u16;
             (*right).base.num_keys = kRightInitial as u16;
-            inserted_ptr = Self::InsertIntoNonFullLeaf_i32(right, pos.wrapping_sub(kSplit), k, args);
-        }
+            Self::InsertIntoNonFullLeaf_i32(right, pos.wrapping_sub(kSplit), k, args)
+        };
         let mut up_key = *KnaMap_i32_i32_4_LeafNode::key(right, 0);
         let mut up_child = right as *mut KnaMap_i32_i32_4_TreeNodeBase;
         let mut d: i32 = (depth as i32).wrapping_sub(1);
@@ -11334,16 +11320,15 @@ impl KnaMap_i32_i32 {
         }
         // Split full leaf into `leaf` (left) and `right`.
         let right = Self::AllocLeaf(this);
-        let mut inserted_ptr: *mut pair_i32_i32 = std::ptr::null_mut::<pair_i32_i32>();
         let left_entries = KnaMap_i32_i32_LeafNode::entries(leaf);
         let right_entries = KnaMap_i32_i32_LeafNode::entries(right);
-        if pos <= Self::kMinKeys {
+        let inserted_ptr: *mut pair_i32_i32 = if pos <= Self::kMinKeys {
             for i in 0..Self::kMinKeys {
                 rt::new_at(right_entries.add(i), *left_entries.add(Self::kMinKeys.wrapping_add(i)));
             }
             (*right).base.num_keys = Self::kMinKeys as u16;
             (*leaf).base.num_keys = Self::kMinKeys as u16;
-            inserted_ptr = Self::InsertIntoNonFullLeaf(leaf, pos, k);
+            Self::InsertIntoNonFullLeaf(leaf, pos, k)
         } else {
             let kSplit: usize = Self::kMinKeys + 1;
             let kRightInitial: usize = 3;
@@ -11352,8 +11337,8 @@ impl KnaMap_i32_i32 {
             }
             (*leaf).base.num_keys = kSplit as u16;
             (*right).base.num_keys = kRightInitial as u16;
-            inserted_ptr = Self::InsertIntoNonFullLeaf(right, pos.wrapping_sub(kSplit), k);
-        }
+            Self::InsertIntoNonFullLeaf(right, pos.wrapping_sub(kSplit), k)
+        };
         let mut up_key = *KnaMap_i32_i32_LeafNode::key(right, 0);
         let mut up_child = right as *mut KnaMap_i32_i32_TreeNodeBase;
         let mut d: i32 = (depth as i32).wrapping_sub(1);
@@ -11475,18 +11460,15 @@ impl KnaMap_i32_i32 {
         }
         // Split full leaf into `leaf` (left) and `right`.
         let right = Self::AllocLeaf(this);
-        let mut inserted_ptr: *mut pair_i32_i32 = std::ptr::null_mut::<pair_i32_i32>();
         let left_entries = KnaMap_i32_i32_LeafNode::entries(leaf);
         let right_entries = KnaMap_i32_i32_LeafNode::entries(right);
-        if pos <= Self::kMinKeys {
+        let inserted_ptr: *mut pair_i32_i32 = if pos <= Self::kMinKeys {
             for i in 0..Self::kMinKeys {
                 rt::new_at(right_entries.add(i), *left_entries.add(Self::kMinKeys.wrapping_add(i)));
             }
             (*right).base.num_keys = Self::kMinKeys as u16;
             (*leaf).base.num_keys = Self::kMinKeys as u16;
-            inserted_ptr = Self::maglev_InsertIntoNonFullLeaf_i32_ref_LeafNode_ptr_usize_i32_ref_i32_ref_1078_42e2e(
-                leaf, pos, k, args,
-            );
+            Self::maglev_InsertIntoNonFullLeaf_i32_ref_LeafNode_ptr_usize_i32_ref_i32_ref_1078_42e2e(leaf, pos, k, args)
         } else {
             let kSplit: usize = Self::kMinKeys + 1;
             let kRightInitial: usize = 3;
@@ -11495,13 +11477,13 @@ impl KnaMap_i32_i32 {
             }
             (*leaf).base.num_keys = kSplit as u16;
             (*right).base.num_keys = kRightInitial as u16;
-            inserted_ptr = Self::maglev_InsertIntoNonFullLeaf_i32_ref_LeafNode_ptr_usize_i32_ref_i32_ref_1078_42e2e(
+            Self::maglev_InsertIntoNonFullLeaf_i32_ref_LeafNode_ptr_usize_i32_ref_i32_ref_1078_42e2e(
                 right,
                 pos.wrapping_sub(kSplit),
                 k,
                 args,
-            );
-        }
+            )
+        };
         let mut up_key = *KnaMap_i32_i32_LeafNode::key(right, 0);
         let mut up_child = right as *mut KnaMap_i32_i32_TreeNodeBase;
         let mut d: i32 = (depth as i32).wrapping_sub(1);
@@ -11623,18 +11605,15 @@ impl KnaMap_i32_i32 {
         }
         // Split full leaf into `leaf` (left) and `right`.
         let right = Self::AllocLeaf(this);
-        let mut inserted_ptr: *mut pair_i32_i32 = std::ptr::null_mut::<pair_i32_i32>();
         let left_entries = KnaMap_i32_i32_LeafNode::entries(leaf);
         let right_entries = KnaMap_i32_i32_LeafNode::entries(right);
-        if pos <= Self::kMinKeys {
+        let inserted_ptr: *mut pair_i32_i32 = if pos <= Self::kMinKeys {
             for i in 0..Self::kMinKeys {
                 rt::new_at(right_entries.add(i), *left_entries.add(Self::kMinKeys.wrapping_add(i)));
             }
             (*right).base.num_keys = Self::kMinKeys as u16;
             (*leaf).base.num_keys = Self::kMinKeys as u16;
-            inserted_ptr = Self::maglev_InsertIntoNonFullLeaf_i32_ref_LeafNode_ptr_usize_i32_ref_i32_ref_1078_0c1bd(
-                leaf, pos, k, args,
-            );
+            Self::maglev_InsertIntoNonFullLeaf_i32_ref_LeafNode_ptr_usize_i32_ref_i32_ref_1078_0c1bd(leaf, pos, k, args)
         } else {
             let kSplit: usize = Self::kMinKeys + 1;
             let kRightInitial: usize = 3;
@@ -11643,13 +11622,13 @@ impl KnaMap_i32_i32 {
             }
             (*leaf).base.num_keys = kSplit as u16;
             (*right).base.num_keys = kRightInitial as u16;
-            inserted_ptr = Self::maglev_InsertIntoNonFullLeaf_i32_ref_LeafNode_ptr_usize_i32_ref_i32_ref_1078_0c1bd(
+            Self::maglev_InsertIntoNonFullLeaf_i32_ref_LeafNode_ptr_usize_i32_ref_i32_ref_1078_0c1bd(
                 right,
                 pos.wrapping_sub(kSplit),
                 k,
                 args,
-            );
-        }
+            )
+        };
         let mut up_key = *KnaMap_i32_i32_LeafNode::key(right, 0);
         let mut up_child = right as *mut KnaMap_i32_i32_TreeNodeBase;
         let mut d: i32 = (depth as i32).wrapping_sub(1);
@@ -11763,16 +11742,15 @@ impl KnaMap_i32_i32 {
         }
         // Split full leaf into `leaf` (left) and `right`.
         let right = Self::AllocLeaf(this);
-        let mut inserted_ptr: *mut pair_i32_i32 = std::ptr::null_mut::<pair_i32_i32>();
         let left_entries = KnaMap_i32_i32_LeafNode::entries(leaf);
         let right_entries = KnaMap_i32_i32_LeafNode::entries(right);
-        if pos <= Self::kMinKeys {
+        let inserted_ptr: *mut pair_i32_i32 = if pos <= Self::kMinKeys {
             for i in 0..Self::kMinKeys {
                 rt::new_at(right_entries.add(i), *left_entries.add(Self::kMinKeys.wrapping_add(i)));
             }
             (*right).base.num_keys = Self::kMinKeys as u16;
             (*leaf).base.num_keys = Self::kMinKeys as u16;
-            inserted_ptr = Self::InsertIntoNonFullLeaf_i32(leaf, pos, k, args);
+            Self::InsertIntoNonFullLeaf_i32(leaf, pos, k, args)
         } else {
             let kSplit: usize = Self::kMinKeys + 1;
             let kRightInitial: usize = 3;
@@ -11781,8 +11759,8 @@ impl KnaMap_i32_i32 {
             }
             (*leaf).base.num_keys = kSplit as u16;
             (*right).base.num_keys = kRightInitial as u16;
-            inserted_ptr = Self::InsertIntoNonFullLeaf_i32(right, pos.wrapping_sub(kSplit), k, args);
-        }
+            Self::InsertIntoNonFullLeaf_i32(right, pos.wrapping_sub(kSplit), k, args)
+        };
         let mut up_key = *KnaMap_i32_i32_LeafNode::key(right, 0);
         let mut up_child = right as *mut KnaMap_i32_i32_TreeNodeBase;
         let mut d: i32 = (depth as i32).wrapping_sub(1);
@@ -11898,16 +11876,15 @@ impl KnaMap_i32_MockNodeInfo_4 {
         }
         // Split full leaf into `leaf` (left) and `right`.
         let right = Self::AllocLeaf(this);
-        let mut inserted_ptr: *mut pair_i32_MockNodeInfo = std::ptr::null_mut::<pair_i32_MockNodeInfo>();
         let left_entries = KnaMap_i32_MockNodeInfo_4_LeafNode::entries(leaf);
         let right_entries = KnaMap_i32_MockNodeInfo_4_LeafNode::entries(right);
-        if pos <= Self::kMinKeys {
+        let inserted_ptr: *mut pair_i32_MockNodeInfo = if pos <= Self::kMinKeys {
             for i in 0..Self::kMinKeys {
                 rt::new_at(right_entries.add(i), *left_entries.add(Self::kMinKeys.wrapping_add(i)));
             }
             (*right).base.num_keys = Self::kMinKeys as u16;
             (*leaf).base.num_keys = Self::kMinKeys as u16;
-            inserted_ptr = Self::InsertIntoNonFullLeaf(leaf, pos, k);
+            Self::InsertIntoNonFullLeaf(leaf, pos, k)
         } else {
             let kSplit: usize = Self::kMinKeys + 1;
             let kRightInitial: usize = 1;
@@ -11916,8 +11893,8 @@ impl KnaMap_i32_MockNodeInfo_4 {
             }
             (*leaf).base.num_keys = kSplit as u16;
             (*right).base.num_keys = kRightInitial as u16;
-            inserted_ptr = Self::InsertIntoNonFullLeaf(right, pos.wrapping_sub(kSplit), k);
-        }
+            Self::InsertIntoNonFullLeaf(right, pos.wrapping_sub(kSplit), k)
+        };
         let mut up_key = *KnaMap_i32_MockNodeInfo_4_LeafNode::key(right, 0);
         let mut up_child = right as *mut KnaMap_i32_MockNodeInfo_4_TreeNodeBase;
         let mut d: i32 = (depth as i32).wrapping_sub(1);
@@ -12032,10 +12009,9 @@ impl KnaMap_i32_KnaMap_i32_i32_4_4 {
         }
         // Split full leaf into `leaf` (left) and `right`.
         let right = Self::AllocLeaf(this);
-        let mut inserted_ptr: *mut pair_i32_KnaMap_i32_i32_4 = std::ptr::null_mut::<pair_i32_KnaMap_i32_i32_4>();
         let left_entries = KnaMap_i32_KnaMap_i32_i32_4_4_LeafNode::entries(leaf);
         let right_entries = KnaMap_i32_KnaMap_i32_i32_4_4_LeafNode::entries(right);
-        if pos <= Self::kMinKeys {
+        let inserted_ptr: *mut pair_i32_KnaMap_i32_i32_4 = if pos <= Self::kMinKeys {
             for i in 0..Self::kMinKeys {
                 rt::new_at(
                     right_entries.add(i),
@@ -12047,7 +12023,7 @@ impl KnaMap_i32_KnaMap_i32_i32_4_4 {
             }
             (*right).base.num_keys = Self::kMinKeys as u16;
             (*leaf).base.num_keys = Self::kMinKeys as u16;
-            inserted_ptr = Self::InsertIntoNonFullLeaf_Pool_ptr(leaf, pos, k, args);
+            Self::InsertIntoNonFullLeaf_Pool_ptr(leaf, pos, k, args)
         } else {
             let kSplit: usize = Self::kMinKeys + 1;
             let kRightInitial: usize = 1;
@@ -12062,8 +12038,8 @@ impl KnaMap_i32_KnaMap_i32_i32_4_4 {
             }
             (*leaf).base.num_keys = kSplit as u16;
             (*right).base.num_keys = kRightInitial as u16;
-            inserted_ptr = Self::InsertIntoNonFullLeaf_Pool_ptr(right, pos.wrapping_sub(kSplit), k, args);
-        }
+            Self::InsertIntoNonFullLeaf_Pool_ptr(right, pos.wrapping_sub(kSplit), k, args)
+        };
         let mut up_key = *KnaMap_i32_KnaMap_i32_i32_4_4_LeafNode::key(right, 0);
         let mut up_child = right as *mut KnaMap_i32_KnaMap_i32_i32_4_4_TreeNodeBase;
         let mut d: i32 = (depth as i32).wrapping_sub(1);
@@ -12179,17 +12155,15 @@ impl KnaMap_u32_MockAvailableExpression_4 {
         }
         // Split full leaf into `leaf` (left) and `right`.
         let right = Self::AllocLeaf(this);
-        let mut inserted_ptr: *mut pair_u32_MockAvailableExpression =
-            std::ptr::null_mut::<pair_u32_MockAvailableExpression>();
         let left_entries = KnaMap_u32_MockAvailableExpression_4_LeafNode::entries(leaf);
         let right_entries = KnaMap_u32_MockAvailableExpression_4_LeafNode::entries(right);
-        if pos <= Self::kMinKeys {
+        let inserted_ptr: *mut pair_u32_MockAvailableExpression = if pos <= Self::kMinKeys {
             for i in 0..Self::kMinKeys {
                 rt::new_at(right_entries.add(i), *left_entries.add(Self::kMinKeys.wrapping_add(i)));
             }
             (*right).base.num_keys = Self::kMinKeys as u16;
             (*leaf).base.num_keys = Self::kMinKeys as u16;
-            inserted_ptr = Self::InsertIntoNonFullLeaf(leaf, pos, k);
+            Self::InsertIntoNonFullLeaf(leaf, pos, k)
         } else {
             let kSplit: usize = Self::kMinKeys + 1;
             let kRightInitial: usize = 1;
@@ -12198,8 +12172,8 @@ impl KnaMap_u32_MockAvailableExpression_4 {
             }
             (*leaf).base.num_keys = kSplit as u16;
             (*right).base.num_keys = kRightInitial as u16;
-            inserted_ptr = Self::InsertIntoNonFullLeaf(right, pos.wrapping_sub(kSplit), k);
-        }
+            Self::InsertIntoNonFullLeaf(right, pos.wrapping_sub(kSplit), k)
+        };
         let mut up_key = *KnaMap_u32_MockAvailableExpression_4_LeafNode::key(right, 0);
         let mut up_child = right as *mut KnaMap_u32_MockAvailableExpression_4_TreeNodeBase;
         let mut d: i32 = (depth as i32).wrapping_sub(1);
@@ -13091,16 +13065,15 @@ impl KnaMap_i32_i32_4 {
             let mut idx: usize = 0;
             while idx < m {
                 let remaining: usize = m.wrapping_sub(idx);
-                let mut group_size: usize = 0;
-                if remaining <= Self::kMaxChildren {
-                    group_size = remaining;
+                let group_size: usize = if remaining <= Self::kMaxChildren {
+                    remaining
                 } else if remaining <= Self::kMaxChildren + Self::kMinKeys + 1 {
                     // Avoid leaving a trailing group with fewer than `kMinKeys + 1`
                     // children by splitting the last two groups evenly.
-                    group_size = remaining / 2;
+                    remaining / 2
                 } else {
-                    group_size = Self::kMaxChildren;
-                }
+                    Self::kMaxChildren
+                };
                 let parent = Self::AllocInternal(this);
                 (*parent).base.num_keys = group_size.wrapping_sub(1) as u16;
                 (*parent).children[0] = *base_SmallVector_TreeNodeBase_ptr_64_d8f32::op_index(current_level, idx);
@@ -13161,16 +13134,15 @@ impl KnaMap_i32_i32 {
             let mut idx: usize = 0;
             while idx < m {
                 let remaining: usize = m.wrapping_sub(idx);
-                let mut group_size: usize = 0;
-                if remaining <= Self::kMaxChildren {
-                    group_size = remaining;
+                let group_size: usize = if remaining <= Self::kMaxChildren {
+                    remaining
                 } else if remaining <= Self::kMaxChildren + Self::kMinKeys + 1 {
                     // Avoid leaving a trailing group with fewer than `kMinKeys + 1`
                     // children by splitting the last two groups evenly.
-                    group_size = remaining / 2;
+                    remaining / 2
                 } else {
-                    group_size = Self::kMaxChildren;
-                }
+                    Self::kMaxChildren
+                };
                 let parent = Self::AllocInternal(this);
                 (*parent).base.num_keys = group_size.wrapping_sub(1) as u16;
                 (*parent).children[0] = *base_SmallVector_TreeNodeBase_ptr_64_eb64c::op_index(current_level, idx);
@@ -13234,16 +13206,15 @@ impl KnaMap_i32_MockNodeInfo_4 {
             let mut idx: usize = 0;
             while idx < m {
                 let remaining: usize = m.wrapping_sub(idx);
-                let mut group_size: usize = 0;
-                if remaining <= Self::kMaxChildren {
-                    group_size = remaining;
+                let group_size: usize = if remaining <= Self::kMaxChildren {
+                    remaining
                 } else if remaining <= Self::kMaxChildren + Self::kMinKeys + 1 {
                     // Avoid leaving a trailing group with fewer than `kMinKeys + 1`
                     // children by splitting the last two groups evenly.
-                    group_size = remaining / 2;
+                    remaining / 2
                 } else {
-                    group_size = Self::kMaxChildren;
-                }
+                    Self::kMaxChildren
+                };
                 let parent = Self::AllocInternal(this);
                 (*parent).base.num_keys = group_size.wrapping_sub(1) as u16;
                 (*parent).children[0] = *base_SmallVector_TreeNodeBase_ptr_64_05fec::op_index(current_level, idx);
@@ -13307,16 +13278,15 @@ impl KnaMap_i32_KnaMap_i32_i32_4_4 {
             let mut idx: usize = 0;
             while idx < m {
                 let remaining: usize = m.wrapping_sub(idx);
-                let mut group_size: usize = 0;
-                if remaining <= Self::kMaxChildren {
-                    group_size = remaining;
+                let group_size: usize = if remaining <= Self::kMaxChildren {
+                    remaining
                 } else if remaining <= Self::kMaxChildren + Self::kMinKeys + 1 {
                     // Avoid leaving a trailing group with fewer than `kMinKeys + 1`
                     // children by splitting the last two groups evenly.
-                    group_size = remaining / 2;
+                    remaining / 2
                 } else {
-                    group_size = Self::kMaxChildren;
-                }
+                    Self::kMaxChildren
+                };
                 let parent = Self::AllocInternal(this);
                 (*parent).base.num_keys = group_size.wrapping_sub(1) as u16;
                 (*parent).children[0] = *base_SmallVector_TreeNodeBase_ptr_64_2ee1f::op_index(current_level, idx);
@@ -13381,16 +13351,15 @@ impl KnaMap_u32_MockAvailableExpression_4 {
             let mut idx: usize = 0;
             while idx < m {
                 let remaining: usize = m.wrapping_sub(idx);
-                let mut group_size: usize = 0;
-                if remaining <= Self::kMaxChildren {
-                    group_size = remaining;
+                let group_size: usize = if remaining <= Self::kMaxChildren {
+                    remaining
                 } else if remaining <= Self::kMaxChildren + Self::kMinKeys + 1 {
                     // Avoid leaving a trailing group with fewer than `kMinKeys + 1`
                     // children by splitting the last two groups evenly.
-                    group_size = remaining / 2;
+                    remaining / 2
                 } else {
-                    group_size = Self::kMaxChildren;
-                }
+                    Self::kMaxChildren
+                };
                 let parent = Self::AllocInternal(this);
                 (*parent).base.num_keys = group_size.wrapping_sub(1) as u16;
                 (*parent).children[0] = *base_SmallVector_TreeNodeBase_ptr_64_f4281::op_index(current_level, idx);

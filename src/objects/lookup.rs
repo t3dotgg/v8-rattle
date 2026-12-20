@@ -2191,8 +2191,7 @@ impl LookupIterator {
     }
 
     pub unsafe fn FetchValue(this: *const Self, allow_allocation: AllowAllocation) -> DirectHandle_Object {
-        let mut result = Tagged_Object::new();
-        if Self::IsElement_Tagged_JSReceiver(this, (*this).holder_.op_deref()) {
+        let result: Tagged_Object = if Self::IsElement_Tagged_JSReceiver(this, (*this).holder_.op_deref()) {
             let holder = Self::GetHolder_JSObject(this);
             let accessor = JSObject::GetElementsAccessor(holder.op_arrow().op_arrow().op_arrow());
             return DirectHandle_Object::new_Object(((**(accessor as *const *const ElementsAccessor_vtable)).Get)(
@@ -2203,18 +2202,18 @@ impl LookupIterator {
             ));
         } else if IsJSGlobalObject_Tagged_HeapObject((*this).holder_.op_deref().base) {
             let holder = Self::GetHolder_JSGlobalObject(this);
-            result = GlobalDictionary::ValueAt(
+            GlobalDictionary::ValueAt(
                 JSGlobalObject::global_dictionary(holder.op_arrow().op_arrow().op_arrow(), kAcquireLoad).op_arrow(),
                 Self::dictionary_entry(this),
-            );
+            )
         } else if !JSReceiver::HasFastProperties((*this).holder_.op_arrow().op_arrow().op_arrow()) {
-            result = Dictionary_NameDictionary_67b6::ValueAt(
+            Dictionary_NameDictionary_67b6::ValueAt(
                 &raw mut (*JSReceiver::property_dictionary((*this).holder_.op_arrow().op_arrow().op_arrow())
                     .op_arrow())
                 .base
                 .base,
                 Self::dictionary_entry(this),
-            );
+            )
         } else if (*this).property_details_.location() == property_location::kField {
             let holder = Self::GetHolder_JSObject(this);
             let field_index = FieldIndex::ForDetails(
@@ -2234,14 +2233,14 @@ impl LookupIterator {
                 field_index,
             ));
         } else {
-            result = DescriptorArray::GetStrongValue(
+            DescriptorArray::GetStrongValue(
                 Map::instance_descriptors(
                     HeapObject::map((*this).holder_.op_arrow().op_arrow().op_arrow() as *const HeapObject).op_arrow(),
                 )
                 .op_arrow(),
                 Self::descriptor_number(this),
-            );
-        }
+            )
+        };
         direct_handle_Object(result, (*this).isolate_)
     }
 
@@ -2281,9 +2280,8 @@ impl LookupIterator {
             return true;
         }
         let holder = Self::GetHolder_JSReceiver(this);
-        let mut current_value = Tagged_Object::new();
         let dict = JSReceiver::property_dictionary(holder.op_arrow().op_arrow().op_arrow());
-        current_value = Dictionary_NameDictionary_67b6::ValueAt(
+        let current_value: Tagged_Object = Dictionary_NameDictionary_67b6::ValueAt(
             &raw mut (*dict.op_arrow()).base.base,
             Self::dictionary_entry(this),
         );
@@ -2981,13 +2979,12 @@ impl ConcurrentLookupIterator {
         if index >= length as usize {
             return Self::kGaveUp;
         }
-        let mut charcode: u16 = 0;
-        {
+        let charcode: u16 = {
             rt::local!(access_guard, SharedStringAccessGuardIfNeeded);
             SharedStringAccessGuardIfNeeded::ctor_LocalIsolate_ptr(access_guard, local_isolate);
             let _access_guard = rt::guard(access_guard);
-            charcode = String_::Get_SharedStringAccessGuardIfNeeded_ref(string.op_arrow(), index as u32, access_guard);
-        }
+            String_::Get_SharedStringAccessGuardIfNeeded_ref(string.op_arrow(), index as u32, access_guard)
+        };
         if charcode > Latin1::kMaxChar {
             return Self::kGaveUp;
         }

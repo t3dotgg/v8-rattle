@@ -638,7 +638,7 @@ impl HeapWriteBarrierTest_WriteBarrier_MarkingExtension_Test {
             allocation_type::kYoung,
             AllocationHint::new(),
         ));
-        let mut extension = std::ptr::null_mut::<ArrayBufferExtension>();
+        let extension: *mut ArrayBufferExtension;
         {
             let _inner = rt::scoped(HandleScope::new(WithIsolateScopeMixin_0583::i_isolate(
                 this as *const WithIsolateScopeMixin_0583,

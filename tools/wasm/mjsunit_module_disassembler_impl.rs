@@ -1875,7 +1875,6 @@ impl MjsunitFunctionDis {
         let mut parts =
             Decoder::read_u32v_FullValidationTag(this as *mut Decoder, (*this).base.base.pc_.add(1), c"LEB32".as_ptr());
         let prefixed: *mut u32 = get_0_u32_u32(&raw mut parts);
-        let prefixed_length: *mut u32 = get_1_u32_u32(&raw mut parts);
         if Decoder::failed(this as *const Decoder) {
             op_shl_i8_ptr(op_shl_i8_ptr(out, PrefixName(prefix)), c", ".as_ptr());
             return prefix;
@@ -2416,7 +2415,6 @@ impl MjsunitImmediatesPrinter_FullValidationTag {
                 let mut parts_3 =
                     Decoder::read_u32v_FullValidationTag((*this).owner_ as *mut Decoder, pc, c"LEB32".as_ptr());
                 let tag: *mut u32 = get_0_u32_u32(&raw mut parts_3);
-                let length: *mut u32 = get_1_u32_u32(&raw mut parts_3);
                 MjsunitNamesProvider::PrintTagReferenceLeb(Self::names(this), (*this).out_, *tag);
                 op_shl_i8_ptr((*this).out_, c", ".as_ptr());
             }

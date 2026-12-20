@@ -39,9 +39,8 @@ use crate::src::gen_::intl_wasm::interface_descriptors::{
     StoreCurrentContextElementBaselineDescriptor, ToBooleanDescriptor, ToBooleanForBaselineJumpDescriptor,
     ToNameDescriptor, ToObjectDescriptor, ToStringDescriptor, WasmAllocateJSArrayDescriptor,
     WasmGrowableStackGuardDescriptor, WasmInt32ToHeapNumberDescriptor, WasmInternalFunctionCreateExternalDescriptor,
-    WasmMemoryGrowDescriptor, WasmRethrowExplicitContextDescriptor, WasmStackGuardDescriptor,
-    WasmTaggedNonSmiToInt32Descriptor, WasmTaggedToFloat64Descriptor, WasmTraceExitDescriptor,
-    WasmTraceGlobalDescriptor, WasmTraceMemoryDescriptor,
+    WasmRethrowExplicitContextDescriptor, WasmStackGuardDescriptor, WasmTaggedNonSmiToInt32Descriptor,
+    WasmTaggedToFloat64Descriptor,
 };
 use crate::src::sandbox::code_entrypoint_tag::{
     CodeEntrypointTag, kCEntryEntrypointTag, kInvalidEntrypointTag, kJSEntrypointTag,
@@ -16554,7 +16553,7 @@ impl CallInterfaceDescriptorData {
                 *(*this).machine_types_.offset(i as isize) = *machine_types.offset(i as isize);
             }
         }
-        if base_op_and_Flags_Flag_u32_ref_Flag_4b859((*this).flags_, Self::kNoStackScan).op_lnot() {}
+        base_op_and_Flags_Flag_u32_ref_Flag_4b859((*this).flags_, Self::kNoStackScan).op_lnot();
     }
 
     pub unsafe fn Reset(this: *mut Self) {
@@ -30037,67 +30036,11 @@ impl StaticCallInterfaceDescriptor_90a0 {
     pub const kStackArgumentOrder: StackArgumentOrder = stack_argument_order::kDefault;
 }
 
-impl StaticCallInterfaceDescriptor_BigIntAddNoThrowDescriptor {
-    pub const kStackArgumentOrder: StackArgumentOrder = stack_argument_order::kDefault;
-}
-
-impl StaticCallInterfaceDescriptor_ea08 {
-    pub const kStackArgumentOrder: StackArgumentOrder = stack_argument_order::kDefault;
-}
-
-impl StaticCallInterfaceDescriptor_BigIntBitwiseOrNoThrowDescriptor {
-    pub const kStackArgumentOrder: StackArgumentOrder = stack_argument_order::kDefault;
-}
-
-impl StaticCallInterfaceDescriptor_b8d8 {
-    pub const kStackArgumentOrder: StackArgumentOrder = stack_argument_order::kDefault;
-}
-
-impl StaticCallInterfaceDescriptor_BigIntDivideNoThrowDescriptor {
-    pub const kStackArgumentOrder: StackArgumentOrder = stack_argument_order::kDefault;
-}
-
-impl StaticCallInterfaceDescriptor_BigIntEqualDescriptor {
-    pub const kStackArgumentOrder: StackArgumentOrder = stack_argument_order::kDefault;
-}
-
-impl StaticCallInterfaceDescriptor_BigIntLessThanDescriptor {
-    pub const kStackArgumentOrder: StackArgumentOrder = stack_argument_order::kDefault;
-}
-
-impl StaticCallInterfaceDescriptor_BigIntLessThanOrEqualDescriptor {
-    pub const kStackArgumentOrder: StackArgumentOrder = stack_argument_order::kDefault;
-}
-
-impl StaticCallInterfaceDescriptor_BigIntModulusNoThrowDescriptor {
-    pub const kStackArgumentOrder: StackArgumentOrder = stack_argument_order::kDefault;
-}
-
-impl StaticCallInterfaceDescriptor_BigIntMultiplyNoThrowDescriptor {
-    pub const kStackArgumentOrder: StackArgumentOrder = stack_argument_order::kDefault;
-}
-
-impl StaticCallInterfaceDescriptor_BigIntShiftLeftNoThrowDescriptor {
-    pub const kStackArgumentOrder: StackArgumentOrder = stack_argument_order::kDefault;
-}
-
-impl StaticCallInterfaceDescriptor_eba0 {
-    pub const kStackArgumentOrder: StackArgumentOrder = stack_argument_order::kDefault;
-}
-
-impl StaticCallInterfaceDescriptor_BigIntSubtractNoThrowDescriptor {
-    pub const kStackArgumentOrder: StackArgumentOrder = stack_argument_order::kDefault;
-}
-
 impl StaticCallInterfaceDescriptor_BigIntToI32PairDescriptor {
     pub const kStackArgumentOrder: StackArgumentOrder = stack_argument_order::kDefault;
 }
 
 impl StaticCallInterfaceDescriptor_BigIntToI64Descriptor {
-    pub const kStackArgumentOrder: StackArgumentOrder = stack_argument_order::kDefault;
-}
-
-impl StaticCallInterfaceDescriptor_BigIntUnaryMinusDescriptor {
     pub const kStackArgumentOrder: StackArgumentOrder = stack_argument_order::kDefault;
 }
 
@@ -30134,10 +30077,6 @@ impl StaticCallInterfaceDescriptor_CallWithArrayLikeDescriptor {
 }
 
 impl StaticCallInterfaceDescriptor_ee78 {
-    pub const kStackArgumentOrder: StackArgumentOrder = stack_argument_order::kDefault;
-}
-
-impl StaticCallInterfaceDescriptor_CheckMaglevTypeDescriptor {
     pub const kStackArgumentOrder: StackArgumentOrder = stack_argument_order::kDefault;
 }
 
@@ -30209,31 +30148,7 @@ impl StaticCallInterfaceDescriptor_0cc7 {
     pub const kStackArgumentOrder: StackArgumentOrder = stack_argument_order::kDefault;
 }
 
-impl StaticCallInterfaceDescriptor_e506 {
-    pub const kStackArgumentOrder: StackArgumentOrder = stack_argument_order::kDefault;
-}
-
-impl StaticCallInterfaceDescriptor_e559 {
-    pub const kStackArgumentOrder: StackArgumentOrder = stack_argument_order::kDefault;
-}
-
 impl StaticCallInterfaceDescriptor_c488 {
-    pub const kStackArgumentOrder: StackArgumentOrder = stack_argument_order::kDefault;
-}
-
-impl StaticCallInterfaceDescriptor_ffb2 {
-    pub const kStackArgumentOrder: StackArgumentOrder = stack_argument_order::kDefault;
-}
-
-impl StaticCallInterfaceDescriptor_CreateRegExpLiteralDescriptor {
-    pub const kStackArgumentOrder: StackArgumentOrder = stack_argument_order::kDefault;
-}
-
-impl StaticCallInterfaceDescriptor_796c {
-    pub const kStackArgumentOrder: StackArgumentOrder = stack_argument_order::kDefault;
-}
-
-impl StaticCallInterfaceDescriptor_3c23 {
     pub const kStackArgumentOrder: StackArgumentOrder = stack_argument_order::kDefault;
 }
 
@@ -30265,31 +30180,11 @@ impl StaticCallInterfaceDescriptor_b358 {
     pub const kStackArgumentOrder: StackArgumentOrder = stack_argument_order::kDefault;
 }
 
-impl StaticCallInterfaceDescriptor_DeletePropertyDescriptor {
-    pub const kStackArgumentOrder: StackArgumentOrder = stack_argument_order::kDefault;
-}
-
-impl StaticCallInterfaceDescriptor_DetachContextCellDescriptor {
-    pub const kStackArgumentOrder: StackArgumentOrder = stack_argument_order::kDefault;
-}
-
 impl StaticCallInterfaceDescriptor_b773 {
     pub const kStackArgumentOrder: StackArgumentOrder = stack_argument_order::kDefault;
 }
 
 impl StaticCallInterfaceDescriptor_EnumeratedKeyedLoadDescriptor {
-    pub const kStackArgumentOrder: StackArgumentOrder = stack_argument_order::kDefault;
-}
-
-impl StaticCallInterfaceDescriptor_FastNewClosureDescriptor {
-    pub const kStackArgumentOrder: StackArgumentOrder = stack_argument_order::kDefault;
-}
-
-impl StaticCallInterfaceDescriptor_d8d1 {
-    pub const kStackArgumentOrder: StackArgumentOrder = stack_argument_order::kDefault;
-}
-
-impl StaticCallInterfaceDescriptor_2533 {
     pub const kStackArgumentOrder: StackArgumentOrder = stack_argument_order::kDefault;
 }
 
@@ -30333,15 +30228,7 @@ impl StaticCallInterfaceDescriptor_b955 {
     pub const kStackArgumentOrder: StackArgumentOrder = stack_argument_order::kDefault;
 }
 
-impl StaticCallInterfaceDescriptor_c82f {
-    pub const kStackArgumentOrder: StackArgumentOrder = stack_argument_order::kDefault;
-}
-
 impl StaticCallInterfaceDescriptor_GetPropertyDescriptor {
-    pub const kStackArgumentOrder: StackArgumentOrder = stack_argument_order::kDefault;
-}
-
-impl StaticCallInterfaceDescriptor_GetTemplateObjectDescriptor {
     pub const kStackArgumentOrder: StackArgumentOrder = stack_argument_order::kDefault;
 }
 
@@ -30354,10 +30241,6 @@ impl StaticCallInterfaceDescriptor_I32PairToBigIntDescriptor {
 }
 
 impl StaticCallInterfaceDescriptor_I64ToBigIntDescriptor {
-    pub const kStackArgumentOrder: StackArgumentOrder = stack_argument_order::kDefault;
-}
-
-impl StaticCallInterfaceDescriptor_Int32ToStringDescriptor {
     pub const kStackArgumentOrder: StackArgumentOrder = stack_argument_order::kDefault;
 }
 
@@ -30465,23 +30348,7 @@ impl StaticCallInterfaceDescriptor_NewHeapNumberDescriptor {
     pub const kStackArgumentOrder: StackArgumentOrder = stack_argument_order::kDefault;
 }
 
-impl StaticCallInterfaceDescriptor_4725 {
-    pub const kStackArgumentOrder: StackArgumentOrder = stack_argument_order::kDefault;
-}
-
-impl StaticCallInterfaceDescriptor_2c53 {
-    pub const kStackArgumentOrder: StackArgumentOrder = stack_argument_order::kDefault;
-}
-
-impl StaticCallInterfaceDescriptor_f523 {
-    pub const kStackArgumentOrder: StackArgumentOrder = stack_argument_order::kDefault;
-}
-
 impl StaticCallInterfaceDescriptor_NoContextDescriptor {
-    pub const kStackArgumentOrder: StackArgumentOrder = stack_argument_order::kDefault;
-}
-
-impl StaticCallInterfaceDescriptor_NumberToStringDescriptor {
     pub const kStackArgumentOrder: StackArgumentOrder = stack_argument_order::kDefault;
 }
 
@@ -30521,10 +30388,6 @@ impl StaticCallInterfaceDescriptor_SingleParameterOnStackDescriptor {
     pub const kStackArgumentOrder: StackArgumentOrder = stack_argument_order::kDefault;
 }
 
-impl StaticCallInterfaceDescriptor_SmiToStringDescriptor {
-    pub const kStackArgumentOrder: StackArgumentOrder = stack_argument_order::kDefault;
-}
-
 impl StaticCallInterfaceDescriptor_StoreBaselineDescriptor {
     pub const kStackArgumentOrder: StackArgumentOrder = stack_argument_order::kDefault;
 }
@@ -30557,10 +30420,6 @@ impl StaticCallInterfaceDescriptor_StoreWithVectorDescriptor {
     pub const kStackArgumentOrder: StackArgumentOrder = stack_argument_order::kDefault;
 }
 
-impl StaticCallInterfaceDescriptor_StringAdd_NoMapCheckDescriptor {
-    pub const kStackArgumentOrder: StackArgumentOrder = stack_argument_order::kDefault;
-}
-
 impl StaticCallInterfaceDescriptor_StringAtAsStringDescriptor {
     pub const kStackArgumentOrder: StackArgumentOrder = stack_argument_order::kDefault;
 }
@@ -30569,39 +30428,11 @@ impl StaticCallInterfaceDescriptor_StringEqualDescriptor {
     pub const kStackArgumentOrder: StackArgumentOrder = stack_argument_order::kDefault;
 }
 
-impl StaticCallInterfaceDescriptor_5528 {
-    pub const kStackArgumentOrder: StackArgumentOrder = stack_argument_order::kDefault;
-}
-
-impl StaticCallInterfaceDescriptor_StringIndexOfDescriptor {
-    pub const kStackArgumentOrder: StackArgumentOrder = stack_argument_order::kDefault;
-}
-
 impl StaticCallInterfaceDescriptor_StringSubstringDescriptor {
     pub const kStackArgumentOrder: StackArgumentOrder = stack_argument_order::kDefault;
 }
 
 impl StaticCallInterfaceDescriptor_0c3f {
-    pub const kStackArgumentOrder: StackArgumentOrder = stack_argument_order::kDefault;
-}
-
-impl StaticCallInterfaceDescriptor_ToNameDescriptor {
-    pub const kStackArgumentOrder: StackArgumentOrder = stack_argument_order::kDefault;
-}
-
-impl StaticCallInterfaceDescriptor_ToNumericDescriptor {
-    pub const kStackArgumentOrder: StackArgumentOrder = stack_argument_order::kDefault;
-}
-
-impl StaticCallInterfaceDescriptor_ToObjectDescriptor {
-    pub const kStackArgumentOrder: StackArgumentOrder = stack_argument_order::kDefault;
-}
-
-impl StaticCallInterfaceDescriptor_ToStringConvertSymbolDescriptor {
-    pub const kStackArgumentOrder: StackArgumentOrder = stack_argument_order::kDefault;
-}
-
-impl StaticCallInterfaceDescriptor_ToStringDescriptor {
     pub const kStackArgumentOrder: StackArgumentOrder = stack_argument_order::kDefault;
 }
 
@@ -36141,11 +35972,6 @@ impl StaticCallInterfaceDescriptor_WasmJSToWasmWrapperDescriptor {
     pub unsafe fn new(key: CallDescriptors_Key) -> Self { Self { base: CallInterfaceDescriptor::new(key) } }
 }
 
-impl StaticCallInterfaceDescriptor_WasmMemoryGrowDescriptor {
-    #[inline]
-    pub unsafe fn new(key: CallDescriptors_Key) -> Self { Self { base: CallInterfaceDescriptor::new(key) } }
-}
-
 impl StaticCallInterfaceDescriptor_e767 {
     #[inline]
     pub unsafe fn new(key: CallDescriptors_Key) -> Self { Self { base: CallInterfaceDescriptor::new(key) } }
@@ -36172,21 +35998,6 @@ impl StaticCallInterfaceDescriptor_WasmTaggedToFloat64Descriptor {
 }
 
 impl StaticCallInterfaceDescriptor_WasmToJSWrapperDescriptor {
-    #[inline]
-    pub unsafe fn new(key: CallDescriptors_Key) -> Self { Self { base: CallInterfaceDescriptor::new(key) } }
-}
-
-impl StaticCallInterfaceDescriptor_WasmTraceExitDescriptor {
-    #[inline]
-    pub unsafe fn new(key: CallDescriptors_Key) -> Self { Self { base: CallInterfaceDescriptor::new(key) } }
-}
-
-impl StaticCallInterfaceDescriptor_WasmTraceGlobalDescriptor {
-    #[inline]
-    pub unsafe fn new(key: CallDescriptors_Key) -> Self { Self { base: CallInterfaceDescriptor::new(key) } }
-}
-
-impl StaticCallInterfaceDescriptor_WasmTraceMemoryDescriptor {
     #[inline]
     pub unsafe fn new(key: CallDescriptors_Key) -> Self { Self { base: CallInterfaceDescriptor::new(key) } }
 }
@@ -46250,11 +46061,6 @@ impl WasmJSToWasmWrapperDescriptor {
     pub unsafe fn key() -> CallDescriptors_Key { descriptor::WasmJSToWasmWrapper }
 }
 
-impl WasmMemoryGrowDescriptor {
-    #[inline]
-    pub unsafe fn key() -> CallDescriptors_Key { descriptor::WasmMemoryGrow }
-}
-
 impl WasmRethrowExplicitContextDescriptor {
     #[inline]
     pub unsafe fn key() -> CallDescriptors_Key { descriptor::WasmRethrowExplicitContext }
@@ -46283,21 +46089,6 @@ impl WasmTaggedToFloat64Descriptor {
 impl WasmToJSWrapperDescriptor {
     #[inline]
     pub unsafe fn key() -> CallDescriptors_Key { descriptor::WasmToJSWrapper }
-}
-
-impl WasmTraceExitDescriptor {
-    #[inline]
-    pub unsafe fn key() -> CallDescriptors_Key { descriptor::WasmTraceExit }
-}
-
-impl WasmTraceGlobalDescriptor {
-    #[inline]
-    pub unsafe fn key() -> CallDescriptors_Key { descriptor::WasmTraceGlobal }
-}
-
-impl WasmTraceMemoryDescriptor {
-    #[inline]
-    pub unsafe fn key() -> CallDescriptors_Key { descriptor::WasmTraceMemory }
 }
 
 impl WriteBarrierDescriptor {

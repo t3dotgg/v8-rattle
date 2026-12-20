@@ -19,13 +19,12 @@ use crate::src::bigint::div_helpers::{LeftShift, PutAt, RightShift};
 // - a value > 0 if [a_high, A] > B.
 pub unsafe fn SpecialCompare(a_high: usize, mut A: Digits, mut B: Digits) -> i32 {
     Digits::Normalize(&raw mut B);
-    let mut a_len: u32 = 0;
-    if a_high == 0 {
+    let a_len: u32 = if a_high == 0 {
         Digits::Normalize(&raw mut A);
-        a_len = Digits::len(&raw mut A);
+        Digits::len(&raw mut A)
     } else {
-        a_len = Digits::len(&raw mut A).wrapping_add(1);
-    }
+        Digits::len(&raw mut A).wrapping_add(1)
+    };
     let diff = a_len.wrapping_sub(Digits::len(&raw mut B)) as i32;
     if diff != 0 {
         return diff;
@@ -166,7 +165,7 @@ impl BZ {
             Subtract(Qhat, 1);
         }
         // 5. Compute Rhat = R1*2^(kDigitBits * n) + A3 - D = [R1, A3] - D.
-        let borrow = InplaceSubAndReturnBorrow(R, D.base);
+        InplaceSubAndReturnBorrow(R, D.base);
     }
 
     // Algorithm 1 from the paper. Variable names same as there.

@@ -1348,9 +1348,9 @@ impl InterpreterTester {
 
     #[inline]
     pub unsafe fn GetBytecodeFunction(this: *mut Self) -> Handle_JSFunction {
-        let mut function = Handle_JSFunction::new();
-        let mut is_compiled_scope = IsCompiledScope::new();
         let isolate = (*this).isolate_ as *mut crate::include::v8_isolate::Isolate;
+        let function: Handle_JSFunction;
+        let mut is_compiled_scope: IsCompiledScope;
         if !(*this).source_.is_null() {
             CompileRun((*this).source_);
             let context = crate::include::v8_isolate::Isolate::GetCurrentContext(isolate);
@@ -1449,9 +1449,9 @@ impl InterpreterTester {
 
     #[inline]
     pub unsafe fn GetBytecodeFunction_Handle_Object_90ae(this: *mut Self) -> Handle_JSFunction {
-        let mut function = Handle_JSFunction::new();
-        let mut is_compiled_scope = IsCompiledScope::new();
         let isolate = (*this).isolate_ as *mut crate::include::v8_isolate::Isolate;
+        let function: Handle_JSFunction;
+        let mut is_compiled_scope: IsCompiledScope;
         if !(*this).source_.is_null() {
             CompileRun((*this).source_);
             let context = crate::include::v8_isolate::Isolate::GetCurrentContext(isolate);
@@ -1550,9 +1550,9 @@ impl InterpreterTester {
 
     #[inline]
     pub unsafe fn GetBytecodeFunction_Handle_Object_ac5e(this: *mut Self) -> Handle_JSFunction {
-        let mut function = Handle_JSFunction::new();
-        let mut is_compiled_scope = IsCompiledScope::new();
         let isolate = (*this).isolate_ as *mut crate::include::v8_isolate::Isolate;
+        let function: Handle_JSFunction;
+        let mut is_compiled_scope: IsCompiledScope;
         if !(*this).source_.is_null() {
             CompileRun((*this).source_);
             let context = crate::include::v8_isolate::Isolate::GetCurrentContext(isolate);
@@ -1651,9 +1651,9 @@ impl InterpreterTester {
 
     #[inline]
     pub unsafe fn GetBytecodeFunction_Handle_Object_3d87(this: *mut Self) -> Handle_JSFunction {
-        let mut function = Handle_JSFunction::new();
-        let mut is_compiled_scope = IsCompiledScope::new();
         let isolate = (*this).isolate_ as *mut crate::include::v8_isolate::Isolate;
+        let function: Handle_JSFunction;
+        let mut is_compiled_scope: IsCompiledScope;
         if !(*this).source_.is_null() {
             CompileRun((*this).source_);
             let context = crate::include::v8_isolate::Isolate::GetCurrentContext(isolate);
@@ -1752,9 +1752,9 @@ impl InterpreterTester {
 
     #[inline]
     pub unsafe fn GetBytecodeFunction_Handle_Object_2b43(this: *mut Self) -> Handle_JSFunction {
-        let mut function = Handle_JSFunction::new();
-        let mut is_compiled_scope = IsCompiledScope::new();
         let isolate = (*this).isolate_ as *mut crate::include::v8_isolate::Isolate;
+        let function: Handle_JSFunction;
+        let mut is_compiled_scope: IsCompiledScope;
         if !(*this).source_.is_null() {
             CompileRun((*this).source_);
             let context = crate::include::v8_isolate::Isolate::GetCurrentContext(isolate);
@@ -1853,9 +1853,9 @@ impl InterpreterTester {
 
     #[inline]
     pub unsafe fn GetBytecodeFunction_Handle_Object_Handle_Object(this: *mut Self) -> Handle_JSFunction {
-        let mut function = Handle_JSFunction::new();
-        let mut is_compiled_scope = IsCompiledScope::new();
         let isolate = (*this).isolate_ as *mut crate::include::v8_isolate::Isolate;
+        let function: Handle_JSFunction;
+        let mut is_compiled_scope: IsCompiledScope;
         if !(*this).source_.is_null() {
             CompileRun((*this).source_);
             let context = crate::include::v8_isolate::Isolate::GetCurrentContext(isolate);
@@ -1954,9 +1954,9 @@ impl InterpreterTester {
 
     #[inline]
     pub unsafe fn GetBytecodeFunction_Handle_Object(this: *mut Self) -> Handle_JSFunction {
-        let mut function = Handle_JSFunction::new();
-        let mut is_compiled_scope = IsCompiledScope::new();
         let isolate = (*this).isolate_ as *mut crate::include::v8_isolate::Isolate;
+        let function: Handle_JSFunction;
+        let mut is_compiled_scope: IsCompiledScope;
         if !(*this).source_.is_null() {
             CompileRun((*this).source_);
             let context = crate::include::v8_isolate::Isolate::GetCurrentContext(isolate);

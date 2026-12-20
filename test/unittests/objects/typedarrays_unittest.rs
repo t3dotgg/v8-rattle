@@ -231,8 +231,8 @@ pub unsafe fn TestSpeciesProtector(code: *mut i8, invalidates_species_protector:
                     },
                     c"();".as_ptr(),
                 );
-                CompileRun(isolate, context, string::c_str(t_1.live()))
-            };
+                CompileRun(isolate, context, string::c_str(t_1.live()));
+            }
             {
                 rt::temp!(t_4, string);
                 rt::temp!(t_3, string);
@@ -244,8 +244,8 @@ pub unsafe fn TestSpeciesProtector(code: *mut i8, invalidates_species_protector:
                     },
                     c";".as_ptr(),
                 );
-                CompileRun(isolate, context, string::c_str(t_3.live()))
-            };
+                CompileRun(isolate, context, string::c_str(t_3.live()));
+            }
             let constructor_obj = CompileRun(isolate, context, string::c_str(constructor));
             let _cmp = CmpEQImpl_Local_Value_ref_Local_Value_ref(
                 &raw const constructor_obj,

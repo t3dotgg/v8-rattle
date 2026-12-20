@@ -180,21 +180,20 @@ impl OptimizingCompileTaskExecutor {
         (*this).is_initialized_ = true;
         if (*v8_flags.p()).concurrent_recompilation.to_bool() || (*v8_flags.p()).concurrent_builtin_generation.to_bool()
         {
-            let mut max_tasks: i32 = 0;
-            if (*v8_flags.p()).concurrent_turbofan_max_threads.to_u32() == 0 {
+            let max_tasks: i32 = if (*v8_flags.p()).concurrent_turbofan_max_threads.to_u32() == 0 {
                 let this_1 = V8::GetCurrentPlatform();
-                max_tasks = ((**(this_1 as *const *const Platform_vtable)).NumberOfWorkerThreads)(this_1);
+                ((**(this_1 as *const *const Platform_vtable)).NumberOfWorkerThreads)(this_1)
             } else {
-                max_tasks = (*v8_flags.p()).concurrent_turbofan_max_threads.to_u32() as i32;
-            }
+                (*v8_flags.p()).concurrent_turbofan_max_threads.to_u32() as i32
+            };
             {
                 rt::temp!(t_2, UniqueArray_OptimizingCompileTaskState);
                 UniqueArray_OptimizingCompileTaskState::New(t_2.p(), max_tasks as usize);
                 UniqueArray_OptimizingCompileTaskState::op_assign_OptimizingCompileTaskState(
                     &raw mut (*this).task_states_,
                     t_2.live(),
-                )
-            };
+                );
+            }
             unique_ptr_JobHandle::op_assign_unique_ptr_JobHandle_ref(
                 &raw mut (*this).job_handle_,
                 &mut rt::scoped(Platform::PostJob(
@@ -248,7 +247,7 @@ impl OptimizingCompileTaskExecutor {
             OS::Sleep(TimeDelta::FromMilliseconds((*this).recompilation_delay_ as isize));
         }
         // The function may have already been optimized by OSR.  Simply continue.
-        let status = OptimizedCompilationJob::ExecuteJob(
+        OptimizedCompilationJob::ExecuteJob(
             job as *mut OptimizedCompilationJob,
             LocalIsolate::runtime_call_stats(local_isolate),
             local_isolate,

@@ -683,31 +683,20 @@ impl TypedOptimization {
             Self::jsgraph(this),
             *optional_u16::value(&mut StringRef::GetFirstChar(&raw const string, Self::broker(this))) as f64,
         );
-        let mut number_comparison: *mut Node = std::ptr::null_mut::<Node>();
-        if inverted {
+        let number_comparison: *mut Node = if inverted {
             // "x..." <= String.fromCharCode(z) is true if x < z.
             if StringRef::length(&raw const string) > 1 && Node::opcode(comparison) == IrOpcode::kStringLessThanOrEqual
             {
                 comparison_op = SimplifiedOperatorBuilder::NumberLessThan(Self::simplified(this));
             }
-            number_comparison = TFGraph::NewNode_Node_ptr_Node_ptr(
-                Self::graph(this),
-                comparison_op,
-                constant_repl,
-                from_char_code_repl,
-            );
+            TFGraph::NewNode_Node_ptr_Node_ptr(Self::graph(this), comparison_op, constant_repl, from_char_code_repl)
         } else {
             // String.fromCharCode(z) < "x..." is true if z <= x.
             if StringRef::length(&raw const string) > 1 && Node::opcode(comparison) == IrOpcode::kStringLessThan {
                 comparison_op = SimplifiedOperatorBuilder::NumberLessThanOrEqual(Self::simplified(this));
             }
-            number_comparison = TFGraph::NewNode_Node_ptr_Node_ptr(
-                Self::graph(this),
-                comparison_op,
-                from_char_code_repl,
-                constant_repl,
-            );
-        }
+            TFGraph::NewNode_Node_ptr_Node_ptr(Self::graph(this), comparison_op, from_char_code_repl, constant_repl)
+        };
         AdvancedReducer::ReplaceWithValue(
             this as *mut AdvancedReducer,
             comparison,

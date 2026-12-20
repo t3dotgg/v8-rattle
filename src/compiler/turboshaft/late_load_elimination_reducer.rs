@@ -527,7 +527,6 @@ impl LateLoadEliminationAnalyzer {
         map_OpIndex_5337::op_index(&raw mut (*this).int32_truncated_loads_, &raw const op_idx);
         let existing = MemoryContentTable::Find_LoadTrustedPointerOp_ref(&raw mut (*this).memory_, load);
         if existing.valid() {
-            let replacement: *const Operation = Graph::Get((*this).graph_, existing);
             *FixedOpIndexSidetable_LoadEliminationReplacement::op_index(&raw mut (*this).replacements_, op_idx) =
                 LoadEliminationReplacement::LoadElimination(existing);
             return;
@@ -2044,8 +2043,8 @@ impl MemoryContentTable {
             {
                 rt::local!(t_1, pair_OpIndex_BaseData);
                 pair_OpIndex_BaseData::ctor_OpIndex_ref_BaseData_0(t_1, base, &raw mut data);
-                raw_hash_set_5e65::insert(&raw mut (*this).base_keys_.base.base.base, t_1)
-            };
+                raw_hash_set_5e65::insert(&raw mut (*this).base_keys_.base.base.base, t_1);
+            }
         }
         if (*turboshaft_SnapshotTableKey_OpIndex_KeyData_0e776::data(&raw mut key)).mem.index.base.valid() {
             // Inserting in {index_keys_}.
@@ -2069,8 +2068,8 @@ impl MemoryContentTable {
                 {
                     rt::local!(t_2, pair_i32_1389);
                     pair_i32_1389::ctor_i32_ref_1f41(t_2, offset, &raw mut list);
-                    raw_hash_set_78a6::insert(&raw mut (*this).offset_keys_.base.base.base, t_2)
-                };
+                    raw_hash_set_78a6::insert(&raw mut (*this).offset_keys_.base.base.base, t_2);
+                }
             }
         }
     }
@@ -2361,15 +2360,12 @@ impl LateLoadEliminationReducer_9dc1 {
                     -1,
                 );
                 // The replacement might itself be a load that int32-truncated.
-                if LateLoadEliminationAnalyzer::GetReplacement(&raw mut (*this).analyzer_, replacement_ig_index)
-                    .IsTaggedLoadToInt32Load()
-                {}
+                LateLoadEliminationAnalyzer::GetReplacement(&raw mut (*this).analyzer_, replacement_ig_index)
+                    .IsTaggedLoadToInt32Load();
                 return replacement_idx;
             } else if replacement.IsTaggedLoadToInt32Load() {
-                let mut loaded_rep = (*load).loaded_rep;
-                let mut result_rep = (*load).result_rep;
-                loaded_rep = MemoryRepresentation::Int32();
-                result_rep = RegisterRepresentation::Word32();
+                let loaded_rep: MemoryRepresentation = MemoryRepresentation::Int32();
+                let result_rep: RegisterRepresentation = RegisterRepresentation::Word32();
                 return AssemblerOpInterface_c410::Load(
                     &raw mut (*Self::Asm(this))
                         .base_GraphVisitor_dc2a
@@ -2418,15 +2414,12 @@ impl LateLoadEliminationReducer_fce6 {
                     -1,
                 );
                 // The replacement might itself be a load that int32-truncated.
-                if LateLoadEliminationAnalyzer::GetReplacement(&raw mut (*this).analyzer_, replacement_ig_index)
-                    .IsTaggedLoadToInt32Load()
-                {}
+                LateLoadEliminationAnalyzer::GetReplacement(&raw mut (*this).analyzer_, replacement_ig_index)
+                    .IsTaggedLoadToInt32Load();
                 return replacement_idx;
             } else if replacement.IsTaggedLoadToInt32Load() {
-                let mut loaded_rep = (*load).loaded_rep;
-                let mut result_rep = (*load).result_rep;
-                loaded_rep = MemoryRepresentation::Int32();
-                result_rep = RegisterRepresentation::Word32();
+                let loaded_rep: MemoryRepresentation = MemoryRepresentation::Int32();
+                let result_rep: RegisterRepresentation = RegisterRepresentation::Word32();
                 return AssemblerOpInterface_a4ef::Load(
                     &raw mut (*Self::Asm(this)).base_GraphVisitor_7001.base.base.base.base.base.base.base.base,
                     GraphVisitor_7001::MapToNewGraph_0(
@@ -2464,15 +2457,12 @@ impl LateLoadEliminationReducer_4d0e {
                     -1,
                 );
                 // The replacement might itself be a load that int32-truncated.
-                if LateLoadEliminationAnalyzer::GetReplacement(&raw mut (*this).analyzer_, replacement_ig_index)
-                    .IsTaggedLoadToInt32Load()
-                {}
+                LateLoadEliminationAnalyzer::GetReplacement(&raw mut (*this).analyzer_, replacement_ig_index)
+                    .IsTaggedLoadToInt32Load();
                 return replacement_idx;
             } else if replacement.IsTaggedLoadToInt32Load() {
-                let mut loaded_rep = (*load).loaded_rep;
-                let mut result_rep = (*load).result_rep;
-                loaded_rep = MemoryRepresentation::Int32();
-                result_rep = RegisterRepresentation::Word32();
+                let loaded_rep: MemoryRepresentation = MemoryRepresentation::Int32();
+                let result_rep: RegisterRepresentation = RegisterRepresentation::Word32();
                 return AssemblerOpInterface_2bb6::turboshaft_Load_OpIndex_OptionalOpIndex_Kind_MemoryRepresentati_df2f8(&raw mut (*Self::Asm(this)).base_GraphVisitor_98b2.base.base.base.base.base.base.base.base.base.base.base.base.base, GraphVisitor_98b2::MapToNewGraph_0(&raw mut (*Self::Asm(this)).base_GraphVisitor_98b2, LoadOp::base(load), -1), GraphVisitor_98b2::MapToNewGraph_0_OptionalOpIndex(&raw mut (*Self::Asm(this)).base_GraphVisitor_98b2, LoadOp::index(load), -1), (*load).kind, loaded_rep, result_rep, (*load).offset, (*load).element_size_log2);
             }
         }

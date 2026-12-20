@@ -62,8 +62,8 @@ impl GraphTrimmer {
                         {
                             rt::temp!(t_1, StdoutStream);
                             StdoutStream::ctor(t_1.p());
-                            ostream::__Cr_op_shl_fn_54236(op_shl_StdoutStream_Node_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_db6b9(op_shl_StdoutStream_i32_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(op_shl_StdoutStream_Node_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_44d40(t_1.live(), c"DeadLink: ".as_ptr() as *const [i8; 11]), user), c"(".as_ptr() as *const [i8; 2]), edge.index()), c") -> ".as_ptr() as *const [i8; 6]), live) as *mut ostream, Some(endl_i8_char_traits_i8))
-                        };
+                            ostream::__Cr_op_shl_fn_54236(op_shl_StdoutStream_Node_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_db6b9(op_shl_StdoutStream_i32_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(op_shl_StdoutStream_Node_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_44d40(t_1.live(), c"DeadLink: ".as_ptr() as *const [i8; 11]), user), c"(".as_ptr() as *const [i8; 2]), edge.index()), c") -> ".as_ptr() as *const [i8; 6]), live) as *mut ostream, Some(endl_i8_char_traits_i8));
+                        }
                     }
                     Edge::UpdateTo(&raw mut edge, std::ptr::null_mut::<Node>());
                 }

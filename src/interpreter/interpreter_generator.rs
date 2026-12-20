@@ -6909,8 +6909,7 @@ impl InterpreterCompareOpAssembler {
         rt::local!(if_exception, CodeAssemblerLabel);
         CodeAssemblerLabel::ctor(if_exception, this as *mut CodeAssembler, CodeAssemblerLabel::kDeferred);
         let _if_exception = rt::guard(if_exception);
-        let mut result = TNode_Boolean::new();
-        {
+        let result: TNode_Boolean = {
             rt::local!(handler, ScopedExceptionHandler);
             ScopedExceptionHandler::ctor_CodeAssemblerLabel_ptr(
                 handler,
@@ -6921,31 +6920,25 @@ impl InterpreterCompareOpAssembler {
             let _handler = rt::guard(handler);
             match compare_op {
                 operation::kStrictEqual => {
-                    result =
-                        CodeStubAssembler::StrictEqual(this as *mut CodeStubAssembler, lhs, rhs, var_type_feedback);
+                    CodeStubAssembler::StrictEqual(this as *mut CodeStubAssembler, lhs, rhs, var_type_feedback)
                 }
                 operation::kEqual => {
-                    result =
-                        CodeStubAssembler::Equal(this as *mut CodeStubAssembler, lhs, rhs, context, var_type_feedback);
+                    CodeStubAssembler::Equal(this as *mut CodeStubAssembler, lhs, rhs, context, var_type_feedback)
                 }
                 operation::kLessThan
                 | operation::kGreaterThan
                 | operation::kLessThanOrEqual
-                | operation::kGreaterThanOrEqual => {
-                    result = CodeStubAssembler::RelationalComparison(
-                        this as *mut CodeStubAssembler,
-                        compare_op,
-                        lhs,
-                        rhs,
-                        context,
-                        var_type_feedback,
-                    );
-                }
-                _ => {
-                    rt::fatal!(V8_Fatal, c"unreachable code");
-                }
+                | operation::kGreaterThanOrEqual => CodeStubAssembler::RelationalComparison(
+                    this as *mut CodeStubAssembler,
+                    compare_op,
+                    lhs,
+                    rhs,
+                    context,
+                    var_type_feedback,
+                ),
+                _ => rt::fatal!(V8_Fatal, c"unreachable code"),
             }
-        }
+        };
         InterpreterAssembler::UpdateEmbeddedFeedback_CompareOperationFeedback(
             this as *mut InterpreterAssembler,
             TypedCodeAssemblerVariable_Smi::value(var_type_feedback),

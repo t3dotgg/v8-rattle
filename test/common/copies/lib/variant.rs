@@ -1232,8 +1232,8 @@ impl __assignment___traits_i32_string {
             {
                 rt::temp!(t_1, string);
                 string::ctor_0(t_1.p(), __arg, rt::zeroed!(allocator_i8));
-                Self::__emplace_1_string(this, t_1.live())
-            };
+                Self::__emplace_1_string(this, t_1.live());
+            }
         }
     }
 }

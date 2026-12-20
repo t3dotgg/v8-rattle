@@ -152,10 +152,9 @@ impl WasmLoadElimination {
             return tuple_Node_ptr_Node_ptr::new_Node_ptr_Node_ptr_0(Self::dead(this), Self::dead(this));
         }
         if kWasmI8.op_eq(field_type) || kWasmI16.op_eq(field_type) {
-            let mut ret_: *mut Node = std::ptr::null_mut::<Node>();
-            if is_signed {
+            let ret_: *mut Node = if is_signed {
                 let shift: i32 = 32i32.wrapping_sub(8i32.wrapping_mul(field_type.base.value_kind_size() as i32));
-                ret_ = TFGraph::NewNode_Node_ptr_Node_ptr(
+                TFGraph::NewNode_Node_ptr_Node_ptr(
                     Self::graph(this),
                     MachineOperatorBuilder::Word32Sar(Self::machine(this)),
                     TFGraph::NewNode_Node_ptr_Node_ptr(
@@ -165,25 +164,25 @@ impl WasmLoadElimination {
                         MachineGraph::Int32Constant(Self::jsgraph(this) as *mut MachineGraph, shift),
                     ),
                     MachineGraph::Int32Constant(Self::jsgraph(this) as *mut MachineGraph, shift),
-                );
+                )
             } else {
                 let mask: i32 = 1i32
                     .wrapping_shl(8i32.wrapping_mul(field_type.base.value_kind_size() as i32) as u32)
                     .wrapping_sub(1);
-                ret_ = TFGraph::NewNode_Node_ptr_Node_ptr(
+                TFGraph::NewNode_Node_ptr_Node_ptr(
                     Self::graph(this),
                     MachineOperatorBuilder::Word32And(Self::machine(this)),
                     value,
                     MachineGraph::Int32Constant(Self::jsgraph(this) as *mut MachineGraph, mask),
-                );
-            }
+                )
+            };
             NodeProperties::SetType(ret_, value_type);
             return tuple_Node_ptr_Node_ptr::new_Node_ptr_ref_Node_ptr_ref_0(ret_, effect);
         }
         if !IsSubtypeOf_ValueType_ValueType_WasmModule_ptr(node_type.type_, field_type, node_type.module) {
             let type_ =
                 Type::Wasm(TypeInModule::new_ValueType(field_type, node_type.module), TFGraph::zone(Self::graph(this)));
-            let mut ret_ = TFGraph::NewNode_Node_ptr_Node_ptr_Node_ptr(
+            let ret_ = TFGraph::NewNode_Node_ptr_Node_ptr_Node_ptr(
                 Self::graph(this),
                 CommonOperatorBuilder::TypeGuard(Self::common(this), type_),
                 value,
@@ -197,7 +196,7 @@ impl WasmLoadElimination {
     }
 
     pub unsafe fn Reduce(this: *mut Self, node: *mut Node) -> Reduction {
-        if (*v8_flags.p()).trace_turbo_load_elimination.to_bool() {}
+        (*v8_flags.p()).trace_turbo_load_elimination.to_bool();
         match Node::opcode(node) {
             IrOpcode::kWasmStructGet => Self::ReduceWasmStructGet(this, node),
             IrOpcode::kWasmStructSet => Self::ReduceWasmStructSet(this, node),

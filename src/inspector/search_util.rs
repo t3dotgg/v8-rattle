@@ -90,14 +90,14 @@ pub unsafe fn findMagicComment(ret: *mut String16, content: *const String16, nam
         {
             rt::temp!(t_3, String16);
             String16::substring(t_3.p(), &raw const match_, 0, newLine);
-            String16::v8_inspector_op_assign_String16_ref_3cee2(&raw mut match_, t_3.live())
-        };
+            String16::v8_inspector_op_assign_String16_ref_3cee2(&raw mut match_, t_3.live());
+        }
     }
     {
         rt::temp!(t_4, String16);
         String16::stripWhiteSpace(t_4.p(), &raw const match_);
-        String16::v8_inspector_op_assign_String16_ref_3cee2(&raw mut match_, t_4.live())
-    };
+        String16::v8_inspector_op_assign_String16_ref_3cee2(&raw mut match_, t_4.live());
+    }
     let mut i: usize = 0;
     while i < String16::length(&raw const match_) {
         let c = String16::op_index(&raw const match_, i);
@@ -193,8 +193,8 @@ pub unsafe fn scriptRegexpMatchesByLines(
                 {
                     rt::temp!(t_1, String16);
                     String16::substring(t_1.p(), &raw const line, 0, String16::length(&raw const line).wrapping_sub(1));
-                    String16::v8_inspector_op_assign_String16_ref_3cee2(&raw mut line, t_1.live())
-                };
+                    String16::v8_inspector_op_assign_String16_ref_3cee2(&raw mut line, t_1.live());
+                }
             }
             let mut matchLength: i32 = 0;
             if V8Regex::match_(regex, &raw const line, 0, &raw mut matchLength) != -1 {

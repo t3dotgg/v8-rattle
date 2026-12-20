@@ -1012,8 +1012,8 @@ impl TestEnvironment {
                         __size_: 1,
                     },
                 );
-                map_f970::emplace_9fc9(&raw mut (*this).allocated_constants_, &raw mut rep, t_1.live())
-            };
+                map_f970::emplace_9fc9(&raw mut (*this).allocated_constants_, &raw mut rep, t_1.live());
+            }
         } else {
             vector_ConstantOperand::emplace_back_i32_ref(
                 &raw mut (*__map_iterator_64c2::op_arrow(&raw const entry)).second,
@@ -1051,8 +1051,8 @@ impl TestEnvironment {
                         __size_: 1,
                     },
                 );
-                map_5536::emplace_6371(&raw mut (*this).allocated_registers_, &raw mut rep, t_1.live())
-            };
+                map_5536::emplace_6371(&raw mut (*this).allocated_registers_, &raw mut rep, t_1.live());
+            }
         } else {
             vector_AllocatedOperand::push_back(
                 &raw mut (*__map_iterator_7356::op_arrow(&raw const entry)).second,
@@ -1091,8 +1091,8 @@ impl TestEnvironment {
                         __size_: 1,
                     },
                 );
-                map_5536::emplace_6371(slots, &raw mut rep, t_1.live())
-            };
+                map_5536::emplace_6371(slots, &raw mut rep, t_1.live());
+            }
         } else {
             vector_AllocatedOperand::push_back(
                 &raw mut (*__map_iterator_7356::op_arrow(&raw const entry)).second,
@@ -1292,36 +1292,25 @@ impl TestEnvironment {
                 &raw const (*this).instructions_,
                 ConstantOperand::cast_InstructionOperand_ref(&raw const from).virtual_register(),
             );
-            let mut constant_value = DirectHandle_Object::new();
-            match constant.type_() {
-                Constant::kInt32 => {
-                    constant_value = DirectHandle_Object::new_Smi_DirectHandle_Smi(direct_handle_Smi(
-                        Tagged_Smi::new_usize(constant.ToInt32() as usize),
-                        Self::main_isolate(this),
-                    ));
-                }
-                Constant::kInt64 => {
-                    constant_value = DirectHandle_Object::new_Smi_DirectHandle_Smi(direct_handle_Smi(
-                        Tagged_Smi::new_usize(constant.ToInt64() as usize),
-                        Self::main_isolate(this),
-                    ));
-                }
-                Constant::kFloat32 => {
-                    constant_value = DirectHandle_Object::new_HeapNumber(FactoryBase_Factory::NewHeapNumber_0(
-                        Isolate::factory(Self::main_isolate(this)) as *mut FactoryBase_Factory,
-                        constant.ToFloat32() as f64,
-                    ));
-                }
-                Constant::kFloat64 => {
-                    constant_value = DirectHandle_Object::new_HeapNumber(FactoryBase_Factory::NewHeapNumber_0(
-                        Isolate::factory(Self::main_isolate(this)) as *mut FactoryBase_Factory,
-                        Constant::ToFloat64(&raw const constant).value(),
-                    ));
-                }
-                _ => {
-                    rt::fatal!(V8_Fatal, c"unreachable code");
-                }
-            }
+            let constant_value: DirectHandle_Object = match constant.type_() {
+                Constant::kInt32 => DirectHandle_Object::new_Smi_DirectHandle_Smi(direct_handle_Smi(
+                    Tagged_Smi::new_usize(constant.ToInt32() as usize),
+                    Self::main_isolate(this),
+                )),
+                Constant::kInt64 => DirectHandle_Object::new_Smi_DirectHandle_Smi(direct_handle_Smi(
+                    Tagged_Smi::new_usize(constant.ToInt64() as usize),
+                    Self::main_isolate(this),
+                )),
+                Constant::kFloat32 => DirectHandle_Object::new_HeapNumber(FactoryBase_Factory::NewHeapNumber_0(
+                    Isolate::factory(Self::main_isolate(this)) as *mut FactoryBase_Factory,
+                    constant.ToFloat32() as f64,
+                )),
+                Constant::kFloat64 => DirectHandle_Object::new_HeapNumber(FactoryBase_Factory::NewHeapNumber_0(
+                    Isolate::factory(Self::main_isolate(this)) as *mut FactoryBase_Factory,
+                    Constant::ToFloat64(&raw const constant).value(),
+                )),
+                _ => rt::fatal!(V8_Fatal, c"unreachable code"),
+            };
             constant_value.op_deref()
         } else {
             let from_index = Self::OperandToStatePosition(

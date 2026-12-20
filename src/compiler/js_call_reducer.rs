@@ -704,13 +704,13 @@ impl JSCallReducerAssembler_ForBuilder1 {
 
     #[inline]
     pub unsafe fn Value(this: *mut Self) -> TNode_Object {
-        let mut arg0 = (*this).initial_arg0_;
         let mut loop_exit = rt::room!(GraphAssemblerLabel_1);
         GraphAssembler::MakeDeferredLabel_MachineRepresentation(
             &raw mut loop_exit,
             (*this).gasm_ as *mut GraphAssembler,
             Self::kPhiRepresentation,
         );
+        let mut arg0: TNode_Object;
         {
             rt::local!(loop_scope, GraphAssembler_LoopScope_9_9);
             GraphAssembler_LoopScope_9_9::ctor(loop_scope, (*this).gasm_ as *mut GraphAssembler);
@@ -859,8 +859,8 @@ impl JSCallReducerAssembler {
                     },
                 );
                 t_2.live()
-            }))
-        };
+            }));
+        }
     }
 }
 
@@ -1403,8 +1403,8 @@ impl PromiseBuiltinReducerAssembler {
                     frame_state: &raw mut frame_state,
                 },
             );
-            JSGraphAssembler::MayThrow(this as *mut JSGraphAssembler, t_1.live())
-        };
+            JSGraphAssembler::MayThrow(this as *mut JSGraphAssembler, t_1.live());
+        }
     }
 }
 
@@ -1480,8 +1480,8 @@ impl PromiseBuiltinReducerAssembler {
                     frame_state: &raw mut frame_state,
                 },
             );
-            JSGraphAssembler::MayThrow(this as *mut JSGraphAssembler, t_1.live())
-        };
+            JSGraphAssembler::MayThrow(this as *mut JSGraphAssembler, t_1.live());
+        }
     }
 }
 
@@ -5008,8 +5008,8 @@ impl IteratingArrayBuiltinReducerAssembler {
                     outer_frame_state: &raw mut outer_frame_state,
                 },
             );
-            JSGraphAssembler::MayThrow(this as *mut JSGraphAssembler, t_5.live())
-        };
+            JSGraphAssembler::MayThrow(this as *mut JSGraphAssembler, t_5.live());
+        }
         GraphAssembler::Goto(this as *mut GraphAssembler, done_label);
         GraphAssembler::Bind_0(this as *mut GraphAssembler, done_label);
         TNode_Object::new_JSArray(receiver)
@@ -5309,13 +5309,13 @@ impl IteratingArrayBuiltinReducerAssembler {
         };
         let mut original_length = TNode_Number::new_Smi(Self::LoadJSArrayLength(this, receiver, kind));
         // Set up variable behavior depending on the reduction kind (left/right).
-        let mut k = TNode_Number::new();
         let mut step = __Cr_function_fn_89955::new();
         let _step = rt::guard(&raw mut step);
         let mut cond = __Cr_function_fn_a4b11::new();
         let _cond = rt::guard(&raw mut cond);
         let mut zero = JSGraphAssembler::ZeroConstant(this as *mut JSGraphAssembler);
         let mut one = JSGraphAssembler::OneConstant(this as *mut JSGraphAssembler);
+        let mut k: TNode_Number;
         if direction == array_reduce_direction::kLeft {
             k = zero;
             __Cr_function_fn_89955::__Cr_op_assign_Lambda_void_Lambda_ref_675_2f474(
@@ -5361,53 +5361,53 @@ impl IteratingArrayBuiltinReducerAssembler {
             ),
         );
         // Set initial accumulator value.
-        let mut accumulator = TNode_Object::new();
-        if JSCallReducerAssembler::ArgumentCount(this as *const JSCallReducerAssembler) > 1 {
-            accumulator = JSCallReducerAssembler::Argument(this as *const JSCallReducerAssembler, 1);
-        } else {
-            // The initial value was not specified by the user. In this case, the first
-            // (or last in the case of reduceRight) non-holey value of the array is
-            // used. Loop until we find it. If not found, trigger a deopt.
-            // TODO(jgruber): The deopt does not seem necessary. Instead we could simply
-            // throw the TypeError here from optimized code.
-            let mut found_initial_element = rt::room!(GraphAssemblerLabel_2);
-            GraphAssembler::MakeLabel_6903(
-                &raw mut found_initial_element,
-                this as *mut GraphAssembler,
-                machine_representation::kTagged,
-                machine_representation::kTagged,
-            );
-            {
-                rt::temp!(t_1, JSCallReducerAssembler_ForBuilder0);
-                rt::temp!(t_2, __Cr_function_fn_59810);
-                JSCallReducerAssembler::Forever(t_1.p(), this as *mut JSCallReducerAssembler, k, &raw const step);
-                JSCallReducerAssembler_ForBuilder0::Do(t_1.live(), {
-                    __Cr_function_fn_59810::__Cr_ctor_Lambda_void_Lambda_647_0a8e9(
-                        t_2.p(),
-                        IteratingArrayBuiltinReducerAssembler_ReduceArrayPrototypeReduce_Lambda_2143 {
-                            this_: this,
-                            frame_state_params: &raw mut frame_state_params,
-                            receiver: &raw mut receiver,
-                            fncallback: &raw mut fncallback,
-                            original_length: &raw mut original_length,
-                            cond: &raw mut cond,
-                            kind: &raw mut kind,
-                            found_initial_element: &raw mut found_initial_element,
-                        },
-                    );
-                    t_2.live()
-                });
-            }
-            GraphAssembler::Unreachable(this as *mut GraphAssembler);
-            // TODO(jgruber): This manual fiddling with blocks could be avoided by
-            // implementing a `break` mechanic for loop builders.
-            GraphAssembler::Bind_2(this as *mut GraphAssembler, &raw mut found_initial_element);
-            k = __Cr_function_fn_89955::call(
-                &raw const step,
-                GraphAssemblerLabel_2::PhiAt_Number(&raw mut found_initial_element, 0),
-            );
-            accumulator = GraphAssemblerLabel_2::PhiAt_Object(&raw mut found_initial_element, 1);
-        }
+        let accumulator: TNode_Object =
+            if JSCallReducerAssembler::ArgumentCount(this as *const JSCallReducerAssembler) > 1 {
+                JSCallReducerAssembler::Argument(this as *const JSCallReducerAssembler, 1)
+            } else {
+                // The initial value was not specified by the user. In this case, the first
+                // (or last in the case of reduceRight) non-holey value of the array is
+                // used. Loop until we find it. If not found, trigger a deopt.
+                // TODO(jgruber): The deopt does not seem necessary. Instead we could simply
+                // throw the TypeError here from optimized code.
+                let mut found_initial_element = rt::room!(GraphAssemblerLabel_2);
+                GraphAssembler::MakeLabel_6903(
+                    &raw mut found_initial_element,
+                    this as *mut GraphAssembler,
+                    machine_representation::kTagged,
+                    machine_representation::kTagged,
+                );
+                {
+                    rt::temp!(t_1, JSCallReducerAssembler_ForBuilder0);
+                    rt::temp!(t_2, __Cr_function_fn_59810);
+                    JSCallReducerAssembler::Forever(t_1.p(), this as *mut JSCallReducerAssembler, k, &raw const step);
+                    JSCallReducerAssembler_ForBuilder0::Do(t_1.live(), {
+                        __Cr_function_fn_59810::__Cr_ctor_Lambda_void_Lambda_647_0a8e9(
+                            t_2.p(),
+                            IteratingArrayBuiltinReducerAssembler_ReduceArrayPrototypeReduce_Lambda_2143 {
+                                this_: this,
+                                frame_state_params: &raw mut frame_state_params,
+                                receiver: &raw mut receiver,
+                                fncallback: &raw mut fncallback,
+                                original_length: &raw mut original_length,
+                                cond: &raw mut cond,
+                                kind: &raw mut kind,
+                                found_initial_element: &raw mut found_initial_element,
+                            },
+                        );
+                        t_2.live()
+                    });
+                }
+                GraphAssembler::Unreachable(this as *mut GraphAssembler);
+                // TODO(jgruber): This manual fiddling with blocks could be avoided by
+                // implementing a `break` mechanic for loop builders.
+                GraphAssembler::Bind_2(this as *mut GraphAssembler, &raw mut found_initial_element);
+                k = __Cr_function_fn_89955::call(
+                    &raw const step,
+                    GraphAssemblerLabel_2::PhiAt_Number(&raw mut found_initial_element, 0),
+                );
+                GraphAssemblerLabel_2::PhiAt_Object(&raw mut found_initial_element, 1)
+            };
         let result: TNode_Object = {
             rt::temp!(t_3, JSCallReducerAssembler_ForBuilder1);
             rt::temp!(t_4, __Cr_function_fn_667a0);
@@ -6939,8 +6939,8 @@ impl PromiseBuiltinReducerAssembler {
                     },
                 );
                 t_2.live()
-            }))
-        };
+            }));
+        }
         let promise = Self::CreatePromise(this, context);
         // 8. CreatePromiseResolvingFunctions
         // Allocate a promise context for the closures below.
@@ -7543,7 +7543,7 @@ impl JSCallReducer {
         let mut arity = CallParameters::arity_without_implicit_args(p);
         if arity < 2 {
             // Degenerate cases.
-            let mut convert_mode: ConvertReceiverMode = 0;
+            let convert_mode: ConvertReceiverMode;
             if arity == 0 {
                 // Neither thisArg nor argArray was provided.
                 convert_mode = convert_receiver_mode::kNullOrUndefined;
@@ -7880,8 +7880,8 @@ impl JSCallReducer {
                         ostream::__Cr_op_shl_fn_54236(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(op_shl_StdoutStream_i32_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_8500f(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_90ec3(op_shl_StdoutStream_MapRef_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_87038(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_704e4(op_shl_StdoutStream_string_0(t_1.live(), {
                             JSHeapBroker::Trace(t_2.p(), Self::broker(this));
                             t_2.live()
-                        }), c"Missing ".as_ptr() as *const [i8; 9]), c"name or length descriptors on map ".as_ptr() as *const [i8; 35]), receiver_map), c" (".as_ptr() as *const [i8; 3]), c"../../src/compiler/js-call-reducer.cc".as_ptr() as *const [i8; 38]), c":".as_ptr() as *const [i8; 2]), 3422), c")".as_ptr() as *const [i8; 2]) as *mut ostream, Some(endl_i8_char_traits_i8))
-                    };
+                        }), c"Missing ".as_ptr() as *const [i8; 9]), c"name or length descriptors on map ".as_ptr() as *const [i8; 35]), receiver_map), c" (".as_ptr() as *const [i8; 3]), c"../../src/compiler/js-call-reducer.cc".as_ptr() as *const [i8; 38]), c":".as_ptr() as *const [i8; 2]), 3422), c")".as_ptr() as *const [i8; 2]) as *mut ostream, Some(endl_i8_char_traits_i8));
+                    }
                 }
                 return MapInference::NoChange(inference);
             }
@@ -8003,19 +8003,18 @@ impl JSCallReducer {
         let control: Control = n.base.base.control();
         // Change context of {node} to the Function.prototype.call context,
         // to ensure any exception is thrown in the correct context.
-        let mut context = std::ptr::null_mut::<Node>();
         let m = HeapObjectMatcher::new(target);
-        if ValueMatcher_Handle_HeapObject_25::HasResolvedValue(&raw const m.base)
+        let context: *mut Node = if ValueMatcher_Handle_HeapObject_25::HasResolvedValue(&raw const m.base)
             && ObjectRef::IsJSFunction(&HeapObjectMatcher::Ref(&raw const m, Self::broker(this)).base)
         {
             let function = ObjectRef::AsJSFunction(&HeapObjectMatcher::Ref(&raw const m, Self::broker(this)).base);
-            context = JSGraph::ConstantNoHole_ObjectRef(
+            JSGraph::ConstantNoHole_ObjectRef(
                 Self::jsgraph(this),
                 JSFunctionRef::context(&raw const function, Self::broker(this)).base.base,
                 Self::broker(this),
-            );
+            )
         } else {
-            context = Effect::op_assign(
+            Effect::op_assign(
                 &raw mut effect,
                 TFGraph::NewNode_Node_ptr_Effect_Control(
                     Self::graph(this),
@@ -8027,15 +8026,15 @@ impl JSCallReducer {
                     effect,
                     control,
                 ),
-            );
-        }
+            )
+        };
         NodeProperties::ReplaceContextInput(node, context);
         NodeProperties::ReplaceEffectInput(node, effect.base.to_Node_ptr(), 0);
         // Remove the target from {node} and use the receiver as target instead, and
         // the thisArg becomes the new target.  If thisArg was not provided, insert
         // undefined instead.
         let mut arity = CallParameters::arity_without_implicit_args(p);
-        let mut convert_mode: ConvertReceiverMode = 0;
+        let convert_mode: ConvertReceiverMode;
         if arity == 0 {
             // The thisArg was not provided, use undefined as receiver.
             convert_mode = convert_receiver_mode::kNullOrUndefined;
@@ -8569,8 +8568,7 @@ impl JSCallReducer {
         let mut if_true =
             TFGraph::NewNode_Node_ptr(Self::graph(this), CommonOperatorBuilder::IfTrue(Self::common(this)), branch);
         let mut etrue: *mut Node = effect.base.to_Node_ptr();
-        let mut vtrue = std::ptr::null_mut::<Node>();
-        if arity == 3 {
+        let vtrue: *mut Node = if arity == 3 {
             let callable = Builtins::CallableFor(Self::isolate(this), builtin::GetPropertyWithReceiver);
             let call_descriptor = Linkage::GetStubCallDescriptor(
                 TFGraph::zone(Self::graph(this)),
@@ -8597,7 +8595,7 @@ impl JSCallReducer {
                 if_true,
             );
             etrue = if_true;
-            vtrue = etrue;
+            etrue
         } else {
             let callable = Builtins::CallableFor(Self::isolate(this), builtin::GetProperty);
             let call_descriptor = Linkage::GetStubCallDescriptor(
@@ -8622,8 +8620,8 @@ impl JSCallReducer {
                 if_true,
             );
             etrue = if_true;
-            vtrue = etrue;
-        }
+            etrue
+        };
         // Rewire potential exception edges.
         let mut on_exception: *mut Node = std::ptr::null_mut::<Node>();
         if NodeProperties::IsExceptionalCall(node, &raw mut on_exception) {
@@ -8743,9 +8741,8 @@ impl JSCallReducer {
         let mut if_true =
             TFGraph::NewNode_Node_ptr(Self::graph(this), CommonOperatorBuilder::IfTrue(Self::common(this)), branch);
         let mut etrue: *mut Node = effect.base.to_Node_ptr();
-        let mut vtrue = std::ptr::null_mut::<Node>();
         // TODO(magardn): collect feedback so this can be optimized
-        {
+        let vtrue: *mut Node = {
             let mut t_1 = rt::room!(FeedbackSource);
             if_true = TFGraph::NewNode_Node_ptr_9793(
                 Self::graph(this),
@@ -8762,8 +8759,8 @@ impl JSCallReducer {
                 if_true,
             );
             etrue = if_true;
-            vtrue = etrue;
-        }
+            etrue
+        };
         // Rewire potential exception edges.
         let mut on_exception: *mut Node = std::ptr::null_mut::<Node>();
         if NodeProperties::IsExceptionalCall(node, &raw mut on_exception) {
@@ -9416,8 +9413,8 @@ impl JSCallReducer {
                     ostream::__Cr_op_shl_fn_54236(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(op_shl_StdoutStream_i32_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_8500f(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_90ec3(op_shl_StdoutStream_ContextRef_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_403a9(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_704e4(op_shl_StdoutStream_string_0(t_1.live(), {
                         JSHeapBroker::Trace(t_2.p(), Self::broker(this));
                         t_2.live()
-                    }), c"Missing ".as_ptr() as *const [i8; 9]), c"target value for context ".as_ptr() as *const [i8; 26]), context), c" (".as_ptr() as *const [i8; 3]), c"../../src/compiler/js-call-reducer.cc".as_ptr() as *const [i8; 38]), c":".as_ptr() as *const [i8; 2]), 4364), c")".as_ptr() as *const [i8; 2]) as *mut ostream, Some(endl_i8_char_traits_i8))
-                };
+                    }), c"Missing ".as_ptr() as *const [i8; 9]), c"target value for context ".as_ptr() as *const [i8; 26]), context), c" (".as_ptr() as *const [i8; 3]), c"../../src/compiler/js-call-reducer.cc".as_ptr() as *const [i8; 38]), c":".as_ptr() as *const [i8; 2]), 4364), c")".as_ptr() as *const [i8; 2]) as *mut ostream, Some(endl_i8_char_traits_i8));
+                }
             }
             return Reducer::NoChange();
         }
@@ -9548,8 +9545,8 @@ impl JSCallReducer {
                     ostream::__Cr_op_shl_fn_54236(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(op_shl_StdoutStream_i32_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_8500f(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_90ec3(op_shl_StdoutStream_f868(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_ef8c4(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_704e4(op_shl_StdoutStream_string_0(t_1.live(), {
                         JSHeapBroker::Trace(t_2.p(), Self::broker(this));
                         t_2.live()
-                    }), c"Missing ".as_ptr() as *const [i8; 9]), c"FunctionTemplateInfo for function with SFI ".as_ptr() as *const [i8; 44]), shared), c" (".as_ptr() as *const [i8; 3]), c"../../src/compiler/js-call-reducer.cc".as_ptr() as *const [i8; 38]), c":".as_ptr() as *const [i8; 2]), 4481), c")".as_ptr() as *const [i8; 2]) as *mut ostream, Some(endl_i8_char_traits_i8))
-                };
+                    }), c"Missing ".as_ptr() as *const [i8; 9]), c"FunctionTemplateInfo for function with SFI ".as_ptr() as *const [i8; 44]), shared), c" (".as_ptr() as *const [i8; 3]), c"../../src/compiler/js-call-reducer.cc".as_ptr() as *const [i8; 38]), c":".as_ptr() as *const [i8; 2]), 4481), c")".as_ptr() as *const [i8; 2]) as *mut ostream, Some(endl_i8_char_traits_i8));
+                }
             }
             return Reducer::NoChange();
         }
@@ -9677,17 +9674,17 @@ impl JSCallReducer {
                 // and/or the compatible receiver check, so use the generic builtin
                 // that does those checks dynamically. This is still significantly
                 // faster than the generic call sequence.
-                let mut builtin_name: Builtin = 0;
-                if FunctionTemplateInfoRef::accept_any_receiver(&raw const function_template_info) {
-                    builtin_name = builtin::CallFunctionTemplate_CheckCompatibleReceiver;
-                } else if FunctionTemplateInfoRef::is_signature_undefined(
-                    &raw const function_template_info,
-                    Self::broker(this),
-                ) {
-                    builtin_name = builtin::CallFunctionTemplate_CheckAccess;
-                } else {
-                    builtin_name = builtin::CallFunctionTemplate_CheckAccessAndCompatibleReceiver;
-                }
+                let builtin_name: Builtin =
+                    if FunctionTemplateInfoRef::accept_any_receiver(&raw const function_template_info) {
+                        builtin::CallFunctionTemplate_CheckCompatibleReceiver
+                    } else if FunctionTemplateInfoRef::is_signature_undefined(
+                        &raw const function_template_info,
+                        Self::broker(this),
+                    ) {
+                        builtin::CallFunctionTemplate_CheckAccess
+                    } else {
+                        builtin::CallFunctionTemplate_CheckAccessAndCompatibleReceiver
+                    };
                 // The CallFunctionTemplate builtin requires the {receiver} to be
                 // an actual JSReceiver, so make sure we do the proper conversion
                 // first if necessary.
@@ -9762,8 +9759,8 @@ impl JSCallReducer {
                     ostream::__Cr_op_shl_fn_54236(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(op_shl_StdoutStream_i32_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_8500f(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_90ec3(op_shl_StdoutStream_d009(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_8500f(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_704e4(op_shl_StdoutStream_string_0(t_3.live(), {
                         JSHeapBroker::Trace(t_4.p(), Self::broker(this));
                         t_4.live()
-                    }), c"Missing ".as_ptr() as *const [i8; 9]), c"call code for function template info ".as_ptr() as *const [i8; 38]), function_template_info), c" (".as_ptr() as *const [i8; 3]), c"../../src/compiler/js-call-reducer.cc".as_ptr() as *const [i8; 38]), c":".as_ptr() as *const [i8; 2]), 4632), c")".as_ptr() as *const [i8; 2]) as *mut ostream, Some(endl_i8_char_traits_i8))
-                };
+                    }), c"Missing ".as_ptr() as *const [i8; 9]), c"call code for function template info ".as_ptr() as *const [i8; 38]), function_template_info), c" (".as_ptr() as *const [i8; 3]), c"../../src/compiler/js-call-reducer.cc".as_ptr() as *const [i8; 38]), c":".as_ptr() as *const [i8; 2]), 4632), c")".as_ptr() as *const [i8; 2]) as *mut ostream, Some(endl_i8_char_traits_i8));
+                }
             }
             return Reducer::NoChange();
         }
@@ -10122,14 +10119,12 @@ impl JSCallReducer {
                     }
                     IrOpcode::kJSCallWithArrayLike => {
                         // Ignore uses as argumentsList input to calls with array like.
-                        let n = JSCallWithArrayLikeNode::new(user);
                         if edge.index() == JSCallOrConstructNode::ArgumentIndex(0) {
                             break 'next;
                         }
                     }
                     IrOpcode::kJSConstructWithArrayLike => {
                         // Ignore uses as argumentsList input to calls with array like.
-                        let n = JSConstructWithArrayLikeNode::new(user);
                         if edge.index() == JSCallOrConstructNode::ArgumentIndex(0) {
                             break 'next;
                         }
@@ -10208,24 +10203,23 @@ impl JSCallReducer {
         if Node::opcode(frame_state.outer_frame_state()) != IrOpcode::kFrameState {
             // Remove the {arguments_list} input from the {node}.
             Node::RemoveInput(node, arraylike_or_spread_index);
-            let mut op = std::ptr::null::<Operator>();
-            if IsCallWithArrayLikeOrSpread(node) {
-                op = JSOperatorBuilder::CallForwardVarargs(
+            let op: *const Operator = if IsCallWithArrayLikeOrSpread(node) {
+                JSOperatorBuilder::CallForwardVarargs(
                     Self::javascript(this),
                     argc.wrapping_add(
                         JSCallReducer_ReduceCallOrConstructWithArrayLikeOrSpreadOfCreateArguments_kTargetAndReceiver,
                     ) as usize,
                     start_index as u32,
-                );
+                )
             } else {
-                op = JSOperatorBuilder::ConstructForwardVarargs(
+                JSOperatorBuilder::ConstructForwardVarargs(
                     Self::javascript(this),
                     argc.wrapping_add(
                         JSCallReducer_ReduceCallOrConstructWithArrayLikeOrSpreadOfCreateArguments_kTargetAndNewTarget,
                     ) as usize,
                     start_index as u32,
-                );
-            }
+                )
+            };
             Node::RemoveInput(node, JSCallOrConstructNode::FeedbackVectorIndexForArgc(argc));
             NodeProperties::ChangeOp(node, op);
             return Reducer::Changed(node);
@@ -10378,8 +10372,8 @@ impl JSCallReducer {
             .to_Node_ptr();
             return Self::ReplaceWithSubgraph(this, a, subgraph);
         }
-        let mut array_length: i32 = 0;
         let mut array_map = optional_MapRef::new();
+        let array_length: i32;
         if Node::opcode(arguments_list) == IrOpcode::kHeapConstant {
             let m = HeapObjectMatcher::new(arguments_list);
             if !ValueMatcher_Handle_HeapObject_25::HasResolvedValue(&raw const m.base)
@@ -10615,8 +10609,8 @@ impl JSCallReducer {
                                 ostream::__Cr_op_shl_fn_54236(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(op_shl_StdoutStream_i32_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_8500f(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_90ec3(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_98337(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_704e4(op_shl_StdoutStream_string_0(t_1.live(), {
                                     JSHeapBroker::Trace(t_2.p(), Self::broker(this));
                                     t_2.live()
-                                }), c"Missing ".as_ptr() as *const [i8; 9]), c"bound argument".as_ptr() as *const [i8; 15]), c" (".as_ptr() as *const [i8; 3]), c"../../src/compiler/js-call-reducer.cc".as_ptr() as *const [i8; 38]), c":".as_ptr() as *const [i8; 2]), 5253), c")".as_ptr() as *const [i8; 2]) as *mut ostream, Some(endl_i8_char_traits_i8))
-                            };
+                                }), c"Missing ".as_ptr() as *const [i8; 9]), c"bound argument".as_ptr() as *const [i8; 15]), c" (".as_ptr() as *const [i8; 3]), c"../../src/compiler/js-call-reducer.cc".as_ptr() as *const [i8; 38]), c":".as_ptr() as *const [i8; 2]), 5253), c")".as_ptr() as *const [i8; 2]) as *mut ostream, Some(endl_i8_char_traits_i8));
+                            }
                         }
                         return JSCallReducer_ReduceJSCall_Lambda::call(&raw const NoChangeOrSoftDeopt);
                     }
@@ -10697,8 +10691,8 @@ impl JSCallReducer {
                         ostream::__Cr_op_shl_fn_54236(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(op_shl_StdoutStream_i32_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_8500f(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_90ec3(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_2eb80(op_shl_StdoutStream_FeedbackCellRef_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_be804(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_704e4(op_shl_StdoutStream_string_0(t_3.live(), {
                             JSHeapBroker::Trace(t_4.p(), Self::broker(this));
                             t_4.live()
-                        }), c"Missing ".as_ptr() as *const [i8; 9]), c"Unable to reduce JSCall. FeedbackCell ".as_ptr() as *const [i8; 39]), cell), c" has no FeedbackVector".as_ptr() as *const [i8; 23]), c" (".as_ptr() as *const [i8; 3]), c"../../src/compiler/js-call-reducer.cc".as_ptr() as *const [i8; 38]), c":".as_ptr() as *const [i8; 2]), 5306), c")".as_ptr() as *const [i8; 2]) as *mut ostream, Some(endl_i8_char_traits_i8))
-                    };
+                        }), c"Missing ".as_ptr() as *const [i8; 9]), c"Unable to reduce JSCall. FeedbackCell ".as_ptr() as *const [i8; 39]), cell), c" has no FeedbackVector".as_ptr() as *const [i8; 23]), c" (".as_ptr() as *const [i8; 3]), c"../../src/compiler/js-call-reducer.cc".as_ptr() as *const [i8; 38]), c":".as_ptr() as *const [i8; 2]), 5306), c")".as_ptr() as *const [i8; 2]) as *mut ostream, Some(endl_i8_char_traits_i8));
+                    }
                 }
                 return JSCallReducer_ReduceJSCall_Lambda::call(&raw const NoChangeOrSoftDeopt);
             }
@@ -10766,15 +10760,15 @@ impl JSCallReducer {
                 deoptimize_reason::kInsufficientTypeFeedbackForCall,
             );
         }
-        let mut feedback_target = OptionalHeapObjectRef::new();
-        if CallParameters::feedback_relation(p) == call_feedback_relation::kTarget {
-            feedback_target = CallFeedback::target(ProcessedFeedback::AsCall(feedback));
-        } else {
-            feedback_target = OptionalHeapObjectRef::new_JSFunctionRef(NativeContextRef::function_prototype_apply(
-                &Self::native_context(this),
-                Self::broker(this),
-            ));
-        }
+        let feedback_target: OptionalHeapObjectRef =
+            if CallParameters::feedback_relation(p) == call_feedback_relation::kTarget {
+                CallFeedback::target(ProcessedFeedback::AsCall(feedback))
+            } else {
+                OptionalHeapObjectRef::new_JSFunctionRef(NativeContextRef::function_prototype_apply(
+                    &Self::native_context(this),
+                    Self::broker(this),
+                ))
+            };
         if feedback_target.has_value()
             && MapRef::is_callable(&HeapObjectRef::map(
                 OptionalHeapObjectRef_ArrowOperatorHelper::op_arrow(&mut feedback_target.op_arrow()),
@@ -11951,8 +11945,8 @@ impl JSCallReducer {
                                 ostream::__Cr_op_shl_fn_54236(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(op_shl_StdoutStream_i32_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_8500f(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_90ec3(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_98337(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_704e4(op_shl_StdoutStream_string_0(t_1.live(), {
                                     JSHeapBroker::Trace(t_2.p(), Self::broker(this));
                                     t_2.live()
-                                }), c"Missing ".as_ptr() as *const [i8; 9]), c"bound argument".as_ptr() as *const [i8; 15]), c" (".as_ptr() as *const [i8; 3]), c"../../src/compiler/js-call-reducer.cc".as_ptr() as *const [i8; 38]), c":".as_ptr() as *const [i8; 2]), 6147), c")".as_ptr() as *const [i8; 2]) as *mut ostream, Some(endl_i8_char_traits_i8))
-                            };
+                                }), c"Missing ".as_ptr() as *const [i8; 9]), c"bound argument".as_ptr() as *const [i8; 15]), c" (".as_ptr() as *const [i8; 3]), c"../../src/compiler/js-call-reducer.cc".as_ptr() as *const [i8; 38]), c":".as_ptr() as *const [i8; 2]), 6147), c")".as_ptr() as *const [i8; 2]) as *mut ostream, Some(endl_i8_char_traits_i8));
+                            }
                         }
                         return Reducer::NoChange();
                     }
@@ -12916,7 +12910,6 @@ impl JSCallReducer {
                 branch,
             );
             let mut efalse: *mut Node = effect.base.to_Node_ptr();
-            let mut vfalse = std::ptr::null_mut::<Node>();
             // Load the elements backing store from the {receiver}.
             let mut elements: *mut Node = {
                 let mut t_1 = rt::room!(FieldAccess);
@@ -12980,7 +12973,7 @@ impl JSCallReducer {
                 if_false,
             );
             // Load the last entry from the {elements}.
-            {
+            let vfalse: *mut Node = {
                 let mut t_2 = rt::room!(ElementAccess);
                 efalse = TFGraph::NewNode_Node_ptr_7d0a(
                     Self::graph(this),
@@ -12993,8 +12986,8 @@ impl JSCallReducer {
                     efalse,
                     if_false,
                 );
-                vfalse = efalse;
-            }
+                efalse
+            };
             // Store a hole to the element we just removed from the {receiver}.
             efalse = TFGraph::NewNode_Node_ptr_670f(
                 Self::graph(this),
@@ -13226,7 +13219,6 @@ impl JSCallReducer {
                 branch1,
             );
             let mut etrue1 = efalse0;
-            let mut vtrue1 = std::ptr::null_mut::<Node>();
             let mut elements: *mut Node = {
                 let mut t_1 = rt::room!(FieldAccess);
                 etrue1 = TFGraph::NewNode_Node_ptr_Node_ptr_Node_ptr(
@@ -13242,7 +13234,7 @@ impl JSCallReducer {
                 etrue1
             };
             // Load the first element here, which we return below.
-            {
+            let vtrue1: *mut Node = {
                 let mut t_2 = rt::room!(ElementAccess);
                 etrue1 = TFGraph::NewNode_Node_ptr_6fdd(
                     Self::graph(this),
@@ -13255,8 +13247,8 @@ impl JSCallReducer {
                     etrue1,
                     if_true1,
                 );
-                vtrue1 = etrue1;
-            }
+                etrue1
+            };
             // Ensure that we aren't shifting a copy-on-write backing store.
             if IsSmiOrObjectElementsKind(kind) {
                 etrue1 = TFGraph::NewNode_Node_ptr_7d0a(
@@ -14501,8 +14493,7 @@ impl JSCallReducer {
         // Load the length of the {iterated_object}. Due to the map checks we
         // already know something about the length here, which we can leverage
         // to generate Word32 operations below without additional checking.
-        let mut length = std::ptr::null_mut::<Node>();
-        if IsTypedArrayElementsKind(elements_kind) {
+        let length: *mut Node = if IsTypedArrayElementsKind(elements_kind) {
             let byte_length = Effect::op_assign(
                 &raw mut effect,
                 TFGraph::NewNode_Node_ptr_Effect_Control(
@@ -14525,7 +14516,7 @@ impl JSCallReducer {
                     ElementsKindToShiftSize(elements_kind) as usize,
                 ),
             );
-            length = TFGraph::NewNode_Node_ptr(
+            TFGraph::NewNode_Node_ptr(
                 Self::graph(this),
                 CommonOperatorBuilder::ExitMachineGraph(
                     Self::common(this),
@@ -14533,9 +14524,9 @@ impl JSCallReducer {
                     (*TypeCache::Get()).kJSTypedArrayLengthType,
                 ),
                 byte_length_shifted,
-            );
+            )
         } else {
-            length = Effect::op_assign(
+            Effect::op_assign(
                 &raw mut effect,
                 TFGraph::NewNode_Node_ptr_Effect_Control(
                     Self::graph(this),
@@ -14547,8 +14538,8 @@ impl JSCallReducer {
                     effect,
                     control,
                 ),
-            );
-        }
+            )
+        };
         // Check whether {index} is within the valid range for the {iterated_object}.
         let check = TFGraph::NewNode_Node_ptr_Node_ptr(
             Self::graph(this),
@@ -14562,7 +14553,6 @@ impl JSCallReducer {
             check,
             control,
         );
-        let mut value_true = std::ptr::null_mut::<Node>();
         let mut etrue: *mut Node = effect.base.to_Node_ptr();
         let if_true =
             TFGraph::NewNode_Node_ptr(Self::graph(this), CommonOperatorBuilder::IfTrue(Self::common(this)), branch);
@@ -14587,6 +14577,7 @@ impl JSCallReducer {
             index = etrue;
         }
         let done_true: *mut Node = JSGraph::FalseConstant(Self::jsgraph(this)).to_Node_ptr();
+        let mut value_true: *mut Node;
         if iteration_kind == iteration_kind::kKeys {
             // Just return the {index}.
             value_true = index;
@@ -14620,48 +14611,21 @@ impl JSCallReducer {
                     );
                     etrue
                 };
-                let mut array_type: ExternalArrayType = kExternalInt8Array;
-                match elements_kind {
-                    UINT8_ELEMENTS => {
-                        array_type = kExternalUint8Array;
-                    }
-                    INT8_ELEMENTS => {
-                        array_type = kExternalInt8Array;
-                    }
-                    UINT16_ELEMENTS => {
-                        array_type = kExternalUint16Array;
-                    }
-                    INT16_ELEMENTS => {
-                        array_type = kExternalInt16Array;
-                    }
-                    UINT32_ELEMENTS => {
-                        array_type = kExternalUint32Array;
-                    }
-                    INT32_ELEMENTS => {
-                        array_type = kExternalInt32Array;
-                    }
-                    BIGUINT64_ELEMENTS => {
-                        array_type = kExternalBigUint64Array;
-                    }
-                    BIGINT64_ELEMENTS => {
-                        array_type = kExternalBigInt64Array;
-                    }
-                    UINT8_CLAMPED_ELEMENTS => {
-                        array_type = kExternalUint8ClampedArray;
-                    }
-                    FLOAT32_ELEMENTS => {
-                        array_type = kExternalFloat32Array;
-                    }
-                    FLOAT64_ELEMENTS => {
-                        array_type = kExternalFloat64Array;
-                    }
-                    FLOAT16_ELEMENTS => {
-                        array_type = kExternalFloat16Array;
-                    }
-                    _ => {
-                        rt::fatal!(V8_Fatal, c"unreachable code");
-                    }
-                }
+                let array_type: ExternalArrayType = match elements_kind {
+                    UINT8_ELEMENTS => kExternalUint8Array,
+                    INT8_ELEMENTS => kExternalInt8Array,
+                    UINT16_ELEMENTS => kExternalUint16Array,
+                    INT16_ELEMENTS => kExternalInt16Array,
+                    UINT32_ELEMENTS => kExternalUint32Array,
+                    INT32_ELEMENTS => kExternalInt32Array,
+                    BIGUINT64_ELEMENTS => kExternalBigUint64Array,
+                    BIGINT64_ELEMENTS => kExternalBigInt64Array,
+                    UINT8_CLAMPED_ELEMENTS => kExternalUint8ClampedArray,
+                    FLOAT32_ELEMENTS => kExternalFloat32Array,
+                    FLOAT64_ELEMENTS => kExternalFloat64Array,
+                    FLOAT16_ELEMENTS => kExternalFloat16Array,
+                    _ => rt::fatal!(V8_Fatal, c"unreachable code"),
+                };
                 let buffer: *mut Node = {
                     let mut t_3 = rt::room!(FieldAccess);
                     etrue = TFGraph::NewNode_Node_ptr_Node_ptr_Node_ptr(
@@ -15219,22 +15183,21 @@ impl JSCallReducer {
         if JSCallNode::ArgumentCount(&raw const n) < 1 || JSCallNode::ArgumentCount(&raw const n) > 3 {
             return Reducer::NoChange();
         }
-        let mut locales = DirectHandle_Object::new();
         let m = HeapObjectMatcher::new(
             JSCallOrConstructNode::ArgumentOrUndefined(&raw const n.base, 1, Self::jsgraph(this)).to_Node_ptr(),
         );
         if !ValueMatcher_Handle_HeapObject_25::HasResolvedValue(&raw const m.base) {
             return Reducer::NoChange();
         }
-        if HeapObjectMatcher::Is(
+        let locales: DirectHandle_Object = if HeapObjectMatcher::Is(
             &raw const m,
             &Handle_HeapObject::new_Undefined(FactoryBase_Factory::undefined_value(
                 Self::factory(this) as *mut FactoryBase_Factory
             )),
         ) {
-            locales = DirectHandle_Object::new_Undefined(FactoryBase_Factory::undefined_value(
+            DirectHandle_Object::new_Undefined(FactoryBase_Factory::undefined_value(
                 Self::factory(this) as *mut FactoryBase_Factory
-            ));
+            ))
         } else {
             let ref_ = HeapObjectMatcher::Ref(&raw const m, Self::broker(this)).base;
             if !ObjectRef::IsString(&raw const ref_) {
@@ -15243,13 +15206,11 @@ impl JSCallReducer {
             let mut sref = ObjectRef::AsString(&raw const ref_);
             let mut maybe_locales = StringRef::ObjectIfContentAccessible(&raw mut sref, Self::broker(this));
             if maybe_locales.to_bool() {
-                locales = DirectHandle_Object::new_String_(*optional_Handle_String_::__Cr_op_deref_51ab6(
-                    &raw mut maybe_locales,
-                ));
+                DirectHandle_Object::new_String_(*optional_Handle_String_::__Cr_op_deref_51ab6(&raw mut maybe_locales))
             } else {
                 return Reducer::NoChange();
             }
-        }
+        };
         let options = JSCallOrConstructNode::ArgumentOrUndefined(&raw const n.base, 2, Self::jsgraph(this));
         let m = HeapObjectMatcher::new(options.to_Node_ptr());
         if !HeapObjectMatcher::Is(
@@ -15569,7 +15530,7 @@ impl JSCallReducer {
         let mut frame_state: FrameState = n.base.base.frame_state();
         let mut effect: Effect = n.base.base.effect();
         let mut control: Control = n.base.base.control();
-        let mut primitive_value = std::ptr::null_mut::<Node>();
+        let primitive_value: *mut Node;
         if JSConstructNode::ArgumentCount(&raw const n) == 0 {
             primitive_value = JSGraph::EmptyStringConstant(Self::jsgraph(this)).to_Node_ptr();
         } else {
@@ -17199,7 +17160,7 @@ impl JSCallReducer {
         }
         if !maybe_rab_gsab {
             // We do not perform any change depending on this inference.
-            let unused_reduction = MapInference::NoChange(inference);
+            MapInference::NoChange(inference);
             // Call default implementation for non-rab/gsab TAs.
             return Self::ReduceArrayBufferViewAccessor(
                 this,
@@ -17322,7 +17283,7 @@ impl JSCallReducer {
     ) -> Reduction {
         let receiver = NodeProperties::GetValueInput(node, 1);
         let effect = Effect::new(NodeProperties::GetEffectInput(node, 0));
-        let control = Control::new(NodeProperties::GetControlInput(node, 0));
+        Control::new(NodeProperties::GetControlInput(node, 0));
         rt::local!(inference, MapInference);
         MapInference::ctor(inference, Self::broker(this), receiver, effect);
         let _inference = rt::guard(inference);
@@ -17349,7 +17310,7 @@ impl JSCallReducer {
         }
         if !maybe_rab_gsab {
             // We do not perform any change depending on this inference.
-            let unused_reduction = MapInference::NoChange(inference);
+            MapInference::NoChange(inference);
             // Call default implementation for non-rab/gsab TAs.
             return Self::ReduceArrayBufferViewAccessor(
                 this,
@@ -17366,7 +17327,7 @@ impl JSCallReducer {
     pub unsafe fn ReduceTypedArrayPrototypeLength(this: *mut Self, node: *mut Node) -> Reduction {
         let receiver = NodeProperties::GetValueInput(node, 1);
         let effect = Effect::new(NodeProperties::GetEffectInput(node, 0));
-        let control = Control::new(NodeProperties::GetControlInput(node, 0));
+        Control::new(NodeProperties::GetControlInput(node, 0));
         rt::local!(inference, MapInference);
         MapInference::ctor(inference, Self::broker(this), receiver, effect);
         let _inference = rt::guard(inference);
@@ -17393,7 +17354,7 @@ impl JSCallReducer {
         }
         if !maybe_rab_gsab {
             // We do not perform any change depending on this inference.
-            let unused_reduction = MapInference::NoChange(inference);
+            MapInference::NoChange(inference);
             // Call default implementation for non-rab/gsab TAs.
             return Self::ReduceArrayBufferViewAccessor(
                 this,
@@ -17940,7 +17901,7 @@ impl JSCallReducer {
         let context: *mut Node = n.base.base.context().to_Node_ptr();
         let mut effect: Effect = n.base.base.effect();
         let mut control: Control = n.base.base.control();
-        let mut receiver_instance_type: InstanceType = 0;
+        let receiver_instance_type: InstanceType;
         {
             rt::local!(inference, MapInference);
             MapInference::ctor(inference, Self::broker(this), receiver, effect);
@@ -19650,7 +19611,6 @@ impl JSCallReducer {
     }
 
     pub unsafe fn ReduceJSCallMathMinMaxWithArrayLike(this: *mut Self, node: *mut Node, builtin: Builtin) -> Reduction {
-        let n = JSCallWithArrayLikeNode::new(node);
         rt::local!(a, JSCallReducerAssembler);
         JSCallReducerAssembler::ctor(a, this, node, std::ptr::null_mut::<Node>(), std::ptr::null_mut::<Node>());
         let _a = rt::guard(a);

@@ -31,8 +31,8 @@ pub unsafe fn __input_arithmetic_isize_i8_char_traits_i8(__is: *mut istream, __n
                 rt::virtual_base::<istream, ios_base>(__is, -3),
                 &raw mut state,
                 __n,
-            )
-        };
+            );
+        }
         ios::setstate(rt::virtual_base::<istream, ios>(__is, -3), state);
     }
     __is
@@ -62,8 +62,8 @@ pub unsafe fn __input_arithmetic_with_numeric_limits_i32_i8_char_traits_i8(
                 rt::virtual_base::<istream, ios_base>(__is, -3),
                 &raw mut state,
                 &raw mut temp,
-            )
-        };
+            );
+        }
         if temp < i32::MIN as isize {
             state |= ios_base::failbit;
             *__n = i32::MIN;

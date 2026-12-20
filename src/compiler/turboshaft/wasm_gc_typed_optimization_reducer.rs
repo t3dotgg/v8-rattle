@@ -503,9 +503,8 @@ impl WasmGCTypeAnalyzer {
             &raw mut (*this).input_type_map_.base,
             &mut Graph::Index((*this).graph_, &raw const (*struct_get).base.base),
         ) = type_;
-        let mut new_type = ValueType::new();
-        if type_.base.is_uninhabited() {
-            new_type = kWasmBottom.base.to_ValueType();
+        let new_type: ValueType = if type_.base.is_uninhabited() {
+            kWasmBottom.base.to_ValueType()
         } else if StructGetOp::is_get_desc(struct_get) {
             // Descriptor load.
             let type_def: *const TypeDefinition = WasmModule::type_((*this).module_, (*struct_get).type_index);
@@ -520,12 +519,11 @@ impl WasmGCTypeAnalyzer {
             {
                 exactness = kAnySubtype;
             }
-            new_type =
-                ValueType::Ref(WasmModule::heap_type((*this).module_, (*type_def).descriptor)).AsExact(exactness);
+            ValueType::Ref(WasmModule::heap_type((*this).module_, (*type_def).descriptor)).AsExact(exactness)
         } else {
             // Regular field load.
-            new_type = StructType::field((*struct_get).type_, (*struct_get).field_index as u32).Unpacked();
-        }
+            StructType::field((*struct_get).type_, (*struct_get).field_index as u32).Unpacked()
+        };
         Self::RefineTypeKnowledge(
             this,
             Graph::Index((*this).graph_, &raw const (*struct_get).base.base),
@@ -558,13 +556,11 @@ impl WasmGCTypeAnalyzer {
             &raw mut (*this).input_type_map_.base,
             &mut Graph::Index((*this).graph_, &raw const (*struct_atomic_rmw).base.base),
         ) = type_;
-        let mut new_type = ValueType::new();
-        if type_.base.is_uninhabited() {
-            new_type = kWasmBottom.base.to_ValueType();
+        let new_type: ValueType = if type_.base.is_uninhabited() {
+            kWasmBottom.base.to_ValueType()
         } else {
-            new_type =
-                StructType::field((*struct_atomic_rmw).type_, (*struct_atomic_rmw).field_index as u32).Unpacked();
-        }
+            StructType::field((*struct_atomic_rmw).type_, (*struct_atomic_rmw).field_index as u32).Unpacked()
+        };
         Self::RefineTypeKnowledge(
             this,
             Graph::Index((*this).graph_, &raw const (*struct_atomic_rmw).base.base),

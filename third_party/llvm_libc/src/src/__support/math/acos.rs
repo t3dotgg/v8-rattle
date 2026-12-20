@@ -121,8 +121,8 @@ pub unsafe fn acos(x: f64) -> f64 {
     // Perform computations in double-double arithmetic:
     //   asin(x) = pi/2 - (v_hi + v_lo) * (ASIN_COEFFS[idx][0] + p)
     let r0 = quick_mult_27(NumberPair_f64 { lo: vl, hi: vh }, p);
-    let mut r_hi: f64 = 0.0;
-    let mut r_lo: f64 = 0.0;
+    let r_hi: f64;
+    let r_lo: f64;
     if xbits.base.is_pos() {
         r_hi = r0.hi;
         r_lo = r0.lo;

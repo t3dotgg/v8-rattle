@@ -454,8 +454,8 @@ impl BytecodeArray {
                     stringstream::str__const(t_2.p(), disassembly_stream);
                     t_2.live()
                 });
-                op_shl_char_traits_i8_i8_ptr(op_shl(os, t_1.live()), c"\"}".as_ptr())
-            };
+                op_shl_char_traits_i8_i8_ptr(op_shl(os, t_1.live()), c"\"}".as_ptr());
+            }
             BytecodeArrayIterator::Advance(iterator);
         }
         op_shl_char_traits_i8_i8_ptr(os, c"]".as_ptr());
@@ -478,8 +478,8 @@ impl BytecodeArray {
                             t_3.live()
                         }),
                         c"\"".as_ptr(),
-                    )
-                };
+                    );
+                }
             }
             op_shl_char_traits_i8_i8_ptr(os, c"]".as_ptr());
         }

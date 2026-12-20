@@ -56,18 +56,17 @@ impl StringComparator {
         StringComparator_State::Init(&raw mut (*this).state_2_, string_2, access_guard);
         loop {
             let to_check: i32 = (*this).state_1_.length_.min((*this).state_2_.length_);
-            let mut is_equal = false;
-            if (*this).state_1_.is_one_byte_ {
+            let is_equal: bool = if (*this).state_1_.is_one_byte_ {
                 if (*this).state_2_.is_one_byte_ {
-                    is_equal = Self::Equals_u8_u8(&raw mut (*this).state_1_, &raw mut (*this).state_2_, to_check);
+                    Self::Equals_u8_u8(&raw mut (*this).state_1_, &raw mut (*this).state_2_, to_check)
                 } else {
-                    is_equal = Self::Equals_u8_u16(&raw mut (*this).state_1_, &raw mut (*this).state_2_, to_check);
+                    Self::Equals_u8_u16(&raw mut (*this).state_1_, &raw mut (*this).state_2_, to_check)
                 }
             } else if (*this).state_2_.is_one_byte_ {
-                is_equal = Self::Equals_u16_u8(&raw mut (*this).state_1_, &raw mut (*this).state_2_, to_check);
+                Self::Equals_u16_u8(&raw mut (*this).state_1_, &raw mut (*this).state_2_, to_check)
             } else {
-                is_equal = Self::Equals_u16_u16(&raw mut (*this).state_1_, &raw mut (*this).state_2_, to_check);
-            }
+                Self::Equals_u16_u16(&raw mut (*this).state_1_, &raw mut (*this).state_2_, to_check)
+            };
             // Looping done.
             if !is_equal {
                 return false;

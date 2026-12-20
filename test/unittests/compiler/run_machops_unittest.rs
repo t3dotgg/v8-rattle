@@ -10827,23 +10827,15 @@ impl RunMachOpsTest_RunInt32AddInBranch_Test {
                         let range_10 = ValueHelper::int32_vector();
                         for j in rt::values(range_10.begin(), range_10.end()) {
                             for shift in 0..32u32 {
-                                let mut right: i32 = 0;
-                                match Operator::opcode(*(&raw mut shops as *mut *const Operator).add(n))
-                                    as IrOpcode_Value
-                                {
-                                    IrOpcode::kWord32Sar => {
-                                        right = j.wrapping_shr(shift);
-                                    }
-                                    IrOpcode::kWord32Shl => {
-                                        right = (j as u32).wrapping_shl(shift) as i32;
-                                    }
-                                    IrOpcode::kWord32Shr => {
-                                        right = (j as u32).wrapping_shr(shift) as i32;
-                                    }
-                                    _ => {
-                                        rt::fatal!(V8_Fatal, c"unreachable code");
-                                    }
-                                }
+                                let right: i32 =
+                                    match Operator::opcode(*(&raw mut shops as *mut *const Operator).add(n))
+                                        as IrOpcode_Value
+                                    {
+                                        IrOpcode::kWord32Sar => j.wrapping_shr(shift),
+                                        IrOpcode::kWord32Shl => (j as u32).wrapping_shl(shift) as i32,
+                                        IrOpcode::kWord32Shr => (j as u32).wrapping_shr(shift) as i32,
+                                        _ => rt::fatal!(V8_Fatal, c"unreachable code"),
+                                    };
                                 let expected: i32 = if i.wrapping_add(right as u32) == 0 {
                                     RunMachOpsTest_RunInt32AddInBranch_Test_TestBody_constant
                                 } else {
@@ -11131,23 +11123,15 @@ impl RunMachOpsTest_RunInt32AddInComparison_Test {
                         let range_10 = ValueHelper::int32_vector();
                         for j in rt::values(range_10.begin(), range_10.end()) {
                             for shift in 0..32u32 {
-                                let mut right: i32 = 0;
-                                match Operator::opcode(*(&raw mut shops as *mut *const Operator).add(n))
-                                    as IrOpcode_Value
-                                {
-                                    IrOpcode::kWord32Sar => {
-                                        right = j.wrapping_shr(shift);
-                                    }
-                                    IrOpcode::kWord32Shl => {
-                                        right = (j as u32).wrapping_shl(shift) as i32;
-                                    }
-                                    IrOpcode::kWord32Shr => {
-                                        right = (j as u32).wrapping_shr(shift) as i32;
-                                    }
-                                    _ => {
-                                        rt::fatal!(V8_Fatal, c"unreachable code");
-                                    }
-                                }
+                                let right: i32 =
+                                    match Operator::opcode(*(&raw mut shops as *mut *const Operator).add(n))
+                                        as IrOpcode_Value
+                                    {
+                                        IrOpcode::kWord32Sar => j.wrapping_shr(shift),
+                                        IrOpcode::kWord32Shl => (j as u32).wrapping_shl(shift) as i32,
+                                        IrOpcode::kWord32Shr => (j as u32).wrapping_shr(shift) as i32,
+                                        _ => rt::fatal!(V8_Fatal, c"unreachable code"),
+                                    };
                                 let expected = (i.wrapping_add(right as u32) == 0) as i32;
                                 let _cmp = CmpEQImpl_i32_i32(
                                     expected,
@@ -12473,23 +12457,15 @@ impl RunMachOpsTest_RunInt32SubInBranch_Test {
                         let range_10 = ValueHelper::int32_vector();
                         for j in rt::values(range_10.begin(), range_10.end()) {
                             for shift in 0..32u32 {
-                                let mut right: i32 = 0;
-                                match Operator::opcode(*(&raw mut shops as *mut *const Operator).add(n))
-                                    as IrOpcode_Value
-                                {
-                                    IrOpcode::kWord32Sar => {
-                                        right = j.wrapping_shr(shift);
-                                    }
-                                    IrOpcode::kWord32Shl => {
-                                        right = (j as u32).wrapping_shl(shift) as i32;
-                                    }
-                                    IrOpcode::kWord32Shr => {
-                                        right = (j as u32).wrapping_shr(shift) as i32;
-                                    }
-                                    _ => {
-                                        rt::fatal!(V8_Fatal, c"unreachable code");
-                                    }
-                                }
+                                let right: i32 =
+                                    match Operator::opcode(*(&raw mut shops as *mut *const Operator).add(n))
+                                        as IrOpcode_Value
+                                    {
+                                        IrOpcode::kWord32Sar => j.wrapping_shr(shift),
+                                        IrOpcode::kWord32Shl => (j as u32).wrapping_shl(shift) as i32,
+                                        IrOpcode::kWord32Shr => (j as u32).wrapping_shr(shift) as i32,
+                                        _ => rt::fatal!(V8_Fatal, c"unreachable code"),
+                                    };
                                 let expected: i32 = if i.wrapping_sub(right as u32) == 0 {
                                     RunMachOpsTest_RunInt32SubInBranch_Test_TestBody_constant
                                 } else {
@@ -12777,23 +12753,15 @@ impl RunMachOpsTest_RunInt32SubInComparison_Test {
                         let range_10 = ValueHelper::int32_vector();
                         for j in rt::values(range_10.begin(), range_10.end()) {
                             for shift in 0..32u32 {
-                                let mut right: i32 = 0;
-                                match Operator::opcode(*(&raw mut shops as *mut *const Operator).add(n))
-                                    as IrOpcode_Value
-                                {
-                                    IrOpcode::kWord32Sar => {
-                                        right = j.wrapping_shr(shift);
-                                    }
-                                    IrOpcode::kWord32Shl => {
-                                        right = (j as u32).wrapping_shl(shift) as i32;
-                                    }
-                                    IrOpcode::kWord32Shr => {
-                                        right = (j as u32).wrapping_shr(shift) as i32;
-                                    }
-                                    _ => {
-                                        rt::fatal!(V8_Fatal, c"unreachable code");
-                                    }
-                                }
+                                let right: i32 =
+                                    match Operator::opcode(*(&raw mut shops as *mut *const Operator).add(n))
+                                        as IrOpcode_Value
+                                    {
+                                        IrOpcode::kWord32Sar => j.wrapping_shr(shift),
+                                        IrOpcode::kWord32Shl => (j as u32).wrapping_shl(shift) as i32,
+                                        IrOpcode::kWord32Shr => (j as u32).wrapping_shr(shift) as i32,
+                                        _ => rt::fatal!(V8_Fatal, c"unreachable code"),
+                                    };
                                 let expected = (i.wrapping_sub(right as u32) == 0) as i32;
                                 let _cmp = CmpEQImpl_i32_i32(
                                     expected,
@@ -15701,23 +15669,15 @@ impl RunMachOpsTest_RunWord32AndInBranch_Test {
                         let range_10 = ValueHelper::int32_vector();
                         for j in rt::values(range_10.begin(), range_10.end()) {
                             for shift in 0..32u32 {
-                                let mut right: i32 = 0;
-                                match Operator::opcode(*(&raw mut shops as *mut *const Operator).add(n))
-                                    as IrOpcode_Value
-                                {
-                                    IrOpcode::kWord32Sar => {
-                                        right = j.wrapping_shr(shift);
-                                    }
-                                    IrOpcode::kWord32Shl => {
-                                        right = (j as u32).wrapping_shl(shift) as i32;
-                                    }
-                                    IrOpcode::kWord32Shr => {
-                                        right = (j as u32).wrapping_shr(shift) as i32;
-                                    }
-                                    _ => {
-                                        rt::fatal!(V8_Fatal, c"unreachable code");
-                                    }
-                                }
+                                let right: i32 =
+                                    match Operator::opcode(*(&raw mut shops as *mut *const Operator).add(n))
+                                        as IrOpcode_Value
+                                    {
+                                        IrOpcode::kWord32Sar => j.wrapping_shr(shift),
+                                        IrOpcode::kWord32Shl => (j as u32).wrapping_shl(shift) as i32,
+                                        IrOpcode::kWord32Shr => (j as u32).wrapping_shr(shift) as i32,
+                                        _ => rt::fatal!(V8_Fatal, c"unreachable code"),
+                                    };
                                 let expected: i32 = if (i & right as u32) == 0 {
                                     RunMachOpsTest_RunWord32AndInBranch_Test_TestBody_constant
                                 } else {
@@ -16688,23 +16648,15 @@ impl RunMachOpsTest_RunWord32OrInBranch_Test {
                         let range_10 = ValueHelper::int32_vector();
                         for j in rt::values(range_10.begin(), range_10.end()) {
                             for shift in 0..32u32 {
-                                let mut right: i32 = 0;
-                                match Operator::opcode(*(&raw mut shops as *mut *const Operator).add(n))
-                                    as IrOpcode_Value
-                                {
-                                    IrOpcode::kWord32Sar => {
-                                        right = j.wrapping_shr(shift);
-                                    }
-                                    IrOpcode::kWord32Shl => {
-                                        right = (j as u32).wrapping_shl(shift) as i32;
-                                    }
-                                    IrOpcode::kWord32Shr => {
-                                        right = (j as u32).wrapping_shr(shift) as i32;
-                                    }
-                                    _ => {
-                                        rt::fatal!(V8_Fatal, c"unreachable code");
-                                    }
-                                }
+                                let right: i32 =
+                                    match Operator::opcode(*(&raw mut shops as *mut *const Operator).add(n))
+                                        as IrOpcode_Value
+                                    {
+                                        IrOpcode::kWord32Sar => j.wrapping_shr(shift),
+                                        IrOpcode::kWord32Shl => (j as u32).wrapping_shl(shift) as i32,
+                                        IrOpcode::kWord32Shr => (j as u32).wrapping_shr(shift) as i32,
+                                        _ => rt::fatal!(V8_Fatal, c"unreachable code"),
+                                    };
                                 let expected: i32 = if (i | right as u32) == 0 {
                                     RunMachOpsTest_RunWord32OrInBranch_Test_TestBody_constant
                                 } else {
@@ -17584,23 +17536,15 @@ impl RunMachOpsTest_RunWord32XorInBranch_Test {
                         let range_10 = ValueHelper::int32_vector();
                         for j in rt::values(range_10.begin(), range_10.end()) {
                             for shift in 0..32u32 {
-                                let mut right: i32 = 0;
-                                match Operator::opcode(*(&raw mut shops as *mut *const Operator).add(n))
-                                    as IrOpcode_Value
-                                {
-                                    IrOpcode::kWord32Sar => {
-                                        right = j.wrapping_shr(shift);
-                                    }
-                                    IrOpcode::kWord32Shl => {
-                                        right = (j as u32).wrapping_shl(shift) as i32;
-                                    }
-                                    IrOpcode::kWord32Shr => {
-                                        right = (j as u32).wrapping_shr(shift) as i32;
-                                    }
-                                    _ => {
-                                        rt::fatal!(V8_Fatal, c"unreachable code");
-                                    }
-                                }
+                                let right: i32 =
+                                    match Operator::opcode(*(&raw mut shops as *mut *const Operator).add(n))
+                                        as IrOpcode_Value
+                                    {
+                                        IrOpcode::kWord32Sar => j.wrapping_shr(shift),
+                                        IrOpcode::kWord32Shl => (j as u32).wrapping_shl(shift) as i32,
+                                        IrOpcode::kWord32Shr => (j as u32).wrapping_shr(shift) as i32,
+                                        _ => rt::fatal!(V8_Fatal, c"unreachable code"),
+                                    };
                                 let expected = if (i ^ right as u32) == 0 {
                                     RunMachOpsTest_RunWord32XorInBranch_Test_TestBody_constant
                                 } else {
@@ -29531,8 +29475,8 @@ pub unsafe fn Float64CompareHelper(
     } else {
         RawMachineAssembler::Float64Constant(&raw mut (*m).base_RawMachineAssembler, y)
     };
-    let mut cmp: *mut Node = std::ptr::null_mut::<Node>();
-    let mut expected: bool = false;
+    let cmp: *mut Node;
+    let expected: bool;
     match test_case {
         0 => {
             cmp = RawMachineAssembler::Float64Equal(&raw mut (*m).base_RawMachineAssembler, a, b);
@@ -30163,8 +30107,8 @@ impl RunMachOpsTest {
             let _m = rt::guard(m);
             let p0 = RawMachineAssembler::Parameter(&raw mut (*m).base_RawMachineAssembler, 0);
             let p1 = RawMachineAssembler::Parameter(&raw mut (*m).base_RawMachineAssembler, 1);
-            let mut res: *mut Node = std::ptr::null_mut::<Node>();
-            let mut expected: bool = false;
+            let res: *mut Node;
+            let expected: bool;
             match test {
                 0 => {
                     res = RawMachineAssembler::IntPtrLessThan(&raw mut (*m).base_RawMachineAssembler, p0, p1);

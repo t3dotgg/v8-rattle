@@ -87,7 +87,6 @@ impl IntegerLiteral {
             this.negative_ = true;
             this.absolute_value_ = (!this.absolute_value_).wrapping_add(1);
         }
-        if perform_dcheck {}
         this
     }
 }

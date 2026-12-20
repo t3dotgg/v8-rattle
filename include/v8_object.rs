@@ -4,8 +4,8 @@
 //
 // From include/v8-object.h
 
-use crate::include::cppgc::garbage_collected::{GarbageCollected_Wrappable, GarbageCollected_Wrappable_TYPE_INFO};
-use crate::include::cppgc::name_provider::{NameProvider, NameProvider_TYPE_INFO};
+use crate::include::cppgc::garbage_collected::GarbageCollected_Wrappable;
+use crate::include::cppgc::name_provider::NameProvider;
 use crate::include::cppgc::visitor::Visitor;
 use crate::include::v8_handle_base::IndirectHandleBase;
 use crate::include::v8_internal::{Internals, ValueHelper};
@@ -183,15 +183,6 @@ pub struct Object_WrapperTypeInfo {
     pub type_id: i16,
 }
 
-pub static Wrappable_TYPE_INFO: rt::Const<rt::TypeInfo<rt::Bases<2>>> = rt::Const::new(rt::TypeInfo::with_bases(
-    c"N2v86Object9WrappableE",
-    0,
-    [
-        rt::BaseInfo::at(GarbageCollected_Wrappable_TYPE_INFO.p(), 0, true),
-        rt::BaseInfo::at(NameProvider_TYPE_INFO.p(), 0, true),
-    ],
-));
-
 // v8::Object::Wrappable serves as the base class for all C++ objects that can
 // be wrapped by a JavaScript object using `v8::Object::Wrap()`.
 //
@@ -215,7 +206,7 @@ pub struct Object_Wrappable_vtable {
 
 pub static Object_Wrappable_VTABLE: rt::Const<(rt::VTable<Object_Wrappable_vtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: Wrappable_TYPE_INFO.p() as *const rt::TypeInfo,
+    type_info: std::ptr::null(),
     slots: Object_Wrappable_vtable {
         destroy: Object_Wrappable::dtor,
         delete: |p0| unsafe {

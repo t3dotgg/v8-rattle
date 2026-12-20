@@ -356,8 +356,8 @@ impl Prefilter {
                         __tree_const_iterator_string_3d7e::__Cr_op_deref_const_c6700(&raw const i),
                         __tree_const_iterator_string_3d7e::__Cr_op_deref_const_c6700(&raw const j),
                     );
-                    set_string_LengthThenLex::insert(dst, t_1.live())
-                };
+                    set_string_LengthThenLex::insert(dst, t_1.live());
+                }
                 __tree_const_iterator_string_3d7e::__Cr_op_inc_f5837(&raw mut j);
             }
             __tree_const_iterator_string_3d7e::__Cr_op_inc_f5837(&raw mut i);
@@ -503,8 +503,8 @@ impl Prefilter_Info {
         {
             rt::temp!(t_2, string);
             RuneToString(t_2.p(), ToLowerRune(r));
-            set_string_LengthThenLex::insert(&raw mut (*info).exact_, t_2.live())
-        };
+            set_string_LengthThenLex::insert(&raw mut (*info).exact_, t_2.live());
+        }
         (*info).is_exact_ = true;
         info
     }
@@ -516,8 +516,8 @@ impl Prefilter_Info {
         {
             rt::temp!(t_2, string);
             RuneToStringLatin1(t_2.p(), ToLowerRuneLatin1(r));
-            set_string_LengthThenLex::insert(&raw mut (*info).exact_, t_2.live())
-        };
+            set_string_LengthThenLex::insert(&raw mut (*info).exact_, t_2.live());
+        }
         (*info).is_exact_ = true;
         info
     }
@@ -563,8 +563,8 @@ impl Prefilter_Info {
         {
             rt::temp!(t_2, string);
             string::ctor_0(t_2.p(), rt::EMPTY.as_ptr(), rt::zeroed!(allocator_i8));
-            set_string_LengthThenLex::insert(&raw mut (*info).exact_, t_2.live())
-        };
+            set_string_LengthThenLex::insert(&raw mut (*info).exact_, t_2.live());
+        }
         info
     }
 
@@ -614,14 +614,14 @@ impl Prefilter_Info {
                     {
                         rt::temp!(t_4, string);
                         RuneToStringLatin1(t_4.p(), ToLowerRuneLatin1(r));
-                        set_string_LengthThenLex::insert(&raw mut (*a).exact_, t_4.live())
-                    };
+                        set_string_LengthThenLex::insert(&raw mut (*a).exact_, t_4.live());
+                    }
                 } else {
                     {
                         rt::temp!(t_5, string);
                         RuneToString(t_5.p(), ToLowerRune(r));
-                        set_string_LengthThenLex::insert(&raw mut (*a).exact_, t_5.live())
-                    };
+                        set_string_LengthThenLex::insert(&raw mut (*a).exact_, t_5.live());
+                    }
                 }
                 r = r.wrapping_add(1);
             }
@@ -970,8 +970,8 @@ impl Prefilter {
                         } else {
                             string::ctor_0(t_2.p(), c"<nil>".as_ptr(), rt::zeroed!(allocator_i8));
                         }
-                        string::op_add_assign_string_ref(ret, t_2.live())
-                    };
+                        string::op_add_assign_string_ref(ret, t_2.live());
+                    }
                     i = i.wrapping_add(1);
                 }
                 _s.forget();
@@ -992,8 +992,8 @@ impl Prefilter {
                         } else {
                             string::ctor_0(t_3.p(), c"<nil>".as_ptr(), rt::zeroed!(allocator_i8));
                         }
-                        string::op_add_assign_string_ref(ret, t_3.live())
-                    };
+                        string::op_add_assign_string_ref(ret, t_3.live());
+                    }
                     i = i.wrapping_add(1);
                 }
                 string::op_add_assign_i8_ptr(ret, c")".as_ptr());

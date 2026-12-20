@@ -81,7 +81,6 @@ pub unsafe fn __libcpp_deallocate_unique_ptr_ObjectProperty(
     __n: __element_count,
     __align: usize,
 ) {
-    let size: usize = __n.wrapping_mul(size_of::<unique_ptr_ObjectProperty>());
     if __Cr___is_overaligned_for_new_usize_e19b5(__align) {
         rt::operator_delete_aligned(__ptr as *mut rt::c_void);
         return;
@@ -95,7 +94,6 @@ pub unsafe fn __libcpp_deallocate_unique_ptr_StructProperty(
     __n: __element_count,
     __align: usize,
 ) {
-    let size: usize = __n.wrapping_mul(size_of::<unique_ptr_StructProperty>());
     if __Cr___is_overaligned_for_new_usize_e19b5(__align) {
         rt::operator_delete_aligned(__ptr as *mut rt::c_void);
         return;
@@ -109,7 +107,6 @@ pub unsafe fn __libcpp_deallocate_ObjectProperty_ptr(
     __n: __element_count,
     __align: usize,
 ) {
-    let size: usize = __n.wrapping_mul(size_of::<*mut ObjectProperty>());
     if __Cr___is_overaligned_for_new_usize_e19b5(__align) {
         rt::operator_delete_aligned(__ptr as *mut rt::c_void);
         return;
@@ -123,7 +120,6 @@ pub unsafe fn __libcpp_deallocate_StructProperty_ptr(
     __n: __element_count,
     __align: usize,
 ) {
-    let size: usize = __n.wrapping_mul(size_of::<*mut StructProperty>());
     if __Cr___is_overaligned_for_new_usize_e19b5(__align) {
         rt::operator_delete_aligned(__ptr as *mut rt::c_void);
         return;
@@ -133,7 +129,6 @@ pub unsafe fn __libcpp_deallocate_StructProperty_ptr(
 
 #[inline]
 pub unsafe fn __libcpp_deallocate_InstanceType(__ptr: *mut InstanceType, __n: __element_count, __align: usize) {
-    let size: usize = __n.wrapping_mul(size_of::<InstanceType>());
     if __Cr___is_overaligned_for_new_usize_e19b5(__align) {
         rt::operator_delete_aligned(__ptr as *mut rt::c_void);
         return;
@@ -143,7 +138,6 @@ pub unsafe fn __libcpp_deallocate_InstanceType(__ptr: *mut InstanceType, __n: __
 
 #[inline]
 pub unsafe fn __libcpp_deallocate_TypedObject(__ptr: *mut TypedObject, __n: __element_count, __align: usize) {
-    let size: usize = __n.wrapping_mul(size_of::<TypedObject>());
     if __Cr___is_overaligned_for_new_usize_e19b5(__align) {
         rt::operator_delete_aligned(__ptr as *mut rt::c_void);
         return;

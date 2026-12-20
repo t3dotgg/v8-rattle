@@ -330,8 +330,8 @@ impl V8DebuggerScript {
         {
             rt::temp!(t_1, String16);
             calculateHash(t_1.p(), (*this).m_isolate, v8Source);
-            String16::v8_inspector_op_assign_String16_ref_3cee2(&raw mut (*(this as *mut Self)).m_hash, t_1.live())
-        };
+            String16::v8_inspector_op_assign_String16_ref_3cee2(&raw mut (*(this as *mut Self)).m_hash, t_1.live());
+        }
         &raw const (*(this as *mut Self)).m_hash
     }
 
@@ -358,8 +358,8 @@ impl V8DebuggerScript {
                     String16::v8_inspector_op_assign_String16_ref_3cee2(
                         &raw mut (*(this as *mut Self)).m_buildId,
                         t_1.live(),
-                    )
-                };
+                    );
+                }
             }
         }
         if (*this).m_language == v8_debugger_script_language::JavaScript {
@@ -374,8 +374,8 @@ impl V8DebuggerScript {
                     String16::v8_inspector_op_assign_String16_ref_3cee2(
                         &raw mut (*(this as *mut Self)).m_buildId,
                         t_2.live(),
-                    )
-                };
+                    );
+                }
             }
         }
         String16::v8_inspector_ctor_String16_ref_58ce5(ret, &raw const (*(this as *mut Self)).m_buildId);
@@ -451,8 +451,8 @@ impl V8DebuggerScript {
             {
                 rt::temp!(t_1, String16);
                 toProtocolString(t_1.p(), (*this).m_isolate, tmp);
-                String16::v8_inspector_op_assign_String16_ref_3cee2(&raw mut (*this).m_sourceMappingURL, t_1.live())
-            };
+                String16::v8_inspector_op_assign_String16_ref_3cee2(&raw mut (*this).m_sourceMappingURL, t_1.live());
+            }
         }
         (*this).m_startLine = Script::StartLine(v8_Local_Script_dacc5::op_arrow(&raw const script));
         (*this).m_startColumn = Script::StartColumn(v8_Local_Script_dacc5::op_arrow(&raw const script));
@@ -471,8 +471,8 @@ impl V8DebuggerScript {
             {
                 rt::temp!(t_2, String16);
                 toProtocolString(t_2.p(), (*this).m_isolate, tmp);
-                String16::v8_inspector_op_assign_String16_ref_3cee2(&raw mut (*this).m_hash, t_2.live())
-            };
+                String16::v8_inspector_op_assign_String16_ref_3cee2(&raw mut (*this).m_hash, t_2.live());
+            }
         }
         v8_PersistentBase_Script_92194::Reset_Script(
             &raw mut (*this).m_script.base,

@@ -134,8 +134,8 @@ pub unsafe fn TestCompileTorque(ret: *mut TorqueCompilerResult, source: *mut str
     {
         rt::temp!(t_1, string);
         op_add_i8_char_traits_i8_allocator_i8(t_1.p(), *kTestTorquePrelude.p(), source);
-        string::__Cr_op_assign_string_ref_7549b(source, t_1.live())
-    };
+        string::__Cr_op_assign_string_ref_7549b(source, t_1.live());
+    }
     {
         rt::temp!(t_2, TorqueCompilerOptions);
         TorqueCompilerOptions::ctor_TorqueCompilerOptions_ref(t_2.p(), options);
@@ -4777,8 +4777,8 @@ pub unsafe fn TestLayoutJson(
         op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(ostream::op_shl_usize(op_shl_char_traits_i8_i8_ptr(ostream::op_shl_usize(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(ostream::op_shl_usize(op_shl_char_traits_i8_i8_ptr(ostream::op_shl_usize(op_shl_char_traits_i8_i8_ptr(ostream::op_shl_usize(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_i8_char_traits_i8_allocator_i8(op_shl_char_traits_i8_i8_ptr(ostream::op_shl_i32(op_shl_char_traits_i8_i8_ptr((s as *mut u8).add(16) as *mut ostream, c"{\"schema_version\": ".as_ptr()), schema_version), c", ".as_ptr()), {
             TestConfig(t_1.p());
             t_1.live()
-        }), c"\"classes\": [{".as_ptr()), c"\"cpp_name\": \"v8::internal::TestLayout\", ".as_ptr()), c"\"base\": \"v8::internal::HeapObject\", ".as_ptr()), c"\"base_size\": ".as_ptr()), t), c", \"size\": ".as_ptr()), 3usize.wrapping_mul(t)), c", \"alignment\": ".as_ptr()), t), c", \"fields\": [".as_ptr()), c"{\"cpp_name\": \"a_\", \"cpp_type\": \"TaggedMember<Object>\", \"offset\": ".as_ptr()), t), c", \"size\": ".as_ptr()), t), c", \"storage\": {\"kind\": \"tagged\", \"arg\": ".as_ptr()), c"{\"kind\": \"name\", \"name\": \"".as_ptr()), type_a), c"\"}}".as_ptr())
-    };
+        }), c"\"classes\": [{".as_ptr()), c"\"cpp_name\": \"v8::internal::TestLayout\", ".as_ptr()), c"\"base\": \"v8::internal::HeapObject\", ".as_ptr()), c"\"base_size\": ".as_ptr()), t), c", \"size\": ".as_ptr()), 3usize.wrapping_mul(t)), c", \"alignment\": ".as_ptr()), t), c", \"fields\": [".as_ptr()), c"{\"cpp_name\": \"a_\", \"cpp_type\": \"TaggedMember<Object>\", \"offset\": ".as_ptr()), t), c", \"size\": ".as_ptr()), t), c", \"storage\": {\"kind\": \"tagged\", \"arg\": ".as_ptr()), c"{\"kind\": \"name\", \"name\": \"".as_ptr()), type_a), c"\"}}".as_ptr());
+    }
     if !type_override_a.is_null() {
         op_shl_char_traits_i8_i8_ptr(
             op_shl_char_traits_i8_i8_ptr(
@@ -4889,8 +4889,8 @@ pub unsafe fn TestCompileTorqueWithLayout(
     {
         rt::temp!(t_4, string);
         op_add_i8_char_traits_i8_allocator_i8(t_4.p(), *kTestTorquePrelude.p(), source);
-        string::__Cr_op_assign_string_ref_7549b(source, t_4.live())
-    };
+        string::__Cr_op_assign_string_ref_7549b(source, t_4.live());
+    }
     {
         rt::temp!(t_5, TorqueCompilerOptions);
         TorqueCompilerOptions::ctor_TorqueCompilerOptions_ref(t_5.p(), options);
@@ -5475,8 +5475,8 @@ impl TorqueLayoutLoader_RejectsAMismatchedBuildConfiguration_Test {
                     t_6.live()
                 });
                 t_5.live()
-            })
-        };
+            });
+        }
         {
             rt::temp!(t_7, string);
             rt::temp!(t_8, string);
@@ -6753,8 +6753,8 @@ pub unsafe fn TestTailJson(ret: *mut string, length_field: *const i8, no_tail: b
         op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(ostream::op_shl_usize(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(ostream::op_shl_usize(op_shl_char_traits_i8_i8_ptr(ostream::op_shl_usize(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(ostream::op_shl_usize(op_shl_char_traits_i8_i8_ptr(ostream::op_shl_usize(op_shl_char_traits_i8_i8_ptr(ostream::op_shl_usize(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_i8_char_traits_i8_allocator_i8(op_shl_char_traits_i8_i8_ptr((s as *mut u8).add(16) as *mut ostream, c"{\"schema_version\": 1, ".as_ptr()), {
             TestConfig(t_1.p());
             t_1.live()
-        }), c"\"classes\": [{".as_ptr()), c"\"cpp_name\": \"v8::internal::TestBlob\", ".as_ptr()), c"\"base\": \"v8::internal::HeapObject\", ".as_ptr()), c"\"base_size\": ".as_ptr()), t), c", \"size\": ".as_ptr()), 2usize.wrapping_mul(t)), c", \"alignment\": ".as_ptr()), t), c", \"fields\": [".as_ptr()), c"{\"cpp_name\": \"length_\", \"cpp_type\": \"TaggedMember<Smi>\", \"offset\": ".as_ptr()), t), c", \"size\": ".as_ptr()), t), c", \"storage\": {\"kind\": \"tagged\", \"arg\": ".as_ptr()), c"{\"kind\": \"name\", \"name\": \"Smi\"}}, ".as_ptr()), c"\"annotations\": [{\"name\": \"V8_TQ_CONST\"}]}], ".as_ptr()), c"\"tail\": {\"cpp_name\": \"flexible_array_member_data_\", ".as_ptr()), c"\"cpp_element_type\": \"uint8_t\", ".as_ptr()), c"\"offset\": ".as_ptr()), 2usize.wrapping_mul(t)), c", \"element_size\": 1, ".as_ptr()), c"\"element_storage\": {\"kind\": \"int\", \"width\": 1, \"signed\": false}, ".as_ptr()), c"\"annotations\": [{\"name\": \"V8_TQ_NAME\", \"arg\": \"bytes\"}]}, ".as_ptr()), c"\"annotations\": [".as_ptr())
-    };
+        }), c"\"classes\": [{".as_ptr()), c"\"cpp_name\": \"v8::internal::TestBlob\", ".as_ptr()), c"\"base\": \"v8::internal::HeapObject\", ".as_ptr()), c"\"base_size\": ".as_ptr()), t), c", \"size\": ".as_ptr()), 2usize.wrapping_mul(t)), c", \"alignment\": ".as_ptr()), t), c", \"fields\": [".as_ptr()), c"{\"cpp_name\": \"length_\", \"cpp_type\": \"TaggedMember<Smi>\", \"offset\": ".as_ptr()), t), c", \"size\": ".as_ptr()), t), c", \"storage\": {\"kind\": \"tagged\", \"arg\": ".as_ptr()), c"{\"kind\": \"name\", \"name\": \"Smi\"}}, ".as_ptr()), c"\"annotations\": [{\"name\": \"V8_TQ_CONST\"}]}], ".as_ptr()), c"\"tail\": {\"cpp_name\": \"flexible_array_member_data_\", ".as_ptr()), c"\"cpp_element_type\": \"uint8_t\", ".as_ptr()), c"\"offset\": ".as_ptr()), 2usize.wrapping_mul(t)), c", \"element_size\": 1, ".as_ptr()), c"\"element_storage\": {\"kind\": \"int\", \"width\": 1, \"signed\": false}, ".as_ptr()), c"\"annotations\": [{\"name\": \"V8_TQ_NAME\", \"arg\": \"bytes\"}]}, ".as_ptr()), c"\"annotations\": [".as_ptr());
+    }
     if !length_field.is_null() {
         op_shl_char_traits_i8_i8_ptr(
             op_shl_char_traits_i8_i8_ptr(
@@ -6792,8 +6792,8 @@ pub unsafe fn TestNamedExtentJson(ret: *mut string) {
         op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(ostream::op_shl_usize(op_shl_char_traits_i8_i8_ptr(ostream::op_shl_usize(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(ostream::op_shl_usize(op_shl_char_traits_i8_i8_ptr(ostream::op_shl_usize(op_shl_char_traits_i8_i8_ptr(ostream::op_shl_usize(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_i8_char_traits_i8_allocator_i8(op_shl_char_traits_i8_i8_ptr((s as *mut u8).add(16) as *mut ostream, c"{\"schema_version\": 1, ".as_ptr()), {
             TestConfig(t_1.p());
             t_1.live()
-        }), c"\"classes\": [{".as_ptr()), c"\"cpp_name\": \"v8::internal::TestExtent\", ".as_ptr()), c"\"base\": \"v8::internal::HeapObject\", ".as_ptr()), c"\"base_size\": ".as_ptr()), t), c", \"size\": ".as_ptr()), 3usize.wrapping_mul(t)), c", \"alignment\": ".as_ptr()), t), c", \"fields\": [".as_ptr()), c"{\"cpp_name\": \"a_\", \"cpp_type\": \"TaggedMember<Object>\", \"offset\": ".as_ptr()), t), c", \"size\": ".as_ptr()), 2usize.wrapping_mul(t)), c", \"storage\": {\"kind\": \"tagged\", \"arg\": ".as_ptr()), c"{\"kind\": \"name\", \"name\": \"Smi\"}}, \"array_extent\": 2, ".as_ptr()), c"\"annotations\": [{\"name\": \"V8_TQ_EXTENT_NAME\", ".as_ptr()), c"\"arg\": \"kTestExtent\"}]}]}]}".as_ptr())
-    };
+        }), c"\"classes\": [{".as_ptr()), c"\"cpp_name\": \"v8::internal::TestExtent\", ".as_ptr()), c"\"base\": \"v8::internal::HeapObject\", ".as_ptr()), c"\"base_size\": ".as_ptr()), t), c", \"size\": ".as_ptr()), 3usize.wrapping_mul(t)), c", \"alignment\": ".as_ptr()), t), c", \"fields\": [".as_ptr()), c"{\"cpp_name\": \"a_\", \"cpp_type\": \"TaggedMember<Object>\", \"offset\": ".as_ptr()), t), c", \"size\": ".as_ptr()), 2usize.wrapping_mul(t)), c", \"storage\": {\"kind\": \"tagged\", \"arg\": ".as_ptr()), c"{\"kind\": \"name\", \"name\": \"Smi\"}}, \"array_extent\": 2, ".as_ptr()), c"\"annotations\": [{\"name\": \"V8_TQ_EXTENT_NAME\", ".as_ptr()), c"\"arg\": \"kTestExtent\"}]}]}]}".as_ptr());
+    }
     stringstream::str__const(ret, s);
 }
 
@@ -6889,8 +6889,8 @@ pub unsafe fn TestScalarJson(ret: *mut string, storage: *const string, size: usi
                 c", \"storage\": ".as_ptr(),
             ),
             storage,
-        )
-    };
+        );
+    }
     if !annotations.is_null() {
         op_shl_char_traits_i8_i8_ptr(
             op_shl_char_traits_i8_i8_ptr((s as *mut u8).add(16) as *mut ostream, c", \"annotations\": ".as_ptr()),
@@ -10891,8 +10891,8 @@ impl TorqueLayoutLoader_VerifierRejectsBitFieldStructNameMismatch_Test {
                         t_5.live()
                     }),
                     c"OtherBits".as_ptr(),
-                )
-            };
+                );
+            }
         }
         {
             rt::temp!(t_8, string);
@@ -11674,8 +11674,8 @@ impl TorqueLayoutLoader_ImporterDeclaresBitFieldStructFromCppOnlyBase_Test {
                     t_3.live()
                 });
                 t_2.live()
-            }), c"}]}, ".as_ptr()), c"{\"cpp_name\": \"v8::internal::TestScalar\", ".as_ptr()), c"\"base\": \"v8::internal::TestBase\", \"base_size\": ".as_ptr()), t.wrapping_add(1)), c", \"size\": ".as_ptr()), t.wrapping_add(2)), c", \"alignment\": ".as_ptr()), t), c", \"fields\": [{\"cpp_name\": \"other_\", \"offset\": ".as_ptr()), t.wrapping_add(1)), c", \"size\": 1, \"storage\": {\"kind\": \"int\", \"width\": 1, ".as_ptr()), c"\"signed\": false}}]}]}".as_ptr())
-        };
+            }), c"}]}, ".as_ptr()), c"{\"cpp_name\": \"v8::internal::TestScalar\", ".as_ptr()), c"\"base\": \"v8::internal::TestBase\", \"base_size\": ".as_ptr()), t.wrapping_add(1)), c", \"size\": ".as_ptr()), t.wrapping_add(2)), c", \"alignment\": ".as_ptr()), t), c", \"fields\": [{\"cpp_name\": \"other_\", \"offset\": ".as_ptr()), t.wrapping_add(1)), c", \"size\": 1, \"storage\": {\"kind\": \"int\", \"width\": 1, ".as_ptr()), c"\"signed\": false}}]}]}".as_ptr());
+        }
         {
             rt::temp!(t_4, string);
             rt::temp!(t_5, string);

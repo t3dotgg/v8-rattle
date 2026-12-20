@@ -146,7 +146,7 @@ impl HashtablezSampler {
         args_4: usize,
         args_5: u16,
     ) -> *mut HashtablezInfo {
-        let mut sample = std::ptr::null_mut::<HashtablezInfo>();
+        let sample: *mut HashtablezInfo;
         {
             rt::local!(graveyard_lock, MutexLock);
             MutexLock::ctor(graveyard_lock, &raw mut (*this).graveyard_.base.init_mu);

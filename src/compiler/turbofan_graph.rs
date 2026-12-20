@@ -100,8 +100,8 @@ impl TFGraph {
         {
             rt::temp!(t_1, StdoutStream);
             StdoutStream::ctor(t_1.p());
-            op_shl_StdoutStream_AsRPO_0(t_1.live(), &AsRPO::new(this))
-        };
+            op_shl_StdoutStream_AsRPO_0(t_1.live(), &AsRPO::new(this));
+        }
     }
 
     pub unsafe fn RecordSimdStore(this: *mut Self, store: *mut Node) {

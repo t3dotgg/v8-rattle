@@ -1425,7 +1425,7 @@ impl LocalHeap {
             this,
             LocalHeap_ctor_Lambda { this_: this },
         );
-        if (*this).persistent_handles_.to_bool() {}
+        (*this).persistent_handles_.to_bool();
         if !Self::is_main_thread(this) {
             (*this).saved_current_local_heap_ = Self::TryGetCurrent();
             // Set the stack start for the outermost background `LocalHeap` on this
@@ -1511,7 +1511,7 @@ impl LocalHeap_dtor_Lambda {
         if !LocalHeap::is_main_thread((*this).this_) {
             MarkingBarrier::PublishIfNeeded((*(*this).this_).marking_barrier_.op_arrow());
             MarkingBarrier::PublishSharedIfNeeded((*(*this).this_).marking_barrier_.op_arrow());
-            let overwritten = WriteBarrier::SetForThread((*(*this).this_).saved_marking_barrier_);
+            WriteBarrier::SetForThread((*(*this).this_).saved_marking_barrier_);
         }
     }
 }
@@ -1577,7 +1577,7 @@ impl LocalHeap {
     }
 
     pub unsafe fn DetachPersistentHandles(this: *mut Self) -> unique_ptr_PersistentHandles {
-        if (*this).persistent_handles_.to_bool() {}
+        (*this).persistent_handles_.to_bool();
         unique_ptr_PersistentHandles::new(&raw mut (*this).persistent_handles_)
     }
 
@@ -1672,8 +1672,8 @@ impl LocalHeap {
     }
 
     pub unsafe fn SleepInUnpark(this: *mut Self) {
-        let mut scope_id: GCTracer_Scope_ScopeId = 0;
-        let mut thread_kind: ThreadKind = 0;
+        let scope_id: GCTracer_Scope_ScopeId;
+        let thread_kind: ThreadKind;
         if Self::is_main_thread(this) {
             scope_id = GCTracer_Scope::UNPARK;
             thread_kind = thread_kind::kMain;
@@ -1702,8 +1702,8 @@ impl LocalHeap {
     }
 
     pub unsafe fn SleepInSafepoint(this: *mut Self) {
-        let mut scope_id: GCTracer_Scope_ScopeId = 0;
-        let mut thread_kind: ThreadKind = 0;
+        let scope_id: GCTracer_Scope_ScopeId;
+        let thread_kind: ThreadKind;
         if Self::is_main_thread(this) {
             scope_id = GCTracer_Scope::SAFEPOINT;
             thread_kind = thread_kind::kMain;

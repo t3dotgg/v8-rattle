@@ -5,7 +5,7 @@
 // From include/v8-maybe.h
 
 use crate::include::v8_local_handle::Local_BigInt;
-use crate::include::v8_maybe::{Maybe_PropertyAttribute, Maybe_isize, Maybe_u32, Maybe_usize, Maybe_void};
+use crate::include::v8_maybe::{Maybe_PropertyAttribute, Maybe_isize, Maybe_u32, Maybe_usize};
 use crate::include::v8_object::PropertyAttribute;
 use crate::src::api::api::FromJustIsNothing;
 
@@ -187,9 +187,6 @@ pub unsafe fn Nothing_mutrtcvoid() -> Maybe_mutrtcvoid { Maybe_mutrtcvoid::new()
 
 #[inline]
 pub unsafe fn Nothing_Local_BigInt() -> Maybe_Local_BigInt { Maybe_Local_BigInt::new() }
-
-#[inline]
-pub unsafe fn Nothing_void() -> Maybe_void { Maybe_void::new() }
 
 // Don't use forwarding references here but instead use two overloads.
 // Forwarding references only work when type deduction takes place, which is not

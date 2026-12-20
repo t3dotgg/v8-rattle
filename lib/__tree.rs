@@ -660,7 +660,6 @@ impl __tree_node_destructor_ed72 {
 impl __tree_node_destructor_a339 {
     #[inline]
     pub unsafe fn call(this: *mut Self, __p: *mut __tree_node_Region_ptr_void_ptr) {
-        if (*this).__value_constructed {}
         if !__p.is_null() {
             allocator_traits_424e::deallocate((*this).__na_, __p, 1);
         }
@@ -1368,7 +1367,6 @@ impl __tree_ae29 {
     #[inline]
     pub unsafe fn find_string_view(this: *mut Self, __key: *const string_view) -> __tree_iterator_f3e2 {
         let mut parts = Self::__find_equal_string_view(this, __key);
-        let dummy: *mut *mut __tree_end_node___tree_node_base_void_ptr_ptr = get_0_8344(&raw mut parts);
         let match_: *mut *mut __tree_node_base_void_ptr = get_1_a892(&raw mut parts);
         if (*match_).is_null() {
             return Self::end(this);
@@ -1384,7 +1382,6 @@ impl __tree_Region_ptr_83a4 {
         __key: *const *mut RegionAllocator_Region,
     ) -> __tree_iterator_Region_ptr_6d94 {
         let mut parts = Self::__find_equal_Region_ptr(this, __key);
-        let dummy: *mut *mut __tree_end_node___tree_node_base_void_ptr_ptr = get_0_8344(&raw mut parts);
         let match_: *mut *mut __tree_node_base_void_ptr = get_1_a892(&raw mut parts);
         if (*match_).is_null() {
             return Self::end(this);

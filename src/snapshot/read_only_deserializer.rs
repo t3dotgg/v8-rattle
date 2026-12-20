@@ -132,15 +132,14 @@ impl ReadOnlyHeapImageDeserializer {
         let _cmp = CmpEQImpl_bool_bool(true, fixed_offset);
         rt::check!(_cmp, V8_Fatal, c"true == fixed_offset");
         let expected_page_index = SnapshotByteSource::GetUint30((*this).source_) as usize;
-        let mut actual_page_index: usize = usize::MAX;
         let area_size_in_bytes = SnapshotByteSource::GetUint30((*this).source_) as usize;
-        if fixed_offset {
+        let actual_page_index: usize = if fixed_offset {
             let compressed_page_addr = SnapshotByteSource::GetUint32((*this).source_);
             let pos: usize = Isolate::cage_base((*this).isolate_).wrapping_add(compressed_page_addr as usize);
-            actual_page_index = ReadOnlySpace::AllocateNextPageAt((*this).ro_space(), pos);
+            ReadOnlySpace::AllocateNextPageAt((*this).ro_space(), pos)
         } else {
-            actual_page_index = ReadOnlySpace::AllocateNextPage((*this).ro_space());
-        }
+            ReadOnlySpace::AllocateNextPage((*this).ro_space())
+        };
         let _cmp = CmpEQImpl_usize_usize(actual_page_index, expected_page_index);
         rt::check!(_cmp, V8_Fatal, c"actual_page_index == expected_page_index");
         ReadOnlySpace::InitializePageForDeserialization(

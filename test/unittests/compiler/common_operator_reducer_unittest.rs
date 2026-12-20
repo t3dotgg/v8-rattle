@@ -329,8 +329,8 @@ impl CommonOperatorReducerTest_BranchWithInt32ZeroConstant_Test {
                                     86,
                                     c"editor".as_ptr(),
                                     c"Replace(if_true, IsDead())".as_ptr(),
-                                )
-                            };
+                                );
+                            }
                             {
                                 rt::temp!(t_7, Matcher_Node_ptr);
                                 rt::temp!(t_8, Matcher_Node_ptr);
@@ -357,8 +357,8 @@ impl CommonOperatorReducerTest_BranchWithInt32ZeroConstant_Test {
                                     87,
                                     c"editor".as_ptr(),
                                     c"Replace(if_false, control)".as_ptr(),
-                                )
-                            };
+                                );
+                            }
                             let r = CommonOperatorReducerTest::Reduce_Editor_ptr(
                                 this as *mut CommonOperatorReducerTest,
                                 editor as *mut AdvancedReducer_Editor,
@@ -626,8 +626,8 @@ impl CommonOperatorReducerTest_BranchWithInt32OneConstant_Test {
                                     103,
                                     c"editor".as_ptr(),
                                     c"Replace(if_true, control)".as_ptr(),
-                                )
-                            };
+                                );
+                            }
                             {
                                 rt::temp!(t_7, Matcher_Node_ptr);
                                 rt::temp!(t_8, Matcher_Node_ptr);
@@ -654,8 +654,8 @@ impl CommonOperatorReducerTest_BranchWithInt32OneConstant_Test {
                                     104,
                                     c"editor".as_ptr(),
                                     c"Replace(if_false, IsDead())".as_ptr(),
-                                )
-                            };
+                                );
+                            }
                             let r = CommonOperatorReducerTest::Reduce_Editor_ptr(
                                 this as *mut CommonOperatorReducerTest,
                                 editor as *mut AdvancedReducer_Editor,
@@ -923,8 +923,8 @@ impl CommonOperatorReducerTest_BranchWithFalseConstant_Test {
                                     120,
                                     c"editor".as_ptr(),
                                     c"Replace(if_true, IsDead())".as_ptr(),
-                                )
-                            };
+                                );
+                            }
                             {
                                 rt::temp!(t_7, Matcher_Node_ptr);
                                 rt::temp!(t_8, Matcher_Node_ptr);
@@ -951,8 +951,8 @@ impl CommonOperatorReducerTest_BranchWithFalseConstant_Test {
                                     121,
                                     c"editor".as_ptr(),
                                     c"Replace(if_false, control)".as_ptr(),
-                                )
-                            };
+                                );
+                            }
                             let r = CommonOperatorReducerTest::Reduce_Editor_ptr(
                                 this as *mut CommonOperatorReducerTest,
                                 editor as *mut AdvancedReducer_Editor,
@@ -1220,8 +1220,8 @@ impl CommonOperatorReducerTest_BranchWithTrueConstant_Test {
                                     137,
                                     c"editor".as_ptr(),
                                     c"Replace(if_true, control)".as_ptr(),
-                                )
-                            };
+                                );
+                            }
                             {
                                 rt::temp!(t_7, Matcher_Node_ptr);
                                 rt::temp!(t_8, Matcher_Node_ptr);
@@ -1248,8 +1248,8 @@ impl CommonOperatorReducerTest_BranchWithTrueConstant_Test {
                                     138,
                                     c"editor".as_ptr(),
                                     c"Replace(if_false, IsDead())".as_ptr(),
-                                )
-                            };
+                                );
+                            }
                             let r = CommonOperatorReducerTest::Reduce_Editor_ptr(
                                 this as *mut CommonOperatorReducerTest,
                                 editor as *mut AdvancedReducer_Editor,
@@ -2744,8 +2744,8 @@ impl CommonOperatorReducerTest_EffectPhiWithMerge_Test {
                                         240,
                                         c"editor".as_ptr(),
                                         c"Revisit(merge)".as_ptr(),
-                                    )
-                                };
+                                    );
+                                }
                                 let r = CommonOperatorReducerTest::Reduce_Editor_ptr(
                                     this as *mut CommonOperatorReducerTest,
                                     editor as *mut AdvancedReducer_Editor,
@@ -2955,8 +2955,8 @@ impl CommonOperatorReducerTest_EffectPhiWithLoop_Test {
                 260,
                 c"editor".as_ptr(),
                 c"Revisit(loop)".as_ptr(),
-            )
-        };
+            );
+        }
         let r = CommonOperatorReducerTest::Reduce_Editor_ptr(
             this as *mut CommonOperatorReducerTest,
             editor as *mut AdvancedReducer_Editor,
@@ -3223,8 +3223,8 @@ impl CommonOperatorReducerTest_PhiWithMerge_Test {
                                                             t_4.live()
                                                         },
                                                     );
-                                                    internal_MockSpec_fn_3903c::InternalExpectedAt(internal_MockSpec_fn_3903c::call(t_3.live(), WithoutMatchers::Get(), std::ptr::null_mut::<rt::c_void>()), c"../../test/unittests/compiler/common-operator-reducer-unittest.cc".as_ptr(), 288, c"editor".as_ptr(), c"Revisit(merge)".as_ptr())
-                                                };
+                                                    internal_MockSpec_fn_3903c::InternalExpectedAt(internal_MockSpec_fn_3903c::call(t_3.live(), WithoutMatchers::Get(), std::ptr::null_mut::<rt::c_void>()), c"../../test/unittests/compiler/common-operator-reducer-unittest.cc".as_ptr(), 288, c"editor".as_ptr(), c"Revisit(merge)".as_ptr());
+                                                }
                                                 let r = CommonOperatorReducerTest::Reduce_Editor_ptr(
                                                     this as *mut CommonOperatorReducerTest,
                                                     editor as *mut AdvancedReducer_Editor,
@@ -3432,8 +3432,8 @@ impl CommonOperatorReducerTest_PhiWithLoop_Test {
                 310,
                 c"editor".as_ptr(),
                 c"Revisit(loop)".as_ptr(),
-            )
-        };
+            );
+        }
         let r = CommonOperatorReducerTest::Reduce_Editor_ptr(
             this as *mut CommonOperatorReducerTest,
             editor as *mut AdvancedReducer_Editor,
@@ -3676,8 +3676,8 @@ impl CommonOperatorReducerTest_PhiToFloat32Abs_Test {
                 330,
                 c"editor".as_ptr(),
                 c"Revisit(merge)".as_ptr(),
-            )
-        };
+            );
+        }
         let r = CommonOperatorReducerTest::Reduce_Editor_ptr(
             this as *mut CommonOperatorReducerTest,
             editor as *mut AdvancedReducer_Editor,
@@ -3931,8 +3931,8 @@ impl CommonOperatorReducerTest_PhiToFloat64Abs_Test {
                 350,
                 c"editor".as_ptr(),
                 c"Revisit(merge)".as_ptr(),
-            )
-        };
+            );
+        }
         let r = CommonOperatorReducerTest::Reduce_Editor_ptr(
             this as *mut CommonOperatorReducerTest,
             editor as *mut AdvancedReducer_Editor,
@@ -4210,8 +4210,8 @@ impl CommonOperatorReducerTest_ReturnWithPhiAndEffectPhiAndMerge_Test {
                 379,
                 c"editor".as_ptr(),
                 c"Replace(merge, IsDead())".as_ptr(),
-            )
-        };
+            );
+        }
         {
             rt::temp!(t_6, Matcher_Node_ptr);
             rt::temp!(t_5, internal_MockSpec_fn_3903c);
@@ -4232,8 +4232,8 @@ impl CommonOperatorReducerTest_ReturnWithPhiAndEffectPhiAndMerge_Test {
                     c"Revisit(graph()->end())".as_ptr(),
                 ),
                 2,
-            )
-        };
+            );
+        }
         let r = CommonOperatorReducerTest::Reduce_Editor_ptr(
             this as *mut CommonOperatorReducerTest,
             editor as *mut AdvancedReducer_Editor,
@@ -6156,8 +6156,8 @@ impl CommonOperatorReducerTest_SwitchInputMatchesCaseWithDefault_Test {
                 517,
                 c"editor".as_ptr(),
                 c"Replace(if_1, control)".as_ptr(),
-            )
-        };
+            );
+        }
         let r = CommonOperatorReducerTest::Reduce_Editor_ptr(
             this as *mut CommonOperatorReducerTest,
             editor as *mut AdvancedReducer_Editor,
@@ -6384,8 +6384,8 @@ impl CommonOperatorReducerTest_SwitchInputMatchesDefaultWithCase_Test {
                 531,
                 c"editor".as_ptr(),
                 c"Replace(if_default, control)".as_ptr(),
-            )
-        };
+            );
+        }
         let r = CommonOperatorReducerTest::Reduce_Editor_ptr(
             this as *mut CommonOperatorReducerTest,
             editor as *mut AdvancedReducer_Editor,
@@ -6617,8 +6617,8 @@ impl CommonOperatorReducerTest_SwitchInputMatchesCaseExtraCaseWithDefault_Test {
                 546,
                 c"editor".as_ptr(),
                 c"Replace(if_0, control)".as_ptr(),
-            )
-        };
+            );
+        }
         let r = CommonOperatorReducerTest::Reduce_Editor_ptr(
             this as *mut CommonOperatorReducerTest,
             editor as *mut AdvancedReducer_Editor,

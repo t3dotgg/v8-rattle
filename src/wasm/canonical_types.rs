@@ -2015,7 +2015,7 @@ impl TypeCanonicalizer_CanonicalEquality {
     }
 
     pub unsafe fn EqualValueType_by_pointer(p0: *const Self, p1: u32, p2: u32) -> bool {
-        Self::EqualValueType(*p0, rt::same_bytes(p1), rt::same_bytes(p2))
+        (*p0).EqualValueType(rt::same_bytes(p1), rt::same_bytes(p2))
     }
 
     #[inline]

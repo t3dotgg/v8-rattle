@@ -690,10 +690,11 @@ impl JSRegExpResultIndices {
         let num_names = (*SafeHeapObjectSize::base_value_a903e(&mut TrustedFixedArrayBase::ulength(
             &raw const (*names.op_arrow().op_arrow().op_arrow()).base.base,
         )) >> 1) as i32;
-        let mut group_names = DirectHandle_HeapObject::new();
-        group_names = DirectHandle_HeapObject::new_NameDictionary_DirectHandle_NameDictionary(
-            Factory::NewNameDictionary(Isolate::factory(isolate), num_names),
-        );
+        let group_names: DirectHandle_HeapObject =
+            DirectHandle_HeapObject::new_NameDictionary_DirectHandle_NameDictionary(Factory::NewNameDictionary(
+                Isolate::factory(isolate),
+                num_names,
+            ));
         let mut group_names_dict = Cast_NameDictionary_9e3a(group_names, SourceLocation::CurrentIfDebug());
         for i in 0..num_names {
             let base_offset: i32 = i.wrapping_mul(2);

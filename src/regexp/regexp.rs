@@ -1358,7 +1358,7 @@ impl RegExpImpl {
             RegExpData::original_source(re_data.op_arrow().op_arrow().op_arrow() as *const RegExpData),
             isolate,
         );
-        let escaped_source = DirectHandle_String_::new_Tagged_String__Isolate_ptr(
+        DirectHandle_String_::new_Tagged_String__Isolate_ptr(
             RegExpData::escaped_source(re_data.op_arrow().op_arrow().op_arrow() as *const RegExpData),
             isolate,
         );
@@ -1762,8 +1762,8 @@ impl RegExpImpl {
         }
         // Sample some characters from the middle of the string.
         sample_subject = String_::Flatten_String__DirectHandle(isolate, sample_subject, allocation_type::kYoung);
-        let mut start: u32 = 0;
-        let mut end: u32 = 0;
+        let start: u32;
+        let end: u32;
         if String_::length(sample_subject.op_arrow().op_arrow().op_arrow()) > RegExpImpl_Compile_kSampleSize as u32 {
             start = String_::length(sample_subject.op_arrow().op_arrow().op_arrow())
                 .wrapping_sub(RegExpImpl_Compile_kSampleSize as u32)

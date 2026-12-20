@@ -765,8 +765,8 @@ pub unsafe fn GenDestructuringAssign(ctx: *mut GenContext, cg: *mut CodeGen, out
     }
     let target = GenDestructuringAssign_Lambda { cg, r, t: &raw mut t };
     let mut has_target: bool = false;
-    let mut pattern: *mut Expression = std::ptr::null_mut::<Expression>();
-    let mut source: *mut Expression = std::ptr::null_mut::<Expression>();
+    let pattern: *mut Expression;
+    let source: *mut Expression;
     if Random::Chance(r, Tunable::call(kDestructuringAssignArrayChance.p())) {
         let array = Tree::New_ArrayPattern(t, -1, -1);
         let count = Random::Index(r, Tunable::AsInt(kDestructuringAssignMaxElements.p()) as usize) as i32;
@@ -1117,8 +1117,8 @@ pub unsafe fn GenForOfPattern(ctx: *mut GenContext, cg: *mut CodeGen, out: *mut 
         inner,
         is_const: &raw const is_const,
     };
-    let mut pattern: *mut Expression = std::ptr::null_mut::<Expression>();
-    let mut source: *mut Expression = std::ptr::null_mut::<Expression>();
+    let pattern: *mut Expression;
+    let source: *mut Expression;
     if object {
         let p = Tree::New_ObjectPattern(t, -1, -1);
         source = ObjectsSource(ctx, cg);
@@ -1242,14 +1242,13 @@ pub struct GenForOfPattern_Lambda_492 {
 impl GenForOfPattern_Lambda_492 {
     #[inline]
     pub unsafe fn call(this: *const Self, type_: JsType) -> *mut Expression {
-        let mut e: *mut Expression = std::ptr::null_mut::<Expression>();
-        if *(*this).assign {
-            e = CodeGen::Target((*this).cg);
+        let mut e: *mut Expression = if *(*this).assign {
+            CodeGen::Target((*this).cg)
         } else {
             let name = Builder::FreshName((*(*this).ctx).builder, string_view { __data_: c"d".as_ptr(), __size_: 1 });
             GenContext::Declare((*this).inner, name, type_, *(*this).is_const);
-            e = Id(*(*this).t, name) as *mut Expression;
-        }
+            Id(*(*this).t, name) as *mut Expression
+        };
         if Random::Chance((*this).r, Tunable::call(kForOfPatternDefaultChance.p())) {
             e = WithDefault(*(*this).t, e, CodeGen::Value((*this).cg, js_type::kUnknown, 1)) as *mut Expression;
         }
@@ -1390,8 +1389,8 @@ pub unsafe fn GenEvalCode(ctx: *mut GenContext, cg: *mut CodeGen, out: *mut vect
         {
             rt::temp!(t_1, string);
             Print(t_1.p(), statement as *const Node, &raw const options);
-            string::op_add_assign_string_ref(source, t_1.live())
-        };
+            string::op_add_assign_string_ref(source, t_1.live());
+        }
         __wrap_iter_Statement_ptr_ptr::op_inc(&raw mut begin_1);
     }
     let mut callee = Id(t, string_view { __data_: c"eval".as_ptr(), __size_: 4 }) as *mut Expression;

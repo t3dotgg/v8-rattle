@@ -385,8 +385,8 @@ impl InspectorIsolateData {
             Global_Module::op_assign_Module(
                 map_vector_u16_Global_Module::__Cr_op_index_vector_u16_ref_7e0b7(&raw mut (*this).modules_, name),
                 a_1,
-            )
-        };
+            );
+        }
         if !Module::v8_InstantiateModule_Local_Context_fn_fn_5d8f8(
             Local_Module::op_arrow(&raw const module),
             context,
@@ -485,8 +485,8 @@ impl InspectorIsolateData {
             BasicPersistent_DevToolsSession_1dd3::op_assign(
                 map_i32_51f1::op_index(&raw mut (*this).sessions_, &mut DevToolsSession::session_id(session)),
                 a_2,
-            )
-        };
+            );
+        }
         optional_i32::__Cr_new_i32_0_i32_ref_389_cba67(DevToolsSession::session_id(session))
     }
 
@@ -763,8 +763,8 @@ impl InspectorIsolateData {
                     })
                     .As_String_(),
                 );
-                __Cr_vector_u16_afb8d::__Cr_op_assign_vector_u16_ref_f2823(&raw mut url_string, t_1.live())
-            };
+                __Cr_vector_u16_afb8d::__Cr_op_assign_vector_u16_ref_f2823(&raw mut url_string, t_1.live());
+            }
         }
         let url = StringView::new_u16_ptr(
             __Cr_vector_u16_afb8d::data(&raw mut url_string),
@@ -831,14 +831,13 @@ impl InspectorIsolateData {
         let exception = PromiseRejectMessage::GetValue(&raw const data);
         let exception_id = Self::HandleMessage(Exception::CreateMessage(isolate, exception), exception);
         if exception_id != 0 && !Isolate::IsExecutionTerminating(isolate) {
-            if Object::SetPrivate(
+            Object::SetPrivate(
                 Local_Promise::op_arrow(&raw const promise) as *mut Object,
                 Isolate::GetCurrentContext(isolate),
                 id_private,
                 Local_Value::new_Integer(Integer::New(isolate, exception_id)),
             )
-            .IsNothing()
-            {}
+            .IsNothing();
         }
     }
 

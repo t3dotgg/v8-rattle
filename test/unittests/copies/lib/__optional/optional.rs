@@ -2250,7 +2250,7 @@ impl __optional_destruct_base_ZoneVector_NotAssignable_0 {
 
 impl __optional_destruct_base_ZoneVector_Trivial_0 {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { if (*this).__engaged_ {} }
+    pub unsafe fn dtor(this: *mut Self) {}
 }
 
 impl __optional_destruct_base_2c2e {

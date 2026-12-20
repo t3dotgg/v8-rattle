@@ -249,9 +249,9 @@ impl CppGraphBuilderImpl {
         ) {
             return (*raw_hash_set_4bd7_iterator::op_arrow(&raw const it)).second;
         }
-        let mut entry: *mut HeapEntry = std::ptr::null_mut::<HeapEntry>();
         let w_it =
             raw_hash_set_cc36::find_const_HeapObjectHeader_ptr(&raw mut (*this).wrapper_map_.base.base, &{ header });
+        let entry: *mut HeapEntry;
         if container_internal_op_ne_iterator_ref_iterator_ref_6221f(
             &raw const w_it,
             &raw_hash_set_cc36::end(&raw mut (*this).wrapper_map_.base.base),

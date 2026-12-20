@@ -260,8 +260,8 @@ pub unsafe fn CompileStreaming(
                 t_3.p(),
                 NativeModule::module(TestResolver::native_module(resolver.op_arrow())),
             );
-            CompilationResult::op_assign(result, t_3.live())
-        };
+            CompilationResult::op_assign(result, t_3.live());
+        }
         weak_ptr_NativeModule::op_assign_NativeModule_0(
             &raw mut weak_native_module,
             rt::scoped(TestResolver::shared_native_module(resolver.op_arrow())).0,

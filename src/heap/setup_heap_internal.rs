@@ -3189,8 +3189,10 @@ impl SetupIsolateDelegate {
             Isolate::VerifyStaticRoots(isolate);
             ReadOnlyHeap::OnCreateRootsComplete(Isolate::read_only_heap(isolate), isolate);
         }
-        let this_1 = Heap::read_only_space(heap) as *const ReadOnlySpace;
-        let ro_size: usize = ReadOnlySpace::Size(this_1);
+        {
+            let this_1 = Heap::read_only_space(heap) as *const ReadOnlySpace;
+            ReadOnlySpace::Size(this_1);
+        }
         let res = Heap::CreateMutableHeapObjects(heap);
         res
     }
@@ -3207,7 +3209,6 @@ impl Heap {
         }
         // The read only heap is sorted such that often used objects are allocated
         // early for their compressed address to fit into 12bit arm immediates.
-        let ro_space = Self::read_only_space(Isolate::heap(Self::isolate(this)));
         if !Self::CreateLateReadOnlyNonJSReceiverMaps(this) {
             return false;
         }
@@ -3676,19 +3677,15 @@ impl Heap {
         let witness = AllocationWitness::new(undefined_value.base, roots, allocation_type::kReadOnly);
         let p_1 = HeapObject::op_new(size_of::<Undefined>(), &raw const witness) as *mut Undefined;
         Undefined::ctor(p_1, &raw const witness);
-        p_1;
         let witness = AllocationWitness::new(null_value.base, roots, allocation_type::kReadOnly);
         let p_2 = HeapObject::op_new(size_of::<Null>(), &raw const witness) as *mut Null;
         Null::ctor(p_2, &raw const witness);
-        p_2;
         let witness = AllocationWitness::new(true_value.base, roots, allocation_type::kReadOnly);
         let p_3 = HeapObject::op_new(size_of::<True>(), &raw const witness) as *mut True;
         True::ctor(p_3, &raw const witness);
-        p_3;
         let witness = AllocationWitness::new(false_value.base, roots, allocation_type::kReadOnly);
         let p_4 = HeapObject::op_new(size_of::<False>(), &raw const witness) as *mut False;
         False::ctor(p_4, &raw const witness);
-        p_4;
         // The empty string is initialised with an empty hash despite being
         // internalized -- this will be calculated once the hashseed is available.
         // TODO(leszeks): Unify this initialisation with normal string
@@ -4502,7 +4499,6 @@ impl Heap {
     }
 
     pub unsafe fn CreateLateReadOnlyNonJSReceiverMaps(this: *mut Self) -> bool {
-        let roots = ReadOnlyRoots::new(this);
         // Setup the struct maps.
         for entry in rt::each((*kStructTable.p()).begin(), (*kStructTable.p()).end()) {
             if is_important_struct((*entry).type_) {
@@ -6127,21 +6123,13 @@ impl Heap {
             // Mark "Interesting Symbols" appropriately.
             Symbol::set_is_interesting_symbol(to_string_tag_symbol.op_arrow().op_arrow().op_arrow(), true);
         }
-        let iterator_symbolsymbol_string =
-            Factory::InternalizeUtf8String(factory, string_view { __data_: c"Symbol.iterator".as_ptr(), __size_: 15 });
-        let match_all_symbolsymbol_string =
-            Factory::InternalizeUtf8String(factory, string_view { __data_: c"Symbol.matchAll".as_ptr(), __size_: 15 });
-        let replace_symbolsymbol_string =
-            Factory::InternalizeUtf8String(factory, string_view { __data_: c"Symbol.replace".as_ptr(), __size_: 14 });
-        let species_symbolsymbol_string =
-            Factory::InternalizeUtf8String(factory, string_view { __data_: c"Symbol.species".as_ptr(), __size_: 14 });
-        let split_symbolsymbol_string =
-            Factory::InternalizeUtf8String(factory, string_view { __data_: c"Symbol.split".as_ptr(), __size_: 12 });
-        let to_primitive_symbolsymbol_string = Factory::InternalizeUtf8String(
-            factory,
-            string_view { __data_: c"Symbol.toPrimitive".as_ptr(), __size_: 18 },
-        );
-        let is_concat_spreadable_symbolsymbol_string = Factory::InternalizeUtf8String(
+        Factory::InternalizeUtf8String(factory, string_view { __data_: c"Symbol.iterator".as_ptr(), __size_: 15 });
+        Factory::InternalizeUtf8String(factory, string_view { __data_: c"Symbol.matchAll".as_ptr(), __size_: 15 });
+        Factory::InternalizeUtf8String(factory, string_view { __data_: c"Symbol.replace".as_ptr(), __size_: 14 });
+        Factory::InternalizeUtf8String(factory, string_view { __data_: c"Symbol.species".as_ptr(), __size_: 14 });
+        Factory::InternalizeUtf8String(factory, string_view { __data_: c"Symbol.split".as_ptr(), __size_: 12 });
+        Factory::InternalizeUtf8String(factory, string_view { __data_: c"Symbol.toPrimitive".as_ptr(), __size_: 18 });
+        Factory::InternalizeUtf8String(
             factory,
             string_view { __data_: c"Symbol.isConcatSpreadable".as_ptr(), __size_: 25 },
         );
@@ -6672,8 +6660,7 @@ impl Heap {
         // Initialize compilation cache.
         CompilationCache::Clear(Isolate::compilation_cache((*this).isolate_));
         // Error.stack accessor callbacks and their SharedFunctionInfos:
-        let mut function_template = DirectHandle_FunctionTemplateInfo::new();
-        function_template = ApiNatives::CreateAccessorFunctionTemplateInfo(
+        let mut function_template: DirectHandle_FunctionTemplateInfo = ApiNatives::CreateAccessorFunctionTemplateInfo(
             (*this).isolate_,
             Some(Accessors::ErrorStackGetter),
             0,
@@ -6976,8 +6963,7 @@ impl Heap {
     pub unsafe fn CreateInternalAccessorInfoObjects(this: *mut Self) {
         let isolate = Self::isolate(this);
         let _scope = rt::scoped(HandleScope::new(isolate));
-        let mut accessor_info = DirectHandle_AccessorInfo::new();
-        accessor_info = Accessors::MakeArgumentsIteratorInfo(isolate);
+        let mut accessor_info: DirectHandle_AccessorInfo = Accessors::MakeArgumentsIteratorInfo(isolate);
         *RootsTable::op_index(Self::roots_table(this), root_index::kArgumentsIteratorAccessor) =
             HeapObject::ptr(accessor_info.op_arrow().op_arrow().op_arrow() as *const HeapObject);
         accessor_info = Accessors::MakeArrayLengthInfo(isolate);

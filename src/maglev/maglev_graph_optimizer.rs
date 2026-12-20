@@ -919,8 +919,8 @@ impl MaglevGraphOptimizer {
                         c"Entering block b".as_ptr() as *const [i8; 17],
                     ),
                     BasicBlock::id(block),
-                )
-            };
+                );
+            }
         }
         if BasicBlock::is_loop(block) {
             (*this).loop_depth_ = (*this).loop_depth_.wrapping_add(1);
@@ -954,8 +954,8 @@ impl MaglevGraphOptimizer {
                         c": ".as_ptr() as *const [i8; 3],
                     ),
                     &PrintNode::new(node as *const NodeBase, false, false),
-                )
-            };
+                );
+            }
         }
         MaglevReducer_MaglevGraphOptimizer::ResetPeriodThrowingNode(&raw mut (*this).reducer_);
         if MaglevReducer_MaglevGraphOptimizer::has_graph_labeller(&raw const (*this).reducer_) {
@@ -1008,8 +1008,8 @@ impl MaglevGraphOptimizer {
                         c": ".as_ptr() as *const [i8; 3],
                     ),
                     &PrintNode::new(&raw const (*phi).base.base, false, false),
-                )
-            };
+                );
+            }
         }
     }
 
@@ -1041,8 +1041,8 @@ impl MaglevGraphOptimizer {
                         c": ".as_ptr() as *const [i8; 3],
                     ),
                     &PrintNode::new(node as *const NodeBase, false, false),
-                )
-            };
+                );
+            }
         }
     }
 
@@ -1160,8 +1160,8 @@ impl MaglevGraphOptimizer {
                         c" with ".as_ptr() as *const [i8; 7],
                     ),
                     opcode,
-                )
-            };
+                );
+            }
         }
         NodeBase::OverwriteWith(Self::current_node(this), opcode, optional_OpProperties::new(nullopt));
         // Since we've changed the type of the node, we need to trigger a revisit,
@@ -1192,8 +1192,8 @@ impl MaglevGraphOptimizer {
                             c"Splicing subgraph into ".as_ptr() as *const [i8; 24],
                         ),
                         &PrintNodeLabel::new(Self::current_node(this)),
-                    )
-                };
+                    );
+                }
             }
         }
         if NodeBase::properties(Self::current_node(this)).can_throw() {
@@ -1235,8 +1235,8 @@ impl MaglevGraphOptimizer {
                         c": ".as_ptr() as *const [i8; 3],
                     ),
                     &PrintNode::new(&raw const (*node).base.base, false, false),
-                )
-            };
+                );
+            }
         }
         // Automatically convert node to the same representation of current_node.
         let result = MaglevReducer_MaglevGraphOptimizer::ConvertInputTo_0(
@@ -1275,8 +1275,8 @@ impl MaglevGraphOptimizer {
                         &PrintNodeLabel::new(&raw const (*current_value).base.base),
                     ),
                     c" with a new node".as_ptr() as *const [i8; 17],
-                )
-            };
+                );
+            }
         }
         NodeBase::ClearInputs(&raw mut (*current_value).base.base);
         let new_node = NodeBase::OverwriteWith_Int32Add(&raw mut (*current_value).base.base);
@@ -1318,8 +1318,8 @@ impl MaglevGraphOptimizer {
                         &PrintNodeLabel::new(&raw const (*current_value).base.base),
                     ),
                     c" with a new node".as_ptr() as *const [i8; 17],
-                )
-            };
+                );
+            }
         }
         NodeBase::ClearInputs(&raw mut (*current_value).base.base);
         let new_node = NodeBase::OverwriteWith_Int32BitwiseAnd(&raw mut (*current_value).base.base);
@@ -1358,8 +1358,8 @@ impl MaglevGraphOptimizer {
                         &PrintNodeLabel::new(&raw const (*current_value).base.base),
                     ),
                     c" with a new node".as_ptr() as *const [i8; 17],
-                )
-            };
+                );
+            }
         }
         NodeBase::ClearInputs(&raw mut (*current_value).base.base);
         let new_node = NodeBase::OverwriteWith_Int32Decrement(&raw mut (*current_value).base.base);
@@ -1398,8 +1398,8 @@ impl MaglevGraphOptimizer {
                         &PrintNodeLabel::new(&raw const (*current_value).base.base),
                     ),
                     c" with a new node".as_ptr() as *const [i8; 17],
-                )
-            };
+                );
+            }
         }
         NodeBase::ClearInputs(&raw mut (*current_value).base.base);
         let new_node = NodeBase::OverwriteWith_Int32Increment(&raw mut (*current_value).base.base);
@@ -1438,8 +1438,8 @@ impl MaglevGraphOptimizer {
                         &PrintNodeLabel::new(&raw const (*current_value).base.base),
                     ),
                     c" with a new node".as_ptr() as *const [i8; 17],
-                )
-            };
+                );
+            }
         }
         NodeBase::ClearInputs(&raw mut (*current_value).base.base);
         let new_node = NodeBase::OverwriteWith_Int32Multiply(&raw mut (*current_value).base.base);
@@ -1478,8 +1478,8 @@ impl MaglevGraphOptimizer {
                         &PrintNodeLabel::new(&raw const (*current_value).base.base),
                     ),
                     c" with a new node".as_ptr() as *const [i8; 17],
-                )
-            };
+                );
+            }
         }
         NodeBase::ClearInputs(&raw mut (*current_value).base.base);
         let new_node = NodeBase::OverwriteWith_Int32Subtract(&raw mut (*current_value).base.base);
@@ -1521,8 +1521,8 @@ impl MaglevGraphOptimizer {
                         &PrintNodeLabel::new(&raw const (*current_value).base.base),
                     ),
                     c" with a new node".as_ptr() as *const [i8; 17],
-                )
-            };
+                );
+            }
         }
         NodeBase::ClearInputs(&raw mut (*current_value).base.base);
         let new_node = NodeBase::OverwriteWith_TruncateUint32ToInt32(&raw mut (*current_value).base.base);
@@ -1561,8 +1561,8 @@ impl MaglevGraphOptimizer {
                         &PrintNodeLabel::new(&raw const (*current_value).base.base),
                     ),
                     c" with a new node".as_ptr() as *const [i8; 17],
-                )
-            };
+                );
+            }
         }
         NodeBase::ClearInputs(&raw mut (*current_value).base.base);
         let new_node = NodeBase::OverwriteWith_UnsafeInt32ToUint32(&raw mut (*current_value).base.base);
@@ -1601,8 +1601,8 @@ impl MaglevGraphOptimizer {
                         &PrintNodeLabel::new(&raw const (*current_value).base.base),
                     ),
                     c" with a new node".as_ptr() as *const [i8; 17],
-                )
-            };
+                );
+            }
         }
         NodeBase::ClearInputs(&raw mut (*current_value).base.base);
         let new_node = NodeBase::OverwriteWith_UnsafeSmiTagInt32(&raw mut (*current_value).base.base);
@@ -1944,12 +1944,12 @@ impl MaglevGraphOptimizer {
     }
 
     pub unsafe fn TryFoldInt32Operation_0(this: *mut Self, node: *mut ValueNode) -> optional_ProcessResult {
-        let mut result = MaybeReduceResult::new();
-        result = MaglevReducer_MaglevGraphOptimizer::TryFoldInt32BinaryOperation_0_ValueNode_ptr_ValueNode_ptr_3606(
-            &raw mut (*this).reducer_,
-            NodeBase::input_node(&raw mut (*node).base.base, 0),
-            NodeBase::input_node(&raw mut (*node).base.base, 1),
-        );
+        let result: MaybeReduceResult =
+            MaglevReducer_MaglevGraphOptimizer::TryFoldInt32BinaryOperation_0_ValueNode_ptr_ValueNode_ptr_3606(
+                &raw mut (*this).reducer_,
+                NodeBase::input_node(&raw mut (*node).base.base, 0),
+                NodeBase::input_node(&raw mut (*node).base.base, 1),
+            );
         if !result.IsDone() {
             return optional_ProcessResult::new();
         }
@@ -1965,12 +1965,12 @@ impl MaglevGraphOptimizer {
     }
 
     pub unsafe fn TryFoldInt32Operation_6(this: *mut Self, node: *mut ValueNode) -> optional_ProcessResult {
-        let mut result = MaybeReduceResult::new();
-        result = MaglevReducer_MaglevGraphOptimizer::TryFoldInt32BinaryOperation_6_ValueNode_ptr_ValueNode_ptr_3606(
-            &raw mut (*this).reducer_,
-            NodeBase::input_node(&raw mut (*node).base.base, 0),
-            NodeBase::input_node(&raw mut (*node).base.base, 1),
-        );
+        let result: MaybeReduceResult =
+            MaglevReducer_MaglevGraphOptimizer::TryFoldInt32BinaryOperation_6_ValueNode_ptr_ValueNode_ptr_3606(
+                &raw mut (*this).reducer_,
+                NodeBase::input_node(&raw mut (*node).base.base, 0),
+                NodeBase::input_node(&raw mut (*node).base.base, 1),
+            );
         if !result.IsDone() {
             return optional_ProcessResult::new();
         }
@@ -1986,8 +1986,7 @@ impl MaglevGraphOptimizer {
     }
 
     pub unsafe fn TryFoldInt32Operation_12(this: *mut Self, node: *mut ValueNode) -> optional_ProcessResult {
-        let mut result = MaybeReduceResult::new();
-        result = MaglevReducer_MaglevGraphOptimizer::TryFoldInt32UnaryOperation_12(
+        let result: MaybeReduceResult = MaglevReducer_MaglevGraphOptimizer::TryFoldInt32UnaryOperation_12(
             &raw mut (*this).reducer_,
             NodeBase::input_node(&raw mut (*node).base.base, 0),
         );
@@ -2006,12 +2005,12 @@ impl MaglevGraphOptimizer {
     }
 
     pub unsafe fn TryFoldInt32Operation_7(this: *mut Self, node: *mut ValueNode) -> optional_ProcessResult {
-        let mut result = MaybeReduceResult::new();
-        result = MaglevReducer_MaglevGraphOptimizer::TryFoldInt32BinaryOperation_7_ValueNode_ptr_ValueNode_ptr_3606(
-            &raw mut (*this).reducer_,
-            NodeBase::input_node(&raw mut (*node).base.base, 0),
-            NodeBase::input_node(&raw mut (*node).base.base, 1),
-        );
+        let result: MaybeReduceResult =
+            MaglevReducer_MaglevGraphOptimizer::TryFoldInt32BinaryOperation_7_ValueNode_ptr_ValueNode_ptr_3606(
+                &raw mut (*this).reducer_,
+                NodeBase::input_node(&raw mut (*node).base.base, 0),
+                NodeBase::input_node(&raw mut (*node).base.base, 1),
+            );
         if !result.IsDone() {
             return optional_ProcessResult::new();
         }
@@ -2027,12 +2026,12 @@ impl MaglevGraphOptimizer {
     }
 
     pub unsafe fn TryFoldInt32Operation_8(this: *mut Self, node: *mut ValueNode) -> optional_ProcessResult {
-        let mut result = MaybeReduceResult::new();
-        result = MaglevReducer_MaglevGraphOptimizer::TryFoldInt32BinaryOperation_8_ValueNode_ptr_ValueNode_ptr_3606(
-            &raw mut (*this).reducer_,
-            NodeBase::input_node(&raw mut (*node).base.base, 0),
-            NodeBase::input_node(&raw mut (*node).base.base, 1),
-        );
+        let result: MaybeReduceResult =
+            MaglevReducer_MaglevGraphOptimizer::TryFoldInt32BinaryOperation_8_ValueNode_ptr_ValueNode_ptr_3606(
+                &raw mut (*this).reducer_,
+                NodeBase::input_node(&raw mut (*node).base.base, 0),
+                NodeBase::input_node(&raw mut (*node).base.base, 1),
+            );
         if !result.IsDone() {
             return optional_ProcessResult::new();
         }
@@ -2048,8 +2047,7 @@ impl MaglevGraphOptimizer {
     }
 
     pub unsafe fn TryFoldInt32Operation_15(this: *mut Self, node: *mut ValueNode) -> optional_ProcessResult {
-        let mut result = MaybeReduceResult::new();
-        result = MaglevReducer_MaglevGraphOptimizer::TryFoldInt32UnaryOperation_15(
+        let result: MaybeReduceResult = MaglevReducer_MaglevGraphOptimizer::TryFoldInt32UnaryOperation_15(
             &raw mut (*this).reducer_,
             NodeBase::input_node(&raw mut (*node).base.base, 0),
         );
@@ -2068,12 +2066,12 @@ impl MaglevGraphOptimizer {
     }
 
     pub unsafe fn TryFoldInt32Operation_3(this: *mut Self, node: *mut ValueNode) -> optional_ProcessResult {
-        let mut result = MaybeReduceResult::new();
-        result = MaglevReducer_MaglevGraphOptimizer::TryFoldInt32BinaryOperation_3_ValueNode_ptr_ValueNode_ptr_3606(
-            &raw mut (*this).reducer_,
-            NodeBase::input_node(&raw mut (*node).base.base, 0),
-            NodeBase::input_node(&raw mut (*node).base.base, 1),
-        );
+        let result: MaybeReduceResult =
+            MaglevReducer_MaglevGraphOptimizer::TryFoldInt32BinaryOperation_3_ValueNode_ptr_ValueNode_ptr_3606(
+                &raw mut (*this).reducer_,
+                NodeBase::input_node(&raw mut (*node).base.base, 0),
+                NodeBase::input_node(&raw mut (*node).base.base, 1),
+            );
         if !result.IsDone() {
             return optional_ProcessResult::new();
         }
@@ -2089,8 +2087,7 @@ impl MaglevGraphOptimizer {
     }
 
     pub unsafe fn TryFoldInt32Operation_14(this: *mut Self, node: *mut ValueNode) -> optional_ProcessResult {
-        let mut result = MaybeReduceResult::new();
-        result = MaglevReducer_MaglevGraphOptimizer::TryFoldInt32UnaryOperation_14(
+        let result: MaybeReduceResult = MaglevReducer_MaglevGraphOptimizer::TryFoldInt32UnaryOperation_14(
             &raw mut (*this).reducer_,
             NodeBase::input_node(&raw mut (*node).base.base, 0),
         );
@@ -2109,12 +2106,12 @@ impl MaglevGraphOptimizer {
     }
 
     pub unsafe fn TryFoldInt32Operation_4(this: *mut Self, node: *mut ValueNode) -> optional_ProcessResult {
-        let mut result = MaybeReduceResult::new();
-        result = MaglevReducer_MaglevGraphOptimizer::TryFoldInt32BinaryOperation_4_ValueNode_ptr_ValueNode_ptr_3606(
-            &raw mut (*this).reducer_,
-            NodeBase::input_node(&raw mut (*node).base.base, 0),
-            NodeBase::input_node(&raw mut (*node).base.base, 1),
-        );
+        let result: MaybeReduceResult =
+            MaglevReducer_MaglevGraphOptimizer::TryFoldInt32BinaryOperation_4_ValueNode_ptr_ValueNode_ptr_3606(
+                &raw mut (*this).reducer_,
+                NodeBase::input_node(&raw mut (*node).base.base, 0),
+                NodeBase::input_node(&raw mut (*node).base.base, 1),
+            );
         if !result.IsDone() {
             return optional_ProcessResult::new();
         }
@@ -2130,12 +2127,12 @@ impl MaglevGraphOptimizer {
     }
 
     pub unsafe fn TryFoldInt32Operation_2(this: *mut Self, node: *mut ValueNode) -> optional_ProcessResult {
-        let mut result = MaybeReduceResult::new();
-        result = MaglevReducer_MaglevGraphOptimizer::TryFoldInt32BinaryOperation_2_ValueNode_ptr_ValueNode_ptr_3606(
-            &raw mut (*this).reducer_,
-            NodeBase::input_node(&raw mut (*node).base.base, 0),
-            NodeBase::input_node(&raw mut (*node).base.base, 1),
-        );
+        let result: MaybeReduceResult =
+            MaglevReducer_MaglevGraphOptimizer::TryFoldInt32BinaryOperation_2_ValueNode_ptr_ValueNode_ptr_3606(
+                &raw mut (*this).reducer_,
+                NodeBase::input_node(&raw mut (*node).base.base, 0),
+                NodeBase::input_node(&raw mut (*node).base.base, 1),
+            );
         if !result.IsDone() {
             return optional_ProcessResult::new();
         }
@@ -2151,8 +2148,7 @@ impl MaglevGraphOptimizer {
     }
 
     pub unsafe fn TryFoldInt32Operation_13(this: *mut Self, node: *mut ValueNode) -> optional_ProcessResult {
-        let mut result = MaybeReduceResult::new();
-        result = MaglevReducer_MaglevGraphOptimizer::TryFoldInt32UnaryOperation_13(
+        let result: MaybeReduceResult = MaglevReducer_MaglevGraphOptimizer::TryFoldInt32UnaryOperation_13(
             &raw mut (*this).reducer_,
             NodeBase::input_node(&raw mut (*node).base.base, 0),
         );
@@ -2171,12 +2167,12 @@ impl MaglevGraphOptimizer {
     }
 
     pub unsafe fn TryFoldInt32Operation_9(this: *mut Self, node: *mut ValueNode) -> optional_ProcessResult {
-        let mut result = MaybeReduceResult::new();
-        result = MaglevReducer_MaglevGraphOptimizer::TryFoldInt32BinaryOperation_9_ValueNode_ptr_ValueNode_ptr_3606(
-            &raw mut (*this).reducer_,
-            NodeBase::input_node(&raw mut (*node).base.base, 0),
-            NodeBase::input_node(&raw mut (*node).base.base, 1),
-        );
+        let result: MaybeReduceResult =
+            MaglevReducer_MaglevGraphOptimizer::TryFoldInt32BinaryOperation_9_ValueNode_ptr_ValueNode_ptr_3606(
+                &raw mut (*this).reducer_,
+                NodeBase::input_node(&raw mut (*node).base.base, 0),
+                NodeBase::input_node(&raw mut (*node).base.base, 1),
+            );
         if !result.IsDone() {
             return optional_ProcessResult::new();
         }
@@ -2192,12 +2188,12 @@ impl MaglevGraphOptimizer {
     }
 
     pub unsafe fn TryFoldInt32Operation_10(this: *mut Self, node: *mut ValueNode) -> optional_ProcessResult {
-        let mut result = MaybeReduceResult::new();
-        result = MaglevReducer_MaglevGraphOptimizer::TryFoldInt32BinaryOperation_10_ValueNode_ptr_ValueNode_ptr_3606(
-            &raw mut (*this).reducer_,
-            NodeBase::input_node(&raw mut (*node).base.base, 0),
-            NodeBase::input_node(&raw mut (*node).base.base, 1),
-        );
+        let result: MaybeReduceResult =
+            MaglevReducer_MaglevGraphOptimizer::TryFoldInt32BinaryOperation_10_ValueNode_ptr_ValueNode_ptr_3606(
+                &raw mut (*this).reducer_,
+                NodeBase::input_node(&raw mut (*node).base.base, 0),
+                NodeBase::input_node(&raw mut (*node).base.base, 1),
+            );
         if !result.IsDone() {
             return optional_ProcessResult::new();
         }
@@ -2213,12 +2209,12 @@ impl MaglevGraphOptimizer {
     }
 
     pub unsafe fn TryFoldInt32Operation_11(this: *mut Self, node: *mut ValueNode) -> optional_ProcessResult {
-        let mut result = MaybeReduceResult::new();
-        result = MaglevReducer_MaglevGraphOptimizer::TryFoldInt32BinaryOperation_11_ValueNode_ptr_ValueNode_ptr_3606(
-            &raw mut (*this).reducer_,
-            NodeBase::input_node(&raw mut (*node).base.base, 0),
-            NodeBase::input_node(&raw mut (*node).base.base, 1),
-        );
+        let result: MaybeReduceResult =
+            MaglevReducer_MaglevGraphOptimizer::TryFoldInt32BinaryOperation_11_ValueNode_ptr_ValueNode_ptr_3606(
+                &raw mut (*this).reducer_,
+                NodeBase::input_node(&raw mut (*node).base.base, 0),
+                NodeBase::input_node(&raw mut (*node).base.base, 1),
+            );
         if !result.IsDone() {
             return optional_ProcessResult::new();
         }
@@ -2234,12 +2230,12 @@ impl MaglevGraphOptimizer {
     }
 
     pub unsafe fn TryFoldInt32Operation_1(this: *mut Self, node: *mut ValueNode) -> optional_ProcessResult {
-        let mut result = MaybeReduceResult::new();
-        result = MaglevReducer_MaglevGraphOptimizer::TryFoldInt32BinaryOperation_1_ValueNode_ptr_ValueNode_ptr_3606(
-            &raw mut (*this).reducer_,
-            NodeBase::input_node(&raw mut (*node).base.base, 0),
-            NodeBase::input_node(&raw mut (*node).base.base, 1),
-        );
+        let result: MaybeReduceResult =
+            MaglevReducer_MaglevGraphOptimizer::TryFoldInt32BinaryOperation_1_ValueNode_ptr_ValueNode_ptr_3606(
+                &raw mut (*this).reducer_,
+                NodeBase::input_node(&raw mut (*node).base.base, 0),
+                NodeBase::input_node(&raw mut (*node).base.base, 1),
+            );
         if !result.IsDone() {
             return optional_ProcessResult::new();
         }
@@ -2255,13 +2251,13 @@ impl MaglevGraphOptimizer {
     }
 
     pub unsafe fn TryFoldFloat64Operation_0(this: *mut Self, node: *mut ValueNode) -> optional_ProcessResult {
-        let mut result = MaybeReduceResult::new();
-        result = MaglevReducer_MaglevGraphOptimizer::TryFoldFloat64BinaryOperationForToNumber_0_ValueNode_ptr(
-            &raw mut (*this).reducer_,
-            node_type::kNumber,
-            NodeBase::input_node(&raw mut (*node).base.base, 0),
-            NodeBase::input_node(&raw mut (*node).base.base, 1),
-        );
+        let result: MaybeReduceResult =
+            MaglevReducer_MaglevGraphOptimizer::TryFoldFloat64BinaryOperationForToNumber_0_ValueNode_ptr(
+                &raw mut (*this).reducer_,
+                node_type::kNumber,
+                NodeBase::input_node(&raw mut (*node).base.base, 0),
+                NodeBase::input_node(&raw mut (*node).base.base, 1),
+            );
         if !result.IsDone() {
             return optional_ProcessResult::new();
         }
@@ -2276,13 +2272,13 @@ impl MaglevGraphOptimizer {
     }
 
     pub unsafe fn TryFoldFloat64Operation_3(this: *mut Self, node: *mut ValueNode) -> optional_ProcessResult {
-        let mut result = MaybeReduceResult::new();
-        result = MaglevReducer_MaglevGraphOptimizer::TryFoldFloat64BinaryOperationForToNumber_3_ValueNode_ptr(
-            &raw mut (*this).reducer_,
-            node_type::kNumber,
-            NodeBase::input_node(&raw mut (*node).base.base, 0),
-            NodeBase::input_node(&raw mut (*node).base.base, 1),
-        );
+        let result: MaybeReduceResult =
+            MaglevReducer_MaglevGraphOptimizer::TryFoldFloat64BinaryOperationForToNumber_3_ValueNode_ptr(
+                &raw mut (*this).reducer_,
+                node_type::kNumber,
+                NodeBase::input_node(&raw mut (*node).base.base, 0),
+                NodeBase::input_node(&raw mut (*node).base.base, 1),
+            );
         if !result.IsDone() {
             return optional_ProcessResult::new();
         }
@@ -2297,13 +2293,13 @@ impl MaglevGraphOptimizer {
     }
 
     pub unsafe fn TryFoldFloat64Operation_5(this: *mut Self, node: *mut ValueNode) -> optional_ProcessResult {
-        let mut result = MaybeReduceResult::new();
-        result = MaglevReducer_MaglevGraphOptimizer::TryFoldFloat64BinaryOperationForToNumber_5_ValueNode_ptr(
-            &raw mut (*this).reducer_,
-            node_type::kNumber,
-            NodeBase::input_node(&raw mut (*node).base.base, 0),
-            NodeBase::input_node(&raw mut (*node).base.base, 1),
-        );
+        let result: MaybeReduceResult =
+            MaglevReducer_MaglevGraphOptimizer::TryFoldFloat64BinaryOperationForToNumber_5_ValueNode_ptr(
+                &raw mut (*this).reducer_,
+                node_type::kNumber,
+                NodeBase::input_node(&raw mut (*node).base.base, 0),
+                NodeBase::input_node(&raw mut (*node).base.base, 1),
+            );
         if !result.IsDone() {
             return optional_ProcessResult::new();
         }
@@ -2318,13 +2314,13 @@ impl MaglevGraphOptimizer {
     }
 
     pub unsafe fn TryFoldFloat64Operation_4(this: *mut Self, node: *mut ValueNode) -> optional_ProcessResult {
-        let mut result = MaybeReduceResult::new();
-        result = MaglevReducer_MaglevGraphOptimizer::TryFoldFloat64BinaryOperationForToNumber_4_ValueNode_ptr(
-            &raw mut (*this).reducer_,
-            node_type::kNumber,
-            NodeBase::input_node(&raw mut (*node).base.base, 0),
-            NodeBase::input_node(&raw mut (*node).base.base, 1),
-        );
+        let result: MaybeReduceResult =
+            MaglevReducer_MaglevGraphOptimizer::TryFoldFloat64BinaryOperationForToNumber_4_ValueNode_ptr(
+                &raw mut (*this).reducer_,
+                node_type::kNumber,
+                NodeBase::input_node(&raw mut (*node).base.base, 0),
+                NodeBase::input_node(&raw mut (*node).base.base, 1),
+            );
         if !result.IsDone() {
             return optional_ProcessResult::new();
         }
@@ -2339,13 +2335,13 @@ impl MaglevGraphOptimizer {
     }
 
     pub unsafe fn TryFoldFloat64Operation_2(this: *mut Self, node: *mut ValueNode) -> optional_ProcessResult {
-        let mut result = MaybeReduceResult::new();
-        result = MaglevReducer_MaglevGraphOptimizer::TryFoldFloat64BinaryOperationForToNumber_2_ValueNode_ptr(
-            &raw mut (*this).reducer_,
-            node_type::kNumber,
-            NodeBase::input_node(&raw mut (*node).base.base, 0),
-            NodeBase::input_node(&raw mut (*node).base.base, 1),
-        );
+        let result: MaybeReduceResult =
+            MaglevReducer_MaglevGraphOptimizer::TryFoldFloat64BinaryOperationForToNumber_2_ValueNode_ptr(
+                &raw mut (*this).reducer_,
+                node_type::kNumber,
+                NodeBase::input_node(&raw mut (*node).base.base, 0),
+                NodeBase::input_node(&raw mut (*node).base.base, 1),
+            );
         if !result.IsDone() {
             return optional_ProcessResult::new();
         }
@@ -2360,8 +2356,7 @@ impl MaglevGraphOptimizer {
     }
 
     pub unsafe fn TryFoldFloat64Operation_13(this: *mut Self, node: *mut ValueNode) -> optional_ProcessResult {
-        let mut result = MaybeReduceResult::new();
-        result = MaglevReducer_MaglevGraphOptimizer::TryFoldFloat64UnaryOperationForToNumber_13(
+        let result: MaybeReduceResult = MaglevReducer_MaglevGraphOptimizer::TryFoldFloat64UnaryOperationForToNumber_13(
             &raw mut (*this).reducer_,
             node_type::kNumber,
             NodeBase::input_node(&raw mut (*node).base.base, 0),
@@ -2380,13 +2375,13 @@ impl MaglevGraphOptimizer {
     }
 
     pub unsafe fn TryFoldFloat64Operation_1(this: *mut Self, node: *mut ValueNode) -> optional_ProcessResult {
-        let mut result = MaybeReduceResult::new();
-        result = MaglevReducer_MaglevGraphOptimizer::TryFoldFloat64BinaryOperationForToNumber_1_ValueNode_ptr(
-            &raw mut (*this).reducer_,
-            node_type::kNumber,
-            NodeBase::input_node(&raw mut (*node).base.base, 0),
-            NodeBase::input_node(&raw mut (*node).base.base, 1),
-        );
+        let result: MaybeReduceResult =
+            MaglevReducer_MaglevGraphOptimizer::TryFoldFloat64BinaryOperationForToNumber_1_ValueNode_ptr(
+                &raw mut (*this).reducer_,
+                node_type::kNumber,
+                NodeBase::input_node(&raw mut (*node).base.base, 0),
+                NodeBase::input_node(&raw mut (*node).base.base, 1),
+            );
         if !result.IsDone() {
             return optional_ProcessResult::new();
         }
@@ -2439,8 +2434,8 @@ impl MaglevGraphOptimizer {
                         BasicBlock::id(unreachable_block),
                     ),
                     c")".as_ptr() as *const [i8; 2],
-                )
-            };
+                );
+            }
         }
         // Remove predecessor from unreachable block.
         if !BasicBlock::has_state(unreachable_block) {
@@ -3210,12 +3205,11 @@ impl MaglevGraphOptimizer {
         if cst.to_bool() {
             let left = Float64::get_scalar(optional_Float64::value(&raw mut cst));
             let right = Float64::get_scalar(&CheckFloat64SameValue::value(node));
-            let mut same_value: bool = false;
-            if isnan_f64(left) && isnan_f64(right) {
-                same_value = true;
+            let same_value: bool = if isnan_f64(left) && isnan_f64(right) {
+                true
             } else {
-                same_value = bit_cast_usize_f64(&raw const left) == bit_cast_usize_f64(&raw const right);
-            }
+                bit_cast_usize_f64(&raw const left) == bit_cast_usize_f64(&raw const right)
+            };
             if same_value {
                 return Self::RemoveCurrentNode(this);
             }
@@ -3926,8 +3920,8 @@ impl MaglevGraphOptimizer {
                                     c" to ".as_ptr() as *const [i8; 5],
                                 ),
                                 Builtins::name(builtin_id),
-                            )
-                        };
+                            );
+                        }
                     }
                     return Self::ReplaceWith(this, reduction.value());
                 }
@@ -3974,8 +3968,8 @@ impl MaglevGraphOptimizer {
                                 Builtins::name(builtin_id),
                             ),
                             c")".as_ptr() as *const [i8; 2],
-                        )
-                    };
+                        );
+                    }
                 }
                 return Self::ReplaceWith(this, new_call.base.value());
             }
@@ -4132,8 +4126,8 @@ impl MaglevGraphOptimizer {
                         &PrintNodeLabel::new(&raw const (*node).base.base),
                     ),
                     c" to CallKnownJSFunction".as_ptr() as *const [i8; 24],
-                )
-            };
+                );
+            }
         }
         Self::ReplaceWith(this, new_call_node as *mut ValueNode)
     }
@@ -4374,8 +4368,8 @@ impl MaglevGraphOptimizer {
                         c" builtin ".as_ptr() as *const [i8; 10],
                     ),
                     Builtins::name(CallKnownBuiltin::builtin_id(node)),
-                )
-            };
+                );
+            }
         }
         Self::ReplaceWith(this, reduction.value())
     }
@@ -7954,13 +7948,12 @@ impl MaglevGraphOptimizer {
             node_type::kNumberOrOddball,
         );
         if cst.to_bool() {
-            let mut result = false;
-            if (*optional_Float64::value(&raw mut cst)).is_undefined_or_hole_nan() {
-                result = false;
+            let result: bool = if (*optional_Float64::value(&raw mut cst)).is_undefined_or_hole_nan() {
+                false
             } else {
                 let value = Float64::get_scalar(optional_Float64::value(&raw mut cst));
-                result = value != 0.0 && !isnan_f64(value);
-            }
+                value != 0.0 && !isnan_f64(value)
+            };
             Self::FoldBranch(this, ProcessingState::block(state), &raw mut (*node).base.base.base.base, result);
             return process_result::kRevisit;
         }

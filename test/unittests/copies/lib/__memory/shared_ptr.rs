@@ -21724,7 +21724,6 @@ pub unsafe fn __allocate_shared_impl_de22(
     let ___guard = rt::guard(guard);
     let p_1 = __allocation_guard_2592::__get(guard);
     __Cr___shared_ptr_emplace_Lambda_allocator_Lambda_c877b::ctor_Lambda(p_1, __alloc, __args);
-    p_1;
     let control_block = __allocation_guard_2592::__release_ptr(guard);
     __Cr_shared_ptr_Lambda_2806f::__create_with_control_block_Lambda_49e3(
         __Cr___shared_ptr_emplace_Lambda_allocator_Lambda_c877b::__get_elem(control_block),
@@ -21741,7 +21740,6 @@ pub unsafe fn __allocate_shared_impl_8651(
     let ___guard = rt::guard(guard);
     let p_1 = __allocation_guard_36f1::__get(guard);
     __Cr___shared_ptr_emplace_Lambda_allocator_Lambda_455e2::ctor_Lambda(p_1, __alloc, __args);
-    p_1;
     let control_block = __allocation_guard_36f1::__release_ptr(guard);
     __Cr_shared_ptr_Lambda_e9951::__create_with_control_block_Lambda_6cfd(
         __Cr___shared_ptr_emplace_Lambda_allocator_Lambda_455e2::__get_elem(control_block),
@@ -21758,7 +21756,6 @@ pub unsafe fn __allocate_shared_impl_0b24(
     let ___guard = rt::guard(guard);
     let p_1 = __allocation_guard_f5bb::__get(guard);
     __Cr___shared_ptr_emplace_Lambda_allocator_Lambda_87178::ctor_Lambda(p_1, __alloc, __args);
-    p_1;
     let control_block = __allocation_guard_f5bb::__release_ptr(guard);
     __Cr_shared_ptr_Lambda_7c17b::__create_with_control_block_Lambda_8f0c(
         __Cr___shared_ptr_emplace_Lambda_allocator_Lambda_87178::__get_elem(control_block),
@@ -21775,7 +21772,6 @@ pub unsafe fn __allocate_shared_impl_efad(
     let ___guard = rt::guard(guard);
     let p_1 = __allocation_guard_60c0::__get(guard);
     __Cr___shared_ptr_emplace_Lambda_allocator_Lambda_106fe::ctor_Lambda(p_1, __alloc, __args);
-    p_1;
     let control_block = __allocation_guard_60c0::__release_ptr(guard);
     __Cr_shared_ptr_Lambda_79b59::__create_with_control_block_Lambda_1b15(
         __Cr___shared_ptr_emplace_Lambda_allocator_Lambda_106fe::__get_elem(control_block),
@@ -21792,7 +21788,6 @@ pub unsafe fn __allocate_shared_impl_ad4c(
     let ___guard = rt::guard(guard);
     let p_1 = __allocation_guard_9742::__get(guard);
     __Cr___shared_ptr_emplace_Lambda_allocator_Lambda_475dc::ctor_Lambda(p_1, __alloc, __args);
-    p_1;
     let control_block = __allocation_guard_9742::__release_ptr(guard);
     __Cr_shared_ptr_Lambda_d99cd::__create_with_control_block_Lambda_b20c(
         __Cr___shared_ptr_emplace_Lambda_allocator_Lambda_475dc::__get_elem(control_block),
@@ -21809,7 +21804,6 @@ pub unsafe fn __allocate_shared_impl_422d(
     let ___guard = rt::guard(guard);
     let p_1 = __allocation_guard_6162::__get(guard);
     __Cr___shared_ptr_emplace_Lambda_allocator_Lambda_092f9::ctor_Lambda(p_1, __alloc, __args);
-    p_1;
     let control_block = __allocation_guard_6162::__release_ptr(guard);
     __Cr_shared_ptr_Lambda_8a747::__create_with_control_block_Lambda_864f(
         __Cr___shared_ptr_emplace_Lambda_allocator_Lambda_092f9::__get_elem(control_block),
@@ -21826,7 +21820,6 @@ pub unsafe fn __allocate_shared_impl_148d(
     let ___guard = rt::guard(guard);
     let p_1 = __allocation_guard_67ea::__get(guard);
     __Cr___shared_ptr_emplace_Lambda_allocator_Lambda_d1715::ctor_Lambda(p_1, __alloc, __args);
-    p_1;
     let control_block = __allocation_guard_67ea::__release_ptr(guard);
     __Cr_shared_ptr_Lambda_1161e::__create_with_control_block_Lambda_4f55(
         __Cr___shared_ptr_emplace_Lambda_allocator_Lambda_d1715::__get_elem(control_block),
@@ -21843,7 +21836,6 @@ pub unsafe fn __allocate_shared_impl_b16a(
     let ___guard = rt::guard(guard);
     let p_1 = __allocation_guard_5ef5::__get(guard);
     __Cr___shared_ptr_emplace_Lambda_allocator_Lambda_b77b0::ctor_Lambda(p_1, __alloc, __args);
-    p_1;
     let control_block = __allocation_guard_5ef5::__release_ptr(guard);
     __Cr_shared_ptr_Lambda_42247::__create_with_control_block_Lambda_91f4(
         __Cr___shared_ptr_emplace_Lambda_allocator_Lambda_b77b0::__get_elem(control_block),
@@ -21860,7 +21852,6 @@ pub unsafe fn __allocate_shared_impl_6977(
     let ___guard = rt::guard(guard);
     let p_1 = __allocation_guard_7103::__get(guard);
     __Cr___shared_ptr_emplace_Lambda_allocator_Lambda_b3e3c::ctor_Lambda(p_1, __alloc, __args);
-    p_1;
     let control_block = __allocation_guard_7103::__release_ptr(guard);
     __Cr_shared_ptr_Lambda_87819::__create_with_control_block_Lambda_48c9(
         __Cr___shared_ptr_emplace_Lambda_allocator_Lambda_b3e3c::__get_elem(control_block),
@@ -21877,7 +21868,6 @@ pub unsafe fn __allocate_shared_impl_94ae(
     let ___guard = rt::guard(guard);
     let p_1 = __allocation_guard_e588::__get(guard);
     __Cr___shared_ptr_emplace_Lambda_allocator_Lambda_b9779::ctor_Lambda(p_1, __alloc, __args);
-    p_1;
     let control_block = __allocation_guard_e588::__release_ptr(guard);
     __Cr_shared_ptr_Lambda_d9300::__create_with_control_block_Lambda_d9d6(
         __Cr___shared_ptr_emplace_Lambda_allocator_Lambda_b9779::__get_elem(control_block),
@@ -21894,7 +21884,6 @@ pub unsafe fn __allocate_shared_impl_6d61(
     let ___guard = rt::guard(guard);
     let p_1 = __allocation_guard_8f5b::__get(guard);
     __Cr___shared_ptr_emplace_Lambda_allocator_Lambda_77ca7::ctor_Lambda(p_1, __alloc, __args);
-    p_1;
     let control_block = __allocation_guard_8f5b::__release_ptr(guard);
     __Cr_shared_ptr_Lambda_9868a::__create_with_control_block_Lambda_f835(
         __Cr___shared_ptr_emplace_Lambda_allocator_Lambda_77ca7::__get_elem(control_block),
@@ -21911,7 +21900,6 @@ pub unsafe fn __allocate_shared_impl_bf21(
     let ___guard = rt::guard(guard);
     let p_1 = __allocation_guard_3a6e::__get(guard);
     __Cr___shared_ptr_emplace_Lambda_allocator_Lambda_3f7df::ctor_Lambda(p_1, __alloc, __args);
-    p_1;
     let control_block = __allocation_guard_3a6e::__release_ptr(guard);
     __Cr_shared_ptr_Lambda_d39f2::__create_with_control_block_Lambda_96c9(
         __Cr___shared_ptr_emplace_Lambda_allocator_Lambda_3f7df::__get_elem(control_block),
@@ -21928,7 +21916,6 @@ pub unsafe fn __allocate_shared_impl_93ba(
     let ___guard = rt::guard(guard);
     let p_1 = __allocation_guard_1390::__get(guard);
     __Cr___shared_ptr_emplace_Lambda_allocator_Lambda_494bd::ctor_Lambda(p_1, __alloc, __args);
-    p_1;
     let control_block = __allocation_guard_1390::__release_ptr(guard);
     __Cr_shared_ptr_Lambda_fffdc::__create_with_control_block_Lambda_527e(
         __Cr___shared_ptr_emplace_Lambda_allocator_Lambda_494bd::__get_elem(control_block),
@@ -21945,7 +21932,6 @@ pub unsafe fn __allocate_shared_impl_10c2(
     let ___guard = rt::guard(guard);
     let p_1 = __allocation_guard_ca2b::__get(guard);
     __Cr___shared_ptr_emplace_Lambda_allocator_Lambda_d4004::ctor_Lambda(p_1, __alloc, __args);
-    p_1;
     let control_block = __allocation_guard_ca2b::__release_ptr(guard);
     __Cr_shared_ptr_Lambda_4245a::__create_with_control_block_Lambda_ca1f(
         __Cr___shared_ptr_emplace_Lambda_allocator_Lambda_d4004::__get_elem(control_block),
@@ -21962,7 +21948,6 @@ pub unsafe fn __allocate_shared_impl_45a3(
     let ___guard = rt::guard(guard);
     let p_1 = __allocation_guard_f11e::__get(guard);
     __shared_ptr_emplace_TestPlatform_38ed::ctor_04ed(p_1, __alloc, __args);
-    p_1;
     let control_block = __allocation_guard_f11e::__release_ptr(guard);
     shared_ptr_TestPlatform::__create_with_control_block_TestPlatform_896b(
         __shared_ptr_emplace_TestPlatform_38ed::__get_elem(control_block),
@@ -21980,7 +21965,6 @@ pub unsafe fn __allocate_shared_impl_b5b5(
     let ___guard = rt::guard(guard);
     let p_1 = __allocation_guard_dc65::__get(guard);
     __shared_ptr_emplace_tuple_bool_bool_299d::ctor_bool_ref_bool_ref(p_1, __alloc, __args, __args_3);
-    p_1;
     let control_block = __allocation_guard_dc65::__release_ptr(guard);
     shared_ptr_tuple_bool_bool::__create_with_control_block_tuple_bool_bool_fe5a(
         __shared_ptr_emplace_tuple_bool_bool_299d::__get_elem(control_block),
@@ -21998,7 +21982,6 @@ pub unsafe fn __allocate_shared_impl_2eb1(
     let ___guard = rt::guard(guard);
     let p_1 = __allocation_guard_5a9d::__get(guard);
     __shared_ptr_emplace_1b76::ctor_i32_ref_TestCaseData_ref(p_1, __alloc, __args, __args_3);
-    p_1;
     let control_block = __allocation_guard_5a9d::__release_ptr(guard);
     shared_ptr_tuple_i32_TestCaseData::__create_with_control_block_2e50(
         __shared_ptr_emplace_1b76::__get_elem(control_block),
@@ -22016,7 +21999,6 @@ pub unsafe fn __allocate_shared_impl_a0c4(
     let ___guard = rt::guard(guard);
     let p_1 = __allocation_guard_2ebe::__get(guard);
     __shared_ptr_emplace_b5db::ctor_61a4(p_1, __alloc, __args, __args_3);
-    p_1;
     let control_block = __allocation_guard_2ebe::__release_ptr(guard);
     shared_ptr_c3b4::__create_with_control_block_3777(
         __shared_ptr_emplace_b5db::__get_elem(control_block),
@@ -22034,7 +22016,6 @@ pub unsafe fn __allocate_shared_impl_03a4(
     let ___guard = rt::guard(guard);
     let p_1 = __allocation_guard_721c::__get(guard);
     __shared_ptr_emplace_4d27::ctor_c26a(p_1, __alloc, __args, __args_3);
-    p_1;
     let control_block = __allocation_guard_721c::__release_ptr(guard);
     shared_ptr_d5c5::__create_with_control_block_163b(
         __shared_ptr_emplace_4d27::__get_elem(control_block),
@@ -22052,7 +22033,6 @@ pub unsafe fn __allocate_shared_impl_57eb(
     let ___guard = rt::guard(guard);
     let p_1 = __allocation_guard_bddf::__get(guard);
     __shared_ptr_emplace_8bbb::ctor_247e(p_1, __alloc, __args, __args_3);
-    p_1;
     let control_block = __allocation_guard_bddf::__release_ptr(guard);
     shared_ptr_be74::__create_with_control_block_ab6b(
         __shared_ptr_emplace_8bbb::__get_elem(control_block),
@@ -22070,7 +22050,6 @@ pub unsafe fn __allocate_shared_impl_c43d(
     let ___guard = rt::guard(guard);
     let p_1 = __allocation_guard_ad58::__get(guard);
     __shared_ptr_emplace_f34a::ctor_ParameterType_ref_i32_ref(p_1, __alloc, __args, __args_3);
-    p_1;
     let control_block = __allocation_guard_ad58::__release_ptr(guard);
     shared_ptr_tuple_ParameterType_i32::__create_with_control_block_b41b(
         __shared_ptr_emplace_f34a::__get_elem(control_block),
@@ -22089,7 +22068,6 @@ pub unsafe fn __allocate_shared_impl_8e55(
     let ___guard = rt::guard(guard);
     let p_1 = __allocation_guard_83c1::__get(guard);
     __shared_ptr_emplace_33cf::ctor_ValueType_ref_ca5a(p_1, __alloc, __args, __args_3, __args_4);
-    p_1;
     let control_block = __allocation_guard_83c1::__release_ptr(guard);
     shared_ptr_tuple_ValueType_bool_SharedFlag::__create_with_control_block_cc5a(
         __shared_ptr_emplace_33cf::__get_elem(control_block),
@@ -22107,7 +22085,6 @@ pub unsafe fn __allocate_shared_impl_209b(
     let ___guard = rt::guard(guard);
     let p_1 = __allocation_guard_629d::__get(guard);
     __shared_ptr_emplace_9193::ctor_ValueType_ref_SharedFlag_ref(p_1, __alloc, __args, __args_3);
-    p_1;
     let control_block = __allocation_guard_629d::__release_ptr(guard);
     shared_ptr_tuple_ValueType_SharedFlag::__create_with_control_block_f075(
         __shared_ptr_emplace_9193::__get_elem(control_block),
@@ -22124,7 +22101,6 @@ pub unsafe fn __allocate_shared_impl_4443(
     let ___guard = rt::guard(guard);
     let p_1 = __allocation_guard_3fd7::__get(guard);
     __shared_ptr_emplace_OnceAction_fn_61c0::ctor_OnceAction_fn(p_1, __alloc, __args);
-    p_1;
     let control_block = __allocation_guard_3fd7::__release_ptr(guard);
     __Cr_shared_ptr_OnceAction_fn_b79a1::__create_with_control_block_OnceAction_fn_41a6(
         __shared_ptr_emplace_OnceAction_fn_61c0::__get_elem(control_block),
@@ -22141,7 +22117,6 @@ pub unsafe fn __allocate_shared_impl_991e(
     let ___guard = rt::guard(guard);
     let p_1 = __allocation_guard_5775::__get(guard);
     __shared_ptr_emplace_OnceAction_fn_3e31::ctor_OnceAction_fn(p_1, __alloc, __args);
-    p_1;
     let control_block = __allocation_guard_5775::__release_ptr(guard);
     __Cr_shared_ptr_OnceAction_fn_f22f2::__create_with_control_block_OnceAction_fn_e5f0(
         __shared_ptr_emplace_OnceAction_fn_3e31::__get_elem(control_block),
@@ -22158,7 +22133,6 @@ pub unsafe fn __allocate_shared_impl_026c(
     let ___guard = rt::guard(guard);
     let p_1 = __allocation_guard_f3a7::__get(guard);
     __shared_ptr_emplace_OnceAction_fn_6654::ctor_OnceAction_fn(p_1, __alloc, __args);
-    p_1;
     let control_block = __allocation_guard_f3a7::__release_ptr(guard);
     __Cr_shared_ptr_OnceAction_fn_89df8::__create_with_control_block_OnceAction_fn_54e4(
         __shared_ptr_emplace_OnceAction_fn_6654::__get_elem(control_block),
@@ -22175,7 +22149,6 @@ pub unsafe fn __allocate_shared_impl_d402(
     let ___guard = rt::guard(guard);
     let p_1 = __allocation_guard_a0ea::__get(guard);
     __shared_ptr_emplace_OnceAction_fn_e0c9::ctor_OnceAction_fn(p_1, __alloc, __args);
-    p_1;
     let control_block = __allocation_guard_a0ea::__release_ptr(guard);
     __Cr_shared_ptr_OnceAction_fn_fc157::__create_with_control_block_OnceAction_fn_827b(
         __shared_ptr_emplace_OnceAction_fn_e0c9::__get_elem(control_block),
@@ -22192,7 +22165,6 @@ pub unsafe fn __allocate_shared_impl_379d(
     let ___guard = rt::guard(guard);
     let p_1 = __allocation_guard_c509::__get(guard);
     __shared_ptr_emplace_88de::ctor_bda1(p_1, __alloc, __args);
-    p_1;
     let control_block = __allocation_guard_c509::__release_ptr(guard);
     shared_ptr_027c::__create_with_control_block_16bb(
         __shared_ptr_emplace_88de::__get_elem(control_block),
@@ -22209,7 +22181,6 @@ pub unsafe fn __allocate_shared_impl_0d1e(
     let ___guard = rt::guard(guard);
     let p_1 = __allocation_guard_5fde::__get(guard);
     __shared_ptr_emplace_OnceAction_fn_1cdc::ctor_OnceAction_fn(p_1, __alloc, __args);
-    p_1;
     let control_block = __allocation_guard_5fde::__release_ptr(guard);
     __Cr_shared_ptr_OnceAction_fn_a7ddf::__create_with_control_block_OnceAction_fn_9bff(
         __shared_ptr_emplace_OnceAction_fn_1cdc::__get_elem(control_block),
@@ -22226,7 +22197,6 @@ pub unsafe fn __allocate_shared_impl_3cea(
     let ___guard = rt::guard(guard);
     let p_1 = __allocation_guard_8683::__get(guard);
     __shared_ptr_emplace_OnceAction_fn_c866::ctor_OnceAction_fn(p_1, __alloc, __args);
-    p_1;
     let control_block = __allocation_guard_8683::__release_ptr(guard);
     __Cr_shared_ptr_OnceAction_fn_02670::__create_with_control_block_OnceAction_fn_0b82(
         __shared_ptr_emplace_OnceAction_fn_c866::__get_elem(control_block),
@@ -22243,7 +22213,6 @@ pub unsafe fn __allocate_shared_impl_9308(
     let ___guard = rt::guard(guard);
     let p_1 = __allocation_guard_1e33::__get(guard);
     __shared_ptr_emplace_OnceAction_fn_d780::ctor_OnceAction_fn(p_1, __alloc, __args);
-    p_1;
     let control_block = __allocation_guard_1e33::__release_ptr(guard);
     __Cr_shared_ptr_OnceAction_fn_b649f::__create_with_control_block_OnceAction_fn_72d6(
         __shared_ptr_emplace_OnceAction_fn_d780::__get_elem(control_block),
@@ -22260,7 +22229,6 @@ pub unsafe fn __allocate_shared_impl_6a00(
     let ___guard = rt::guard(guard);
     let p_1 = __allocation_guard_5102::__get(guard);
     __shared_ptr_emplace_5a6a::ctor_ad8c(p_1, __alloc, __args);
-    p_1;
     let control_block = __allocation_guard_5102::__release_ptr(guard);
     shared_ptr_a558::__create_with_control_block_69be(
         __shared_ptr_emplace_5a6a::__get_elem(control_block),
@@ -22277,7 +22245,6 @@ pub unsafe fn __allocate_shared_impl_557b(
     let ___guard = rt::guard(guard);
     let p_1 = __allocation_guard_1b70::__get(guard);
     __shared_ptr_emplace_OnceAction_fn_1e17::ctor_OnceAction_fn(p_1, __alloc, __args);
-    p_1;
     let control_block = __allocation_guard_1b70::__release_ptr(guard);
     __Cr_shared_ptr_OnceAction_fn_5608c::__create_with_control_block_OnceAction_fn_148b(
         __shared_ptr_emplace_OnceAction_fn_1e17::__get_elem(control_block),
@@ -22294,7 +22261,6 @@ pub unsafe fn __allocate_shared_impl_b6cf(
     let ___guard = rt::guard(guard);
     let p_1 = __allocation_guard_02d3::__get(guard);
     __shared_ptr_emplace_OnceImpl_usize_97bf::ctor_OnceImpl_usize(p_1, __alloc, __args);
-    p_1;
     let control_block = __allocation_guard_02d3::__release_ptr(guard);
     shared_ptr_OnceImpl_usize::__create_with_control_block_OnceImpl_usize_f65a(
         __shared_ptr_emplace_OnceImpl_usize_97bf::__get_elem(control_block),
@@ -22308,7 +22274,6 @@ pub unsafe fn __allocate_shared_impl_125b(__alloc: allocator_DeleteNative) -> sh
     let ___guard = rt::guard(guard);
     let p_1 = __allocation_guard_ddb3::__get(guard);
     __shared_ptr_emplace_DeleteNative_c9db::ctor(p_1, __alloc);
-    p_1;
     let control_block = __allocation_guard_ddb3::__release_ptr(guard);
     shared_ptr_DeleteNative::__create_with_control_block_DeleteNative_5e34(
         __shared_ptr_emplace_DeleteNative_c9db::__get_elem(control_block),
@@ -22325,7 +22290,6 @@ pub unsafe fn __allocate_shared_impl_aa4b(
     let ___guard = rt::guard(guard);
     let p_1 = __allocation_guard_f984::__get(guard);
     __shared_ptr_emplace_e102::ctor_MockPlatform_ptr(p_1, __alloc, __args);
-    p_1;
     let control_block = __allocation_guard_f984::__release_ptr(guard);
     shared_ptr_MockForegroundTaskRunner::__create_with_control_block_0aef(
         __shared_ptr_emplace_e102::__get_elem(control_block),
@@ -22341,7 +22305,6 @@ pub unsafe fn __allocate_shared_impl_637b(
     let ___guard = rt::guard(guard);
     let p_1 = __allocation_guard_6f6c::__get(guard);
     __shared_ptr_emplace_MockTaskRunner_f6a6::ctor(p_1, __alloc);
-    p_1;
     let control_block = __allocation_guard_6f6c::__release_ptr(guard);
     __Cr_shared_ptr_MockTaskRunner_2bf43::__create_with_control_block_MockTaskRunner_d288(
         __shared_ptr_emplace_MockTaskRunner_f6a6::__get_elem(control_block),
@@ -22358,7 +22321,6 @@ pub unsafe fn __allocate_shared_impl_05fb(
     let ___guard = rt::guard(guard);
     let p_1 = __allocation_guard_9072::__get(guard);
     __shared_ptr_emplace_DeleteCounter_22f4::ctor_i32_ptr(p_1, __alloc, __args);
-    p_1;
     let control_block = __allocation_guard_9072::__release_ptr(guard);
     shared_ptr_DeleteCounter::__create_with_control_block_DeleteCounter_7d11(
         __shared_ptr_emplace_DeleteCounter_22f4::__get_elem(control_block),
@@ -22375,7 +22337,6 @@ pub unsafe fn __allocate_shared_impl_f968(
     let ___guard = rt::guard(guard);
     let p_1 = __allocation_guard_007f::__get(guard);
     __shared_ptr_emplace_2e6a::ctor_i32(p_1, __alloc, __args);
-    p_1;
     let control_block = __allocation_guard_007f::__release_ptr(guard);
     shared_ptr_WithSharedManagedTag::__create_with_control_block_9a75(
         __shared_ptr_emplace_2e6a::__get_elem(control_block),
@@ -22391,7 +22352,6 @@ pub unsafe fn __allocate_shared_impl_d16f(
     let ___guard = rt::guard(guard);
     let p_1 = __allocation_guard_7354::__get(guard);
     __shared_ptr_emplace_MockTaskRunner_605d::ctor(p_1, __alloc);
-    p_1;
     let control_block = __allocation_guard_7354::__release_ptr(guard);
     __Cr_shared_ptr_MockTaskRunner_afe52::__create_with_control_block_MockTaskRunner_d9ed(
         __shared_ptr_emplace_MockTaskRunner_605d::__get_elem(control_block),
@@ -22411,7 +22371,6 @@ pub unsafe fn __allocate_shared_impl_56f5(
     let ___guard = rt::guard(guard);
     let p_1 = __allocation_guard_a1df::__get(guard);
     __shared_ptr_emplace_CompileResolver_b6fb::ctor_293e(p_1, __alloc, __args, __args_3, __args_4, __args_5);
-    p_1;
     let control_block = __allocation_guard_a1df::__release_ptr(guard);
     shared_ptr_CompileResolver::__create_with_control_block_CompileResolver_09a1(
         __shared_ptr_emplace_CompileResolver_b6fb::__get_elem(control_block),
@@ -22427,7 +22386,6 @@ pub unsafe fn __allocate_shared_impl_9922(
     let ___guard = rt::guard(guard);
     let p_1 = __allocation_guard_c7dc::__get(guard);
     __shared_ptr_emplace_MockTaskRunner_68a3::ctor(p_1, __alloc);
-    p_1;
     let control_block = __allocation_guard_c7dc::__release_ptr(guard);
     __Cr_shared_ptr_MockTaskRunner_25db2::__create_with_control_block_MockTaskRunner_697a(
         __shared_ptr_emplace_MockTaskRunner_68a3::__get_elem(control_block),
@@ -22443,7 +22401,6 @@ pub unsafe fn __allocate_shared_impl_4321(
     let ___guard = rt::guard(guard);
     let p_1 = __allocation_guard_78d4::__get(guard);
     __shared_ptr_emplace_MockTaskRunner_a44e::ctor(p_1, __alloc);
-    p_1;
     let control_block = __allocation_guard_78d4::__release_ptr(guard);
     __Cr_shared_ptr_MockTaskRunner_6fa75::__create_with_control_block_MockTaskRunner_3996(
         __shared_ptr_emplace_MockTaskRunner_a44e::__get_elem(control_block),
@@ -22460,7 +22417,6 @@ pub unsafe fn __allocate_shared_impl_68e8(
     let ___guard = rt::guard(guard);
     let p_1 = __allocation_guard_bf4b::__get(guard);
     __shared_ptr_emplace_TestResolver_e693::ctor_atomic_i32_ptr(p_1, __alloc, __args);
-    p_1;
     let control_block = __allocation_guard_bf4b::__release_ptr(guard);
     __Cr_shared_ptr_TestResolver_08547::__create_with_control_block_TestResolver_fc3d(
         __shared_ptr_emplace_TestResolver_e693::__get_elem(control_block),
@@ -22482,7 +22438,6 @@ pub unsafe fn __allocate_shared_impl_a792(
     __shared_ptr_emplace_TestResolver_86cc::ctor_Isolate_ptr_ref_396c(
         p_1, __alloc, __args, __args_3, __args_4, __args_5,
     );
-    p_1;
     let control_block = __allocation_guard_6f9e::__release_ptr(guard);
     __Cr_shared_ptr_TestResolver_242a3::__create_with_control_block_TestResolver_c6c5(
         __shared_ptr_emplace_TestResolver_86cc::__get_elem(control_block),
@@ -22496,7 +22451,6 @@ pub unsafe fn __allocate_shared_impl_c0b8(__alloc: allocator_EmptyResolver) -> s
     let ___guard = rt::guard(guard);
     let p_1 = __allocation_guard_7fe7::__get(guard);
     __shared_ptr_emplace_EmptyResolver_1b3a::ctor(p_1, __alloc);
-    p_1;
     let control_block = __allocation_guard_7fe7::__release_ptr(guard);
     shared_ptr_EmptyResolver::__create_with_control_block_EmptyResolver_c25f(
         __shared_ptr_emplace_EmptyResolver_1b3a::__get_elem(control_block),
@@ -22510,7 +22464,6 @@ pub unsafe fn __allocate_shared_impl_7cc3(__alloc: allocator_MetricsRecorder) ->
     let ___guard = rt::guard(guard);
     let p_1 = __allocation_guard_a792::__get(guard);
     __shared_ptr_emplace_MetricsRecorder_be78::ctor(p_1, __alloc);
-    p_1;
     let control_block = __allocation_guard_a792::__release_ptr(guard);
     shared_ptr_MetricsRecorder::__create_with_control_block_MetricsRecorder_343d(
         __shared_ptr_emplace_MetricsRecorder_be78::__get_elem(control_block),
@@ -22526,7 +22479,6 @@ pub unsafe fn __allocate_shared_impl_4c10(
     let ___guard = rt::guard(guard);
     let p_1 = __allocation_guard_11cd::__get(guard);
     __shared_ptr_emplace_TestResolver_8383::ctor(p_1, __alloc);
-    p_1;
     let control_block = __allocation_guard_11cd::__release_ptr(guard);
     __Cr_shared_ptr_TestResolver_e97b3::__create_with_control_block_TestResolver_1e39(
         __shared_ptr_emplace_TestResolver_8383::__get_elem(control_block),
@@ -22546,7 +22498,6 @@ pub unsafe fn __allocate_shared_impl_2aba(
     let ___guard = rt::guard(guard);
     let p_1 = __allocation_guard_fa51::__get(guard);
     __shared_ptr_emplace_DefaultJobState_f6ca::ctor_c9b8(p_1, __alloc, __args, __args_3, __args_4, __args_5);
-    p_1;
     let control_block = __allocation_guard_fa51::__release_ptr(guard);
     shared_ptr_DefaultJobState::__create_with_control_block_DefaultJobState_99a1(
         __shared_ptr_emplace_DefaultJobState_f6ca::__get_elem(control_block),
@@ -22566,7 +22517,6 @@ pub unsafe fn __allocate_shared_impl_98df(
     let ___guard = rt::guard(guard);
     let p_1 = __allocation_guard_fa51::__get(guard);
     __shared_ptr_emplace_DefaultJobState_f6ca::ctor_ff5b(p_1, __alloc, __args, __args_3, __args_4, __args_5);
-    p_1;
     let control_block = __allocation_guard_fa51::__release_ptr(guard);
     shared_ptr_DefaultJobState::__create_with_control_block_DefaultJobState_99a1(
         __shared_ptr_emplace_DefaultJobState_f6ca::__get_elem(control_block),
@@ -22586,7 +22536,6 @@ pub unsafe fn __allocate_shared_impl_ef6d(
     let ___guard = rt::guard(guard);
     let p_1 = __allocation_guard_fa51::__get(guard);
     __shared_ptr_emplace_DefaultJobState_f6ca::ctor_96de(p_1, __alloc, __args, __args_3, __args_4, __args_5);
-    p_1;
     let control_block = __allocation_guard_fa51::__release_ptr(guard);
     shared_ptr_DefaultJobState::__create_with_control_block_DefaultJobState_99a1(
         __shared_ptr_emplace_DefaultJobState_f6ca::__get_elem(control_block),
@@ -22606,7 +22555,6 @@ pub unsafe fn __allocate_shared_impl_68c6(
     let ___guard = rt::guard(guard);
     let p_1 = __allocation_guard_fa51::__get(guard);
     __shared_ptr_emplace_DefaultJobState_f6ca::ctor_75e6(p_1, __alloc, __args, __args_3, __args_4, __args_5);
-    p_1;
     let control_block = __allocation_guard_fa51::__release_ptr(guard);
     shared_ptr_DefaultJobState::__create_with_control_block_DefaultJobState_99a1(
         __shared_ptr_emplace_DefaultJobState_f6ca::__get_elem(control_block),
@@ -22626,7 +22574,6 @@ pub unsafe fn __allocate_shared_impl_a930(
     let ___guard = rt::guard(guard);
     let p_1 = __allocation_guard_fa51::__get(guard);
     __shared_ptr_emplace_DefaultJobState_f6ca::ctor_b11e(p_1, __alloc, __args, __args_3, __args_4, __args_5);
-    p_1;
     let control_block = __allocation_guard_fa51::__release_ptr(guard);
     shared_ptr_DefaultJobState::__create_with_control_block_DefaultJobState_99a1(
         __shared_ptr_emplace_DefaultJobState_f6ca::__get_elem(control_block),
@@ -22646,7 +22593,6 @@ pub unsafe fn __allocate_shared_impl_a01d(
     let ___guard = rt::guard(guard);
     let p_1 = __allocation_guard_fa51::__get(guard);
     __shared_ptr_emplace_DefaultJobState_f6ca::ctor_0c05(p_1, __alloc, __args, __args_3, __args_4, __args_5);
-    p_1;
     let control_block = __allocation_guard_fa51::__release_ptr(guard);
     shared_ptr_DefaultJobState::__create_with_control_block_DefaultJobState_99a1(
         __shared_ptr_emplace_DefaultJobState_f6ca::__get_elem(control_block),
@@ -22666,7 +22612,6 @@ pub unsafe fn __allocate_shared_impl_4873(
     let ___guard = rt::guard(guard);
     let p_1 = __allocation_guard_fa51::__get(guard);
     __shared_ptr_emplace_DefaultJobState_f6ca::ctor_6fd1(p_1, __alloc, __args, __args_3, __args_4, __args_5);
-    p_1;
     let control_block = __allocation_guard_fa51::__release_ptr(guard);
     shared_ptr_DefaultJobState::__create_with_control_block_DefaultJobState_99a1(
         __shared_ptr_emplace_DefaultJobState_f6ca::__get_elem(control_block),

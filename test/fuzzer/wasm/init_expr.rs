@@ -82,12 +82,11 @@ pub unsafe fn GetExport(
     instance: DirectHandle_WasmInstanceObject,
     name: *const i8,
 ) -> DirectHandle_Object {
-    let mut exports_object = DirectHandle_JSObject::new();
     let exports = DirectHandle_Name::new_String_(Factory::InternalizeUtf8String(
         Isolate::factory(isolate),
         string_view { __data_: c"exports".as_ptr(), __size_: 7 },
     ));
-    exports_object = DirectHandle_JSObject::new_JSObject(Cast_JSObject_Object_Handle(
+    let exports_object: DirectHandle_JSObject = DirectHandle_JSObject::new_JSObject(Cast_JSObject_Object_Handle(
         JSReceiver::GetProperty_DirectHandle_Name(
             isolate,
             DirectHandle_JSReceiver::new_WasmInstanceObject(instance),
@@ -244,20 +243,19 @@ pub unsafe fn FuzzIt(data: Vector_const_u8) {
             match WasmGlobalObject::unsafe_type(global.op_arrow().op_arrow().op_arrow()).base.kind() {
                 kF32 => {
                     let global_val = WasmGlobalObject::GetF32(global.op_arrow().op_arrow().op_arrow());
-                    let mut func_val = 0.0f32;
-                    if IsSmi_Tagged_Object(function_result.op_deref()) {
-                        func_val = Smi::ToInt(function_result.op_deref()) as f32;
+                    let mut func_val: f32 = if IsSmi_Tagged_Object(function_result.op_deref()) {
+                        Smi::ToInt(function_result.op_deref()) as f32
                     } else {
                         rt::check!(
                             IsHeapNumber(function_result.op_deref()),
                             V8_Fatal,
                             c"IsHeapNumber(*function_result)"
                         );
-                        func_val = HeapNumber::value(
+                        HeapNumber::value(
                             Cast_HeapNumber_Object_Tagged(function_result.op_deref(), SourceLocation::CurrentIfDebug())
                                 .op_arrow(),
-                        ) as f32;
-                    }
+                        ) as f32
+                    };
                     if isnan(func_val) {
                         rt::check!(isnan(global_val), V8_Fatal, c"std::isnan(global_val)");
                     } else {
@@ -269,20 +267,19 @@ pub unsafe fn FuzzIt(data: Vector_const_u8) {
                 }
                 kF64 => {
                     let global_val = WasmGlobalObject::GetF64(global.op_arrow().op_arrow().op_arrow());
-                    let mut func_val = 0.0f64;
-                    if IsSmi_Tagged_Object(function_result.op_deref()) {
-                        func_val = Smi::ToInt(function_result.op_deref()) as f64;
+                    let mut func_val: f64 = if IsSmi_Tagged_Object(function_result.op_deref()) {
+                        Smi::ToInt(function_result.op_deref()) as f64
                     } else {
                         rt::check!(
                             IsHeapNumber(function_result.op_deref()),
                             V8_Fatal,
                             c"IsHeapNumber(*function_result)"
                         );
-                        func_val = HeapNumber::value(
+                        HeapNumber::value(
                             Cast_HeapNumber_Object_Tagged(function_result.op_deref(), SourceLocation::CurrentIfDebug())
                                 .op_arrow(),
-                        );
-                    }
+                        )
+                    };
                     if isnan_f64(func_val) {
                         rt::check!(isnan_f64(global_val), V8_Fatal, c"std::isnan(global_val)");
                     } else {
@@ -294,26 +291,25 @@ pub unsafe fn FuzzIt(data: Vector_const_u8) {
                 }
                 kI32 => {
                     let global_val = WasmGlobalObject::GetI32(global.op_arrow().op_arrow().op_arrow());
-                    let mut func_val: i32 = 0;
-                    if IsSmi_Tagged_Object(function_result.op_deref()) {
-                        func_val = Smi::ToInt(function_result.op_deref());
+                    let mut func_val: i32 = if IsSmi_Tagged_Object(function_result.op_deref()) {
+                        Smi::ToInt(function_result.op_deref())
                     } else {
                         rt::check!(
                             IsHeapNumber(function_result.op_deref()),
                             V8_Fatal,
                             c"IsHeapNumber(*function_result)"
                         );
-                        func_val = rt::f64_to_i32(HeapNumber::value(
+                        rt::f64_to_i32(HeapNumber::value(
                             Cast_HeapNumber_Object_Tagged(function_result.op_deref(), SourceLocation::CurrentIfDebug())
                                 .op_arrow(),
-                        ));
-                    }
+                        ))
+                    };
                     let _cmp = CmpEQImpl_i32_i32(func_val, global_val);
                     rt::check!(_cmp, V8_Fatal, c"func_val == global_val");
                 }
                 kI64 => {
                     let global_val = WasmGlobalObject::GetI64(global.op_arrow().op_arrow().op_arrow());
-                    let mut func_val: isize = 0;
+                    let func_val: isize;
                     if IsSmi_Tagged_Object(function_result.op_deref()) {
                         func_val = Smi::ToInt(function_result.op_deref()) as isize;
                     } else {

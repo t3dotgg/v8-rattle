@@ -94,8 +94,8 @@ pub unsafe fn ReadAndParseTorqueFile(path: *const string) {
                     optional_string::__Cr_op_assign_optional_string_ref_dc68f(maybe_content, {
                         ReadFile(t_3.p(), optional_string::__Cr_op_deref_83742(maybe_path));
                         t_3.live()
-                    })
-                };
+                    });
+                }
             }
         }
     }

@@ -2330,114 +2330,72 @@ impl internal_ZoneVector_Entry_ptr_8392b {
 
 impl internal_ZoneVector_BlockToClone_0a150 {
     #[inline]
-    pub unsafe fn pop_back(this: *mut Self) {
-        (*this).end_ = (*this).end_.sub(1);
-        (*this).end_;
-    }
+    pub unsafe fn pop_back(this: *mut Self) { (*this).end_ = (*this).end_.sub(1); }
 }
 
 impl internal_ZoneVector_BlockToClone_af556 {
     #[inline]
-    pub unsafe fn pop_back(this: *mut Self) {
-        (*this).end_ = (*this).end_.sub(1);
-        (*this).end_;
-    }
+    pub unsafe fn pop_back(this: *mut Self) { (*this).end_ = (*this).end_.sub(1); }
 }
 
 impl internal_ZoneVector_BlockToClone_8076e {
     #[inline]
-    pub unsafe fn pop_back(this: *mut Self) {
-        (*this).end_ = (*this).end_.sub(1);
-        (*this).end_;
-    }
+    pub unsafe fn pop_back(this: *mut Self) { (*this).end_ = (*this).end_.sub(1); }
 }
 
 impl internal_ZoneVector_BlockToClone_5536e {
     #[inline]
-    pub unsafe fn pop_back(this: *mut Self) {
-        (*this).end_ = (*this).end_.sub(1);
-        (*this).end_;
-    }
+    pub unsafe fn pop_back(this: *mut Self) { (*this).end_ = (*this).end_.sub(1); }
 }
 
 impl internal_ZoneVector_BlockToClone_a111a {
     #[inline]
-    pub unsafe fn pop_back(this: *mut Self) {
-        (*this).end_ = (*this).end_.sub(1);
-        (*this).end_;
-    }
+    pub unsafe fn pop_back(this: *mut Self) { (*this).end_ = (*this).end_.sub(1); }
 }
 
 impl internal_ZoneVector_BlockToClone_1422c {
     #[inline]
-    pub unsafe fn pop_back(this: *mut Self) {
-        (*this).end_ = (*this).end_.sub(1);
-        (*this).end_;
-    }
+    pub unsafe fn pop_back(this: *mut Self) { (*this).end_ = (*this).end_.sub(1); }
 }
 
 impl internal_ZoneVector_BlockToClone_58dc4 {
     #[inline]
-    pub unsafe fn pop_back(this: *mut Self) {
-        (*this).end_ = (*this).end_.sub(1);
-        (*this).end_;
-    }
+    pub unsafe fn pop_back(this: *mut Self) { (*this).end_ = (*this).end_.sub(1); }
 }
 
 impl internal_ZoneVector_BlockToClone_e074e {
     #[inline]
-    pub unsafe fn pop_back(this: *mut Self) {
-        (*this).end_ = (*this).end_.sub(1);
-        (*this).end_;
-    }
+    pub unsafe fn pop_back(this: *mut Self) { (*this).end_ = (*this).end_.sub(1); }
 }
 
 impl internal_ZoneVector_BlockToClone_e531f {
     #[inline]
-    pub unsafe fn pop_back(this: *mut Self) {
-        (*this).end_ = (*this).end_.sub(1);
-        (*this).end_;
-    }
+    pub unsafe fn pop_back(this: *mut Self) { (*this).end_ = (*this).end_.sub(1); }
 }
 
 impl internal_ZoneVector_BlockToClone_42353 {
     #[inline]
-    pub unsafe fn pop_back(this: *mut Self) {
-        (*this).end_ = (*this).end_.sub(1);
-        (*this).end_;
-    }
+    pub unsafe fn pop_back(this: *mut Self) { (*this).end_ = (*this).end_.sub(1); }
 }
 
 impl internal_ZoneVector_BlockToClone_f5f61 {
     #[inline]
-    pub unsafe fn pop_back(this: *mut Self) {
-        (*this).end_ = (*this).end_.sub(1);
-        (*this).end_;
-    }
+    pub unsafe fn pop_back(this: *mut Self) { (*this).end_ = (*this).end_.sub(1); }
 }
 
 impl internal_ZoneVector_BlockToClone_f1411 {
     #[inline]
-    pub unsafe fn pop_back(this: *mut Self) {
-        (*this).end_ = (*this).end_.sub(1);
-        (*this).end_;
-    }
+    pub unsafe fn pop_back(this: *mut Self) { (*this).end_ = (*this).end_.sub(1); }
 }
 
 impl internal_ZoneVector_BlockToClone_1f963 {
     #[inline]
-    pub unsafe fn pop_back(this: *mut Self) {
-        (*this).end_ = (*this).end_.sub(1);
-        (*this).end_;
-    }
+    pub unsafe fn pop_back(this: *mut Self) { (*this).end_ = (*this).end_.sub(1); }
 }
 
 impl internal_ZoneVector_BlockToClone_0b1d1 {
     #[inline]
-    pub unsafe fn pop_back(this: *mut Self) {
-        (*this).end_ = (*this).end_.sub(1);
-        (*this).end_;
-    }
+    pub unsafe fn pop_back(this: *mut Self) { (*this).end_ = (*this).end_.sub(1); }
 }
 
 impl internal_ZoneVector_Entry_ptr_707ad {
@@ -4617,7 +4575,6 @@ impl ZoneVector_Trivial {
     pub unsafe fn erase_usize(this: *mut Self, first: *const Trivial, count: usize) -> *mut Trivial {
         let position = first as *mut Trivial;
         Self::MovingOverwrite(this, position, position.add(count), Self::end(this));
-        let old_end = Self::end(this);
         (*this).end_ = (*this).end_.offset((count as isize).wrapping_neg());
         position
     }
@@ -4631,7 +4588,6 @@ impl ZoneVector_CopyAssignable {
         args: *const CopyAssignable,
     ) {
         CopyAssignable::ctor_CopyAssignable_ref(target, args);
-        target;
     }
 
     #[inline]
@@ -4641,7 +4597,6 @@ impl ZoneVector_CopyAssignable {
         args: *mut CopyAssignable,
     ) {
         CopyAssignable::ctor_CopyAssignable_ref(target, args);
-        target;
     }
 }
 
@@ -4653,7 +4608,6 @@ impl ZoneVector_MoveAssignable {
         args: *const MoveAssignable,
     ) {
         MoveAssignable::internal_ctor_MoveAssignable_ref_daaf0(target, args);
-        target;
     }
 
     #[inline]
@@ -4663,13 +4617,11 @@ impl ZoneVector_MoveAssignable {
         args: *mut MoveAssignable,
     ) {
         MoveAssignable::internal_ctor_MoveAssignable_ref_daaf0(target, args);
-        target;
     }
 
     #[inline]
     pub unsafe fn emplace_at_MoveAssignable(this: *mut Self, target: *mut MoveAssignable, args: *mut MoveAssignable) {
         MoveAssignable::internal_ctor_MoveAssignable_ref_01c58(target, args);
-        target;
     }
 }
 
@@ -4681,7 +4633,6 @@ impl ZoneVector_NotAssignable {
         args: *const NotAssignable,
     ) {
         NotAssignable::ctor_NotAssignable_ref(target, args);
-        target;
     }
 
     #[inline]
@@ -4691,7 +4642,6 @@ impl ZoneVector_NotAssignable {
         args: *mut NotAssignable,
     ) {
         NotAssignable::ctor_NotAssignable_ref(target, args);
-        target;
     }
 }
 

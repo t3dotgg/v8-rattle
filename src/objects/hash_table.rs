@@ -199,6 +199,13 @@ impl HashTable_NameDictionary_bcd9 {
     }
 }
 
+impl HashTable_3975 {
+    #[inline]
+    pub unsafe fn GetMap(roots: *mut RootsTable) -> DirectHandle_Map {
+        DirectHandle_Map::new_ReadOnly_Map(RootsTable::hash_table_map(roots))
+    }
+}
+
 impl HashTable_NumberDictionary_b611 {
     #[inline]
     pub unsafe fn GetMap(roots: *mut RootsTable) -> DirectHandle_Map {
@@ -221,6 +228,13 @@ impl HashTable_ObjectHashTable_132a {
 }
 
 impl HashTable_5234 {
+    #[inline]
+    pub unsafe fn GetMap(roots: *mut RootsTable) -> DirectHandle_Map {
+        DirectHandle_Map::new_ReadOnly_Map(RootsTable::hash_table_map(roots))
+    }
+}
+
+impl HashTable_c424 {
     #[inline]
     pub unsafe fn GetMap(roots: *mut RootsTable) -> DirectHandle_Map {
         DirectHandle_Map::new_ReadOnly_Map(RootsTable::hash_table_map(roots))
@@ -1080,6 +1094,23 @@ impl HashTable_NameDictionary_bcd9 {
     }
 }
 
+impl HashTable_3975 {
+    #[inline]
+    pub unsafe fn ToKey_ReadOnlyRoots(
+        this: *mut Self,
+        roots: ReadOnlyRoots,
+        entry: InternalIndex,
+        out_k: *mut Tagged_Object,
+    ) -> bool {
+        let k = Self::KeyAt(this, entry);
+        if !Self::IsKey(roots, k) {
+            return false;
+        }
+        *out_k = BaseShape_Tagged_Name::Unwrap(k);
+        true
+    }
+}
+
 impl HashTable_NumberDictionary_b611 {
     #[inline]
     pub unsafe fn ToKey_ReadOnlyRoots(
@@ -1131,9 +1162,26 @@ impl HashTable_ObjectHashTable_132a {
     }
 }
 
+impl HashTable_5234 {
+    #[inline]
+    pub unsafe fn ToKey_ReadOnlyRoots(
+        this: *mut Self,
+        roots: ReadOnlyRoots,
+        entry: InternalIndex,
+        out_k: *mut Tagged_Object,
+    ) -> bool {
+        let k = Self::KeyAt(this, entry);
+        if !Self::IsKey(roots, k) {
+            return false;
+        }
+        *out_k = BaseShape_DirectHandle_Object::Unwrap(k);
+        true
+    }
+}
+
 impl HashTable_c424 {
     #[inline]
-    pub unsafe fn ToKey(
+    pub unsafe fn ToKey_ReadOnlyRoots(
         this: *mut Self,
         roots: ReadOnlyRoots,
         entry: InternalIndex,
@@ -1247,6 +1295,18 @@ impl HashTable_NameDictionary_bcd9 {
     }
 }
 
+impl HashTable_3975 {
+    #[inline]
+    pub unsafe fn ToKey(this: *mut Self, entry: InternalIndex, out_k: *mut Tagged_Object) -> bool {
+        let k = Self::KeyAt(this, entry);
+        if !Self::IsKey(GetReadOnlyRoots(), k) {
+            return false;
+        }
+        *out_k = BaseShape_Tagged_Name::Unwrap(k);
+        true
+    }
+}
+
 impl HashTable_NumberDictionary_b611 {
     #[inline]
     pub unsafe fn ToKey(this: *mut Self, entry: InternalIndex, out_k: *mut Tagged_Object) -> bool {
@@ -1279,6 +1339,30 @@ impl HashTable_ObjectHashTable_132a {
             return false;
         }
         *out_k = BaseShape_DirectHandle_Object::Unwrap(k);
+        true
+    }
+}
+
+impl HashTable_5234 {
+    #[inline]
+    pub unsafe fn ToKey(this: *mut Self, entry: InternalIndex, out_k: *mut Tagged_Object) -> bool {
+        let k = Self::KeyAt(this, entry);
+        if !Self::IsKey(GetReadOnlyRoots(), k) {
+            return false;
+        }
+        *out_k = BaseShape_DirectHandle_Object::Unwrap(k);
+        true
+    }
+}
+
+impl HashTable_c424 {
+    #[inline]
+    pub unsafe fn ToKey(this: *mut Self, entry: InternalIndex, out_k: *mut Tagged_Object) -> bool {
+        let k = Self::KeyAt(this, entry);
+        if !Self::IsKey(GetReadOnlyRoots(), k) {
+            return false;
+        }
+        *out_k = BaseShape_DirectHandle_String_::Unwrap(k);
         true
     }
 }
@@ -1493,6 +1577,17 @@ impl HashTable_NameDictionary_bcd9 {
     }
 }
 
+impl HashTable_3975 {
+    #[inline]
+    pub unsafe fn KeyAt_RelaxedLoadTag(this: *mut Self, entry: InternalIndex, tag: RelaxedLoadTag) -> Tagged_Object {
+        TaggedArrayBase_FixedArray_Object::get_RelaxedLoadTag(
+            &raw const (*this).base.base.base,
+            Self::EntryToIndex(entry).wrapping_add(Self::kEntryKeyIndex) as u32,
+            tag,
+        )
+    }
+}
+
 impl HashTable_NumberDictionary_b611 {
     #[inline]
     pub unsafe fn KeyAt_RelaxedLoadTag(this: *mut Self, entry: InternalIndex, tag: RelaxedLoadTag) -> Tagged_Object {
@@ -1516,6 +1611,28 @@ impl HashTable_ObjectHashSet_ObjectHashSetShape {
 }
 
 impl HashTable_ObjectHashTable_132a {
+    #[inline]
+    pub unsafe fn KeyAt_RelaxedLoadTag(this: *mut Self, entry: InternalIndex, tag: RelaxedLoadTag) -> Tagged_Object {
+        TaggedArrayBase_FixedArray_Object::get_RelaxedLoadTag(
+            &raw const (*this).base.base.base,
+            Self::EntryToIndex(entry).wrapping_add(Self::kEntryKeyIndex) as u32,
+            tag,
+        )
+    }
+}
+
+impl HashTable_5234 {
+    #[inline]
+    pub unsafe fn KeyAt_RelaxedLoadTag(this: *mut Self, entry: InternalIndex, tag: RelaxedLoadTag) -> Tagged_Object {
+        TaggedArrayBase_FixedArray_Object::get_RelaxedLoadTag(
+            &raw const (*this).base.base.base,
+            Self::EntryToIndex(entry).wrapping_add(Self::kEntryKeyIndex) as u32,
+            tag,
+        )
+    }
+}
+
+impl HashTable_c424 {
     #[inline]
     pub unsafe fn KeyAt_RelaxedLoadTag(this: *mut Self, entry: InternalIndex, tag: RelaxedLoadTag) -> Tagged_Object {
         TaggedArrayBase_FixedArray_Object::get_RelaxedLoadTag(
@@ -1587,6 +1704,13 @@ impl HashTable_NameDictionary_bcd9 {
     }
 }
 
+impl HashTable_3975 {
+    #[inline]
+    pub unsafe fn SetKeyAt(this: *mut Self, entry: InternalIndex, value: Tagged_Object, mode: WriteBarrierMode) {
+        Self::set_key_WriteBarrierMode(this, Self::EntryToIndex(entry), value, mode);
+    }
+}
+
 impl HashTable_NumberDictionary_b611 {
     #[inline]
     pub unsafe fn SetKeyAt(this: *mut Self, entry: InternalIndex, value: Tagged_Object, mode: WriteBarrierMode) {
@@ -1602,6 +1726,20 @@ impl HashTable_ObjectHashSet_ObjectHashSetShape {
 }
 
 impl HashTable_ObjectHashTable_132a {
+    #[inline]
+    pub unsafe fn SetKeyAt(this: *mut Self, entry: InternalIndex, value: Tagged_Object, mode: WriteBarrierMode) {
+        Self::set_key_WriteBarrierMode(this, Self::EntryToIndex(entry), value, mode);
+    }
+}
+
+impl HashTable_5234 {
+    #[inline]
+    pub unsafe fn SetKeyAt(this: *mut Self, entry: InternalIndex, value: Tagged_Object, mode: WriteBarrierMode) {
+        Self::set_key_WriteBarrierMode(this, Self::EntryToIndex(entry), value, mode);
+    }
+}
+
+impl HashTable_c424 {
     #[inline]
     pub unsafe fn SetKeyAt(this: *mut Self, entry: InternalIndex, value: Tagged_Object, mode: WriteBarrierMode) {
         Self::set_key_WriteBarrierMode(this, Self::EntryToIndex(entry), value, mode);
@@ -1677,6 +1815,18 @@ impl HashTable_NameDictionary_bcd9 {
     }
 }
 
+impl HashTable_3975 {
+    #[inline]
+    pub unsafe fn set_key(this: *mut Self, index: i32, value: Tagged_Object) {
+        TaggedArrayBase_FixedArray_Object::set(
+            &raw mut (*this).base.base as *mut TaggedArrayBase_FixedArray_Object,
+            index as u32,
+            value,
+            TaggedArrayBase_FixedArray_Object::kDefaultMode,
+        );
+    }
+}
+
 impl HashTable_NumberDictionary_b611 {
     #[inline]
     pub unsafe fn set_key(this: *mut Self, index: i32, value: Tagged_Object) {
@@ -1702,6 +1852,30 @@ impl HashTable_ObjectHashSet_ObjectHashSetShape {
 }
 
 impl HashTable_ObjectHashTable_132a {
+    #[inline]
+    pub unsafe fn set_key(this: *mut Self, index: i32, value: Tagged_Object) {
+        TaggedArrayBase_FixedArray_Object::set(
+            &raw mut (*this).base.base as *mut TaggedArrayBase_FixedArray_Object,
+            index as u32,
+            value,
+            TaggedArrayBase_FixedArray_Object::kDefaultMode,
+        );
+    }
+}
+
+impl HashTable_5234 {
+    #[inline]
+    pub unsafe fn set_key(this: *mut Self, index: i32, value: Tagged_Object) {
+        TaggedArrayBase_FixedArray_Object::set(
+            &raw mut (*this).base.base as *mut TaggedArrayBase_FixedArray_Object,
+            index as u32,
+            value,
+            TaggedArrayBase_FixedArray_Object::kDefaultMode,
+        );
+    }
+}
+
+impl HashTable_c424 {
     #[inline]
     pub unsafe fn set_key(this: *mut Self, index: i32, value: Tagged_Object) {
         TaggedArrayBase_FixedArray_Object::set(
@@ -1799,7 +1973,7 @@ impl HashTable_NameDictionary_bcd9 {
 
 impl HashTable_3975 {
     #[inline]
-    pub unsafe fn set_key(this: *mut Self, index: i32, value: Tagged_Object, mode: WriteBarrierMode) {
+    pub unsafe fn set_key_WriteBarrierMode(this: *mut Self, index: i32, value: Tagged_Object, mode: WriteBarrierMode) {
         TaggedArrayBase_FixedArray_Object::set(
             &raw mut (*this).base.base as *mut TaggedArrayBase_FixedArray_Object,
             index as u32,
@@ -1847,7 +2021,7 @@ impl HashTable_ObjectHashTable_132a {
 
 impl HashTable_5234 {
     #[inline]
-    pub unsafe fn set_key(this: *mut Self, index: i32, value: Tagged_Object, mode: WriteBarrierMode) {
+    pub unsafe fn set_key_WriteBarrierMode(this: *mut Self, index: i32, value: Tagged_Object, mode: WriteBarrierMode) {
         TaggedArrayBase_FixedArray_Object::set(
             &raw mut (*this).base.base as *mut TaggedArrayBase_FixedArray_Object,
             index as u32,
@@ -1859,7 +2033,7 @@ impl HashTable_5234 {
 
 impl HashTable_c424 {
     #[inline]
-    pub unsafe fn set_key(this: *mut Self, index: i32, value: Tagged_Object, mode: WriteBarrierMode) {
+    pub unsafe fn set_key_WriteBarrierMode(this: *mut Self, index: i32, value: Tagged_Object, mode: WriteBarrierMode) {
         TaggedArrayBase_FixedArray_Object::set(
             &raw mut (*this).base.base as *mut TaggedArrayBase_FixedArray_Object,
             index as u32,
@@ -2222,6 +2396,12 @@ pub struct BaseShape_HashTableKey_ptr {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
+pub struct BaseShape_Tagged_Name {
+    pub _empty: u8,
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
 pub struct BaseShape_Tagged_String_ {
     pub _empty: u8,
 }
@@ -2247,6 +2427,11 @@ impl BaseShape_DirectHandle_String_ {
 }
 
 impl BaseShape_HashTableKey_ptr {
+    #[inline]
+    pub unsafe fn Unwrap(key: Tagged_Object) -> Tagged_Object { key }
+}
+
+impl BaseShape_Tagged_Name {
     #[inline]
     pub unsafe fn Unwrap(key: Tagged_Object) -> Tagged_Object { key }
 }
@@ -2689,6 +2874,10 @@ impl HashTable_NameDictionary_bcd9 {
     pub const kElementsStartOffset: i32 = 32;
 }
 
+impl HashTable_3975 {
+    pub const kElementsStartOffset: i32 = 20;
+}
+
 impl HashTable_NumberDictionary_b611 {
     pub const kElementsStartOffset: i32 = 24;
 }
@@ -2698,6 +2887,14 @@ impl HashTable_ObjectHashSet_ObjectHashSetShape {
 }
 
 impl HashTable_ObjectHashTable_132a {
+    pub const kElementsStartOffset: i32 = 20;
+}
+
+impl HashTable_5234 {
+    pub const kElementsStartOffset: i32 = 20;
+}
+
+impl HashTable_c424 {
     pub const kElementsStartOffset: i32 = 20;
 }
 
@@ -2999,6 +3196,13 @@ impl HashTable_NameDictionary_bcd9 {
     }
 }
 
+impl HashTable_3975 {
+    #[inline]
+    pub unsafe fn IndexToEntry(index: i32) -> InternalIndex {
+        InternalIndex::new((index.wrapping_sub(Self::kElementsStartIndex) / Self::kEntrySize) as usize)
+    }
+}
+
 impl HashTable_NumberDictionary_b611 {
     #[inline]
     pub unsafe fn IndexToEntry(index: i32) -> InternalIndex {
@@ -3014,6 +3218,20 @@ impl HashTable_ObjectHashSet_ObjectHashSetShape {
 }
 
 impl HashTable_ObjectHashTable_132a {
+    #[inline]
+    pub unsafe fn IndexToEntry(index: i32) -> InternalIndex {
+        InternalIndex::new((index.wrapping_sub(Self::kElementsStartIndex) / Self::kEntrySize) as usize)
+    }
+}
+
+impl HashTable_5234 {
+    #[inline]
+    pub unsafe fn IndexToEntry(index: i32) -> InternalIndex {
+        InternalIndex::new((index.wrapping_sub(Self::kElementsStartIndex) / Self::kEntrySize) as usize)
+    }
+}
+
+impl HashTable_c424 {
     #[inline]
     pub unsafe fn IndexToEntry(index: i32) -> InternalIndex {
         InternalIndex::new((index.wrapping_sub(Self::kElementsStartIndex) / Self::kEntrySize) as usize)
@@ -3070,6 +3288,13 @@ impl HashTable_NameDictionary_bcd9 {
     }
 }
 
+impl HashTable_3975 {
+    #[inline]
+    pub unsafe fn SlotToIndex(object: usize, slot: usize) -> i32 {
+        (slot.wrapping_sub(object).wrapping_sub(size_of::<HashTableBase>()) / kTaggedSize as usize) as i32
+    }
+}
+
 impl HashTable_NumberDictionary_b611 {
     #[inline]
     pub unsafe fn SlotToIndex(object: usize, slot: usize) -> i32 {
@@ -3085,6 +3310,20 @@ impl HashTable_ObjectHashSet_ObjectHashSetShape {
 }
 
 impl HashTable_ObjectHashTable_132a {
+    #[inline]
+    pub unsafe fn SlotToIndex(object: usize, slot: usize) -> i32 {
+        (slot.wrapping_sub(object).wrapping_sub(size_of::<HashTableBase>()) / kTaggedSize as usize) as i32
+    }
+}
+
+impl HashTable_5234 {
+    #[inline]
+    pub unsafe fn SlotToIndex(object: usize, slot: usize) -> i32 {
+        (slot.wrapping_sub(object).wrapping_sub(size_of::<HashTableBase>()) / kTaggedSize as usize) as i32
+    }
+}
+
+impl HashTable_c424 {
     #[inline]
     pub unsafe fn SlotToIndex(object: usize, slot: usize) -> i32 {
         (slot.wrapping_sub(object).wrapping_sub(size_of::<HashTableBase>()) / kTaggedSize as usize) as i32
@@ -3112,9 +3351,6 @@ impl HashTable_StringSet_StringSetShape {
     }
 }
 
-pub static HashTableKey_TYPE_INFO: rt::Const<rt::TypeInfo> =
-    rt::Const::new(rt::TypeInfo::new(c"N2v88internal12HashTableKeyE"));
-
 // HashTableKey is an abstract superclass for virtual key behavior.
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -3133,7 +3369,7 @@ pub struct HashTableKey {
 
 pub static HashTableKey_VTABLE: rt::Const<(rt::VTable<HashTableKey_vtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: HashTableKey_TYPE_INFO.p(),
+    type_info: std::ptr::null(),
     slots: HashTableKey_vtable {
         IsMatch: |p0, p1| rt::pure_virtual(),
         destroy: HashTableKey::dtor,

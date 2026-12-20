@@ -481,8 +481,8 @@ impl LiftoffAssembler {
             {
                 rt::temp!(t_1, SafepointTableBuilder_Safepoint);
                 SafepointTableBuilder::DefineSafepoint(t_1.p(), safepoint_table_builder, this as *mut Assembler, 0);
-                t_1.live()
-            };
+                t_1.live();
+            }
             Self::PopRegisters(this, regs_to_save);
         } else {
             Assembler::near_call(
@@ -494,8 +494,8 @@ impl LiftoffAssembler {
             {
                 rt::temp!(t_2, SafepointTableBuilder_Safepoint);
                 SafepointTableBuilder::DefineSafepoint(t_2.p(), safepoint_table_builder, this as *mut Assembler, 0);
-                t_2.live()
-            };
+                t_2.live();
+            }
         }
         Assembler::bind(this as *mut Assembler, &raw mut continuation);
         // Now allocate the stack space. Note that this might do more than just
@@ -664,7 +664,7 @@ impl LiftoffAssembler {
         trapping_load_pc: *mut u32,
         needs_shift: bool,
     ) {
-        if offset_reg.base.op_ne(no_reg.base) {}
+        offset_reg.base.op_ne(no_reg.base);
         let scale_factor: ScaleFactor = if !needs_shift { times_1 } else { times_4 };
         let src_op = GetMemOp(this, src_addr, offset_reg, offset_imm as u32 as usize, scale_factor);
         if !trapping_load_pc.is_null() {
@@ -1458,7 +1458,7 @@ impl LiftoffAssembler {
         trapping_load_pc: *mut u32,
         pinned: LiftoffRegList,
     ) {
-        if offset_reg.base.op_ne(no_reg.base) {}
+        offset_reg.base.op_ne(no_reg.base);
         Assembler::movq_Register_Register(this as *mut Assembler, result.gp(), value.gp());
         let dst_op = GetMemOp(this, dst_addr, offset_reg, offset_imm, times_1);
         if !trapping_load_pc.is_null() {
@@ -1557,7 +1557,7 @@ impl LiftoffAssembler {
         trapping_load_pc: *mut u32,
         mut pinned: LiftoffRegList,
     ) {
-        if offset_reg.base.op_ne(no_reg.base) {}
+        offset_reg.base.op_ne(no_reg.base);
         // "Save" the value to be stored as it is needed for the write barrier.
         let mut new_value_for_write_barrier: Register = LiftoffRegList::set_LiftoffRegister(
             &raw mut pinned,

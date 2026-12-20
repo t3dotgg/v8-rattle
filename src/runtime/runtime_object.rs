@@ -401,12 +401,11 @@ pub unsafe fn __RT_impl_Runtime_ObjectHasOwnProperty(args: RuntimeArguments, iso
     let object = DirectHandle_JSAny::new_JSAny(RuntimeArguments::at_JSAny(&raw const args, 0));
     if IsJSReceiver(object.op_deref().base) {
         let receiver = Cast_JSReceiver_JSAny_DirectHandle(object, SourceLocation::CurrentIfDebug());
-        let mut maybe = Maybe_bool::new();
-        if (*key).is_element() {
-            maybe = JSReceiver::HasOwnProperty(isolate, receiver, (*key).index());
+        let maybe: Maybe_bool = if (*key).is_element() {
+            JSReceiver::HasOwnProperty(isolate, receiver, (*key).index())
         } else {
-            maybe = JSReceiver::HasOwnProperty_DirectHandle_Name(isolate, receiver, (*key).name());
-        }
+            JSReceiver::HasOwnProperty_DirectHandle_Name(isolate, receiver, (*key).name())
+        };
         if maybe.IsNothing() {
             return Tagged_Object::new_TaggedImpl_1_usize(
                 ReadOnlyRoots::new_Isolate_ptr(isolate).exception().base.base.base,
@@ -1884,7 +1883,7 @@ pub unsafe fn __RT_impl_Runtime_SetFunctionName(args: RuntimeArguments, isolate:
     let value = DirectHandle_Object::new_Object(RuntimeArguments::at_Object(&raw const args, 0));
     let name = DirectHandle_Name::new_Name(RuntimeArguments::at_Name(&raw const args, 1));
     let function = Cast_JSFunction_Object_DirectHandle(value, SourceLocation::CurrentIfDebug());
-    let function_map = DirectHandle_Map::new_Tagged_Map_Isolate_ptr(
+    DirectHandle_Map::new_Tagged_Map_Isolate_ptr(
         HeapObject::map(&raw const (*function.op_arrow().op_arrow().op_arrow()).base.base.base.base),
         isolate,
     );
@@ -1962,7 +1961,7 @@ pub unsafe fn __RT_impl_Runtime_DefineKeyedOwnPropertyInLiteral(
         != 0
     {
         let function = Cast_JSFunction_Object_DirectHandle(value, SourceLocation::CurrentIfDebug());
-        let function_map = DirectHandle_Map::new_Tagged_Map_Isolate_ptr(
+        DirectHandle_Map::new_Tagged_Map_Isolate_ptr(
             HeapObject::map(&raw const (*function.op_arrow().op_arrow().op_arrow()).base.base.base.base),
             isolate,
         );
@@ -1990,7 +1989,7 @@ pub unsafe fn __RT_impl_Runtime_DefineKeyedOwnPropertyInLiteral(
         DirectHandle_JSAny::new_JSReceiver_DirectHandle_JSReceiver(object),
         LookupIterator::OWN,
     );
-    let result = JSObject::DefineOwnPropertyIgnoreAttributes(
+    JSObject::DefineOwnPropertyIgnoreAttributes(
         it,
         value,
         NONE,
@@ -3539,8 +3538,7 @@ pub unsafe fn __RT_impl_Runtime_CheckFastIterableToListPrototype(
     let length_string = DirectHandle_String_::new_InternalizedString(FactoryBase_Factory::length_string(
         Isolate::factory(isolate) as *mut FactoryBase_Factory,
     ));
-    let mut length_getter_template = DirectHandle_FunctionTemplateInfo::new();
-    {
+    let length_getter_template: DirectHandle_FunctionTemplateInfo = {
         rt::local!(it_length, LookupIterator);
         LookupIterator::internal_ctor_Isolate_ptr_DirectHandle_JSAny_DirectHandle_Nam_2b775(
             it_length,
@@ -3564,13 +3562,13 @@ pub unsafe fn __RT_impl_Runtime_CheckFastIterableToListPrototype(
         // Try to get getter's FunctionTemplateInfo assuming it's a lazy accessor
         // pair.
         if IsFunctionTemplateInfo(AccessorPair::getter(length_pair.op_arrow().op_arrow().op_arrow())) {
-            length_getter_template = direct_handle_FunctionTemplateInfo(
+            direct_handle_FunctionTemplateInfo(
                 Cast_0593(
                     AccessorPair::getter(length_pair.op_arrow().op_arrow().op_arrow()),
                     SourceLocation::CurrentIfDebug(),
                 ),
                 isolate,
-            );
+            )
         } else if IsJSFunction(AccessorPair::getter(length_pair.op_arrow().op_arrow().op_arrow())) {
             let length_getter = Cast_JSFunction_Object_Tagged(
                 AccessorPair::getter(length_pair.op_arrow().op_arrow().op_arrow()),
@@ -3581,16 +3579,16 @@ pub unsafe fn __RT_impl_Runtime_CheckFastIterableToListPrototype(
                     ReadOnlyRoots::new_Isolate_ptr(isolate).false_value().base.base.base,
                 );
             }
-            length_getter_template = direct_handle_FunctionTemplateInfo(
+            direct_handle_FunctionTemplateInfo(
                 SharedFunctionInfo::api_func_data(JSFunction::shared(length_getter.op_arrow()).op_arrow()),
                 isolate,
-            );
+            )
         } else {
             return Tagged_Object::new_TaggedImpl_1_usize(
                 ReadOnlyRoots::new_Isolate_ptr(isolate).false_value().base.base.base,
             );
         }
-    }
+    };
     // 3. Find the expected length getter from the interface's prototype's
     // template and check that it matches the length_getter_template.
     let constructor = DirectHandle_JSFunction::new_Tagged_JSFunction(

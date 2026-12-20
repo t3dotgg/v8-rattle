@@ -1190,8 +1190,8 @@ impl AdvancedReducerTest_Replace_Test {
                 263,
                 c"e".as_ptr(),
                 c"Replace(node0, node0)".as_ptr(),
-            )
-        };
+            );
+        }
         {
             rt::temp!(t_6, Matcher_Node_ptr);
             rt::temp!(t_7, Matcher_Node_ptr);
@@ -1218,8 +1218,8 @@ impl AdvancedReducerTest_Replace_Test {
                 264,
                 c"e".as_ptr(),
                 c"Replace(node1, node1)".as_ptr(),
-            )
-        };
+            );
+        }
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(
@@ -1478,8 +1478,8 @@ impl AdvancedReducerTest_Revisit_Test {
                 283,
                 c"e".as_ptr(),
                 c"Revisit(node0)".as_ptr(),
-            )
-        };
+            );
+        }
         {
             rt::temp!(t_5, Matcher_Node_ptr);
             rt::temp!(t_4, internal_MockSpec_fn_3903c);
@@ -1497,8 +1497,8 @@ impl AdvancedReducerTest_Revisit_Test {
                 284,
                 c"e".as_ptr(),
                 c"Revisit(node1)".as_ptr(),
-            )
-        };
+            );
+        }
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(
@@ -3589,8 +3589,8 @@ impl GraphReducerTest_NodeIsDeadAfterReplace_Test {
                     });
                     t_4.live()
                 },
-            )
-        };
+            );
+        }
         {
             rt::temp!(t_7, Matcher_Node_ptr);
             rt::temp!(t_6, internal_MockSpec_fn_af0de);
@@ -3619,8 +3619,8 @@ impl GraphReducerTest_NodeIsDeadAfterReplace_Test {
                     });
                     t_9.live()
                 },
-            )
-        };
+            );
+        }
         GraphReducerTest::ReduceNode(this as *mut GraphReducerTest, node1, r as *mut Reducer);
         {
             let mut gtest_are_ = AssertionResultExpectation {
@@ -3854,8 +3854,8 @@ impl GraphReducerTest_ReduceOnceForEveryReducer_Test {
                 496,
                 c"r1".as_ptr(),
                 c"Reduce(node0)".as_ptr(),
-            )
-        };
+            );
+        }
         {
             rt::temp!(t_5, Matcher_Node_ptr);
             rt::temp!(t_4, internal_MockSpec_fn_af0de);
@@ -3873,8 +3873,8 @@ impl GraphReducerTest_ReduceOnceForEveryReducer_Test {
                 497,
                 c"r2".as_ptr(),
                 c"Reduce(node0)".as_ptr(),
-            )
-        };
+            );
+        }
         GraphReducerTest::ReduceNode_Node_ptr_Reducer_ptr_Reducer_ptr(
             this as *mut GraphReducerTest,
             node0,
@@ -4013,8 +4013,8 @@ impl GraphReducerTest_ReduceAgainAfterChanged_Test {
                 506,
                 c"r1".as_ptr(),
                 c"Reduce(node0)".as_ptr(),
-            )
-        };
+            );
+        }
         {
             rt::temp!(t_5, Matcher_Node_ptr);
             rt::temp!(t_4, internal_MockSpec_fn_af0de);
@@ -4032,8 +4032,8 @@ impl GraphReducerTest_ReduceAgainAfterChanged_Test {
                 507,
                 c"r2".as_ptr(),
                 c"Reduce(node0)".as_ptr(),
-            )
-        };
+            );
+        }
         {
             rt::temp!(t_8, Matcher_Node_ptr);
             rt::temp!(t_7, internal_MockSpec_fn_af0de);
@@ -4067,8 +4067,8 @@ impl GraphReducerTest_ReduceAgainAfterChanged_Test {
                     });
                     t_10.live()
                 },
-            )
-        };
+            );
+        }
         {
             rt::temp!(t_13, Matcher_Node_ptr);
             rt::temp!(t_12, internal_MockSpec_fn_af0de);
@@ -4089,8 +4089,8 @@ impl GraphReducerTest_ReduceAgainAfterChanged_Test {
                     c"Reduce(node0)".as_ptr(),
                 ),
                 &raw const s1,
-            )
-        };
+            );
+        }
         {
             rt::temp!(t_16, Matcher_Node_ptr);
             rt::temp!(t_15, internal_MockSpec_fn_af0de);
@@ -4111,8 +4111,8 @@ impl GraphReducerTest_ReduceAgainAfterChanged_Test {
                     c"Reduce(node0)".as_ptr(),
                 ),
                 &raw const s2,
-            )
-        };
+            );
+        }
         GraphReducerTest::ReduceNode_Node_ptr_Reducer_ptr_Reducer_ptr_Reducer_ptr(
             this as *mut GraphReducerTest,
             node0,
@@ -4246,8 +4246,8 @@ impl GraphReducerTest_ReduceGraphFromEnd1_Test {
                 522,
                 c"r1".as_ptr(),
                 c"Reduce(n)".as_ptr(),
-            )
-        };
+            );
+        }
         {
             rt::temp!(t_5, Matcher_Node_ptr);
             rt::temp!(t_4, internal_MockSpec_fn_af0de);
@@ -4265,8 +4265,8 @@ impl GraphReducerTest_ReduceGraphFromEnd1_Test {
                 523,
                 c"r1".as_ptr(),
                 c"Reduce(end)".as_ptr(),
-            )
-        };
+            );
+        }
         GraphReducerTest::ReduceGraph(this as *mut GraphReducerTest, r1 as *mut Reducer);
     }
 }
@@ -4412,8 +4412,8 @@ impl GraphReducerTest_ReduceGraphFromEnd2_Test {
                 ),
                 &raw const s1,
                 &raw const s2,
-            )
-        };
+            );
+        }
         {
             rt::temp!(t_5, Matcher_Node_ptr);
             rt::temp!(t_4, internal_MockSpec_fn_af0de);
@@ -4434,8 +4434,8 @@ impl GraphReducerTest_ReduceGraphFromEnd2_Test {
                     c"Reduce(n2)".as_ptr(),
                 ),
                 &raw const s1,
-            )
-        };
+            );
+        }
         {
             rt::temp!(t_8, Matcher_Node_ptr);
             rt::temp!(t_7, internal_MockSpec_fn_af0de);
@@ -4456,8 +4456,8 @@ impl GraphReducerTest_ReduceGraphFromEnd2_Test {
                     c"Reduce(n3)".as_ptr(),
                 ),
                 &raw const s2,
-            )
-        };
+            );
+        }
         {
             rt::temp!(t_11, Matcher_Node_ptr);
             rt::temp!(t_10, internal_MockSpec_fn_af0de);
@@ -4479,8 +4479,8 @@ impl GraphReducerTest_ReduceGraphFromEnd2_Test {
                 ),
                 &raw const s1,
                 &raw const s2,
-            )
-        };
+            );
+        }
         GraphReducerTest::ReduceGraph(this as *mut GraphReducerTest, r1 as *mut Reducer);
     }
 }

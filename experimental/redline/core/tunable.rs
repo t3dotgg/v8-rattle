@@ -103,8 +103,8 @@ impl TunableRegistry {
                             Tunable::max(t)
                         ),
                     );
-                    string::__Cr_op_assign_string_ref_7549b(error, t_1.live())
-                };
+                    string::__Cr_op_assign_string_ref_7549b(error, t_1.live());
+                }
                 return false;
             }
             (*t).value_ = value;
@@ -117,8 +117,8 @@ impl TunableRegistry {
                 c"unknown tunable '%.*s' (redline fuzz --help-tunables lists them)".as_ptr(),
                 rt::va!(name.__Cr_size_const_ed89c() as i32, name.__Cr_data_const_6cc5d()),
             );
-            string::__Cr_op_assign_string_ref_7549b(error, t_2.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(error, t_2.live());
+        }
         false
     }
 
@@ -155,8 +155,8 @@ impl TunableRegistry {
                         },
                         c"'".as_ptr(),
                     );
-                    string::__Cr_op_assign_string_ref_7549b(error, t_1.live())
-                };
+                    string::__Cr_op_assign_string_ref_7549b(error, t_1.live());
+                }
                 return false;
             }
             let mut end: *mut i8 = std::ptr::null_mut::<i8>();
@@ -180,8 +180,8 @@ impl TunableRegistry {
                         },
                         c"' is not a number".as_ptr(),
                     );
-                    string::__Cr_op_assign_string_ref_7549b(error, t_4.live())
-                };
+                    string::__Cr_op_assign_string_ref_7549b(error, t_4.live());
+                }
                 return false;
             }
             if !Self::Set(this, item.__Cr_substr_usize_usize_const_620df(0, eq), value, error) {
@@ -259,8 +259,8 @@ impl TunableRegistry {
                             Tunable::doc(t).__Cr_data_const_6cc5d()
                         ),
                     );
-                    string::op_add_assign_string_ref(ret, t_1.live())
-                };
+                    string::op_add_assign_string_ref(ret, t_1.live());
+                }
             }
         }
         _out.forget();

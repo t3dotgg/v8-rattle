@@ -17,17 +17,15 @@ use crate::src::compiler::turboshaft::index::{
     V_Tuple_Word_Word32, V_Untagged, V_Word, V_Word32, V_Word64, V_Word64Pair,
 };
 use crate::src::compiler::turboshaft::operations::{
-    AbortCSADcheckOp, AllocateOp, AnyConvertExternOp, ArgumentsLengthOp, ArrayAtomicRMWOp, ArrayGetOp, ArrayLengthOp,
-    ArraySetOp, AssertNotNullOp, AssumeMapOp, AtomicRMWOp, AtomicWord32PairOp, BigIntBinopOp, BigIntComparisonOp,
-    BigIntUnaryOp, BitcastWord32PairToFloat64Op, CatchBlockBeginOp, ChangeOp, ChangeOrDeoptOp,
-    CheckEqualsInternalizedStringOp, CheckHomomorphicOp, CheckMaglevTypeOp, CheckMapsOp, CheckTurboshaftTypeOfOp,
+    AllocateOp, AnyConvertExternOp, ArgumentsLengthOp, ArrayAtomicRMWOp, ArrayGetOp, ArrayLengthOp, ArraySetOp,
+    AssertNotNullOp, AssumeMapOp, AtomicRMWOp, AtomicWord32PairOp, BigIntBinopOp, BigIntComparisonOp, BigIntUnaryOp,
+    ChangeOp, ChangeOrDeoptOp, CheckHomomorphicOp, CheckMaglevTypeOp, CheckMapsOp, CheckTurboshaftTypeOfOp,
     CheckedClosureOp, CommentOp, CompareMapsOp, ComparisonOp, ConstantOp, ConvertJSPrimitiveToObjectOp,
     ConvertJSPrimitiveToUntaggedOp, ConvertJSPrimitiveToUntaggedOrDeoptOp, ConvertOp, ConvertUntaggedToJSPrimitiveOp,
-    ConvertWordToSmiOrDeoptOp, DeadOp, DebugBreakOp, DebugPrintOp, DeoptimizeIfOp, DeoptimizeOp, DoubleArrayMinMaxOp,
-    EnsureWritableFastElementsOp, ExternConvertAnyOp, FastApiCallOp, FindOrderedHashEntryOp,
-    FixedArityOperationT_0_ArgumentsLengthOp, FixedArityOperationT_0_CatchBlockBeginOp,
-    FixedArityOperationT_0_CommentOp, FixedArityOperationT_0_ConstantOp, FixedArityOperationT_0_DeadOp,
-    FixedArityOperationT_0_DebugBreakOp, FixedArityOperationT_0_FrameConstantOp,
+    ConvertWordToSmiOrDeoptOp, DebugPrintOp, DeoptimizeIfOp, DeoptimizeOp, DoubleArrayMinMaxOp, ExternConvertAnyOp,
+    FastApiCallOp, FindOrderedHashEntryOp, FixedArityOperationT_0_ArgumentsLengthOp,
+    FixedArityOperationT_0_CatchBlockBeginOp, FixedArityOperationT_0_CommentOp, FixedArityOperationT_0_ConstantOp,
+    FixedArityOperationT_0_DeadOp, FixedArityOperationT_0_DebugBreakOp, FixedArityOperationT_0_FrameConstantOp,
     FixedArityOperationT_0_LoadRootRegisterOp, FixedArityOperationT_0_LoadStackPointerOp,
     FixedArityOperationT_0_MajorGCForCompilerTestingOp, FixedArityOperationT_0_MemoryBarrierOp,
     FixedArityOperationT_0_NullOp, FixedArityOperationT_0_OsrValueOp, FixedArityOperationT_0_PauseOp,
@@ -94,38 +92,34 @@ use crate::src::compiler::turboshaft::operations::{
     FixedArityOperationT_4_LoadDictionaryFieldOp, FixedArityOperationT_4_LoadTypedElementOp,
     FixedArityOperationT_4_Word32PairBinopOp, FixedArityOperationT_4_Word64AddSub128BinopOp,
     FixedArityOperationT_5_MaybeGrowFastElementsOp, FixedArityOperationT_5_StoreDataViewElementOp,
-    FixedArityOperationT_5_StoreTypedElementOp, FixedArityOperationT_6_StringLocaleCompareIntlOp, Float64SameValueOp,
-    FloatBinopOp, FloatIsOp, FloatUnaryOp, FrameConstantOp, GenericBinopOp, GenericUnopOp,
-    GetContinuationPreservedEmbedderDataOp, GlobalGetOp, GlobalSetOp, IsNullOp, IsRootConstantOp, JSStackCheckOp,
-    LoadDataViewElementOp, LoadDictionaryFieldOp, LoadExternalPointerOp, LoadFieldByIndexOp, LoadMessageOp, LoadOp,
-    LoadRootRegisterOp, LoadStackArgumentOp, LoadStackPointerOp, LoadTrustedPointerOp, LoadTypedElementOp,
-    MajorGCForCompilerTestingOp, MakeTupleOp, MaybeGrowFastElementsOp, MemoryBarrierOp, MemoryCopyOp, MemoryFillOp,
-    NewArgumentsElementsOp, NewArrayOp, NewConsStringOp, NullOp, ObjectIsNumericValueOp, ObjectIsOp, Opcode, Operation,
-    OperationT_83b8, OperationT_8435, OperationT_AbortCSADcheckOp, OperationT_AllocateOp,
-    OperationT_AnyConvertExternOp, OperationT_ArgumentsLengthOp, OperationT_ArrayGetOp, OperationT_ArraySetOp,
-    OperationT_AssumeMapOp, OperationT_BigIntBinopOp, OperationT_BigIntComparisonOp, OperationT_BigIntUnaryOp,
-    OperationT_BitcastWord32PairToFloat64Op, OperationT_CatchBlockBeginOp, OperationT_ChangeOp,
-    OperationT_ChangeOrDeoptOp, OperationT_CheckEqualsInternalizedStringOp, OperationT_CheckHomomorphicOp,
-    OperationT_CheckMaglevTypeOp, OperationT_CheckTurboshaftTypeOfOp, OperationT_CheckedClosureOp,
-    OperationT_CommentOp, OperationT_ComparisonOp, OperationT_ConstantOp, OperationT_ConvertJSPrimitiveToObjectOp,
-    OperationT_ConvertJSPrimitiveToUntaggedOp, OperationT_ConvertOp, OperationT_ConvertUntaggedToJSPrimitiveOp,
-    OperationT_ConvertWordToSmiOrDeoptOp, OperationT_DeadOp, OperationT_DebugBreakOp, OperationT_DeoptimizeIfOp,
-    OperationT_DeoptimizeOp, OperationT_DoubleArrayMinMaxOp, OperationT_EnsureWritableFastElementsOp,
-    OperationT_ExternConvertAnyOp, OperationT_FindOrderedHashEntryOp, OperationT_Float64SameValueOp,
-    OperationT_FloatBinopOp, OperationT_FloatIsOp, OperationT_FloatUnaryOp, OperationT_FrameConstantOp,
-    OperationT_GenericBinopOp, OperationT_GenericUnopOp, OperationT_GlobalGetOp, OperationT_GlobalSetOp,
-    OperationT_IsNullOp, OperationT_IsRootConstantOp, OperationT_LoadDataViewElementOp,
+    FixedArityOperationT_5_StoreTypedElementOp, FixedArityOperationT_6_StringLocaleCompareIntlOp, FloatBinopOp,
+    FloatIsOp, FloatUnaryOp, FrameConstantOp, GenericBinopOp, GenericUnopOp, GlobalGetOp, GlobalSetOp, IsNullOp,
+    IsRootConstantOp, JSStackCheckOp, LoadDataViewElementOp, LoadDictionaryFieldOp, LoadExternalPointerOp, LoadOp,
+    LoadTrustedPointerOp, LoadTypedElementOp, MakeTupleOp, MaybeGrowFastElementsOp, MemoryBarrierOp,
+    NewArgumentsElementsOp, NewArrayOp, NullOp, ObjectIsNumericValueOp, ObjectIsOp, Opcode, Operation, OperationT_83b8,
+    OperationT_8435, OperationT_AbortCSADcheckOp, OperationT_AllocateOp, OperationT_AnyConvertExternOp,
+    OperationT_ArgumentsLengthOp, OperationT_ArrayGetOp, OperationT_ArraySetOp, OperationT_AssumeMapOp,
+    OperationT_BigIntBinopOp, OperationT_BigIntComparisonOp, OperationT_BigIntUnaryOp,
+    OperationT_BitcastWord32PairToFloat64Op, OperationT_ChangeOp, OperationT_ChangeOrDeoptOp,
+    OperationT_CheckEqualsInternalizedStringOp, OperationT_CheckHomomorphicOp, OperationT_CheckMaglevTypeOp,
+    OperationT_CheckTurboshaftTypeOfOp, OperationT_CheckedClosureOp, OperationT_CommentOp, OperationT_ComparisonOp,
+    OperationT_ConstantOp, OperationT_ConvertJSPrimitiveToObjectOp, OperationT_ConvertJSPrimitiveToUntaggedOp,
+    OperationT_ConvertOp, OperationT_ConvertUntaggedToJSPrimitiveOp, OperationT_ConvertWordToSmiOrDeoptOp,
+    OperationT_DeoptimizeIfOp, OperationT_DeoptimizeOp, OperationT_DoubleArrayMinMaxOp,
+    OperationT_EnsureWritableFastElementsOp, OperationT_ExternConvertAnyOp, OperationT_FindOrderedHashEntryOp,
+    OperationT_Float64SameValueOp, OperationT_FloatBinopOp, OperationT_FloatIsOp, OperationT_FloatUnaryOp,
+    OperationT_FrameConstantOp, OperationT_GenericBinopOp, OperationT_GenericUnopOp, OperationT_GlobalGetOp,
+    OperationT_GlobalSetOp, OperationT_IsNullOp, OperationT_IsRootConstantOp, OperationT_LoadDataViewElementOp,
     OperationT_LoadDictionaryFieldOp, OperationT_LoadExternalPointerOp, OperationT_LoadFieldByIndexOp,
-    OperationT_LoadMessageOp, OperationT_LoadRootRegisterOp, OperationT_LoadStackArgumentOp,
-    OperationT_LoadStackPointerOp, OperationT_LoadTrustedPointerOp, OperationT_LoadTypedElementOp,
-    OperationT_MajorGCForCompilerTestingOp, OperationT_MakeTupleOp, OperationT_MaybeGrowFastElementsOp,
+    OperationT_LoadMessageOp, OperationT_LoadStackArgumentOp, OperationT_LoadTrustedPointerOp,
+    OperationT_LoadTypedElementOp, OperationT_MakeTupleOp, OperationT_MaybeGrowFastElementsOp,
     OperationT_MemoryBarrierOp, OperationT_MemoryCopyOp, OperationT_MemoryFillOp, OperationT_NewArgumentsElementsOp,
     OperationT_NewArrayOp, OperationT_NewConsStringOp, OperationT_NullOp, OperationT_ObjectIsNumericValueOp,
     OperationT_ObjectIsOp, OperationT_OsrValueOp, OperationT_OverflowCheckedBinopOp, OperationT_OverflowCheckedUnaryOp,
-    OperationT_PauseOp, OperationT_PhiOp, OperationT_PrepareForLoopOp, OperationT_ProcessWasmArgumentOp,
-    OperationT_ProjectionOp, OperationT_RetainOp, OperationT_RootConstantOp, OperationT_RttCanonOp,
-    OperationT_RuntimeAbortOp, OperationT_SameValueOp, OperationT_SelectOp, OperationT_SetStackPointerOp,
-    OperationT_ShiftOp, OperationT_Simd128BinopOp, OperationT_Simd128ConstantOp, OperationT_Simd128ExtractLaneOp,
+    OperationT_PhiOp, OperationT_PrepareForLoopOp, OperationT_ProcessWasmArgumentOp, OperationT_ProjectionOp,
+    OperationT_RetainOp, OperationT_RootConstantOp, OperationT_RttCanonOp, OperationT_RuntimeAbortOp,
+    OperationT_SameValueOp, OperationT_SelectOp, OperationT_SetStackPointerOp, OperationT_ShiftOp,
+    OperationT_Simd128BinopOp, OperationT_Simd128ConstantOp, OperationT_Simd128ExtractLaneOp,
     OperationT_Simd128LaneMemoryOp, OperationT_Simd128LoadPairDeinterleaveOp, OperationT_Simd128LoadTransformOp,
     OperationT_Simd128MoveLaneOp, OperationT_Simd128ReduceOp, OperationT_Simd128ReplaceLaneOp,
     OperationT_Simd128ShiftOp, OperationT_Simd128ShuffleOp, OperationT_Simd128SplatOp, OperationT_Simd128TernaryOp,
@@ -142,29 +136,25 @@ use crate::src::compiler::turboshaft::operations::{
     OperationT_StringToCaseIntlOp, OperationT_TaggedBitcastOp, OperationT_ToNumberOrNumericOp,
     OperationT_TransitionAndStoreArrayElementOp, OperationT_TransitionElementsKindOp,
     OperationT_TruncateJSPrimitiveToUntaggedOp, OperationT_TryChangeOp, OperationT_TypedArrayLengthOp,
-    OperationT_UnreachableOp, OperationT_WasmAllocateArrayOp, OperationT_WasmAllocateStructOp,
-    OperationT_WasmFXArgBufferOp, OperationT_WasmIncCoverageCounterOp, OperationT_WasmRefFuncOp,
-    OperationT_WasmStackCheckOp, OperationT_WasmTypeAnnotationOp, OperationT_WeakCollectionGetOp,
-    OperationT_Word32PairBinopOp, OperationT_Word64Add3Op, OperationT_Word64AddSub128BinopOp,
-    OperationT_Word64MulWideOp, OperationT_WordBinopDeoptOnOverflowOp, OperationT_WordBinopOp, OperationT_WordUnaryOp,
-    OperationT_b460, OperationT_ce60, OperationT_f9dd, OsrValueOp, OverflowCheckedBinopOp, OverflowCheckedUnaryOp,
-    PauseOp, PhiOp, PrepareForLoopOp, ProcessWasmArgumentOp, ProjectionOp, RetainOp, ReturnOp, RootConstantOp,
-    RttCanonOp, RuntimeAbortOp, SameValueOp, SelectOp, SetContinuationPreservedEmbedderDataOp, SetStackPointerOp,
-    ShiftOp, Simd128BinopOp, Simd128ConstantOp, Simd128ExtractLaneOp, Simd128LaneMemoryOp,
-    Simd128LoadPairDeinterleaveOp, Simd128LoadTransformOp, Simd128MoveLaneOp, Simd128ReduceOp, Simd128ReplaceLaneOp,
-    Simd128ShiftOp, Simd128ShuffleOp, Simd128SplatOp, Simd128TernaryOp, Simd128TestOp, Simd128UnaryOp, Simd256BinopOp,
-    Simd256ConstantOp, Simd256Extract128LaneOp, Simd256LoadTransformOp, Simd256ShiftOp, Simd256ShufdOp,
-    Simd256ShufpsOp, Simd256SplatOp, Simd256TernaryOp, Simd256UnaryOp, Simd256UnpackOp, SimdPack128To256Op,
-    StackPointerGreaterThanOp, StackSlotOp, StaticAssertOp, StoreDataViewElementOp, StoreMessageOp, StoreOp,
-    StoreTypedElementOp, StringAsWtf16Op, StringAtOp, StringComparisonOp, StringConcatOp, StringFromCodePointAtOp,
-    StringIndexOfOp, StringLengthOp, StringLocaleCompareIntlOp, StringOrOddballStrictEqualOp,
-    StringPrepareForGetCodeUnitOp, StringSliceOp, StringSubstringOp, StringToCaseIntlOp, StructAtomicRMWOp,
-    StructGetOp, StructSetOp, TaggedBitcastOp, TailCallOp, ToNumberOrNumericOp, TransitionAndStoreArrayElementOp,
-    TransitionElementsKindOp, TransitionElementsKindOrCheckMapOp, TrapIfOp, TruncateJSPrimitiveToUntaggedOp,
-    TruncateJSPrimitiveToWord32OrDeoptOp, TryChangeOp, TypedArrayLengthOp, UnreachableOp, WasmAllocateArrayOp,
-    WasmAllocateStructOp, WasmFXArgBufferOp, WasmIncCoverageCounterOp, WasmRefFuncOp, WasmStackCheckOp, WasmTrapOp,
-    WasmTypeAnnotationOp, WasmTypeCastOp, WasmTypeCheckOp, WeakCollectionGetOp, Word32PairBinopOp, Word64Add3Op,
-    Word64AddSub128BinopOp, Word64MulWideOp, WordBinopDeoptOnOverflowOp, WordBinopOp, WordUnaryOp,
+    OperationT_WasmAllocateArrayOp, OperationT_WasmAllocateStructOp, OperationT_WasmIncCoverageCounterOp,
+    OperationT_WasmRefFuncOp, OperationT_WasmStackCheckOp, OperationT_WasmTypeAnnotationOp,
+    OperationT_WeakCollectionGetOp, OperationT_Word32PairBinopOp, OperationT_Word64Add3Op,
+    OperationT_Word64AddSub128BinopOp, OperationT_Word64MulWideOp, OperationT_WordBinopDeoptOnOverflowOp,
+    OperationT_WordBinopOp, OperationT_WordUnaryOp, OperationT_ce60, OperationT_f9dd, OsrValueOp,
+    OverflowCheckedBinopOp, OverflowCheckedUnaryOp, PhiOp, PrepareForLoopOp, ProjectionOp, ReturnOp, RootConstantOp,
+    RttCanonOp, RuntimeAbortOp, SameValueOp, SelectOp, ShiftOp, Simd128BinopOp, Simd128ConstantOp,
+    Simd128ExtractLaneOp, Simd128LaneMemoryOp, Simd128LoadPairDeinterleaveOp, Simd128LoadTransformOp,
+    Simd128MoveLaneOp, Simd128ReduceOp, Simd128ReplaceLaneOp, Simd128ShiftOp, Simd128ShuffleOp, Simd128SplatOp,
+    Simd128TernaryOp, Simd128TestOp, Simd128UnaryOp, Simd256BinopOp, Simd256ConstantOp, Simd256Extract128LaneOp,
+    Simd256LoadTransformOp, Simd256ShiftOp, Simd256ShufdOp, Simd256ShufpsOp, Simd256SplatOp, Simd256TernaryOp,
+    Simd256UnaryOp, Simd256UnpackOp, StackPointerGreaterThanOp, StackSlotOp, StaticAssertOp, StoreDataViewElementOp,
+    StoreOp, StoreTypedElementOp, StringAtOp, StringComparisonOp, StringLocaleCompareIntlOp, StringToCaseIntlOp,
+    StructAtomicRMWOp, StructGetOp, StructSetOp, TaggedBitcastOp, TailCallOp, ToNumberOrNumericOp,
+    TransitionAndStoreArrayElementOp, TransitionElementsKindOp, TransitionElementsKindOrCheckMapOp, TrapIfOp,
+    TruncateJSPrimitiveToUntaggedOp, TruncateJSPrimitiveToWord32OrDeoptOp, TryChangeOp, TypedArrayLengthOp,
+    WasmAllocateArrayOp, WasmAllocateStructOp, WasmIncCoverageCounterOp, WasmRefFuncOp, WasmStackCheckOp, WasmTrapOp,
+    WasmTypeAnnotationOp, WasmTypeCastOp, WasmTypeCheckOp, Word32PairBinopOp, Word64AddSub128BinopOp, Word64MulWideOp,
+    WordBinopDeoptOnOverflowOp, WordBinopOp, WordUnaryOp,
 };
 use crate::src::compiler::turboshaft::representations::WordRepresentation;
 use crate::src::copies::lib::__utility::integer_sequence::{
@@ -3220,7 +3210,7 @@ impl FixedArityOperationT_0_MyFakeOp {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
         *(this as *mut OperationT_MyFakeOp) = OperationT_MyFakeOp::new(0);
-        let inputs: *mut OpIndex = OperationT_MyFakeOp::inputs(this as *mut OperationT_MyFakeOp).begin();
+        OperationT_MyFakeOp::inputs(this as *mut OperationT_MyFakeOp).begin();
     }
 }
 
@@ -3487,9 +3477,6 @@ impl FixedArityOperationT_0_CatchBlockBeginOp {
         p3: integer_sequence_usize,
         p4: integer_sequence_usize,
     ) -> V_Object {
-        let options = CatchBlockBeginOp::options(OperationT_CatchBlockBeginOp::derived_this(
-            this as *const OperationT_CatchBlockBeginOp,
-        ));
         OutputGraphAssembler_8748_AssembleOutputGraphCatchBlockBegin_Lambda::call(&raw const fn_)
     }
 
@@ -3501,9 +3488,6 @@ impl FixedArityOperationT_0_CatchBlockBeginOp {
         p3: integer_sequence_usize,
         p4: integer_sequence_usize,
     ) -> V_Object {
-        let options = CatchBlockBeginOp::options(OperationT_CatchBlockBeginOp::derived_this(
-            this as *const OperationT_CatchBlockBeginOp,
-        ));
         OutputGraphAssembler_b633_AssembleOutputGraphCatchBlockBegin_Lambda::call(&raw const fn_)
     }
 
@@ -3515,9 +3499,6 @@ impl FixedArityOperationT_0_CatchBlockBeginOp {
         p3: integer_sequence_usize,
         p4: integer_sequence_usize,
     ) -> V_Object {
-        let options = CatchBlockBeginOp::options(OperationT_CatchBlockBeginOp::derived_this(
-            this as *const OperationT_CatchBlockBeginOp,
-        ));
         OutputGraphAssembler_e438_AssembleOutputGraphCatchBlockBegin_Lambda::call(&raw const fn_)
     }
 
@@ -3529,9 +3510,6 @@ impl FixedArityOperationT_0_CatchBlockBeginOp {
         p3: integer_sequence_usize,
         p4: integer_sequence_usize,
     ) -> V_Object {
-        let options = CatchBlockBeginOp::options(OperationT_CatchBlockBeginOp::derived_this(
-            this as *const OperationT_CatchBlockBeginOp,
-        ));
         OutputGraphAssembler_9afe_AssembleOutputGraphCatchBlockBegin_Lambda::call(&raw const fn_)
     }
 
@@ -3543,9 +3521,6 @@ impl FixedArityOperationT_0_CatchBlockBeginOp {
         p3: integer_sequence_usize,
         p4: integer_sequence_usize,
     ) -> V_Object {
-        let options = CatchBlockBeginOp::options(OperationT_CatchBlockBeginOp::derived_this(
-            this as *const OperationT_CatchBlockBeginOp,
-        ));
         OutputGraphAssembler_ba90_AssembleOutputGraphCatchBlockBegin_Lambda::call(&raw const fn_)
     }
 
@@ -3557,9 +3532,6 @@ impl FixedArityOperationT_0_CatchBlockBeginOp {
         p3: integer_sequence_usize,
         p4: integer_sequence_usize,
     ) -> V_Object {
-        let options = CatchBlockBeginOp::options(OperationT_CatchBlockBeginOp::derived_this(
-            this as *const OperationT_CatchBlockBeginOp,
-        ));
         OutputGraphAssembler_1a8e_AssembleOutputGraphCatchBlockBegin_Lambda::call(&raw const fn_)
     }
 
@@ -3571,9 +3543,6 @@ impl FixedArityOperationT_0_CatchBlockBeginOp {
         p3: integer_sequence_usize,
         p4: integer_sequence_usize,
     ) -> V_Object {
-        let options = CatchBlockBeginOp::options(OperationT_CatchBlockBeginOp::derived_this(
-            this as *const OperationT_CatchBlockBeginOp,
-        ));
         OutputGraphAssembler_849e_AssembleOutputGraphCatchBlockBegin_Lambda::call(&raw const fn_)
     }
 
@@ -3585,9 +3554,6 @@ impl FixedArityOperationT_0_CatchBlockBeginOp {
         p3: integer_sequence_usize,
         p4: integer_sequence_usize,
     ) -> V_Object {
-        let options = CatchBlockBeginOp::options(OperationT_CatchBlockBeginOp::derived_this(
-            this as *const OperationT_CatchBlockBeginOp,
-        ));
         OutputGraphAssembler_f1ab_AssembleOutputGraphCatchBlockBegin_Lambda::call(&raw const fn_)
     }
 
@@ -3599,9 +3565,6 @@ impl FixedArityOperationT_0_CatchBlockBeginOp {
         p3: integer_sequence_usize,
         p4: integer_sequence_usize,
     ) -> V_Object {
-        let options = CatchBlockBeginOp::options(OperationT_CatchBlockBeginOp::derived_this(
-            this as *const OperationT_CatchBlockBeginOp,
-        ));
         OutputGraphAssembler_d438_AssembleOutputGraphCatchBlockBegin_Lambda::call(&raw const fn_)
     }
 
@@ -3613,9 +3576,6 @@ impl FixedArityOperationT_0_CatchBlockBeginOp {
         p3: integer_sequence_usize,
         p4: integer_sequence_usize,
     ) -> V_Object {
-        let options = CatchBlockBeginOp::options(OperationT_CatchBlockBeginOp::derived_this(
-            this as *const OperationT_CatchBlockBeginOp,
-        ));
         OutputGraphAssembler_34b4_AssembleOutputGraphCatchBlockBegin_Lambda::call(&raw const fn_)
     }
 
@@ -3627,9 +3587,6 @@ impl FixedArityOperationT_0_CatchBlockBeginOp {
         p3: integer_sequence_usize,
         p4: integer_sequence_usize,
     ) -> V_Object {
-        let options = CatchBlockBeginOp::options(OperationT_CatchBlockBeginOp::derived_this(
-            this as *const OperationT_CatchBlockBeginOp,
-        ));
         OutputGraphAssembler_84ab_AssembleOutputGraphCatchBlockBegin_Lambda::call(&raw const fn_)
     }
 
@@ -3641,9 +3598,6 @@ impl FixedArityOperationT_0_CatchBlockBeginOp {
         p3: integer_sequence_usize,
         p4: integer_sequence_usize,
     ) -> V_Object {
-        let options = CatchBlockBeginOp::options(OperationT_CatchBlockBeginOp::derived_this(
-            this as *const OperationT_CatchBlockBeginOp,
-        ));
         OutputGraphAssembler_84fc_AssembleOutputGraphCatchBlockBegin_Lambda::call(&raw const fn_)
     }
 
@@ -3655,9 +3609,6 @@ impl FixedArityOperationT_0_CatchBlockBeginOp {
         p3: integer_sequence_usize,
         p4: integer_sequence_usize,
     ) -> V_Object {
-        let options = CatchBlockBeginOp::options(OperationT_CatchBlockBeginOp::derived_this(
-            this as *const OperationT_CatchBlockBeginOp,
-        ));
         OutputGraphAssembler_cf74_AssembleOutputGraphCatchBlockBegin_Lambda::call(&raw const fn_)
     }
 
@@ -3669,9 +3620,6 @@ impl FixedArityOperationT_0_CatchBlockBeginOp {
         p3: integer_sequence_usize,
         p4: integer_sequence_usize,
     ) -> V_Object {
-        let options = CatchBlockBeginOp::options(OperationT_CatchBlockBeginOp::derived_this(
-            this as *const OperationT_CatchBlockBeginOp,
-        ));
         OutputGraphAssembler_ea42_AssembleOutputGraphCatchBlockBegin_Lambda::call(&raw const fn_)
     }
 }
@@ -4137,7 +4085,6 @@ impl FixedArityOperationT_0_DeadOp {
         p3: integer_sequence_usize,
         p4: integer_sequence_usize,
     ) -> OpIndex {
-        let options = DeadOp::options(OperationT_DeadOp::derived_this(this as *const OperationT_DeadOp));
         OutputGraphAssembler_8748_AssembleOutputGraphDead_Lambda::call(&raw const fn_)
     }
 
@@ -4149,7 +4096,6 @@ impl FixedArityOperationT_0_DeadOp {
         p3: integer_sequence_usize,
         p4: integer_sequence_usize,
     ) -> OpIndex {
-        let options = DeadOp::options(OperationT_DeadOp::derived_this(this as *const OperationT_DeadOp));
         OutputGraphAssembler_b633_AssembleOutputGraphDead_Lambda::call(&raw const fn_)
     }
 
@@ -4161,7 +4107,6 @@ impl FixedArityOperationT_0_DeadOp {
         p3: integer_sequence_usize,
         p4: integer_sequence_usize,
     ) -> OpIndex {
-        let options = DeadOp::options(OperationT_DeadOp::derived_this(this as *const OperationT_DeadOp));
         OutputGraphAssembler_e438_AssembleOutputGraphDead_Lambda::call(&raw const fn_)
     }
 
@@ -4173,7 +4118,6 @@ impl FixedArityOperationT_0_DeadOp {
         p3: integer_sequence_usize,
         p4: integer_sequence_usize,
     ) -> OpIndex {
-        let options = DeadOp::options(OperationT_DeadOp::derived_this(this as *const OperationT_DeadOp));
         OutputGraphAssembler_9afe_AssembleOutputGraphDead_Lambda::call(&raw const fn_)
     }
 
@@ -4185,7 +4129,6 @@ impl FixedArityOperationT_0_DeadOp {
         p3: integer_sequence_usize,
         p4: integer_sequence_usize,
     ) -> OpIndex {
-        let options = DeadOp::options(OperationT_DeadOp::derived_this(this as *const OperationT_DeadOp));
         OutputGraphAssembler_ba90_AssembleOutputGraphDead_Lambda::call(&raw const fn_)
     }
 
@@ -4197,7 +4140,6 @@ impl FixedArityOperationT_0_DeadOp {
         p3: integer_sequence_usize,
         p4: integer_sequence_usize,
     ) -> OpIndex {
-        let options = DeadOp::options(OperationT_DeadOp::derived_this(this as *const OperationT_DeadOp));
         OutputGraphAssembler_1a8e_AssembleOutputGraphDead_Lambda::call(&raw const fn_)
     }
 
@@ -4209,7 +4151,6 @@ impl FixedArityOperationT_0_DeadOp {
         p3: integer_sequence_usize,
         p4: integer_sequence_usize,
     ) -> OpIndex {
-        let options = DeadOp::options(OperationT_DeadOp::derived_this(this as *const OperationT_DeadOp));
         OutputGraphAssembler_849e_AssembleOutputGraphDead_Lambda::call(&raw const fn_)
     }
 
@@ -4221,7 +4162,6 @@ impl FixedArityOperationT_0_DeadOp {
         p3: integer_sequence_usize,
         p4: integer_sequence_usize,
     ) -> OpIndex {
-        let options = DeadOp::options(OperationT_DeadOp::derived_this(this as *const OperationT_DeadOp));
         OutputGraphAssembler_f1ab_AssembleOutputGraphDead_Lambda::call(&raw const fn_)
     }
 
@@ -4233,7 +4173,6 @@ impl FixedArityOperationT_0_DeadOp {
         p3: integer_sequence_usize,
         p4: integer_sequence_usize,
     ) -> OpIndex {
-        let options = DeadOp::options(OperationT_DeadOp::derived_this(this as *const OperationT_DeadOp));
         OutputGraphAssembler_d438_AssembleOutputGraphDead_Lambda::call(&raw const fn_)
     }
 
@@ -4245,7 +4184,6 @@ impl FixedArityOperationT_0_DeadOp {
         p3: integer_sequence_usize,
         p4: integer_sequence_usize,
     ) -> OpIndex {
-        let options = DeadOp::options(OperationT_DeadOp::derived_this(this as *const OperationT_DeadOp));
         OutputGraphAssembler_34b4_AssembleOutputGraphDead_Lambda::call(&raw const fn_)
     }
 
@@ -4257,7 +4195,6 @@ impl FixedArityOperationT_0_DeadOp {
         p3: integer_sequence_usize,
         p4: integer_sequence_usize,
     ) -> OpIndex {
-        let options = DeadOp::options(OperationT_DeadOp::derived_this(this as *const OperationT_DeadOp));
         OutputGraphAssembler_84ab_AssembleOutputGraphDead_Lambda::call(&raw const fn_)
     }
 
@@ -4269,7 +4206,6 @@ impl FixedArityOperationT_0_DeadOp {
         p3: integer_sequence_usize,
         p4: integer_sequence_usize,
     ) -> OpIndex {
-        let options = DeadOp::options(OperationT_DeadOp::derived_this(this as *const OperationT_DeadOp));
         OutputGraphAssembler_84fc_AssembleOutputGraphDead_Lambda::call(&raw const fn_)
     }
 
@@ -4281,7 +4217,6 @@ impl FixedArityOperationT_0_DeadOp {
         p3: integer_sequence_usize,
         p4: integer_sequence_usize,
     ) -> OpIndex {
-        let options = DeadOp::options(OperationT_DeadOp::derived_this(this as *const OperationT_DeadOp));
         OutputGraphAssembler_cf74_AssembleOutputGraphDead_Lambda::call(&raw const fn_)
     }
 
@@ -4293,7 +4228,6 @@ impl FixedArityOperationT_0_DeadOp {
         p3: integer_sequence_usize,
         p4: integer_sequence_usize,
     ) -> OpIndex {
-        let options = DeadOp::options(OperationT_DeadOp::derived_this(this as *const OperationT_DeadOp));
         OutputGraphAssembler_ea42_AssembleOutputGraphDead_Lambda::call(&raw const fn_)
     }
 }
@@ -4307,8 +4241,6 @@ impl FixedArityOperationT_0_DebugBreakOp {
         p3: integer_sequence_usize,
         p4: integer_sequence_usize,
     ) -> OpIndex {
-        let options =
-            DebugBreakOp::options(OperationT_DebugBreakOp::derived_this(this as *const OperationT_DebugBreakOp));
         OutputGraphAssembler_8748_AssembleOutputGraphDebugBreak_Lambda::call(&raw const fn_)
     }
 
@@ -4320,8 +4252,6 @@ impl FixedArityOperationT_0_DebugBreakOp {
         p3: integer_sequence_usize,
         p4: integer_sequence_usize,
     ) -> OpIndex {
-        let options =
-            DebugBreakOp::options(OperationT_DebugBreakOp::derived_this(this as *const OperationT_DebugBreakOp));
         OutputGraphAssembler_b633_AssembleOutputGraphDebugBreak_Lambda::call(&raw const fn_)
     }
 
@@ -4333,8 +4263,6 @@ impl FixedArityOperationT_0_DebugBreakOp {
         p3: integer_sequence_usize,
         p4: integer_sequence_usize,
     ) -> OpIndex {
-        let options =
-            DebugBreakOp::options(OperationT_DebugBreakOp::derived_this(this as *const OperationT_DebugBreakOp));
         OutputGraphAssembler_e438_AssembleOutputGraphDebugBreak_Lambda::call(&raw const fn_)
     }
 
@@ -4346,8 +4274,6 @@ impl FixedArityOperationT_0_DebugBreakOp {
         p3: integer_sequence_usize,
         p4: integer_sequence_usize,
     ) -> OpIndex {
-        let options =
-            DebugBreakOp::options(OperationT_DebugBreakOp::derived_this(this as *const OperationT_DebugBreakOp));
         OutputGraphAssembler_9afe_AssembleOutputGraphDebugBreak_Lambda::call(&raw const fn_)
     }
 
@@ -4359,8 +4285,6 @@ impl FixedArityOperationT_0_DebugBreakOp {
         p3: integer_sequence_usize,
         p4: integer_sequence_usize,
     ) -> OpIndex {
-        let options =
-            DebugBreakOp::options(OperationT_DebugBreakOp::derived_this(this as *const OperationT_DebugBreakOp));
         OutputGraphAssembler_ba90_AssembleOutputGraphDebugBreak_Lambda::call(&raw const fn_)
     }
 
@@ -4372,8 +4296,6 @@ impl FixedArityOperationT_0_DebugBreakOp {
         p3: integer_sequence_usize,
         p4: integer_sequence_usize,
     ) -> OpIndex {
-        let options =
-            DebugBreakOp::options(OperationT_DebugBreakOp::derived_this(this as *const OperationT_DebugBreakOp));
         OutputGraphAssembler_1a8e_AssembleOutputGraphDebugBreak_Lambda::call(&raw const fn_)
     }
 
@@ -4385,8 +4307,6 @@ impl FixedArityOperationT_0_DebugBreakOp {
         p3: integer_sequence_usize,
         p4: integer_sequence_usize,
     ) -> OpIndex {
-        let options =
-            DebugBreakOp::options(OperationT_DebugBreakOp::derived_this(this as *const OperationT_DebugBreakOp));
         OutputGraphAssembler_849e_AssembleOutputGraphDebugBreak_Lambda::call(&raw const fn_)
     }
 
@@ -4398,8 +4318,6 @@ impl FixedArityOperationT_0_DebugBreakOp {
         p3: integer_sequence_usize,
         p4: integer_sequence_usize,
     ) -> OpIndex {
-        let options =
-            DebugBreakOp::options(OperationT_DebugBreakOp::derived_this(this as *const OperationT_DebugBreakOp));
         OutputGraphAssembler_f1ab_AssembleOutputGraphDebugBreak_Lambda::call(&raw const fn_)
     }
 
@@ -4411,8 +4329,6 @@ impl FixedArityOperationT_0_DebugBreakOp {
         p3: integer_sequence_usize,
         p4: integer_sequence_usize,
     ) -> OpIndex {
-        let options =
-            DebugBreakOp::options(OperationT_DebugBreakOp::derived_this(this as *const OperationT_DebugBreakOp));
         OutputGraphAssembler_d438_AssembleOutputGraphDebugBreak_Lambda::call(&raw const fn_)
     }
 
@@ -4424,8 +4340,6 @@ impl FixedArityOperationT_0_DebugBreakOp {
         p3: integer_sequence_usize,
         p4: integer_sequence_usize,
     ) -> OpIndex {
-        let options =
-            DebugBreakOp::options(OperationT_DebugBreakOp::derived_this(this as *const OperationT_DebugBreakOp));
         OutputGraphAssembler_34b4_AssembleOutputGraphDebugBreak_Lambda::call(&raw const fn_)
     }
 
@@ -4437,8 +4351,6 @@ impl FixedArityOperationT_0_DebugBreakOp {
         p3: integer_sequence_usize,
         p4: integer_sequence_usize,
     ) -> OpIndex {
-        let options =
-            DebugBreakOp::options(OperationT_DebugBreakOp::derived_this(this as *const OperationT_DebugBreakOp));
         OutputGraphAssembler_84ab_AssembleOutputGraphDebugBreak_Lambda::call(&raw const fn_)
     }
 
@@ -4450,8 +4362,6 @@ impl FixedArityOperationT_0_DebugBreakOp {
         p3: integer_sequence_usize,
         p4: integer_sequence_usize,
     ) -> OpIndex {
-        let options =
-            DebugBreakOp::options(OperationT_DebugBreakOp::derived_this(this as *const OperationT_DebugBreakOp));
         OutputGraphAssembler_84fc_AssembleOutputGraphDebugBreak_Lambda::call(&raw const fn_)
     }
 
@@ -4463,8 +4373,6 @@ impl FixedArityOperationT_0_DebugBreakOp {
         p3: integer_sequence_usize,
         p4: integer_sequence_usize,
     ) -> OpIndex {
-        let options =
-            DebugBreakOp::options(OperationT_DebugBreakOp::derived_this(this as *const OperationT_DebugBreakOp));
         OutputGraphAssembler_cf74_AssembleOutputGraphDebugBreak_Lambda::call(&raw const fn_)
     }
 
@@ -4476,8 +4384,6 @@ impl FixedArityOperationT_0_DebugBreakOp {
         p3: integer_sequence_usize,
         p4: integer_sequence_usize,
     ) -> OpIndex {
-        let options =
-            DebugBreakOp::options(OperationT_DebugBreakOp::derived_this(this as *const OperationT_DebugBreakOp));
         OutputGraphAssembler_ea42_AssembleOutputGraphDebugBreak_Lambda::call(&raw const fn_)
     }
 }
@@ -4731,9 +4637,6 @@ impl FixedArityOperationT_0_d8d6 {
         p3: integer_sequence_usize,
         p4: integer_sequence_usize,
     ) -> OpIndex {
-        let options = GetContinuationPreservedEmbedderDataOp::options(OperationT_b460::derived_this(
-            this as *const OperationT_b460,
-        ));
         OutputGraphAssembler_8748_AssembleOutputGraphGetContinuationPreservedEmbedderData_Lambda::call(&raw const fn_)
     }
 
@@ -4745,9 +4648,6 @@ impl FixedArityOperationT_0_d8d6 {
         p3: integer_sequence_usize,
         p4: integer_sequence_usize,
     ) -> OpIndex {
-        let options = GetContinuationPreservedEmbedderDataOp::options(OperationT_b460::derived_this(
-            this as *const OperationT_b460,
-        ));
         OutputGraphAssembler_b633_AssembleOutputGraphGetContinuationPreservedEmbedderData_Lambda::call(&raw const fn_)
     }
 
@@ -4759,9 +4659,6 @@ impl FixedArityOperationT_0_d8d6 {
         p3: integer_sequence_usize,
         p4: integer_sequence_usize,
     ) -> OpIndex {
-        let options = GetContinuationPreservedEmbedderDataOp::options(OperationT_b460::derived_this(
-            this as *const OperationT_b460,
-        ));
         OutputGraphAssembler_e438_AssembleOutputGraphGetContinuationPreservedEmbedderData_Lambda::call(&raw const fn_)
     }
 
@@ -4773,9 +4670,6 @@ impl FixedArityOperationT_0_d8d6 {
         p3: integer_sequence_usize,
         p4: integer_sequence_usize,
     ) -> OpIndex {
-        let options = GetContinuationPreservedEmbedderDataOp::options(OperationT_b460::derived_this(
-            this as *const OperationT_b460,
-        ));
         OutputGraphAssembler_9afe_AssembleOutputGraphGetContinuationPreservedEmbedderData_Lambda::call(&raw const fn_)
     }
 
@@ -4787,9 +4681,6 @@ impl FixedArityOperationT_0_d8d6 {
         p3: integer_sequence_usize,
         p4: integer_sequence_usize,
     ) -> OpIndex {
-        let options = GetContinuationPreservedEmbedderDataOp::options(OperationT_b460::derived_this(
-            this as *const OperationT_b460,
-        ));
         OutputGraphAssembler_ba90_AssembleOutputGraphGetContinuationPreservedEmbedderData_Lambda::call(&raw const fn_)
     }
 
@@ -4801,9 +4692,6 @@ impl FixedArityOperationT_0_d8d6 {
         p3: integer_sequence_usize,
         p4: integer_sequence_usize,
     ) -> OpIndex {
-        let options = GetContinuationPreservedEmbedderDataOp::options(OperationT_b460::derived_this(
-            this as *const OperationT_b460,
-        ));
         OutputGraphAssembler_1a8e_AssembleOutputGraphGetContinuationPreservedEmbedderData_Lambda::call(&raw const fn_)
     }
 
@@ -4815,9 +4703,6 @@ impl FixedArityOperationT_0_d8d6 {
         p3: integer_sequence_usize,
         p4: integer_sequence_usize,
     ) -> OpIndex {
-        let options = GetContinuationPreservedEmbedderDataOp::options(OperationT_b460::derived_this(
-            this as *const OperationT_b460,
-        ));
         OutputGraphAssembler_849e_AssembleOutputGraphGetContinuationPreservedEmbedderData_Lambda::call(&raw const fn_)
     }
 
@@ -4829,9 +4714,6 @@ impl FixedArityOperationT_0_d8d6 {
         p3: integer_sequence_usize,
         p4: integer_sequence_usize,
     ) -> OpIndex {
-        let options = GetContinuationPreservedEmbedderDataOp::options(OperationT_b460::derived_this(
-            this as *const OperationT_b460,
-        ));
         OutputGraphAssembler_f1ab_AssembleOutputGraphGetContinuationPreservedEmbedderData_Lambda::call(&raw const fn_)
     }
 
@@ -4843,9 +4725,6 @@ impl FixedArityOperationT_0_d8d6 {
         p3: integer_sequence_usize,
         p4: integer_sequence_usize,
     ) -> OpIndex {
-        let options = GetContinuationPreservedEmbedderDataOp::options(OperationT_b460::derived_this(
-            this as *const OperationT_b460,
-        ));
         OutputGraphAssembler_d438_AssembleOutputGraphGetContinuationPreservedEmbedderData_Lambda::call(&raw const fn_)
     }
 
@@ -4857,9 +4736,6 @@ impl FixedArityOperationT_0_d8d6 {
         p3: integer_sequence_usize,
         p4: integer_sequence_usize,
     ) -> V_Object {
-        let options = GetContinuationPreservedEmbedderDataOp::options(OperationT_b460::derived_this(
-            this as *const OperationT_b460,
-        ));
         OutputGraphAssembler_34b4_AssembleOutputGraphGetContinuationPreservedEmbedderData_Lambda::call(&raw const fn_)
     }
 
@@ -4871,9 +4747,6 @@ impl FixedArityOperationT_0_d8d6 {
         p3: integer_sequence_usize,
         p4: integer_sequence_usize,
     ) -> OpIndex {
-        let options = GetContinuationPreservedEmbedderDataOp::options(OperationT_b460::derived_this(
-            this as *const OperationT_b460,
-        ));
         OutputGraphAssembler_84ab_AssembleOutputGraphGetContinuationPreservedEmbedderData_Lambda::call(&raw const fn_)
     }
 
@@ -4885,9 +4758,6 @@ impl FixedArityOperationT_0_d8d6 {
         p3: integer_sequence_usize,
         p4: integer_sequence_usize,
     ) -> OpIndex {
-        let options = GetContinuationPreservedEmbedderDataOp::options(OperationT_b460::derived_this(
-            this as *const OperationT_b460,
-        ));
         OutputGraphAssembler_84fc_AssembleOutputGraphGetContinuationPreservedEmbedderData_Lambda::call(&raw const fn_)
     }
 
@@ -4899,9 +4769,6 @@ impl FixedArityOperationT_0_d8d6 {
         p3: integer_sequence_usize,
         p4: integer_sequence_usize,
     ) -> OpIndex {
-        let options = GetContinuationPreservedEmbedderDataOp::options(OperationT_b460::derived_this(
-            this as *const OperationT_b460,
-        ));
         OutputGraphAssembler_cf74_AssembleOutputGraphGetContinuationPreservedEmbedderData_Lambda::call(&raw const fn_)
     }
 
@@ -4913,9 +4780,6 @@ impl FixedArityOperationT_0_d8d6 {
         p3: integer_sequence_usize,
         p4: integer_sequence_usize,
     ) -> OpIndex {
-        let options = GetContinuationPreservedEmbedderDataOp::options(OperationT_b460::derived_this(
-            this as *const OperationT_b460,
-        ));
         OutputGraphAssembler_ea42_AssembleOutputGraphGetContinuationPreservedEmbedderData_Lambda::call(&raw const fn_)
     }
 }
@@ -4929,9 +4793,6 @@ impl FixedArityOperationT_0_LoadRootRegisterOp {
         p3: integer_sequence_usize,
         p4: integer_sequence_usize,
     ) -> OpIndex {
-        let options = LoadRootRegisterOp::options(OperationT_LoadRootRegisterOp::derived_this(
-            this as *const OperationT_LoadRootRegisterOp,
-        ));
         OutputGraphAssembler_8748_AssembleOutputGraphLoadRootRegister_Lambda::call(&raw const fn_)
     }
 
@@ -4943,9 +4804,6 @@ impl FixedArityOperationT_0_LoadRootRegisterOp {
         p3: integer_sequence_usize,
         p4: integer_sequence_usize,
     ) -> OpIndex {
-        let options = LoadRootRegisterOp::options(OperationT_LoadRootRegisterOp::derived_this(
-            this as *const OperationT_LoadRootRegisterOp,
-        ));
         OutputGraphAssembler_b633_AssembleOutputGraphLoadRootRegister_Lambda::call(&raw const fn_)
     }
 
@@ -4957,9 +4815,6 @@ impl FixedArityOperationT_0_LoadRootRegisterOp {
         p3: integer_sequence_usize,
         p4: integer_sequence_usize,
     ) -> OpIndex {
-        let options = LoadRootRegisterOp::options(OperationT_LoadRootRegisterOp::derived_this(
-            this as *const OperationT_LoadRootRegisterOp,
-        ));
         OutputGraphAssembler_e438_AssembleOutputGraphLoadRootRegister_Lambda::call(&raw const fn_)
     }
 
@@ -4971,9 +4826,6 @@ impl FixedArityOperationT_0_LoadRootRegisterOp {
         p3: integer_sequence_usize,
         p4: integer_sequence_usize,
     ) -> OpIndex {
-        let options = LoadRootRegisterOp::options(OperationT_LoadRootRegisterOp::derived_this(
-            this as *const OperationT_LoadRootRegisterOp,
-        ));
         OutputGraphAssembler_9afe_AssembleOutputGraphLoadRootRegister_Lambda::call(&raw const fn_)
     }
 
@@ -4985,9 +4837,6 @@ impl FixedArityOperationT_0_LoadRootRegisterOp {
         p3: integer_sequence_usize,
         p4: integer_sequence_usize,
     ) -> OpIndex {
-        let options = LoadRootRegisterOp::options(OperationT_LoadRootRegisterOp::derived_this(
-            this as *const OperationT_LoadRootRegisterOp,
-        ));
         OutputGraphAssembler_ba90_AssembleOutputGraphLoadRootRegister_Lambda::call(&raw const fn_)
     }
 
@@ -4999,9 +4848,6 @@ impl FixedArityOperationT_0_LoadRootRegisterOp {
         p3: integer_sequence_usize,
         p4: integer_sequence_usize,
     ) -> OpIndex {
-        let options = LoadRootRegisterOp::options(OperationT_LoadRootRegisterOp::derived_this(
-            this as *const OperationT_LoadRootRegisterOp,
-        ));
         OutputGraphAssembler_1a8e_AssembleOutputGraphLoadRootRegister_Lambda::call(&raw const fn_)
     }
 
@@ -5013,9 +4859,6 @@ impl FixedArityOperationT_0_LoadRootRegisterOp {
         p3: integer_sequence_usize,
         p4: integer_sequence_usize,
     ) -> OpIndex {
-        let options = LoadRootRegisterOp::options(OperationT_LoadRootRegisterOp::derived_this(
-            this as *const OperationT_LoadRootRegisterOp,
-        ));
         OutputGraphAssembler_849e_AssembleOutputGraphLoadRootRegister_Lambda::call(&raw const fn_)
     }
 
@@ -5027,9 +4870,6 @@ impl FixedArityOperationT_0_LoadRootRegisterOp {
         p3: integer_sequence_usize,
         p4: integer_sequence_usize,
     ) -> OpIndex {
-        let options = LoadRootRegisterOp::options(OperationT_LoadRootRegisterOp::derived_this(
-            this as *const OperationT_LoadRootRegisterOp,
-        ));
         OutputGraphAssembler_f1ab_AssembleOutputGraphLoadRootRegister_Lambda::call(&raw const fn_)
     }
 
@@ -5041,9 +4881,6 @@ impl FixedArityOperationT_0_LoadRootRegisterOp {
         p3: integer_sequence_usize,
         p4: integer_sequence_usize,
     ) -> OpIndex {
-        let options = LoadRootRegisterOp::options(OperationT_LoadRootRegisterOp::derived_this(
-            this as *const OperationT_LoadRootRegisterOp,
-        ));
         OutputGraphAssembler_d438_AssembleOutputGraphLoadRootRegister_Lambda::call(&raw const fn_)
     }
 
@@ -5055,9 +4892,6 @@ impl FixedArityOperationT_0_LoadRootRegisterOp {
         p3: integer_sequence_usize,
         p4: integer_sequence_usize,
     ) -> OpIndex {
-        let options = LoadRootRegisterOp::options(OperationT_LoadRootRegisterOp::derived_this(
-            this as *const OperationT_LoadRootRegisterOp,
-        ));
         OutputGraphAssembler_34b4_AssembleOutputGraphLoadRootRegister_Lambda::call(&raw const fn_)
     }
 
@@ -5069,9 +4903,6 @@ impl FixedArityOperationT_0_LoadRootRegisterOp {
         p3: integer_sequence_usize,
         p4: integer_sequence_usize,
     ) -> OpIndex {
-        let options = LoadRootRegisterOp::options(OperationT_LoadRootRegisterOp::derived_this(
-            this as *const OperationT_LoadRootRegisterOp,
-        ));
         OutputGraphAssembler_84ab_AssembleOutputGraphLoadRootRegister_Lambda::call(&raw const fn_)
     }
 
@@ -5083,9 +4914,6 @@ impl FixedArityOperationT_0_LoadRootRegisterOp {
         p3: integer_sequence_usize,
         p4: integer_sequence_usize,
     ) -> OpIndex {
-        let options = LoadRootRegisterOp::options(OperationT_LoadRootRegisterOp::derived_this(
-            this as *const OperationT_LoadRootRegisterOp,
-        ));
         OutputGraphAssembler_84fc_AssembleOutputGraphLoadRootRegister_Lambda::call(&raw const fn_)
     }
 
@@ -5097,9 +4925,6 @@ impl FixedArityOperationT_0_LoadRootRegisterOp {
         p3: integer_sequence_usize,
         p4: integer_sequence_usize,
     ) -> OpIndex {
-        let options = LoadRootRegisterOp::options(OperationT_LoadRootRegisterOp::derived_this(
-            this as *const OperationT_LoadRootRegisterOp,
-        ));
         OutputGraphAssembler_cf74_AssembleOutputGraphLoadRootRegister_Lambda::call(&raw const fn_)
     }
 
@@ -5111,9 +4936,6 @@ impl FixedArityOperationT_0_LoadRootRegisterOp {
         p3: integer_sequence_usize,
         p4: integer_sequence_usize,
     ) -> OpIndex {
-        let options = LoadRootRegisterOp::options(OperationT_LoadRootRegisterOp::derived_this(
-            this as *const OperationT_LoadRootRegisterOp,
-        ));
         OutputGraphAssembler_ea42_AssembleOutputGraphLoadRootRegister_Lambda::call(&raw const fn_)
     }
 }
@@ -5127,9 +4949,6 @@ impl FixedArityOperationT_0_LoadStackPointerOp {
         p3: integer_sequence_usize,
         p4: integer_sequence_usize,
     ) -> OpIndex {
-        let options = LoadStackPointerOp::options(OperationT_LoadStackPointerOp::derived_this(
-            this as *const OperationT_LoadStackPointerOp,
-        ));
         OutputGraphAssembler_8748_AssembleOutputGraphLoadStackPointer_Lambda::call(&raw const fn_)
     }
 
@@ -5141,9 +4960,6 @@ impl FixedArityOperationT_0_LoadStackPointerOp {
         p3: integer_sequence_usize,
         p4: integer_sequence_usize,
     ) -> OpIndex {
-        let options = LoadStackPointerOp::options(OperationT_LoadStackPointerOp::derived_this(
-            this as *const OperationT_LoadStackPointerOp,
-        ));
         OutputGraphAssembler_b633_AssembleOutputGraphLoadStackPointer_Lambda::call(&raw const fn_)
     }
 
@@ -5155,9 +4971,6 @@ impl FixedArityOperationT_0_LoadStackPointerOp {
         p3: integer_sequence_usize,
         p4: integer_sequence_usize,
     ) -> OpIndex {
-        let options = LoadStackPointerOp::options(OperationT_LoadStackPointerOp::derived_this(
-            this as *const OperationT_LoadStackPointerOp,
-        ));
         OutputGraphAssembler_e438_AssembleOutputGraphLoadStackPointer_Lambda::call(&raw const fn_)
     }
 
@@ -5169,9 +4982,6 @@ impl FixedArityOperationT_0_LoadStackPointerOp {
         p3: integer_sequence_usize,
         p4: integer_sequence_usize,
     ) -> OpIndex {
-        let options = LoadStackPointerOp::options(OperationT_LoadStackPointerOp::derived_this(
-            this as *const OperationT_LoadStackPointerOp,
-        ));
         OutputGraphAssembler_9afe_AssembleOutputGraphLoadStackPointer_Lambda::call(&raw const fn_)
     }
 
@@ -5183,9 +4993,6 @@ impl FixedArityOperationT_0_LoadStackPointerOp {
         p3: integer_sequence_usize,
         p4: integer_sequence_usize,
     ) -> OpIndex {
-        let options = LoadStackPointerOp::options(OperationT_LoadStackPointerOp::derived_this(
-            this as *const OperationT_LoadStackPointerOp,
-        ));
         OutputGraphAssembler_ba90_AssembleOutputGraphLoadStackPointer_Lambda::call(&raw const fn_)
     }
 
@@ -5197,9 +5004,6 @@ impl FixedArityOperationT_0_LoadStackPointerOp {
         p3: integer_sequence_usize,
         p4: integer_sequence_usize,
     ) -> OpIndex {
-        let options = LoadStackPointerOp::options(OperationT_LoadStackPointerOp::derived_this(
-            this as *const OperationT_LoadStackPointerOp,
-        ));
         OutputGraphAssembler_1a8e_AssembleOutputGraphLoadStackPointer_Lambda::call(&raw const fn_)
     }
 
@@ -5211,9 +5015,6 @@ impl FixedArityOperationT_0_LoadStackPointerOp {
         p3: integer_sequence_usize,
         p4: integer_sequence_usize,
     ) -> OpIndex {
-        let options = LoadStackPointerOp::options(OperationT_LoadStackPointerOp::derived_this(
-            this as *const OperationT_LoadStackPointerOp,
-        ));
         OutputGraphAssembler_849e_AssembleOutputGraphLoadStackPointer_Lambda::call(&raw const fn_)
     }
 
@@ -5225,9 +5026,6 @@ impl FixedArityOperationT_0_LoadStackPointerOp {
         p3: integer_sequence_usize,
         p4: integer_sequence_usize,
     ) -> OpIndex {
-        let options = LoadStackPointerOp::options(OperationT_LoadStackPointerOp::derived_this(
-            this as *const OperationT_LoadStackPointerOp,
-        ));
         OutputGraphAssembler_f1ab_AssembleOutputGraphLoadStackPointer_Lambda::call(&raw const fn_)
     }
 
@@ -5239,9 +5037,6 @@ impl FixedArityOperationT_0_LoadStackPointerOp {
         p3: integer_sequence_usize,
         p4: integer_sequence_usize,
     ) -> OpIndex {
-        let options = LoadStackPointerOp::options(OperationT_LoadStackPointerOp::derived_this(
-            this as *const OperationT_LoadStackPointerOp,
-        ));
         OutputGraphAssembler_d438_AssembleOutputGraphLoadStackPointer_Lambda::call(&raw const fn_)
     }
 
@@ -5253,9 +5048,6 @@ impl FixedArityOperationT_0_LoadStackPointerOp {
         p3: integer_sequence_usize,
         p4: integer_sequence_usize,
     ) -> OpIndex {
-        let options = LoadStackPointerOp::options(OperationT_LoadStackPointerOp::derived_this(
-            this as *const OperationT_LoadStackPointerOp,
-        ));
         OutputGraphAssembler_34b4_AssembleOutputGraphLoadStackPointer_Lambda::call(&raw const fn_)
     }
 
@@ -5267,9 +5059,6 @@ impl FixedArityOperationT_0_LoadStackPointerOp {
         p3: integer_sequence_usize,
         p4: integer_sequence_usize,
     ) -> OpIndex {
-        let options = LoadStackPointerOp::options(OperationT_LoadStackPointerOp::derived_this(
-            this as *const OperationT_LoadStackPointerOp,
-        ));
         OutputGraphAssembler_84ab_AssembleOutputGraphLoadStackPointer_Lambda::call(&raw const fn_)
     }
 
@@ -5281,9 +5070,6 @@ impl FixedArityOperationT_0_LoadStackPointerOp {
         p3: integer_sequence_usize,
         p4: integer_sequence_usize,
     ) -> OpIndex {
-        let options = LoadStackPointerOp::options(OperationT_LoadStackPointerOp::derived_this(
-            this as *const OperationT_LoadStackPointerOp,
-        ));
         OutputGraphAssembler_84fc_AssembleOutputGraphLoadStackPointer_Lambda::call(&raw const fn_)
     }
 
@@ -5295,9 +5081,6 @@ impl FixedArityOperationT_0_LoadStackPointerOp {
         p3: integer_sequence_usize,
         p4: integer_sequence_usize,
     ) -> OpIndex {
-        let options = LoadStackPointerOp::options(OperationT_LoadStackPointerOp::derived_this(
-            this as *const OperationT_LoadStackPointerOp,
-        ));
         OutputGraphAssembler_cf74_AssembleOutputGraphLoadStackPointer_Lambda::call(&raw const fn_)
     }
 
@@ -5309,9 +5092,6 @@ impl FixedArityOperationT_0_LoadStackPointerOp {
         p3: integer_sequence_usize,
         p4: integer_sequence_usize,
     ) -> OpIndex {
-        let options = LoadStackPointerOp::options(OperationT_LoadStackPointerOp::derived_this(
-            this as *const OperationT_LoadStackPointerOp,
-        ));
         OutputGraphAssembler_ea42_AssembleOutputGraphLoadStackPointer_Lambda::call(&raw const fn_)
     }
 }
@@ -5325,9 +5105,6 @@ impl FixedArityOperationT_0_MajorGCForCompilerTestingOp {
         p3: integer_sequence_usize,
         p4: integer_sequence_usize,
     ) -> OpIndex {
-        let options = MajorGCForCompilerTestingOp::options(OperationT_MajorGCForCompilerTestingOp::derived_this(
-            this as *const OperationT_MajorGCForCompilerTestingOp,
-        ));
         OutputGraphAssembler_8748_AssembleOutputGraphMajorGCForCompilerTesting_Lambda::call(&raw const fn_)
     }
 
@@ -5339,9 +5116,6 @@ impl FixedArityOperationT_0_MajorGCForCompilerTestingOp {
         p3: integer_sequence_usize,
         p4: integer_sequence_usize,
     ) -> OpIndex {
-        let options = MajorGCForCompilerTestingOp::options(OperationT_MajorGCForCompilerTestingOp::derived_this(
-            this as *const OperationT_MajorGCForCompilerTestingOp,
-        ));
         OutputGraphAssembler_b633_AssembleOutputGraphMajorGCForCompilerTesting_Lambda::call(&raw const fn_)
     }
 
@@ -5353,9 +5127,6 @@ impl FixedArityOperationT_0_MajorGCForCompilerTestingOp {
         p3: integer_sequence_usize,
         p4: integer_sequence_usize,
     ) -> OpIndex {
-        let options = MajorGCForCompilerTestingOp::options(OperationT_MajorGCForCompilerTestingOp::derived_this(
-            this as *const OperationT_MajorGCForCompilerTestingOp,
-        ));
         OutputGraphAssembler_e438_AssembleOutputGraphMajorGCForCompilerTesting_Lambda::call(&raw const fn_)
     }
 
@@ -5367,9 +5138,6 @@ impl FixedArityOperationT_0_MajorGCForCompilerTestingOp {
         p3: integer_sequence_usize,
         p4: integer_sequence_usize,
     ) -> OpIndex {
-        let options = MajorGCForCompilerTestingOp::options(OperationT_MajorGCForCompilerTestingOp::derived_this(
-            this as *const OperationT_MajorGCForCompilerTestingOp,
-        ));
         OutputGraphAssembler_9afe_AssembleOutputGraphMajorGCForCompilerTesting_Lambda::call(&raw const fn_)
     }
 
@@ -5381,9 +5149,6 @@ impl FixedArityOperationT_0_MajorGCForCompilerTestingOp {
         p3: integer_sequence_usize,
         p4: integer_sequence_usize,
     ) -> OpIndex {
-        let options = MajorGCForCompilerTestingOp::options(OperationT_MajorGCForCompilerTestingOp::derived_this(
-            this as *const OperationT_MajorGCForCompilerTestingOp,
-        ));
         OutputGraphAssembler_ba90_AssembleOutputGraphMajorGCForCompilerTesting_Lambda::call(&raw const fn_)
     }
 
@@ -5395,9 +5160,6 @@ impl FixedArityOperationT_0_MajorGCForCompilerTestingOp {
         p3: integer_sequence_usize,
         p4: integer_sequence_usize,
     ) -> OpIndex {
-        let options = MajorGCForCompilerTestingOp::options(OperationT_MajorGCForCompilerTestingOp::derived_this(
-            this as *const OperationT_MajorGCForCompilerTestingOp,
-        ));
         OutputGraphAssembler_1a8e_AssembleOutputGraphMajorGCForCompilerTesting_Lambda::call(&raw const fn_)
     }
 
@@ -5409,9 +5171,6 @@ impl FixedArityOperationT_0_MajorGCForCompilerTestingOp {
         p3: integer_sequence_usize,
         p4: integer_sequence_usize,
     ) -> OpIndex {
-        let options = MajorGCForCompilerTestingOp::options(OperationT_MajorGCForCompilerTestingOp::derived_this(
-            this as *const OperationT_MajorGCForCompilerTestingOp,
-        ));
         OutputGraphAssembler_849e_AssembleOutputGraphMajorGCForCompilerTesting_Lambda::call(&raw const fn_)
     }
 
@@ -5423,9 +5182,6 @@ impl FixedArityOperationT_0_MajorGCForCompilerTestingOp {
         p3: integer_sequence_usize,
         p4: integer_sequence_usize,
     ) -> OpIndex {
-        let options = MajorGCForCompilerTestingOp::options(OperationT_MajorGCForCompilerTestingOp::derived_this(
-            this as *const OperationT_MajorGCForCompilerTestingOp,
-        ));
         OutputGraphAssembler_f1ab_AssembleOutputGraphMajorGCForCompilerTesting_Lambda::call(&raw const fn_)
     }
 
@@ -5437,9 +5193,6 @@ impl FixedArityOperationT_0_MajorGCForCompilerTestingOp {
         p3: integer_sequence_usize,
         p4: integer_sequence_usize,
     ) -> OpIndex {
-        let options = MajorGCForCompilerTestingOp::options(OperationT_MajorGCForCompilerTestingOp::derived_this(
-            this as *const OperationT_MajorGCForCompilerTestingOp,
-        ));
         OutputGraphAssembler_d438_AssembleOutputGraphMajorGCForCompilerTesting_Lambda::call(&raw const fn_)
     }
 
@@ -5451,9 +5204,6 @@ impl FixedArityOperationT_0_MajorGCForCompilerTestingOp {
         p3: integer_sequence_usize,
         p4: integer_sequence_usize,
     ) -> OpIndex {
-        let options = MajorGCForCompilerTestingOp::options(OperationT_MajorGCForCompilerTestingOp::derived_this(
-            this as *const OperationT_MajorGCForCompilerTestingOp,
-        ));
         OutputGraphAssembler_34b4_AssembleOutputGraphMajorGCForCompilerTesting_Lambda::call(&raw const fn_)
     }
 
@@ -5465,9 +5215,6 @@ impl FixedArityOperationT_0_MajorGCForCompilerTestingOp {
         p3: integer_sequence_usize,
         p4: integer_sequence_usize,
     ) -> OpIndex {
-        let options = MajorGCForCompilerTestingOp::options(OperationT_MajorGCForCompilerTestingOp::derived_this(
-            this as *const OperationT_MajorGCForCompilerTestingOp,
-        ));
         OutputGraphAssembler_84ab_AssembleOutputGraphMajorGCForCompilerTesting_Lambda::call(&raw const fn_)
     }
 
@@ -5479,9 +5226,6 @@ impl FixedArityOperationT_0_MajorGCForCompilerTestingOp {
         p3: integer_sequence_usize,
         p4: integer_sequence_usize,
     ) -> OpIndex {
-        let options = MajorGCForCompilerTestingOp::options(OperationT_MajorGCForCompilerTestingOp::derived_this(
-            this as *const OperationT_MajorGCForCompilerTestingOp,
-        ));
         OutputGraphAssembler_84fc_AssembleOutputGraphMajorGCForCompilerTesting_Lambda::call(&raw const fn_)
     }
 
@@ -5493,9 +5237,6 @@ impl FixedArityOperationT_0_MajorGCForCompilerTestingOp {
         p3: integer_sequence_usize,
         p4: integer_sequence_usize,
     ) -> OpIndex {
-        let options = MajorGCForCompilerTestingOp::options(OperationT_MajorGCForCompilerTestingOp::derived_this(
-            this as *const OperationT_MajorGCForCompilerTestingOp,
-        ));
         OutputGraphAssembler_cf74_AssembleOutputGraphMajorGCForCompilerTesting_Lambda::call(&raw const fn_)
     }
 
@@ -5507,9 +5248,6 @@ impl FixedArityOperationT_0_MajorGCForCompilerTestingOp {
         p3: integer_sequence_usize,
         p4: integer_sequence_usize,
     ) -> OpIndex {
-        let options = MajorGCForCompilerTestingOp::options(OperationT_MajorGCForCompilerTestingOp::derived_this(
-            this as *const OperationT_MajorGCForCompilerTestingOp,
-        ));
         OutputGraphAssembler_ea42_AssembleOutputGraphMajorGCForCompilerTesting_Lambda::call(&raw const fn_)
     }
 }
@@ -6201,7 +5939,6 @@ impl FixedArityOperationT_0_PauseOp {
         p3: integer_sequence_usize,
         p4: integer_sequence_usize,
     ) -> OpIndex {
-        let options = PauseOp::options(OperationT_PauseOp::derived_this(this as *const OperationT_PauseOp));
         OutputGraphAssembler_8748_AssembleOutputGraphPause_Lambda::call(&raw const fn_)
     }
 
@@ -6213,7 +5950,6 @@ impl FixedArityOperationT_0_PauseOp {
         p3: integer_sequence_usize,
         p4: integer_sequence_usize,
     ) -> OpIndex {
-        let options = PauseOp::options(OperationT_PauseOp::derived_this(this as *const OperationT_PauseOp));
         OutputGraphAssembler_b633_AssembleOutputGraphPause_Lambda::call(&raw const fn_)
     }
 
@@ -6225,7 +5961,6 @@ impl FixedArityOperationT_0_PauseOp {
         p3: integer_sequence_usize,
         p4: integer_sequence_usize,
     ) -> OpIndex {
-        let options = PauseOp::options(OperationT_PauseOp::derived_this(this as *const OperationT_PauseOp));
         OutputGraphAssembler_e438_AssembleOutputGraphPause_Lambda::call(&raw const fn_)
     }
 
@@ -6237,7 +5972,6 @@ impl FixedArityOperationT_0_PauseOp {
         p3: integer_sequence_usize,
         p4: integer_sequence_usize,
     ) -> OpIndex {
-        let options = PauseOp::options(OperationT_PauseOp::derived_this(this as *const OperationT_PauseOp));
         OutputGraphAssembler_9afe_AssembleOutputGraphPause_Lambda::call(&raw const fn_)
     }
 
@@ -6249,7 +5983,6 @@ impl FixedArityOperationT_0_PauseOp {
         p3: integer_sequence_usize,
         p4: integer_sequence_usize,
     ) -> OpIndex {
-        let options = PauseOp::options(OperationT_PauseOp::derived_this(this as *const OperationT_PauseOp));
         OutputGraphAssembler_ba90_AssembleOutputGraphPause_Lambda::call(&raw const fn_)
     }
 
@@ -6261,7 +5994,6 @@ impl FixedArityOperationT_0_PauseOp {
         p3: integer_sequence_usize,
         p4: integer_sequence_usize,
     ) -> OpIndex {
-        let options = PauseOp::options(OperationT_PauseOp::derived_this(this as *const OperationT_PauseOp));
         OutputGraphAssembler_1a8e_AssembleOutputGraphPause_Lambda::call(&raw const fn_)
     }
 
@@ -6273,7 +6005,6 @@ impl FixedArityOperationT_0_PauseOp {
         p3: integer_sequence_usize,
         p4: integer_sequence_usize,
     ) -> OpIndex {
-        let options = PauseOp::options(OperationT_PauseOp::derived_this(this as *const OperationT_PauseOp));
         OutputGraphAssembler_849e_AssembleOutputGraphPause_Lambda::call(&raw const fn_)
     }
 
@@ -6285,7 +6016,6 @@ impl FixedArityOperationT_0_PauseOp {
         p3: integer_sequence_usize,
         p4: integer_sequence_usize,
     ) -> OpIndex {
-        let options = PauseOp::options(OperationT_PauseOp::derived_this(this as *const OperationT_PauseOp));
         OutputGraphAssembler_f1ab_AssembleOutputGraphPause_Lambda::call(&raw const fn_)
     }
 
@@ -6297,7 +6027,6 @@ impl FixedArityOperationT_0_PauseOp {
         p3: integer_sequence_usize,
         p4: integer_sequence_usize,
     ) -> OpIndex {
-        let options = PauseOp::options(OperationT_PauseOp::derived_this(this as *const OperationT_PauseOp));
         OutputGraphAssembler_d438_AssembleOutputGraphPause_Lambda::call(&raw const fn_)
     }
 
@@ -6309,7 +6038,6 @@ impl FixedArityOperationT_0_PauseOp {
         p3: integer_sequence_usize,
         p4: integer_sequence_usize,
     ) -> OpIndex {
-        let options = PauseOp::options(OperationT_PauseOp::derived_this(this as *const OperationT_PauseOp));
         OutputGraphAssembler_34b4_AssembleOutputGraphPause_Lambda::call(&raw const fn_)
     }
 
@@ -6321,7 +6049,6 @@ impl FixedArityOperationT_0_PauseOp {
         p3: integer_sequence_usize,
         p4: integer_sequence_usize,
     ) -> OpIndex {
-        let options = PauseOp::options(OperationT_PauseOp::derived_this(this as *const OperationT_PauseOp));
         OutputGraphAssembler_84ab_AssembleOutputGraphPause_Lambda::call(&raw const fn_)
     }
 
@@ -6333,7 +6060,6 @@ impl FixedArityOperationT_0_PauseOp {
         p3: integer_sequence_usize,
         p4: integer_sequence_usize,
     ) -> OpIndex {
-        let options = PauseOp::options(OperationT_PauseOp::derived_this(this as *const OperationT_PauseOp));
         OutputGraphAssembler_84fc_AssembleOutputGraphPause_Lambda::call(&raw const fn_)
     }
 
@@ -6345,7 +6071,6 @@ impl FixedArityOperationT_0_PauseOp {
         p3: integer_sequence_usize,
         p4: integer_sequence_usize,
     ) -> OpIndex {
-        let options = PauseOp::options(OperationT_PauseOp::derived_this(this as *const OperationT_PauseOp));
         OutputGraphAssembler_cf74_AssembleOutputGraphPause_Lambda::call(&raw const fn_)
     }
 
@@ -6357,7 +6082,6 @@ impl FixedArityOperationT_0_PauseOp {
         p3: integer_sequence_usize,
         p4: integer_sequence_usize,
     ) -> OpIndex {
-        let options = PauseOp::options(OperationT_PauseOp::derived_this(this as *const OperationT_PauseOp));
         OutputGraphAssembler_ea42_AssembleOutputGraphPause_Lambda::call(&raw const fn_)
     }
 }
@@ -7557,8 +7281,6 @@ impl FixedArityOperationT_0_UnreachableOp {
         p3: integer_sequence_usize,
         p4: integer_sequence_usize,
     ) -> OpIndex {
-        let options =
-            UnreachableOp::options(OperationT_UnreachableOp::derived_this(this as *const OperationT_UnreachableOp));
         OutputGraphAssembler_8748_AssembleOutputGraphUnreachable_Lambda::call(&raw const fn_)
     }
 
@@ -7570,8 +7292,6 @@ impl FixedArityOperationT_0_UnreachableOp {
         p3: integer_sequence_usize,
         p4: integer_sequence_usize,
     ) -> OpIndex {
-        let options =
-            UnreachableOp::options(OperationT_UnreachableOp::derived_this(this as *const OperationT_UnreachableOp));
         OutputGraphAssembler_b633_AssembleOutputGraphUnreachable_Lambda::call(&raw const fn_)
     }
 
@@ -7583,8 +7303,6 @@ impl FixedArityOperationT_0_UnreachableOp {
         p3: integer_sequence_usize,
         p4: integer_sequence_usize,
     ) -> OpIndex {
-        let options =
-            UnreachableOp::options(OperationT_UnreachableOp::derived_this(this as *const OperationT_UnreachableOp));
         OutputGraphAssembler_e438_AssembleOutputGraphUnreachable_Lambda::call(&raw const fn_)
     }
 
@@ -7596,8 +7314,6 @@ impl FixedArityOperationT_0_UnreachableOp {
         p3: integer_sequence_usize,
         p4: integer_sequence_usize,
     ) -> OpIndex {
-        let options =
-            UnreachableOp::options(OperationT_UnreachableOp::derived_this(this as *const OperationT_UnreachableOp));
         OutputGraphAssembler_9afe_AssembleOutputGraphUnreachable_Lambda::call(&raw const fn_)
     }
 
@@ -7609,8 +7325,6 @@ impl FixedArityOperationT_0_UnreachableOp {
         p3: integer_sequence_usize,
         p4: integer_sequence_usize,
     ) -> OpIndex {
-        let options =
-            UnreachableOp::options(OperationT_UnreachableOp::derived_this(this as *const OperationT_UnreachableOp));
         OutputGraphAssembler_ba90_AssembleOutputGraphUnreachable_Lambda::call(&raw const fn_)
     }
 
@@ -7622,8 +7336,6 @@ impl FixedArityOperationT_0_UnreachableOp {
         p3: integer_sequence_usize,
         p4: integer_sequence_usize,
     ) -> OpIndex {
-        let options =
-            UnreachableOp::options(OperationT_UnreachableOp::derived_this(this as *const OperationT_UnreachableOp));
         OutputGraphAssembler_1a8e_AssembleOutputGraphUnreachable_Lambda::call(&raw const fn_)
     }
 
@@ -7635,8 +7347,6 @@ impl FixedArityOperationT_0_UnreachableOp {
         p3: integer_sequence_usize,
         p4: integer_sequence_usize,
     ) -> OpIndex {
-        let options =
-            UnreachableOp::options(OperationT_UnreachableOp::derived_this(this as *const OperationT_UnreachableOp));
         OutputGraphAssembler_849e_AssembleOutputGraphUnreachable_Lambda::call(&raw const fn_)
     }
 
@@ -7648,8 +7358,6 @@ impl FixedArityOperationT_0_UnreachableOp {
         p3: integer_sequence_usize,
         p4: integer_sequence_usize,
     ) -> OpIndex {
-        let options =
-            UnreachableOp::options(OperationT_UnreachableOp::derived_this(this as *const OperationT_UnreachableOp));
         OutputGraphAssembler_f1ab_AssembleOutputGraphUnreachable_Lambda::call(&raw const fn_)
     }
 
@@ -7661,8 +7369,6 @@ impl FixedArityOperationT_0_UnreachableOp {
         p3: integer_sequence_usize,
         p4: integer_sequence_usize,
     ) -> OpIndex {
-        let options =
-            UnreachableOp::options(OperationT_UnreachableOp::derived_this(this as *const OperationT_UnreachableOp));
         OutputGraphAssembler_d438_AssembleOutputGraphUnreachable_Lambda::call(&raw const fn_)
     }
 
@@ -7674,8 +7380,6 @@ impl FixedArityOperationT_0_UnreachableOp {
         p3: integer_sequence_usize,
         p4: integer_sequence_usize,
     ) -> OpIndex {
-        let options =
-            UnreachableOp::options(OperationT_UnreachableOp::derived_this(this as *const OperationT_UnreachableOp));
         OutputGraphAssembler_34b4_AssembleOutputGraphUnreachable_Lambda::call(&raw const fn_)
     }
 
@@ -7687,8 +7391,6 @@ impl FixedArityOperationT_0_UnreachableOp {
         p3: integer_sequence_usize,
         p4: integer_sequence_usize,
     ) -> OpIndex {
-        let options =
-            UnreachableOp::options(OperationT_UnreachableOp::derived_this(this as *const OperationT_UnreachableOp));
         OutputGraphAssembler_84ab_AssembleOutputGraphUnreachable_Lambda::call(&raw const fn_)
     }
 
@@ -7700,8 +7402,6 @@ impl FixedArityOperationT_0_UnreachableOp {
         p3: integer_sequence_usize,
         p4: integer_sequence_usize,
     ) -> OpIndex {
-        let options =
-            UnreachableOp::options(OperationT_UnreachableOp::derived_this(this as *const OperationT_UnreachableOp));
         OutputGraphAssembler_84fc_AssembleOutputGraphUnreachable_Lambda::call(&raw const fn_)
     }
 
@@ -7713,8 +7413,6 @@ impl FixedArityOperationT_0_UnreachableOp {
         p3: integer_sequence_usize,
         p4: integer_sequence_usize,
     ) -> OpIndex {
-        let options =
-            UnreachableOp::options(OperationT_UnreachableOp::derived_this(this as *const OperationT_UnreachableOp));
         OutputGraphAssembler_cf74_AssembleOutputGraphUnreachable_Lambda::call(&raw const fn_)
     }
 
@@ -7726,8 +7424,6 @@ impl FixedArityOperationT_0_UnreachableOp {
         p3: integer_sequence_usize,
         p4: integer_sequence_usize,
     ) -> OpIndex {
-        let options =
-            UnreachableOp::options(OperationT_UnreachableOp::derived_this(this as *const OperationT_UnreachableOp));
         OutputGraphAssembler_ea42_AssembleOutputGraphUnreachable_Lambda::call(&raw const fn_)
     }
 }
@@ -7741,9 +7437,6 @@ impl FixedArityOperationT_0_WasmFXArgBufferOp {
         p3: integer_sequence_usize,
         p4: integer_sequence_usize,
     ) -> OpIndex {
-        let options = WasmFXArgBufferOp::options(OperationT_WasmFXArgBufferOp::derived_this(
-            this as *const OperationT_WasmFXArgBufferOp,
-        ));
         OutputGraphAssembler_8748_AssembleOutputGraphWasmFXArgBuffer_Lambda::call(&raw const fn_)
     }
 
@@ -7755,9 +7448,6 @@ impl FixedArityOperationT_0_WasmFXArgBufferOp {
         p3: integer_sequence_usize,
         p4: integer_sequence_usize,
     ) -> OpIndex {
-        let options = WasmFXArgBufferOp::options(OperationT_WasmFXArgBufferOp::derived_this(
-            this as *const OperationT_WasmFXArgBufferOp,
-        ));
         OutputGraphAssembler_b633_AssembleOutputGraphWasmFXArgBuffer_Lambda::call(&raw const fn_)
     }
 
@@ -7769,9 +7459,6 @@ impl FixedArityOperationT_0_WasmFXArgBufferOp {
         p3: integer_sequence_usize,
         p4: integer_sequence_usize,
     ) -> OpIndex {
-        let options = WasmFXArgBufferOp::options(OperationT_WasmFXArgBufferOp::derived_this(
-            this as *const OperationT_WasmFXArgBufferOp,
-        ));
         OutputGraphAssembler_e438_AssembleOutputGraphWasmFXArgBuffer_Lambda::call(&raw const fn_)
     }
 
@@ -7783,9 +7470,6 @@ impl FixedArityOperationT_0_WasmFXArgBufferOp {
         p3: integer_sequence_usize,
         p4: integer_sequence_usize,
     ) -> OpIndex {
-        let options = WasmFXArgBufferOp::options(OperationT_WasmFXArgBufferOp::derived_this(
-            this as *const OperationT_WasmFXArgBufferOp,
-        ));
         OutputGraphAssembler_9afe_AssembleOutputGraphWasmFXArgBuffer_Lambda::call(&raw const fn_)
     }
 
@@ -7797,9 +7481,6 @@ impl FixedArityOperationT_0_WasmFXArgBufferOp {
         p3: integer_sequence_usize,
         p4: integer_sequence_usize,
     ) -> OpIndex {
-        let options = WasmFXArgBufferOp::options(OperationT_WasmFXArgBufferOp::derived_this(
-            this as *const OperationT_WasmFXArgBufferOp,
-        ));
         OutputGraphAssembler_ba90_AssembleOutputGraphWasmFXArgBuffer_Lambda::call(&raw const fn_)
     }
 
@@ -7811,9 +7492,6 @@ impl FixedArityOperationT_0_WasmFXArgBufferOp {
         p3: integer_sequence_usize,
         p4: integer_sequence_usize,
     ) -> OpIndex {
-        let options = WasmFXArgBufferOp::options(OperationT_WasmFXArgBufferOp::derived_this(
-            this as *const OperationT_WasmFXArgBufferOp,
-        ));
         OutputGraphAssembler_1a8e_AssembleOutputGraphWasmFXArgBuffer_Lambda::call(&raw const fn_)
     }
 
@@ -7825,9 +7503,6 @@ impl FixedArityOperationT_0_WasmFXArgBufferOp {
         p3: integer_sequence_usize,
         p4: integer_sequence_usize,
     ) -> OpIndex {
-        let options = WasmFXArgBufferOp::options(OperationT_WasmFXArgBufferOp::derived_this(
-            this as *const OperationT_WasmFXArgBufferOp,
-        ));
         OutputGraphAssembler_849e_AssembleOutputGraphWasmFXArgBuffer_Lambda::call(&raw const fn_)
     }
 
@@ -7839,9 +7514,6 @@ impl FixedArityOperationT_0_WasmFXArgBufferOp {
         p3: integer_sequence_usize,
         p4: integer_sequence_usize,
     ) -> OpIndex {
-        let options = WasmFXArgBufferOp::options(OperationT_WasmFXArgBufferOp::derived_this(
-            this as *const OperationT_WasmFXArgBufferOp,
-        ));
         OutputGraphAssembler_f1ab_AssembleOutputGraphWasmFXArgBuffer_Lambda::call(&raw const fn_)
     }
 
@@ -7853,9 +7525,6 @@ impl FixedArityOperationT_0_WasmFXArgBufferOp {
         p3: integer_sequence_usize,
         p4: integer_sequence_usize,
     ) -> OpIndex {
-        let options = WasmFXArgBufferOp::options(OperationT_WasmFXArgBufferOp::derived_this(
-            this as *const OperationT_WasmFXArgBufferOp,
-        ));
         OutputGraphAssembler_d438_AssembleOutputGraphWasmFXArgBuffer_Lambda::call(&raw const fn_)
     }
 
@@ -7867,9 +7536,6 @@ impl FixedArityOperationT_0_WasmFXArgBufferOp {
         p3: integer_sequence_usize,
         p4: integer_sequence_usize,
     ) -> OpIndex {
-        let options = WasmFXArgBufferOp::options(OperationT_WasmFXArgBufferOp::derived_this(
-            this as *const OperationT_WasmFXArgBufferOp,
-        ));
         OutputGraphAssembler_34b4_AssembleOutputGraphWasmFXArgBuffer_Lambda::call(&raw const fn_)
     }
 
@@ -7881,9 +7547,6 @@ impl FixedArityOperationT_0_WasmFXArgBufferOp {
         p3: integer_sequence_usize,
         p4: integer_sequence_usize,
     ) -> OpIndex {
-        let options = WasmFXArgBufferOp::options(OperationT_WasmFXArgBufferOp::derived_this(
-            this as *const OperationT_WasmFXArgBufferOp,
-        ));
         OutputGraphAssembler_84ab_AssembleOutputGraphWasmFXArgBuffer_Lambda::call(&raw const fn_)
     }
 
@@ -7895,9 +7558,6 @@ impl FixedArityOperationT_0_WasmFXArgBufferOp {
         p3: integer_sequence_usize,
         p4: integer_sequence_usize,
     ) -> OpIndex {
-        let options = WasmFXArgBufferOp::options(OperationT_WasmFXArgBufferOp::derived_this(
-            this as *const OperationT_WasmFXArgBufferOp,
-        ));
         OutputGraphAssembler_84fc_AssembleOutputGraphWasmFXArgBuffer_Lambda::call(&raw const fn_)
     }
 
@@ -7909,9 +7569,6 @@ impl FixedArityOperationT_0_WasmFXArgBufferOp {
         p3: integer_sequence_usize,
         p4: integer_sequence_usize,
     ) -> OpIndex {
-        let options = WasmFXArgBufferOp::options(OperationT_WasmFXArgBufferOp::derived_this(
-            this as *const OperationT_WasmFXArgBufferOp,
-        ));
         OutputGraphAssembler_cf74_AssembleOutputGraphWasmFXArgBuffer_Lambda::call(&raw const fn_)
     }
 
@@ -7923,9 +7580,6 @@ impl FixedArityOperationT_0_WasmFXArgBufferOp {
         p3: integer_sequence_usize,
         p4: integer_sequence_usize,
     ) -> OpIndex {
-        let options = WasmFXArgBufferOp::options(OperationT_WasmFXArgBufferOp::derived_this(
-            this as *const OperationT_WasmFXArgBufferOp,
-        ));
         OutputGraphAssembler_ea42_AssembleOutputGraphWasmFXArgBuffer_Lambda::call(&raw const fn_)
     }
 }
@@ -8419,9 +8073,6 @@ impl FixedArityOperationT_1_AbortCSADcheckOp {
         p3: integer_sequence_usize_0,
         p4: integer_sequence_usize,
     ) -> OpIndex {
-        let options = AbortCSADcheckOp::options(OperationT_AbortCSADcheckOp::derived_this(
-            this as *const OperationT_AbortCSADcheckOp,
-        ));
         OutputGraphAssembler_8748_AssembleOutputGraphAbortCSADcheck_Lambda::call_OpIndex(
             &raw const fn_,
             OutputGraphAssembler_8748::Map(
@@ -8439,9 +8090,6 @@ impl FixedArityOperationT_1_AbortCSADcheckOp {
         p3: integer_sequence_usize_0,
         p4: integer_sequence_usize,
     ) -> OpIndex {
-        let options = AbortCSADcheckOp::options(OperationT_AbortCSADcheckOp::derived_this(
-            this as *const OperationT_AbortCSADcheckOp,
-        ));
         OutputGraphAssembler_b633_AssembleOutputGraphAbortCSADcheck_Lambda::call_OpIndex(
             &raw const fn_,
             OutputGraphAssembler_b633::Map(
@@ -8459,9 +8107,6 @@ impl FixedArityOperationT_1_AbortCSADcheckOp {
         p3: integer_sequence_usize_0,
         p4: integer_sequence_usize,
     ) -> OpIndex {
-        let options = AbortCSADcheckOp::options(OperationT_AbortCSADcheckOp::derived_this(
-            this as *const OperationT_AbortCSADcheckOp,
-        ));
         OutputGraphAssembler_e438_AssembleOutputGraphAbortCSADcheck_Lambda::call_OpIndex(
             &raw const fn_,
             OutputGraphAssembler_e438::Map(
@@ -8479,9 +8124,6 @@ impl FixedArityOperationT_1_AbortCSADcheckOp {
         p3: integer_sequence_usize_0,
         p4: integer_sequence_usize,
     ) -> OpIndex {
-        let options = AbortCSADcheckOp::options(OperationT_AbortCSADcheckOp::derived_this(
-            this as *const OperationT_AbortCSADcheckOp,
-        ));
         OutputGraphAssembler_9afe_AssembleOutputGraphAbortCSADcheck_Lambda::call_OpIndex(
             &raw const fn_,
             OutputGraphAssembler_9afe::Map(
@@ -8499,9 +8141,6 @@ impl FixedArityOperationT_1_AbortCSADcheckOp {
         p3: integer_sequence_usize_0,
         p4: integer_sequence_usize,
     ) -> OpIndex {
-        let options = AbortCSADcheckOp::options(OperationT_AbortCSADcheckOp::derived_this(
-            this as *const OperationT_AbortCSADcheckOp,
-        ));
         OutputGraphAssembler_ba90_AssembleOutputGraphAbortCSADcheck_Lambda::call_OpIndex(
             &raw const fn_,
             OutputGraphAssembler_ba90::Map(
@@ -8519,9 +8158,6 @@ impl FixedArityOperationT_1_AbortCSADcheckOp {
         p3: integer_sequence_usize_0,
         p4: integer_sequence_usize,
     ) -> OpIndex {
-        let options = AbortCSADcheckOp::options(OperationT_AbortCSADcheckOp::derived_this(
-            this as *const OperationT_AbortCSADcheckOp,
-        ));
         OutputGraphAssembler_1a8e_AssembleOutputGraphAbortCSADcheck_Lambda::call_OpIndex(
             &raw const fn_,
             OutputGraphAssembler_1a8e::Map(
@@ -8539,9 +8175,6 @@ impl FixedArityOperationT_1_AbortCSADcheckOp {
         p3: integer_sequence_usize_0,
         p4: integer_sequence_usize,
     ) -> OpIndex {
-        let options = AbortCSADcheckOp::options(OperationT_AbortCSADcheckOp::derived_this(
-            this as *const OperationT_AbortCSADcheckOp,
-        ));
         OutputGraphAssembler_849e_AssembleOutputGraphAbortCSADcheck_Lambda::call_OpIndex(
             &raw const fn_,
             OutputGraphAssembler_849e::Map(
@@ -8559,9 +8192,6 @@ impl FixedArityOperationT_1_AbortCSADcheckOp {
         p3: integer_sequence_usize_0,
         p4: integer_sequence_usize,
     ) -> OpIndex {
-        let options = AbortCSADcheckOp::options(OperationT_AbortCSADcheckOp::derived_this(
-            this as *const OperationT_AbortCSADcheckOp,
-        ));
         OutputGraphAssembler_f1ab_AssembleOutputGraphAbortCSADcheck_Lambda::call_OpIndex(
             &raw const fn_,
             OutputGraphAssembler_f1ab::Map(
@@ -8579,9 +8209,6 @@ impl FixedArityOperationT_1_AbortCSADcheckOp {
         p3: integer_sequence_usize_0,
         p4: integer_sequence_usize,
     ) -> OpIndex {
-        let options = AbortCSADcheckOp::options(OperationT_AbortCSADcheckOp::derived_this(
-            this as *const OperationT_AbortCSADcheckOp,
-        ));
         OutputGraphAssembler_d438_AssembleOutputGraphAbortCSADcheck_Lambda::call_OpIndex(
             &raw const fn_,
             OutputGraphAssembler_d438::Map(
@@ -8599,9 +8226,6 @@ impl FixedArityOperationT_1_AbortCSADcheckOp {
         p3: integer_sequence_usize_0,
         p4: integer_sequence_usize,
     ) -> OpIndex {
-        let options = AbortCSADcheckOp::options(OperationT_AbortCSADcheckOp::derived_this(
-            this as *const OperationT_AbortCSADcheckOp,
-        ));
         OutputGraphAssembler_34b4_AssembleOutputGraphAbortCSADcheck_Lambda::call_OpIndex(
             &raw const fn_,
             OutputGraphAssembler_34b4::Map(
@@ -8619,9 +8243,6 @@ impl FixedArityOperationT_1_AbortCSADcheckOp {
         p3: integer_sequence_usize_0,
         p4: integer_sequence_usize,
     ) -> OpIndex {
-        let options = AbortCSADcheckOp::options(OperationT_AbortCSADcheckOp::derived_this(
-            this as *const OperationT_AbortCSADcheckOp,
-        ));
         OutputGraphAssembler_84ab_AssembleOutputGraphAbortCSADcheck_Lambda::call_OpIndex(
             &raw const fn_,
             OutputGraphAssembler_84ab::Map(
@@ -8639,9 +8260,6 @@ impl FixedArityOperationT_1_AbortCSADcheckOp {
         p3: integer_sequence_usize_0,
         p4: integer_sequence_usize,
     ) -> OpIndex {
-        let options = AbortCSADcheckOp::options(OperationT_AbortCSADcheckOp::derived_this(
-            this as *const OperationT_AbortCSADcheckOp,
-        ));
         OutputGraphAssembler_84fc_AssembleOutputGraphAbortCSADcheck_Lambda::call_OpIndex(
             &raw const fn_,
             OutputGraphAssembler_84fc::Map(
@@ -8659,9 +8277,6 @@ impl FixedArityOperationT_1_AbortCSADcheckOp {
         p3: integer_sequence_usize_0,
         p4: integer_sequence_usize,
     ) -> OpIndex {
-        let options = AbortCSADcheckOp::options(OperationT_AbortCSADcheckOp::derived_this(
-            this as *const OperationT_AbortCSADcheckOp,
-        ));
         OutputGraphAssembler_cf74_AssembleOutputGraphAbortCSADcheck_Lambda::call_OpIndex(
             &raw const fn_,
             OutputGraphAssembler_cf74::Map(
@@ -8679,9 +8294,6 @@ impl FixedArityOperationT_1_AbortCSADcheckOp {
         p3: integer_sequence_usize_0,
         p4: integer_sequence_usize,
     ) -> OpIndex {
-        let options = AbortCSADcheckOp::options(OperationT_AbortCSADcheckOp::derived_this(
-            this as *const OperationT_AbortCSADcheckOp,
-        ));
         OutputGraphAssembler_ea42_AssembleOutputGraphAbortCSADcheck_Lambda::call_OpIndex(
             &raw const fn_,
             OutputGraphAssembler_ea42::Map(
@@ -14521,8 +14133,6 @@ impl FixedArityOperationT_1_LoadMessageOp {
         p3: integer_sequence_usize_0,
         p4: integer_sequence_usize,
     ) -> OpIndex {
-        let options =
-            LoadMessageOp::options(OperationT_LoadMessageOp::derived_this(this as *const OperationT_LoadMessageOp));
         OutputGraphAssembler_8748_AssembleOutputGraphLoadMessage_Lambda::call_OpIndex(
             &raw const fn_,
             OutputGraphAssembler_8748::Map(
@@ -14540,8 +14150,6 @@ impl FixedArityOperationT_1_LoadMessageOp {
         p3: integer_sequence_usize_0,
         p4: integer_sequence_usize,
     ) -> OpIndex {
-        let options =
-            LoadMessageOp::options(OperationT_LoadMessageOp::derived_this(this as *const OperationT_LoadMessageOp));
         OutputGraphAssembler_b633_AssembleOutputGraphLoadMessage_Lambda::call_OpIndex(
             &raw const fn_,
             OutputGraphAssembler_b633::Map(
@@ -14559,8 +14167,6 @@ impl FixedArityOperationT_1_LoadMessageOp {
         p3: integer_sequence_usize_0,
         p4: integer_sequence_usize,
     ) -> OpIndex {
-        let options =
-            LoadMessageOp::options(OperationT_LoadMessageOp::derived_this(this as *const OperationT_LoadMessageOp));
         OutputGraphAssembler_e438_AssembleOutputGraphLoadMessage_Lambda::call_OpIndex(
             &raw const fn_,
             OutputGraphAssembler_e438::Map(
@@ -14578,8 +14184,6 @@ impl FixedArityOperationT_1_LoadMessageOp {
         p3: integer_sequence_usize_0,
         p4: integer_sequence_usize,
     ) -> OpIndex {
-        let options =
-            LoadMessageOp::options(OperationT_LoadMessageOp::derived_this(this as *const OperationT_LoadMessageOp));
         OutputGraphAssembler_9afe_AssembleOutputGraphLoadMessage_Lambda::call_OpIndex(
             &raw const fn_,
             OutputGraphAssembler_9afe::Map(
@@ -14597,8 +14201,6 @@ impl FixedArityOperationT_1_LoadMessageOp {
         p3: integer_sequence_usize_0,
         p4: integer_sequence_usize,
     ) -> OpIndex {
-        let options =
-            LoadMessageOp::options(OperationT_LoadMessageOp::derived_this(this as *const OperationT_LoadMessageOp));
         OutputGraphAssembler_ba90_AssembleOutputGraphLoadMessage_Lambda::call_OpIndex(
             &raw const fn_,
             OutputGraphAssembler_ba90::Map(
@@ -14616,8 +14218,6 @@ impl FixedArityOperationT_1_LoadMessageOp {
         p3: integer_sequence_usize_0,
         p4: integer_sequence_usize,
     ) -> OpIndex {
-        let options =
-            LoadMessageOp::options(OperationT_LoadMessageOp::derived_this(this as *const OperationT_LoadMessageOp));
         OutputGraphAssembler_1a8e_AssembleOutputGraphLoadMessage_Lambda::call_OpIndex(
             &raw const fn_,
             OutputGraphAssembler_1a8e::Map(
@@ -14635,8 +14235,6 @@ impl FixedArityOperationT_1_LoadMessageOp {
         p3: integer_sequence_usize_0,
         p4: integer_sequence_usize,
     ) -> OpIndex {
-        let options =
-            LoadMessageOp::options(OperationT_LoadMessageOp::derived_this(this as *const OperationT_LoadMessageOp));
         OutputGraphAssembler_849e_AssembleOutputGraphLoadMessage_Lambda::call_OpIndex(
             &raw const fn_,
             OutputGraphAssembler_849e::Map(
@@ -14654,8 +14252,6 @@ impl FixedArityOperationT_1_LoadMessageOp {
         p3: integer_sequence_usize_0,
         p4: integer_sequence_usize,
     ) -> OpIndex {
-        let options =
-            LoadMessageOp::options(OperationT_LoadMessageOp::derived_this(this as *const OperationT_LoadMessageOp));
         OutputGraphAssembler_f1ab_AssembleOutputGraphLoadMessage_Lambda::call_OpIndex(
             &raw const fn_,
             OutputGraphAssembler_f1ab::Map(
@@ -14673,8 +14269,6 @@ impl FixedArityOperationT_1_LoadMessageOp {
         p3: integer_sequence_usize_0,
         p4: integer_sequence_usize,
     ) -> OpIndex {
-        let options =
-            LoadMessageOp::options(OperationT_LoadMessageOp::derived_this(this as *const OperationT_LoadMessageOp));
         OutputGraphAssembler_d438_AssembleOutputGraphLoadMessage_Lambda::call_OpIndex(
             &raw const fn_,
             OutputGraphAssembler_d438::Map(
@@ -14692,8 +14286,6 @@ impl FixedArityOperationT_1_LoadMessageOp {
         p3: integer_sequence_usize_0,
         p4: integer_sequence_usize,
     ) -> V_Object {
-        let options =
-            LoadMessageOp::options(OperationT_LoadMessageOp::derived_this(this as *const OperationT_LoadMessageOp));
         OutputGraphAssembler_34b4_AssembleOutputGraphLoadMessage_Lambda::call_OpIndex(
             &raw const fn_,
             OutputGraphAssembler_34b4::Map(
@@ -14711,8 +14303,6 @@ impl FixedArityOperationT_1_LoadMessageOp {
         p3: integer_sequence_usize_0,
         p4: integer_sequence_usize,
     ) -> OpIndex {
-        let options =
-            LoadMessageOp::options(OperationT_LoadMessageOp::derived_this(this as *const OperationT_LoadMessageOp));
         OutputGraphAssembler_84ab_AssembleOutputGraphLoadMessage_Lambda::call_OpIndex(
             &raw const fn_,
             OutputGraphAssembler_84ab::Map(
@@ -14730,8 +14320,6 @@ impl FixedArityOperationT_1_LoadMessageOp {
         p3: integer_sequence_usize_0,
         p4: integer_sequence_usize,
     ) -> OpIndex {
-        let options =
-            LoadMessageOp::options(OperationT_LoadMessageOp::derived_this(this as *const OperationT_LoadMessageOp));
         OutputGraphAssembler_84fc_AssembleOutputGraphLoadMessage_Lambda::call_OpIndex(
             &raw const fn_,
             OutputGraphAssembler_84fc::Map(
@@ -14749,8 +14337,6 @@ impl FixedArityOperationT_1_LoadMessageOp {
         p3: integer_sequence_usize_0,
         p4: integer_sequence_usize,
     ) -> OpIndex {
-        let options =
-            LoadMessageOp::options(OperationT_LoadMessageOp::derived_this(this as *const OperationT_LoadMessageOp));
         OutputGraphAssembler_cf74_AssembleOutputGraphLoadMessage_Lambda::call_OpIndex(
             &raw const fn_,
             OutputGraphAssembler_cf74::Map(
@@ -14768,8 +14354,6 @@ impl FixedArityOperationT_1_LoadMessageOp {
         p3: integer_sequence_usize_0,
         p4: integer_sequence_usize,
     ) -> OpIndex {
-        let options =
-            LoadMessageOp::options(OperationT_LoadMessageOp::derived_this(this as *const OperationT_LoadMessageOp));
         OutputGraphAssembler_ea42_AssembleOutputGraphLoadMessage_Lambda::call_OpIndex(
             &raw const fn_,
             OutputGraphAssembler_ea42::Map(
@@ -16903,7 +16487,6 @@ impl FixedArityOperationT_1_RetainOp {
         p3: integer_sequence_usize_0,
         p4: integer_sequence_usize,
     ) -> OpIndex {
-        let options = RetainOp::options(OperationT_RetainOp::derived_this(this as *const OperationT_RetainOp));
         OutputGraphAssembler_8748_AssembleOutputGraphRetain_Lambda::call_OpIndex(
             &raw const fn_,
             OutputGraphAssembler_8748::Map(
@@ -16921,7 +16504,6 @@ impl FixedArityOperationT_1_RetainOp {
         p3: integer_sequence_usize_0,
         p4: integer_sequence_usize,
     ) -> OpIndex {
-        let options = RetainOp::options(OperationT_RetainOp::derived_this(this as *const OperationT_RetainOp));
         OutputGraphAssembler_b633_AssembleOutputGraphRetain_Lambda::call_OpIndex(
             &raw const fn_,
             OutputGraphAssembler_b633::Map(
@@ -16939,7 +16521,6 @@ impl FixedArityOperationT_1_RetainOp {
         p3: integer_sequence_usize_0,
         p4: integer_sequence_usize,
     ) -> OpIndex {
-        let options = RetainOp::options(OperationT_RetainOp::derived_this(this as *const OperationT_RetainOp));
         OutputGraphAssembler_e438_AssembleOutputGraphRetain_Lambda::call_OpIndex(
             &raw const fn_,
             OutputGraphAssembler_e438::Map(
@@ -16957,7 +16538,6 @@ impl FixedArityOperationT_1_RetainOp {
         p3: integer_sequence_usize_0,
         p4: integer_sequence_usize,
     ) -> OpIndex {
-        let options = RetainOp::options(OperationT_RetainOp::derived_this(this as *const OperationT_RetainOp));
         OutputGraphAssembler_9afe_AssembleOutputGraphRetain_Lambda::call_OpIndex(
             &raw const fn_,
             OutputGraphAssembler_9afe::Map(
@@ -16975,7 +16555,6 @@ impl FixedArityOperationT_1_RetainOp {
         p3: integer_sequence_usize_0,
         p4: integer_sequence_usize,
     ) -> OpIndex {
-        let options = RetainOp::options(OperationT_RetainOp::derived_this(this as *const OperationT_RetainOp));
         OutputGraphAssembler_ba90_AssembleOutputGraphRetain_Lambda::call_OpIndex(
             &raw const fn_,
             OutputGraphAssembler_ba90::Map(
@@ -16993,7 +16572,6 @@ impl FixedArityOperationT_1_RetainOp {
         p3: integer_sequence_usize_0,
         p4: integer_sequence_usize,
     ) -> OpIndex {
-        let options = RetainOp::options(OperationT_RetainOp::derived_this(this as *const OperationT_RetainOp));
         OutputGraphAssembler_1a8e_AssembleOutputGraphRetain_Lambda::call_OpIndex(
             &raw const fn_,
             OutputGraphAssembler_1a8e::Map(
@@ -17011,7 +16589,6 @@ impl FixedArityOperationT_1_RetainOp {
         p3: integer_sequence_usize_0,
         p4: integer_sequence_usize,
     ) -> OpIndex {
-        let options = RetainOp::options(OperationT_RetainOp::derived_this(this as *const OperationT_RetainOp));
         OutputGraphAssembler_849e_AssembleOutputGraphRetain_Lambda::call_OpIndex(
             &raw const fn_,
             OutputGraphAssembler_849e::Map(
@@ -17029,7 +16606,6 @@ impl FixedArityOperationT_1_RetainOp {
         p3: integer_sequence_usize_0,
         p4: integer_sequence_usize,
     ) -> OpIndex {
-        let options = RetainOp::options(OperationT_RetainOp::derived_this(this as *const OperationT_RetainOp));
         OutputGraphAssembler_f1ab_AssembleOutputGraphRetain_Lambda::call_OpIndex(
             &raw const fn_,
             OutputGraphAssembler_f1ab::Map(
@@ -17047,7 +16623,6 @@ impl FixedArityOperationT_1_RetainOp {
         p3: integer_sequence_usize_0,
         p4: integer_sequence_usize,
     ) -> OpIndex {
-        let options = RetainOp::options(OperationT_RetainOp::derived_this(this as *const OperationT_RetainOp));
         OutputGraphAssembler_d438_AssembleOutputGraphRetain_Lambda::call_OpIndex(
             &raw const fn_,
             OutputGraphAssembler_d438::Map(
@@ -17065,7 +16640,6 @@ impl FixedArityOperationT_1_RetainOp {
         p3: integer_sequence_usize_0,
         p4: integer_sequence_usize,
     ) -> OpIndex {
-        let options = RetainOp::options(OperationT_RetainOp::derived_this(this as *const OperationT_RetainOp));
         OutputGraphAssembler_34b4_AssembleOutputGraphRetain_Lambda::call_OpIndex(
             &raw const fn_,
             OutputGraphAssembler_34b4::Map(
@@ -17083,7 +16657,6 @@ impl FixedArityOperationT_1_RetainOp {
         p3: integer_sequence_usize_0,
         p4: integer_sequence_usize,
     ) -> OpIndex {
-        let options = RetainOp::options(OperationT_RetainOp::derived_this(this as *const OperationT_RetainOp));
         OutputGraphAssembler_84ab_AssembleOutputGraphRetain_Lambda::call_OpIndex(
             &raw const fn_,
             OutputGraphAssembler_84ab::Map(
@@ -17101,7 +16674,6 @@ impl FixedArityOperationT_1_RetainOp {
         p3: integer_sequence_usize_0,
         p4: integer_sequence_usize,
     ) -> OpIndex {
-        let options = RetainOp::options(OperationT_RetainOp::derived_this(this as *const OperationT_RetainOp));
         OutputGraphAssembler_84fc_AssembleOutputGraphRetain_Lambda::call_OpIndex(
             &raw const fn_,
             OutputGraphAssembler_84fc::Map(
@@ -17119,7 +16691,6 @@ impl FixedArityOperationT_1_RetainOp {
         p3: integer_sequence_usize_0,
         p4: integer_sequence_usize,
     ) -> OpIndex {
-        let options = RetainOp::options(OperationT_RetainOp::derived_this(this as *const OperationT_RetainOp));
         OutputGraphAssembler_cf74_AssembleOutputGraphRetain_Lambda::call_OpIndex(
             &raw const fn_,
             OutputGraphAssembler_cf74::Map(
@@ -17137,7 +16708,6 @@ impl FixedArityOperationT_1_RetainOp {
         p3: integer_sequence_usize_0,
         p4: integer_sequence_usize,
     ) -> OpIndex {
-        let options = RetainOp::options(OperationT_RetainOp::derived_this(this as *const OperationT_RetainOp));
         OutputGraphAssembler_ea42_AssembleOutputGraphRetain_Lambda::call_OpIndex(
             &raw const fn_,
             OutputGraphAssembler_ea42::Map(
@@ -17439,9 +17009,6 @@ impl FixedArityOperationT_1_a297 {
         p3: integer_sequence_usize_0,
         p4: integer_sequence_usize,
     ) -> OpIndex {
-        let options = SetContinuationPreservedEmbedderDataOp::options(OperationT_ce60::derived_this(
-            this as *const OperationT_ce60,
-        ));
         OutputGraphAssembler_8748_AssembleOutputGraphSetContinuationPreservedEmbedderData_Lambda::call_OpIndex(
             &raw const fn_,
             OutputGraphAssembler_8748::Map(mapper, OperationT_ce60::input(this as *const OperationT_ce60, 0).base),
@@ -17456,9 +17023,6 @@ impl FixedArityOperationT_1_a297 {
         p3: integer_sequence_usize_0,
         p4: integer_sequence_usize,
     ) -> OpIndex {
-        let options = SetContinuationPreservedEmbedderDataOp::options(OperationT_ce60::derived_this(
-            this as *const OperationT_ce60,
-        ));
         OutputGraphAssembler_b633_AssembleOutputGraphSetContinuationPreservedEmbedderData_Lambda::call_OpIndex(
             &raw const fn_,
             OutputGraphAssembler_b633::Map(mapper, OperationT_ce60::input(this as *const OperationT_ce60, 0).base),
@@ -17473,9 +17037,6 @@ impl FixedArityOperationT_1_a297 {
         p3: integer_sequence_usize_0,
         p4: integer_sequence_usize,
     ) -> OpIndex {
-        let options = SetContinuationPreservedEmbedderDataOp::options(OperationT_ce60::derived_this(
-            this as *const OperationT_ce60,
-        ));
         OutputGraphAssembler_e438_AssembleOutputGraphSetContinuationPreservedEmbedderData_Lambda::call_OpIndex(
             &raw const fn_,
             OutputGraphAssembler_e438::Map(mapper, OperationT_ce60::input(this as *const OperationT_ce60, 0).base),
@@ -17490,9 +17051,6 @@ impl FixedArityOperationT_1_a297 {
         p3: integer_sequence_usize_0,
         p4: integer_sequence_usize,
     ) -> OpIndex {
-        let options = SetContinuationPreservedEmbedderDataOp::options(OperationT_ce60::derived_this(
-            this as *const OperationT_ce60,
-        ));
         OutputGraphAssembler_9afe_AssembleOutputGraphSetContinuationPreservedEmbedderData_Lambda::call_OpIndex(
             &raw const fn_,
             OutputGraphAssembler_9afe::Map(mapper, OperationT_ce60::input(this as *const OperationT_ce60, 0).base),
@@ -17507,9 +17065,6 @@ impl FixedArityOperationT_1_a297 {
         p3: integer_sequence_usize_0,
         p4: integer_sequence_usize,
     ) -> OpIndex {
-        let options = SetContinuationPreservedEmbedderDataOp::options(OperationT_ce60::derived_this(
-            this as *const OperationT_ce60,
-        ));
         OutputGraphAssembler_ba90_AssembleOutputGraphSetContinuationPreservedEmbedderData_Lambda::call_OpIndex(
             &raw const fn_,
             OutputGraphAssembler_ba90::Map(mapper, OperationT_ce60::input(this as *const OperationT_ce60, 0).base),
@@ -17524,9 +17079,6 @@ impl FixedArityOperationT_1_a297 {
         p3: integer_sequence_usize_0,
         p4: integer_sequence_usize,
     ) -> OpIndex {
-        let options = SetContinuationPreservedEmbedderDataOp::options(OperationT_ce60::derived_this(
-            this as *const OperationT_ce60,
-        ));
         OutputGraphAssembler_1a8e_AssembleOutputGraphSetContinuationPreservedEmbedderData_Lambda::call_OpIndex(
             &raw const fn_,
             OutputGraphAssembler_1a8e::Map(mapper, OperationT_ce60::input(this as *const OperationT_ce60, 0).base),
@@ -17541,9 +17093,6 @@ impl FixedArityOperationT_1_a297 {
         p3: integer_sequence_usize_0,
         p4: integer_sequence_usize,
     ) -> OpIndex {
-        let options = SetContinuationPreservedEmbedderDataOp::options(OperationT_ce60::derived_this(
-            this as *const OperationT_ce60,
-        ));
         OutputGraphAssembler_849e_AssembleOutputGraphSetContinuationPreservedEmbedderData_Lambda::call_OpIndex(
             &raw const fn_,
             OutputGraphAssembler_849e::Map(mapper, OperationT_ce60::input(this as *const OperationT_ce60, 0).base),
@@ -17558,9 +17107,6 @@ impl FixedArityOperationT_1_a297 {
         p3: integer_sequence_usize_0,
         p4: integer_sequence_usize,
     ) -> OpIndex {
-        let options = SetContinuationPreservedEmbedderDataOp::options(OperationT_ce60::derived_this(
-            this as *const OperationT_ce60,
-        ));
         OutputGraphAssembler_f1ab_AssembleOutputGraphSetContinuationPreservedEmbedderData_Lambda::call_OpIndex(
             &raw const fn_,
             OutputGraphAssembler_f1ab::Map(mapper, OperationT_ce60::input(this as *const OperationT_ce60, 0).base),
@@ -17575,9 +17121,6 @@ impl FixedArityOperationT_1_a297 {
         p3: integer_sequence_usize_0,
         p4: integer_sequence_usize,
     ) -> OpIndex {
-        let options = SetContinuationPreservedEmbedderDataOp::options(OperationT_ce60::derived_this(
-            this as *const OperationT_ce60,
-        ));
         OutputGraphAssembler_d438_AssembleOutputGraphSetContinuationPreservedEmbedderData_Lambda::call_OpIndex(
             &raw const fn_,
             OutputGraphAssembler_d438::Map(mapper, OperationT_ce60::input(this as *const OperationT_ce60, 0).base),
@@ -17592,9 +17135,6 @@ impl FixedArityOperationT_1_a297 {
         p3: integer_sequence_usize_0,
         p4: integer_sequence_usize,
     ) -> V_None_ {
-        let options = SetContinuationPreservedEmbedderDataOp::options(OperationT_ce60::derived_this(
-            this as *const OperationT_ce60,
-        ));
         OutputGraphAssembler_34b4_AssembleOutputGraphSetContinuationPreservedEmbedderData_Lambda::call_OpIndex(
             &raw const fn_,
             OutputGraphAssembler_34b4::Map(mapper, OperationT_ce60::input(this as *const OperationT_ce60, 0).base),
@@ -17609,9 +17149,6 @@ impl FixedArityOperationT_1_a297 {
         p3: integer_sequence_usize_0,
         p4: integer_sequence_usize,
     ) -> OpIndex {
-        let options = SetContinuationPreservedEmbedderDataOp::options(OperationT_ce60::derived_this(
-            this as *const OperationT_ce60,
-        ));
         OutputGraphAssembler_84ab_AssembleOutputGraphSetContinuationPreservedEmbedderData_Lambda::call_OpIndex(
             &raw const fn_,
             OutputGraphAssembler_84ab::Map(mapper, OperationT_ce60::input(this as *const OperationT_ce60, 0).base),
@@ -17626,9 +17163,6 @@ impl FixedArityOperationT_1_a297 {
         p3: integer_sequence_usize_0,
         p4: integer_sequence_usize,
     ) -> OpIndex {
-        let options = SetContinuationPreservedEmbedderDataOp::options(OperationT_ce60::derived_this(
-            this as *const OperationT_ce60,
-        ));
         OutputGraphAssembler_84fc_AssembleOutputGraphSetContinuationPreservedEmbedderData_Lambda::call_OpIndex(
             &raw const fn_,
             OutputGraphAssembler_84fc::Map(mapper, OperationT_ce60::input(this as *const OperationT_ce60, 0).base),
@@ -17643,9 +17177,6 @@ impl FixedArityOperationT_1_a297 {
         p3: integer_sequence_usize_0,
         p4: integer_sequence_usize,
     ) -> OpIndex {
-        let options = SetContinuationPreservedEmbedderDataOp::options(OperationT_ce60::derived_this(
-            this as *const OperationT_ce60,
-        ));
         OutputGraphAssembler_cf74_AssembleOutputGraphSetContinuationPreservedEmbedderData_Lambda::call_OpIndex(
             &raw const fn_,
             OutputGraphAssembler_cf74::Map(mapper, OperationT_ce60::input(this as *const OperationT_ce60, 0).base),
@@ -17660,9 +17191,6 @@ impl FixedArityOperationT_1_a297 {
         p3: integer_sequence_usize_0,
         p4: integer_sequence_usize,
     ) -> OpIndex {
-        let options = SetContinuationPreservedEmbedderDataOp::options(OperationT_ce60::derived_this(
-            this as *const OperationT_ce60,
-        ));
         OutputGraphAssembler_ea42_AssembleOutputGraphSetContinuationPreservedEmbedderData_Lambda::call_OpIndex(
             &raw const fn_,
             OutputGraphAssembler_ea42::Map(mapper, OperationT_ce60::input(this as *const OperationT_ce60, 0).base),
@@ -17679,9 +17207,6 @@ impl FixedArityOperationT_1_SetStackPointerOp {
         p3: integer_sequence_usize_0,
         p4: integer_sequence_usize,
     ) -> OpIndex {
-        let options = SetStackPointerOp::options(OperationT_SetStackPointerOp::derived_this(
-            this as *const OperationT_SetStackPointerOp,
-        ));
         OutputGraphAssembler_8748_AssembleOutputGraphSetStackPointer_Lambda::call_OpIndex(
             &raw const fn_,
             OutputGraphAssembler_8748::Map(
@@ -17699,9 +17224,6 @@ impl FixedArityOperationT_1_SetStackPointerOp {
         p3: integer_sequence_usize_0,
         p4: integer_sequence_usize,
     ) -> OpIndex {
-        let options = SetStackPointerOp::options(OperationT_SetStackPointerOp::derived_this(
-            this as *const OperationT_SetStackPointerOp,
-        ));
         OutputGraphAssembler_b633_AssembleOutputGraphSetStackPointer_Lambda::call_OpIndex(
             &raw const fn_,
             OutputGraphAssembler_b633::Map(
@@ -17719,9 +17241,6 @@ impl FixedArityOperationT_1_SetStackPointerOp {
         p3: integer_sequence_usize_0,
         p4: integer_sequence_usize,
     ) -> OpIndex {
-        let options = SetStackPointerOp::options(OperationT_SetStackPointerOp::derived_this(
-            this as *const OperationT_SetStackPointerOp,
-        ));
         OutputGraphAssembler_e438_AssembleOutputGraphSetStackPointer_Lambda::call_OpIndex(
             &raw const fn_,
             OutputGraphAssembler_e438::Map(
@@ -17739,9 +17258,6 @@ impl FixedArityOperationT_1_SetStackPointerOp {
         p3: integer_sequence_usize_0,
         p4: integer_sequence_usize,
     ) -> OpIndex {
-        let options = SetStackPointerOp::options(OperationT_SetStackPointerOp::derived_this(
-            this as *const OperationT_SetStackPointerOp,
-        ));
         OutputGraphAssembler_9afe_AssembleOutputGraphSetStackPointer_Lambda::call_OpIndex(
             &raw const fn_,
             OutputGraphAssembler_9afe::Map(
@@ -17759,9 +17275,6 @@ impl FixedArityOperationT_1_SetStackPointerOp {
         p3: integer_sequence_usize_0,
         p4: integer_sequence_usize,
     ) -> OpIndex {
-        let options = SetStackPointerOp::options(OperationT_SetStackPointerOp::derived_this(
-            this as *const OperationT_SetStackPointerOp,
-        ));
         OutputGraphAssembler_ba90_AssembleOutputGraphSetStackPointer_Lambda::call_OpIndex(
             &raw const fn_,
             OutputGraphAssembler_ba90::Map(
@@ -17779,9 +17292,6 @@ impl FixedArityOperationT_1_SetStackPointerOp {
         p3: integer_sequence_usize_0,
         p4: integer_sequence_usize,
     ) -> OpIndex {
-        let options = SetStackPointerOp::options(OperationT_SetStackPointerOp::derived_this(
-            this as *const OperationT_SetStackPointerOp,
-        ));
         OutputGraphAssembler_1a8e_AssembleOutputGraphSetStackPointer_Lambda::call_OpIndex(
             &raw const fn_,
             OutputGraphAssembler_1a8e::Map(
@@ -17799,9 +17309,6 @@ impl FixedArityOperationT_1_SetStackPointerOp {
         p3: integer_sequence_usize_0,
         p4: integer_sequence_usize,
     ) -> OpIndex {
-        let options = SetStackPointerOp::options(OperationT_SetStackPointerOp::derived_this(
-            this as *const OperationT_SetStackPointerOp,
-        ));
         OutputGraphAssembler_849e_AssembleOutputGraphSetStackPointer_Lambda::call_OpIndex(
             &raw const fn_,
             OutputGraphAssembler_849e::Map(
@@ -17819,9 +17326,6 @@ impl FixedArityOperationT_1_SetStackPointerOp {
         p3: integer_sequence_usize_0,
         p4: integer_sequence_usize,
     ) -> OpIndex {
-        let options = SetStackPointerOp::options(OperationT_SetStackPointerOp::derived_this(
-            this as *const OperationT_SetStackPointerOp,
-        ));
         OutputGraphAssembler_f1ab_AssembleOutputGraphSetStackPointer_Lambda::call_OpIndex(
             &raw const fn_,
             OutputGraphAssembler_f1ab::Map(
@@ -17839,9 +17343,6 @@ impl FixedArityOperationT_1_SetStackPointerOp {
         p3: integer_sequence_usize_0,
         p4: integer_sequence_usize,
     ) -> OpIndex {
-        let options = SetStackPointerOp::options(OperationT_SetStackPointerOp::derived_this(
-            this as *const OperationT_SetStackPointerOp,
-        ));
         OutputGraphAssembler_d438_AssembleOutputGraphSetStackPointer_Lambda::call_OpIndex(
             &raw const fn_,
             OutputGraphAssembler_d438::Map(
@@ -17859,9 +17360,6 @@ impl FixedArityOperationT_1_SetStackPointerOp {
         p3: integer_sequence_usize_0,
         p4: integer_sequence_usize,
     ) -> OpIndex {
-        let options = SetStackPointerOp::options(OperationT_SetStackPointerOp::derived_this(
-            this as *const OperationT_SetStackPointerOp,
-        ));
         OutputGraphAssembler_34b4_AssembleOutputGraphSetStackPointer_Lambda::call_OpIndex(
             &raw const fn_,
             OutputGraphAssembler_34b4::Map(
@@ -17879,9 +17377,6 @@ impl FixedArityOperationT_1_SetStackPointerOp {
         p3: integer_sequence_usize_0,
         p4: integer_sequence_usize,
     ) -> OpIndex {
-        let options = SetStackPointerOp::options(OperationT_SetStackPointerOp::derived_this(
-            this as *const OperationT_SetStackPointerOp,
-        ));
         OutputGraphAssembler_84ab_AssembleOutputGraphSetStackPointer_Lambda::call_OpIndex(
             &raw const fn_,
             OutputGraphAssembler_84ab::Map(
@@ -17899,9 +17394,6 @@ impl FixedArityOperationT_1_SetStackPointerOp {
         p3: integer_sequence_usize_0,
         p4: integer_sequence_usize,
     ) -> OpIndex {
-        let options = SetStackPointerOp::options(OperationT_SetStackPointerOp::derived_this(
-            this as *const OperationT_SetStackPointerOp,
-        ));
         OutputGraphAssembler_84fc_AssembleOutputGraphSetStackPointer_Lambda::call_OpIndex(
             &raw const fn_,
             OutputGraphAssembler_84fc::Map(
@@ -17919,9 +17411,6 @@ impl FixedArityOperationT_1_SetStackPointerOp {
         p3: integer_sequence_usize_0,
         p4: integer_sequence_usize,
     ) -> OpIndex {
-        let options = SetStackPointerOp::options(OperationT_SetStackPointerOp::derived_this(
-            this as *const OperationT_SetStackPointerOp,
-        ));
         OutputGraphAssembler_cf74_AssembleOutputGraphSetStackPointer_Lambda::call_OpIndex(
             &raw const fn_,
             OutputGraphAssembler_cf74::Map(
@@ -17939,9 +17428,6 @@ impl FixedArityOperationT_1_SetStackPointerOp {
         p3: integer_sequence_usize_0,
         p4: integer_sequence_usize,
     ) -> OpIndex {
-        let options = SetStackPointerOp::options(OperationT_SetStackPointerOp::derived_this(
-            this as *const OperationT_SetStackPointerOp,
-        ));
         OutputGraphAssembler_ea42_AssembleOutputGraphSetStackPointer_Lambda::call_OpIndex(
             &raw const fn_,
             OutputGraphAssembler_ea42::Map(
@@ -21147,9 +20633,6 @@ impl FixedArityOperationT_1_StringAsWtf16Op {
         p3: integer_sequence_usize_0,
         p4: integer_sequence_usize,
     ) -> OpIndex {
-        let options = StringAsWtf16Op::options(OperationT_StringAsWtf16Op::derived_this(
-            this as *const OperationT_StringAsWtf16Op,
-        ));
         OutputGraphAssembler_8748_AssembleOutputGraphStringAsWtf16_Lambda::call_OpIndex(
             &raw const fn_,
             OutputGraphAssembler_8748::Map(
@@ -21167,9 +20650,6 @@ impl FixedArityOperationT_1_StringAsWtf16Op {
         p3: integer_sequence_usize_0,
         p4: integer_sequence_usize,
     ) -> OpIndex {
-        let options = StringAsWtf16Op::options(OperationT_StringAsWtf16Op::derived_this(
-            this as *const OperationT_StringAsWtf16Op,
-        ));
         OutputGraphAssembler_b633_AssembleOutputGraphStringAsWtf16_Lambda::call_OpIndex(
             &raw const fn_,
             OutputGraphAssembler_b633::Map(
@@ -21187,9 +20667,6 @@ impl FixedArityOperationT_1_StringAsWtf16Op {
         p3: integer_sequence_usize_0,
         p4: integer_sequence_usize,
     ) -> OpIndex {
-        let options = StringAsWtf16Op::options(OperationT_StringAsWtf16Op::derived_this(
-            this as *const OperationT_StringAsWtf16Op,
-        ));
         OutputGraphAssembler_e438_AssembleOutputGraphStringAsWtf16_Lambda::call_OpIndex(
             &raw const fn_,
             OutputGraphAssembler_e438::Map(
@@ -21207,9 +20684,6 @@ impl FixedArityOperationT_1_StringAsWtf16Op {
         p3: integer_sequence_usize_0,
         p4: integer_sequence_usize,
     ) -> OpIndex {
-        let options = StringAsWtf16Op::options(OperationT_StringAsWtf16Op::derived_this(
-            this as *const OperationT_StringAsWtf16Op,
-        ));
         OutputGraphAssembler_9afe_AssembleOutputGraphStringAsWtf16_Lambda::call_OpIndex(
             &raw const fn_,
             OutputGraphAssembler_9afe::Map(
@@ -21227,9 +20701,6 @@ impl FixedArityOperationT_1_StringAsWtf16Op {
         p3: integer_sequence_usize_0,
         p4: integer_sequence_usize,
     ) -> OpIndex {
-        let options = StringAsWtf16Op::options(OperationT_StringAsWtf16Op::derived_this(
-            this as *const OperationT_StringAsWtf16Op,
-        ));
         OutputGraphAssembler_ba90_AssembleOutputGraphStringAsWtf16_Lambda::call_OpIndex(
             &raw const fn_,
             OutputGraphAssembler_ba90::Map(
@@ -21247,9 +20718,6 @@ impl FixedArityOperationT_1_StringAsWtf16Op {
         p3: integer_sequence_usize_0,
         p4: integer_sequence_usize,
     ) -> OpIndex {
-        let options = StringAsWtf16Op::options(OperationT_StringAsWtf16Op::derived_this(
-            this as *const OperationT_StringAsWtf16Op,
-        ));
         OutputGraphAssembler_1a8e_AssembleOutputGraphStringAsWtf16_Lambda::call_OpIndex(
             &raw const fn_,
             OutputGraphAssembler_1a8e::Map(
@@ -21267,9 +20735,6 @@ impl FixedArityOperationT_1_StringAsWtf16Op {
         p3: integer_sequence_usize_0,
         p4: integer_sequence_usize,
     ) -> OpIndex {
-        let options = StringAsWtf16Op::options(OperationT_StringAsWtf16Op::derived_this(
-            this as *const OperationT_StringAsWtf16Op,
-        ));
         OutputGraphAssembler_849e_AssembleOutputGraphStringAsWtf16_Lambda::call_OpIndex(
             &raw const fn_,
             OutputGraphAssembler_849e::Map(
@@ -21287,9 +20752,6 @@ impl FixedArityOperationT_1_StringAsWtf16Op {
         p3: integer_sequence_usize_0,
         p4: integer_sequence_usize,
     ) -> OpIndex {
-        let options = StringAsWtf16Op::options(OperationT_StringAsWtf16Op::derived_this(
-            this as *const OperationT_StringAsWtf16Op,
-        ));
         OutputGraphAssembler_f1ab_AssembleOutputGraphStringAsWtf16_Lambda::call_OpIndex(
             &raw const fn_,
             OutputGraphAssembler_f1ab::Map(
@@ -21307,9 +20769,6 @@ impl FixedArityOperationT_1_StringAsWtf16Op {
         p3: integer_sequence_usize_0,
         p4: integer_sequence_usize,
     ) -> OpIndex {
-        let options = StringAsWtf16Op::options(OperationT_StringAsWtf16Op::derived_this(
-            this as *const OperationT_StringAsWtf16Op,
-        ));
         OutputGraphAssembler_d438_AssembleOutputGraphStringAsWtf16_Lambda::call_OpIndex(
             &raw const fn_,
             OutputGraphAssembler_d438::Map(
@@ -21327,9 +20786,6 @@ impl FixedArityOperationT_1_StringAsWtf16Op {
         p3: integer_sequence_usize_0,
         p4: integer_sequence_usize,
     ) -> OpIndex {
-        let options = StringAsWtf16Op::options(OperationT_StringAsWtf16Op::derived_this(
-            this as *const OperationT_StringAsWtf16Op,
-        ));
         OutputGraphAssembler_34b4_AssembleOutputGraphStringAsWtf16_Lambda::call_OpIndex(
             &raw const fn_,
             OutputGraphAssembler_34b4::Map(
@@ -21347,9 +20803,6 @@ impl FixedArityOperationT_1_StringAsWtf16Op {
         p3: integer_sequence_usize_0,
         p4: integer_sequence_usize,
     ) -> OpIndex {
-        let options = StringAsWtf16Op::options(OperationT_StringAsWtf16Op::derived_this(
-            this as *const OperationT_StringAsWtf16Op,
-        ));
         OutputGraphAssembler_84ab_AssembleOutputGraphStringAsWtf16_Lambda::call_OpIndex(
             &raw const fn_,
             OutputGraphAssembler_84ab::Map(
@@ -21367,9 +20820,6 @@ impl FixedArityOperationT_1_StringAsWtf16Op {
         p3: integer_sequence_usize_0,
         p4: integer_sequence_usize,
     ) -> OpIndex {
-        let options = StringAsWtf16Op::options(OperationT_StringAsWtf16Op::derived_this(
-            this as *const OperationT_StringAsWtf16Op,
-        ));
         OutputGraphAssembler_84fc_AssembleOutputGraphStringAsWtf16_Lambda::call_OpIndex(
             &raw const fn_,
             OutputGraphAssembler_84fc::Map(
@@ -21387,9 +20837,6 @@ impl FixedArityOperationT_1_StringAsWtf16Op {
         p3: integer_sequence_usize_0,
         p4: integer_sequence_usize,
     ) -> OpIndex {
-        let options = StringAsWtf16Op::options(OperationT_StringAsWtf16Op::derived_this(
-            this as *const OperationT_StringAsWtf16Op,
-        ));
         OutputGraphAssembler_cf74_AssembleOutputGraphStringAsWtf16_Lambda::call_OpIndex(
             &raw const fn_,
             OutputGraphAssembler_cf74::Map(
@@ -21407,9 +20854,6 @@ impl FixedArityOperationT_1_StringAsWtf16Op {
         p3: integer_sequence_usize_0,
         p4: integer_sequence_usize,
     ) -> OpIndex {
-        let options = StringAsWtf16Op::options(OperationT_StringAsWtf16Op::derived_this(
-            this as *const OperationT_StringAsWtf16Op,
-        ));
         OutputGraphAssembler_ea42_AssembleOutputGraphStringAsWtf16_Lambda::call_OpIndex(
             &raw const fn_,
             OutputGraphAssembler_ea42::Map(
@@ -21429,8 +20873,6 @@ impl FixedArityOperationT_1_StringLengthOp {
         p3: integer_sequence_usize_0,
         p4: integer_sequence_usize,
     ) -> OpIndex {
-        let options =
-            StringLengthOp::options(OperationT_StringLengthOp::derived_this(this as *const OperationT_StringLengthOp));
         OutputGraphAssembler_8748_AssembleOutputGraphStringLength_Lambda::call_OpIndex(
             &raw const fn_,
             OutputGraphAssembler_8748::Map(
@@ -21448,8 +20890,6 @@ impl FixedArityOperationT_1_StringLengthOp {
         p3: integer_sequence_usize_0,
         p4: integer_sequence_usize,
     ) -> OpIndex {
-        let options =
-            StringLengthOp::options(OperationT_StringLengthOp::derived_this(this as *const OperationT_StringLengthOp));
         OutputGraphAssembler_b633_AssembleOutputGraphStringLength_Lambda::call_OpIndex(
             &raw const fn_,
             OutputGraphAssembler_b633::Map(
@@ -21467,8 +20907,6 @@ impl FixedArityOperationT_1_StringLengthOp {
         p3: integer_sequence_usize_0,
         p4: integer_sequence_usize,
     ) -> OpIndex {
-        let options =
-            StringLengthOp::options(OperationT_StringLengthOp::derived_this(this as *const OperationT_StringLengthOp));
         OutputGraphAssembler_e438_AssembleOutputGraphStringLength_Lambda::call_OpIndex(
             &raw const fn_,
             OutputGraphAssembler_e438::Map(
@@ -21486,8 +20924,6 @@ impl FixedArityOperationT_1_StringLengthOp {
         p3: integer_sequence_usize_0,
         p4: integer_sequence_usize,
     ) -> OpIndex {
-        let options =
-            StringLengthOp::options(OperationT_StringLengthOp::derived_this(this as *const OperationT_StringLengthOp));
         OutputGraphAssembler_9afe_AssembleOutputGraphStringLength_Lambda::call_OpIndex(
             &raw const fn_,
             OutputGraphAssembler_9afe::Map(
@@ -21505,8 +20941,6 @@ impl FixedArityOperationT_1_StringLengthOp {
         p3: integer_sequence_usize_0,
         p4: integer_sequence_usize,
     ) -> OpIndex {
-        let options =
-            StringLengthOp::options(OperationT_StringLengthOp::derived_this(this as *const OperationT_StringLengthOp));
         OutputGraphAssembler_ba90_AssembleOutputGraphStringLength_Lambda::call_OpIndex(
             &raw const fn_,
             OutputGraphAssembler_ba90::Map(
@@ -21524,8 +20958,6 @@ impl FixedArityOperationT_1_StringLengthOp {
         p3: integer_sequence_usize_0,
         p4: integer_sequence_usize,
     ) -> OpIndex {
-        let options =
-            StringLengthOp::options(OperationT_StringLengthOp::derived_this(this as *const OperationT_StringLengthOp));
         OutputGraphAssembler_1a8e_AssembleOutputGraphStringLength_Lambda::call_OpIndex(
             &raw const fn_,
             OutputGraphAssembler_1a8e::Map(
@@ -21543,8 +20975,6 @@ impl FixedArityOperationT_1_StringLengthOp {
         p3: integer_sequence_usize_0,
         p4: integer_sequence_usize,
     ) -> OpIndex {
-        let options =
-            StringLengthOp::options(OperationT_StringLengthOp::derived_this(this as *const OperationT_StringLengthOp));
         OutputGraphAssembler_849e_AssembleOutputGraphStringLength_Lambda::call_OpIndex(
             &raw const fn_,
             OutputGraphAssembler_849e::Map(
@@ -21562,8 +20992,6 @@ impl FixedArityOperationT_1_StringLengthOp {
         p3: integer_sequence_usize_0,
         p4: integer_sequence_usize,
     ) -> OpIndex {
-        let options =
-            StringLengthOp::options(OperationT_StringLengthOp::derived_this(this as *const OperationT_StringLengthOp));
         OutputGraphAssembler_f1ab_AssembleOutputGraphStringLength_Lambda::call_OpIndex(
             &raw const fn_,
             OutputGraphAssembler_f1ab::Map(
@@ -21581,8 +21009,6 @@ impl FixedArityOperationT_1_StringLengthOp {
         p3: integer_sequence_usize_0,
         p4: integer_sequence_usize,
     ) -> OpIndex {
-        let options =
-            StringLengthOp::options(OperationT_StringLengthOp::derived_this(this as *const OperationT_StringLengthOp));
         OutputGraphAssembler_d438_AssembleOutputGraphStringLength_Lambda::call_OpIndex(
             &raw const fn_,
             OutputGraphAssembler_d438::Map(
@@ -21600,8 +21026,6 @@ impl FixedArityOperationT_1_StringLengthOp {
         p3: integer_sequence_usize_0,
         p4: integer_sequence_usize,
     ) -> V_Word32 {
-        let options =
-            StringLengthOp::options(OperationT_StringLengthOp::derived_this(this as *const OperationT_StringLengthOp));
         OutputGraphAssembler_34b4_AssembleOutputGraphStringLength_Lambda::call_OpIndex(
             &raw const fn_,
             OutputGraphAssembler_34b4::Map(
@@ -21619,8 +21043,6 @@ impl FixedArityOperationT_1_StringLengthOp {
         p3: integer_sequence_usize_0,
         p4: integer_sequence_usize,
     ) -> OpIndex {
-        let options =
-            StringLengthOp::options(OperationT_StringLengthOp::derived_this(this as *const OperationT_StringLengthOp));
         OutputGraphAssembler_84ab_AssembleOutputGraphStringLength_Lambda::call_OpIndex(
             &raw const fn_,
             OutputGraphAssembler_84ab::Map(
@@ -21638,8 +21060,6 @@ impl FixedArityOperationT_1_StringLengthOp {
         p3: integer_sequence_usize_0,
         p4: integer_sequence_usize,
     ) -> OpIndex {
-        let options =
-            StringLengthOp::options(OperationT_StringLengthOp::derived_this(this as *const OperationT_StringLengthOp));
         OutputGraphAssembler_84fc_AssembleOutputGraphStringLength_Lambda::call_OpIndex(
             &raw const fn_,
             OutputGraphAssembler_84fc::Map(
@@ -21657,8 +21077,6 @@ impl FixedArityOperationT_1_StringLengthOp {
         p3: integer_sequence_usize_0,
         p4: integer_sequence_usize,
     ) -> OpIndex {
-        let options =
-            StringLengthOp::options(OperationT_StringLengthOp::derived_this(this as *const OperationT_StringLengthOp));
         OutputGraphAssembler_cf74_AssembleOutputGraphStringLength_Lambda::call_OpIndex(
             &raw const fn_,
             OutputGraphAssembler_cf74::Map(
@@ -21676,8 +21094,6 @@ impl FixedArityOperationT_1_StringLengthOp {
         p3: integer_sequence_usize_0,
         p4: integer_sequence_usize,
     ) -> OpIndex {
-        let options =
-            StringLengthOp::options(OperationT_StringLengthOp::derived_this(this as *const OperationT_StringLengthOp));
         OutputGraphAssembler_ea42_AssembleOutputGraphStringLength_Lambda::call_OpIndex(
             &raw const fn_,
             OutputGraphAssembler_ea42::Map(
@@ -21697,9 +21113,6 @@ impl FixedArityOperationT_1_StringPrepareForGetCodeUnitOp {
         p3: integer_sequence_usize_0,
         p4: integer_sequence_usize,
     ) -> OpIndex {
-        let options = StringPrepareForGetCodeUnitOp::options(OperationT_StringPrepareForGetCodeUnitOp::derived_this(
-            this as *const OperationT_StringPrepareForGetCodeUnitOp,
-        ));
         OutputGraphAssembler_8748_AssembleOutputGraphStringPrepareForGetCodeUnit_Lambda::call_OpIndex(
             &raw const fn_,
             OutputGraphAssembler_8748::Map(
@@ -21721,9 +21134,6 @@ impl FixedArityOperationT_1_StringPrepareForGetCodeUnitOp {
         p3: integer_sequence_usize_0,
         p4: integer_sequence_usize,
     ) -> OpIndex {
-        let options = StringPrepareForGetCodeUnitOp::options(OperationT_StringPrepareForGetCodeUnitOp::derived_this(
-            this as *const OperationT_StringPrepareForGetCodeUnitOp,
-        ));
         OutputGraphAssembler_b633_AssembleOutputGraphStringPrepareForGetCodeUnit_Lambda::call_OpIndex(
             &raw const fn_,
             OutputGraphAssembler_b633::Map(
@@ -21745,9 +21155,6 @@ impl FixedArityOperationT_1_StringPrepareForGetCodeUnitOp {
         p3: integer_sequence_usize_0,
         p4: integer_sequence_usize,
     ) -> OpIndex {
-        let options = StringPrepareForGetCodeUnitOp::options(OperationT_StringPrepareForGetCodeUnitOp::derived_this(
-            this as *const OperationT_StringPrepareForGetCodeUnitOp,
-        ));
         OutputGraphAssembler_e438_AssembleOutputGraphStringPrepareForGetCodeUnit_Lambda::call_OpIndex(
             &raw const fn_,
             OutputGraphAssembler_e438::Map(
@@ -21769,9 +21176,6 @@ impl FixedArityOperationT_1_StringPrepareForGetCodeUnitOp {
         p3: integer_sequence_usize_0,
         p4: integer_sequence_usize,
     ) -> OpIndex {
-        let options = StringPrepareForGetCodeUnitOp::options(OperationT_StringPrepareForGetCodeUnitOp::derived_this(
-            this as *const OperationT_StringPrepareForGetCodeUnitOp,
-        ));
         OutputGraphAssembler_9afe_AssembleOutputGraphStringPrepareForGetCodeUnit_Lambda::call_OpIndex(
             &raw const fn_,
             OutputGraphAssembler_9afe::Map(
@@ -21793,9 +21197,6 @@ impl FixedArityOperationT_1_StringPrepareForGetCodeUnitOp {
         p3: integer_sequence_usize_0,
         p4: integer_sequence_usize,
     ) -> OpIndex {
-        let options = StringPrepareForGetCodeUnitOp::options(OperationT_StringPrepareForGetCodeUnitOp::derived_this(
-            this as *const OperationT_StringPrepareForGetCodeUnitOp,
-        ));
         OutputGraphAssembler_ba90_AssembleOutputGraphStringPrepareForGetCodeUnit_Lambda::call_OpIndex(
             &raw const fn_,
             OutputGraphAssembler_ba90::Map(
@@ -21817,9 +21218,6 @@ impl FixedArityOperationT_1_StringPrepareForGetCodeUnitOp {
         p3: integer_sequence_usize_0,
         p4: integer_sequence_usize,
     ) -> OpIndex {
-        let options = StringPrepareForGetCodeUnitOp::options(OperationT_StringPrepareForGetCodeUnitOp::derived_this(
-            this as *const OperationT_StringPrepareForGetCodeUnitOp,
-        ));
         OutputGraphAssembler_1a8e_AssembleOutputGraphStringPrepareForGetCodeUnit_Lambda::call_OpIndex(
             &raw const fn_,
             OutputGraphAssembler_1a8e::Map(
@@ -21841,9 +21239,6 @@ impl FixedArityOperationT_1_StringPrepareForGetCodeUnitOp {
         p3: integer_sequence_usize_0,
         p4: integer_sequence_usize,
     ) -> OpIndex {
-        let options = StringPrepareForGetCodeUnitOp::options(OperationT_StringPrepareForGetCodeUnitOp::derived_this(
-            this as *const OperationT_StringPrepareForGetCodeUnitOp,
-        ));
         OutputGraphAssembler_849e_AssembleOutputGraphStringPrepareForGetCodeUnit_Lambda::call_OpIndex(
             &raw const fn_,
             OutputGraphAssembler_849e::Map(
@@ -21865,9 +21260,6 @@ impl FixedArityOperationT_1_StringPrepareForGetCodeUnitOp {
         p3: integer_sequence_usize_0,
         p4: integer_sequence_usize,
     ) -> OpIndex {
-        let options = StringPrepareForGetCodeUnitOp::options(OperationT_StringPrepareForGetCodeUnitOp::derived_this(
-            this as *const OperationT_StringPrepareForGetCodeUnitOp,
-        ));
         OutputGraphAssembler_f1ab_AssembleOutputGraphStringPrepareForGetCodeUnit_Lambda::call_OpIndex(
             &raw const fn_,
             OutputGraphAssembler_f1ab::Map(
@@ -21889,9 +21281,6 @@ impl FixedArityOperationT_1_StringPrepareForGetCodeUnitOp {
         p3: integer_sequence_usize_0,
         p4: integer_sequence_usize,
     ) -> OpIndex {
-        let options = StringPrepareForGetCodeUnitOp::options(OperationT_StringPrepareForGetCodeUnitOp::derived_this(
-            this as *const OperationT_StringPrepareForGetCodeUnitOp,
-        ));
         OutputGraphAssembler_d438_AssembleOutputGraphStringPrepareForGetCodeUnit_Lambda::call_OpIndex(
             &raw const fn_,
             OutputGraphAssembler_d438::Map(
@@ -21913,9 +21302,6 @@ impl FixedArityOperationT_1_StringPrepareForGetCodeUnitOp {
         p3: integer_sequence_usize_0,
         p4: integer_sequence_usize,
     ) -> OpIndex {
-        let options = StringPrepareForGetCodeUnitOp::options(OperationT_StringPrepareForGetCodeUnitOp::derived_this(
-            this as *const OperationT_StringPrepareForGetCodeUnitOp,
-        ));
         OutputGraphAssembler_34b4_AssembleOutputGraphStringPrepareForGetCodeUnit_Lambda::call_OpIndex(
             &raw const fn_,
             OutputGraphAssembler_34b4::Map(
@@ -21937,9 +21323,6 @@ impl FixedArityOperationT_1_StringPrepareForGetCodeUnitOp {
         p3: integer_sequence_usize_0,
         p4: integer_sequence_usize,
     ) -> OpIndex {
-        let options = StringPrepareForGetCodeUnitOp::options(OperationT_StringPrepareForGetCodeUnitOp::derived_this(
-            this as *const OperationT_StringPrepareForGetCodeUnitOp,
-        ));
         OutputGraphAssembler_84ab_AssembleOutputGraphStringPrepareForGetCodeUnit_Lambda::call_OpIndex(
             &raw const fn_,
             OutputGraphAssembler_84ab::Map(
@@ -21961,9 +21344,6 @@ impl FixedArityOperationT_1_StringPrepareForGetCodeUnitOp {
         p3: integer_sequence_usize_0,
         p4: integer_sequence_usize,
     ) -> OpIndex {
-        let options = StringPrepareForGetCodeUnitOp::options(OperationT_StringPrepareForGetCodeUnitOp::derived_this(
-            this as *const OperationT_StringPrepareForGetCodeUnitOp,
-        ));
         OutputGraphAssembler_84fc_AssembleOutputGraphStringPrepareForGetCodeUnit_Lambda::call_OpIndex(
             &raw const fn_,
             OutputGraphAssembler_84fc::Map(
@@ -21985,9 +21365,6 @@ impl FixedArityOperationT_1_StringPrepareForGetCodeUnitOp {
         p3: integer_sequence_usize_0,
         p4: integer_sequence_usize,
     ) -> OpIndex {
-        let options = StringPrepareForGetCodeUnitOp::options(OperationT_StringPrepareForGetCodeUnitOp::derived_this(
-            this as *const OperationT_StringPrepareForGetCodeUnitOp,
-        ));
         OutputGraphAssembler_cf74_AssembleOutputGraphStringPrepareForGetCodeUnit_Lambda::call_OpIndex(
             &raw const fn_,
             OutputGraphAssembler_cf74::Map(
@@ -22009,9 +21386,6 @@ impl FixedArityOperationT_1_StringPrepareForGetCodeUnitOp {
         p3: integer_sequence_usize_0,
         p4: integer_sequence_usize,
     ) -> OpIndex {
-        let options = StringPrepareForGetCodeUnitOp::options(OperationT_StringPrepareForGetCodeUnitOp::derived_this(
-            this as *const OperationT_StringPrepareForGetCodeUnitOp,
-        ));
         OutputGraphAssembler_ea42_AssembleOutputGraphStringPrepareForGetCodeUnit_Lambda::call_OpIndex(
             &raw const fn_,
             OutputGraphAssembler_ea42::Map(
@@ -25613,9 +24987,6 @@ impl FixedArityOperationT_2_BitcastWord32PairToFloat64Op {
         p3: integer_sequence_usize_0_1,
         p4: integer_sequence_usize,
     ) -> OpIndex {
-        let options = BitcastWord32PairToFloat64Op::options(OperationT_BitcastWord32PairToFloat64Op::derived_this(
-            this as *const OperationT_BitcastWord32PairToFloat64Op,
-        ));
         OutputGraphAssembler_8748_AssembleOutputGraphBitcastWord32PairToFloat64_Lambda::call_OpIndex_OpIndex(
             &raw const fn_,
             OutputGraphAssembler_8748::Map(
@@ -25645,9 +25016,6 @@ impl FixedArityOperationT_2_BitcastWord32PairToFloat64Op {
         p3: integer_sequence_usize_0_1,
         p4: integer_sequence_usize,
     ) -> V_Float64 {
-        let options = BitcastWord32PairToFloat64Op::options(OperationT_BitcastWord32PairToFloat64Op::derived_this(
-            this as *const OperationT_BitcastWord32PairToFloat64Op,
-        ));
         OutputGraphAssembler_b633_AssembleOutputGraphBitcastWord32PairToFloat64_Lambda::call_OpIndex_OpIndex(
             &raw const fn_,
             OutputGraphAssembler_b633::Map(
@@ -25677,9 +25045,6 @@ impl FixedArityOperationT_2_BitcastWord32PairToFloat64Op {
         p3: integer_sequence_usize_0_1,
         p4: integer_sequence_usize,
     ) -> OpIndex {
-        let options = BitcastWord32PairToFloat64Op::options(OperationT_BitcastWord32PairToFloat64Op::derived_this(
-            this as *const OperationT_BitcastWord32PairToFloat64Op,
-        ));
         OutputGraphAssembler_e438_AssembleOutputGraphBitcastWord32PairToFloat64_Lambda::call_OpIndex_OpIndex(
             &raw const fn_,
             OutputGraphAssembler_e438::Map(
@@ -25709,9 +25074,6 @@ impl FixedArityOperationT_2_BitcastWord32PairToFloat64Op {
         p3: integer_sequence_usize_0_1,
         p4: integer_sequence_usize,
     ) -> OpIndex {
-        let options = BitcastWord32PairToFloat64Op::options(OperationT_BitcastWord32PairToFloat64Op::derived_this(
-            this as *const OperationT_BitcastWord32PairToFloat64Op,
-        ));
         OutputGraphAssembler_9afe_AssembleOutputGraphBitcastWord32PairToFloat64_Lambda::call_OpIndex_OpIndex(
             &raw const fn_,
             OutputGraphAssembler_9afe::Map(
@@ -25741,9 +25103,6 @@ impl FixedArityOperationT_2_BitcastWord32PairToFloat64Op {
         p3: integer_sequence_usize_0_1,
         p4: integer_sequence_usize,
     ) -> OpIndex {
-        let options = BitcastWord32PairToFloat64Op::options(OperationT_BitcastWord32PairToFloat64Op::derived_this(
-            this as *const OperationT_BitcastWord32PairToFloat64Op,
-        ));
         OutputGraphAssembler_ba90_AssembleOutputGraphBitcastWord32PairToFloat64_Lambda::call_OpIndex_OpIndex(
             &raw const fn_,
             OutputGraphAssembler_ba90::Map(
@@ -25773,9 +25132,6 @@ impl FixedArityOperationT_2_BitcastWord32PairToFloat64Op {
         p3: integer_sequence_usize_0_1,
         p4: integer_sequence_usize,
     ) -> OpIndex {
-        let options = BitcastWord32PairToFloat64Op::options(OperationT_BitcastWord32PairToFloat64Op::derived_this(
-            this as *const OperationT_BitcastWord32PairToFloat64Op,
-        ));
         OutputGraphAssembler_1a8e_AssembleOutputGraphBitcastWord32PairToFloat64_Lambda::call_OpIndex_OpIndex(
             &raw const fn_,
             OutputGraphAssembler_1a8e::Map(
@@ -25805,9 +25161,6 @@ impl FixedArityOperationT_2_BitcastWord32PairToFloat64Op {
         p3: integer_sequence_usize_0_1,
         p4: integer_sequence_usize,
     ) -> OpIndex {
-        let options = BitcastWord32PairToFloat64Op::options(OperationT_BitcastWord32PairToFloat64Op::derived_this(
-            this as *const OperationT_BitcastWord32PairToFloat64Op,
-        ));
         OutputGraphAssembler_849e_AssembleOutputGraphBitcastWord32PairToFloat64_Lambda::call_OpIndex_OpIndex(
             &raw const fn_,
             OutputGraphAssembler_849e::Map(
@@ -25837,9 +25190,6 @@ impl FixedArityOperationT_2_BitcastWord32PairToFloat64Op {
         p3: integer_sequence_usize_0_1,
         p4: integer_sequence_usize,
     ) -> OpIndex {
-        let options = BitcastWord32PairToFloat64Op::options(OperationT_BitcastWord32PairToFloat64Op::derived_this(
-            this as *const OperationT_BitcastWord32PairToFloat64Op,
-        ));
         OutputGraphAssembler_f1ab_AssembleOutputGraphBitcastWord32PairToFloat64_Lambda::call_OpIndex_OpIndex(
             &raw const fn_,
             OutputGraphAssembler_f1ab::Map(
@@ -25869,9 +25219,6 @@ impl FixedArityOperationT_2_BitcastWord32PairToFloat64Op {
         p3: integer_sequence_usize_0_1,
         p4: integer_sequence_usize,
     ) -> OpIndex {
-        let options = BitcastWord32PairToFloat64Op::options(OperationT_BitcastWord32PairToFloat64Op::derived_this(
-            this as *const OperationT_BitcastWord32PairToFloat64Op,
-        ));
         OutputGraphAssembler_d438_AssembleOutputGraphBitcastWord32PairToFloat64_Lambda::call_OpIndex_OpIndex(
             &raw const fn_,
             OutputGraphAssembler_d438::Map(
@@ -25901,9 +25248,6 @@ impl FixedArityOperationT_2_BitcastWord32PairToFloat64Op {
         p3: integer_sequence_usize_0_1,
         p4: integer_sequence_usize,
     ) -> OpIndex {
-        let options = BitcastWord32PairToFloat64Op::options(OperationT_BitcastWord32PairToFloat64Op::derived_this(
-            this as *const OperationT_BitcastWord32PairToFloat64Op,
-        ));
         OutputGraphAssembler_34b4_AssembleOutputGraphBitcastWord32PairToFloat64_Lambda::call_OpIndex_OpIndex(
             &raw const fn_,
             OutputGraphAssembler_34b4::Map(
@@ -25933,9 +25277,6 @@ impl FixedArityOperationT_2_BitcastWord32PairToFloat64Op {
         p3: integer_sequence_usize_0_1,
         p4: integer_sequence_usize,
     ) -> V_Float64 {
-        let options = BitcastWord32PairToFloat64Op::options(OperationT_BitcastWord32PairToFloat64Op::derived_this(
-            this as *const OperationT_BitcastWord32PairToFloat64Op,
-        ));
         OutputGraphAssembler_84ab_AssembleOutputGraphBitcastWord32PairToFloat64_Lambda::call_OpIndex_OpIndex(
             &raw const fn_,
             OutputGraphAssembler_84ab::Map(
@@ -25965,9 +25306,6 @@ impl FixedArityOperationT_2_BitcastWord32PairToFloat64Op {
         p3: integer_sequence_usize_0_1,
         p4: integer_sequence_usize,
     ) -> OpIndex {
-        let options = BitcastWord32PairToFloat64Op::options(OperationT_BitcastWord32PairToFloat64Op::derived_this(
-            this as *const OperationT_BitcastWord32PairToFloat64Op,
-        ));
         OutputGraphAssembler_84fc_AssembleOutputGraphBitcastWord32PairToFloat64_Lambda::call_OpIndex_OpIndex(
             &raw const fn_,
             OutputGraphAssembler_84fc::Map(
@@ -25997,9 +25335,6 @@ impl FixedArityOperationT_2_BitcastWord32PairToFloat64Op {
         p3: integer_sequence_usize_0_1,
         p4: integer_sequence_usize,
     ) -> OpIndex {
-        let options = BitcastWord32PairToFloat64Op::options(OperationT_BitcastWord32PairToFloat64Op::derived_this(
-            this as *const OperationT_BitcastWord32PairToFloat64Op,
-        ));
         OutputGraphAssembler_cf74_AssembleOutputGraphBitcastWord32PairToFloat64_Lambda::call_OpIndex_OpIndex(
             &raw const fn_,
             OutputGraphAssembler_cf74::Map(
@@ -26029,9 +25364,6 @@ impl FixedArityOperationT_2_BitcastWord32PairToFloat64Op {
         p3: integer_sequence_usize_0_1,
         p4: integer_sequence_usize,
     ) -> OpIndex {
-        let options = BitcastWord32PairToFloat64Op::options(OperationT_BitcastWord32PairToFloat64Op::derived_this(
-            this as *const OperationT_BitcastWord32PairToFloat64Op,
-        ));
         OutputGraphAssembler_ea42_AssembleOutputGraphBitcastWord32PairToFloat64_Lambda::call_OpIndex_OpIndex(
             &raw const fn_,
             OutputGraphAssembler_ea42::Map(
@@ -28513,9 +27845,6 @@ impl FixedArityOperationT_2_EnsureWritableFastElementsOp {
         p3: integer_sequence_usize_0_1,
         p4: integer_sequence_usize,
     ) -> OpIndex {
-        let options = EnsureWritableFastElementsOp::options(OperationT_EnsureWritableFastElementsOp::derived_this(
-            this as *const OperationT_EnsureWritableFastElementsOp,
-        ));
         OutputGraphAssembler_8748_AssembleOutputGraphEnsureWritableFastElements_Lambda::call_OpIndex_OpIndex(
             &raw const fn_,
             OutputGraphAssembler_8748::Map(
@@ -28545,9 +27874,6 @@ impl FixedArityOperationT_2_EnsureWritableFastElementsOp {
         p3: integer_sequence_usize_0_1,
         p4: integer_sequence_usize,
     ) -> OpIndex {
-        let options = EnsureWritableFastElementsOp::options(OperationT_EnsureWritableFastElementsOp::derived_this(
-            this as *const OperationT_EnsureWritableFastElementsOp,
-        ));
         OutputGraphAssembler_b633_AssembleOutputGraphEnsureWritableFastElements_Lambda::call_OpIndex_OpIndex(
             &raw const fn_,
             OutputGraphAssembler_b633::Map(
@@ -28577,9 +27903,6 @@ impl FixedArityOperationT_2_EnsureWritableFastElementsOp {
         p3: integer_sequence_usize_0_1,
         p4: integer_sequence_usize,
     ) -> OpIndex {
-        let options = EnsureWritableFastElementsOp::options(OperationT_EnsureWritableFastElementsOp::derived_this(
-            this as *const OperationT_EnsureWritableFastElementsOp,
-        ));
         OutputGraphAssembler_e438_AssembleOutputGraphEnsureWritableFastElements_Lambda::call_OpIndex_OpIndex(
             &raw const fn_,
             OutputGraphAssembler_e438::Map(
@@ -28609,9 +27932,6 @@ impl FixedArityOperationT_2_EnsureWritableFastElementsOp {
         p3: integer_sequence_usize_0_1,
         p4: integer_sequence_usize,
     ) -> OpIndex {
-        let options = EnsureWritableFastElementsOp::options(OperationT_EnsureWritableFastElementsOp::derived_this(
-            this as *const OperationT_EnsureWritableFastElementsOp,
-        ));
         OutputGraphAssembler_9afe_AssembleOutputGraphEnsureWritableFastElements_Lambda::call_OpIndex_OpIndex(
             &raw const fn_,
             OutputGraphAssembler_9afe::Map(
@@ -28641,9 +27961,6 @@ impl FixedArityOperationT_2_EnsureWritableFastElementsOp {
         p3: integer_sequence_usize_0_1,
         p4: integer_sequence_usize,
     ) -> OpIndex {
-        let options = EnsureWritableFastElementsOp::options(OperationT_EnsureWritableFastElementsOp::derived_this(
-            this as *const OperationT_EnsureWritableFastElementsOp,
-        ));
         OutputGraphAssembler_ba90_AssembleOutputGraphEnsureWritableFastElements_Lambda::call_OpIndex_OpIndex(
             &raw const fn_,
             OutputGraphAssembler_ba90::Map(
@@ -28673,9 +27990,6 @@ impl FixedArityOperationT_2_EnsureWritableFastElementsOp {
         p3: integer_sequence_usize_0_1,
         p4: integer_sequence_usize,
     ) -> OpIndex {
-        let options = EnsureWritableFastElementsOp::options(OperationT_EnsureWritableFastElementsOp::derived_this(
-            this as *const OperationT_EnsureWritableFastElementsOp,
-        ));
         OutputGraphAssembler_1a8e_AssembleOutputGraphEnsureWritableFastElements_Lambda::call_OpIndex_OpIndex(
             &raw const fn_,
             OutputGraphAssembler_1a8e::Map(
@@ -28705,9 +28019,6 @@ impl FixedArityOperationT_2_EnsureWritableFastElementsOp {
         p3: integer_sequence_usize_0_1,
         p4: integer_sequence_usize,
     ) -> OpIndex {
-        let options = EnsureWritableFastElementsOp::options(OperationT_EnsureWritableFastElementsOp::derived_this(
-            this as *const OperationT_EnsureWritableFastElementsOp,
-        ));
         OutputGraphAssembler_849e_AssembleOutputGraphEnsureWritableFastElements_Lambda::call_OpIndex_OpIndex(
             &raw const fn_,
             OutputGraphAssembler_849e::Map(
@@ -28737,9 +28048,6 @@ impl FixedArityOperationT_2_EnsureWritableFastElementsOp {
         p3: integer_sequence_usize_0_1,
         p4: integer_sequence_usize,
     ) -> OpIndex {
-        let options = EnsureWritableFastElementsOp::options(OperationT_EnsureWritableFastElementsOp::derived_this(
-            this as *const OperationT_EnsureWritableFastElementsOp,
-        ));
         OutputGraphAssembler_f1ab_AssembleOutputGraphEnsureWritableFastElements_Lambda::call_OpIndex_OpIndex(
             &raw const fn_,
             OutputGraphAssembler_f1ab::Map(
@@ -28769,9 +28077,6 @@ impl FixedArityOperationT_2_EnsureWritableFastElementsOp {
         p3: integer_sequence_usize_0_1,
         p4: integer_sequence_usize,
     ) -> OpIndex {
-        let options = EnsureWritableFastElementsOp::options(OperationT_EnsureWritableFastElementsOp::derived_this(
-            this as *const OperationT_EnsureWritableFastElementsOp,
-        ));
         OutputGraphAssembler_d438_AssembleOutputGraphEnsureWritableFastElements_Lambda::call_OpIndex_OpIndex(
             &raw const fn_,
             OutputGraphAssembler_d438::Map(
@@ -28801,9 +28106,6 @@ impl FixedArityOperationT_2_EnsureWritableFastElementsOp {
         p3: integer_sequence_usize_0_1,
         p4: integer_sequence_usize,
     ) -> V_Object {
-        let options = EnsureWritableFastElementsOp::options(OperationT_EnsureWritableFastElementsOp::derived_this(
-            this as *const OperationT_EnsureWritableFastElementsOp,
-        ));
         OutputGraphAssembler_34b4_AssembleOutputGraphEnsureWritableFastElements_Lambda::call_OpIndex_OpIndex(
             &raw const fn_,
             OutputGraphAssembler_34b4::Map(
@@ -28833,9 +28135,6 @@ impl FixedArityOperationT_2_EnsureWritableFastElementsOp {
         p3: integer_sequence_usize_0_1,
         p4: integer_sequence_usize,
     ) -> OpIndex {
-        let options = EnsureWritableFastElementsOp::options(OperationT_EnsureWritableFastElementsOp::derived_this(
-            this as *const OperationT_EnsureWritableFastElementsOp,
-        ));
         OutputGraphAssembler_84ab_AssembleOutputGraphEnsureWritableFastElements_Lambda::call_OpIndex_OpIndex(
             &raw const fn_,
             OutputGraphAssembler_84ab::Map(
@@ -28865,9 +28164,6 @@ impl FixedArityOperationT_2_EnsureWritableFastElementsOp {
         p3: integer_sequence_usize_0_1,
         p4: integer_sequence_usize,
     ) -> OpIndex {
-        let options = EnsureWritableFastElementsOp::options(OperationT_EnsureWritableFastElementsOp::derived_this(
-            this as *const OperationT_EnsureWritableFastElementsOp,
-        ));
         OutputGraphAssembler_84fc_AssembleOutputGraphEnsureWritableFastElements_Lambda::call_OpIndex_OpIndex(
             &raw const fn_,
             OutputGraphAssembler_84fc::Map(
@@ -28897,9 +28193,6 @@ impl FixedArityOperationT_2_EnsureWritableFastElementsOp {
         p3: integer_sequence_usize_0_1,
         p4: integer_sequence_usize,
     ) -> OpIndex {
-        let options = EnsureWritableFastElementsOp::options(OperationT_EnsureWritableFastElementsOp::derived_this(
-            this as *const OperationT_EnsureWritableFastElementsOp,
-        ));
         OutputGraphAssembler_cf74_AssembleOutputGraphEnsureWritableFastElements_Lambda::call_OpIndex_OpIndex(
             &raw const fn_,
             OutputGraphAssembler_cf74::Map(
@@ -28929,9 +28222,6 @@ impl FixedArityOperationT_2_EnsureWritableFastElementsOp {
         p3: integer_sequence_usize_0_1,
         p4: integer_sequence_usize,
     ) -> OpIndex {
-        let options = EnsureWritableFastElementsOp::options(OperationT_EnsureWritableFastElementsOp::derived_this(
-            this as *const OperationT_EnsureWritableFastElementsOp,
-        ));
         OutputGraphAssembler_ea42_AssembleOutputGraphEnsureWritableFastElements_Lambda::call_OpIndex_OpIndex(
             &raw const fn_,
             OutputGraphAssembler_ea42::Map(
@@ -29315,9 +28605,6 @@ impl FixedArityOperationT_2_Float64SameValueOp {
         p3: integer_sequence_usize_0_1,
         p4: integer_sequence_usize,
     ) -> OpIndex {
-        let options = Float64SameValueOp::options(OperationT_Float64SameValueOp::derived_this(
-            this as *const OperationT_Float64SameValueOp,
-        ));
         OutputGraphAssembler_8748_AssembleOutputGraphFloat64SameValue_Lambda::call_OpIndex_OpIndex(
             &raw const fn_,
             OutputGraphAssembler_8748::Map(
@@ -29339,9 +28626,6 @@ impl FixedArityOperationT_2_Float64SameValueOp {
         p3: integer_sequence_usize_0_1,
         p4: integer_sequence_usize,
     ) -> OpIndex {
-        let options = Float64SameValueOp::options(OperationT_Float64SameValueOp::derived_this(
-            this as *const OperationT_Float64SameValueOp,
-        ));
         OutputGraphAssembler_b633_AssembleOutputGraphFloat64SameValue_Lambda::call_OpIndex_OpIndex(
             &raw const fn_,
             OutputGraphAssembler_b633::Map(
@@ -29363,9 +28647,6 @@ impl FixedArityOperationT_2_Float64SameValueOp {
         p3: integer_sequence_usize_0_1,
         p4: integer_sequence_usize,
     ) -> OpIndex {
-        let options = Float64SameValueOp::options(OperationT_Float64SameValueOp::derived_this(
-            this as *const OperationT_Float64SameValueOp,
-        ));
         OutputGraphAssembler_e438_AssembleOutputGraphFloat64SameValue_Lambda::call_OpIndex_OpIndex(
             &raw const fn_,
             OutputGraphAssembler_e438::Map(
@@ -29387,9 +28668,6 @@ impl FixedArityOperationT_2_Float64SameValueOp {
         p3: integer_sequence_usize_0_1,
         p4: integer_sequence_usize,
     ) -> OpIndex {
-        let options = Float64SameValueOp::options(OperationT_Float64SameValueOp::derived_this(
-            this as *const OperationT_Float64SameValueOp,
-        ));
         OutputGraphAssembler_9afe_AssembleOutputGraphFloat64SameValue_Lambda::call_OpIndex_OpIndex(
             &raw const fn_,
             OutputGraphAssembler_9afe::Map(
@@ -29411,9 +28689,6 @@ impl FixedArityOperationT_2_Float64SameValueOp {
         p3: integer_sequence_usize_0_1,
         p4: integer_sequence_usize,
     ) -> OpIndex {
-        let options = Float64SameValueOp::options(OperationT_Float64SameValueOp::derived_this(
-            this as *const OperationT_Float64SameValueOp,
-        ));
         OutputGraphAssembler_ba90_AssembleOutputGraphFloat64SameValue_Lambda::call_OpIndex_OpIndex(
             &raw const fn_,
             OutputGraphAssembler_ba90::Map(
@@ -29435,9 +28710,6 @@ impl FixedArityOperationT_2_Float64SameValueOp {
         p3: integer_sequence_usize_0_1,
         p4: integer_sequence_usize,
     ) -> OpIndex {
-        let options = Float64SameValueOp::options(OperationT_Float64SameValueOp::derived_this(
-            this as *const OperationT_Float64SameValueOp,
-        ));
         OutputGraphAssembler_1a8e_AssembleOutputGraphFloat64SameValue_Lambda::call_OpIndex_OpIndex(
             &raw const fn_,
             OutputGraphAssembler_1a8e::Map(
@@ -29459,9 +28731,6 @@ impl FixedArityOperationT_2_Float64SameValueOp {
         p3: integer_sequence_usize_0_1,
         p4: integer_sequence_usize,
     ) -> OpIndex {
-        let options = Float64SameValueOp::options(OperationT_Float64SameValueOp::derived_this(
-            this as *const OperationT_Float64SameValueOp,
-        ));
         OutputGraphAssembler_849e_AssembleOutputGraphFloat64SameValue_Lambda::call_OpIndex_OpIndex(
             &raw const fn_,
             OutputGraphAssembler_849e::Map(
@@ -29483,9 +28752,6 @@ impl FixedArityOperationT_2_Float64SameValueOp {
         p3: integer_sequence_usize_0_1,
         p4: integer_sequence_usize,
     ) -> OpIndex {
-        let options = Float64SameValueOp::options(OperationT_Float64SameValueOp::derived_this(
-            this as *const OperationT_Float64SameValueOp,
-        ));
         OutputGraphAssembler_f1ab_AssembleOutputGraphFloat64SameValue_Lambda::call_OpIndex_OpIndex(
             &raw const fn_,
             OutputGraphAssembler_f1ab::Map(
@@ -29507,9 +28773,6 @@ impl FixedArityOperationT_2_Float64SameValueOp {
         p3: integer_sequence_usize_0_1,
         p4: integer_sequence_usize,
     ) -> OpIndex {
-        let options = Float64SameValueOp::options(OperationT_Float64SameValueOp::derived_this(
-            this as *const OperationT_Float64SameValueOp,
-        ));
         OutputGraphAssembler_d438_AssembleOutputGraphFloat64SameValue_Lambda::call_OpIndex_OpIndex(
             &raw const fn_,
             OutputGraphAssembler_d438::Map(
@@ -29531,9 +28794,6 @@ impl FixedArityOperationT_2_Float64SameValueOp {
         p3: integer_sequence_usize_0_1,
         p4: integer_sequence_usize,
     ) -> V_Word32 {
-        let options = Float64SameValueOp::options(OperationT_Float64SameValueOp::derived_this(
-            this as *const OperationT_Float64SameValueOp,
-        ));
         OutputGraphAssembler_34b4_AssembleOutputGraphFloat64SameValue_Lambda::call_OpIndex_OpIndex(
             &raw const fn_,
             OutputGraphAssembler_34b4::Map(
@@ -29555,9 +28815,6 @@ impl FixedArityOperationT_2_Float64SameValueOp {
         p3: integer_sequence_usize_0_1,
         p4: integer_sequence_usize,
     ) -> OpIndex {
-        let options = Float64SameValueOp::options(OperationT_Float64SameValueOp::derived_this(
-            this as *const OperationT_Float64SameValueOp,
-        ));
         OutputGraphAssembler_84ab_AssembleOutputGraphFloat64SameValue_Lambda::call_OpIndex_OpIndex(
             &raw const fn_,
             OutputGraphAssembler_84ab::Map(
@@ -29579,9 +28836,6 @@ impl FixedArityOperationT_2_Float64SameValueOp {
         p3: integer_sequence_usize_0_1,
         p4: integer_sequence_usize,
     ) -> OpIndex {
-        let options = Float64SameValueOp::options(OperationT_Float64SameValueOp::derived_this(
-            this as *const OperationT_Float64SameValueOp,
-        ));
         OutputGraphAssembler_84fc_AssembleOutputGraphFloat64SameValue_Lambda::call_OpIndex_OpIndex(
             &raw const fn_,
             OutputGraphAssembler_84fc::Map(
@@ -29603,9 +28857,6 @@ impl FixedArityOperationT_2_Float64SameValueOp {
         p3: integer_sequence_usize_0_1,
         p4: integer_sequence_usize,
     ) -> OpIndex {
-        let options = Float64SameValueOp::options(OperationT_Float64SameValueOp::derived_this(
-            this as *const OperationT_Float64SameValueOp,
-        ));
         OutputGraphAssembler_cf74_AssembleOutputGraphFloat64SameValue_Lambda::call_OpIndex_OpIndex(
             &raw const fn_,
             OutputGraphAssembler_cf74::Map(
@@ -29627,9 +28878,6 @@ impl FixedArityOperationT_2_Float64SameValueOp {
         p3: integer_sequence_usize_0_1,
         p4: integer_sequence_usize,
     ) -> OpIndex {
-        let options = Float64SameValueOp::options(OperationT_Float64SameValueOp::derived_this(
-            this as *const OperationT_Float64SameValueOp,
-        ));
         OutputGraphAssembler_ea42_AssembleOutputGraphFloat64SameValue_Lambda::call_OpIndex_OpIndex(
             &raw const fn_,
             OutputGraphAssembler_ea42::Map(
@@ -30343,9 +29591,6 @@ impl FixedArityOperationT_2_LoadFieldByIndexOp {
         p3: integer_sequence_usize_0_1,
         p4: integer_sequence_usize,
     ) -> OpIndex {
-        let options = LoadFieldByIndexOp::options(OperationT_LoadFieldByIndexOp::derived_this(
-            this as *const OperationT_LoadFieldByIndexOp,
-        ));
         OutputGraphAssembler_8748_AssembleOutputGraphLoadFieldByIndex_Lambda::call_OpIndex_OpIndex(
             &raw const fn_,
             OutputGraphAssembler_8748::Map(
@@ -30367,9 +29612,6 @@ impl FixedArityOperationT_2_LoadFieldByIndexOp {
         p3: integer_sequence_usize_0_1,
         p4: integer_sequence_usize,
     ) -> OpIndex {
-        let options = LoadFieldByIndexOp::options(OperationT_LoadFieldByIndexOp::derived_this(
-            this as *const OperationT_LoadFieldByIndexOp,
-        ));
         OutputGraphAssembler_b633_AssembleOutputGraphLoadFieldByIndex_Lambda::call_OpIndex_OpIndex(
             &raw const fn_,
             OutputGraphAssembler_b633::Map(
@@ -30391,9 +29633,6 @@ impl FixedArityOperationT_2_LoadFieldByIndexOp {
         p3: integer_sequence_usize_0_1,
         p4: integer_sequence_usize,
     ) -> OpIndex {
-        let options = LoadFieldByIndexOp::options(OperationT_LoadFieldByIndexOp::derived_this(
-            this as *const OperationT_LoadFieldByIndexOp,
-        ));
         OutputGraphAssembler_e438_AssembleOutputGraphLoadFieldByIndex_Lambda::call_OpIndex_OpIndex(
             &raw const fn_,
             OutputGraphAssembler_e438::Map(
@@ -30415,9 +29654,6 @@ impl FixedArityOperationT_2_LoadFieldByIndexOp {
         p3: integer_sequence_usize_0_1,
         p4: integer_sequence_usize,
     ) -> OpIndex {
-        let options = LoadFieldByIndexOp::options(OperationT_LoadFieldByIndexOp::derived_this(
-            this as *const OperationT_LoadFieldByIndexOp,
-        ));
         OutputGraphAssembler_9afe_AssembleOutputGraphLoadFieldByIndex_Lambda::call_OpIndex_OpIndex(
             &raw const fn_,
             OutputGraphAssembler_9afe::Map(
@@ -30439,9 +29675,6 @@ impl FixedArityOperationT_2_LoadFieldByIndexOp {
         p3: integer_sequence_usize_0_1,
         p4: integer_sequence_usize,
     ) -> OpIndex {
-        let options = LoadFieldByIndexOp::options(OperationT_LoadFieldByIndexOp::derived_this(
-            this as *const OperationT_LoadFieldByIndexOp,
-        ));
         OutputGraphAssembler_ba90_AssembleOutputGraphLoadFieldByIndex_Lambda::call_OpIndex_OpIndex(
             &raw const fn_,
             OutputGraphAssembler_ba90::Map(
@@ -30463,9 +29696,6 @@ impl FixedArityOperationT_2_LoadFieldByIndexOp {
         p3: integer_sequence_usize_0_1,
         p4: integer_sequence_usize,
     ) -> OpIndex {
-        let options = LoadFieldByIndexOp::options(OperationT_LoadFieldByIndexOp::derived_this(
-            this as *const OperationT_LoadFieldByIndexOp,
-        ));
         OutputGraphAssembler_1a8e_AssembleOutputGraphLoadFieldByIndex_Lambda::call_OpIndex_OpIndex(
             &raw const fn_,
             OutputGraphAssembler_1a8e::Map(
@@ -30487,9 +29717,6 @@ impl FixedArityOperationT_2_LoadFieldByIndexOp {
         p3: integer_sequence_usize_0_1,
         p4: integer_sequence_usize,
     ) -> OpIndex {
-        let options = LoadFieldByIndexOp::options(OperationT_LoadFieldByIndexOp::derived_this(
-            this as *const OperationT_LoadFieldByIndexOp,
-        ));
         OutputGraphAssembler_849e_AssembleOutputGraphLoadFieldByIndex_Lambda::call_OpIndex_OpIndex(
             &raw const fn_,
             OutputGraphAssembler_849e::Map(
@@ -30511,9 +29738,6 @@ impl FixedArityOperationT_2_LoadFieldByIndexOp {
         p3: integer_sequence_usize_0_1,
         p4: integer_sequence_usize,
     ) -> OpIndex {
-        let options = LoadFieldByIndexOp::options(OperationT_LoadFieldByIndexOp::derived_this(
-            this as *const OperationT_LoadFieldByIndexOp,
-        ));
         OutputGraphAssembler_f1ab_AssembleOutputGraphLoadFieldByIndex_Lambda::call_OpIndex_OpIndex(
             &raw const fn_,
             OutputGraphAssembler_f1ab::Map(
@@ -30535,9 +29759,6 @@ impl FixedArityOperationT_2_LoadFieldByIndexOp {
         p3: integer_sequence_usize_0_1,
         p4: integer_sequence_usize,
     ) -> OpIndex {
-        let options = LoadFieldByIndexOp::options(OperationT_LoadFieldByIndexOp::derived_this(
-            this as *const OperationT_LoadFieldByIndexOp,
-        ));
         OutputGraphAssembler_d438_AssembleOutputGraphLoadFieldByIndex_Lambda::call_OpIndex_OpIndex(
             &raw const fn_,
             OutputGraphAssembler_d438::Map(
@@ -30559,9 +29780,6 @@ impl FixedArityOperationT_2_LoadFieldByIndexOp {
         p3: integer_sequence_usize_0_1,
         p4: integer_sequence_usize,
     ) -> V_Object {
-        let options = LoadFieldByIndexOp::options(OperationT_LoadFieldByIndexOp::derived_this(
-            this as *const OperationT_LoadFieldByIndexOp,
-        ));
         OutputGraphAssembler_34b4_AssembleOutputGraphLoadFieldByIndex_Lambda::call_OpIndex_OpIndex(
             &raw const fn_,
             OutputGraphAssembler_34b4::Map(
@@ -30583,9 +29801,6 @@ impl FixedArityOperationT_2_LoadFieldByIndexOp {
         p3: integer_sequence_usize_0_1,
         p4: integer_sequence_usize,
     ) -> OpIndex {
-        let options = LoadFieldByIndexOp::options(OperationT_LoadFieldByIndexOp::derived_this(
-            this as *const OperationT_LoadFieldByIndexOp,
-        ));
         OutputGraphAssembler_84ab_AssembleOutputGraphLoadFieldByIndex_Lambda::call_OpIndex_OpIndex(
             &raw const fn_,
             OutputGraphAssembler_84ab::Map(
@@ -30607,9 +29822,6 @@ impl FixedArityOperationT_2_LoadFieldByIndexOp {
         p3: integer_sequence_usize_0_1,
         p4: integer_sequence_usize,
     ) -> OpIndex {
-        let options = LoadFieldByIndexOp::options(OperationT_LoadFieldByIndexOp::derived_this(
-            this as *const OperationT_LoadFieldByIndexOp,
-        ));
         OutputGraphAssembler_84fc_AssembleOutputGraphLoadFieldByIndex_Lambda::call_OpIndex_OpIndex(
             &raw const fn_,
             OutputGraphAssembler_84fc::Map(
@@ -30631,9 +29843,6 @@ impl FixedArityOperationT_2_LoadFieldByIndexOp {
         p3: integer_sequence_usize_0_1,
         p4: integer_sequence_usize,
     ) -> OpIndex {
-        let options = LoadFieldByIndexOp::options(OperationT_LoadFieldByIndexOp::derived_this(
-            this as *const OperationT_LoadFieldByIndexOp,
-        ));
         OutputGraphAssembler_cf74_AssembleOutputGraphLoadFieldByIndex_Lambda::call_OpIndex_OpIndex(
             &raw const fn_,
             OutputGraphAssembler_cf74::Map(
@@ -30655,9 +29864,6 @@ impl FixedArityOperationT_2_LoadFieldByIndexOp {
         p3: integer_sequence_usize_0_1,
         p4: integer_sequence_usize,
     ) -> OpIndex {
-        let options = LoadFieldByIndexOp::options(OperationT_LoadFieldByIndexOp::derived_this(
-            this as *const OperationT_LoadFieldByIndexOp,
-        ));
         OutputGraphAssembler_ea42_AssembleOutputGraphLoadFieldByIndex_Lambda::call_OpIndex_OpIndex(
             &raw const fn_,
             OutputGraphAssembler_ea42::Map(
@@ -30681,9 +29887,6 @@ impl FixedArityOperationT_2_LoadStackArgumentOp {
         p3: integer_sequence_usize_0_1,
         p4: integer_sequence_usize,
     ) -> OpIndex {
-        let options = LoadStackArgumentOp::options(OperationT_LoadStackArgumentOp::derived_this(
-            this as *const OperationT_LoadStackArgumentOp,
-        ));
         OutputGraphAssembler_8748_AssembleOutputGraphLoadStackArgument_Lambda::call_OpIndex_OpIndex(
             &raw const fn_,
             OutputGraphAssembler_8748::Map(
@@ -30705,9 +29908,6 @@ impl FixedArityOperationT_2_LoadStackArgumentOp {
         p3: integer_sequence_usize_0_1,
         p4: integer_sequence_usize,
     ) -> OpIndex {
-        let options = LoadStackArgumentOp::options(OperationT_LoadStackArgumentOp::derived_this(
-            this as *const OperationT_LoadStackArgumentOp,
-        ));
         OutputGraphAssembler_b633_AssembleOutputGraphLoadStackArgument_Lambda::call_OpIndex_OpIndex(
             &raw const fn_,
             OutputGraphAssembler_b633::Map(
@@ -30729,9 +29929,6 @@ impl FixedArityOperationT_2_LoadStackArgumentOp {
         p3: integer_sequence_usize_0_1,
         p4: integer_sequence_usize,
     ) -> OpIndex {
-        let options = LoadStackArgumentOp::options(OperationT_LoadStackArgumentOp::derived_this(
-            this as *const OperationT_LoadStackArgumentOp,
-        ));
         OutputGraphAssembler_e438_AssembleOutputGraphLoadStackArgument_Lambda::call_OpIndex_OpIndex(
             &raw const fn_,
             OutputGraphAssembler_e438::Map(
@@ -30753,9 +29950,6 @@ impl FixedArityOperationT_2_LoadStackArgumentOp {
         p3: integer_sequence_usize_0_1,
         p4: integer_sequence_usize,
     ) -> OpIndex {
-        let options = LoadStackArgumentOp::options(OperationT_LoadStackArgumentOp::derived_this(
-            this as *const OperationT_LoadStackArgumentOp,
-        ));
         OutputGraphAssembler_9afe_AssembleOutputGraphLoadStackArgument_Lambda::call_OpIndex_OpIndex(
             &raw const fn_,
             OutputGraphAssembler_9afe::Map(
@@ -30777,9 +29971,6 @@ impl FixedArityOperationT_2_LoadStackArgumentOp {
         p3: integer_sequence_usize_0_1,
         p4: integer_sequence_usize,
     ) -> OpIndex {
-        let options = LoadStackArgumentOp::options(OperationT_LoadStackArgumentOp::derived_this(
-            this as *const OperationT_LoadStackArgumentOp,
-        ));
         OutputGraphAssembler_ba90_AssembleOutputGraphLoadStackArgument_Lambda::call_OpIndex_OpIndex(
             &raw const fn_,
             OutputGraphAssembler_ba90::Map(
@@ -30801,9 +29992,6 @@ impl FixedArityOperationT_2_LoadStackArgumentOp {
         p3: integer_sequence_usize_0_1,
         p4: integer_sequence_usize,
     ) -> OpIndex {
-        let options = LoadStackArgumentOp::options(OperationT_LoadStackArgumentOp::derived_this(
-            this as *const OperationT_LoadStackArgumentOp,
-        ));
         OutputGraphAssembler_1a8e_AssembleOutputGraphLoadStackArgument_Lambda::call_OpIndex_OpIndex(
             &raw const fn_,
             OutputGraphAssembler_1a8e::Map(
@@ -30825,9 +30013,6 @@ impl FixedArityOperationT_2_LoadStackArgumentOp {
         p3: integer_sequence_usize_0_1,
         p4: integer_sequence_usize,
     ) -> OpIndex {
-        let options = LoadStackArgumentOp::options(OperationT_LoadStackArgumentOp::derived_this(
-            this as *const OperationT_LoadStackArgumentOp,
-        ));
         OutputGraphAssembler_849e_AssembleOutputGraphLoadStackArgument_Lambda::call_OpIndex_OpIndex(
             &raw const fn_,
             OutputGraphAssembler_849e::Map(
@@ -30849,9 +30034,6 @@ impl FixedArityOperationT_2_LoadStackArgumentOp {
         p3: integer_sequence_usize_0_1,
         p4: integer_sequence_usize,
     ) -> OpIndex {
-        let options = LoadStackArgumentOp::options(OperationT_LoadStackArgumentOp::derived_this(
-            this as *const OperationT_LoadStackArgumentOp,
-        ));
         OutputGraphAssembler_f1ab_AssembleOutputGraphLoadStackArgument_Lambda::call_OpIndex_OpIndex(
             &raw const fn_,
             OutputGraphAssembler_f1ab::Map(
@@ -30873,9 +30055,6 @@ impl FixedArityOperationT_2_LoadStackArgumentOp {
         p3: integer_sequence_usize_0_1,
         p4: integer_sequence_usize,
     ) -> OpIndex {
-        let options = LoadStackArgumentOp::options(OperationT_LoadStackArgumentOp::derived_this(
-            this as *const OperationT_LoadStackArgumentOp,
-        ));
         OutputGraphAssembler_d438_AssembleOutputGraphLoadStackArgument_Lambda::call_OpIndex_OpIndex(
             &raw const fn_,
             OutputGraphAssembler_d438::Map(
@@ -30897,9 +30076,6 @@ impl FixedArityOperationT_2_LoadStackArgumentOp {
         p3: integer_sequence_usize_0_1,
         p4: integer_sequence_usize,
     ) -> V_Object {
-        let options = LoadStackArgumentOp::options(OperationT_LoadStackArgumentOp::derived_this(
-            this as *const OperationT_LoadStackArgumentOp,
-        ));
         OutputGraphAssembler_34b4_AssembleOutputGraphLoadStackArgument_Lambda::call_OpIndex_OpIndex(
             &raw const fn_,
             OutputGraphAssembler_34b4::Map(
@@ -30921,9 +30097,6 @@ impl FixedArityOperationT_2_LoadStackArgumentOp {
         p3: integer_sequence_usize_0_1,
         p4: integer_sequence_usize,
     ) -> OpIndex {
-        let options = LoadStackArgumentOp::options(OperationT_LoadStackArgumentOp::derived_this(
-            this as *const OperationT_LoadStackArgumentOp,
-        ));
         OutputGraphAssembler_84ab_AssembleOutputGraphLoadStackArgument_Lambda::call_OpIndex_OpIndex(
             &raw const fn_,
             OutputGraphAssembler_84ab::Map(
@@ -30945,9 +30118,6 @@ impl FixedArityOperationT_2_LoadStackArgumentOp {
         p3: integer_sequence_usize_0_1,
         p4: integer_sequence_usize,
     ) -> OpIndex {
-        let options = LoadStackArgumentOp::options(OperationT_LoadStackArgumentOp::derived_this(
-            this as *const OperationT_LoadStackArgumentOp,
-        ));
         OutputGraphAssembler_84fc_AssembleOutputGraphLoadStackArgument_Lambda::call_OpIndex_OpIndex(
             &raw const fn_,
             OutputGraphAssembler_84fc::Map(
@@ -30969,9 +30139,6 @@ impl FixedArityOperationT_2_LoadStackArgumentOp {
         p3: integer_sequence_usize_0_1,
         p4: integer_sequence_usize,
     ) -> OpIndex {
-        let options = LoadStackArgumentOp::options(OperationT_LoadStackArgumentOp::derived_this(
-            this as *const OperationT_LoadStackArgumentOp,
-        ));
         OutputGraphAssembler_cf74_AssembleOutputGraphLoadStackArgument_Lambda::call_OpIndex_OpIndex(
             &raw const fn_,
             OutputGraphAssembler_cf74::Map(
@@ -30993,9 +30160,6 @@ impl FixedArityOperationT_2_LoadStackArgumentOp {
         p3: integer_sequence_usize_0_1,
         p4: integer_sequence_usize,
     ) -> OpIndex {
-        let options = LoadStackArgumentOp::options(OperationT_LoadStackArgumentOp::derived_this(
-            this as *const OperationT_LoadStackArgumentOp,
-        ));
         OutputGraphAssembler_ea42_AssembleOutputGraphLoadStackArgument_Lambda::call_OpIndex_OpIndex(
             &raw const fn_,
             OutputGraphAssembler_ea42::Map(
@@ -31765,9 +30929,6 @@ impl FixedArityOperationT_2_ProcessWasmArgumentOp {
         p3: integer_sequence_usize_0_1,
         p4: integer_sequence_usize,
     ) -> OpIndex {
-        let options = ProcessWasmArgumentOp::options(OperationT_ProcessWasmArgumentOp::derived_this(
-            this as *const OperationT_ProcessWasmArgumentOp,
-        ));
         OutputGraphAssembler_8748_AssembleOutputGraphProcessWasmArgument_Lambda::call_OpIndex_OpIndex(
             &raw const fn_,
             OutputGraphAssembler_8748::Map(
@@ -31789,9 +30950,6 @@ impl FixedArityOperationT_2_ProcessWasmArgumentOp {
         p3: integer_sequence_usize_0_1,
         p4: integer_sequence_usize,
     ) -> OpIndex {
-        let options = ProcessWasmArgumentOp::options(OperationT_ProcessWasmArgumentOp::derived_this(
-            this as *const OperationT_ProcessWasmArgumentOp,
-        ));
         OutputGraphAssembler_b633_AssembleOutputGraphProcessWasmArgument_Lambda::call_OpIndex_OpIndex(
             &raw const fn_,
             OutputGraphAssembler_b633::Map(
@@ -31813,9 +30971,6 @@ impl FixedArityOperationT_2_ProcessWasmArgumentOp {
         p3: integer_sequence_usize_0_1,
         p4: integer_sequence_usize,
     ) -> OpIndex {
-        let options = ProcessWasmArgumentOp::options(OperationT_ProcessWasmArgumentOp::derived_this(
-            this as *const OperationT_ProcessWasmArgumentOp,
-        ));
         OutputGraphAssembler_e438_AssembleOutputGraphProcessWasmArgument_Lambda::call_OpIndex_OpIndex(
             &raw const fn_,
             OutputGraphAssembler_e438::Map(
@@ -31837,9 +30992,6 @@ impl FixedArityOperationT_2_ProcessWasmArgumentOp {
         p3: integer_sequence_usize_0_1,
         p4: integer_sequence_usize,
     ) -> OpIndex {
-        let options = ProcessWasmArgumentOp::options(OperationT_ProcessWasmArgumentOp::derived_this(
-            this as *const OperationT_ProcessWasmArgumentOp,
-        ));
         OutputGraphAssembler_9afe_AssembleOutputGraphProcessWasmArgument_Lambda::call_OpIndex_OpIndex(
             &raw const fn_,
             OutputGraphAssembler_9afe::Map(
@@ -31861,9 +31013,6 @@ impl FixedArityOperationT_2_ProcessWasmArgumentOp {
         p3: integer_sequence_usize_0_1,
         p4: integer_sequence_usize,
     ) -> OpIndex {
-        let options = ProcessWasmArgumentOp::options(OperationT_ProcessWasmArgumentOp::derived_this(
-            this as *const OperationT_ProcessWasmArgumentOp,
-        ));
         OutputGraphAssembler_ba90_AssembleOutputGraphProcessWasmArgument_Lambda::call_OpIndex_OpIndex(
             &raw const fn_,
             OutputGraphAssembler_ba90::Map(
@@ -31885,9 +31034,6 @@ impl FixedArityOperationT_2_ProcessWasmArgumentOp {
         p3: integer_sequence_usize_0_1,
         p4: integer_sequence_usize,
     ) -> OpIndex {
-        let options = ProcessWasmArgumentOp::options(OperationT_ProcessWasmArgumentOp::derived_this(
-            this as *const OperationT_ProcessWasmArgumentOp,
-        ));
         OutputGraphAssembler_1a8e_AssembleOutputGraphProcessWasmArgument_Lambda::call_OpIndex_OpIndex(
             &raw const fn_,
             OutputGraphAssembler_1a8e::Map(
@@ -31909,9 +31055,6 @@ impl FixedArityOperationT_2_ProcessWasmArgumentOp {
         p3: integer_sequence_usize_0_1,
         p4: integer_sequence_usize,
     ) -> OpIndex {
-        let options = ProcessWasmArgumentOp::options(OperationT_ProcessWasmArgumentOp::derived_this(
-            this as *const OperationT_ProcessWasmArgumentOp,
-        ));
         OutputGraphAssembler_849e_AssembleOutputGraphProcessWasmArgument_Lambda::call_OpIndex_OpIndex(
             &raw const fn_,
             OutputGraphAssembler_849e::Map(
@@ -31933,9 +31076,6 @@ impl FixedArityOperationT_2_ProcessWasmArgumentOp {
         p3: integer_sequence_usize_0_1,
         p4: integer_sequence_usize,
     ) -> OpIndex {
-        let options = ProcessWasmArgumentOp::options(OperationT_ProcessWasmArgumentOp::derived_this(
-            this as *const OperationT_ProcessWasmArgumentOp,
-        ));
         OutputGraphAssembler_f1ab_AssembleOutputGraphProcessWasmArgument_Lambda::call_OpIndex_OpIndex(
             &raw const fn_,
             OutputGraphAssembler_f1ab::Map(
@@ -31957,9 +31097,6 @@ impl FixedArityOperationT_2_ProcessWasmArgumentOp {
         p3: integer_sequence_usize_0_1,
         p4: integer_sequence_usize,
     ) -> OpIndex {
-        let options = ProcessWasmArgumentOp::options(OperationT_ProcessWasmArgumentOp::derived_this(
-            this as *const OperationT_ProcessWasmArgumentOp,
-        ));
         OutputGraphAssembler_d438_AssembleOutputGraphProcessWasmArgument_Lambda::call_OpIndex_OpIndex(
             &raw const fn_,
             OutputGraphAssembler_d438::Map(
@@ -31981,9 +31118,6 @@ impl FixedArityOperationT_2_ProcessWasmArgumentOp {
         p3: integer_sequence_usize_0_1,
         p4: integer_sequence_usize,
     ) -> OpIndex {
-        let options = ProcessWasmArgumentOp::options(OperationT_ProcessWasmArgumentOp::derived_this(
-            this as *const OperationT_ProcessWasmArgumentOp,
-        ));
         OutputGraphAssembler_34b4_AssembleOutputGraphProcessWasmArgument_Lambda::call_OpIndex_OpIndex(
             &raw const fn_,
             OutputGraphAssembler_34b4::Map(
@@ -32005,9 +31139,6 @@ impl FixedArityOperationT_2_ProcessWasmArgumentOp {
         p3: integer_sequence_usize_0_1,
         p4: integer_sequence_usize,
     ) -> OpIndex {
-        let options = ProcessWasmArgumentOp::options(OperationT_ProcessWasmArgumentOp::derived_this(
-            this as *const OperationT_ProcessWasmArgumentOp,
-        ));
         OutputGraphAssembler_84ab_AssembleOutputGraphProcessWasmArgument_Lambda::call_OpIndex_OpIndex(
             &raw const fn_,
             OutputGraphAssembler_84ab::Map(
@@ -32029,9 +31160,6 @@ impl FixedArityOperationT_2_ProcessWasmArgumentOp {
         p3: integer_sequence_usize_0_1,
         p4: integer_sequence_usize,
     ) -> OpIndex {
-        let options = ProcessWasmArgumentOp::options(OperationT_ProcessWasmArgumentOp::derived_this(
-            this as *const OperationT_ProcessWasmArgumentOp,
-        ));
         OutputGraphAssembler_84fc_AssembleOutputGraphProcessWasmArgument_Lambda::call_OpIndex_OpIndex(
             &raw const fn_,
             OutputGraphAssembler_84fc::Map(
@@ -32053,9 +31181,6 @@ impl FixedArityOperationT_2_ProcessWasmArgumentOp {
         p3: integer_sequence_usize_0_1,
         p4: integer_sequence_usize,
     ) -> OpIndex {
-        let options = ProcessWasmArgumentOp::options(OperationT_ProcessWasmArgumentOp::derived_this(
-            this as *const OperationT_ProcessWasmArgumentOp,
-        ));
         OutputGraphAssembler_cf74_AssembleOutputGraphProcessWasmArgument_Lambda::call_OpIndex_OpIndex(
             &raw const fn_,
             OutputGraphAssembler_cf74::Map(
@@ -32077,9 +31202,6 @@ impl FixedArityOperationT_2_ProcessWasmArgumentOp {
         p3: integer_sequence_usize_0_1,
         p4: integer_sequence_usize,
     ) -> OpIndex {
-        let options = ProcessWasmArgumentOp::options(OperationT_ProcessWasmArgumentOp::derived_this(
-            this as *const OperationT_ProcessWasmArgumentOp,
-        ));
         OutputGraphAssembler_ea42_AssembleOutputGraphProcessWasmArgument_Lambda::call_OpIndex_OpIndex(
             &raw const fn_,
             OutputGraphAssembler_ea42::Map(
@@ -37199,9 +36321,6 @@ impl FixedArityOperationT_2_SimdPack128To256Op {
         p3: integer_sequence_usize_0_1,
         p4: integer_sequence_usize,
     ) -> OpIndex {
-        let options = SimdPack128To256Op::options(OperationT_SimdPack128To256Op::derived_this(
-            this as *const OperationT_SimdPack128To256Op,
-        ));
         OutputGraphAssembler_8748_AssembleOutputGraphSimdPack128To256_Lambda::call_OpIndex_OpIndex(
             &raw const fn_,
             OutputGraphAssembler_8748::Map(
@@ -37223,9 +36342,6 @@ impl FixedArityOperationT_2_SimdPack128To256Op {
         p3: integer_sequence_usize_0_1,
         p4: integer_sequence_usize,
     ) -> OpIndex {
-        let options = SimdPack128To256Op::options(OperationT_SimdPack128To256Op::derived_this(
-            this as *const OperationT_SimdPack128To256Op,
-        ));
         OutputGraphAssembler_b633_AssembleOutputGraphSimdPack128To256_Lambda::call_OpIndex_OpIndex(
             &raw const fn_,
             OutputGraphAssembler_b633::Map(
@@ -37247,9 +36363,6 @@ impl FixedArityOperationT_2_SimdPack128To256Op {
         p3: integer_sequence_usize_0_1,
         p4: integer_sequence_usize,
     ) -> OpIndex {
-        let options = SimdPack128To256Op::options(OperationT_SimdPack128To256Op::derived_this(
-            this as *const OperationT_SimdPack128To256Op,
-        ));
         OutputGraphAssembler_e438_AssembleOutputGraphSimdPack128To256_Lambda::call_OpIndex_OpIndex(
             &raw const fn_,
             OutputGraphAssembler_e438::Map(
@@ -37271,9 +36384,6 @@ impl FixedArityOperationT_2_SimdPack128To256Op {
         p3: integer_sequence_usize_0_1,
         p4: integer_sequence_usize,
     ) -> OpIndex {
-        let options = SimdPack128To256Op::options(OperationT_SimdPack128To256Op::derived_this(
-            this as *const OperationT_SimdPack128To256Op,
-        ));
         OutputGraphAssembler_9afe_AssembleOutputGraphSimdPack128To256_Lambda::call_OpIndex_OpIndex(
             &raw const fn_,
             OutputGraphAssembler_9afe::Map(
@@ -37295,9 +36405,6 @@ impl FixedArityOperationT_2_SimdPack128To256Op {
         p3: integer_sequence_usize_0_1,
         p4: integer_sequence_usize,
     ) -> OpIndex {
-        let options = SimdPack128To256Op::options(OperationT_SimdPack128To256Op::derived_this(
-            this as *const OperationT_SimdPack128To256Op,
-        ));
         OutputGraphAssembler_ba90_AssembleOutputGraphSimdPack128To256_Lambda::call_OpIndex_OpIndex(
             &raw const fn_,
             OutputGraphAssembler_ba90::Map(
@@ -37319,9 +36426,6 @@ impl FixedArityOperationT_2_SimdPack128To256Op {
         p3: integer_sequence_usize_0_1,
         p4: integer_sequence_usize,
     ) -> OpIndex {
-        let options = SimdPack128To256Op::options(OperationT_SimdPack128To256Op::derived_this(
-            this as *const OperationT_SimdPack128To256Op,
-        ));
         OutputGraphAssembler_1a8e_AssembleOutputGraphSimdPack128To256_Lambda::call_OpIndex_OpIndex(
             &raw const fn_,
             OutputGraphAssembler_1a8e::Map(
@@ -37343,9 +36447,6 @@ impl FixedArityOperationT_2_SimdPack128To256Op {
         p3: integer_sequence_usize_0_1,
         p4: integer_sequence_usize,
     ) -> OpIndex {
-        let options = SimdPack128To256Op::options(OperationT_SimdPack128To256Op::derived_this(
-            this as *const OperationT_SimdPack128To256Op,
-        ));
         OutputGraphAssembler_849e_AssembleOutputGraphSimdPack128To256_Lambda::call_OpIndex_OpIndex(
             &raw const fn_,
             OutputGraphAssembler_849e::Map(
@@ -37367,9 +36468,6 @@ impl FixedArityOperationT_2_SimdPack128To256Op {
         p3: integer_sequence_usize_0_1,
         p4: integer_sequence_usize,
     ) -> OpIndex {
-        let options = SimdPack128To256Op::options(OperationT_SimdPack128To256Op::derived_this(
-            this as *const OperationT_SimdPack128To256Op,
-        ));
         OutputGraphAssembler_f1ab_AssembleOutputGraphSimdPack128To256_Lambda::call_OpIndex_OpIndex(
             &raw const fn_,
             OutputGraphAssembler_f1ab::Map(
@@ -37391,9 +36489,6 @@ impl FixedArityOperationT_2_SimdPack128To256Op {
         p3: integer_sequence_usize_0_1,
         p4: integer_sequence_usize,
     ) -> OpIndex {
-        let options = SimdPack128To256Op::options(OperationT_SimdPack128To256Op::derived_this(
-            this as *const OperationT_SimdPack128To256Op,
-        ));
         OutputGraphAssembler_d438_AssembleOutputGraphSimdPack128To256_Lambda::call_OpIndex_OpIndex(
             &raw const fn_,
             OutputGraphAssembler_d438::Map(
@@ -37415,9 +36510,6 @@ impl FixedArityOperationT_2_SimdPack128To256Op {
         p3: integer_sequence_usize_0_1,
         p4: integer_sequence_usize,
     ) -> OpIndex {
-        let options = SimdPack128To256Op::options(OperationT_SimdPack128To256Op::derived_this(
-            this as *const OperationT_SimdPack128To256Op,
-        ));
         OutputGraphAssembler_34b4_AssembleOutputGraphSimdPack128To256_Lambda::call_OpIndex_OpIndex(
             &raw const fn_,
             OutputGraphAssembler_34b4::Map(
@@ -37439,9 +36531,6 @@ impl FixedArityOperationT_2_SimdPack128To256Op {
         p3: integer_sequence_usize_0_1,
         p4: integer_sequence_usize,
     ) -> OpIndex {
-        let options = SimdPack128To256Op::options(OperationT_SimdPack128To256Op::derived_this(
-            this as *const OperationT_SimdPack128To256Op,
-        ));
         OutputGraphAssembler_84ab_AssembleOutputGraphSimdPack128To256_Lambda::call_OpIndex_OpIndex(
             &raw const fn_,
             OutputGraphAssembler_84ab::Map(
@@ -37463,9 +36552,6 @@ impl FixedArityOperationT_2_SimdPack128To256Op {
         p3: integer_sequence_usize_0_1,
         p4: integer_sequence_usize,
     ) -> OpIndex {
-        let options = SimdPack128To256Op::options(OperationT_SimdPack128To256Op::derived_this(
-            this as *const OperationT_SimdPack128To256Op,
-        ));
         OutputGraphAssembler_84fc_AssembleOutputGraphSimdPack128To256_Lambda::call_OpIndex_OpIndex(
             &raw const fn_,
             OutputGraphAssembler_84fc::Map(
@@ -37487,9 +36573,6 @@ impl FixedArityOperationT_2_SimdPack128To256Op {
         p3: integer_sequence_usize_0_1,
         p4: integer_sequence_usize,
     ) -> OpIndex {
-        let options = SimdPack128To256Op::options(OperationT_SimdPack128To256Op::derived_this(
-            this as *const OperationT_SimdPack128To256Op,
-        ));
         OutputGraphAssembler_cf74_AssembleOutputGraphSimdPack128To256_Lambda::call_OpIndex_OpIndex(
             &raw const fn_,
             OutputGraphAssembler_cf74::Map(
@@ -37511,9 +36594,6 @@ impl FixedArityOperationT_2_SimdPack128To256Op {
         p3: integer_sequence_usize_0_1,
         p4: integer_sequence_usize,
     ) -> OpIndex {
-        let options = SimdPack128To256Op::options(OperationT_SimdPack128To256Op::derived_this(
-            this as *const OperationT_SimdPack128To256Op,
-        ));
         OutputGraphAssembler_ea42_AssembleOutputGraphSimdPack128To256_Lambda::call_OpIndex_OpIndex(
             &raw const fn_,
             OutputGraphAssembler_ea42::Map(
@@ -37537,8 +36617,6 @@ impl FixedArityOperationT_2_StoreMessageOp {
         p3: integer_sequence_usize_0_1,
         p4: integer_sequence_usize,
     ) -> OpIndex {
-        let options =
-            StoreMessageOp::options(OperationT_StoreMessageOp::derived_this(this as *const OperationT_StoreMessageOp));
         OutputGraphAssembler_8748_AssembleOutputGraphStoreMessage_Lambda::call_OpIndex_OpIndex(
             &raw const fn_,
             OutputGraphAssembler_8748::Map(
@@ -37560,8 +36638,6 @@ impl FixedArityOperationT_2_StoreMessageOp {
         p3: integer_sequence_usize_0_1,
         p4: integer_sequence_usize,
     ) -> OpIndex {
-        let options =
-            StoreMessageOp::options(OperationT_StoreMessageOp::derived_this(this as *const OperationT_StoreMessageOp));
         OutputGraphAssembler_b633_AssembleOutputGraphStoreMessage_Lambda::call_OpIndex_OpIndex(
             &raw const fn_,
             OutputGraphAssembler_b633::Map(
@@ -37583,8 +36659,6 @@ impl FixedArityOperationT_2_StoreMessageOp {
         p3: integer_sequence_usize_0_1,
         p4: integer_sequence_usize,
     ) -> OpIndex {
-        let options =
-            StoreMessageOp::options(OperationT_StoreMessageOp::derived_this(this as *const OperationT_StoreMessageOp));
         OutputGraphAssembler_e438_AssembleOutputGraphStoreMessage_Lambda::call_OpIndex_OpIndex(
             &raw const fn_,
             OutputGraphAssembler_e438::Map(
@@ -37606,8 +36680,6 @@ impl FixedArityOperationT_2_StoreMessageOp {
         p3: integer_sequence_usize_0_1,
         p4: integer_sequence_usize,
     ) -> OpIndex {
-        let options =
-            StoreMessageOp::options(OperationT_StoreMessageOp::derived_this(this as *const OperationT_StoreMessageOp));
         OutputGraphAssembler_9afe_AssembleOutputGraphStoreMessage_Lambda::call_OpIndex_OpIndex(
             &raw const fn_,
             OutputGraphAssembler_9afe::Map(
@@ -37629,8 +36701,6 @@ impl FixedArityOperationT_2_StoreMessageOp {
         p3: integer_sequence_usize_0_1,
         p4: integer_sequence_usize,
     ) -> OpIndex {
-        let options =
-            StoreMessageOp::options(OperationT_StoreMessageOp::derived_this(this as *const OperationT_StoreMessageOp));
         OutputGraphAssembler_ba90_AssembleOutputGraphStoreMessage_Lambda::call_OpIndex_OpIndex(
             &raw const fn_,
             OutputGraphAssembler_ba90::Map(
@@ -37652,8 +36722,6 @@ impl FixedArityOperationT_2_StoreMessageOp {
         p3: integer_sequence_usize_0_1,
         p4: integer_sequence_usize,
     ) -> OpIndex {
-        let options =
-            StoreMessageOp::options(OperationT_StoreMessageOp::derived_this(this as *const OperationT_StoreMessageOp));
         OutputGraphAssembler_1a8e_AssembleOutputGraphStoreMessage_Lambda::call_OpIndex_OpIndex(
             &raw const fn_,
             OutputGraphAssembler_1a8e::Map(
@@ -37675,8 +36743,6 @@ impl FixedArityOperationT_2_StoreMessageOp {
         p3: integer_sequence_usize_0_1,
         p4: integer_sequence_usize,
     ) -> OpIndex {
-        let options =
-            StoreMessageOp::options(OperationT_StoreMessageOp::derived_this(this as *const OperationT_StoreMessageOp));
         OutputGraphAssembler_849e_AssembleOutputGraphStoreMessage_Lambda::call_OpIndex_OpIndex(
             &raw const fn_,
             OutputGraphAssembler_849e::Map(
@@ -37698,8 +36764,6 @@ impl FixedArityOperationT_2_StoreMessageOp {
         p3: integer_sequence_usize_0_1,
         p4: integer_sequence_usize,
     ) -> OpIndex {
-        let options =
-            StoreMessageOp::options(OperationT_StoreMessageOp::derived_this(this as *const OperationT_StoreMessageOp));
         OutputGraphAssembler_f1ab_AssembleOutputGraphStoreMessage_Lambda::call_OpIndex_OpIndex(
             &raw const fn_,
             OutputGraphAssembler_f1ab::Map(
@@ -37721,8 +36785,6 @@ impl FixedArityOperationT_2_StoreMessageOp {
         p3: integer_sequence_usize_0_1,
         p4: integer_sequence_usize,
     ) -> OpIndex {
-        let options =
-            StoreMessageOp::options(OperationT_StoreMessageOp::derived_this(this as *const OperationT_StoreMessageOp));
         OutputGraphAssembler_d438_AssembleOutputGraphStoreMessage_Lambda::call_OpIndex_OpIndex(
             &raw const fn_,
             OutputGraphAssembler_d438::Map(
@@ -37744,8 +36806,6 @@ impl FixedArityOperationT_2_StoreMessageOp {
         p3: integer_sequence_usize_0_1,
         p4: integer_sequence_usize,
     ) -> V_None_ {
-        let options =
-            StoreMessageOp::options(OperationT_StoreMessageOp::derived_this(this as *const OperationT_StoreMessageOp));
         OutputGraphAssembler_34b4_AssembleOutputGraphStoreMessage_Lambda::call_OpIndex_OpIndex(
             &raw const fn_,
             OutputGraphAssembler_34b4::Map(
@@ -37767,8 +36827,6 @@ impl FixedArityOperationT_2_StoreMessageOp {
         p3: integer_sequence_usize_0_1,
         p4: integer_sequence_usize,
     ) -> OpIndex {
-        let options =
-            StoreMessageOp::options(OperationT_StoreMessageOp::derived_this(this as *const OperationT_StoreMessageOp));
         OutputGraphAssembler_84ab_AssembleOutputGraphStoreMessage_Lambda::call_OpIndex_OpIndex(
             &raw const fn_,
             OutputGraphAssembler_84ab::Map(
@@ -37790,8 +36848,6 @@ impl FixedArityOperationT_2_StoreMessageOp {
         p3: integer_sequence_usize_0_1,
         p4: integer_sequence_usize,
     ) -> OpIndex {
-        let options =
-            StoreMessageOp::options(OperationT_StoreMessageOp::derived_this(this as *const OperationT_StoreMessageOp));
         OutputGraphAssembler_84fc_AssembleOutputGraphStoreMessage_Lambda::call_OpIndex_OpIndex(
             &raw const fn_,
             OutputGraphAssembler_84fc::Map(
@@ -37813,8 +36869,6 @@ impl FixedArityOperationT_2_StoreMessageOp {
         p3: integer_sequence_usize_0_1,
         p4: integer_sequence_usize,
     ) -> OpIndex {
-        let options =
-            StoreMessageOp::options(OperationT_StoreMessageOp::derived_this(this as *const OperationT_StoreMessageOp));
         OutputGraphAssembler_cf74_AssembleOutputGraphStoreMessage_Lambda::call_OpIndex_OpIndex(
             &raw const fn_,
             OutputGraphAssembler_cf74::Map(
@@ -37836,8 +36890,6 @@ impl FixedArityOperationT_2_StoreMessageOp {
         p3: integer_sequence_usize_0_1,
         p4: integer_sequence_usize,
     ) -> OpIndex {
-        let options =
-            StoreMessageOp::options(OperationT_StoreMessageOp::derived_this(this as *const OperationT_StoreMessageOp));
         OutputGraphAssembler_ea42_AssembleOutputGraphStoreMessage_Lambda::call_OpIndex_OpIndex(
             &raw const fn_,
             OutputGraphAssembler_ea42::Map(
@@ -38551,9 +37603,6 @@ impl FixedArityOperationT_2_StringFromCodePointAtOp {
         p3: integer_sequence_usize_0_1,
         p4: integer_sequence_usize,
     ) -> OpIndex {
-        let options = StringFromCodePointAtOp::options(OperationT_StringFromCodePointAtOp::derived_this(
-            this as *const OperationT_StringFromCodePointAtOp,
-        ));
         OutputGraphAssembler_8748_AssembleOutputGraphStringFromCodePointAt_Lambda::call_OpIndex_OpIndex(
             &raw const fn_,
             OutputGraphAssembler_8748::Map(
@@ -38575,9 +37624,6 @@ impl FixedArityOperationT_2_StringFromCodePointAtOp {
         p3: integer_sequence_usize_0_1,
         p4: integer_sequence_usize,
     ) -> OpIndex {
-        let options = StringFromCodePointAtOp::options(OperationT_StringFromCodePointAtOp::derived_this(
-            this as *const OperationT_StringFromCodePointAtOp,
-        ));
         OutputGraphAssembler_b633_AssembleOutputGraphStringFromCodePointAt_Lambda::call_OpIndex_OpIndex(
             &raw const fn_,
             OutputGraphAssembler_b633::Map(
@@ -38599,9 +37645,6 @@ impl FixedArityOperationT_2_StringFromCodePointAtOp {
         p3: integer_sequence_usize_0_1,
         p4: integer_sequence_usize,
     ) -> OpIndex {
-        let options = StringFromCodePointAtOp::options(OperationT_StringFromCodePointAtOp::derived_this(
-            this as *const OperationT_StringFromCodePointAtOp,
-        ));
         OutputGraphAssembler_e438_AssembleOutputGraphStringFromCodePointAt_Lambda::call_OpIndex_OpIndex(
             &raw const fn_,
             OutputGraphAssembler_e438::Map(
@@ -38623,9 +37666,6 @@ impl FixedArityOperationT_2_StringFromCodePointAtOp {
         p3: integer_sequence_usize_0_1,
         p4: integer_sequence_usize,
     ) -> OpIndex {
-        let options = StringFromCodePointAtOp::options(OperationT_StringFromCodePointAtOp::derived_this(
-            this as *const OperationT_StringFromCodePointAtOp,
-        ));
         OutputGraphAssembler_9afe_AssembleOutputGraphStringFromCodePointAt_Lambda::call_OpIndex_OpIndex(
             &raw const fn_,
             OutputGraphAssembler_9afe::Map(
@@ -38647,9 +37687,6 @@ impl FixedArityOperationT_2_StringFromCodePointAtOp {
         p3: integer_sequence_usize_0_1,
         p4: integer_sequence_usize,
     ) -> OpIndex {
-        let options = StringFromCodePointAtOp::options(OperationT_StringFromCodePointAtOp::derived_this(
-            this as *const OperationT_StringFromCodePointAtOp,
-        ));
         OutputGraphAssembler_ba90_AssembleOutputGraphStringFromCodePointAt_Lambda::call_OpIndex_OpIndex(
             &raw const fn_,
             OutputGraphAssembler_ba90::Map(
@@ -38671,9 +37708,6 @@ impl FixedArityOperationT_2_StringFromCodePointAtOp {
         p3: integer_sequence_usize_0_1,
         p4: integer_sequence_usize,
     ) -> OpIndex {
-        let options = StringFromCodePointAtOp::options(OperationT_StringFromCodePointAtOp::derived_this(
-            this as *const OperationT_StringFromCodePointAtOp,
-        ));
         OutputGraphAssembler_1a8e_AssembleOutputGraphStringFromCodePointAt_Lambda::call_OpIndex_OpIndex(
             &raw const fn_,
             OutputGraphAssembler_1a8e::Map(
@@ -38695,9 +37729,6 @@ impl FixedArityOperationT_2_StringFromCodePointAtOp {
         p3: integer_sequence_usize_0_1,
         p4: integer_sequence_usize,
     ) -> OpIndex {
-        let options = StringFromCodePointAtOp::options(OperationT_StringFromCodePointAtOp::derived_this(
-            this as *const OperationT_StringFromCodePointAtOp,
-        ));
         OutputGraphAssembler_849e_AssembleOutputGraphStringFromCodePointAt_Lambda::call_OpIndex_OpIndex(
             &raw const fn_,
             OutputGraphAssembler_849e::Map(
@@ -38719,9 +37750,6 @@ impl FixedArityOperationT_2_StringFromCodePointAtOp {
         p3: integer_sequence_usize_0_1,
         p4: integer_sequence_usize,
     ) -> OpIndex {
-        let options = StringFromCodePointAtOp::options(OperationT_StringFromCodePointAtOp::derived_this(
-            this as *const OperationT_StringFromCodePointAtOp,
-        ));
         OutputGraphAssembler_f1ab_AssembleOutputGraphStringFromCodePointAt_Lambda::call_OpIndex_OpIndex(
             &raw const fn_,
             OutputGraphAssembler_f1ab::Map(
@@ -38743,9 +37771,6 @@ impl FixedArityOperationT_2_StringFromCodePointAtOp {
         p3: integer_sequence_usize_0_1,
         p4: integer_sequence_usize,
     ) -> OpIndex {
-        let options = StringFromCodePointAtOp::options(OperationT_StringFromCodePointAtOp::derived_this(
-            this as *const OperationT_StringFromCodePointAtOp,
-        ));
         OutputGraphAssembler_d438_AssembleOutputGraphStringFromCodePointAt_Lambda::call_OpIndex_OpIndex(
             &raw const fn_,
             OutputGraphAssembler_d438::Map(
@@ -38767,9 +37792,6 @@ impl FixedArityOperationT_2_StringFromCodePointAtOp {
         p3: integer_sequence_usize_0_1,
         p4: integer_sequence_usize,
     ) -> V_String_ {
-        let options = StringFromCodePointAtOp::options(OperationT_StringFromCodePointAtOp::derived_this(
-            this as *const OperationT_StringFromCodePointAtOp,
-        ));
         OutputGraphAssembler_34b4_AssembleOutputGraphStringFromCodePointAt_Lambda::call_OpIndex_OpIndex(
             &raw const fn_,
             OutputGraphAssembler_34b4::Map(
@@ -38791,9 +37813,6 @@ impl FixedArityOperationT_2_StringFromCodePointAtOp {
         p3: integer_sequence_usize_0_1,
         p4: integer_sequence_usize,
     ) -> OpIndex {
-        let options = StringFromCodePointAtOp::options(OperationT_StringFromCodePointAtOp::derived_this(
-            this as *const OperationT_StringFromCodePointAtOp,
-        ));
         OutputGraphAssembler_84ab_AssembleOutputGraphStringFromCodePointAt_Lambda::call_OpIndex_OpIndex(
             &raw const fn_,
             OutputGraphAssembler_84ab::Map(
@@ -38815,9 +37834,6 @@ impl FixedArityOperationT_2_StringFromCodePointAtOp {
         p3: integer_sequence_usize_0_1,
         p4: integer_sequence_usize,
     ) -> OpIndex {
-        let options = StringFromCodePointAtOp::options(OperationT_StringFromCodePointAtOp::derived_this(
-            this as *const OperationT_StringFromCodePointAtOp,
-        ));
         OutputGraphAssembler_84fc_AssembleOutputGraphStringFromCodePointAt_Lambda::call_OpIndex_OpIndex(
             &raw const fn_,
             OutputGraphAssembler_84fc::Map(
@@ -38839,9 +37855,6 @@ impl FixedArityOperationT_2_StringFromCodePointAtOp {
         p3: integer_sequence_usize_0_1,
         p4: integer_sequence_usize,
     ) -> OpIndex {
-        let options = StringFromCodePointAtOp::options(OperationT_StringFromCodePointAtOp::derived_this(
-            this as *const OperationT_StringFromCodePointAtOp,
-        ));
         OutputGraphAssembler_cf74_AssembleOutputGraphStringFromCodePointAt_Lambda::call_OpIndex_OpIndex(
             &raw const fn_,
             OutputGraphAssembler_cf74::Map(
@@ -38863,9 +37876,6 @@ impl FixedArityOperationT_2_StringFromCodePointAtOp {
         p3: integer_sequence_usize_0_1,
         p4: integer_sequence_usize,
     ) -> OpIndex {
-        let options = StringFromCodePointAtOp::options(OperationT_StringFromCodePointAtOp::derived_this(
-            this as *const OperationT_StringFromCodePointAtOp,
-        ));
         OutputGraphAssembler_ea42_AssembleOutputGraphStringFromCodePointAt_Lambda::call_OpIndex_OpIndex(
             &raw const fn_,
             OutputGraphAssembler_ea42::Map(
@@ -38889,9 +37899,6 @@ impl FixedArityOperationT_2_StringOrOddballStrictEqualOp {
         p3: integer_sequence_usize_0_1,
         p4: integer_sequence_usize,
     ) -> OpIndex {
-        let options = StringOrOddballStrictEqualOp::options(OperationT_StringOrOddballStrictEqualOp::derived_this(
-            this as *const OperationT_StringOrOddballStrictEqualOp,
-        ));
         OutputGraphAssembler_8748_AssembleOutputGraphStringOrOddballStrictEqual_Lambda::call_OpIndex_OpIndex(
             &raw const fn_,
             OutputGraphAssembler_8748::Map(
@@ -38921,9 +37928,6 @@ impl FixedArityOperationT_2_StringOrOddballStrictEqualOp {
         p3: integer_sequence_usize_0_1,
         p4: integer_sequence_usize,
     ) -> OpIndex {
-        let options = StringOrOddballStrictEqualOp::options(OperationT_StringOrOddballStrictEqualOp::derived_this(
-            this as *const OperationT_StringOrOddballStrictEqualOp,
-        ));
         OutputGraphAssembler_b633_AssembleOutputGraphStringOrOddballStrictEqual_Lambda::call_OpIndex_OpIndex(
             &raw const fn_,
             OutputGraphAssembler_b633::Map(
@@ -38953,9 +37957,6 @@ impl FixedArityOperationT_2_StringOrOddballStrictEqualOp {
         p3: integer_sequence_usize_0_1,
         p4: integer_sequence_usize,
     ) -> OpIndex {
-        let options = StringOrOddballStrictEqualOp::options(OperationT_StringOrOddballStrictEqualOp::derived_this(
-            this as *const OperationT_StringOrOddballStrictEqualOp,
-        ));
         OutputGraphAssembler_e438_AssembleOutputGraphStringOrOddballStrictEqual_Lambda::call_OpIndex_OpIndex(
             &raw const fn_,
             OutputGraphAssembler_e438::Map(
@@ -38985,9 +37986,6 @@ impl FixedArityOperationT_2_StringOrOddballStrictEqualOp {
         p3: integer_sequence_usize_0_1,
         p4: integer_sequence_usize,
     ) -> OpIndex {
-        let options = StringOrOddballStrictEqualOp::options(OperationT_StringOrOddballStrictEqualOp::derived_this(
-            this as *const OperationT_StringOrOddballStrictEqualOp,
-        ));
         OutputGraphAssembler_9afe_AssembleOutputGraphStringOrOddballStrictEqual_Lambda::call_OpIndex_OpIndex(
             &raw const fn_,
             OutputGraphAssembler_9afe::Map(
@@ -39017,9 +38015,6 @@ impl FixedArityOperationT_2_StringOrOddballStrictEqualOp {
         p3: integer_sequence_usize_0_1,
         p4: integer_sequence_usize,
     ) -> OpIndex {
-        let options = StringOrOddballStrictEqualOp::options(OperationT_StringOrOddballStrictEqualOp::derived_this(
-            this as *const OperationT_StringOrOddballStrictEqualOp,
-        ));
         OutputGraphAssembler_ba90_AssembleOutputGraphStringOrOddballStrictEqual_Lambda::call_OpIndex_OpIndex(
             &raw const fn_,
             OutputGraphAssembler_ba90::Map(
@@ -39049,9 +38044,6 @@ impl FixedArityOperationT_2_StringOrOddballStrictEqualOp {
         p3: integer_sequence_usize_0_1,
         p4: integer_sequence_usize,
     ) -> OpIndex {
-        let options = StringOrOddballStrictEqualOp::options(OperationT_StringOrOddballStrictEqualOp::derived_this(
-            this as *const OperationT_StringOrOddballStrictEqualOp,
-        ));
         OutputGraphAssembler_1a8e_AssembleOutputGraphStringOrOddballStrictEqual_Lambda::call_OpIndex_OpIndex(
             &raw const fn_,
             OutputGraphAssembler_1a8e::Map(
@@ -39081,9 +38073,6 @@ impl FixedArityOperationT_2_StringOrOddballStrictEqualOp {
         p3: integer_sequence_usize_0_1,
         p4: integer_sequence_usize,
     ) -> OpIndex {
-        let options = StringOrOddballStrictEqualOp::options(OperationT_StringOrOddballStrictEqualOp::derived_this(
-            this as *const OperationT_StringOrOddballStrictEqualOp,
-        ));
         OutputGraphAssembler_849e_AssembleOutputGraphStringOrOddballStrictEqual_Lambda::call_OpIndex_OpIndex(
             &raw const fn_,
             OutputGraphAssembler_849e::Map(
@@ -39113,9 +38102,6 @@ impl FixedArityOperationT_2_StringOrOddballStrictEqualOp {
         p3: integer_sequence_usize_0_1,
         p4: integer_sequence_usize,
     ) -> OpIndex {
-        let options = StringOrOddballStrictEqualOp::options(OperationT_StringOrOddballStrictEqualOp::derived_this(
-            this as *const OperationT_StringOrOddballStrictEqualOp,
-        ));
         OutputGraphAssembler_f1ab_AssembleOutputGraphStringOrOddballStrictEqual_Lambda::call_OpIndex_OpIndex(
             &raw const fn_,
             OutputGraphAssembler_f1ab::Map(
@@ -39145,9 +38131,6 @@ impl FixedArityOperationT_2_StringOrOddballStrictEqualOp {
         p3: integer_sequence_usize_0_1,
         p4: integer_sequence_usize,
     ) -> OpIndex {
-        let options = StringOrOddballStrictEqualOp::options(OperationT_StringOrOddballStrictEqualOp::derived_this(
-            this as *const OperationT_StringOrOddballStrictEqualOp,
-        ));
         OutputGraphAssembler_d438_AssembleOutputGraphStringOrOddballStrictEqual_Lambda::call_OpIndex_OpIndex(
             &raw const fn_,
             OutputGraphAssembler_d438::Map(
@@ -39177,9 +38160,6 @@ impl FixedArityOperationT_2_StringOrOddballStrictEqualOp {
         p3: integer_sequence_usize_0_1,
         p4: integer_sequence_usize,
     ) -> V_Boolean {
-        let options = StringOrOddballStrictEqualOp::options(OperationT_StringOrOddballStrictEqualOp::derived_this(
-            this as *const OperationT_StringOrOddballStrictEqualOp,
-        ));
         OutputGraphAssembler_34b4_AssembleOutputGraphStringOrOddballStrictEqual_Lambda::call_OpIndex_OpIndex(
             &raw const fn_,
             OutputGraphAssembler_34b4::Map(
@@ -39209,9 +38189,6 @@ impl FixedArityOperationT_2_StringOrOddballStrictEqualOp {
         p3: integer_sequence_usize_0_1,
         p4: integer_sequence_usize,
     ) -> OpIndex {
-        let options = StringOrOddballStrictEqualOp::options(OperationT_StringOrOddballStrictEqualOp::derived_this(
-            this as *const OperationT_StringOrOddballStrictEqualOp,
-        ));
         OutputGraphAssembler_84ab_AssembleOutputGraphStringOrOddballStrictEqual_Lambda::call_OpIndex_OpIndex(
             &raw const fn_,
             OutputGraphAssembler_84ab::Map(
@@ -39241,9 +38218,6 @@ impl FixedArityOperationT_2_StringOrOddballStrictEqualOp {
         p3: integer_sequence_usize_0_1,
         p4: integer_sequence_usize,
     ) -> OpIndex {
-        let options = StringOrOddballStrictEqualOp::options(OperationT_StringOrOddballStrictEqualOp::derived_this(
-            this as *const OperationT_StringOrOddballStrictEqualOp,
-        ));
         OutputGraphAssembler_84fc_AssembleOutputGraphStringOrOddballStrictEqual_Lambda::call_OpIndex_OpIndex(
             &raw const fn_,
             OutputGraphAssembler_84fc::Map(
@@ -39273,9 +38247,6 @@ impl FixedArityOperationT_2_StringOrOddballStrictEqualOp {
         p3: integer_sequence_usize_0_1,
         p4: integer_sequence_usize,
     ) -> OpIndex {
-        let options = StringOrOddballStrictEqualOp::options(OperationT_StringOrOddballStrictEqualOp::derived_this(
-            this as *const OperationT_StringOrOddballStrictEqualOp,
-        ));
         OutputGraphAssembler_cf74_AssembleOutputGraphStringOrOddballStrictEqual_Lambda::call_OpIndex_OpIndex(
             &raw const fn_,
             OutputGraphAssembler_cf74::Map(
@@ -39305,9 +38276,6 @@ impl FixedArityOperationT_2_StringOrOddballStrictEqualOp {
         p3: integer_sequence_usize_0_1,
         p4: integer_sequence_usize,
     ) -> OpIndex {
-        let options = StringOrOddballStrictEqualOp::options(OperationT_StringOrOddballStrictEqualOp::derived_this(
-            this as *const OperationT_StringOrOddballStrictEqualOp,
-        ));
         OutputGraphAssembler_ea42_AssembleOutputGraphStringOrOddballStrictEqual_Lambda::call_OpIndex_OpIndex(
             &raw const fn_,
             OutputGraphAssembler_ea42::Map(
@@ -39889,9 +38857,6 @@ impl FixedArityOperationT_2_WeakCollectionGetOp {
         p3: integer_sequence_usize_0_1,
         p4: integer_sequence_usize,
     ) -> OpIndex {
-        let options = WeakCollectionGetOp::options(OperationT_WeakCollectionGetOp::derived_this(
-            this as *const OperationT_WeakCollectionGetOp,
-        ));
         OutputGraphAssembler_8748_AssembleOutputGraphWeakCollectionGet_Lambda::call_OpIndex_OpIndex(
             &raw const fn_,
             OutputGraphAssembler_8748::Map(
@@ -39913,9 +38878,6 @@ impl FixedArityOperationT_2_WeakCollectionGetOp {
         p3: integer_sequence_usize_0_1,
         p4: integer_sequence_usize,
     ) -> OpIndex {
-        let options = WeakCollectionGetOp::options(OperationT_WeakCollectionGetOp::derived_this(
-            this as *const OperationT_WeakCollectionGetOp,
-        ));
         OutputGraphAssembler_b633_AssembleOutputGraphWeakCollectionGet_Lambda::call_OpIndex_OpIndex(
             &raw const fn_,
             OutputGraphAssembler_b633::Map(
@@ -39937,9 +38899,6 @@ impl FixedArityOperationT_2_WeakCollectionGetOp {
         p3: integer_sequence_usize_0_1,
         p4: integer_sequence_usize,
     ) -> OpIndex {
-        let options = WeakCollectionGetOp::options(OperationT_WeakCollectionGetOp::derived_this(
-            this as *const OperationT_WeakCollectionGetOp,
-        ));
         OutputGraphAssembler_e438_AssembleOutputGraphWeakCollectionGet_Lambda::call_OpIndex_OpIndex(
             &raw const fn_,
             OutputGraphAssembler_e438::Map(
@@ -39961,9 +38920,6 @@ impl FixedArityOperationT_2_WeakCollectionGetOp {
         p3: integer_sequence_usize_0_1,
         p4: integer_sequence_usize,
     ) -> OpIndex {
-        let options = WeakCollectionGetOp::options(OperationT_WeakCollectionGetOp::derived_this(
-            this as *const OperationT_WeakCollectionGetOp,
-        ));
         OutputGraphAssembler_9afe_AssembleOutputGraphWeakCollectionGet_Lambda::call_OpIndex_OpIndex(
             &raw const fn_,
             OutputGraphAssembler_9afe::Map(
@@ -39985,9 +38941,6 @@ impl FixedArityOperationT_2_WeakCollectionGetOp {
         p3: integer_sequence_usize_0_1,
         p4: integer_sequence_usize,
     ) -> OpIndex {
-        let options = WeakCollectionGetOp::options(OperationT_WeakCollectionGetOp::derived_this(
-            this as *const OperationT_WeakCollectionGetOp,
-        ));
         OutputGraphAssembler_ba90_AssembleOutputGraphWeakCollectionGet_Lambda::call_OpIndex_OpIndex(
             &raw const fn_,
             OutputGraphAssembler_ba90::Map(
@@ -40009,9 +38962,6 @@ impl FixedArityOperationT_2_WeakCollectionGetOp {
         p3: integer_sequence_usize_0_1,
         p4: integer_sequence_usize,
     ) -> OpIndex {
-        let options = WeakCollectionGetOp::options(OperationT_WeakCollectionGetOp::derived_this(
-            this as *const OperationT_WeakCollectionGetOp,
-        ));
         OutputGraphAssembler_1a8e_AssembleOutputGraphWeakCollectionGet_Lambda::call_OpIndex_OpIndex(
             &raw const fn_,
             OutputGraphAssembler_1a8e::Map(
@@ -40033,9 +38983,6 @@ impl FixedArityOperationT_2_WeakCollectionGetOp {
         p3: integer_sequence_usize_0_1,
         p4: integer_sequence_usize,
     ) -> OpIndex {
-        let options = WeakCollectionGetOp::options(OperationT_WeakCollectionGetOp::derived_this(
-            this as *const OperationT_WeakCollectionGetOp,
-        ));
         OutputGraphAssembler_849e_AssembleOutputGraphWeakCollectionGet_Lambda::call_OpIndex_OpIndex(
             &raw const fn_,
             OutputGraphAssembler_849e::Map(
@@ -40057,9 +39004,6 @@ impl FixedArityOperationT_2_WeakCollectionGetOp {
         p3: integer_sequence_usize_0_1,
         p4: integer_sequence_usize,
     ) -> OpIndex {
-        let options = WeakCollectionGetOp::options(OperationT_WeakCollectionGetOp::derived_this(
-            this as *const OperationT_WeakCollectionGetOp,
-        ));
         OutputGraphAssembler_f1ab_AssembleOutputGraphWeakCollectionGet_Lambda::call_OpIndex_OpIndex(
             &raw const fn_,
             OutputGraphAssembler_f1ab::Map(
@@ -40081,9 +39025,6 @@ impl FixedArityOperationT_2_WeakCollectionGetOp {
         p3: integer_sequence_usize_0_1,
         p4: integer_sequence_usize,
     ) -> OpIndex {
-        let options = WeakCollectionGetOp::options(OperationT_WeakCollectionGetOp::derived_this(
-            this as *const OperationT_WeakCollectionGetOp,
-        ));
         OutputGraphAssembler_d438_AssembleOutputGraphWeakCollectionGet_Lambda::call_OpIndex_OpIndex(
             &raw const fn_,
             OutputGraphAssembler_d438::Map(
@@ -40105,9 +39046,6 @@ impl FixedArityOperationT_2_WeakCollectionGetOp {
         p3: integer_sequence_usize_0_1,
         p4: integer_sequence_usize,
     ) -> V_Object {
-        let options = WeakCollectionGetOp::options(OperationT_WeakCollectionGetOp::derived_this(
-            this as *const OperationT_WeakCollectionGetOp,
-        ));
         OutputGraphAssembler_34b4_AssembleOutputGraphWeakCollectionGet_Lambda::call_OpIndex_OpIndex(
             &raw const fn_,
             OutputGraphAssembler_34b4::Map(
@@ -40129,9 +39067,6 @@ impl FixedArityOperationT_2_WeakCollectionGetOp {
         p3: integer_sequence_usize_0_1,
         p4: integer_sequence_usize,
     ) -> OpIndex {
-        let options = WeakCollectionGetOp::options(OperationT_WeakCollectionGetOp::derived_this(
-            this as *const OperationT_WeakCollectionGetOp,
-        ));
         OutputGraphAssembler_84ab_AssembleOutputGraphWeakCollectionGet_Lambda::call_OpIndex_OpIndex(
             &raw const fn_,
             OutputGraphAssembler_84ab::Map(
@@ -40153,9 +39088,6 @@ impl FixedArityOperationT_2_WeakCollectionGetOp {
         p3: integer_sequence_usize_0_1,
         p4: integer_sequence_usize,
     ) -> OpIndex {
-        let options = WeakCollectionGetOp::options(OperationT_WeakCollectionGetOp::derived_this(
-            this as *const OperationT_WeakCollectionGetOp,
-        ));
         OutputGraphAssembler_84fc_AssembleOutputGraphWeakCollectionGet_Lambda::call_OpIndex_OpIndex(
             &raw const fn_,
             OutputGraphAssembler_84fc::Map(
@@ -40177,9 +39109,6 @@ impl FixedArityOperationT_2_WeakCollectionGetOp {
         p3: integer_sequence_usize_0_1,
         p4: integer_sequence_usize,
     ) -> OpIndex {
-        let options = WeakCollectionGetOp::options(OperationT_WeakCollectionGetOp::derived_this(
-            this as *const OperationT_WeakCollectionGetOp,
-        ));
         OutputGraphAssembler_cf74_AssembleOutputGraphWeakCollectionGet_Lambda::call_OpIndex_OpIndex(
             &raw const fn_,
             OutputGraphAssembler_cf74::Map(
@@ -40201,9 +39130,6 @@ impl FixedArityOperationT_2_WeakCollectionGetOp {
         p3: integer_sequence_usize_0_1,
         p4: integer_sequence_usize,
     ) -> OpIndex {
-        let options = WeakCollectionGetOp::options(OperationT_WeakCollectionGetOp::derived_this(
-            this as *const OperationT_WeakCollectionGetOp,
-        ));
         OutputGraphAssembler_ea42_AssembleOutputGraphWeakCollectionGet_Lambda::call_OpIndex_OpIndex(
             &raw const fn_,
             OutputGraphAssembler_ea42::Map(
@@ -41775,10 +40701,6 @@ impl FixedArityOperationT_3_487d {
         p3: integer_sequence_usize_0_1_2,
         p4: integer_sequence_usize,
     ) -> OpIndex {
-        let options =
-            CheckEqualsInternalizedStringOp::options(OperationT_CheckEqualsInternalizedStringOp::derived_this(
-                this as *const OperationT_CheckEqualsInternalizedStringOp,
-            ));
         OutputGraphAssembler_8748_AssembleOutputGraphCheckEqualsInternalizedString_Lambda::call_OpIndex_OpIndex_OpIndex(
             &raw const fn_,
             OutputGraphAssembler_8748::Map(
@@ -41816,10 +40738,6 @@ impl FixedArityOperationT_3_487d {
         p3: integer_sequence_usize_0_1_2,
         p4: integer_sequence_usize,
     ) -> OpIndex {
-        let options =
-            CheckEqualsInternalizedStringOp::options(OperationT_CheckEqualsInternalizedStringOp::derived_this(
-                this as *const OperationT_CheckEqualsInternalizedStringOp,
-            ));
         OutputGraphAssembler_b633_AssembleOutputGraphCheckEqualsInternalizedString_Lambda::call_OpIndex_OpIndex_OpIndex(
             &raw const fn_,
             OutputGraphAssembler_b633::Map(
@@ -41857,10 +40775,6 @@ impl FixedArityOperationT_3_487d {
         p3: integer_sequence_usize_0_1_2,
         p4: integer_sequence_usize,
     ) -> OpIndex {
-        let options =
-            CheckEqualsInternalizedStringOp::options(OperationT_CheckEqualsInternalizedStringOp::derived_this(
-                this as *const OperationT_CheckEqualsInternalizedStringOp,
-            ));
         OutputGraphAssembler_e438_AssembleOutputGraphCheckEqualsInternalizedString_Lambda::call_OpIndex_OpIndex_OpIndex(
             &raw const fn_,
             OutputGraphAssembler_e438::Map(
@@ -41898,10 +40812,6 @@ impl FixedArityOperationT_3_487d {
         p3: integer_sequence_usize_0_1_2,
         p4: integer_sequence_usize,
     ) -> OpIndex {
-        let options =
-            CheckEqualsInternalizedStringOp::options(OperationT_CheckEqualsInternalizedStringOp::derived_this(
-                this as *const OperationT_CheckEqualsInternalizedStringOp,
-            ));
         OutputGraphAssembler_9afe_AssembleOutputGraphCheckEqualsInternalizedString_Lambda::call_OpIndex_OpIndex_OpIndex(
             &raw const fn_,
             OutputGraphAssembler_9afe::Map(
@@ -41939,10 +40849,6 @@ impl FixedArityOperationT_3_487d {
         p3: integer_sequence_usize_0_1_2,
         p4: integer_sequence_usize,
     ) -> OpIndex {
-        let options =
-            CheckEqualsInternalizedStringOp::options(OperationT_CheckEqualsInternalizedStringOp::derived_this(
-                this as *const OperationT_CheckEqualsInternalizedStringOp,
-            ));
         OutputGraphAssembler_ba90_AssembleOutputGraphCheckEqualsInternalizedString_Lambda::call_OpIndex_OpIndex_OpIndex(
             &raw const fn_,
             OutputGraphAssembler_ba90::Map(
@@ -41980,10 +40886,6 @@ impl FixedArityOperationT_3_487d {
         p3: integer_sequence_usize_0_1_2,
         p4: integer_sequence_usize,
     ) -> OpIndex {
-        let options =
-            CheckEqualsInternalizedStringOp::options(OperationT_CheckEqualsInternalizedStringOp::derived_this(
-                this as *const OperationT_CheckEqualsInternalizedStringOp,
-            ));
         OutputGraphAssembler_1a8e_AssembleOutputGraphCheckEqualsInternalizedString_Lambda::call_OpIndex_OpIndex_OpIndex(
             &raw const fn_,
             OutputGraphAssembler_1a8e::Map(
@@ -42021,10 +40923,6 @@ impl FixedArityOperationT_3_487d {
         p3: integer_sequence_usize_0_1_2,
         p4: integer_sequence_usize,
     ) -> OpIndex {
-        let options =
-            CheckEqualsInternalizedStringOp::options(OperationT_CheckEqualsInternalizedStringOp::derived_this(
-                this as *const OperationT_CheckEqualsInternalizedStringOp,
-            ));
         OutputGraphAssembler_849e_AssembleOutputGraphCheckEqualsInternalizedString_Lambda::call_OpIndex_OpIndex_OpIndex(
             &raw const fn_,
             OutputGraphAssembler_849e::Map(
@@ -42062,10 +40960,6 @@ impl FixedArityOperationT_3_487d {
         p3: integer_sequence_usize_0_1_2,
         p4: integer_sequence_usize,
     ) -> OpIndex {
-        let options =
-            CheckEqualsInternalizedStringOp::options(OperationT_CheckEqualsInternalizedStringOp::derived_this(
-                this as *const OperationT_CheckEqualsInternalizedStringOp,
-            ));
         OutputGraphAssembler_f1ab_AssembleOutputGraphCheckEqualsInternalizedString_Lambda::call_OpIndex_OpIndex_OpIndex(
             &raw const fn_,
             OutputGraphAssembler_f1ab::Map(
@@ -42103,10 +40997,6 @@ impl FixedArityOperationT_3_487d {
         p3: integer_sequence_usize_0_1_2,
         p4: integer_sequence_usize,
     ) -> OpIndex {
-        let options =
-            CheckEqualsInternalizedStringOp::options(OperationT_CheckEqualsInternalizedStringOp::derived_this(
-                this as *const OperationT_CheckEqualsInternalizedStringOp,
-            ));
         OutputGraphAssembler_d438_AssembleOutputGraphCheckEqualsInternalizedString_Lambda::call_OpIndex_OpIndex_OpIndex(
             &raw const fn_,
             OutputGraphAssembler_d438::Map(
@@ -42144,10 +41034,6 @@ impl FixedArityOperationT_3_487d {
         p3: integer_sequence_usize_0_1_2,
         p4: integer_sequence_usize,
     ) -> V_None_ {
-        let options =
-            CheckEqualsInternalizedStringOp::options(OperationT_CheckEqualsInternalizedStringOp::derived_this(
-                this as *const OperationT_CheckEqualsInternalizedStringOp,
-            ));
         OutputGraphAssembler_34b4_AssembleOutputGraphCheckEqualsInternalizedString_Lambda::call_OpIndex_OpIndex_OpIndex(
             &raw const fn_,
             OutputGraphAssembler_34b4::Map(
@@ -42185,10 +41071,6 @@ impl FixedArityOperationT_3_487d {
         p3: integer_sequence_usize_0_1_2,
         p4: integer_sequence_usize,
     ) -> OpIndex {
-        let options =
-            CheckEqualsInternalizedStringOp::options(OperationT_CheckEqualsInternalizedStringOp::derived_this(
-                this as *const OperationT_CheckEqualsInternalizedStringOp,
-            ));
         OutputGraphAssembler_84ab_AssembleOutputGraphCheckEqualsInternalizedString_Lambda::call_OpIndex_OpIndex_OpIndex(
             &raw const fn_,
             OutputGraphAssembler_84ab::Map(
@@ -42226,10 +41108,6 @@ impl FixedArityOperationT_3_487d {
         p3: integer_sequence_usize_0_1_2,
         p4: integer_sequence_usize,
     ) -> OpIndex {
-        let options =
-            CheckEqualsInternalizedStringOp::options(OperationT_CheckEqualsInternalizedStringOp::derived_this(
-                this as *const OperationT_CheckEqualsInternalizedStringOp,
-            ));
         OutputGraphAssembler_84fc_AssembleOutputGraphCheckEqualsInternalizedString_Lambda::call_OpIndex_OpIndex_OpIndex(
             &raw const fn_,
             OutputGraphAssembler_84fc::Map(
@@ -42267,10 +41145,6 @@ impl FixedArityOperationT_3_487d {
         p3: integer_sequence_usize_0_1_2,
         p4: integer_sequence_usize,
     ) -> OpIndex {
-        let options =
-            CheckEqualsInternalizedStringOp::options(OperationT_CheckEqualsInternalizedStringOp::derived_this(
-                this as *const OperationT_CheckEqualsInternalizedStringOp,
-            ));
         OutputGraphAssembler_cf74_AssembleOutputGraphCheckEqualsInternalizedString_Lambda::call_OpIndex_OpIndex_OpIndex(
             &raw const fn_,
             OutputGraphAssembler_cf74::Map(
@@ -42308,10 +41182,6 @@ impl FixedArityOperationT_3_487d {
         p3: integer_sequence_usize_0_1_2,
         p4: integer_sequence_usize,
     ) -> OpIndex {
-        let options =
-            CheckEqualsInternalizedStringOp::options(OperationT_CheckEqualsInternalizedStringOp::derived_this(
-                this as *const OperationT_CheckEqualsInternalizedStringOp,
-            ));
         OutputGraphAssembler_ea42_AssembleOutputGraphCheckEqualsInternalizedString_Lambda::call_OpIndex_OpIndex_OpIndex(
             &raw const fn_,
             OutputGraphAssembler_ea42::Map(
@@ -43335,8 +42205,6 @@ impl FixedArityOperationT_3_MemoryCopyOp {
         p3: integer_sequence_usize_0_1_2,
         p4: integer_sequence_usize,
     ) -> OpIndex {
-        let options =
-            MemoryCopyOp::options(OperationT_MemoryCopyOp::derived_this(this as *const OperationT_MemoryCopyOp));
         OutputGraphAssembler_8748_AssembleOutputGraphMemoryCopy_Lambda::call_OpIndex_OpIndex_OpIndex(
             &raw const fn_,
             OutputGraphAssembler_8748::Map(
@@ -43362,8 +42230,6 @@ impl FixedArityOperationT_3_MemoryCopyOp {
         p3: integer_sequence_usize_0_1_2,
         p4: integer_sequence_usize,
     ) -> OpIndex {
-        let options =
-            MemoryCopyOp::options(OperationT_MemoryCopyOp::derived_this(this as *const OperationT_MemoryCopyOp));
         OutputGraphAssembler_b633_AssembleOutputGraphMemoryCopy_Lambda::call_OpIndex_OpIndex_OpIndex(
             &raw const fn_,
             OutputGraphAssembler_b633::Map(
@@ -43389,8 +42255,6 @@ impl FixedArityOperationT_3_MemoryCopyOp {
         p3: integer_sequence_usize_0_1_2,
         p4: integer_sequence_usize,
     ) -> OpIndex {
-        let options =
-            MemoryCopyOp::options(OperationT_MemoryCopyOp::derived_this(this as *const OperationT_MemoryCopyOp));
         OutputGraphAssembler_e438_AssembleOutputGraphMemoryCopy_Lambda::call_OpIndex_OpIndex_OpIndex(
             &raw const fn_,
             OutputGraphAssembler_e438::Map(
@@ -43416,8 +42280,6 @@ impl FixedArityOperationT_3_MemoryCopyOp {
         p3: integer_sequence_usize_0_1_2,
         p4: integer_sequence_usize,
     ) -> OpIndex {
-        let options =
-            MemoryCopyOp::options(OperationT_MemoryCopyOp::derived_this(this as *const OperationT_MemoryCopyOp));
         OutputGraphAssembler_9afe_AssembleOutputGraphMemoryCopy_Lambda::call_OpIndex_OpIndex_OpIndex(
             &raw const fn_,
             OutputGraphAssembler_9afe::Map(
@@ -43443,8 +42305,6 @@ impl FixedArityOperationT_3_MemoryCopyOp {
         p3: integer_sequence_usize_0_1_2,
         p4: integer_sequence_usize,
     ) -> OpIndex {
-        let options =
-            MemoryCopyOp::options(OperationT_MemoryCopyOp::derived_this(this as *const OperationT_MemoryCopyOp));
         OutputGraphAssembler_ba90_AssembleOutputGraphMemoryCopy_Lambda::call_OpIndex_OpIndex_OpIndex(
             &raw const fn_,
             OutputGraphAssembler_ba90::Map(
@@ -43470,8 +42330,6 @@ impl FixedArityOperationT_3_MemoryCopyOp {
         p3: integer_sequence_usize_0_1_2,
         p4: integer_sequence_usize,
     ) -> OpIndex {
-        let options =
-            MemoryCopyOp::options(OperationT_MemoryCopyOp::derived_this(this as *const OperationT_MemoryCopyOp));
         OutputGraphAssembler_1a8e_AssembleOutputGraphMemoryCopy_Lambda::call_OpIndex_OpIndex_OpIndex(
             &raw const fn_,
             OutputGraphAssembler_1a8e::Map(
@@ -43497,8 +42355,6 @@ impl FixedArityOperationT_3_MemoryCopyOp {
         p3: integer_sequence_usize_0_1_2,
         p4: integer_sequence_usize,
     ) -> OpIndex {
-        let options =
-            MemoryCopyOp::options(OperationT_MemoryCopyOp::derived_this(this as *const OperationT_MemoryCopyOp));
         OutputGraphAssembler_849e_AssembleOutputGraphMemoryCopy_Lambda::call_OpIndex_OpIndex_OpIndex(
             &raw const fn_,
             OutputGraphAssembler_849e::Map(
@@ -43524,8 +42380,6 @@ impl FixedArityOperationT_3_MemoryCopyOp {
         p3: integer_sequence_usize_0_1_2,
         p4: integer_sequence_usize,
     ) -> OpIndex {
-        let options =
-            MemoryCopyOp::options(OperationT_MemoryCopyOp::derived_this(this as *const OperationT_MemoryCopyOp));
         OutputGraphAssembler_f1ab_AssembleOutputGraphMemoryCopy_Lambda::call_OpIndex_OpIndex_OpIndex(
             &raw const fn_,
             OutputGraphAssembler_f1ab::Map(
@@ -43551,8 +42405,6 @@ impl FixedArityOperationT_3_MemoryCopyOp {
         p3: integer_sequence_usize_0_1_2,
         p4: integer_sequence_usize,
     ) -> OpIndex {
-        let options =
-            MemoryCopyOp::options(OperationT_MemoryCopyOp::derived_this(this as *const OperationT_MemoryCopyOp));
         OutputGraphAssembler_d438_AssembleOutputGraphMemoryCopy_Lambda::call_OpIndex_OpIndex_OpIndex(
             &raw const fn_,
             OutputGraphAssembler_d438::Map(
@@ -43578,8 +42430,6 @@ impl FixedArityOperationT_3_MemoryCopyOp {
         p3: integer_sequence_usize_0_1_2,
         p4: integer_sequence_usize,
     ) -> OpIndex {
-        let options =
-            MemoryCopyOp::options(OperationT_MemoryCopyOp::derived_this(this as *const OperationT_MemoryCopyOp));
         OutputGraphAssembler_34b4_AssembleOutputGraphMemoryCopy_Lambda::call_OpIndex_OpIndex_OpIndex(
             &raw const fn_,
             OutputGraphAssembler_34b4::Map(
@@ -43605,8 +42455,6 @@ impl FixedArityOperationT_3_MemoryCopyOp {
         p3: integer_sequence_usize_0_1_2,
         p4: integer_sequence_usize,
     ) -> OpIndex {
-        let options =
-            MemoryCopyOp::options(OperationT_MemoryCopyOp::derived_this(this as *const OperationT_MemoryCopyOp));
         OutputGraphAssembler_84ab_AssembleOutputGraphMemoryCopy_Lambda::call_OpIndex_OpIndex_OpIndex(
             &raw const fn_,
             OutputGraphAssembler_84ab::Map(
@@ -43632,8 +42480,6 @@ impl FixedArityOperationT_3_MemoryCopyOp {
         p3: integer_sequence_usize_0_1_2,
         p4: integer_sequence_usize,
     ) -> OpIndex {
-        let options =
-            MemoryCopyOp::options(OperationT_MemoryCopyOp::derived_this(this as *const OperationT_MemoryCopyOp));
         OutputGraphAssembler_84fc_AssembleOutputGraphMemoryCopy_Lambda::call_OpIndex_OpIndex_OpIndex(
             &raw const fn_,
             OutputGraphAssembler_84fc::Map(
@@ -43659,8 +42505,6 @@ impl FixedArityOperationT_3_MemoryCopyOp {
         p3: integer_sequence_usize_0_1_2,
         p4: integer_sequence_usize,
     ) -> OpIndex {
-        let options =
-            MemoryCopyOp::options(OperationT_MemoryCopyOp::derived_this(this as *const OperationT_MemoryCopyOp));
         OutputGraphAssembler_cf74_AssembleOutputGraphMemoryCopy_Lambda::call_OpIndex_OpIndex_OpIndex(
             &raw const fn_,
             OutputGraphAssembler_cf74::Map(
@@ -43686,8 +42530,6 @@ impl FixedArityOperationT_3_MemoryCopyOp {
         p3: integer_sequence_usize_0_1_2,
         p4: integer_sequence_usize,
     ) -> OpIndex {
-        let options =
-            MemoryCopyOp::options(OperationT_MemoryCopyOp::derived_this(this as *const OperationT_MemoryCopyOp));
         OutputGraphAssembler_ea42_AssembleOutputGraphMemoryCopy_Lambda::call_OpIndex_OpIndex_OpIndex(
             &raw const fn_,
             OutputGraphAssembler_ea42::Map(
@@ -43715,8 +42557,6 @@ impl FixedArityOperationT_3_MemoryFillOp {
         p3: integer_sequence_usize_0_1_2,
         p4: integer_sequence_usize,
     ) -> OpIndex {
-        let options =
-            MemoryFillOp::options(OperationT_MemoryFillOp::derived_this(this as *const OperationT_MemoryFillOp));
         OutputGraphAssembler_8748_AssembleOutputGraphMemoryFill_Lambda::call_OpIndex_OpIndex_OpIndex(
             &raw const fn_,
             OutputGraphAssembler_8748::Map(
@@ -43742,8 +42582,6 @@ impl FixedArityOperationT_3_MemoryFillOp {
         p3: integer_sequence_usize_0_1_2,
         p4: integer_sequence_usize,
     ) -> OpIndex {
-        let options =
-            MemoryFillOp::options(OperationT_MemoryFillOp::derived_this(this as *const OperationT_MemoryFillOp));
         OutputGraphAssembler_b633_AssembleOutputGraphMemoryFill_Lambda::call_OpIndex_OpIndex_OpIndex(
             &raw const fn_,
             OutputGraphAssembler_b633::Map(
@@ -43769,8 +42607,6 @@ impl FixedArityOperationT_3_MemoryFillOp {
         p3: integer_sequence_usize_0_1_2,
         p4: integer_sequence_usize,
     ) -> OpIndex {
-        let options =
-            MemoryFillOp::options(OperationT_MemoryFillOp::derived_this(this as *const OperationT_MemoryFillOp));
         OutputGraphAssembler_e438_AssembleOutputGraphMemoryFill_Lambda::call_OpIndex_OpIndex_OpIndex(
             &raw const fn_,
             OutputGraphAssembler_e438::Map(
@@ -43796,8 +42632,6 @@ impl FixedArityOperationT_3_MemoryFillOp {
         p3: integer_sequence_usize_0_1_2,
         p4: integer_sequence_usize,
     ) -> OpIndex {
-        let options =
-            MemoryFillOp::options(OperationT_MemoryFillOp::derived_this(this as *const OperationT_MemoryFillOp));
         OutputGraphAssembler_9afe_AssembleOutputGraphMemoryFill_Lambda::call_OpIndex_OpIndex_OpIndex(
             &raw const fn_,
             OutputGraphAssembler_9afe::Map(
@@ -43823,8 +42657,6 @@ impl FixedArityOperationT_3_MemoryFillOp {
         p3: integer_sequence_usize_0_1_2,
         p4: integer_sequence_usize,
     ) -> OpIndex {
-        let options =
-            MemoryFillOp::options(OperationT_MemoryFillOp::derived_this(this as *const OperationT_MemoryFillOp));
         OutputGraphAssembler_ba90_AssembleOutputGraphMemoryFill_Lambda::call_OpIndex_OpIndex_OpIndex(
             &raw const fn_,
             OutputGraphAssembler_ba90::Map(
@@ -43850,8 +42682,6 @@ impl FixedArityOperationT_3_MemoryFillOp {
         p3: integer_sequence_usize_0_1_2,
         p4: integer_sequence_usize,
     ) -> OpIndex {
-        let options =
-            MemoryFillOp::options(OperationT_MemoryFillOp::derived_this(this as *const OperationT_MemoryFillOp));
         OutputGraphAssembler_1a8e_AssembleOutputGraphMemoryFill_Lambda::call_OpIndex_OpIndex_OpIndex(
             &raw const fn_,
             OutputGraphAssembler_1a8e::Map(
@@ -43877,8 +42707,6 @@ impl FixedArityOperationT_3_MemoryFillOp {
         p3: integer_sequence_usize_0_1_2,
         p4: integer_sequence_usize,
     ) -> OpIndex {
-        let options =
-            MemoryFillOp::options(OperationT_MemoryFillOp::derived_this(this as *const OperationT_MemoryFillOp));
         OutputGraphAssembler_849e_AssembleOutputGraphMemoryFill_Lambda::call_OpIndex_OpIndex_OpIndex(
             &raw const fn_,
             OutputGraphAssembler_849e::Map(
@@ -43904,8 +42732,6 @@ impl FixedArityOperationT_3_MemoryFillOp {
         p3: integer_sequence_usize_0_1_2,
         p4: integer_sequence_usize,
     ) -> OpIndex {
-        let options =
-            MemoryFillOp::options(OperationT_MemoryFillOp::derived_this(this as *const OperationT_MemoryFillOp));
         OutputGraphAssembler_f1ab_AssembleOutputGraphMemoryFill_Lambda::call_OpIndex_OpIndex_OpIndex(
             &raw const fn_,
             OutputGraphAssembler_f1ab::Map(
@@ -43931,8 +42757,6 @@ impl FixedArityOperationT_3_MemoryFillOp {
         p3: integer_sequence_usize_0_1_2,
         p4: integer_sequence_usize,
     ) -> OpIndex {
-        let options =
-            MemoryFillOp::options(OperationT_MemoryFillOp::derived_this(this as *const OperationT_MemoryFillOp));
         OutputGraphAssembler_d438_AssembleOutputGraphMemoryFill_Lambda::call_OpIndex_OpIndex_OpIndex(
             &raw const fn_,
             OutputGraphAssembler_d438::Map(
@@ -43958,8 +42782,6 @@ impl FixedArityOperationT_3_MemoryFillOp {
         p3: integer_sequence_usize_0_1_2,
         p4: integer_sequence_usize,
     ) -> OpIndex {
-        let options =
-            MemoryFillOp::options(OperationT_MemoryFillOp::derived_this(this as *const OperationT_MemoryFillOp));
         OutputGraphAssembler_34b4_AssembleOutputGraphMemoryFill_Lambda::call_OpIndex_OpIndex_OpIndex(
             &raw const fn_,
             OutputGraphAssembler_34b4::Map(
@@ -43985,8 +42807,6 @@ impl FixedArityOperationT_3_MemoryFillOp {
         p3: integer_sequence_usize_0_1_2,
         p4: integer_sequence_usize,
     ) -> OpIndex {
-        let options =
-            MemoryFillOp::options(OperationT_MemoryFillOp::derived_this(this as *const OperationT_MemoryFillOp));
         OutputGraphAssembler_84ab_AssembleOutputGraphMemoryFill_Lambda::call_OpIndex_OpIndex_OpIndex(
             &raw const fn_,
             OutputGraphAssembler_84ab::Map(
@@ -44012,8 +42832,6 @@ impl FixedArityOperationT_3_MemoryFillOp {
         p3: integer_sequence_usize_0_1_2,
         p4: integer_sequence_usize,
     ) -> OpIndex {
-        let options =
-            MemoryFillOp::options(OperationT_MemoryFillOp::derived_this(this as *const OperationT_MemoryFillOp));
         OutputGraphAssembler_84fc_AssembleOutputGraphMemoryFill_Lambda::call_OpIndex_OpIndex_OpIndex(
             &raw const fn_,
             OutputGraphAssembler_84fc::Map(
@@ -44039,8 +42857,6 @@ impl FixedArityOperationT_3_MemoryFillOp {
         p3: integer_sequence_usize_0_1_2,
         p4: integer_sequence_usize,
     ) -> OpIndex {
-        let options =
-            MemoryFillOp::options(OperationT_MemoryFillOp::derived_this(this as *const OperationT_MemoryFillOp));
         OutputGraphAssembler_cf74_AssembleOutputGraphMemoryFill_Lambda::call_OpIndex_OpIndex_OpIndex(
             &raw const fn_,
             OutputGraphAssembler_cf74::Map(
@@ -44066,8 +42882,6 @@ impl FixedArityOperationT_3_MemoryFillOp {
         p3: integer_sequence_usize_0_1_2,
         p4: integer_sequence_usize,
     ) -> OpIndex {
-        let options =
-            MemoryFillOp::options(OperationT_MemoryFillOp::derived_this(this as *const OperationT_MemoryFillOp));
         OutputGraphAssembler_ea42_AssembleOutputGraphMemoryFill_Lambda::call_OpIndex_OpIndex_OpIndex(
             &raw const fn_,
             OutputGraphAssembler_ea42::Map(
@@ -44095,9 +42909,6 @@ impl FixedArityOperationT_3_NewConsStringOp {
         p3: integer_sequence_usize_0_1_2,
         p4: integer_sequence_usize,
     ) -> OpIndex {
-        let options = NewConsStringOp::options(OperationT_NewConsStringOp::derived_this(
-            this as *const OperationT_NewConsStringOp,
-        ));
         OutputGraphAssembler_8748_AssembleOutputGraphNewConsString_Lambda::call_OpIndex_OpIndex_OpIndex(
             &raw const fn_,
             OutputGraphAssembler_8748::Map(
@@ -44123,9 +42934,6 @@ impl FixedArityOperationT_3_NewConsStringOp {
         p3: integer_sequence_usize_0_1_2,
         p4: integer_sequence_usize,
     ) -> OpIndex {
-        let options = NewConsStringOp::options(OperationT_NewConsStringOp::derived_this(
-            this as *const OperationT_NewConsStringOp,
-        ));
         OutputGraphAssembler_b633_AssembleOutputGraphNewConsString_Lambda::call_OpIndex_OpIndex_OpIndex(
             &raw const fn_,
             OutputGraphAssembler_b633::Map(
@@ -44151,9 +42959,6 @@ impl FixedArityOperationT_3_NewConsStringOp {
         p3: integer_sequence_usize_0_1_2,
         p4: integer_sequence_usize,
     ) -> OpIndex {
-        let options = NewConsStringOp::options(OperationT_NewConsStringOp::derived_this(
-            this as *const OperationT_NewConsStringOp,
-        ));
         OutputGraphAssembler_e438_AssembleOutputGraphNewConsString_Lambda::call_OpIndex_OpIndex_OpIndex(
             &raw const fn_,
             OutputGraphAssembler_e438::Map(
@@ -44179,9 +42984,6 @@ impl FixedArityOperationT_3_NewConsStringOp {
         p3: integer_sequence_usize_0_1_2,
         p4: integer_sequence_usize,
     ) -> OpIndex {
-        let options = NewConsStringOp::options(OperationT_NewConsStringOp::derived_this(
-            this as *const OperationT_NewConsStringOp,
-        ));
         OutputGraphAssembler_9afe_AssembleOutputGraphNewConsString_Lambda::call_OpIndex_OpIndex_OpIndex(
             &raw const fn_,
             OutputGraphAssembler_9afe::Map(
@@ -44207,9 +43009,6 @@ impl FixedArityOperationT_3_NewConsStringOp {
         p3: integer_sequence_usize_0_1_2,
         p4: integer_sequence_usize,
     ) -> OpIndex {
-        let options = NewConsStringOp::options(OperationT_NewConsStringOp::derived_this(
-            this as *const OperationT_NewConsStringOp,
-        ));
         OutputGraphAssembler_ba90_AssembleOutputGraphNewConsString_Lambda::call_OpIndex_OpIndex_OpIndex(
             &raw const fn_,
             OutputGraphAssembler_ba90::Map(
@@ -44235,9 +43034,6 @@ impl FixedArityOperationT_3_NewConsStringOp {
         p3: integer_sequence_usize_0_1_2,
         p4: integer_sequence_usize,
     ) -> OpIndex {
-        let options = NewConsStringOp::options(OperationT_NewConsStringOp::derived_this(
-            this as *const OperationT_NewConsStringOp,
-        ));
         OutputGraphAssembler_1a8e_AssembleOutputGraphNewConsString_Lambda::call_OpIndex_OpIndex_OpIndex(
             &raw const fn_,
             OutputGraphAssembler_1a8e::Map(
@@ -44263,9 +43059,6 @@ impl FixedArityOperationT_3_NewConsStringOp {
         p3: integer_sequence_usize_0_1_2,
         p4: integer_sequence_usize,
     ) -> OpIndex {
-        let options = NewConsStringOp::options(OperationT_NewConsStringOp::derived_this(
-            this as *const OperationT_NewConsStringOp,
-        ));
         OutputGraphAssembler_849e_AssembleOutputGraphNewConsString_Lambda::call_OpIndex_OpIndex_OpIndex(
             &raw const fn_,
             OutputGraphAssembler_849e::Map(
@@ -44291,9 +43084,6 @@ impl FixedArityOperationT_3_NewConsStringOp {
         p3: integer_sequence_usize_0_1_2,
         p4: integer_sequence_usize,
     ) -> OpIndex {
-        let options = NewConsStringOp::options(OperationT_NewConsStringOp::derived_this(
-            this as *const OperationT_NewConsStringOp,
-        ));
         OutputGraphAssembler_f1ab_AssembleOutputGraphNewConsString_Lambda::call_OpIndex_OpIndex_OpIndex(
             &raw const fn_,
             OutputGraphAssembler_f1ab::Map(
@@ -44319,9 +43109,6 @@ impl FixedArityOperationT_3_NewConsStringOp {
         p3: integer_sequence_usize_0_1_2,
         p4: integer_sequence_usize,
     ) -> OpIndex {
-        let options = NewConsStringOp::options(OperationT_NewConsStringOp::derived_this(
-            this as *const OperationT_NewConsStringOp,
-        ));
         OutputGraphAssembler_d438_AssembleOutputGraphNewConsString_Lambda::call_OpIndex_OpIndex_OpIndex(
             &raw const fn_,
             OutputGraphAssembler_d438::Map(
@@ -44347,9 +43134,6 @@ impl FixedArityOperationT_3_NewConsStringOp {
         p3: integer_sequence_usize_0_1_2,
         p4: integer_sequence_usize,
     ) -> V_ConsString {
-        let options = NewConsStringOp::options(OperationT_NewConsStringOp::derived_this(
-            this as *const OperationT_NewConsStringOp,
-        ));
         OutputGraphAssembler_34b4_AssembleOutputGraphNewConsString_Lambda::call_OpIndex_OpIndex_OpIndex(
             &raw const fn_,
             OutputGraphAssembler_34b4::Map(
@@ -44375,9 +43159,6 @@ impl FixedArityOperationT_3_NewConsStringOp {
         p3: integer_sequence_usize_0_1_2,
         p4: integer_sequence_usize,
     ) -> OpIndex {
-        let options = NewConsStringOp::options(OperationT_NewConsStringOp::derived_this(
-            this as *const OperationT_NewConsStringOp,
-        ));
         OutputGraphAssembler_84ab_AssembleOutputGraphNewConsString_Lambda::call_OpIndex_OpIndex_OpIndex(
             &raw const fn_,
             OutputGraphAssembler_84ab::Map(
@@ -44403,9 +43184,6 @@ impl FixedArityOperationT_3_NewConsStringOp {
         p3: integer_sequence_usize_0_1_2,
         p4: integer_sequence_usize,
     ) -> OpIndex {
-        let options = NewConsStringOp::options(OperationT_NewConsStringOp::derived_this(
-            this as *const OperationT_NewConsStringOp,
-        ));
         OutputGraphAssembler_84fc_AssembleOutputGraphNewConsString_Lambda::call_OpIndex_OpIndex_OpIndex(
             &raw const fn_,
             OutputGraphAssembler_84fc::Map(
@@ -44431,9 +43209,6 @@ impl FixedArityOperationT_3_NewConsStringOp {
         p3: integer_sequence_usize_0_1_2,
         p4: integer_sequence_usize,
     ) -> OpIndex {
-        let options = NewConsStringOp::options(OperationT_NewConsStringOp::derived_this(
-            this as *const OperationT_NewConsStringOp,
-        ));
         OutputGraphAssembler_cf74_AssembleOutputGraphNewConsString_Lambda::call_OpIndex_OpIndex_OpIndex(
             &raw const fn_,
             OutputGraphAssembler_cf74::Map(
@@ -44459,9 +43234,6 @@ impl FixedArityOperationT_3_NewConsStringOp {
         p3: integer_sequence_usize_0_1_2,
         p4: integer_sequence_usize,
     ) -> OpIndex {
-        let options = NewConsStringOp::options(OperationT_NewConsStringOp::derived_this(
-            this as *const OperationT_NewConsStringOp,
-        ));
         OutputGraphAssembler_ea42_AssembleOutputGraphNewConsString_Lambda::call_OpIndex_OpIndex_OpIndex(
             &raw const fn_,
             OutputGraphAssembler_ea42::Map(
@@ -46177,8 +44949,6 @@ impl FixedArityOperationT_3_StringConcatOp {
         p3: integer_sequence_usize_0_1_2,
         p4: integer_sequence_usize,
     ) -> OpIndex {
-        let options =
-            StringConcatOp::options(OperationT_StringConcatOp::derived_this(this as *const OperationT_StringConcatOp));
         OutputGraphAssembler_8748_AssembleOutputGraphStringConcat_Lambda::call_OpIndex_OpIndex_OpIndex(
             &raw const fn_,
             OutputGraphAssembler_8748::Map(
@@ -46204,8 +44974,6 @@ impl FixedArityOperationT_3_StringConcatOp {
         p3: integer_sequence_usize_0_1_2,
         p4: integer_sequence_usize,
     ) -> OpIndex {
-        let options =
-            StringConcatOp::options(OperationT_StringConcatOp::derived_this(this as *const OperationT_StringConcatOp));
         OutputGraphAssembler_b633_AssembleOutputGraphStringConcat_Lambda::call_OpIndex_OpIndex_OpIndex(
             &raw const fn_,
             OutputGraphAssembler_b633::Map(
@@ -46231,8 +44999,6 @@ impl FixedArityOperationT_3_StringConcatOp {
         p3: integer_sequence_usize_0_1_2,
         p4: integer_sequence_usize,
     ) -> OpIndex {
-        let options =
-            StringConcatOp::options(OperationT_StringConcatOp::derived_this(this as *const OperationT_StringConcatOp));
         OutputGraphAssembler_e438_AssembleOutputGraphStringConcat_Lambda::call_OpIndex_OpIndex_OpIndex(
             &raw const fn_,
             OutputGraphAssembler_e438::Map(
@@ -46258,8 +45024,6 @@ impl FixedArityOperationT_3_StringConcatOp {
         p3: integer_sequence_usize_0_1_2,
         p4: integer_sequence_usize,
     ) -> OpIndex {
-        let options =
-            StringConcatOp::options(OperationT_StringConcatOp::derived_this(this as *const OperationT_StringConcatOp));
         OutputGraphAssembler_9afe_AssembleOutputGraphStringConcat_Lambda::call_OpIndex_OpIndex_OpIndex(
             &raw const fn_,
             OutputGraphAssembler_9afe::Map(
@@ -46285,8 +45049,6 @@ impl FixedArityOperationT_3_StringConcatOp {
         p3: integer_sequence_usize_0_1_2,
         p4: integer_sequence_usize,
     ) -> OpIndex {
-        let options =
-            StringConcatOp::options(OperationT_StringConcatOp::derived_this(this as *const OperationT_StringConcatOp));
         OutputGraphAssembler_ba90_AssembleOutputGraphStringConcat_Lambda::call_OpIndex_OpIndex_OpIndex(
             &raw const fn_,
             OutputGraphAssembler_ba90::Map(
@@ -46312,8 +45074,6 @@ impl FixedArityOperationT_3_StringConcatOp {
         p3: integer_sequence_usize_0_1_2,
         p4: integer_sequence_usize,
     ) -> OpIndex {
-        let options =
-            StringConcatOp::options(OperationT_StringConcatOp::derived_this(this as *const OperationT_StringConcatOp));
         OutputGraphAssembler_1a8e_AssembleOutputGraphStringConcat_Lambda::call_OpIndex_OpIndex_OpIndex(
             &raw const fn_,
             OutputGraphAssembler_1a8e::Map(
@@ -46339,8 +45099,6 @@ impl FixedArityOperationT_3_StringConcatOp {
         p3: integer_sequence_usize_0_1_2,
         p4: integer_sequence_usize,
     ) -> OpIndex {
-        let options =
-            StringConcatOp::options(OperationT_StringConcatOp::derived_this(this as *const OperationT_StringConcatOp));
         OutputGraphAssembler_849e_AssembleOutputGraphStringConcat_Lambda::call_OpIndex_OpIndex_OpIndex(
             &raw const fn_,
             OutputGraphAssembler_849e::Map(
@@ -46366,8 +45124,6 @@ impl FixedArityOperationT_3_StringConcatOp {
         p3: integer_sequence_usize_0_1_2,
         p4: integer_sequence_usize,
     ) -> OpIndex {
-        let options =
-            StringConcatOp::options(OperationT_StringConcatOp::derived_this(this as *const OperationT_StringConcatOp));
         OutputGraphAssembler_f1ab_AssembleOutputGraphStringConcat_Lambda::call_OpIndex_OpIndex_OpIndex(
             &raw const fn_,
             OutputGraphAssembler_f1ab::Map(
@@ -46393,8 +45149,6 @@ impl FixedArityOperationT_3_StringConcatOp {
         p3: integer_sequence_usize_0_1_2,
         p4: integer_sequence_usize,
     ) -> OpIndex {
-        let options =
-            StringConcatOp::options(OperationT_StringConcatOp::derived_this(this as *const OperationT_StringConcatOp));
         OutputGraphAssembler_d438_AssembleOutputGraphStringConcat_Lambda::call_OpIndex_OpIndex_OpIndex(
             &raw const fn_,
             OutputGraphAssembler_d438::Map(
@@ -46420,8 +45174,6 @@ impl FixedArityOperationT_3_StringConcatOp {
         p3: integer_sequence_usize_0_1_2,
         p4: integer_sequence_usize,
     ) -> V_String_ {
-        let options =
-            StringConcatOp::options(OperationT_StringConcatOp::derived_this(this as *const OperationT_StringConcatOp));
         OutputGraphAssembler_34b4_AssembleOutputGraphStringConcat_Lambda::call_OpIndex_OpIndex_OpIndex(
             &raw const fn_,
             OutputGraphAssembler_34b4::Map(
@@ -46447,8 +45199,6 @@ impl FixedArityOperationT_3_StringConcatOp {
         p3: integer_sequence_usize_0_1_2,
         p4: integer_sequence_usize,
     ) -> OpIndex {
-        let options =
-            StringConcatOp::options(OperationT_StringConcatOp::derived_this(this as *const OperationT_StringConcatOp));
         OutputGraphAssembler_84ab_AssembleOutputGraphStringConcat_Lambda::call_OpIndex_OpIndex_OpIndex(
             &raw const fn_,
             OutputGraphAssembler_84ab::Map(
@@ -46474,8 +45224,6 @@ impl FixedArityOperationT_3_StringConcatOp {
         p3: integer_sequence_usize_0_1_2,
         p4: integer_sequence_usize,
     ) -> OpIndex {
-        let options =
-            StringConcatOp::options(OperationT_StringConcatOp::derived_this(this as *const OperationT_StringConcatOp));
         OutputGraphAssembler_84fc_AssembleOutputGraphStringConcat_Lambda::call_OpIndex_OpIndex_OpIndex(
             &raw const fn_,
             OutputGraphAssembler_84fc::Map(
@@ -46501,8 +45249,6 @@ impl FixedArityOperationT_3_StringConcatOp {
         p3: integer_sequence_usize_0_1_2,
         p4: integer_sequence_usize,
     ) -> OpIndex {
-        let options =
-            StringConcatOp::options(OperationT_StringConcatOp::derived_this(this as *const OperationT_StringConcatOp));
         OutputGraphAssembler_cf74_AssembleOutputGraphStringConcat_Lambda::call_OpIndex_OpIndex_OpIndex(
             &raw const fn_,
             OutputGraphAssembler_cf74::Map(
@@ -46528,8 +45274,6 @@ impl FixedArityOperationT_3_StringConcatOp {
         p3: integer_sequence_usize_0_1_2,
         p4: integer_sequence_usize,
     ) -> OpIndex {
-        let options =
-            StringConcatOp::options(OperationT_StringConcatOp::derived_this(this as *const OperationT_StringConcatOp));
         OutputGraphAssembler_ea42_AssembleOutputGraphStringConcat_Lambda::call_OpIndex_OpIndex_OpIndex(
             &raw const fn_,
             OutputGraphAssembler_ea42::Map(
@@ -46557,9 +45301,6 @@ impl FixedArityOperationT_3_StringIndexOfOp {
         p3: integer_sequence_usize_0_1_2,
         p4: integer_sequence_usize,
     ) -> OpIndex {
-        let options = StringIndexOfOp::options(OperationT_StringIndexOfOp::derived_this(
-            this as *const OperationT_StringIndexOfOp,
-        ));
         OutputGraphAssembler_8748_AssembleOutputGraphStringIndexOf_Lambda::call_OpIndex_OpIndex_OpIndex(
             &raw const fn_,
             OutputGraphAssembler_8748::Map(
@@ -46585,9 +45326,6 @@ impl FixedArityOperationT_3_StringIndexOfOp {
         p3: integer_sequence_usize_0_1_2,
         p4: integer_sequence_usize,
     ) -> OpIndex {
-        let options = StringIndexOfOp::options(OperationT_StringIndexOfOp::derived_this(
-            this as *const OperationT_StringIndexOfOp,
-        ));
         OutputGraphAssembler_b633_AssembleOutputGraphStringIndexOf_Lambda::call_OpIndex_OpIndex_OpIndex(
             &raw const fn_,
             OutputGraphAssembler_b633::Map(
@@ -46613,9 +45351,6 @@ impl FixedArityOperationT_3_StringIndexOfOp {
         p3: integer_sequence_usize_0_1_2,
         p4: integer_sequence_usize,
     ) -> OpIndex {
-        let options = StringIndexOfOp::options(OperationT_StringIndexOfOp::derived_this(
-            this as *const OperationT_StringIndexOfOp,
-        ));
         OutputGraphAssembler_e438_AssembleOutputGraphStringIndexOf_Lambda::call_OpIndex_OpIndex_OpIndex(
             &raw const fn_,
             OutputGraphAssembler_e438::Map(
@@ -46641,9 +45376,6 @@ impl FixedArityOperationT_3_StringIndexOfOp {
         p3: integer_sequence_usize_0_1_2,
         p4: integer_sequence_usize,
     ) -> OpIndex {
-        let options = StringIndexOfOp::options(OperationT_StringIndexOfOp::derived_this(
-            this as *const OperationT_StringIndexOfOp,
-        ));
         OutputGraphAssembler_9afe_AssembleOutputGraphStringIndexOf_Lambda::call_OpIndex_OpIndex_OpIndex(
             &raw const fn_,
             OutputGraphAssembler_9afe::Map(
@@ -46669,9 +45401,6 @@ impl FixedArityOperationT_3_StringIndexOfOp {
         p3: integer_sequence_usize_0_1_2,
         p4: integer_sequence_usize,
     ) -> OpIndex {
-        let options = StringIndexOfOp::options(OperationT_StringIndexOfOp::derived_this(
-            this as *const OperationT_StringIndexOfOp,
-        ));
         OutputGraphAssembler_ba90_AssembleOutputGraphStringIndexOf_Lambda::call_OpIndex_OpIndex_OpIndex(
             &raw const fn_,
             OutputGraphAssembler_ba90::Map(
@@ -46697,9 +45426,6 @@ impl FixedArityOperationT_3_StringIndexOfOp {
         p3: integer_sequence_usize_0_1_2,
         p4: integer_sequence_usize,
     ) -> OpIndex {
-        let options = StringIndexOfOp::options(OperationT_StringIndexOfOp::derived_this(
-            this as *const OperationT_StringIndexOfOp,
-        ));
         OutputGraphAssembler_1a8e_AssembleOutputGraphStringIndexOf_Lambda::call_OpIndex_OpIndex_OpIndex(
             &raw const fn_,
             OutputGraphAssembler_1a8e::Map(
@@ -46725,9 +45451,6 @@ impl FixedArityOperationT_3_StringIndexOfOp {
         p3: integer_sequence_usize_0_1_2,
         p4: integer_sequence_usize,
     ) -> OpIndex {
-        let options = StringIndexOfOp::options(OperationT_StringIndexOfOp::derived_this(
-            this as *const OperationT_StringIndexOfOp,
-        ));
         OutputGraphAssembler_849e_AssembleOutputGraphStringIndexOf_Lambda::call_OpIndex_OpIndex_OpIndex(
             &raw const fn_,
             OutputGraphAssembler_849e::Map(
@@ -46753,9 +45476,6 @@ impl FixedArityOperationT_3_StringIndexOfOp {
         p3: integer_sequence_usize_0_1_2,
         p4: integer_sequence_usize,
     ) -> OpIndex {
-        let options = StringIndexOfOp::options(OperationT_StringIndexOfOp::derived_this(
-            this as *const OperationT_StringIndexOfOp,
-        ));
         OutputGraphAssembler_f1ab_AssembleOutputGraphStringIndexOf_Lambda::call_OpIndex_OpIndex_OpIndex(
             &raw const fn_,
             OutputGraphAssembler_f1ab::Map(
@@ -46781,9 +45501,6 @@ impl FixedArityOperationT_3_StringIndexOfOp {
         p3: integer_sequence_usize_0_1_2,
         p4: integer_sequence_usize,
     ) -> OpIndex {
-        let options = StringIndexOfOp::options(OperationT_StringIndexOfOp::derived_this(
-            this as *const OperationT_StringIndexOfOp,
-        ));
         OutputGraphAssembler_d438_AssembleOutputGraphStringIndexOf_Lambda::call_OpIndex_OpIndex_OpIndex(
             &raw const fn_,
             OutputGraphAssembler_d438::Map(
@@ -46809,9 +45526,6 @@ impl FixedArityOperationT_3_StringIndexOfOp {
         p3: integer_sequence_usize_0_1_2,
         p4: integer_sequence_usize,
     ) -> V_Smi {
-        let options = StringIndexOfOp::options(OperationT_StringIndexOfOp::derived_this(
-            this as *const OperationT_StringIndexOfOp,
-        ));
         OutputGraphAssembler_34b4_AssembleOutputGraphStringIndexOf_Lambda::call_OpIndex_OpIndex_OpIndex(
             &raw const fn_,
             OutputGraphAssembler_34b4::Map(
@@ -46837,9 +45551,6 @@ impl FixedArityOperationT_3_StringIndexOfOp {
         p3: integer_sequence_usize_0_1_2,
         p4: integer_sequence_usize,
     ) -> OpIndex {
-        let options = StringIndexOfOp::options(OperationT_StringIndexOfOp::derived_this(
-            this as *const OperationT_StringIndexOfOp,
-        ));
         OutputGraphAssembler_84ab_AssembleOutputGraphStringIndexOf_Lambda::call_OpIndex_OpIndex_OpIndex(
             &raw const fn_,
             OutputGraphAssembler_84ab::Map(
@@ -46865,9 +45576,6 @@ impl FixedArityOperationT_3_StringIndexOfOp {
         p3: integer_sequence_usize_0_1_2,
         p4: integer_sequence_usize,
     ) -> OpIndex {
-        let options = StringIndexOfOp::options(OperationT_StringIndexOfOp::derived_this(
-            this as *const OperationT_StringIndexOfOp,
-        ));
         OutputGraphAssembler_84fc_AssembleOutputGraphStringIndexOf_Lambda::call_OpIndex_OpIndex_OpIndex(
             &raw const fn_,
             OutputGraphAssembler_84fc::Map(
@@ -46893,9 +45601,6 @@ impl FixedArityOperationT_3_StringIndexOfOp {
         p3: integer_sequence_usize_0_1_2,
         p4: integer_sequence_usize,
     ) -> OpIndex {
-        let options = StringIndexOfOp::options(OperationT_StringIndexOfOp::derived_this(
-            this as *const OperationT_StringIndexOfOp,
-        ));
         OutputGraphAssembler_cf74_AssembleOutputGraphStringIndexOf_Lambda::call_OpIndex_OpIndex_OpIndex(
             &raw const fn_,
             OutputGraphAssembler_cf74::Map(
@@ -46921,9 +45626,6 @@ impl FixedArityOperationT_3_StringIndexOfOp {
         p3: integer_sequence_usize_0_1_2,
         p4: integer_sequence_usize,
     ) -> OpIndex {
-        let options = StringIndexOfOp::options(OperationT_StringIndexOfOp::derived_this(
-            this as *const OperationT_StringIndexOfOp,
-        ));
         OutputGraphAssembler_ea42_AssembleOutputGraphStringIndexOf_Lambda::call_OpIndex_OpIndex_OpIndex(
             &raw const fn_,
             OutputGraphAssembler_ea42::Map(
@@ -46951,8 +45653,6 @@ impl FixedArityOperationT_3_StringSliceOp {
         p3: integer_sequence_usize_0_1_2,
         p4: integer_sequence_usize,
     ) -> OpIndex {
-        let options =
-            StringSliceOp::options(OperationT_StringSliceOp::derived_this(this as *const OperationT_StringSliceOp));
         OutputGraphAssembler_8748_AssembleOutputGraphStringSlice_Lambda::call_OpIndex_OpIndex_OpIndex(
             &raw const fn_,
             OutputGraphAssembler_8748::Map(
@@ -46978,8 +45678,6 @@ impl FixedArityOperationT_3_StringSliceOp {
         p3: integer_sequence_usize_0_1_2,
         p4: integer_sequence_usize,
     ) -> OpIndex {
-        let options =
-            StringSliceOp::options(OperationT_StringSliceOp::derived_this(this as *const OperationT_StringSliceOp));
         OutputGraphAssembler_b633_AssembleOutputGraphStringSlice_Lambda::call_OpIndex_OpIndex_OpIndex(
             &raw const fn_,
             OutputGraphAssembler_b633::Map(
@@ -47005,8 +45703,6 @@ impl FixedArityOperationT_3_StringSliceOp {
         p3: integer_sequence_usize_0_1_2,
         p4: integer_sequence_usize,
     ) -> OpIndex {
-        let options =
-            StringSliceOp::options(OperationT_StringSliceOp::derived_this(this as *const OperationT_StringSliceOp));
         OutputGraphAssembler_e438_AssembleOutputGraphStringSlice_Lambda::call_OpIndex_OpIndex_OpIndex(
             &raw const fn_,
             OutputGraphAssembler_e438::Map(
@@ -47032,8 +45728,6 @@ impl FixedArityOperationT_3_StringSliceOp {
         p3: integer_sequence_usize_0_1_2,
         p4: integer_sequence_usize,
     ) -> OpIndex {
-        let options =
-            StringSliceOp::options(OperationT_StringSliceOp::derived_this(this as *const OperationT_StringSliceOp));
         OutputGraphAssembler_9afe_AssembleOutputGraphStringSlice_Lambda::call_OpIndex_OpIndex_OpIndex(
             &raw const fn_,
             OutputGraphAssembler_9afe::Map(
@@ -47059,8 +45753,6 @@ impl FixedArityOperationT_3_StringSliceOp {
         p3: integer_sequence_usize_0_1_2,
         p4: integer_sequence_usize,
     ) -> OpIndex {
-        let options =
-            StringSliceOp::options(OperationT_StringSliceOp::derived_this(this as *const OperationT_StringSliceOp));
         OutputGraphAssembler_ba90_AssembleOutputGraphStringSlice_Lambda::call_OpIndex_OpIndex_OpIndex(
             &raw const fn_,
             OutputGraphAssembler_ba90::Map(
@@ -47086,8 +45778,6 @@ impl FixedArityOperationT_3_StringSliceOp {
         p3: integer_sequence_usize_0_1_2,
         p4: integer_sequence_usize,
     ) -> OpIndex {
-        let options =
-            StringSliceOp::options(OperationT_StringSliceOp::derived_this(this as *const OperationT_StringSliceOp));
         OutputGraphAssembler_1a8e_AssembleOutputGraphStringSlice_Lambda::call_OpIndex_OpIndex_OpIndex(
             &raw const fn_,
             OutputGraphAssembler_1a8e::Map(
@@ -47113,8 +45803,6 @@ impl FixedArityOperationT_3_StringSliceOp {
         p3: integer_sequence_usize_0_1_2,
         p4: integer_sequence_usize,
     ) -> OpIndex {
-        let options =
-            StringSliceOp::options(OperationT_StringSliceOp::derived_this(this as *const OperationT_StringSliceOp));
         OutputGraphAssembler_849e_AssembleOutputGraphStringSlice_Lambda::call_OpIndex_OpIndex_OpIndex(
             &raw const fn_,
             OutputGraphAssembler_849e::Map(
@@ -47140,8 +45828,6 @@ impl FixedArityOperationT_3_StringSliceOp {
         p3: integer_sequence_usize_0_1_2,
         p4: integer_sequence_usize,
     ) -> OpIndex {
-        let options =
-            StringSliceOp::options(OperationT_StringSliceOp::derived_this(this as *const OperationT_StringSliceOp));
         OutputGraphAssembler_f1ab_AssembleOutputGraphStringSlice_Lambda::call_OpIndex_OpIndex_OpIndex(
             &raw const fn_,
             OutputGraphAssembler_f1ab::Map(
@@ -47167,8 +45853,6 @@ impl FixedArityOperationT_3_StringSliceOp {
         p3: integer_sequence_usize_0_1_2,
         p4: integer_sequence_usize,
     ) -> OpIndex {
-        let options =
-            StringSliceOp::options(OperationT_StringSliceOp::derived_this(this as *const OperationT_StringSliceOp));
         OutputGraphAssembler_d438_AssembleOutputGraphStringSlice_Lambda::call_OpIndex_OpIndex_OpIndex(
             &raw const fn_,
             OutputGraphAssembler_d438::Map(
@@ -47194,8 +45878,6 @@ impl FixedArityOperationT_3_StringSliceOp {
         p3: integer_sequence_usize_0_1_2,
         p4: integer_sequence_usize,
     ) -> V_String_ {
-        let options =
-            StringSliceOp::options(OperationT_StringSliceOp::derived_this(this as *const OperationT_StringSliceOp));
         OutputGraphAssembler_34b4_AssembleOutputGraphStringSlice_Lambda::call_OpIndex_OpIndex_OpIndex(
             &raw const fn_,
             OutputGraphAssembler_34b4::Map(
@@ -47221,8 +45903,6 @@ impl FixedArityOperationT_3_StringSliceOp {
         p3: integer_sequence_usize_0_1_2,
         p4: integer_sequence_usize,
     ) -> OpIndex {
-        let options =
-            StringSliceOp::options(OperationT_StringSliceOp::derived_this(this as *const OperationT_StringSliceOp));
         OutputGraphAssembler_84ab_AssembleOutputGraphStringSlice_Lambda::call_OpIndex_OpIndex_OpIndex(
             &raw const fn_,
             OutputGraphAssembler_84ab::Map(
@@ -47248,8 +45928,6 @@ impl FixedArityOperationT_3_StringSliceOp {
         p3: integer_sequence_usize_0_1_2,
         p4: integer_sequence_usize,
     ) -> OpIndex {
-        let options =
-            StringSliceOp::options(OperationT_StringSliceOp::derived_this(this as *const OperationT_StringSliceOp));
         OutputGraphAssembler_84fc_AssembleOutputGraphStringSlice_Lambda::call_OpIndex_OpIndex_OpIndex(
             &raw const fn_,
             OutputGraphAssembler_84fc::Map(
@@ -47275,8 +45953,6 @@ impl FixedArityOperationT_3_StringSliceOp {
         p3: integer_sequence_usize_0_1_2,
         p4: integer_sequence_usize,
     ) -> OpIndex {
-        let options =
-            StringSliceOp::options(OperationT_StringSliceOp::derived_this(this as *const OperationT_StringSliceOp));
         OutputGraphAssembler_cf74_AssembleOutputGraphStringSlice_Lambda::call_OpIndex_OpIndex_OpIndex(
             &raw const fn_,
             OutputGraphAssembler_cf74::Map(
@@ -47302,8 +45978,6 @@ impl FixedArityOperationT_3_StringSliceOp {
         p3: integer_sequence_usize_0_1_2,
         p4: integer_sequence_usize,
     ) -> OpIndex {
-        let options =
-            StringSliceOp::options(OperationT_StringSliceOp::derived_this(this as *const OperationT_StringSliceOp));
         OutputGraphAssembler_ea42_AssembleOutputGraphStringSlice_Lambda::call_OpIndex_OpIndex_OpIndex(
             &raw const fn_,
             OutputGraphAssembler_ea42::Map(
@@ -47331,9 +46005,6 @@ impl FixedArityOperationT_3_StringSubstringOp {
         p3: integer_sequence_usize_0_1_2,
         p4: integer_sequence_usize,
     ) -> OpIndex {
-        let options = StringSubstringOp::options(OperationT_StringSubstringOp::derived_this(
-            this as *const OperationT_StringSubstringOp,
-        ));
         OutputGraphAssembler_8748_AssembleOutputGraphStringSubstring_Lambda::call_OpIndex_OpIndex_OpIndex(
             &raw const fn_,
             OutputGraphAssembler_8748::Map(
@@ -47359,9 +46030,6 @@ impl FixedArityOperationT_3_StringSubstringOp {
         p3: integer_sequence_usize_0_1_2,
         p4: integer_sequence_usize,
     ) -> OpIndex {
-        let options = StringSubstringOp::options(OperationT_StringSubstringOp::derived_this(
-            this as *const OperationT_StringSubstringOp,
-        ));
         OutputGraphAssembler_b633_AssembleOutputGraphStringSubstring_Lambda::call_OpIndex_OpIndex_OpIndex(
             &raw const fn_,
             OutputGraphAssembler_b633::Map(
@@ -47387,9 +46055,6 @@ impl FixedArityOperationT_3_StringSubstringOp {
         p3: integer_sequence_usize_0_1_2,
         p4: integer_sequence_usize,
     ) -> OpIndex {
-        let options = StringSubstringOp::options(OperationT_StringSubstringOp::derived_this(
-            this as *const OperationT_StringSubstringOp,
-        ));
         OutputGraphAssembler_e438_AssembleOutputGraphStringSubstring_Lambda::call_OpIndex_OpIndex_OpIndex(
             &raw const fn_,
             OutputGraphAssembler_e438::Map(
@@ -47415,9 +46080,6 @@ impl FixedArityOperationT_3_StringSubstringOp {
         p3: integer_sequence_usize_0_1_2,
         p4: integer_sequence_usize,
     ) -> OpIndex {
-        let options = StringSubstringOp::options(OperationT_StringSubstringOp::derived_this(
-            this as *const OperationT_StringSubstringOp,
-        ));
         OutputGraphAssembler_9afe_AssembleOutputGraphStringSubstring_Lambda::call_OpIndex_OpIndex_OpIndex(
             &raw const fn_,
             OutputGraphAssembler_9afe::Map(
@@ -47443,9 +46105,6 @@ impl FixedArityOperationT_3_StringSubstringOp {
         p3: integer_sequence_usize_0_1_2,
         p4: integer_sequence_usize,
     ) -> OpIndex {
-        let options = StringSubstringOp::options(OperationT_StringSubstringOp::derived_this(
-            this as *const OperationT_StringSubstringOp,
-        ));
         OutputGraphAssembler_ba90_AssembleOutputGraphStringSubstring_Lambda::call_OpIndex_OpIndex_OpIndex(
             &raw const fn_,
             OutputGraphAssembler_ba90::Map(
@@ -47471,9 +46130,6 @@ impl FixedArityOperationT_3_StringSubstringOp {
         p3: integer_sequence_usize_0_1_2,
         p4: integer_sequence_usize,
     ) -> OpIndex {
-        let options = StringSubstringOp::options(OperationT_StringSubstringOp::derived_this(
-            this as *const OperationT_StringSubstringOp,
-        ));
         OutputGraphAssembler_1a8e_AssembleOutputGraphStringSubstring_Lambda::call_OpIndex_OpIndex_OpIndex(
             &raw const fn_,
             OutputGraphAssembler_1a8e::Map(
@@ -47499,9 +46155,6 @@ impl FixedArityOperationT_3_StringSubstringOp {
         p3: integer_sequence_usize_0_1_2,
         p4: integer_sequence_usize,
     ) -> OpIndex {
-        let options = StringSubstringOp::options(OperationT_StringSubstringOp::derived_this(
-            this as *const OperationT_StringSubstringOp,
-        ));
         OutputGraphAssembler_849e_AssembleOutputGraphStringSubstring_Lambda::call_OpIndex_OpIndex_OpIndex(
             &raw const fn_,
             OutputGraphAssembler_849e::Map(
@@ -47527,9 +46180,6 @@ impl FixedArityOperationT_3_StringSubstringOp {
         p3: integer_sequence_usize_0_1_2,
         p4: integer_sequence_usize,
     ) -> OpIndex {
-        let options = StringSubstringOp::options(OperationT_StringSubstringOp::derived_this(
-            this as *const OperationT_StringSubstringOp,
-        ));
         OutputGraphAssembler_f1ab_AssembleOutputGraphStringSubstring_Lambda::call_OpIndex_OpIndex_OpIndex(
             &raw const fn_,
             OutputGraphAssembler_f1ab::Map(
@@ -47555,9 +46205,6 @@ impl FixedArityOperationT_3_StringSubstringOp {
         p3: integer_sequence_usize_0_1_2,
         p4: integer_sequence_usize,
     ) -> OpIndex {
-        let options = StringSubstringOp::options(OperationT_StringSubstringOp::derived_this(
-            this as *const OperationT_StringSubstringOp,
-        ));
         OutputGraphAssembler_d438_AssembleOutputGraphStringSubstring_Lambda::call_OpIndex_OpIndex_OpIndex(
             &raw const fn_,
             OutputGraphAssembler_d438::Map(
@@ -47583,9 +46230,6 @@ impl FixedArityOperationT_3_StringSubstringOp {
         p3: integer_sequence_usize_0_1_2,
         p4: integer_sequence_usize,
     ) -> V_String_ {
-        let options = StringSubstringOp::options(OperationT_StringSubstringOp::derived_this(
-            this as *const OperationT_StringSubstringOp,
-        ));
         OutputGraphAssembler_34b4_AssembleOutputGraphStringSubstring_Lambda::call_OpIndex_OpIndex_OpIndex(
             &raw const fn_,
             OutputGraphAssembler_34b4::Map(
@@ -47611,9 +46255,6 @@ impl FixedArityOperationT_3_StringSubstringOp {
         p3: integer_sequence_usize_0_1_2,
         p4: integer_sequence_usize,
     ) -> OpIndex {
-        let options = StringSubstringOp::options(OperationT_StringSubstringOp::derived_this(
-            this as *const OperationT_StringSubstringOp,
-        ));
         OutputGraphAssembler_84ab_AssembleOutputGraphStringSubstring_Lambda::call_OpIndex_OpIndex_OpIndex(
             &raw const fn_,
             OutputGraphAssembler_84ab::Map(
@@ -47639,9 +46280,6 @@ impl FixedArityOperationT_3_StringSubstringOp {
         p3: integer_sequence_usize_0_1_2,
         p4: integer_sequence_usize,
     ) -> OpIndex {
-        let options = StringSubstringOp::options(OperationT_StringSubstringOp::derived_this(
-            this as *const OperationT_StringSubstringOp,
-        ));
         OutputGraphAssembler_84fc_AssembleOutputGraphStringSubstring_Lambda::call_OpIndex_OpIndex_OpIndex(
             &raw const fn_,
             OutputGraphAssembler_84fc::Map(
@@ -47667,9 +46305,6 @@ impl FixedArityOperationT_3_StringSubstringOp {
         p3: integer_sequence_usize_0_1_2,
         p4: integer_sequence_usize,
     ) -> OpIndex {
-        let options = StringSubstringOp::options(OperationT_StringSubstringOp::derived_this(
-            this as *const OperationT_StringSubstringOp,
-        ));
         OutputGraphAssembler_cf74_AssembleOutputGraphStringSubstring_Lambda::call_OpIndex_OpIndex_OpIndex(
             &raw const fn_,
             OutputGraphAssembler_cf74::Map(
@@ -47695,9 +46330,6 @@ impl FixedArityOperationT_3_StringSubstringOp {
         p3: integer_sequence_usize_0_1_2,
         p4: integer_sequence_usize,
     ) -> OpIndex {
-        let options = StringSubstringOp::options(OperationT_StringSubstringOp::derived_this(
-            this as *const OperationT_StringSubstringOp,
-        ));
         OutputGraphAssembler_ea42_AssembleOutputGraphStringSubstring_Lambda::call_OpIndex_OpIndex_OpIndex(
             &raw const fn_,
             OutputGraphAssembler_ea42::Map(
@@ -49455,8 +48087,6 @@ impl FixedArityOperationT_3_Word64Add3Op {
         p3: integer_sequence_usize_0_1_2,
         p4: integer_sequence_usize,
     ) -> OpIndex {
-        let options =
-            Word64Add3Op::options(OperationT_Word64Add3Op::derived_this(this as *const OperationT_Word64Add3Op));
         OutputGraphAssembler_8748_AssembleOutputGraphWord64Add3_Lambda::call_OpIndex_OpIndex_OpIndex(
             &raw const fn_,
             OutputGraphAssembler_8748::Map(
@@ -49482,8 +48112,6 @@ impl FixedArityOperationT_3_Word64Add3Op {
         p3: integer_sequence_usize_0_1_2,
         p4: integer_sequence_usize,
     ) -> OpIndex {
-        let options =
-            Word64Add3Op::options(OperationT_Word64Add3Op::derived_this(this as *const OperationT_Word64Add3Op));
         OutputGraphAssembler_b633_AssembleOutputGraphWord64Add3_Lambda::call_OpIndex_OpIndex_OpIndex(
             &raw const fn_,
             OutputGraphAssembler_b633::Map(
@@ -49509,8 +48137,6 @@ impl FixedArityOperationT_3_Word64Add3Op {
         p3: integer_sequence_usize_0_1_2,
         p4: integer_sequence_usize,
     ) -> OpIndex {
-        let options =
-            Word64Add3Op::options(OperationT_Word64Add3Op::derived_this(this as *const OperationT_Word64Add3Op));
         OutputGraphAssembler_e438_AssembleOutputGraphWord64Add3_Lambda::call_OpIndex_OpIndex_OpIndex(
             &raw const fn_,
             OutputGraphAssembler_e438::Map(
@@ -49536,8 +48162,6 @@ impl FixedArityOperationT_3_Word64Add3Op {
         p3: integer_sequence_usize_0_1_2,
         p4: integer_sequence_usize,
     ) -> OpIndex {
-        let options =
-            Word64Add3Op::options(OperationT_Word64Add3Op::derived_this(this as *const OperationT_Word64Add3Op));
         OutputGraphAssembler_9afe_AssembleOutputGraphWord64Add3_Lambda::call_OpIndex_OpIndex_OpIndex(
             &raw const fn_,
             OutputGraphAssembler_9afe::Map(
@@ -49563,8 +48187,6 @@ impl FixedArityOperationT_3_Word64Add3Op {
         p3: integer_sequence_usize_0_1_2,
         p4: integer_sequence_usize,
     ) -> OpIndex {
-        let options =
-            Word64Add3Op::options(OperationT_Word64Add3Op::derived_this(this as *const OperationT_Word64Add3Op));
         OutputGraphAssembler_ba90_AssembleOutputGraphWord64Add3_Lambda::call_OpIndex_OpIndex_OpIndex(
             &raw const fn_,
             OutputGraphAssembler_ba90::Map(
@@ -49590,8 +48212,6 @@ impl FixedArityOperationT_3_Word64Add3Op {
         p3: integer_sequence_usize_0_1_2,
         p4: integer_sequence_usize,
     ) -> OpIndex {
-        let options =
-            Word64Add3Op::options(OperationT_Word64Add3Op::derived_this(this as *const OperationT_Word64Add3Op));
         OutputGraphAssembler_1a8e_AssembleOutputGraphWord64Add3_Lambda::call_OpIndex_OpIndex_OpIndex(
             &raw const fn_,
             OutputGraphAssembler_1a8e::Map(
@@ -49617,8 +48237,6 @@ impl FixedArityOperationT_3_Word64Add3Op {
         p3: integer_sequence_usize_0_1_2,
         p4: integer_sequence_usize,
     ) -> OpIndex {
-        let options =
-            Word64Add3Op::options(OperationT_Word64Add3Op::derived_this(this as *const OperationT_Word64Add3Op));
         OutputGraphAssembler_849e_AssembleOutputGraphWord64Add3_Lambda::call_OpIndex_OpIndex_OpIndex(
             &raw const fn_,
             OutputGraphAssembler_849e::Map(
@@ -49644,8 +48262,6 @@ impl FixedArityOperationT_3_Word64Add3Op {
         p3: integer_sequence_usize_0_1_2,
         p4: integer_sequence_usize,
     ) -> OpIndex {
-        let options =
-            Word64Add3Op::options(OperationT_Word64Add3Op::derived_this(this as *const OperationT_Word64Add3Op));
         OutputGraphAssembler_f1ab_AssembleOutputGraphWord64Add3_Lambda::call_OpIndex_OpIndex_OpIndex(
             &raw const fn_,
             OutputGraphAssembler_f1ab::Map(
@@ -49671,8 +48287,6 @@ impl FixedArityOperationT_3_Word64Add3Op {
         p3: integer_sequence_usize_0_1_2,
         p4: integer_sequence_usize,
     ) -> OpIndex {
-        let options =
-            Word64Add3Op::options(OperationT_Word64Add3Op::derived_this(this as *const OperationT_Word64Add3Op));
         OutputGraphAssembler_d438_AssembleOutputGraphWord64Add3_Lambda::call_OpIndex_OpIndex_OpIndex(
             &raw const fn_,
             OutputGraphAssembler_d438::Map(
@@ -49698,8 +48312,6 @@ impl FixedArityOperationT_3_Word64Add3Op {
         p3: integer_sequence_usize_0_1_2,
         p4: integer_sequence_usize,
     ) -> OpIndex {
-        let options =
-            Word64Add3Op::options(OperationT_Word64Add3Op::derived_this(this as *const OperationT_Word64Add3Op));
         OutputGraphAssembler_34b4_AssembleOutputGraphWord64Add3_Lambda::call_OpIndex_OpIndex_OpIndex(
             &raw const fn_,
             OutputGraphAssembler_34b4::Map(
@@ -49725,8 +48337,6 @@ impl FixedArityOperationT_3_Word64Add3Op {
         p3: integer_sequence_usize_0_1_2,
         p4: integer_sequence_usize,
     ) -> OpIndex {
-        let options =
-            Word64Add3Op::options(OperationT_Word64Add3Op::derived_this(this as *const OperationT_Word64Add3Op));
         OutputGraphAssembler_84ab_AssembleOutputGraphWord64Add3_Lambda::call_OpIndex_OpIndex_OpIndex(
             &raw const fn_,
             OutputGraphAssembler_84ab::Map(
@@ -49752,8 +48362,6 @@ impl FixedArityOperationT_3_Word64Add3Op {
         p3: integer_sequence_usize_0_1_2,
         p4: integer_sequence_usize,
     ) -> OpIndex {
-        let options =
-            Word64Add3Op::options(OperationT_Word64Add3Op::derived_this(this as *const OperationT_Word64Add3Op));
         OutputGraphAssembler_84fc_AssembleOutputGraphWord64Add3_Lambda::call_OpIndex_OpIndex_OpIndex(
             &raw const fn_,
             OutputGraphAssembler_84fc::Map(
@@ -49779,8 +48387,6 @@ impl FixedArityOperationT_3_Word64Add3Op {
         p3: integer_sequence_usize_0_1_2,
         p4: integer_sequence_usize,
     ) -> OpIndex {
-        let options =
-            Word64Add3Op::options(OperationT_Word64Add3Op::derived_this(this as *const OperationT_Word64Add3Op));
         OutputGraphAssembler_cf74_AssembleOutputGraphWord64Add3_Lambda::call_OpIndex_OpIndex_OpIndex(
             &raw const fn_,
             OutputGraphAssembler_cf74::Map(
@@ -49806,8 +48412,6 @@ impl FixedArityOperationT_3_Word64Add3Op {
         p3: integer_sequence_usize_0_1_2,
         p4: integer_sequence_usize,
     ) -> OpIndex {
-        let options =
-            Word64Add3Op::options(OperationT_Word64Add3Op::derived_this(this as *const OperationT_Word64Add3Op));
         OutputGraphAssembler_ea42_AssembleOutputGraphWord64Add3_Lambda::call_OpIndex_OpIndex_OpIndex(
             &raw const fn_,
             OutputGraphAssembler_ea42::Map(

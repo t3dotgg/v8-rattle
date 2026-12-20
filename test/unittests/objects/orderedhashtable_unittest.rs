@@ -12036,7 +12036,7 @@ impl OrderedHashTableTest_ZeroSizeOrderedHashSet_Test {
         let _scope = rt::scoped(HandleScope::new(isolate));
         let ro_roots = ReadOnlyRoots::new_Isolate_ptr(isolate);
         let key1 = DirectHandle_Smi::new_Tagged_Smi_Isolate_ptr(Smi::FromInt(1), isolate);
-        let value1 = DirectHandle_Smi::new_Tagged_Smi_Isolate_ptr(Smi::FromInt(1), isolate);
+        DirectHandle_Smi::new_Tagged_Smi_Isolate_ptr(Smi::FromInt(1), isolate);
         let empty = Handle_OrderedHashSet::new_Tagged_OrderedHashSet(
             Tagged_OrderedHashSet::new_ReadOnly_OrderedHashSet(ro_roots.empty_ordered_hash_set()),
             isolate,

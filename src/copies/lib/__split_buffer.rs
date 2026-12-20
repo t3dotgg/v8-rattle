@@ -81284,9 +81284,8 @@ impl __split_buffer_Entry_953c {
         __new_last: *mut FastIterateArray_Entry,
         p2: false_type,
     ) {
-        let mut end = __split_buffer_size_layout_1bee::end(this as *mut __split_buffer_size_layout_1bee);
         // Updating begin at every iteration is unnecessary because destruction can't throw.
-        end = __new_last;
+        let end: *mut FastIterateArray_Entry = __new_last;
         __split_buffer_size_layout_1bee::__set_sentinel(this as *mut __split_buffer_size_layout_1bee, end);
     }
 }
@@ -81298,9 +81297,8 @@ impl __split_buffer_LoopHeader_330e {
         __new_last: *mut RawMachineAssembler_MakeReschedulable_LoopHeader,
         p2: false_type,
     ) {
-        let mut end = __split_buffer_size_layout_2132::end(this as *mut __split_buffer_size_layout_2132);
         // Updating begin at every iteration is unnecessary because destruction can't throw.
-        end = __new_last;
+        let end: *mut RawMachineAssembler_MakeReschedulable_LoopHeader = __new_last;
         __split_buffer_size_layout_2132::__set_sentinel(this as *mut __split_buffer_size_layout_2132, end);
     }
 }
@@ -81308,9 +81306,8 @@ impl __split_buffer_LoopHeader_330e {
 impl __split_buffer_State_ptr_3c27 {
     #[inline]
     pub unsafe fn __destruct_at_end_false_type(this: *mut Self, __new_last: *mut *mut Formatter_State, p2: false_type) {
-        let mut end = __split_buffer_pointer_layout_52cc::end(this as *mut __split_buffer_pointer_layout_52cc);
         // Updating begin at every iteration is unnecessary because destruction can't throw.
-        end = __new_last;
+        let end: *mut *mut Formatter_State = __new_last;
         __split_buffer_pointer_layout_52cc::__set_sentinel(this as *mut __split_buffer_pointer_layout_52cc, end);
     }
 }
@@ -81338,9 +81335,8 @@ impl __split_buffer_6482 {
 impl __split_buffer_i8_ptr_50b9 {
     #[inline]
     pub unsafe fn __destruct_at_end_false_type(this: *mut Self, __new_last: *mut *mut i8, p2: false_type) {
-        let mut end = __split_buffer_size_layout_f19f::end(this as *mut __split_buffer_size_layout_f19f);
         // Updating begin at every iteration is unnecessary because destruction can't throw.
-        end = __new_last;
+        let end: *mut *mut i8 = __new_last;
         __split_buffer_size_layout_f19f::__set_sentinel(this as *mut __split_buffer_size_layout_f19f, end);
     }
 }
@@ -81348,9 +81344,8 @@ impl __split_buffer_i8_ptr_50b9 {
 impl __split_buffer_i8_allocator_i8_90d2 {
     #[inline]
     pub unsafe fn __destruct_at_end_false_type(this: *mut Self, __new_last: *mut i8, p2: false_type) {
-        let mut end = __split_buffer_size_layout_2035::end(this as *mut __split_buffer_size_layout_2035);
         // Updating begin at every iteration is unnecessary because destruction can't throw.
-        end = __new_last;
+        let end: *mut i8 = __new_last;
         __split_buffer_size_layout_2035::__set_sentinel(this as *mut __split_buffer_size_layout_2035, end);
     }
 }
@@ -81358,9 +81353,8 @@ impl __split_buffer_i8_allocator_i8_90d2 {
 impl __split_buffer_u16_2842 {
     #[inline]
     pub unsafe fn __destruct_at_end_false_type(this: *mut Self, __new_last: *mut u16, p2: false_type) {
-        let mut end = __split_buffer_size_layout_2a19::end(this as *mut __split_buffer_size_layout_2a19);
         // Updating begin at every iteration is unnecessary because destruction can't throw.
-        end = __new_last;
+        let end: *mut u16 = __new_last;
         __split_buffer_size_layout_2a19::__set_sentinel(this as *mut __split_buffer_size_layout_2a19, end);
     }
 }
@@ -81368,9 +81362,8 @@ impl __split_buffer_u16_2842 {
 impl __split_buffer_const_i8_ptr_39f7 {
     #[inline]
     pub unsafe fn __destruct_at_end_false_type(this: *mut Self, __new_last: *mut *const i8, p2: false_type) {
-        let mut end = __split_buffer_size_layout_fcf3::end(this as *mut __split_buffer_size_layout_fcf3);
         // Updating begin at every iteration is unnecessary because destruction can't throw.
-        end = __new_last;
+        let end: *mut *const i8 = __new_last;
         __split_buffer_size_layout_fcf3::__set_sentinel(this as *mut __split_buffer_size_layout_fcf3, end);
     }
 }
@@ -81382,9 +81375,8 @@ impl __split_buffer_7ee5 {
         __new_last: *mut *const HeapObjectHeader,
         p2: false_type,
     ) {
-        let mut end = __split_buffer_size_layout_19cb::end(this as *mut __split_buffer_size_layout_19cb);
         // Updating begin at every iteration is unnecessary because destruction can't throw.
-        end = __new_last;
+        let end: *mut *const HeapObjectHeader = __new_last;
         __split_buffer_size_layout_19cb::__set_sentinel(this as *mut __split_buffer_size_layout_19cb, end);
     }
 }
@@ -81396,9 +81388,8 @@ impl __split_buffer_64a1 {
         __new_last: *mut *const CpuProfileNode,
         p2: false_type,
     ) {
-        let mut end = __split_buffer_size_layout_7102::end(this as *mut __split_buffer_size_layout_7102);
         // Updating begin at every iteration is unnecessary because destruction can't throw.
-        end = __new_last;
+        let end: *mut *const CpuProfileNode = __new_last;
         __split_buffer_size_layout_7102::__set_sentinel(this as *mut __split_buffer_size_layout_7102, end);
     }
 }
@@ -81410,9 +81401,8 @@ impl __split_buffer_7908 {
         __new_last: *mut *const TemplateHashMapEntry_d008,
         p2: false_type,
     ) {
-        let mut end = __split_buffer_size_layout_49f7::end(this as *mut __split_buffer_size_layout_49f7);
         // Updating begin at every iteration is unnecessary because destruction can't throw.
-        end = __new_last;
+        let end: *mut *const TemplateHashMapEntry_d008 = __new_last;
         __split_buffer_size_layout_49f7::__set_sentinel(this as *mut __split_buffer_size_layout_49f7, end);
     }
 }
@@ -81420,9 +81410,8 @@ impl __split_buffer_7908 {
 impl __split_buffer_86c0 {
     #[inline]
     pub unsafe fn __destruct_at_end_false_type(this: *mut Self, __new_last: *mut *const ProfileNode, p2: false_type) {
-        let mut end = __split_buffer_size_layout_cb8c::end(this as *mut __split_buffer_size_layout_cb8c);
         // Updating begin at every iteration is unnecessary because destruction can't throw.
-        end = __new_last;
+        let end: *mut *const ProfileNode = __new_last;
         __split_buffer_size_layout_cb8c::__set_sentinel(this as *mut __split_buffer_size_layout_cb8c, end);
     }
 }
@@ -81430,9 +81419,8 @@ impl __split_buffer_86c0 {
 impl __split_buffer_dc47 {
     #[inline]
     pub unsafe fn __destruct_at_end_false_type(this: *mut Self, __new_last: *mut *const NodeBase, p2: false_type) {
-        let mut end = __split_buffer_size_layout_c4fb::end(this as *mut __split_buffer_size_layout_c4fb);
         // Updating begin at every iteration is unnecessary because destruction can't throw.
-        end = __new_last;
+        let end: *mut *const NodeBase = __new_last;
         __split_buffer_size_layout_c4fb::__set_sentinel(this as *mut __split_buffer_size_layout_c4fb, end);
     }
 }
@@ -81440,9 +81428,8 @@ impl __split_buffer_dc47 {
 impl __split_buffer_e9cf {
     #[inline]
     pub unsafe fn __destruct_at_end_false_type(this: *mut Self, __new_last: *mut *const VirtualObject, p2: false_type) {
-        let mut end = __split_buffer_size_layout_0743::end(this as *mut __split_buffer_size_layout_0743);
         // Updating begin at every iteration is unnecessary because destruction can't throw.
-        end = __new_last;
+        let end: *mut *const VirtualObject = __new_last;
         __split_buffer_size_layout_0743::__set_sentinel(this as *mut __split_buffer_size_layout_0743, end);
     }
 }
@@ -81454,9 +81441,8 @@ impl __split_buffer_ObjectStatsEntry_210a {
         __new_last: *mut HeapStatistics_ObjectStatsEntry,
         p2: false_type,
     ) {
-        let mut end = __split_buffer_size_layout_0e50::end(this as *mut __split_buffer_size_layout_0e50);
         // Updating begin at every iteration is unnecessary because destruction can't throw.
-        end = __new_last;
+        let end: *mut HeapStatistics_ObjectStatsEntry = __new_last;
         __split_buffer_size_layout_0e50::__set_sentinel(this as *mut __split_buffer_size_layout_0e50, end);
     }
 }
@@ -81524,9 +81510,8 @@ impl __split_buffer_SweptPageState_f89f {
 impl __split_buffer_BasePage_ptr_29e2 {
     #[inline]
     pub unsafe fn __destruct_at_end_false_type(this: *mut Self, __new_last: *mut *mut BasePage, p2: false_type) {
-        let mut end = __split_buffer_size_layout_85b7::end(this as *mut __split_buffer_size_layout_85b7);
         // Updating begin at every iteration is unnecessary because destruction can't throw.
-        end = __new_last;
+        let end: *mut *mut BasePage = __new_last;
         __split_buffer_size_layout_85b7::__set_sentinel(this as *mut __split_buffer_size_layout_85b7, end);
     }
 }
@@ -81554,10 +81539,8 @@ impl __split_buffer_4cba {
 impl __split_buffer_Block_de71 {
     #[inline]
     pub unsafe fn __destruct_at_end_false_type(this: *mut Self, __new_last: *mut FreeList_Block, p2: false_type) {
-        let mut end =
-            __Cr___split_buffer_size_layout_1afc_f1afc::end(this as *mut __Cr___split_buffer_size_layout_1afc_f1afc);
         // Updating begin at every iteration is unnecessary because destruction can't throw.
-        end = __new_last;
+        let end: *mut FreeList_Block = __new_last;
         __Cr___split_buffer_size_layout_1afc_f1afc::__set_sentinel(
             this as *mut __Cr___split_buffer_size_layout_1afc_f1afc,
             end,
@@ -81568,9 +81551,8 @@ impl __split_buffer_Block_de71 {
 impl __split_buffer_HeapBase_ptr_d393 {
     #[inline]
     pub unsafe fn __destruct_at_end_false_type(this: *mut Self, __new_last: *mut *mut HeapBase, p2: false_type) {
-        let mut end = __split_buffer_size_layout_7e48::end(this as *mut __split_buffer_size_layout_7e48);
         // Updating begin at every iteration is unnecessary because destruction can't throw.
-        end = __new_last;
+        let end: *mut *mut HeapBase = __new_last;
         __split_buffer_size_layout_7e48::__set_sentinel(this as *mut __split_buffer_size_layout_7e48, end);
     }
 }
@@ -81578,9 +81560,8 @@ impl __split_buffer_HeapBase_ptr_d393 {
 impl __split_buffer_MoveListener_ptr_ca60 {
     #[inline]
     pub unsafe fn __destruct_at_end_false_type(this: *mut Self, __new_last: *mut *mut MoveListener, p2: false_type) {
-        let mut end = __split_buffer_size_layout_0269::end(this as *mut __split_buffer_size_layout_0269);
         // Updating begin at every iteration is unnecessary because destruction can't throw.
-        end = __new_last;
+        let end: *mut *mut MoveListener = __new_last;
         __split_buffer_size_layout_0269::__set_sentinel(this as *mut __split_buffer_size_layout_0269, end);
     }
 }
@@ -81588,9 +81569,8 @@ impl __split_buffer_MoveListener_ptr_ca60 {
 impl __split_buffer_NormalPage_ptr_d357 {
     #[inline]
     pub unsafe fn __destruct_at_end_false_type(this: *mut Self, __new_last: *mut *mut NormalPage, p2: false_type) {
-        let mut end = __split_buffer_size_layout_c5e6::end(this as *mut __split_buffer_size_layout_c5e6);
         // Updating begin at every iteration is unnecessary because destruction can't throw.
-        end = __new_last;
+        let end: *mut *mut NormalPage = __new_last;
         __split_buffer_size_layout_c5e6::__set_sentinel(this as *mut __split_buffer_size_layout_c5e6, end);
     }
 }
@@ -81598,9 +81578,8 @@ impl __split_buffer_NormalPage_ptr_d357 {
 impl __split_buffer_5228 {
     #[inline]
     pub unsafe fn __destruct_at_end_false_type(this: *mut Self, __new_last: *mut *mut NormalPageSpace, p2: false_type) {
-        let mut end = __split_buffer_size_layout_84c4::end(this as *mut __split_buffer_size_layout_84c4);
         // Updating begin at every iteration is unnecessary because destruction can't throw.
-        end = __new_last;
+        let end: *mut *mut NormalPageSpace = __new_last;
         __split_buffer_size_layout_84c4::__set_sentinel(this as *mut __split_buffer_size_layout_84c4, end);
     }
 }
@@ -81612,9 +81591,8 @@ impl __split_buffer_ad70 {
         __new_last: *mut *mut PageMemoryRegion,
         p2: false_type,
     ) {
-        let mut end = __split_buffer_size_layout_38bc::end(this as *mut __split_buffer_size_layout_38bc);
         // Updating begin at every iteration is unnecessary because destruction can't throw.
-        end = __new_last;
+        let end: *mut *mut PageMemoryRegion = __new_last;
         __split_buffer_size_layout_38bc::__set_sentinel(this as *mut __split_buffer_size_layout_38bc, end);
     }
 }
@@ -81622,9 +81600,8 @@ impl __split_buffer_ad70 {
 impl __split_buffer_PreFinalizer_968c {
     #[inline]
     pub unsafe fn __destruct_at_end_false_type(this: *mut Self, __new_last: *mut PreFinalizer, p2: false_type) {
-        let mut end = __split_buffer_size_layout_6a50::end(this as *mut __split_buffer_size_layout_6a50);
         // Updating begin at every iteration is unnecessary because destruction can't throw.
-        end = __new_last;
+        let end: *mut PreFinalizer = __new_last;
         __split_buffer_size_layout_6a50::__set_sentinel(this as *mut __split_buffer_size_layout_6a50, end);
     }
 }
@@ -81636,9 +81613,8 @@ impl __split_buffer_42f2 {
         __new_last: *mut *mut StatsCollector_AllocationObserver,
         p2: false_type,
     ) {
-        let mut end = __split_buffer_size_layout_a48e::end(this as *mut __split_buffer_size_layout_a48e);
         // Updating begin at every iteration is unnecessary because destruction can't throw.
-        end = __new_last;
+        let end: *mut *mut StatsCollector_AllocationObserver = __new_last;
         __split_buffer_size_layout_a48e::__set_sentinel(this as *mut __split_buffer_size_layout_a48e, end);
     }
 }
@@ -81650,9 +81626,8 @@ impl __split_buffer_5f9a {
         __new_last: *mut *mut Sweeper_SweepingOnMutatorThreadObserver,
         p2: false_type,
     ) {
-        let mut end = __split_buffer_size_layout_7f7c::end(this as *mut __split_buffer_size_layout_7f7c);
         // Updating begin at every iteration is unnecessary because destruction can't throw.
-        end = __new_last;
+        let end: *mut *mut Sweeper_SweepingOnMutatorThreadObserver = __new_last;
         __split_buffer_size_layout_7f7c::__set_sentinel(this as *mut __split_buffer_size_layout_7f7c, end);
     }
 }
@@ -81660,9 +81635,8 @@ impl __split_buffer_5f9a {
 impl __split_buffer_f64_6d1d {
     #[inline]
     pub unsafe fn __destruct_at_end_false_type(this: *mut Self, __new_last: *mut f64, p2: false_type) {
-        let mut end = __split_buffer_size_layout_67a5::end(this as *mut __split_buffer_size_layout_67a5);
         // Updating begin at every iteration is unnecessary because destruction can't throw.
-        end = __new_last;
+        let end: *mut f64 = __new_last;
         __split_buffer_size_layout_67a5::__set_sentinel(this as *mut __split_buffer_size_layout_67a5, end);
     }
 }
@@ -81670,9 +81644,8 @@ impl __split_buffer_f64_6d1d {
 impl __split_buffer_f32_967a {
     #[inline]
     pub unsafe fn __destruct_at_end_false_type(this: *mut Self, __new_last: *mut f32, p2: false_type) {
-        let mut end = __split_buffer_size_layout_dffe::end(this as *mut __split_buffer_size_layout_dffe);
         // Updating begin at every iteration is unnecessary because destruction can't throw.
-        end = __new_last;
+        let end: *mut f32 = __new_last;
         __split_buffer_size_layout_dffe::__set_sentinel(this as *mut __split_buffer_size_layout_dffe, end);
     }
 }
@@ -81732,9 +81705,8 @@ impl __split_buffer_UnicodeString_1a5f {
 impl __split_buffer_i32_ptr_8d4e {
     #[inline]
     pub unsafe fn __destruct_at_end_false_type(this: *mut Self, __new_last: *mut *mut i32, p2: false_type) {
-        let mut end = __split_buffer_pointer_layout_b97a::end(this as *mut __split_buffer_pointer_layout_b97a);
         // Updating begin at every iteration is unnecessary because destruction can't throw.
-        end = __new_last;
+        let end: *mut *mut i32 = __new_last;
         __split_buffer_pointer_layout_b97a::__set_sentinel(this as *mut __split_buffer_pointer_layout_b97a, end);
     }
 }
@@ -81742,9 +81714,8 @@ impl __split_buffer_i32_ptr_8d4e {
 impl __split_buffer_i32_ptr_1938 {
     #[inline]
     pub unsafe fn __destruct_at_end_false_type(this: *mut Self, __new_last: *mut *mut i32, p2: false_type) {
-        let mut end = __split_buffer_pointer_layout_aa93::end(this as *mut __split_buffer_pointer_layout_aa93);
         // Updating begin at every iteration is unnecessary because destruction can't throw.
-        end = __new_last;
+        let end: *mut *mut i32 = __new_last;
         __split_buffer_pointer_layout_aa93::__set_sentinel(this as *mut __split_buffer_pointer_layout_aa93, end);
     }
 }
@@ -81752,9 +81723,8 @@ impl __split_buffer_i32_ptr_1938 {
 impl __split_buffer_i32_263d {
     #[inline]
     pub unsafe fn __destruct_at_end_false_type(this: *mut Self, __new_last: *mut i32, p2: false_type) {
-        let mut end = __split_buffer_size_layout_409a::end(this as *mut __split_buffer_size_layout_409a);
         // Updating begin at every iteration is unnecessary because destruction can't throw.
-        end = __new_last;
+        let end: *mut i32 = __new_last;
         __split_buffer_size_layout_409a::__set_sentinel(this as *mut __split_buffer_size_layout_409a, end);
     }
 }
@@ -81762,9 +81732,8 @@ impl __split_buffer_i32_263d {
 impl __split_buffer_isize_ptr_c709 {
     #[inline]
     pub unsafe fn __destruct_at_end_false_type(this: *mut Self, __new_last: *mut *mut isize, p2: false_type) {
-        let mut end = __split_buffer_pointer_layout_e707::end(this as *mut __split_buffer_pointer_layout_e707);
         // Updating begin at every iteration is unnecessary because destruction can't throw.
-        end = __new_last;
+        let end: *mut *mut isize = __new_last;
         __split_buffer_pointer_layout_e707::__set_sentinel(this as *mut __split_buffer_pointer_layout_e707, end);
     }
 }
@@ -81772,9 +81741,8 @@ impl __split_buffer_isize_ptr_c709 {
 impl __split_buffer_isize_35d5 {
     #[inline]
     pub unsafe fn __destruct_at_end_false_type(this: *mut Self, __new_last: *mut isize, p2: false_type) {
-        let mut end = __split_buffer_size_layout_8740::end(this as *mut __split_buffer_size_layout_8740);
         // Updating begin at every iteration is unnecessary because destruction can't throw.
-        end = __new_last;
+        let end: *mut isize = __new_last;
         __split_buffer_size_layout_8740::__set_sentinel(this as *mut __split_buffer_size_layout_8740, end);
     }
 }
@@ -81782,9 +81750,8 @@ impl __split_buffer_isize_35d5 {
 impl __split_buffer___state_i8_ptr_c319 {
     #[inline]
     pub unsafe fn __destruct_at_end_false_type(this: *mut Self, __new_last: *mut *mut __state_i8, p2: false_type) {
-        let mut end = __split_buffer_pointer_layout_87d5::end(this as *mut __split_buffer_pointer_layout_87d5);
         // Updating begin at every iteration is unnecessary because destruction can't throw.
-        end = __new_last;
+        let end: *mut *mut __state_i8 = __new_last;
         __split_buffer_pointer_layout_87d5::__set_sentinel(this as *mut __split_buffer_pointer_layout_87d5, end);
     }
 }
@@ -81808,9 +81775,8 @@ impl __split_buffer___state_i8_34c1 {
 impl __split_buffer_csub_match_1106 {
     #[inline]
     pub unsafe fn __destruct_at_end_false_type(this: *mut Self, __new_last: *mut csub_match, p2: false_type) {
-        let mut end = __split_buffer_size_layout_3279::end(this as *mut __split_buffer_size_layout_3279);
         // Updating begin at every iteration is unnecessary because destruction can't throw.
-        end = __new_last;
+        let end: *mut csub_match = __new_last;
         __split_buffer_size_layout_3279::__set_sentinel(this as *mut __split_buffer_size_layout_3279, end);
     }
 }
@@ -81818,9 +81784,8 @@ impl __split_buffer_csub_match_1106 {
 impl __split_buffer_pair_i8_i8_2acf {
     #[inline]
     pub unsafe fn __destruct_at_end_false_type(this: *mut Self, __new_last: *mut pair_i8_i8, p2: false_type) {
-        let mut end = __split_buffer_size_layout_9f3f::end(this as *mut __split_buffer_size_layout_9f3f);
         // Updating begin at every iteration is unnecessary because destruction can't throw.
-        end = __new_last;
+        let end: *mut pair_i8_i8 = __new_last;
         __split_buffer_size_layout_9f3f::__set_sentinel(this as *mut __split_buffer_size_layout_9f3f, end);
     }
 }
@@ -81832,9 +81797,8 @@ impl __split_buffer_7e35 {
         __new_last: *mut pair_const_i8_ptr_i32,
         p2: false_type,
     ) {
-        let mut end = __split_buffer_size_layout_e455::end(this as *mut __split_buffer_size_layout_e455);
         // Updating begin at every iteration is unnecessary because destruction can't throw.
-        end = __new_last;
+        let end: *mut pair_const_i8_ptr_i32 = __new_last;
         __split_buffer_size_layout_e455::__set_sentinel(this as *mut __split_buffer_size_layout_e455, end);
     }
 }
@@ -81846,9 +81810,8 @@ impl __split_buffer_fc4a {
         __new_last: *mut *mut pair_const_PendingAssessment_ptr_i32,
         p2: false_type,
     ) {
-        let mut end = __split_buffer_pointer_layout_777b::end(this as *mut __split_buffer_pointer_layout_777b);
         // Updating begin at every iteration is unnecessary because destruction can't throw.
-        end = __new_last;
+        let end: *mut *mut pair_const_PendingAssessment_ptr_i32 = __new_last;
         __split_buffer_pointer_layout_777b::__set_sentinel(this as *mut __split_buffer_pointer_layout_777b, end);
     }
 }
@@ -81860,9 +81823,8 @@ impl __split_buffer_deef {
         __new_last: *mut pair_const_void_ptr_const_void_ptr,
         p2: false_type,
     ) {
-        let mut end = __split_buffer_size_layout_53d4::end(this as *mut __split_buffer_size_layout_53d4);
         // Updating begin at every iteration is unnecessary because destruction can't throw.
-        end = __new_last;
+        let end: *mut pair_const_void_ptr_const_void_ptr = __new_last;
         __split_buffer_size_layout_53d4::__set_sentinel(this as *mut __split_buffer_size_layout_53d4, end);
     }
 }
@@ -81870,9 +81832,8 @@ impl __split_buffer_deef {
 impl __split_buffer_pair_i32_i32_c30a {
     #[inline]
     pub unsafe fn __destruct_at_end_false_type(this: *mut Self, __new_last: *mut pair_i32_i32, p2: false_type) {
-        let mut end = __split_buffer_size_layout_c733::end(this as *mut __split_buffer_size_layout_c733);
         // Updating begin at every iteration is unnecessary because destruction can't throw.
-        end = __new_last;
+        let end: *mut pair_i32_i32 = __new_last;
         __split_buffer_size_layout_c733::__set_sentinel(this as *mut __split_buffer_size_layout_c733, end);
     }
 }
@@ -81880,9 +81841,8 @@ impl __split_buffer_pair_i32_i32_c30a {
 impl __split_buffer_pair_i32_usize_e340 {
     #[inline]
     pub unsafe fn __destruct_at_end_false_type(this: *mut Self, __new_last: *mut pair_i32_usize, p2: false_type) {
-        let mut end = __split_buffer_size_layout_c5ef::end(this as *mut __split_buffer_size_layout_c5ef);
         // Updating begin at every iteration is unnecessary because destruction can't throw.
-        end = __new_last;
+        let end: *mut pair_i32_usize = __new_last;
         __split_buffer_size_layout_c5ef::__set_sentinel(this as *mut __split_buffer_size_layout_c5ef, end);
     }
 }
@@ -81890,9 +81850,8 @@ impl __split_buffer_pair_i32_usize_e340 {
 impl __split_buffer_bd57 {
     #[inline]
     pub unsafe fn __destruct_at_end_false_type(this: *mut Self, __new_last: *mut pair_i32_Label_ptr, p2: false_type) {
-        let mut end = __split_buffer_size_layout_6a5f::end(this as *mut __split_buffer_size_layout_6a5f);
         // Updating begin at every iteration is unnecessary because destruction can't throw.
-        end = __new_last;
+        let end: *mut pair_i32_Label_ptr = __new_last;
         __split_buffer_size_layout_6a5f::__set_sentinel(this as *mut __split_buffer_size_layout_6a5f, end);
     }
 }
@@ -81904,9 +81863,8 @@ impl __split_buffer_1bda {
         __new_last: *mut pair_i32_ValueNode_ptr,
         p2: false_type,
     ) {
-        let mut end = __split_buffer_size_layout_21f1::end(this as *mut __split_buffer_size_layout_21f1);
         // Updating begin at every iteration is unnecessary because destruction can't throw.
-        end = __new_last;
+        let end: *mut pair_i32_ValueNode_ptr = __new_last;
         __split_buffer_size_layout_21f1::__set_sentinel(this as *mut __split_buffer_size_layout_21f1, end);
     }
 }
@@ -81934,9 +81892,8 @@ impl __split_buffer_46fe {
         __new_last: *mut *mut pair_i32_V8StackTraceId,
         p2: false_type,
     ) {
-        let mut end = __split_buffer_pointer_layout_d864::end(this as *mut __split_buffer_pointer_layout_d864);
         // Updating begin at every iteration is unnecessary because destruction can't throw.
-        end = __new_last;
+        let end: *mut *mut pair_i32_V8StackTraceId = __new_last;
         __split_buffer_pointer_layout_d864::__set_sentinel(this as *mut __split_buffer_pointer_layout_d864, end);
     }
 }
@@ -81984,9 +81941,8 @@ impl __split_buffer_e5a7 {
         __new_last: *mut pair_span_const_u8_span_const_u8,
         p2: false_type,
     ) {
-        let mut end = __split_buffer_size_layout_bec3::end(this as *mut __split_buffer_size_layout_bec3);
         // Updating begin at every iteration is unnecessary because destruction can't throw.
-        end = __new_last;
+        let end: *mut pair_span_const_u8_span_const_u8 = __new_last;
         __split_buffer_size_layout_bec3::__set_sentinel(this as *mut __split_buffer_size_layout_bec3, end);
     }
 }
@@ -82030,9 +81986,8 @@ impl __split_buffer_pair_string_f64_6436 {
 impl __split_buffer_pair_u32_u8_cbd1 {
     #[inline]
     pub unsafe fn __destruct_at_end_false_type(this: *mut Self, __new_last: *mut pair_u32_u8, p2: false_type) {
-        let mut end = __split_buffer_size_layout_f156::end(this as *mut __split_buffer_size_layout_f156);
         // Updating begin at every iteration is unnecessary because destruction can't throw.
-        end = __new_last;
+        let end: *mut pair_u32_u8 = __new_last;
         __split_buffer_size_layout_f156::__set_sentinel(this as *mut __split_buffer_size_layout_f156, end);
     }
 }
@@ -82040,9 +81995,8 @@ impl __split_buffer_pair_u32_u8_cbd1 {
 impl __split_buffer_pair_u32_u32_7662 {
     #[inline]
     pub unsafe fn __destruct_at_end_false_type(this: *mut Self, __new_last: *mut pair_u32_u32, p2: false_type) {
-        let mut end = __split_buffer_size_layout_d024::end(this as *mut __split_buffer_size_layout_d024);
         // Updating begin at every iteration is unnecessary because destruction can't throw.
-        end = __new_last;
+        let end: *mut pair_u32_u32 = __new_last;
         __split_buffer_size_layout_d024::__set_sentinel(this as *mut __split_buffer_size_layout_d024, end);
     }
 }
@@ -82074,9 +82028,8 @@ impl __split_buffer_2a81 {
         __new_last: *mut __Cr_pair_u32_UnresolvedForwardRef_55b09,
         p2: false_type,
     ) {
-        let mut end = __split_buffer_size_layout_082a::end(this as *mut __split_buffer_size_layout_082a);
         // Updating begin at every iteration is unnecessary because destruction can't throw.
-        end = __new_last;
+        let end: *mut __Cr_pair_u32_UnresolvedForwardRef_55b09 = __new_last;
         __split_buffer_size_layout_082a::__set_sentinel(this as *mut __split_buffer_size_layout_082a, end);
     }
 }
@@ -82088,9 +82041,8 @@ impl __split_buffer_5524 {
         __new_last: *mut __Cr_pair_u32_UnresolvedForwardRef_a616e,
         p2: false_type,
     ) {
-        let mut end = __split_buffer_size_layout_79a5::end(this as *mut __split_buffer_size_layout_79a5);
         // Updating begin at every iteration is unnecessary because destruction can't throw.
-        end = __new_last;
+        let end: *mut __Cr_pair_u32_UnresolvedForwardRef_a616e = __new_last;
         __split_buffer_size_layout_79a5::__set_sentinel(this as *mut __split_buffer_size_layout_79a5, end);
     }
 }
@@ -82102,9 +82054,8 @@ impl __split_buffer_df03 {
         __new_last: *mut pair_u32_WellKnownImport,
         p2: false_type,
     ) {
-        let mut end = __split_buffer_size_layout_093f::end(this as *mut __split_buffer_size_layout_093f);
         // Updating begin at every iteration is unnecessary because destruction can't throw.
-        end = __new_last;
+        let end: *mut pair_u32_WellKnownImport = __new_last;
         __split_buffer_size_layout_093f::__set_sentinel(this as *mut __split_buffer_size_layout_093f, end);
     }
 }
@@ -82116,9 +82067,8 @@ impl __split_buffer_pair_fn_void_ptr_c960 {
         __new_last: *mut __Cr_pair_fn_void_ptr_0232b,
         p2: false_type,
     ) {
-        let mut end = __split_buffer_size_layout_cfbd::end(this as *mut __split_buffer_size_layout_cfbd);
         // Updating begin at every iteration is unnecessary because destruction can't throw.
-        end = __new_last;
+        let end: *mut __Cr_pair_fn_void_ptr_0232b = __new_last;
         __split_buffer_size_layout_cfbd::__set_sentinel(this as *mut __split_buffer_size_layout_cfbd, end);
     }
 }
@@ -82130,9 +82080,8 @@ impl __split_buffer_3058 {
         __new_last: *mut pair_usize_const_i8_ptr,
         p2: false_type,
     ) {
-        let mut end = __split_buffer_size_layout_795c::end(this as *mut __split_buffer_size_layout_795c);
         // Updating begin at every iteration is unnecessary because destruction can't throw.
-        end = __new_last;
+        let end: *mut pair_usize_const_i8_ptr = __new_last;
         __split_buffer_size_layout_795c::__set_sentinel(this as *mut __split_buffer_size_layout_795c, end);
     }
 }
@@ -82140,9 +82089,8 @@ impl __split_buffer_3058 {
 impl __split_buffer_pair_usize_u32_714f {
     #[inline]
     pub unsafe fn __destruct_at_end_false_type(this: *mut Self, __new_last: *mut pair_usize_u32, p2: false_type) {
-        let mut end = __split_buffer_size_layout_43c0::end(this as *mut __split_buffer_size_layout_43c0);
         // Updating begin at every iteration is unnecessary because destruction can't throw.
-        end = __new_last;
+        let end: *mut pair_usize_u32 = __new_last;
         __split_buffer_size_layout_43c0::__set_sentinel(this as *mut __split_buffer_size_layout_43c0, end);
     }
 }
@@ -82154,9 +82102,8 @@ impl __split_buffer_4b9f {
         __new_last: *mut *mut pair_usize_usize,
         p2: false_type,
     ) {
-        let mut end = __split_buffer_pointer_layout_92ad::end(this as *mut __split_buffer_pointer_layout_92ad);
         // Updating begin at every iteration is unnecessary because destruction can't throw.
-        end = __new_last;
+        let end: *mut *mut pair_usize_usize = __new_last;
         __split_buffer_pointer_layout_92ad::__set_sentinel(this as *mut __split_buffer_pointer_layout_92ad, end);
     }
 }
@@ -82164,9 +82111,8 @@ impl __split_buffer_4b9f {
 impl __split_buffer_pair_usize_usize_1f82 {
     #[inline]
     pub unsafe fn __destruct_at_end_false_type(this: *mut Self, __new_last: *mut pair_usize_usize, p2: false_type) {
-        let mut end = __split_buffer_size_layout_5824::end(this as *mut __split_buffer_size_layout_5824);
         // Updating begin at every iteration is unnecessary because destruction can't throw.
-        end = __new_last;
+        let end: *mut pair_usize_usize = __new_last;
         __split_buffer_size_layout_5824::__set_sentinel(this as *mut __split_buffer_size_layout_5824, end);
     }
 }
@@ -82178,9 +82124,8 @@ impl __split_buffer_a552 {
         __new_last: *mut pair_usize_NormalPage_ptr,
         p2: false_type,
     ) {
-        let mut end = __split_buffer_size_layout_c5d1::end(this as *mut __split_buffer_size_layout_c5d1);
         // Updating begin at every iteration is unnecessary because destruction can't throw.
-        end = __new_last;
+        let end: *mut pair_usize_NormalPage_ptr = __new_last;
         __split_buffer_size_layout_c5d1::__set_sentinel(this as *mut __split_buffer_size_layout_c5d1, end);
     }
 }
@@ -82212,9 +82157,8 @@ impl __split_buffer_bb89 {
         __new_last: *mut pair_JSDispatchHandle_u16,
         p2: false_type,
     ) {
-        let mut end = __split_buffer_size_layout_0c9d::end(this as *mut __split_buffer_size_layout_0c9d);
         // Updating begin at every iteration is unnecessary because destruction can't throw.
-        end = __new_last;
+        let end: *mut pair_JSDispatchHandle_u16 = __new_last;
         __split_buffer_size_layout_0c9d::__set_sentinel(this as *mut __split_buffer_size_layout_0c9d, end);
     }
 }
@@ -82226,9 +82170,8 @@ impl __split_buffer_eb1c {
         __new_last: *mut pair_Node_ptr_PendingPhantomCallback,
         p2: false_type,
     ) {
-        let mut end = __split_buffer_size_layout_245e::end(this as *mut __split_buffer_size_layout_245e);
         // Updating begin at every iteration is unnecessary because destruction can't throw.
-        end = __new_last;
+        let end: *mut pair_Node_ptr_PendingPhantomCallback = __new_last;
         __split_buffer_size_layout_245e::__set_sentinel(this as *mut __split_buffer_size_layout_245e, end);
     }
 }
@@ -82236,9 +82179,8 @@ impl __split_buffer_eb1c {
 impl __split_buffer_aed7 {
     #[inline]
     pub unsafe fn __destruct_at_end_false_type(this: *mut Self, __new_last: *mut pair_41d9, p2: false_type) {
-        let mut end = __split_buffer_size_layout_5de7::end(this as *mut __split_buffer_size_layout_5de7);
         // Updating begin at every iteration is unnecessary because destruction can't throw.
-        end = __new_last;
+        let end: *mut pair_41d9 = __new_last;
         __split_buffer_size_layout_5de7::__set_sentinel(this as *mut __split_buffer_size_layout_5de7, end);
     }
 }
@@ -82250,9 +82192,8 @@ impl __split_buffer_93a9 {
         __new_last: *mut pair_Handle_Object_Handle_Object,
         p2: false_type,
     ) {
-        let mut end = __split_buffer_size_layout_79b6::end(this as *mut __split_buffer_size_layout_79b6);
         // Updating begin at every iteration is unnecessary because destruction can't throw.
-        end = __new_last;
+        let end: *mut pair_Handle_Object_Handle_Object = __new_last;
         __split_buffer_size_layout_79b6::__set_sentinel(this as *mut __split_buffer_size_layout_79b6, end);
     }
 }
@@ -82260,9 +82201,8 @@ impl __split_buffer_93a9 {
 impl __split_buffer_9751 {
     #[inline]
     pub unsafe fn __destruct_at_end_false_type(this: *mut Self, __new_last: *mut pair_a11d, p2: false_type) {
-        let mut end = __split_buffer_size_layout_199e::end(this as *mut __split_buffer_size_layout_199e);
         // Updating begin at every iteration is unnecessary because destruction can't throw.
-        end = __new_last;
+        let end: *mut pair_a11d = __new_last;
         __split_buffer_size_layout_199e::__set_sentinel(this as *mut __split_buffer_size_layout_199e, end);
     }
 }
@@ -82274,9 +82214,8 @@ impl __split_buffer_eb6c {
         __new_last: *mut pair_Handle_String__Handle_Object,
         p2: false_type,
     ) {
-        let mut end = __split_buffer_size_layout_3b34::end(this as *mut __split_buffer_size_layout_3b34);
         // Updating begin at every iteration is unnecessary because destruction can't throw.
-        end = __new_last;
+        let end: *mut pair_Handle_String__Handle_Object = __new_last;
         __split_buffer_size_layout_3b34::__set_sentinel(this as *mut __split_buffer_size_layout_3b34, end);
     }
 }
@@ -82288,9 +82227,8 @@ impl __split_buffer_518c {
         __new_last: *mut pair_Literal_ptr_f5fa,
         p2: false_type,
     ) {
-        let mut end = __split_buffer_size_layout_fb54::end(this as *mut __split_buffer_size_layout_fb54);
         // Updating begin at every iteration is unnecessary because destruction can't throw.
-        end = __new_last;
+        let end: *mut pair_Literal_ptr_f5fa = __new_last;
         __split_buffer_size_layout_fb54::__set_sentinel(this as *mut __split_buffer_size_layout_fb54, end);
     }
 }
@@ -82302,9 +82240,8 @@ impl __split_buffer_6830 {
         __new_last: *mut pair_Literal_ptr_7e99,
         p2: false_type,
     ) {
-        let mut end = __split_buffer_size_layout_cbb7::end(this as *mut __split_buffer_size_layout_cbb7);
         // Updating begin at every iteration is unnecessary because destruction can't throw.
-        end = __new_last;
+        let end: *mut pair_Literal_ptr_7e99 = __new_last;
         __split_buffer_size_layout_cbb7::__set_sentinel(this as *mut __split_buffer_size_layout_cbb7, end);
     }
 }
@@ -82316,9 +82253,8 @@ impl __split_buffer_5486 {
         __new_last: *mut pair_ParallelWorkItem_MutablePage_ptr,
         p2: false_type,
     ) {
-        let mut end = __split_buffer_size_layout_031f::end(this as *mut __split_buffer_size_layout_031f);
         // Updating begin at every iteration is unnecessary because destruction can't throw.
-        end = __new_last;
+        let end: *mut pair_ParallelWorkItem_MutablePage_ptr = __new_last;
         __split_buffer_size_layout_031f::__set_sentinel(this as *mut __split_buffer_size_layout_031f, end);
     }
 }
@@ -82330,9 +82266,8 @@ impl __split_buffer_4b14 {
         __new_last: *mut *mut pair_Tagged_String__i32,
         p2: false_type,
     ) {
-        let mut end = __split_buffer_pointer_layout_35c8::end(this as *mut __split_buffer_pointer_layout_35c8);
         // Updating begin at every iteration is unnecessary because destruction can't throw.
-        end = __new_last;
+        let end: *mut *mut pair_Tagged_String__i32 = __new_last;
         __split_buffer_pointer_layout_35c8::__set_sentinel(this as *mut __split_buffer_pointer_layout_35c8, end);
     }
 }
@@ -82344,9 +82279,8 @@ impl __split_buffer_3247 {
         __new_last: *mut pair_Variable_ptr_Variable_ptr,
         p2: false_type,
     ) {
-        let mut end = __split_buffer_size_layout_d0b3::end(this as *mut __split_buffer_size_layout_d0b3);
         // Updating begin at every iteration is unnecessary because destruction can't throw.
-        end = __new_last;
+        let end: *mut pair_Variable_ptr_Variable_ptr = __new_last;
         __split_buffer_size_layout_d0b3::__set_sentinel(this as *mut __split_buffer_size_layout_d0b3, end);
     }
 }
@@ -82358,9 +82292,8 @@ impl __split_buffer_6c13 {
         __new_last: *mut pair_VariableProxy_ptr_i32,
         p2: false_type,
     ) {
-        let mut end = __split_buffer_size_layout_f7dc::end(this as *mut __split_buffer_size_layout_f7dc);
         // Updating begin at every iteration is unnecessary because destruction can't throw.
-        end = __new_last;
+        let end: *mut pair_VariableProxy_ptr_i32 = __new_last;
         __split_buffer_size_layout_f7dc::__set_sentinel(this as *mut __split_buffer_size_layout_f7dc, end);
     }
 }
@@ -82372,9 +82305,8 @@ impl __split_buffer_9d88 {
         __new_last: *mut *mut pair_Nestability_unique_ptr_Task,
         p2: false_type,
     ) {
-        let mut end = __split_buffer_pointer_layout_7054::end(this as *mut __split_buffer_pointer_layout_7054);
         // Updating begin at every iteration is unnecessary because destruction can't throw.
-        end = __new_last;
+        let end: *mut *mut pair_Nestability_unique_ptr_Task = __new_last;
         __split_buffer_pointer_layout_7054::__set_sentinel(this as *mut __split_buffer_pointer_layout_7054, end);
     }
 }
@@ -82402,9 +82334,8 @@ impl __split_buffer_pair_fn_void_ptr_41e9 {
         __new_last: *mut __Cr_pair_fn_void_ptr_b2c61,
         p2: false_type,
     ) {
-        let mut end = __split_buffer_size_layout_adbe::end(this as *mut __split_buffer_size_layout_adbe);
         // Updating begin at every iteration is unnecessary because destruction can't throw.
-        end = __new_last;
+        let end: *mut __Cr_pair_fn_void_ptr_b2c61 = __new_last;
         __split_buffer_size_layout_adbe::__set_sentinel(this as *mut __split_buffer_size_layout_adbe, end);
     }
 }
@@ -82416,9 +82347,8 @@ impl __split_buffer_e6cb {
         __new_last: *mut *mut __Cr_pair_fn_void_ptr_77475,
         p2: false_type,
     ) {
-        let mut end = __split_buffer_pointer_layout_ec4b::end(this as *mut __split_buffer_pointer_layout_ec4b);
         // Updating begin at every iteration is unnecessary because destruction can't throw.
-        end = __new_last;
+        let end: *mut *mut __Cr_pair_fn_void_ptr_77475 = __new_last;
         __split_buffer_pointer_layout_ec4b::__set_sentinel(this as *mut __split_buffer_pointer_layout_ec4b, end);
     }
 }
@@ -82430,9 +82360,8 @@ impl __split_buffer_pair_fn_void_ptr_2461 {
         __new_last: *mut __Cr_pair_fn_void_ptr_77475,
         p2: false_type,
     ) {
-        let mut end = __split_buffer_size_layout_3467::end(this as *mut __split_buffer_size_layout_3467);
         // Updating begin at every iteration is unnecessary because destruction can't throw.
-        end = __new_last;
+        let end: *mut __Cr_pair_fn_void_ptr_77475 = __new_last;
         __split_buffer_size_layout_3467::__set_sentinel(this as *mut __split_buffer_size_layout_3467, end);
     }
 }
@@ -82580,9 +82509,8 @@ impl __split_buffer_7da7 {
 impl __split_buffer_span_const_i8_c8cd {
     #[inline]
     pub unsafe fn __destruct_at_end_false_type(this: *mut Self, __new_last: *mut span_const_i8, p2: false_type) {
-        let mut end = __split_buffer_size_layout_dbfc::end(this as *mut __split_buffer_size_layout_dbfc);
         // Updating begin at every iteration is unnecessary because destruction can't throw.
-        end = __new_last;
+        let end: *mut span_const_i8 = __new_last;
         __split_buffer_size_layout_dbfc::__set_sentinel(this as *mut __split_buffer_size_layout_dbfc, end);
     }
 }
@@ -82590,9 +82518,8 @@ impl __split_buffer_span_const_i8_c8cd {
 impl __split_buffer_ssub_match_35cc {
     #[inline]
     pub unsafe fn __destruct_at_end_false_type(this: *mut Self, __new_last: *mut ssub_match, p2: false_type) {
-        let mut end = __split_buffer_size_layout_8244::end(this as *mut __split_buffer_size_layout_8244);
         // Updating begin at every iteration is unnecessary because destruction can't throw.
-        end = __new_last;
+        let end: *mut ssub_match = __new_last;
         __split_buffer_size_layout_8244::__set_sentinel(this as *mut __split_buffer_size_layout_8244, end);
     }
 }
@@ -82600,9 +82527,8 @@ impl __split_buffer_ssub_match_35cc {
 impl __split_buffer_string_view_d355 {
     #[inline]
     pub unsafe fn __destruct_at_end_false_type(this: *mut Self, __new_last: *mut string_view, p2: false_type) {
-        let mut end = __split_buffer_size_layout_e771::end(this as *mut __split_buffer_size_layout_e771);
         // Updating begin at every iteration is unnecessary because destruction can't throw.
-        end = __new_last;
+        let end: *mut string_view = __new_last;
         __split_buffer_size_layout_e771::__set_sentinel(this as *mut __split_buffer_size_layout_e771, end);
     }
 }
@@ -82610,9 +82536,8 @@ impl __split_buffer_string_view_d355 {
 impl __split_buffer_5a75 {
     #[inline]
     pub unsafe fn __destruct_at_end_false_type(this: *mut Self, __new_last: *mut tuple_u32_u32_u32, p2: false_type) {
-        let mut end = __split_buffer_size_layout_df39::end(this as *mut __split_buffer_size_layout_df39);
         // Updating begin at every iteration is unnecessary because destruction can't throw.
-        end = __new_last;
+        let end: *mut tuple_u32_u32_u32 = __new_last;
         __split_buffer_size_layout_df39::__set_sentinel(this as *mut __split_buffer_size_layout_df39, end);
     }
 }
@@ -82624,9 +82549,8 @@ impl __split_buffer_c425 {
         __new_last: *mut tuple_Flag_ptr_Flag_ptr,
         p2: false_type,
     ) {
-        let mut end = __split_buffer_size_layout_de2e::end(this as *mut __split_buffer_size_layout_de2e);
         // Updating begin at every iteration is unnecessary because destruction can't throw.
-        end = __new_last;
+        let end: *mut tuple_Flag_ptr_Flag_ptr = __new_last;
         __split_buffer_size_layout_de2e::__set_sentinel(this as *mut __split_buffer_size_layout_de2e, end);
     }
 }
@@ -82638,9 +82562,8 @@ impl __split_buffer_5b6c {
         __new_last: *mut tuple_Tagged_HeapObject_SlotType_usize,
         p2: false_type,
     ) {
-        let mut end = __split_buffer_size_layout_4751::end(this as *mut __split_buffer_size_layout_4751);
         // Updating begin at every iteration is unnecessary because destruction can't throw.
-        end = __new_last;
+        let end: *mut tuple_Tagged_HeapObject_SlotType_usize = __new_last;
         __split_buffer_size_layout_4751::__set_sentinel(this as *mut __split_buffer_size_layout_4751, end);
     }
 }
@@ -82720,9 +82643,8 @@ impl __split_buffer_100a {
         __new_last: *mut *mut unique_ptr_IdleTask,
         p2: false_type,
     ) {
-        let mut end = __split_buffer_pointer_layout_9a46::end(this as *mut __split_buffer_pointer_layout_9a46);
         // Updating begin at every iteration is unnecessary because destruction can't throw.
-        end = __new_last;
+        let end: *mut *mut unique_ptr_IdleTask = __new_last;
         __split_buffer_pointer_layout_9a46::__set_sentinel(this as *mut __split_buffer_pointer_layout_9a46, end);
     }
 }
@@ -82734,9 +82656,8 @@ impl __split_buffer_6380 {
         __new_last: *mut *mut __Cr_unique_ptr_Task_abff1,
         p2: false_type,
     ) {
-        let mut end = __split_buffer_pointer_layout_650e::end(this as *mut __split_buffer_pointer_layout_650e);
         // Updating begin at every iteration is unnecessary because destruction can't throw.
-        end = __new_last;
+        let end: *mut *mut __Cr_unique_ptr_Task_abff1 = __new_last;
         __split_buffer_pointer_layout_650e::__set_sentinel(this as *mut __split_buffer_pointer_layout_650e, end);
     }
 }
@@ -82896,9 +82817,8 @@ impl __split_buffer_1a8e {
         __new_last: *mut *mut unique_ptr_TurbofanCompilationJob,
         p2: false_type,
     ) {
-        let mut end = __split_buffer_pointer_layout_2eb2::end(this as *mut __split_buffer_pointer_layout_2eb2);
         // Updating begin at every iteration is unnecessary because destruction can't throw.
-        end = __new_last;
+        let end: *mut *mut unique_ptr_TurbofanCompilationJob = __new_last;
         __split_buffer_pointer_layout_2eb2::__set_sentinel(this as *mut __split_buffer_pointer_layout_2eb2, end);
     }
 }
@@ -82950,9 +82870,8 @@ impl __split_buffer_d258 {
         __new_last: *mut *mut unique_ptr_DelayedEventBase,
         p2: false_type,
     ) {
-        let mut end = __split_buffer_pointer_layout_c799::end(this as *mut __split_buffer_pointer_layout_c799);
         // Updating begin at every iteration is unnecessary because destruction can't throw.
-        end = __new_last;
+        let end: *mut *mut unique_ptr_DelayedEventBase = __new_last;
         __split_buffer_pointer_layout_c799::__set_sentinel(this as *mut __split_buffer_pointer_layout_c799, end);
     }
 }
@@ -83096,9 +83015,8 @@ impl __split_buffer_e572 {
         __new_last: *mut *mut unique_ptr_V8ConsoleMessage,
         p2: false_type,
     ) {
-        let mut end = __split_buffer_pointer_layout_30a0::end(this as *mut __split_buffer_pointer_layout_30a0);
         // Updating begin at every iteration is unnecessary because destruction can't throw.
-        end = __new_last;
+        let end: *mut *mut unique_ptr_V8ConsoleMessage = __new_last;
         __split_buffer_pointer_layout_30a0::__set_sentinel(this as *mut __split_buffer_pointer_layout_30a0, end);
     }
 }
@@ -83734,9 +83652,8 @@ impl __split_buffer_a9cb {
         __new_last: *mut variant_HistogramUpdate_4b84,
         p2: false_type,
     ) {
-        let mut end = __split_buffer_size_layout_0bd5::end(this as *mut __split_buffer_size_layout_0bd5);
         // Updating begin at every iteration is unnecessary because destruction can't throw.
-        end = __new_last;
+        let end: *mut variant_HistogramUpdate_4b84 = __new_last;
         __split_buffer_size_layout_0bd5::__set_sentinel(this as *mut __split_buffer_size_layout_0bd5, end);
     }
 }
@@ -83780,9 +83697,8 @@ impl __split_buffer_d53f {
         __new_last: *mut *mut vector_DeserializationUnit,
         p2: false_type,
     ) {
-        let mut end = __split_buffer_pointer_layout_7c18::end(this as *mut __split_buffer_pointer_layout_7c18);
         // Updating begin at every iteration is unnecessary because destruction can't throw.
-        end = __new_last;
+        let end: *mut *mut vector_DeserializationUnit = __new_last;
         __split_buffer_pointer_layout_7c18::__set_sentinel(this as *mut __split_buffer_pointer_layout_7c18, end);
     }
 }
@@ -83826,9 +83742,8 @@ impl __split_buffer_8528 {
 impl __split_buffer_u8_allocator_u8_5b3f {
     #[inline]
     pub unsafe fn __destruct_at_end_false_type(this: *mut Self, __new_last: *mut u8, p2: false_type) {
-        let mut end = __split_buffer_size_layout_0a93::end(this as *mut __split_buffer_size_layout_0a93);
         // Updating begin at every iteration is unnecessary because destruction can't throw.
-        end = __new_last;
+        let end: *mut u8 = __new_last;
         __split_buffer_size_layout_0a93::__set_sentinel(this as *mut __split_buffer_size_layout_0a93, end);
     }
 }
@@ -83836,9 +83751,8 @@ impl __split_buffer_u8_allocator_u8_5b3f {
 impl __split_buffer_u32_a8d9 {
     #[inline]
     pub unsafe fn __destruct_at_end_false_type(this: *mut Self, __new_last: *mut u32, p2: false_type) {
-        let mut end = __split_buffer_size_layout_9521::end(this as *mut __split_buffer_size_layout_9521);
         // Updating begin at every iteration is unnecessary because destruction can't throw.
-        end = __new_last;
+        let end: *mut u32 = __new_last;
         __split_buffer_size_layout_9521::__set_sentinel(this as *mut __split_buffer_size_layout_9521, end);
     }
 }
@@ -83846,9 +83760,8 @@ impl __split_buffer_u32_a8d9 {
 impl __split_buffer_usize_ptr_f5fb {
     #[inline]
     pub unsafe fn __destruct_at_end_false_type(this: *mut Self, __new_last: *mut *mut usize, p2: false_type) {
-        let mut end = __split_buffer_size_layout_c2fc::end(this as *mut __split_buffer_size_layout_c2fc);
         // Updating begin at every iteration is unnecessary because destruction can't throw.
-        end = __new_last;
+        let end: *mut *mut usize = __new_last;
         __split_buffer_size_layout_c2fc::__set_sentinel(this as *mut __split_buffer_size_layout_c2fc, end);
     }
 }
@@ -83856,9 +83769,8 @@ impl __split_buffer_usize_ptr_f5fb {
 impl __split_buffer_usize_ptr_67df {
     #[inline]
     pub unsafe fn __destruct_at_end_false_type(this: *mut Self, __new_last: *mut *mut usize, p2: false_type) {
-        let mut end = __split_buffer_pointer_layout_6df9::end(this as *mut __split_buffer_pointer_layout_6df9);
         // Updating begin at every iteration is unnecessary because destruction can't throw.
-        end = __new_last;
+        let end: *mut *mut usize = __new_last;
         __split_buffer_pointer_layout_6df9::__set_sentinel(this as *mut __split_buffer_pointer_layout_6df9, end);
     }
 }
@@ -83866,9 +83778,8 @@ impl __split_buffer_usize_ptr_67df {
 impl __split_buffer_usize_493c {
     #[inline]
     pub unsafe fn __destruct_at_end_false_type(this: *mut Self, __new_last: *mut usize, p2: false_type) {
-        let mut end = __split_buffer_size_layout_3117::end(this as *mut __split_buffer_size_layout_3117);
         // Updating begin at every iteration is unnecessary because destruction can't throw.
-        end = __new_last;
+        let end: *mut usize = __new_last;
         __split_buffer_size_layout_3117::__set_sentinel(this as *mut __split_buffer_size_layout_3117, end);
     }
 }
@@ -83876,9 +83787,8 @@ impl __split_buffer_usize_493c {
 impl __split_buffer_u16_4e0e {
     #[inline]
     pub unsafe fn __destruct_at_end_false_type(this: *mut Self, __new_last: *mut u16, p2: false_type) {
-        let mut end = __split_buffer_size_layout_f5d6::end(this as *mut __split_buffer_size_layout_f5d6);
         // Updating begin at every iteration is unnecessary because destruction can't throw.
-        end = __new_last;
+        let end: *mut u16 = __new_last;
         __split_buffer_size_layout_f5d6::__set_sentinel(this as *mut __split_buffer_size_layout_f5d6, end);
     }
 }
@@ -83890,9 +83800,8 @@ impl __split_buffer_Allocation_e98a {
         __new_last: *mut AllocationProfile_Allocation,
         p2: false_type,
     ) {
-        let mut end = __split_buffer_size_layout_a513::end(this as *mut __split_buffer_size_layout_a513);
         // Updating begin at every iteration is unnecessary because destruction can't throw.
-        end = __new_last;
+        let end: *mut AllocationProfile_Allocation = __new_last;
         __split_buffer_size_layout_a513::__set_sentinel(this as *mut __split_buffer_size_layout_a513, end);
     }
 }
@@ -83904,9 +83813,8 @@ impl __split_buffer_Node_ptr_b42b {
         __new_last: *mut *mut AllocationProfile_Node,
         p2: false_type,
     ) {
-        let mut end = __split_buffer_pointer_layout_f0b3::end(this as *mut __split_buffer_pointer_layout_f0b3);
         // Updating begin at every iteration is unnecessary because destruction can't throw.
-        end = __new_last;
+        let end: *mut *mut AllocationProfile_Node = __new_last;
         __split_buffer_pointer_layout_f0b3::__set_sentinel(this as *mut __split_buffer_pointer_layout_f0b3, end);
     }
 }
@@ -83918,9 +83826,8 @@ impl __split_buffer_Node_ptr_9a6d {
         __new_last: *mut *mut AllocationProfile_Node,
         p2: false_type,
     ) {
-        let mut end = __split_buffer_size_layout_c29b::end(this as *mut __split_buffer_size_layout_c29b);
         // Updating begin at every iteration is unnecessary because destruction can't throw.
-        end = __new_last;
+        let end: *mut *mut AllocationProfile_Node = __new_last;
         __split_buffer_size_layout_c29b::__set_sentinel(this as *mut __split_buffer_size_layout_c29b, end);
     }
 }
@@ -83932,9 +83839,8 @@ impl __split_buffer_Sample_28fe {
         __new_last: *mut AllocationProfile_Sample,
         p2: false_type,
     ) {
-        let mut end = __split_buffer_size_layout_c5f1::end(this as *mut __split_buffer_size_layout_c5f1);
         // Updating begin at every iteration is unnecessary because destruction can't throw.
-        end = __new_last;
+        let end: *mut AllocationProfile_Sample = __new_last;
         __split_buffer_size_layout_c5f1::__set_sentinel(this as *mut __split_buffer_size_layout_c5f1, end);
     }
 }
@@ -83958,9 +83864,8 @@ impl __split_buffer_e5d8 {
 impl __split_buffer_3caf {
     #[inline]
     pub unsafe fn __destruct_at_end_false_type(this: *mut Self, __new_last: *mut CpuProfileDeoptFrame, p2: false_type) {
-        let mut end = __split_buffer_size_layout_b1c7::end(this as *mut __split_buffer_size_layout_b1c7);
         // Updating begin at every iteration is unnecessary because destruction can't throw.
-        end = __new_last;
+        let end: *mut CpuProfileDeoptFrame = __new_last;
         __split_buffer_size_layout_b1c7::__set_sentinel(this as *mut __split_buffer_size_layout_b1c7, end);
     }
 }
@@ -84052,9 +83957,8 @@ impl __split_buffer_Global_Script_a776 {
 impl __split_buffer_HeapStatsUpdate_8aed {
     #[inline]
     pub unsafe fn __destruct_at_end_false_type(this: *mut Self, __new_last: *mut HeapStatsUpdate, p2: false_type) {
-        let mut end = __split_buffer_size_layout_3820::end(this as *mut __split_buffer_size_layout_3820);
         // Updating begin at every iteration is unnecessary because destruction can't throw.
-        end = __new_last;
+        let end: *mut HeapStatsUpdate = __new_last;
         __split_buffer_size_layout_3820::__set_sentinel(this as *mut __split_buffer_size_layout_3820, end);
     }
 }
@@ -84066,10 +83970,8 @@ impl __split_buffer_line_info_t_48fa {
         __new_last: *mut JitCodeEvent_line_info_t,
         p2: false_type,
     ) {
-        let mut end =
-            __Cr___split_buffer_size_layout_bd5b_1bd5b::end(this as *mut __Cr___split_buffer_size_layout_bd5b_1bd5b);
         // Updating begin at every iteration is unnecessary because destruction can't throw.
-        end = __new_last;
+        let end: *mut JitCodeEvent_line_info_t = __new_last;
         __Cr___split_buffer_size_layout_bd5b_1bd5b::__set_sentinel(
             this as *mut __Cr___split_buffer_size_layout_bd5b_1bd5b,
             end,
@@ -84080,9 +83982,8 @@ impl __split_buffer_line_info_t_48fa {
 impl __split_buffer_Local_Value_169c {
     #[inline]
     pub unsafe fn __destruct_at_end_false_type(this: *mut Self, __new_last: *mut Local_Value, p2: false_type) {
-        let mut end = __split_buffer_size_layout_2a17::end(this as *mut __split_buffer_size_layout_2a17);
         // Updating begin at every iteration is unnecessary because destruction can't throw.
-        end = __new_last;
+        let end: *mut Local_Value = __new_last;
         __split_buffer_size_layout_2a17::__set_sentinel(this as *mut __split_buffer_size_layout_2a17, end);
     }
 }
@@ -84090,9 +83991,8 @@ impl __split_buffer_Local_Value_169c {
 impl __split_buffer_MemoryRange_a4ac {
     #[inline]
     pub unsafe fn __destruct_at_end_false_type(this: *mut Self, __new_last: *mut MemoryRange, p2: false_type) {
-        let mut end = __split_buffer_size_layout_0ff1::end(this as *mut __split_buffer_size_layout_0ff1);
         // Updating begin at every iteration is unnecessary because destruction can't throw.
-        end = __new_last;
+        let end: *mut MemoryRange = __new_last;
         __split_buffer_size_layout_0ff1::__set_sentinel(this as *mut __split_buffer_size_layout_0ff1, end);
     }
 }
@@ -84104,9 +84004,8 @@ impl __split_buffer_Chunk_5873 {
         __new_last: *mut ScriptCompiler_FlexibleExternalSourceStream_Chunk,
         p2: false_type,
     ) {
-        let mut end = __split_buffer_size_layout_ed68::end(this as *mut __split_buffer_size_layout_ed68);
         // Updating begin at every iteration is unnecessary because destruction can't throw.
-        end = __new_last;
+        let end: *mut ScriptCompiler_FlexibleExternalSourceStream_Chunk = __new_last;
         __split_buffer_size_layout_ed68::__set_sentinel(this as *mut __split_buffer_size_layout_ed68, end);
     }
 }
@@ -84114,9 +84013,8 @@ impl __split_buffer_Chunk_5873 {
 impl __split_buffer_StartupData_8366 {
     #[inline]
     pub unsafe fn __destruct_at_end_false_type(this: *mut Self, __new_last: *mut StartupData, p2: false_type) {
-        let mut end = __split_buffer_size_layout_b987::end(this as *mut __split_buffer_size_layout_b987);
         // Updating begin at every iteration is unnecessary because destruction can't throw.
-        end = __new_last;
+        let end: *mut StartupData = __new_last;
         __split_buffer_size_layout_b987::__set_sentinel(this as *mut __split_buffer_size_layout_b987, end);
     }
 }
@@ -84124,9 +84022,8 @@ impl __split_buffer_StartupData_8366 {
 impl __split_buffer_AddressRegion_461d {
     #[inline]
     pub unsafe fn __destruct_at_end_false_type(this: *mut Self, __new_last: *mut AddressRegion, p2: false_type) {
-        let mut end = __split_buffer_size_layout_dbde::end(this as *mut __split_buffer_size_layout_dbde);
         // Updating begin at every iteration is unnecessary because destruction can't throw.
-        end = __new_last;
+        let end: *mut AddressRegion = __new_last;
         __split_buffer_size_layout_dbde::__set_sentinel(this as *mut __split_buffer_size_layout_dbde, end);
     }
 }
@@ -84138,9 +84035,8 @@ impl __split_buffer_1a39 {
         __new_last: *mut DiscriminatedUnion_f0d8,
         p2: false_type,
     ) {
-        let mut end = __split_buffer_size_layout_5f93::end(this as *mut __split_buffer_size_layout_5f93);
         // Updating begin at every iteration is unnecessary because destruction can't throw.
-        end = __new_last;
+        let end: *mut DiscriminatedUnion_f0d8 = __new_last;
         __split_buffer_size_layout_5f93::__set_sentinel(this as *mut __split_buffer_size_layout_5f93, end);
     }
 }
@@ -84148,9 +84044,8 @@ impl __split_buffer_1a39 {
 impl __split_buffer_JSDispatchHandle_885b {
     #[inline]
     pub unsafe fn __destruct_at_end_false_type(this: *mut Self, __new_last: *mut JSDispatchHandle, p2: false_type) {
-        let mut end = __split_buffer_size_layout_088a::end(this as *mut __split_buffer_size_layout_088a);
         // Updating begin at every iteration is unnecessary because destruction can't throw.
-        end = __new_last;
+        let end: *mut JSDispatchHandle = __new_last;
         __split_buffer_size_layout_088a::__set_sentinel(this as *mut __split_buffer_size_layout_088a, end);
     }
 }
@@ -84174,9 +84069,8 @@ impl __split_buffer_UniqueArray_i8_63a7 {
 impl __split_buffer_Vector_const_i8_d190 {
     #[inline]
     pub unsafe fn __destruct_at_end_false_type(this: *mut Self, __new_last: *mut Vector_const_i8, p2: false_type) {
-        let mut end = __split_buffer_size_layout_c381::end(this as *mut __split_buffer_size_layout_c381);
         // Updating begin at every iteration is unnecessary because destruction can't throw.
-        end = __new_last;
+        let end: *mut Vector_const_i8 = __new_last;
         __split_buffer_size_layout_c381::__set_sentinel(this as *mut __split_buffer_size_layout_c381, end);
     }
 }
@@ -84184,9 +84078,8 @@ impl __split_buffer_Vector_const_i8_d190 {
 impl __split_buffer_BreakLocation_d874 {
     #[inline]
     pub unsafe fn __destruct_at_end_false_type(this: *mut Self, __new_last: *mut BreakLocation, p2: false_type) {
-        let mut end = __split_buffer_size_layout_7626::end(this as *mut __split_buffer_size_layout_7626);
         // Updating begin at every iteration is unnecessary because destruction can't throw.
-        end = __new_last;
+        let end: *mut BreakLocation = __new_last;
         __split_buffer_size_layout_7626::__set_sentinel(this as *mut __split_buffer_size_layout_7626, end);
     }
 }
@@ -84198,9 +84091,8 @@ impl __split_buffer_DebugSymbols_c89a {
         __new_last: *mut WasmScript_DebugSymbols,
         p2: false_type,
     ) {
-        let mut end = __split_buffer_size_layout_fa8f::end(this as *mut __split_buffer_size_layout_fa8f);
         // Updating begin at every iteration is unnecessary because destruction can't throw.
-        end = __new_last;
+        let end: *mut WasmScript_DebugSymbols = __new_last;
         __split_buffer_size_layout_fa8f::__set_sentinel(this as *mut __split_buffer_size_layout_fa8f, end);
     }
 }
@@ -84208,9 +84100,8 @@ impl __split_buffer_DebugSymbols_c89a {
 impl __split_buffer_ParallelItem_ptr_1f76 {
     #[inline]
     pub unsafe fn __destruct_at_end_false_type(this: *mut Self, __new_last: *mut *mut ParallelItem, p2: false_type) {
-        let mut end = __split_buffer_size_layout_9579::end(this as *mut __split_buffer_size_layout_9579);
         // Updating begin at every iteration is unnecessary because destruction can't throw.
-        end = __new_last;
+        let end: *mut *mut ParallelItem = __new_last;
         __split_buffer_size_layout_9579::__set_sentinel(this as *mut __split_buffer_size_layout_9579, end);
     }
 }
@@ -84276,9 +84167,8 @@ impl __split_buffer_dfc7 {
         __new_last: *mut SharedFunctionInfoAndCount,
         p2: false_type,
     ) {
-        let mut end = __split_buffer_size_layout_2bdd::end(this as *mut __split_buffer_size_layout_2bdd);
         // Updating begin at every iteration is unnecessary because destruction can't throw.
-        end = __new_last;
+        let end: *mut SharedFunctionInfoAndCount = __new_last;
         __split_buffer_size_layout_2bdd::__set_sentinel(this as *mut __split_buffer_size_layout_2bdd, end);
     }
 }
@@ -84290,9 +84180,8 @@ impl __split_buffer_2a64 {
         __new_last: *mut AllocationCounter_AllocationObserverCounter,
         p2: false_type,
     ) {
-        let mut end = __split_buffer_size_layout_6043::end(this as *mut __split_buffer_size_layout_6043);
         // Updating begin at every iteration is unnecessary because destruction can't throw.
-        end = __new_last;
+        let end: *mut AllocationCounter_AllocationObserverCounter = __new_last;
         __split_buffer_size_layout_6043::__set_sentinel(this as *mut __split_buffer_size_layout_6043, end);
     }
 }
@@ -84304,9 +84193,8 @@ impl __split_buffer_56c2 {
         __new_last: *mut *mut AllocationTraceNode,
         p2: false_type,
     ) {
-        let mut end = __split_buffer_size_layout_5f41::end(this as *mut __split_buffer_size_layout_5f41);
         // Updating begin at every iteration is unnecessary because destruction can't throw.
-        end = __new_last;
+        let end: *mut *mut AllocationTraceNode = __new_last;
         __split_buffer_size_layout_5f41::__set_sentinel(this as *mut __split_buffer_size_layout_5f41, end);
     }
 }
@@ -84318,9 +84206,8 @@ impl __split_buffer_FunctionInfo_ptr_8a5a {
         __new_last: *mut *mut AllocationTracker_FunctionInfo,
         p2: false_type,
     ) {
-        let mut end = __split_buffer_size_layout_184a::end(this as *mut __split_buffer_size_layout_184a);
         // Updating begin at every iteration is unnecessary because destruction can't throw.
-        end = __new_last;
+        let end: *mut *mut AllocationTracker_FunctionInfo = __new_last;
         __split_buffer_size_layout_184a::__set_sentinel(this as *mut __split_buffer_size_layout_184a, end);
     }
 }
@@ -84332,9 +84219,8 @@ impl __split_buffer_863a {
         __new_last: *mut BackgroundMergeTask_NewCompiledDataForCachedSfi,
         p2: false_type,
     ) {
-        let mut end = __split_buffer_size_layout_2e63::end(this as *mut __split_buffer_size_layout_2e63);
         // Updating begin at every iteration is unnecessary because destruction can't throw.
-        end = __new_last;
+        let end: *mut BackgroundMergeTask_NewCompiledDataForCachedSfi = __new_last;
         __split_buffer_size_layout_2e63::__set_sentinel(this as *mut __split_buffer_size_layout_2e63, end);
     }
 }
@@ -84346,9 +84232,8 @@ impl __split_buffer_BreakLocation_1b38 {
         __new_last: *mut crate::src::debug::debug::BreakLocation,
         p2: false_type,
     ) {
-        let mut end = __split_buffer_size_layout_6886::end(this as *mut __split_buffer_size_layout_6886);
         // Updating begin at every iteration is unnecessary because destruction can't throw.
-        end = __new_last;
+        let end: *mut crate::src::debug::debug::BreakLocation = __new_last;
         __split_buffer_size_layout_6886::__set_sentinel(this as *mut __split_buffer_size_layout_6886, end);
     }
 }
@@ -84356,9 +84241,8 @@ impl __split_buffer_BreakLocation_1b38 {
 impl __split_buffer_Builtin_6dd2 {
     #[inline]
     pub unsafe fn __destruct_at_end_false_type(this: *mut Self, __new_last: *mut Builtin, p2: false_type) {
-        let mut end = __split_buffer_size_layout_f855::end(this as *mut __split_buffer_size_layout_f855);
         // Updating begin at every iteration is unnecessary because destruction can't throw.
-        end = __new_last;
+        let end: *mut Builtin = __new_last;
         __split_buffer_size_layout_f855::__set_sentinel(this as *mut __split_buffer_size_layout_f855, end);
     }
 }
@@ -84370,9 +84254,8 @@ impl __split_buffer_37a8 {
         __new_last: *mut BuiltinsSorter_BuiltinDensitySlot,
         p2: false_type,
     ) {
-        let mut end = __split_buffer_size_layout_0d88::end(this as *mut __split_buffer_size_layout_0d88);
         // Updating begin at every iteration is unnecessary because destruction can't throw.
-        end = __new_last;
+        let end: *mut BuiltinsSorter_BuiltinDensitySlot = __new_last;
         __split_buffer_size_layout_0d88::__set_sentinel(this as *mut __split_buffer_size_layout_0d88, end);
     }
 }
@@ -84420,11 +84303,8 @@ impl __split_buffer_Chunk_a836 {
 impl __split_buffer_Cluster_ptr_1f9f {
     #[inline]
     pub unsafe fn __destruct_at_end_false_type(this: *mut Self, __new_last: *mut *mut Cluster, p2: false_type) {
-        let mut end = __Cr___split_buffer_size_layout_2422_99c780a8f9142422::end(
-            this as *mut __Cr___split_buffer_size_layout_2422_99c780a8f9142422,
-        );
         // Updating begin at every iteration is unnecessary because destruction can't throw.
-        end = __new_last;
+        let end: *mut *mut Cluster = __new_last;
         __Cr___split_buffer_size_layout_2422_99c780a8f9142422::__set_sentinel(
             this as *mut __Cr___split_buffer_size_layout_2422_99c780a8f9142422,
             end,
@@ -84451,9 +84331,8 @@ impl __split_buffer_CodeCommentEntry_2d92 {
 impl __split_buffer_CodeEntry_ptr_02bf {
     #[inline]
     pub unsafe fn __destruct_at_end_false_type(this: *mut Self, __new_last: *mut *mut CodeEntry, p2: false_type) {
-        let mut end = __split_buffer_size_layout_a1cf::end(this as *mut __split_buffer_size_layout_a1cf);
         // Updating begin at every iteration is unnecessary because destruction can't throw.
-        end = __new_last;
+        let end: *mut *mut CodeEntry = __new_last;
         __split_buffer_size_layout_a1cf::__set_sentinel(this as *mut __split_buffer_size_layout_a1cf, end);
     }
 }
@@ -84461,9 +84340,8 @@ impl __split_buffer_CodeEntry_ptr_02bf {
 impl __split_buffer_2323 {
     #[inline]
     pub unsafe fn __destruct_at_end_false_type(this: *mut Self, __new_last: *mut CodeEntryAndPosition, p2: false_type) {
-        let mut end = __split_buffer_size_layout_6c28::end(this as *mut __split_buffer_size_layout_6c28);
         // Updating begin at every iteration is unnecessary because destruction can't throw.
-        end = __new_last;
+        let end: *mut CodeEntryAndPosition = __new_last;
         __split_buffer_size_layout_6c28::__set_sentinel(this as *mut __split_buffer_size_layout_6c28, end);
     }
 }
@@ -84487,9 +84365,8 @@ impl __split_buffer_14f6 {
 impl __split_buffer_CoverageBlock_2cad {
     #[inline]
     pub unsafe fn __destruct_at_end_false_type(this: *mut Self, __new_last: *mut CoverageBlock, p2: false_type) {
-        let mut end = __split_buffer_size_layout_794f::end(this as *mut __split_buffer_size_layout_794f);
         // Updating begin at every iteration is unnecessary because destruction can't throw.
-        end = __new_last;
+        let end: *mut CoverageBlock = __new_last;
         __split_buffer_size_layout_794f::__set_sentinel(this as *mut __split_buffer_size_layout_794f, end);
     }
 }
@@ -84533,9 +84410,8 @@ impl __split_buffer_SampleInfo_ptr_bb7d {
         __new_last: *mut *mut CpuProfile_SampleInfo,
         p2: false_type,
     ) {
-        let mut end = __split_buffer_pointer_layout_22b6::end(this as *mut __split_buffer_pointer_layout_22b6);
         // Updating begin at every iteration is unnecessary because destruction can't throw.
-        end = __new_last;
+        let end: *mut *mut CpuProfile_SampleInfo = __new_last;
         __split_buffer_pointer_layout_22b6::__set_sentinel(this as *mut __split_buffer_pointer_layout_22b6, end);
     }
 }
@@ -84587,9 +84463,8 @@ impl __split_buffer_8363 {
         __new_last: *mut *mut DeoptimizationLiteral,
         p2: false_type,
     ) {
-        let mut end = __split_buffer_pointer_layout_555e::end(this as *mut __split_buffer_pointer_layout_555e);
         // Updating begin at every iteration is unnecessary because destruction can't throw.
-        end = __new_last;
+        let end: *mut *mut DeoptimizationLiteral = __new_last;
         __split_buffer_pointer_layout_555e::__set_sentinel(this as *mut __split_buffer_pointer_layout_555e, end);
     }
 }
@@ -84601,9 +84476,8 @@ impl __split_buffer_c800 {
         __new_last: *mut Deoptimizer_ValueToMaterialize,
         p2: false_type,
     ) {
-        let mut end = __split_buffer_size_layout_27b2::end(this as *mut __split_buffer_size_layout_27b2);
         // Updating begin at every iteration is unnecessary because destruction can't throw.
-        end = __new_last;
+        let end: *mut Deoptimizer_ValueToMaterialize = __new_last;
         __split_buffer_size_layout_27b2::__set_sentinel(this as *mut __split_buffer_size_layout_27b2, end);
     }
 }
@@ -84615,9 +84489,8 @@ impl __split_buffer_5db6 {
         __new_last: *mut Deserializer_Isolate_UnresolvedForwardRef,
         p2: false_type,
     ) {
-        let mut end = __split_buffer_size_layout_2cb7::end(this as *mut __split_buffer_size_layout_2cb7);
         // Updating begin at every iteration is unnecessary because destruction can't throw.
-        end = __new_last;
+        let end: *mut Deserializer_Isolate_UnresolvedForwardRef = __new_last;
         __split_buffer_size_layout_2cb7::__set_sentinel(this as *mut __split_buffer_size_layout_2cb7, end);
     }
 }
@@ -84629,9 +84502,8 @@ impl __split_buffer_affd {
         __new_last: *mut Deserializer_LocalIsolate_UnresolvedForwardRef,
         p2: false_type,
     ) {
-        let mut end = __split_buffer_size_layout_114d::end(this as *mut __split_buffer_size_layout_114d);
         // Updating begin at every iteration is unnecessary because destruction can't throw.
-        end = __new_last;
+        let end: *mut Deserializer_LocalIsolate_UnresolvedForwardRef = __new_last;
         __split_buffer_size_layout_114d::__set_sentinel(this as *mut __split_buffer_size_layout_114d, end);
     }
 }
@@ -84643,9 +84515,8 @@ impl __split_buffer_8093 {
         __new_last: *mut DirectHandleUnchecked_AccessorInfo,
         p2: false_type,
     ) {
-        let mut end = __split_buffer_size_layout_7f4f::end(this as *mut __split_buffer_size_layout_7f4f);
         // Updating begin at every iteration is unnecessary because destruction can't throw.
-        end = __new_last;
+        let end: *mut DirectHandleUnchecked_AccessorInfo = __new_last;
         __split_buffer_size_layout_7f4f::__set_sentinel(this as *mut __split_buffer_size_layout_7f4f, end);
     }
 }
@@ -84657,9 +84528,8 @@ impl __split_buffer_1392 {
         __new_last: *mut DirectHandleUnchecked_AccessorPair,
         p2: false_type,
     ) {
-        let mut end = __split_buffer_size_layout_ce0b::end(this as *mut __split_buffer_size_layout_ce0b);
         // Updating begin at every iteration is unnecessary because destruction can't throw.
-        end = __new_last;
+        let end: *mut DirectHandleUnchecked_AccessorPair = __new_last;
         __split_buffer_size_layout_ce0b::__set_sentinel(this as *mut __split_buffer_size_layout_ce0b, end);
     }
 }
@@ -84671,9 +84541,8 @@ impl __split_buffer_4780 {
         __new_last: *mut DirectHandleUnchecked_BigInt,
         p2: false_type,
     ) {
-        let mut end = __split_buffer_size_layout_ecd5::end(this as *mut __split_buffer_size_layout_ecd5);
         // Updating begin at every iteration is unnecessary because destruction can't throw.
-        end = __new_last;
+        let end: *mut DirectHandleUnchecked_BigInt = __new_last;
         __split_buffer_size_layout_ecd5::__set_sentinel(this as *mut __split_buffer_size_layout_ecd5, end);
     }
 }
@@ -84685,9 +84554,8 @@ impl __split_buffer_1ebe {
         __new_last: *mut DirectHandleUnchecked_ExposedTrustedObject,
         p2: false_type,
     ) {
-        let mut end = __split_buffer_size_layout_6b17::end(this as *mut __split_buffer_size_layout_6b17);
         // Updating begin at every iteration is unnecessary because destruction can't throw.
-        end = __new_last;
+        let end: *mut DirectHandleUnchecked_ExposedTrustedObject = __new_last;
         __split_buffer_size_layout_6b17::__set_sentinel(this as *mut __split_buffer_size_layout_6b17, end);
     }
 }
@@ -84699,9 +84567,8 @@ impl __split_buffer_c05e {
         __new_last: *mut DirectHandleUnchecked_FeedbackCell,
         p2: false_type,
     ) {
-        let mut end = __split_buffer_size_layout_049a::end(this as *mut __split_buffer_size_layout_049a);
         // Updating begin at every iteration is unnecessary because destruction can't throw.
-        end = __new_last;
+        let end: *mut DirectHandleUnchecked_FeedbackCell = __new_last;
         __split_buffer_size_layout_049a::__set_sentinel(this as *mut __split_buffer_size_layout_049a, end);
     }
 }
@@ -84713,9 +84580,8 @@ impl __split_buffer_0adf {
         __new_last: *mut DirectHandleUnchecked_FeedbackVector,
         p2: false_type,
     ) {
-        let mut end = __split_buffer_size_layout_98b1::end(this as *mut __split_buffer_size_layout_98b1);
         // Updating begin at every iteration is unnecessary because destruction can't throw.
-        end = __new_last;
+        let end: *mut DirectHandleUnchecked_FeedbackVector = __new_last;
         __split_buffer_size_layout_98b1::__set_sentinel(this as *mut __split_buffer_size_layout_98b1, end);
     }
 }
@@ -84727,9 +84593,8 @@ impl __split_buffer_884b {
         __new_last: *mut DirectHandleUnchecked_FunctionTemplateInfo,
         p2: false_type,
     ) {
-        let mut end = __split_buffer_size_layout_93fb::end(this as *mut __split_buffer_size_layout_93fb);
         // Updating begin at every iteration is unnecessary because destruction can't throw.
-        end = __new_last;
+        let end: *mut DirectHandleUnchecked_FunctionTemplateInfo = __new_last;
         __split_buffer_size_layout_93fb::__set_sentinel(this as *mut __split_buffer_size_layout_93fb, end);
     }
 }
@@ -84741,9 +84606,8 @@ impl __split_buffer_40de {
         __new_last: *mut DirectHandleUnchecked_HeapObject,
         p2: false_type,
     ) {
-        let mut end = __split_buffer_size_layout_a93f::end(this as *mut __split_buffer_size_layout_a93f);
         // Updating begin at every iteration is unnecessary because destruction can't throw.
-        end = __new_last;
+        let end: *mut DirectHandleUnchecked_HeapObject = __new_last;
         __split_buffer_size_layout_a93f::__set_sentinel(this as *mut __split_buffer_size_layout_a93f, end);
     }
 }
@@ -84755,9 +84619,8 @@ impl __split_buffer_6bb8 {
         __new_last: *mut DirectHandleUnchecked_InstructionStream,
         p2: false_type,
     ) {
-        let mut end = __split_buffer_size_layout_12a3::end(this as *mut __split_buffer_size_layout_12a3);
         // Updating begin at every iteration is unnecessary because destruction can't throw.
-        end = __new_last;
+        let end: *mut DirectHandleUnchecked_InstructionStream = __new_last;
         __split_buffer_size_layout_12a3::__set_sentinel(this as *mut __split_buffer_size_layout_12a3, end);
     }
 }
@@ -84769,9 +84632,8 @@ impl __split_buffer_340f {
         __new_last: *mut DirectHandleUnchecked_InterceptorInfo,
         p2: false_type,
     ) {
-        let mut end = __split_buffer_size_layout_f4b5::end(this as *mut __split_buffer_size_layout_f4b5);
         // Updating begin at every iteration is unnecessary because destruction can't throw.
-        end = __new_last;
+        let end: *mut DirectHandleUnchecked_InterceptorInfo = __new_last;
         __split_buffer_size_layout_f4b5::__set_sentinel(this as *mut __split_buffer_size_layout_f4b5, end);
     }
 }
@@ -84783,9 +84645,8 @@ impl __split_buffer_418f {
         __new_last: *mut DirectHandleUnchecked_InternalizedString,
         p2: false_type,
     ) {
-        let mut end = __split_buffer_size_layout_d3e8::end(this as *mut __split_buffer_size_layout_d3e8);
         // Updating begin at every iteration is unnecessary because destruction can't throw.
-        end = __new_last;
+        let end: *mut DirectHandleUnchecked_InternalizedString = __new_last;
         __split_buffer_size_layout_d3e8::__set_sentinel(this as *mut __split_buffer_size_layout_d3e8, end);
     }
 }
@@ -84797,9 +84658,8 @@ impl __split_buffer_6e68 {
         __new_last: *mut DirectHandleUnchecked_JSMessageObject,
         p2: false_type,
     ) {
-        let mut end = __split_buffer_size_layout_64cb::end(this as *mut __split_buffer_size_layout_64cb);
         // Updating begin at every iteration is unnecessary because destruction can't throw.
-        end = __new_last;
+        let end: *mut DirectHandleUnchecked_JSMessageObject = __new_last;
         __split_buffer_size_layout_64cb::__set_sentinel(this as *mut __split_buffer_size_layout_64cb, end);
     }
 }
@@ -84811,9 +84671,8 @@ impl __split_buffer_84e1 {
         __new_last: *mut DirectHandleUnchecked_JSPromise,
         p2: false_type,
     ) {
-        let mut end = __split_buffer_size_layout_f028::end(this as *mut __split_buffer_size_layout_f028);
         // Updating begin at every iteration is unnecessary because destruction can't throw.
-        end = __new_last;
+        let end: *mut DirectHandleUnchecked_JSPromise = __new_last;
         __split_buffer_size_layout_f028::__set_sentinel(this as *mut __split_buffer_size_layout_f028, end);
     }
 }
@@ -84825,9 +84684,8 @@ impl __split_buffer_fb3c {
         __new_last: *mut DirectHandleUnchecked_JSReceiver,
         p2: false_type,
     ) {
-        let mut end = __split_buffer_size_layout_3d04::end(this as *mut __split_buffer_size_layout_3d04);
         // Updating begin at every iteration is unnecessary because destruction can't throw.
-        end = __new_last;
+        let end: *mut DirectHandleUnchecked_JSReceiver = __new_last;
         __split_buffer_size_layout_3d04::__set_sentinel(this as *mut __split_buffer_size_layout_3d04, end);
     }
 }
@@ -84839,9 +84697,8 @@ impl __split_buffer_6720 {
         __new_last: *mut DirectHandleUnchecked_Map,
         p2: false_type,
     ) {
-        let mut end = __split_buffer_size_layout_e80a::end(this as *mut __split_buffer_size_layout_e80a);
         // Updating begin at every iteration is unnecessary because destruction can't throw.
-        end = __new_last;
+        let end: *mut DirectHandleUnchecked_Map = __new_last;
         __split_buffer_size_layout_e80a::__set_sentinel(this as *mut __split_buffer_size_layout_e80a, end);
     }
 }
@@ -84853,9 +84710,8 @@ impl __split_buffer_4cee {
         __new_last: *mut DirectHandleUnchecked_Object,
         p2: false_type,
     ) {
-        let mut end = __split_buffer_size_layout_2b1a::end(this as *mut __split_buffer_size_layout_2b1a);
         // Updating begin at every iteration is unnecessary because destruction can't throw.
-        end = __new_last;
+        let end: *mut DirectHandleUnchecked_Object = __new_last;
         __split_buffer_size_layout_2b1a::__set_sentinel(this as *mut __split_buffer_size_layout_2b1a, end);
     }
 }
@@ -84867,9 +84723,8 @@ impl __split_buffer_e460 {
         __new_last: *mut DirectHandleUnchecked_Script,
         p2: false_type,
     ) {
-        let mut end = __split_buffer_size_layout_9c8d::end(this as *mut __split_buffer_size_layout_9c8d);
         // Updating begin at every iteration is unnecessary because destruction can't throw.
-        end = __new_last;
+        let end: *mut DirectHandleUnchecked_Script = __new_last;
         __split_buffer_size_layout_9c8d::__set_sentinel(this as *mut __split_buffer_size_layout_9c8d, end);
     }
 }
@@ -84881,9 +84736,8 @@ impl __split_buffer_e514 {
         __new_last: *mut DirectHandleUnchecked_SourceTextModule,
         p2: false_type,
     ) {
-        let mut end = __split_buffer_size_layout_18fa::end(this as *mut __split_buffer_size_layout_18fa);
         // Updating begin at every iteration is unnecessary because destruction can't throw.
-        end = __new_last;
+        let end: *mut DirectHandleUnchecked_SourceTextModule = __new_last;
         __split_buffer_size_layout_18fa::__set_sentinel(this as *mut __split_buffer_size_layout_18fa, end);
     }
 }
@@ -84895,9 +84749,8 @@ impl __split_buffer_d3ad {
         __new_last: *mut DirectHandleUnchecked_String_,
         p2: false_type,
     ) {
-        let mut end = __split_buffer_size_layout_d873::end(this as *mut __split_buffer_size_layout_d873);
         // Updating begin at every iteration is unnecessary because destruction can't throw.
-        end = __new_last;
+        let end: *mut DirectHandleUnchecked_String_ = __new_last;
         __split_buffer_size_layout_d873::__set_sentinel(this as *mut __split_buffer_size_layout_d873, end);
     }
 }
@@ -84909,9 +84762,8 @@ impl __split_buffer_a110 {
         __new_last: *mut DirectHandleUnchecked_WasmModuleObject,
         p2: false_type,
     ) {
-        let mut end = __split_buffer_size_layout_d513::end(this as *mut __split_buffer_size_layout_d513);
         // Updating begin at every iteration is unnecessary because destruction can't throw.
-        end = __new_last;
+        let end: *mut DirectHandleUnchecked_WasmModuleObject = __new_last;
         __split_buffer_size_layout_d513::__set_sentinel(this as *mut __split_buffer_size_layout_d513, end);
     }
 }
@@ -84923,9 +84775,8 @@ impl __split_buffer_2638 {
         __new_last: *mut DirectHandleUnchecked_WasmTagObject,
         p2: false_type,
     ) {
-        let mut end = __split_buffer_size_layout_30be::end(this as *mut __split_buffer_size_layout_30be);
         // Updating begin at every iteration is unnecessary because destruction can't throw.
-        end = __new_last;
+        let end: *mut DirectHandleUnchecked_WasmTagObject = __new_last;
         __split_buffer_size_layout_30be::__set_sentinel(this as *mut __split_buffer_size_layout_30be, end);
     }
 }
@@ -84933,9 +84784,8 @@ impl __split_buffer_2638 {
 impl __split_buffer_ElementsKind_55b0 {
     #[inline]
     pub unsafe fn __destruct_at_end_false_type(this: *mut Self, __new_last: *mut ElementsKind, p2: false_type) {
-        let mut end = __split_buffer_size_layout_8358::end(this as *mut __split_buffer_size_layout_8358);
         // Updating begin at every iteration is unnecessary because destruction can't throw.
-        end = __new_last;
+        let end: *mut ElementsKind = __new_last;
         __split_buffer_size_layout_8358::__set_sentinel(this as *mut __split_buffer_size_layout_8358, end);
     }
 }
@@ -84947,9 +84797,8 @@ impl __split_buffer_Edge_a837 {
         __new_last: *mut EmbedderGraphImpl_Edge,
         p2: false_type,
     ) {
-        let mut end = __split_buffer_size_layout_1300::end(this as *mut __split_buffer_size_layout_1300);
         // Updating begin at every iteration is unnecessary because destruction can't throw.
-        end = __new_last;
+        let end: *mut EmbedderGraphImpl_Edge = __new_last;
         __split_buffer_size_layout_1300::__set_sentinel(this as *mut __split_buffer_size_layout_1300, end);
     }
 }
@@ -84957,9 +84806,8 @@ impl __split_buffer_Edge_a837 {
 impl __split_buffer_5046 {
     #[inline]
     pub unsafe fn __destruct_at_end_false_type(this: *mut Self, __new_last: *mut EntrySourceLocation, p2: false_type) {
-        let mut end = __split_buffer_size_layout_b7f9::end(this as *mut __split_buffer_size_layout_b7f9);
         // Updating begin at every iteration is unnecessary because destruction can't throw.
-        end = __new_last;
+        let end: *mut EntrySourceLocation = __new_last;
         __split_buffer_size_layout_b7f9::__set_sentinel(this as *mut __split_buffer_size_layout_b7f9, end);
     }
 }
@@ -84967,9 +84815,8 @@ impl __split_buffer_5046 {
 impl __split_buffer_c521 {
     #[inline]
     pub unsafe fn __destruct_at_end_false_type(this: *mut Self, __new_last: *mut ExternalPointerSlot, p2: false_type) {
-        let mut end = __split_buffer_size_layout_4dcb::end(this as *mut __split_buffer_size_layout_4dcb);
         // Updating begin at every iteration is unnecessary because destruction can't throw.
-        end = __new_last;
+        let end: *mut ExternalPointerSlot = __new_last;
         __split_buffer_size_layout_4dcb::__set_sentinel(this as *mut __split_buffer_size_layout_4dcb, end);
     }
 }
@@ -84981,9 +84828,8 @@ impl __split_buffer_4250 {
         __new_last: *mut FinalizeUnoptimizedCompilationData,
         p2: false_type,
     ) {
-        let mut end = __split_buffer_size_layout_d167::end(this as *mut __split_buffer_size_layout_d167);
         // Updating begin at every iteration is unnecessary because destruction can't throw.
-        end = __new_last;
+        let end: *mut FinalizeUnoptimizedCompilationData = __new_last;
         __split_buffer_size_layout_d167::__set_sentinel(this as *mut __split_buffer_size_layout_d167, end);
     }
 }
@@ -84991,9 +84837,8 @@ impl __split_buffer_4250 {
 impl __split_buffer_Flag_ptr_7378 {
     #[inline]
     pub unsafe fn __destruct_at_end_false_type(this: *mut Self, __new_last: *mut *mut Flag, p2: false_type) {
-        let mut end = __split_buffer_size_layout_583b::end(this as *mut __split_buffer_size_layout_583b);
         // Updating begin at every iteration is unnecessary because destruction can't throw.
-        end = __new_last;
+        let end: *mut *mut Flag = __new_last;
         __split_buffer_size_layout_583b::__set_sentinel(this as *mut __split_buffer_size_layout_583b, end);
     }
 }
@@ -85001,9 +84846,8 @@ impl __split_buffer_Flag_ptr_7378 {
 impl __split_buffer_c7a8 {
     #[inline]
     pub unsafe fn __destruct_at_end_false_type(this: *mut Self, __new_last: *mut *mut FunctionLiteral, p2: false_type) {
-        let mut end = __split_buffer_size_layout_00e1::end(this as *mut __split_buffer_size_layout_00e1);
         // Updating begin at every iteration is unnecessary because destruction can't throw.
-        end = __new_last;
+        let end: *mut *mut FunctionLiteral = __new_last;
         __split_buffer_size_layout_00e1::__set_sentinel(this as *mut __split_buffer_size_layout_00e1, end);
     }
 }
@@ -85015,9 +84859,8 @@ impl __split_buffer_CallbackData_d026 {
         __new_last: *mut GCCallbacks_CallbackData,
         p2: false_type,
     ) {
-        let mut end = __split_buffer_size_layout_8191::end(this as *mut __split_buffer_size_layout_8191);
         // Updating begin at every iteration is unnecessary because destruction can't throw.
-        end = __new_last;
+        let end: *mut GCCallbacks_CallbackData = __new_last;
         __split_buffer_size_layout_8191::__set_sentinel(this as *mut __split_buffer_size_layout_8191, end);
     }
 }
@@ -85029,9 +84872,8 @@ impl __split_buffer_CallbackData_dd2a {
         __new_last: *mut GCCallbacksInSafepoint_CallbackData,
         p2: false_type,
     ) {
-        let mut end = __split_buffer_size_layout_75ed::end(this as *mut __split_buffer_size_layout_75ed);
         // Updating begin at every iteration is unnecessary because destruction can't throw.
-        end = __new_last;
+        let end: *mut GCCallbacksInSafepoint_CallbackData = __new_last;
         __split_buffer_size_layout_75ed::__set_sentinel(this as *mut __split_buffer_size_layout_75ed, end);
     }
 }
@@ -85043,9 +84885,8 @@ impl __split_buffer_Node_ptr_bb01 {
         __new_last: *mut *mut GlobalHandles_Node,
         p2: false_type,
     ) {
-        let mut end = __split_buffer_size_layout_221d::end(this as *mut __split_buffer_size_layout_221d);
         // Updating begin at every iteration is unnecessary because destruction can't throw.
-        end = __new_last;
+        let end: *mut *mut GlobalHandles_Node = __new_last;
         __split_buffer_size_layout_221d::__set_sentinel(this as *mut __split_buffer_size_layout_221d, end);
     }
 }
@@ -85057,9 +84898,8 @@ impl __split_buffer_3fe6 {
         __new_last: *mut GlobalHandles_PendingPhantomCallback,
         p2: false_type,
     ) {
-        let mut end = __split_buffer_size_layout_123e::end(this as *mut __split_buffer_size_layout_123e);
         // Updating begin at every iteration is unnecessary because destruction can't throw.
-        end = __new_last;
+        let end: *mut GlobalHandles_PendingPhantomCallback = __new_last;
         __split_buffer_size_layout_123e::__set_sentinel(this as *mut __split_buffer_size_layout_123e, end);
     }
 }
@@ -85067,9 +84907,8 @@ impl __split_buffer_3fe6 {
 impl __split_buffer_0a63 {
     #[inline]
     pub unsafe fn __destruct_at_end_false_type(this: *mut Self, __new_last: *mut Handle_BytecodeArray, p2: false_type) {
-        let mut end = __split_buffer_size_layout_acc6::end(this as *mut __split_buffer_size_layout_acc6);
         // Updating begin at every iteration is unnecessary because destruction can't throw.
-        end = __new_last;
+        let end: *mut Handle_BytecodeArray = __new_last;
         __split_buffer_size_layout_acc6::__set_sentinel(this as *mut __split_buffer_size_layout_acc6, end);
     }
 }
@@ -85077,9 +84916,8 @@ impl __split_buffer_0a63 {
 impl __split_buffer_Handle_Code_3be4 {
     #[inline]
     pub unsafe fn __destruct_at_end_false_type(this: *mut Self, __new_last: *mut Handle_Code, p2: false_type) {
-        let mut end = __split_buffer_size_layout_ca6c::end(this as *mut __split_buffer_size_layout_ca6c);
         // Updating begin at every iteration is unnecessary because destruction can't throw.
-        end = __new_last;
+        let end: *mut Handle_Code = __new_last;
         __split_buffer_size_layout_ca6c::__set_sentinel(this as *mut __split_buffer_size_layout_ca6c, end);
     }
 }
@@ -85087,9 +84925,8 @@ impl __split_buffer_Handle_Code_3be4 {
 impl __split_buffer_ec7e {
     #[inline]
     pub unsafe fn __destruct_at_end_false_type(this: *mut Self, __new_last: *mut Handle_HeapObject, p2: false_type) {
-        let mut end = __split_buffer_size_layout_2cc4::end(this as *mut __split_buffer_size_layout_2cc4);
         // Updating begin at every iteration is unnecessary because destruction can't throw.
-        end = __new_last;
+        let end: *mut Handle_HeapObject = __new_last;
         __split_buffer_size_layout_2cc4::__set_sentinel(this as *mut __split_buffer_size_layout_2cc4, end);
     }
 }
@@ -85097,9 +84934,8 @@ impl __split_buffer_ec7e {
 impl __split_buffer_a27a {
     #[inline]
     pub unsafe fn __destruct_at_end_false_type(this: *mut Self, __new_last: *mut Handle_JSFunction, p2: false_type) {
-        let mut end = __split_buffer_size_layout_f31d::end(this as *mut __split_buffer_size_layout_f31d);
         // Updating begin at every iteration is unnecessary because destruction can't throw.
-        end = __new_last;
+        let end: *mut Handle_JSFunction = __new_last;
         __split_buffer_size_layout_f31d::__set_sentinel(this as *mut __split_buffer_size_layout_f31d, end);
     }
 }
@@ -85107,9 +84943,8 @@ impl __split_buffer_a27a {
 impl __split_buffer_Handle_JSObject_5c26 {
     #[inline]
     pub unsafe fn __destruct_at_end_false_type(this: *mut Self, __new_last: *mut Handle_JSObject, p2: false_type) {
-        let mut end = __split_buffer_size_layout_ca5e::end(this as *mut __split_buffer_size_layout_ca5e);
         // Updating begin at every iteration is unnecessary because destruction can't throw.
-        end = __new_last;
+        let end: *mut Handle_JSObject = __new_last;
         __split_buffer_size_layout_ca5e::__set_sentinel(this as *mut __split_buffer_size_layout_ca5e, end);
     }
 }
@@ -85117,9 +84952,8 @@ impl __split_buffer_Handle_JSObject_5c26 {
 impl __split_buffer_03e5 {
     #[inline]
     pub unsafe fn __destruct_at_end_false_type(this: *mut Self, __new_last: *mut Handle_JSTypedArray, p2: false_type) {
-        let mut end = __split_buffer_size_layout_a53a::end(this as *mut __split_buffer_size_layout_a53a);
         // Updating begin at every iteration is unnecessary because destruction can't throw.
-        end = __new_last;
+        let end: *mut Handle_JSTypedArray = __new_last;
         __split_buffer_size_layout_a53a::__set_sentinel(this as *mut __split_buffer_size_layout_a53a, end);
     }
 }
@@ -85131,9 +84965,8 @@ impl __split_buffer_9c99 {
         __new_last: *mut *mut Handle_InState_SourceTextModule_5_6,
         p2: false_type,
     ) {
-        let mut end = __split_buffer_pointer_layout_1eb4::end(this as *mut __split_buffer_pointer_layout_1eb4);
         // Updating begin at every iteration is unnecessary because destruction can't throw.
-        end = __new_last;
+        let end: *mut *mut Handle_InState_SourceTextModule_5_6 = __new_last;
         __split_buffer_pointer_layout_1eb4::__set_sentinel(this as *mut __split_buffer_pointer_layout_1eb4, end);
     }
 }
@@ -85141,9 +84974,8 @@ impl __split_buffer_9c99 {
 impl __split_buffer_5be8 {
     #[inline]
     pub unsafe fn __destruct_at_end_false_type(this: *mut Self, __new_last: *mut Handle_NativeContext, p2: false_type) {
-        let mut end = __split_buffer_size_layout_843e::end(this as *mut __split_buffer_size_layout_843e);
         // Updating begin at every iteration is unnecessary because destruction can't throw.
-        end = __new_last;
+        let end: *mut Handle_NativeContext = __new_last;
         __split_buffer_size_layout_843e::__set_sentinel(this as *mut __split_buffer_size_layout_843e, end);
     }
 }
@@ -85151,9 +84983,8 @@ impl __split_buffer_5be8 {
 impl __split_buffer_Handle_Object_ae8b {
     #[inline]
     pub unsafe fn __destruct_at_end_false_type(this: *mut Self, __new_last: *mut Handle_Object, p2: false_type) {
-        let mut end = __split_buffer_size_layout_9159::end(this as *mut __split_buffer_size_layout_9159);
         // Updating begin at every iteration is unnecessary because destruction can't throw.
-        end = __new_last;
+        let end: *mut Handle_Object = __new_last;
         __split_buffer_size_layout_9159::__set_sentinel(this as *mut __split_buffer_size_layout_9159, end);
     }
 }
@@ -85161,9 +84992,8 @@ impl __split_buffer_Handle_Object_ae8b {
 impl __split_buffer_b853 {
     #[inline]
     pub unsafe fn __destruct_at_end_false_type(this: *mut Self, __new_last: *mut Handle_PrototypeInfo, p2: false_type) {
-        let mut end = __split_buffer_size_layout_a6c8::end(this as *mut __split_buffer_size_layout_a6c8);
         // Updating begin at every iteration is unnecessary because destruction can't throw.
-        end = __new_last;
+        let end: *mut Handle_PrototypeInfo = __new_last;
         __split_buffer_size_layout_a6c8::__set_sentinel(this as *mut __split_buffer_size_layout_a6c8, end);
     }
 }
@@ -85171,9 +85001,8 @@ impl __split_buffer_b853 {
 impl __split_buffer_Handle_ScopeInfo_994d {
     #[inline]
     pub unsafe fn __destruct_at_end_false_type(this: *mut Self, __new_last: *mut Handle_ScopeInfo, p2: false_type) {
-        let mut end = __split_buffer_size_layout_777a::end(this as *mut __split_buffer_size_layout_777a);
         // Updating begin at every iteration is unnecessary because destruction can't throw.
-        end = __new_last;
+        let end: *mut Handle_ScopeInfo = __new_last;
         __split_buffer_size_layout_777a::__set_sentinel(this as *mut __split_buffer_size_layout_777a, end);
     }
 }
@@ -85181,9 +85010,8 @@ impl __split_buffer_Handle_ScopeInfo_994d {
 impl __split_buffer_Handle_Script_857d {
     #[inline]
     pub unsafe fn __destruct_at_end_false_type(this: *mut Self, __new_last: *mut Handle_Script, p2: false_type) {
-        let mut end = __split_buffer_size_layout_930a::end(this as *mut __split_buffer_size_layout_930a);
         // Updating begin at every iteration is unnecessary because destruction can't throw.
-        end = __new_last;
+        let end: *mut Handle_Script = __new_last;
         __split_buffer_size_layout_930a::__set_sentinel(this as *mut __split_buffer_size_layout_930a, end);
     }
 }
@@ -85195,9 +85023,8 @@ impl __split_buffer_8110 {
         __new_last: *mut Handle_SharedFunctionInfo,
         p2: false_type,
     ) {
-        let mut end = __split_buffer_size_layout_e17d::end(this as *mut __split_buffer_size_layout_e17d);
         // Updating begin at every iteration is unnecessary because destruction can't throw.
-        end = __new_last;
+        let end: *mut Handle_SharedFunctionInfo = __new_last;
         __split_buffer_size_layout_e17d::__set_sentinel(this as *mut __split_buffer_size_layout_e17d, end);
     }
 }
@@ -85209,9 +85036,8 @@ impl __split_buffer_7559 {
         __new_last: *mut *mut Handle_TrustedObject,
         p2: false_type,
     ) {
-        let mut end = __split_buffer_pointer_layout_bc2d::end(this as *mut __split_buffer_pointer_layout_bc2d);
         // Updating begin at every iteration is unnecessary because destruction can't throw.
-        end = __new_last;
+        let end: *mut *mut Handle_TrustedObject = __new_last;
         __split_buffer_pointer_layout_bc2d::__set_sentinel(this as *mut __split_buffer_pointer_layout_bc2d, end);
     }
 }
@@ -85219,9 +85045,8 @@ impl __split_buffer_7559 {
 impl __split_buffer_c5b1 {
     #[inline]
     pub unsafe fn __destruct_at_end_false_type(this: *mut Self, __new_last: *mut Handle_3ca6, p2: false_type) {
-        let mut end = __split_buffer_size_layout_b42a::end(this as *mut __split_buffer_size_layout_b42a);
         // Updating begin at every iteration is unnecessary because destruction can't throw.
-        end = __new_last;
+        let end: *mut Handle_3ca6 = __new_last;
         __split_buffer_size_layout_b42a::__set_sentinel(this as *mut __split_buffer_size_layout_b42a, end);
     }
 }
@@ -85229,9 +85054,8 @@ impl __split_buffer_c5b1 {
 impl __split_buffer_HeapEntry_ptr_dcd5 {
     #[inline]
     pub unsafe fn __destruct_at_end_false_type(this: *mut Self, __new_last: *mut *mut HeapEntry, p2: false_type) {
-        let mut end = __split_buffer_pointer_layout_8038::end(this as *mut __split_buffer_pointer_layout_8038);
         // Updating begin at every iteration is unnecessary because destruction can't throw.
-        end = __new_last;
+        let end: *mut *mut HeapEntry = __new_last;
         __split_buffer_pointer_layout_8038::__set_sentinel(this as *mut __split_buffer_pointer_layout_8038, end);
     }
 }
@@ -85239,9 +85063,8 @@ impl __split_buffer_HeapEntry_ptr_dcd5 {
 impl __split_buffer_49cb {
     #[inline]
     pub unsafe fn __destruct_at_end_false_type(this: *mut Self, __new_last: *mut *mut HeapGraphEdge, p2: false_type) {
-        let mut end = __split_buffer_pointer_layout_24ef::end(this as *mut __split_buffer_pointer_layout_24ef);
         // Updating begin at every iteration is unnecessary because destruction can't throw.
-        end = __new_last;
+        let end: *mut *mut HeapGraphEdge = __new_last;
         __split_buffer_pointer_layout_24ef::__set_sentinel(this as *mut __split_buffer_pointer_layout_24ef, end);
     }
 }
@@ -85249,9 +85072,8 @@ impl __split_buffer_49cb {
 impl __split_buffer_3618 {
     #[inline]
     pub unsafe fn __destruct_at_end_false_type(this: *mut Self, __new_last: *mut *mut HeapGraphEdge, p2: false_type) {
-        let mut end = __split_buffer_size_layout_dc44::end(this as *mut __split_buffer_size_layout_dc44);
         // Updating begin at every iteration is unnecessary because destruction can't throw.
-        end = __new_last;
+        let end: *mut *mut HeapGraphEdge = __new_last;
         __split_buffer_size_layout_dc44::__set_sentinel(this as *mut __split_buffer_size_layout_dc44, end);
     }
 }
@@ -85263,9 +85085,8 @@ impl __split_buffer_ac44 {
         __new_last: *mut *mut HeapObjectAllocationTracker,
         p2: false_type,
     ) {
-        let mut end = __split_buffer_size_layout_e99c::end(this as *mut __split_buffer_size_layout_e99c);
         // Updating begin at every iteration is unnecessary because destruction can't throw.
-        end = __new_last;
+        let end: *mut *mut HeapObjectAllocationTracker = __new_last;
         __split_buffer_size_layout_e99c::__set_sentinel(this as *mut __split_buffer_size_layout_e99c, end);
     }
 }
@@ -85277,9 +85098,8 @@ impl __split_buffer_EntryInfo_cf9a {
         __new_last: *mut HeapObjectsMap_EntryInfo,
         p2: false_type,
     ) {
-        let mut end = __split_buffer_size_layout_4952::end(this as *mut __split_buffer_size_layout_4952);
         // Updating begin at every iteration is unnecessary because destruction can't throw.
-        end = __new_last;
+        let end: *mut HeapObjectsMap_EntryInfo = __new_last;
         __split_buffer_size_layout_4952::__set_sentinel(this as *mut __split_buffer_size_layout_4952, end);
     }
 }
@@ -85291,9 +85111,8 @@ impl __split_buffer_TimeInterval_6bd8 {
         __new_last: *mut HeapObjectsMap_TimeInterval,
         p2: false_type,
     ) {
-        let mut end = __split_buffer_size_layout_2954::end(this as *mut __split_buffer_size_layout_2954);
         // Updating begin at every iteration is unnecessary because destruction can't throw.
-        end = __new_last;
+        let end: *mut HeapObjectsMap_TimeInterval = __new_last;
         __split_buffer_size_layout_2954::__set_sentinel(this as *mut __split_buffer_size_layout_2954, end);
     }
 }
@@ -85301,9 +85120,8 @@ impl __split_buffer_TimeInterval_6bd8 {
 impl __split_buffer_IsCompiledScope_df1f {
     #[inline]
     pub unsafe fn __destruct_at_end_false_type(this: *mut Self, __new_last: *mut IsCompiledScope, p2: false_type) {
-        let mut end = __split_buffer_size_layout_7383::end(this as *mut __split_buffer_size_layout_7383);
         // Updating begin at every iteration is unnecessary because destruction can't throw.
-        end = __new_last;
+        let end: *mut IsCompiledScope = __new_last;
         __split_buffer_size_layout_7383::__set_sentinel(this as *mut __split_buffer_size_layout_7383, end);
     }
 }
@@ -85311,9 +85129,8 @@ impl __split_buffer_IsCompiledScope_df1f {
 impl __split_buffer_Isolate_ptr_3a97 {
     #[inline]
     pub unsafe fn __destruct_at_end_false_type(this: *mut Self, __new_last: *mut *mut Isolate, p2: false_type) {
-        let mut end = __split_buffer_size_layout_e29d::end(this as *mut __split_buffer_size_layout_e29d);
         // Updating begin at every iteration is unnecessary because destruction can't throw.
-        end = __new_last;
+        let end: *mut *mut Isolate = __new_last;
         __split_buffer_size_layout_e29d::__set_sentinel(this as *mut __split_buffer_size_layout_e29d, end);
     }
 }
@@ -85371,9 +85188,8 @@ impl __split_buffer_JumpInfo_890a {
         __new_last: *mut JumpOptimizationInfo_JumpInfo,
         p2: false_type,
     ) {
-        let mut end = __split_buffer_size_layout_671e::end(this as *mut __split_buffer_size_layout_671e);
         // Updating begin at every iteration is unnecessary because destruction can't throw.
-        end = __new_last;
+        let end: *mut JumpOptimizationInfo_JumpInfo = __new_last;
         __split_buffer_size_layout_671e::__set_sentinel(this as *mut __split_buffer_size_layout_671e, end);
     }
 }
@@ -85381,9 +85197,8 @@ impl __split_buffer_JumpInfo_890a {
 impl __split_buffer_09b1 {
     #[inline]
     pub unsafe fn __destruct_at_end_false_type(this: *mut Self, __new_last: *mut JumpTableInfoEntry, p2: false_type) {
-        let mut end = __split_buffer_size_layout_df0a::end(this as *mut __split_buffer_size_layout_df0a);
         // Updating begin at every iteration is unnecessary because destruction can't throw.
-        end = __new_last;
+        let end: *mut JumpTableInfoEntry = __new_last;
         __split_buffer_size_layout_df0a::__set_sentinel(this as *mut __split_buffer_size_layout_df0a, end);
     }
 }
@@ -85391,9 +85206,8 @@ impl __split_buffer_09b1 {
 impl __split_buffer_LargePage_ptr_8472 {
     #[inline]
     pub unsafe fn __destruct_at_end_false_type(this: *mut Self, __new_last: *mut *mut LargePage, p2: false_type) {
-        let mut end = __split_buffer_size_layout_3628::end(this as *mut __split_buffer_size_layout_3628);
         // Updating begin at every iteration is unnecessary because destruction can't throw.
-        end = __new_last;
+        let end: *mut *mut LargePage = __new_last;
         __split_buffer_size_layout_3628::__set_sentinel(this as *mut __split_buffer_size_layout_3628, end);
     }
 }
@@ -85405,9 +85219,8 @@ impl __split_buffer_Job_ptr_b57f {
         __new_last: *mut *mut LazyCompileDispatcher_Job,
         p2: false_type,
     ) {
-        let mut end = __split_buffer_size_layout_9cbf::end(this as *mut __split_buffer_size_layout_9cbf);
         // Updating begin at every iteration is unnecessary because destruction can't throw.
-        end = __new_last;
+        let end: *mut *mut LazyCompileDispatcher_Job = __new_last;
         __split_buffer_size_layout_9cbf::__set_sentinel(this as *mut __split_buffer_size_layout_9cbf, end);
     }
 }
@@ -85415,9 +85228,8 @@ impl __split_buffer_Job_ptr_b57f {
 impl __split_buffer_e1c8 {
     #[inline]
     pub unsafe fn __destruct_at_end_false_type(this: *mut Self, __new_last: *mut LocalUnchecked_Array, p2: false_type) {
-        let mut end = __split_buffer_size_layout_0886::end(this as *mut __split_buffer_size_layout_0886);
         // Updating begin at every iteration is unnecessary because destruction can't throw.
-        end = __new_last;
+        let end: *mut LocalUnchecked_Array = __new_last;
         __split_buffer_size_layout_0886::__set_sentinel(this as *mut __split_buffer_size_layout_0886, end);
     }
 }
@@ -85429,9 +85241,8 @@ impl __split_buffer_dc26 {
         __new_last: *mut LocalUnchecked_Context,
         p2: false_type,
     ) {
-        let mut end = __split_buffer_size_layout_230f::end(this as *mut __split_buffer_size_layout_230f);
         // Updating begin at every iteration is unnecessary because destruction can't throw.
-        end = __new_last;
+        let end: *mut LocalUnchecked_Context = __new_last;
         __split_buffer_size_layout_230f::__set_sentinel(this as *mut __split_buffer_size_layout_230f, end);
     }
 }
@@ -85443,9 +85254,8 @@ impl __split_buffer_7112 {
         __new_last: *mut LocalUnchecked_Message,
         p2: false_type,
     ) {
-        let mut end = __split_buffer_size_layout_d8a4::end(this as *mut __split_buffer_size_layout_d8a4);
         // Updating begin at every iteration is unnecessary because destruction can't throw.
-        end = __new_last;
+        let end: *mut LocalUnchecked_Message = __new_last;
         __split_buffer_size_layout_d8a4::__set_sentinel(this as *mut __split_buffer_size_layout_d8a4, end);
     }
 }
@@ -85457,9 +85267,8 @@ impl __split_buffer_c745 {
         __new_last: *mut LocalUnchecked_Module,
         p2: false_type,
     ) {
-        let mut end = __split_buffer_size_layout_f43a::end(this as *mut __split_buffer_size_layout_f43a);
         // Updating begin at every iteration is unnecessary because destruction can't throw.
-        end = __new_last;
+        let end: *mut LocalUnchecked_Module = __new_last;
         __split_buffer_size_layout_f43a::__set_sentinel(this as *mut __split_buffer_size_layout_f43a, end);
     }
 }
@@ -85467,9 +85276,8 @@ impl __split_buffer_c745 {
 impl __split_buffer_92d8 {
     #[inline]
     pub unsafe fn __destruct_at_end_false_type(this: *mut Self, __new_last: *mut LocalUnchecked_Name, p2: false_type) {
-        let mut end = __split_buffer_size_layout_5792::end(this as *mut __split_buffer_size_layout_5792);
         // Updating begin at every iteration is unnecessary because destruction can't throw.
-        end = __new_last;
+        let end: *mut LocalUnchecked_Name = __new_last;
         __split_buffer_size_layout_5792::__set_sentinel(this as *mut __split_buffer_size_layout_5792, end);
     }
 }
@@ -85477,9 +85285,8 @@ impl __split_buffer_92d8 {
 impl __split_buffer_118e {
     #[inline]
     pub unsafe fn __destruct_at_end_false_type(this: *mut Self, __new_last: *mut LocalUnchecked_Value, p2: false_type) {
-        let mut end = __split_buffer_size_layout_a1db::end(this as *mut __split_buffer_size_layout_a1db);
         // Updating begin at every iteration is unnecessary because destruction can't throw.
-        end = __new_last;
+        let end: *mut LocalUnchecked_Value = __new_last;
         __split_buffer_size_layout_a1db::__set_sentinel(this as *mut __split_buffer_size_layout_a1db, end);
     }
 }
@@ -85491,9 +85298,8 @@ impl __split_buffer_e112 {
         __new_last: *mut *mut LogEventListener,
         p2: false_type,
     ) {
-        let mut end = __split_buffer_size_layout_3164::end(this as *mut __split_buffer_size_layout_3164);
         // Updating begin at every iteration is unnecessary because destruction can't throw.
-        end = __new_last;
+        let end: *mut *mut LogEventListener = __new_last;
         __split_buffer_size_layout_3164::__set_sentinel(this as *mut __split_buffer_size_layout_3164, end);
     }
 }
@@ -85501,9 +85307,8 @@ impl __split_buffer_e112 {
 impl __split_buffer_MachineType_0f60 {
     #[inline]
     pub unsafe fn __destruct_at_end_false_type(this: *mut Self, __new_last: *mut MachineType, p2: false_type) {
-        let mut end = __split_buffer_size_layout_34e3::end(this as *mut __split_buffer_size_layout_34e3);
         // Updating begin at every iteration is unnecessary because destruction can't throw.
-        end = __new_last;
+        let end: *mut MachineType = __new_last;
         __split_buffer_size_layout_34e3::__set_sentinel(this as *mut __split_buffer_size_layout_34e3, end);
     }
 }
@@ -85535,9 +85340,8 @@ impl __split_buffer_8fc5 {
         __new_last: *mut *mut MigrationObserver,
         p2: false_type,
     ) {
-        let mut end = __split_buffer_size_layout_c5d3::end(this as *mut __split_buffer_size_layout_c5d3);
         // Updating begin at every iteration is unnecessary because destruction can't throw.
-        end = __new_last;
+        let end: *mut *mut MigrationObserver = __new_last;
         __split_buffer_size_layout_c5d3::__set_sentinel(this as *mut __split_buffer_size_layout_c5d3, end);
     }
 }
@@ -85545,9 +85349,8 @@ impl __split_buffer_8fc5 {
 impl __split_buffer_MutablePage_ptr_1dc1 {
     #[inline]
     pub unsafe fn __destruct_at_end_false_type(this: *mut Self, __new_last: *mut *mut MutablePage, p2: false_type) {
-        let mut end = __split_buffer_size_layout_201f::end(this as *mut __split_buffer_size_layout_201f);
         // Updating begin at every iteration is unnecessary because destruction can't throw.
-        end = __new_last;
+        let end: *mut *mut MutablePage = __new_last;
         __split_buffer_size_layout_201f::__set_sentinel(this as *mut __split_buffer_size_layout_201f, end);
     }
 }
@@ -85559,9 +85362,8 @@ impl __split_buffer_NormalPage_ptr_cfcd {
         __new_last: *mut *mut crate::src::heap::normal_page::NormalPage,
         p2: false_type,
     ) {
-        let mut end = __split_buffer_size_layout_29b9::end(this as *mut __split_buffer_size_layout_29b9);
         // Updating begin at every iteration is unnecessary because destruction can't throw.
-        end = __new_last;
+        let end: *mut *mut crate::src::heap::normal_page::NormalPage = __new_last;
         __split_buffer_size_layout_29b9::__set_sentinel(this as *mut __split_buffer_size_layout_29b9, end);
     }
 }
@@ -85569,9 +85371,8 @@ impl __split_buffer_NormalPage_ptr_cfcd {
 impl __split_buffer_NumberFormatSpan_b3f8 {
     #[inline]
     pub unsafe fn __destruct_at_end_false_type(this: *mut Self, __new_last: *mut NumberFormatSpan, p2: false_type) {
-        let mut end = __split_buffer_size_layout_eea1::end(this as *mut __split_buffer_size_layout_eea1);
         // Updating begin at every iteration is unnecessary because destruction can't throw.
-        end = __new_last;
+        let end: *mut NumberFormatSpan = __new_last;
         __split_buffer_size_layout_eea1::__set_sentinel(this as *mut __split_buffer_size_layout_eea1, end);
     }
 }
@@ -85583,9 +85384,8 @@ impl __split_buffer_ObjectData_4882 {
         __new_last: *mut ObjectStats_ObjectData,
         p2: false_type,
     ) {
-        let mut end = __split_buffer_size_layout_4384::end(this as *mut __split_buffer_size_layout_4384);
         // Updating begin at every iteration is unnecessary because destruction can't throw.
-        end = __new_last;
+        let end: *mut ObjectStats_ObjectData = __new_last;
         __split_buffer_size_layout_4384::__set_sentinel(this as *mut __split_buffer_size_layout_4384, end);
     }
 }
@@ -85597,9 +85397,8 @@ impl __split_buffer_3e2d {
         __new_last: *mut OptimizedCompilationInfo_InlinedFunctionHolder,
         p2: false_type,
     ) {
-        let mut end = __split_buffer_size_layout_bfcd::end(this as *mut __split_buffer_size_layout_bfcd);
         // Updating begin at every iteration is unnecessary because destruction can't throw.
-        end = __new_last;
+        let end: *mut OptimizedCompilationInfo_InlinedFunctionHolder = __new_last;
         __split_buffer_size_layout_bfcd::__set_sentinel(this as *mut __split_buffer_size_layout_bfcd, end);
     }
 }
@@ -85611,9 +85410,8 @@ impl __split_buffer_Declaration_0ba8 {
         __new_last: *mut ParserBase_Parser_DeclarationParsingResult_Declaration,
         p2: false_type,
     ) {
-        let mut end = __split_buffer_size_layout_9e2a::end(this as *mut __split_buffer_size_layout_9e2a);
         // Updating begin at every iteration is unnecessary because destruction can't throw.
-        end = __new_last;
+        let end: *mut ParserBase_Parser_DeclarationParsingResult_Declaration = __new_last;
         __split_buffer_size_layout_9e2a::__set_sentinel(this as *mut __split_buffer_size_layout_9e2a, end);
     }
 }
@@ -85625,9 +85423,8 @@ impl __split_buffer_Declaration_cee4 {
         __new_last: *mut ParserBase_PreParser_DeclarationParsingResult_Declaration,
         p2: false_type,
     ) {
-        let mut end = __split_buffer_size_layout_f5d4::end(this as *mut __split_buffer_size_layout_f5d4);
         // Updating begin at every iteration is unnecessary because destruction can't throw.
-        end = __new_last;
+        let end: *mut ParserBase_PreParser_DeclarationParsingResult_Declaration = __new_last;
         __split_buffer_size_layout_f5d4::__set_sentinel(this as *mut __split_buffer_size_layout_f5d4, end);
     }
 }
@@ -85655,9 +85452,8 @@ impl __split_buffer_41c9 {
 impl __split_buffer_4df8 {
     #[inline]
     pub unsafe fn __destruct_at_end_false_type(this: *mut Self, __new_last: *mut PinnedObjectEntry, p2: false_type) {
-        let mut end = __split_buffer_size_layout_2f7a::end(this as *mut __split_buffer_size_layout_2f7a);
         // Updating begin at every iteration is unnecessary because destruction can't throw.
-        end = __new_last;
+        let end: *mut PinnedObjectEntry = __new_last;
         __split_buffer_size_layout_2f7a::__set_sentinel(this as *mut __split_buffer_size_layout_2f7a, end);
     }
 }
@@ -85681,9 +85477,8 @@ impl __split_buffer_PooledPage_0b7f {
 impl __split_buffer_Position_9356 {
     #[inline]
     pub unsafe fn __destruct_at_end_false_type(this: *mut Self, __new_last: *mut Position, p2: false_type) {
-        let mut end = __split_buffer_size_layout_2531::end(this as *mut __split_buffer_size_layout_2531);
         // Updating begin at every iteration is unnecessary because destruction can't throw.
-        end = __new_last;
+        let end: *mut Position = __new_last;
         __split_buffer_size_layout_2531::__set_sentinel(this as *mut __split_buffer_size_layout_2531, end);
     }
 }
@@ -85691,9 +85486,8 @@ impl __split_buffer_Position_9356 {
 impl __split_buffer_PrivateMember_f964 {
     #[inline]
     pub unsafe fn __destruct_at_end_false_type(this: *mut Self, __new_last: *mut PrivateMember, p2: false_type) {
-        let mut end = __split_buffer_size_layout_210a::end(this as *mut __split_buffer_size_layout_210a);
         // Updating begin at every iteration is unnecessary because destruction can't throw.
-        end = __new_last;
+        let end: *mut PrivateMember = __new_last;
         __split_buffer_size_layout_210a::__set_sentinel(this as *mut __split_buffer_size_layout_210a, end);
     }
 }
@@ -85701,9 +85495,8 @@ impl __split_buffer_PrivateMember_f964 {
 impl __split_buffer_ProfileNode_ptr_fa3c {
     #[inline]
     pub unsafe fn __destruct_at_end_false_type(this: *mut Self, __new_last: *mut *mut ProfileNode, p2: false_type) {
-        let mut end = __split_buffer_size_layout_6300::end(this as *mut __split_buffer_size_layout_6300);
         // Updating begin at every iteration is unnecessary because destruction can't throw.
-        end = __new_last;
+        let end: *mut *mut ProfileNode = __new_last;
         __split_buffer_size_layout_6300::__set_sentinel(this as *mut __split_buffer_size_layout_6300, end);
     }
 }
@@ -85715,9 +85508,8 @@ impl __split_buffer_9846 {
         __new_last: *mut ReadOnlyArtifacts_ExternalPointerRegistryEntry,
         p2: false_type,
     ) {
-        let mut end = __split_buffer_size_layout_3d75::end(this as *mut __split_buffer_size_layout_3d75);
         // Updating begin at every iteration is unnecessary because destruction can't throw.
-        end = __new_last;
+        let end: *mut ReadOnlyArtifacts_ExternalPointerRegistryEntry = __new_last;
         __split_buffer_size_layout_3d75::__set_sentinel(this as *mut __split_buffer_size_layout_3d75, end);
     }
 }
@@ -85729,9 +85521,8 @@ impl __split_buffer_4c87 {
         __new_last: *mut ReadOnlyArtifacts_TrustedPointerRegistryEntry,
         p2: false_type,
     ) {
-        let mut end = __split_buffer_size_layout_c979::end(this as *mut __split_buffer_size_layout_c979);
         // Updating begin at every iteration is unnecessary because destruction can't throw.
-        end = __new_last;
+        let end: *mut ReadOnlyArtifacts_TrustedPointerRegistryEntry = __new_last;
         __split_buffer_size_layout_c979::__set_sentinel(this as *mut __split_buffer_size_layout_c979, end);
     }
 }
@@ -85739,9 +85530,8 @@ impl __split_buffer_4c87 {
 impl __split_buffer_ReadOnlyPage_ptr_059b {
     #[inline]
     pub unsafe fn __destruct_at_end_false_type(this: *mut Self, __new_last: *mut *mut ReadOnlyPage, p2: false_type) {
-        let mut end = __split_buffer_size_layout_f471::end(this as *mut __split_buffer_size_layout_f471);
         // Updating begin at every iteration is unnecessary because destruction can't throw.
-        end = __new_last;
+        let end: *mut *mut ReadOnlyPage = __new_last;
         __split_buffer_size_layout_f471::__set_sentinel(this as *mut __split_buffer_size_layout_f471, end);
     }
 }
@@ -85753,9 +85543,8 @@ impl __split_buffer_219a {
         __new_last: *mut *mut SafepointTableBuilder_CompressedEntry,
         p2: false_type,
     ) {
-        let mut end = __split_buffer_pointer_layout_8327::end(this as *mut __split_buffer_pointer_layout_8327);
         // Updating begin at every iteration is unnecessary because destruction can't throw.
-        end = __new_last;
+        let end: *mut *mut SafepointTableBuilder_CompressedEntry = __new_last;
         __split_buffer_pointer_layout_8327::__set_sentinel(this as *mut __split_buffer_pointer_layout_8327, end);
     }
 }
@@ -85763,9 +85552,8 @@ impl __split_buffer_219a {
 impl __split_buffer_Scope_ptr_0fe3 {
     #[inline]
     pub unsafe fn __destruct_at_end_false_type(this: *mut Self, __new_last: *mut *mut Scope, p2: false_type) {
-        let mut end = __split_buffer_size_layout_14b1::end(this as *mut __split_buffer_size_layout_14b1);
         // Updating begin at every iteration is unnecessary because destruction can't throw.
-        end = __new_last;
+        let end: *mut *mut Scope = __new_last;
         __split_buffer_size_layout_14b1::__set_sentinel(this as *mut __split_buffer_size_layout_14b1, end);
     }
 }
@@ -85777,9 +85565,8 @@ impl __split_buffer_Segment_9d24 {
         __new_last: *mut SegmentedTable_f810_Segment,
         p2: false_type,
     ) {
-        let mut end = __split_buffer_size_layout_8fbc::end(this as *mut __split_buffer_size_layout_8fbc);
         // Updating begin at every iteration is unnecessary because destruction can't throw.
-        end = __new_last;
+        let end: *mut SegmentedTable_f810_Segment = __new_last;
         __split_buffer_size_layout_8fbc::__set_sentinel(this as *mut __split_buffer_size_layout_8fbc, end);
     }
 }
@@ -85791,9 +85578,8 @@ impl __split_buffer_Segment_9e3d {
         __new_last: *mut SegmentedTable_63dc_Segment,
         p2: false_type,
     ) {
-        let mut end = __split_buffer_size_layout_d38b::end(this as *mut __split_buffer_size_layout_d38b);
         // Updating begin at every iteration is unnecessary because destruction can't throw.
-        end = __new_last;
+        let end: *mut SegmentedTable_63dc_Segment = __new_last;
         __split_buffer_size_layout_d38b::__set_sentinel(this as *mut __split_buffer_size_layout_d38b, end);
     }
 }
@@ -85805,9 +85591,8 @@ impl __split_buffer_Segment_3544 {
         __new_last: *mut SegmentedTable_JSDispatchEntry_536870912_Segment,
         p2: false_type,
     ) {
-        let mut end = __split_buffer_size_layout_d963::end(this as *mut __split_buffer_size_layout_d963);
         // Updating begin at every iteration is unnecessary because destruction can't throw.
-        end = __new_last;
+        let end: *mut SegmentedTable_JSDispatchEntry_536870912_Segment = __new_last;
         __split_buffer_size_layout_d963::__set_sentinel(this as *mut __split_buffer_size_layout_d963, end);
     }
 }
@@ -85819,9 +85604,8 @@ impl __split_buffer_Segment_9092 {
         __new_last: *mut SegmentedTable_6649_Segment,
         p2: false_type,
     ) {
-        let mut end = __split_buffer_size_layout_d290::end(this as *mut __split_buffer_size_layout_d290);
         // Updating begin at every iteration is unnecessary because destruction can't throw.
-        end = __new_last;
+        let end: *mut SegmentedTable_6649_Segment = __new_last;
         __split_buffer_size_layout_d290::__set_sentinel(this as *mut __split_buffer_size_layout_d290, end);
     }
 }
@@ -85833,9 +85617,8 @@ impl __split_buffer_Stream_c8ec {
         __new_last: *mut SegmentsIterator_Segment_CompactionResult_Stream,
         p2: false_type,
     ) {
-        let mut end = __split_buffer_size_layout_44d4::end(this as *mut __split_buffer_size_layout_44d4);
         // Updating begin at every iteration is unnecessary because destruction can't throw.
-        end = __new_last;
+        let end: *mut SegmentsIterator_Segment_CompactionResult_Stream = __new_last;
         __split_buffer_size_layout_44d4::__set_sentinel(this as *mut __split_buffer_size_layout_44d4, end);
     }
 }
@@ -85847,9 +85630,8 @@ impl __split_buffer_64e2 {
         __new_last: *mut SerializeEmbedderFieldsCallback,
         p2: false_type,
     ) {
-        let mut end = __split_buffer_size_layout_1882::end(this as *mut __split_buffer_size_layout_1882);
         // Updating begin at every iteration is unnecessary because destruction can't throw.
-        end = __new_last;
+        let end: *mut SerializeEmbedderFieldsCallback = __new_last;
         __split_buffer_size_layout_1882::__set_sentinel(this as *mut __split_buffer_size_layout_1882, end);
     }
 }
@@ -85861,9 +85643,8 @@ impl __split_buffer_BackrefLocation_41b5 {
         __new_last: *mut Serializer_BackrefLocation,
         p2: false_type,
     ) {
-        let mut end = __split_buffer_size_layout_bc47::end(this as *mut __split_buffer_size_layout_bc47);
         // Updating begin at every iteration is unnecessary because destruction can't throw.
-        end = __new_last;
+        let end: *mut Serializer_BackrefLocation = __new_last;
         __split_buffer_size_layout_bc47::__set_sentinel(this as *mut __split_buffer_size_layout_bc47, end);
     }
 }
@@ -85875,9 +85656,8 @@ impl __split_buffer_9aaa {
         __new_last: *mut SnapshotCreatorImpl_SerializableContext,
         p2: false_type,
     ) {
-        let mut end = __split_buffer_size_layout_4fec::end(this as *mut __split_buffer_size_layout_4fec);
         // Updating begin at every iteration is unnecessary because destruction can't throw.
-        end = __new_last;
+        let end: *mut SnapshotCreatorImpl_SerializableContext = __new_last;
         __split_buffer_size_layout_4fec::__set_sentinel(this as *mut __split_buffer_size_layout_4fec, end);
     }
 }
@@ -85885,9 +85665,8 @@ impl __split_buffer_9aaa {
 impl __split_buffer_SnapshotData_ptr_ac57 {
     #[inline]
     pub unsafe fn __destruct_at_end_false_type(this: *mut Self, __new_last: *mut *mut SnapshotData, p2: false_type) {
-        let mut end = __split_buffer_size_layout_b001::end(this as *mut __split_buffer_size_layout_b001);
         // Updating begin at every iteration is unnecessary because destruction can't throw.
-        end = __new_last;
+        let end: *mut *mut SnapshotData = __new_last;
         __split_buffer_size_layout_b001::__set_sentinel(this as *mut __split_buffer_size_layout_b001, end);
     }
 }
@@ -85895,9 +85674,8 @@ impl __split_buffer_SnapshotData_ptr_ac57 {
 impl __split_buffer_fe9d {
     #[inline]
     pub unsafe fn __destruct_at_end_false_type(this: *mut Self, __new_last: *mut SourcePositionInfo, p2: false_type) {
-        let mut end = __split_buffer_size_layout_ee5f::end(this as *mut __split_buffer_size_layout_ee5f);
         // Updating begin at every iteration is unnecessary because destruction can't throw.
-        end = __new_last;
+        let end: *mut SourcePositionInfo = __new_last;
         __split_buffer_size_layout_ee5f::__set_sentinel(this as *mut __split_buffer_size_layout_ee5f, end);
     }
 }
@@ -85909,9 +85687,8 @@ impl __split_buffer_d145 {
         __new_last: *mut SourcePositionTable_SourcePositionTuple,
         p2: false_type,
     ) {
-        let mut end = __split_buffer_size_layout_fda7::end(this as *mut __split_buffer_size_layout_fda7);
         // Updating begin at every iteration is unnecessary because destruction can't throw.
-        end = __new_last;
+        let end: *mut SourcePositionTable_SourcePositionTuple = __new_last;
         __split_buffer_size_layout_fda7::__set_sentinel(this as *mut __split_buffer_size_layout_fda7, end);
     }
 }
@@ -85919,9 +85696,8 @@ impl __split_buffer_d145 {
 impl __split_buffer_SourceScopeInfo_e2b5 {
     #[inline]
     pub unsafe fn __destruct_at_end_false_type(this: *mut Self, __new_last: *mut SourceScopeInfo, p2: false_type) {
-        let mut end = __split_buffer_size_layout_5862::end(this as *mut __split_buffer_size_layout_5862);
         // Updating begin at every iteration is unnecessary because destruction can't throw.
-        end = __new_last;
+        let end: *mut SourceScopeInfo = __new_last;
         __split_buffer_size_layout_5862::__set_sentinel(this as *mut __split_buffer_size_layout_5862, end);
     }
 }
@@ -85929,9 +85705,8 @@ impl __split_buffer_SourceScopeInfo_e2b5 {
 impl __split_buffer_SourceScopeUse_7d52 {
     #[inline]
     pub unsafe fn __destruct_at_end_false_type(this: *mut Self, __new_last: *mut SourceScopeUse, p2: false_type) {
-        let mut end = __split_buffer_size_layout_19c9::end(this as *mut __split_buffer_size_layout_19c9);
         // Updating begin at every iteration is unnecessary because destruction can't throw.
-        end = __new_last;
+        let end: *mut SourceScopeUse = __new_last;
         __split_buffer_size_layout_19c9::__set_sentinel(this as *mut __split_buffer_size_layout_19c9, end);
     }
 }
@@ -85943,9 +85718,8 @@ impl __split_buffer_3509 {
         __new_last: *mut Sweeper_ConcurrentMajorSweeper,
         p2: false_type,
     ) {
-        let mut end = __split_buffer_size_layout_7f32::end(this as *mut __split_buffer_size_layout_7f32);
         // Updating begin at every iteration is unnecessary because destruction can't throw.
-        end = __new_last;
+        let end: *mut Sweeper_ConcurrentMajorSweeper = __new_last;
         __split_buffer_size_layout_7f32::__set_sentinel(this as *mut __split_buffer_size_layout_7f32, end);
     }
 }
@@ -85957,9 +85731,8 @@ impl __split_buffer_941e {
         __new_last: *mut Sweeper_ConcurrentMinorSweeper,
         p2: false_type,
     ) {
-        let mut end = __split_buffer_size_layout_4648::end(this as *mut __split_buffer_size_layout_4648);
         // Updating begin at every iteration is unnecessary because destruction can't throw.
-        end = __new_last;
+        let end: *mut Sweeper_ConcurrentMinorSweeper = __new_last;
         __split_buffer_size_layout_4648::__set_sentinel(this as *mut __split_buffer_size_layout_4648, end);
     }
 }
@@ -85967,9 +85740,8 @@ impl __split_buffer_941e {
 impl __split_buffer_Tagged_Context_70d3 {
     #[inline]
     pub unsafe fn __destruct_at_end_false_type(this: *mut Self, __new_last: *mut Tagged_Context, p2: false_type) {
-        let mut end = __split_buffer_size_layout_73c2::end(this as *mut __split_buffer_size_layout_73c2);
         // Updating begin at every iteration is unnecessary because destruction can't throw.
-        end = __new_last;
+        let end: *mut Tagged_Context = __new_last;
         __split_buffer_size_layout_73c2::__set_sentinel(this as *mut __split_buffer_size_layout_73c2, end);
     }
 }
@@ -85977,9 +85749,8 @@ impl __split_buffer_Tagged_Context_70d3 {
 impl __split_buffer_0ffc {
     #[inline]
     pub unsafe fn __destruct_at_end_false_type(this: *mut Self, __new_last: *mut Tagged_HeapObject, p2: false_type) {
-        let mut end = __split_buffer_size_layout_6c4e::end(this as *mut __split_buffer_size_layout_6c4e);
         // Updating begin at every iteration is unnecessary because destruction can't throw.
-        end = __new_last;
+        let end: *mut Tagged_HeapObject = __new_last;
         __split_buffer_size_layout_6c4e::__set_sentinel(this as *mut __split_buffer_size_layout_6c4e, end);
     }
 }
@@ -85987,9 +85758,8 @@ impl __split_buffer_0ffc {
 impl __split_buffer_Tagged_Object_3b21 {
     #[inline]
     pub unsafe fn __destruct_at_end_false_type(this: *mut Self, __new_last: *mut Tagged_Object, p2: false_type) {
-        let mut end = __split_buffer_size_layout_edf0::end(this as *mut __split_buffer_size_layout_edf0);
         // Updating begin at every iteration is unnecessary because destruction can't throw.
-        end = __new_last;
+        let end: *mut Tagged_Object = __new_last;
         __split_buffer_size_layout_edf0::__set_sentinel(this as *mut __split_buffer_size_layout_edf0, end);
     }
 }
@@ -86001,9 +85771,8 @@ impl __split_buffer_9db0 {
         __new_last: *mut Tagged_SharedFunctionInfo,
         p2: false_type,
     ) {
-        let mut end = __split_buffer_size_layout_90aa::end(this as *mut __split_buffer_size_layout_90aa);
         // Updating begin at every iteration is unnecessary because destruction can't throw.
-        end = __new_last;
+        let end: *mut Tagged_SharedFunctionInfo = __new_last;
         __split_buffer_size_layout_90aa::__set_sentinel(this as *mut __split_buffer_size_layout_90aa, end);
     }
 }
@@ -86011,9 +85780,8 @@ impl __split_buffer_9db0 {
 impl __split_buffer_27ad {
     #[inline]
     pub unsafe fn __destruct_at_end_false_type(this: *mut Self, __new_last: *mut Tagged_WeakArrayList, p2: false_type) {
-        let mut end = __split_buffer_size_layout_c280::end(this as *mut __split_buffer_size_layout_c280);
         // Updating begin at every iteration is unnecessary because destruction can't throw.
-        end = __new_last;
+        let end: *mut Tagged_WeakArrayList = __new_last;
         __split_buffer_size_layout_c280::__set_sentinel(this as *mut __split_buffer_size_layout_c280, end);
     }
 }
@@ -86021,9 +85789,8 @@ impl __split_buffer_27ad {
 impl __split_buffer_c23f {
     #[inline]
     pub unsafe fn __destruct_at_end_false_type(this: *mut Self, __new_last: *mut TaggedImpl_1_usize, p2: false_type) {
-        let mut end = __split_buffer_size_layout_bc26::end(this as *mut __split_buffer_size_layout_bc26);
         // Updating begin at every iteration is unnecessary because destruction can't throw.
-        end = __new_last;
+        let end: *mut TaggedImpl_1_usize = __new_last;
         __split_buffer_size_layout_bc26::__set_sentinel(this as *mut __split_buffer_size_layout_bc26, end);
     }
 }
@@ -86031,9 +85798,8 @@ impl __split_buffer_c23f {
 impl __split_buffer_27a8 {
     #[inline]
     pub unsafe fn __destruct_at_end_false_type(this: *mut Self, __new_last: *mut *mut TracedNodeBlock, p2: false_type) {
-        let mut end = __split_buffer_size_layout_ca16::end(this as *mut __split_buffer_size_layout_ca16);
         // Updating begin at every iteration is unnecessary because destruction can't throw.
-        end = __new_last;
+        let end: *mut *mut TracedNodeBlock = __new_last;
         __split_buffer_size_layout_ca16::__set_sentinel(this as *mut __split_buffer_size_layout_ca16, end);
     }
 }
@@ -86045,9 +85811,8 @@ impl __split_buffer_iterator_44e1 {
         __new_last: *mut TranslatedFrame_iterator,
         p2: false_type,
     ) {
-        let mut end = __split_buffer_size_layout_31a1::end(this as *mut __split_buffer_size_layout_31a1);
         // Updating begin at every iteration is unnecessary because destruction can't throw.
-        end = __new_last;
+        let end: *mut TranslatedFrame_iterator = __new_last;
         __split_buffer_size_layout_31a1::__set_sentinel(this as *mut __split_buffer_size_layout_31a1, end);
     }
 }
@@ -86059,9 +85824,8 @@ impl __split_buffer_ObjectPosition_7d81 {
         __new_last: *mut TranslatedState_ObjectPosition,
         p2: false_type,
     ) {
-        let mut end = __split_buffer_size_layout_9bc5::end(this as *mut __split_buffer_size_layout_9bc5);
         // Updating begin at every iteration is unnecessary because destruction can't throw.
-        end = __new_last;
+        let end: *mut TranslatedState_ObjectPosition = __new_last;
         __split_buffer_size_layout_9bc5::__set_sentinel(this as *mut __split_buffer_size_layout_9bc5, end);
     }
 }
@@ -86073,9 +85837,8 @@ impl __split_buffer_f0de {
         __new_last: *mut *mut TrustedPointerTableEntry,
         p2: false_type,
     ) {
-        let mut end = __split_buffer_size_layout_6b3c::end(this as *mut __split_buffer_size_layout_6b3c);
         // Updating begin at every iteration is unnecessary because destruction can't throw.
-        end = __new_last;
+        let end: *mut *mut TrustedPointerTableEntry = __new_last;
         __split_buffer_size_layout_6b3c::__set_sentinel(this as *mut __split_buffer_size_layout_6b3c, end);
     }
 }
@@ -86087,9 +85850,8 @@ impl __split_buffer_0893 {
         __new_last: *mut *mut *mut TurbofanCompilationJob,
         p2: false_type,
     ) {
-        let mut end = __split_buffer_pointer_layout_b1ab::end(this as *mut __split_buffer_pointer_layout_b1ab);
         // Updating begin at every iteration is unnecessary because destruction can't throw.
-        end = __new_last;
+        let end: *mut *mut *mut TurbofanCompilationJob = __new_last;
         __split_buffer_pointer_layout_b1ab::__set_sentinel(this as *mut __split_buffer_pointer_layout_b1ab, end);
     }
 }
@@ -86097,9 +85859,8 @@ impl __split_buffer_0893 {
 impl __split_buffer_TypedSlot_894e {
     #[inline]
     pub unsafe fn __destruct_at_end_false_type(this: *mut Self, __new_last: *mut TypedSlots_TypedSlot, p2: false_type) {
-        let mut end = __split_buffer_size_layout_eefd::end(this as *mut __split_buffer_size_layout_eefd);
         // Updating begin at every iteration is unnecessary because destruction can't throw.
-        end = __new_last;
+        let end: *mut TypedSlots_TypedSlot = __new_last;
         __split_buffer_size_layout_eefd::__set_sentinel(this as *mut __split_buffer_size_layout_eefd, end);
     }
 }
@@ -86127,9 +85888,8 @@ impl __split_buffer_Chunk_7c18 {
 impl __split_buffer_Variable_ptr_1bdd {
     #[inline]
     pub unsafe fn __destruct_at_end_false_type(this: *mut Self, __new_last: *mut *mut Variable, p2: false_type) {
-        let mut end = __split_buffer_size_layout_a695::end(this as *mut __split_buffer_size_layout_a695);
         // Updating begin at every iteration is unnecessary because destruction can't throw.
-        end = __new_last;
+        let end: *mut *mut Variable = __new_last;
         __split_buffer_size_layout_a695::__set_sentinel(this as *mut __split_buffer_size_layout_a695, end);
     }
 }
@@ -86157,9 +85917,8 @@ impl __split_buffer_MarkingItem_6ffd {
         __new_last: *mut YoungGenerationRememberedSetsMarkingWorklist_MarkingItem,
         p2: false_type,
     ) {
-        let mut end = __split_buffer_size_layout_c755::end(this as *mut __split_buffer_size_layout_c755);
         // Updating begin at every iteration is unnecessary because destruction can't throw.
-        end = __new_last;
+        let end: *mut YoungGenerationRememberedSetsMarkingWorklist_MarkingItem = __new_last;
         __split_buffer_size_layout_c755::__set_sentinel(this as *mut __split_buffer_size_layout_c755, end);
     }
 }
@@ -86167,9 +85926,8 @@ impl __split_buffer_MarkingItem_6ffd {
 impl __split_buffer_Zone_ptr_3022 {
     #[inline]
     pub unsafe fn __destruct_at_end_false_type(this: *mut Self, __new_last: *mut *mut Zone, p2: false_type) {
-        let mut end = __split_buffer_size_layout_b640::end(this as *mut __split_buffer_size_layout_b640);
         // Updating begin at every iteration is unnecessary because destruction can't throw.
-        end = __new_last;
+        let end: *mut *mut Zone = __new_last;
         __split_buffer_size_layout_b640::__set_sentinel(this as *mut __split_buffer_size_layout_b640, end);
     }
 }
@@ -86177,9 +85935,8 @@ impl __split_buffer_Zone_ptr_3022 {
 impl __split_buffer_51e8 {
     #[inline]
     pub unsafe fn __destruct_at_end_false_type(this: *mut Self, __new_last: *mut BaselineCompilerTask, p2: false_type) {
-        let mut end = __split_buffer_size_layout_8547::end(this as *mut __split_buffer_size_layout_8547);
         // Updating begin at every iteration is unnecessary because destruction can't throw.
-        end = __new_last;
+        let end: *mut BaselineCompilerTask = __new_last;
         __split_buffer_size_layout_8547::__set_sentinel(this as *mut __split_buffer_size_layout_8547, end);
     }
 }
@@ -86187,9 +85944,8 @@ impl __split_buffer_51e8 {
 impl __split_buffer_47f9 {
     #[inline]
     pub unsafe fn __destruct_at_end_false_type(this: *mut Self, __new_last: *mut *mut *mut BasicBlock, p2: false_type) {
-        let mut end = __split_buffer_pointer_layout_1c3d::end(this as *mut __split_buffer_pointer_layout_1c3d);
         // Updating begin at every iteration is unnecessary because destruction can't throw.
-        end = __new_last;
+        let end: *mut *mut *mut BasicBlock = __new_last;
         __split_buffer_pointer_layout_1c3d::__set_sentinel(this as *mut __split_buffer_pointer_layout_1c3d, end);
     }
 }
@@ -86197,9 +85953,8 @@ impl __split_buffer_47f9 {
 impl __split_buffer_BasicBlock_ptr_4ba3 {
     #[inline]
     pub unsafe fn __destruct_at_end_false_type(this: *mut Self, __new_last: *mut *mut BasicBlock, p2: false_type) {
-        let mut end = __split_buffer_size_layout_3b22::end(this as *mut __split_buffer_size_layout_3b22);
         // Updating begin at every iteration is unnecessary because destruction can't throw.
-        end = __new_last;
+        let end: *mut *mut BasicBlock = __new_last;
         __split_buffer_size_layout_3b22::__set_sentinel(this as *mut __split_buffer_size_layout_3b22, end);
     }
 }
@@ -86211,9 +85966,8 @@ impl __split_buffer_3d08 {
         __new_last: *mut *mut BytecodeAnalysis_BytecodeAnalysisImpl_LoopStackEntry,
         p2: false_type,
     ) {
-        let mut end = __split_buffer_pointer_layout_4467::end(this as *mut __split_buffer_pointer_layout_4467);
         // Updating begin at every iteration is unnecessary because destruction can't throw.
-        end = __new_last;
+        let end: *mut *mut BytecodeAnalysis_BytecodeAnalysisImpl_LoopStackEntry = __new_last;
         __split_buffer_pointer_layout_4467::__set_sentinel(this as *mut __split_buffer_pointer_layout_4467, end);
     }
 }
@@ -86225,9 +85979,8 @@ impl __split_buffer_e853 {
         __new_last: *mut *mut BytecodeGraphBuilder_ExceptionHandler,
         p2: false_type,
     ) {
-        let mut end = __split_buffer_pointer_layout_9dce::end(this as *mut __split_buffer_pointer_layout_9dce);
         // Updating begin at every iteration is unnecessary because destruction can't throw.
-        end = __new_last;
+        let end: *mut *mut BytecodeGraphBuilder_ExceptionHandler = __new_last;
         __split_buffer_pointer_layout_9dce::__set_sentinel(this as *mut __split_buffer_pointer_layout_9dce, end);
     }
 }
@@ -86239,9 +85992,8 @@ impl __split_buffer_e74c {
         __new_last: *mut *mut BytecodeGraphBuilder_OsrIteratorState_IteratorsStates,
         p2: false_type,
     ) {
-        let mut end = __split_buffer_pointer_layout_b9f3::end(this as *mut __split_buffer_pointer_layout_b9f3);
         // Updating begin at every iteration is unnecessary because destruction can't throw.
-        end = __new_last;
+        let end: *mut *mut BytecodeGraphBuilder_OsrIteratorState_IteratorsStates = __new_last;
         __split_buffer_pointer_layout_b9f3::__set_sentinel(this as *mut __split_buffer_pointer_layout_b9f3, end);
     }
 }
@@ -86253,9 +86005,8 @@ impl __split_buffer_9c9e {
         __new_last: *mut *mut CodeAssemblerExceptionHandlerLabel,
         p2: false_type,
     ) {
-        let mut end = __split_buffer_size_layout_dd6e::end(this as *mut __split_buffer_size_layout_dd6e);
         // Updating begin at every iteration is unnecessary because destruction can't throw.
-        end = __new_last;
+        let end: *mut *mut CodeAssemblerExceptionHandlerLabel = __new_last;
         __split_buffer_size_layout_dd6e::__set_sentinel(this as *mut __split_buffer_size_layout_dd6e, end);
     }
 }
@@ -86267,9 +86018,8 @@ impl __split_buffer_64ef {
         __new_last: *mut *mut ControlEquivalence_DFSStackEntry,
         p2: false_type,
     ) {
-        let mut end = __split_buffer_pointer_layout_f99e::end(this as *mut __split_buffer_pointer_layout_f99e);
         // Updating begin at every iteration is unnecessary because destruction can't throw.
-        end = __new_last;
+        let end: *mut *mut ControlEquivalence_DFSStackEntry = __new_last;
         __split_buffer_pointer_layout_f99e::__set_sentinel(this as *mut __split_buffer_pointer_layout_f99e, end);
     }
 }
@@ -86281,9 +86031,8 @@ impl __split_buffer_60c3 {
         __new_last: *mut *mut *mut DeoptimizationExit,
         p2: false_type,
     ) {
-        let mut end = __split_buffer_pointer_layout_b7a4::end(this as *mut __split_buffer_pointer_layout_b7a4);
         // Updating begin at every iteration is unnecessary because destruction can't throw.
-        end = __new_last;
+        let end: *mut *mut *mut DeoptimizationExit = __new_last;
         __split_buffer_pointer_layout_b7a4::__set_sentinel(this as *mut __split_buffer_pointer_layout_b7a4, end);
     }
 }
@@ -86291,9 +86040,8 @@ impl __split_buffer_60c3 {
 impl __split_buffer_Edge_1a4e {
     #[inline]
     pub unsafe fn __destruct_at_end_false_type(this: *mut Self, __new_last: *mut Edge, p2: false_type) {
-        let mut end = __split_buffer_size_layout_8464::end(this as *mut __split_buffer_size_layout_8464);
         // Updating begin at every iteration is unnecessary because destruction can't throw.
-        end = __new_last;
+        let end: *mut Edge = __new_last;
         __split_buffer_size_layout_8464::__set_sentinel(this as *mut __split_buffer_size_layout_8464, end);
     }
 }
@@ -86305,9 +86053,8 @@ impl __split_buffer_NodeState_ptr_5ec3 {
         __new_last: *mut *mut EffectGraphReducer_NodeState,
         p2: false_type,
     ) {
-        let mut end = __split_buffer_pointer_layout_be9e::end(this as *mut __split_buffer_pointer_layout_be9e);
         // Updating begin at every iteration is unnecessary because destruction can't throw.
-        end = __new_last;
+        let end: *mut *mut EffectGraphReducer_NodeState = __new_last;
         __split_buffer_pointer_layout_be9e::__set_sentinel(this as *mut __split_buffer_pointer_layout_be9e, end);
     }
 }
@@ -86319,9 +86066,8 @@ impl __split_buffer_NodeState_ptr_145e {
         __new_last: *mut *mut GraphReducer_NodeState,
         p2: false_type,
     ) {
-        let mut end = __split_buffer_pointer_layout_a571::end(this as *mut __split_buffer_pointer_layout_a571);
         // Updating begin at every iteration is unnecessary because destruction can't throw.
-        end = __new_last;
+        let end: *mut *mut GraphReducer_NodeState = __new_last;
         __split_buffer_pointer_layout_a571::__set_sentinel(this as *mut __split_buffer_pointer_layout_a571, end);
     }
 }
@@ -86329,9 +86075,8 @@ impl __split_buffer_NodeState_ptr_145e {
 impl __split_buffer_MoveOperands_ptr_e2f0 {
     #[inline]
     pub unsafe fn __destruct_at_end_false_type(this: *mut Self, __new_last: *mut *mut MoveOperands, p2: false_type) {
-        let mut end = __split_buffer_size_layout_9fa8::end(this as *mut __split_buffer_size_layout_9fa8);
         // Updating begin at every iteration is unnecessary because destruction can't throw.
-        end = __new_last;
+        let end: *mut *mut MoveOperands = __new_last;
         __split_buffer_size_layout_9fa8::__set_sentinel(this as *mut __split_buffer_size_layout_9fa8, end);
     }
 }
@@ -86339,9 +86084,8 @@ impl __split_buffer_MoveOperands_ptr_e2f0 {
 impl __split_buffer_Node_ptr_ptr_ac34 {
     #[inline]
     pub unsafe fn __destruct_at_end_false_type(this: *mut Self, __new_last: *mut *mut *mut Node, p2: false_type) {
-        let mut end = __split_buffer_pointer_layout_a3f4::end(this as *mut __split_buffer_pointer_layout_a3f4);
         // Updating begin at every iteration is unnecessary because destruction can't throw.
-        end = __new_last;
+        let end: *mut *mut *mut Node = __new_last;
         __split_buffer_pointer_layout_a3f4::__set_sentinel(this as *mut __split_buffer_pointer_layout_a3f4, end);
     }
 }
@@ -86349,9 +86093,8 @@ impl __split_buffer_Node_ptr_ptr_ac34 {
 impl __split_buffer_Node_ptr_ptr_0258 {
     #[inline]
     pub unsafe fn __destruct_at_end_false_type(this: *mut Self, __new_last: *mut *mut *mut Node, p2: false_type) {
-        let mut end = __split_buffer_pointer_layout_1e5d::end(this as *mut __split_buffer_pointer_layout_1e5d);
         // Updating begin at every iteration is unnecessary because destruction can't throw.
-        end = __new_last;
+        let end: *mut *mut *mut Node = __new_last;
         __split_buffer_pointer_layout_1e5d::__set_sentinel(this as *mut __split_buffer_pointer_layout_1e5d, end);
     }
 }
@@ -86359,9 +86102,8 @@ impl __split_buffer_Node_ptr_ptr_0258 {
 impl __split_buffer_Node_ptr_bcf5 {
     #[inline]
     pub unsafe fn __destruct_at_end_false_type(this: *mut Self, __new_last: *mut *mut Node, p2: false_type) {
-        let mut end = __split_buffer_size_layout_322b::end(this as *mut __split_buffer_size_layout_322b);
         // Updating begin at every iteration is unnecessary because destruction can't throw.
-        end = __new_last;
+        let end: *mut *mut Node = __new_last;
         __split_buffer_size_layout_322b::__set_sentinel(this as *mut __split_buffer_size_layout_322b, end);
     }
 }
@@ -86373,9 +86115,8 @@ impl __split_buffer_NodeState_ptr_ddc8 {
         __new_last: *mut *mut RepresentationSelector_NodeState,
         p2: false_type,
     ) {
-        let mut end = __split_buffer_pointer_layout_f220::end(this as *mut __split_buffer_pointer_layout_f220);
         // Updating begin at every iteration is unnecessary because destruction can't throw.
-        end = __new_last;
+        let end: *mut *mut RepresentationSelector_NodeState = __new_last;
         __split_buffer_pointer_layout_f220::__set_sentinel(this as *mut __split_buffer_pointer_layout_f220, end);
     }
 }
@@ -86383,9 +86124,8 @@ impl __split_buffer_NodeState_ptr_ddc8 {
 impl __split_buffer_RpoNumber_ptr_736d {
     #[inline]
     pub unsafe fn __destruct_at_end_false_type(this: *mut Self, __new_last: *mut *mut RpoNumber, p2: false_type) {
-        let mut end = __split_buffer_pointer_layout_e51c::end(this as *mut __split_buffer_pointer_layout_e51c);
         // Updating begin at every iteration is unnecessary because destruction can't throw.
-        end = __new_last;
+        let end: *mut *mut RpoNumber = __new_last;
         __split_buffer_pointer_layout_e51c::__set_sentinel(this as *mut __split_buffer_pointer_layout_e51c, end);
     }
 }
@@ -86397,9 +86137,8 @@ impl __split_buffer_StatsScope_ptr_777d {
         __new_last: *mut *mut ZoneStats_StatsScope,
         p2: false_type,
     ) {
-        let mut end = __split_buffer_size_layout_44c2::end(this as *mut __split_buffer_size_layout_44c2);
         // Updating begin at every iteration is unnecessary because destruction can't throw.
-        end = __new_last;
+        let end: *mut *mut ZoneStats_StatsScope = __new_last;
         __split_buffer_size_layout_44c2::__set_sentinel(this as *mut __split_buffer_size_layout_44c2, end);
     }
 }
@@ -86411,9 +86150,8 @@ impl __split_buffer_1c9d {
         __new_last: *mut GraphBuildingNodeProcessor_GeneratorSplitEdge,
         p2: false_type,
     ) {
-        let mut end = __split_buffer_size_layout_f91c::end(this as *mut __split_buffer_size_layout_f91c);
         // Updating begin at every iteration is unnecessary because destruction can't throw.
-        end = __new_last;
+        let end: *mut GraphBuildingNodeProcessor_GeneratorSplitEdge = __new_last;
         __split_buffer_size_layout_f91c::__set_sentinel(this as *mut __split_buffer_size_layout_f91c, end);
     }
 }
@@ -86421,9 +86159,8 @@ impl __split_buffer_1c9d {
 impl __split_buffer_OpIndex_ptr_6958 {
     #[inline]
     pub unsafe fn __destruct_at_end_false_type(this: *mut Self, __new_last: *mut *mut OpIndex, p2: false_type) {
-        let mut end = __split_buffer_pointer_layout_3f8c::end(this as *mut __split_buffer_pointer_layout_3f8c);
         // Updating begin at every iteration is unnecessary because destruction can't throw.
-        end = __new_last;
+        let end: *mut *mut OpIndex = __new_last;
         __split_buffer_pointer_layout_3f8c::__set_sentinel(this as *mut __split_buffer_pointer_layout_3f8c, end);
     }
 }
@@ -86435,9 +86172,8 @@ impl __split_buffer_SnapshotData_ptr_b84f {
         __new_last: *mut *mut SnapshotTable_bool_SnapshotData,
         p2: false_type,
     ) {
-        let mut end = __split_buffer_pointer_layout_eed4::end(this as *mut __split_buffer_pointer_layout_eed4);
         // Updating begin at every iteration is unnecessary because destruction can't throw.
-        end = __new_last;
+        let end: *mut *mut SnapshotTable_bool_SnapshotData = __new_last;
         __split_buffer_pointer_layout_eed4::__set_sentinel(this as *mut __split_buffer_pointer_layout_eed4, end);
     }
 }
@@ -86449,9 +86185,8 @@ impl __split_buffer_SnapshotData_ptr_a8cb {
         __new_last: *mut *mut SnapshotTable_const_ValueNode_ptr_SnapshotData,
         p2: false_type,
     ) {
-        let mut end = __split_buffer_pointer_layout_0e2c::end(this as *mut __split_buffer_pointer_layout_0e2c);
         // Updating begin at every iteration is unnecessary because destruction can't throw.
-        end = __new_last;
+        let end: *mut *mut SnapshotTable_const_ValueNode_ptr_SnapshotData = __new_last;
         __split_buffer_pointer_layout_0e2c::__set_sentinel(this as *mut __split_buffer_pointer_layout_0e2c, end);
     }
 }
@@ -86463,9 +86198,8 @@ impl __split_buffer_SnapshotData_ptr_0346 {
         __new_last: *mut *mut SnapshotTable_MapMaskAndOr_SnapshotData,
         p2: false_type,
     ) {
-        let mut end = __split_buffer_pointer_layout_04ae::end(this as *mut __split_buffer_pointer_layout_04ae);
         // Updating begin at every iteration is unnecessary because destruction can't throw.
-        end = __new_last;
+        let end: *mut *mut SnapshotTable_MapMaskAndOr_SnapshotData = __new_last;
         __split_buffer_pointer_layout_04ae::__set_sentinel(this as *mut __split_buffer_pointer_layout_04ae, end);
     }
 }
@@ -86477,9 +86211,8 @@ impl __split_buffer_SnapshotData_ptr_2f62 {
         __new_last: *mut *mut turboshaft_SnapshotTable_OpIndex_KeyData_SnapshotData_81496,
         p2: false_type,
     ) {
-        let mut end = __split_buffer_pointer_layout_456d::end(this as *mut __split_buffer_pointer_layout_456d);
         // Updating begin at every iteration is unnecessary because destruction can't throw.
-        end = __new_last;
+        let end: *mut *mut turboshaft_SnapshotTable_OpIndex_KeyData_SnapshotData_81496 = __new_last;
         __split_buffer_pointer_layout_456d::__set_sentinel(this as *mut __split_buffer_pointer_layout_456d, end);
     }
 }
@@ -86491,9 +86224,8 @@ impl __split_buffer_SnapshotData_ptr_f82f {
         __new_last: *mut *mut SnapshotTable_OpIndex_VariableData_SnapshotData,
         p2: false_type,
     ) {
-        let mut end = __split_buffer_pointer_layout_bc73::end(this as *mut __split_buffer_pointer_layout_bc73);
         // Updating begin at every iteration is unnecessary because destruction can't throw.
-        end = __new_last;
+        let end: *mut *mut SnapshotTable_OpIndex_VariableData_SnapshotData = __new_last;
         __split_buffer_pointer_layout_bc73::__set_sentinel(this as *mut __split_buffer_pointer_layout_bc73, end);
     }
 }
@@ -86505,9 +86237,8 @@ impl __split_buffer_SnapshotData_ptr_63be {
         __new_last: *mut *mut turboshaft_SnapshotTable_OpIndex_KeyData_SnapshotData_295db,
         p2: false_type,
     ) {
-        let mut end = __split_buffer_pointer_layout_e2ba::end(this as *mut __split_buffer_pointer_layout_e2ba);
         // Updating begin at every iteration is unnecessary because destruction can't throw.
-        end = __new_last;
+        let end: *mut *mut turboshaft_SnapshotTable_OpIndex_KeyData_SnapshotData_295db = __new_last;
         __split_buffer_pointer_layout_e2ba::__set_sentinel(this as *mut __split_buffer_pointer_layout_e2ba, end);
     }
 }
@@ -86519,9 +86250,8 @@ impl __split_buffer_SnapshotData_ptr_5413 {
         __new_last: *mut *mut SnapshotTable_8e6a_SnapshotData,
         p2: false_type,
     ) {
-        let mut end = __split_buffer_pointer_layout_51dd::end(this as *mut __split_buffer_pointer_layout_51dd);
         // Updating begin at every iteration is unnecessary because destruction can't throw.
-        end = __new_last;
+        let end: *mut *mut SnapshotTable_8e6a_SnapshotData = __new_last;
         __split_buffer_pointer_layout_51dd::__set_sentinel(this as *mut __split_buffer_pointer_layout_51dd, end);
     }
 }
@@ -86533,9 +86263,8 @@ impl __split_buffer_SnapshotData_ptr_b219 {
         __new_last: *mut *mut SnapshotTable_Type_SnapshotData,
         p2: false_type,
     ) {
-        let mut end = __split_buffer_pointer_layout_f4aa::end(this as *mut __split_buffer_pointer_layout_f4aa);
         // Updating begin at every iteration is unnecessary because destruction can't throw.
-        end = __new_last;
+        let end: *mut *mut SnapshotTable_Type_SnapshotData = __new_last;
         __split_buffer_pointer_layout_f4aa::__set_sentinel(this as *mut __split_buffer_pointer_layout_f4aa, end);
     }
 }
@@ -86547,9 +86276,8 @@ impl __split_buffer_SnapshotData_ptr_0cc3 {
         __new_last: *mut *mut SnapshotTable_ValueNode_ptr_SnapshotData,
         p2: false_type,
     ) {
-        let mut end = __split_buffer_pointer_layout_7f18::end(this as *mut __split_buffer_pointer_layout_7f18);
         // Updating begin at every iteration is unnecessary because destruction can't throw.
-        end = __new_last;
+        let end: *mut *mut SnapshotTable_ValueNode_ptr_SnapshotData = __new_last;
         __split_buffer_pointer_layout_7f18::__set_sentinel(this as *mut __split_buffer_pointer_layout_7f18, end);
     }
 }
@@ -86561,9 +86289,8 @@ impl __split_buffer_SnapshotData_ptr_601f {
         __new_last: *mut *mut FieldValuesTable_SnapshotData,
         p2: false_type,
     ) {
-        let mut end = __split_buffer_pointer_layout_84dc::end(this as *mut __split_buffer_pointer_layout_84dc);
         // Updating begin at every iteration is unnecessary because destruction can't throw.
-        end = __new_last;
+        let end: *mut *mut FieldValuesTable_SnapshotData = __new_last;
         __split_buffer_pointer_layout_84dc::__set_sentinel(this as *mut __split_buffer_pointer_layout_84dc, end);
     }
 }
@@ -86575,9 +86302,8 @@ impl __split_buffer_SnapshotData_ptr_4044 {
         __new_last: *mut *mut SnapshotTable_ValueType_SnapshotData,
         p2: false_type,
     ) {
-        let mut end = __split_buffer_pointer_layout_71f5::end(this as *mut __split_buffer_pointer_layout_71f5);
         // Updating begin at every iteration is unnecessary because destruction can't throw.
-        end = __new_last;
+        let end: *mut *mut SnapshotTable_ValueType_SnapshotData = __new_last;
         __split_buffer_pointer_layout_71f5::__set_sentinel(this as *mut __split_buffer_pointer_layout_71f5, end);
     }
 }
@@ -86589,9 +86315,8 @@ impl __split_buffer_203a {
         __new_last: *mut *mut SnapshotTableEntry_bool_NoKeyData,
         p2: false_type,
     ) {
-        let mut end = __split_buffer_pointer_layout_79f4::end(this as *mut __split_buffer_pointer_layout_79f4);
         // Updating begin at every iteration is unnecessary because destruction can't throw.
-        end = __new_last;
+        let end: *mut *mut SnapshotTableEntry_bool_NoKeyData = __new_last;
         __split_buffer_pointer_layout_79f4::__set_sentinel(this as *mut __split_buffer_pointer_layout_79f4, end);
     }
 }
@@ -86603,9 +86328,8 @@ impl __split_buffer_96f6 {
         __new_last: *mut *mut SnapshotTableEntry_const_ValueNode_ptr_NoKeyData,
         p2: false_type,
     ) {
-        let mut end = __split_buffer_pointer_layout_53a3::end(this as *mut __split_buffer_pointer_layout_53a3);
         // Updating begin at every iteration is unnecessary because destruction can't throw.
-        end = __new_last;
+        let end: *mut *mut SnapshotTableEntry_const_ValueNode_ptr_NoKeyData = __new_last;
         __split_buffer_pointer_layout_53a3::__set_sentinel(this as *mut __split_buffer_pointer_layout_53a3, end);
     }
 }
@@ -86617,9 +86341,8 @@ impl __split_buffer_fdea {
         __new_last: *mut *mut SnapshotTableEntry_MapMaskAndOr_NoKeyData,
         p2: false_type,
     ) {
-        let mut end = __split_buffer_pointer_layout_2171::end(this as *mut __split_buffer_pointer_layout_2171);
         // Updating begin at every iteration is unnecessary because destruction can't throw.
-        end = __new_last;
+        let end: *mut *mut SnapshotTableEntry_MapMaskAndOr_NoKeyData = __new_last;
         __split_buffer_pointer_layout_2171::__set_sentinel(this as *mut __split_buffer_pointer_layout_2171, end);
     }
 }
@@ -86631,9 +86354,8 @@ impl __split_buffer_e577 {
         __new_last: *mut *mut turboshaft_SnapshotTableEntry_OpIndex_KeyData_7f5c1,
         p2: false_type,
     ) {
-        let mut end = __split_buffer_pointer_layout_5280::end(this as *mut __split_buffer_pointer_layout_5280);
         // Updating begin at every iteration is unnecessary because destruction can't throw.
-        end = __new_last;
+        let end: *mut *mut turboshaft_SnapshotTableEntry_OpIndex_KeyData_7f5c1 = __new_last;
         __split_buffer_pointer_layout_5280::__set_sentinel(this as *mut __split_buffer_pointer_layout_5280, end);
     }
 }
@@ -86645,9 +86367,8 @@ impl __split_buffer_977a {
         __new_last: *mut *mut SnapshotTableEntry_OpIndex_VariableData,
         p2: false_type,
     ) {
-        let mut end = __split_buffer_pointer_layout_e726::end(this as *mut __split_buffer_pointer_layout_e726);
         // Updating begin at every iteration is unnecessary because destruction can't throw.
-        end = __new_last;
+        let end: *mut *mut SnapshotTableEntry_OpIndex_VariableData = __new_last;
         __split_buffer_pointer_layout_e726::__set_sentinel(this as *mut __split_buffer_pointer_layout_e726, end);
     }
 }
@@ -86659,9 +86380,8 @@ impl __split_buffer_cb75 {
         __new_last: *mut *mut turboshaft_SnapshotTableEntry_OpIndex_KeyData_6728b,
         p2: false_type,
     ) {
-        let mut end = __split_buffer_pointer_layout_4230::end(this as *mut __split_buffer_pointer_layout_4230);
         // Updating begin at every iteration is unnecessary because destruction can't throw.
-        end = __new_last;
+        let end: *mut *mut turboshaft_SnapshotTableEntry_OpIndex_KeyData_6728b = __new_last;
         __split_buffer_pointer_layout_4230::__set_sentinel(this as *mut __split_buffer_pointer_layout_4230, end);
     }
 }
@@ -86673,9 +86393,8 @@ impl __split_buffer_bb1b {
         __new_last: *mut *mut SnapshotTableEntry_9c35,
         p2: false_type,
     ) {
-        let mut end = __split_buffer_pointer_layout_1787::end(this as *mut __split_buffer_pointer_layout_1787);
         // Updating begin at every iteration is unnecessary because destruction can't throw.
-        end = __new_last;
+        let end: *mut *mut SnapshotTableEntry_9c35 = __new_last;
         __split_buffer_pointer_layout_1787::__set_sentinel(this as *mut __split_buffer_pointer_layout_1787, end);
     }
 }
@@ -86687,9 +86406,8 @@ impl __split_buffer_db35 {
         __new_last: *mut *mut SnapshotTableEntry_Type_NoKeyData,
         p2: false_type,
     ) {
-        let mut end = __split_buffer_pointer_layout_c9cb::end(this as *mut __split_buffer_pointer_layout_c9cb);
         // Updating begin at every iteration is unnecessary because destruction can't throw.
-        end = __new_last;
+        let end: *mut *mut SnapshotTableEntry_Type_NoKeyData = __new_last;
         __split_buffer_pointer_layout_c9cb::__set_sentinel(this as *mut __split_buffer_pointer_layout_c9cb, end);
     }
 }
@@ -86701,9 +86419,8 @@ impl __split_buffer_7f05 {
         __new_last: *mut *mut SnapshotTableEntry_ValueNode_ptr_NoKeyData,
         p2: false_type,
     ) {
-        let mut end = __split_buffer_pointer_layout_1f4d::end(this as *mut __split_buffer_pointer_layout_1f4d);
         // Updating begin at every iteration is unnecessary because destruction can't throw.
-        end = __new_last;
+        let end: *mut *mut SnapshotTableEntry_ValueNode_ptr_NoKeyData = __new_last;
         __split_buffer_pointer_layout_1f4d::__set_sentinel(this as *mut __split_buffer_pointer_layout_1f4d, end);
     }
 }
@@ -86715,9 +86432,8 @@ impl __split_buffer_5e05 {
         __new_last: *mut *mut SnapshotTableEntry_ValueNode_ptr_ObjectField,
         p2: false_type,
     ) {
-        let mut end = __split_buffer_pointer_layout_583a::end(this as *mut __split_buffer_pointer_layout_583a);
         // Updating begin at every iteration is unnecessary because destruction can't throw.
-        end = __new_last;
+        let end: *mut *mut SnapshotTableEntry_ValueNode_ptr_ObjectField = __new_last;
         __split_buffer_pointer_layout_583a::__set_sentinel(this as *mut __split_buffer_pointer_layout_583a, end);
     }
 }
@@ -86729,9 +86445,8 @@ impl __split_buffer_6139 {
         __new_last: *mut *mut SnapshotTableEntry_ValueType_NoKeyData,
         p2: false_type,
     ) {
-        let mut end = __split_buffer_pointer_layout_fddd::end(this as *mut __split_buffer_pointer_layout_fddd);
         // Updating begin at every iteration is unnecessary because destruction can't throw.
-        end = __new_last;
+        let end: *mut *mut SnapshotTableEntry_ValueType_NoKeyData = __new_last;
         __split_buffer_pointer_layout_fddd::__set_sentinel(this as *mut __split_buffer_pointer_layout_fddd, end);
     }
 }
@@ -86743,9 +86458,8 @@ impl __split_buffer_26db {
         __new_last: *mut *mut *mut BytecodeRegisterOptimizer_RegisterInfo,
         p2: false_type,
     ) {
-        let mut end = __split_buffer_pointer_layout_6f84::end(this as *mut __split_buffer_pointer_layout_6f84);
         // Updating begin at every iteration is unnecessary because destruction can't throw.
-        end = __new_last;
+        let end: *mut *mut *mut BytecodeRegisterOptimizer_RegisterInfo = __new_last;
         __split_buffer_pointer_layout_6f84::__set_sentinel(this as *mut __split_buffer_pointer_layout_6f84, end);
     }
 }
@@ -86757,9 +86471,8 @@ impl __split_buffer_BasicBlock_ptr_db9e {
         __new_last: *mut *mut crate::src::maglev::maglev_basic_block::BasicBlock,
         p2: false_type,
     ) {
-        let mut end = __split_buffer_size_layout_e548::end(this as *mut __split_buffer_size_layout_e548);
         // Updating begin at every iteration is unnecessary because destruction can't throw.
-        end = __new_last;
+        let end: *mut *mut crate::src::maglev::maglev_basic_block::BasicBlock = __new_last;
         __split_buffer_size_layout_e548::__set_sentinel(this as *mut __split_buffer_size_layout_e548, end);
     }
 }
@@ -86771,9 +86484,8 @@ impl __split_buffer_3efb {
         __new_last: *mut *mut DeferredCodeInfo,
         p2: false_type,
     ) {
-        let mut end = __split_buffer_size_layout_988f::end(this as *mut __split_buffer_size_layout_988f);
         // Updating begin at every iteration is unnecessary because destruction can't throw.
-        end = __new_last;
+        let end: *mut *mut DeferredCodeInfo = __new_last;
         __split_buffer_size_layout_988f::__set_sentinel(this as *mut __split_buffer_size_layout_988f, end);
     }
 }
@@ -86781,9 +86493,8 @@ impl __split_buffer_3efb {
 impl __split_buffer_d321 {
     #[inline]
     pub unsafe fn __destruct_at_end_false_type(this: *mut Self, __new_last: *mut *mut EagerDeoptInfo, p2: false_type) {
-        let mut end = __split_buffer_size_layout_a9da::end(this as *mut __split_buffer_size_layout_a9da);
         // Updating begin at every iteration is unnecessary because destruction can't throw.
-        end = __new_last;
+        let end: *mut *mut EagerDeoptInfo = __new_last;
         __split_buffer_size_layout_a9da::__set_sentinel(this as *mut __split_buffer_size_layout_a9da, end);
     }
 }
@@ -86795,9 +86506,8 @@ impl __split_buffer_StackEntry_aaf7 {
         __new_last: *mut HAMT_ValueNode_ptr_Range_Iterator__StackEntry,
         p2: false_type,
     ) {
-        let mut end = __split_buffer_size_layout_8878::end(this as *mut __split_buffer_size_layout_8878);
         // Updating begin at every iteration is unnecessary because destruction can't throw.
-        end = __new_last;
+        let end: *mut HAMT_ValueNode_ptr_Range_Iterator__StackEntry = __new_last;
         __split_buffer_size_layout_8878::__set_sentinel(this as *mut __split_buffer_size_layout_8878, end);
     }
 }
@@ -86805,9 +86515,8 @@ impl __split_buffer_StackEntry_aaf7 {
 impl __split_buffer_d14c {
     #[inline]
     pub unsafe fn __destruct_at_end_false_type(this: *mut Self, __new_last: *mut *mut LazyDeoptInfo, p2: false_type) {
-        let mut end = __split_buffer_size_layout_7783::end(this as *mut __split_buffer_size_layout_7783);
         // Updating begin at every iteration is unnecessary because destruction can't throw.
-        end = __new_last;
+        let end: *mut *mut LazyDeoptInfo = __new_last;
         __split_buffer_size_layout_7783::__set_sentinel(this as *mut __split_buffer_size_layout_7783, end);
     }
 }
@@ -86839,9 +86548,8 @@ impl __split_buffer_f7d2 {
         __new_last: *mut *mut *mut LoopEffects,
         p2: false_type,
     ) {
-        let mut end = __split_buffer_pointer_layout_37d5::end(this as *mut __split_buffer_pointer_layout_37d5);
         // Updating begin at every iteration is unnecessary because destruction can't throw.
-        end = __new_last;
+        let end: *mut *mut *mut LoopEffects = __new_last;
         __split_buffer_pointer_layout_37d5::__set_sentinel(this as *mut __split_buffer_pointer_layout_37d5, end);
     }
 }
@@ -86853,9 +86561,8 @@ impl __split_buffer_52f6 {
         __new_last: *mut *mut MaglevGraphBuilder_HandlerTableEntry,
         p2: false_type,
     ) {
-        let mut end = __split_buffer_pointer_layout_5110::end(this as *mut __split_buffer_pointer_layout_5110);
         // Updating begin at every iteration is unnecessary because destruction can't throw.
-        end = __new_last;
+        let end: *mut *mut MaglevGraphBuilder_HandlerTableEntry = __new_last;
         __split_buffer_pointer_layout_5110::__set_sentinel(this as *mut __split_buffer_pointer_layout_5110, end);
     }
 }
@@ -86867,9 +86574,8 @@ impl __split_buffer_Node_ptr_a9de {
         __new_last: *mut *mut crate::src::maglev::maglev_ir::Node,
         p2: false_type,
     ) {
-        let mut end = __split_buffer_size_layout_c245::end(this as *mut __split_buffer_size_layout_c245);
         // Updating begin at every iteration is unnecessary because destruction can't throw.
-        end = __new_last;
+        let end: *mut *mut crate::src::maglev::maglev_ir::Node = __new_last;
         __split_buffer_size_layout_c245::__set_sentinel(this as *mut __split_buffer_size_layout_c245, end);
     }
 }
@@ -86877,9 +86583,8 @@ impl __split_buffer_Node_ptr_a9de {
 impl __split_buffer_NodeBase_ptr_16d1 {
     #[inline]
     pub unsafe fn __destruct_at_end_false_type(this: *mut Self, __new_last: *mut *mut NodeBase, p2: false_type) {
-        let mut end = __split_buffer_size_layout_de47::end(this as *mut __split_buffer_size_layout_de47);
         // Updating begin at every iteration is unnecessary because destruction can't throw.
-        end = __new_last;
+        let end: *mut *mut NodeBase = __new_last;
         __split_buffer_size_layout_de47::__set_sentinel(this as *mut __split_buffer_size_layout_de47, end);
     }
 }
@@ -86891,9 +86596,8 @@ impl __split_buffer_SpillSlotInfo_efa0 {
         __new_last: *mut StraightForwardRegisterAllocator_SpillSlotInfo,
         p2: false_type,
     ) {
-        let mut end = __split_buffer_size_layout_97c0::end(this as *mut __split_buffer_size_layout_97c0);
         // Updating begin at every iteration is unnecessary because destruction can't throw.
-        end = __new_last;
+        let end: *mut StraightForwardRegisterAllocator_SpillSlotInfo = __new_last;
         __split_buffer_size_layout_97c0::__set_sentinel(this as *mut __split_buffer_size_layout_97c0, end);
     }
 }
@@ -86901,9 +86605,8 @@ impl __split_buffer_SpillSlotInfo_efa0 {
 impl __split_buffer_33b2 {
     #[inline]
     pub unsafe fn __destruct_at_end_false_type(this: *mut Self, __new_last: *mut *mut VirtualObject, p2: false_type) {
-        let mut end = __split_buffer_size_layout_0bfe::end(this as *mut __split_buffer_size_layout_0bfe);
         // Updating begin at every iteration is unnecessary because destruction can't throw.
-        end = __new_last;
+        let end: *mut *mut VirtualObject = __new_last;
         __split_buffer_size_layout_0bfe::__set_sentinel(this as *mut __split_buffer_size_layout_0bfe, end);
     }
 }
@@ -86911,9 +86614,8 @@ impl __split_buffer_33b2 {
 impl __split_buffer_BytecodeArgument_04f3 {
     #[inline]
     pub unsafe fn __destruct_at_end_false_type(this: *mut Self, __new_last: *mut BytecodeArgument, p2: false_type) {
-        let mut end = __split_buffer_size_layout_2a57::end(this as *mut __split_buffer_size_layout_2a57);
         // Updating begin at every iteration is unnecessary because destruction can't throw.
-        end = __new_last;
+        let end: *mut BytecodeArgument = __new_last;
         __split_buffer_size_layout_2a57::__set_sentinel(this as *mut __split_buffer_size_layout_2a57, end);
     }
 }
@@ -86925,9 +86627,8 @@ impl __split_buffer_3ec8 {
         __new_last: *mut BytecodeArgumentCheck,
         p2: false_type,
     ) {
-        let mut end = __split_buffer_size_layout_c038::end(this as *mut __split_buffer_size_layout_c038);
         // Updating begin at every iteration is unnecessary because destruction can't throw.
-        end = __new_last;
+        let end: *mut BytecodeArgumentCheck = __new_last;
         __split_buffer_size_layout_c038::__set_sentinel(this as *mut __split_buffer_size_layout_c038, end);
     }
 }
@@ -86939,9 +86640,8 @@ impl __split_buffer_0749 {
         __new_last: *mut BytecodeArgumentMapping,
         p2: false_type,
     ) {
-        let mut end = __split_buffer_size_layout_5e80::end(this as *mut __split_buffer_size_layout_5e80);
         // Updating begin at every iteration is unnecessary because destruction can't throw.
-        end = __new_last;
+        let end: *mut BytecodeArgumentMapping = __new_last;
         __split_buffer_size_layout_5e80::__set_sentinel(this as *mut __split_buffer_size_layout_5e80, end);
     }
 }
@@ -86953,9 +86653,8 @@ impl __split_buffer_BigUnit_4620 {
         __new_last: *mut CompilationUnitQueues_BigUnit,
         p2: false_type,
     ) {
-        let mut end = __split_buffer_size_layout_ad6c::end(this as *mut __split_buffer_size_layout_ad6c);
         // Updating begin at every iteration is unnecessary because destruction can't throw.
-        end = __new_last;
+        let end: *mut CompilationUnitQueues_BigUnit = __new_last;
         __split_buffer_size_layout_ad6c::__set_sentinel(this as *mut __split_buffer_size_layout_ad6c, end);
     }
 }
@@ -86967,9 +86666,8 @@ impl __split_buffer_72da {
         __new_last: *mut CompilationUnitQueues_NonblockingPriorityUnit,
         p2: false_type,
     ) {
-        let mut end = __split_buffer_size_layout_89f2::end(this as *mut __split_buffer_size_layout_89f2);
         // Updating begin at every iteration is unnecessary because destruction can't throw.
-        end = __new_last;
+        let end: *mut CompilationUnitQueues_NonblockingPriorityUnit = __new_last;
         __split_buffer_size_layout_89f2::__set_sentinel(this as *mut __split_buffer_size_layout_89f2, end);
     }
 }
@@ -87029,9 +86727,8 @@ impl __split_buffer_NameMap_f284 {
 impl __split_buffer_04c9 {
     #[inline]
     pub unsafe fn __destruct_at_end_false_type(this: *mut Self, __new_last: *mut CanonicalTypeIndex, p2: false_type) {
-        let mut end = __split_buffer_size_layout_f9c7::end(this as *mut __split_buffer_size_layout_f9c7);
         // Updating begin at every iteration is unnecessary because destruction can't throw.
-        end = __new_last;
+        let end: *mut CanonicalTypeIndex = __new_last;
         __split_buffer_size_layout_f9c7::__set_sentinel(this as *mut __split_buffer_size_layout_f9c7, end);
     }
 }
@@ -87039,9 +86736,8 @@ impl __split_buffer_04c9 {
 impl __split_buffer_7c5c {
     #[inline]
     pub unsafe fn __destruct_at_end_false_type(this: *mut Self, __new_last: *mut CustomSectionOffset, p2: false_type) {
-        let mut end = __split_buffer_size_layout_396e::end(this as *mut __split_buffer_size_layout_396e);
         // Updating begin at every iteration is unnecessary because destruction can't throw.
-        end = __new_last;
+        let end: *mut CustomSectionOffset = __new_last;
         __split_buffer_size_layout_396e::__set_sentinel(this as *mut __split_buffer_size_layout_396e, end);
     }
 }
@@ -87089,9 +86785,8 @@ impl __split_buffer_Value_69ee {
         __new_last: *mut DebugSideTable_Entry_Value,
         p2: false_type,
     ) {
-        let mut end = __split_buffer_size_layout_28b0::end(this as *mut __split_buffer_size_layout_28b0);
         // Updating begin at every iteration is unnecessary because destruction can't throw.
-        end = __new_last;
+        let end: *mut DebugSideTable_Entry_Value = __new_last;
         __split_buffer_size_layout_28b0::__set_sentinel(this as *mut __split_buffer_size_layout_28b0, end);
     }
 }
@@ -87115,9 +86810,8 @@ impl __split_buffer_f156 {
 impl __split_buffer_GlobalTraceEntry_1692 {
     #[inline]
     pub unsafe fn __destruct_at_end_false_type(this: *mut Self, __new_last: *mut GlobalTraceEntry, p2: false_type) {
-        let mut end = __split_buffer_size_layout_c69a::end(this as *mut __split_buffer_size_layout_c69a);
         // Updating begin at every iteration is unnecessary because destruction can't throw.
-        end = __new_last;
+        let end: *mut GlobalTraceEntry = __new_last;
         __split_buffer_size_layout_c69a::__set_sentinel(this as *mut __split_buffer_size_layout_c69a, end);
     }
 }
@@ -87125,9 +86819,8 @@ impl __split_buffer_GlobalTraceEntry_1692 {
 impl __split_buffer_InliningTree_ptr_b621 {
     #[inline]
     pub unsafe fn __destruct_at_end_false_type(this: *mut Self, __new_last: *mut *mut InliningTree, p2: false_type) {
-        let mut end = __split_buffer_size_layout_baf2::end(this as *mut __split_buffer_size_layout_baf2);
         // Updating begin at every iteration is unnecessary because destruction can't throw.
-        end = __new_last;
+        let end: *mut *mut InliningTree = __new_last;
         __split_buffer_size_layout_baf2::__set_sentinel(this as *mut __split_buffer_size_layout_baf2, end);
     }
 }
@@ -87135,9 +86828,8 @@ impl __split_buffer_InliningTree_ptr_b621 {
 impl __split_buffer_LabelInfo_964a {
     #[inline]
     pub unsafe fn __destruct_at_end_false_type(this: *mut Self, __new_last: *mut LabelInfo, p2: false_type) {
-        let mut end = __split_buffer_size_layout_d89d::end(this as *mut __split_buffer_size_layout_d89d);
         // Updating begin at every iteration is unnecessary because destruction can't throw.
-        end = __new_last;
+        let end: *mut LabelInfo = __new_last;
         __split_buffer_size_layout_d89d::__set_sentinel(this as *mut __split_buffer_size_layout_d89d, end);
     }
 }
@@ -87145,9 +86837,8 @@ impl __split_buffer_LabelInfo_964a {
 impl __split_buffer_MemoryTraceEntry_5c04 {
     #[inline]
     pub unsafe fn __destruct_at_end_false_type(this: *mut Self, __new_last: *mut MemoryTraceEntry, p2: false_type) {
-        let mut end = __split_buffer_size_layout_60a4::end(this as *mut __split_buffer_size_layout_60a4);
         // Updating begin at every iteration is unnecessary because destruction can't throw.
-        end = __new_last;
+        let end: *mut MemoryTraceEntry = __new_last;
         __split_buffer_size_layout_60a4::__set_sentinel(this as *mut __split_buffer_size_layout_60a4, end);
     }
 }
@@ -87155,9 +86846,8 @@ impl __split_buffer_MemoryTraceEntry_5c04 {
 impl __split_buffer_ModuleTypeIndex_0bd2 {
     #[inline]
     pub unsafe fn __destruct_at_end_false_type(this: *mut Self, __new_last: *mut ModuleTypeIndex, p2: false_type) {
-        let mut end = __split_buffer_size_layout_bd6a::end(this as *mut __split_buffer_size_layout_bd6a);
         // Updating begin at every iteration is unnecessary because destruction can't throw.
-        end = __new_last;
+        let end: *mut ModuleTypeIndex = __new_last;
         __split_buffer_size_layout_bd6a::__set_sentinel(this as *mut __split_buffer_size_layout_bd6a, end);
     }
 }
@@ -87169,9 +86859,8 @@ impl __split_buffer_Line_53af {
         __new_last: *mut MultiLineStringBuilder_Line,
         p2: false_type,
     ) {
-        let mut end = __split_buffer_size_layout_3f28::end(this as *mut __split_buffer_size_layout_3f28);
         // Updating begin at every iteration is unnecessary because destruction can't throw.
-        end = __new_last;
+        let end: *mut MultiLineStringBuilder_Line = __new_last;
         __split_buffer_size_layout_3f28::__set_sentinel(this as *mut __split_buffer_size_layout_3f28, end);
     }
 }
@@ -87183,9 +86872,8 @@ impl __split_buffer_CodeSpaceData_3796 {
         __new_last: *mut NativeModule_CodeSpaceData,
         p2: false_type,
     ) {
-        let mut end = __split_buffer_size_layout_778a::end(this as *mut __split_buffer_size_layout_778a);
         // Updating begin at every iteration is unnecessary because destruction can't throw.
-        end = __new_last;
+        let end: *mut NativeModule_CodeSpaceData = __new_last;
         __split_buffer_size_layout_778a::__set_sentinel(this as *mut __split_buffer_size_layout_778a, end);
     }
 }
@@ -87197,9 +86885,8 @@ impl __split_buffer_RecGroup_099f {
         __new_last: *mut OffsetsProvider_RecGroup,
         p2: false_type,
     ) {
-        let mut end = __split_buffer_size_layout_2479::end(this as *mut __split_buffer_size_layout_2479);
         // Updating begin at every iteration is unnecessary because destruction can't throw.
-        end = __new_last;
+        let end: *mut OffsetsProvider_RecGroup = __new_last;
         __split_buffer_size_layout_2479::__set_sentinel(this as *mut __split_buffer_size_layout_2479, end);
     }
 }
@@ -87207,9 +86894,8 @@ impl __split_buffer_RecGroup_099f {
 impl __split_buffer_RefTypeKind_5721 {
     #[inline]
     pub unsafe fn __destruct_at_end_false_type(this: *mut Self, __new_last: *mut RefTypeKind, p2: false_type) {
-        let mut end = __split_buffer_size_layout_a2f5::end(this as *mut __split_buffer_size_layout_a2f5);
         // Updating begin at every iteration is unnecessary because destruction can't throw.
-        end = __new_last;
+        let end: *mut RefTypeKind = __new_last;
         __split_buffer_size_layout_a2f5::__set_sentinel(this as *mut __split_buffer_size_layout_a2f5, end);
     }
 }
@@ -87217,9 +86903,8 @@ impl __split_buffer_RefTypeKind_5721 {
 impl __split_buffer_TypeDefinition_cd49 {
     #[inline]
     pub unsafe fn __destruct_at_end_false_type(this: *mut Self, __new_last: *mut TypeDefinition, p2: false_type) {
-        let mut end = __split_buffer_size_layout_68b8::end(this as *mut __split_buffer_size_layout_68b8);
         // Updating begin at every iteration is unnecessary because destruction can't throw.
-        end = __new_last;
+        let end: *mut TypeDefinition = __new_last;
         __split_buffer_size_layout_68b8::__set_sentinel(this as *mut __split_buffer_size_layout_68b8, end);
     }
 }
@@ -87243,9 +86928,8 @@ impl __split_buffer_f2d4 {
 impl __split_buffer_ValueType_8885 {
     #[inline]
     pub unsafe fn __destruct_at_end_false_type(this: *mut Self, __new_last: *mut ValueType, p2: false_type) {
-        let mut end = __split_buffer_size_layout_2eb9::end(this as *mut __split_buffer_size_layout_2eb9);
         // Updating begin at every iteration is unnecessary because destruction can't throw.
-        end = __new_last;
+        let end: *mut ValueType = __new_last;
         __split_buffer_size_layout_2eb9::__set_sentinel(this as *mut __split_buffer_size_layout_2eb9, end);
     }
 }
@@ -87253,9 +86937,8 @@ impl __split_buffer_ValueType_8885 {
 impl __split_buffer_WasmCode_ptr_3a7c {
     #[inline]
     pub unsafe fn __destruct_at_end_false_type(this: *mut Self, __new_last: *mut *mut WasmCode, p2: false_type) {
-        let mut end = __split_buffer_size_layout_30a8::end(this as *mut __split_buffer_size_layout_30a8);
         // Updating begin at every iteration is unnecessary because destruction can't throw.
-        end = __new_last;
+        let end: *mut *mut WasmCode = __new_last;
         __split_buffer_size_layout_30a8::__set_sentinel(this as *mut __split_buffer_size_layout_30a8, end);
     }
 }
@@ -87283,9 +86966,8 @@ impl __split_buffer_0c8f {
 impl __split_buffer_cbba {
     #[inline]
     pub unsafe fn __destruct_at_end_false_type(this: *mut Self, __new_last: *mut WasmCompilationUnit, p2: false_type) {
-        let mut end = __split_buffer_size_layout_463d::end(this as *mut __split_buffer_size_layout_463d);
         // Updating begin at every iteration is unnecessary because destruction can't throw.
-        end = __new_last;
+        let end: *mut WasmCompilationUnit = __new_last;
         __split_buffer_size_layout_463d::__set_sentinel(this as *mut __split_buffer_size_layout_463d, end);
     }
 }
@@ -87293,9 +86975,8 @@ impl __split_buffer_cbba {
 impl __split_buffer_WasmDataSegment_eb5c {
     #[inline]
     pub unsafe fn __destruct_at_end_false_type(this: *mut Self, __new_last: *mut WasmDataSegment, p2: false_type) {
-        let mut end = __split_buffer_size_layout_a902::end(this as *mut __split_buffer_size_layout_a902);
         // Updating begin at every iteration is unnecessary because destruction can't throw.
-        end = __new_last;
+        let end: *mut WasmDataSegment = __new_last;
         __split_buffer_size_layout_a902::__set_sentinel(this as *mut __split_buffer_size_layout_a902, end);
     }
 }
@@ -87303,9 +86984,8 @@ impl __split_buffer_WasmDataSegment_eb5c {
 impl __split_buffer_WasmElemSegment_573d {
     #[inline]
     pub unsafe fn __destruct_at_end_false_type(this: *mut Self, __new_last: *mut WasmElemSegment, p2: false_type) {
-        let mut end = __split_buffer_size_layout_02cb::end(this as *mut __split_buffer_size_layout_02cb);
         // Updating begin at every iteration is unnecessary because destruction can't throw.
-        end = __new_last;
+        let end: *mut WasmElemSegment = __new_last;
         __split_buffer_size_layout_02cb::__set_sentinel(this as *mut __split_buffer_size_layout_02cb, end);
     }
 }
@@ -87313,9 +86993,8 @@ impl __split_buffer_WasmElemSegment_573d {
 impl __split_buffer_WasmExport_00da {
     #[inline]
     pub unsafe fn __destruct_at_end_false_type(this: *mut Self, __new_last: *mut WasmExport, p2: false_type) {
-        let mut end = __split_buffer_size_layout_4909::end(this as *mut __split_buffer_size_layout_4909);
         // Updating begin at every iteration is unnecessary because destruction can't throw.
-        end = __new_last;
+        let end: *mut WasmExport = __new_last;
         __split_buffer_size_layout_4909::__set_sentinel(this as *mut __split_buffer_size_layout_4909, end);
     }
 }
@@ -87323,9 +87002,8 @@ impl __split_buffer_WasmExport_00da {
 impl __split_buffer_WasmFunction_e879 {
     #[inline]
     pub unsafe fn __destruct_at_end_false_type(this: *mut Self, __new_last: *mut WasmFunction, p2: false_type) {
-        let mut end = __split_buffer_size_layout_e44f::end(this as *mut __split_buffer_size_layout_e44f);
         // Updating begin at every iteration is unnecessary because destruction can't throw.
-        end = __new_last;
+        let end: *mut WasmFunction = __new_last;
         __split_buffer_size_layout_e44f::__set_sentinel(this as *mut __split_buffer_size_layout_e44f, end);
     }
 }
@@ -87337,9 +87015,8 @@ impl __split_buffer_e6ec {
         __new_last: *mut *mut WasmFunctionBuilder,
         p2: false_type,
     ) {
-        let mut end = __split_buffer_size_layout_4084::end(this as *mut __split_buffer_size_layout_4084);
         // Updating begin at every iteration is unnecessary because destruction can't throw.
-        end = __new_last;
+        let end: *mut *mut WasmFunctionBuilder = __new_last;
         __split_buffer_size_layout_4084::__set_sentinel(this as *mut __split_buffer_size_layout_4084, end);
     }
 }
@@ -87347,9 +87024,8 @@ impl __split_buffer_e6ec {
 impl __split_buffer_WasmGlobal_d6d3 {
     #[inline]
     pub unsafe fn __destruct_at_end_false_type(this: *mut Self, __new_last: *mut WasmGlobal, p2: false_type) {
-        let mut end = __split_buffer_size_layout_f1cd::end(this as *mut __split_buffer_size_layout_f1cd);
         // Updating begin at every iteration is unnecessary because destruction can't throw.
-        end = __new_last;
+        let end: *mut WasmGlobal = __new_last;
         __split_buffer_size_layout_f1cd::__set_sentinel(this as *mut __split_buffer_size_layout_f1cd, end);
     }
 }
@@ -87357,9 +87033,8 @@ impl __split_buffer_WasmGlobal_d6d3 {
 impl __split_buffer_WasmImport_5c01 {
     #[inline]
     pub unsafe fn __destruct_at_end_false_type(this: *mut Self, __new_last: *mut WasmImport, p2: false_type) {
-        let mut end = __split_buffer_size_layout_f3e8::end(this as *mut __split_buffer_size_layout_f3e8);
         // Updating begin at every iteration is unnecessary because destruction can't throw.
-        end = __new_last;
+        let end: *mut WasmImport = __new_last;
         __split_buffer_size_layout_f3e8::__set_sentinel(this as *mut __split_buffer_size_layout_f3e8, end);
     }
 }
@@ -87367,9 +87042,8 @@ impl __split_buffer_WasmImport_5c01 {
 impl __split_buffer_WasmInitExpr_f847 {
     #[inline]
     pub unsafe fn __destruct_at_end_false_type(this: *mut Self, __new_last: *mut WasmInitExpr, p2: false_type) {
-        let mut end = __split_buffer_size_layout_8cb9::end(this as *mut __split_buffer_size_layout_8cb9);
         // Updating begin at every iteration is unnecessary because destruction can't throw.
-        end = __new_last;
+        let end: *mut WasmInitExpr = __new_last;
         __split_buffer_size_layout_8cb9::__set_sentinel(this as *mut __split_buffer_size_layout_8cb9, end);
     }
 }
@@ -87377,9 +87051,8 @@ impl __split_buffer_WasmInitExpr_f847 {
 impl __split_buffer_WasmMemory_09d6 {
     #[inline]
     pub unsafe fn __destruct_at_end_false_type(this: *mut Self, __new_last: *mut WasmMemory, p2: false_type) {
-        let mut end = __split_buffer_size_layout_f65f::end(this as *mut __split_buffer_size_layout_f65f);
         // Updating begin at every iteration is unnecessary because destruction can't throw.
-        end = __new_last;
+        let end: *mut WasmMemory = __new_last;
         __split_buffer_size_layout_f65f::__set_sentinel(this as *mut __split_buffer_size_layout_f65f, end);
     }
 }
@@ -87387,9 +87060,8 @@ impl __split_buffer_WasmMemory_09d6 {
 impl __split_buffer_8376 {
     #[inline]
     pub unsafe fn __destruct_at_end_false_type(this: *mut Self, __new_last: *mut WasmStringRefLiteral, p2: false_type) {
-        let mut end = __split_buffer_size_layout_a075::end(this as *mut __split_buffer_size_layout_a075);
         // Updating begin at every iteration is unnecessary because destruction can't throw.
-        end = __new_last;
+        let end: *mut WasmStringRefLiteral = __new_last;
         __split_buffer_size_layout_a075::__set_sentinel(this as *mut __split_buffer_size_layout_a075, end);
     }
 }
@@ -87397,9 +87069,8 @@ impl __split_buffer_8376 {
 impl __split_buffer_WasmTable_9b9d {
     #[inline]
     pub unsafe fn __destruct_at_end_false_type(this: *mut Self, __new_last: *mut WasmTable, p2: false_type) {
-        let mut end = __split_buffer_size_layout_ae24::end(this as *mut __split_buffer_size_layout_ae24);
         // Updating begin at every iteration is unnecessary because destruction can't throw.
-        end = __new_last;
+        let end: *mut WasmTable = __new_last;
         __split_buffer_size_layout_ae24::__set_sentinel(this as *mut __split_buffer_size_layout_ae24, end);
     }
 }
@@ -87407,9 +87078,8 @@ impl __split_buffer_WasmTable_9b9d {
 impl __split_buffer_WasmTag_c2cf {
     #[inline]
     pub unsafe fn __destruct_at_end_false_type(this: *mut Self, __new_last: *mut WasmTag, p2: false_type) {
-        let mut end = __split_buffer_size_layout_c7cd::end(this as *mut __split_buffer_size_layout_c7cd);
         // Updating begin at every iteration is unnecessary because destruction can't throw.
-        end = __new_last;
+        let end: *mut WasmTag = __new_last;
         __split_buffer_size_layout_c7cd::__set_sentinel(this as *mut __split_buffer_size_layout_c7cd, end);
     }
 }
@@ -87417,9 +87087,8 @@ impl __split_buffer_WasmTag_c2cf {
 impl __split_buffer_WellKnownImport_45e2 {
     #[inline]
     pub unsafe fn __destruct_at_end_false_type(this: *mut Self, __new_last: *mut WellKnownImport, p2: false_type) {
-        let mut end = __split_buffer_size_layout_8b84::end(this as *mut __split_buffer_size_layout_8b84);
         // Updating begin at every iteration is unnecessary because destruction can't throw.
-        end = __new_last;
+        let end: *mut WellKnownImport = __new_last;
         __split_buffer_size_layout_8b84::__set_sentinel(this as *mut __split_buffer_size_layout_8b84, end);
     }
 }
@@ -87427,9 +87096,8 @@ impl __split_buffer_WellKnownImport_45e2 {
 impl __split_buffer_WireBytesRef_dde2 {
     #[inline]
     pub unsafe fn __destruct_at_end_false_type(this: *mut Self, __new_last: *mut WireBytesRef, p2: false_type) {
-        let mut end = __split_buffer_size_layout_8dd8::end(this as *mut __split_buffer_size_layout_8dd8);
         // Updating begin at every iteration is unnecessary because destruction can't throw.
-        end = __new_last;
+        let end: *mut WireBytesRef = __new_last;
         __split_buffer_size_layout_8dd8::__set_sentinel(this as *mut __split_buffer_size_layout_8dd8, end);
     }
 }
@@ -87457,9 +87125,8 @@ impl __split_buffer_d9a9 {
         __new_last: *mut GarbageCollectionFullMainThreadIncrementalMark,
         p2: false_type,
     ) {
-        let mut end = __split_buffer_size_layout_8212::end(this as *mut __split_buffer_size_layout_8212);
         // Updating begin at every iteration is unnecessary because destruction can't throw.
-        end = __new_last;
+        let end: *mut GarbageCollectionFullMainThreadIncrementalMark = __new_last;
         __split_buffer_size_layout_8212::__set_sentinel(this as *mut __split_buffer_size_layout_8212, end);
     }
 }
@@ -87471,9 +87138,8 @@ impl __split_buffer_41de {
         __new_last: *mut GarbageCollectionFullMainThreadIncrementalSweep,
         p2: false_type,
     ) {
-        let mut end = __split_buffer_size_layout_d526::end(this as *mut __split_buffer_size_layout_d526);
         // Updating begin at every iteration is unnecessary because destruction can't throw.
-        end = __new_last;
+        let end: *mut GarbageCollectionFullMainThreadIncrementalSweep = __new_last;
         __split_buffer_size_layout_d526::__set_sentinel(this as *mut __split_buffer_size_layout_d526, end);
     }
 }
@@ -87505,9 +87171,8 @@ impl __split_buffer_WorkerThread_ptr_a2d7 {
         __new_last: *mut *mut DefaultWorkerThreadsTaskRunner_WorkerThread,
         p2: false_type,
     ) {
-        let mut end = __split_buffer_size_layout_29ed::end(this as *mut __split_buffer_size_layout_29ed);
         // Updating begin at every iteration is unnecessary because destruction can't throw.
-        end = __new_last;
+        let end: *mut *mut DefaultWorkerThreadsTaskRunner_WorkerThread = __new_last;
         __split_buffer_size_layout_29ed::__set_sentinel(this as *mut __split_buffer_size_layout_29ed, end);
     }
 }
@@ -87515,9 +87180,8 @@ impl __split_buffer_WorkerThread_ptr_a2d7 {
 impl __split_buffer_Sampler_ptr_7176 {
     #[inline]
     pub unsafe fn __destruct_at_end_false_type(this: *mut Self, __new_last: *mut *mut Sampler, p2: false_type) {
-        let mut end = __split_buffer_size_layout_ca32::end(this as *mut __split_buffer_size_layout_ca32);
         // Updating begin at every iteration is unnecessary because destruction can't throw.
-        end = __new_last;
+        let end: *mut *mut Sampler = __new_last;
         __split_buffer_size_layout_ca32::__set_sentinel(this as *mut __split_buffer_size_layout_ca32, end);
     }
 }
@@ -87525,9 +87189,8 @@ impl __split_buffer_Sampler_ptr_7176 {
 impl __split_buffer_Segment_3d57 {
     #[inline]
     pub unsafe fn __destruct_at_end_false_type(this: *mut Self, __new_last: *mut ErrorSupport_Segment, p2: false_type) {
-        let mut end = __split_buffer_size_layout_015d::end(this as *mut __split_buffer_size_layout_015d);
         // Updating begin at every iteration is unnecessary because destruction can't throw.
-        end = __new_last;
+        let end: *mut ErrorSupport_Segment = __new_last;
         __split_buffer_size_layout_015d::__set_sentinel(this as *mut __split_buffer_size_layout_015d, end);
     }
 }
@@ -87535,9 +87198,8 @@ impl __split_buffer_Segment_3d57 {
 impl __split_buffer_EnvelopeEncoder_172b {
     #[inline]
     pub unsafe fn __destruct_at_end_false_type(this: *mut Self, __new_last: *mut EnvelopeEncoder, p2: false_type) {
-        let mut end = __split_buffer_size_layout_5241::end(this as *mut __split_buffer_size_layout_5241);
         // Updating begin at every iteration is unnecessary because destruction can't throw.
-        end = __new_last;
+        let end: *mut EnvelopeEncoder = __new_last;
         __split_buffer_size_layout_5241::__set_sentinel(this as *mut __split_buffer_size_layout_5241, end);
     }
 }
@@ -87545,9 +87207,8 @@ impl __split_buffer_EnvelopeEncoder_172b {
 impl __split_buffer_State_ptr_be46 {
     #[inline]
     pub unsafe fn __destruct_at_end_false_type(this: *mut Self, __new_last: *mut *mut State, p2: false_type) {
-        let mut end = __split_buffer_pointer_layout_b04e::end(this as *mut __split_buffer_pointer_layout_b04e);
         // Updating begin at every iteration is unnecessary because destruction can't throw.
-        end = __new_last;
+        let end: *mut *mut State = __new_last;
         __split_buffer_pointer_layout_b04e::__set_sentinel(this as *mut __split_buffer_pointer_layout_b04e, end);
     }
 }
@@ -87670,9 +87331,8 @@ impl __split_buffer_CachedScript_ptr_eda2 {
         __new_last: *mut *mut V8DebuggerAgentImpl_CachedScript,
         p2: false_type,
     ) {
-        let mut end = __split_buffer_pointer_layout_a1e6::end(this as *mut __split_buffer_pointer_layout_a1e6);
         // Updating begin at every iteration is unnecessary because destruction can't throw.
-        end = __new_last;
+        let end: *mut *mut V8DebuggerAgentImpl_CachedScript = __new_last;
         __split_buffer_pointer_layout_a1e6::__set_sentinel(this as *mut __split_buffer_pointer_layout_a1e6, end);
     }
 }
@@ -87684,9 +87344,8 @@ impl __split_buffer_ccc5 {
         __new_last: *mut *mut V8HeapProfilerAgentImpl_HeapSnapshotTask,
         p2: false_type,
     ) {
-        let mut end = __split_buffer_size_layout_b8d2::end(this as *mut __split_buffer_size_layout_b8d2);
         // Updating begin at every iteration is unnecessary because destruction can't throw.
-        end = __new_last;
+        let end: *mut *mut V8HeapProfilerAgentImpl_HeapSnapshotTask = __new_last;
         __split_buffer_size_layout_b8d2::__set_sentinel(this as *mut __split_buffer_size_layout_b8d2, end);
     }
 }
@@ -87714,9 +87373,8 @@ impl __split_buffer_6111 {
 impl __split_buffer_V8StackFrame_861a {
     #[inline]
     pub unsafe fn __destruct_at_end_false_type(this: *mut Self, __new_last: *mut V8StackFrame, p2: false_type) {
-        let mut end = __split_buffer_size_layout_c3e2::end(this as *mut __split_buffer_size_layout_c3e2);
         // Updating begin at every iteration is unnecessary because destruction can't throw.
-        end = __new_last;
+        let end: *mut V8StackFrame = __new_last;
         __split_buffer_size_layout_c3e2::__set_sentinel(this as *mut __split_buffer_size_layout_c3e2, end);
     }
 }
@@ -87724,9 +87382,8 @@ impl __split_buffer_V8StackFrame_861a {
 impl __split_buffer_V8StackTraceId_85af {
     #[inline]
     pub unsafe fn __destruct_at_end_false_type(this: *mut Self, __new_last: *mut V8StackTraceId, p2: false_type) {
-        let mut end = __split_buffer_size_layout_119c::end(this as *mut __split_buffer_size_layout_119c);
         // Updating begin at every iteration is unnecessary because destruction can't throw.
-        end = __new_last;
+        let end: *mut V8StackTraceId = __new_last;
         __split_buffer_size_layout_119c::__set_sentinel(this as *mut __split_buffer_size_layout_119c, end);
     }
 }
@@ -87738,9 +87395,8 @@ impl __split_buffer_ContainerState_1051 {
         __new_last: *mut ValueParserHandler_ContainerState,
         p2: false_type,
     ) {
-        let mut end = __split_buffer_size_layout_991f::end(this as *mut __split_buffer_size_layout_991f);
         // Updating begin at every iteration is unnecessary because destruction can't throw.
-        end = __new_last;
+        let end: *mut ValueParserHandler_ContainerState = __new_last;
         __split_buffer_size_layout_991f::__set_sentinel(this as *mut __split_buffer_size_layout_991f, end);
     }
 }
@@ -87748,9 +87404,8 @@ impl __split_buffer_ContainerState_1051 {
 impl __split_buffer_a7cb {
     #[inline]
     pub unsafe fn __destruct_at_end_false_type(this: *mut Self, __new_last: *mut *mut DictionaryValue, p2: false_type) {
-        let mut end = __split_buffer_size_layout_0a84::end(this as *mut __split_buffer_size_layout_0a84);
         // Updating begin at every iteration is unnecessary because destruction can't throw.
-        end = __new_last;
+        let end: *mut *mut DictionaryValue = __new_last;
         __split_buffer_size_layout_0a84::__set_sentinel(this as *mut __split_buffer_size_layout_0a84, end);
     }
 }
@@ -87762,9 +87417,8 @@ impl __split_buffer_fn_allocator_fn_0c32 {
         __new_last: *mut Option<unsafe fn(*mut crate::include::v8_isolate::Isolate)>,
         p2: false_type,
     ) {
-        let mut end = __split_buffer_size_layout_2127::end(this as *mut __split_buffer_size_layout_2127);
         // Updating begin at every iteration is unnecessary because destruction can't throw.
-        end = __new_last;
+        let end: *mut Option<unsafe fn(*mut crate::include::v8_isolate::Isolate)> = __new_last;
         __split_buffer_size_layout_2127::__set_sentinel(this as *mut __split_buffer_size_layout_2127, end);
     }
 }
@@ -87772,9 +87426,8 @@ impl __split_buffer_fn_allocator_fn_0c32 {
 impl __split_buffer_void_ptr_74c1 {
     #[inline]
     pub unsafe fn __destruct_at_end_false_type(this: *mut Self, __new_last: *mut *mut rt::c_void, p2: false_type) {
-        let mut end = __split_buffer_size_layout_2fe3::end(this as *mut __split_buffer_size_layout_2fe3);
         // Updating begin at every iteration is unnecessary because destruction can't throw.
-        end = __new_last;
+        let end: *mut *mut rt::c_void = __new_last;
         __split_buffer_size_layout_2fe3::__set_sentinel(this as *mut __split_buffer_size_layout_2fe3, end);
     }
 }

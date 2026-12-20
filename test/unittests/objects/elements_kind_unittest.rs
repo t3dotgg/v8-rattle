@@ -707,7 +707,6 @@ impl ElementsKindTest_JSObjectAddingElements_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         let factory = Isolate::factory(v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate));
         let _scope = rt::scoped(HandleScope::new(v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate)));
-        let mut name = DirectHandle_String_::new();
         let empty_fixed_array = FactoryBase_Factory::empty_fixed_array(factory as *mut FactoryBase_Factory);
         let empty_property_array = FactoryBase_Factory::empty_property_array(factory as *mut FactoryBase_Factory);
         let function = DirectHandle_JSFunction::new_JSFunction(Factory::NewFunctionForTesting(
@@ -754,7 +753,7 @@ impl ElementsKindTest_JSObjectAddingElements_Test {
             c"EQUALS(i_isolate(), object->elements(), empty_fixed_array)"
         );
         // Adding an indexed element initializes the elements array.
-        name = DirectHandle_String_::new_String_(v8_TestWithIsolate::MakeString(
+        let mut name: DirectHandle_String_ = DirectHandle_String_::new_String_(v8_TestWithIsolate::MakeString(
             this as *mut v8_TestWithIsolate,
             c"0".as_ptr(),
         ));
@@ -1157,7 +1156,6 @@ impl ElementsKindTest_JSArrayAddingElements_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         let factory = Isolate::factory(v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate));
         let _scope = rt::scoped(HandleScope::new(v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate)));
-        let mut name = DirectHandle_String_::new();
         let empty_fixed_array = FactoryBase_Factory::empty_fixed_array(factory as *mut FactoryBase_Factory);
         let empty_property_array = FactoryBase_Factory::empty_property_array(factory as *mut FactoryBase_Factory);
         let value = DirectHandle_Object::new_Tagged_Object_Isolate_ptr(
@@ -1202,7 +1200,7 @@ impl ElementsKindTest_JSArrayAddingElements_Test {
         let _cmp = CmpEQImpl_i32_i32(0, Smi::ToInt(JSArray::length(array.op_arrow().op_arrow().op_arrow()).base));
         rt::check!(_cmp, V8_Fatal, c"0 == Smi::ToInt(array->length())");
         // Adding an indexed element initializes the elements array.
-        name = DirectHandle_String_::new_String_(v8_TestWithIsolate::MakeString(
+        let mut name: DirectHandle_String_ = DirectHandle_String_::new_String_(v8_TestWithIsolate::MakeString(
             this as *mut v8_TestWithIsolate,
             c"0".as_ptr(),
         ));
@@ -1442,7 +1440,6 @@ impl ElementsKindTest_JSArrayAddingElementsGeneralizingiFastSmiElements_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         let factory = Isolate::factory(v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate));
         let _scope = rt::scoped(HandleScope::new(v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate)));
-        let mut name = DirectHandle_String_::new();
         let value_smi = DirectHandle_Object::new_Tagged_Object_Isolate_ptr(
             Tagged_Object::new_TaggedImpl_1_usize(Smi::FromInt(42).base),
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -1475,7 +1472,7 @@ impl ElementsKindTest_JSArrayAddingElementsGeneralizingiFastSmiElements_Test {
         let _cmp = CmpEQImpl_i32_i32(0, Smi::ToInt(JSArray::length(array.op_arrow().op_arrow().op_arrow()).base));
         rt::check!(_cmp, V8_Fatal, c"0 == Smi::ToInt(array->length())");
         // `array[0] = smi_value` doesn't change the elements_kind.
-        name = DirectHandle_String_::new_String_(v8_TestWithIsolate::MakeString(
+        let mut name: DirectHandle_String_ = DirectHandle_String_::new_String_(v8_TestWithIsolate::MakeString(
             this as *mut v8_TestWithIsolate,
             c"0".as_ptr(),
         ));
@@ -1739,7 +1736,6 @@ impl ElementsKindTest_JSArrayAddingElementsGeneralizingFastElements_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         let factory = Isolate::factory(v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate));
         let _scope = rt::scoped(HandleScope::new(v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate)));
-        let mut name = DirectHandle_String_::new();
         let value_smi = DirectHandle_Object::new_Tagged_Object_Isolate_ptr(
             Tagged_Object::new_TaggedImpl_1_usize(Smi::FromInt(42).base),
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -1768,7 +1764,7 @@ impl ElementsKindTest_JSArrayAddingElementsGeneralizingFastElements_Test {
         let _cmp = CmpEQImpl_i32_i32(0, Smi::ToInt(JSArray::length(array.op_arrow().op_arrow().op_arrow()).base));
         rt::check!(_cmp, V8_Fatal, c"0 == Smi::ToInt(array->length())");
         // `array[0] = smi_value` doesn't change the elements_kind.
-        name = DirectHandle_String_::new_String_(v8_TestWithIsolate::MakeString(
+        let mut name: DirectHandle_String_ = DirectHandle_String_::new_String_(v8_TestWithIsolate::MakeString(
             this as *mut v8_TestWithIsolate,
             c"0".as_ptr(),
         ));
@@ -1968,7 +1964,6 @@ impl ElementsKindTest_JSArrayAddingElementsGeneralizingiFastDoubleElements_Test 
     pub unsafe fn TestBody(this: *mut Self) {
         let factory = Isolate::factory(v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate));
         let _scope = rt::scoped(HandleScope::new(v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate)));
-        let mut name = DirectHandle_String_::new();
         let value_smi = DirectHandle_Object::new_Tagged_Object_Isolate_ptr(
             Tagged_Object::new_TaggedImpl_1_usize(Smi::FromInt(42).base),
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
@@ -1995,7 +1990,7 @@ impl ElementsKindTest_JSArrayAddingElementsGeneralizingiFastDoubleElements_Test 
         );
         // `array[0] = value_double` changes |elements_kind| to
         // PACKED_DOUBLE_ELEMENTS.
-        name = DirectHandle_String_::new_String_(v8_TestWithIsolate::MakeString(
+        let mut name: DirectHandle_String_ = DirectHandle_String_::new_String_(v8_TestWithIsolate::MakeString(
             this as *mut v8_TestWithIsolate,
             c"0".as_ptr(),
         ));

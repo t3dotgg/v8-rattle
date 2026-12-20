@@ -2187,8 +2187,7 @@ pub unsafe fn AccessCheckedObject(
     let mut object = HostObject::new();
     object.access_checked = true;
     let mut denies: bool = false;
-    let mut create: *mut Expression = std::ptr::null_mut::<Expression>();
-    if Random::Chance(r, Tunable::call(kHostObjectDeclWithInterceptorChance.p())) {
+    let create: *mut Expression = if Random::Chance(r, Tunable::call(kHostObjectDeclWithInterceptorChance.p())) {
         // The callback runs only when the access check fails.
         let mut callback_may_throw: bool = false;
         let callback = InterceptorCallback(ctx, &raw mut callback_may_throw, &raw mut object.key);
@@ -2196,30 +2195,26 @@ pub unsafe fn AccessCheckedObject(
         {
             let mut t_2 = rt::room!([*mut Expression; 2]);
             rt::temp!(t_1, vector_Expression_ptr);
-            create = D8TestCall(
-                t,
-                string_view { __data_: c"createAccessCheckedInterceptorObject".as_ptr(), __size_: 36 },
-                {
-                    vector_Expression_ptr::ctor_initializer_list_Expression_ptr(
-                        t_1.p(),
-                        initializer_list_Expression_ptr {
-                            __begin_: {
-                                t_2 = [policy, callback];
-                                &raw const t_2
-                            } as *const *mut Expression,
-                            __size_: 2,
-                        },
-                    );
-                    t_1.live()
-                },
-            );
+            D8TestCall(t, string_view { __data_: c"createAccessCheckedInterceptorObject".as_ptr(), __size_: 36 }, {
+                vector_Expression_ptr::ctor_initializer_list_Expression_ptr(
+                    t_1.p(),
+                    initializer_list_Expression_ptr {
+                        __begin_: {
+                            t_2 = [policy, callback];
+                            &raw const t_2
+                        } as *const *mut Expression,
+                        __size_: 2,
+                    },
+                );
+                t_1.live()
+            })
         }
     } else {
         let policy = AccessPolicy(ctx, &raw mut denies);
         {
             let mut t_4 = rt::room!([*mut Expression; 1]);
             rt::temp!(t_3, vector_Expression_ptr);
-            create = D8TestCall(t, string_view { __data_: c"createAccessCheckedObject".as_ptr(), __size_: 25 }, {
+            D8TestCall(t, string_view { __data_: c"createAccessCheckedObject".as_ptr(), __size_: 25 }, {
                 vector_Expression_ptr::ctor_initializer_list_Expression_ptr(
                     t_3.p(),
                     initializer_list_Expression_ptr {
@@ -2231,9 +2226,9 @@ pub unsafe fn AccessCheckedObject(
                     },
                 );
                 t_3.live()
-            });
+            })
         }
-    }
+    };
     // A failed access check throws, except for loads with an interceptor.
     object.may_throw = denies;
     vector_Statement_ptr::__Cr_push_back_Statement_ptr_ref_2c45e(

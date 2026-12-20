@@ -308,12 +308,11 @@ impl ExecuteStringTask {
             (*this).is_module_,
             Local_Data::new(),
         );
-        let mut source = Local_String_::new();
-        if __Cr_vector_u16_afb8d::size(&raw const (*this).expression_) != 0 {
-            source = ToV8String_vector_u16_ref(InspectorIsolateData::isolate(data), &raw const (*this).expression_);
+        let source: Local_String_ = if __Cr_vector_u16_afb8d::size(&raw const (*this).expression_) != 0 {
+            ToV8String_vector_u16_ref(InspectorIsolateData::isolate(data), &raw const (*this).expression_)
         } else {
-            source = ToV8String_string_ref(InspectorIsolateData::isolate(data), &raw const (*this).expression_utf8_);
-        }
+            ToV8String_string_ref(InspectorIsolateData::isolate(data), &raw const (*this).expression_utf8_)
+        };
         let mut scriptSource = ScriptCompiler_Source::new_Local_String__ScriptOrigin_ref_CachedData_ptr_C(
             source,
             origin,
@@ -334,8 +333,7 @@ impl ExecuteStringTask {
             ) {
                 return;
             }
-            let mut result = MaybeLocal_Value::new();
-            result = Script::Run(v8_Local_Script_c65f6::op_arrow(&raw const script), context);
+            let result: MaybeLocal_Value = Script::Run(v8_Local_Script_c65f6::op_arrow(&raw const script), context);
         } else {
             {
                 rt::temp!(t_1, __Cr_vector_u16_afb8d);
@@ -403,7 +401,7 @@ impl ExecuteWrappedStringTask {
         ) {
             return;
         }
-        let result = Function::Call(
+        Function::Call(
             Local_Function::op_arrow(&raw const function),
             context,
             Local_Value::new_Object(Context::Global(Local_Context::op_arrow(&raw const context))),
@@ -772,8 +770,7 @@ impl SetTimeoutTask {
         let _context_scope = rt::guard(context_scope);
         let function =
             PersistentBase_Function::Get(&raw const (*this).function_.base, InspectorIsolateData::isolate(data));
-        let mut result = MaybeLocal_Value::new();
-        result = Function::Call(
+        let result: MaybeLocal_Value = Function::Call(
             Local_Function::op_arrow(&raw const function),
             context,
             Local_Value::new_Object(Context::Global(Local_Context::op_arrow(&raw const context))),

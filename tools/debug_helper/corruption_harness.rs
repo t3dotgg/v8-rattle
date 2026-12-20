@@ -84,8 +84,8 @@ pub unsafe fn ReadFile(path: *const i8, contents: *mut string) -> bool {
             istreambuf_iterator_i8::__Cr_new_50368(),
             rt::zeroed!(allocator_i8),
         );
-        string::__Cr_op_assign_string_ref_7549b(contents, t_1.live())
-    };
+        string::__Cr_op_assign_string_ref_7549b(contents, t_1.live());
+    }
     true
 }
 

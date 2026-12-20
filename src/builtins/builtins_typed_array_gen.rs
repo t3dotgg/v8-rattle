@@ -929,7 +929,7 @@ impl TypedArrayBuiltinsAssembler {
         rt::local!(var_map, TypedCodeAssemblerVariable_Map);
         TypedCodeAssemblerVariable_Map::ctor(var_map, &raw mut (*this).base.base_CodeAssembler);
         let _var_map = rt::guard(var_map);
-        let roots = ReadOnlyRoots::new_Isolate_ptr(CodeAssembler::isolate(&raw const (*this).base.base_CodeAssembler));
+        ReadOnlyRoots::new_Isolate_ptr(CodeAssembler::isolate(&raw const (*this).base.base_CodeAssembler));
         {
             rt::temp!(t_1, __Cr_function_fn_aa4f5);
             Self::DispatchTypedArrayByElementsKind(this, TNode_Word32T::new_Int32T(elements_kind), {

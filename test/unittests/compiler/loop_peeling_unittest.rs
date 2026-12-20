@@ -153,8 +153,8 @@ impl LoopPeelingTest {
             {
                 rt::temp!(t_1, StdoutStream);
                 StdoutStream::ctor(t_1.p());
-                op_shl_StdoutStream_AsRPO_0(t_1.live(), &AsRPO::new(GraphTest::graph(this as *mut GraphTest)))
-            };
+                op_shl_StdoutStream_AsRPO_0(t_1.live(), &AsRPO::new(GraphTest::graph(this as *mut GraphTest)));
+            }
         }
         rt::local!(zone, Zone);
         Zone::ctor(
@@ -264,8 +264,8 @@ impl LoopPeelingTest {
             {
                 rt::temp!(t_5, StdoutStream);
                 StdoutStream::ctor(t_5.p());
-                op_shl_StdoutStream_AsRPO_0(t_5.live(), &AsRPO::new(GraphTest::graph(this as *mut GraphTest)))
-            };
+                op_shl_StdoutStream_AsRPO_0(t_5.live(), &AsRPO::new(GraphTest::graph(this as *mut GraphTest)));
+            }
         }
         peeled
     }

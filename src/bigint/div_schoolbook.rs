@@ -108,13 +108,17 @@ impl ProcessorImpl {
         let needed_scratch_space = (*A).len_.wrapping_add((*B).len_).wrapping_add(1);
         // Try to avoid allocations by caching some scratch memory on the processor.
         if needed_scratch_space <= Processor::kSmallScratchSize {
-            divide(this, *Q, *R, *A, *B, Processor::GetSmallScratch(processor).base.digits_);
+            divide(this, *Q, *R, *A, *B, at(Processor::GetSmallScratch(processor).base.digits_));
         } else {
             let scratch = rt::scoped(ScratchDigits::new(needed_scratch_space, Processor::platform(processor)));
-            divide(this, *Q, *R, *A, *B, scratch.0.base.base.digits_);
+            divide(this, *Q, *R, *A, *B, at(scratch.0.base.base.digits_));
         }
     }
 }
+
+/// The address in a pointer of the translated code, which is a `*mut T` or an `rt::Ptr<T>`.
+#[inline(always)]
+fn at(digits: impl rt::Pointer<Of = usize>) -> *mut usize { rt::Pointer::address(digits) }
 
 #[inline(always)]
 unsafe fn get(digits: *const usize, i: usize) -> usize { digits.add(i).read_unaligned() }
@@ -198,14 +202,14 @@ unsafe fn divide(processor: *mut ProcessorImpl, Q: RWDigits, R: RWDigits, A: Dig
     // to prevent the digit-wise divisions (see {vn1_divisor.div()} below) from
     // overflowing (they take a two digits wide input, and return a one digit
     // result).
-    let shift = get(B.digits_, n.wrapping_sub(1)).leading_zeros();
+    let shift = get(at(B.digits_), n.wrapping_sub(1)).leading_zeros();
     // {b} is B normalized. Don't use {B} past this point!
     let b = scratch;
-    shift_left(b, B.digits_, n, shift);
+    shift_left(b, at(B.digits_), n, shift);
     // {u} holds the (continuously updated) remaining part of the dividend, which
     // eventually becomes the remainder.
     let u = scratch.add(n);
-    let top = shift_left(u, A.digits_, a_len, shift);
+    let top = shift_left(u, at(A.digits_), a_len, shift);
     set(u, a_len, top);
 
     // D2.
@@ -260,7 +264,7 @@ unsafe fn divide(processor: *mut ProcessorImpl, Q: RWDigits, R: RWDigits, A: Dig
         }
 
         if j < q_len {
-            set(Q.base.digits_, j, qhat);
+            set(at(Q.base.digits_), j, qhat);
         }
         if j == 0 {
             break;
@@ -269,13 +273,13 @@ unsafe fn divide(processor: *mut ProcessorImpl, Q: RWDigits, R: RWDigits, A: Dig
     }
     let r_len = R.base.len_ as usize;
     if r_len != 0 {
-        shift_right(R.base.digits_, u, n, shift);
+        shift_right(at(R.base.digits_), u, n, shift);
         for i in n..r_len {
-            set(R.base.digits_, i, 0);
+            set(at(R.base.digits_), i, 0);
         }
     }
     // If Q has extra storage, clear it.
     for i in m.wrapping_add(1)..q_len {
-        set(Q.base.digits_, i, 0);
+        set(at(Q.base.digits_), i, 0);
     }
 }

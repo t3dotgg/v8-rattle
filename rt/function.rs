@@ -89,8 +89,8 @@ impl MemberFn {
 
     /// The `this` that the function gets.
     #[inline(always)]
-    pub fn adjust<P>(self, object: *mut P) -> *mut P {
-        crate::byte_offset(object, self.adjustment)
+    pub fn adjust<P: crate::Pointer>(self, object: P) -> P {
+        P::make(crate::byte_offset(object.address(), self.adjustment))
     }
 }
 

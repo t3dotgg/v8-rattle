@@ -1265,7 +1265,7 @@ impl StaticRootsTableGen {
             );
             op_inc(&raw mut root);
         }
-        op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(out as *mut ostream, c"];\n".as_ptr()), c"\n".as_ptr()), c"pub unsafe fn AddressOf(index: RootIndex) -> u32 {\n".as_ptr()), c"    if IS_OUT_OF_DATE { (*Isolate::roots_table(Isolate::Current())).roots_[index as usize] as u32 } else { TABLE[index as usize] }\n".as_ptr()), c"}\n".as_ptr()), c"\n".as_ptr()), c"pub unsafe fn AreOutOfDate() -> bool { IS_OUT_OF_DATE }\n".as_ptr());
+        op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(out as *mut ostream, c"];\n".as_ptr()), c"\n".as_ptr()), c"pub unsafe fn AddressOf(index: RootIndex) -> u32 {\n".as_ptr()), c"    if IS_OUT_OF_DATE {\n".as_ptr()), c"        (*Isolate::roots_table(Isolate::Current())).roots_[index as usize] as u32\n".as_ptr()), c"    } else {\n".as_ptr()), c"        TABLE[index as usize]\n".as_ptr()), c"    }\n".as_ptr()), c"}\n".as_ptr()), c"\n".as_ptr()), c"pub unsafe fn AreOutOfDate() -> bool { IS_OUT_OF_DATE }\n".as_ptr());
     }
 }
 

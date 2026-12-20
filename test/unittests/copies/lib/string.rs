@@ -148,7 +148,7 @@ impl string {
     ) -> __wrap_iter_i8_ptr {
         let mut sz = Self::size(this);
         let cap = Self::capacity(this);
-        let mut p = std::ptr::null_mut::<i8>();
+        let p: *mut i8;
         if cap.wrapping_sub(sz) >= __n {
             p = Self::__data(this);
             let n_move: usize = sz.wrapping_sub(__ip);
@@ -241,7 +241,6 @@ impl string {
         __last: __wrap_iter_const_i8_ptr,
         __n: usize,
     ) {
-        let old_size = Self::size(this);
         let cap = Self::capacity(this);
         if cap < __n {
             // Unlike `append` functions, if the input range points into the string itself, there is no case that the input
@@ -252,7 +251,6 @@ impl string {
             //    object itself stays valid even if reallocation happens.
             let sz = Self::size(this);
             Self::__grow_by_without_replace(this, cap, __n.wrapping_sub(cap), sz, 0, sz, 0);
-        } else if __n > old_size {
         }
         let mut p = Self::__get_pointer(this);
         while !op_eq___wrap_iter_const_i8_ptr_ref(__first, __last) {
@@ -262,7 +260,6 @@ impl string {
         }
         char_traits_i8::__Cr_assign_i8_ref_i8_ref_875d9(p, 0);
         Self::__set_size(this, __n);
-        if __n < old_size {}
     }
 
     #[inline]
@@ -272,7 +269,6 @@ impl string {
         __last: __wrap_iter_const_u8_ptr,
         __n: usize,
     ) {
-        let old_size = Self::size(this);
         let cap = Self::capacity(this);
         if cap < __n {
             // Unlike `append` functions, if the input range points into the string itself, there is no case that the input
@@ -283,7 +279,6 @@ impl string {
             //    object itself stays valid even if reallocation happens.
             let sz = Self::size(this);
             Self::__grow_by_without_replace(this, cap, __n.wrapping_sub(cap), sz, 0, sz, 0);
-        } else if __n > old_size {
         }
         let mut p = Self::__get_pointer(this);
         while !op_eq___wrap_iter_const_u8_ptr_ref(__first, __last) {
@@ -293,7 +288,6 @@ impl string {
         }
         char_traits_i8::__Cr_assign_i8_ref_i8_ref_875d9(p, 0);
         Self::__set_size(this, __n);
-        if __n < old_size {}
     }
 
     #[inline]

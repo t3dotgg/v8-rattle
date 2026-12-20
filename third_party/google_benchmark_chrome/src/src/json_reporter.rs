@@ -176,8 +176,8 @@ pub unsafe fn FormatKV_isize(ret: *mut string, key: *const string, value: isize)
                 to_string_isize(t_2.p(), value);
                 t_2.live()
             },
-        )
-    };
+        );
+    }
     stringstream::str__const(ret, ss);
 }
 
@@ -200,8 +200,8 @@ pub unsafe fn FormatKV(ret: *mut string, key: *const string, value: f64) {
                 },
             ),
             c"\": ".as_ptr(),
-        )
-    };
+        );
+    }
     if isnan_f64(value) {
         op_shl_char_traits_i8_i8_ptr(
             op_shl_char_traits_i8_i8_ptr(
@@ -268,8 +268,8 @@ impl JSONReporter {
                     t_1.live()
                 }),
                 c",\n".as_ptr(),
-            )
-        };
+            );
+        }
         {
             rt::temp!(t_4, string);
             rt::temp!(t_3, string);
@@ -286,8 +286,8 @@ impl JSONReporter {
                     t_3.live()
                 }),
                 c",\n".as_ptr(),
-            )
-        };
+            );
+        }
         if !(*BenchmarkReporter_Context_executable_name.p()).is_null() {
             {
                 rt::temp!(t_6, string);
@@ -305,8 +305,8 @@ impl JSONReporter {
                         t_5.live()
                     }),
                     c",\n".as_ptr(),
-                )
-            };
+                );
+            }
         }
         let info: *const CPUInfo = (*context).cpu_info;
         {
@@ -325,8 +325,8 @@ impl JSONReporter {
                     t_7.live()
                 }),
                 c",\n".as_ptr(),
-            )
-        };
+            );
+        }
         {
             rt::temp!(t_10, string);
             rt::temp!(t_9, string);
@@ -343,8 +343,8 @@ impl JSONReporter {
                     t_9.live()
                 }),
                 c",\n".as_ptr(),
-            )
-        };
+            );
+        }
         if CPUInfo::UNKNOWN != (*info).scaling {
             {
                 rt::temp!(t_12, string);
@@ -362,8 +362,8 @@ impl JSONReporter {
                         t_11.live()
                     }),
                     c",\n".as_ptr(),
-                )
-            };
+                );
+            }
         }
         let sysinfo: *const SystemInfo = (*context).sys_info;
         if system_info_aslr::UNKNOWN != (*sysinfo).ASLRStatus {
@@ -383,15 +383,15 @@ impl JSONReporter {
                         t_13.live()
                     }),
                     c",\n".as_ptr(),
-                )
-            };
+                );
+            }
         }
         op_shl_char_traits_i8_i8_ptr(op_shl_i8_char_traits_i8_allocator_i8(out, indent), c"\"caches\": [\n".as_ptr());
         {
             rt::temp!(t_15, string);
             string::ctor_0_usize(t_15.p(), 6, b' ' as i8, rt::zeroed!(allocator_i8));
-            string::__Cr_op_assign_string_ref_7549b(indent, t_15.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(indent, t_15.live());
+        }
         rt::local!(cache_indent, string);
         string::ctor_0_usize(cache_indent, 8, b' ' as i8, rt::zeroed!(allocator_i8));
         let _cache_indent = rt::guard(cache_indent);
@@ -415,8 +415,8 @@ impl JSONReporter {
                         t_16.live()
                     }),
                     c",\n".as_ptr(),
-                )
-            };
+                );
+            }
             {
                 rt::temp!(t_19, string);
                 rt::temp!(t_18, string);
@@ -433,8 +433,8 @@ impl JSONReporter {
                         t_18.live()
                     }),
                     c",\n".as_ptr(),
-                )
-            };
+                );
+            }
             {
                 rt::temp!(t_21, string);
                 rt::temp!(t_20, string);
@@ -451,8 +451,8 @@ impl JSONReporter {
                         t_20.live()
                     }),
                     c",\n".as_ptr(),
-                )
-            };
+                );
+            }
             {
                 rt::temp!(t_23, string);
                 rt::temp!(t_22, string);
@@ -469,8 +469,8 @@ impl JSONReporter {
                         t_22.live()
                     }),
                     c"\n".as_ptr(),
-                )
-            };
+                );
+            }
             op_shl_char_traits_i8_i8_ptr(op_shl_i8_char_traits_i8_allocator_i8(out, indent), c"}".as_ptr());
             if i != vector_CacheInfo::size(&raw const (*info).caches).wrapping_sub(1) {
                 op_shl_char_traits_i8_i8_ptr(out, c",".as_ptr());
@@ -481,8 +481,8 @@ impl JSONReporter {
         {
             rt::temp!(t_24, string);
             string::ctor_0_usize(t_24.p(), 4, b' ' as i8, rt::zeroed!(allocator_i8));
-            string::__Cr_op_assign_string_ref_7549b(indent, t_24.live())
-        };
+            string::__Cr_op_assign_string_ref_7549b(indent, t_24.live());
+        }
         op_shl_char_traits_i8_i8_ptr(op_shl_i8_char_traits_i8_allocator_i8(out, indent), c"],\n".as_ptr());
         op_shl_char_traits_i8_i8_ptr(op_shl_i8_char_traits_i8_allocator_i8(out, indent), c"\"load_avg\": [".as_ptr());
         let mut it = vector_f64::begin_const(&raw const (*info).load_avg);
@@ -510,8 +510,8 @@ impl JSONReporter {
                     },
                 );
                 t_25.live()
-            })
-        };
+            });
+        }
         op_shl_char_traits_i8_i8_ptr(out, c",\n".as_ptr());
         {
             rt::temp!(t_29, string);
@@ -526,8 +526,8 @@ impl JSONReporter {
                     JSONReporter_ReportContext_build_type.p() as *const i8,
                 );
                 t_28.live()
-            })
-        };
+            });
+        }
         op_shl_char_traits_i8_i8_ptr(out, c",\n".as_ptr());
         // NOTE: our json schema is not strictly tied to the library version!
         {
@@ -543,8 +543,8 @@ impl JSONReporter {
                     1,
                 );
                 t_30.live()
-            })
-        };
+            });
+        }
         let global_context = *GetGlobalContext();
         if !global_context.is_null() {
             let range_1: *mut map_string_string = global_context;
@@ -559,8 +559,8 @@ impl JSONReporter {
                     op_shl_i8_char_traits_i8_allocator_i8(op_shl_i8_char_traits_i8_allocator_i8(out, indent), {
                         FormatKV_string_ref(t_32.p(), &raw const (*kv).first, &raw const (*kv).second);
                         t_32.live()
-                    })
-                };
+                    });
+                }
                 __map_iterator_5ad6::__Cr_op_inc_cbe74(&raw mut begin_1);
             }
         }
@@ -638,8 +638,8 @@ impl JSONReporter {
                     t_1.live()
                 }),
                 c",\n".as_ptr(),
-            )
-        };
+            );
+        }
         {
             rt::temp!(t_5, string);
             rt::temp!(t_4, string);
@@ -656,8 +656,8 @@ impl JSONReporter {
                     t_4.live()
                 }),
                 c",\n".as_ptr(),
-            )
-        };
+            );
+        }
         {
             rt::temp!(t_7, string);
             rt::temp!(t_6, string);
@@ -674,8 +674,8 @@ impl JSONReporter {
                     t_6.live()
                 }),
                 c",\n".as_ptr(),
-            )
-        };
+            );
+        }
         {
             rt::temp!(t_9, string);
             rt::temp!(t_10, string);
@@ -696,8 +696,8 @@ impl JSONReporter {
                     t_8.live()
                 }),
                 c",\n".as_ptr(),
-            )
-        };
+            );
+        }
         {
             rt::temp!(t_12, string);
             let mut t_13 = rt::room!(JSONReporter_PrintRunData_Lambda_259);
@@ -718,8 +718,8 @@ impl JSONReporter {
                     t_11.live()
                 }),
                 c",\n".as_ptr(),
-            )
-        };
+            );
+        }
         {
             rt::temp!(t_15, string);
             rt::temp!(t_14, string);
@@ -736,8 +736,8 @@ impl JSONReporter {
                     t_14.live()
                 }),
                 c",\n".as_ptr(),
-            )
-        };
+            );
+        }
         if (*run).run_type != BenchmarkReporter_Run::RT_Aggregate {
             {
                 rt::temp!(t_17, string);
@@ -755,8 +755,8 @@ impl JSONReporter {
                         t_16.live()
                     }),
                     c",\n".as_ptr(),
-                )
-            };
+                );
+            }
         }
         {
             rt::temp!(t_19, string);
@@ -774,8 +774,8 @@ impl JSONReporter {
                     t_18.live()
                 }),
                 c",\n".as_ptr(),
-            )
-        };
+            );
+        }
         if (*run).run_type == BenchmarkReporter_Run::RT_Aggregate {
             {
                 rt::temp!(t_21, string);
@@ -793,8 +793,8 @@ impl JSONReporter {
                         t_20.live()
                     }),
                     c",\n".as_ptr(),
-                )
-            };
+                );
+            }
             {
                 rt::temp!(t_23, string);
                 let mut t_24 = rt::room!(JSONReporter_PrintRunData_Lambda_276);
@@ -815,8 +815,8 @@ impl JSONReporter {
                         t_22.live()
                     }),
                     c",\n".as_ptr(),
-                )
-            };
+                );
+            }
         }
         if SkippedWithError == (*run).skipped {
             {
@@ -835,8 +835,8 @@ impl JSONReporter {
                         t_25.live()
                     }),
                     c",\n".as_ptr(),
-                )
-            };
+                );
+            }
             {
                 rt::temp!(t_28, string);
                 rt::temp!(t_27, string);
@@ -853,8 +853,8 @@ impl JSONReporter {
                         t_27.live()
                     }),
                     c",\n".as_ptr(),
-                )
-            };
+                );
+            }
         } else if SkippedWithMessage == (*run).skipped {
             {
                 rt::temp!(t_30, string);
@@ -872,8 +872,8 @@ impl JSONReporter {
                         t_29.live()
                     }),
                     c",\n".as_ptr(),
-                )
-            };
+                );
+            }
             {
                 rt::temp!(t_32, string);
                 rt::temp!(t_31, string);
@@ -890,8 +890,8 @@ impl JSONReporter {
                         t_31.live()
                     }),
                     c",\n".as_ptr(),
-                )
-            };
+                );
+            }
         }
         if !(*run).report_big_o && !(*run).report_rms {
             {
@@ -910,8 +910,8 @@ impl JSONReporter {
                         t_33.live()
                     }),
                     c",\n".as_ptr(),
-                )
-            };
+                );
+            }
             if (*run).run_type != BenchmarkReporter_Run::RT_Aggregate || (*run).aggregate_unit == kTime {
                 {
                     rt::temp!(t_36, string);
@@ -929,8 +929,8 @@ impl JSONReporter {
                             t_35.live()
                         }),
                         c",\n".as_ptr(),
-                    )
-                };
+                    );
+                }
                 {
                     rt::temp!(t_38, string);
                     rt::temp!(t_37, string);
@@ -944,8 +944,8 @@ impl JSONReporter {
                             BenchmarkReporter_Run::GetAdjustedCPUTime(run),
                         );
                         t_37.live()
-                    })
-                };
+                    });
+                }
             } else {
                 {
                     rt::temp!(t_40, string);
@@ -963,8 +963,8 @@ impl JSONReporter {
                             t_39.live()
                         }),
                         c",\n".as_ptr(),
-                    )
-                };
+                    );
+                }
                 {
                     rt::temp!(t_42, string);
                     rt::temp!(t_41, string);
@@ -978,8 +978,8 @@ impl JSONReporter {
                             (*run).cpu_accumulated_time,
                         );
                         t_41.live()
-                    })
-                };
+                    });
+                }
             }
             {
                 rt::temp!(t_44, string);
@@ -997,8 +997,8 @@ impl JSONReporter {
                         );
                         t_43.live()
                     },
-                )
-            };
+                );
+            }
         } else if (*run).report_big_o {
             {
                 rt::temp!(t_46, string);
@@ -1016,8 +1016,8 @@ impl JSONReporter {
                         t_45.live()
                     }),
                     c",\n".as_ptr(),
-                )
-            };
+                );
+            }
             {
                 rt::temp!(t_48, string);
                 rt::temp!(t_47, string);
@@ -1034,8 +1034,8 @@ impl JSONReporter {
                         t_47.live()
                     }),
                     c",\n".as_ptr(),
-                )
-            };
+                );
+            }
             {
                 rt::temp!(t_50, string);
                 rt::temp!(t_51, string);
@@ -1056,8 +1056,8 @@ impl JSONReporter {
                         t_49.live()
                     }),
                     c",\n".as_ptr(),
-                )
-            };
+                );
+            }
             {
                 rt::temp!(t_53, string);
                 rt::temp!(t_52, string);
@@ -1071,8 +1071,8 @@ impl JSONReporter {
                         GetTimeUnitString((*run).time_unit),
                     );
                     t_52.live()
-                })
-            };
+                });
+            }
         } else if (*run).report_rms {
             {
                 rt::temp!(t_55, string);
@@ -1087,8 +1087,8 @@ impl JSONReporter {
                         BenchmarkReporter_Run::GetAdjustedCPUTime(run),
                     );
                     t_54.live()
-                })
-            };
+                });
+            }
         }
         let mut begin_1 = UserCounters::begin_const(&raw const (*run).counters);
         let end_1 = UserCounters::end_const(&raw const (*run).counters);
@@ -1102,8 +1102,8 @@ impl JSONReporter {
                         FormatKV(t_56.p(), &raw const (*c).first, *Counter::to_f64_ref_const(&raw const (*c).second));
                         t_56.live()
                     },
-                )
-            };
+                );
+            }
             __map_const_iterator_8fea::op_inc(&raw mut begin_1);
         }
         if (*run).memory_result.memory_iterations > 0 {
@@ -1124,8 +1124,8 @@ impl JSONReporter {
                         );
                         t_57.live()
                     },
-                )
-            };
+                );
+            }
             {
                 rt::temp!(t_60, string);
                 rt::temp!(t_59, string);
@@ -1142,8 +1142,8 @@ impl JSONReporter {
                         );
                         t_59.live()
                     },
-                )
-            };
+                );
+            }
             let report_if_present = JSONReporter_PrintRunData_Lambda_329 { out, indent };
             {
                 rt::temp!(t_61, string);
@@ -1181,8 +1181,8 @@ impl JSONReporter {
                         );
                         t_63.live()
                     },
-                )
-            };
+                );
+            }
         }
         op_shl_char_traits_i8(out, b'\n' as i8);
     }
@@ -1246,8 +1246,8 @@ impl JSONReporter_PrintRunData_Lambda_329 {
                         FormatKV_isize(t_1.p(), label, val);
                         t_1.live()
                     },
-                )
-            };
+                );
+            }
         }
     }
 }
@@ -1302,8 +1302,8 @@ impl JSONReporter {
                         t_1.live()
                     }),
                     c"\n".as_ptr(),
-                )
-            };
+                );
+            }
             op_shl_char_traits_i8_i8_ptr(op_shl_i8_char_traits_i8_allocator_i8(out, indent), c"}".as_ptr());
             first = false;
         }

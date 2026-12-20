@@ -47,7 +47,7 @@ use crate::src::copies::lib::__optional::optional::{
     optional_Tagged_Object,
 };
 use crate::src::copies::lib::__tree::op_ne___tree_const_iterator_0a46_ref;
-use crate::src::copies::lib::__utility::pair::{get_0_4bf5, get_1_6be9};
+use crate::src::copies::lib::__utility::pair::get_1_6be9;
 use crate::src::copies::lib::__vector::vector::{
     __Cr_vector_BreakLocation_dc3ae, vector_7679, vector_Handle_JSFunction, vector_Handle_SharedFunctionInfo,
     vector_IsCompiledScope, vector_i32, vector_usize_ptr,
@@ -58,8 +58,7 @@ use crate::src::copies::lib::map::{
 };
 use crate::src::copies::lib::set::set_Tagged_AccessorPair;
 use crate::src::copies::lib::unordered_map::{
-    __hash_map_iterator_3137, op_eq___hash_map_const_iterator_61f5_ref, op_eq___hash_map_iterator_3137_ref,
-    unordered_map_u32_usize_ptr,
+    op_eq___hash_map_const_iterator_61f5_ref, op_eq___hash_map_iterator_3137_ref, unordered_map_u32_usize_ptr,
 };
 use crate::src::copies::lib::unordered_set::unordered_set_i32;
 use crate::src::debug::debug_evaluate::DebugEvaluate;
@@ -453,17 +452,11 @@ impl Debug {
         info: DirectHandle_DebugScriptScopeInfo,
     ) {
         let _scope = rt::scoped(HandleScope::new((*this).isolate_));
-        let mut table = Handle_EphemeronHashTable::new();
-        if (*this).script_scope_infos_.base.is_null() {
-            table = HashTable_0777::New_Isolate(
-                (*this).isolate_,
-                16,
-                allocation_type::kYoung,
-                USE_DEFAULT_MINIMUM_CAPACITY,
-            );
+        let mut table: Handle_EphemeronHashTable = if (*this).script_scope_infos_.base.is_null() {
+            HashTable_0777::New_Isolate((*this).isolate_, 16, allocation_type::kYoung, USE_DEFAULT_MINIMUM_CAPACITY)
         } else {
-            table = (*this).script_scope_infos_;
-        }
+            (*this).script_scope_infos_
+        };
         table = ObjectHashTableBase_9f5f::Put(
             (*this).isolate_,
             table,
@@ -549,8 +542,8 @@ impl Debug {
     pub unsafe fn RecordScriptContext(this: *mut Self, script: DirectHandle_Script) {
         let _scope = rt::scoped(HandleScope::new((*this).isolate_));
         let context = DirectHandle_NativeContext::new_NativeContext(Isolate::native_context((*this).isolate_));
-        let mut table = Handle_EphemeronHashTable::new();
         let mut list = DirectHandle_WeakArrayList::new();
+        let mut table: Handle_EphemeronHashTable;
         if (*this).script_to_contexts_.base.is_null() {
             table = HashTable_0777::New_Isolate(
                 (*this).isolate_,
@@ -718,14 +711,13 @@ impl BreakLocation {
         if IsCode_Tagged_HeapObject(abstract_code.op_deref().base) {
             offset = offset.wrapping_sub(1);
         }
-        let mut statement_position: i32 = 0;
-        {
+        let statement_position: i32 = {
             rt::local!(it, BreakIterator);
             BreakIterator::ctor(it, debug_info);
             let _it = rt::guard(it);
             BreakIterator::SkipTo(it, Self::BreakIndexFromCodeOffset(debug_info, abstract_code, offset));
-            statement_position = BreakIterator::statement_position(it);
-        }
+            BreakIterator::statement_position(it)
+        };
         {
             rt::local!(it, BreakIterator);
             BreakIterator::ctor(it, debug_info);
@@ -1146,7 +1138,6 @@ impl DebugInfoCollection {
             &mut SharedFunctionInfo::unique_id(sfi.op_arrow()),
             &raw mut location,
         );
-        let it: *mut __hash_map_iterator_3137 = get_0_4bf5(&raw mut parts);
         let inserted: *mut bool = get_1_6be9(&raw mut parts);
         let mut no_sandbox_access = optional_DisallowSandboxAccess::new();
         optional_DisallowSandboxAccess::__Cr_emplace_i8_array_ref_0_i8_array_ref_467_946bd(
@@ -1691,24 +1682,23 @@ impl Debug {
             BreakPoint::condition(break_point.op_arrow().op_arrow().op_arrow()),
             (*this).isolate_,
         );
-        let mut maybe_result = MaybeDirectHandle_Object::new();
         let mut result = DirectHandle_Object::new();
-        if is_break_at_entry {
-            maybe_result = DebugEvaluate::WithTopmostArguments((*this).isolate_, condition);
+        let maybe_result: MaybeDirectHandle_Object = if is_break_at_entry {
+            DebugEvaluate::WithTopmostArguments((*this).isolate_, condition)
         } else {
             // Since we call CheckBreakpoint only for deoptimized frame on top of stack,
             // we can use 0 as index of inlined frame.
             let inlined_jsframe_index: i32 = 0;
             let throw_on_side_effect: bool = false;
-            maybe_result = DebugEvaluate::Local(
+            DebugEvaluate::Local(
                 (*this).isolate_,
                 Self::break_frame_id(this),
                 inlined_jsframe_index,
                 condition,
                 throw_on_side_effect,
                 0,
-            );
-        }
+            )
+        };
         let mut maybe_exception = DirectHandle_Object::new();
         let mut exception_thrown: bool = true;
         if maybe_result.ToHandle_Object(&raw mut result) {
@@ -2473,7 +2463,6 @@ impl Debug {
         let mut shared = Handle_SharedFunctionInfo::new();
         let mut current_frame_count = Self::CurrentFrameCount(this);
         if StackFrame::is_javascript(frame as *const StackFrame) {
-            let mut js_frame = JavaScriptFrame::cast(frame as *mut StackFrame);
             // Get the debug info (create it if it does not exist).
             let summary: FrameSummary_JavaScriptFrameSummary = {
                 rt::temp!(t_1, FrameSummary);
@@ -2495,7 +2484,8 @@ impl Debug {
                 DirectHandle_SharedFunctionInfo::new_SharedFunctionInfo(shared),
             );
             // PrepareFunctionForDebugExecution can invalidate Baseline frames
-            js_frame = JavaScriptFrame::cast(DebuggableStackFrameIterator::Reframe(frames_it) as *mut StackFrame);
+            let js_frame: *mut JavaScriptFrame =
+                JavaScriptFrame::cast(DebuggableStackFrameIterator::Reframe(frames_it) as *mut StackFrame);
             let debug_info = Handle_DebugInfo::new_Tagged_DebugInfo(
                 *optional_Tagged_DebugInfo::__Cr_value_64084(&mut Self::TryGetDebugInfo(this, shared.op_deref())),
                 (*this).isolate_,
@@ -2651,7 +2641,7 @@ impl Debug {
                             crate::src::wasm::wasm_debug::DebugInfo::PrepareStepOutTo(debug_info, wasm_frame);
                             return;
                         }
-                        let mut js_frame =
+                        let js_frame =
                             JavaScriptFrame::cast(DebuggableStackFrameIterator::frame(frames_it) as *mut StackFrame);
                         if Self::last_step_action(this) == StepInto || Self::step_over_enters_functions(this) {
                             // Deoptimize frame to ensure calls are checked for step-in.
@@ -2910,26 +2900,25 @@ impl DiscardBaselineCodeVisitor {
                             UnoptimizedJSFrame::GetBytecodeArray(frame),
                         );
                         let pc_addr = StackFrame::pc_address(frame as *const StackFrame);
-                        let mut advance: usize = 0;
-                        if bytecode_offset == kFunctionEntryBytecodeOffset {
-                            advance = Code::instruction_start(
+                        let advance: usize = if bytecode_offset == kFunctionEntryBytecodeOffset {
+                            Code::instruction_start(
                                 Builtins::code_handle(
                                     Isolate::builtins(isolate),
                                     builtin::BaselineOutOfLinePrologueDeopt,
                                 )
                                 .op_arrow()
                                 .op_arrow(),
-                            );
+                            )
                         } else {
-                            advance = Code::instruction_start(
+                            Code::instruction_start(
                                 Builtins::code_handle(
                                     Isolate::builtins(isolate),
                                     builtin::InterpreterEnterAtNextBytecode,
                                 )
                                 .op_arrow()
                                 .op_arrow(),
-                            );
-                        }
+                            )
+                        };
                         if FlagValues::cet_compatible.to_bool() {
                             Code::SetMarkedForDeoptimization(
                                 StackFrame::LookupCode(frame as *const StackFrame).op_arrow(),
@@ -3732,9 +3721,7 @@ impl Debug {
         let mut iteration: i32 = 0;
         'outer: loop {
             'next: {
-                let mut shared = Tagged_SharedFunctionInfo::new();
-                let mut is_compiled_scope = IsCompiledScope::new();
-                shared = FindSharedFunctionInfoCandidate(
+                let shared: Tagged_SharedFunctionInfo = FindSharedFunctionInfoCandidate(
                     position,
                     DirectHandle_Script::new_Script(script),
                     (*this).isolate_,
@@ -3757,7 +3744,8 @@ impl Debug {
                     break 'next;
                 }
                 // We found it if it's already compiled.
-                is_compiled_scope = SharedFunctionInfo::is_compiled_scope_Isolate(shared.op_arrow(), (*this).isolate_);
+                let mut is_compiled_scope: IsCompiledScope =
+                    SharedFunctionInfo::is_compiled_scope_Isolate(shared.op_arrow(), (*this).isolate_);
                 if is_compiled_scope.is_compiled() {
                     let shared_handle =
                         Handle_SharedFunctionInfo::new_Tagged_SharedFunctionInfo_Isolate_ptr(shared, (*this).isolate_);
@@ -5341,15 +5329,10 @@ impl Debug {
             Isolate::TerminateExecution((*this).isolate_);
             return false;
         }
-        let mut reg = Register::new(Register::kInvalidIndex);
-        match bytecode {
-            bytecode::kStaCurrentContextSlotNoCell => {
-                reg = Register::current_context();
-            }
-            _ => {
-                reg = BytecodeArrayIterator::GetRegisterOperand(bytecode_iterator, 0);
-            }
-        }
+        let reg: Register = match bytecode {
+            bytecode::kStaCurrentContextSlotNoCell => Register::current_context(),
+            _ => BytecodeArrayIterator::GetRegisterOperand(bytecode_iterator, 0),
+        };
         let object = DirectHandle_Object::new_Tagged_Object_Isolate_ptr(
             UnoptimizedJSFrame::ReadInterpreterRegister(frame as *const UnoptimizedJSFrame, reg.index()),
             (*this).isolate_,

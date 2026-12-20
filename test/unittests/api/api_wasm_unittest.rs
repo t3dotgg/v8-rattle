@@ -1020,8 +1020,8 @@ pub unsafe fn CaptureWasmStreamingCallback(info: *const FunctionCallbackInfo_Val
             FunctionCallbackInfo_Value::DataV2(info),
         );
         let a_1 = t_2.live();
-        shared_ptr_WasmStreaming::op_assign(*g_captured_streaming.p(), a_1)
-    };
+        shared_ptr_WasmStreaming::op_assign(*g_captured_streaming.p(), a_1);
+    }
 }
 
 #[repr(C)]
@@ -2667,7 +2667,7 @@ impl ApiWasmTest_WasmCompileSourceUrlNotLeakedAcrossTrapStacks_Test {
             DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
             DeserializeAPIWrapperCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
         );
-        let mut victim_module = Local_WasmModuleObject::new();
+        let victim_module: Local_WasmModuleObject;
         {
             rt::local!(victim_scope, Context_Scope);
             Context_Scope::ctor(victim_scope, victim_context);

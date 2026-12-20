@@ -33727,11 +33727,6 @@ impl vector_const_ProfileNode_ptr {
     pub unsafe fn size(this: *const Self) -> usize { __vector_layout_0532::__size(&raw const (*this).__layout_) }
 }
 
-impl vector_const_CompilationDependency_ptr {
-    #[inline]
-    pub unsafe fn size(this: *const Self) -> usize { __vector_layout_eddb::__size(&raw const (*this).__layout_) }
-}
-
 impl vector_const_NodeBase_ptr {
     #[inline]
     pub unsafe fn size(this: *const Self) -> usize { __vector_layout_2190::__size(&raw const (*this).__layout_) }
@@ -33740,13 +33735,6 @@ impl vector_const_NodeBase_ptr {
 impl vector_const_VirtualObject_ptr {
     #[inline]
     pub unsafe fn size(this: *const Self) -> usize { __vector_layout_9b44::__size(&raw const (*this).__layout_) }
-}
-
-impl vector_CustomSpaceIndex {
-    #[inline]
-    pub unsafe fn size(this: *const Self) -> usize {
-        __vector_layout_CustomSpaceIndex_af8f::__size(&raw const (*this).__layout_)
-    }
 }
 
 impl vector_ObjectStatsEntry {
@@ -33876,13 +33864,6 @@ impl vector_Locale {
     #[inline]
     pub unsafe fn size(this: *const Self) -> usize {
         __vector_layout_Locale_allocator_Locale::__size(&raw const (*this).__layout_)
-    }
-}
-
-impl vector_MeasureUnit {
-    #[inline]
-    pub unsafe fn size(this: *const Self) -> usize {
-        __vector_layout_MeasureUnit_399a::__size(&raw const (*this).__layout_)
     }
 }
 
@@ -34235,16 +34216,6 @@ impl vector_thread {
     pub unsafe fn size(this: *const Self) -> usize {
         __vector_layout_thread_allocator_thread::__size(&raw const (*this).__layout_)
     }
-}
-
-impl vector_c426 {
-    #[inline]
-    pub unsafe fn size(this: *const Self) -> usize { __vector_layout_d451::__size(&raw const (*this).__layout_) }
-}
-
-impl vector_a11f {
-    #[inline]
-    pub unsafe fn size(this: *const Self) -> usize { __vector_layout_cfb4::__size(&raw const (*this).__layout_) }
 }
 
 impl vector_tuple_u32_u32_u32 {
@@ -35334,11 +35305,6 @@ impl vector_LocalUnchecked_Name {
     pub unsafe fn size(this: *const Self) -> usize { __vector_layout_8e62::__size(&raw const (*this).__layout_) }
 }
 
-impl vector_LocalUnchecked_Object {
-    #[inline]
-    pub unsafe fn size(this: *const Self) -> usize { __vector_layout_13d1::__size(&raw const (*this).__layout_) }
-}
-
 impl vector_LocalUnchecked_Value {
     #[inline]
     pub unsafe fn size(this: *const Self) -> usize { __vector_layout_855b::__size(&raw const (*this).__layout_) }
@@ -35783,11 +35749,6 @@ impl vector_LoopUsedNodes {
     }
 }
 
-impl vector_MaglevVariableInfo {
-    #[inline]
-    pub unsafe fn size(this: *const Self) -> usize { __vector_layout_43b4::__size(&raw const (*this).__layout_) }
-}
-
 impl __Cr_vector_Node_ptr_0d15a {
     #[inline]
     pub unsafe fn size(this: *const Self) -> usize {
@@ -35806,13 +35767,6 @@ impl vector_SpillSlotInfo {
     #[inline]
     pub unsafe fn size(this: *const Self) -> usize {
         __vector_layout_SpillSlotInfo_b428::__size(&raw const (*this).__layout_)
-    }
-}
-
-impl __Cr_vector_Variable_ptr_e07a9 {
-    #[inline]
-    pub unsafe fn size(this: *const Self) -> usize {
-        __vector_layout_Variable_ptr_4ee0::__size(&raw const (*this).__layout_)
     }
 }
 
@@ -36216,13 +36170,6 @@ impl vector_V8StackTraceId {
     #[inline]
     pub unsafe fn size(this: *const Self) -> usize {
         __vector_layout_V8StackTraceId_c064::__size(&raw const (*this).__layout_)
-    }
-}
-
-impl vector_V8URLBreakpoint {
-    #[inline]
-    pub unsafe fn size(this: *const Self) -> usize {
-        __vector_layout_V8URLBreakpoint_7452::__size(&raw const (*this).__layout_)
     }
 }
 
@@ -66190,7 +66137,6 @@ impl vector_u8 {
 impl __Cr_vector_Entry_489b9 {
     #[inline]
     pub unsafe fn clear(this: *mut Self) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(
             this,
             __Cr___vector_layout_Entry_allocator_Entry_bb092::__begin_ptr(&raw mut (*this).__layout_),
@@ -66201,7 +66147,6 @@ impl __Cr_vector_Entry_489b9 {
 impl __Cr_vector_Entry_7506d {
     #[inline]
     pub unsafe fn clear(this: *mut Self) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(
             this,
             __Cr___vector_layout_Entry_allocator_Entry_ff133::__begin_ptr(&raw mut (*this).__layout_),
@@ -66212,7 +66157,6 @@ impl __Cr_vector_Entry_7506d {
 impl __Cr_vector_Entry_ee66f {
     #[inline]
     pub unsafe fn clear(this: *mut Self) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(
             this,
             __Cr___vector_layout_Entry_allocator_Entry_186ed::__begin_ptr(&raw mut (*this).__layout_),
@@ -66223,7 +66167,6 @@ impl __Cr_vector_Entry_ee66f {
 impl vector_LoopHeader {
     #[inline]
     pub unsafe fn clear(this: *mut Self) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(
             this,
             __vector_layout_LoopHeader_allocator_LoopHeader::__begin_ptr(&raw mut (*this).__layout_),
@@ -66234,7 +66177,6 @@ impl vector_LoopHeader {
 impl vector_StackTraceDebugDetails {
     #[inline]
     pub unsafe fn clear(this: *mut Self) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(this, __vector_layout_6d66::__begin_ptr(&raw mut (*this).__layout_));
     }
 }
@@ -66242,7 +66184,6 @@ impl vector_StackTraceDebugDetails {
 impl vector_i8_ptr {
     #[inline]
     pub unsafe fn clear(this: *mut Self) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(
             this,
             __vector_layout_i8_ptr_allocator_i8_ptr::__begin_ptr(&raw mut (*this).__layout_),
@@ -66253,7 +66194,6 @@ impl vector_i8_ptr {
 impl vector_i8 {
     #[inline]
     pub unsafe fn clear(this: *mut Self) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(this, __vector_layout_i8_allocator_i8::__begin_ptr(&raw mut (*this).__layout_));
     }
 }
@@ -66261,7 +66201,6 @@ impl vector_i8 {
 impl __Cr_vector_u16_c6c82 {
     #[inline]
     pub unsafe fn clear(this: *mut Self) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(
             this,
             __Cr___vector_layout_u16_allocator_u16_351e3::__begin_ptr(&raw mut (*this).__layout_),
@@ -66272,7 +66211,6 @@ impl __Cr_vector_u16_c6c82 {
 impl vector_const_i8_ptr {
     #[inline]
     pub unsafe fn clear(this: *mut Self) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(this, __vector_layout_const_i8_ptr_6c5a::__begin_ptr(&raw mut (*this).__layout_));
     }
 }
@@ -66280,7 +66218,6 @@ impl vector_const_i8_ptr {
 impl vector_const_HeapObjectHeader_ptr {
     #[inline]
     pub unsafe fn clear(this: *mut Self) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(this, __vector_layout_b715::__begin_ptr(&raw mut (*this).__layout_));
     }
 }
@@ -66288,7 +66225,6 @@ impl vector_const_HeapObjectHeader_ptr {
 impl vector_const_CpuProfileNode_ptr {
     #[inline]
     pub unsafe fn clear(this: *mut Self) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(this, __vector_layout_9116::__begin_ptr(&raw mut (*this).__layout_));
     }
 }
@@ -66296,7 +66232,6 @@ impl vector_const_CpuProfileNode_ptr {
 impl vector_1de1 {
     #[inline]
     pub unsafe fn clear(this: *mut Self) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(this, __vector_layout_b029::__begin_ptr(&raw mut (*this).__layout_));
     }
 }
@@ -66304,7 +66239,6 @@ impl vector_1de1 {
 impl vector_const_ProfileNode_ptr {
     #[inline]
     pub unsafe fn clear(this: *mut Self) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(this, __vector_layout_0532::__begin_ptr(&raw mut (*this).__layout_));
     }
 }
@@ -66312,7 +66246,6 @@ impl vector_const_ProfileNode_ptr {
 impl vector_const_CompilationDependency_ptr {
     #[inline]
     pub unsafe fn clear(this: *mut Self) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(this, __vector_layout_eddb::__begin_ptr(&raw mut (*this).__layout_));
     }
 }
@@ -66320,7 +66253,6 @@ impl vector_const_CompilationDependency_ptr {
 impl vector_const_NodeBase_ptr {
     #[inline]
     pub unsafe fn clear(this: *mut Self) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(this, __vector_layout_2190::__begin_ptr(&raw mut (*this).__layout_));
     }
 }
@@ -66328,7 +66260,6 @@ impl vector_const_NodeBase_ptr {
 impl vector_const_VirtualObject_ptr {
     #[inline]
     pub unsafe fn clear(this: *mut Self) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(this, __vector_layout_9b44::__begin_ptr(&raw mut (*this).__layout_));
     }
 }
@@ -66336,7 +66267,6 @@ impl vector_const_VirtualObject_ptr {
 impl vector_CustomSpaceIndex {
     #[inline]
     pub unsafe fn clear(this: *mut Self) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(
             this,
             __vector_layout_CustomSpaceIndex_af8f::__begin_ptr(&raw mut (*this).__layout_),
@@ -66347,7 +66277,6 @@ impl vector_CustomSpaceIndex {
 impl vector_ObjectStatsEntry {
     #[inline]
     pub unsafe fn clear(this: *mut Self) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(
             this,
             __vector_layout_ObjectStatsEntry_58e6::__begin_ptr(&raw mut (*this).__layout_),
@@ -66358,7 +66287,6 @@ impl vector_ObjectStatsEntry {
 impl vector_PageStatistics {
     #[inline]
     pub unsafe fn clear(this: *mut Self) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(
             this,
             __vector_layout_PageStatistics_4102::__begin_ptr(&raw mut (*this).__layout_),
@@ -66369,7 +66297,6 @@ impl vector_PageStatistics {
 impl vector_SpaceStatistics {
     #[inline]
     pub unsafe fn clear(this: *mut Self) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(
             this,
             __vector_layout_SpaceStatistics_cb4d::__begin_ptr(&raw mut (*this).__layout_),
@@ -66380,7 +66307,6 @@ impl vector_SpaceStatistics {
 impl SpaceStates {
     #[inline]
     pub unsafe fn clear(this: *mut Self) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(this, __vector_layout_SweepingState_6bb8::__begin_ptr(&raw mut (*this).__layout_));
     }
 }
@@ -66388,7 +66314,6 @@ impl SpaceStates {
 impl vector_SweptPageState {
     #[inline]
     pub unsafe fn clear(this: *mut Self) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(
             this,
             __vector_layout_SweptPageState_5d72::__begin_ptr(&raw mut (*this).__layout_),
@@ -66399,7 +66324,6 @@ impl vector_SweptPageState {
 impl vector_BasePage_ptr {
     #[inline]
     pub unsafe fn clear(this: *mut Self) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(this, __vector_layout_BasePage_ptr_b435::__begin_ptr(&raw mut (*this).__layout_));
     }
 }
@@ -66407,7 +66331,6 @@ impl vector_BasePage_ptr {
 impl vector_fc75 {
     #[inline]
     pub unsafe fn clear(this: *mut Self) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(this, __vector_layout_9db3::__begin_ptr(&raw mut (*this).__layout_));
     }
 }
@@ -66415,7 +66338,6 @@ impl vector_fc75 {
 impl vector_Block {
     #[inline]
     pub unsafe fn clear(this: *mut Self) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(
             this,
             __vector_layout_Block_allocator_Block::__begin_ptr(&raw mut (*this).__layout_),
@@ -66426,7 +66348,6 @@ impl vector_Block {
 impl vector_MoveListener_ptr {
     #[inline]
     pub unsafe fn clear(this: *mut Self) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(
             this,
             __vector_layout_MoveListener_ptr_f2c1::__begin_ptr(&raw mut (*this).__layout_),
@@ -66437,7 +66358,6 @@ impl vector_MoveListener_ptr {
 impl __Cr_vector_NormalPage_ptr_9e04b {
     #[inline]
     pub unsafe fn clear(this: *mut Self) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(
             this,
             __vector_layout_NormalPage_ptr_903e::__begin_ptr(&raw mut (*this).__layout_),
@@ -66448,7 +66368,6 @@ impl __Cr_vector_NormalPage_ptr_9e04b {
 impl vector_NormalPageSpace_ptr {
     #[inline]
     pub unsafe fn clear(this: *mut Self) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(this, __vector_layout_c813::__begin_ptr(&raw mut (*this).__layout_));
     }
 }
@@ -66456,7 +66375,6 @@ impl vector_NormalPageSpace_ptr {
 impl vector_PageMemoryRegion_ptr {
     #[inline]
     pub unsafe fn clear(this: *mut Self) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(this, __vector_layout_b634::__begin_ptr(&raw mut (*this).__layout_));
     }
 }
@@ -66464,7 +66382,6 @@ impl vector_PageMemoryRegion_ptr {
 impl vector_PreFinalizer {
     #[inline]
     pub unsafe fn clear(this: *mut Self) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(this, __vector_layout_PreFinalizer_c1bc::__begin_ptr(&raw mut (*this).__layout_));
     }
 }
@@ -66472,7 +66389,6 @@ impl vector_PreFinalizer {
 impl vector_AllocationObserver_ptr {
     #[inline]
     pub unsafe fn clear(this: *mut Self) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(this, __vector_layout_712d::__begin_ptr(&raw mut (*this).__layout_));
     }
 }
@@ -66480,7 +66396,6 @@ impl vector_AllocationObserver_ptr {
 impl vector_064c {
     #[inline]
     pub unsafe fn clear(this: *mut Self) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(this, __vector_layout_e818::__begin_ptr(&raw mut (*this).__layout_));
     }
 }
@@ -66488,7 +66403,6 @@ impl vector_064c {
 impl vector_f64 {
     #[inline]
     pub unsafe fn clear(this: *mut Self) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(this, __vector_layout_f64_allocator_f64::__begin_ptr(&raw mut (*this).__layout_));
     }
 }
@@ -66496,7 +66410,6 @@ impl vector_f64 {
 impl vector_f32 {
     #[inline]
     pub unsafe fn clear(this: *mut Self) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(this, __vector_layout_f32_allocator_f32::__begin_ptr(&raw mut (*this).__layout_));
     }
 }
@@ -66504,7 +66417,6 @@ impl vector_f32 {
 impl vector_Local {
     #[inline]
     pub unsafe fn clear(this: *mut Self) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(
             this,
             __vector_layout_Local_allocator_Local::__begin_ptr(&raw mut (*this).__layout_),
@@ -66515,7 +66427,6 @@ impl vector_Local {
 impl vector_Locale {
     #[inline]
     pub unsafe fn clear(this: *mut Self) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(
             this,
             __vector_layout_Locale_allocator_Locale::__begin_ptr(&raw mut (*this).__layout_),
@@ -66526,7 +66437,6 @@ impl vector_Locale {
 impl vector_MeasureUnit {
     #[inline]
     pub unsafe fn clear(this: *mut Self) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(this, __vector_layout_MeasureUnit_399a::__begin_ptr(&raw mut (*this).__layout_));
     }
 }
@@ -66534,7 +66444,6 @@ impl vector_MeasureUnit {
 impl vector_UnicodeString {
     #[inline]
     pub unsafe fn clear(this: *mut Self) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(this, __vector_layout_UnicodeString_02e3::__begin_ptr(&raw mut (*this).__layout_));
     }
 }
@@ -66542,7 +66451,6 @@ impl vector_UnicodeString {
 impl vector_i32 {
     #[inline]
     pub unsafe fn clear(this: *mut Self) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(this, __vector_layout_i32_allocator_i32::__begin_ptr(&raw mut (*this).__layout_));
     }
 }
@@ -66550,7 +66458,6 @@ impl vector_i32 {
 impl vector_isize {
     #[inline]
     pub unsafe fn clear(this: *mut Self) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(
             this,
             __vector_layout_isize_allocator_isize::__begin_ptr(&raw mut (*this).__layout_),
@@ -66561,7 +66468,6 @@ impl vector_isize {
 impl vector_i16 {
     #[inline]
     pub unsafe fn clear(this: *mut Self) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(this, __vector_layout_i16_allocator_i16::__begin_ptr(&raw mut (*this).__layout_));
     }
 }
@@ -66569,7 +66475,6 @@ impl vector_i16 {
 impl vector_e9c6 {
     #[inline]
     pub unsafe fn clear(this: *mut Self) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(this, __vector_layout_1438::__begin_ptr(&raw mut (*this).__layout_));
     }
 }
@@ -66577,7 +66482,6 @@ impl vector_e9c6 {
 impl vector_87f0 {
     #[inline]
     pub unsafe fn clear(this: *mut Self) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(this, __vector_layout_2dab::__begin_ptr(&raw mut (*this).__layout_));
     }
 }
@@ -66585,7 +66489,6 @@ impl vector_87f0 {
 impl vector___state_i8 {
     #[inline]
     pub unsafe fn clear(this: *mut Self) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(
             this,
             __vector_layout___state_i8_allocator___state_i8::__begin_ptr(&raw mut (*this).__layout_),
@@ -66596,7 +66499,6 @@ impl vector___state_i8 {
 impl vector_csub_match {
     #[inline]
     pub unsafe fn clear(this: *mut Self) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(
             this,
             __vector_layout_csub_match_allocator_csub_match::__begin_ptr(&raw mut (*this).__layout_),
@@ -66607,7 +66509,6 @@ impl vector_csub_match {
 impl vector_pair_i8_i8 {
     #[inline]
     pub unsafe fn clear(this: *mut Self) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(
             this,
             __vector_layout_pair_i8_i8_allocator_pair_i8_i8::__begin_ptr(&raw mut (*this).__layout_),
@@ -66618,7 +66519,6 @@ impl vector_pair_i8_i8 {
 impl vector_pair_const_i8_ptr_i32 {
     #[inline]
     pub unsafe fn clear(this: *mut Self) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(this, __vector_layout_f3cc::__begin_ptr(&raw mut (*this).__layout_));
     }
 }
@@ -66626,7 +66526,6 @@ impl vector_pair_const_i8_ptr_i32 {
 impl vector_035c {
     #[inline]
     pub unsafe fn clear(this: *mut Self) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(this, __vector_layout_f496::__begin_ptr(&raw mut (*this).__layout_));
     }
 }
@@ -66634,7 +66533,6 @@ impl vector_035c {
 impl vector_pair_i32_i32 {
     #[inline]
     pub unsafe fn clear(this: *mut Self) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(this, __vector_layout_pair_i32_i32_a9c3::__begin_ptr(&raw mut (*this).__layout_));
     }
 }
@@ -66642,7 +66540,6 @@ impl vector_pair_i32_i32 {
 impl vector_pair_i32_usize {
     #[inline]
     pub unsafe fn clear(this: *mut Self) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(
             this,
             __vector_layout_pair_i32_usize_3b2a::__begin_ptr(&raw mut (*this).__layout_),
@@ -66653,7 +66550,6 @@ impl vector_pair_i32_usize {
 impl vector_pair_i32_Label_ptr {
     #[inline]
     pub unsafe fn clear(this: *mut Self) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(this, __vector_layout_6a25::__begin_ptr(&raw mut (*this).__layout_));
     }
 }
@@ -66661,7 +66557,6 @@ impl vector_pair_i32_Label_ptr {
 impl vector_pair_i32_ValueNode_ptr {
     #[inline]
     pub unsafe fn clear(this: *mut Self) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(this, __vector_layout_f02c::__begin_ptr(&raw mut (*this).__layout_));
     }
 }
@@ -66669,7 +66564,6 @@ impl vector_pair_i32_ValueNode_ptr {
 impl vector_pair_i32_String16 {
     #[inline]
     pub unsafe fn clear(this: *mut Self) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(this, __vector_layout_6b70::__begin_ptr(&raw mut (*this).__layout_));
     }
 }
@@ -66677,7 +66571,6 @@ impl vector_pair_i32_String16 {
 impl vector_3722 {
     #[inline]
     pub unsafe fn clear(this: *mut Self) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(this, __vector_layout_880d::__begin_ptr(&raw mut (*this).__layout_));
     }
 }
@@ -66685,7 +66578,6 @@ impl vector_3722 {
 impl vector_98fb {
     #[inline]
     pub unsafe fn clear(this: *mut Self) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(this, __vector_layout_e24e::__begin_ptr(&raw mut (*this).__layout_));
     }
 }
@@ -66693,7 +66585,6 @@ impl vector_98fb {
 impl vector_pair_span_const_u8_span_const_u8 {
     #[inline]
     pub unsafe fn clear(this: *mut Self) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(this, __vector_layout_91cb::__begin_ptr(&raw mut (*this).__layout_));
     }
 }
@@ -66701,7 +66592,6 @@ impl vector_pair_span_const_u8_span_const_u8 {
 impl vector_3d19 {
     #[inline]
     pub unsafe fn clear(this: *mut Self) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(this, __vector_layout_034c::__begin_ptr(&raw mut (*this).__layout_));
     }
 }
@@ -66709,7 +66599,6 @@ impl vector_3d19 {
 impl vector_pair_string_f64 {
     #[inline]
     pub unsafe fn clear(this: *mut Self) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(
             this,
             __vector_layout_pair_string_f64_63a3::__begin_ptr(&raw mut (*this).__layout_),
@@ -66720,7 +66609,6 @@ impl vector_pair_string_f64 {
 impl vector_pair_string_string {
     #[inline]
     pub unsafe fn __Cr_clear_114c9(this: *mut Self) {
-        let old_size = Self::__Cr_size_const_14178(this);
         Self::__Cr___base_destruct_at_end_pair_string_string_ptr_3cf9f(
             this,
             __vector_layout_3c0c::__Cr___begin_ptr_9fdd8(&raw mut (*this).__layout_),
@@ -66731,7 +66619,6 @@ impl vector_pair_string_string {
 impl vector_pair_u32_u8 {
     #[inline]
     pub unsafe fn clear(this: *mut Self) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(this, __vector_layout_pair_u32_u8_a5b6::__begin_ptr(&raw mut (*this).__layout_));
     }
 }
@@ -66739,7 +66626,6 @@ impl vector_pair_u32_u8 {
 impl vector_pair_u32_u32 {
     #[inline]
     pub unsafe fn clear(this: *mut Self) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(this, __vector_layout_pair_u32_u32_a58c::__begin_ptr(&raw mut (*this).__layout_));
     }
 }
@@ -66747,7 +66633,6 @@ impl vector_pair_u32_u32 {
 impl vector_pair_u32_CallTargetVector {
     #[inline]
     pub unsafe fn clear(this: *mut Self) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(this, __vector_layout_391c::__begin_ptr(&raw mut (*this).__layout_));
     }
 }
@@ -66755,7 +66640,6 @@ impl vector_pair_u32_CallTargetVector {
 impl __Cr_vector_pair_u32_UnresolvedForwardRef_2e3d5 {
     #[inline]
     pub unsafe fn clear(this: *mut Self) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(this, __vector_layout_f6cd::__begin_ptr(&raw mut (*this).__layout_));
     }
 }
@@ -66763,7 +66647,6 @@ impl __Cr_vector_pair_u32_UnresolvedForwardRef_2e3d5 {
 impl __Cr_vector_pair_u32_UnresolvedForwardRef_bf14a {
     #[inline]
     pub unsafe fn clear(this: *mut Self) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(this, __vector_layout_eeb6::__begin_ptr(&raw mut (*this).__layout_));
     }
 }
@@ -66771,7 +66654,6 @@ impl __Cr_vector_pair_u32_UnresolvedForwardRef_bf14a {
 impl vector_pair_u32_WellKnownImport {
     #[inline]
     pub unsafe fn clear(this: *mut Self) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(this, __vector_layout_1d0e::__begin_ptr(&raw mut (*this).__layout_));
     }
 }
@@ -66779,7 +66661,6 @@ impl vector_pair_u32_WellKnownImport {
 impl __Cr_vector_pair_fn_void_ptr_f3cfc {
     #[inline]
     pub unsafe fn clear(this: *mut Self) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(
             this,
             __vector_layout_pair_fn_void_ptr_e213::__begin_ptr(&raw mut (*this).__layout_),
@@ -66790,7 +66671,6 @@ impl __Cr_vector_pair_fn_void_ptr_f3cfc {
 impl vector_pair_usize_const_i8_ptr {
     #[inline]
     pub unsafe fn clear(this: *mut Self) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(this, __vector_layout_7752::__begin_ptr(&raw mut (*this).__layout_));
     }
 }
@@ -66798,7 +66678,6 @@ impl vector_pair_usize_const_i8_ptr {
 impl vector_pair_usize_u32 {
     #[inline]
     pub unsafe fn clear(this: *mut Self) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(
             this,
             __vector_layout_pair_usize_u32_e359::__begin_ptr(&raw mut (*this).__layout_),
@@ -66809,7 +66688,6 @@ impl vector_pair_usize_u32 {
 impl vector_pair_usize_usize {
     #[inline]
     pub unsafe fn clear(this: *mut Self) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(
             this,
             __vector_layout_pair_usize_usize_8f97::__begin_ptr(&raw mut (*this).__layout_),
@@ -66820,7 +66698,6 @@ impl vector_pair_usize_usize {
 impl vector_pair_usize_NormalPage_ptr {
     #[inline]
     pub unsafe fn clear(this: *mut Self) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(this, __vector_layout_414e::__begin_ptr(&raw mut (*this).__layout_));
     }
 }
@@ -66828,7 +66705,6 @@ impl vector_pair_usize_NormalPage_ptr {
 impl vector_pair_Global_Context_const_i8_ptr {
     #[inline]
     pub unsafe fn clear(this: *mut Self) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(this, __vector_layout_c4ec::__begin_ptr(&raw mut (*this).__layout_));
     }
 }
@@ -66836,7 +66712,6 @@ impl vector_pair_Global_Context_const_i8_ptr {
 impl vector_pair_JSDispatchHandle_u16 {
     #[inline]
     pub unsafe fn clear(this: *mut Self) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(this, __vector_layout_01e9::__begin_ptr(&raw mut (*this).__layout_));
     }
 }
@@ -66844,7 +66719,6 @@ impl vector_pair_JSDispatchHandle_u16 {
 impl vector_4606 {
     #[inline]
     pub unsafe fn clear(this: *mut Self) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(this, __vector_layout_026b::__begin_ptr(&raw mut (*this).__layout_));
     }
 }
@@ -66852,7 +66726,6 @@ impl vector_4606 {
 impl vector_7679 {
     #[inline]
     pub unsafe fn clear(this: *mut Self) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(this, __vector_layout_a48a::__begin_ptr(&raw mut (*this).__layout_));
     }
 }
@@ -66860,7 +66733,6 @@ impl vector_7679 {
 impl vector_pair_Handle_Object_Handle_Object {
     #[inline]
     pub unsafe fn clear(this: *mut Self) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(this, __vector_layout_aebd::__begin_ptr(&raw mut (*this).__layout_));
     }
 }
@@ -66868,7 +66740,6 @@ impl vector_pair_Handle_Object_Handle_Object {
 impl vector_61ba {
     #[inline]
     pub unsafe fn clear(this: *mut Self) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(this, __vector_layout_aac8::__begin_ptr(&raw mut (*this).__layout_));
     }
 }
@@ -66876,7 +66747,6 @@ impl vector_61ba {
 impl vector_1435 {
     #[inline]
     pub unsafe fn clear(this: *mut Self) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(this, __vector_layout_007f::__begin_ptr(&raw mut (*this).__layout_));
     }
 }
@@ -66884,7 +66754,6 @@ impl vector_1435 {
 impl vector_27de {
     #[inline]
     pub unsafe fn clear(this: *mut Self) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(this, __vector_layout_edee::__begin_ptr(&raw mut (*this).__layout_));
     }
 }
@@ -66892,7 +66761,6 @@ impl vector_27de {
 impl vector_108e {
     #[inline]
     pub unsafe fn clear(this: *mut Self) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(this, __vector_layout_e6de::__begin_ptr(&raw mut (*this).__layout_));
     }
 }
@@ -66900,7 +66768,6 @@ impl vector_108e {
 impl vector_b750 {
     #[inline]
     pub unsafe fn clear(this: *mut Self) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(this, __vector_layout_759e::__begin_ptr(&raw mut (*this).__layout_));
     }
 }
@@ -66908,7 +66775,6 @@ impl vector_b750 {
 impl vector_pair_Variable_ptr_Variable_ptr {
     #[inline]
     pub unsafe fn clear(this: *mut Self) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(this, __vector_layout_9897::__begin_ptr(&raw mut (*this).__layout_));
     }
 }
@@ -66916,7 +66782,6 @@ impl vector_pair_Variable_ptr_Variable_ptr {
 impl vector_pair_VariableProxy_ptr_i32 {
     #[inline]
     pub unsafe fn clear(this: *mut Self) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(this, __vector_layout_afb2::__begin_ptr(&raw mut (*this).__layout_));
     }
 }
@@ -66924,7 +66789,6 @@ impl vector_pair_VariableProxy_ptr_i32 {
 impl vector_b469 {
     #[inline]
     pub unsafe fn clear(this: *mut Self) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(this, __vector_layout_5424::__begin_ptr(&raw mut (*this).__layout_));
     }
 }
@@ -66932,7 +66796,6 @@ impl vector_b469 {
 impl __Cr_vector_pair_fn_void_ptr_44f57 {
     #[inline]
     pub unsafe fn clear(this: *mut Self) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(
             this,
             __vector_layout_pair_fn_void_ptr_3bda::__begin_ptr(&raw mut (*this).__layout_),
@@ -66943,7 +66806,6 @@ impl __Cr_vector_pair_fn_void_ptr_44f57 {
 impl __Cr_vector_pair_fn_void_ptr_13e9a {
     #[inline]
     pub unsafe fn clear(this: *mut Self) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(
             this,
             __vector_layout_pair_fn_void_ptr_62b3::__begin_ptr(&raw mut (*this).__layout_),
@@ -66954,7 +66816,6 @@ impl __Cr_vector_pair_fn_void_ptr_13e9a {
 impl __Cr_vector_shared_ptr_BackingStore_3182a {
     #[inline]
     pub unsafe fn clear(this: *mut Self) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(this, __vector_layout_66e9::__begin_ptr(&raw mut (*this).__layout_));
     }
 }
@@ -66962,7 +66823,6 @@ impl __Cr_vector_shared_ptr_BackingStore_3182a {
 impl vector_shared_ptr_Global_Value {
     #[inline]
     pub unsafe fn clear(this: *mut Self) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(this, __vector_layout_820b::__begin_ptr(&raw mut (*this).__layout_));
     }
 }
@@ -66970,7 +66830,6 @@ impl vector_shared_ptr_Global_Value {
 impl __Cr_vector_shared_ptr_BackingStore_ac584 {
     #[inline]
     pub unsafe fn clear(this: *mut Self) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(this, __vector_layout_2e41::__begin_ptr(&raw mut (*this).__layout_));
     }
 }
@@ -66978,7 +66837,6 @@ impl __Cr_vector_shared_ptr_BackingStore_ac584 {
 impl vector_shared_ptr_NativeModule {
     #[inline]
     pub unsafe fn clear(this: *mut Self) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(this, __vector_layout_b5ea::__begin_ptr(&raw mut (*this).__layout_));
     }
 }
@@ -66986,7 +66844,6 @@ impl vector_shared_ptr_NativeModule {
 impl vector_shared_ptr_SectionBuffer {
     #[inline]
     pub unsafe fn clear(this: *mut Self) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(this, __vector_layout_2441::__begin_ptr(&raw mut (*this).__layout_));
     }
 }
@@ -66994,7 +66851,6 @@ impl vector_shared_ptr_SectionBuffer {
 impl vector_shared_ptr_AsyncStackTrace {
     #[inline]
     pub unsafe fn clear(this: *mut Self) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(this, __vector_layout_2b9a::__begin_ptr(&raw mut (*this).__layout_));
     }
 }
@@ -67002,7 +66858,6 @@ impl vector_shared_ptr_AsyncStackTrace {
 impl vector_shared_ptr_StackFrame {
     #[inline]
     pub unsafe fn clear(this: *mut Self) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(this, __vector_layout_0592::__begin_ptr(&raw mut (*this).__layout_));
     }
 }
@@ -67010,7 +66865,6 @@ impl vector_shared_ptr_StackFrame {
 impl vector_shared_ptr_V8DebuggerScript {
     #[inline]
     pub unsafe fn clear(this: *mut Self) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(this, __vector_layout_5092::__begin_ptr(&raw mut (*this).__layout_));
     }
 }
@@ -67018,7 +66872,6 @@ impl vector_shared_ptr_V8DebuggerScript {
 impl vector_span_const_i8 {
     #[inline]
     pub unsafe fn clear(this: *mut Self) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(this, __vector_layout_span_const_i8_e2e4::__begin_ptr(&raw mut (*this).__layout_));
     }
 }
@@ -67026,7 +66879,6 @@ impl vector_span_const_i8 {
 impl vector_ssub_match {
     #[inline]
     pub unsafe fn clear(this: *mut Self) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(
             this,
             __vector_layout_ssub_match_allocator_ssub_match::__begin_ptr(&raw mut (*this).__layout_),
@@ -67037,7 +66889,6 @@ impl vector_ssub_match {
 impl vector_string {
     #[inline]
     pub unsafe fn __Cr_clear_1091c(this: *mut Self) {
-        let old_size = Self::__Cr_size_const_b1cb9(this);
         Self::__Cr___base_destruct_at_end_string_ptr_404b6(
             this,
             __vector_layout_string_allocator_string::__Cr___begin_ptr_2b3a1(&raw mut (*this).__layout_),
@@ -67048,7 +66899,6 @@ impl vector_string {
 impl vector_string_view {
     #[inline]
     pub unsafe fn clear(this: *mut Self) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(this, __vector_layout_string_view_eb05::__begin_ptr(&raw mut (*this).__layout_));
     }
 }
@@ -67056,7 +66906,6 @@ impl vector_string_view {
 impl vector_thread {
     #[inline]
     pub unsafe fn clear(this: *mut Self) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(
             this,
             __vector_layout_thread_allocator_thread::__begin_ptr(&raw mut (*this).__layout_),
@@ -67067,7 +66916,6 @@ impl vector_thread {
 impl vector_c426 {
     #[inline]
     pub unsafe fn clear(this: *mut Self) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(this, __vector_layout_d451::__begin_ptr(&raw mut (*this).__layout_));
     }
 }
@@ -67075,7 +66923,6 @@ impl vector_c426 {
 impl vector_a11f {
     #[inline]
     pub unsafe fn clear(this: *mut Self) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(this, __vector_layout_cfb4::__begin_ptr(&raw mut (*this).__layout_));
     }
 }
@@ -67083,7 +66930,6 @@ impl vector_a11f {
 impl vector_tuple_u32_u32_u32 {
     #[inline]
     pub unsafe fn clear(this: *mut Self) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(this, __vector_layout_a270::__begin_ptr(&raw mut (*this).__layout_));
     }
 }
@@ -67091,7 +66937,6 @@ impl vector_tuple_u32_u32_u32 {
 impl vector_tuple_Flag_ptr_Flag_ptr {
     #[inline]
     pub unsafe fn clear(this: *mut Self) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(this, __vector_layout_3608::__begin_ptr(&raw mut (*this).__layout_));
     }
 }
@@ -67099,7 +66944,6 @@ impl vector_tuple_Flag_ptr_Flag_ptr {
 impl vector_4946 {
     #[inline]
     pub unsafe fn clear(this: *mut Self) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(this, __vector_layout_f8e9::__begin_ptr(&raw mut (*this).__layout_));
     }
 }
@@ -67107,7 +66951,6 @@ impl vector_4946 {
 impl vector_unique_ptr_i8_array {
     #[inline]
     pub unsafe fn clear(this: *mut Self) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(this, __vector_layout_eb48::__begin_ptr(&raw mut (*this).__layout_));
     }
 }
@@ -67115,7 +66958,6 @@ impl vector_unique_ptr_i8_array {
 impl vector_unique_ptr_CustomSpaceBase {
     #[inline]
     pub unsafe fn clear(this: *mut Self) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(this, __vector_layout_d93b::__begin_ptr(&raw mut (*this).__layout_));
     }
 }
@@ -67123,7 +66965,6 @@ impl vector_unique_ptr_CustomSpaceBase {
 impl vector_unique_ptr_BaseSpace {
     #[inline]
     pub unsafe fn clear(this: *mut Self) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(this, __vector_layout_ff46::__begin_ptr(&raw mut (*this).__layout_));
     }
 }
@@ -67131,7 +66972,6 @@ impl vector_unique_ptr_BaseSpace {
 impl vector_c341 {
     #[inline]
     pub unsafe fn clear(this: *mut Self) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(this, __vector_layout_308a::__begin_ptr(&raw mut (*this).__layout_));
     }
 }
@@ -67139,7 +66979,6 @@ impl vector_c341 {
 impl vector_unique_ptr_Node {
     #[inline]
     pub unsafe fn clear(this: *mut Self) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(
             this,
             __vector_layout_unique_ptr_Node_6575::__begin_ptr(&raw mut (*this).__layout_),
@@ -67150,7 +66989,6 @@ impl vector_unique_ptr_Node {
 impl vector_unique_ptr_Task {
     #[inline]
     pub unsafe fn clear(this: *mut Self) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(
             this,
             __vector_layout_unique_ptr_Task_c3c6::__begin_ptr(&raw mut (*this).__layout_),
@@ -67161,7 +66999,6 @@ impl vector_unique_ptr_Task {
 impl vector_unique_ptr_ParallelItem {
     #[inline]
     pub unsafe fn clear(this: *mut Self) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(this, __vector_layout_4060::__begin_ptr(&raw mut (*this).__layout_));
     }
 }
@@ -67169,7 +67006,6 @@ impl vector_unique_ptr_ParallelItem {
 impl vector_unique_ptr_TaskState {
     #[inline]
     pub unsafe fn clear(this: *mut Self) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(this, __vector_layout_cc9d::__begin_ptr(&raw mut (*this).__layout_));
     }
 }
@@ -67177,7 +67013,6 @@ impl vector_unique_ptr_TaskState {
 impl vector_unique_ptr_CpuProfile {
     #[inline]
     pub unsafe fn clear(this: *mut Self) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(this, __vector_layout_a4d0::__begin_ptr(&raw mut (*this).__layout_));
     }
 }
@@ -67185,7 +67020,6 @@ impl vector_unique_ptr_CpuProfile {
 impl vector_unique_ptr_Evacuator {
     #[inline]
     pub unsafe fn clear(this: *mut Self) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(this, __vector_layout_6dcf::__begin_ptr(&raw mut (*this).__layout_));
     }
 }
@@ -67193,7 +67027,6 @@ impl vector_unique_ptr_Evacuator {
 impl vector_unique_ptr_HeapSnapshot {
     #[inline]
     pub unsafe fn clear(this: *mut Self) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(this, __vector_layout_bb1f::__begin_ptr(&raw mut (*this).__layout_));
     }
 }
@@ -67201,7 +67034,6 @@ impl vector_unique_ptr_HeapSnapshot {
 impl vector_unique_ptr_Scavenger {
     #[inline]
     pub unsafe fn clear(this: *mut Self) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(this, __vector_layout_0b6c::__begin_ptr(&raw mut (*this).__layout_));
     }
 }
@@ -67209,7 +67041,6 @@ impl vector_unique_ptr_Scavenger {
 impl vector_unique_ptr_BlockVector {
     #[inline]
     pub unsafe fn clear(this: *mut Self) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(this, __vector_layout_15cb::__begin_ptr(&raw mut (*this).__layout_));
     }
 }
@@ -67217,7 +67048,6 @@ impl vector_unique_ptr_BlockVector {
 impl vector_d191 {
     #[inline]
     pub unsafe fn clear(this: *mut Self) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(this, __vector_layout_8ac0::__begin_ptr(&raw mut (*this).__layout_));
     }
 }
@@ -67225,7 +67055,6 @@ impl vector_d191 {
 impl vector_unique_ptr_UpdatingItem {
     #[inline]
     pub unsafe fn clear(this: *mut Self) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(this, __vector_layout_d445::__begin_ptr(&raw mut (*this).__layout_));
     }
 }
@@ -67233,7 +67062,6 @@ impl vector_unique_ptr_UpdatingItem {
 impl vector_unique_ptr_QueueImpl {
     #[inline]
     pub unsafe fn clear(this: *mut Self) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(this, __vector_layout_1f9d::__begin_ptr(&raw mut (*this).__layout_));
     }
 }
@@ -67241,7 +67069,6 @@ impl vector_unique_ptr_QueueImpl {
 impl vector_unique_ptr_AsyncCompileJob {
     #[inline]
     pub unsafe fn clear(this: *mut Self) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(this, __vector_layout_92cf::__begin_ptr(&raw mut (*this).__layout_));
     }
 }
@@ -67249,7 +67076,6 @@ impl vector_unique_ptr_AsyncCompileJob {
 impl vector_f59a {
     #[inline]
     pub unsafe fn clear(this: *mut Self) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(this, __vector_layout_ab1f::__begin_ptr(&raw mut (*this).__layout_));
     }
 }
@@ -67257,7 +67083,6 @@ impl vector_f59a {
 impl vector_unique_ptr_StackMemory {
     #[inline]
     pub unsafe fn clear(this: *mut Self) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(this, __vector_layout_884b::__begin_ptr(&raw mut (*this).__layout_));
     }
 }
@@ -67265,7 +67090,6 @@ impl vector_unique_ptr_StackMemory {
 impl vector_unique_ptr_WasmCode {
     #[inline]
     pub unsafe fn clear(this: *mut Self) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(this, __vector_layout_d986::__begin_ptr(&raw mut (*this).__layout_));
     }
 }
@@ -67273,7 +67097,6 @@ impl vector_unique_ptr_WasmCode {
 impl vector_unique_ptr_WorkerThread {
     #[inline]
     pub unsafe fn clear(this: *mut Self) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(this, __vector_layout_7742::__begin_ptr(&raw mut (*this).__layout_));
     }
 }
@@ -67281,7 +67104,6 @@ impl vector_unique_ptr_WorkerThread {
 impl vector_unique_ptr_TraceBufferChunk {
     #[inline]
     pub unsafe fn clear(this: *mut Self) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(this, __vector_layout_5d24::__begin_ptr(&raw mut (*this).__layout_));
     }
 }
@@ -67289,7 +67111,6 @@ impl vector_unique_ptr_TraceBufferChunk {
 impl vector_unique_ptr_V8DebuggerScript {
     #[inline]
     pub unsafe fn clear(this: *mut Self) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(this, __vector_layout_6ef3::__begin_ptr(&raw mut (*this).__layout_));
     }
 }
@@ -67297,7 +67118,6 @@ impl vector_unique_ptr_V8DebuggerScript {
 impl vector_unique_ptr_Inspectable {
     #[inline]
     pub unsafe fn clear(this: *mut Self) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(this, __vector_layout_072c::__begin_ptr(&raw mut (*this).__layout_));
     }
 }
@@ -67305,7 +67125,6 @@ impl vector_unique_ptr_Inspectable {
 impl __Cr_vector_unique_ptr_SearchMatch_93a89 {
     #[inline]
     pub unsafe fn clear(this: *mut Self) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(this, __vector_layout_9820::__begin_ptr(&raw mut (*this).__layout_));
     }
 }
@@ -67313,7 +67132,6 @@ impl __Cr_vector_unique_ptr_SearchMatch_93a89 {
 impl vector_unique_ptr_BreakLocation {
     #[inline]
     pub unsafe fn clear(this: *mut Self) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(this, __vector_layout_ee36::__begin_ptr(&raw mut (*this).__layout_));
     }
 }
@@ -67321,7 +67139,6 @@ impl vector_unique_ptr_BreakLocation {
 impl __Cr_vector_unique_ptr_CallFrame_38dbf {
     #[inline]
     pub unsafe fn clear(this: *mut Self) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(this, __vector_layout_fc34::__begin_ptr(&raw mut (*this).__layout_));
     }
 }
@@ -67329,7 +67146,6 @@ impl __Cr_vector_unique_ptr_CallFrame_38dbf {
 impl vector_unique_ptr_DebugSymbols {
     #[inline]
     pub unsafe fn clear(this: *mut Self) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(this, __vector_layout_cdc7::__begin_ptr(&raw mut (*this).__layout_));
     }
 }
@@ -67337,7 +67153,6 @@ impl vector_unique_ptr_DebugSymbols {
 impl vector_unique_ptr_Location {
     #[inline]
     pub unsafe fn clear(this: *mut Self) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(this, __vector_layout_c352::__begin_ptr(&raw mut (*this).__layout_));
     }
 }
@@ -67345,7 +67160,6 @@ impl vector_unique_ptr_Location {
 impl vector_unique_ptr_LocationRange {
     #[inline]
     pub unsafe fn clear(this: *mut Self) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(this, __vector_layout_ec5d::__begin_ptr(&raw mut (*this).__layout_));
     }
 }
@@ -67353,7 +67167,6 @@ impl vector_unique_ptr_LocationRange {
 impl vector_unique_ptr_ResolvedBreakpoint {
     #[inline]
     pub unsafe fn clear(this: *mut Self) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(this, __vector_layout_e0e9::__begin_ptr(&raw mut (*this).__layout_));
     }
 }
@@ -67361,7 +67174,6 @@ impl vector_unique_ptr_ResolvedBreakpoint {
 impl vector_unique_ptr_Scope {
     #[inline]
     pub unsafe fn clear(this: *mut Self) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(
             this,
             __vector_layout_unique_ptr_Scope_e60c::__begin_ptr(&raw mut (*this).__layout_),
@@ -67372,7 +67184,6 @@ impl vector_unique_ptr_Scope {
 impl vector_unique_ptr_ScriptPosition {
     #[inline]
     pub unsafe fn clear(this: *mut Self) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(this, __vector_layout_21dc::__begin_ptr(&raw mut (*this).__layout_));
     }
 }
@@ -67380,7 +67191,6 @@ impl vector_unique_ptr_ScriptPosition {
 impl __Cr_vector_unique_ptr_SearchMatch_c7530 {
     #[inline]
     pub unsafe fn clear(this: *mut Self) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(this, __vector_layout_a5d9::__begin_ptr(&raw mut (*this).__layout_));
     }
 }
@@ -67388,7 +67198,6 @@ impl __Cr_vector_unique_ptr_SearchMatch_c7530 {
 impl vector_3a74 {
     #[inline]
     pub unsafe fn clear(this: *mut Self) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(this, __vector_layout_8b18::__begin_ptr(&raw mut (*this).__layout_));
     }
 }
@@ -67396,7 +67205,6 @@ impl vector_3a74 {
 impl vector_002f {
     #[inline]
     pub unsafe fn clear(this: *mut Self) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(this, __vector_layout_e031::__begin_ptr(&raw mut (*this).__layout_));
     }
 }
@@ -67404,7 +67212,6 @@ impl vector_002f {
 impl vector_c41a {
     #[inline]
     pub unsafe fn clear(this: *mut Self) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(this, __vector_layout_dc12::__begin_ptr(&raw mut (*this).__layout_));
     }
 }
@@ -67412,7 +67219,6 @@ impl vector_c41a {
 impl vector_unique_ptr_CoverageRange {
     #[inline]
     pub unsafe fn clear(this: *mut Self) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(this, __vector_layout_d34d::__begin_ptr(&raw mut (*this).__layout_));
     }
 }
@@ -67420,7 +67226,6 @@ impl vector_unique_ptr_CoverageRange {
 impl vector_unique_ptr_FunctionCoverage {
     #[inline]
     pub unsafe fn clear(this: *mut Self) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(this, __vector_layout_178c::__begin_ptr(&raw mut (*this).__layout_));
     }
 }
@@ -67428,7 +67233,6 @@ impl vector_unique_ptr_FunctionCoverage {
 impl vector_unique_ptr_PositionTickInfo {
     #[inline]
     pub unsafe fn clear(this: *mut Self) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(this, __vector_layout_d105::__begin_ptr(&raw mut (*this).__layout_));
     }
 }
@@ -67436,7 +67240,6 @@ impl vector_unique_ptr_PositionTickInfo {
 impl vector_unique_ptr_ProfileNode {
     #[inline]
     pub unsafe fn clear(this: *mut Self) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(this, __vector_layout_b73d::__begin_ptr(&raw mut (*this).__layout_));
     }
 }
@@ -67444,7 +67247,6 @@ impl vector_unique_ptr_ProfileNode {
 impl vector_unique_ptr_ScriptCoverage {
     #[inline]
     pub unsafe fn clear(this: *mut Self) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(this, __vector_layout_8d21::__begin_ptr(&raw mut (*this).__layout_));
     }
 }
@@ -67452,7 +67254,6 @@ impl vector_unique_ptr_ScriptCoverage {
 impl vector_unique_ptr_CallArgument {
     #[inline]
     pub unsafe fn clear(this: *mut Self) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(this, __vector_layout_9eeb::__begin_ptr(&raw mut (*this).__layout_));
     }
 }
@@ -67460,7 +67261,6 @@ impl vector_unique_ptr_CallArgument {
 impl __Cr_vector_unique_ptr_CallFrame_bff3d {
     #[inline]
     pub unsafe fn clear(this: *mut Self) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(this, __vector_layout_5718::__begin_ptr(&raw mut (*this).__layout_));
     }
 }
@@ -67468,7 +67268,6 @@ impl __Cr_vector_unique_ptr_CallFrame_bff3d {
 impl vector_unique_ptr_EntryPreview {
     #[inline]
     pub unsafe fn clear(this: *mut Self) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(this, __vector_layout_b31f::__begin_ptr(&raw mut (*this).__layout_));
     }
 }
@@ -67476,7 +67275,6 @@ impl vector_unique_ptr_EntryPreview {
 impl vector_db6f {
     #[inline]
     pub unsafe fn clear(this: *mut Self) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(this, __vector_layout_ea59::__begin_ptr(&raw mut (*this).__layout_));
     }
 }
@@ -67484,7 +67282,6 @@ impl vector_db6f {
 impl vector_0004 {
     #[inline]
     pub unsafe fn clear(this: *mut Self) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(this, __vector_layout_edca::__begin_ptr(&raw mut (*this).__layout_));
     }
 }
@@ -67492,7 +67289,6 @@ impl vector_0004 {
 impl vector_unique_ptr_PropertyDescriptor {
     #[inline]
     pub unsafe fn clear(this: *mut Self) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(this, __vector_layout_efbe::__begin_ptr(&raw mut (*this).__layout_));
     }
 }
@@ -67500,7 +67296,6 @@ impl vector_unique_ptr_PropertyDescriptor {
 impl vector_unique_ptr_PropertyPreview {
     #[inline]
     pub unsafe fn clear(this: *mut Self) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(this, __vector_layout_57db::__begin_ptr(&raw mut (*this).__layout_));
     }
 }
@@ -67508,7 +67303,6 @@ impl vector_unique_ptr_PropertyPreview {
 impl vector_unique_ptr_RemoteObject {
     #[inline]
     pub unsafe fn clear(this: *mut Self) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(this, __vector_layout_4832::__begin_ptr(&raw mut (*this).__layout_));
     }
 }
@@ -67516,7 +67310,6 @@ impl vector_unique_ptr_RemoteObject {
 impl __Cr_vector_unique_ptr_Domain_6497c {
     #[inline]
     pub unsafe fn clear(this: *mut Self) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(this, __vector_layout_ad87::__begin_ptr(&raw mut (*this).__layout_));
     }
 }
@@ -67524,7 +67317,6 @@ impl __Cr_vector_unique_ptr_Domain_6497c {
 impl __Cr_vector_unique_ptr_Domain_d7375 {
     #[inline]
     pub unsafe fn clear(this: *mut Self) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(this, __vector_layout_9458::__begin_ptr(&raw mut (*this).__layout_));
     }
 }
@@ -67532,7 +67324,6 @@ impl __Cr_vector_unique_ptr_Domain_d7375 {
 impl vector_unique_ptr_Value {
     #[inline]
     pub unsafe fn clear(this: *mut Self) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(
             this,
             __vector_layout_unique_ptr_Value_85ba::__begin_ptr(&raw mut (*this).__layout_),
@@ -67543,7 +67334,6 @@ impl vector_unique_ptr_Value {
 impl vector_6a07 {
     #[inline]
     pub unsafe fn clear(this: *mut Self) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(this, __vector_layout_be8e::__begin_ptr(&raw mut (*this).__layout_));
     }
 }
@@ -67551,7 +67341,6 @@ impl vector_6a07 {
 impl vector_aa30 {
     #[inline]
     pub unsafe fn clear(this: *mut Self) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(this, __vector_layout_628c::__begin_ptr(&raw mut (*this).__layout_));
     }
 }
@@ -67559,7 +67348,6 @@ impl vector_aa30 {
 impl vector_vector_u8 {
     #[inline]
     pub unsafe fn clear(this: *mut Self) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(
             this,
             __vector_layout_vector_u8_allocator_vector_u8::__begin_ptr(&raw mut (*this).__layout_),
@@ -67570,7 +67358,6 @@ impl vector_vector_u8 {
 impl vector_vector_u16 {
     #[inline]
     pub unsafe fn clear(this: *mut Self) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(
             this,
             __vector_layout_vector_u16_allocator_vector_u16::__begin_ptr(&raw mut (*this).__layout_),
@@ -67581,7 +67368,6 @@ impl vector_vector_u16 {
 impl vector_vector_Part {
     #[inline]
     pub unsafe fn clear(this: *mut Self) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(this, __vector_layout_vector_Part_a95a::__begin_ptr(&raw mut (*this).__layout_));
     }
 }
@@ -67589,7 +67375,6 @@ impl vector_vector_Part {
 impl vector_vector_Node_ptr {
     #[inline]
     pub unsafe fn clear(this: *mut Self) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(
             this,
             __vector_layout_vector_Node_ptr_cd03::__begin_ptr(&raw mut (*this).__layout_),
@@ -67600,7 +67385,6 @@ impl vector_vector_Node_ptr {
 impl vector_vector_ValueType {
     #[inline]
     pub unsafe fn clear(this: *mut Self) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(
             this,
             __vector_layout_vector_ValueType_5738::__begin_ptr(&raw mut (*this).__layout_),
@@ -67611,7 +67395,6 @@ impl vector_vector_ValueType {
 impl vector_weak_ptr_NativeModule {
     #[inline]
     pub unsafe fn clear(this: *mut Self) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(this, __vector_layout_4244::__begin_ptr(&raw mut (*this).__layout_));
     }
 }
@@ -67619,7 +67402,6 @@ impl vector_weak_ptr_NativeModule {
 impl vector_u8 {
     #[inline]
     pub unsafe fn clear(this: *mut Self) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(this, __vector_layout_u8_allocator_u8::__begin_ptr(&raw mut (*this).__layout_));
     }
 }
@@ -67627,7 +67409,6 @@ impl vector_u8 {
 impl vector_u32 {
     #[inline]
     pub unsafe fn clear(this: *mut Self) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(this, __vector_layout_u32_allocator_u32::__begin_ptr(&raw mut (*this).__layout_));
     }
 }
@@ -67635,7 +67416,6 @@ impl vector_u32 {
 impl vector_usize_ptr {
     #[inline]
     pub unsafe fn clear(this: *mut Self) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(
             this,
             __vector_layout_usize_ptr_allocator_usize_ptr::__begin_ptr(&raw mut (*this).__layout_),
@@ -67646,7 +67426,6 @@ impl vector_usize_ptr {
 impl vector_usize {
     #[inline]
     pub unsafe fn __Cr_clear_4188d(this: *mut Self) {
-        let old_size = Self::__Cr_size_const_9a6d6(this);
         Self::__Cr___base_destruct_at_end_usize_ptr_d1fa1(
             this,
             __vector_layout_usize_allocator_usize::__Cr___begin_ptr_20d14(&raw mut (*this).__layout_),
@@ -67657,7 +67436,6 @@ impl vector_usize {
 impl vector_usize_StrongRootAllocator_usize {
     #[inline]
     pub unsafe fn clear(this: *mut Self) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(
             this,
             __vector_layout_usize_StrongRootAllocator_usize::__begin_ptr(&raw mut (*this).__layout_),
@@ -67668,7 +67446,6 @@ impl vector_usize_StrongRootAllocator_usize {
 impl __Cr_vector_u16_afb8d {
     #[inline]
     pub unsafe fn clear(this: *mut Self) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(
             this,
             __Cr___vector_layout_u16_allocator_u16_7021b::__begin_ptr(&raw mut (*this).__layout_),
@@ -67679,7 +67456,6 @@ impl __Cr_vector_u16_afb8d {
 impl vector_Allocation {
     #[inline]
     pub unsafe fn clear(this: *mut Self) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(
             this,
             __vector_layout_Allocation_allocator_Allocation::__begin_ptr(&raw mut (*this).__layout_),
@@ -67690,7 +67466,6 @@ impl vector_Allocation {
 impl __Cr_vector_Node_ptr_71f02 {
     #[inline]
     pub unsafe fn clear(this: *mut Self) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(
             this,
             __Cr___vector_layout_Node_ptr_allocator_Node_ptr_71166::__begin_ptr(&raw mut (*this).__layout_),
@@ -67701,7 +67476,6 @@ impl __Cr_vector_Node_ptr_71f02 {
 impl vector_Sample {
     #[inline]
     pub unsafe fn clear(this: *mut Self) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(
             this,
             __vector_layout_Sample_allocator_Sample::__begin_ptr(&raw mut (*this).__layout_),
@@ -67712,7 +67486,6 @@ impl vector_Sample {
 impl vector_CompiledWasmModule {
     #[inline]
     pub unsafe fn clear(this: *mut Self) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(this, __vector_layout_0198::__begin_ptr(&raw mut (*this).__layout_));
     }
 }
@@ -67720,7 +67493,6 @@ impl vector_CompiledWasmModule {
 impl vector_CpuProfileDeoptFrame {
     #[inline]
     pub unsafe fn clear(this: *mut Self) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(this, __vector_layout_aedd::__begin_ptr(&raw mut (*this).__layout_));
     }
 }
@@ -67728,7 +67500,6 @@ impl vector_CpuProfileDeoptFrame {
 impl vector_CpuProfileDeoptInfo {
     #[inline]
     pub unsafe fn clear(this: *mut Self) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(this, __vector_layout_8254::__begin_ptr(&raw mut (*this).__layout_));
     }
 }
@@ -67736,7 +67507,6 @@ impl vector_CpuProfileDeoptInfo {
 impl vector_LineTick {
     #[inline]
     pub unsafe fn clear(this: *mut Self) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(
             this,
             __vector_layout_LineTick_allocator_LineTick::__begin_ptr(&raw mut (*this).__layout_),
@@ -67747,7 +67517,6 @@ impl vector_LineTick {
 impl vector_Global_ArrayBuffer {
     #[inline]
     pub unsafe fn clear(this: *mut Self) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(this, __vector_layout_fd44::__begin_ptr(&raw mut (*this).__layout_));
     }
 }
@@ -67755,7 +67524,6 @@ impl vector_Global_ArrayBuffer {
 impl vector_Global_Object {
     #[inline]
     pub unsafe fn clear(this: *mut Self) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(this, __vector_layout_Global_Object_2e10::__begin_ptr(&raw mut (*this).__layout_));
     }
 }
@@ -67763,7 +67531,6 @@ impl vector_Global_Object {
 impl vector_Global_String_ {
     #[inline]
     pub unsafe fn clear(this: *mut Self) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(
             this,
             __vector_layout_Global_String__6eb3::__begin_ptr(&raw mut (*this).__layout_),
@@ -67774,7 +67541,6 @@ impl vector_Global_String_ {
 impl vector_Global_Script {
     #[inline]
     pub unsafe fn clear(this: *mut Self) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(this, __vector_layout_Global_Script_0027::__begin_ptr(&raw mut (*this).__layout_));
     }
 }
@@ -67782,7 +67548,6 @@ impl vector_Global_Script {
 impl vector_HeapStatsUpdate {
     #[inline]
     pub unsafe fn clear(this: *mut Self) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(
             this,
             __vector_layout_HeapStatsUpdate_86bd::__begin_ptr(&raw mut (*this).__layout_),
@@ -67793,7 +67558,6 @@ impl vector_HeapStatsUpdate {
 impl vector_line_info_t {
     #[inline]
     pub unsafe fn clear(this: *mut Self) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(this, __vector_layout_line_info_t_6217::__begin_ptr(&raw mut (*this).__layout_));
     }
 }
@@ -67801,7 +67565,6 @@ impl vector_line_info_t {
 impl vector_Local_Value {
     #[inline]
     pub unsafe fn clear(this: *mut Self) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(this, __vector_layout_Local_Value_4b29::__begin_ptr(&raw mut (*this).__layout_));
     }
 }
@@ -67809,7 +67572,6 @@ impl vector_Local_Value {
 impl vector_MemoryRange {
     #[inline]
     pub unsafe fn clear(this: *mut Self) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(this, __vector_layout_MemoryRange_a858::__begin_ptr(&raw mut (*this).__layout_));
     }
 }
@@ -67817,7 +67579,6 @@ impl vector_MemoryRange {
 impl __Cr_vector_Chunk_9d677 {
     #[inline]
     pub unsafe fn clear(this: *mut Self) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(
             this,
             __Cr___vector_layout_Chunk_allocator_Chunk_7a068::__begin_ptr(&raw mut (*this).__layout_),
@@ -67828,7 +67589,6 @@ impl __Cr_vector_Chunk_9d677 {
 impl vector_StartupData {
     #[inline]
     pub unsafe fn clear(this: *mut Self) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(this, __vector_layout_StartupData_8619::__begin_ptr(&raw mut (*this).__layout_));
     }
 }
@@ -67836,7 +67596,6 @@ impl vector_StartupData {
 impl vector_AddressRegion {
     #[inline]
     pub unsafe fn clear(this: *mut Self) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(this, __vector_layout_AddressRegion_f771::__begin_ptr(&raw mut (*this).__layout_));
     }
 }
@@ -67844,7 +67603,6 @@ impl vector_AddressRegion {
 impl vector_1b58 {
     #[inline]
     pub unsafe fn clear(this: *mut Self) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(this, __vector_layout_8292::__begin_ptr(&raw mut (*this).__layout_));
     }
 }
@@ -67852,7 +67610,6 @@ impl vector_1b58 {
 impl vector_SmallVector_OpIndex_2 {
     #[inline]
     pub unsafe fn clear(this: *mut Self) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(this, __vector_layout_baca::__begin_ptr(&raw mut (*this).__layout_));
     }
 }
@@ -67860,7 +67617,6 @@ impl vector_SmallVector_OpIndex_2 {
 impl vector_JSDispatchHandle {
     #[inline]
     pub unsafe fn clear(this: *mut Self) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(
             this,
             __vector_layout_JSDispatchHandle_b465::__begin_ptr(&raw mut (*this).__layout_),
@@ -67871,7 +67627,6 @@ impl vector_JSDispatchHandle {
 impl vector_UniqueArray_i8 {
     #[inline]
     pub unsafe fn clear(this: *mut Self) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(
             this,
             __vector_layout_UniqueArray_i8_783f::__begin_ptr(&raw mut (*this).__layout_),
@@ -67882,7 +67637,6 @@ impl vector_UniqueArray_i8 {
 impl vector_Vector_const_i8 {
     #[inline]
     pub unsafe fn clear(this: *mut Self) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(
             this,
             __vector_layout_Vector_const_i8_7d3d::__begin_ptr(&raw mut (*this).__layout_),
@@ -67893,7 +67647,6 @@ impl vector_Vector_const_i8 {
 impl __Cr_vector_BreakLocation_10815 {
     #[inline]
     pub unsafe fn clear(this: *mut Self) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(this, __vector_layout_BreakLocation_c8ca::__begin_ptr(&raw mut (*this).__layout_));
     }
 }
@@ -67901,7 +67654,6 @@ impl __Cr_vector_BreakLocation_10815 {
 impl vector_DebugSymbols {
     #[inline]
     pub unsafe fn clear(this: *mut Self) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(this, __vector_layout_DebugSymbols_b628::__begin_ptr(&raw mut (*this).__layout_));
     }
 }
@@ -67909,7 +67661,6 @@ impl vector_DebugSymbols {
 impl vector_ParallelItem_ptr {
     #[inline]
     pub unsafe fn clear(this: *mut Self) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(
             this,
             __vector_layout_ParallelItem_ptr_4146::__begin_ptr(&raw mut (*this).__layout_),
@@ -67920,7 +67671,6 @@ impl vector_ParallelItem_ptr {
 impl vector_Part {
     #[inline]
     pub unsafe fn clear(this: *mut Self) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(
             this,
             __vector_layout_Part_allocator_Part::__begin_ptr(&raw mut (*this).__layout_),
@@ -67931,7 +67681,6 @@ impl vector_Part {
 impl vector_PatternData {
     #[inline]
     pub unsafe fn clear(this: *mut Self) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(this, __vector_layout_PatternData_a42f::__begin_ptr(&raw mut (*this).__layout_));
     }
 }
@@ -67939,7 +67688,6 @@ impl vector_PatternData {
 impl vector_PatternItem {
     #[inline]
     pub unsafe fn clear(this: *mut Self) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(this, __vector_layout_PatternItem_e832::__begin_ptr(&raw mut (*this).__layout_));
     }
 }
@@ -67947,7 +67695,6 @@ impl vector_PatternItem {
 impl vector_PatternMap {
     #[inline]
     pub unsafe fn clear(this: *mut Self) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(
             this,
             __vector_layout_PatternMap_allocator_PatternMap::__begin_ptr(&raw mut (*this).__layout_),
@@ -67958,7 +67705,6 @@ impl vector_PatternMap {
 impl vector_SharedFunctionInfoAndCount {
     #[inline]
     pub unsafe fn clear(this: *mut Self) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(this, __vector_layout_b2e8::__begin_ptr(&raw mut (*this).__layout_));
     }
 }
@@ -67966,7 +67712,6 @@ impl vector_SharedFunctionInfoAndCount {
 impl vector_AllocationObserverCounter {
     #[inline]
     pub unsafe fn clear(this: *mut Self) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(this, __vector_layout_d164::__begin_ptr(&raw mut (*this).__layout_));
     }
 }
@@ -67974,7 +67719,6 @@ impl vector_AllocationObserverCounter {
 impl vector_AllocationTraceNode_ptr {
     #[inline]
     pub unsafe fn clear(this: *mut Self) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(this, __vector_layout_4798::__begin_ptr(&raw mut (*this).__layout_));
     }
 }
@@ -67982,7 +67726,6 @@ impl vector_AllocationTraceNode_ptr {
 impl vector_FunctionInfo_ptr {
     #[inline]
     pub unsafe fn clear(this: *mut Self) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(
             this,
             __vector_layout_FunctionInfo_ptr_5c7a::__begin_ptr(&raw mut (*this).__layout_),
@@ -67993,7 +67736,6 @@ impl vector_FunctionInfo_ptr {
 impl vector_NewCompiledDataForCachedSfi {
     #[inline]
     pub unsafe fn clear(this: *mut Self) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(this, __vector_layout_a56c::__begin_ptr(&raw mut (*this).__layout_));
     }
 }
@@ -68001,7 +67743,6 @@ impl vector_NewCompiledDataForCachedSfi {
 impl __Cr_vector_BreakLocation_dc3ae {
     #[inline]
     pub unsafe fn clear(this: *mut Self) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(this, __vector_layout_BreakLocation_01be::__begin_ptr(&raw mut (*this).__layout_));
     }
 }
@@ -68009,7 +67750,6 @@ impl __Cr_vector_BreakLocation_dc3ae {
 impl vector_Builtin {
     #[inline]
     pub unsafe fn clear(this: *mut Self) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(
             this,
             __vector_layout_Builtin_allocator_Builtin::__begin_ptr(&raw mut (*this).__layout_),
@@ -68020,7 +67760,6 @@ impl vector_Builtin {
 impl vector_BuiltinDensitySlot {
     #[inline]
     pub unsafe fn clear(this: *mut Self) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(this, __vector_layout_218b::__begin_ptr(&raw mut (*this).__layout_));
     }
 }
@@ -68028,7 +67767,6 @@ impl vector_BuiltinDensitySlot {
 impl __Cr_vector_Chunk_a85c2 {
     #[inline]
     pub unsafe fn clear(this: *mut Self) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(
             this,
             __Cr___vector_layout_Chunk_allocator_Chunk_ecc1a::__begin_ptr(&raw mut (*this).__layout_),
@@ -68039,7 +67777,6 @@ impl __Cr_vector_Chunk_a85c2 {
 impl __Cr_vector_Chunk_72ce0 {
     #[inline]
     pub unsafe fn clear(this: *mut Self) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(
             this,
             __Cr___vector_layout_Chunk_allocator_Chunk_22afc::__begin_ptr(&raw mut (*this).__layout_),
@@ -68050,7 +67787,6 @@ impl __Cr_vector_Chunk_72ce0 {
 impl vector_Cluster_ptr {
     #[inline]
     pub unsafe fn clear(this: *mut Self) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(this, __vector_layout_Cluster_ptr_24e7::__begin_ptr(&raw mut (*this).__layout_));
     }
 }
@@ -68058,7 +67794,6 @@ impl vector_Cluster_ptr {
 impl vector_CodeCommentEntry {
     #[inline]
     pub unsafe fn clear(this: *mut Self) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(
             this,
             __vector_layout_CodeCommentEntry_ca72::__begin_ptr(&raw mut (*this).__layout_),
@@ -68069,7 +67804,6 @@ impl vector_CodeCommentEntry {
 impl vector_CodeEntry_ptr {
     #[inline]
     pub unsafe fn clear(this: *mut Self) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(this, __vector_layout_CodeEntry_ptr_4619::__begin_ptr(&raw mut (*this).__layout_));
     }
 }
@@ -68077,7 +67811,6 @@ impl vector_CodeEntry_ptr {
 impl ProfileStackTrace {
     #[inline]
     pub unsafe fn clear(this: *mut Self) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(this, __vector_layout_7dac::__begin_ptr(&raw mut (*this).__layout_));
     }
 }
@@ -68085,7 +67818,6 @@ impl ProfileStackTrace {
 impl vector_ContextWorklistPair {
     #[inline]
     pub unsafe fn clear(this: *mut Self) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(this, __vector_layout_b829::__begin_ptr(&raw mut (*this).__layout_));
     }
 }
@@ -68093,7 +67825,6 @@ impl vector_ContextWorklistPair {
 impl vector_CoverageBlock {
     #[inline]
     pub unsafe fn clear(this: *mut Self) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(this, __vector_layout_CoverageBlock_ddf2::__begin_ptr(&raw mut (*this).__layout_));
     }
 }
@@ -68101,7 +67832,6 @@ impl vector_CoverageBlock {
 impl vector_CoverageFunction {
     #[inline]
     pub unsafe fn clear(this: *mut Self) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(
             this,
             __vector_layout_CoverageFunction_b168::__begin_ptr(&raw mut (*this).__layout_),
@@ -68112,7 +67842,6 @@ impl vector_CoverageFunction {
 impl vector_CoverageScript {
     #[inline]
     pub unsafe fn clear(this: *mut Self) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(
             this,
             __vector_layout_CoverageScript_bc35::__begin_ptr(&raw mut (*this).__layout_),
@@ -68123,7 +67852,6 @@ impl vector_CoverageScript {
 impl vector_ContextChainElement {
     #[inline]
     pub unsafe fn clear(this: *mut Self) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(this, __vector_layout_f9b4::__begin_ptr(&raw mut (*this).__layout_));
     }
 }
@@ -68131,7 +67859,6 @@ impl vector_ContextChainElement {
 impl DeferredFinalizationJobDataList {
     #[inline]
     pub unsafe fn clear(this: *mut Self) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(this, __vector_layout_e55f::__begin_ptr(&raw mut (*this).__layout_));
     }
 }
@@ -68139,7 +67866,6 @@ impl DeferredFinalizationJobDataList {
 impl vector_DeoptimizationLiteral {
     #[inline]
     pub unsafe fn clear(this: *mut Self) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(this, __vector_layout_4b24::__begin_ptr(&raw mut (*this).__layout_));
     }
 }
@@ -68147,7 +67873,6 @@ impl vector_DeoptimizationLiteral {
 impl vector_ValueToMaterialize {
     #[inline]
     pub unsafe fn clear(this: *mut Self) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(this, __vector_layout_0dcb::__begin_ptr(&raw mut (*this).__layout_));
     }
 }
@@ -68155,7 +67880,6 @@ impl vector_ValueToMaterialize {
 impl __Cr_vector_UnresolvedForwardRef_42873 {
     #[inline]
     pub unsafe fn clear(this: *mut Self) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(this, __vector_layout_4190::__begin_ptr(&raw mut (*this).__layout_));
     }
 }
@@ -68163,7 +67887,6 @@ impl __Cr_vector_UnresolvedForwardRef_42873 {
 impl __Cr_vector_UnresolvedForwardRef_b43bc {
     #[inline]
     pub unsafe fn clear(this: *mut Self) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(this, __vector_layout_7df1::__begin_ptr(&raw mut (*this).__layout_));
     }
 }
@@ -68171,7 +67894,6 @@ impl __Cr_vector_UnresolvedForwardRef_b43bc {
 impl vector_aad0 {
     #[inline]
     pub unsafe fn clear(this: *mut Self) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(this, __vector_layout_b504::__begin_ptr(&raw mut (*this).__layout_));
     }
 }
@@ -68179,7 +67901,6 @@ impl vector_aad0 {
 impl vector_e381 {
     #[inline]
     pub unsafe fn clear(this: *mut Self) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(this, __vector_layout_fd9d::__begin_ptr(&raw mut (*this).__layout_));
     }
 }
@@ -68187,7 +67908,6 @@ impl vector_e381 {
 impl vector_DirectHandleUnchecked_BigInt {
     #[inline]
     pub unsafe fn clear(this: *mut Self) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(this, __vector_layout_6d01::__begin_ptr(&raw mut (*this).__layout_));
     }
 }
@@ -68195,7 +67915,6 @@ impl vector_DirectHandleUnchecked_BigInt {
 impl vector_9219 {
     #[inline]
     pub unsafe fn clear(this: *mut Self) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(this, __vector_layout_6c2b::__begin_ptr(&raw mut (*this).__layout_));
     }
 }
@@ -68203,7 +67922,6 @@ impl vector_9219 {
 impl vector_1635 {
     #[inline]
     pub unsafe fn clear(this: *mut Self) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(this, __vector_layout_6571::__begin_ptr(&raw mut (*this).__layout_));
     }
 }
@@ -68211,7 +67929,6 @@ impl vector_1635 {
 impl vector_f1e7 {
     #[inline]
     pub unsafe fn clear(this: *mut Self) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(this, __vector_layout_0afb::__begin_ptr(&raw mut (*this).__layout_));
     }
 }
@@ -68219,7 +67936,6 @@ impl vector_f1e7 {
 impl vector_702f {
     #[inline]
     pub unsafe fn clear(this: *mut Self) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(this, __vector_layout_a550::__begin_ptr(&raw mut (*this).__layout_));
     }
 }
@@ -68227,7 +67943,6 @@ impl vector_702f {
 impl vector_DirectHandleUnchecked_HeapObject {
     #[inline]
     pub unsafe fn clear(this: *mut Self) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(this, __vector_layout_0c69::__begin_ptr(&raw mut (*this).__layout_));
     }
 }
@@ -68235,7 +67950,6 @@ impl vector_DirectHandleUnchecked_HeapObject {
 impl vector_c4f8 {
     #[inline]
     pub unsafe fn clear(this: *mut Self) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(this, __vector_layout_e025::__begin_ptr(&raw mut (*this).__layout_));
     }
 }
@@ -68243,7 +67957,6 @@ impl vector_c4f8 {
 impl vector_550e {
     #[inline]
     pub unsafe fn clear(this: *mut Self) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(this, __vector_layout_77fc::__begin_ptr(&raw mut (*this).__layout_));
     }
 }
@@ -68251,7 +67964,6 @@ impl vector_550e {
 impl vector_6a31 {
     #[inline]
     pub unsafe fn clear(this: *mut Self) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(this, __vector_layout_f444::__begin_ptr(&raw mut (*this).__layout_));
     }
 }
@@ -68259,7 +67971,6 @@ impl vector_6a31 {
 impl vector_d3c3 {
     #[inline]
     pub unsafe fn clear(this: *mut Self) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(this, __vector_layout_8669::__begin_ptr(&raw mut (*this).__layout_));
     }
 }
@@ -68267,7 +67978,6 @@ impl vector_d3c3 {
 impl vector_DirectHandleUnchecked_JSPromise {
     #[inline]
     pub unsafe fn clear(this: *mut Self) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(this, __vector_layout_e420::__begin_ptr(&raw mut (*this).__layout_));
     }
 }
@@ -68275,7 +67985,6 @@ impl vector_DirectHandleUnchecked_JSPromise {
 impl vector_DirectHandleUnchecked_JSReceiver {
     #[inline]
     pub unsafe fn clear(this: *mut Self) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(this, __vector_layout_60cb::__begin_ptr(&raw mut (*this).__layout_));
     }
 }
@@ -68283,7 +67992,6 @@ impl vector_DirectHandleUnchecked_JSReceiver {
 impl vector_DirectHandleUnchecked_Map {
     #[inline]
     pub unsafe fn clear(this: *mut Self) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(this, __vector_layout_ce68::__begin_ptr(&raw mut (*this).__layout_));
     }
 }
@@ -68291,7 +67999,6 @@ impl vector_DirectHandleUnchecked_Map {
 impl vector_DirectHandleUnchecked_Object {
     #[inline]
     pub unsafe fn clear(this: *mut Self) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(this, __vector_layout_c692::__begin_ptr(&raw mut (*this).__layout_));
     }
 }
@@ -68299,7 +68006,6 @@ impl vector_DirectHandleUnchecked_Object {
 impl vector_DirectHandleUnchecked_Script {
     #[inline]
     pub unsafe fn clear(this: *mut Self) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(this, __vector_layout_e7e8::__begin_ptr(&raw mut (*this).__layout_));
     }
 }
@@ -68307,7 +68013,6 @@ impl vector_DirectHandleUnchecked_Script {
 impl vector_bd4b {
     #[inline]
     pub unsafe fn clear(this: *mut Self) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(this, __vector_layout_0215::__begin_ptr(&raw mut (*this).__layout_));
     }
 }
@@ -68315,7 +68020,6 @@ impl vector_bd4b {
 impl vector_DirectHandleUnchecked_String_ {
     #[inline]
     pub unsafe fn clear(this: *mut Self) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(this, __vector_layout_9f4b::__begin_ptr(&raw mut (*this).__layout_));
     }
 }
@@ -68323,7 +68027,6 @@ impl vector_DirectHandleUnchecked_String_ {
 impl vector_7536 {
     #[inline]
     pub unsafe fn clear(this: *mut Self) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(this, __vector_layout_e70a::__begin_ptr(&raw mut (*this).__layout_));
     }
 }
@@ -68331,7 +68034,6 @@ impl vector_7536 {
 impl vector_0769 {
     #[inline]
     pub unsafe fn clear(this: *mut Self) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(this, __vector_layout_30d9::__begin_ptr(&raw mut (*this).__layout_));
     }
 }
@@ -68339,7 +68041,6 @@ impl vector_0769 {
 impl vector_ElementsKind {
     #[inline]
     pub unsafe fn clear(this: *mut Self) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(this, __vector_layout_ElementsKind_507d::__begin_ptr(&raw mut (*this).__layout_));
     }
 }
@@ -68347,7 +68048,6 @@ impl vector_ElementsKind {
 impl vector_BuiltinLookupEntry {
     #[inline]
     pub unsafe fn clear(this: *mut Self) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(this, __vector_layout_6711::__begin_ptr(&raw mut (*this).__layout_));
     }
 }
@@ -68355,7 +68055,6 @@ impl vector_BuiltinLookupEntry {
 impl vector_LayoutDescription {
     #[inline]
     pub unsafe fn clear(this: *mut Self) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(this, __vector_layout_e7c6::__begin_ptr(&raw mut (*this).__layout_));
     }
 }
@@ -68363,7 +68062,6 @@ impl vector_LayoutDescription {
 impl __Cr_vector_Edge_16433 {
     #[inline]
     pub unsafe fn clear(this: *mut Self) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(
             this,
             __Cr___vector_layout_Edge_allocator_Edge_3875e::__begin_ptr(&raw mut (*this).__layout_),
@@ -68374,7 +68072,6 @@ impl __Cr_vector_Edge_16433 {
 impl vector_EntrySourceLocation {
     #[inline]
     pub unsafe fn clear(this: *mut Self) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(this, __vector_layout_b074::__begin_ptr(&raw mut (*this).__layout_));
     }
 }
@@ -68382,7 +68079,6 @@ impl vector_EntrySourceLocation {
 impl vector_ExternalPointerSlot {
     #[inline]
     pub unsafe fn clear(this: *mut Self) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(this, __vector_layout_0df9::__begin_ptr(&raw mut (*this).__layout_));
     }
 }
@@ -68390,7 +68086,6 @@ impl vector_ExternalPointerSlot {
 impl FinalizeUnoptimizedCompilationDataList {
     #[inline]
     pub unsafe fn clear(this: *mut Self) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(this, __vector_layout_4664::__begin_ptr(&raw mut (*this).__layout_));
     }
 }
@@ -68398,7 +68093,6 @@ impl FinalizeUnoptimizedCompilationDataList {
 impl vector_Flag_ptr {
     #[inline]
     pub unsafe fn clear(this: *mut Self) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(
             this,
             __vector_layout_Flag_ptr_allocator_Flag_ptr::__begin_ptr(&raw mut (*this).__layout_),
@@ -68409,7 +68103,6 @@ impl vector_Flag_ptr {
 impl vector_Flag {
     #[inline]
     pub unsafe fn clear(this: *mut Self) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(
             this,
             __vector_layout_Flag_allocator_Flag::__begin_ptr(&raw mut (*this).__layout_),
@@ -68420,7 +68113,6 @@ impl vector_Flag {
 impl vector_FunctionLiteral_ptr {
     #[inline]
     pub unsafe fn clear(this: *mut Self) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(this, __vector_layout_e170::__begin_ptr(&raw mut (*this).__layout_));
     }
 }
@@ -68428,7 +68120,6 @@ impl vector_FunctionLiteral_ptr {
 impl __Cr_vector_CallbackData_193c2 {
     #[inline]
     pub unsafe fn clear(this: *mut Self) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(this, __vector_layout_CallbackData_8fed::__begin_ptr(&raw mut (*this).__layout_));
     }
 }
@@ -68436,7 +68127,6 @@ impl __Cr_vector_CallbackData_193c2 {
 impl __Cr_vector_CallbackData_bed9e {
     #[inline]
     pub unsafe fn clear(this: *mut Self) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(this, __vector_layout_CallbackData_2651::__begin_ptr(&raw mut (*this).__layout_));
     }
 }
@@ -68444,7 +68134,6 @@ impl __Cr_vector_CallbackData_bed9e {
 impl __Cr_vector_Node_ptr_44cc6 {
     #[inline]
     pub unsafe fn clear(this: *mut Self) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(
             this,
             __Cr___vector_layout_Node_ptr_allocator_Node_ptr_87fb6::__begin_ptr(&raw mut (*this).__layout_),
@@ -68455,7 +68144,6 @@ impl __Cr_vector_Node_ptr_44cc6 {
 impl vector_PendingPhantomCallback {
     #[inline]
     pub unsafe fn clear(this: *mut Self) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(this, __vector_layout_8ead::__begin_ptr(&raw mut (*this).__layout_));
     }
 }
@@ -68463,7 +68151,6 @@ impl vector_PendingPhantomCallback {
 impl vector_Handle_BytecodeArray {
     #[inline]
     pub unsafe fn clear(this: *mut Self) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(this, __vector_layout_90be::__begin_ptr(&raw mut (*this).__layout_));
     }
 }
@@ -68471,7 +68158,6 @@ impl vector_Handle_BytecodeArray {
 impl vector_Handle_Code {
     #[inline]
     pub unsafe fn clear(this: *mut Self) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(this, __vector_layout_Handle_Code_57c3::__begin_ptr(&raw mut (*this).__layout_));
     }
 }
@@ -68479,7 +68165,6 @@ impl vector_Handle_Code {
 impl vector_Handle_HeapObject {
     #[inline]
     pub unsafe fn clear(this: *mut Self) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(this, __vector_layout_a961::__begin_ptr(&raw mut (*this).__layout_));
     }
 }
@@ -68487,7 +68172,6 @@ impl vector_Handle_HeapObject {
 impl vector_Handle_JSFunction {
     #[inline]
     pub unsafe fn clear(this: *mut Self) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(this, __vector_layout_43e3::__begin_ptr(&raw mut (*this).__layout_));
     }
 }
@@ -68495,7 +68179,6 @@ impl vector_Handle_JSFunction {
 impl vector_Handle_JSObject {
     #[inline]
     pub unsafe fn clear(this: *mut Self) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(
             this,
             __vector_layout_Handle_JSObject_ae24::__begin_ptr(&raw mut (*this).__layout_),
@@ -68506,7 +68189,6 @@ impl vector_Handle_JSObject {
 impl vector_Handle_JSTypedArray {
     #[inline]
     pub unsafe fn clear(this: *mut Self) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(this, __vector_layout_028b::__begin_ptr(&raw mut (*this).__layout_));
     }
 }
@@ -68514,7 +68196,6 @@ impl vector_Handle_JSTypedArray {
 impl vector_Handle_NativeContext {
     #[inline]
     pub unsafe fn clear(this: *mut Self) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(this, __vector_layout_b8f6::__begin_ptr(&raw mut (*this).__layout_));
     }
 }
@@ -68522,7 +68203,6 @@ impl vector_Handle_NativeContext {
 impl vector_Handle_Object {
     #[inline]
     pub unsafe fn clear(this: *mut Self) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(this, __vector_layout_Handle_Object_091b::__begin_ptr(&raw mut (*this).__layout_));
     }
 }
@@ -68530,7 +68210,6 @@ impl vector_Handle_Object {
 impl vector_Handle_PrototypeInfo {
     #[inline]
     pub unsafe fn clear(this: *mut Self) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(this, __vector_layout_c76b::__begin_ptr(&raw mut (*this).__layout_));
     }
 }
@@ -68538,7 +68217,6 @@ impl vector_Handle_PrototypeInfo {
 impl vector_Handle_ScopeInfo {
     #[inline]
     pub unsafe fn clear(this: *mut Self) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(
             this,
             __vector_layout_Handle_ScopeInfo_015c::__begin_ptr(&raw mut (*this).__layout_),
@@ -68549,7 +68227,6 @@ impl vector_Handle_ScopeInfo {
 impl vector_Handle_Script {
     #[inline]
     pub unsafe fn clear(this: *mut Self) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(this, __vector_layout_Handle_Script_6290::__begin_ptr(&raw mut (*this).__layout_));
     }
 }
@@ -68557,7 +68234,6 @@ impl vector_Handle_Script {
 impl vector_Handle_SharedFunctionInfo {
     #[inline]
     pub unsafe fn clear(this: *mut Self) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(this, __vector_layout_79d6::__begin_ptr(&raw mut (*this).__layout_));
     }
 }
@@ -68565,7 +68241,6 @@ impl vector_Handle_SharedFunctionInfo {
 impl vector_f706 {
     #[inline]
     pub unsafe fn clear(this: *mut Self) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(this, __vector_layout_d4cb::__begin_ptr(&raw mut (*this).__layout_));
     }
 }
@@ -68573,7 +68248,6 @@ impl vector_f706 {
 impl vector_HeapGraphEdge_ptr {
     #[inline]
     pub unsafe fn clear(this: *mut Self) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(this, __vector_layout_e805::__begin_ptr(&raw mut (*this).__layout_));
     }
 }
@@ -68581,7 +68255,6 @@ impl vector_HeapGraphEdge_ptr {
 impl vector_HeapObjectAllocationTracker_ptr {
     #[inline]
     pub unsafe fn clear(this: *mut Self) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(this, __vector_layout_12e4::__begin_ptr(&raw mut (*this).__layout_));
     }
 }
@@ -68589,7 +68262,6 @@ impl vector_HeapObjectAllocationTracker_ptr {
 impl vector_EntryInfo {
     #[inline]
     pub unsafe fn clear(this: *mut Self) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(
             this,
             __vector_layout_EntryInfo_allocator_EntryInfo::__begin_ptr(&raw mut (*this).__layout_),
@@ -68600,7 +68272,6 @@ impl vector_EntryInfo {
 impl vector_TimeInterval {
     #[inline]
     pub unsafe fn clear(this: *mut Self) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(this, __vector_layout_TimeInterval_b44d::__begin_ptr(&raw mut (*this).__layout_));
     }
 }
@@ -68608,7 +68279,6 @@ impl vector_TimeInterval {
 impl vector_IsCompiledScope {
     #[inline]
     pub unsafe fn clear(this: *mut Self) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(
             this,
             __vector_layout_IsCompiledScope_4cd7::__begin_ptr(&raw mut (*this).__layout_),
@@ -68619,7 +68289,6 @@ impl vector_IsCompiledScope {
 impl vector_Isolate_ptr {
     #[inline]
     pub unsafe fn clear(this: *mut Self) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(this, __vector_layout_Isolate_ptr_451c::__begin_ptr(&raw mut (*this).__layout_));
     }
 }
@@ -68627,7 +68296,6 @@ impl vector_Isolate_ptr {
 impl __Cr_vector_JsonContinuation_2b669 {
     #[inline]
     pub unsafe fn clear(this: *mut Self) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(
             this,
             __vector_layout_JsonContinuation_406d::__begin_ptr(&raw mut (*this).__layout_),
@@ -68638,7 +68306,6 @@ impl __Cr_vector_JsonContinuation_2b669 {
 impl __Cr_vector_JsonContinuation_f00d2 {
     #[inline]
     pub unsafe fn clear(this: *mut Self) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(
             this,
             __vector_layout_JsonContinuation_6ad2::__begin_ptr(&raw mut (*this).__layout_),
@@ -68649,7 +68316,6 @@ impl __Cr_vector_JsonContinuation_f00d2 {
 impl vector_JumpInfo {
     #[inline]
     pub unsafe fn clear(this: *mut Self) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(
             this,
             __vector_layout_JumpInfo_allocator_JumpInfo::__begin_ptr(&raw mut (*this).__layout_),
@@ -68660,7 +68326,6 @@ impl vector_JumpInfo {
 impl vector_JumpTableInfoEntry {
     #[inline]
     pub unsafe fn clear(this: *mut Self) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(this, __vector_layout_5184::__begin_ptr(&raw mut (*this).__layout_));
     }
 }
@@ -68668,7 +68333,6 @@ impl vector_JumpTableInfoEntry {
 impl vector_LargePage_ptr {
     #[inline]
     pub unsafe fn clear(this: *mut Self) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(this, __vector_layout_LargePage_ptr_db14::__begin_ptr(&raw mut (*this).__layout_));
     }
 }
@@ -68676,7 +68340,6 @@ impl vector_LargePage_ptr {
 impl vector_Job_ptr {
     #[inline]
     pub unsafe fn clear(this: *mut Self) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(
             this,
             __vector_layout_Job_ptr_allocator_Job_ptr::__begin_ptr(&raw mut (*this).__layout_),
@@ -68687,7 +68350,6 @@ impl vector_Job_ptr {
 impl vector_LocalUnchecked_Array {
     #[inline]
     pub unsafe fn clear(this: *mut Self) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(this, __vector_layout_630a::__begin_ptr(&raw mut (*this).__layout_));
     }
 }
@@ -68695,7 +68357,6 @@ impl vector_LocalUnchecked_Array {
 impl vector_LocalUnchecked_Context {
     #[inline]
     pub unsafe fn clear(this: *mut Self) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(this, __vector_layout_b2b2::__begin_ptr(&raw mut (*this).__layout_));
     }
 }
@@ -68703,7 +68364,6 @@ impl vector_LocalUnchecked_Context {
 impl vector_LocalUnchecked_Message {
     #[inline]
     pub unsafe fn clear(this: *mut Self) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(this, __vector_layout_59b4::__begin_ptr(&raw mut (*this).__layout_));
     }
 }
@@ -68711,7 +68371,6 @@ impl vector_LocalUnchecked_Message {
 impl vector_LocalUnchecked_Module {
     #[inline]
     pub unsafe fn clear(this: *mut Self) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(this, __vector_layout_8f6e::__begin_ptr(&raw mut (*this).__layout_));
     }
 }
@@ -68719,7 +68378,6 @@ impl vector_LocalUnchecked_Module {
 impl vector_LocalUnchecked_Name {
     #[inline]
     pub unsafe fn clear(this: *mut Self) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(this, __vector_layout_8e62::__begin_ptr(&raw mut (*this).__layout_));
     }
 }
@@ -68727,7 +68385,6 @@ impl vector_LocalUnchecked_Name {
 impl vector_LocalUnchecked_Object {
     #[inline]
     pub unsafe fn clear(this: *mut Self) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(this, __vector_layout_13d1::__begin_ptr(&raw mut (*this).__layout_));
     }
 }
@@ -68735,7 +68392,6 @@ impl vector_LocalUnchecked_Object {
 impl vector_LocalUnchecked_Value {
     #[inline]
     pub unsafe fn clear(this: *mut Self) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(this, __vector_layout_855b::__begin_ptr(&raw mut (*this).__layout_));
     }
 }
@@ -68743,7 +68399,6 @@ impl vector_LocalUnchecked_Value {
 impl vector_LogEventListener_ptr {
     #[inline]
     pub unsafe fn clear(this: *mut Self) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(this, __vector_layout_6ab0::__begin_ptr(&raw mut (*this).__layout_));
     }
 }
@@ -68751,7 +68406,6 @@ impl vector_LogEventListener_ptr {
 impl vector_MachineRepresentation {
     #[inline]
     pub unsafe fn clear(this: *mut Self) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(this, __vector_layout_b8d7::__begin_ptr(&raw mut (*this).__layout_));
     }
 }
@@ -68759,7 +68413,6 @@ impl vector_MachineRepresentation {
 impl vector_MachineType {
     #[inline]
     pub unsafe fn clear(this: *mut Self) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(this, __vector_layout_MachineType_c7ed::__begin_ptr(&raw mut (*this).__layout_));
     }
 }
@@ -68767,7 +68420,6 @@ impl vector_MachineType {
 impl vector_PooledVirtualMemory {
     #[inline]
     pub unsafe fn clear(this: *mut Self) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(this, __vector_layout_8573::__begin_ptr(&raw mut (*this).__layout_));
     }
 }
@@ -68775,7 +68427,6 @@ impl vector_PooledVirtualMemory {
 impl vector_MigrationObserver_ptr {
     #[inline]
     pub unsafe fn clear(this: *mut Self) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(this, __vector_layout_0c07::__begin_ptr(&raw mut (*this).__layout_));
     }
 }
@@ -68783,7 +68434,6 @@ impl vector_MigrationObserver_ptr {
 impl vector_MutablePage_ptr {
     #[inline]
     pub unsafe fn clear(this: *mut Self) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(
             this,
             __vector_layout_MutablePage_ptr_bcde::__begin_ptr(&raw mut (*this).__layout_),
@@ -68794,7 +68444,6 @@ impl vector_MutablePage_ptr {
 impl __Cr_vector_NormalPage_ptr_f8e8a {
     #[inline]
     pub unsafe fn clear(this: *mut Self) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(
             this,
             __vector_layout_NormalPage_ptr_7f89::__begin_ptr(&raw mut (*this).__layout_),
@@ -68805,7 +68454,6 @@ impl __Cr_vector_NormalPage_ptr_f8e8a {
 impl vector_NumberFormatSpan {
     #[inline]
     pub unsafe fn clear(this: *mut Self) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(
             this,
             __vector_layout_NumberFormatSpan_fe15::__begin_ptr(&raw mut (*this).__layout_),
@@ -68816,7 +68464,6 @@ impl vector_NumberFormatSpan {
 impl vector_ObjectData {
     #[inline]
     pub unsafe fn clear(this: *mut Self) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(
             this,
             __vector_layout_ObjectData_allocator_ObjectData::__begin_ptr(&raw mut (*this).__layout_),
@@ -68827,7 +68474,6 @@ impl vector_ObjectData {
 impl vector_InlinedFunctionHolder {
     #[inline]
     pub unsafe fn clear(this: *mut Self) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(this, __vector_layout_f08e::__begin_ptr(&raw mut (*this).__layout_));
     }
 }
@@ -68835,7 +68481,6 @@ impl vector_InlinedFunctionHolder {
 impl __Cr_vector_Declaration_57aa8 {
     #[inline]
     pub unsafe fn clear(this: *mut Self) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(this, __vector_layout_Declaration_1c61::__begin_ptr(&raw mut (*this).__layout_));
     }
 }
@@ -68843,7 +68488,6 @@ impl __Cr_vector_Declaration_57aa8 {
 impl __Cr_vector_Declaration_18c0f {
     #[inline]
     pub unsafe fn clear(this: *mut Self) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(this, __vector_layout_Declaration_100f::__begin_ptr(&raw mut (*this).__layout_));
     }
 }
@@ -68851,7 +68495,6 @@ impl __Cr_vector_Declaration_18c0f {
 impl vector_PerClientSafepointData {
     #[inline]
     pub unsafe fn clear(this: *mut Self) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(this, __vector_layout_21a0::__begin_ptr(&raw mut (*this).__layout_));
     }
 }
@@ -68859,7 +68502,6 @@ impl vector_PerClientSafepointData {
 impl PinnedObjects {
     #[inline]
     pub unsafe fn clear(this: *mut Self) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(this, __vector_layout_6aff::__begin_ptr(&raw mut (*this).__layout_));
     }
 }
@@ -68867,7 +68509,6 @@ impl PinnedObjects {
 impl vector_PooledPage {
     #[inline]
     pub unsafe fn clear(this: *mut Self) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(
             this,
             __vector_layout_PooledPage_allocator_PooledPage::__begin_ptr(&raw mut (*this).__layout_),
@@ -68878,7 +68519,6 @@ impl vector_PooledPage {
 impl vector_Position {
     #[inline]
     pub unsafe fn clear(this: *mut Self) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(
             this,
             __vector_layout_Position_allocator_Position::__begin_ptr(&raw mut (*this).__layout_),
@@ -68889,7 +68529,6 @@ impl vector_Position {
 impl vector_PrivateMember {
     #[inline]
     pub unsafe fn clear(this: *mut Self) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(this, __vector_layout_PrivateMember_85ae::__begin_ptr(&raw mut (*this).__layout_));
     }
 }
@@ -68897,7 +68536,6 @@ impl vector_PrivateMember {
 impl vector_ProfileNode_ptr {
     #[inline]
     pub unsafe fn clear(this: *mut Self) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(
             this,
             __vector_layout_ProfileNode_ptr_0432::__begin_ptr(&raw mut (*this).__layout_),
@@ -68908,7 +68546,6 @@ impl vector_ProfileNode_ptr {
 impl vector_PropertyDescriptor {
     #[inline]
     pub unsafe fn clear(this: *mut Self) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(this, __vector_layout_68b4::__begin_ptr(&raw mut (*this).__layout_));
     }
 }
@@ -68916,7 +68553,6 @@ impl vector_PropertyDescriptor {
 impl vector_ExternalPointerRegistryEntry {
     #[inline]
     pub unsafe fn clear(this: *mut Self) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(this, __vector_layout_10aa::__begin_ptr(&raw mut (*this).__layout_));
     }
 }
@@ -68924,7 +68560,6 @@ impl vector_ExternalPointerRegistryEntry {
 impl vector_TrustedPointerRegistryEntry {
     #[inline]
     pub unsafe fn clear(this: *mut Self) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(this, __vector_layout_c757::__begin_ptr(&raw mut (*this).__layout_));
     }
 }
@@ -68932,7 +68567,6 @@ impl vector_TrustedPointerRegistryEntry {
 impl vector_ReadOnlyPage_ptr {
     #[inline]
     pub unsafe fn clear(this: *mut Self) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(
             this,
             __vector_layout_ReadOnlyPage_ptr_9150::__begin_ptr(&raw mut (*this).__layout_),
@@ -68943,7 +68577,6 @@ impl vector_ReadOnlyPage_ptr {
 impl vector_Scope_ptr {
     #[inline]
     pub unsafe fn clear(this: *mut Self) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(
             this,
             __vector_layout_Scope_ptr_allocator_Scope_ptr::__begin_ptr(&raw mut (*this).__layout_),
@@ -68954,7 +68587,6 @@ impl vector_Scope_ptr {
 impl __Cr_vector_Segment_b0ef8 {
     #[inline]
     pub unsafe fn clear(this: *mut Self) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(
             this,
             __Cr___vector_layout_Segment_allocator_Segment_148af::__begin_ptr(&raw mut (*this).__layout_),
@@ -68965,7 +68597,6 @@ impl __Cr_vector_Segment_b0ef8 {
 impl __Cr_vector_Segment_1f246 {
     #[inline]
     pub unsafe fn clear(this: *mut Self) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(
             this,
             __Cr___vector_layout_Segment_allocator_Segment_80dfc::__begin_ptr(&raw mut (*this).__layout_),
@@ -68976,7 +68607,6 @@ impl __Cr_vector_Segment_1f246 {
 impl __Cr_vector_Segment_ad8aa {
     #[inline]
     pub unsafe fn clear(this: *mut Self) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(
             this,
             __Cr___vector_layout_Segment_allocator_Segment_04b95::__begin_ptr(&raw mut (*this).__layout_),
@@ -68987,7 +68617,6 @@ impl __Cr_vector_Segment_ad8aa {
 impl __Cr_vector_Segment_33801 {
     #[inline]
     pub unsafe fn clear(this: *mut Self) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(
             this,
             __Cr___vector_layout_Segment_allocator_Segment_eedb0::__begin_ptr(&raw mut (*this).__layout_),
@@ -68998,7 +68627,6 @@ impl __Cr_vector_Segment_33801 {
 impl vector_Stream {
     #[inline]
     pub unsafe fn clear(this: *mut Self) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(
             this,
             __vector_layout_Stream_allocator_Stream::__begin_ptr(&raw mut (*this).__layout_),
@@ -69009,7 +68637,6 @@ impl vector_Stream {
 impl vector_SerializeEmbedderFieldsCallback {
     #[inline]
     pub unsafe fn clear(this: *mut Self) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(this, __vector_layout_aeb4::__begin_ptr(&raw mut (*this).__layout_));
     }
 }
@@ -69017,7 +68644,6 @@ impl vector_SerializeEmbedderFieldsCallback {
 impl vector_BackrefLocation {
     #[inline]
     pub unsafe fn clear(this: *mut Self) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(
             this,
             __vector_layout_BackrefLocation_c275::__begin_ptr(&raw mut (*this).__layout_),
@@ -69028,7 +68654,6 @@ impl vector_BackrefLocation {
 impl vector_SerializableContext {
     #[inline]
     pub unsafe fn clear(this: *mut Self) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(this, __vector_layout_68ef::__begin_ptr(&raw mut (*this).__layout_));
     }
 }
@@ -69036,7 +68661,6 @@ impl vector_SerializableContext {
 impl vector_SnapshotData_ptr {
     #[inline]
     pub unsafe fn clear(this: *mut Self) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(
             this,
             __vector_layout_SnapshotData_ptr_4cdf::__begin_ptr(&raw mut (*this).__layout_),
@@ -69047,7 +68671,6 @@ impl vector_SnapshotData_ptr {
 impl vector_SourcePositionInfo {
     #[inline]
     pub unsafe fn clear(this: *mut Self) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(this, __vector_layout_5223::__begin_ptr(&raw mut (*this).__layout_));
     }
 }
@@ -69055,7 +68678,6 @@ impl vector_SourcePositionInfo {
 impl vector_SourcePositionTuple {
     #[inline]
     pub unsafe fn clear(this: *mut Self) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(this, __vector_layout_1156::__begin_ptr(&raw mut (*this).__layout_));
     }
 }
@@ -69063,7 +68685,6 @@ impl vector_SourcePositionTuple {
 impl vector_SourceScopeInfo {
     #[inline]
     pub unsafe fn clear(this: *mut Self) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(
             this,
             __vector_layout_SourceScopeInfo_e623::__begin_ptr(&raw mut (*this).__layout_),
@@ -69074,7 +68695,6 @@ impl vector_SourceScopeInfo {
 impl vector_SourceScopeUse {
     #[inline]
     pub unsafe fn clear(this: *mut Self) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(
             this,
             __vector_layout_SourceScopeUse_2ddf::__begin_ptr(&raw mut (*this).__layout_),
@@ -69085,7 +68705,6 @@ impl vector_SourceScopeUse {
 impl vector_ConcurrentMajorSweeper {
     #[inline]
     pub unsafe fn clear(this: *mut Self) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(this, __vector_layout_fe6c::__begin_ptr(&raw mut (*this).__layout_));
     }
 }
@@ -69093,7 +68712,6 @@ impl vector_ConcurrentMajorSweeper {
 impl vector_ConcurrentMinorSweeper {
     #[inline]
     pub unsafe fn clear(this: *mut Self) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(this, __vector_layout_83ee::__begin_ptr(&raw mut (*this).__layout_));
     }
 }
@@ -69101,7 +68719,6 @@ impl vector_ConcurrentMinorSweeper {
 impl vector_Tagged_Context {
     #[inline]
     pub unsafe fn clear(this: *mut Self) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(
             this,
             __vector_layout_Tagged_Context_8a06::__begin_ptr(&raw mut (*this).__layout_),
@@ -69112,7 +68729,6 @@ impl vector_Tagged_Context {
 impl vector_Tagged_HeapObject {
     #[inline]
     pub unsafe fn clear(this: *mut Self) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(this, __vector_layout_868b::__begin_ptr(&raw mut (*this).__layout_));
     }
 }
@@ -69120,7 +68736,6 @@ impl vector_Tagged_HeapObject {
 impl vector_Tagged_Object {
     #[inline]
     pub unsafe fn clear(this: *mut Self) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(this, __vector_layout_Tagged_Object_7187::__begin_ptr(&raw mut (*this).__layout_));
     }
 }
@@ -69128,7 +68743,6 @@ impl vector_Tagged_Object {
 impl vector_Tagged_SharedFunctionInfo {
     #[inline]
     pub unsafe fn clear(this: *mut Self) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(this, __vector_layout_109d::__begin_ptr(&raw mut (*this).__layout_));
     }
 }
@@ -69136,7 +68750,6 @@ impl vector_Tagged_SharedFunctionInfo {
 impl vector_Tagged_WeakArrayList {
     #[inline]
     pub unsafe fn clear(this: *mut Self) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(this, __vector_layout_a60f::__begin_ptr(&raw mut (*this).__layout_));
     }
 }
@@ -69144,7 +68757,6 @@ impl vector_Tagged_WeakArrayList {
 impl vector_TaggedImpl_1_usize {
     #[inline]
     pub unsafe fn clear(this: *mut Self) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(this, __vector_layout_bd08::__begin_ptr(&raw mut (*this).__layout_));
     }
 }
@@ -69152,7 +68764,6 @@ impl vector_TaggedImpl_1_usize {
 impl vector_TracedNodeBlock_ptr {
     #[inline]
     pub unsafe fn clear(this: *mut Self) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(this, __vector_layout_5f6f::__begin_ptr(&raw mut (*this).__layout_));
     }
 }
@@ -69160,7 +68771,6 @@ impl vector_TracedNodeBlock_ptr {
 impl vector_iterator {
     #[inline]
     pub unsafe fn clear(this: *mut Self) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(
             this,
             __vector_layout_iterator_allocator_iterator::__begin_ptr(&raw mut (*this).__layout_),
@@ -69171,7 +68781,6 @@ impl vector_iterator {
 impl vector_ObjectPosition {
     #[inline]
     pub unsafe fn clear(this: *mut Self) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(
             this,
             __vector_layout_ObjectPosition_4ca0::__begin_ptr(&raw mut (*this).__layout_),
@@ -69182,7 +68791,6 @@ impl vector_ObjectPosition {
 impl vector_TrustedPointerTableEntry_ptr {
     #[inline]
     pub unsafe fn clear(this: *mut Self) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(this, __vector_layout_8791::__begin_ptr(&raw mut (*this).__layout_));
     }
 }
@@ -69190,7 +68798,6 @@ impl vector_TrustedPointerTableEntry_ptr {
 impl vector_TypedSlot {
     #[inline]
     pub unsafe fn clear(this: *mut Self) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(
             this,
             __vector_layout_TypedSlot_allocator_TypedSlot::__begin_ptr(&raw mut (*this).__layout_),
@@ -69201,7 +68808,6 @@ impl vector_TypedSlot {
 impl __Cr_vector_Chunk_c13ac {
     #[inline]
     pub unsafe fn clear(this: *mut Self) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(
             this,
             __Cr___vector_layout_Chunk_allocator_Chunk_71fcd::__begin_ptr(&raw mut (*this).__layout_),
@@ -69212,7 +68818,6 @@ impl __Cr_vector_Chunk_c13ac {
 impl __Cr_vector_Variable_ptr_71979 {
     #[inline]
     pub unsafe fn clear(this: *mut Self) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(this, __vector_layout_Variable_ptr_13f5::__begin_ptr(&raw mut (*this).__layout_));
     }
 }
@@ -69220,7 +68825,6 @@ impl __Cr_vector_Variable_ptr_71979 {
 impl vector_VirtualMemory {
     #[inline]
     pub unsafe fn clear(this: *mut Self) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(this, __vector_layout_VirtualMemory_62da::__begin_ptr(&raw mut (*this).__layout_));
     }
 }
@@ -69228,7 +68832,6 @@ impl vector_VirtualMemory {
 impl vector_MarkingItem {
     #[inline]
     pub unsafe fn clear(this: *mut Self) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(this, __vector_layout_MarkingItem_bf17::__begin_ptr(&raw mut (*this).__layout_));
     }
 }
@@ -69236,7 +68839,6 @@ impl vector_MarkingItem {
 impl vector_Zone_ptr {
     #[inline]
     pub unsafe fn clear(this: *mut Self) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(
             this,
             __vector_layout_Zone_ptr_allocator_Zone_ptr::__begin_ptr(&raw mut (*this).__layout_),
@@ -69247,7 +68849,6 @@ impl vector_Zone_ptr {
 impl vector_BaselineCompilerTask {
     #[inline]
     pub unsafe fn clear(this: *mut Self) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(this, __vector_layout_14b8::__begin_ptr(&raw mut (*this).__layout_));
     }
 }
@@ -69255,7 +68856,6 @@ impl vector_BaselineCompilerTask {
 impl __Cr_vector_BasicBlock_ptr_8c753 {
     #[inline]
     pub unsafe fn clear(this: *mut Self) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(
             this,
             __vector_layout_BasicBlock_ptr_54f5::__begin_ptr(&raw mut (*this).__layout_),
@@ -69266,7 +68866,6 @@ impl __Cr_vector_BasicBlock_ptr_8c753 {
 impl vector_CaseInfo {
     #[inline]
     pub unsafe fn clear(this: *mut Self) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(
             this,
             __vector_layout_CaseInfo_allocator_CaseInfo::__begin_ptr(&raw mut (*this).__layout_),
@@ -69277,7 +68876,6 @@ impl vector_CaseInfo {
 impl vector_a344 {
     #[inline]
     pub unsafe fn clear(this: *mut Self) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(this, __vector_layout_a1ed::__begin_ptr(&raw mut (*this).__layout_));
     }
 }
@@ -69285,7 +68883,6 @@ impl vector_a344 {
 impl __Cr_vector_Edge_bf4dd {
     #[inline]
     pub unsafe fn clear(this: *mut Self) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(
             this,
             __Cr___vector_layout_Edge_allocator_Edge_90d46::__begin_ptr(&raw mut (*this).__layout_),
@@ -69296,7 +68893,6 @@ impl __Cr_vector_Edge_bf4dd {
 impl vector_MoveOperands_ptr {
     #[inline]
     pub unsafe fn clear(this: *mut Self) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(
             this,
             __vector_layout_MoveOperands_ptr_b037::__begin_ptr(&raw mut (*this).__layout_),
@@ -69307,7 +68903,6 @@ impl vector_MoveOperands_ptr {
 impl __Cr_vector_Node_ptr_6063a {
     #[inline]
     pub unsafe fn clear(this: *mut Self) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(
             this,
             __Cr___vector_layout_Node_ptr_allocator_Node_ptr_d5dc8::__begin_ptr(&raw mut (*this).__layout_),
@@ -69318,7 +68913,6 @@ impl __Cr_vector_Node_ptr_6063a {
 impl vector_Type {
     #[inline]
     pub unsafe fn clear(this: *mut Self) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(
             this,
             __vector_layout_Type_allocator_Type::__begin_ptr(&raw mut (*this).__layout_),
@@ -69329,7 +68923,6 @@ impl vector_Type {
 impl vector_StatsScope_ptr {
     #[inline]
     pub unsafe fn clear(this: *mut Self) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(
             this,
             __vector_layout_StatsScope_ptr_e94d::__begin_ptr(&raw mut (*this).__layout_),
@@ -69340,7 +68933,6 @@ impl vector_StatsScope_ptr {
 impl vector_GeneratorSplitEdge {
     #[inline]
     pub unsafe fn clear(this: *mut Self) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(this, __vector_layout_2ee3::__begin_ptr(&raw mut (*this).__layout_));
     }
 }
@@ -69348,7 +68940,6 @@ impl vector_GeneratorSplitEdge {
 impl __Cr_vector_BasicBlock_ptr_65289 {
     #[inline]
     pub unsafe fn clear(this: *mut Self) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(
             this,
             __vector_layout_BasicBlock_ptr_012e::__begin_ptr(&raw mut (*this).__layout_),
@@ -69359,7 +68950,6 @@ impl __Cr_vector_BasicBlock_ptr_65289 {
 impl vector_DeferredCodeInfo_ptr {
     #[inline]
     pub unsafe fn clear(this: *mut Self) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(this, __vector_layout_3bbc::__begin_ptr(&raw mut (*this).__layout_));
     }
 }
@@ -69367,7 +68957,6 @@ impl vector_DeferredCodeInfo_ptr {
 impl vector_EagerDeoptInfo_ptr {
     #[inline]
     pub unsafe fn clear(this: *mut Self) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(this, __vector_layout_1f78::__begin_ptr(&raw mut (*this).__layout_));
     }
 }
@@ -69375,7 +68964,6 @@ impl vector_EagerDeoptInfo_ptr {
 impl vector_StackEntry {
     #[inline]
     pub unsafe fn clear(this: *mut Self) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(
             this,
             __vector_layout_StackEntry_allocator_StackEntry::__begin_ptr(&raw mut (*this).__layout_),
@@ -69386,7 +68974,6 @@ impl vector_StackEntry {
 impl vector_LazyDeoptInfo_ptr {
     #[inline]
     pub unsafe fn clear(this: *mut Self) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(this, __vector_layout_b99e::__begin_ptr(&raw mut (*this).__layout_));
     }
 }
@@ -69394,7 +68981,6 @@ impl vector_LazyDeoptInfo_ptr {
 impl vector_LoopUsedNodes {
     #[inline]
     pub unsafe fn clear(this: *mut Self) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(this, __vector_layout_LoopUsedNodes_b945::__begin_ptr(&raw mut (*this).__layout_));
     }
 }
@@ -69402,7 +68988,6 @@ impl vector_LoopUsedNodes {
 impl vector_MaglevVariableInfo {
     #[inline]
     pub unsafe fn clear(this: *mut Self) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(this, __vector_layout_43b4::__begin_ptr(&raw mut (*this).__layout_));
     }
 }
@@ -69410,7 +68995,6 @@ impl vector_MaglevVariableInfo {
 impl __Cr_vector_Node_ptr_0d15a {
     #[inline]
     pub unsafe fn clear(this: *mut Self) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(
             this,
             __Cr___vector_layout_Node_ptr_allocator_Node_ptr_6ad3d::__begin_ptr(&raw mut (*this).__layout_),
@@ -69421,7 +69005,6 @@ impl __Cr_vector_Node_ptr_0d15a {
 impl vector_NodeBase_ptr {
     #[inline]
     pub unsafe fn clear(this: *mut Self) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(this, __vector_layout_NodeBase_ptr_dd46::__begin_ptr(&raw mut (*this).__layout_));
     }
 }
@@ -69429,7 +69012,6 @@ impl vector_NodeBase_ptr {
 impl vector_SpillSlotInfo {
     #[inline]
     pub unsafe fn clear(this: *mut Self) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(this, __vector_layout_SpillSlotInfo_b428::__begin_ptr(&raw mut (*this).__layout_));
     }
 }
@@ -69437,7 +69019,6 @@ impl vector_SpillSlotInfo {
 impl __Cr_vector_Variable_ptr_e07a9 {
     #[inline]
     pub unsafe fn clear(this: *mut Self) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(this, __vector_layout_Variable_ptr_4ee0::__begin_ptr(&raw mut (*this).__layout_));
     }
 }
@@ -69445,7 +69026,6 @@ impl __Cr_vector_Variable_ptr_e07a9 {
 impl vector_VirtualObject_ptr {
     #[inline]
     pub unsafe fn clear(this: *mut Self) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(this, __vector_layout_b54c::__begin_ptr(&raw mut (*this).__layout_));
     }
 }
@@ -69453,7 +69033,6 @@ impl vector_VirtualObject_ptr {
 impl vector_BytecodeArgument {
     #[inline]
     pub unsafe fn clear(this: *mut Self) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(
             this,
             __vector_layout_BytecodeArgument_c8e7::__begin_ptr(&raw mut (*this).__layout_),
@@ -69464,7 +69043,6 @@ impl vector_BytecodeArgument {
 impl vector_BytecodeArgumentCheck {
     #[inline]
     pub unsafe fn clear(this: *mut Self) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(this, __vector_layout_eb30::__begin_ptr(&raw mut (*this).__layout_));
     }
 }
@@ -69472,7 +69050,6 @@ impl vector_BytecodeArgumentCheck {
 impl vector_BytecodeArgumentMapping {
     #[inline]
     pub unsafe fn clear(this: *mut Self) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(this, __vector_layout_4cd7::__begin_ptr(&raw mut (*this).__layout_));
     }
 }
@@ -69480,7 +69057,6 @@ impl vector_BytecodeArgumentMapping {
 impl vector_BigUnit {
     #[inline]
     pub unsafe fn clear(this: *mut Self) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(
             this,
             __vector_layout_BigUnit_allocator_BigUnit::__begin_ptr(&raw mut (*this).__layout_),
@@ -69491,7 +69067,6 @@ impl vector_BigUnit {
 impl vector_NonblockingPriorityUnit {
     #[inline]
     pub unsafe fn clear(this: *mut Self) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(this, __vector_layout_f121::__begin_ptr(&raw mut (*this).__layout_));
     }
 }
@@ -69499,7 +69074,6 @@ impl vector_NonblockingPriorityUnit {
 impl vector_EntryBuilder {
     #[inline]
     pub unsafe fn clear(this: *mut Self) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(this, __vector_layout_EntryBuilder_891b::__begin_ptr(&raw mut (*this).__layout_));
     }
 }
@@ -69507,7 +69081,6 @@ impl vector_EntryBuilder {
 impl vector_WeakScriptHandle {
     #[inline]
     pub unsafe fn clear(this: *mut Self) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(
             this,
             __vector_layout_WeakScriptHandle_006c::__begin_ptr(&raw mut (*this).__layout_),
@@ -69518,7 +69091,6 @@ impl vector_WeakScriptHandle {
 impl vector_NameMap {
     #[inline]
     pub unsafe fn clear(this: *mut Self) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(
             this,
             __vector_layout_NameMap_allocator_NameMap::__begin_ptr(&raw mut (*this).__layout_),
@@ -69529,7 +69101,6 @@ impl vector_NameMap {
 impl vector_CanonicalTypeIndex {
     #[inline]
     pub unsafe fn clear(this: *mut Self) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(this, __vector_layout_570a::__begin_ptr(&raw mut (*this).__layout_));
     }
 }
@@ -69537,7 +69108,6 @@ impl vector_CanonicalTypeIndex {
 impl vector_CustomSectionOffset {
     #[inline]
     pub unsafe fn clear(this: *mut Self) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(this, __vector_layout_3130::__begin_ptr(&raw mut (*this).__layout_));
     }
 }
@@ -69545,7 +69115,6 @@ impl vector_CustomSectionOffset {
 impl vector_CachedDebuggingCode {
     #[inline]
     pub unsafe fn clear(this: *mut Self) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(this, __vector_layout_8b47::__begin_ptr(&raw mut (*this).__layout_));
     }
 }
@@ -69553,7 +69122,6 @@ impl vector_CachedDebuggingCode {
 impl __Cr_vector_Entry_37bb5 {
     #[inline]
     pub unsafe fn clear(this: *mut Self) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(
             this,
             __Cr___vector_layout_Entry_allocator_Entry_94db6::__begin_ptr(&raw mut (*this).__layout_),
@@ -69564,7 +69132,6 @@ impl __Cr_vector_Entry_37bb5 {
 impl vector_Value {
     #[inline]
     pub unsafe fn clear(this: *mut Self) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(
             this,
             __vector_layout_Value_allocator_Value::__begin_ptr(&raw mut (*this).__layout_),
@@ -69575,7 +69142,6 @@ impl vector_Value {
 impl vector_DeserializationUnit {
     #[inline]
     pub unsafe fn clear(this: *mut Self) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(this, __vector_layout_a831::__begin_ptr(&raw mut (*this).__layout_));
     }
 }
@@ -69583,7 +69149,6 @@ impl vector_DeserializationUnit {
 impl vector_InliningTree_ptr {
     #[inline]
     pub unsafe fn clear(this: *mut Self) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(
             this,
             __vector_layout_InliningTree_ptr_9341::__begin_ptr(&raw mut (*this).__layout_),
@@ -69594,7 +69159,6 @@ impl vector_InliningTree_ptr {
 impl vector_LabelInfo {
     #[inline]
     pub unsafe fn clear(this: *mut Self) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(
             this,
             __vector_layout_LabelInfo_allocator_LabelInfo::__begin_ptr(&raw mut (*this).__layout_),
@@ -69605,7 +69169,6 @@ impl vector_LabelInfo {
 impl vector_LiftoffVarState {
     #[inline]
     pub unsafe fn clear(this: *mut Self) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(
             this,
             __vector_layout_LiftoffVarState_71f9::__begin_ptr(&raw mut (*this).__layout_),
@@ -69616,7 +69179,6 @@ impl vector_LiftoffVarState {
 impl vector_ModuleTypeIndex {
     #[inline]
     pub unsafe fn clear(this: *mut Self) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(
             this,
             __vector_layout_ModuleTypeIndex_a062::__begin_ptr(&raw mut (*this).__layout_),
@@ -69627,7 +69189,6 @@ impl vector_ModuleTypeIndex {
 impl vector_Line {
     #[inline]
     pub unsafe fn clear(this: *mut Self) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(
             this,
             __vector_layout_Line_allocator_Line::__begin_ptr(&raw mut (*this).__layout_),
@@ -69638,7 +69199,6 @@ impl vector_Line {
 impl vector_CodeSpaceData {
     #[inline]
     pub unsafe fn clear(this: *mut Self) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(this, __vector_layout_CodeSpaceData_bd50::__begin_ptr(&raw mut (*this).__layout_));
     }
 }
@@ -69646,7 +69206,6 @@ impl vector_CodeSpaceData {
 impl vector_RecGroup {
     #[inline]
     pub unsafe fn clear(this: *mut Self) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(
             this,
             __vector_layout_RecGroup_allocator_RecGroup::__begin_ptr(&raw mut (*this).__layout_),
@@ -69657,7 +69216,6 @@ impl vector_RecGroup {
 impl vector_RefTypeKind {
     #[inline]
     pub unsafe fn clear(this: *mut Self) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(this, __vector_layout_RefTypeKind_f634::__begin_ptr(&raw mut (*this).__layout_));
     }
 }
@@ -69665,7 +69223,6 @@ impl vector_RefTypeKind {
 impl vector_TypeDefinition {
     #[inline]
     pub unsafe fn clear(this: *mut Self) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(
             this,
             __vector_layout_TypeDefinition_c199::__begin_ptr(&raw mut (*this).__layout_),
@@ -69676,7 +69233,6 @@ impl vector_TypeDefinition {
 impl vector_UnpublishedWasmCode {
     #[inline]
     pub unsafe fn clear(this: *mut Self) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(this, __vector_layout_0e0f::__begin_ptr(&raw mut (*this).__layout_));
     }
 }
@@ -69684,7 +69240,6 @@ impl vector_UnpublishedWasmCode {
 impl vector_ValueType {
     #[inline]
     pub unsafe fn clear(this: *mut Self) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(
             this,
             __vector_layout_ValueType_allocator_ValueType::__begin_ptr(&raw mut (*this).__layout_),
@@ -69695,7 +69250,6 @@ impl vector_ValueType {
 impl vector_WasmCode_ptr {
     #[inline]
     pub unsafe fn clear(this: *mut Self) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(this, __vector_layout_WasmCode_ptr_aa85::__begin_ptr(&raw mut (*this).__layout_));
     }
 }
@@ -69703,7 +69257,6 @@ impl vector_WasmCode_ptr {
 impl vector_WasmCompilationResult {
     #[inline]
     pub unsafe fn clear(this: *mut Self) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(this, __vector_layout_a394::__begin_ptr(&raw mut (*this).__layout_));
     }
 }
@@ -69711,7 +69264,6 @@ impl vector_WasmCompilationResult {
 impl vector_WasmCompilationUnit {
     #[inline]
     pub unsafe fn clear(this: *mut Self) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(this, __vector_layout_a1e8::__begin_ptr(&raw mut (*this).__layout_));
     }
 }
@@ -69719,7 +69271,6 @@ impl vector_WasmCompilationUnit {
 impl vector_WasmDataSegment {
     #[inline]
     pub unsafe fn clear(this: *mut Self) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(
             this,
             __vector_layout_WasmDataSegment_3388::__begin_ptr(&raw mut (*this).__layout_),
@@ -69730,7 +69281,6 @@ impl vector_WasmDataSegment {
 impl vector_WasmElemSegment {
     #[inline]
     pub unsafe fn clear(this: *mut Self) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(
             this,
             __vector_layout_WasmElemSegment_d448::__begin_ptr(&raw mut (*this).__layout_),
@@ -69741,7 +69291,6 @@ impl vector_WasmElemSegment {
 impl vector_WasmExport {
     #[inline]
     pub unsafe fn clear(this: *mut Self) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(
             this,
             __vector_layout_WasmExport_allocator_WasmExport::__begin_ptr(&raw mut (*this).__layout_),
@@ -69752,7 +69301,6 @@ impl vector_WasmExport {
 impl vector_WasmFunction {
     #[inline]
     pub unsafe fn clear(this: *mut Self) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(this, __vector_layout_WasmFunction_c549::__begin_ptr(&raw mut (*this).__layout_));
     }
 }
@@ -69760,7 +69308,6 @@ impl vector_WasmFunction {
 impl vector_WasmFunctionBuilder_ptr {
     #[inline]
     pub unsafe fn clear(this: *mut Self) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(this, __vector_layout_a0e6::__begin_ptr(&raw mut (*this).__layout_));
     }
 }
@@ -69768,7 +69315,6 @@ impl vector_WasmFunctionBuilder_ptr {
 impl vector_WasmGlobal {
     #[inline]
     pub unsafe fn clear(this: *mut Self) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(
             this,
             __vector_layout_WasmGlobal_allocator_WasmGlobal::__begin_ptr(&raw mut (*this).__layout_),
@@ -69779,7 +69325,6 @@ impl vector_WasmGlobal {
 impl vector_WasmImport {
     #[inline]
     pub unsafe fn clear(this: *mut Self) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(
             this,
             __vector_layout_WasmImport_allocator_WasmImport::__begin_ptr(&raw mut (*this).__layout_),
@@ -69790,7 +69335,6 @@ impl vector_WasmImport {
 impl vector_WasmInitExpr {
     #[inline]
     pub unsafe fn clear(this: *mut Self) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(this, __vector_layout_WasmInitExpr_d467::__begin_ptr(&raw mut (*this).__layout_));
     }
 }
@@ -69798,7 +69342,6 @@ impl vector_WasmInitExpr {
 impl vector_WasmMemory {
     #[inline]
     pub unsafe fn clear(this: *mut Self) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(
             this,
             __vector_layout_WasmMemory_allocator_WasmMemory::__begin_ptr(&raw mut (*this).__layout_),
@@ -69809,7 +69352,6 @@ impl vector_WasmMemory {
 impl vector_WasmStringRefLiteral {
     #[inline]
     pub unsafe fn clear(this: *mut Self) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(this, __vector_layout_5de4::__begin_ptr(&raw mut (*this).__layout_));
     }
 }
@@ -69817,7 +69359,6 @@ impl vector_WasmStringRefLiteral {
 impl vector_WasmTable {
     #[inline]
     pub unsafe fn clear(this: *mut Self) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(
             this,
             __vector_layout_WasmTable_allocator_WasmTable::__begin_ptr(&raw mut (*this).__layout_),
@@ -69828,7 +69369,6 @@ impl vector_WasmTable {
 impl vector_WasmTag {
     #[inline]
     pub unsafe fn clear(this: *mut Self) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(
             this,
             __vector_layout_WasmTag_allocator_WasmTag::__begin_ptr(&raw mut (*this).__layout_),
@@ -69839,7 +69379,6 @@ impl vector_WasmTag {
 impl vector_WellKnownImport {
     #[inline]
     pub unsafe fn clear(this: *mut Self) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(
             this,
             __vector_layout_WellKnownImport_cccb::__begin_ptr(&raw mut (*this).__layout_),
@@ -69850,7 +69389,6 @@ impl vector_WellKnownImport {
 impl vector_WireBytesRef {
     #[inline]
     pub unsafe fn clear(this: *mut Self) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(this, __vector_layout_WireBytesRef_fe5a::__begin_ptr(&raw mut (*this).__layout_));
     }
 }
@@ -69858,7 +69396,6 @@ impl vector_WireBytesRef {
 impl vector_06e0 {
     #[inline]
     pub unsafe fn clear(this: *mut Self) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(this, __vector_layout_0bdc::__begin_ptr(&raw mut (*this).__layout_));
     }
 }
@@ -69866,7 +69403,6 @@ impl vector_06e0 {
 impl vector_2f5f {
     #[inline]
     pub unsafe fn clear(this: *mut Self) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(this, __vector_layout_1ce9::__begin_ptr(&raw mut (*this).__layout_));
     }
 }
@@ -69874,7 +69410,6 @@ impl vector_2f5f {
 impl vector_DelayedEntry {
     #[inline]
     pub unsafe fn clear(this: *mut Self) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(this, __vector_layout_DelayedEntry_d287::__begin_ptr(&raw mut (*this).__layout_));
     }
 }
@@ -69882,7 +69417,6 @@ impl vector_DelayedEntry {
 impl vector_WorkerThread_ptr {
     #[inline]
     pub unsafe fn clear(this: *mut Self) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(
             this,
             __vector_layout_WorkerThread_ptr_c49a::__begin_ptr(&raw mut (*this).__layout_),
@@ -69893,7 +69427,6 @@ impl vector_WorkerThread_ptr {
 impl vector_Sampler_ptr {
     #[inline]
     pub unsafe fn clear(this: *mut Self) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(this, __vector_layout_Sampler_ptr_5e8a::__begin_ptr(&raw mut (*this).__layout_));
     }
 }
@@ -69901,7 +69434,6 @@ impl vector_Sampler_ptr {
 impl vector_EnvelopeEncoder {
     #[inline]
     pub unsafe fn clear(this: *mut Self) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(
             this,
             __vector_layout_EnvelopeEncoder_8400::__begin_ptr(&raw mut (*this).__layout_),
@@ -69912,7 +69444,6 @@ impl vector_EnvelopeEncoder {
 impl vector_EntryMirror {
     #[inline]
     pub unsafe fn clear(this: *mut Self) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(this, __vector_layout_EntryMirror_bd7b::__begin_ptr(&raw mut (*this).__layout_));
     }
 }
@@ -69920,7 +69451,6 @@ impl vector_EntryMirror {
 impl vector_DisassemblyChunk {
     #[inline]
     pub unsafe fn clear(this: *mut Self) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(
             this,
             __vector_layout_DisassemblyChunk_562c::__begin_ptr(&raw mut (*this).__layout_),
@@ -69931,7 +69461,6 @@ impl vector_DisassemblyChunk {
 impl vector_InternalPropertyMirror {
     #[inline]
     pub unsafe fn clear(this: *mut Self) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(this, __vector_layout_102d::__begin_ptr(&raw mut (*this).__layout_));
     }
 }
@@ -69939,7 +69468,6 @@ impl vector_InternalPropertyMirror {
 impl vector_PrivatePropertyMirror {
     #[inline]
     pub unsafe fn clear(this: *mut Self) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(this, __vector_layout_6f61::__begin_ptr(&raw mut (*this).__layout_));
     }
 }
@@ -69947,7 +69475,6 @@ impl vector_PrivatePropertyMirror {
 impl vector_PropertyMirror {
     #[inline]
     pub unsafe fn clear(this: *mut Self) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(
             this,
             __vector_layout_PropertyMirror_6d54::__begin_ptr(&raw mut (*this).__layout_),
@@ -69958,7 +69485,6 @@ impl vector_PropertyMirror {
 impl vector_String16 {
     #[inline]
     pub unsafe fn clear(this: *mut Self) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(
             this,
             __vector_layout_String16_allocator_String16::__begin_ptr(&raw mut (*this).__layout_),
@@ -69969,7 +69495,6 @@ impl vector_String16 {
 impl vector_HeapSnapshotTask_ptr {
     #[inline]
     pub unsafe fn clear(this: *mut Self) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(this, __vector_layout_5346::__begin_ptr(&raw mut (*this).__layout_));
     }
 }
@@ -69977,7 +69502,6 @@ impl vector_HeapSnapshotTask_ptr {
 impl vector_ProfileDescriptor {
     #[inline]
     pub unsafe fn clear(this: *mut Self) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(this, __vector_layout_b7fc::__begin_ptr(&raw mut (*this).__layout_));
     }
 }
@@ -69985,7 +69509,6 @@ impl vector_ProfileDescriptor {
 impl vector_V8StackFrame {
     #[inline]
     pub unsafe fn clear(this: *mut Self) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(this, __vector_layout_V8StackFrame_ef1f::__begin_ptr(&raw mut (*this).__layout_));
     }
 }
@@ -69993,7 +69516,6 @@ impl vector_V8StackFrame {
 impl vector_V8StackTraceId {
     #[inline]
     pub unsafe fn clear(this: *mut Self) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(
             this,
             __vector_layout_V8StackTraceId_c064::__begin_ptr(&raw mut (*this).__layout_),
@@ -70004,7 +69526,6 @@ impl vector_V8StackTraceId {
 impl vector_V8URLBreakpoint {
     #[inline]
     pub unsafe fn clear(this: *mut Self) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(
             this,
             __vector_layout_V8URLBreakpoint_7452::__begin_ptr(&raw mut (*this).__layout_),
@@ -70015,7 +69536,6 @@ impl vector_V8URLBreakpoint {
 impl vector_ContainerState {
     #[inline]
     pub unsafe fn clear(this: *mut Self) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(
             this,
             __vector_layout_ContainerState_7c89::__begin_ptr(&raw mut (*this).__layout_),
@@ -70026,7 +69546,6 @@ impl vector_ContainerState {
 impl vector_DictionaryValue_ptr {
     #[inline]
     pub unsafe fn clear(this: *mut Self) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(this, __vector_layout_bb9b::__begin_ptr(&raw mut (*this).__layout_));
     }
 }
@@ -70034,7 +69553,6 @@ impl vector_DictionaryValue_ptr {
 impl vector_fn {
     #[inline]
     pub unsafe fn clear(this: *mut Self) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(this, __vector_layout_fn_allocator_fn::__begin_ptr(&raw mut (*this).__layout_));
     }
 }
@@ -70042,7 +69560,6 @@ impl vector_fn {
 impl vector_void_ptr {
     #[inline]
     pub unsafe fn clear(this: *mut Self) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(
             this,
             __vector_layout_void_ptr_allocator_void_ptr::__begin_ptr(&raw mut (*this).__layout_),
@@ -73334,14 +72851,14 @@ impl vector_98fb {
 impl vector_pair_span_const_u8_span_const_u8 {
     #[inline]
     pub unsafe fn __make_iter(this: *mut Self, __p: *mut pair_span_const_u8_span_const_u8) -> __wrap_iter_0d59 {
-        __wrap_iter_0d59::new_pair_span_const_u8_span_const_u8_ptr(__p)
+        __wrap_iter_0d59::new(__p)
     }
 }
 
 impl vector_3d19 {
     #[inline]
     pub unsafe fn __make_iter(this: *mut Self, __p: *mut pair_span_const_u8_f2cd) -> __wrap_iter_ed40 {
-        __wrap_iter_ed40::new_pair_span_const_u8_f2cd_ptr(__p)
+        __wrap_iter_ed40::new(__p)
     }
 }
 
@@ -74188,9 +73705,7 @@ impl vector_u8 {
 
 impl vector_u32 {
     #[inline]
-    pub unsafe fn __make_iter(this: *mut Self, __p: *mut u32) -> __wrap_iter_u32_ptr {
-        __wrap_iter_u32_ptr::new_u32_ptr(__p)
-    }
+    pub unsafe fn __make_iter(this: *mut Self, __p: *mut u32) -> __wrap_iter_u32_ptr { __wrap_iter_u32_ptr::new(__p) }
 }
 
 impl vector_usize_ptr {
@@ -75551,7 +75066,7 @@ impl __Cr_vector_BasicBlock_ptr_8c753 {
 impl vector_CaseInfo {
     #[inline]
     pub unsafe fn __make_iter(this: *mut Self, __p: *mut CaseInfo) -> __wrap_iter_CaseInfo_ptr {
-        __wrap_iter_CaseInfo_ptr::new_CaseInfo_ptr(__p)
+        __wrap_iter_CaseInfo_ptr::new(__p)
     }
 }
 
@@ -75912,7 +75427,7 @@ impl vector_WasmElemSegment {
 impl vector_WasmExport {
     #[inline]
     pub unsafe fn __make_iter(this: *mut Self, __p: *mut WasmExport) -> __wrap_iter_WasmExport_ptr {
-        __wrap_iter_WasmExport_ptr::new_WasmExport_ptr(__p)
+        __wrap_iter_WasmExport_ptr::new(__p)
     }
 }
 
@@ -77380,7 +76895,6 @@ impl vector_fn {
 impl vector_i8_ptr {
     #[inline]
     pub unsafe fn __destruct_at_end(this: *mut Self, __new_last: *mut *mut i8) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(this, __new_last);
     }
 }
@@ -77388,7 +76902,6 @@ impl vector_i8_ptr {
 impl vector_const_i8_ptr {
     #[inline]
     pub unsafe fn __destruct_at_end(this: *mut Self, __new_last: *mut *const i8) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(this, __new_last);
     }
 }
@@ -77396,7 +76909,6 @@ impl vector_const_i8_ptr {
 impl vector_ObjectStatsEntry {
     #[inline]
     pub unsafe fn __destruct_at_end(this: *mut Self, __new_last: *mut HeapStatistics_ObjectStatsEntry) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(this, __new_last);
     }
 }
@@ -77404,7 +76916,6 @@ impl vector_ObjectStatsEntry {
 impl vector_SweptPageState {
     #[inline]
     pub unsafe fn __destruct_at_end(this: *mut Self, __new_last: *mut SweepingState_SweptPageState) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(this, __new_last);
     }
 }
@@ -77412,7 +76923,6 @@ impl vector_SweptPageState {
 impl vector_BasePage_ptr {
     #[inline]
     pub unsafe fn __destruct_at_end(this: *mut Self, __new_last: *mut *mut BasePage) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(this, __new_last);
     }
 }
@@ -77420,7 +76930,6 @@ impl vector_BasePage_ptr {
 impl vector_fc75 {
     #[inline]
     pub unsafe fn __destruct_at_end(this: *mut Self, __new_last: *mut BasicPersistent_MicrotaskQueue_1c92) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(this, __new_last);
     }
 }
@@ -77428,7 +76937,6 @@ impl vector_fc75 {
 impl vector_HeapBase_ptr {
     #[inline]
     pub unsafe fn __destruct_at_end(this: *mut Self, __new_last: *mut *mut HeapBase) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(this, __new_last);
     }
 }
@@ -77436,7 +76944,6 @@ impl vector_HeapBase_ptr {
 impl vector_MoveListener_ptr {
     #[inline]
     pub unsafe fn __destruct_at_end(this: *mut Self, __new_last: *mut *mut MoveListener) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(this, __new_last);
     }
 }
@@ -77444,7 +76951,6 @@ impl vector_MoveListener_ptr {
 impl __Cr_vector_NormalPage_ptr_9e04b {
     #[inline]
     pub unsafe fn __destruct_at_end(this: *mut Self, __new_last: *mut *mut NormalPage) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(this, __new_last);
     }
 }
@@ -77452,7 +76958,6 @@ impl __Cr_vector_NormalPage_ptr_9e04b {
 impl vector_PageMemoryRegion_ptr {
     #[inline]
     pub unsafe fn __destruct_at_end(this: *mut Self, __new_last: *mut *mut PageMemoryRegion) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(this, __new_last);
     }
 }
@@ -77460,7 +76965,6 @@ impl vector_PageMemoryRegion_ptr {
 impl vector_PreFinalizer {
     #[inline]
     pub unsafe fn __destruct_at_end(this: *mut Self, __new_last: *mut PreFinalizer) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(this, __new_last);
     }
 }
@@ -77468,7 +76972,6 @@ impl vector_PreFinalizer {
 impl vector_AllocationObserver_ptr {
     #[inline]
     pub unsafe fn __destruct_at_end(this: *mut Self, __new_last: *mut *mut StatsCollector_AllocationObserver) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(this, __new_last);
     }
 }
@@ -77476,7 +76979,6 @@ impl vector_AllocationObserver_ptr {
 impl vector_064c {
     #[inline]
     pub unsafe fn __destruct_at_end(this: *mut Self, __new_last: *mut *mut Sweeper_SweepingOnMutatorThreadObserver) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(this, __new_last);
     }
 }
@@ -77484,7 +76986,6 @@ impl vector_064c {
 impl vector_f64 {
     #[inline]
     pub unsafe fn __destruct_at_end(this: *mut Self, __new_last: *mut f64) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(this, __new_last);
     }
 }
@@ -77492,7 +76993,6 @@ impl vector_f64 {
 impl vector_f32 {
     #[inline]
     pub unsafe fn __destruct_at_end(this: *mut Self, __new_last: *mut f32) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(this, __new_last);
     }
 }
@@ -77500,7 +77000,6 @@ impl vector_f32 {
 impl vector_i32 {
     #[inline]
     pub unsafe fn __destruct_at_end(this: *mut Self, __new_last: *mut i32) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(this, __new_last);
     }
 }
@@ -77508,7 +77007,6 @@ impl vector_i32 {
 impl vector___state_i8 {
     #[inline]
     pub unsafe fn __destruct_at_end(this: *mut Self, __new_last: *mut __state_i8) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(this, __new_last);
     }
 }
@@ -77516,7 +77014,6 @@ impl vector___state_i8 {
 impl vector_csub_match {
     #[inline]
     pub unsafe fn __destruct_at_end(this: *mut Self, __new_last: *mut csub_match) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(this, __new_last);
     }
 }
@@ -77524,7 +77021,6 @@ impl vector_csub_match {
 impl vector_pair_const_i8_ptr_i32 {
     #[inline]
     pub unsafe fn __destruct_at_end(this: *mut Self, __new_last: *mut pair_const_i8_ptr_i32) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(this, __new_last);
     }
 }
@@ -77532,7 +77028,6 @@ impl vector_pair_const_i8_ptr_i32 {
 impl vector_pair_i32_i32 {
     #[inline]
     pub unsafe fn __destruct_at_end(this: *mut Self, __new_last: *mut pair_i32_i32) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(this, __new_last);
     }
 }
@@ -77540,7 +77035,6 @@ impl vector_pair_i32_i32 {
 impl vector_pair_i32_usize {
     #[inline]
     pub unsafe fn __destruct_at_end(this: *mut Self, __new_last: *mut pair_i32_usize) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(this, __new_last);
     }
 }
@@ -77548,7 +77042,6 @@ impl vector_pair_i32_usize {
 impl __Cr_vector_pair_fn_void_ptr_f3cfc {
     #[inline]
     pub unsafe fn __destruct_at_end(this: *mut Self, __new_last: *mut __Cr_pair_fn_void_ptr_0232b) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(this, __new_last);
     }
 }
@@ -77556,7 +77049,6 @@ impl __Cr_vector_pair_fn_void_ptr_f3cfc {
 impl vector_pair_usize_const_i8_ptr {
     #[inline]
     pub unsafe fn __destruct_at_end(this: *mut Self, __new_last: *mut pair_usize_const_i8_ptr) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(this, __new_last);
     }
 }
@@ -77564,7 +77056,6 @@ impl vector_pair_usize_const_i8_ptr {
 impl vector_pair_Handle_Object_Handle_Object {
     #[inline]
     pub unsafe fn __destruct_at_end(this: *mut Self, __new_last: *mut pair_Handle_Object_Handle_Object) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(this, __new_last);
     }
 }
@@ -77572,7 +77063,6 @@ impl vector_pair_Handle_Object_Handle_Object {
 impl vector_pair_VariableProxy_ptr_i32 {
     #[inline]
     pub unsafe fn __destruct_at_end(this: *mut Self, __new_last: *mut pair_VariableProxy_ptr_i32) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(this, __new_last);
     }
 }
@@ -77580,7 +77070,6 @@ impl vector_pair_VariableProxy_ptr_i32 {
 impl vector_b469 {
     #[inline]
     pub unsafe fn __destruct_at_end(this: *mut Self, __new_last: *mut pair_String16_5977) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(this, __new_last);
     }
 }
@@ -77588,7 +77077,6 @@ impl vector_b469 {
 impl __Cr_vector_pair_fn_void_ptr_44f57 {
     #[inline]
     pub unsafe fn __destruct_at_end(this: *mut Self, __new_last: *mut __Cr_pair_fn_void_ptr_b2c61) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(this, __new_last);
     }
 }
@@ -77596,7 +77084,6 @@ impl __Cr_vector_pair_fn_void_ptr_44f57 {
 impl __Cr_vector_pair_fn_void_ptr_13e9a {
     #[inline]
     pub unsafe fn __destruct_at_end(this: *mut Self, __new_last: *mut __Cr_pair_fn_void_ptr_77475) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(this, __new_last);
     }
 }
@@ -77604,7 +77091,6 @@ impl __Cr_vector_pair_fn_void_ptr_13e9a {
 impl vector_shared_ptr_AsyncStackTrace {
     #[inline]
     pub unsafe fn __destruct_at_end(this: *mut Self, __new_last: *mut shared_ptr_AsyncStackTrace) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(this, __new_last);
     }
 }
@@ -77612,7 +77098,6 @@ impl vector_shared_ptr_AsyncStackTrace {
 impl vector_shared_ptr_StackFrame {
     #[inline]
     pub unsafe fn __destruct_at_end(this: *mut Self, __new_last: *mut shared_ptr_StackFrame) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(this, __new_last);
     }
 }
@@ -77620,7 +77105,6 @@ impl vector_shared_ptr_StackFrame {
 impl vector_ssub_match {
     #[inline]
     pub unsafe fn __destruct_at_end(this: *mut Self, __new_last: *mut ssub_match) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(this, __new_last);
     }
 }
@@ -77628,7 +77112,6 @@ impl vector_ssub_match {
 impl vector_string {
     #[inline]
     pub unsafe fn __Cr___destruct_at_end_string_ptr_fe9bd(this: *mut Self, __new_last: *mut string) {
-        let old_size = Self::__Cr_size_const_b1cb9(this);
         Self::__Cr___base_destruct_at_end_string_ptr_404b6(this, __new_last);
     }
 }
@@ -77636,7 +77119,6 @@ impl vector_string {
 impl vector_c341 {
     #[inline]
     pub unsafe fn __destruct_at_end(this: *mut Self, __new_last: *mut unique_ptr_array_PersistentNode_256) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(this, __new_last);
     }
 }
@@ -77644,7 +77126,6 @@ impl vector_c341 {
 impl vector_unique_ptr_CpuProfile {
     #[inline]
     pub unsafe fn __destruct_at_end(this: *mut Self, __new_last: *mut unique_ptr_CpuProfile) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(this, __new_last);
     }
 }
@@ -77652,7 +77133,6 @@ impl vector_unique_ptr_CpuProfile {
 impl vector_unique_ptr_HeapSnapshot {
     #[inline]
     pub unsafe fn __destruct_at_end(this: *mut Self, __new_last: *mut unique_ptr_HeapSnapshot) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(this, __new_last);
     }
 }
@@ -77660,7 +77140,6 @@ impl vector_unique_ptr_HeapSnapshot {
 impl vector_f59a {
     #[inline]
     pub unsafe fn __destruct_at_end(this: *mut Self, __new_last: *mut unique_ptr_CompilationEventCallback) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(this, __new_last);
     }
 }
@@ -77668,7 +77147,6 @@ impl vector_f59a {
 impl vector_unique_ptr_StackMemory {
     #[inline]
     pub unsafe fn __destruct_at_end(this: *mut Self, __new_last: *mut unique_ptr_StackMemory) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(this, __new_last);
     }
 }
@@ -77676,7 +77154,6 @@ impl vector_unique_ptr_StackMemory {
 impl vector_unique_ptr_TraceBufferChunk {
     #[inline]
     pub unsafe fn __destruct_at_end(this: *mut Self, __new_last: *mut unique_ptr_TraceBufferChunk) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(this, __new_last);
     }
 }
@@ -77684,7 +77161,6 @@ impl vector_unique_ptr_TraceBufferChunk {
 impl vector_unique_ptr_Inspectable {
     #[inline]
     pub unsafe fn __destruct_at_end(this: *mut Self, __new_last: *mut unique_ptr_Inspectable) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(this, __new_last);
     }
 }
@@ -77692,7 +77168,6 @@ impl vector_unique_ptr_Inspectable {
 impl vector_vector_u8 {
     #[inline]
     pub unsafe fn __destruct_at_end(this: *mut Self, __new_last: *mut vector_u8) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(this, __new_last);
     }
 }
@@ -77700,7 +77175,6 @@ impl vector_vector_u8 {
 impl vector_vector_ValueType {
     #[inline]
     pub unsafe fn __destruct_at_end(this: *mut Self, __new_last: *mut vector_ValueType) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(this, __new_last);
     }
 }
@@ -77708,7 +77182,6 @@ impl vector_vector_ValueType {
 impl vector_u8 {
     #[inline]
     pub unsafe fn __destruct_at_end(this: *mut Self, __new_last: *mut u8) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(this, __new_last);
     }
 }
@@ -77716,7 +77189,6 @@ impl vector_u8 {
 impl vector_u32 {
     #[inline]
     pub unsafe fn __destruct_at_end(this: *mut Self, __new_last: *mut u32) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(this, __new_last);
     }
 }
@@ -77724,7 +77196,6 @@ impl vector_u32 {
 impl vector_usize_ptr {
     #[inline]
     pub unsafe fn __destruct_at_end(this: *mut Self, __new_last: *mut *mut usize) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(this, __new_last);
     }
 }
@@ -77732,7 +77203,6 @@ impl vector_usize_ptr {
 impl vector_usize_StrongRootAllocator_usize {
     #[inline]
     pub unsafe fn __destruct_at_end(this: *mut Self, __new_last: *mut usize) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(this, __new_last);
     }
 }
@@ -77740,7 +77210,6 @@ impl vector_usize_StrongRootAllocator_usize {
 impl __Cr_vector_u16_afb8d {
     #[inline]
     pub unsafe fn __destruct_at_end(this: *mut Self, __new_last: *mut u16) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(this, __new_last);
     }
 }
@@ -77748,7 +77217,6 @@ impl __Cr_vector_u16_afb8d {
 impl vector_Sample {
     #[inline]
     pub unsafe fn __destruct_at_end(this: *mut Self, __new_last: *mut AllocationProfile_Sample) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(this, __new_last);
     }
 }
@@ -77756,7 +77224,6 @@ impl vector_Sample {
 impl vector_CpuProfileDeoptFrame {
     #[inline]
     pub unsafe fn __destruct_at_end(this: *mut Self, __new_last: *mut CpuProfileDeoptFrame) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(this, __new_last);
     }
 }
@@ -77764,7 +77231,6 @@ impl vector_CpuProfileDeoptFrame {
 impl vector_AddressRegion {
     #[inline]
     pub unsafe fn __destruct_at_end(this: *mut Self, __new_last: *mut AddressRegion) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(this, __new_last);
     }
 }
@@ -77772,7 +77238,6 @@ impl vector_AddressRegion {
 impl vector_1b58 {
     #[inline]
     pub unsafe fn __destruct_at_end(this: *mut Self, __new_last: *mut DiscriminatedUnion_f0d8) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(this, __new_last);
     }
 }
@@ -77780,7 +77245,6 @@ impl vector_1b58 {
 impl vector_JSDispatchHandle {
     #[inline]
     pub unsafe fn __destruct_at_end(this: *mut Self, __new_last: *mut JSDispatchHandle) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(this, __new_last);
     }
 }
@@ -77788,7 +77252,6 @@ impl vector_JSDispatchHandle {
 impl vector_UniqueArray_i8 {
     #[inline]
     pub unsafe fn __destruct_at_end(this: *mut Self, __new_last: *mut UniqueArray_i8) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(this, __new_last);
     }
 }
@@ -77796,7 +77259,6 @@ impl vector_UniqueArray_i8 {
 impl vector_ParallelItem_ptr {
     #[inline]
     pub unsafe fn __destruct_at_end(this: *mut Self, __new_last: *mut *mut ParallelItem) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(this, __new_last);
     }
 }
@@ -77804,7 +77266,6 @@ impl vector_ParallelItem_ptr {
 impl vector_AllocationObserverCounter {
     #[inline]
     pub unsafe fn __destruct_at_end(this: *mut Self, __new_last: *mut AllocationCounter_AllocationObserverCounter) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(this, __new_last);
     }
 }
@@ -77812,7 +77273,6 @@ impl vector_AllocationObserverCounter {
 impl vector_Cluster_ptr {
     #[inline]
     pub unsafe fn __destruct_at_end(this: *mut Self, __new_last: *mut *mut Cluster) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(this, __new_last);
     }
 }
@@ -77820,7 +77280,6 @@ impl vector_Cluster_ptr {
 impl vector_CoverageBlock {
     #[inline]
     pub unsafe fn __destruct_at_end(this: *mut Self, __new_last: *mut CoverageBlock) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(this, __new_last);
     }
 }
@@ -77828,7 +77287,6 @@ impl vector_CoverageBlock {
 impl vector_CoverageScript {
     #[inline]
     pub unsafe fn __destruct_at_end(this: *mut Self, __new_last: *mut CoverageScript) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(this, __new_last);
     }
 }
@@ -77836,7 +77294,6 @@ impl vector_CoverageScript {
 impl vector_DirectHandleUnchecked_Object {
     #[inline]
     pub unsafe fn __destruct_at_end(this: *mut Self, __new_last: *mut DirectHandleUnchecked_Object) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(this, __new_last);
     }
 }
@@ -77844,7 +77301,6 @@ impl vector_DirectHandleUnchecked_Object {
 impl vector_0769 {
     #[inline]
     pub unsafe fn __destruct_at_end(this: *mut Self, __new_last: *mut DirectHandleUnchecked_WasmTagObject) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(this, __new_last);
     }
 }
@@ -77852,7 +77308,6 @@ impl vector_0769 {
 impl vector_Flag {
     #[inline]
     pub unsafe fn __destruct_at_end(this: *mut Self, __new_last: *mut Flag) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(this, __new_last);
     }
 }
@@ -77860,7 +77315,6 @@ impl vector_Flag {
 impl vector_FunctionLiteral_ptr {
     #[inline]
     pub unsafe fn __destruct_at_end(this: *mut Self, __new_last: *mut *mut FunctionLiteral) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(this, __new_last);
     }
 }
@@ -77868,7 +77322,6 @@ impl vector_FunctionLiteral_ptr {
 impl __Cr_vector_CallbackData_193c2 {
     #[inline]
     pub unsafe fn __destruct_at_end(this: *mut Self, __new_last: *mut GCCallbacks_CallbackData) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(this, __new_last);
     }
 }
@@ -77876,7 +77329,6 @@ impl __Cr_vector_CallbackData_193c2 {
 impl __Cr_vector_CallbackData_bed9e {
     #[inline]
     pub unsafe fn __destruct_at_end(this: *mut Self, __new_last: *mut GCCallbacksInSafepoint_CallbackData) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(this, __new_last);
     }
 }
@@ -77884,7 +77336,6 @@ impl __Cr_vector_CallbackData_bed9e {
 impl __Cr_vector_Node_ptr_44cc6 {
     #[inline]
     pub unsafe fn __destruct_at_end(this: *mut Self, __new_last: *mut *mut GlobalHandles_Node) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(this, __new_last);
     }
 }
@@ -77892,7 +77343,6 @@ impl __Cr_vector_Node_ptr_44cc6 {
 impl vector_PendingPhantomCallback {
     #[inline]
     pub unsafe fn __destruct_at_end(this: *mut Self, __new_last: *mut GlobalHandles_PendingPhantomCallback) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(this, __new_last);
     }
 }
@@ -77900,7 +77350,6 @@ impl vector_PendingPhantomCallback {
 impl vector_Handle_Object {
     #[inline]
     pub unsafe fn __destruct_at_end(this: *mut Self, __new_last: *mut Handle_Object) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(this, __new_last);
     }
 }
@@ -77908,7 +77357,6 @@ impl vector_Handle_Object {
 impl vector_Handle_SharedFunctionInfo {
     #[inline]
     pub unsafe fn __destruct_at_end(this: *mut Self, __new_last: *mut Handle_SharedFunctionInfo) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(this, __new_last);
     }
 }
@@ -77916,7 +77364,6 @@ impl vector_Handle_SharedFunctionInfo {
 impl vector_HeapGraphEdge_ptr {
     #[inline]
     pub unsafe fn __destruct_at_end(this: *mut Self, __new_last: *mut *mut HeapGraphEdge) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(this, __new_last);
     }
 }
@@ -77924,7 +77371,6 @@ impl vector_HeapGraphEdge_ptr {
 impl vector_HeapObjectAllocationTracker_ptr {
     #[inline]
     pub unsafe fn __destruct_at_end(this: *mut Self, __new_last: *mut *mut HeapObjectAllocationTracker) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(this, __new_last);
     }
 }
@@ -77932,7 +77378,6 @@ impl vector_HeapObjectAllocationTracker_ptr {
 impl vector_EntryInfo {
     #[inline]
     pub unsafe fn __destruct_at_end(this: *mut Self, __new_last: *mut HeapObjectsMap_EntryInfo) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(this, __new_last);
     }
 }
@@ -77940,7 +77385,6 @@ impl vector_EntryInfo {
 impl vector_Isolate_ptr {
     #[inline]
     pub unsafe fn __destruct_at_end(this: *mut Self, __new_last: *mut *mut Isolate) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(this, __new_last);
     }
 }
@@ -77948,7 +77392,6 @@ impl vector_Isolate_ptr {
 impl __Cr_vector_JsonContinuation_2b669 {
     #[inline]
     pub unsafe fn __destruct_at_end(this: *mut Self, __new_last: *mut JsonParser_u8_JsonContinuation) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(this, __new_last);
     }
 }
@@ -77956,7 +77399,6 @@ impl __Cr_vector_JsonContinuation_2b669 {
 impl __Cr_vector_JsonContinuation_f00d2 {
     #[inline]
     pub unsafe fn __destruct_at_end(this: *mut Self, __new_last: *mut JsonParser_u16_JsonContinuation) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(this, __new_last);
     }
 }
@@ -77964,7 +77406,6 @@ impl __Cr_vector_JsonContinuation_f00d2 {
 impl vector_LargePage_ptr {
     #[inline]
     pub unsafe fn __destruct_at_end(this: *mut Self, __new_last: *mut *mut LargePage) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(this, __new_last);
     }
 }
@@ -77972,7 +77413,6 @@ impl vector_LargePage_ptr {
 impl vector_Job_ptr {
     #[inline]
     pub unsafe fn __destruct_at_end(this: *mut Self, __new_last: *mut *mut LazyCompileDispatcher_Job) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(this, __new_last);
     }
 }
@@ -77980,7 +77420,6 @@ impl vector_Job_ptr {
 impl vector_LocalUnchecked_Array {
     #[inline]
     pub unsafe fn __destruct_at_end(this: *mut Self, __new_last: *mut LocalUnchecked_Array) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(this, __new_last);
     }
 }
@@ -77988,7 +77427,6 @@ impl vector_LocalUnchecked_Array {
 impl vector_LocalUnchecked_Value {
     #[inline]
     pub unsafe fn __destruct_at_end(this: *mut Self, __new_last: *mut LocalUnchecked_Value) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(this, __new_last);
     }
 }
@@ -77996,7 +77434,6 @@ impl vector_LocalUnchecked_Value {
 impl vector_LogEventListener_ptr {
     #[inline]
     pub unsafe fn __destruct_at_end(this: *mut Self, __new_last: *mut *mut LogEventListener) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(this, __new_last);
     }
 }
@@ -78004,7 +77441,6 @@ impl vector_LogEventListener_ptr {
 impl vector_PooledVirtualMemory {
     #[inline]
     pub unsafe fn __destruct_at_end(this: *mut Self, __new_last: *mut MemoryPool_PooledVirtualMemory) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(this, __new_last);
     }
 }
@@ -78012,7 +77448,6 @@ impl vector_PooledVirtualMemory {
 impl vector_MutablePage_ptr {
     #[inline]
     pub unsafe fn __destruct_at_end(this: *mut Self, __new_last: *mut *mut MutablePage) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(this, __new_last);
     }
 }
@@ -78020,7 +77455,6 @@ impl vector_MutablePage_ptr {
 impl __Cr_vector_NormalPage_ptr_f8e8a {
     #[inline]
     pub unsafe fn __destruct_at_end(this: *mut Self, __new_last: *mut *mut crate::src::heap::normal_page::NormalPage) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(this, __new_last);
     }
 }
@@ -78028,7 +77462,6 @@ impl __Cr_vector_NormalPage_ptr_f8e8a {
 impl vector_PooledPage {
     #[inline]
     pub unsafe fn __destruct_at_end(this: *mut Self, __new_last: *mut PooledPage) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(this, __new_last);
     }
 }
@@ -78036,7 +77469,6 @@ impl vector_PooledPage {
 impl vector_Position {
     #[inline]
     pub unsafe fn __destruct_at_end(this: *mut Self, __new_last: *mut Position) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(this, __new_last);
     }
 }
@@ -78044,7 +77476,6 @@ impl vector_Position {
 impl vector_ReadOnlyPage_ptr {
     #[inline]
     pub unsafe fn __destruct_at_end(this: *mut Self, __new_last: *mut *mut ReadOnlyPage) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(this, __new_last);
     }
 }
@@ -78052,7 +77483,6 @@ impl vector_ReadOnlyPage_ptr {
 impl vector_Tagged_HeapObject {
     #[inline]
     pub unsafe fn __destruct_at_end(this: *mut Self, __new_last: *mut Tagged_HeapObject) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(this, __new_last);
     }
 }
@@ -78060,7 +77490,6 @@ impl vector_Tagged_HeapObject {
 impl vector_TaggedImpl_1_usize {
     #[inline]
     pub unsafe fn __destruct_at_end(this: *mut Self, __new_last: *mut TaggedImpl_1_usize) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(this, __new_last);
     }
 }
@@ -78068,7 +77497,6 @@ impl vector_TaggedImpl_1_usize {
 impl vector_TracedNodeBlock_ptr {
     #[inline]
     pub unsafe fn __destruct_at_end(this: *mut Self, __new_last: *mut *mut TracedNodeBlock) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(this, __new_last);
     }
 }
@@ -78076,7 +77504,6 @@ impl vector_TracedNodeBlock_ptr {
 impl vector_iterator {
     #[inline]
     pub unsafe fn __destruct_at_end(this: *mut Self, __new_last: *mut TranslatedFrame_iterator) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(this, __new_last);
     }
 }
@@ -78084,7 +77511,6 @@ impl vector_iterator {
 impl vector_Zone_ptr {
     #[inline]
     pub unsafe fn __destruct_at_end(this: *mut Self, __new_last: *mut *mut Zone) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(this, __new_last);
     }
 }
@@ -78092,7 +77518,6 @@ impl vector_Zone_ptr {
 impl vector_a344 {
     #[inline]
     pub unsafe fn __destruct_at_end(this: *mut Self, __new_last: *mut *mut CodeAssemblerExceptionHandlerLabel) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(this, __new_last);
     }
 }
@@ -78100,7 +77525,6 @@ impl vector_a344 {
 impl __Cr_vector_Node_ptr_6063a {
     #[inline]
     pub unsafe fn __destruct_at_end(this: *mut Self, __new_last: *mut *mut Node) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(this, __new_last);
     }
 }
@@ -78108,7 +77532,6 @@ impl __Cr_vector_Node_ptr_6063a {
 impl vector_StatsScope_ptr {
     #[inline]
     pub unsafe fn __destruct_at_end(this: *mut Self, __new_last: *mut *mut ZoneStats_StatsScope) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(this, __new_last);
     }
 }
@@ -78116,7 +77539,6 @@ impl vector_StatsScope_ptr {
 impl __Cr_vector_BasicBlock_ptr_65289 {
     #[inline]
     pub unsafe fn __destruct_at_end(this: *mut Self, __new_last: *mut *mut BasicBlock) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(this, __new_last);
     }
 }
@@ -78124,7 +77546,6 @@ impl __Cr_vector_BasicBlock_ptr_65289 {
 impl vector_StackEntry {
     #[inline]
     pub unsafe fn __destruct_at_end(this: *mut Self, __new_last: *mut HAMT_ValueNode_ptr_Range_Iterator__StackEntry) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(this, __new_last);
     }
 }
@@ -78132,7 +77553,6 @@ impl vector_StackEntry {
 impl vector_LoopUsedNodes {
     #[inline]
     pub unsafe fn __destruct_at_end(this: *mut Self, __new_last: *mut LiveRangeAndNextUseProcessor_LoopUsedNodes) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(this, __new_last);
     }
 }
@@ -78140,7 +77560,6 @@ impl vector_LoopUsedNodes {
 impl vector_SpillSlotInfo {
     #[inline]
     pub unsafe fn __destruct_at_end(this: *mut Self, __new_last: *mut StraightForwardRegisterAllocator_SpillSlotInfo) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(this, __new_last);
     }
 }
@@ -78148,7 +77567,6 @@ impl vector_SpillSlotInfo {
 impl vector_VirtualObject_ptr {
     #[inline]
     pub unsafe fn __destruct_at_end(this: *mut Self, __new_last: *mut *mut VirtualObject) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(this, __new_last);
     }
 }
@@ -78156,7 +77574,6 @@ impl vector_VirtualObject_ptr {
 impl vector_BigUnit {
     #[inline]
     pub unsafe fn __destruct_at_end(this: *mut Self, __new_last: *mut CompilationUnitQueues_BigUnit) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(this, __new_last);
     }
 }
@@ -78164,7 +77581,6 @@ impl vector_BigUnit {
 impl vector_NonblockingPriorityUnit {
     #[inline]
     pub unsafe fn __destruct_at_end(this: *mut Self, __new_last: *mut CompilationUnitQueues_NonblockingPriorityUnit) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(this, __new_last);
     }
 }
@@ -78172,7 +77588,6 @@ impl vector_NonblockingPriorityUnit {
 impl vector_WeakScriptHandle {
     #[inline]
     pub unsafe fn __destruct_at_end(this: *mut Self, __new_last: *mut WeakScriptHandle) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(this, __new_last);
     }
 }
@@ -78180,7 +77595,6 @@ impl vector_WeakScriptHandle {
 impl vector_NameMap {
     #[inline]
     pub unsafe fn __destruct_at_end(this: *mut Self, __new_last: *mut NameMap) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(this, __new_last);
     }
 }
@@ -78188,7 +77602,6 @@ impl vector_NameMap {
 impl vector_CanonicalTypeIndex {
     #[inline]
     pub unsafe fn __destruct_at_end(this: *mut Self, __new_last: *mut CanonicalTypeIndex) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(this, __new_last);
     }
 }
@@ -78196,7 +77609,6 @@ impl vector_CanonicalTypeIndex {
 impl vector_CachedDebuggingCode {
     #[inline]
     pub unsafe fn __destruct_at_end(this: *mut Self, __new_last: *mut DebugInfoImpl_CachedDebuggingCode) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(this, __new_last);
     }
 }
@@ -78204,7 +77616,6 @@ impl vector_CachedDebuggingCode {
 impl vector_Value {
     #[inline]
     pub unsafe fn __destruct_at_end(this: *mut Self, __new_last: *mut DebugSideTable_Entry_Value) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(this, __new_last);
     }
 }
@@ -78212,7 +77623,6 @@ impl vector_Value {
 impl vector_InliningTree_ptr {
     #[inline]
     pub unsafe fn __destruct_at_end(this: *mut Self, __new_last: *mut *mut InliningTree) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(this, __new_last);
     }
 }
@@ -78220,7 +77630,6 @@ impl vector_InliningTree_ptr {
 impl vector_LabelInfo {
     #[inline]
     pub unsafe fn __destruct_at_end(this: *mut Self, __new_last: *mut LabelInfo) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(this, __new_last);
     }
 }
@@ -78228,7 +77637,6 @@ impl vector_LabelInfo {
 impl vector_RefTypeKind {
     #[inline]
     pub unsafe fn __destruct_at_end(this: *mut Self, __new_last: *mut RefTypeKind) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(this, __new_last);
     }
 }
@@ -78236,7 +77644,6 @@ impl vector_RefTypeKind {
 impl vector_TypeDefinition {
     #[inline]
     pub unsafe fn __destruct_at_end(this: *mut Self, __new_last: *mut TypeDefinition) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(this, __new_last);
     }
 }
@@ -78244,7 +77651,6 @@ impl vector_TypeDefinition {
 impl vector_ValueType {
     #[inline]
     pub unsafe fn __destruct_at_end(this: *mut Self, __new_last: *mut ValueType) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(this, __new_last);
     }
 }
@@ -78252,7 +77658,6 @@ impl vector_ValueType {
 impl vector_WasmCompilationUnit {
     #[inline]
     pub unsafe fn __destruct_at_end(this: *mut Self, __new_last: *mut WasmCompilationUnit) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(this, __new_last);
     }
 }
@@ -78260,7 +77665,6 @@ impl vector_WasmCompilationUnit {
 impl vector_WasmFunction {
     #[inline]
     pub unsafe fn __destruct_at_end(this: *mut Self, __new_last: *mut WasmFunction) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(this, __new_last);
     }
 }
@@ -78268,7 +77672,6 @@ impl vector_WasmFunction {
 impl vector_WasmMemory {
     #[inline]
     pub unsafe fn __destruct_at_end(this: *mut Self, __new_last: *mut WasmMemory) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(this, __new_last);
     }
 }
@@ -78276,7 +77679,6 @@ impl vector_WasmMemory {
 impl vector_WireBytesRef {
     #[inline]
     pub unsafe fn __destruct_at_end(this: *mut Self, __new_last: *mut WireBytesRef) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(this, __new_last);
     }
 }
@@ -78284,7 +77686,6 @@ impl vector_WireBytesRef {
 impl vector_DelayedEntry {
     #[inline]
     pub unsafe fn __destruct_at_end(this: *mut Self, __new_last: *mut DefaultForegroundTaskRunner_DelayedEntry) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(this, __new_last);
     }
 }
@@ -78295,7 +77696,6 @@ impl vector_WorkerThread_ptr {
         this: *mut Self,
         __new_last: *mut *mut DefaultWorkerThreadsTaskRunner_WorkerThread,
     ) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(this, __new_last);
     }
 }
@@ -78303,7 +77703,6 @@ impl vector_WorkerThread_ptr {
 impl vector_Sampler_ptr {
     #[inline]
     pub unsafe fn __destruct_at_end(this: *mut Self, __new_last: *mut *mut Sampler) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(this, __new_last);
     }
 }
@@ -78311,7 +77710,6 @@ impl vector_Sampler_ptr {
 impl __Cr_vector_Segment_cdbb0 {
     #[inline]
     pub unsafe fn __destruct_at_end(this: *mut Self, __new_last: *mut ErrorSupport_Segment) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(this, __new_last);
     }
 }
@@ -78319,7 +77717,6 @@ impl __Cr_vector_Segment_cdbb0 {
 impl vector_EnvelopeEncoder {
     #[inline]
     pub unsafe fn __destruct_at_end(this: *mut Self, __new_last: *mut EnvelopeEncoder) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(this, __new_last);
     }
 }
@@ -78327,7 +77724,6 @@ impl vector_EnvelopeEncoder {
 impl vector_DisassemblyChunk {
     #[inline]
     pub unsafe fn __destruct_at_end(this: *mut Self, __new_last: *mut DisassemblyChunk) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(this, __new_last);
     }
 }
@@ -78335,7 +77731,6 @@ impl vector_DisassemblyChunk {
 impl vector_String16 {
     #[inline]
     pub unsafe fn __destruct_at_end(this: *mut Self, __new_last: *mut String16) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(this, __new_last);
     }
 }
@@ -78343,7 +77738,6 @@ impl vector_String16 {
 impl vector_HeapSnapshotTask_ptr {
     #[inline]
     pub unsafe fn __destruct_at_end(this: *mut Self, __new_last: *mut *mut V8HeapProfilerAgentImpl_HeapSnapshotTask) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(this, __new_last);
     }
 }
@@ -78351,7 +77745,6 @@ impl vector_HeapSnapshotTask_ptr {
 impl vector_ProfileDescriptor {
     #[inline]
     pub unsafe fn __destruct_at_end(this: *mut Self, __new_last: *mut V8ProfilerAgentImpl_ProfileDescriptor) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(this, __new_last);
     }
 }
@@ -78359,7 +77752,6 @@ impl vector_ProfileDescriptor {
 impl vector_V8StackTraceId {
     #[inline]
     pub unsafe fn __destruct_at_end(this: *mut Self, __new_last: *mut V8StackTraceId) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(this, __new_last);
     }
 }
@@ -78367,7 +77759,6 @@ impl vector_V8StackTraceId {
 impl vector_ContainerState {
     #[inline]
     pub unsafe fn __destruct_at_end(this: *mut Self, __new_last: *mut ValueParserHandler_ContainerState) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(this, __new_last);
     }
 }
@@ -78378,7 +77769,6 @@ impl vector_fn {
         this: *mut Self,
         __new_last: *mut Option<unsafe fn(*mut crate::include::v8_isolate::Isolate)>,
     ) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(this, __new_last);
     }
 }
@@ -78386,7 +77776,6 @@ impl vector_fn {
 impl vector_void_ptr {
     #[inline]
     pub unsafe fn __destruct_at_end(this: *mut Self, __new_last: *mut *mut rt::c_void) {
-        let old_size = Self::size(this);
         Self::__base_destruct_at_end(this, __new_last);
     }
 }
@@ -90445,7 +89834,6 @@ impl __Cr_vector_Entry__ConstructTransaction_7ecad {
             &raw mut (*(*this).__v_).__layout_,
             (*this).__pos_,
         );
-        if (*this).__pos_ as *const SwissNameDictionary_Rehash_LocalIsolate_Entry != (*this).__new_end_ {}
     }
 }
 
@@ -90456,7 +89844,6 @@ impl __Cr_vector_Entry__ConstructTransaction_4e8a8 {
             &raw mut (*(*this).__v_).__layout_,
             (*this).__pos_,
         );
-        if (*this).__pos_ as *const SwissNameDictionary_Rehash_Isolate_Entry != (*this).__new_end_ {}
     }
 }
 
@@ -90467,7 +89854,6 @@ impl __Cr_vector_Entry__ConstructTransaction_24271 {
             &raw mut (*(*this).__v_).__layout_,
             (*this).__pos_,
         );
-        if (*this).__pos_ as *const FastIterateArray_Entry != (*this).__new_end_ {}
     }
 }
 
@@ -90478,7 +89864,6 @@ impl vector_LoopHeader__ConstructTransaction {
             &raw mut (*(*this).__v_).__layout_,
             (*this).__pos_,
         );
-        if (*this).__pos_ as *const RawMachineAssembler_MakeReschedulable_LoopHeader != (*this).__new_end_ {}
     }
 }
 
@@ -90486,7 +89871,6 @@ impl vector_StackTraceDebugDetails__ConstructTransaction {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         __vector_layout_6d66::__set_bound_using_pointer(&raw mut (*(*this).__v_).__layout_, (*this).__pos_);
-        if (*this).__pos_ as *const StackTraceDebugDetails != (*this).__new_end_ {}
     }
 }
 
@@ -90497,7 +89881,6 @@ impl vector_i8_ptr__ConstructTransaction {
             &raw mut (*(*this).__v_).__layout_,
             (*this).__pos_,
         );
-        if (*this).__pos_ as *const *mut i8 != (*this).__new_end_ {}
     }
 }
 
@@ -90505,7 +89888,6 @@ impl vector_i8__ConstructTransaction {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         __vector_layout_i8_allocator_i8::__set_bound_using_pointer(&raw mut (*(*this).__v_).__layout_, (*this).__pos_);
-        if (*this).__pos_ as *const i8 != (*this).__new_end_ {}
     }
 }
 
@@ -90516,7 +89898,6 @@ impl __Cr_vector_u16__ConstructTransaction_d0da4 {
             &raw mut (*(*this).__v_).__layout_,
             (*this).__pos_,
         );
-        if (*this).__pos_ as *const u16 != (*this).__new_end_ {}
     }
 }
 
@@ -90527,7 +89908,6 @@ impl vector_const_i8_ptr__ConstructTransaction {
             &raw mut (*(*this).__v_).__layout_,
             (*this).__pos_,
         );
-        if (*this).__pos_ as *const *const i8 != (*this).__new_end_ {}
     }
 }
 
@@ -90535,7 +89915,6 @@ impl vector_const_HeapObjectHeader_ptr__ConstructTransaction {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         __vector_layout_b715::__set_bound_using_pointer(&raw mut (*(*this).__v_).__layout_, (*this).__pos_);
-        if (*this).__pos_ as *const *const HeapObjectHeader != (*this).__new_end_ {}
     }
 }
 
@@ -90543,7 +89922,6 @@ impl vector_const_CpuProfileNode_ptr__ConstructTransaction {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         __vector_layout_9116::__set_bound_using_pointer(&raw mut (*(*this).__v_).__layout_, (*this).__pos_);
-        if (*this).__pos_ as *const *const CpuProfileNode != (*this).__new_end_ {}
     }
 }
 
@@ -90551,7 +89929,6 @@ impl vector_1de1__ConstructTransaction {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         __vector_layout_b029::__set_bound_using_pointer(&raw mut (*(*this).__v_).__layout_, (*this).__pos_);
-        if (*this).__pos_ as *const *const TemplateHashMapEntry_d008 != (*this).__new_end_ {}
     }
 }
 
@@ -90559,7 +89936,6 @@ impl vector_const_ProfileNode_ptr__ConstructTransaction {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         __vector_layout_0532::__set_bound_using_pointer(&raw mut (*(*this).__v_).__layout_, (*this).__pos_);
-        if (*this).__pos_ as *const *const ProfileNode != (*this).__new_end_ {}
     }
 }
 
@@ -90567,7 +89943,6 @@ impl vector_const_CompilationDependency_ptr__ConstructTransaction {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         __vector_layout_eddb::__set_bound_using_pointer(&raw mut (*(*this).__v_).__layout_, (*this).__pos_);
-        if (*this).__pos_ as *const *const CompilationDependency != (*this).__new_end_ {}
     }
 }
 
@@ -90575,7 +89950,6 @@ impl vector_const_NodeBase_ptr__ConstructTransaction {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         __vector_layout_2190::__set_bound_using_pointer(&raw mut (*(*this).__v_).__layout_, (*this).__pos_);
-        if (*this).__pos_ as *const *const NodeBase != (*this).__new_end_ {}
     }
 }
 
@@ -90583,7 +89957,6 @@ impl vector_const_VirtualObject_ptr__ConstructTransaction {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         __vector_layout_9b44::__set_bound_using_pointer(&raw mut (*(*this).__v_).__layout_, (*this).__pos_);
-        if (*this).__pos_ as *const *const VirtualObject != (*this).__new_end_ {}
     }
 }
 
@@ -90594,7 +89967,6 @@ impl vector_ObjectStatsEntry__ConstructTransaction {
             &raw mut (*(*this).__v_).__layout_,
             (*this).__pos_,
         );
-        if (*this).__pos_ as *const HeapStatistics_ObjectStatsEntry != (*this).__new_end_ {}
     }
 }
 
@@ -90605,7 +89977,6 @@ impl vector_PageStatistics__ConstructTransaction {
             &raw mut (*(*this).__v_).__layout_,
             (*this).__pos_,
         );
-        if (*this).__pos_ as *const HeapStatistics_PageStatistics != (*this).__new_end_ {}
     }
 }
 
@@ -90616,7 +89987,6 @@ impl vector_SpaceStatistics__ConstructTransaction {
             &raw mut (*(*this).__v_).__layout_,
             (*this).__pos_,
         );
-        if (*this).__pos_ as *const HeapStatistics_SpaceStatistics != (*this).__new_end_ {}
     }
 }
 
@@ -90627,7 +89997,6 @@ impl SpaceStates__ConstructTransaction {
             &raw mut (*(*this).__v_).__layout_,
             (*this).__pos_,
         );
-        if (*this).__pos_ as *const SweepingState != (*this).__new_end_ {}
     }
 }
 
@@ -90638,7 +90007,6 @@ impl vector_SweptPageState__ConstructTransaction {
             &raw mut (*(*this).__v_).__layout_,
             (*this).__pos_,
         );
-        if (*this).__pos_ as *const SweepingState_SweptPageState != (*this).__new_end_ {}
     }
 }
 
@@ -90649,7 +90017,6 @@ impl vector_BasePage_ptr__ConstructTransaction {
             &raw mut (*(*this).__v_).__layout_,
             (*this).__pos_,
         );
-        if (*this).__pos_ as *const *mut BasePage != (*this).__new_end_ {}
     }
 }
 
@@ -90657,7 +90024,6 @@ impl vector_fc75__ConstructTransaction {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         __vector_layout_9db3::__set_bound_using_pointer(&raw mut (*(*this).__v_).__layout_, (*this).__pos_);
-        if (*this).__pos_ as *const BasicPersistent_MicrotaskQueue_1c92 != (*this).__new_end_ {}
     }
 }
 
@@ -90668,7 +90034,6 @@ impl vector_Block__ConstructTransaction {
             &raw mut (*(*this).__v_).__layout_,
             (*this).__pos_,
         );
-        if (*this).__pos_ as *const FreeList_Block != (*this).__new_end_ {}
     }
 }
 
@@ -90679,7 +90044,6 @@ impl vector_HeapBase_ptr__ConstructTransaction {
             &raw mut (*(*this).__v_).__layout_,
             (*this).__pos_,
         );
-        if (*this).__pos_ as *const *mut HeapBase != (*this).__new_end_ {}
     }
 }
 
@@ -90690,7 +90054,6 @@ impl vector_MoveListener_ptr__ConstructTransaction {
             &raw mut (*(*this).__v_).__layout_,
             (*this).__pos_,
         );
-        if (*this).__pos_ as *const *mut MoveListener != (*this).__new_end_ {}
     }
 }
 
@@ -90701,7 +90064,6 @@ impl __Cr_vector_NormalPage_ptr__ConstructTransaction_4e4de {
             &raw mut (*(*this).__v_).__layout_,
             (*this).__pos_,
         );
-        if (*this).__pos_ as *const *mut NormalPage != (*this).__new_end_ {}
     }
 }
 
@@ -90709,7 +90071,6 @@ impl vector_NormalPageSpace_ptr__ConstructTransaction {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         __vector_layout_c813::__set_bound_using_pointer(&raw mut (*(*this).__v_).__layout_, (*this).__pos_);
-        if (*this).__pos_ as *const *mut NormalPageSpace != (*this).__new_end_ {}
     }
 }
 
@@ -90717,7 +90078,6 @@ impl vector_PageMemoryRegion_ptr__ConstructTransaction {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         __vector_layout_b634::__set_bound_using_pointer(&raw mut (*(*this).__v_).__layout_, (*this).__pos_);
-        if (*this).__pos_ as *const *mut PageMemoryRegion != (*this).__new_end_ {}
     }
 }
 
@@ -90728,7 +90088,6 @@ impl vector_PreFinalizer__ConstructTransaction {
             &raw mut (*(*this).__v_).__layout_,
             (*this).__pos_,
         );
-        if (*this).__pos_ as *const PreFinalizer != (*this).__new_end_ {}
     }
 }
 
@@ -90736,7 +90095,6 @@ impl vector_AllocationObserver_ptr__ConstructTransaction {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         __vector_layout_712d::__set_bound_using_pointer(&raw mut (*(*this).__v_).__layout_, (*this).__pos_);
-        if (*this).__pos_ as *const *mut StatsCollector_AllocationObserver != (*this).__new_end_ {}
     }
 }
 
@@ -90744,7 +90102,6 @@ impl vector_064c__ConstructTransaction {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         __vector_layout_e818::__set_bound_using_pointer(&raw mut (*(*this).__v_).__layout_, (*this).__pos_);
-        if (*this).__pos_ as *const *mut Sweeper_SweepingOnMutatorThreadObserver != (*this).__new_end_ {}
     }
 }
 
@@ -90755,7 +90112,6 @@ impl vector_f64__ConstructTransaction {
             &raw mut (*(*this).__v_).__layout_,
             (*this).__pos_,
         );
-        if (*this).__pos_ as *const f64 != (*this).__new_end_ {}
     }
 }
 
@@ -90766,7 +90122,6 @@ impl vector_f32__ConstructTransaction {
             &raw mut (*(*this).__v_).__layout_,
             (*this).__pos_,
         );
-        if (*this).__pos_ as *const f32 != (*this).__new_end_ {}
     }
 }
 
@@ -90777,7 +90132,6 @@ impl vector_Local__ConstructTransaction {
             &raw mut (*(*this).__v_).__layout_,
             (*this).__pos_,
         );
-        if (*this).__pos_ as *const Worklist_Tagged_HeapObject_64_Local != (*this).__new_end_ {}
     }
 }
 
@@ -90788,7 +90142,6 @@ impl vector_Locale__ConstructTransaction {
             &raw mut (*(*this).__v_).__layout_,
             (*this).__pos_,
         );
-        if (*this).__pos_ as *const Locale != (*this).__new_end_ {}
     }
 }
 
@@ -90796,7 +90149,6 @@ impl vector_MeasureUnit__ConstructTransaction {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         __vector_layout_MeasureUnit_399a::__set_bound_using_pointer(&raw mut (*(*this).__v_).__layout_, (*this).__pos_);
-        if (*this).__pos_ as *const MeasureUnit != (*this).__new_end_ {}
     }
 }
 
@@ -90807,7 +90159,6 @@ impl vector_UnicodeString__ConstructTransaction {
             &raw mut (*(*this).__v_).__layout_,
             (*this).__pos_,
         );
-        if (*this).__pos_ as *const UnicodeString != (*this).__new_end_ {}
     }
 }
 
@@ -90818,7 +90169,6 @@ impl vector_i32__ConstructTransaction {
             &raw mut (*(*this).__v_).__layout_,
             (*this).__pos_,
         );
-        if (*this).__pos_ as *const i32 != (*this).__new_end_ {}
     }
 }
 
@@ -90829,7 +90179,6 @@ impl vector_isize__ConstructTransaction {
             &raw mut (*(*this).__v_).__layout_,
             (*this).__pos_,
         );
-        if (*this).__pos_ as *const isize != (*this).__new_end_ {}
     }
 }
 
@@ -90840,7 +90189,6 @@ impl vector_i16__ConstructTransaction {
             &raw mut (*(*this).__v_).__layout_,
             (*this).__pos_,
         );
-        if (*this).__pos_ as *const i16 != (*this).__new_end_ {}
     }
 }
 
@@ -90848,7 +90196,6 @@ impl vector_e9c6__ConstructTransaction {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         __vector_layout_1438::__set_bound_using_pointer(&raw mut (*(*this).__v_).__layout_, (*this).__pos_);
-        if (*this).__pos_ as *const __map_const_iterator_c9b9 != (*this).__new_end_ {}
     }
 }
 
@@ -90856,7 +90203,6 @@ impl vector_87f0__ConstructTransaction {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         __vector_layout_2dab::__set_bound_using_pointer(&raw mut (*(*this).__v_).__layout_, (*this).__pos_);
-        if (*this).__pos_ as *const __map_const_iterator_2e1c != (*this).__new_end_ {}
     }
 }
 
@@ -90867,7 +90213,6 @@ impl vector___state_i8__ConstructTransaction {
             &raw mut (*(*this).__v_).__layout_,
             (*this).__pos_,
         );
-        if (*this).__pos_ as *const __state_i8 != (*this).__new_end_ {}
     }
 }
 
@@ -90878,7 +90223,6 @@ impl vector_csub_match__ConstructTransaction {
             &raw mut (*(*this).__v_).__layout_,
             (*this).__pos_,
         );
-        if (*this).__pos_ as *const csub_match != (*this).__new_end_ {}
     }
 }
 
@@ -90889,7 +90233,6 @@ impl vector_pair_i8_i8__ConstructTransaction {
             &raw mut (*(*this).__v_).__layout_,
             (*this).__pos_,
         );
-        if (*this).__pos_ as *const pair_i8_i8 != (*this).__new_end_ {}
     }
 }
 
@@ -90897,7 +90240,6 @@ impl vector_pair_const_i8_ptr_i32__ConstructTransaction {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         __vector_layout_f3cc::__set_bound_using_pointer(&raw mut (*(*this).__v_).__layout_, (*this).__pos_);
-        if (*this).__pos_ as *const pair_const_i8_ptr_i32 != (*this).__new_end_ {}
     }
 }
 
@@ -90905,7 +90247,6 @@ impl vector_035c__ConstructTransaction {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         __vector_layout_f496::__set_bound_using_pointer(&raw mut (*(*this).__v_).__layout_, (*this).__pos_);
-        if (*this).__pos_ as *const pair_const_void_ptr_const_void_ptr != (*this).__new_end_ {}
     }
 }
 
@@ -90916,7 +90257,6 @@ impl vector_pair_i32_i32__ConstructTransaction {
             &raw mut (*(*this).__v_).__layout_,
             (*this).__pos_,
         );
-        if (*this).__pos_ as *const pair_i32_i32 != (*this).__new_end_ {}
     }
 }
 
@@ -90927,7 +90267,6 @@ impl vector_pair_i32_usize__ConstructTransaction {
             &raw mut (*(*this).__v_).__layout_,
             (*this).__pos_,
         );
-        if (*this).__pos_ as *const pair_i32_usize != (*this).__new_end_ {}
     }
 }
 
@@ -90935,7 +90274,6 @@ impl vector_pair_i32_Label_ptr__ConstructTransaction {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         __vector_layout_6a25::__set_bound_using_pointer(&raw mut (*(*this).__v_).__layout_, (*this).__pos_);
-        if (*this).__pos_ as *const pair_i32_Label_ptr != (*this).__new_end_ {}
     }
 }
 
@@ -90943,7 +90281,6 @@ impl vector_pair_i32_ValueNode_ptr__ConstructTransaction {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         __vector_layout_f02c::__set_bound_using_pointer(&raw mut (*(*this).__v_).__layout_, (*this).__pos_);
-        if (*this).__pos_ as *const pair_i32_ValueNode_ptr != (*this).__new_end_ {}
     }
 }
 
@@ -90951,7 +90288,6 @@ impl vector_pair_i32_String16__ConstructTransaction {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         __vector_layout_6b70::__set_bound_using_pointer(&raw mut (*(*this).__v_).__layout_, (*this).__pos_);
-        if (*this).__pos_ as *const pair_i32_String16 != (*this).__new_end_ {}
     }
 }
 
@@ -90959,7 +90295,6 @@ impl vector_3722__ConstructTransaction {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         __vector_layout_880d::__set_bound_using_pointer(&raw mut (*(*this).__v_).__layout_, (*this).__pos_);
-        if (*this).__pos_ as *const pair_9527 != (*this).__new_end_ {}
     }
 }
 
@@ -90967,7 +90302,6 @@ impl vector_98fb__ConstructTransaction {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         __vector_layout_e24e::__set_bound_using_pointer(&raw mut (*(*this).__v_).__layout_, (*this).__pos_);
-        if (*this).__pos_ as *const pair_shared_ptr_NativeModule_bool != (*this).__new_end_ {}
     }
 }
 
@@ -90975,7 +90309,6 @@ impl vector_pair_span_const_u8_span_const_u8__ConstructTransaction {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         __vector_layout_91cb::__set_bound_using_pointer(&raw mut (*(*this).__v_).__layout_, (*this).__pos_);
-        if (*this).__pos_ as *const pair_span_const_u8_span_const_u8 != (*this).__new_end_ {}
     }
 }
 
@@ -90983,7 +90316,6 @@ impl vector_3d19__ConstructTransaction {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         __vector_layout_034c::__set_bound_using_pointer(&raw mut (*(*this).__v_).__layout_, (*this).__pos_);
-        if (*this).__pos_ as *const pair_span_const_u8_f2cd != (*this).__new_end_ {}
     }
 }
 
@@ -90991,7 +90323,6 @@ impl __Cr_vector_pair_span_const_u8_member__ConstructTransaction_a62af {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         __vector_layout_b211::__set_bound_using_pointer(&raw mut (*(*this).__v_).__layout_, (*this).__pos_);
-        if (*this).__pos_ as *const __Cr_pair_span_const_u8_member_5423f != (*this).__new_end_ {}
     }
 }
 
@@ -90999,7 +90330,6 @@ impl __Cr_vector_pair_span_const_u8_member__ConstructTransaction_4f6b7 {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         __vector_layout_54df::__set_bound_using_pointer(&raw mut (*(*this).__v_).__layout_, (*this).__pos_);
-        if (*this).__pos_ as *const __Cr_pair_span_const_u8_member_1a949 != (*this).__new_end_ {}
     }
 }
 
@@ -91007,7 +90337,6 @@ impl __Cr_vector_pair_span_const_u8_member__ConstructTransaction_5df9f {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         __vector_layout_708d::__set_bound_using_pointer(&raw mut (*(*this).__v_).__layout_, (*this).__pos_);
-        if (*this).__pos_ as *const __Cr_pair_span_const_u8_member_f376f != (*this).__new_end_ {}
     }
 }
 
@@ -91015,7 +90344,6 @@ impl __Cr_vector_pair_span_const_u8_member__ConstructTransaction_c1563 {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         __vector_layout_e538::__set_bound_using_pointer(&raw mut (*(*this).__v_).__layout_, (*this).__pos_);
-        if (*this).__pos_ as *const __Cr_pair_span_const_u8_member_220ec != (*this).__new_end_ {}
     }
 }
 
@@ -91023,7 +90351,6 @@ impl __Cr_vector_pair_span_const_u8_member__ConstructTransaction_892d2 {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         __vector_layout_2ed5::__set_bound_using_pointer(&raw mut (*(*this).__v_).__layout_, (*this).__pos_);
-        if (*this).__pos_ as *const __Cr_pair_span_const_u8_member_1bc98 != (*this).__new_end_ {}
     }
 }
 
@@ -91031,7 +90358,6 @@ impl __Cr_vector_pair_span_const_u8_member__ConstructTransaction_12513 {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         __vector_layout_652a::__set_bound_using_pointer(&raw mut (*(*this).__v_).__layout_, (*this).__pos_);
-        if (*this).__pos_ as *const __Cr_pair_span_const_u8_member_022b3 != (*this).__new_end_ {}
     }
 }
 
@@ -91042,7 +90368,6 @@ impl vector_pair_string_f64__ConstructTransaction {
             &raw mut (*(*this).__v_).__layout_,
             (*this).__pos_,
         );
-        if (*this).__pos_ as *const pair_string_f64 != (*this).__new_end_ {}
     }
 }
 
@@ -91050,7 +90375,6 @@ impl vector_pair_u32_u8__ConstructTransaction {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         __vector_layout_pair_u32_u8_a5b6::__set_bound_using_pointer(&raw mut (*(*this).__v_).__layout_, (*this).__pos_);
-        if (*this).__pos_ as *const pair_u32_u8 != (*this).__new_end_ {}
     }
 }
 
@@ -91061,7 +90385,6 @@ impl vector_pair_u32_u32__ConstructTransaction {
             &raw mut (*(*this).__v_).__layout_,
             (*this).__pos_,
         );
-        if (*this).__pos_ as *const pair_u32_u32 != (*this).__new_end_ {}
     }
 }
 
@@ -91069,7 +90392,6 @@ impl vector_pair_u32_CallTargetVector__ConstructTransaction {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         __vector_layout_391c::__set_bound_using_pointer(&raw mut (*(*this).__v_).__layout_, (*this).__pos_);
-        if (*this).__pos_ as *const pair_u32_CallTargetVector != (*this).__new_end_ {}
     }
 }
 
@@ -91077,7 +90399,6 @@ impl __Cr_vector_pair_u32_UnresolvedForwardRef__ConstructTransaction_d1ed3 {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         __vector_layout_f6cd::__set_bound_using_pointer(&raw mut (*(*this).__v_).__layout_, (*this).__pos_);
-        if (*this).__pos_ as *const __Cr_pair_u32_UnresolvedForwardRef_55b09 != (*this).__new_end_ {}
     }
 }
 
@@ -91085,7 +90406,6 @@ impl __Cr_vector_pair_u32_UnresolvedForwardRef__ConstructTransaction_e9844 {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         __vector_layout_eeb6::__set_bound_using_pointer(&raw mut (*(*this).__v_).__layout_, (*this).__pos_);
-        if (*this).__pos_ as *const __Cr_pair_u32_UnresolvedForwardRef_a616e != (*this).__new_end_ {}
     }
 }
 
@@ -91093,7 +90413,6 @@ impl vector_pair_u32_WellKnownImport__ConstructTransaction {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         __vector_layout_1d0e::__set_bound_using_pointer(&raw mut (*(*this).__v_).__layout_, (*this).__pos_);
-        if (*this).__pos_ as *const pair_u32_WellKnownImport != (*this).__new_end_ {}
     }
 }
 
@@ -91104,7 +90423,6 @@ impl __Cr_vector_pair_fn_void_ptr__ConstructTransaction_0a636 {
             &raw mut (*(*this).__v_).__layout_,
             (*this).__pos_,
         );
-        if (*this).__pos_ as *const __Cr_pair_fn_void_ptr_0232b != (*this).__new_end_ {}
     }
 }
 
@@ -91112,7 +90430,6 @@ impl vector_pair_usize_const_i8_ptr__ConstructTransaction {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         __vector_layout_7752::__set_bound_using_pointer(&raw mut (*(*this).__v_).__layout_, (*this).__pos_);
-        if (*this).__pos_ as *const pair_usize_const_i8_ptr != (*this).__new_end_ {}
     }
 }
 
@@ -91123,7 +90440,6 @@ impl vector_pair_usize_u32__ConstructTransaction {
             &raw mut (*(*this).__v_).__layout_,
             (*this).__pos_,
         );
-        if (*this).__pos_ as *const pair_usize_u32 != (*this).__new_end_ {}
     }
 }
 
@@ -91134,7 +90450,6 @@ impl vector_pair_usize_usize__ConstructTransaction {
             &raw mut (*(*this).__v_).__layout_,
             (*this).__pos_,
         );
-        if (*this).__pos_ as *const pair_usize_usize != (*this).__new_end_ {}
     }
 }
 
@@ -91142,7 +90457,6 @@ impl vector_pair_usize_NormalPage_ptr__ConstructTransaction {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         __vector_layout_414e::__set_bound_using_pointer(&raw mut (*(*this).__v_).__layout_, (*this).__pos_);
-        if (*this).__pos_ as *const pair_usize_NormalPage_ptr != (*this).__new_end_ {}
     }
 }
 
@@ -91150,7 +90464,6 @@ impl vector_pair_Global_Context_const_i8_ptr__ConstructTransaction {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         __vector_layout_c4ec::__set_bound_using_pointer(&raw mut (*(*this).__v_).__layout_, (*this).__pos_);
-        if (*this).__pos_ as *const pair_Global_Context_const_i8_ptr != (*this).__new_end_ {}
     }
 }
 
@@ -91158,7 +90471,6 @@ impl vector_pair_JSDispatchHandle_u16__ConstructTransaction {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         __vector_layout_01e9::__set_bound_using_pointer(&raw mut (*(*this).__v_).__layout_, (*this).__pos_);
-        if (*this).__pos_ as *const pair_JSDispatchHandle_u16 != (*this).__new_end_ {}
     }
 }
 
@@ -91166,7 +90478,6 @@ impl vector_4606__ConstructTransaction {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         __vector_layout_026b::__set_bound_using_pointer(&raw mut (*(*this).__v_).__layout_, (*this).__pos_);
-        if (*this).__pos_ as *const pair_Node_ptr_PendingPhantomCallback != (*this).__new_end_ {}
     }
 }
 
@@ -91174,7 +90485,6 @@ impl vector_7679__ConstructTransaction {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         __vector_layout_a48a::__set_bound_using_pointer(&raw mut (*(*this).__v_).__layout_, (*this).__pos_);
-        if (*this).__pos_ as *const pair_41d9 != (*this).__new_end_ {}
     }
 }
 
@@ -91182,7 +90492,6 @@ impl vector_pair_Handle_Object_Handle_Object__ConstructTransaction {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         __vector_layout_aebd::__set_bound_using_pointer(&raw mut (*(*this).__v_).__layout_, (*this).__pos_);
-        if (*this).__pos_ as *const pair_Handle_Object_Handle_Object != (*this).__new_end_ {}
     }
 }
 
@@ -91190,7 +90499,6 @@ impl vector_61ba__ConstructTransaction {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         __vector_layout_aac8::__set_bound_using_pointer(&raw mut (*(*this).__v_).__layout_, (*this).__pos_);
-        if (*this).__pos_ as *const pair_a11d != (*this).__new_end_ {}
     }
 }
 
@@ -91198,7 +90506,6 @@ impl vector_1435__ConstructTransaction {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         __vector_layout_007f::__set_bound_using_pointer(&raw mut (*(*this).__v_).__layout_, (*this).__pos_);
-        if (*this).__pos_ as *const pair_Handle_String__Handle_Object != (*this).__new_end_ {}
     }
 }
 
@@ -91206,7 +90513,6 @@ impl vector_27de__ConstructTransaction {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         __vector_layout_edee::__set_bound_using_pointer(&raw mut (*(*this).__v_).__layout_, (*this).__pos_);
-        if (*this).__pos_ as *const pair_Literal_ptr_f5fa != (*this).__new_end_ {}
     }
 }
 
@@ -91214,7 +90520,6 @@ impl vector_108e__ConstructTransaction {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         __vector_layout_e6de::__set_bound_using_pointer(&raw mut (*(*this).__v_).__layout_, (*this).__pos_);
-        if (*this).__pos_ as *const pair_Literal_ptr_7e99 != (*this).__new_end_ {}
     }
 }
 
@@ -91222,7 +90527,6 @@ impl vector_b750__ConstructTransaction {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         __vector_layout_759e::__set_bound_using_pointer(&raw mut (*(*this).__v_).__layout_, (*this).__pos_);
-        if (*this).__pos_ as *const pair_ParallelWorkItem_MutablePage_ptr != (*this).__new_end_ {}
     }
 }
 
@@ -91230,7 +90534,6 @@ impl vector_pair_Variable_ptr_Variable_ptr__ConstructTransaction {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         __vector_layout_9897::__set_bound_using_pointer(&raw mut (*(*this).__v_).__layout_, (*this).__pos_);
-        if (*this).__pos_ as *const pair_Variable_ptr_Variable_ptr != (*this).__new_end_ {}
     }
 }
 
@@ -91238,7 +90541,6 @@ impl vector_pair_VariableProxy_ptr_i32__ConstructTransaction {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         __vector_layout_afb2::__set_bound_using_pointer(&raw mut (*(*this).__v_).__layout_, (*this).__pos_);
-        if (*this).__pos_ as *const pair_VariableProxy_ptr_i32 != (*this).__new_end_ {}
     }
 }
 
@@ -91246,7 +90548,6 @@ impl vector_b469__ConstructTransaction {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         __vector_layout_5424::__set_bound_using_pointer(&raw mut (*(*this).__v_).__layout_, (*this).__pos_);
-        if (*this).__pos_ as *const pair_String16_5977 != (*this).__new_end_ {}
     }
 }
 
@@ -91257,7 +90558,6 @@ impl __Cr_vector_pair_fn_void_ptr__ConstructTransaction_1be7f {
             &raw mut (*(*this).__v_).__layout_,
             (*this).__pos_,
         );
-        if (*this).__pos_ as *const __Cr_pair_fn_void_ptr_b2c61 != (*this).__new_end_ {}
     }
 }
 
@@ -91268,7 +90568,6 @@ impl __Cr_vector_pair_fn_void_ptr__ConstructTransaction_f49d1 {
             &raw mut (*(*this).__v_).__layout_,
             (*this).__pos_,
         );
-        if (*this).__pos_ as *const __Cr_pair_fn_void_ptr_77475 != (*this).__new_end_ {}
     }
 }
 
@@ -91276,7 +90575,6 @@ impl __Cr_vector_shared_ptr_BackingStore__ConstructTransaction_ed749 {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         __vector_layout_66e9::__set_bound_using_pointer(&raw mut (*(*this).__v_).__layout_, (*this).__pos_);
-        if (*this).__pos_ as *const __Cr_shared_ptr_BackingStore_e6e27 != (*this).__new_end_ {}
     }
 }
 
@@ -91284,7 +90582,6 @@ impl vector_shared_ptr_Global_Value__ConstructTransaction {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         __vector_layout_820b::__set_bound_using_pointer(&raw mut (*(*this).__v_).__layout_, (*this).__pos_);
-        if (*this).__pos_ as *const shared_ptr_Global_Value != (*this).__new_end_ {}
     }
 }
 
@@ -91292,7 +90589,6 @@ impl __Cr_vector_shared_ptr_BackingStore__ConstructTransaction_1ba60 {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         __vector_layout_2e41::__set_bound_using_pointer(&raw mut (*(*this).__v_).__layout_, (*this).__pos_);
-        if (*this).__pos_ as *const __Cr_shared_ptr_BackingStore_908c5 != (*this).__new_end_ {}
     }
 }
 
@@ -91300,7 +90596,6 @@ impl vector_shared_ptr_NativeModule__ConstructTransaction {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         __vector_layout_b5ea::__set_bound_using_pointer(&raw mut (*(*this).__v_).__layout_, (*this).__pos_);
-        if (*this).__pos_ as *const shared_ptr_NativeModule != (*this).__new_end_ {}
     }
 }
 
@@ -91308,7 +90603,6 @@ impl vector_shared_ptr_SectionBuffer__ConstructTransaction {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         __vector_layout_2441::__set_bound_using_pointer(&raw mut (*(*this).__v_).__layout_, (*this).__pos_);
-        if (*this).__pos_ as *const shared_ptr_SectionBuffer != (*this).__new_end_ {}
     }
 }
 
@@ -91316,7 +90610,6 @@ impl vector_shared_ptr_AsyncStackTrace__ConstructTransaction {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         __vector_layout_2b9a::__set_bound_using_pointer(&raw mut (*(*this).__v_).__layout_, (*this).__pos_);
-        if (*this).__pos_ as *const shared_ptr_AsyncStackTrace != (*this).__new_end_ {}
     }
 }
 
@@ -91324,7 +90617,6 @@ impl vector_shared_ptr_StackFrame__ConstructTransaction {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         __vector_layout_0592::__set_bound_using_pointer(&raw mut (*(*this).__v_).__layout_, (*this).__pos_);
-        if (*this).__pos_ as *const shared_ptr_StackFrame != (*this).__new_end_ {}
     }
 }
 
@@ -91332,7 +90624,6 @@ impl vector_shared_ptr_V8DebuggerScript__ConstructTransaction {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         __vector_layout_5092::__set_bound_using_pointer(&raw mut (*(*this).__v_).__layout_, (*this).__pos_);
-        if (*this).__pos_ as *const shared_ptr_V8DebuggerScript != (*this).__new_end_ {}
     }
 }
 
@@ -91343,7 +90634,6 @@ impl vector_span_const_i8__ConstructTransaction {
             &raw mut (*(*this).__v_).__layout_,
             (*this).__pos_,
         );
-        if (*this).__pos_ as *const span_const_i8 != (*this).__new_end_ {}
     }
 }
 
@@ -91354,7 +90644,6 @@ impl vector_ssub_match__ConstructTransaction {
             &raw mut (*(*this).__v_).__layout_,
             (*this).__pos_,
         );
-        if (*this).__pos_ as *const ssub_match != (*this).__new_end_ {}
     }
 }
 
@@ -91362,7 +90651,6 @@ impl vector_string_view__ConstructTransaction {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         __vector_layout_string_view_eb05::__set_bound_using_pointer(&raw mut (*(*this).__v_).__layout_, (*this).__pos_);
-        if (*this).__pos_ as *const string_view != (*this).__new_end_ {}
     }
 }
 
@@ -91373,7 +90661,6 @@ impl vector_thread__ConstructTransaction {
             &raw mut (*(*this).__v_).__layout_,
             (*this).__pos_,
         );
-        if (*this).__pos_ as *const thread != (*this).__new_end_ {}
     }
 }
 
@@ -91381,7 +90668,6 @@ impl vector_c426__ConstructTransaction {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         __vector_layout_d451::__set_bound_using_pointer(&raw mut (*(*this).__v_).__layout_, (*this).__pos_);
-        if (*this).__pos_ as *const tuple_const_i8_ptr_601b != (*this).__new_end_ {}
     }
 }
 
@@ -91389,7 +90675,6 @@ impl vector_a11f__ConstructTransaction {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         __vector_layout_cfb4::__set_bound_using_pointer(&raw mut (*(*this).__v_).__layout_, (*this).__pos_);
-        if (*this).__pos_ as *const tuple_const_i8_ptr_0dbc != (*this).__new_end_ {}
     }
 }
 
@@ -91397,7 +90682,6 @@ impl vector_tuple_u32_u32_u32__ConstructTransaction {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         __vector_layout_a270::__set_bound_using_pointer(&raw mut (*(*this).__v_).__layout_, (*this).__pos_);
-        if (*this).__pos_ as *const tuple_u32_u32_u32 != (*this).__new_end_ {}
     }
 }
 
@@ -91405,7 +90689,6 @@ impl vector_tuple_Flag_ptr_Flag_ptr__ConstructTransaction {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         __vector_layout_3608::__set_bound_using_pointer(&raw mut (*(*this).__v_).__layout_, (*this).__pos_);
-        if (*this).__pos_ as *const tuple_Flag_ptr_Flag_ptr != (*this).__new_end_ {}
     }
 }
 
@@ -91413,7 +90696,6 @@ impl vector_4946__ConstructTransaction {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         __vector_layout_f8e9::__set_bound_using_pointer(&raw mut (*(*this).__v_).__layout_, (*this).__pos_);
-        if (*this).__pos_ as *const tuple_Tagged_HeapObject_SlotType_usize != (*this).__new_end_ {}
     }
 }
 
@@ -91421,7 +90703,6 @@ impl vector_unique_ptr_i8_array__ConstructTransaction {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         __vector_layout_eb48::__set_bound_using_pointer(&raw mut (*(*this).__v_).__layout_, (*this).__pos_);
-        if (*this).__pos_ as *const unique_ptr_i8_array != (*this).__new_end_ {}
     }
 }
 
@@ -91429,7 +90710,6 @@ impl vector_unique_ptr_BaseSpace__ConstructTransaction {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         __vector_layout_ff46::__set_bound_using_pointer(&raw mut (*(*this).__v_).__layout_, (*this).__pos_);
-        if (*this).__pos_ as *const unique_ptr_BaseSpace != (*this).__new_end_ {}
     }
 }
 
@@ -91437,7 +90717,6 @@ impl vector_c341__ConstructTransaction {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         __vector_layout_308a::__set_bound_using_pointer(&raw mut (*(*this).__v_).__layout_, (*this).__pos_);
-        if (*this).__pos_ as *const unique_ptr_array_PersistentNode_256 != (*this).__new_end_ {}
     }
 }
 
@@ -91448,7 +90727,6 @@ impl vector_unique_ptr_Node__ConstructTransaction {
             &raw mut (*(*this).__v_).__layout_,
             (*this).__pos_,
         );
-        if (*this).__pos_ as *const unique_ptr_Node != (*this).__new_end_ {}
     }
 }
 
@@ -91459,7 +90737,6 @@ impl vector_unique_ptr_Task__ConstructTransaction {
             &raw mut (*(*this).__v_).__layout_,
             (*this).__pos_,
         );
-        if (*this).__pos_ as *const __Cr_unique_ptr_Task_abff1 != (*this).__new_end_ {}
     }
 }
 
@@ -91467,7 +90744,6 @@ impl vector_unique_ptr_ParallelItem__ConstructTransaction {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         __vector_layout_4060::__set_bound_using_pointer(&raw mut (*(*this).__v_).__layout_, (*this).__pos_);
-        if (*this).__pos_ as *const unique_ptr_ParallelItem != (*this).__new_end_ {}
     }
 }
 
@@ -91475,7 +90751,6 @@ impl vector_unique_ptr_TaskState__ConstructTransaction {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         __vector_layout_cc9d::__set_bound_using_pointer(&raw mut (*(*this).__v_).__layout_, (*this).__pos_);
-        if (*this).__pos_ as *const unique_ptr_TaskState != (*this).__new_end_ {}
     }
 }
 
@@ -91483,7 +90758,6 @@ impl vector_unique_ptr_CpuProfile__ConstructTransaction {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         __vector_layout_a4d0::__set_bound_using_pointer(&raw mut (*(*this).__v_).__layout_, (*this).__pos_);
-        if (*this).__pos_ as *const unique_ptr_CpuProfile != (*this).__new_end_ {}
     }
 }
 
@@ -91491,7 +90765,6 @@ impl vector_unique_ptr_Evacuator__ConstructTransaction {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         __vector_layout_6dcf::__set_bound_using_pointer(&raw mut (*(*this).__v_).__layout_, (*this).__pos_);
-        if (*this).__pos_ as *const unique_ptr_Evacuator != (*this).__new_end_ {}
     }
 }
 
@@ -91499,7 +90772,6 @@ impl vector_unique_ptr_HeapSnapshot__ConstructTransaction {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         __vector_layout_bb1f::__set_bound_using_pointer(&raw mut (*(*this).__v_).__layout_, (*this).__pos_);
-        if (*this).__pos_ as *const unique_ptr_HeapSnapshot != (*this).__new_end_ {}
     }
 }
 
@@ -91507,7 +90779,6 @@ impl vector_unique_ptr_Scavenger__ConstructTransaction {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         __vector_layout_0b6c::__set_bound_using_pointer(&raw mut (*(*this).__v_).__layout_, (*this).__pos_);
-        if (*this).__pos_ as *const unique_ptr_Scavenger != (*this).__new_end_ {}
     }
 }
 
@@ -91515,7 +90786,6 @@ impl vector_unique_ptr_BlockVector__ConstructTransaction {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         __vector_layout_15cb::__set_bound_using_pointer(&raw mut (*(*this).__v_).__layout_, (*this).__pos_);
-        if (*this).__pos_ as *const unique_ptr_BlockVector != (*this).__new_end_ {}
     }
 }
 
@@ -91523,7 +90793,6 @@ impl vector_d191__ConstructTransaction {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         __vector_layout_8ac0::__set_bound_using_pointer(&raw mut (*(*this).__v_).__layout_, (*this).__pos_);
-        if (*this).__pos_ as *const unique_ptr_TurbofanCompilationJob != (*this).__new_end_ {}
     }
 }
 
@@ -91531,7 +90800,6 @@ impl vector_unique_ptr_UpdatingItem__ConstructTransaction {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         __vector_layout_d445::__set_bound_using_pointer(&raw mut (*(*this).__v_).__layout_, (*this).__pos_);
-        if (*this).__pos_ as *const unique_ptr_UpdatingItem != (*this).__new_end_ {}
     }
 }
 
@@ -91539,7 +90807,6 @@ impl vector_unique_ptr_QueueImpl__ConstructTransaction {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         __vector_layout_1f9d::__set_bound_using_pointer(&raw mut (*(*this).__v_).__layout_, (*this).__pos_);
-        if (*this).__pos_ as *const unique_ptr_QueueImpl != (*this).__new_end_ {}
     }
 }
 
@@ -91547,7 +90814,6 @@ impl vector_unique_ptr_AsyncCompileJob__ConstructTransaction {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         __vector_layout_92cf::__set_bound_using_pointer(&raw mut (*(*this).__v_).__layout_, (*this).__pos_);
-        if (*this).__pos_ as *const unique_ptr_AsyncCompileJob != (*this).__new_end_ {}
     }
 }
 
@@ -91555,7 +90821,6 @@ impl vector_f59a__ConstructTransaction {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         __vector_layout_ab1f::__set_bound_using_pointer(&raw mut (*(*this).__v_).__layout_, (*this).__pos_);
-        if (*this).__pos_ as *const unique_ptr_CompilationEventCallback != (*this).__new_end_ {}
     }
 }
 
@@ -91563,7 +90828,6 @@ impl vector_unique_ptr_StackMemory__ConstructTransaction {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         __vector_layout_884b::__set_bound_using_pointer(&raw mut (*(*this).__v_).__layout_, (*this).__pos_);
-        if (*this).__pos_ as *const unique_ptr_StackMemory != (*this).__new_end_ {}
     }
 }
 
@@ -91571,7 +90835,6 @@ impl vector_unique_ptr_WasmCode__ConstructTransaction {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         __vector_layout_d986::__set_bound_using_pointer(&raw mut (*(*this).__v_).__layout_, (*this).__pos_);
-        if (*this).__pos_ as *const unique_ptr_WasmCode != (*this).__new_end_ {}
     }
 }
 
@@ -91579,7 +90842,6 @@ impl vector_unique_ptr_WorkerThread__ConstructTransaction {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         __vector_layout_7742::__set_bound_using_pointer(&raw mut (*(*this).__v_).__layout_, (*this).__pos_);
-        if (*this).__pos_ as *const unique_ptr_WorkerThread != (*this).__new_end_ {}
     }
 }
 
@@ -91587,7 +90849,6 @@ impl vector_unique_ptr_TraceBufferChunk__ConstructTransaction {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         __vector_layout_5d24::__set_bound_using_pointer(&raw mut (*(*this).__v_).__layout_, (*this).__pos_);
-        if (*this).__pos_ as *const unique_ptr_TraceBufferChunk != (*this).__new_end_ {}
     }
 }
 
@@ -91595,7 +90856,6 @@ impl vector_unique_ptr_V8DebuggerScript__ConstructTransaction {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         __vector_layout_6ef3::__set_bound_using_pointer(&raw mut (*(*this).__v_).__layout_, (*this).__pos_);
-        if (*this).__pos_ as *const unique_ptr_V8DebuggerScript != (*this).__new_end_ {}
     }
 }
 
@@ -91603,7 +90863,6 @@ impl vector_unique_ptr_Inspectable__ConstructTransaction {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         __vector_layout_072c::__set_bound_using_pointer(&raw mut (*(*this).__v_).__layout_, (*this).__pos_);
-        if (*this).__pos_ as *const unique_ptr_Inspectable != (*this).__new_end_ {}
     }
 }
 
@@ -91611,7 +90870,6 @@ impl __Cr_vector_unique_ptr_SearchMatch__ConstructTransaction_df0b5 {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         __vector_layout_9820::__set_bound_using_pointer(&raw mut (*(*this).__v_).__layout_, (*this).__pos_);
-        if (*this).__pos_ as *const __Cr_unique_ptr_SearchMatch_25ae3 != (*this).__new_end_ {}
     }
 }
 
@@ -91619,7 +90877,6 @@ impl vector_unique_ptr_BreakLocation__ConstructTransaction {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         __vector_layout_ee36::__set_bound_using_pointer(&raw mut (*(*this).__v_).__layout_, (*this).__pos_);
-        if (*this).__pos_ as *const unique_ptr_BreakLocation != (*this).__new_end_ {}
     }
 }
 
@@ -91627,7 +90884,6 @@ impl __Cr_vector_unique_ptr_CallFrame__ConstructTransaction_45c20 {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         __vector_layout_fc34::__set_bound_using_pointer(&raw mut (*(*this).__v_).__layout_, (*this).__pos_);
-        if (*this).__pos_ as *const __Cr_unique_ptr_CallFrame_bd9ae != (*this).__new_end_ {}
     }
 }
 
@@ -91635,7 +90891,6 @@ impl vector_unique_ptr_DebugSymbols__ConstructTransaction {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         __vector_layout_cdc7::__set_bound_using_pointer(&raw mut (*(*this).__v_).__layout_, (*this).__pos_);
-        if (*this).__pos_ as *const unique_ptr_DebugSymbols != (*this).__new_end_ {}
     }
 }
 
@@ -91643,7 +90898,6 @@ impl vector_unique_ptr_Location__ConstructTransaction {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         __vector_layout_c352::__set_bound_using_pointer(&raw mut (*(*this).__v_).__layout_, (*this).__pos_);
-        if (*this).__pos_ as *const unique_ptr_Location != (*this).__new_end_ {}
     }
 }
 
@@ -91651,7 +90905,6 @@ impl vector_unique_ptr_LocationRange__ConstructTransaction {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         __vector_layout_ec5d::__set_bound_using_pointer(&raw mut (*(*this).__v_).__layout_, (*this).__pos_);
-        if (*this).__pos_ as *const unique_ptr_LocationRange != (*this).__new_end_ {}
     }
 }
 
@@ -91659,7 +90912,6 @@ impl vector_unique_ptr_ResolvedBreakpoint__ConstructTransaction {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         __vector_layout_e0e9::__set_bound_using_pointer(&raw mut (*(*this).__v_).__layout_, (*this).__pos_);
-        if (*this).__pos_ as *const unique_ptr_ResolvedBreakpoint != (*this).__new_end_ {}
     }
 }
 
@@ -91670,7 +90922,6 @@ impl vector_unique_ptr_Scope__ConstructTransaction {
             &raw mut (*(*this).__v_).__layout_,
             (*this).__pos_,
         );
-        if (*this).__pos_ as *const unique_ptr_Scope != (*this).__new_end_ {}
     }
 }
 
@@ -91678,7 +90929,6 @@ impl vector_unique_ptr_ScriptPosition__ConstructTransaction {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         __vector_layout_21dc::__set_bound_using_pointer(&raw mut (*(*this).__v_).__layout_, (*this).__pos_);
-        if (*this).__pos_ as *const unique_ptr_ScriptPosition != (*this).__new_end_ {}
     }
 }
 
@@ -91686,7 +90936,6 @@ impl __Cr_vector_unique_ptr_SearchMatch__ConstructTransaction_4f94c {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         __vector_layout_a5d9::__set_bound_using_pointer(&raw mut (*(*this).__v_).__layout_, (*this).__pos_);
-        if (*this).__pos_ as *const __Cr_unique_ptr_SearchMatch_f5056 != (*this).__new_end_ {}
     }
 }
 
@@ -91694,7 +90943,6 @@ impl vector_3a74__ConstructTransaction {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         __vector_layout_8b18::__set_bound_using_pointer(&raw mut (*(*this).__v_).__layout_, (*this).__pos_);
-        if (*this).__pos_ as *const unique_ptr_CollectGarbageCallback != (*this).__new_end_ {}
     }
 }
 
@@ -91702,7 +90950,6 @@ impl vector_002f__ConstructTransaction {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         __vector_layout_e031::__set_bound_using_pointer(&raw mut (*(*this).__v_).__layout_, (*this).__pos_);
-        if (*this).__pos_ as *const unique_ptr_SamplingHeapProfileNode != (*this).__new_end_ {}
     }
 }
 
@@ -91710,7 +90957,6 @@ impl vector_c41a__ConstructTransaction {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         __vector_layout_dc12::__set_bound_using_pointer(&raw mut (*(*this).__v_).__layout_, (*this).__pos_);
-        if (*this).__pos_ as *const unique_ptr_SamplingHeapProfileSample != (*this).__new_end_ {}
     }
 }
 
@@ -91718,7 +90964,6 @@ impl vector_unique_ptr_CoverageRange__ConstructTransaction {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         __vector_layout_d34d::__set_bound_using_pointer(&raw mut (*(*this).__v_).__layout_, (*this).__pos_);
-        if (*this).__pos_ as *const unique_ptr_CoverageRange != (*this).__new_end_ {}
     }
 }
 
@@ -91726,7 +90971,6 @@ impl vector_unique_ptr_FunctionCoverage__ConstructTransaction {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         __vector_layout_178c::__set_bound_using_pointer(&raw mut (*(*this).__v_).__layout_, (*this).__pos_);
-        if (*this).__pos_ as *const unique_ptr_FunctionCoverage != (*this).__new_end_ {}
     }
 }
 
@@ -91734,7 +90978,6 @@ impl vector_unique_ptr_PositionTickInfo__ConstructTransaction {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         __vector_layout_d105::__set_bound_using_pointer(&raw mut (*(*this).__v_).__layout_, (*this).__pos_);
-        if (*this).__pos_ as *const unique_ptr_PositionTickInfo != (*this).__new_end_ {}
     }
 }
 
@@ -91742,7 +90985,6 @@ impl vector_unique_ptr_ProfileNode__ConstructTransaction {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         __vector_layout_b73d::__set_bound_using_pointer(&raw mut (*(*this).__v_).__layout_, (*this).__pos_);
-        if (*this).__pos_ as *const unique_ptr_ProfileNode != (*this).__new_end_ {}
     }
 }
 
@@ -91750,7 +90992,6 @@ impl vector_unique_ptr_ScriptCoverage__ConstructTransaction {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         __vector_layout_8d21::__set_bound_using_pointer(&raw mut (*(*this).__v_).__layout_, (*this).__pos_);
-        if (*this).__pos_ as *const unique_ptr_ScriptCoverage != (*this).__new_end_ {}
     }
 }
 
@@ -91758,7 +90999,6 @@ impl vector_unique_ptr_CallArgument__ConstructTransaction {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         __vector_layout_9eeb::__set_bound_using_pointer(&raw mut (*(*this).__v_).__layout_, (*this).__pos_);
-        if (*this).__pos_ as *const unique_ptr_CallArgument != (*this).__new_end_ {}
     }
 }
 
@@ -91766,7 +91006,6 @@ impl __Cr_vector_unique_ptr_CallFrame__ConstructTransaction_026db {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         __vector_layout_5718::__set_bound_using_pointer(&raw mut (*(*this).__v_).__layout_, (*this).__pos_);
-        if (*this).__pos_ as *const __Cr_unique_ptr_CallFrame_2b440 != (*this).__new_end_ {}
     }
 }
 
@@ -91774,7 +91013,6 @@ impl vector_unique_ptr_EntryPreview__ConstructTransaction {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         __vector_layout_b31f::__set_bound_using_pointer(&raw mut (*(*this).__v_).__layout_, (*this).__pos_);
-        if (*this).__pos_ as *const unique_ptr_EntryPreview != (*this).__new_end_ {}
     }
 }
 
@@ -91782,7 +91020,6 @@ impl vector_db6f__ConstructTransaction {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         __vector_layout_ea59::__set_bound_using_pointer(&raw mut (*(*this).__v_).__layout_, (*this).__pos_);
-        if (*this).__pos_ as *const unique_ptr_InternalPropertyDescriptor != (*this).__new_end_ {}
     }
 }
 
@@ -91790,7 +91027,6 @@ impl vector_0004__ConstructTransaction {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         __vector_layout_edca::__set_bound_using_pointer(&raw mut (*(*this).__v_).__layout_, (*this).__pos_);
-        if (*this).__pos_ as *const unique_ptr_PrivatePropertyDescriptor != (*this).__new_end_ {}
     }
 }
 
@@ -91798,7 +91034,6 @@ impl vector_unique_ptr_PropertyDescriptor__ConstructTransaction {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         __vector_layout_efbe::__set_bound_using_pointer(&raw mut (*(*this).__v_).__layout_, (*this).__pos_);
-        if (*this).__pos_ as *const __Cr_unique_ptr_PropertyDescriptor_dfb65 != (*this).__new_end_ {}
     }
 }
 
@@ -91806,7 +91041,6 @@ impl vector_unique_ptr_PropertyPreview__ConstructTransaction {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         __vector_layout_57db::__set_bound_using_pointer(&raw mut (*(*this).__v_).__layout_, (*this).__pos_);
-        if (*this).__pos_ as *const unique_ptr_PropertyPreview != (*this).__new_end_ {}
     }
 }
 
@@ -91814,7 +91048,6 @@ impl vector_unique_ptr_RemoteObject__ConstructTransaction {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         __vector_layout_4832::__set_bound_using_pointer(&raw mut (*(*this).__v_).__layout_, (*this).__pos_);
-        if (*this).__pos_ as *const __Cr_unique_ptr_RemoteObject_46b3c != (*this).__new_end_ {}
     }
 }
 
@@ -91822,7 +91055,6 @@ impl __Cr_vector_unique_ptr_Domain__ConstructTransaction_703d7 {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         __vector_layout_ad87::__set_bound_using_pointer(&raw mut (*(*this).__v_).__layout_, (*this).__pos_);
-        if (*this).__pos_ as *const __Cr_unique_ptr_Domain_c2cac != (*this).__new_end_ {}
     }
 }
 
@@ -91830,7 +91062,6 @@ impl __Cr_vector_unique_ptr_Domain__ConstructTransaction_1f17d {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         __vector_layout_9458::__set_bound_using_pointer(&raw mut (*(*this).__v_).__layout_, (*this).__pos_);
-        if (*this).__pos_ as *const __Cr_unique_ptr_Domain_886c1 != (*this).__new_end_ {}
     }
 }
 
@@ -91841,7 +91072,6 @@ impl vector_unique_ptr_Value__ConstructTransaction {
             &raw mut (*(*this).__v_).__layout_,
             (*this).__pos_,
         );
-        if (*this).__pos_ as *const unique_ptr_Value != (*this).__new_end_ {}
     }
 }
 
@@ -91849,7 +91079,6 @@ impl vector_6a07__ConstructTransaction {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         __vector_layout_be8e::__set_bound_using_pointer(&raw mut (*(*this).__v_).__layout_, (*this).__pos_);
-        if (*this).__pos_ as *const unordered_map_9342 != (*this).__new_end_ {}
     }
 }
 
@@ -91857,7 +91086,6 @@ impl vector_aa30__ConstructTransaction {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         __vector_layout_628c::__set_bound_using_pointer(&raw mut (*(*this).__v_).__layout_, (*this).__pos_);
-        if (*this).__pos_ as *const variant_HistogramUpdate_4b84 != (*this).__new_end_ {}
     }
 }
 
@@ -91868,7 +91096,6 @@ impl vector_vector_u8__ConstructTransaction {
             &raw mut (*(*this).__v_).__layout_,
             (*this).__pos_,
         );
-        if (*this).__pos_ as *const vector_u8 != (*this).__new_end_ {}
     }
 }
 
@@ -91879,7 +91106,6 @@ impl vector_vector_u16__ConstructTransaction {
             &raw mut (*(*this).__v_).__layout_,
             (*this).__pos_,
         );
-        if (*this).__pos_ as *const __Cr_vector_u16_afb8d != (*this).__new_end_ {}
     }
 }
 
@@ -91887,7 +91113,6 @@ impl vector_vector_Part__ConstructTransaction {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         __vector_layout_vector_Part_a95a::__set_bound_using_pointer(&raw mut (*(*this).__v_).__layout_, (*this).__pos_);
-        if (*this).__pos_ as *const vector_Part != (*this).__new_end_ {}
     }
 }
 
@@ -91898,7 +91123,6 @@ impl vector_vector_Node_ptr__ConstructTransaction {
             &raw mut (*(*this).__v_).__layout_,
             (*this).__pos_,
         );
-        if (*this).__pos_ as *const __Cr_vector_Node_ptr_6063a != (*this).__new_end_ {}
     }
 }
 
@@ -91909,7 +91133,6 @@ impl vector_vector_ValueType__ConstructTransaction {
             &raw mut (*(*this).__v_).__layout_,
             (*this).__pos_,
         );
-        if (*this).__pos_ as *const vector_ValueType != (*this).__new_end_ {}
     }
 }
 
@@ -91917,7 +91140,6 @@ impl vector_weak_ptr_NativeModule__ConstructTransaction {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         __vector_layout_4244::__set_bound_using_pointer(&raw mut (*(*this).__v_).__layout_, (*this).__pos_);
-        if (*this).__pos_ as *const weak_ptr_NativeModule != (*this).__new_end_ {}
     }
 }
 
@@ -91925,7 +91147,6 @@ impl vector_u8__ConstructTransaction {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         __vector_layout_u8_allocator_u8::__set_bound_using_pointer(&raw mut (*(*this).__v_).__layout_, (*this).__pos_);
-        if (*this).__pos_ as *const u8 != (*this).__new_end_ {}
     }
 }
 
@@ -91936,7 +91157,6 @@ impl vector_u32__ConstructTransaction {
             &raw mut (*(*this).__v_).__layout_,
             (*this).__pos_,
         );
-        if (*this).__pos_ as *const u32 != (*this).__new_end_ {}
     }
 }
 
@@ -91947,7 +91167,6 @@ impl vector_usize_ptr__ConstructTransaction {
             &raw mut (*(*this).__v_).__layout_,
             (*this).__pos_,
         );
-        if (*this).__pos_ as *const *mut usize != (*this).__new_end_ {}
     }
 }
 
@@ -91958,7 +91177,6 @@ impl vector_usize_StrongRootAllocator_usize__ConstructTransaction {
             &raw mut (*(*this).__v_).__layout_,
             (*this).__pos_,
         );
-        if (*this).__pos_ as *const usize != (*this).__new_end_ {}
     }
 }
 
@@ -91969,7 +91187,6 @@ impl __Cr_vector_u16__ConstructTransaction_14483 {
             &raw mut (*(*this).__v_).__layout_,
             (*this).__pos_,
         );
-        if (*this).__pos_ as *const u16 != (*this).__new_end_ {}
     }
 }
 
@@ -91980,7 +91197,6 @@ impl vector_Allocation__ConstructTransaction {
             &raw mut (*(*this).__v_).__layout_,
             (*this).__pos_,
         );
-        if (*this).__pos_ as *const AllocationProfile_Allocation != (*this).__new_end_ {}
     }
 }
 
@@ -91991,7 +91207,6 @@ impl __Cr_vector_Node_ptr__ConstructTransaction_5d2b7 {
             &raw mut (*(*this).__v_).__layout_,
             (*this).__pos_,
         );
-        if (*this).__pos_ as *const *mut AllocationProfile_Node != (*this).__new_end_ {}
     }
 }
 
@@ -92002,7 +91217,6 @@ impl vector_Sample__ConstructTransaction {
             &raw mut (*(*this).__v_).__layout_,
             (*this).__pos_,
         );
-        if (*this).__pos_ as *const AllocationProfile_Sample != (*this).__new_end_ {}
     }
 }
 
@@ -92010,7 +91224,6 @@ impl vector_CompiledWasmModule__ConstructTransaction {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         __vector_layout_0198::__set_bound_using_pointer(&raw mut (*(*this).__v_).__layout_, (*this).__pos_);
-        if (*this).__pos_ as *const CompiledWasmModule != (*this).__new_end_ {}
     }
 }
 
@@ -92018,7 +91231,6 @@ impl vector_CpuProfileDeoptFrame__ConstructTransaction {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         __vector_layout_aedd::__set_bound_using_pointer(&raw mut (*(*this).__v_).__layout_, (*this).__pos_);
-        if (*this).__pos_ as *const CpuProfileDeoptFrame != (*this).__new_end_ {}
     }
 }
 
@@ -92026,7 +91238,6 @@ impl vector_CpuProfileDeoptInfo__ConstructTransaction {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         __vector_layout_8254::__set_bound_using_pointer(&raw mut (*(*this).__v_).__layout_, (*this).__pos_);
-        if (*this).__pos_ as *const CpuProfileDeoptInfo != (*this).__new_end_ {}
     }
 }
 
@@ -92037,7 +91248,6 @@ impl vector_LineTick__ConstructTransaction {
             &raw mut (*(*this).__v_).__layout_,
             (*this).__pos_,
         );
-        if (*this).__pos_ as *const CpuProfileNode_LineTick != (*this).__new_end_ {}
     }
 }
 
@@ -92045,7 +91255,6 @@ impl vector_Global_ArrayBuffer__ConstructTransaction {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         __vector_layout_fd44::__set_bound_using_pointer(&raw mut (*(*this).__v_).__layout_, (*this).__pos_);
-        if (*this).__pos_ as *const Global_ArrayBuffer != (*this).__new_end_ {}
     }
 }
 
@@ -92056,7 +91265,6 @@ impl vector_Global_Object__ConstructTransaction {
             &raw mut (*(*this).__v_).__layout_,
             (*this).__pos_,
         );
-        if (*this).__pos_ as *const Global_Object != (*this).__new_end_ {}
     }
 }
 
@@ -92067,7 +91275,6 @@ impl vector_Global_String___ConstructTransaction {
             &raw mut (*(*this).__v_).__layout_,
             (*this).__pos_,
         );
-        if (*this).__pos_ as *const Global_String_ != (*this).__new_end_ {}
     }
 }
 
@@ -92078,7 +91285,6 @@ impl vector_Global_Script__ConstructTransaction {
             &raw mut (*(*this).__v_).__layout_,
             (*this).__pos_,
         );
-        if (*this).__pos_ as *const v8_Global_Script_12db9 != (*this).__new_end_ {}
     }
 }
 
@@ -92089,7 +91295,6 @@ impl vector_HeapStatsUpdate__ConstructTransaction {
             &raw mut (*(*this).__v_).__layout_,
             (*this).__pos_,
         );
-        if (*this).__pos_ as *const HeapStatsUpdate != (*this).__new_end_ {}
     }
 }
 
@@ -92097,7 +91302,6 @@ impl vector_line_info_t__ConstructTransaction {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         __vector_layout_line_info_t_6217::__set_bound_using_pointer(&raw mut (*(*this).__v_).__layout_, (*this).__pos_);
-        if (*this).__pos_ as *const JitCodeEvent_line_info_t != (*this).__new_end_ {}
     }
 }
 
@@ -92105,7 +91309,6 @@ impl vector_Local_Value__ConstructTransaction {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         __vector_layout_Local_Value_4b29::__set_bound_using_pointer(&raw mut (*(*this).__v_).__layout_, (*this).__pos_);
-        if (*this).__pos_ as *const Local_Value != (*this).__new_end_ {}
     }
 }
 
@@ -92113,7 +91316,6 @@ impl vector_MemoryRange__ConstructTransaction {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         __vector_layout_MemoryRange_a858::__set_bound_using_pointer(&raw mut (*(*this).__v_).__layout_, (*this).__pos_);
-        if (*this).__pos_ as *const MemoryRange != (*this).__new_end_ {}
     }
 }
 
@@ -92124,7 +91326,6 @@ impl __Cr_vector_Chunk__ConstructTransaction_52b26 {
             &raw mut (*(*this).__v_).__layout_,
             (*this).__pos_,
         );
-        if (*this).__pos_ as *const ScriptCompiler_FlexibleExternalSourceStream_Chunk != (*this).__new_end_ {}
     }
 }
 
@@ -92132,7 +91333,6 @@ impl vector_StartupData__ConstructTransaction {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         __vector_layout_StartupData_8619::__set_bound_using_pointer(&raw mut (*(*this).__v_).__layout_, (*this).__pos_);
-        if (*this).__pos_ as *const StartupData != (*this).__new_end_ {}
     }
 }
 
@@ -92143,7 +91343,6 @@ impl vector_AddressRegion__ConstructTransaction {
             &raw mut (*(*this).__v_).__layout_,
             (*this).__pos_,
         );
-        if (*this).__pos_ as *const AddressRegion != (*this).__new_end_ {}
     }
 }
 
@@ -92151,7 +91350,6 @@ impl vector_1b58__ConstructTransaction {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         __vector_layout_8292::__set_bound_using_pointer(&raw mut (*(*this).__v_).__layout_, (*this).__pos_);
-        if (*this).__pos_ as *const DiscriminatedUnion_f0d8 != (*this).__new_end_ {}
     }
 }
 
@@ -92159,7 +91357,6 @@ impl vector_SmallVector_OpIndex_2__ConstructTransaction {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         __vector_layout_baca::__set_bound_using_pointer(&raw mut (*(*this).__v_).__layout_, (*this).__pos_);
-        if (*this).__pos_ as *const SmallVector_OpIndex_2 != (*this).__new_end_ {}
     }
 }
 
@@ -92170,7 +91367,6 @@ impl vector_JSDispatchHandle__ConstructTransaction {
             &raw mut (*(*this).__v_).__layout_,
             (*this).__pos_,
         );
-        if (*this).__pos_ as *const JSDispatchHandle != (*this).__new_end_ {}
     }
 }
 
@@ -92181,7 +91377,6 @@ impl vector_UniqueArray_i8__ConstructTransaction {
             &raw mut (*(*this).__v_).__layout_,
             (*this).__pos_,
         );
-        if (*this).__pos_ as *const UniqueArray_i8 != (*this).__new_end_ {}
     }
 }
 
@@ -92192,7 +91387,6 @@ impl vector_Vector_const_i8__ConstructTransaction {
             &raw mut (*(*this).__v_).__layout_,
             (*this).__pos_,
         );
-        if (*this).__pos_ as *const Vector_const_i8 != (*this).__new_end_ {}
     }
 }
 
@@ -92203,7 +91397,6 @@ impl __Cr_vector_BreakLocation__ConstructTransaction_718ec {
             &raw mut (*(*this).__v_).__layout_,
             (*this).__pos_,
         );
-        if (*this).__pos_ as *const BreakLocation != (*this).__new_end_ {}
     }
 }
 
@@ -92214,7 +91407,6 @@ impl vector_DebugSymbols__ConstructTransaction {
             &raw mut (*(*this).__v_).__layout_,
             (*this).__pos_,
         );
-        if (*this).__pos_ as *const WasmScript_DebugSymbols != (*this).__new_end_ {}
     }
 }
 
@@ -92225,7 +91417,6 @@ impl vector_ParallelItem_ptr__ConstructTransaction {
             &raw mut (*(*this).__v_).__layout_,
             (*this).__pos_,
         );
-        if (*this).__pos_ as *const *mut ParallelItem != (*this).__new_end_ {}
     }
 }
 
@@ -92236,7 +91427,6 @@ impl vector_Part__ConstructTransaction {
             &raw mut (*(*this).__v_).__layout_,
             (*this).__pos_,
         );
-        if (*this).__pos_ as *const Part != (*this).__new_end_ {}
     }
 }
 
@@ -92244,7 +91434,6 @@ impl vector_PatternData__ConstructTransaction {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         __vector_layout_PatternData_a42f::__set_bound_using_pointer(&raw mut (*(*this).__v_).__layout_, (*this).__pos_);
-        if (*this).__pos_ as *const PatternData != (*this).__new_end_ {}
     }
 }
 
@@ -92252,7 +91441,6 @@ impl vector_PatternItem__ConstructTransaction {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         __vector_layout_PatternItem_e832::__set_bound_using_pointer(&raw mut (*(*this).__v_).__layout_, (*this).__pos_);
-        if (*this).__pos_ as *const PatternItem != (*this).__new_end_ {}
     }
 }
 
@@ -92263,7 +91451,6 @@ impl vector_PatternMap__ConstructTransaction {
             &raw mut (*(*this).__v_).__layout_,
             (*this).__pos_,
         );
-        if (*this).__pos_ as *const PatternMap != (*this).__new_end_ {}
     }
 }
 
@@ -92271,7 +91458,6 @@ impl vector_SharedFunctionInfoAndCount__ConstructTransaction {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         __vector_layout_b2e8::__set_bound_using_pointer(&raw mut (*(*this).__v_).__layout_, (*this).__pos_);
-        if (*this).__pos_ as *const SharedFunctionInfoAndCount != (*this).__new_end_ {}
     }
 }
 
@@ -92279,7 +91465,6 @@ impl vector_AllocationObserverCounter__ConstructTransaction {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         __vector_layout_d164::__set_bound_using_pointer(&raw mut (*(*this).__v_).__layout_, (*this).__pos_);
-        if (*this).__pos_ as *const AllocationCounter_AllocationObserverCounter != (*this).__new_end_ {}
     }
 }
 
@@ -92287,7 +91472,6 @@ impl vector_AllocationTraceNode_ptr__ConstructTransaction {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         __vector_layout_4798::__set_bound_using_pointer(&raw mut (*(*this).__v_).__layout_, (*this).__pos_);
-        if (*this).__pos_ as *const *mut AllocationTraceNode != (*this).__new_end_ {}
     }
 }
 
@@ -92298,7 +91482,6 @@ impl vector_FunctionInfo_ptr__ConstructTransaction {
             &raw mut (*(*this).__v_).__layout_,
             (*this).__pos_,
         );
-        if (*this).__pos_ as *const *mut AllocationTracker_FunctionInfo != (*this).__new_end_ {}
     }
 }
 
@@ -92306,7 +91489,6 @@ impl vector_NewCompiledDataForCachedSfi__ConstructTransaction {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         __vector_layout_a56c::__set_bound_using_pointer(&raw mut (*(*this).__v_).__layout_, (*this).__pos_);
-        if (*this).__pos_ as *const BackgroundMergeTask_NewCompiledDataForCachedSfi != (*this).__new_end_ {}
     }
 }
 
@@ -92317,7 +91499,6 @@ impl __Cr_vector_BreakLocation__ConstructTransaction_9c2b9 {
             &raw mut (*(*this).__v_).__layout_,
             (*this).__pos_,
         );
-        if (*this).__pos_ as *const crate::src::debug::debug::BreakLocation != (*this).__new_end_ {}
     }
 }
 
@@ -92328,7 +91509,6 @@ impl vector_Builtin__ConstructTransaction {
             &raw mut (*(*this).__v_).__layout_,
             (*this).__pos_,
         );
-        if (*this).__pos_ as *const Builtin != (*this).__new_end_ {}
     }
 }
 
@@ -92336,7 +91516,6 @@ impl vector_BuiltinDensitySlot__ConstructTransaction {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         __vector_layout_218b::__set_bound_using_pointer(&raw mut (*(*this).__v_).__layout_, (*this).__pos_);
-        if (*this).__pos_ as *const BuiltinsSorter_BuiltinDensitySlot != (*this).__new_end_ {}
     }
 }
 
@@ -92347,7 +91526,6 @@ impl __Cr_vector_Chunk__ConstructTransaction_0376b {
             &raw mut (*(*this).__v_).__layout_,
             (*this).__pos_,
         );
-        if (*this).__pos_ as *const ChunkedStream_u8_Chunk != (*this).__new_end_ {}
     }
 }
 
@@ -92358,7 +91536,6 @@ impl __Cr_vector_Chunk__ConstructTransaction_92447 {
             &raw mut (*(*this).__v_).__layout_,
             (*this).__pos_,
         );
-        if (*this).__pos_ as *const ChunkedStream_u16_Chunk != (*this).__new_end_ {}
     }
 }
 
@@ -92366,7 +91543,6 @@ impl vector_Cluster_ptr__ConstructTransaction {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         __vector_layout_Cluster_ptr_24e7::__set_bound_using_pointer(&raw mut (*(*this).__v_).__layout_, (*this).__pos_);
-        if (*this).__pos_ as *const *mut Cluster != (*this).__new_end_ {}
     }
 }
 
@@ -92377,7 +91553,6 @@ impl vector_CodeCommentEntry__ConstructTransaction {
             &raw mut (*(*this).__v_).__layout_,
             (*this).__pos_,
         );
-        if (*this).__pos_ as *const CodeCommentEntry != (*this).__new_end_ {}
     }
 }
 
@@ -92388,7 +91563,6 @@ impl vector_CodeEntry_ptr__ConstructTransaction {
             &raw mut (*(*this).__v_).__layout_,
             (*this).__pos_,
         );
-        if (*this).__pos_ as *const *mut CodeEntry != (*this).__new_end_ {}
     }
 }
 
@@ -92396,7 +91570,6 @@ impl ProfileStackTrace__ConstructTransaction {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         __vector_layout_7dac::__set_bound_using_pointer(&raw mut (*(*this).__v_).__layout_, (*this).__pos_);
-        if (*this).__pos_ as *const CodeEntryAndPosition != (*this).__new_end_ {}
     }
 }
 
@@ -92404,7 +91577,6 @@ impl vector_ContextWorklistPair__ConstructTransaction {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         __vector_layout_b829::__set_bound_using_pointer(&raw mut (*(*this).__v_).__layout_, (*this).__pos_);
-        if (*this).__pos_ as *const ContextWorklistPair != (*this).__new_end_ {}
     }
 }
 
@@ -92415,7 +91587,6 @@ impl vector_CoverageBlock__ConstructTransaction {
             &raw mut (*(*this).__v_).__layout_,
             (*this).__pos_,
         );
-        if (*this).__pos_ as *const CoverageBlock != (*this).__new_end_ {}
     }
 }
 
@@ -92426,7 +91597,6 @@ impl vector_CoverageFunction__ConstructTransaction {
             &raw mut (*(*this).__v_).__layout_,
             (*this).__pos_,
         );
-        if (*this).__pos_ as *const CoverageFunction != (*this).__new_end_ {}
     }
 }
 
@@ -92437,7 +91607,6 @@ impl vector_CoverageScript__ConstructTransaction {
             &raw mut (*(*this).__v_).__layout_,
             (*this).__pos_,
         );
-        if (*this).__pos_ as *const CoverageScript != (*this).__new_end_ {}
     }
 }
 
@@ -92445,7 +91614,6 @@ impl vector_ContextChainElement__ConstructTransaction {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         __vector_layout_f9b4::__set_bound_using_pointer(&raw mut (*(*this).__v_).__layout_, (*this).__pos_);
-        if (*this).__pos_ as *const DebugEvaluate_ContextBuilder_ContextChainElement != (*this).__new_end_ {}
     }
 }
 
@@ -92453,7 +91621,6 @@ impl DeferredFinalizationJobDataList__ConstructTransaction {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         __vector_layout_e55f::__set_bound_using_pointer(&raw mut (*(*this).__v_).__layout_, (*this).__pos_);
-        if (*this).__pos_ as *const DeferredFinalizationJobData != (*this).__new_end_ {}
     }
 }
 
@@ -92461,7 +91628,6 @@ impl vector_DeoptimizationLiteral__ConstructTransaction {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         __vector_layout_4b24::__set_bound_using_pointer(&raw mut (*(*this).__v_).__layout_, (*this).__pos_);
-        if (*this).__pos_ as *const DeoptimizationLiteral != (*this).__new_end_ {}
     }
 }
 
@@ -92469,7 +91635,6 @@ impl vector_ValueToMaterialize__ConstructTransaction {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         __vector_layout_0dcb::__set_bound_using_pointer(&raw mut (*(*this).__v_).__layout_, (*this).__pos_);
-        if (*this).__pos_ as *const Deoptimizer_ValueToMaterialize != (*this).__new_end_ {}
     }
 }
 
@@ -92477,7 +91642,6 @@ impl __Cr_vector_UnresolvedForwardRef__ConstructTransaction_45692 {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         __vector_layout_4190::__set_bound_using_pointer(&raw mut (*(*this).__v_).__layout_, (*this).__pos_);
-        if (*this).__pos_ as *const Deserializer_Isolate_UnresolvedForwardRef != (*this).__new_end_ {}
     }
 }
 
@@ -92485,7 +91649,6 @@ impl __Cr_vector_UnresolvedForwardRef__ConstructTransaction_0dece {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         __vector_layout_7df1::__set_bound_using_pointer(&raw mut (*(*this).__v_).__layout_, (*this).__pos_);
-        if (*this).__pos_ as *const Deserializer_LocalIsolate_UnresolvedForwardRef != (*this).__new_end_ {}
     }
 }
 
@@ -92493,7 +91656,6 @@ impl vector_aad0__ConstructTransaction {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         __vector_layout_b504::__set_bound_using_pointer(&raw mut (*(*this).__v_).__layout_, (*this).__pos_);
-        if (*this).__pos_ as *const DirectHandleUnchecked_AccessorInfo != (*this).__new_end_ {}
     }
 }
 
@@ -92501,7 +91663,6 @@ impl vector_e381__ConstructTransaction {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         __vector_layout_fd9d::__set_bound_using_pointer(&raw mut (*(*this).__v_).__layout_, (*this).__pos_);
-        if (*this).__pos_ as *const DirectHandleUnchecked_AccessorPair != (*this).__new_end_ {}
     }
 }
 
@@ -92509,7 +91670,6 @@ impl vector_DirectHandleUnchecked_BigInt__ConstructTransaction {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         __vector_layout_6d01::__set_bound_using_pointer(&raw mut (*(*this).__v_).__layout_, (*this).__pos_);
-        if (*this).__pos_ as *const DirectHandleUnchecked_BigInt != (*this).__new_end_ {}
     }
 }
 
@@ -92517,7 +91677,6 @@ impl vector_9219__ConstructTransaction {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         __vector_layout_6c2b::__set_bound_using_pointer(&raw mut (*(*this).__v_).__layout_, (*this).__pos_);
-        if (*this).__pos_ as *const DirectHandleUnchecked_ExposedTrustedObject != (*this).__new_end_ {}
     }
 }
 
@@ -92525,7 +91684,6 @@ impl vector_1635__ConstructTransaction {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         __vector_layout_6571::__set_bound_using_pointer(&raw mut (*(*this).__v_).__layout_, (*this).__pos_);
-        if (*this).__pos_ as *const DirectHandleUnchecked_FeedbackCell != (*this).__new_end_ {}
     }
 }
 
@@ -92533,7 +91691,6 @@ impl vector_f1e7__ConstructTransaction {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         __vector_layout_0afb::__set_bound_using_pointer(&raw mut (*(*this).__v_).__layout_, (*this).__pos_);
-        if (*this).__pos_ as *const DirectHandleUnchecked_FeedbackVector != (*this).__new_end_ {}
     }
 }
 
@@ -92541,7 +91698,6 @@ impl vector_702f__ConstructTransaction {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         __vector_layout_a550::__set_bound_using_pointer(&raw mut (*(*this).__v_).__layout_, (*this).__pos_);
-        if (*this).__pos_ as *const DirectHandleUnchecked_FunctionTemplateInfo != (*this).__new_end_ {}
     }
 }
 
@@ -92549,7 +91705,6 @@ impl vector_DirectHandleUnchecked_HeapObject__ConstructTransaction {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         __vector_layout_0c69::__set_bound_using_pointer(&raw mut (*(*this).__v_).__layout_, (*this).__pos_);
-        if (*this).__pos_ as *const DirectHandleUnchecked_HeapObject != (*this).__new_end_ {}
     }
 }
 
@@ -92557,7 +91712,6 @@ impl vector_c4f8__ConstructTransaction {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         __vector_layout_e025::__set_bound_using_pointer(&raw mut (*(*this).__v_).__layout_, (*this).__pos_);
-        if (*this).__pos_ as *const DirectHandleUnchecked_InstructionStream != (*this).__new_end_ {}
     }
 }
 
@@ -92565,7 +91719,6 @@ impl vector_550e__ConstructTransaction {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         __vector_layout_77fc::__set_bound_using_pointer(&raw mut (*(*this).__v_).__layout_, (*this).__pos_);
-        if (*this).__pos_ as *const DirectHandleUnchecked_InterceptorInfo != (*this).__new_end_ {}
     }
 }
 
@@ -92573,7 +91726,6 @@ impl vector_6a31__ConstructTransaction {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         __vector_layout_f444::__set_bound_using_pointer(&raw mut (*(*this).__v_).__layout_, (*this).__pos_);
-        if (*this).__pos_ as *const DirectHandleUnchecked_InternalizedString != (*this).__new_end_ {}
     }
 }
 
@@ -92581,7 +91733,6 @@ impl vector_d3c3__ConstructTransaction {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         __vector_layout_8669::__set_bound_using_pointer(&raw mut (*(*this).__v_).__layout_, (*this).__pos_);
-        if (*this).__pos_ as *const DirectHandleUnchecked_JSMessageObject != (*this).__new_end_ {}
     }
 }
 
@@ -92589,7 +91740,6 @@ impl vector_DirectHandleUnchecked_JSPromise__ConstructTransaction {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         __vector_layout_e420::__set_bound_using_pointer(&raw mut (*(*this).__v_).__layout_, (*this).__pos_);
-        if (*this).__pos_ as *const DirectHandleUnchecked_JSPromise != (*this).__new_end_ {}
     }
 }
 
@@ -92597,7 +91747,6 @@ impl vector_DirectHandleUnchecked_JSReceiver__ConstructTransaction {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         __vector_layout_60cb::__set_bound_using_pointer(&raw mut (*(*this).__v_).__layout_, (*this).__pos_);
-        if (*this).__pos_ as *const DirectHandleUnchecked_JSReceiver != (*this).__new_end_ {}
     }
 }
 
@@ -92605,7 +91754,6 @@ impl vector_DirectHandleUnchecked_Map__ConstructTransaction {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         __vector_layout_ce68::__set_bound_using_pointer(&raw mut (*(*this).__v_).__layout_, (*this).__pos_);
-        if (*this).__pos_ as *const DirectHandleUnchecked_Map != (*this).__new_end_ {}
     }
 }
 
@@ -92613,7 +91761,6 @@ impl vector_DirectHandleUnchecked_Object__ConstructTransaction {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         __vector_layout_c692::__set_bound_using_pointer(&raw mut (*(*this).__v_).__layout_, (*this).__pos_);
-        if (*this).__pos_ as *const DirectHandleUnchecked_Object != (*this).__new_end_ {}
     }
 }
 
@@ -92621,7 +91768,6 @@ impl vector_DirectHandleUnchecked_Script__ConstructTransaction {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         __vector_layout_e7e8::__set_bound_using_pointer(&raw mut (*(*this).__v_).__layout_, (*this).__pos_);
-        if (*this).__pos_ as *const DirectHandleUnchecked_Script != (*this).__new_end_ {}
     }
 }
 
@@ -92629,7 +91775,6 @@ impl vector_bd4b__ConstructTransaction {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         __vector_layout_0215::__set_bound_using_pointer(&raw mut (*(*this).__v_).__layout_, (*this).__pos_);
-        if (*this).__pos_ as *const DirectHandleUnchecked_SourceTextModule != (*this).__new_end_ {}
     }
 }
 
@@ -92637,7 +91782,6 @@ impl vector_DirectHandleUnchecked_String___ConstructTransaction {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         __vector_layout_9f4b::__set_bound_using_pointer(&raw mut (*(*this).__v_).__layout_, (*this).__pos_);
-        if (*this).__pos_ as *const DirectHandleUnchecked_String_ != (*this).__new_end_ {}
     }
 }
 
@@ -92645,7 +91789,6 @@ impl vector_7536__ConstructTransaction {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         __vector_layout_e70a::__set_bound_using_pointer(&raw mut (*(*this).__v_).__layout_, (*this).__pos_);
-        if (*this).__pos_ as *const DirectHandleUnchecked_WasmModuleObject != (*this).__new_end_ {}
     }
 }
 
@@ -92653,7 +91796,6 @@ impl vector_0769__ConstructTransaction {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         __vector_layout_30d9::__set_bound_using_pointer(&raw mut (*(*this).__v_).__layout_, (*this).__pos_);
-        if (*this).__pos_ as *const DirectHandleUnchecked_WasmTagObject != (*this).__new_end_ {}
     }
 }
 
@@ -92664,7 +91806,6 @@ impl vector_ElementsKind__ConstructTransaction {
             &raw mut (*(*this).__v_).__layout_,
             (*this).__pos_,
         );
-        if (*this).__pos_ as *const ElementsKind != (*this).__new_end_ {}
     }
 }
 
@@ -92672,7 +91813,6 @@ impl vector_BuiltinLookupEntry__ConstructTransaction {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         __vector_layout_6711::__set_bound_using_pointer(&raw mut (*(*this).__v_).__layout_, (*this).__pos_);
-        if (*this).__pos_ as *const EmbeddedData_BuiltinLookupEntry != (*this).__new_end_ {}
     }
 }
 
@@ -92680,7 +91820,6 @@ impl vector_LayoutDescription__ConstructTransaction {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         __vector_layout_e7c6::__set_bound_using_pointer(&raw mut (*(*this).__v_).__layout_, (*this).__pos_);
-        if (*this).__pos_ as *const EmbeddedData_LayoutDescription != (*this).__new_end_ {}
     }
 }
 
@@ -92691,7 +91830,6 @@ impl __Cr_vector_Edge__ConstructTransaction_904dd {
             &raw mut (*(*this).__v_).__layout_,
             (*this).__pos_,
         );
-        if (*this).__pos_ as *const EmbedderGraphImpl_Edge != (*this).__new_end_ {}
     }
 }
 
@@ -92699,7 +91837,6 @@ impl vector_EntrySourceLocation__ConstructTransaction {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         __vector_layout_b074::__set_bound_using_pointer(&raw mut (*(*this).__v_).__layout_, (*this).__pos_);
-        if (*this).__pos_ as *const EntrySourceLocation != (*this).__new_end_ {}
     }
 }
 
@@ -92707,7 +91844,6 @@ impl vector_ExternalPointerSlot__ConstructTransaction {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         __vector_layout_0df9::__set_bound_using_pointer(&raw mut (*(*this).__v_).__layout_, (*this).__pos_);
-        if (*this).__pos_ as *const ExternalPointerSlot != (*this).__new_end_ {}
     }
 }
 
@@ -92715,7 +91851,6 @@ impl FinalizeUnoptimizedCompilationDataList__ConstructTransaction {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         __vector_layout_4664::__set_bound_using_pointer(&raw mut (*(*this).__v_).__layout_, (*this).__pos_);
-        if (*this).__pos_ as *const FinalizeUnoptimizedCompilationData != (*this).__new_end_ {}
     }
 }
 
@@ -92726,7 +91861,6 @@ impl vector_Flag_ptr__ConstructTransaction {
             &raw mut (*(*this).__v_).__layout_,
             (*this).__pos_,
         );
-        if (*this).__pos_ as *const *mut Flag != (*this).__new_end_ {}
     }
 }
 
@@ -92737,7 +91871,6 @@ impl vector_Flag__ConstructTransaction {
             &raw mut (*(*this).__v_).__layout_,
             (*this).__pos_,
         );
-        if (*this).__pos_ as *const Flag != (*this).__new_end_ {}
     }
 }
 
@@ -92745,7 +91878,6 @@ impl vector_FunctionLiteral_ptr__ConstructTransaction {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         __vector_layout_e170::__set_bound_using_pointer(&raw mut (*(*this).__v_).__layout_, (*this).__pos_);
-        if (*this).__pos_ as *const *mut FunctionLiteral != (*this).__new_end_ {}
     }
 }
 
@@ -92756,7 +91888,6 @@ impl __Cr_vector_CallbackData__ConstructTransaction_6fa3b {
             &raw mut (*(*this).__v_).__layout_,
             (*this).__pos_,
         );
-        if (*this).__pos_ as *const GCCallbacks_CallbackData != (*this).__new_end_ {}
     }
 }
 
@@ -92767,7 +91898,6 @@ impl __Cr_vector_CallbackData__ConstructTransaction_60120 {
             &raw mut (*(*this).__v_).__layout_,
             (*this).__pos_,
         );
-        if (*this).__pos_ as *const GCCallbacksInSafepoint_CallbackData != (*this).__new_end_ {}
     }
 }
 
@@ -92778,7 +91908,6 @@ impl __Cr_vector_Node_ptr__ConstructTransaction_d402d {
             &raw mut (*(*this).__v_).__layout_,
             (*this).__pos_,
         );
-        if (*this).__pos_ as *const *mut GlobalHandles_Node != (*this).__new_end_ {}
     }
 }
 
@@ -92786,7 +91915,6 @@ impl vector_PendingPhantomCallback__ConstructTransaction {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         __vector_layout_8ead::__set_bound_using_pointer(&raw mut (*(*this).__v_).__layout_, (*this).__pos_);
-        if (*this).__pos_ as *const GlobalHandles_PendingPhantomCallback != (*this).__new_end_ {}
     }
 }
 
@@ -92794,7 +91922,6 @@ impl vector_Handle_BytecodeArray__ConstructTransaction {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         __vector_layout_90be::__set_bound_using_pointer(&raw mut (*(*this).__v_).__layout_, (*this).__pos_);
-        if (*this).__pos_ as *const Handle_BytecodeArray != (*this).__new_end_ {}
     }
 }
 
@@ -92802,7 +91929,6 @@ impl vector_Handle_Code__ConstructTransaction {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         __vector_layout_Handle_Code_57c3::__set_bound_using_pointer(&raw mut (*(*this).__v_).__layout_, (*this).__pos_);
-        if (*this).__pos_ as *const Handle_Code != (*this).__new_end_ {}
     }
 }
 
@@ -92810,7 +91936,6 @@ impl vector_Handle_HeapObject__ConstructTransaction {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         __vector_layout_a961::__set_bound_using_pointer(&raw mut (*(*this).__v_).__layout_, (*this).__pos_);
-        if (*this).__pos_ as *const Handle_HeapObject != (*this).__new_end_ {}
     }
 }
 
@@ -92818,7 +91943,6 @@ impl vector_Handle_JSFunction__ConstructTransaction {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         __vector_layout_43e3::__set_bound_using_pointer(&raw mut (*(*this).__v_).__layout_, (*this).__pos_);
-        if (*this).__pos_ as *const Handle_JSFunction != (*this).__new_end_ {}
     }
 }
 
@@ -92829,7 +91953,6 @@ impl vector_Handle_JSObject__ConstructTransaction {
             &raw mut (*(*this).__v_).__layout_,
             (*this).__pos_,
         );
-        if (*this).__pos_ as *const Handle_JSObject != (*this).__new_end_ {}
     }
 }
 
@@ -92837,7 +91960,6 @@ impl vector_Handle_JSTypedArray__ConstructTransaction {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         __vector_layout_028b::__set_bound_using_pointer(&raw mut (*(*this).__v_).__layout_, (*this).__pos_);
-        if (*this).__pos_ as *const Handle_JSTypedArray != (*this).__new_end_ {}
     }
 }
 
@@ -92845,7 +91967,6 @@ impl vector_Handle_NativeContext__ConstructTransaction {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         __vector_layout_b8f6::__set_bound_using_pointer(&raw mut (*(*this).__v_).__layout_, (*this).__pos_);
-        if (*this).__pos_ as *const Handle_NativeContext != (*this).__new_end_ {}
     }
 }
 
@@ -92856,7 +91977,6 @@ impl vector_Handle_Object__ConstructTransaction {
             &raw mut (*(*this).__v_).__layout_,
             (*this).__pos_,
         );
-        if (*this).__pos_ as *const Handle_Object != (*this).__new_end_ {}
     }
 }
 
@@ -92864,7 +91984,6 @@ impl vector_Handle_PrototypeInfo__ConstructTransaction {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         __vector_layout_c76b::__set_bound_using_pointer(&raw mut (*(*this).__v_).__layout_, (*this).__pos_);
-        if (*this).__pos_ as *const Handle_PrototypeInfo != (*this).__new_end_ {}
     }
 }
 
@@ -92875,7 +91994,6 @@ impl vector_Handle_ScopeInfo__ConstructTransaction {
             &raw mut (*(*this).__v_).__layout_,
             (*this).__pos_,
         );
-        if (*this).__pos_ as *const Handle_ScopeInfo != (*this).__new_end_ {}
     }
 }
 
@@ -92886,7 +92004,6 @@ impl vector_Handle_Script__ConstructTransaction {
             &raw mut (*(*this).__v_).__layout_,
             (*this).__pos_,
         );
-        if (*this).__pos_ as *const Handle_Script != (*this).__new_end_ {}
     }
 }
 
@@ -92894,7 +92011,6 @@ impl vector_Handle_SharedFunctionInfo__ConstructTransaction {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         __vector_layout_79d6::__set_bound_using_pointer(&raw mut (*(*this).__v_).__layout_, (*this).__pos_);
-        if (*this).__pos_ as *const Handle_SharedFunctionInfo != (*this).__new_end_ {}
     }
 }
 
@@ -92902,7 +92018,6 @@ impl vector_f706__ConstructTransaction {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         __vector_layout_d4cb::__set_bound_using_pointer(&raw mut (*(*this).__v_).__layout_, (*this).__pos_);
-        if (*this).__pos_ as *const Handle_3ca6 != (*this).__new_end_ {}
     }
 }
 
@@ -92910,7 +92025,6 @@ impl vector_HeapGraphEdge_ptr__ConstructTransaction {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         __vector_layout_e805::__set_bound_using_pointer(&raw mut (*(*this).__v_).__layout_, (*this).__pos_);
-        if (*this).__pos_ as *const *mut HeapGraphEdge != (*this).__new_end_ {}
     }
 }
 
@@ -92918,7 +92032,6 @@ impl vector_HeapObjectAllocationTracker_ptr__ConstructTransaction {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         __vector_layout_12e4::__set_bound_using_pointer(&raw mut (*(*this).__v_).__layout_, (*this).__pos_);
-        if (*this).__pos_ as *const *mut HeapObjectAllocationTracker != (*this).__new_end_ {}
     }
 }
 
@@ -92929,7 +92042,6 @@ impl vector_EntryInfo__ConstructTransaction {
             &raw mut (*(*this).__v_).__layout_,
             (*this).__pos_,
         );
-        if (*this).__pos_ as *const HeapObjectsMap_EntryInfo != (*this).__new_end_ {}
     }
 }
 
@@ -92940,7 +92052,6 @@ impl vector_TimeInterval__ConstructTransaction {
             &raw mut (*(*this).__v_).__layout_,
             (*this).__pos_,
         );
-        if (*this).__pos_ as *const HeapObjectsMap_TimeInterval != (*this).__new_end_ {}
     }
 }
 
@@ -92951,7 +92062,6 @@ impl vector_ICInfo__ConstructTransaction {
             &raw mut (*(*this).__v_).__layout_,
             (*this).__pos_,
         );
-        if (*this).__pos_ as *const ICInfo != (*this).__new_end_ {}
     }
 }
 
@@ -92962,7 +92072,6 @@ impl vector_IsCompiledScope__ConstructTransaction {
             &raw mut (*(*this).__v_).__layout_,
             (*this).__pos_,
         );
-        if (*this).__pos_ as *const IsCompiledScope != (*this).__new_end_ {}
     }
 }
 
@@ -92970,7 +92079,6 @@ impl vector_Isolate_ptr__ConstructTransaction {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         __vector_layout_Isolate_ptr_451c::__set_bound_using_pointer(&raw mut (*(*this).__v_).__layout_, (*this).__pos_);
-        if (*this).__pos_ as *const *mut Isolate != (*this).__new_end_ {}
     }
 }
 
@@ -92981,7 +92089,6 @@ impl __Cr_vector_JsonContinuation__ConstructTransaction_0783d {
             &raw mut (*(*this).__v_).__layout_,
             (*this).__pos_,
         );
-        if (*this).__pos_ as *const JsonParser_u8_JsonContinuation != (*this).__new_end_ {}
     }
 }
 
@@ -92992,7 +92099,6 @@ impl __Cr_vector_JsonContinuation__ConstructTransaction_b7685 {
             &raw mut (*(*this).__v_).__layout_,
             (*this).__pos_,
         );
-        if (*this).__pos_ as *const JsonParser_u16_JsonContinuation != (*this).__new_end_ {}
     }
 }
 
@@ -93003,7 +92109,6 @@ impl vector_JumpInfo__ConstructTransaction {
             &raw mut (*(*this).__v_).__layout_,
             (*this).__pos_,
         );
-        if (*this).__pos_ as *const JumpOptimizationInfo_JumpInfo != (*this).__new_end_ {}
     }
 }
 
@@ -93011,7 +92116,6 @@ impl vector_JumpTableInfoEntry__ConstructTransaction {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         __vector_layout_5184::__set_bound_using_pointer(&raw mut (*(*this).__v_).__layout_, (*this).__pos_);
-        if (*this).__pos_ as *const JumpTableInfoEntry != (*this).__new_end_ {}
     }
 }
 
@@ -93022,7 +92126,6 @@ impl vector_LargePage_ptr__ConstructTransaction {
             &raw mut (*(*this).__v_).__layout_,
             (*this).__pos_,
         );
-        if (*this).__pos_ as *const *mut LargePage != (*this).__new_end_ {}
     }
 }
 
@@ -93033,7 +92136,6 @@ impl vector_Job_ptr__ConstructTransaction {
             &raw mut (*(*this).__v_).__layout_,
             (*this).__pos_,
         );
-        if (*this).__pos_ as *const *mut LazyCompileDispatcher_Job != (*this).__new_end_ {}
     }
 }
 
@@ -93041,7 +92143,6 @@ impl vector_LocalUnchecked_Array__ConstructTransaction {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         __vector_layout_630a::__set_bound_using_pointer(&raw mut (*(*this).__v_).__layout_, (*this).__pos_);
-        if (*this).__pos_ as *const LocalUnchecked_Array != (*this).__new_end_ {}
     }
 }
 
@@ -93049,7 +92150,6 @@ impl vector_LocalUnchecked_Context__ConstructTransaction {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         __vector_layout_b2b2::__set_bound_using_pointer(&raw mut (*(*this).__v_).__layout_, (*this).__pos_);
-        if (*this).__pos_ as *const LocalUnchecked_Context != (*this).__new_end_ {}
     }
 }
 
@@ -93057,7 +92157,6 @@ impl vector_LocalUnchecked_Message__ConstructTransaction {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         __vector_layout_59b4::__set_bound_using_pointer(&raw mut (*(*this).__v_).__layout_, (*this).__pos_);
-        if (*this).__pos_ as *const LocalUnchecked_Message != (*this).__new_end_ {}
     }
 }
 
@@ -93065,7 +92164,6 @@ impl vector_LocalUnchecked_Module__ConstructTransaction {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         __vector_layout_8f6e::__set_bound_using_pointer(&raw mut (*(*this).__v_).__layout_, (*this).__pos_);
-        if (*this).__pos_ as *const LocalUnchecked_Module != (*this).__new_end_ {}
     }
 }
 
@@ -93073,7 +92171,6 @@ impl vector_LocalUnchecked_Name__ConstructTransaction {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         __vector_layout_8e62::__set_bound_using_pointer(&raw mut (*(*this).__v_).__layout_, (*this).__pos_);
-        if (*this).__pos_ as *const LocalUnchecked_Name != (*this).__new_end_ {}
     }
 }
 
@@ -93081,7 +92178,6 @@ impl vector_LocalUnchecked_Value__ConstructTransaction {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         __vector_layout_855b::__set_bound_using_pointer(&raw mut (*(*this).__v_).__layout_, (*this).__pos_);
-        if (*this).__pos_ as *const LocalUnchecked_Value != (*this).__new_end_ {}
     }
 }
 
@@ -93089,7 +92185,6 @@ impl vector_LogEventListener_ptr__ConstructTransaction {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         __vector_layout_6ab0::__set_bound_using_pointer(&raw mut (*(*this).__v_).__layout_, (*this).__pos_);
-        if (*this).__pos_ as *const *mut LogEventListener != (*this).__new_end_ {}
     }
 }
 
@@ -93097,7 +92192,6 @@ impl vector_MachineRepresentation__ConstructTransaction {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         __vector_layout_b8d7::__set_bound_using_pointer(&raw mut (*(*this).__v_).__layout_, (*this).__pos_);
-        if (*this).__pos_ as *const MachineRepresentation != (*this).__new_end_ {}
     }
 }
 
@@ -93105,7 +92199,6 @@ impl vector_MachineType__ConstructTransaction {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         __vector_layout_MachineType_c7ed::__set_bound_using_pointer(&raw mut (*(*this).__v_).__layout_, (*this).__pos_);
-        if (*this).__pos_ as *const MachineType != (*this).__new_end_ {}
     }
 }
 
@@ -93113,7 +92206,6 @@ impl vector_PooledVirtualMemory__ConstructTransaction {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         __vector_layout_8573::__set_bound_using_pointer(&raw mut (*(*this).__v_).__layout_, (*this).__pos_);
-        if (*this).__pos_ as *const MemoryPool_PooledVirtualMemory != (*this).__new_end_ {}
     }
 }
 
@@ -93121,7 +92213,6 @@ impl vector_MigrationObserver_ptr__ConstructTransaction {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         __vector_layout_0c07::__set_bound_using_pointer(&raw mut (*(*this).__v_).__layout_, (*this).__pos_);
-        if (*this).__pos_ as *const *mut MigrationObserver != (*this).__new_end_ {}
     }
 }
 
@@ -93132,7 +92223,6 @@ impl vector_MutablePage_ptr__ConstructTransaction {
             &raw mut (*(*this).__v_).__layout_,
             (*this).__pos_,
         );
-        if (*this).__pos_ as *const *mut MutablePage != (*this).__new_end_ {}
     }
 }
 
@@ -93143,7 +92233,6 @@ impl __Cr_vector_NormalPage_ptr__ConstructTransaction_fe12b {
             &raw mut (*(*this).__v_).__layout_,
             (*this).__pos_,
         );
-        if (*this).__pos_ as *const *mut crate::src::heap::normal_page::NormalPage != (*this).__new_end_ {}
     }
 }
 
@@ -93154,7 +92243,6 @@ impl vector_NumberFormatSpan__ConstructTransaction {
             &raw mut (*(*this).__v_).__layout_,
             (*this).__pos_,
         );
-        if (*this).__pos_ as *const NumberFormatSpan != (*this).__new_end_ {}
     }
 }
 
@@ -93165,7 +92253,6 @@ impl vector_ObjectData__ConstructTransaction {
             &raw mut (*(*this).__v_).__layout_,
             (*this).__pos_,
         );
-        if (*this).__pos_ as *const ObjectStats_ObjectData != (*this).__new_end_ {}
     }
 }
 
@@ -93173,7 +92260,6 @@ impl vector_InlinedFunctionHolder__ConstructTransaction {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         __vector_layout_f08e::__set_bound_using_pointer(&raw mut (*(*this).__v_).__layout_, (*this).__pos_);
-        if (*this).__pos_ as *const OptimizedCompilationInfo_InlinedFunctionHolder != (*this).__new_end_ {}
     }
 }
 
@@ -93181,7 +92267,6 @@ impl __Cr_vector_Declaration__ConstructTransaction_1ce08 {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         __vector_layout_Declaration_1c61::__set_bound_using_pointer(&raw mut (*(*this).__v_).__layout_, (*this).__pos_);
-        if (*this).__pos_ as *const ParserBase_Parser_DeclarationParsingResult_Declaration != (*this).__new_end_ {}
     }
 }
 
@@ -93189,7 +92274,6 @@ impl __Cr_vector_Declaration__ConstructTransaction_12628 {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         __vector_layout_Declaration_100f::__set_bound_using_pointer(&raw mut (*(*this).__v_).__layout_, (*this).__pos_);
-        if (*this).__pos_ as *const ParserBase_PreParser_DeclarationParsingResult_Declaration != (*this).__new_end_ {}
     }
 }
 
@@ -93197,7 +92281,6 @@ impl vector_PerClientSafepointData__ConstructTransaction {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         __vector_layout_21a0::__set_bound_using_pointer(&raw mut (*(*this).__v_).__layout_, (*this).__pos_);
-        if (*this).__pos_ as *const PerClientSafepointData != (*this).__new_end_ {}
     }
 }
 
@@ -93205,7 +92288,6 @@ impl PinnedObjects__ConstructTransaction {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         __vector_layout_6aff::__set_bound_using_pointer(&raw mut (*(*this).__v_).__layout_, (*this).__pos_);
-        if (*this).__pos_ as *const PinnedObjectEntry != (*this).__new_end_ {}
     }
 }
 
@@ -93216,7 +92298,6 @@ impl vector_PooledPage__ConstructTransaction {
             &raw mut (*(*this).__v_).__layout_,
             (*this).__pos_,
         );
-        if (*this).__pos_ as *const PooledPage != (*this).__new_end_ {}
     }
 }
 
@@ -93227,7 +92308,6 @@ impl vector_Position__ConstructTransaction {
             &raw mut (*(*this).__v_).__layout_,
             (*this).__pos_,
         );
-        if (*this).__pos_ as *const Position != (*this).__new_end_ {}
     }
 }
 
@@ -93238,7 +92318,6 @@ impl vector_PrivateMember__ConstructTransaction {
             &raw mut (*(*this).__v_).__layout_,
             (*this).__pos_,
         );
-        if (*this).__pos_ as *const PrivateMember != (*this).__new_end_ {}
     }
 }
 
@@ -93249,7 +92328,6 @@ impl vector_ProfileNode_ptr__ConstructTransaction {
             &raw mut (*(*this).__v_).__layout_,
             (*this).__pos_,
         );
-        if (*this).__pos_ as *const *mut ProfileNode != (*this).__new_end_ {}
     }
 }
 
@@ -93257,7 +92335,6 @@ impl vector_PropertyDescriptor__ConstructTransaction {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         __vector_layout_68b4::__set_bound_using_pointer(&raw mut (*(*this).__v_).__layout_, (*this).__pos_);
-        if (*this).__pos_ as *const PropertyDescriptor != (*this).__new_end_ {}
     }
 }
 
@@ -93265,7 +92342,6 @@ impl vector_ExternalPointerRegistryEntry__ConstructTransaction {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         __vector_layout_10aa::__set_bound_using_pointer(&raw mut (*(*this).__v_).__layout_, (*this).__pos_);
-        if (*this).__pos_ as *const ReadOnlyArtifacts_ExternalPointerRegistryEntry != (*this).__new_end_ {}
     }
 }
 
@@ -93273,7 +92349,6 @@ impl vector_TrustedPointerRegistryEntry__ConstructTransaction {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         __vector_layout_c757::__set_bound_using_pointer(&raw mut (*(*this).__v_).__layout_, (*this).__pos_);
-        if (*this).__pos_ as *const ReadOnlyArtifacts_TrustedPointerRegistryEntry != (*this).__new_end_ {}
     }
 }
 
@@ -93284,7 +92359,6 @@ impl vector_ReadOnlyPage_ptr__ConstructTransaction {
             &raw mut (*(*this).__v_).__layout_,
             (*this).__pos_,
         );
-        if (*this).__pos_ as *const *mut ReadOnlyPage != (*this).__new_end_ {}
     }
 }
 
@@ -93295,7 +92369,6 @@ impl vector_Scope_ptr__ConstructTransaction {
             &raw mut (*(*this).__v_).__layout_,
             (*this).__pos_,
         );
-        if (*this).__pos_ as *const *mut Scope != (*this).__new_end_ {}
     }
 }
 
@@ -93306,7 +92379,6 @@ impl __Cr_vector_Segment__ConstructTransaction_fd115 {
             &raw mut (*(*this).__v_).__layout_,
             (*this).__pos_,
         );
-        if (*this).__pos_ as *const SegmentedTable_f810_Segment != (*this).__new_end_ {}
     }
 }
 
@@ -93317,7 +92389,6 @@ impl __Cr_vector_Segment__ConstructTransaction_48f3e {
             &raw mut (*(*this).__v_).__layout_,
             (*this).__pos_,
         );
-        if (*this).__pos_ as *const SegmentedTable_63dc_Segment != (*this).__new_end_ {}
     }
 }
 
@@ -93328,7 +92399,6 @@ impl __Cr_vector_Segment__ConstructTransaction_66586 {
             &raw mut (*(*this).__v_).__layout_,
             (*this).__pos_,
         );
-        if (*this).__pos_ as *const SegmentedTable_JSDispatchEntry_536870912_Segment != (*this).__new_end_ {}
     }
 }
 
@@ -93339,7 +92409,6 @@ impl __Cr_vector_Segment__ConstructTransaction_c91d9 {
             &raw mut (*(*this).__v_).__layout_,
             (*this).__pos_,
         );
-        if (*this).__pos_ as *const SegmentedTable_6649_Segment != (*this).__new_end_ {}
     }
 }
 
@@ -93350,7 +92419,6 @@ impl vector_Stream__ConstructTransaction {
             &raw mut (*(*this).__v_).__layout_,
             (*this).__pos_,
         );
-        if (*this).__pos_ as *const SegmentsIterator_Segment_CompactionResult_Stream != (*this).__new_end_ {}
     }
 }
 
@@ -93358,7 +92426,6 @@ impl vector_SerializeEmbedderFieldsCallback__ConstructTransaction {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         __vector_layout_aeb4::__set_bound_using_pointer(&raw mut (*(*this).__v_).__layout_, (*this).__pos_);
-        if (*this).__pos_ as *const SerializeEmbedderFieldsCallback != (*this).__new_end_ {}
     }
 }
 
@@ -93369,7 +92436,6 @@ impl vector_BackrefLocation__ConstructTransaction {
             &raw mut (*(*this).__v_).__layout_,
             (*this).__pos_,
         );
-        if (*this).__pos_ as *const Serializer_BackrefLocation != (*this).__new_end_ {}
     }
 }
 
@@ -93377,7 +92443,6 @@ impl vector_SerializableContext__ConstructTransaction {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         __vector_layout_68ef::__set_bound_using_pointer(&raw mut (*(*this).__v_).__layout_, (*this).__pos_);
-        if (*this).__pos_ as *const SnapshotCreatorImpl_SerializableContext != (*this).__new_end_ {}
     }
 }
 
@@ -93388,7 +92453,6 @@ impl vector_SnapshotData_ptr__ConstructTransaction {
             &raw mut (*(*this).__v_).__layout_,
             (*this).__pos_,
         );
-        if (*this).__pos_ as *const *mut SnapshotData != (*this).__new_end_ {}
     }
 }
 
@@ -93396,7 +92460,6 @@ impl vector_SourcePositionInfo__ConstructTransaction {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         __vector_layout_5223::__set_bound_using_pointer(&raw mut (*(*this).__v_).__layout_, (*this).__pos_);
-        if (*this).__pos_ as *const SourcePositionInfo != (*this).__new_end_ {}
     }
 }
 
@@ -93404,7 +92467,6 @@ impl vector_SourcePositionTuple__ConstructTransaction {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         __vector_layout_1156::__set_bound_using_pointer(&raw mut (*(*this).__v_).__layout_, (*this).__pos_);
-        if (*this).__pos_ as *const SourcePositionTable_SourcePositionTuple != (*this).__new_end_ {}
     }
 }
 
@@ -93415,7 +92477,6 @@ impl vector_SourceScopeInfo__ConstructTransaction {
             &raw mut (*(*this).__v_).__layout_,
             (*this).__pos_,
         );
-        if (*this).__pos_ as *const SourceScopeInfo != (*this).__new_end_ {}
     }
 }
 
@@ -93426,7 +92487,6 @@ impl vector_SourceScopeUse__ConstructTransaction {
             &raw mut (*(*this).__v_).__layout_,
             (*this).__pos_,
         );
-        if (*this).__pos_ as *const SourceScopeUse != (*this).__new_end_ {}
     }
 }
 
@@ -93434,7 +92494,6 @@ impl vector_ConcurrentMajorSweeper__ConstructTransaction {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         __vector_layout_fe6c::__set_bound_using_pointer(&raw mut (*(*this).__v_).__layout_, (*this).__pos_);
-        if (*this).__pos_ as *const Sweeper_ConcurrentMajorSweeper != (*this).__new_end_ {}
     }
 }
 
@@ -93442,7 +92501,6 @@ impl vector_ConcurrentMinorSweeper__ConstructTransaction {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         __vector_layout_83ee::__set_bound_using_pointer(&raw mut (*(*this).__v_).__layout_, (*this).__pos_);
-        if (*this).__pos_ as *const Sweeper_ConcurrentMinorSweeper != (*this).__new_end_ {}
     }
 }
 
@@ -93453,7 +92511,6 @@ impl vector_Tagged_Context__ConstructTransaction {
             &raw mut (*(*this).__v_).__layout_,
             (*this).__pos_,
         );
-        if (*this).__pos_ as *const Tagged_Context != (*this).__new_end_ {}
     }
 }
 
@@ -93461,7 +92518,6 @@ impl vector_Tagged_HeapObject__ConstructTransaction {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         __vector_layout_868b::__set_bound_using_pointer(&raw mut (*(*this).__v_).__layout_, (*this).__pos_);
-        if (*this).__pos_ as *const Tagged_HeapObject != (*this).__new_end_ {}
     }
 }
 
@@ -93472,7 +92528,6 @@ impl vector_Tagged_Object__ConstructTransaction {
             &raw mut (*(*this).__v_).__layout_,
             (*this).__pos_,
         );
-        if (*this).__pos_ as *const Tagged_Object != (*this).__new_end_ {}
     }
 }
 
@@ -93480,7 +92535,6 @@ impl vector_Tagged_SharedFunctionInfo__ConstructTransaction {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         __vector_layout_109d::__set_bound_using_pointer(&raw mut (*(*this).__v_).__layout_, (*this).__pos_);
-        if (*this).__pos_ as *const Tagged_SharedFunctionInfo != (*this).__new_end_ {}
     }
 }
 
@@ -93488,7 +92542,6 @@ impl vector_Tagged_WeakArrayList__ConstructTransaction {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         __vector_layout_a60f::__set_bound_using_pointer(&raw mut (*(*this).__v_).__layout_, (*this).__pos_);
-        if (*this).__pos_ as *const Tagged_WeakArrayList != (*this).__new_end_ {}
     }
 }
 
@@ -93496,7 +92549,6 @@ impl vector_TaggedImpl_1_usize__ConstructTransaction {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         __vector_layout_bd08::__set_bound_using_pointer(&raw mut (*(*this).__v_).__layout_, (*this).__pos_);
-        if (*this).__pos_ as *const TaggedImpl_1_usize != (*this).__new_end_ {}
     }
 }
 
@@ -93504,7 +92556,6 @@ impl vector_TracedNodeBlock_ptr__ConstructTransaction {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         __vector_layout_5f6f::__set_bound_using_pointer(&raw mut (*(*this).__v_).__layout_, (*this).__pos_);
-        if (*this).__pos_ as *const *mut TracedNodeBlock != (*this).__new_end_ {}
     }
 }
 
@@ -93515,7 +92566,6 @@ impl vector_iterator__ConstructTransaction {
             &raw mut (*(*this).__v_).__layout_,
             (*this).__pos_,
         );
-        if (*this).__pos_ as *const TranslatedFrame_iterator != (*this).__new_end_ {}
     }
 }
 
@@ -93526,7 +92576,6 @@ impl vector_ObjectPosition__ConstructTransaction {
             &raw mut (*(*this).__v_).__layout_,
             (*this).__pos_,
         );
-        if (*this).__pos_ as *const TranslatedState_ObjectPosition != (*this).__new_end_ {}
     }
 }
 
@@ -93534,7 +92583,6 @@ impl vector_TrustedPointerTableEntry_ptr__ConstructTransaction {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         __vector_layout_8791::__set_bound_using_pointer(&raw mut (*(*this).__v_).__layout_, (*this).__pos_);
-        if (*this).__pos_ as *const *mut TrustedPointerTableEntry != (*this).__new_end_ {}
     }
 }
 
@@ -93545,7 +92593,6 @@ impl vector_TypedSlot__ConstructTransaction {
             &raw mut (*(*this).__v_).__layout_,
             (*this).__pos_,
         );
-        if (*this).__pos_ as *const TypedSlots_TypedSlot != (*this).__new_end_ {}
     }
 }
 
@@ -93556,7 +92603,6 @@ impl __Cr_vector_Chunk__ConstructTransaction_b08f2 {
             &raw mut (*(*this).__v_).__layout_,
             (*this).__pos_,
         );
-        if (*this).__pos_ as *const Utf8ExternalStreamingStream_Chunk != (*this).__new_end_ {}
     }
 }
 
@@ -93567,7 +92613,6 @@ impl __Cr_vector_Variable_ptr__ConstructTransaction_b2ca4 {
             &raw mut (*(*this).__v_).__layout_,
             (*this).__pos_,
         );
-        if (*this).__pos_ as *const *mut Variable != (*this).__new_end_ {}
     }
 }
 
@@ -93578,7 +92623,6 @@ impl vector_VirtualMemory__ConstructTransaction {
             &raw mut (*(*this).__v_).__layout_,
             (*this).__pos_,
         );
-        if (*this).__pos_ as *const VirtualMemory != (*this).__new_end_ {}
     }
 }
 
@@ -93586,7 +92630,6 @@ impl vector_MarkingItem__ConstructTransaction {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         __vector_layout_MarkingItem_bf17::__set_bound_using_pointer(&raw mut (*(*this).__v_).__layout_, (*this).__pos_);
-        if (*this).__pos_ as *const YoungGenerationRememberedSetsMarkingWorklist_MarkingItem != (*this).__new_end_ {}
     }
 }
 
@@ -93597,7 +92640,6 @@ impl vector_Zone_ptr__ConstructTransaction {
             &raw mut (*(*this).__v_).__layout_,
             (*this).__pos_,
         );
-        if (*this).__pos_ as *const *mut Zone != (*this).__new_end_ {}
     }
 }
 
@@ -93605,7 +92647,6 @@ impl vector_BaselineCompilerTask__ConstructTransaction {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         __vector_layout_14b8::__set_bound_using_pointer(&raw mut (*(*this).__v_).__layout_, (*this).__pos_);
-        if (*this).__pos_ as *const BaselineCompilerTask != (*this).__new_end_ {}
     }
 }
 
@@ -93616,7 +92657,6 @@ impl __Cr_vector_BasicBlock_ptr__ConstructTransaction_d20cf {
             &raw mut (*(*this).__v_).__layout_,
             (*this).__pos_,
         );
-        if (*this).__pos_ as *const *mut crate::src::compiler::schedule::BasicBlock != (*this).__new_end_ {}
     }
 }
 
@@ -93627,7 +92667,6 @@ impl vector_CaseInfo__ConstructTransaction {
             &raw mut (*(*this).__v_).__layout_,
             (*this).__pos_,
         );
-        if (*this).__pos_ as *const CaseInfo != (*this).__new_end_ {}
     }
 }
 
@@ -93635,7 +92674,6 @@ impl vector_a344__ConstructTransaction {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         __vector_layout_a1ed::__set_bound_using_pointer(&raw mut (*(*this).__v_).__layout_, (*this).__pos_);
-        if (*this).__pos_ as *const *mut CodeAssemblerExceptionHandlerLabel != (*this).__new_end_ {}
     }
 }
 
@@ -93646,7 +92684,6 @@ impl __Cr_vector_Edge__ConstructTransaction_6064d {
             &raw mut (*(*this).__v_).__layout_,
             (*this).__pos_,
         );
-        if (*this).__pos_ as *const Edge != (*this).__new_end_ {}
     }
 }
 
@@ -93657,7 +92694,6 @@ impl vector_MoveOperands_ptr__ConstructTransaction {
             &raw mut (*(*this).__v_).__layout_,
             (*this).__pos_,
         );
-        if (*this).__pos_ as *const *mut MoveOperands != (*this).__new_end_ {}
     }
 }
 
@@ -93668,7 +92704,6 @@ impl __Cr_vector_Node_ptr__ConstructTransaction_2f7b8 {
             &raw mut (*(*this).__v_).__layout_,
             (*this).__pos_,
         );
-        if (*this).__pos_ as *const *mut Node != (*this).__new_end_ {}
     }
 }
 
@@ -93679,7 +92714,6 @@ impl vector_Type__ConstructTransaction {
             &raw mut (*(*this).__v_).__layout_,
             (*this).__pos_,
         );
-        if (*this).__pos_ as *const Type != (*this).__new_end_ {}
     }
 }
 
@@ -93690,7 +92724,6 @@ impl vector_StatsScope_ptr__ConstructTransaction {
             &raw mut (*(*this).__v_).__layout_,
             (*this).__pos_,
         );
-        if (*this).__pos_ as *const *mut ZoneStats_StatsScope != (*this).__new_end_ {}
     }
 }
 
@@ -93698,7 +92731,6 @@ impl vector_GeneratorSplitEdge__ConstructTransaction {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         __vector_layout_2ee3::__set_bound_using_pointer(&raw mut (*(*this).__v_).__layout_, (*this).__pos_);
-        if (*this).__pos_ as *const GraphBuildingNodeProcessor_GeneratorSplitEdge != (*this).__new_end_ {}
     }
 }
 
@@ -93709,7 +92741,6 @@ impl __Cr_vector_BasicBlock_ptr__ConstructTransaction_46f4a {
             &raw mut (*(*this).__v_).__layout_,
             (*this).__pos_,
         );
-        if (*this).__pos_ as *const *mut BasicBlock != (*this).__new_end_ {}
     }
 }
 
@@ -93717,7 +92748,6 @@ impl vector_DeferredCodeInfo_ptr__ConstructTransaction {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         __vector_layout_3bbc::__set_bound_using_pointer(&raw mut (*(*this).__v_).__layout_, (*this).__pos_);
-        if (*this).__pos_ as *const *mut DeferredCodeInfo != (*this).__new_end_ {}
     }
 }
 
@@ -93725,7 +92755,6 @@ impl vector_EagerDeoptInfo_ptr__ConstructTransaction {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         __vector_layout_1f78::__set_bound_using_pointer(&raw mut (*(*this).__v_).__layout_, (*this).__pos_);
-        if (*this).__pos_ as *const *mut EagerDeoptInfo != (*this).__new_end_ {}
     }
 }
 
@@ -93736,7 +92765,6 @@ impl vector_StackEntry__ConstructTransaction {
             &raw mut (*(*this).__v_).__layout_,
             (*this).__pos_,
         );
-        if (*this).__pos_ as *const HAMT_ValueNode_ptr_Range_Iterator__StackEntry != (*this).__new_end_ {}
     }
 }
 
@@ -93744,7 +92772,6 @@ impl vector_LazyDeoptInfo_ptr__ConstructTransaction {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         __vector_layout_b99e::__set_bound_using_pointer(&raw mut (*(*this).__v_).__layout_, (*this).__pos_);
-        if (*this).__pos_ as *const *mut LazyDeoptInfo != (*this).__new_end_ {}
     }
 }
 
@@ -93755,7 +92782,6 @@ impl vector_LoopUsedNodes__ConstructTransaction {
             &raw mut (*(*this).__v_).__layout_,
             (*this).__pos_,
         );
-        if (*this).__pos_ as *const LiveRangeAndNextUseProcessor_LoopUsedNodes != (*this).__new_end_ {}
     }
 }
 
@@ -93766,7 +92792,6 @@ impl __Cr_vector_Node_ptr__ConstructTransaction_8caf7 {
             &raw mut (*(*this).__v_).__layout_,
             (*this).__pos_,
         );
-        if (*this).__pos_ as *const *mut crate::src::maglev::maglev_ir::Node != (*this).__new_end_ {}
     }
 }
 
@@ -93777,7 +92802,6 @@ impl vector_NodeBase_ptr__ConstructTransaction {
             &raw mut (*(*this).__v_).__layout_,
             (*this).__pos_,
         );
-        if (*this).__pos_ as *const *mut NodeBase != (*this).__new_end_ {}
     }
 }
 
@@ -93788,7 +92812,6 @@ impl vector_SpillSlotInfo__ConstructTransaction {
             &raw mut (*(*this).__v_).__layout_,
             (*this).__pos_,
         );
-        if (*this).__pos_ as *const StraightForwardRegisterAllocator_SpillSlotInfo != (*this).__new_end_ {}
     }
 }
 
@@ -93799,7 +92822,6 @@ impl __Cr_vector_Variable_ptr__ConstructTransaction_d64a5 {
             &raw mut (*(*this).__v_).__layout_,
             (*this).__pos_,
         );
-        if (*this).__pos_ as *const *mut SubgraphBase_3fd1_Variable != (*this).__new_end_ {}
     }
 }
 
@@ -93807,7 +92829,6 @@ impl vector_VirtualObject_ptr__ConstructTransaction {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         __vector_layout_b54c::__set_bound_using_pointer(&raw mut (*(*this).__v_).__layout_, (*this).__pos_);
-        if (*this).__pos_ as *const *mut VirtualObject != (*this).__new_end_ {}
     }
 }
 
@@ -93818,7 +92839,6 @@ impl vector_BytecodeArgument__ConstructTransaction {
             &raw mut (*(*this).__v_).__layout_,
             (*this).__pos_,
         );
-        if (*this).__pos_ as *const BytecodeArgument != (*this).__new_end_ {}
     }
 }
 
@@ -93826,7 +92846,6 @@ impl vector_BytecodeArgumentCheck__ConstructTransaction {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         __vector_layout_eb30::__set_bound_using_pointer(&raw mut (*(*this).__v_).__layout_, (*this).__pos_);
-        if (*this).__pos_ as *const BytecodeArgumentCheck != (*this).__new_end_ {}
     }
 }
 
@@ -93834,7 +92853,6 @@ impl vector_BytecodeArgumentMapping__ConstructTransaction {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         __vector_layout_4cd7::__set_bound_using_pointer(&raw mut (*(*this).__v_).__layout_, (*this).__pos_);
-        if (*this).__pos_ as *const BytecodeArgumentMapping != (*this).__new_end_ {}
     }
 }
 
@@ -93845,7 +92863,6 @@ impl vector_BigUnit__ConstructTransaction {
             &raw mut (*(*this).__v_).__layout_,
             (*this).__pos_,
         );
-        if (*this).__pos_ as *const CompilationUnitQueues_BigUnit != (*this).__new_end_ {}
     }
 }
 
@@ -93853,7 +92870,6 @@ impl vector_NonblockingPriorityUnit__ConstructTransaction {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         __vector_layout_f121::__set_bound_using_pointer(&raw mut (*(*this).__v_).__layout_, (*this).__pos_);
-        if (*this).__pos_ as *const CompilationUnitQueues_NonblockingPriorityUnit != (*this).__new_end_ {}
     }
 }
 
@@ -93864,7 +92880,6 @@ impl vector_EntryBuilder__ConstructTransaction {
             &raw mut (*(*this).__v_).__layout_,
             (*this).__pos_,
         );
-        if (*this).__pos_ as *const DebugSideTableBuilder_EntryBuilder != (*this).__new_end_ {}
     }
 }
 
@@ -93875,7 +92890,6 @@ impl vector_WeakScriptHandle__ConstructTransaction {
             &raw mut (*(*this).__v_).__layout_,
             (*this).__pos_,
         );
-        if (*this).__pos_ as *const WeakScriptHandle != (*this).__new_end_ {}
     }
 }
 
@@ -93886,7 +92900,6 @@ impl vector_NameMap__ConstructTransaction {
             &raw mut (*(*this).__v_).__layout_,
             (*this).__pos_,
         );
-        if (*this).__pos_ as *const NameMap != (*this).__new_end_ {}
     }
 }
 
@@ -93894,7 +92907,6 @@ impl vector_CanonicalTypeIndex__ConstructTransaction {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         __vector_layout_570a::__set_bound_using_pointer(&raw mut (*(*this).__v_).__layout_, (*this).__pos_);
-        if (*this).__pos_ as *const CanonicalTypeIndex != (*this).__new_end_ {}
     }
 }
 
@@ -93902,7 +92914,6 @@ impl vector_CustomSectionOffset__ConstructTransaction {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         __vector_layout_3130::__set_bound_using_pointer(&raw mut (*(*this).__v_).__layout_, (*this).__pos_);
-        if (*this).__pos_ as *const CustomSectionOffset != (*this).__new_end_ {}
     }
 }
 
@@ -93910,7 +92921,6 @@ impl vector_CachedDebuggingCode__ConstructTransaction {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         __vector_layout_8b47::__set_bound_using_pointer(&raw mut (*(*this).__v_).__layout_, (*this).__pos_);
-        if (*this).__pos_ as *const DebugInfoImpl_CachedDebuggingCode != (*this).__new_end_ {}
     }
 }
 
@@ -93921,7 +92931,6 @@ impl __Cr_vector_Entry__ConstructTransaction_16ee4 {
             &raw mut (*(*this).__v_).__layout_,
             (*this).__pos_,
         );
-        if (*this).__pos_ as *const DebugSideTable_Entry != (*this).__new_end_ {}
     }
 }
 
@@ -93932,7 +92941,6 @@ impl vector_Value__ConstructTransaction {
             &raw mut (*(*this).__v_).__layout_,
             (*this).__pos_,
         );
-        if (*this).__pos_ as *const DebugSideTable_Entry_Value != (*this).__new_end_ {}
     }
 }
 
@@ -93940,7 +92948,6 @@ impl vector_DeserializationUnit__ConstructTransaction {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         __vector_layout_a831::__set_bound_using_pointer(&raw mut (*(*this).__v_).__layout_, (*this).__pos_);
-        if (*this).__pos_ as *const DeserializationUnit != (*this).__new_end_ {}
     }
 }
 
@@ -93951,7 +92958,6 @@ impl GlobalTrace__ConstructTransaction {
             &raw mut (*(*this).__v_).__layout_,
             (*this).__pos_,
         );
-        if (*this).__pos_ as *const GlobalTraceEntry != (*this).__new_end_ {}
     }
 }
 
@@ -93962,7 +92968,6 @@ impl vector_InliningTree_ptr__ConstructTransaction {
             &raw mut (*(*this).__v_).__layout_,
             (*this).__pos_,
         );
-        if (*this).__pos_ as *const *mut InliningTree != (*this).__new_end_ {}
     }
 }
 
@@ -93973,7 +92978,6 @@ impl vector_LabelInfo__ConstructTransaction {
             &raw mut (*(*this).__v_).__layout_,
             (*this).__pos_,
         );
-        if (*this).__pos_ as *const LabelInfo != (*this).__new_end_ {}
     }
 }
 
@@ -93984,7 +92988,6 @@ impl vector_LiftoffVarState__ConstructTransaction {
             &raw mut (*(*this).__v_).__layout_,
             (*this).__pos_,
         );
-        if (*this).__pos_ as *const LiftoffVarState != (*this).__new_end_ {}
     }
 }
 
@@ -93995,7 +92998,6 @@ impl MemoryTrace__ConstructTransaction {
             &raw mut (*(*this).__v_).__layout_,
             (*this).__pos_,
         );
-        if (*this).__pos_ as *const MemoryTraceEntry != (*this).__new_end_ {}
     }
 }
 
@@ -94006,7 +93008,6 @@ impl vector_ModuleTypeIndex__ConstructTransaction {
             &raw mut (*(*this).__v_).__layout_,
             (*this).__pos_,
         );
-        if (*this).__pos_ as *const ModuleTypeIndex != (*this).__new_end_ {}
     }
 }
 
@@ -94017,7 +93018,6 @@ impl vector_Line__ConstructTransaction {
             &raw mut (*(*this).__v_).__layout_,
             (*this).__pos_,
         );
-        if (*this).__pos_ as *const MultiLineStringBuilder_Line != (*this).__new_end_ {}
     }
 }
 
@@ -94028,7 +93028,6 @@ impl vector_CodeSpaceData__ConstructTransaction {
             &raw mut (*(*this).__v_).__layout_,
             (*this).__pos_,
         );
-        if (*this).__pos_ as *const NativeModule_CodeSpaceData != (*this).__new_end_ {}
     }
 }
 
@@ -94039,7 +93038,6 @@ impl vector_RecGroup__ConstructTransaction {
             &raw mut (*(*this).__v_).__layout_,
             (*this).__pos_,
         );
-        if (*this).__pos_ as *const OffsetsProvider_RecGroup != (*this).__new_end_ {}
     }
 }
 
@@ -94047,7 +93045,6 @@ impl vector_RefTypeKind__ConstructTransaction {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         __vector_layout_RefTypeKind_f634::__set_bound_using_pointer(&raw mut (*(*this).__v_).__layout_, (*this).__pos_);
-        if (*this).__pos_ as *const RefTypeKind != (*this).__new_end_ {}
     }
 }
 
@@ -94058,7 +93055,6 @@ impl vector_TypeDefinition__ConstructTransaction {
             &raw mut (*(*this).__v_).__layout_,
             (*this).__pos_,
         );
-        if (*this).__pos_ as *const TypeDefinition != (*this).__new_end_ {}
     }
 }
 
@@ -94066,7 +93062,6 @@ impl vector_UnpublishedWasmCode__ConstructTransaction {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         __vector_layout_0e0f::__set_bound_using_pointer(&raw mut (*(*this).__v_).__layout_, (*this).__pos_);
-        if (*this).__pos_ as *const UnpublishedWasmCode != (*this).__new_end_ {}
     }
 }
 
@@ -94077,7 +93072,6 @@ impl vector_ValueType__ConstructTransaction {
             &raw mut (*(*this).__v_).__layout_,
             (*this).__pos_,
         );
-        if (*this).__pos_ as *const ValueType != (*this).__new_end_ {}
     }
 }
 
@@ -94088,7 +93082,6 @@ impl vector_WasmCode_ptr__ConstructTransaction {
             &raw mut (*(*this).__v_).__layout_,
             (*this).__pos_,
         );
-        if (*this).__pos_ as *const *mut WasmCode != (*this).__new_end_ {}
     }
 }
 
@@ -94096,7 +93089,6 @@ impl vector_WasmCompilationResult__ConstructTransaction {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         __vector_layout_a394::__set_bound_using_pointer(&raw mut (*(*this).__v_).__layout_, (*this).__pos_);
-        if (*this).__pos_ as *const WasmCompilationResult != (*this).__new_end_ {}
     }
 }
 
@@ -94104,7 +93096,6 @@ impl vector_WasmCompilationUnit__ConstructTransaction {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         __vector_layout_a1e8::__set_bound_using_pointer(&raw mut (*(*this).__v_).__layout_, (*this).__pos_);
-        if (*this).__pos_ as *const WasmCompilationUnit != (*this).__new_end_ {}
     }
 }
 
@@ -94115,7 +93106,6 @@ impl vector_WasmDataSegment__ConstructTransaction {
             &raw mut (*(*this).__v_).__layout_,
             (*this).__pos_,
         );
-        if (*this).__pos_ as *const WasmDataSegment != (*this).__new_end_ {}
     }
 }
 
@@ -94126,7 +93116,6 @@ impl vector_WasmElemSegment__ConstructTransaction {
             &raw mut (*(*this).__v_).__layout_,
             (*this).__pos_,
         );
-        if (*this).__pos_ as *const WasmElemSegment != (*this).__new_end_ {}
     }
 }
 
@@ -94137,7 +93126,6 @@ impl vector_WasmExport__ConstructTransaction {
             &raw mut (*(*this).__v_).__layout_,
             (*this).__pos_,
         );
-        if (*this).__pos_ as *const WasmExport != (*this).__new_end_ {}
     }
 }
 
@@ -94148,7 +93136,6 @@ impl vector_WasmFunction__ConstructTransaction {
             &raw mut (*(*this).__v_).__layout_,
             (*this).__pos_,
         );
-        if (*this).__pos_ as *const WasmFunction != (*this).__new_end_ {}
     }
 }
 
@@ -94156,7 +93143,6 @@ impl vector_WasmFunctionBuilder_ptr__ConstructTransaction {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         __vector_layout_a0e6::__set_bound_using_pointer(&raw mut (*(*this).__v_).__layout_, (*this).__pos_);
-        if (*this).__pos_ as *const *mut WasmFunctionBuilder != (*this).__new_end_ {}
     }
 }
 
@@ -94167,7 +93153,6 @@ impl vector_WasmGlobal__ConstructTransaction {
             &raw mut (*(*this).__v_).__layout_,
             (*this).__pos_,
         );
-        if (*this).__pos_ as *const WasmGlobal != (*this).__new_end_ {}
     }
 }
 
@@ -94178,7 +93163,6 @@ impl vector_WasmImport__ConstructTransaction {
             &raw mut (*(*this).__v_).__layout_,
             (*this).__pos_,
         );
-        if (*this).__pos_ as *const WasmImport != (*this).__new_end_ {}
     }
 }
 
@@ -94189,7 +93173,6 @@ impl vector_WasmInitExpr__ConstructTransaction {
             &raw mut (*(*this).__v_).__layout_,
             (*this).__pos_,
         );
-        if (*this).__pos_ as *const WasmInitExpr != (*this).__new_end_ {}
     }
 }
 
@@ -94200,7 +93183,6 @@ impl vector_WasmMemory__ConstructTransaction {
             &raw mut (*(*this).__v_).__layout_,
             (*this).__pos_,
         );
-        if (*this).__pos_ as *const WasmMemory != (*this).__new_end_ {}
     }
 }
 
@@ -94208,7 +93190,6 @@ impl vector_WasmStringRefLiteral__ConstructTransaction {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         __vector_layout_5de4::__set_bound_using_pointer(&raw mut (*(*this).__v_).__layout_, (*this).__pos_);
-        if (*this).__pos_ as *const WasmStringRefLiteral != (*this).__new_end_ {}
     }
 }
 
@@ -94219,7 +93200,6 @@ impl vector_WasmTable__ConstructTransaction {
             &raw mut (*(*this).__v_).__layout_,
             (*this).__pos_,
         );
-        if (*this).__pos_ as *const WasmTable != (*this).__new_end_ {}
     }
 }
 
@@ -94230,7 +93210,6 @@ impl vector_WasmTag__ConstructTransaction {
             &raw mut (*(*this).__v_).__layout_,
             (*this).__pos_,
         );
-        if (*this).__pos_ as *const WasmTag != (*this).__new_end_ {}
     }
 }
 
@@ -94241,7 +93220,6 @@ impl vector_WellKnownImport__ConstructTransaction {
             &raw mut (*(*this).__v_).__layout_,
             (*this).__pos_,
         );
-        if (*this).__pos_ as *const WellKnownImport != (*this).__new_end_ {}
     }
 }
 
@@ -94252,7 +93230,6 @@ impl vector_WireBytesRef__ConstructTransaction {
             &raw mut (*(*this).__v_).__layout_,
             (*this).__pos_,
         );
-        if (*this).__pos_ as *const WireBytesRef != (*this).__new_end_ {}
     }
 }
 
@@ -94263,7 +93240,6 @@ impl vector_ExportData__ConstructTransaction {
             &raw mut (*(*this).__v_).__layout_,
             (*this).__pos_,
         );
-        if (*this).__pos_ as *const ExportData != (*this).__new_end_ {}
     }
 }
 
@@ -94271,7 +93247,6 @@ impl vector_06e0__ConstructTransaction {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         __vector_layout_0bdc::__set_bound_using_pointer(&raw mut (*(*this).__v_).__layout_, (*this).__pos_);
-        if (*this).__pos_ as *const GarbageCollectionFullMainThreadIncrementalMark != (*this).__new_end_ {}
     }
 }
 
@@ -94279,7 +93254,6 @@ impl vector_2f5f__ConstructTransaction {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         __vector_layout_1ce9::__set_bound_using_pointer(&raw mut (*(*this).__v_).__layout_, (*this).__pos_);
-        if (*this).__pos_ as *const GarbageCollectionFullMainThreadIncrementalSweep != (*this).__new_end_ {}
     }
 }
 
@@ -94290,7 +93264,6 @@ impl vector_DelayedEntry__ConstructTransaction {
             &raw mut (*(*this).__v_).__layout_,
             (*this).__pos_,
         );
-        if (*this).__pos_ as *const DefaultForegroundTaskRunner_DelayedEntry != (*this).__new_end_ {}
     }
 }
 
@@ -94301,7 +93274,6 @@ impl vector_WorkerThread_ptr__ConstructTransaction {
             &raw mut (*(*this).__v_).__layout_,
             (*this).__pos_,
         );
-        if (*this).__pos_ as *const *mut DefaultWorkerThreadsTaskRunner_WorkerThread != (*this).__new_end_ {}
     }
 }
 
@@ -94309,7 +93281,6 @@ impl vector_Sampler_ptr__ConstructTransaction {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         __vector_layout_Sampler_ptr_5e8a::__set_bound_using_pointer(&raw mut (*(*this).__v_).__layout_, (*this).__pos_);
-        if (*this).__pos_ as *const *mut Sampler != (*this).__new_end_ {}
     }
 }
 
@@ -94320,7 +93291,6 @@ impl __Cr_vector_Segment__ConstructTransaction_e74f0 {
             &raw mut (*(*this).__v_).__layout_,
             (*this).__pos_,
         );
-        if (*this).__pos_ as *const ErrorSupport_Segment != (*this).__new_end_ {}
     }
 }
 
@@ -94331,7 +93301,6 @@ impl vector_EnvelopeEncoder__ConstructTransaction {
             &raw mut (*(*this).__v_).__layout_,
             (*this).__pos_,
         );
-        if (*this).__pos_ as *const EnvelopeEncoder != (*this).__new_end_ {}
     }
 }
 
@@ -94339,7 +93308,6 @@ impl vector_EntryMirror__ConstructTransaction {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         __vector_layout_EntryMirror_bd7b::__set_bound_using_pointer(&raw mut (*(*this).__v_).__layout_, (*this).__pos_);
-        if (*this).__pos_ as *const EntryMirror != (*this).__new_end_ {}
     }
 }
 
@@ -94350,7 +93318,6 @@ impl vector_DisassemblyChunk__ConstructTransaction {
             &raw mut (*(*this).__v_).__layout_,
             (*this).__pos_,
         );
-        if (*this).__pos_ as *const DisassemblyChunk != (*this).__new_end_ {}
     }
 }
 
@@ -94358,7 +93325,6 @@ impl vector_InternalPropertyMirror__ConstructTransaction {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         __vector_layout_102d::__set_bound_using_pointer(&raw mut (*(*this).__v_).__layout_, (*this).__pos_);
-        if (*this).__pos_ as *const InternalPropertyMirror != (*this).__new_end_ {}
     }
 }
 
@@ -94366,7 +93332,6 @@ impl vector_PrivatePropertyMirror__ConstructTransaction {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         __vector_layout_6f61::__set_bound_using_pointer(&raw mut (*(*this).__v_).__layout_, (*this).__pos_);
-        if (*this).__pos_ as *const PrivatePropertyMirror != (*this).__new_end_ {}
     }
 }
 
@@ -94377,7 +93342,6 @@ impl vector_PropertyMirror__ConstructTransaction {
             &raw mut (*(*this).__v_).__layout_,
             (*this).__pos_,
         );
-        if (*this).__pos_ as *const PropertyMirror != (*this).__new_end_ {}
     }
 }
 
@@ -94388,7 +93352,6 @@ impl vector_String16__ConstructTransaction {
             &raw mut (*(*this).__v_).__layout_,
             (*this).__pos_,
         );
-        if (*this).__pos_ as *const String16 != (*this).__new_end_ {}
     }
 }
 
@@ -94396,7 +93359,6 @@ impl vector_HeapSnapshotTask_ptr__ConstructTransaction {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         __vector_layout_5346::__set_bound_using_pointer(&raw mut (*(*this).__v_).__layout_, (*this).__pos_);
-        if (*this).__pos_ as *const *mut V8HeapProfilerAgentImpl_HeapSnapshotTask != (*this).__new_end_ {}
     }
 }
 
@@ -94404,7 +93366,6 @@ impl vector_ProfileDescriptor__ConstructTransaction {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         __vector_layout_b7fc::__set_bound_using_pointer(&raw mut (*(*this).__v_).__layout_, (*this).__pos_);
-        if (*this).__pos_ as *const V8ProfilerAgentImpl_ProfileDescriptor != (*this).__new_end_ {}
     }
 }
 
@@ -94415,7 +93376,6 @@ impl vector_V8StackFrame__ConstructTransaction {
             &raw mut (*(*this).__v_).__layout_,
             (*this).__pos_,
         );
-        if (*this).__pos_ as *const V8StackFrame != (*this).__new_end_ {}
     }
 }
 
@@ -94426,7 +93386,6 @@ impl vector_V8StackTraceId__ConstructTransaction {
             &raw mut (*(*this).__v_).__layout_,
             (*this).__pos_,
         );
-        if (*this).__pos_ as *const V8StackTraceId != (*this).__new_end_ {}
     }
 }
 
@@ -94437,7 +93396,6 @@ impl vector_ContainerState__ConstructTransaction {
             &raw mut (*(*this).__v_).__layout_,
             (*this).__pos_,
         );
-        if (*this).__pos_ as *const ValueParserHandler_ContainerState != (*this).__new_end_ {}
     }
 }
 
@@ -94445,7 +93403,6 @@ impl vector_DictionaryValue_ptr__ConstructTransaction {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         __vector_layout_bb9b::__set_bound_using_pointer(&raw mut (*(*this).__v_).__layout_, (*this).__pos_);
-        if (*this).__pos_ as *const *mut DictionaryValue != (*this).__new_end_ {}
     }
 }
 
@@ -94453,7 +93410,6 @@ impl vector_fn__ConstructTransaction {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         __vector_layout_fn_allocator_fn::__set_bound_using_pointer(&raw mut (*(*this).__v_).__layout_, (*this).__pos_);
-        if (*this).__pos_ as *const Option<unsafe fn(*mut crate::include::v8_isolate::Isolate)> != (*this).__new_end_ {}
     }
 }
 
@@ -94464,7 +93420,6 @@ impl vector_void_ptr__ConstructTransaction {
             &raw mut (*(*this).__v_).__layout_,
             (*this).__pos_,
         );
-        if (*this).__pos_ as *const *mut rt::c_void != (*this).__new_end_ {}
     }
 }
 
@@ -94474,9 +93429,7 @@ impl __Cr_vector_Entry_489b9 {
         this: *mut Self,
         __new_last: *mut SwissNameDictionary_Rehash_LocalIsolate_Entry,
     ) {
-        let mut soon_to_be_end =
-            __Cr___vector_layout_Entry_allocator_Entry_bb092::__end_ptr(&raw mut (*this).__layout_);
-        soon_to_be_end = __new_last;
+        let soon_to_be_end: *mut SwissNameDictionary_Rehash_LocalIsolate_Entry = __new_last;
         __Cr___vector_layout_Entry_allocator_Entry_bb092::__set_bound_using_pointer(
             &raw mut (*this).__layout_,
             __new_last,
@@ -94487,9 +93440,7 @@ impl __Cr_vector_Entry_489b9 {
 impl __Cr_vector_Entry_7506d {
     #[inline]
     pub unsafe fn __base_destruct_at_end(this: *mut Self, __new_last: *mut FastIterateArray_Entry) {
-        let mut soon_to_be_end =
-            __Cr___vector_layout_Entry_allocator_Entry_ff133::__end_ptr(&raw mut (*this).__layout_);
-        soon_to_be_end = __new_last;
+        let soon_to_be_end: *mut FastIterateArray_Entry = __new_last;
         __Cr___vector_layout_Entry_allocator_Entry_ff133::__set_bound_using_pointer(
             &raw mut (*this).__layout_,
             __new_last,
@@ -94500,9 +93451,7 @@ impl __Cr_vector_Entry_7506d {
 impl __Cr_vector_Entry_ee66f {
     #[inline]
     pub unsafe fn __base_destruct_at_end(this: *mut Self, __new_last: *mut SwissNameDictionary_Rehash_Isolate_Entry) {
-        let mut soon_to_be_end =
-            __Cr___vector_layout_Entry_allocator_Entry_186ed::__end_ptr(&raw mut (*this).__layout_);
-        soon_to_be_end = __new_last;
+        let soon_to_be_end: *mut SwissNameDictionary_Rehash_Isolate_Entry = __new_last;
         __Cr___vector_layout_Entry_allocator_Entry_186ed::__set_bound_using_pointer(
             &raw mut (*this).__layout_,
             __new_last,
@@ -94516,8 +93465,7 @@ impl vector_LoopHeader {
         this: *mut Self,
         __new_last: *mut RawMachineAssembler_MakeReschedulable_LoopHeader,
     ) {
-        let mut soon_to_be_end = __vector_layout_LoopHeader_allocator_LoopHeader::__end_ptr(&raw mut (*this).__layout_);
-        soon_to_be_end = __new_last;
+        let soon_to_be_end: *mut RawMachineAssembler_MakeReschedulable_LoopHeader = __new_last;
         __vector_layout_LoopHeader_allocator_LoopHeader::__set_bound_using_pointer(
             &raw mut (*this).__layout_,
             __new_last,
@@ -94543,8 +93491,7 @@ impl vector_StackTraceDebugDetails {
 impl vector_i8_ptr {
     #[inline]
     pub unsafe fn __base_destruct_at_end(this: *mut Self, __new_last: *mut *mut i8) {
-        let mut soon_to_be_end = __vector_layout_i8_ptr_allocator_i8_ptr::__end_ptr(&raw mut (*this).__layout_);
-        soon_to_be_end = __new_last;
+        let soon_to_be_end: *mut *mut i8 = __new_last;
         __vector_layout_i8_ptr_allocator_i8_ptr::__set_bound_using_pointer(&raw mut (*this).__layout_, __new_last);
     }
 }
@@ -94552,8 +93499,7 @@ impl vector_i8_ptr {
 impl vector_i8 {
     #[inline]
     pub unsafe fn __base_destruct_at_end(this: *mut Self, __new_last: *mut i8) {
-        let mut soon_to_be_end = __vector_layout_i8_allocator_i8::__end_ptr(&raw mut (*this).__layout_);
-        soon_to_be_end = __new_last;
+        let soon_to_be_end: *mut i8 = __new_last;
         __vector_layout_i8_allocator_i8::__set_bound_using_pointer(&raw mut (*this).__layout_, __new_last);
     }
 }
@@ -94561,8 +93507,7 @@ impl vector_i8 {
 impl __Cr_vector_u16_c6c82 {
     #[inline]
     pub unsafe fn __base_destruct_at_end(this: *mut Self, __new_last: *mut u16) {
-        let mut soon_to_be_end = __Cr___vector_layout_u16_allocator_u16_351e3::__end_ptr(&raw mut (*this).__layout_);
-        soon_to_be_end = __new_last;
+        let soon_to_be_end: *mut u16 = __new_last;
         __Cr___vector_layout_u16_allocator_u16_351e3::__set_bound_using_pointer(&raw mut (*this).__layout_, __new_last);
     }
 }
@@ -94570,8 +93515,7 @@ impl __Cr_vector_u16_c6c82 {
 impl vector_const_i8_ptr {
     #[inline]
     pub unsafe fn __base_destruct_at_end(this: *mut Self, __new_last: *mut *const i8) {
-        let mut soon_to_be_end = __vector_layout_const_i8_ptr_6c5a::__end_ptr(&raw mut (*this).__layout_);
-        soon_to_be_end = __new_last;
+        let soon_to_be_end: *mut *const i8 = __new_last;
         __vector_layout_const_i8_ptr_6c5a::__set_bound_using_pointer(&raw mut (*this).__layout_, __new_last);
     }
 }
@@ -94579,8 +93523,7 @@ impl vector_const_i8_ptr {
 impl vector_const_HeapObjectHeader_ptr {
     #[inline]
     pub unsafe fn __base_destruct_at_end(this: *mut Self, __new_last: *mut *const HeapObjectHeader) {
-        let mut soon_to_be_end = __vector_layout_b715::__end_ptr(&raw mut (*this).__layout_);
-        soon_to_be_end = __new_last;
+        let soon_to_be_end: *mut *const HeapObjectHeader = __new_last;
         __vector_layout_b715::__set_bound_using_pointer(&raw mut (*this).__layout_, __new_last);
     }
 }
@@ -94588,8 +93531,7 @@ impl vector_const_HeapObjectHeader_ptr {
 impl vector_const_CpuProfileNode_ptr {
     #[inline]
     pub unsafe fn __base_destruct_at_end(this: *mut Self, __new_last: *mut *const CpuProfileNode) {
-        let mut soon_to_be_end = __vector_layout_9116::__end_ptr(&raw mut (*this).__layout_);
-        soon_to_be_end = __new_last;
+        let soon_to_be_end: *mut *const CpuProfileNode = __new_last;
         __vector_layout_9116::__set_bound_using_pointer(&raw mut (*this).__layout_, __new_last);
     }
 }
@@ -94597,8 +93539,7 @@ impl vector_const_CpuProfileNode_ptr {
 impl vector_1de1 {
     #[inline]
     pub unsafe fn __base_destruct_at_end(this: *mut Self, __new_last: *mut *const TemplateHashMapEntry_d008) {
-        let mut soon_to_be_end = __vector_layout_b029::__end_ptr(&raw mut (*this).__layout_);
-        soon_to_be_end = __new_last;
+        let soon_to_be_end: *mut *const TemplateHashMapEntry_d008 = __new_last;
         __vector_layout_b029::__set_bound_using_pointer(&raw mut (*this).__layout_, __new_last);
     }
 }
@@ -94606,8 +93547,7 @@ impl vector_1de1 {
 impl vector_const_ProfileNode_ptr {
     #[inline]
     pub unsafe fn __base_destruct_at_end(this: *mut Self, __new_last: *mut *const ProfileNode) {
-        let mut soon_to_be_end = __vector_layout_0532::__end_ptr(&raw mut (*this).__layout_);
-        soon_to_be_end = __new_last;
+        let soon_to_be_end: *mut *const ProfileNode = __new_last;
         __vector_layout_0532::__set_bound_using_pointer(&raw mut (*this).__layout_, __new_last);
     }
 }
@@ -94615,8 +93555,7 @@ impl vector_const_ProfileNode_ptr {
 impl vector_const_CompilationDependency_ptr {
     #[inline]
     pub unsafe fn __base_destruct_at_end(this: *mut Self, __new_last: *mut *const CompilationDependency) {
-        let mut soon_to_be_end = __vector_layout_eddb::__end_ptr(&raw mut (*this).__layout_);
-        soon_to_be_end = __new_last;
+        let soon_to_be_end: *mut *const CompilationDependency = __new_last;
         __vector_layout_eddb::__set_bound_using_pointer(&raw mut (*this).__layout_, __new_last);
     }
 }
@@ -94624,8 +93563,7 @@ impl vector_const_CompilationDependency_ptr {
 impl vector_const_NodeBase_ptr {
     #[inline]
     pub unsafe fn __base_destruct_at_end(this: *mut Self, __new_last: *mut *const NodeBase) {
-        let mut soon_to_be_end = __vector_layout_2190::__end_ptr(&raw mut (*this).__layout_);
-        soon_to_be_end = __new_last;
+        let soon_to_be_end: *mut *const NodeBase = __new_last;
         __vector_layout_2190::__set_bound_using_pointer(&raw mut (*this).__layout_, __new_last);
     }
 }
@@ -94633,8 +93571,7 @@ impl vector_const_NodeBase_ptr {
 impl vector_const_VirtualObject_ptr {
     #[inline]
     pub unsafe fn __base_destruct_at_end(this: *mut Self, __new_last: *mut *const VirtualObject) {
-        let mut soon_to_be_end = __vector_layout_9b44::__end_ptr(&raw mut (*this).__layout_);
-        soon_to_be_end = __new_last;
+        let soon_to_be_end: *mut *const VirtualObject = __new_last;
         __vector_layout_9b44::__set_bound_using_pointer(&raw mut (*this).__layout_, __new_last);
     }
 }
@@ -94642,8 +93579,7 @@ impl vector_const_VirtualObject_ptr {
 impl vector_CustomSpaceIndex {
     #[inline]
     pub unsafe fn __base_destruct_at_end(this: *mut Self, __new_last: *mut CustomSpaceIndex) {
-        let mut soon_to_be_end = __vector_layout_CustomSpaceIndex_af8f::__end_ptr(&raw mut (*this).__layout_);
-        soon_to_be_end = __new_last;
+        let soon_to_be_end: *mut CustomSpaceIndex = __new_last;
         __vector_layout_CustomSpaceIndex_af8f::__set_bound_using_pointer(&raw mut (*this).__layout_, __new_last);
     }
 }
@@ -94651,8 +93587,7 @@ impl vector_CustomSpaceIndex {
 impl vector_ObjectStatsEntry {
     #[inline]
     pub unsafe fn __base_destruct_at_end(this: *mut Self, __new_last: *mut HeapStatistics_ObjectStatsEntry) {
-        let mut soon_to_be_end = __vector_layout_ObjectStatsEntry_58e6::__end_ptr(&raw mut (*this).__layout_);
-        soon_to_be_end = __new_last;
+        let soon_to_be_end: *mut HeapStatistics_ObjectStatsEntry = __new_last;
         __vector_layout_ObjectStatsEntry_58e6::__set_bound_using_pointer(&raw mut (*this).__layout_, __new_last);
     }
 }
@@ -94720,8 +93655,7 @@ impl vector_SweptPageState {
 impl vector_BasePage_ptr {
     #[inline]
     pub unsafe fn __base_destruct_at_end(this: *mut Self, __new_last: *mut *mut BasePage) {
-        let mut soon_to_be_end = __vector_layout_BasePage_ptr_b435::__end_ptr(&raw mut (*this).__layout_);
-        soon_to_be_end = __new_last;
+        let soon_to_be_end: *mut *mut BasePage = __new_last;
         __vector_layout_BasePage_ptr_b435::__set_bound_using_pointer(&raw mut (*this).__layout_, __new_last);
     }
 }
@@ -94744,8 +93678,7 @@ impl vector_fc75 {
 impl vector_Block {
     #[inline]
     pub unsafe fn __base_destruct_at_end(this: *mut Self, __new_last: *mut FreeList_Block) {
-        let mut soon_to_be_end = __vector_layout_Block_allocator_Block::__end_ptr(&raw mut (*this).__layout_);
-        soon_to_be_end = __new_last;
+        let soon_to_be_end: *mut FreeList_Block = __new_last;
         __vector_layout_Block_allocator_Block::__set_bound_using_pointer(&raw mut (*this).__layout_, __new_last);
     }
 }
@@ -94753,8 +93686,7 @@ impl vector_Block {
 impl vector_HeapBase_ptr {
     #[inline]
     pub unsafe fn __base_destruct_at_end(this: *mut Self, __new_last: *mut *mut HeapBase) {
-        let mut soon_to_be_end = __vector_layout_HeapBase_ptr_3bf1::__end_ptr(&raw mut (*this).__layout_);
-        soon_to_be_end = __new_last;
+        let soon_to_be_end: *mut *mut HeapBase = __new_last;
         __vector_layout_HeapBase_ptr_3bf1::__set_bound_using_pointer(&raw mut (*this).__layout_, __new_last);
     }
 }
@@ -94762,8 +93694,7 @@ impl vector_HeapBase_ptr {
 impl vector_MoveListener_ptr {
     #[inline]
     pub unsafe fn __base_destruct_at_end(this: *mut Self, __new_last: *mut *mut MoveListener) {
-        let mut soon_to_be_end = __vector_layout_MoveListener_ptr_f2c1::__end_ptr(&raw mut (*this).__layout_);
-        soon_to_be_end = __new_last;
+        let soon_to_be_end: *mut *mut MoveListener = __new_last;
         __vector_layout_MoveListener_ptr_f2c1::__set_bound_using_pointer(&raw mut (*this).__layout_, __new_last);
     }
 }
@@ -94771,8 +93702,7 @@ impl vector_MoveListener_ptr {
 impl __Cr_vector_NormalPage_ptr_9e04b {
     #[inline]
     pub unsafe fn __base_destruct_at_end(this: *mut Self, __new_last: *mut *mut NormalPage) {
-        let mut soon_to_be_end = __vector_layout_NormalPage_ptr_903e::__end_ptr(&raw mut (*this).__layout_);
-        soon_to_be_end = __new_last;
+        let soon_to_be_end: *mut *mut NormalPage = __new_last;
         __vector_layout_NormalPage_ptr_903e::__set_bound_using_pointer(&raw mut (*this).__layout_, __new_last);
     }
 }
@@ -94780,8 +93710,7 @@ impl __Cr_vector_NormalPage_ptr_9e04b {
 impl vector_NormalPageSpace_ptr {
     #[inline]
     pub unsafe fn __base_destruct_at_end(this: *mut Self, __new_last: *mut *mut NormalPageSpace) {
-        let mut soon_to_be_end = __vector_layout_c813::__end_ptr(&raw mut (*this).__layout_);
-        soon_to_be_end = __new_last;
+        let soon_to_be_end: *mut *mut NormalPageSpace = __new_last;
         __vector_layout_c813::__set_bound_using_pointer(&raw mut (*this).__layout_, __new_last);
     }
 }
@@ -94789,8 +93718,7 @@ impl vector_NormalPageSpace_ptr {
 impl vector_PageMemoryRegion_ptr {
     #[inline]
     pub unsafe fn __base_destruct_at_end(this: *mut Self, __new_last: *mut *mut PageMemoryRegion) {
-        let mut soon_to_be_end = __vector_layout_b634::__end_ptr(&raw mut (*this).__layout_);
-        soon_to_be_end = __new_last;
+        let soon_to_be_end: *mut *mut PageMemoryRegion = __new_last;
         __vector_layout_b634::__set_bound_using_pointer(&raw mut (*this).__layout_, __new_last);
     }
 }
@@ -94798,8 +93726,7 @@ impl vector_PageMemoryRegion_ptr {
 impl vector_PreFinalizer {
     #[inline]
     pub unsafe fn __base_destruct_at_end(this: *mut Self, __new_last: *mut PreFinalizer) {
-        let mut soon_to_be_end = __vector_layout_PreFinalizer_c1bc::__end_ptr(&raw mut (*this).__layout_);
-        soon_to_be_end = __new_last;
+        let soon_to_be_end: *mut PreFinalizer = __new_last;
         __vector_layout_PreFinalizer_c1bc::__set_bound_using_pointer(&raw mut (*this).__layout_, __new_last);
     }
 }
@@ -94807,8 +93734,7 @@ impl vector_PreFinalizer {
 impl vector_AllocationObserver_ptr {
     #[inline]
     pub unsafe fn __base_destruct_at_end(this: *mut Self, __new_last: *mut *mut StatsCollector_AllocationObserver) {
-        let mut soon_to_be_end = __vector_layout_712d::__end_ptr(&raw mut (*this).__layout_);
-        soon_to_be_end = __new_last;
+        let soon_to_be_end: *mut *mut StatsCollector_AllocationObserver = __new_last;
         __vector_layout_712d::__set_bound_using_pointer(&raw mut (*this).__layout_, __new_last);
     }
 }
@@ -94819,8 +93745,7 @@ impl vector_064c {
         this: *mut Self,
         __new_last: *mut *mut Sweeper_SweepingOnMutatorThreadObserver,
     ) {
-        let mut soon_to_be_end = __vector_layout_e818::__end_ptr(&raw mut (*this).__layout_);
-        soon_to_be_end = __new_last;
+        let soon_to_be_end: *mut *mut Sweeper_SweepingOnMutatorThreadObserver = __new_last;
         __vector_layout_e818::__set_bound_using_pointer(&raw mut (*this).__layout_, __new_last);
     }
 }
@@ -94828,8 +93753,7 @@ impl vector_064c {
 impl vector_f64 {
     #[inline]
     pub unsafe fn __base_destruct_at_end(this: *mut Self, __new_last: *mut f64) {
-        let mut soon_to_be_end = __vector_layout_f64_allocator_f64::__end_ptr(&raw mut (*this).__layout_);
-        soon_to_be_end = __new_last;
+        let soon_to_be_end: *mut f64 = __new_last;
         __vector_layout_f64_allocator_f64::__set_bound_using_pointer(&raw mut (*this).__layout_, __new_last);
     }
 }
@@ -94837,8 +93761,7 @@ impl vector_f64 {
 impl vector_f32 {
     #[inline]
     pub unsafe fn __base_destruct_at_end(this: *mut Self, __new_last: *mut f32) {
-        let mut soon_to_be_end = __vector_layout_f32_allocator_f32::__end_ptr(&raw mut (*this).__layout_);
-        soon_to_be_end = __new_last;
+        let soon_to_be_end: *mut f32 = __new_last;
         __vector_layout_f32_allocator_f32::__set_bound_using_pointer(&raw mut (*this).__layout_, __new_last);
     }
 }
@@ -94906,8 +93829,7 @@ impl vector_UnicodeString {
 impl vector_i32 {
     #[inline]
     pub unsafe fn __base_destruct_at_end(this: *mut Self, __new_last: *mut i32) {
-        let mut soon_to_be_end = __vector_layout_i32_allocator_i32::__end_ptr(&raw mut (*this).__layout_);
-        soon_to_be_end = __new_last;
+        let soon_to_be_end: *mut i32 = __new_last;
         __vector_layout_i32_allocator_i32::__set_bound_using_pointer(&raw mut (*this).__layout_, __new_last);
     }
 }
@@ -94915,8 +93837,7 @@ impl vector_i32 {
 impl vector_isize {
     #[inline]
     pub unsafe fn __base_destruct_at_end(this: *mut Self, __new_last: *mut isize) {
-        let mut soon_to_be_end = __vector_layout_isize_allocator_isize::__end_ptr(&raw mut (*this).__layout_);
-        soon_to_be_end = __new_last;
+        let soon_to_be_end: *mut isize = __new_last;
         __vector_layout_isize_allocator_isize::__set_bound_using_pointer(&raw mut (*this).__layout_, __new_last);
     }
 }
@@ -94924,8 +93845,7 @@ impl vector_isize {
 impl vector_i16 {
     #[inline]
     pub unsafe fn __base_destruct_at_end(this: *mut Self, __new_last: *mut i16) {
-        let mut soon_to_be_end = __vector_layout_i16_allocator_i16::__end_ptr(&raw mut (*this).__layout_);
-        soon_to_be_end = __new_last;
+        let soon_to_be_end: *mut i16 = __new_last;
         __vector_layout_i16_allocator_i16::__set_bound_using_pointer(&raw mut (*this).__layout_, __new_last);
     }
 }
@@ -94933,8 +93853,7 @@ impl vector_i16 {
 impl vector_e9c6 {
     #[inline]
     pub unsafe fn __base_destruct_at_end(this: *mut Self, __new_last: *mut __map_const_iterator_c9b9) {
-        let mut soon_to_be_end = __vector_layout_1438::__end_ptr(&raw mut (*this).__layout_);
-        soon_to_be_end = __new_last;
+        let soon_to_be_end: *mut __map_const_iterator_c9b9 = __new_last;
         __vector_layout_1438::__set_bound_using_pointer(&raw mut (*this).__layout_, __new_last);
     }
 }
@@ -94942,8 +93861,7 @@ impl vector_e9c6 {
 impl vector_87f0 {
     #[inline]
     pub unsafe fn __base_destruct_at_end(this: *mut Self, __new_last: *mut __map_const_iterator_2e1c) {
-        let mut soon_to_be_end = __vector_layout_2dab::__end_ptr(&raw mut (*this).__layout_);
-        soon_to_be_end = __new_last;
+        let soon_to_be_end: *mut __map_const_iterator_2e1c = __new_last;
         __vector_layout_2dab::__set_bound_using_pointer(&raw mut (*this).__layout_, __new_last);
     }
 }
@@ -94969,8 +93887,7 @@ impl vector___state_i8 {
 impl vector_csub_match {
     #[inline]
     pub unsafe fn __base_destruct_at_end(this: *mut Self, __new_last: *mut csub_match) {
-        let mut soon_to_be_end = __vector_layout_csub_match_allocator_csub_match::__end_ptr(&raw mut (*this).__layout_);
-        soon_to_be_end = __new_last;
+        let soon_to_be_end: *mut csub_match = __new_last;
         __vector_layout_csub_match_allocator_csub_match::__set_bound_using_pointer(
             &raw mut (*this).__layout_,
             __new_last,
@@ -94981,8 +93898,7 @@ impl vector_csub_match {
 impl vector_pair_i8_i8 {
     #[inline]
     pub unsafe fn __base_destruct_at_end(this: *mut Self, __new_last: *mut pair_i8_i8) {
-        let mut soon_to_be_end = __vector_layout_pair_i8_i8_allocator_pair_i8_i8::__end_ptr(&raw mut (*this).__layout_);
-        soon_to_be_end = __new_last;
+        let soon_to_be_end: *mut pair_i8_i8 = __new_last;
         __vector_layout_pair_i8_i8_allocator_pair_i8_i8::__set_bound_using_pointer(
             &raw mut (*this).__layout_,
             __new_last,
@@ -94993,8 +93909,7 @@ impl vector_pair_i8_i8 {
 impl vector_pair_const_i8_ptr_i32 {
     #[inline]
     pub unsafe fn __base_destruct_at_end(this: *mut Self, __new_last: *mut pair_const_i8_ptr_i32) {
-        let mut soon_to_be_end = __vector_layout_f3cc::__end_ptr(&raw mut (*this).__layout_);
-        soon_to_be_end = __new_last;
+        let soon_to_be_end: *mut pair_const_i8_ptr_i32 = __new_last;
         __vector_layout_f3cc::__set_bound_using_pointer(&raw mut (*this).__layout_, __new_last);
     }
 }
@@ -95002,8 +93917,7 @@ impl vector_pair_const_i8_ptr_i32 {
 impl vector_035c {
     #[inline]
     pub unsafe fn __base_destruct_at_end(this: *mut Self, __new_last: *mut pair_const_void_ptr_const_void_ptr) {
-        let mut soon_to_be_end = __vector_layout_f496::__end_ptr(&raw mut (*this).__layout_);
-        soon_to_be_end = __new_last;
+        let soon_to_be_end: *mut pair_const_void_ptr_const_void_ptr = __new_last;
         __vector_layout_f496::__set_bound_using_pointer(&raw mut (*this).__layout_, __new_last);
     }
 }
@@ -95011,8 +93925,7 @@ impl vector_035c {
 impl vector_pair_i32_i32 {
     #[inline]
     pub unsafe fn __base_destruct_at_end(this: *mut Self, __new_last: *mut pair_i32_i32) {
-        let mut soon_to_be_end = __vector_layout_pair_i32_i32_a9c3::__end_ptr(&raw mut (*this).__layout_);
-        soon_to_be_end = __new_last;
+        let soon_to_be_end: *mut pair_i32_i32 = __new_last;
         __vector_layout_pair_i32_i32_a9c3::__set_bound_using_pointer(&raw mut (*this).__layout_, __new_last);
     }
 }
@@ -95020,8 +93933,7 @@ impl vector_pair_i32_i32 {
 impl vector_pair_i32_usize {
     #[inline]
     pub unsafe fn __base_destruct_at_end(this: *mut Self, __new_last: *mut pair_i32_usize) {
-        let mut soon_to_be_end = __vector_layout_pair_i32_usize_3b2a::__end_ptr(&raw mut (*this).__layout_);
-        soon_to_be_end = __new_last;
+        let soon_to_be_end: *mut pair_i32_usize = __new_last;
         __vector_layout_pair_i32_usize_3b2a::__set_bound_using_pointer(&raw mut (*this).__layout_, __new_last);
     }
 }
@@ -95029,8 +93941,7 @@ impl vector_pair_i32_usize {
 impl vector_pair_i32_Label_ptr {
     #[inline]
     pub unsafe fn __base_destruct_at_end(this: *mut Self, __new_last: *mut pair_i32_Label_ptr) {
-        let mut soon_to_be_end = __vector_layout_6a25::__end_ptr(&raw mut (*this).__layout_);
-        soon_to_be_end = __new_last;
+        let soon_to_be_end: *mut pair_i32_Label_ptr = __new_last;
         __vector_layout_6a25::__set_bound_using_pointer(&raw mut (*this).__layout_, __new_last);
     }
 }
@@ -95038,8 +93949,7 @@ impl vector_pair_i32_Label_ptr {
 impl vector_pair_i32_ValueNode_ptr {
     #[inline]
     pub unsafe fn __base_destruct_at_end(this: *mut Self, __new_last: *mut pair_i32_ValueNode_ptr) {
-        let mut soon_to_be_end = __vector_layout_f02c::__end_ptr(&raw mut (*this).__layout_);
-        soon_to_be_end = __new_last;
+        let soon_to_be_end: *mut pair_i32_ValueNode_ptr = __new_last;
         __vector_layout_f02c::__set_bound_using_pointer(&raw mut (*this).__layout_, __new_last);
     }
 }
@@ -95092,8 +94002,7 @@ impl vector_98fb {
 impl vector_pair_span_const_u8_span_const_u8 {
     #[inline]
     pub unsafe fn __base_destruct_at_end(this: *mut Self, __new_last: *mut pair_span_const_u8_span_const_u8) {
-        let mut soon_to_be_end = __vector_layout_91cb::__end_ptr(&raw mut (*this).__layout_);
-        soon_to_be_end = __new_last;
+        let soon_to_be_end: *mut pair_span_const_u8_span_const_u8 = __new_last;
         __vector_layout_91cb::__set_bound_using_pointer(&raw mut (*this).__layout_, __new_last);
     }
 }
@@ -95149,8 +94058,7 @@ impl vector_pair_string_string {
 impl vector_pair_u32_u8 {
     #[inline]
     pub unsafe fn __base_destruct_at_end(this: *mut Self, __new_last: *mut pair_u32_u8) {
-        let mut soon_to_be_end = __vector_layout_pair_u32_u8_a5b6::__end_ptr(&raw mut (*this).__layout_);
-        soon_to_be_end = __new_last;
+        let soon_to_be_end: *mut pair_u32_u8 = __new_last;
         __vector_layout_pair_u32_u8_a5b6::__set_bound_using_pointer(&raw mut (*this).__layout_, __new_last);
     }
 }
@@ -95158,8 +94066,7 @@ impl vector_pair_u32_u8 {
 impl vector_pair_u32_u32 {
     #[inline]
     pub unsafe fn __base_destruct_at_end(this: *mut Self, __new_last: *mut pair_u32_u32) {
-        let mut soon_to_be_end = __vector_layout_pair_u32_u32_a58c::__end_ptr(&raw mut (*this).__layout_);
-        soon_to_be_end = __new_last;
+        let soon_to_be_end: *mut pair_u32_u32 = __new_last;
         __vector_layout_pair_u32_u32_a58c::__set_bound_using_pointer(&raw mut (*this).__layout_, __new_last);
     }
 }
@@ -95182,8 +94089,7 @@ impl vector_pair_u32_CallTargetVector {
 impl __Cr_vector_pair_u32_UnresolvedForwardRef_2e3d5 {
     #[inline]
     pub unsafe fn __base_destruct_at_end(this: *mut Self, __new_last: *mut __Cr_pair_u32_UnresolvedForwardRef_55b09) {
-        let mut soon_to_be_end = __vector_layout_f6cd::__end_ptr(&raw mut (*this).__layout_);
-        soon_to_be_end = __new_last;
+        let soon_to_be_end: *mut __Cr_pair_u32_UnresolvedForwardRef_55b09 = __new_last;
         __vector_layout_f6cd::__set_bound_using_pointer(&raw mut (*this).__layout_, __new_last);
     }
 }
@@ -95191,8 +94097,7 @@ impl __Cr_vector_pair_u32_UnresolvedForwardRef_2e3d5 {
 impl __Cr_vector_pair_u32_UnresolvedForwardRef_bf14a {
     #[inline]
     pub unsafe fn __base_destruct_at_end(this: *mut Self, __new_last: *mut __Cr_pair_u32_UnresolvedForwardRef_a616e) {
-        let mut soon_to_be_end = __vector_layout_eeb6::__end_ptr(&raw mut (*this).__layout_);
-        soon_to_be_end = __new_last;
+        let soon_to_be_end: *mut __Cr_pair_u32_UnresolvedForwardRef_a616e = __new_last;
         __vector_layout_eeb6::__set_bound_using_pointer(&raw mut (*this).__layout_, __new_last);
     }
 }
@@ -95200,8 +94105,7 @@ impl __Cr_vector_pair_u32_UnresolvedForwardRef_bf14a {
 impl vector_pair_u32_WellKnownImport {
     #[inline]
     pub unsafe fn __base_destruct_at_end(this: *mut Self, __new_last: *mut pair_u32_WellKnownImport) {
-        let mut soon_to_be_end = __vector_layout_1d0e::__end_ptr(&raw mut (*this).__layout_);
-        soon_to_be_end = __new_last;
+        let soon_to_be_end: *mut pair_u32_WellKnownImport = __new_last;
         __vector_layout_1d0e::__set_bound_using_pointer(&raw mut (*this).__layout_, __new_last);
     }
 }
@@ -95209,8 +94113,7 @@ impl vector_pair_u32_WellKnownImport {
 impl __Cr_vector_pair_fn_void_ptr_f3cfc {
     #[inline]
     pub unsafe fn __base_destruct_at_end(this: *mut Self, __new_last: *mut __Cr_pair_fn_void_ptr_0232b) {
-        let mut soon_to_be_end = __vector_layout_pair_fn_void_ptr_e213::__end_ptr(&raw mut (*this).__layout_);
-        soon_to_be_end = __new_last;
+        let soon_to_be_end: *mut __Cr_pair_fn_void_ptr_0232b = __new_last;
         __vector_layout_pair_fn_void_ptr_e213::__set_bound_using_pointer(&raw mut (*this).__layout_, __new_last);
     }
 }
@@ -95218,8 +94121,7 @@ impl __Cr_vector_pair_fn_void_ptr_f3cfc {
 impl vector_pair_usize_const_i8_ptr {
     #[inline]
     pub unsafe fn __base_destruct_at_end(this: *mut Self, __new_last: *mut pair_usize_const_i8_ptr) {
-        let mut soon_to_be_end = __vector_layout_7752::__end_ptr(&raw mut (*this).__layout_);
-        soon_to_be_end = __new_last;
+        let soon_to_be_end: *mut pair_usize_const_i8_ptr = __new_last;
         __vector_layout_7752::__set_bound_using_pointer(&raw mut (*this).__layout_, __new_last);
     }
 }
@@ -95227,8 +94129,7 @@ impl vector_pair_usize_const_i8_ptr {
 impl vector_pair_usize_u32 {
     #[inline]
     pub unsafe fn __base_destruct_at_end(this: *mut Self, __new_last: *mut pair_usize_u32) {
-        let mut soon_to_be_end = __vector_layout_pair_usize_u32_e359::__end_ptr(&raw mut (*this).__layout_);
-        soon_to_be_end = __new_last;
+        let soon_to_be_end: *mut pair_usize_u32 = __new_last;
         __vector_layout_pair_usize_u32_e359::__set_bound_using_pointer(&raw mut (*this).__layout_, __new_last);
     }
 }
@@ -95236,8 +94137,7 @@ impl vector_pair_usize_u32 {
 impl vector_pair_usize_usize {
     #[inline]
     pub unsafe fn __base_destruct_at_end(this: *mut Self, __new_last: *mut pair_usize_usize) {
-        let mut soon_to_be_end = __vector_layout_pair_usize_usize_8f97::__end_ptr(&raw mut (*this).__layout_);
-        soon_to_be_end = __new_last;
+        let soon_to_be_end: *mut pair_usize_usize = __new_last;
         __vector_layout_pair_usize_usize_8f97::__set_bound_using_pointer(&raw mut (*this).__layout_, __new_last);
     }
 }
@@ -95245,8 +94145,7 @@ impl vector_pair_usize_usize {
 impl vector_pair_usize_NormalPage_ptr {
     #[inline]
     pub unsafe fn __base_destruct_at_end(this: *mut Self, __new_last: *mut pair_usize_NormalPage_ptr) {
-        let mut soon_to_be_end = __vector_layout_414e::__end_ptr(&raw mut (*this).__layout_);
-        soon_to_be_end = __new_last;
+        let soon_to_be_end: *mut pair_usize_NormalPage_ptr = __new_last;
         __vector_layout_414e::__set_bound_using_pointer(&raw mut (*this).__layout_, __new_last);
     }
 }
@@ -95269,8 +94168,7 @@ impl vector_pair_Global_Context_const_i8_ptr {
 impl vector_pair_JSDispatchHandle_u16 {
     #[inline]
     pub unsafe fn __base_destruct_at_end(this: *mut Self, __new_last: *mut pair_JSDispatchHandle_u16) {
-        let mut soon_to_be_end = __vector_layout_01e9::__end_ptr(&raw mut (*this).__layout_);
-        soon_to_be_end = __new_last;
+        let soon_to_be_end: *mut pair_JSDispatchHandle_u16 = __new_last;
         __vector_layout_01e9::__set_bound_using_pointer(&raw mut (*this).__layout_, __new_last);
     }
 }
@@ -95278,8 +94176,7 @@ impl vector_pair_JSDispatchHandle_u16 {
 impl vector_4606 {
     #[inline]
     pub unsafe fn __base_destruct_at_end(this: *mut Self, __new_last: *mut pair_Node_ptr_PendingPhantomCallback) {
-        let mut soon_to_be_end = __vector_layout_026b::__end_ptr(&raw mut (*this).__layout_);
-        soon_to_be_end = __new_last;
+        let soon_to_be_end: *mut pair_Node_ptr_PendingPhantomCallback = __new_last;
         __vector_layout_026b::__set_bound_using_pointer(&raw mut (*this).__layout_, __new_last);
     }
 }
@@ -95287,8 +94184,7 @@ impl vector_4606 {
 impl vector_7679 {
     #[inline]
     pub unsafe fn __base_destruct_at_end(this: *mut Self, __new_last: *mut pair_41d9) {
-        let mut soon_to_be_end = __vector_layout_a48a::__end_ptr(&raw mut (*this).__layout_);
-        soon_to_be_end = __new_last;
+        let soon_to_be_end: *mut pair_41d9 = __new_last;
         __vector_layout_a48a::__set_bound_using_pointer(&raw mut (*this).__layout_, __new_last);
     }
 }
@@ -95296,8 +94192,7 @@ impl vector_7679 {
 impl vector_pair_Handle_Object_Handle_Object {
     #[inline]
     pub unsafe fn __base_destruct_at_end(this: *mut Self, __new_last: *mut pair_Handle_Object_Handle_Object) {
-        let mut soon_to_be_end = __vector_layout_aebd::__end_ptr(&raw mut (*this).__layout_);
-        soon_to_be_end = __new_last;
+        let soon_to_be_end: *mut pair_Handle_Object_Handle_Object = __new_last;
         __vector_layout_aebd::__set_bound_using_pointer(&raw mut (*this).__layout_, __new_last);
     }
 }
@@ -95305,8 +94200,7 @@ impl vector_pair_Handle_Object_Handle_Object {
 impl vector_61ba {
     #[inline]
     pub unsafe fn __base_destruct_at_end(this: *mut Self, __new_last: *mut pair_a11d) {
-        let mut soon_to_be_end = __vector_layout_aac8::__end_ptr(&raw mut (*this).__layout_);
-        soon_to_be_end = __new_last;
+        let soon_to_be_end: *mut pair_a11d = __new_last;
         __vector_layout_aac8::__set_bound_using_pointer(&raw mut (*this).__layout_, __new_last);
     }
 }
@@ -95314,8 +94208,7 @@ impl vector_61ba {
 impl vector_1435 {
     #[inline]
     pub unsafe fn __base_destruct_at_end(this: *mut Self, __new_last: *mut pair_Handle_String__Handle_Object) {
-        let mut soon_to_be_end = __vector_layout_007f::__end_ptr(&raw mut (*this).__layout_);
-        soon_to_be_end = __new_last;
+        let soon_to_be_end: *mut pair_Handle_String__Handle_Object = __new_last;
         __vector_layout_007f::__set_bound_using_pointer(&raw mut (*this).__layout_, __new_last);
     }
 }
@@ -95323,8 +94216,7 @@ impl vector_1435 {
 impl vector_27de {
     #[inline]
     pub unsafe fn __base_destruct_at_end(this: *mut Self, __new_last: *mut pair_Literal_ptr_f5fa) {
-        let mut soon_to_be_end = __vector_layout_edee::__end_ptr(&raw mut (*this).__layout_);
-        soon_to_be_end = __new_last;
+        let soon_to_be_end: *mut pair_Literal_ptr_f5fa = __new_last;
         __vector_layout_edee::__set_bound_using_pointer(&raw mut (*this).__layout_, __new_last);
     }
 }
@@ -95332,8 +94224,7 @@ impl vector_27de {
 impl vector_108e {
     #[inline]
     pub unsafe fn __base_destruct_at_end(this: *mut Self, __new_last: *mut pair_Literal_ptr_7e99) {
-        let mut soon_to_be_end = __vector_layout_e6de::__end_ptr(&raw mut (*this).__layout_);
-        soon_to_be_end = __new_last;
+        let soon_to_be_end: *mut pair_Literal_ptr_7e99 = __new_last;
         __vector_layout_e6de::__set_bound_using_pointer(&raw mut (*this).__layout_, __new_last);
     }
 }
@@ -95341,8 +94232,7 @@ impl vector_108e {
 impl vector_b750 {
     #[inline]
     pub unsafe fn __base_destruct_at_end(this: *mut Self, __new_last: *mut pair_ParallelWorkItem_MutablePage_ptr) {
-        let mut soon_to_be_end = __vector_layout_759e::__end_ptr(&raw mut (*this).__layout_);
-        soon_to_be_end = __new_last;
+        let soon_to_be_end: *mut pair_ParallelWorkItem_MutablePage_ptr = __new_last;
         __vector_layout_759e::__set_bound_using_pointer(&raw mut (*this).__layout_, __new_last);
     }
 }
@@ -95350,8 +94240,7 @@ impl vector_b750 {
 impl vector_pair_Variable_ptr_Variable_ptr {
     #[inline]
     pub unsafe fn __base_destruct_at_end(this: *mut Self, __new_last: *mut pair_Variable_ptr_Variable_ptr) {
-        let mut soon_to_be_end = __vector_layout_9897::__end_ptr(&raw mut (*this).__layout_);
-        soon_to_be_end = __new_last;
+        let soon_to_be_end: *mut pair_Variable_ptr_Variable_ptr = __new_last;
         __vector_layout_9897::__set_bound_using_pointer(&raw mut (*this).__layout_, __new_last);
     }
 }
@@ -95359,8 +94248,7 @@ impl vector_pair_Variable_ptr_Variable_ptr {
 impl vector_pair_VariableProxy_ptr_i32 {
     #[inline]
     pub unsafe fn __base_destruct_at_end(this: *mut Self, __new_last: *mut pair_VariableProxy_ptr_i32) {
-        let mut soon_to_be_end = __vector_layout_afb2::__end_ptr(&raw mut (*this).__layout_);
-        soon_to_be_end = __new_last;
+        let soon_to_be_end: *mut pair_VariableProxy_ptr_i32 = __new_last;
         __vector_layout_afb2::__set_bound_using_pointer(&raw mut (*this).__layout_, __new_last);
     }
 }
@@ -95383,8 +94271,7 @@ impl vector_b469 {
 impl __Cr_vector_pair_fn_void_ptr_44f57 {
     #[inline]
     pub unsafe fn __base_destruct_at_end(this: *mut Self, __new_last: *mut __Cr_pair_fn_void_ptr_b2c61) {
-        let mut soon_to_be_end = __vector_layout_pair_fn_void_ptr_3bda::__end_ptr(&raw mut (*this).__layout_);
-        soon_to_be_end = __new_last;
+        let soon_to_be_end: *mut __Cr_pair_fn_void_ptr_b2c61 = __new_last;
         __vector_layout_pair_fn_void_ptr_3bda::__set_bound_using_pointer(&raw mut (*this).__layout_, __new_last);
     }
 }
@@ -95392,8 +94279,7 @@ impl __Cr_vector_pair_fn_void_ptr_44f57 {
 impl __Cr_vector_pair_fn_void_ptr_13e9a {
     #[inline]
     pub unsafe fn __base_destruct_at_end(this: *mut Self, __new_last: *mut __Cr_pair_fn_void_ptr_77475) {
-        let mut soon_to_be_end = __vector_layout_pair_fn_void_ptr_62b3::__end_ptr(&raw mut (*this).__layout_);
-        soon_to_be_end = __new_last;
+        let soon_to_be_end: *mut __Cr_pair_fn_void_ptr_77475 = __new_last;
         __vector_layout_pair_fn_void_ptr_62b3::__set_bound_using_pointer(&raw mut (*this).__layout_, __new_last);
     }
 }
@@ -95521,8 +94407,7 @@ impl vector_shared_ptr_V8DebuggerScript {
 impl vector_span_const_i8 {
     #[inline]
     pub unsafe fn __base_destruct_at_end(this: *mut Self, __new_last: *mut span_const_i8) {
-        let mut soon_to_be_end = __vector_layout_span_const_i8_e2e4::__end_ptr(&raw mut (*this).__layout_);
-        soon_to_be_end = __new_last;
+        let soon_to_be_end: *mut span_const_i8 = __new_last;
         __vector_layout_span_const_i8_e2e4::__set_bound_using_pointer(&raw mut (*this).__layout_, __new_last);
     }
 }
@@ -95530,8 +94415,7 @@ impl vector_span_const_i8 {
 impl vector_ssub_match {
     #[inline]
     pub unsafe fn __base_destruct_at_end(this: *mut Self, __new_last: *mut ssub_match) {
-        let mut soon_to_be_end = __vector_layout_ssub_match_allocator_ssub_match::__end_ptr(&raw mut (*this).__layout_);
-        soon_to_be_end = __new_last;
+        let soon_to_be_end: *mut ssub_match = __new_last;
         __vector_layout_ssub_match_allocator_ssub_match::__set_bound_using_pointer(
             &raw mut (*this).__layout_,
             __new_last,
@@ -95561,8 +94445,7 @@ impl vector_string {
 impl vector_string_view {
     #[inline]
     pub unsafe fn __base_destruct_at_end(this: *mut Self, __new_last: *mut string_view) {
-        let mut soon_to_be_end = __vector_layout_string_view_eb05::__end_ptr(&raw mut (*this).__layout_);
-        soon_to_be_end = __new_last;
+        let soon_to_be_end: *mut string_view = __new_last;
         __vector_layout_string_view_eb05::__set_bound_using_pointer(&raw mut (*this).__layout_, __new_last);
     }
 }
@@ -95585,8 +94468,7 @@ impl vector_thread {
 impl vector_c426 {
     #[inline]
     pub unsafe fn __base_destruct_at_end(this: *mut Self, __new_last: *mut tuple_const_i8_ptr_601b) {
-        let mut soon_to_be_end = __vector_layout_d451::__end_ptr(&raw mut (*this).__layout_);
-        soon_to_be_end = __new_last;
+        let soon_to_be_end: *mut tuple_const_i8_ptr_601b = __new_last;
         __vector_layout_d451::__set_bound_using_pointer(&raw mut (*this).__layout_, __new_last);
     }
 }
@@ -95594,8 +94476,7 @@ impl vector_c426 {
 impl vector_a11f {
     #[inline]
     pub unsafe fn __base_destruct_at_end(this: *mut Self, __new_last: *mut tuple_const_i8_ptr_0dbc) {
-        let mut soon_to_be_end = __vector_layout_cfb4::__end_ptr(&raw mut (*this).__layout_);
-        soon_to_be_end = __new_last;
+        let soon_to_be_end: *mut tuple_const_i8_ptr_0dbc = __new_last;
         __vector_layout_cfb4::__set_bound_using_pointer(&raw mut (*this).__layout_, __new_last);
     }
 }
@@ -95603,8 +94484,7 @@ impl vector_a11f {
 impl vector_tuple_u32_u32_u32 {
     #[inline]
     pub unsafe fn __base_destruct_at_end(this: *mut Self, __new_last: *mut tuple_u32_u32_u32) {
-        let mut soon_to_be_end = __vector_layout_a270::__end_ptr(&raw mut (*this).__layout_);
-        soon_to_be_end = __new_last;
+        let soon_to_be_end: *mut tuple_u32_u32_u32 = __new_last;
         __vector_layout_a270::__set_bound_using_pointer(&raw mut (*this).__layout_, __new_last);
     }
 }
@@ -95612,8 +94492,7 @@ impl vector_tuple_u32_u32_u32 {
 impl vector_tuple_Flag_ptr_Flag_ptr {
     #[inline]
     pub unsafe fn __base_destruct_at_end(this: *mut Self, __new_last: *mut tuple_Flag_ptr_Flag_ptr) {
-        let mut soon_to_be_end = __vector_layout_3608::__end_ptr(&raw mut (*this).__layout_);
-        soon_to_be_end = __new_last;
+        let soon_to_be_end: *mut tuple_Flag_ptr_Flag_ptr = __new_last;
         __vector_layout_3608::__set_bound_using_pointer(&raw mut (*this).__layout_, __new_last);
     }
 }
@@ -95621,8 +94500,7 @@ impl vector_tuple_Flag_ptr_Flag_ptr {
 impl vector_4946 {
     #[inline]
     pub unsafe fn __base_destruct_at_end(this: *mut Self, __new_last: *mut tuple_Tagged_HeapObject_SlotType_usize) {
-        let mut soon_to_be_end = __vector_layout_f8e9::__end_ptr(&raw mut (*this).__layout_);
-        soon_to_be_end = __new_last;
+        let soon_to_be_end: *mut tuple_Tagged_HeapObject_SlotType_usize = __new_last;
         __vector_layout_f8e9::__set_bound_using_pointer(&raw mut (*this).__layout_, __new_last);
     }
 }
@@ -96440,8 +95318,7 @@ impl vector_6a07 {
 impl vector_aa30 {
     #[inline]
     pub unsafe fn __base_destruct_at_end(this: *mut Self, __new_last: *mut variant_HistogramUpdate_4b84) {
-        let mut soon_to_be_end = __vector_layout_628c::__end_ptr(&raw mut (*this).__layout_);
-        soon_to_be_end = __new_last;
+        let soon_to_be_end: *mut variant_HistogramUpdate_4b84 = __new_last;
         __vector_layout_628c::__set_bound_using_pointer(&raw mut (*this).__layout_, __new_last);
     }
 }
@@ -96545,8 +95422,7 @@ impl vector_weak_ptr_NativeModule {
 impl vector_u8 {
     #[inline]
     pub unsafe fn __base_destruct_at_end(this: *mut Self, __new_last: *mut u8) {
-        let mut soon_to_be_end = __vector_layout_u8_allocator_u8::__end_ptr(&raw mut (*this).__layout_);
-        soon_to_be_end = __new_last;
+        let soon_to_be_end: *mut u8 = __new_last;
         __vector_layout_u8_allocator_u8::__set_bound_using_pointer(&raw mut (*this).__layout_, __new_last);
     }
 }
@@ -96554,8 +95430,7 @@ impl vector_u8 {
 impl vector_u32 {
     #[inline]
     pub unsafe fn __base_destruct_at_end(this: *mut Self, __new_last: *mut u32) {
-        let mut soon_to_be_end = __vector_layout_u32_allocator_u32::__end_ptr(&raw mut (*this).__layout_);
-        soon_to_be_end = __new_last;
+        let soon_to_be_end: *mut u32 = __new_last;
         __vector_layout_u32_allocator_u32::__set_bound_using_pointer(&raw mut (*this).__layout_, __new_last);
     }
 }
@@ -96563,8 +95438,7 @@ impl vector_u32 {
 impl vector_usize_ptr {
     #[inline]
     pub unsafe fn __base_destruct_at_end(this: *mut Self, __new_last: *mut *mut usize) {
-        let mut soon_to_be_end = __vector_layout_usize_ptr_allocator_usize_ptr::__end_ptr(&raw mut (*this).__layout_);
-        soon_to_be_end = __new_last;
+        let soon_to_be_end: *mut *mut usize = __new_last;
         __vector_layout_usize_ptr_allocator_usize_ptr::__set_bound_using_pointer(
             &raw mut (*this).__layout_,
             __new_last,
@@ -96575,8 +95449,7 @@ impl vector_usize_ptr {
 impl vector_usize_StrongRootAllocator_usize {
     #[inline]
     pub unsafe fn __base_destruct_at_end(this: *mut Self, __new_last: *mut usize) {
-        let mut soon_to_be_end = __vector_layout_usize_StrongRootAllocator_usize::__end_ptr(&raw mut (*this).__layout_);
-        soon_to_be_end = __new_last;
+        let soon_to_be_end: *mut usize = __new_last;
         __vector_layout_usize_StrongRootAllocator_usize::__set_bound_using_pointer(
             &raw mut (*this).__layout_,
             __new_last,
@@ -96587,8 +95460,7 @@ impl vector_usize_StrongRootAllocator_usize {
 impl __Cr_vector_u16_afb8d {
     #[inline]
     pub unsafe fn __base_destruct_at_end(this: *mut Self, __new_last: *mut u16) {
-        let mut soon_to_be_end = __Cr___vector_layout_u16_allocator_u16_7021b::__end_ptr(&raw mut (*this).__layout_);
-        soon_to_be_end = __new_last;
+        let soon_to_be_end: *mut u16 = __new_last;
         __Cr___vector_layout_u16_allocator_u16_7021b::__set_bound_using_pointer(&raw mut (*this).__layout_, __new_last);
     }
 }
@@ -96596,8 +95468,7 @@ impl __Cr_vector_u16_afb8d {
 impl vector_Allocation {
     #[inline]
     pub unsafe fn __base_destruct_at_end(this: *mut Self, __new_last: *mut AllocationProfile_Allocation) {
-        let mut soon_to_be_end = __vector_layout_Allocation_allocator_Allocation::__end_ptr(&raw mut (*this).__layout_);
-        soon_to_be_end = __new_last;
+        let soon_to_be_end: *mut AllocationProfile_Allocation = __new_last;
         __vector_layout_Allocation_allocator_Allocation::__set_bound_using_pointer(
             &raw mut (*this).__layout_,
             __new_last,
@@ -96608,9 +95479,7 @@ impl vector_Allocation {
 impl __Cr_vector_Node_ptr_71f02 {
     #[inline]
     pub unsafe fn __base_destruct_at_end(this: *mut Self, __new_last: *mut *mut AllocationProfile_Node) {
-        let mut soon_to_be_end =
-            __Cr___vector_layout_Node_ptr_allocator_Node_ptr_71166::__end_ptr(&raw mut (*this).__layout_);
-        soon_to_be_end = __new_last;
+        let soon_to_be_end: *mut *mut AllocationProfile_Node = __new_last;
         __Cr___vector_layout_Node_ptr_allocator_Node_ptr_71166::__set_bound_using_pointer(
             &raw mut (*this).__layout_,
             __new_last,
@@ -96621,8 +95490,7 @@ impl __Cr_vector_Node_ptr_71f02 {
 impl vector_Sample {
     #[inline]
     pub unsafe fn __base_destruct_at_end(this: *mut Self, __new_last: *mut AllocationProfile_Sample) {
-        let mut soon_to_be_end = __vector_layout_Sample_allocator_Sample::__end_ptr(&raw mut (*this).__layout_);
-        soon_to_be_end = __new_last;
+        let soon_to_be_end: *mut AllocationProfile_Sample = __new_last;
         __vector_layout_Sample_allocator_Sample::__set_bound_using_pointer(&raw mut (*this).__layout_, __new_last);
     }
 }
@@ -96645,8 +95513,7 @@ impl vector_CompiledWasmModule {
 impl vector_CpuProfileDeoptFrame {
     #[inline]
     pub unsafe fn __base_destruct_at_end(this: *mut Self, __new_last: *mut CpuProfileDeoptFrame) {
-        let mut soon_to_be_end = __vector_layout_aedd::__end_ptr(&raw mut (*this).__layout_);
-        soon_to_be_end = __new_last;
+        let soon_to_be_end: *mut CpuProfileDeoptFrame = __new_last;
         __vector_layout_aedd::__set_bound_using_pointer(&raw mut (*this).__layout_, __new_last);
     }
 }
@@ -96669,8 +95536,7 @@ impl vector_CpuProfileDeoptInfo {
 impl vector_LineTick {
     #[inline]
     pub unsafe fn __base_destruct_at_end(this: *mut Self, __new_last: *mut CpuProfileNode_LineTick) {
-        let mut soon_to_be_end = __vector_layout_LineTick_allocator_LineTick::__end_ptr(&raw mut (*this).__layout_);
-        soon_to_be_end = __new_last;
+        let soon_to_be_end: *mut CpuProfileNode_LineTick = __new_last;
         __vector_layout_LineTick_allocator_LineTick::__set_bound_using_pointer(&raw mut (*this).__layout_, __new_last);
     }
 }
@@ -96738,8 +95604,7 @@ impl vector_Global_Script {
 impl vector_HeapStatsUpdate {
     #[inline]
     pub unsafe fn __base_destruct_at_end(this: *mut Self, __new_last: *mut HeapStatsUpdate) {
-        let mut soon_to_be_end = __vector_layout_HeapStatsUpdate_86bd::__end_ptr(&raw mut (*this).__layout_);
-        soon_to_be_end = __new_last;
+        let soon_to_be_end: *mut HeapStatsUpdate = __new_last;
         __vector_layout_HeapStatsUpdate_86bd::__set_bound_using_pointer(&raw mut (*this).__layout_, __new_last);
     }
 }
@@ -96747,8 +95612,7 @@ impl vector_HeapStatsUpdate {
 impl vector_line_info_t {
     #[inline]
     pub unsafe fn __base_destruct_at_end(this: *mut Self, __new_last: *mut JitCodeEvent_line_info_t) {
-        let mut soon_to_be_end = __vector_layout_line_info_t_6217::__end_ptr(&raw mut (*this).__layout_);
-        soon_to_be_end = __new_last;
+        let soon_to_be_end: *mut JitCodeEvent_line_info_t = __new_last;
         __vector_layout_line_info_t_6217::__set_bound_using_pointer(&raw mut (*this).__layout_, __new_last);
     }
 }
@@ -96756,8 +95620,7 @@ impl vector_line_info_t {
 impl vector_Local_Value {
     #[inline]
     pub unsafe fn __base_destruct_at_end(this: *mut Self, __new_last: *mut Local_Value) {
-        let mut soon_to_be_end = __vector_layout_Local_Value_4b29::__end_ptr(&raw mut (*this).__layout_);
-        soon_to_be_end = __new_last;
+        let soon_to_be_end: *mut Local_Value = __new_last;
         __vector_layout_Local_Value_4b29::__set_bound_using_pointer(&raw mut (*this).__layout_, __new_last);
     }
 }
@@ -96765,8 +95628,7 @@ impl vector_Local_Value {
 impl vector_MemoryRange {
     #[inline]
     pub unsafe fn __base_destruct_at_end(this: *mut Self, __new_last: *mut MemoryRange) {
-        let mut soon_to_be_end = __vector_layout_MemoryRange_a858::__end_ptr(&raw mut (*this).__layout_);
-        soon_to_be_end = __new_last;
+        let soon_to_be_end: *mut MemoryRange = __new_last;
         __vector_layout_MemoryRange_a858::__set_bound_using_pointer(&raw mut (*this).__layout_, __new_last);
     }
 }
@@ -96777,9 +95639,7 @@ impl __Cr_vector_Chunk_9d677 {
         this: *mut Self,
         __new_last: *mut ScriptCompiler_FlexibleExternalSourceStream_Chunk,
     ) {
-        let mut soon_to_be_end =
-            __Cr___vector_layout_Chunk_allocator_Chunk_7a068::__end_ptr(&raw mut (*this).__layout_);
-        soon_to_be_end = __new_last;
+        let soon_to_be_end: *mut ScriptCompiler_FlexibleExternalSourceStream_Chunk = __new_last;
         __Cr___vector_layout_Chunk_allocator_Chunk_7a068::__set_bound_using_pointer(
             &raw mut (*this).__layout_,
             __new_last,
@@ -96790,8 +95650,7 @@ impl __Cr_vector_Chunk_9d677 {
 impl vector_StartupData {
     #[inline]
     pub unsafe fn __base_destruct_at_end(this: *mut Self, __new_last: *mut StartupData) {
-        let mut soon_to_be_end = __vector_layout_StartupData_8619::__end_ptr(&raw mut (*this).__layout_);
-        soon_to_be_end = __new_last;
+        let soon_to_be_end: *mut StartupData = __new_last;
         __vector_layout_StartupData_8619::__set_bound_using_pointer(&raw mut (*this).__layout_, __new_last);
     }
 }
@@ -96799,8 +95658,7 @@ impl vector_StartupData {
 impl vector_AddressRegion {
     #[inline]
     pub unsafe fn __base_destruct_at_end(this: *mut Self, __new_last: *mut AddressRegion) {
-        let mut soon_to_be_end = __vector_layout_AddressRegion_f771::__end_ptr(&raw mut (*this).__layout_);
-        soon_to_be_end = __new_last;
+        let soon_to_be_end: *mut AddressRegion = __new_last;
         __vector_layout_AddressRegion_f771::__set_bound_using_pointer(&raw mut (*this).__layout_, __new_last);
     }
 }
@@ -96808,8 +95666,7 @@ impl vector_AddressRegion {
 impl vector_1b58 {
     #[inline]
     pub unsafe fn __base_destruct_at_end(this: *mut Self, __new_last: *mut DiscriminatedUnion_f0d8) {
-        let mut soon_to_be_end = __vector_layout_8292::__end_ptr(&raw mut (*this).__layout_);
-        soon_to_be_end = __new_last;
+        let soon_to_be_end: *mut DiscriminatedUnion_f0d8 = __new_last;
         __vector_layout_8292::__set_bound_using_pointer(&raw mut (*this).__layout_, __new_last);
     }
 }
@@ -96832,8 +95689,7 @@ impl vector_SmallVector_OpIndex_2 {
 impl vector_JSDispatchHandle {
     #[inline]
     pub unsafe fn __base_destruct_at_end(this: *mut Self, __new_last: *mut JSDispatchHandle) {
-        let mut soon_to_be_end = __vector_layout_JSDispatchHandle_b465::__end_ptr(&raw mut (*this).__layout_);
-        soon_to_be_end = __new_last;
+        let soon_to_be_end: *mut JSDispatchHandle = __new_last;
         __vector_layout_JSDispatchHandle_b465::__set_bound_using_pointer(&raw mut (*this).__layout_, __new_last);
     }
 }
@@ -96856,8 +95712,7 @@ impl vector_UniqueArray_i8 {
 impl vector_Vector_const_i8 {
     #[inline]
     pub unsafe fn __base_destruct_at_end(this: *mut Self, __new_last: *mut Vector_const_i8) {
-        let mut soon_to_be_end = __vector_layout_Vector_const_i8_7d3d::__end_ptr(&raw mut (*this).__layout_);
-        soon_to_be_end = __new_last;
+        let soon_to_be_end: *mut Vector_const_i8 = __new_last;
         __vector_layout_Vector_const_i8_7d3d::__set_bound_using_pointer(&raw mut (*this).__layout_, __new_last);
     }
 }
@@ -96865,8 +95720,7 @@ impl vector_Vector_const_i8 {
 impl __Cr_vector_BreakLocation_10815 {
     #[inline]
     pub unsafe fn __base_destruct_at_end(this: *mut Self, __new_last: *mut BreakLocation) {
-        let mut soon_to_be_end = __vector_layout_BreakLocation_c8ca::__end_ptr(&raw mut (*this).__layout_);
-        soon_to_be_end = __new_last;
+        let soon_to_be_end: *mut BreakLocation = __new_last;
         __vector_layout_BreakLocation_c8ca::__set_bound_using_pointer(&raw mut (*this).__layout_, __new_last);
     }
 }
@@ -96874,8 +95728,7 @@ impl __Cr_vector_BreakLocation_10815 {
 impl vector_DebugSymbols {
     #[inline]
     pub unsafe fn __base_destruct_at_end(this: *mut Self, __new_last: *mut WasmScript_DebugSymbols) {
-        let mut soon_to_be_end = __vector_layout_DebugSymbols_b628::__end_ptr(&raw mut (*this).__layout_);
-        soon_to_be_end = __new_last;
+        let soon_to_be_end: *mut WasmScript_DebugSymbols = __new_last;
         __vector_layout_DebugSymbols_b628::__set_bound_using_pointer(&raw mut (*this).__layout_, __new_last);
     }
 }
@@ -96883,8 +95736,7 @@ impl vector_DebugSymbols {
 impl vector_ParallelItem_ptr {
     #[inline]
     pub unsafe fn __base_destruct_at_end(this: *mut Self, __new_last: *mut *mut ParallelItem) {
-        let mut soon_to_be_end = __vector_layout_ParallelItem_ptr_4146::__end_ptr(&raw mut (*this).__layout_);
-        soon_to_be_end = __new_last;
+        let soon_to_be_end: *mut *mut ParallelItem = __new_last;
         __vector_layout_ParallelItem_ptr_4146::__set_bound_using_pointer(&raw mut (*this).__layout_, __new_last);
     }
 }
@@ -96955,8 +95807,7 @@ impl vector_PatternMap {
 impl vector_SharedFunctionInfoAndCount {
     #[inline]
     pub unsafe fn __base_destruct_at_end(this: *mut Self, __new_last: *mut SharedFunctionInfoAndCount) {
-        let mut soon_to_be_end = __vector_layout_b2e8::__end_ptr(&raw mut (*this).__layout_);
-        soon_to_be_end = __new_last;
+        let soon_to_be_end: *mut SharedFunctionInfoAndCount = __new_last;
         __vector_layout_b2e8::__set_bound_using_pointer(&raw mut (*this).__layout_, __new_last);
     }
 }
@@ -96967,8 +95818,7 @@ impl vector_AllocationObserverCounter {
         this: *mut Self,
         __new_last: *mut AllocationCounter_AllocationObserverCounter,
     ) {
-        let mut soon_to_be_end = __vector_layout_d164::__end_ptr(&raw mut (*this).__layout_);
-        soon_to_be_end = __new_last;
+        let soon_to_be_end: *mut AllocationCounter_AllocationObserverCounter = __new_last;
         __vector_layout_d164::__set_bound_using_pointer(&raw mut (*this).__layout_, __new_last);
     }
 }
@@ -96976,8 +95826,7 @@ impl vector_AllocationObserverCounter {
 impl vector_AllocationTraceNode_ptr {
     #[inline]
     pub unsafe fn __base_destruct_at_end(this: *mut Self, __new_last: *mut *mut AllocationTraceNode) {
-        let mut soon_to_be_end = __vector_layout_4798::__end_ptr(&raw mut (*this).__layout_);
-        soon_to_be_end = __new_last;
+        let soon_to_be_end: *mut *mut AllocationTraceNode = __new_last;
         __vector_layout_4798::__set_bound_using_pointer(&raw mut (*this).__layout_, __new_last);
     }
 }
@@ -96985,8 +95834,7 @@ impl vector_AllocationTraceNode_ptr {
 impl vector_FunctionInfo_ptr {
     #[inline]
     pub unsafe fn __base_destruct_at_end(this: *mut Self, __new_last: *mut *mut AllocationTracker_FunctionInfo) {
-        let mut soon_to_be_end = __vector_layout_FunctionInfo_ptr_5c7a::__end_ptr(&raw mut (*this).__layout_);
-        soon_to_be_end = __new_last;
+        let soon_to_be_end: *mut *mut AllocationTracker_FunctionInfo = __new_last;
         __vector_layout_FunctionInfo_ptr_5c7a::__set_bound_using_pointer(&raw mut (*this).__layout_, __new_last);
     }
 }
@@ -96997,8 +95845,7 @@ impl vector_NewCompiledDataForCachedSfi {
         this: *mut Self,
         __new_last: *mut BackgroundMergeTask_NewCompiledDataForCachedSfi,
     ) {
-        let mut soon_to_be_end = __vector_layout_a56c::__end_ptr(&raw mut (*this).__layout_);
-        soon_to_be_end = __new_last;
+        let soon_to_be_end: *mut BackgroundMergeTask_NewCompiledDataForCachedSfi = __new_last;
         __vector_layout_a56c::__set_bound_using_pointer(&raw mut (*this).__layout_, __new_last);
     }
 }
@@ -97006,8 +95853,7 @@ impl vector_NewCompiledDataForCachedSfi {
 impl __Cr_vector_BreakLocation_dc3ae {
     #[inline]
     pub unsafe fn __base_destruct_at_end(this: *mut Self, __new_last: *mut crate::src::debug::debug::BreakLocation) {
-        let mut soon_to_be_end = __vector_layout_BreakLocation_01be::__end_ptr(&raw mut (*this).__layout_);
-        soon_to_be_end = __new_last;
+        let soon_to_be_end: *mut crate::src::debug::debug::BreakLocation = __new_last;
         __vector_layout_BreakLocation_01be::__set_bound_using_pointer(&raw mut (*this).__layout_, __new_last);
     }
 }
@@ -97015,8 +95861,7 @@ impl __Cr_vector_BreakLocation_dc3ae {
 impl vector_Builtin {
     #[inline]
     pub unsafe fn __base_destruct_at_end(this: *mut Self, __new_last: *mut Builtin) {
-        let mut soon_to_be_end = __vector_layout_Builtin_allocator_Builtin::__end_ptr(&raw mut (*this).__layout_);
-        soon_to_be_end = __new_last;
+        let soon_to_be_end: *mut Builtin = __new_last;
         __vector_layout_Builtin_allocator_Builtin::__set_bound_using_pointer(&raw mut (*this).__layout_, __new_last);
     }
 }
@@ -97024,8 +95869,7 @@ impl vector_Builtin {
 impl vector_BuiltinDensitySlot {
     #[inline]
     pub unsafe fn __base_destruct_at_end(this: *mut Self, __new_last: *mut BuiltinsSorter_BuiltinDensitySlot) {
-        let mut soon_to_be_end = __vector_layout_218b::__end_ptr(&raw mut (*this).__layout_);
-        soon_to_be_end = __new_last;
+        let soon_to_be_end: *mut BuiltinsSorter_BuiltinDensitySlot = __new_last;
         __vector_layout_218b::__set_bound_using_pointer(&raw mut (*this).__layout_, __new_last);
     }
 }
@@ -97071,8 +95915,7 @@ impl __Cr_vector_Chunk_72ce0 {
 impl vector_Cluster_ptr {
     #[inline]
     pub unsafe fn __base_destruct_at_end(this: *mut Self, __new_last: *mut *mut Cluster) {
-        let mut soon_to_be_end = __vector_layout_Cluster_ptr_24e7::__end_ptr(&raw mut (*this).__layout_);
-        soon_to_be_end = __new_last;
+        let soon_to_be_end: *mut *mut Cluster = __new_last;
         __vector_layout_Cluster_ptr_24e7::__set_bound_using_pointer(&raw mut (*this).__layout_, __new_last);
     }
 }
@@ -97095,8 +95938,7 @@ impl vector_CodeCommentEntry {
 impl vector_CodeEntry_ptr {
     #[inline]
     pub unsafe fn __base_destruct_at_end(this: *mut Self, __new_last: *mut *mut CodeEntry) {
-        let mut soon_to_be_end = __vector_layout_CodeEntry_ptr_4619::__end_ptr(&raw mut (*this).__layout_);
-        soon_to_be_end = __new_last;
+        let soon_to_be_end: *mut *mut CodeEntry = __new_last;
         __vector_layout_CodeEntry_ptr_4619::__set_bound_using_pointer(&raw mut (*this).__layout_, __new_last);
     }
 }
@@ -97104,8 +95946,7 @@ impl vector_CodeEntry_ptr {
 impl ProfileStackTrace {
     #[inline]
     pub unsafe fn __base_destruct_at_end(this: *mut Self, __new_last: *mut CodeEntryAndPosition) {
-        let mut soon_to_be_end = __vector_layout_7dac::__end_ptr(&raw mut (*this).__layout_);
-        soon_to_be_end = __new_last;
+        let soon_to_be_end: *mut CodeEntryAndPosition = __new_last;
         __vector_layout_7dac::__set_bound_using_pointer(&raw mut (*this).__layout_, __new_last);
     }
 }
@@ -97128,8 +95969,7 @@ impl vector_ContextWorklistPair {
 impl vector_CoverageBlock {
     #[inline]
     pub unsafe fn __base_destruct_at_end(this: *mut Self, __new_last: *mut CoverageBlock) {
-        let mut soon_to_be_end = __vector_layout_CoverageBlock_ddf2::__end_ptr(&raw mut (*this).__layout_);
-        soon_to_be_end = __new_last;
+        let soon_to_be_end: *mut CoverageBlock = __new_last;
         __vector_layout_CoverageBlock_ddf2::__set_bound_using_pointer(&raw mut (*this).__layout_, __new_last);
     }
 }
@@ -97200,8 +96040,7 @@ impl DeferredFinalizationJobDataList {
 impl vector_DeoptimizationLiteral {
     #[inline]
     pub unsafe fn __base_destruct_at_end(this: *mut Self, __new_last: *mut DeoptimizationLiteral) {
-        let mut soon_to_be_end = __vector_layout_4b24::__end_ptr(&raw mut (*this).__layout_);
-        soon_to_be_end = __new_last;
+        let soon_to_be_end: *mut DeoptimizationLiteral = __new_last;
         __vector_layout_4b24::__set_bound_using_pointer(&raw mut (*this).__layout_, __new_last);
     }
 }
@@ -97209,8 +96048,7 @@ impl vector_DeoptimizationLiteral {
 impl vector_ValueToMaterialize {
     #[inline]
     pub unsafe fn __base_destruct_at_end(this: *mut Self, __new_last: *mut Deoptimizer_ValueToMaterialize) {
-        let mut soon_to_be_end = __vector_layout_0dcb::__end_ptr(&raw mut (*this).__layout_);
-        soon_to_be_end = __new_last;
+        let soon_to_be_end: *mut Deoptimizer_ValueToMaterialize = __new_last;
         __vector_layout_0dcb::__set_bound_using_pointer(&raw mut (*this).__layout_, __new_last);
     }
 }
@@ -97218,8 +96056,7 @@ impl vector_ValueToMaterialize {
 impl __Cr_vector_UnresolvedForwardRef_42873 {
     #[inline]
     pub unsafe fn __base_destruct_at_end(this: *mut Self, __new_last: *mut Deserializer_Isolate_UnresolvedForwardRef) {
-        let mut soon_to_be_end = __vector_layout_4190::__end_ptr(&raw mut (*this).__layout_);
-        soon_to_be_end = __new_last;
+        let soon_to_be_end: *mut Deserializer_Isolate_UnresolvedForwardRef = __new_last;
         __vector_layout_4190::__set_bound_using_pointer(&raw mut (*this).__layout_, __new_last);
     }
 }
@@ -97230,8 +96067,7 @@ impl __Cr_vector_UnresolvedForwardRef_b43bc {
         this: *mut Self,
         __new_last: *mut Deserializer_LocalIsolate_UnresolvedForwardRef,
     ) {
-        let mut soon_to_be_end = __vector_layout_7df1::__end_ptr(&raw mut (*this).__layout_);
-        soon_to_be_end = __new_last;
+        let soon_to_be_end: *mut Deserializer_LocalIsolate_UnresolvedForwardRef = __new_last;
         __vector_layout_7df1::__set_bound_using_pointer(&raw mut (*this).__layout_, __new_last);
     }
 }
@@ -97239,8 +96075,7 @@ impl __Cr_vector_UnresolvedForwardRef_b43bc {
 impl vector_aad0 {
     #[inline]
     pub unsafe fn __base_destruct_at_end(this: *mut Self, __new_last: *mut DirectHandleUnchecked_AccessorInfo) {
-        let mut soon_to_be_end = __vector_layout_b504::__end_ptr(&raw mut (*this).__layout_);
-        soon_to_be_end = __new_last;
+        let soon_to_be_end: *mut DirectHandleUnchecked_AccessorInfo = __new_last;
         __vector_layout_b504::__set_bound_using_pointer(&raw mut (*this).__layout_, __new_last);
     }
 }
@@ -97248,8 +96083,7 @@ impl vector_aad0 {
 impl vector_e381 {
     #[inline]
     pub unsafe fn __base_destruct_at_end(this: *mut Self, __new_last: *mut DirectHandleUnchecked_AccessorPair) {
-        let mut soon_to_be_end = __vector_layout_fd9d::__end_ptr(&raw mut (*this).__layout_);
-        soon_to_be_end = __new_last;
+        let soon_to_be_end: *mut DirectHandleUnchecked_AccessorPair = __new_last;
         __vector_layout_fd9d::__set_bound_using_pointer(&raw mut (*this).__layout_, __new_last);
     }
 }
@@ -97257,8 +96091,7 @@ impl vector_e381 {
 impl vector_DirectHandleUnchecked_BigInt {
     #[inline]
     pub unsafe fn __base_destruct_at_end(this: *mut Self, __new_last: *mut DirectHandleUnchecked_BigInt) {
-        let mut soon_to_be_end = __vector_layout_6d01::__end_ptr(&raw mut (*this).__layout_);
-        soon_to_be_end = __new_last;
+        let soon_to_be_end: *mut DirectHandleUnchecked_BigInt = __new_last;
         __vector_layout_6d01::__set_bound_using_pointer(&raw mut (*this).__layout_, __new_last);
     }
 }
@@ -97266,8 +96099,7 @@ impl vector_DirectHandleUnchecked_BigInt {
 impl vector_9219 {
     #[inline]
     pub unsafe fn __base_destruct_at_end(this: *mut Self, __new_last: *mut DirectHandleUnchecked_ExposedTrustedObject) {
-        let mut soon_to_be_end = __vector_layout_6c2b::__end_ptr(&raw mut (*this).__layout_);
-        soon_to_be_end = __new_last;
+        let soon_to_be_end: *mut DirectHandleUnchecked_ExposedTrustedObject = __new_last;
         __vector_layout_6c2b::__set_bound_using_pointer(&raw mut (*this).__layout_, __new_last);
     }
 }
@@ -97275,8 +96107,7 @@ impl vector_9219 {
 impl vector_1635 {
     #[inline]
     pub unsafe fn __base_destruct_at_end(this: *mut Self, __new_last: *mut DirectHandleUnchecked_FeedbackCell) {
-        let mut soon_to_be_end = __vector_layout_6571::__end_ptr(&raw mut (*this).__layout_);
-        soon_to_be_end = __new_last;
+        let soon_to_be_end: *mut DirectHandleUnchecked_FeedbackCell = __new_last;
         __vector_layout_6571::__set_bound_using_pointer(&raw mut (*this).__layout_, __new_last);
     }
 }
@@ -97284,8 +96115,7 @@ impl vector_1635 {
 impl vector_f1e7 {
     #[inline]
     pub unsafe fn __base_destruct_at_end(this: *mut Self, __new_last: *mut DirectHandleUnchecked_FeedbackVector) {
-        let mut soon_to_be_end = __vector_layout_0afb::__end_ptr(&raw mut (*this).__layout_);
-        soon_to_be_end = __new_last;
+        let soon_to_be_end: *mut DirectHandleUnchecked_FeedbackVector = __new_last;
         __vector_layout_0afb::__set_bound_using_pointer(&raw mut (*this).__layout_, __new_last);
     }
 }
@@ -97293,8 +96123,7 @@ impl vector_f1e7 {
 impl vector_702f {
     #[inline]
     pub unsafe fn __base_destruct_at_end(this: *mut Self, __new_last: *mut DirectHandleUnchecked_FunctionTemplateInfo) {
-        let mut soon_to_be_end = __vector_layout_a550::__end_ptr(&raw mut (*this).__layout_);
-        soon_to_be_end = __new_last;
+        let soon_to_be_end: *mut DirectHandleUnchecked_FunctionTemplateInfo = __new_last;
         __vector_layout_a550::__set_bound_using_pointer(&raw mut (*this).__layout_, __new_last);
     }
 }
@@ -97302,8 +96131,7 @@ impl vector_702f {
 impl vector_DirectHandleUnchecked_HeapObject {
     #[inline]
     pub unsafe fn __base_destruct_at_end(this: *mut Self, __new_last: *mut DirectHandleUnchecked_HeapObject) {
-        let mut soon_to_be_end = __vector_layout_0c69::__end_ptr(&raw mut (*this).__layout_);
-        soon_to_be_end = __new_last;
+        let soon_to_be_end: *mut DirectHandleUnchecked_HeapObject = __new_last;
         __vector_layout_0c69::__set_bound_using_pointer(&raw mut (*this).__layout_, __new_last);
     }
 }
@@ -97311,8 +96139,7 @@ impl vector_DirectHandleUnchecked_HeapObject {
 impl vector_c4f8 {
     #[inline]
     pub unsafe fn __base_destruct_at_end(this: *mut Self, __new_last: *mut DirectHandleUnchecked_InstructionStream) {
-        let mut soon_to_be_end = __vector_layout_e025::__end_ptr(&raw mut (*this).__layout_);
-        soon_to_be_end = __new_last;
+        let soon_to_be_end: *mut DirectHandleUnchecked_InstructionStream = __new_last;
         __vector_layout_e025::__set_bound_using_pointer(&raw mut (*this).__layout_, __new_last);
     }
 }
@@ -97320,8 +96147,7 @@ impl vector_c4f8 {
 impl vector_550e {
     #[inline]
     pub unsafe fn __base_destruct_at_end(this: *mut Self, __new_last: *mut DirectHandleUnchecked_InterceptorInfo) {
-        let mut soon_to_be_end = __vector_layout_77fc::__end_ptr(&raw mut (*this).__layout_);
-        soon_to_be_end = __new_last;
+        let soon_to_be_end: *mut DirectHandleUnchecked_InterceptorInfo = __new_last;
         __vector_layout_77fc::__set_bound_using_pointer(&raw mut (*this).__layout_, __new_last);
     }
 }
@@ -97329,8 +96155,7 @@ impl vector_550e {
 impl vector_6a31 {
     #[inline]
     pub unsafe fn __base_destruct_at_end(this: *mut Self, __new_last: *mut DirectHandleUnchecked_InternalizedString) {
-        let mut soon_to_be_end = __vector_layout_f444::__end_ptr(&raw mut (*this).__layout_);
-        soon_to_be_end = __new_last;
+        let soon_to_be_end: *mut DirectHandleUnchecked_InternalizedString = __new_last;
         __vector_layout_f444::__set_bound_using_pointer(&raw mut (*this).__layout_, __new_last);
     }
 }
@@ -97338,8 +96163,7 @@ impl vector_6a31 {
 impl vector_d3c3 {
     #[inline]
     pub unsafe fn __base_destruct_at_end(this: *mut Self, __new_last: *mut DirectHandleUnchecked_JSMessageObject) {
-        let mut soon_to_be_end = __vector_layout_8669::__end_ptr(&raw mut (*this).__layout_);
-        soon_to_be_end = __new_last;
+        let soon_to_be_end: *mut DirectHandleUnchecked_JSMessageObject = __new_last;
         __vector_layout_8669::__set_bound_using_pointer(&raw mut (*this).__layout_, __new_last);
     }
 }
@@ -97347,8 +96171,7 @@ impl vector_d3c3 {
 impl vector_DirectHandleUnchecked_JSPromise {
     #[inline]
     pub unsafe fn __base_destruct_at_end(this: *mut Self, __new_last: *mut DirectHandleUnchecked_JSPromise) {
-        let mut soon_to_be_end = __vector_layout_e420::__end_ptr(&raw mut (*this).__layout_);
-        soon_to_be_end = __new_last;
+        let soon_to_be_end: *mut DirectHandleUnchecked_JSPromise = __new_last;
         __vector_layout_e420::__set_bound_using_pointer(&raw mut (*this).__layout_, __new_last);
     }
 }
@@ -97356,8 +96179,7 @@ impl vector_DirectHandleUnchecked_JSPromise {
 impl vector_DirectHandleUnchecked_JSReceiver {
     #[inline]
     pub unsafe fn __base_destruct_at_end(this: *mut Self, __new_last: *mut DirectHandleUnchecked_JSReceiver) {
-        let mut soon_to_be_end = __vector_layout_60cb::__end_ptr(&raw mut (*this).__layout_);
-        soon_to_be_end = __new_last;
+        let soon_to_be_end: *mut DirectHandleUnchecked_JSReceiver = __new_last;
         __vector_layout_60cb::__set_bound_using_pointer(&raw mut (*this).__layout_, __new_last);
     }
 }
@@ -97365,8 +96187,7 @@ impl vector_DirectHandleUnchecked_JSReceiver {
 impl vector_DirectHandleUnchecked_Map {
     #[inline]
     pub unsafe fn __base_destruct_at_end(this: *mut Self, __new_last: *mut DirectHandleUnchecked_Map) {
-        let mut soon_to_be_end = __vector_layout_ce68::__end_ptr(&raw mut (*this).__layout_);
-        soon_to_be_end = __new_last;
+        let soon_to_be_end: *mut DirectHandleUnchecked_Map = __new_last;
         __vector_layout_ce68::__set_bound_using_pointer(&raw mut (*this).__layout_, __new_last);
     }
 }
@@ -97374,8 +96195,7 @@ impl vector_DirectHandleUnchecked_Map {
 impl vector_DirectHandleUnchecked_Object {
     #[inline]
     pub unsafe fn __base_destruct_at_end(this: *mut Self, __new_last: *mut DirectHandleUnchecked_Object) {
-        let mut soon_to_be_end = __vector_layout_c692::__end_ptr(&raw mut (*this).__layout_);
-        soon_to_be_end = __new_last;
+        let soon_to_be_end: *mut DirectHandleUnchecked_Object = __new_last;
         __vector_layout_c692::__set_bound_using_pointer(&raw mut (*this).__layout_, __new_last);
     }
 }
@@ -97383,8 +96203,7 @@ impl vector_DirectHandleUnchecked_Object {
 impl vector_DirectHandleUnchecked_Script {
     #[inline]
     pub unsafe fn __base_destruct_at_end(this: *mut Self, __new_last: *mut DirectHandleUnchecked_Script) {
-        let mut soon_to_be_end = __vector_layout_e7e8::__end_ptr(&raw mut (*this).__layout_);
-        soon_to_be_end = __new_last;
+        let soon_to_be_end: *mut DirectHandleUnchecked_Script = __new_last;
         __vector_layout_e7e8::__set_bound_using_pointer(&raw mut (*this).__layout_, __new_last);
     }
 }
@@ -97392,8 +96211,7 @@ impl vector_DirectHandleUnchecked_Script {
 impl vector_bd4b {
     #[inline]
     pub unsafe fn __base_destruct_at_end(this: *mut Self, __new_last: *mut DirectHandleUnchecked_SourceTextModule) {
-        let mut soon_to_be_end = __vector_layout_0215::__end_ptr(&raw mut (*this).__layout_);
-        soon_to_be_end = __new_last;
+        let soon_to_be_end: *mut DirectHandleUnchecked_SourceTextModule = __new_last;
         __vector_layout_0215::__set_bound_using_pointer(&raw mut (*this).__layout_, __new_last);
     }
 }
@@ -97401,8 +96219,7 @@ impl vector_bd4b {
 impl vector_DirectHandleUnchecked_String_ {
     #[inline]
     pub unsafe fn __base_destruct_at_end(this: *mut Self, __new_last: *mut DirectHandleUnchecked_String_) {
-        let mut soon_to_be_end = __vector_layout_9f4b::__end_ptr(&raw mut (*this).__layout_);
-        soon_to_be_end = __new_last;
+        let soon_to_be_end: *mut DirectHandleUnchecked_String_ = __new_last;
         __vector_layout_9f4b::__set_bound_using_pointer(&raw mut (*this).__layout_, __new_last);
     }
 }
@@ -97410,8 +96227,7 @@ impl vector_DirectHandleUnchecked_String_ {
 impl vector_7536 {
     #[inline]
     pub unsafe fn __base_destruct_at_end(this: *mut Self, __new_last: *mut DirectHandleUnchecked_WasmModuleObject) {
-        let mut soon_to_be_end = __vector_layout_e70a::__end_ptr(&raw mut (*this).__layout_);
-        soon_to_be_end = __new_last;
+        let soon_to_be_end: *mut DirectHandleUnchecked_WasmModuleObject = __new_last;
         __vector_layout_e70a::__set_bound_using_pointer(&raw mut (*this).__layout_, __new_last);
     }
 }
@@ -97419,8 +96235,7 @@ impl vector_7536 {
 impl vector_0769 {
     #[inline]
     pub unsafe fn __base_destruct_at_end(this: *mut Self, __new_last: *mut DirectHandleUnchecked_WasmTagObject) {
-        let mut soon_to_be_end = __vector_layout_30d9::__end_ptr(&raw mut (*this).__layout_);
-        soon_to_be_end = __new_last;
+        let soon_to_be_end: *mut DirectHandleUnchecked_WasmTagObject = __new_last;
         __vector_layout_30d9::__set_bound_using_pointer(&raw mut (*this).__layout_, __new_last);
     }
 }
@@ -97428,8 +96243,7 @@ impl vector_0769 {
 impl vector_ElementsKind {
     #[inline]
     pub unsafe fn __base_destruct_at_end(this: *mut Self, __new_last: *mut ElementsKind) {
-        let mut soon_to_be_end = __vector_layout_ElementsKind_507d::__end_ptr(&raw mut (*this).__layout_);
-        soon_to_be_end = __new_last;
+        let soon_to_be_end: *mut ElementsKind = __new_last;
         __vector_layout_ElementsKind_507d::__set_bound_using_pointer(&raw mut (*this).__layout_, __new_last);
     }
 }
@@ -97437,8 +96251,7 @@ impl vector_ElementsKind {
 impl vector_BuiltinLookupEntry {
     #[inline]
     pub unsafe fn __base_destruct_at_end(this: *mut Self, __new_last: *mut EmbeddedData_BuiltinLookupEntry) {
-        let mut soon_to_be_end = __vector_layout_6711::__end_ptr(&raw mut (*this).__layout_);
-        soon_to_be_end = __new_last;
+        let soon_to_be_end: *mut EmbeddedData_BuiltinLookupEntry = __new_last;
         __vector_layout_6711::__set_bound_using_pointer(&raw mut (*this).__layout_, __new_last);
     }
 }
@@ -97446,8 +96259,7 @@ impl vector_BuiltinLookupEntry {
 impl vector_LayoutDescription {
     #[inline]
     pub unsafe fn __base_destruct_at_end(this: *mut Self, __new_last: *mut EmbeddedData_LayoutDescription) {
-        let mut soon_to_be_end = __vector_layout_e7c6::__end_ptr(&raw mut (*this).__layout_);
-        soon_to_be_end = __new_last;
+        let soon_to_be_end: *mut EmbeddedData_LayoutDescription = __new_last;
         __vector_layout_e7c6::__set_bound_using_pointer(&raw mut (*this).__layout_, __new_last);
     }
 }
@@ -97455,8 +96267,7 @@ impl vector_LayoutDescription {
 impl __Cr_vector_Edge_16433 {
     #[inline]
     pub unsafe fn __base_destruct_at_end(this: *mut Self, __new_last: *mut EmbedderGraphImpl_Edge) {
-        let mut soon_to_be_end = __Cr___vector_layout_Edge_allocator_Edge_3875e::__end_ptr(&raw mut (*this).__layout_);
-        soon_to_be_end = __new_last;
+        let soon_to_be_end: *mut EmbedderGraphImpl_Edge = __new_last;
         __Cr___vector_layout_Edge_allocator_Edge_3875e::__set_bound_using_pointer(
             &raw mut (*this).__layout_,
             __new_last,
@@ -97467,8 +96278,7 @@ impl __Cr_vector_Edge_16433 {
 impl vector_EntrySourceLocation {
     #[inline]
     pub unsafe fn __base_destruct_at_end(this: *mut Self, __new_last: *mut EntrySourceLocation) {
-        let mut soon_to_be_end = __vector_layout_b074::__end_ptr(&raw mut (*this).__layout_);
-        soon_to_be_end = __new_last;
+        let soon_to_be_end: *mut EntrySourceLocation = __new_last;
         __vector_layout_b074::__set_bound_using_pointer(&raw mut (*this).__layout_, __new_last);
     }
 }
@@ -97476,8 +96286,7 @@ impl vector_EntrySourceLocation {
 impl vector_ExternalPointerSlot {
     #[inline]
     pub unsafe fn __base_destruct_at_end(this: *mut Self, __new_last: *mut ExternalPointerSlot) {
-        let mut soon_to_be_end = __vector_layout_0df9::__end_ptr(&raw mut (*this).__layout_);
-        soon_to_be_end = __new_last;
+        let soon_to_be_end: *mut ExternalPointerSlot = __new_last;
         __vector_layout_0df9::__set_bound_using_pointer(&raw mut (*this).__layout_, __new_last);
     }
 }
@@ -97485,8 +96294,7 @@ impl vector_ExternalPointerSlot {
 impl FinalizeUnoptimizedCompilationDataList {
     #[inline]
     pub unsafe fn __base_destruct_at_end(this: *mut Self, __new_last: *mut FinalizeUnoptimizedCompilationData) {
-        let mut soon_to_be_end = __vector_layout_4664::__end_ptr(&raw mut (*this).__layout_);
-        soon_to_be_end = __new_last;
+        let soon_to_be_end: *mut FinalizeUnoptimizedCompilationData = __new_last;
         __vector_layout_4664::__set_bound_using_pointer(&raw mut (*this).__layout_, __new_last);
     }
 }
@@ -97494,8 +96302,7 @@ impl FinalizeUnoptimizedCompilationDataList {
 impl vector_Flag_ptr {
     #[inline]
     pub unsafe fn __base_destruct_at_end(this: *mut Self, __new_last: *mut *mut Flag) {
-        let mut soon_to_be_end = __vector_layout_Flag_ptr_allocator_Flag_ptr::__end_ptr(&raw mut (*this).__layout_);
-        soon_to_be_end = __new_last;
+        let soon_to_be_end: *mut *mut Flag = __new_last;
         __vector_layout_Flag_ptr_allocator_Flag_ptr::__set_bound_using_pointer(&raw mut (*this).__layout_, __new_last);
     }
 }
@@ -97503,8 +96310,7 @@ impl vector_Flag_ptr {
 impl vector_Flag {
     #[inline]
     pub unsafe fn __base_destruct_at_end(this: *mut Self, __new_last: *mut Flag) {
-        let mut soon_to_be_end = __vector_layout_Flag_allocator_Flag::__end_ptr(&raw mut (*this).__layout_);
-        soon_to_be_end = __new_last;
+        let soon_to_be_end: *mut Flag = __new_last;
         __vector_layout_Flag_allocator_Flag::__set_bound_using_pointer(&raw mut (*this).__layout_, __new_last);
     }
 }
@@ -97512,8 +96318,7 @@ impl vector_Flag {
 impl vector_FunctionLiteral_ptr {
     #[inline]
     pub unsafe fn __base_destruct_at_end(this: *mut Self, __new_last: *mut *mut FunctionLiteral) {
-        let mut soon_to_be_end = __vector_layout_e170::__end_ptr(&raw mut (*this).__layout_);
-        soon_to_be_end = __new_last;
+        let soon_to_be_end: *mut *mut FunctionLiteral = __new_last;
         __vector_layout_e170::__set_bound_using_pointer(&raw mut (*this).__layout_, __new_last);
     }
 }
@@ -97521,8 +96326,7 @@ impl vector_FunctionLiteral_ptr {
 impl __Cr_vector_CallbackData_193c2 {
     #[inline]
     pub unsafe fn __base_destruct_at_end(this: *mut Self, __new_last: *mut GCCallbacks_CallbackData) {
-        let mut soon_to_be_end = __vector_layout_CallbackData_8fed::__end_ptr(&raw mut (*this).__layout_);
-        soon_to_be_end = __new_last;
+        let soon_to_be_end: *mut GCCallbacks_CallbackData = __new_last;
         __vector_layout_CallbackData_8fed::__set_bound_using_pointer(&raw mut (*this).__layout_, __new_last);
     }
 }
@@ -97530,8 +96334,7 @@ impl __Cr_vector_CallbackData_193c2 {
 impl __Cr_vector_CallbackData_bed9e {
     #[inline]
     pub unsafe fn __base_destruct_at_end(this: *mut Self, __new_last: *mut GCCallbacksInSafepoint_CallbackData) {
-        let mut soon_to_be_end = __vector_layout_CallbackData_2651::__end_ptr(&raw mut (*this).__layout_);
-        soon_to_be_end = __new_last;
+        let soon_to_be_end: *mut GCCallbacksInSafepoint_CallbackData = __new_last;
         __vector_layout_CallbackData_2651::__set_bound_using_pointer(&raw mut (*this).__layout_, __new_last);
     }
 }
@@ -97539,9 +96342,7 @@ impl __Cr_vector_CallbackData_bed9e {
 impl __Cr_vector_Node_ptr_44cc6 {
     #[inline]
     pub unsafe fn __base_destruct_at_end(this: *mut Self, __new_last: *mut *mut GlobalHandles_Node) {
-        let mut soon_to_be_end =
-            __Cr___vector_layout_Node_ptr_allocator_Node_ptr_87fb6::__end_ptr(&raw mut (*this).__layout_);
-        soon_to_be_end = __new_last;
+        let soon_to_be_end: *mut *mut GlobalHandles_Node = __new_last;
         __Cr___vector_layout_Node_ptr_allocator_Node_ptr_87fb6::__set_bound_using_pointer(
             &raw mut (*this).__layout_,
             __new_last,
@@ -97552,8 +96353,7 @@ impl __Cr_vector_Node_ptr_44cc6 {
 impl vector_PendingPhantomCallback {
     #[inline]
     pub unsafe fn __base_destruct_at_end(this: *mut Self, __new_last: *mut GlobalHandles_PendingPhantomCallback) {
-        let mut soon_to_be_end = __vector_layout_8ead::__end_ptr(&raw mut (*this).__layout_);
-        soon_to_be_end = __new_last;
+        let soon_to_be_end: *mut GlobalHandles_PendingPhantomCallback = __new_last;
         __vector_layout_8ead::__set_bound_using_pointer(&raw mut (*this).__layout_, __new_last);
     }
 }
@@ -97561,8 +96361,7 @@ impl vector_PendingPhantomCallback {
 impl vector_Handle_BytecodeArray {
     #[inline]
     pub unsafe fn __base_destruct_at_end(this: *mut Self, __new_last: *mut Handle_BytecodeArray) {
-        let mut soon_to_be_end = __vector_layout_90be::__end_ptr(&raw mut (*this).__layout_);
-        soon_to_be_end = __new_last;
+        let soon_to_be_end: *mut Handle_BytecodeArray = __new_last;
         __vector_layout_90be::__set_bound_using_pointer(&raw mut (*this).__layout_, __new_last);
     }
 }
@@ -97570,8 +96369,7 @@ impl vector_Handle_BytecodeArray {
 impl vector_Handle_Code {
     #[inline]
     pub unsafe fn __base_destruct_at_end(this: *mut Self, __new_last: *mut Handle_Code) {
-        let mut soon_to_be_end = __vector_layout_Handle_Code_57c3::__end_ptr(&raw mut (*this).__layout_);
-        soon_to_be_end = __new_last;
+        let soon_to_be_end: *mut Handle_Code = __new_last;
         __vector_layout_Handle_Code_57c3::__set_bound_using_pointer(&raw mut (*this).__layout_, __new_last);
     }
 }
@@ -97579,8 +96377,7 @@ impl vector_Handle_Code {
 impl vector_Handle_HeapObject {
     #[inline]
     pub unsafe fn __base_destruct_at_end(this: *mut Self, __new_last: *mut Handle_HeapObject) {
-        let mut soon_to_be_end = __vector_layout_a961::__end_ptr(&raw mut (*this).__layout_);
-        soon_to_be_end = __new_last;
+        let soon_to_be_end: *mut Handle_HeapObject = __new_last;
         __vector_layout_a961::__set_bound_using_pointer(&raw mut (*this).__layout_, __new_last);
     }
 }
@@ -97588,8 +96385,7 @@ impl vector_Handle_HeapObject {
 impl vector_Handle_JSFunction {
     #[inline]
     pub unsafe fn __base_destruct_at_end(this: *mut Self, __new_last: *mut Handle_JSFunction) {
-        let mut soon_to_be_end = __vector_layout_43e3::__end_ptr(&raw mut (*this).__layout_);
-        soon_to_be_end = __new_last;
+        let soon_to_be_end: *mut Handle_JSFunction = __new_last;
         __vector_layout_43e3::__set_bound_using_pointer(&raw mut (*this).__layout_, __new_last);
     }
 }
@@ -97597,8 +96393,7 @@ impl vector_Handle_JSFunction {
 impl vector_Handle_JSObject {
     #[inline]
     pub unsafe fn __base_destruct_at_end(this: *mut Self, __new_last: *mut Handle_JSObject) {
-        let mut soon_to_be_end = __vector_layout_Handle_JSObject_ae24::__end_ptr(&raw mut (*this).__layout_);
-        soon_to_be_end = __new_last;
+        let soon_to_be_end: *mut Handle_JSObject = __new_last;
         __vector_layout_Handle_JSObject_ae24::__set_bound_using_pointer(&raw mut (*this).__layout_, __new_last);
     }
 }
@@ -97606,8 +96401,7 @@ impl vector_Handle_JSObject {
 impl vector_Handle_JSTypedArray {
     #[inline]
     pub unsafe fn __base_destruct_at_end(this: *mut Self, __new_last: *mut Handle_JSTypedArray) {
-        let mut soon_to_be_end = __vector_layout_028b::__end_ptr(&raw mut (*this).__layout_);
-        soon_to_be_end = __new_last;
+        let soon_to_be_end: *mut Handle_JSTypedArray = __new_last;
         __vector_layout_028b::__set_bound_using_pointer(&raw mut (*this).__layout_, __new_last);
     }
 }
@@ -97615,8 +96409,7 @@ impl vector_Handle_JSTypedArray {
 impl vector_Handle_NativeContext {
     #[inline]
     pub unsafe fn __base_destruct_at_end(this: *mut Self, __new_last: *mut Handle_NativeContext) {
-        let mut soon_to_be_end = __vector_layout_b8f6::__end_ptr(&raw mut (*this).__layout_);
-        soon_to_be_end = __new_last;
+        let soon_to_be_end: *mut Handle_NativeContext = __new_last;
         __vector_layout_b8f6::__set_bound_using_pointer(&raw mut (*this).__layout_, __new_last);
     }
 }
@@ -97624,8 +96417,7 @@ impl vector_Handle_NativeContext {
 impl vector_Handle_Object {
     #[inline]
     pub unsafe fn __base_destruct_at_end(this: *mut Self, __new_last: *mut Handle_Object) {
-        let mut soon_to_be_end = __vector_layout_Handle_Object_091b::__end_ptr(&raw mut (*this).__layout_);
-        soon_to_be_end = __new_last;
+        let soon_to_be_end: *mut Handle_Object = __new_last;
         __vector_layout_Handle_Object_091b::__set_bound_using_pointer(&raw mut (*this).__layout_, __new_last);
     }
 }
@@ -97633,8 +96425,7 @@ impl vector_Handle_Object {
 impl vector_Handle_PrototypeInfo {
     #[inline]
     pub unsafe fn __base_destruct_at_end(this: *mut Self, __new_last: *mut Handle_PrototypeInfo) {
-        let mut soon_to_be_end = __vector_layout_c76b::__end_ptr(&raw mut (*this).__layout_);
-        soon_to_be_end = __new_last;
+        let soon_to_be_end: *mut Handle_PrototypeInfo = __new_last;
         __vector_layout_c76b::__set_bound_using_pointer(&raw mut (*this).__layout_, __new_last);
     }
 }
@@ -97642,8 +96433,7 @@ impl vector_Handle_PrototypeInfo {
 impl vector_Handle_ScopeInfo {
     #[inline]
     pub unsafe fn __base_destruct_at_end(this: *mut Self, __new_last: *mut Handle_ScopeInfo) {
-        let mut soon_to_be_end = __vector_layout_Handle_ScopeInfo_015c::__end_ptr(&raw mut (*this).__layout_);
-        soon_to_be_end = __new_last;
+        let soon_to_be_end: *mut Handle_ScopeInfo = __new_last;
         __vector_layout_Handle_ScopeInfo_015c::__set_bound_using_pointer(&raw mut (*this).__layout_, __new_last);
     }
 }
@@ -97651,8 +96441,7 @@ impl vector_Handle_ScopeInfo {
 impl vector_Handle_Script {
     #[inline]
     pub unsafe fn __base_destruct_at_end(this: *mut Self, __new_last: *mut Handle_Script) {
-        let mut soon_to_be_end = __vector_layout_Handle_Script_6290::__end_ptr(&raw mut (*this).__layout_);
-        soon_to_be_end = __new_last;
+        let soon_to_be_end: *mut Handle_Script = __new_last;
         __vector_layout_Handle_Script_6290::__set_bound_using_pointer(&raw mut (*this).__layout_, __new_last);
     }
 }
@@ -97660,8 +96449,7 @@ impl vector_Handle_Script {
 impl vector_Handle_SharedFunctionInfo {
     #[inline]
     pub unsafe fn __base_destruct_at_end(this: *mut Self, __new_last: *mut Handle_SharedFunctionInfo) {
-        let mut soon_to_be_end = __vector_layout_79d6::__end_ptr(&raw mut (*this).__layout_);
-        soon_to_be_end = __new_last;
+        let soon_to_be_end: *mut Handle_SharedFunctionInfo = __new_last;
         __vector_layout_79d6::__set_bound_using_pointer(&raw mut (*this).__layout_, __new_last);
     }
 }
@@ -97669,8 +96457,7 @@ impl vector_Handle_SharedFunctionInfo {
 impl vector_f706 {
     #[inline]
     pub unsafe fn __base_destruct_at_end(this: *mut Self, __new_last: *mut Handle_3ca6) {
-        let mut soon_to_be_end = __vector_layout_d4cb::__end_ptr(&raw mut (*this).__layout_);
-        soon_to_be_end = __new_last;
+        let soon_to_be_end: *mut Handle_3ca6 = __new_last;
         __vector_layout_d4cb::__set_bound_using_pointer(&raw mut (*this).__layout_, __new_last);
     }
 }
@@ -97678,8 +96465,7 @@ impl vector_f706 {
 impl vector_HeapGraphEdge_ptr {
     #[inline]
     pub unsafe fn __base_destruct_at_end(this: *mut Self, __new_last: *mut *mut HeapGraphEdge) {
-        let mut soon_to_be_end = __vector_layout_e805::__end_ptr(&raw mut (*this).__layout_);
-        soon_to_be_end = __new_last;
+        let soon_to_be_end: *mut *mut HeapGraphEdge = __new_last;
         __vector_layout_e805::__set_bound_using_pointer(&raw mut (*this).__layout_, __new_last);
     }
 }
@@ -97687,8 +96473,7 @@ impl vector_HeapGraphEdge_ptr {
 impl vector_HeapObjectAllocationTracker_ptr {
     #[inline]
     pub unsafe fn __base_destruct_at_end(this: *mut Self, __new_last: *mut *mut HeapObjectAllocationTracker) {
-        let mut soon_to_be_end = __vector_layout_12e4::__end_ptr(&raw mut (*this).__layout_);
-        soon_to_be_end = __new_last;
+        let soon_to_be_end: *mut *mut HeapObjectAllocationTracker = __new_last;
         __vector_layout_12e4::__set_bound_using_pointer(&raw mut (*this).__layout_, __new_last);
     }
 }
@@ -97696,8 +96481,7 @@ impl vector_HeapObjectAllocationTracker_ptr {
 impl vector_EntryInfo {
     #[inline]
     pub unsafe fn __base_destruct_at_end(this: *mut Self, __new_last: *mut HeapObjectsMap_EntryInfo) {
-        let mut soon_to_be_end = __vector_layout_EntryInfo_allocator_EntryInfo::__end_ptr(&raw mut (*this).__layout_);
-        soon_to_be_end = __new_last;
+        let soon_to_be_end: *mut HeapObjectsMap_EntryInfo = __new_last;
         __vector_layout_EntryInfo_allocator_EntryInfo::__set_bound_using_pointer(
             &raw mut (*this).__layout_,
             __new_last,
@@ -97708,8 +96492,7 @@ impl vector_EntryInfo {
 impl vector_TimeInterval {
     #[inline]
     pub unsafe fn __base_destruct_at_end(this: *mut Self, __new_last: *mut HeapObjectsMap_TimeInterval) {
-        let mut soon_to_be_end = __vector_layout_TimeInterval_b44d::__end_ptr(&raw mut (*this).__layout_);
-        soon_to_be_end = __new_last;
+        let soon_to_be_end: *mut HeapObjectsMap_TimeInterval = __new_last;
         __vector_layout_TimeInterval_b44d::__set_bound_using_pointer(&raw mut (*this).__layout_, __new_last);
     }
 }
@@ -97717,8 +96500,7 @@ impl vector_TimeInterval {
 impl vector_IsCompiledScope {
     #[inline]
     pub unsafe fn __base_destruct_at_end(this: *mut Self, __new_last: *mut IsCompiledScope) {
-        let mut soon_to_be_end = __vector_layout_IsCompiledScope_4cd7::__end_ptr(&raw mut (*this).__layout_);
-        soon_to_be_end = __new_last;
+        let soon_to_be_end: *mut IsCompiledScope = __new_last;
         __vector_layout_IsCompiledScope_4cd7::__set_bound_using_pointer(&raw mut (*this).__layout_, __new_last);
     }
 }
@@ -97726,8 +96508,7 @@ impl vector_IsCompiledScope {
 impl vector_Isolate_ptr {
     #[inline]
     pub unsafe fn __base_destruct_at_end(this: *mut Self, __new_last: *mut *mut Isolate) {
-        let mut soon_to_be_end = __vector_layout_Isolate_ptr_451c::__end_ptr(&raw mut (*this).__layout_);
-        soon_to_be_end = __new_last;
+        let soon_to_be_end: *mut *mut Isolate = __new_last;
         __vector_layout_Isolate_ptr_451c::__set_bound_using_pointer(&raw mut (*this).__layout_, __new_last);
     }
 }
@@ -97765,8 +96546,7 @@ impl __Cr_vector_JsonContinuation_f00d2 {
 impl vector_JumpInfo {
     #[inline]
     pub unsafe fn __base_destruct_at_end(this: *mut Self, __new_last: *mut JumpOptimizationInfo_JumpInfo) {
-        let mut soon_to_be_end = __vector_layout_JumpInfo_allocator_JumpInfo::__end_ptr(&raw mut (*this).__layout_);
-        soon_to_be_end = __new_last;
+        let soon_to_be_end: *mut JumpOptimizationInfo_JumpInfo = __new_last;
         __vector_layout_JumpInfo_allocator_JumpInfo::__set_bound_using_pointer(&raw mut (*this).__layout_, __new_last);
     }
 }
@@ -97774,8 +96554,7 @@ impl vector_JumpInfo {
 impl vector_JumpTableInfoEntry {
     #[inline]
     pub unsafe fn __base_destruct_at_end(this: *mut Self, __new_last: *mut JumpTableInfoEntry) {
-        let mut soon_to_be_end = __vector_layout_5184::__end_ptr(&raw mut (*this).__layout_);
-        soon_to_be_end = __new_last;
+        let soon_to_be_end: *mut JumpTableInfoEntry = __new_last;
         __vector_layout_5184::__set_bound_using_pointer(&raw mut (*this).__layout_, __new_last);
     }
 }
@@ -97783,8 +96562,7 @@ impl vector_JumpTableInfoEntry {
 impl vector_LargePage_ptr {
     #[inline]
     pub unsafe fn __base_destruct_at_end(this: *mut Self, __new_last: *mut *mut LargePage) {
-        let mut soon_to_be_end = __vector_layout_LargePage_ptr_db14::__end_ptr(&raw mut (*this).__layout_);
-        soon_to_be_end = __new_last;
+        let soon_to_be_end: *mut *mut LargePage = __new_last;
         __vector_layout_LargePage_ptr_db14::__set_bound_using_pointer(&raw mut (*this).__layout_, __new_last);
     }
 }
@@ -97792,8 +96570,7 @@ impl vector_LargePage_ptr {
 impl vector_Job_ptr {
     #[inline]
     pub unsafe fn __base_destruct_at_end(this: *mut Self, __new_last: *mut *mut LazyCompileDispatcher_Job) {
-        let mut soon_to_be_end = __vector_layout_Job_ptr_allocator_Job_ptr::__end_ptr(&raw mut (*this).__layout_);
-        soon_to_be_end = __new_last;
+        let soon_to_be_end: *mut *mut LazyCompileDispatcher_Job = __new_last;
         __vector_layout_Job_ptr_allocator_Job_ptr::__set_bound_using_pointer(&raw mut (*this).__layout_, __new_last);
     }
 }
@@ -97801,8 +96578,7 @@ impl vector_Job_ptr {
 impl vector_LocalUnchecked_Array {
     #[inline]
     pub unsafe fn __base_destruct_at_end(this: *mut Self, __new_last: *mut LocalUnchecked_Array) {
-        let mut soon_to_be_end = __vector_layout_630a::__end_ptr(&raw mut (*this).__layout_);
-        soon_to_be_end = __new_last;
+        let soon_to_be_end: *mut LocalUnchecked_Array = __new_last;
         __vector_layout_630a::__set_bound_using_pointer(&raw mut (*this).__layout_, __new_last);
     }
 }
@@ -97810,8 +96586,7 @@ impl vector_LocalUnchecked_Array {
 impl vector_LocalUnchecked_Context {
     #[inline]
     pub unsafe fn __base_destruct_at_end(this: *mut Self, __new_last: *mut LocalUnchecked_Context) {
-        let mut soon_to_be_end = __vector_layout_b2b2::__end_ptr(&raw mut (*this).__layout_);
-        soon_to_be_end = __new_last;
+        let soon_to_be_end: *mut LocalUnchecked_Context = __new_last;
         __vector_layout_b2b2::__set_bound_using_pointer(&raw mut (*this).__layout_, __new_last);
     }
 }
@@ -97819,8 +96594,7 @@ impl vector_LocalUnchecked_Context {
 impl vector_LocalUnchecked_Message {
     #[inline]
     pub unsafe fn __base_destruct_at_end(this: *mut Self, __new_last: *mut LocalUnchecked_Message) {
-        let mut soon_to_be_end = __vector_layout_59b4::__end_ptr(&raw mut (*this).__layout_);
-        soon_to_be_end = __new_last;
+        let soon_to_be_end: *mut LocalUnchecked_Message = __new_last;
         __vector_layout_59b4::__set_bound_using_pointer(&raw mut (*this).__layout_, __new_last);
     }
 }
@@ -97828,8 +96602,7 @@ impl vector_LocalUnchecked_Message {
 impl vector_LocalUnchecked_Module {
     #[inline]
     pub unsafe fn __base_destruct_at_end(this: *mut Self, __new_last: *mut LocalUnchecked_Module) {
-        let mut soon_to_be_end = __vector_layout_8f6e::__end_ptr(&raw mut (*this).__layout_);
-        soon_to_be_end = __new_last;
+        let soon_to_be_end: *mut LocalUnchecked_Module = __new_last;
         __vector_layout_8f6e::__set_bound_using_pointer(&raw mut (*this).__layout_, __new_last);
     }
 }
@@ -97837,8 +96610,7 @@ impl vector_LocalUnchecked_Module {
 impl vector_LocalUnchecked_Name {
     #[inline]
     pub unsafe fn __base_destruct_at_end(this: *mut Self, __new_last: *mut LocalUnchecked_Name) {
-        let mut soon_to_be_end = __vector_layout_8e62::__end_ptr(&raw mut (*this).__layout_);
-        soon_to_be_end = __new_last;
+        let soon_to_be_end: *mut LocalUnchecked_Name = __new_last;
         __vector_layout_8e62::__set_bound_using_pointer(&raw mut (*this).__layout_, __new_last);
     }
 }
@@ -97846,8 +96618,7 @@ impl vector_LocalUnchecked_Name {
 impl vector_LocalUnchecked_Object {
     #[inline]
     pub unsafe fn __base_destruct_at_end(this: *mut Self, __new_last: *mut LocalUnchecked_Object) {
-        let mut soon_to_be_end = __vector_layout_13d1::__end_ptr(&raw mut (*this).__layout_);
-        soon_to_be_end = __new_last;
+        let soon_to_be_end: *mut LocalUnchecked_Object = __new_last;
         __vector_layout_13d1::__set_bound_using_pointer(&raw mut (*this).__layout_, __new_last);
     }
 }
@@ -97855,8 +96626,7 @@ impl vector_LocalUnchecked_Object {
 impl vector_LocalUnchecked_Value {
     #[inline]
     pub unsafe fn __base_destruct_at_end(this: *mut Self, __new_last: *mut LocalUnchecked_Value) {
-        let mut soon_to_be_end = __vector_layout_855b::__end_ptr(&raw mut (*this).__layout_);
-        soon_to_be_end = __new_last;
+        let soon_to_be_end: *mut LocalUnchecked_Value = __new_last;
         __vector_layout_855b::__set_bound_using_pointer(&raw mut (*this).__layout_, __new_last);
     }
 }
@@ -97864,8 +96634,7 @@ impl vector_LocalUnchecked_Value {
 impl vector_LogEventListener_ptr {
     #[inline]
     pub unsafe fn __base_destruct_at_end(this: *mut Self, __new_last: *mut *mut LogEventListener) {
-        let mut soon_to_be_end = __vector_layout_6ab0::__end_ptr(&raw mut (*this).__layout_);
-        soon_to_be_end = __new_last;
+        let soon_to_be_end: *mut *mut LogEventListener = __new_last;
         __vector_layout_6ab0::__set_bound_using_pointer(&raw mut (*this).__layout_, __new_last);
     }
 }
@@ -97873,8 +96642,7 @@ impl vector_LogEventListener_ptr {
 impl vector_MachineRepresentation {
     #[inline]
     pub unsafe fn __base_destruct_at_end(this: *mut Self, __new_last: *mut MachineRepresentation) {
-        let mut soon_to_be_end = __vector_layout_b8d7::__end_ptr(&raw mut (*this).__layout_);
-        soon_to_be_end = __new_last;
+        let soon_to_be_end: *mut MachineRepresentation = __new_last;
         __vector_layout_b8d7::__set_bound_using_pointer(&raw mut (*this).__layout_, __new_last);
     }
 }
@@ -97882,8 +96650,7 @@ impl vector_MachineRepresentation {
 impl vector_MachineType {
     #[inline]
     pub unsafe fn __base_destruct_at_end(this: *mut Self, __new_last: *mut MachineType) {
-        let mut soon_to_be_end = __vector_layout_MachineType_c7ed::__end_ptr(&raw mut (*this).__layout_);
-        soon_to_be_end = __new_last;
+        let soon_to_be_end: *mut MachineType = __new_last;
         __vector_layout_MachineType_c7ed::__set_bound_using_pointer(&raw mut (*this).__layout_, __new_last);
     }
 }
@@ -97906,8 +96673,7 @@ impl vector_PooledVirtualMemory {
 impl vector_MigrationObserver_ptr {
     #[inline]
     pub unsafe fn __base_destruct_at_end(this: *mut Self, __new_last: *mut *mut MigrationObserver) {
-        let mut soon_to_be_end = __vector_layout_0c07::__end_ptr(&raw mut (*this).__layout_);
-        soon_to_be_end = __new_last;
+        let soon_to_be_end: *mut *mut MigrationObserver = __new_last;
         __vector_layout_0c07::__set_bound_using_pointer(&raw mut (*this).__layout_, __new_last);
     }
 }
@@ -97915,8 +96681,7 @@ impl vector_MigrationObserver_ptr {
 impl vector_MutablePage_ptr {
     #[inline]
     pub unsafe fn __base_destruct_at_end(this: *mut Self, __new_last: *mut *mut MutablePage) {
-        let mut soon_to_be_end = __vector_layout_MutablePage_ptr_bcde::__end_ptr(&raw mut (*this).__layout_);
-        soon_to_be_end = __new_last;
+        let soon_to_be_end: *mut *mut MutablePage = __new_last;
         __vector_layout_MutablePage_ptr_bcde::__set_bound_using_pointer(&raw mut (*this).__layout_, __new_last);
     }
 }
@@ -97927,8 +96692,7 @@ impl __Cr_vector_NormalPage_ptr_f8e8a {
         this: *mut Self,
         __new_last: *mut *mut crate::src::heap::normal_page::NormalPage,
     ) {
-        let mut soon_to_be_end = __vector_layout_NormalPage_ptr_7f89::__end_ptr(&raw mut (*this).__layout_);
-        soon_to_be_end = __new_last;
+        let soon_to_be_end: *mut *mut crate::src::heap::normal_page::NormalPage = __new_last;
         __vector_layout_NormalPage_ptr_7f89::__set_bound_using_pointer(&raw mut (*this).__layout_, __new_last);
     }
 }
@@ -97936,8 +96700,7 @@ impl __Cr_vector_NormalPage_ptr_f8e8a {
 impl vector_NumberFormatSpan {
     #[inline]
     pub unsafe fn __base_destruct_at_end(this: *mut Self, __new_last: *mut NumberFormatSpan) {
-        let mut soon_to_be_end = __vector_layout_NumberFormatSpan_fe15::__end_ptr(&raw mut (*this).__layout_);
-        soon_to_be_end = __new_last;
+        let soon_to_be_end: *mut NumberFormatSpan = __new_last;
         __vector_layout_NumberFormatSpan_fe15::__set_bound_using_pointer(&raw mut (*this).__layout_, __new_last);
     }
 }
@@ -97945,8 +96708,7 @@ impl vector_NumberFormatSpan {
 impl vector_ObjectData {
     #[inline]
     pub unsafe fn __base_destruct_at_end(this: *mut Self, __new_last: *mut ObjectStats_ObjectData) {
-        let mut soon_to_be_end = __vector_layout_ObjectData_allocator_ObjectData::__end_ptr(&raw mut (*this).__layout_);
-        soon_to_be_end = __new_last;
+        let soon_to_be_end: *mut ObjectStats_ObjectData = __new_last;
         __vector_layout_ObjectData_allocator_ObjectData::__set_bound_using_pointer(
             &raw mut (*this).__layout_,
             __new_last,
@@ -97960,8 +96722,7 @@ impl vector_InlinedFunctionHolder {
         this: *mut Self,
         __new_last: *mut OptimizedCompilationInfo_InlinedFunctionHolder,
     ) {
-        let mut soon_to_be_end = __vector_layout_f08e::__end_ptr(&raw mut (*this).__layout_);
-        soon_to_be_end = __new_last;
+        let soon_to_be_end: *mut OptimizedCompilationInfo_InlinedFunctionHolder = __new_last;
         __vector_layout_f08e::__set_bound_using_pointer(&raw mut (*this).__layout_, __new_last);
     }
 }
@@ -97972,8 +96733,7 @@ impl __Cr_vector_Declaration_57aa8 {
         this: *mut Self,
         __new_last: *mut ParserBase_Parser_DeclarationParsingResult_Declaration,
     ) {
-        let mut soon_to_be_end = __vector_layout_Declaration_1c61::__end_ptr(&raw mut (*this).__layout_);
-        soon_to_be_end = __new_last;
+        let soon_to_be_end: *mut ParserBase_Parser_DeclarationParsingResult_Declaration = __new_last;
         __vector_layout_Declaration_1c61::__set_bound_using_pointer(&raw mut (*this).__layout_, __new_last);
     }
 }
@@ -97984,8 +96744,7 @@ impl __Cr_vector_Declaration_18c0f {
         this: *mut Self,
         __new_last: *mut ParserBase_PreParser_DeclarationParsingResult_Declaration,
     ) {
-        let mut soon_to_be_end = __vector_layout_Declaration_100f::__end_ptr(&raw mut (*this).__layout_);
-        soon_to_be_end = __new_last;
+        let soon_to_be_end: *mut ParserBase_PreParser_DeclarationParsingResult_Declaration = __new_last;
         __vector_layout_Declaration_100f::__set_bound_using_pointer(&raw mut (*this).__layout_, __new_last);
     }
 }
@@ -98008,8 +96767,7 @@ impl vector_PerClientSafepointData {
 impl PinnedObjects {
     #[inline]
     pub unsafe fn __base_destruct_at_end(this: *mut Self, __new_last: *mut PinnedObjectEntry) {
-        let mut soon_to_be_end = __vector_layout_6aff::__end_ptr(&raw mut (*this).__layout_);
-        soon_to_be_end = __new_last;
+        let soon_to_be_end: *mut PinnedObjectEntry = __new_last;
         __vector_layout_6aff::__set_bound_using_pointer(&raw mut (*this).__layout_, __new_last);
     }
 }
@@ -98035,8 +96793,7 @@ impl vector_PooledPage {
 impl vector_Position {
     #[inline]
     pub unsafe fn __base_destruct_at_end(this: *mut Self, __new_last: *mut Position) {
-        let mut soon_to_be_end = __vector_layout_Position_allocator_Position::__end_ptr(&raw mut (*this).__layout_);
-        soon_to_be_end = __new_last;
+        let soon_to_be_end: *mut Position = __new_last;
         __vector_layout_Position_allocator_Position::__set_bound_using_pointer(&raw mut (*this).__layout_, __new_last);
     }
 }
@@ -98044,8 +96801,7 @@ impl vector_Position {
 impl vector_PrivateMember {
     #[inline]
     pub unsafe fn __base_destruct_at_end(this: *mut Self, __new_last: *mut PrivateMember) {
-        let mut soon_to_be_end = __vector_layout_PrivateMember_85ae::__end_ptr(&raw mut (*this).__layout_);
-        soon_to_be_end = __new_last;
+        let soon_to_be_end: *mut PrivateMember = __new_last;
         __vector_layout_PrivateMember_85ae::__set_bound_using_pointer(&raw mut (*this).__layout_, __new_last);
     }
 }
@@ -98053,8 +96809,7 @@ impl vector_PrivateMember {
 impl vector_ProfileNode_ptr {
     #[inline]
     pub unsafe fn __base_destruct_at_end(this: *mut Self, __new_last: *mut *mut ProfileNode) {
-        let mut soon_to_be_end = __vector_layout_ProfileNode_ptr_0432::__end_ptr(&raw mut (*this).__layout_);
-        soon_to_be_end = __new_last;
+        let soon_to_be_end: *mut *mut ProfileNode = __new_last;
         __vector_layout_ProfileNode_ptr_0432::__set_bound_using_pointer(&raw mut (*this).__layout_, __new_last);
     }
 }
@@ -98062,8 +96817,7 @@ impl vector_ProfileNode_ptr {
 impl vector_PropertyDescriptor {
     #[inline]
     pub unsafe fn __base_destruct_at_end(this: *mut Self, __new_last: *mut PropertyDescriptor) {
-        let mut soon_to_be_end = __vector_layout_68b4::__end_ptr(&raw mut (*this).__layout_);
-        soon_to_be_end = __new_last;
+        let soon_to_be_end: *mut PropertyDescriptor = __new_last;
         __vector_layout_68b4::__set_bound_using_pointer(&raw mut (*this).__layout_, __new_last);
     }
 }
@@ -98074,8 +96828,7 @@ impl vector_ExternalPointerRegistryEntry {
         this: *mut Self,
         __new_last: *mut ReadOnlyArtifacts_ExternalPointerRegistryEntry,
     ) {
-        let mut soon_to_be_end = __vector_layout_10aa::__end_ptr(&raw mut (*this).__layout_);
-        soon_to_be_end = __new_last;
+        let soon_to_be_end: *mut ReadOnlyArtifacts_ExternalPointerRegistryEntry = __new_last;
         __vector_layout_10aa::__set_bound_using_pointer(&raw mut (*this).__layout_, __new_last);
     }
 }
@@ -98086,8 +96839,7 @@ impl vector_TrustedPointerRegistryEntry {
         this: *mut Self,
         __new_last: *mut ReadOnlyArtifacts_TrustedPointerRegistryEntry,
     ) {
-        let mut soon_to_be_end = __vector_layout_c757::__end_ptr(&raw mut (*this).__layout_);
-        soon_to_be_end = __new_last;
+        let soon_to_be_end: *mut ReadOnlyArtifacts_TrustedPointerRegistryEntry = __new_last;
         __vector_layout_c757::__set_bound_using_pointer(&raw mut (*this).__layout_, __new_last);
     }
 }
@@ -98095,8 +96847,7 @@ impl vector_TrustedPointerRegistryEntry {
 impl vector_ReadOnlyPage_ptr {
     #[inline]
     pub unsafe fn __base_destruct_at_end(this: *mut Self, __new_last: *mut *mut ReadOnlyPage) {
-        let mut soon_to_be_end = __vector_layout_ReadOnlyPage_ptr_9150::__end_ptr(&raw mut (*this).__layout_);
-        soon_to_be_end = __new_last;
+        let soon_to_be_end: *mut *mut ReadOnlyPage = __new_last;
         __vector_layout_ReadOnlyPage_ptr_9150::__set_bound_using_pointer(&raw mut (*this).__layout_, __new_last);
     }
 }
@@ -98104,8 +96855,7 @@ impl vector_ReadOnlyPage_ptr {
 impl vector_Scope_ptr {
     #[inline]
     pub unsafe fn __base_destruct_at_end(this: *mut Self, __new_last: *mut *mut Scope) {
-        let mut soon_to_be_end = __vector_layout_Scope_ptr_allocator_Scope_ptr::__end_ptr(&raw mut (*this).__layout_);
-        soon_to_be_end = __new_last;
+        let soon_to_be_end: *mut *mut Scope = __new_last;
         __vector_layout_Scope_ptr_allocator_Scope_ptr::__set_bound_using_pointer(
             &raw mut (*this).__layout_,
             __new_last,
@@ -98116,9 +96866,7 @@ impl vector_Scope_ptr {
 impl __Cr_vector_Segment_b0ef8 {
     #[inline]
     pub unsafe fn __base_destruct_at_end(this: *mut Self, __new_last: *mut SegmentedTable_f810_Segment) {
-        let mut soon_to_be_end =
-            __Cr___vector_layout_Segment_allocator_Segment_148af::__end_ptr(&raw mut (*this).__layout_);
-        soon_to_be_end = __new_last;
+        let soon_to_be_end: *mut SegmentedTable_f810_Segment = __new_last;
         __Cr___vector_layout_Segment_allocator_Segment_148af::__set_bound_using_pointer(
             &raw mut (*this).__layout_,
             __new_last,
@@ -98129,9 +96877,7 @@ impl __Cr_vector_Segment_b0ef8 {
 impl __Cr_vector_Segment_1f246 {
     #[inline]
     pub unsafe fn __base_destruct_at_end(this: *mut Self, __new_last: *mut SegmentedTable_63dc_Segment) {
-        let mut soon_to_be_end =
-            __Cr___vector_layout_Segment_allocator_Segment_80dfc::__end_ptr(&raw mut (*this).__layout_);
-        soon_to_be_end = __new_last;
+        let soon_to_be_end: *mut SegmentedTable_63dc_Segment = __new_last;
         __Cr___vector_layout_Segment_allocator_Segment_80dfc::__set_bound_using_pointer(
             &raw mut (*this).__layout_,
             __new_last,
@@ -98145,9 +96891,7 @@ impl __Cr_vector_Segment_ad8aa {
         this: *mut Self,
         __new_last: *mut SegmentedTable_JSDispatchEntry_536870912_Segment,
     ) {
-        let mut soon_to_be_end =
-            __Cr___vector_layout_Segment_allocator_Segment_04b95::__end_ptr(&raw mut (*this).__layout_);
-        soon_to_be_end = __new_last;
+        let soon_to_be_end: *mut SegmentedTable_JSDispatchEntry_536870912_Segment = __new_last;
         __Cr___vector_layout_Segment_allocator_Segment_04b95::__set_bound_using_pointer(
             &raw mut (*this).__layout_,
             __new_last,
@@ -98158,9 +96902,7 @@ impl __Cr_vector_Segment_ad8aa {
 impl __Cr_vector_Segment_33801 {
     #[inline]
     pub unsafe fn __base_destruct_at_end(this: *mut Self, __new_last: *mut SegmentedTable_6649_Segment) {
-        let mut soon_to_be_end =
-            __Cr___vector_layout_Segment_allocator_Segment_eedb0::__end_ptr(&raw mut (*this).__layout_);
-        soon_to_be_end = __new_last;
+        let soon_to_be_end: *mut SegmentedTable_6649_Segment = __new_last;
         __Cr___vector_layout_Segment_allocator_Segment_eedb0::__set_bound_using_pointer(
             &raw mut (*this).__layout_,
             __new_last,
@@ -98174,8 +96916,7 @@ impl vector_Stream {
         this: *mut Self,
         __new_last: *mut SegmentsIterator_Segment_CompactionResult_Stream,
     ) {
-        let mut soon_to_be_end = __vector_layout_Stream_allocator_Stream::__end_ptr(&raw mut (*this).__layout_);
-        soon_to_be_end = __new_last;
+        let soon_to_be_end: *mut SegmentsIterator_Segment_CompactionResult_Stream = __new_last;
         __vector_layout_Stream_allocator_Stream::__set_bound_using_pointer(&raw mut (*this).__layout_, __new_last);
     }
 }
@@ -98183,8 +96924,7 @@ impl vector_Stream {
 impl vector_SerializeEmbedderFieldsCallback {
     #[inline]
     pub unsafe fn __base_destruct_at_end(this: *mut Self, __new_last: *mut SerializeEmbedderFieldsCallback) {
-        let mut soon_to_be_end = __vector_layout_aeb4::__end_ptr(&raw mut (*this).__layout_);
-        soon_to_be_end = __new_last;
+        let soon_to_be_end: *mut SerializeEmbedderFieldsCallback = __new_last;
         __vector_layout_aeb4::__set_bound_using_pointer(&raw mut (*this).__layout_, __new_last);
     }
 }
@@ -98192,8 +96932,7 @@ impl vector_SerializeEmbedderFieldsCallback {
 impl vector_BackrefLocation {
     #[inline]
     pub unsafe fn __base_destruct_at_end(this: *mut Self, __new_last: *mut Serializer_BackrefLocation) {
-        let mut soon_to_be_end = __vector_layout_BackrefLocation_c275::__end_ptr(&raw mut (*this).__layout_);
-        soon_to_be_end = __new_last;
+        let soon_to_be_end: *mut Serializer_BackrefLocation = __new_last;
         __vector_layout_BackrefLocation_c275::__set_bound_using_pointer(&raw mut (*this).__layout_, __new_last);
     }
 }
@@ -98201,8 +96940,7 @@ impl vector_BackrefLocation {
 impl vector_SerializableContext {
     #[inline]
     pub unsafe fn __base_destruct_at_end(this: *mut Self, __new_last: *mut SnapshotCreatorImpl_SerializableContext) {
-        let mut soon_to_be_end = __vector_layout_68ef::__end_ptr(&raw mut (*this).__layout_);
-        soon_to_be_end = __new_last;
+        let soon_to_be_end: *mut SnapshotCreatorImpl_SerializableContext = __new_last;
         __vector_layout_68ef::__set_bound_using_pointer(&raw mut (*this).__layout_, __new_last);
     }
 }
@@ -98210,8 +96948,7 @@ impl vector_SerializableContext {
 impl vector_SnapshotData_ptr {
     #[inline]
     pub unsafe fn __base_destruct_at_end(this: *mut Self, __new_last: *mut *mut SnapshotData) {
-        let mut soon_to_be_end = __vector_layout_SnapshotData_ptr_4cdf::__end_ptr(&raw mut (*this).__layout_);
-        soon_to_be_end = __new_last;
+        let soon_to_be_end: *mut *mut SnapshotData = __new_last;
         __vector_layout_SnapshotData_ptr_4cdf::__set_bound_using_pointer(&raw mut (*this).__layout_, __new_last);
     }
 }
@@ -98219,8 +96956,7 @@ impl vector_SnapshotData_ptr {
 impl vector_SourcePositionInfo {
     #[inline]
     pub unsafe fn __base_destruct_at_end(this: *mut Self, __new_last: *mut SourcePositionInfo) {
-        let mut soon_to_be_end = __vector_layout_5223::__end_ptr(&raw mut (*this).__layout_);
-        soon_to_be_end = __new_last;
+        let soon_to_be_end: *mut SourcePositionInfo = __new_last;
         __vector_layout_5223::__set_bound_using_pointer(&raw mut (*this).__layout_, __new_last);
     }
 }
@@ -98228,8 +96964,7 @@ impl vector_SourcePositionInfo {
 impl vector_SourcePositionTuple {
     #[inline]
     pub unsafe fn __base_destruct_at_end(this: *mut Self, __new_last: *mut SourcePositionTable_SourcePositionTuple) {
-        let mut soon_to_be_end = __vector_layout_1156::__end_ptr(&raw mut (*this).__layout_);
-        soon_to_be_end = __new_last;
+        let soon_to_be_end: *mut SourcePositionTable_SourcePositionTuple = __new_last;
         __vector_layout_1156::__set_bound_using_pointer(&raw mut (*this).__layout_, __new_last);
     }
 }
@@ -98237,8 +96972,7 @@ impl vector_SourcePositionTuple {
 impl vector_SourceScopeInfo {
     #[inline]
     pub unsafe fn __base_destruct_at_end(this: *mut Self, __new_last: *mut SourceScopeInfo) {
-        let mut soon_to_be_end = __vector_layout_SourceScopeInfo_e623::__end_ptr(&raw mut (*this).__layout_);
-        soon_to_be_end = __new_last;
+        let soon_to_be_end: *mut SourceScopeInfo = __new_last;
         __vector_layout_SourceScopeInfo_e623::__set_bound_using_pointer(&raw mut (*this).__layout_, __new_last);
     }
 }
@@ -98246,8 +96980,7 @@ impl vector_SourceScopeInfo {
 impl vector_SourceScopeUse {
     #[inline]
     pub unsafe fn __base_destruct_at_end(this: *mut Self, __new_last: *mut SourceScopeUse) {
-        let mut soon_to_be_end = __vector_layout_SourceScopeUse_2ddf::__end_ptr(&raw mut (*this).__layout_);
-        soon_to_be_end = __new_last;
+        let soon_to_be_end: *mut SourceScopeUse = __new_last;
         __vector_layout_SourceScopeUse_2ddf::__set_bound_using_pointer(&raw mut (*this).__layout_, __new_last);
     }
 }
@@ -98255,8 +96988,7 @@ impl vector_SourceScopeUse {
 impl vector_ConcurrentMajorSweeper {
     #[inline]
     pub unsafe fn __base_destruct_at_end(this: *mut Self, __new_last: *mut Sweeper_ConcurrentMajorSweeper) {
-        let mut soon_to_be_end = __vector_layout_fe6c::__end_ptr(&raw mut (*this).__layout_);
-        soon_to_be_end = __new_last;
+        let soon_to_be_end: *mut Sweeper_ConcurrentMajorSweeper = __new_last;
         __vector_layout_fe6c::__set_bound_using_pointer(&raw mut (*this).__layout_, __new_last);
     }
 }
@@ -98264,8 +96996,7 @@ impl vector_ConcurrentMajorSweeper {
 impl vector_ConcurrentMinorSweeper {
     #[inline]
     pub unsafe fn __base_destruct_at_end(this: *mut Self, __new_last: *mut Sweeper_ConcurrentMinorSweeper) {
-        let mut soon_to_be_end = __vector_layout_83ee::__end_ptr(&raw mut (*this).__layout_);
-        soon_to_be_end = __new_last;
+        let soon_to_be_end: *mut Sweeper_ConcurrentMinorSweeper = __new_last;
         __vector_layout_83ee::__set_bound_using_pointer(&raw mut (*this).__layout_, __new_last);
     }
 }
@@ -98273,8 +97004,7 @@ impl vector_ConcurrentMinorSweeper {
 impl vector_Tagged_Context {
     #[inline]
     pub unsafe fn __base_destruct_at_end(this: *mut Self, __new_last: *mut Tagged_Context) {
-        let mut soon_to_be_end = __vector_layout_Tagged_Context_8a06::__end_ptr(&raw mut (*this).__layout_);
-        soon_to_be_end = __new_last;
+        let soon_to_be_end: *mut Tagged_Context = __new_last;
         __vector_layout_Tagged_Context_8a06::__set_bound_using_pointer(&raw mut (*this).__layout_, __new_last);
     }
 }
@@ -98282,8 +97012,7 @@ impl vector_Tagged_Context {
 impl vector_Tagged_HeapObject {
     #[inline]
     pub unsafe fn __base_destruct_at_end(this: *mut Self, __new_last: *mut Tagged_HeapObject) {
-        let mut soon_to_be_end = __vector_layout_868b::__end_ptr(&raw mut (*this).__layout_);
-        soon_to_be_end = __new_last;
+        let soon_to_be_end: *mut Tagged_HeapObject = __new_last;
         __vector_layout_868b::__set_bound_using_pointer(&raw mut (*this).__layout_, __new_last);
     }
 }
@@ -98291,8 +97020,7 @@ impl vector_Tagged_HeapObject {
 impl vector_Tagged_Object {
     #[inline]
     pub unsafe fn __base_destruct_at_end(this: *mut Self, __new_last: *mut Tagged_Object) {
-        let mut soon_to_be_end = __vector_layout_Tagged_Object_7187::__end_ptr(&raw mut (*this).__layout_);
-        soon_to_be_end = __new_last;
+        let soon_to_be_end: *mut Tagged_Object = __new_last;
         __vector_layout_Tagged_Object_7187::__set_bound_using_pointer(&raw mut (*this).__layout_, __new_last);
     }
 }
@@ -98300,8 +97028,7 @@ impl vector_Tagged_Object {
 impl vector_Tagged_SharedFunctionInfo {
     #[inline]
     pub unsafe fn __base_destruct_at_end(this: *mut Self, __new_last: *mut Tagged_SharedFunctionInfo) {
-        let mut soon_to_be_end = __vector_layout_109d::__end_ptr(&raw mut (*this).__layout_);
-        soon_to_be_end = __new_last;
+        let soon_to_be_end: *mut Tagged_SharedFunctionInfo = __new_last;
         __vector_layout_109d::__set_bound_using_pointer(&raw mut (*this).__layout_, __new_last);
     }
 }
@@ -98309,8 +97036,7 @@ impl vector_Tagged_SharedFunctionInfo {
 impl vector_Tagged_WeakArrayList {
     #[inline]
     pub unsafe fn __base_destruct_at_end(this: *mut Self, __new_last: *mut Tagged_WeakArrayList) {
-        let mut soon_to_be_end = __vector_layout_a60f::__end_ptr(&raw mut (*this).__layout_);
-        soon_to_be_end = __new_last;
+        let soon_to_be_end: *mut Tagged_WeakArrayList = __new_last;
         __vector_layout_a60f::__set_bound_using_pointer(&raw mut (*this).__layout_, __new_last);
     }
 }
@@ -98318,8 +97044,7 @@ impl vector_Tagged_WeakArrayList {
 impl vector_TaggedImpl_1_usize {
     #[inline]
     pub unsafe fn __base_destruct_at_end(this: *mut Self, __new_last: *mut TaggedImpl_1_usize) {
-        let mut soon_to_be_end = __vector_layout_bd08::__end_ptr(&raw mut (*this).__layout_);
-        soon_to_be_end = __new_last;
+        let soon_to_be_end: *mut TaggedImpl_1_usize = __new_last;
         __vector_layout_bd08::__set_bound_using_pointer(&raw mut (*this).__layout_, __new_last);
     }
 }
@@ -98327,8 +97052,7 @@ impl vector_TaggedImpl_1_usize {
 impl vector_TracedNodeBlock_ptr {
     #[inline]
     pub unsafe fn __base_destruct_at_end(this: *mut Self, __new_last: *mut *mut TracedNodeBlock) {
-        let mut soon_to_be_end = __vector_layout_5f6f::__end_ptr(&raw mut (*this).__layout_);
-        soon_to_be_end = __new_last;
+        let soon_to_be_end: *mut *mut TracedNodeBlock = __new_last;
         __vector_layout_5f6f::__set_bound_using_pointer(&raw mut (*this).__layout_, __new_last);
     }
 }
@@ -98336,8 +97060,7 @@ impl vector_TracedNodeBlock_ptr {
 impl vector_iterator {
     #[inline]
     pub unsafe fn __base_destruct_at_end(this: *mut Self, __new_last: *mut TranslatedFrame_iterator) {
-        let mut soon_to_be_end = __vector_layout_iterator_allocator_iterator::__end_ptr(&raw mut (*this).__layout_);
-        soon_to_be_end = __new_last;
+        let soon_to_be_end: *mut TranslatedFrame_iterator = __new_last;
         __vector_layout_iterator_allocator_iterator::__set_bound_using_pointer(&raw mut (*this).__layout_, __new_last);
     }
 }
@@ -98345,8 +97068,7 @@ impl vector_iterator {
 impl vector_ObjectPosition {
     #[inline]
     pub unsafe fn __base_destruct_at_end(this: *mut Self, __new_last: *mut TranslatedState_ObjectPosition) {
-        let mut soon_to_be_end = __vector_layout_ObjectPosition_4ca0::__end_ptr(&raw mut (*this).__layout_);
-        soon_to_be_end = __new_last;
+        let soon_to_be_end: *mut TranslatedState_ObjectPosition = __new_last;
         __vector_layout_ObjectPosition_4ca0::__set_bound_using_pointer(&raw mut (*this).__layout_, __new_last);
     }
 }
@@ -98354,8 +97076,7 @@ impl vector_ObjectPosition {
 impl vector_TrustedPointerTableEntry_ptr {
     #[inline]
     pub unsafe fn __base_destruct_at_end(this: *mut Self, __new_last: *mut *mut TrustedPointerTableEntry) {
-        let mut soon_to_be_end = __vector_layout_8791::__end_ptr(&raw mut (*this).__layout_);
-        soon_to_be_end = __new_last;
+        let soon_to_be_end: *mut *mut TrustedPointerTableEntry = __new_last;
         __vector_layout_8791::__set_bound_using_pointer(&raw mut (*this).__layout_, __new_last);
     }
 }
@@ -98363,8 +97084,7 @@ impl vector_TrustedPointerTableEntry_ptr {
 impl vector_TypedSlot {
     #[inline]
     pub unsafe fn __base_destruct_at_end(this: *mut Self, __new_last: *mut TypedSlots_TypedSlot) {
-        let mut soon_to_be_end = __vector_layout_TypedSlot_allocator_TypedSlot::__end_ptr(&raw mut (*this).__layout_);
-        soon_to_be_end = __new_last;
+        let soon_to_be_end: *mut TypedSlots_TypedSlot = __new_last;
         __vector_layout_TypedSlot_allocator_TypedSlot::__set_bound_using_pointer(
             &raw mut (*this).__layout_,
             __new_last,
@@ -98394,8 +97114,7 @@ impl __Cr_vector_Chunk_c13ac {
 impl __Cr_vector_Variable_ptr_71979 {
     #[inline]
     pub unsafe fn __base_destruct_at_end(this: *mut Self, __new_last: *mut *mut Variable) {
-        let mut soon_to_be_end = __vector_layout_Variable_ptr_13f5::__end_ptr(&raw mut (*this).__layout_);
-        soon_to_be_end = __new_last;
+        let soon_to_be_end: *mut *mut Variable = __new_last;
         __vector_layout_Variable_ptr_13f5::__set_bound_using_pointer(&raw mut (*this).__layout_, __new_last);
     }
 }
@@ -98421,8 +97140,7 @@ impl vector_MarkingItem {
         this: *mut Self,
         __new_last: *mut YoungGenerationRememberedSetsMarkingWorklist_MarkingItem,
     ) {
-        let mut soon_to_be_end = __vector_layout_MarkingItem_bf17::__end_ptr(&raw mut (*this).__layout_);
-        soon_to_be_end = __new_last;
+        let soon_to_be_end: *mut YoungGenerationRememberedSetsMarkingWorklist_MarkingItem = __new_last;
         __vector_layout_MarkingItem_bf17::__set_bound_using_pointer(&raw mut (*this).__layout_, __new_last);
     }
 }
@@ -98430,8 +97148,7 @@ impl vector_MarkingItem {
 impl vector_Zone_ptr {
     #[inline]
     pub unsafe fn __base_destruct_at_end(this: *mut Self, __new_last: *mut *mut Zone) {
-        let mut soon_to_be_end = __vector_layout_Zone_ptr_allocator_Zone_ptr::__end_ptr(&raw mut (*this).__layout_);
-        soon_to_be_end = __new_last;
+        let soon_to_be_end: *mut *mut Zone = __new_last;
         __vector_layout_Zone_ptr_allocator_Zone_ptr::__set_bound_using_pointer(&raw mut (*this).__layout_, __new_last);
     }
 }
@@ -98439,8 +97156,7 @@ impl vector_Zone_ptr {
 impl vector_BaselineCompilerTask {
     #[inline]
     pub unsafe fn __base_destruct_at_end(this: *mut Self, __new_last: *mut BaselineCompilerTask) {
-        let mut soon_to_be_end = __vector_layout_14b8::__end_ptr(&raw mut (*this).__layout_);
-        soon_to_be_end = __new_last;
+        let soon_to_be_end: *mut BaselineCompilerTask = __new_last;
         __vector_layout_14b8::__set_bound_using_pointer(&raw mut (*this).__layout_, __new_last);
     }
 }
@@ -98451,8 +97167,7 @@ impl __Cr_vector_BasicBlock_ptr_8c753 {
         this: *mut Self,
         __new_last: *mut *mut crate::src::compiler::schedule::BasicBlock,
     ) {
-        let mut soon_to_be_end = __vector_layout_BasicBlock_ptr_54f5::__end_ptr(&raw mut (*this).__layout_);
-        soon_to_be_end = __new_last;
+        let soon_to_be_end: *mut *mut crate::src::compiler::schedule::BasicBlock = __new_last;
         __vector_layout_BasicBlock_ptr_54f5::__set_bound_using_pointer(&raw mut (*this).__layout_, __new_last);
     }
 }
@@ -98460,8 +97175,7 @@ impl __Cr_vector_BasicBlock_ptr_8c753 {
 impl vector_CaseInfo {
     #[inline]
     pub unsafe fn __base_destruct_at_end(this: *mut Self, __new_last: *mut CaseInfo) {
-        let mut soon_to_be_end = __vector_layout_CaseInfo_allocator_CaseInfo::__end_ptr(&raw mut (*this).__layout_);
-        soon_to_be_end = __new_last;
+        let soon_to_be_end: *mut CaseInfo = __new_last;
         __vector_layout_CaseInfo_allocator_CaseInfo::__set_bound_using_pointer(&raw mut (*this).__layout_, __new_last);
     }
 }
@@ -98469,8 +97183,7 @@ impl vector_CaseInfo {
 impl vector_a344 {
     #[inline]
     pub unsafe fn __base_destruct_at_end(this: *mut Self, __new_last: *mut *mut CodeAssemblerExceptionHandlerLabel) {
-        let mut soon_to_be_end = __vector_layout_a1ed::__end_ptr(&raw mut (*this).__layout_);
-        soon_to_be_end = __new_last;
+        let soon_to_be_end: *mut *mut CodeAssemblerExceptionHandlerLabel = __new_last;
         __vector_layout_a1ed::__set_bound_using_pointer(&raw mut (*this).__layout_, __new_last);
     }
 }
@@ -98478,8 +97191,7 @@ impl vector_a344 {
 impl __Cr_vector_Edge_bf4dd {
     #[inline]
     pub unsafe fn __base_destruct_at_end(this: *mut Self, __new_last: *mut Edge) {
-        let mut soon_to_be_end = __Cr___vector_layout_Edge_allocator_Edge_90d46::__end_ptr(&raw mut (*this).__layout_);
-        soon_to_be_end = __new_last;
+        let soon_to_be_end: *mut Edge = __new_last;
         __Cr___vector_layout_Edge_allocator_Edge_90d46::__set_bound_using_pointer(
             &raw mut (*this).__layout_,
             __new_last,
@@ -98490,8 +97202,7 @@ impl __Cr_vector_Edge_bf4dd {
 impl vector_MoveOperands_ptr {
     #[inline]
     pub unsafe fn __base_destruct_at_end(this: *mut Self, __new_last: *mut *mut MoveOperands) {
-        let mut soon_to_be_end = __vector_layout_MoveOperands_ptr_b037::__end_ptr(&raw mut (*this).__layout_);
-        soon_to_be_end = __new_last;
+        let soon_to_be_end: *mut *mut MoveOperands = __new_last;
         __vector_layout_MoveOperands_ptr_b037::__set_bound_using_pointer(&raw mut (*this).__layout_, __new_last);
     }
 }
@@ -98499,9 +97210,7 @@ impl vector_MoveOperands_ptr {
 impl __Cr_vector_Node_ptr_6063a {
     #[inline]
     pub unsafe fn __base_destruct_at_end(this: *mut Self, __new_last: *mut *mut Node) {
-        let mut soon_to_be_end =
-            __Cr___vector_layout_Node_ptr_allocator_Node_ptr_d5dc8::__end_ptr(&raw mut (*this).__layout_);
-        soon_to_be_end = __new_last;
+        let soon_to_be_end: *mut *mut Node = __new_last;
         __Cr___vector_layout_Node_ptr_allocator_Node_ptr_d5dc8::__set_bound_using_pointer(
             &raw mut (*this).__layout_,
             __new_last,
@@ -98512,8 +97221,7 @@ impl __Cr_vector_Node_ptr_6063a {
 impl vector_Type {
     #[inline]
     pub unsafe fn __base_destruct_at_end(this: *mut Self, __new_last: *mut Type) {
-        let mut soon_to_be_end = __vector_layout_Type_allocator_Type::__end_ptr(&raw mut (*this).__layout_);
-        soon_to_be_end = __new_last;
+        let soon_to_be_end: *mut Type = __new_last;
         __vector_layout_Type_allocator_Type::__set_bound_using_pointer(&raw mut (*this).__layout_, __new_last);
     }
 }
@@ -98521,8 +97229,7 @@ impl vector_Type {
 impl vector_StatsScope_ptr {
     #[inline]
     pub unsafe fn __base_destruct_at_end(this: *mut Self, __new_last: *mut *mut ZoneStats_StatsScope) {
-        let mut soon_to_be_end = __vector_layout_StatsScope_ptr_e94d::__end_ptr(&raw mut (*this).__layout_);
-        soon_to_be_end = __new_last;
+        let soon_to_be_end: *mut *mut ZoneStats_StatsScope = __new_last;
         __vector_layout_StatsScope_ptr_e94d::__set_bound_using_pointer(&raw mut (*this).__layout_, __new_last);
     }
 }
@@ -98533,8 +97240,7 @@ impl vector_GeneratorSplitEdge {
         this: *mut Self,
         __new_last: *mut GraphBuildingNodeProcessor_GeneratorSplitEdge,
     ) {
-        let mut soon_to_be_end = __vector_layout_2ee3::__end_ptr(&raw mut (*this).__layout_);
-        soon_to_be_end = __new_last;
+        let soon_to_be_end: *mut GraphBuildingNodeProcessor_GeneratorSplitEdge = __new_last;
         __vector_layout_2ee3::__set_bound_using_pointer(&raw mut (*this).__layout_, __new_last);
     }
 }
@@ -98542,8 +97248,7 @@ impl vector_GeneratorSplitEdge {
 impl __Cr_vector_BasicBlock_ptr_65289 {
     #[inline]
     pub unsafe fn __base_destruct_at_end(this: *mut Self, __new_last: *mut *mut BasicBlock) {
-        let mut soon_to_be_end = __vector_layout_BasicBlock_ptr_012e::__end_ptr(&raw mut (*this).__layout_);
-        soon_to_be_end = __new_last;
+        let soon_to_be_end: *mut *mut BasicBlock = __new_last;
         __vector_layout_BasicBlock_ptr_012e::__set_bound_using_pointer(&raw mut (*this).__layout_, __new_last);
     }
 }
@@ -98551,8 +97256,7 @@ impl __Cr_vector_BasicBlock_ptr_65289 {
 impl vector_DeferredCodeInfo_ptr {
     #[inline]
     pub unsafe fn __base_destruct_at_end(this: *mut Self, __new_last: *mut *mut DeferredCodeInfo) {
-        let mut soon_to_be_end = __vector_layout_3bbc::__end_ptr(&raw mut (*this).__layout_);
-        soon_to_be_end = __new_last;
+        let soon_to_be_end: *mut *mut DeferredCodeInfo = __new_last;
         __vector_layout_3bbc::__set_bound_using_pointer(&raw mut (*this).__layout_, __new_last);
     }
 }
@@ -98560,8 +97264,7 @@ impl vector_DeferredCodeInfo_ptr {
 impl vector_EagerDeoptInfo_ptr {
     #[inline]
     pub unsafe fn __base_destruct_at_end(this: *mut Self, __new_last: *mut *mut EagerDeoptInfo) {
-        let mut soon_to_be_end = __vector_layout_1f78::__end_ptr(&raw mut (*this).__layout_);
-        soon_to_be_end = __new_last;
+        let soon_to_be_end: *mut *mut EagerDeoptInfo = __new_last;
         __vector_layout_1f78::__set_bound_using_pointer(&raw mut (*this).__layout_, __new_last);
     }
 }
@@ -98572,8 +97275,7 @@ impl vector_StackEntry {
         this: *mut Self,
         __new_last: *mut HAMT_ValueNode_ptr_Range_Iterator__StackEntry,
     ) {
-        let mut soon_to_be_end = __vector_layout_StackEntry_allocator_StackEntry::__end_ptr(&raw mut (*this).__layout_);
-        soon_to_be_end = __new_last;
+        let soon_to_be_end: *mut HAMT_ValueNode_ptr_Range_Iterator__StackEntry = __new_last;
         __vector_layout_StackEntry_allocator_StackEntry::__set_bound_using_pointer(
             &raw mut (*this).__layout_,
             __new_last,
@@ -98584,8 +97286,7 @@ impl vector_StackEntry {
 impl vector_LazyDeoptInfo_ptr {
     #[inline]
     pub unsafe fn __base_destruct_at_end(this: *mut Self, __new_last: *mut *mut LazyDeoptInfo) {
-        let mut soon_to_be_end = __vector_layout_b99e::__end_ptr(&raw mut (*this).__layout_);
-        soon_to_be_end = __new_last;
+        let soon_to_be_end: *mut *mut LazyDeoptInfo = __new_last;
         __vector_layout_b99e::__set_bound_using_pointer(&raw mut (*this).__layout_, __new_last);
     }
 }
@@ -98608,8 +97309,7 @@ impl vector_LoopUsedNodes {
 impl vector_MaglevVariableInfo {
     #[inline]
     pub unsafe fn __base_destruct_at_end(this: *mut Self, __new_last: *mut MaglevVariableInfo) {
-        let mut soon_to_be_end = __vector_layout_43b4::__end_ptr(&raw mut (*this).__layout_);
-        soon_to_be_end = __new_last;
+        let soon_to_be_end: *mut MaglevVariableInfo = __new_last;
         __vector_layout_43b4::__set_bound_using_pointer(&raw mut (*this).__layout_, __new_last);
     }
 }
@@ -98617,9 +97317,7 @@ impl vector_MaglevVariableInfo {
 impl __Cr_vector_Node_ptr_0d15a {
     #[inline]
     pub unsafe fn __base_destruct_at_end(this: *mut Self, __new_last: *mut *mut crate::src::maglev::maglev_ir::Node) {
-        let mut soon_to_be_end =
-            __Cr___vector_layout_Node_ptr_allocator_Node_ptr_6ad3d::__end_ptr(&raw mut (*this).__layout_);
-        soon_to_be_end = __new_last;
+        let soon_to_be_end: *mut *mut crate::src::maglev::maglev_ir::Node = __new_last;
         __Cr___vector_layout_Node_ptr_allocator_Node_ptr_6ad3d::__set_bound_using_pointer(
             &raw mut (*this).__layout_,
             __new_last,
@@ -98630,8 +97328,7 @@ impl __Cr_vector_Node_ptr_0d15a {
 impl vector_NodeBase_ptr {
     #[inline]
     pub unsafe fn __base_destruct_at_end(this: *mut Self, __new_last: *mut *mut NodeBase) {
-        let mut soon_to_be_end = __vector_layout_NodeBase_ptr_dd46::__end_ptr(&raw mut (*this).__layout_);
-        soon_to_be_end = __new_last;
+        let soon_to_be_end: *mut *mut NodeBase = __new_last;
         __vector_layout_NodeBase_ptr_dd46::__set_bound_using_pointer(&raw mut (*this).__layout_, __new_last);
     }
 }
@@ -98642,8 +97339,7 @@ impl vector_SpillSlotInfo {
         this: *mut Self,
         __new_last: *mut StraightForwardRegisterAllocator_SpillSlotInfo,
     ) {
-        let mut soon_to_be_end = __vector_layout_SpillSlotInfo_b428::__end_ptr(&raw mut (*this).__layout_);
-        soon_to_be_end = __new_last;
+        let soon_to_be_end: *mut StraightForwardRegisterAllocator_SpillSlotInfo = __new_last;
         __vector_layout_SpillSlotInfo_b428::__set_bound_using_pointer(&raw mut (*this).__layout_, __new_last);
     }
 }
@@ -98651,8 +97347,7 @@ impl vector_SpillSlotInfo {
 impl __Cr_vector_Variable_ptr_e07a9 {
     #[inline]
     pub unsafe fn __base_destruct_at_end(this: *mut Self, __new_last: *mut *mut SubgraphBase_3fd1_Variable) {
-        let mut soon_to_be_end = __vector_layout_Variable_ptr_4ee0::__end_ptr(&raw mut (*this).__layout_);
-        soon_to_be_end = __new_last;
+        let soon_to_be_end: *mut *mut SubgraphBase_3fd1_Variable = __new_last;
         __vector_layout_Variable_ptr_4ee0::__set_bound_using_pointer(&raw mut (*this).__layout_, __new_last);
     }
 }
@@ -98660,8 +97355,7 @@ impl __Cr_vector_Variable_ptr_e07a9 {
 impl vector_VirtualObject_ptr {
     #[inline]
     pub unsafe fn __base_destruct_at_end(this: *mut Self, __new_last: *mut *mut VirtualObject) {
-        let mut soon_to_be_end = __vector_layout_b54c::__end_ptr(&raw mut (*this).__layout_);
-        soon_to_be_end = __new_last;
+        let soon_to_be_end: *mut *mut VirtualObject = __new_last;
         __vector_layout_b54c::__set_bound_using_pointer(&raw mut (*this).__layout_, __new_last);
     }
 }
@@ -98669,8 +97363,7 @@ impl vector_VirtualObject_ptr {
 impl vector_BytecodeArgument {
     #[inline]
     pub unsafe fn __base_destruct_at_end(this: *mut Self, __new_last: *mut BytecodeArgument) {
-        let mut soon_to_be_end = __vector_layout_BytecodeArgument_c8e7::__end_ptr(&raw mut (*this).__layout_);
-        soon_to_be_end = __new_last;
+        let soon_to_be_end: *mut BytecodeArgument = __new_last;
         __vector_layout_BytecodeArgument_c8e7::__set_bound_using_pointer(&raw mut (*this).__layout_, __new_last);
     }
 }
@@ -98678,8 +97371,7 @@ impl vector_BytecodeArgument {
 impl vector_BytecodeArgumentCheck {
     #[inline]
     pub unsafe fn __base_destruct_at_end(this: *mut Self, __new_last: *mut BytecodeArgumentCheck) {
-        let mut soon_to_be_end = __vector_layout_eb30::__end_ptr(&raw mut (*this).__layout_);
-        soon_to_be_end = __new_last;
+        let soon_to_be_end: *mut BytecodeArgumentCheck = __new_last;
         __vector_layout_eb30::__set_bound_using_pointer(&raw mut (*this).__layout_, __new_last);
     }
 }
@@ -98687,8 +97379,7 @@ impl vector_BytecodeArgumentCheck {
 impl vector_BytecodeArgumentMapping {
     #[inline]
     pub unsafe fn __base_destruct_at_end(this: *mut Self, __new_last: *mut BytecodeArgumentMapping) {
-        let mut soon_to_be_end = __vector_layout_4cd7::__end_ptr(&raw mut (*this).__layout_);
-        soon_to_be_end = __new_last;
+        let soon_to_be_end: *mut BytecodeArgumentMapping = __new_last;
         __vector_layout_4cd7::__set_bound_using_pointer(&raw mut (*this).__layout_, __new_last);
     }
 }
@@ -98696,8 +97387,7 @@ impl vector_BytecodeArgumentMapping {
 impl vector_BigUnit {
     #[inline]
     pub unsafe fn __base_destruct_at_end(this: *mut Self, __new_last: *mut CompilationUnitQueues_BigUnit) {
-        let mut soon_to_be_end = __vector_layout_BigUnit_allocator_BigUnit::__end_ptr(&raw mut (*this).__layout_);
-        soon_to_be_end = __new_last;
+        let soon_to_be_end: *mut CompilationUnitQueues_BigUnit = __new_last;
         __vector_layout_BigUnit_allocator_BigUnit::__set_bound_using_pointer(&raw mut (*this).__layout_, __new_last);
     }
 }
@@ -98708,8 +97398,7 @@ impl vector_NonblockingPriorityUnit {
         this: *mut Self,
         __new_last: *mut CompilationUnitQueues_NonblockingPriorityUnit,
     ) {
-        let mut soon_to_be_end = __vector_layout_f121::__end_ptr(&raw mut (*this).__layout_);
-        soon_to_be_end = __new_last;
+        let soon_to_be_end: *mut CompilationUnitQueues_NonblockingPriorityUnit = __new_last;
         __vector_layout_f121::__set_bound_using_pointer(&raw mut (*this).__layout_, __new_last);
     }
 }
@@ -98762,8 +97451,7 @@ impl vector_NameMap {
 impl vector_CanonicalTypeIndex {
     #[inline]
     pub unsafe fn __base_destruct_at_end(this: *mut Self, __new_last: *mut CanonicalTypeIndex) {
-        let mut soon_to_be_end = __vector_layout_570a::__end_ptr(&raw mut (*this).__layout_);
-        soon_to_be_end = __new_last;
+        let soon_to_be_end: *mut CanonicalTypeIndex = __new_last;
         __vector_layout_570a::__set_bound_using_pointer(&raw mut (*this).__layout_, __new_last);
     }
 }
@@ -98771,8 +97459,7 @@ impl vector_CanonicalTypeIndex {
 impl vector_CustomSectionOffset {
     #[inline]
     pub unsafe fn __base_destruct_at_end(this: *mut Self, __new_last: *mut CustomSectionOffset) {
-        let mut soon_to_be_end = __vector_layout_3130::__end_ptr(&raw mut (*this).__layout_);
-        soon_to_be_end = __new_last;
+        let soon_to_be_end: *mut CustomSectionOffset = __new_last;
         __vector_layout_3130::__set_bound_using_pointer(&raw mut (*this).__layout_, __new_last);
     }
 }
@@ -98814,8 +97501,7 @@ impl __Cr_vector_Entry_37bb5 {
 impl vector_Value {
     #[inline]
     pub unsafe fn __base_destruct_at_end(this: *mut Self, __new_last: *mut DebugSideTable_Entry_Value) {
-        let mut soon_to_be_end = __vector_layout_Value_allocator_Value::__end_ptr(&raw mut (*this).__layout_);
-        soon_to_be_end = __new_last;
+        let soon_to_be_end: *mut DebugSideTable_Entry_Value = __new_last;
         __vector_layout_Value_allocator_Value::__set_bound_using_pointer(&raw mut (*this).__layout_, __new_last);
     }
 }
@@ -98838,8 +97524,7 @@ impl vector_DeserializationUnit {
 impl vector_InliningTree_ptr {
     #[inline]
     pub unsafe fn __base_destruct_at_end(this: *mut Self, __new_last: *mut *mut InliningTree) {
-        let mut soon_to_be_end = __vector_layout_InliningTree_ptr_9341::__end_ptr(&raw mut (*this).__layout_);
-        soon_to_be_end = __new_last;
+        let soon_to_be_end: *mut *mut InliningTree = __new_last;
         __vector_layout_InliningTree_ptr_9341::__set_bound_using_pointer(&raw mut (*this).__layout_, __new_last);
     }
 }
@@ -98847,8 +97532,7 @@ impl vector_InliningTree_ptr {
 impl vector_LabelInfo {
     #[inline]
     pub unsafe fn __base_destruct_at_end(this: *mut Self, __new_last: *mut LabelInfo) {
-        let mut soon_to_be_end = __vector_layout_LabelInfo_allocator_LabelInfo::__end_ptr(&raw mut (*this).__layout_);
-        soon_to_be_end = __new_last;
+        let soon_to_be_end: *mut LabelInfo = __new_last;
         __vector_layout_LabelInfo_allocator_LabelInfo::__set_bound_using_pointer(
             &raw mut (*this).__layout_,
             __new_last,
@@ -98859,8 +97543,7 @@ impl vector_LabelInfo {
 impl vector_LiftoffVarState {
     #[inline]
     pub unsafe fn __base_destruct_at_end(this: *mut Self, __new_last: *mut LiftoffVarState) {
-        let mut soon_to_be_end = __vector_layout_LiftoffVarState_71f9::__end_ptr(&raw mut (*this).__layout_);
-        soon_to_be_end = __new_last;
+        let soon_to_be_end: *mut LiftoffVarState = __new_last;
         __vector_layout_LiftoffVarState_71f9::__set_bound_using_pointer(&raw mut (*this).__layout_, __new_last);
     }
 }
@@ -98868,8 +97551,7 @@ impl vector_LiftoffVarState {
 impl vector_ModuleTypeIndex {
     #[inline]
     pub unsafe fn __base_destruct_at_end(this: *mut Self, __new_last: *mut ModuleTypeIndex) {
-        let mut soon_to_be_end = __vector_layout_ModuleTypeIndex_a062::__end_ptr(&raw mut (*this).__layout_);
-        soon_to_be_end = __new_last;
+        let soon_to_be_end: *mut ModuleTypeIndex = __new_last;
         __vector_layout_ModuleTypeIndex_a062::__set_bound_using_pointer(&raw mut (*this).__layout_, __new_last);
     }
 }
@@ -98877,8 +97559,7 @@ impl vector_ModuleTypeIndex {
 impl vector_Line {
     #[inline]
     pub unsafe fn __base_destruct_at_end(this: *mut Self, __new_last: *mut MultiLineStringBuilder_Line) {
-        let mut soon_to_be_end = __vector_layout_Line_allocator_Line::__end_ptr(&raw mut (*this).__layout_);
-        soon_to_be_end = __new_last;
+        let soon_to_be_end: *mut MultiLineStringBuilder_Line = __new_last;
         __vector_layout_Line_allocator_Line::__set_bound_using_pointer(&raw mut (*this).__layout_, __new_last);
     }
 }
@@ -98886,8 +97567,7 @@ impl vector_Line {
 impl vector_CodeSpaceData {
     #[inline]
     pub unsafe fn __base_destruct_at_end(this: *mut Self, __new_last: *mut NativeModule_CodeSpaceData) {
-        let mut soon_to_be_end = __vector_layout_CodeSpaceData_bd50::__end_ptr(&raw mut (*this).__layout_);
-        soon_to_be_end = __new_last;
+        let soon_to_be_end: *mut NativeModule_CodeSpaceData = __new_last;
         __vector_layout_CodeSpaceData_bd50::__set_bound_using_pointer(&raw mut (*this).__layout_, __new_last);
     }
 }
@@ -98895,8 +97575,7 @@ impl vector_CodeSpaceData {
 impl vector_RecGroup {
     #[inline]
     pub unsafe fn __base_destruct_at_end(this: *mut Self, __new_last: *mut OffsetsProvider_RecGroup) {
-        let mut soon_to_be_end = __vector_layout_RecGroup_allocator_RecGroup::__end_ptr(&raw mut (*this).__layout_);
-        soon_to_be_end = __new_last;
+        let soon_to_be_end: *mut OffsetsProvider_RecGroup = __new_last;
         __vector_layout_RecGroup_allocator_RecGroup::__set_bound_using_pointer(&raw mut (*this).__layout_, __new_last);
     }
 }
@@ -98904,8 +97583,7 @@ impl vector_RecGroup {
 impl vector_RefTypeKind {
     #[inline]
     pub unsafe fn __base_destruct_at_end(this: *mut Self, __new_last: *mut RefTypeKind) {
-        let mut soon_to_be_end = __vector_layout_RefTypeKind_f634::__end_ptr(&raw mut (*this).__layout_);
-        soon_to_be_end = __new_last;
+        let soon_to_be_end: *mut RefTypeKind = __new_last;
         __vector_layout_RefTypeKind_f634::__set_bound_using_pointer(&raw mut (*this).__layout_, __new_last);
     }
 }
@@ -98913,8 +97591,7 @@ impl vector_RefTypeKind {
 impl vector_TypeDefinition {
     #[inline]
     pub unsafe fn __base_destruct_at_end(this: *mut Self, __new_last: *mut TypeDefinition) {
-        let mut soon_to_be_end = __vector_layout_TypeDefinition_c199::__end_ptr(&raw mut (*this).__layout_);
-        soon_to_be_end = __new_last;
+        let soon_to_be_end: *mut TypeDefinition = __new_last;
         __vector_layout_TypeDefinition_c199::__set_bound_using_pointer(&raw mut (*this).__layout_, __new_last);
     }
 }
@@ -98937,8 +97614,7 @@ impl vector_UnpublishedWasmCode {
 impl vector_ValueType {
     #[inline]
     pub unsafe fn __base_destruct_at_end(this: *mut Self, __new_last: *mut ValueType) {
-        let mut soon_to_be_end = __vector_layout_ValueType_allocator_ValueType::__end_ptr(&raw mut (*this).__layout_);
-        soon_to_be_end = __new_last;
+        let soon_to_be_end: *mut ValueType = __new_last;
         __vector_layout_ValueType_allocator_ValueType::__set_bound_using_pointer(
             &raw mut (*this).__layout_,
             __new_last,
@@ -98949,8 +97625,7 @@ impl vector_ValueType {
 impl vector_WasmCode_ptr {
     #[inline]
     pub unsafe fn __base_destruct_at_end(this: *mut Self, __new_last: *mut *mut WasmCode) {
-        let mut soon_to_be_end = __vector_layout_WasmCode_ptr_aa85::__end_ptr(&raw mut (*this).__layout_);
-        soon_to_be_end = __new_last;
+        let soon_to_be_end: *mut *mut WasmCode = __new_last;
         __vector_layout_WasmCode_ptr_aa85::__set_bound_using_pointer(&raw mut (*this).__layout_, __new_last);
     }
 }
@@ -98973,8 +97648,7 @@ impl vector_WasmCompilationResult {
 impl vector_WasmCompilationUnit {
     #[inline]
     pub unsafe fn __base_destruct_at_end(this: *mut Self, __new_last: *mut WasmCompilationUnit) {
-        let mut soon_to_be_end = __vector_layout_a1e8::__end_ptr(&raw mut (*this).__layout_);
-        soon_to_be_end = __new_last;
+        let soon_to_be_end: *mut WasmCompilationUnit = __new_last;
         __vector_layout_a1e8::__set_bound_using_pointer(&raw mut (*this).__layout_, __new_last);
     }
 }
@@ -98982,8 +97656,7 @@ impl vector_WasmCompilationUnit {
 impl vector_WasmDataSegment {
     #[inline]
     pub unsafe fn __base_destruct_at_end(this: *mut Self, __new_last: *mut WasmDataSegment) {
-        let mut soon_to_be_end = __vector_layout_WasmDataSegment_3388::__end_ptr(&raw mut (*this).__layout_);
-        soon_to_be_end = __new_last;
+        let soon_to_be_end: *mut WasmDataSegment = __new_last;
         __vector_layout_WasmDataSegment_3388::__set_bound_using_pointer(&raw mut (*this).__layout_, __new_last);
     }
 }
@@ -98991,8 +97664,7 @@ impl vector_WasmDataSegment {
 impl vector_WasmElemSegment {
     #[inline]
     pub unsafe fn __base_destruct_at_end(this: *mut Self, __new_last: *mut WasmElemSegment) {
-        let mut soon_to_be_end = __vector_layout_WasmElemSegment_d448::__end_ptr(&raw mut (*this).__layout_);
-        soon_to_be_end = __new_last;
+        let soon_to_be_end: *mut WasmElemSegment = __new_last;
         __vector_layout_WasmElemSegment_d448::__set_bound_using_pointer(&raw mut (*this).__layout_, __new_last);
     }
 }
@@ -99000,8 +97672,7 @@ impl vector_WasmElemSegment {
 impl vector_WasmExport {
     #[inline]
     pub unsafe fn __base_destruct_at_end(this: *mut Self, __new_last: *mut WasmExport) {
-        let mut soon_to_be_end = __vector_layout_WasmExport_allocator_WasmExport::__end_ptr(&raw mut (*this).__layout_);
-        soon_to_be_end = __new_last;
+        let soon_to_be_end: *mut WasmExport = __new_last;
         __vector_layout_WasmExport_allocator_WasmExport::__set_bound_using_pointer(
             &raw mut (*this).__layout_,
             __new_last,
@@ -99012,8 +97683,7 @@ impl vector_WasmExport {
 impl vector_WasmFunction {
     #[inline]
     pub unsafe fn __base_destruct_at_end(this: *mut Self, __new_last: *mut WasmFunction) {
-        let mut soon_to_be_end = __vector_layout_WasmFunction_c549::__end_ptr(&raw mut (*this).__layout_);
-        soon_to_be_end = __new_last;
+        let soon_to_be_end: *mut WasmFunction = __new_last;
         __vector_layout_WasmFunction_c549::__set_bound_using_pointer(&raw mut (*this).__layout_, __new_last);
     }
 }
@@ -99021,8 +97691,7 @@ impl vector_WasmFunction {
 impl vector_WasmFunctionBuilder_ptr {
     #[inline]
     pub unsafe fn __base_destruct_at_end(this: *mut Self, __new_last: *mut *mut WasmFunctionBuilder) {
-        let mut soon_to_be_end = __vector_layout_a0e6::__end_ptr(&raw mut (*this).__layout_);
-        soon_to_be_end = __new_last;
+        let soon_to_be_end: *mut *mut WasmFunctionBuilder = __new_last;
         __vector_layout_a0e6::__set_bound_using_pointer(&raw mut (*this).__layout_, __new_last);
     }
 }
@@ -99030,8 +97699,7 @@ impl vector_WasmFunctionBuilder_ptr {
 impl vector_WasmGlobal {
     #[inline]
     pub unsafe fn __base_destruct_at_end(this: *mut Self, __new_last: *mut WasmGlobal) {
-        let mut soon_to_be_end = __vector_layout_WasmGlobal_allocator_WasmGlobal::__end_ptr(&raw mut (*this).__layout_);
-        soon_to_be_end = __new_last;
+        let soon_to_be_end: *mut WasmGlobal = __new_last;
         __vector_layout_WasmGlobal_allocator_WasmGlobal::__set_bound_using_pointer(
             &raw mut (*this).__layout_,
             __new_last,
@@ -99042,8 +97710,7 @@ impl vector_WasmGlobal {
 impl vector_WasmImport {
     #[inline]
     pub unsafe fn __base_destruct_at_end(this: *mut Self, __new_last: *mut WasmImport) {
-        let mut soon_to_be_end = __vector_layout_WasmImport_allocator_WasmImport::__end_ptr(&raw mut (*this).__layout_);
-        soon_to_be_end = __new_last;
+        let soon_to_be_end: *mut WasmImport = __new_last;
         __vector_layout_WasmImport_allocator_WasmImport::__set_bound_using_pointer(
             &raw mut (*this).__layout_,
             __new_last,
@@ -99054,8 +97721,7 @@ impl vector_WasmImport {
 impl vector_WasmInitExpr {
     #[inline]
     pub unsafe fn __base_destruct_at_end(this: *mut Self, __new_last: *mut WasmInitExpr) {
-        let mut soon_to_be_end = __vector_layout_WasmInitExpr_d467::__end_ptr(&raw mut (*this).__layout_);
-        soon_to_be_end = __new_last;
+        let soon_to_be_end: *mut WasmInitExpr = __new_last;
         __vector_layout_WasmInitExpr_d467::__set_bound_using_pointer(&raw mut (*this).__layout_, __new_last);
     }
 }
@@ -99063,8 +97729,7 @@ impl vector_WasmInitExpr {
 impl vector_WasmMemory {
     #[inline]
     pub unsafe fn __base_destruct_at_end(this: *mut Self, __new_last: *mut WasmMemory) {
-        let mut soon_to_be_end = __vector_layout_WasmMemory_allocator_WasmMemory::__end_ptr(&raw mut (*this).__layout_);
-        soon_to_be_end = __new_last;
+        let soon_to_be_end: *mut WasmMemory = __new_last;
         __vector_layout_WasmMemory_allocator_WasmMemory::__set_bound_using_pointer(
             &raw mut (*this).__layout_,
             __new_last,
@@ -99075,8 +97740,7 @@ impl vector_WasmMemory {
 impl vector_WasmStringRefLiteral {
     #[inline]
     pub unsafe fn __base_destruct_at_end(this: *mut Self, __new_last: *mut WasmStringRefLiteral) {
-        let mut soon_to_be_end = __vector_layout_5de4::__end_ptr(&raw mut (*this).__layout_);
-        soon_to_be_end = __new_last;
+        let soon_to_be_end: *mut WasmStringRefLiteral = __new_last;
         __vector_layout_5de4::__set_bound_using_pointer(&raw mut (*this).__layout_, __new_last);
     }
 }
@@ -99084,8 +97748,7 @@ impl vector_WasmStringRefLiteral {
 impl vector_WasmTable {
     #[inline]
     pub unsafe fn __base_destruct_at_end(this: *mut Self, __new_last: *mut WasmTable) {
-        let mut soon_to_be_end = __vector_layout_WasmTable_allocator_WasmTable::__end_ptr(&raw mut (*this).__layout_);
-        soon_to_be_end = __new_last;
+        let soon_to_be_end: *mut WasmTable = __new_last;
         __vector_layout_WasmTable_allocator_WasmTable::__set_bound_using_pointer(
             &raw mut (*this).__layout_,
             __new_last,
@@ -99096,8 +97759,7 @@ impl vector_WasmTable {
 impl vector_WasmTag {
     #[inline]
     pub unsafe fn __base_destruct_at_end(this: *mut Self, __new_last: *mut WasmTag) {
-        let mut soon_to_be_end = __vector_layout_WasmTag_allocator_WasmTag::__end_ptr(&raw mut (*this).__layout_);
-        soon_to_be_end = __new_last;
+        let soon_to_be_end: *mut WasmTag = __new_last;
         __vector_layout_WasmTag_allocator_WasmTag::__set_bound_using_pointer(&raw mut (*this).__layout_, __new_last);
     }
 }
@@ -99105,8 +97767,7 @@ impl vector_WasmTag {
 impl vector_WellKnownImport {
     #[inline]
     pub unsafe fn __base_destruct_at_end(this: *mut Self, __new_last: *mut WellKnownImport) {
-        let mut soon_to_be_end = __vector_layout_WellKnownImport_cccb::__end_ptr(&raw mut (*this).__layout_);
-        soon_to_be_end = __new_last;
+        let soon_to_be_end: *mut WellKnownImport = __new_last;
         __vector_layout_WellKnownImport_cccb::__set_bound_using_pointer(&raw mut (*this).__layout_, __new_last);
     }
 }
@@ -99114,8 +97775,7 @@ impl vector_WellKnownImport {
 impl vector_WireBytesRef {
     #[inline]
     pub unsafe fn __base_destruct_at_end(this: *mut Self, __new_last: *mut WireBytesRef) {
-        let mut soon_to_be_end = __vector_layout_WireBytesRef_fe5a::__end_ptr(&raw mut (*this).__layout_);
-        soon_to_be_end = __new_last;
+        let soon_to_be_end: *mut WireBytesRef = __new_last;
         __vector_layout_WireBytesRef_fe5a::__set_bound_using_pointer(&raw mut (*this).__layout_, __new_last);
     }
 }
@@ -99126,8 +97786,7 @@ impl vector_06e0 {
         this: *mut Self,
         __new_last: *mut GarbageCollectionFullMainThreadIncrementalMark,
     ) {
-        let mut soon_to_be_end = __vector_layout_0bdc::__end_ptr(&raw mut (*this).__layout_);
-        soon_to_be_end = __new_last;
+        let soon_to_be_end: *mut GarbageCollectionFullMainThreadIncrementalMark = __new_last;
         __vector_layout_0bdc::__set_bound_using_pointer(&raw mut (*this).__layout_, __new_last);
     }
 }
@@ -99138,8 +97797,7 @@ impl vector_2f5f {
         this: *mut Self,
         __new_last: *mut GarbageCollectionFullMainThreadIncrementalSweep,
     ) {
-        let mut soon_to_be_end = __vector_layout_1ce9::__end_ptr(&raw mut (*this).__layout_);
-        soon_to_be_end = __new_last;
+        let soon_to_be_end: *mut GarbageCollectionFullMainThreadIncrementalSweep = __new_last;
         __vector_layout_1ce9::__set_bound_using_pointer(&raw mut (*this).__layout_, __new_last);
     }
 }
@@ -99165,8 +97823,7 @@ impl vector_WorkerThread_ptr {
         this: *mut Self,
         __new_last: *mut *mut DefaultWorkerThreadsTaskRunner_WorkerThread,
     ) {
-        let mut soon_to_be_end = __vector_layout_WorkerThread_ptr_c49a::__end_ptr(&raw mut (*this).__layout_);
-        soon_to_be_end = __new_last;
+        let soon_to_be_end: *mut *mut DefaultWorkerThreadsTaskRunner_WorkerThread = __new_last;
         __vector_layout_WorkerThread_ptr_c49a::__set_bound_using_pointer(&raw mut (*this).__layout_, __new_last);
     }
 }
@@ -99174,8 +97831,7 @@ impl vector_WorkerThread_ptr {
 impl vector_Sampler_ptr {
     #[inline]
     pub unsafe fn __base_destruct_at_end(this: *mut Self, __new_last: *mut *mut Sampler) {
-        let mut soon_to_be_end = __vector_layout_Sampler_ptr_5e8a::__end_ptr(&raw mut (*this).__layout_);
-        soon_to_be_end = __new_last;
+        let soon_to_be_end: *mut *mut Sampler = __new_last;
         __vector_layout_Sampler_ptr_5e8a::__set_bound_using_pointer(&raw mut (*this).__layout_, __new_last);
     }
 }
@@ -99183,9 +97839,7 @@ impl vector_Sampler_ptr {
 impl __Cr_vector_Segment_cdbb0 {
     #[inline]
     pub unsafe fn __base_destruct_at_end(this: *mut Self, __new_last: *mut ErrorSupport_Segment) {
-        let mut soon_to_be_end =
-            __Cr___vector_layout_Segment_allocator_Segment_8534a::__end_ptr(&raw mut (*this).__layout_);
-        soon_to_be_end = __new_last;
+        let soon_to_be_end: *mut ErrorSupport_Segment = __new_last;
         __Cr___vector_layout_Segment_allocator_Segment_8534a::__set_bound_using_pointer(
             &raw mut (*this).__layout_,
             __new_last,
@@ -99196,8 +97850,7 @@ impl __Cr_vector_Segment_cdbb0 {
 impl vector_EnvelopeEncoder {
     #[inline]
     pub unsafe fn __base_destruct_at_end(this: *mut Self, __new_last: *mut EnvelopeEncoder) {
-        let mut soon_to_be_end = __vector_layout_EnvelopeEncoder_8400::__end_ptr(&raw mut (*this).__layout_);
-        soon_to_be_end = __new_last;
+        let soon_to_be_end: *mut EnvelopeEncoder = __new_last;
         __vector_layout_EnvelopeEncoder_8400::__set_bound_using_pointer(&raw mut (*this).__layout_, __new_last);
     }
 }
@@ -99298,8 +97951,7 @@ impl vector_HeapSnapshotTask_ptr {
         this: *mut Self,
         __new_last: *mut *mut V8HeapProfilerAgentImpl_HeapSnapshotTask,
     ) {
-        let mut soon_to_be_end = __vector_layout_5346::__end_ptr(&raw mut (*this).__layout_);
-        soon_to_be_end = __new_last;
+        let soon_to_be_end: *mut *mut V8HeapProfilerAgentImpl_HeapSnapshotTask = __new_last;
         __vector_layout_5346::__set_bound_using_pointer(&raw mut (*this).__layout_, __new_last);
     }
 }
@@ -99322,8 +97974,7 @@ impl vector_ProfileDescriptor {
 impl vector_V8StackFrame {
     #[inline]
     pub unsafe fn __base_destruct_at_end(this: *mut Self, __new_last: *mut V8StackFrame) {
-        let mut soon_to_be_end = __vector_layout_V8StackFrame_ef1f::__end_ptr(&raw mut (*this).__layout_);
-        soon_to_be_end = __new_last;
+        let soon_to_be_end: *mut V8StackFrame = __new_last;
         __vector_layout_V8StackFrame_ef1f::__set_bound_using_pointer(&raw mut (*this).__layout_, __new_last);
     }
 }
@@ -99331,8 +97982,7 @@ impl vector_V8StackFrame {
 impl vector_V8StackTraceId {
     #[inline]
     pub unsafe fn __base_destruct_at_end(this: *mut Self, __new_last: *mut V8StackTraceId) {
-        let mut soon_to_be_end = __vector_layout_V8StackTraceId_c064::__end_ptr(&raw mut (*this).__layout_);
-        soon_to_be_end = __new_last;
+        let soon_to_be_end: *mut V8StackTraceId = __new_last;
         __vector_layout_V8StackTraceId_c064::__set_bound_using_pointer(&raw mut (*this).__layout_, __new_last);
     }
 }
@@ -99340,8 +97990,7 @@ impl vector_V8StackTraceId {
 impl vector_V8URLBreakpoint {
     #[inline]
     pub unsafe fn __base_destruct_at_end(this: *mut Self, __new_last: *mut V8URLBreakpoint) {
-        let mut soon_to_be_end = __vector_layout_V8URLBreakpoint_7452::__end_ptr(&raw mut (*this).__layout_);
-        soon_to_be_end = __new_last;
+        let soon_to_be_end: *mut V8URLBreakpoint = __new_last;
         __vector_layout_V8URLBreakpoint_7452::__set_bound_using_pointer(&raw mut (*this).__layout_, __new_last);
     }
 }
@@ -99349,8 +97998,7 @@ impl vector_V8URLBreakpoint {
 impl vector_ContainerState {
     #[inline]
     pub unsafe fn __base_destruct_at_end(this: *mut Self, __new_last: *mut ValueParserHandler_ContainerState) {
-        let mut soon_to_be_end = __vector_layout_ContainerState_7c89::__end_ptr(&raw mut (*this).__layout_);
-        soon_to_be_end = __new_last;
+        let soon_to_be_end: *mut ValueParserHandler_ContainerState = __new_last;
         __vector_layout_ContainerState_7c89::__set_bound_using_pointer(&raw mut (*this).__layout_, __new_last);
     }
 }
@@ -99358,8 +98006,7 @@ impl vector_ContainerState {
 impl vector_DictionaryValue_ptr {
     #[inline]
     pub unsafe fn __base_destruct_at_end(this: *mut Self, __new_last: *mut *mut DictionaryValue) {
-        let mut soon_to_be_end = __vector_layout_bb9b::__end_ptr(&raw mut (*this).__layout_);
-        soon_to_be_end = __new_last;
+        let soon_to_be_end: *mut *mut DictionaryValue = __new_last;
         __vector_layout_bb9b::__set_bound_using_pointer(&raw mut (*this).__layout_, __new_last);
     }
 }
@@ -99370,8 +98017,7 @@ impl vector_fn {
         this: *mut Self,
         __new_last: *mut Option<unsafe fn(*mut crate::include::v8_isolate::Isolate)>,
     ) {
-        let mut soon_to_be_end = __vector_layout_fn_allocator_fn::__end_ptr(&raw mut (*this).__layout_);
-        soon_to_be_end = __new_last;
+        let soon_to_be_end: *mut Option<unsafe fn(*mut crate::include::v8_isolate::Isolate)> = __new_last;
         __vector_layout_fn_allocator_fn::__set_bound_using_pointer(&raw mut (*this).__layout_, __new_last);
     }
 }
@@ -99379,8 +98025,7 @@ impl vector_fn {
 impl vector_void_ptr {
     #[inline]
     pub unsafe fn __base_destruct_at_end(this: *mut Self, __new_last: *mut *mut rt::c_void) {
-        let mut soon_to_be_end = __vector_layout_void_ptr_allocator_void_ptr::__end_ptr(&raw mut (*this).__layout_);
-        soon_to_be_end = __new_last;
+        let soon_to_be_end: *mut *mut rt::c_void = __new_last;
         __vector_layout_void_ptr_allocator_void_ptr::__set_bound_using_pointer(&raw mut (*this).__layout_, __new_last);
     }
 }

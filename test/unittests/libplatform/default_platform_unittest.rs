@@ -1372,8 +1372,8 @@ impl DefaultPlatformTest_PumpMessageLoopNested_Test {
                     });
                     t_9.live()
                 },
-            )
-        };
+            );
+        }
         internal_MockSpec_fn_eaeeb::InternalExpectedAt(
             internal_MockSpec_fn_eaeeb::call(
                 &mut MockTask::gmock_Run(nestable_task3 as *mut MockTask),
@@ -2627,8 +2627,8 @@ impl DefaultPlatformTestWithMockTime_RunIdleTasks_Test {
                 208,
                 c"*task".as_ptr(),
                 c"Run(42.0 + 23.0)".as_ptr(),
-            )
-        };
+            );
+        }
         internal_MockSpec_fn_eaeeb::InternalExpectedAt(
             internal_MockSpec_fn_eaeeb::call(
                 &mut MockIdleTask::gmock_Die(task as *mut MockIdleTask),

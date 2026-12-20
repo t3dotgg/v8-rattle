@@ -774,8 +774,8 @@ impl WriteBarrierTest {
                 IncrementalMarkingScope::kIncrementalConfig,
             );
             let a_1 = t_3.live();
-            unique_ptr_MarkerBase::op_assign_Marker_6346(TestWithHeap::GetMarkerRef(this as *mut TestWithHeap), a_1)
-        };
+            unique_ptr_MarkerBase::op_assign_Marker_6346(TestWithHeap::GetMarkerRef(this as *mut TestWithHeap), a_1);
+        }
         (*this).marker_ = (*TestWithHeap::GetMarkerRef(this as *mut TestWithHeap)).get();
         MarkerBase::StartMarking((*this).marker_);
     }
@@ -3152,7 +3152,6 @@ impl GCedWithInlinedArray {
         rt::construct_array(&raw mut (*this).objects as *mut InlinedObject, 4usize, |e_1| *e_1 = InlinedObject::new());
         let p_2 = &raw mut (*this).objects[2].ref_;
         BasicMember_GCed_ccab::ctor(p_2, value2);
-        p_2;
     }
 
     #[inline]

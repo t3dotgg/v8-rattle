@@ -94,8 +94,7 @@ impl SynchronizationPointSupport {
     #[inline(never)]
     pub unsafe fn BlockIfRequestedSlow(this: *mut Self, synchronization_point: string_view) {
         // Safe: map elements are never removed, so the pointer is stable.
-        let mut state: *mut SynchronizationPointSupport_SyncPointState =
-            std::ptr::null_mut::<SynchronizationPointSupport_SyncPointState>();
+        let state: *mut SynchronizationPointSupport_SyncPointState;
         {
             let _lock = rt::scoped(MutexGuard::new(&raw mut (*this).mutex_));
             let it =

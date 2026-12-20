@@ -5,7 +5,6 @@ pub mod common;
 pub mod compiler;
 pub mod diagnostics;
 pub mod execution;
-pub mod flags;
 pub mod handles;
 pub mod heap;
 pub mod logging;

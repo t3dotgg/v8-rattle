@@ -39,8 +39,7 @@ use crate::src::compiler::turboshaft::simplified_optimization_reducer::Simplifie
 use crate::src::compiler::write_barrier_kind::{kFullWriteBarrier, kMapWriteBarrier, kNoWriteBarrier};
 use crate::src::copies::lib::__optional::optional::{optional_RootIndex, optional_pair_u32_u32};
 use crate::src::copies::lib::tuple::{
-    get_0_bool_1102, get_0_bool_V_Boolean, get_0_bool_V_InternalizedString, get_0_bool_V_Map_1102, get_0_bool_V_Object,
-    get_0_bool_V_Smi, get_1_bool_V_Boolean, get_1_bool_V_InternalizedString, get_1_bool_V_Map_1102,
+    get_0_bool_V_Map_1102, get_1_bool_V_Boolean, get_1_bool_V_InternalizedString, get_1_bool_V_Map_1102,
     get_1_bool_V_Object, get_1_bool_V_Smi, tuple_ConstOrV_Smi_Tagged_Smi, tuple_V_Boolean, tuple_V_InternalizedString,
     tuple_V_Map, tuple_V_Object,
 };
@@ -276,9 +275,8 @@ impl TurbolevEarlyLoweringReducer_bb5c {
                         V_HeapObject::new_Map(map),
                     )),
                 );
-                let mut map_check = V_Word32::new();
-                if (*optional_pair_u32_u32::op_arrow(&raw mut map_range)).first == 0 {
-                    map_check = AssemblerOpInterface_62f8::Uint32LessThanOrEqual(
+                let map_check: V_Word32 = if (*optional_pair_u32_u32::op_arrow(&raw mut map_range)).first == 0 {
+                    AssemblerOpInterface_62f8::Uint32LessThanOrEqual(
                         &raw mut (*Self::Asm(this))
                             .base_BlockOriginTrackingReducer_7550
                             .base
@@ -293,9 +291,9 @@ impl TurbolevEarlyLoweringReducer_bb5c {
                             .base,
                         ConstOrV_Word32_u32::new_Word32(compressed_map),
                         ConstOrV_Word32_u32::new((*optional_pair_u32_u32::op_arrow(&raw mut map_range)).second),
-                    );
+                    )
                 } else {
-                    map_check = AssemblerOpInterface_62f8::Uint32LessThanOrEqual(
+                    AssemblerOpInterface_62f8::Uint32LessThanOrEqual(
                         &raw mut (*Self::Asm(this))
                             .base_BlockOriginTrackingReducer_7550
                             .base
@@ -329,8 +327,8 @@ impl TurbolevEarlyLoweringReducer_bb5c {
                                 .second
                                 .wrapping_sub((*optional_pair_u32_u32::op_arrow(&raw mut map_range)).first),
                         ),
-                    );
-                }
+                    )
+                };
                 AssemblerOpInterface_62f8::DeoptimizeIfNot_DeoptimizeReason(
                     &raw mut (*Self::Asm(this))
                         .base_BlockOriginTrackingReducer_7550
@@ -689,7 +687,6 @@ impl TurbolevEarlyLoweringReducer_bb5c {
             done,
             SourceLocation::CurrentIfDebug(),
         );
-        let is_bound_123: *mut bool = get_0_bool_V_InternalizedString(&raw mut parts);
         let result: *mut V_InternalizedString = get_1_bool_V_InternalizedString(&raw mut parts);
         *result
     }
@@ -1032,7 +1029,6 @@ impl TurbolevEarlyLoweringReducer_bb5c {
             done,
             SourceLocation::CurrentIfDebug(),
         );
-        let is_bound_164: *mut bool = get_0_bool_V_Object(&raw mut parts);
         let result: *mut V_Object = get_1_bool_V_Object(&raw mut parts);
         *result
     }
@@ -1123,7 +1119,7 @@ impl TurbolevEarlyLoweringReducer_bb5c {
             do_throw,
             rt::zeroed!(tuple),
         );
-        let mut parts = AssemblerOpInterface_62f8::ControlFlowHelper_Bind_Label(
+        AssemblerOpInterface_62f8::ControlFlowHelper_Bind_Label(
             &raw mut (*Self::Asm(this))
                 .base_BlockOriginTrackingReducer_7550
                 .base
@@ -1139,7 +1135,6 @@ impl TurbolevEarlyLoweringReducer_bb5c {
             do_throw,
             SourceLocation::CurrentIfDebug(),
         );
-        let is_bound_185: *mut bool = get_0_bool_1102(&raw mut parts);
         AssemblerOpInterface_62f8::CallRuntime_a85d(
             &raw mut (*Self::Asm(this))
                 .base_BlockOriginTrackingReducer_7550
@@ -1172,7 +1167,7 @@ impl TurbolevEarlyLoweringReducer_bb5c {
                 .base
                 .base,
         );
-        let mut parts_2 = AssemblerOpInterface_62f8::ControlFlowHelper_Bind_Label(
+        AssemblerOpInterface_62f8::ControlFlowHelper_Bind_Label(
             &raw mut (*Self::Asm(this))
                 .base_BlockOriginTrackingReducer_7550
                 .base
@@ -1188,7 +1183,6 @@ impl TurbolevEarlyLoweringReducer_bb5c {
             end,
             SourceLocation::CurrentIfDebug(),
         );
-        let is_bound_193: *mut bool = get_0_bool_1102(&raw mut parts_2);
     }
 
     #[inline]
@@ -1416,7 +1410,6 @@ impl TurbolevEarlyLoweringReducer_bb5c {
             done,
             SourceLocation::CurrentIfDebug(),
         );
-        let is_bound_211: *mut bool = get_0_bool_V_Smi(&raw mut parts);
         let length_tagged: *mut V_Smi = get_1_bool_V_Smi(&raw mut parts);
         *length_tagged
     }
@@ -1465,7 +1458,6 @@ impl TurbolevEarlyLoweringReducer_bb5c {
             end,
             SourceLocation::CurrentIfDebug(),
         );
-        let is_bound_224: *mut bool = get_0_bool_V_Map_1102(&raw mut parts);
         let result: *mut V_Map = get_1_bool_V_Map_1102(&raw mut parts);
         *result
     }
@@ -2047,7 +2039,7 @@ impl TurbolevEarlyLoweringReducer_bb5c {
                                 call_runtime,
                                 rt::zeroed!(tuple),
                             );
-                            let mut parts_2 = AssemblerOpInterface_62f8::ControlFlowHelper_Bind_Label(
+                            AssemblerOpInterface_62f8::ControlFlowHelper_Bind_Label(
                                 &raw mut (*Self::Asm(this))
                                     .base_BlockOriginTrackingReducer_7550
                                     .base
@@ -2063,7 +2055,6 @@ impl TurbolevEarlyLoweringReducer_bb5c {
                                 call_runtime,
                                 SourceLocation::CurrentIfDebug(),
                             );
-                            let is_bound_301: *mut bool = get_0_bool_1102(&raw mut parts_2);
                             AssemblerOpInterface_62f8::ControlFlowHelper_Goto_Label_Boolean(
                                 &raw mut (*Self::Asm(this))
                                     .base_BlockOriginTrackingReducer_7550
@@ -2137,7 +2128,7 @@ impl TurbolevEarlyLoweringReducer_bb5c {
                     object_is_direct,
                     rt::zeroed!(tuple),
                 );
-                let mut parts_3 = AssemblerOpInterface_62f8::ControlFlowHelper_Bind_Label(
+                AssemblerOpInterface_62f8::ControlFlowHelper_Bind_Label(
                     &raw mut (*Self::Asm(this))
                         .base_BlockOriginTrackingReducer_7550
                         .base
@@ -2153,7 +2144,6 @@ impl TurbolevEarlyLoweringReducer_bb5c {
                     object_is_direct,
                     SourceLocation::CurrentIfDebug(),
                 );
-                let is_bound_309: *mut bool = get_0_bool_1102(&raw mut parts_3);
                 let proto = AssemblerOpInterface_62f8::LoadField_HeapObject(
                     &raw mut (*Self::Asm(this))
                         .base_BlockOriginTrackingReducer_7550
@@ -2306,7 +2296,6 @@ impl TurbolevEarlyLoweringReducer_bb5c {
             done,
             SourceLocation::CurrentIfDebug(),
         );
-        let is_bound_319: *mut bool = get_0_bool_V_Boolean(&raw mut parts_4);
         let result: *mut V_Boolean = get_1_bool_V_Boolean(&raw mut parts_4);
         *result
     }
@@ -3373,7 +3362,6 @@ impl TurbolevEarlyLoweringReducer_bb5c {
             done,
             SourceLocation::CurrentIfDebug(),
         );
-        let is_bound_502: *mut bool = get_0_bool_V_Boolean(&raw mut parts);
         let result: *mut V_Boolean = get_1_bool_V_Boolean(&raw mut parts);
         *result
     }

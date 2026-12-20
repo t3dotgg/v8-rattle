@@ -109,16 +109,15 @@ impl Arena {
         let mut aligned: usize =
             ((*this).cursor_ as usize).wrapping_add(alignment).wrapping_sub(1) & !alignment.wrapping_sub(1);
         if (*this).cursor_.is_null() || aligned.wrapping_add(size) > (*this).limit_ as usize {
-            let mut segment = Arena_Segment { memory: std::ptr::null_mut::<i8>(), size: 0 };
-            if size.wrapping_add(alignment) <= Self::kSegmentSize {
-                segment = Arena_Segment { memory: SegmentPool::Take(ThreadPool()), size: Self::kSegmentSize };
+            let segment: Arena_Segment = if size.wrapping_add(alignment) <= Self::kSegmentSize {
+                Arena_Segment { memory: SegmentPool::Take(ThreadPool()), size: Self::kSegmentSize }
             } else {
                 let n_1 = size.wrapping_add(alignment);
-                segment = Arena_Segment {
+                Arena_Segment {
                     memory: rt::operator_new(rt::array_size::<i8>(n_1, 0)) as *mut i8,
                     size: size.wrapping_add(alignment),
-                };
-            }
+                }
+            };
             vector_Segment::push_back(&raw mut (*this).segments_, &raw const segment);
             (*this).cursor_ = segment.memory;
             (*this).limit_ = (*this).cursor_.add(segment.size);

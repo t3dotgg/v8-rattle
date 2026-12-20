@@ -1678,7 +1678,7 @@ impl V8Console {
         MicrotasksScope::ctor(microtasksScope, context, MicrotasksScope::kDoNotRunMicrotasks);
         let _microtasksScope = rt::guard(microtasksScope);
         let commandLineAPI = Object::New(isolate);
-        let success: bool = Object::SetPrototype(
+        Object::SetPrototype(
             Local_Object::op_arrow(&raw const commandLineAPI),
             context,
             Local_Value::new_Primitive(Null(isolate)),
@@ -2204,7 +2204,7 @@ impl V8Console_CommandLineAPIScope {
                 let name = PrimitiveArray::Get(Local_PrimitiveArray::op_arrow(&raw const names), (*this).m_isolate, i);
                 if Value::IsName(Local_Primitive::op_arrow(&raw const name) as *const Value) {
                     let mut descriptor = Local_Value::new();
-                    let success = MaybeLocal_Value::ToLocal_Value(
+                    MaybeLocal_Value::ToLocal_Value(
                         &Object::GetOwnPropertyDescriptor(
                             Local_Object::op_arrow(&Self::global(this)),
                             Self::context(this),

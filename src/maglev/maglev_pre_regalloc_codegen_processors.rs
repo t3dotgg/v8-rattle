@@ -12,8 +12,7 @@ use crate::src::common::globals::kSystemPointerSize;
 use crate::src::compiler::backend::instruction::UnallocatedOperand;
 use crate::src::copies::base::logging::CmpEQImpl_f9cc;
 use crate::src::copies::lib::__utility::pair::{
-    get_0_const_ValueNode_ptr_NodeUse, get_0_e8a6, get_1_const_ValueNode_ptr_NodeUse, get_1_f79b,
-    pair_ValueNode_ptr_InputLocation, pair_const_ValueNode_ptr_NodeUse,
+    get_0_const_ValueNode_ptr_NodeUse, get_0_e8a6, pair_ValueNode_ptr_InputLocation, pair_const_ValueNode_ptr_NodeUse,
 };
 use crate::src::copies::lib::__vector::vector::vector_LoopUsedNodes;
 use crate::src::copies::lib::map::{__map_iterator_4502, map_ValueNode_ptr_NodeUse, op_ne___map_iterator_4502_ref};
@@ -38933,7 +38932,6 @@ impl LiveRangeAndNextUseProcessor {
             while op_ne___map_iterator_4502_ref(begin_3, end_3) {
                 let parts: *mut pair_const_ValueNode_ptr_NodeUse = __map_iterator_4502::op_deref(&raw const begin_3);
                 let used_node: *const *mut ValueNode = get_0_const_ValueNode_ptr_NodeUse(parts);
-                let info: *mut LiveRangeAndNextUseProcessor_NodeUse = get_1_const_ValueNode_ptr_NodeUse(parts);
                 let input_pair: *mut pair_ValueNode_ptr_InputLocation = used_node_inputs.op_index(i as usize);
                 i = i.wrapping_add(1);
                 (*input_pair).first = *used_node;
@@ -39079,7 +39077,6 @@ impl LiveRangeAndNextUseProcessor {
                     },
                 );
                 let it: *mut __map_iterator_4502 = get_0_e8a6(&raw mut parts);
-                let info: *mut bool = get_1_f79b(&raw mut parts);
                 if (*ValueLocation::operand(input as *mut ValueLocation)).IsUnallocated() {
                     let operand = UnallocatedOperand::cast_InstructionOperand_ref(ValueLocation::operand(
                         input as *mut ValueLocation,

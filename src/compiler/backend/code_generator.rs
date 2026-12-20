@@ -464,7 +464,8 @@ impl CodeGenerator {
                 Assembler::LoopHeaderAlign(Self::masm(this) as *mut Assembler);
             } else if InstructionBlock::ShouldAlignSwitchTarget(block) {
                 Assembler::SwitchTargetAlign(Self::masm(this) as *mut Assembler);
-            } else if InstructionBlock::ShouldAlignBranchTarget(block) {
+            } else {
+                InstructionBlock::ShouldAlignBranchTarget(block);
             }
             if OptimizedCompilationInfo::trace_turbo_json(info) {
                 *IntVector::op_index(
@@ -734,8 +735,8 @@ impl CodeGenerator {
                     DirectHandle_Code::new_Code(code),
                     OptimizedCompilationInfo::DetachCanonicalHandles((*this).info_),
                 );
-                SmallVector_Handle_Map_8::op_assign(&raw mut (*this).retained_maps_, t_1.live())
-            };
+                SmallVector_Handle_Map_8::op_assign(&raw mut (*this).retained_maps_, t_1.live());
+            }
         }
     }
 
@@ -883,8 +884,8 @@ impl CodeGenerator {
                 Self::masm(this) as *mut Assembler,
                 0,
             );
-            t_1.live()
-        };
+            t_1.live();
+        }
     }
 
     pub unsafe fn IsMaterializableFromRoot(
@@ -1271,8 +1272,8 @@ impl CodeGenerator {
                         MacroAssemblerBase::isolate(Self::masm(this) as *const MacroAssemblerBase),
                         info,
                     );
-                    op_shl_vector_SourcePositionInfo_ref(buffer as *mut ostream, t_1.live())
-                };
+                    op_shl_vector_SourcePositionInfo_ref(buffer as *mut ostream, t_1.live());
+                }
             }
             op_shl_char_traits_i8_i8_ptr(buffer as *mut ostream, c" --".as_ptr());
             {

@@ -11,9 +11,9 @@ use crate::include::v8_local_handle::{
     LocalBase_ArrayBuffer, LocalBase_Map, LocalBase_Primitive, LocalBase_Proxy, LocalBase_RegExp, LocalBase_Set,
     LocalBase_SharedArrayBuffer, LocalBase_Symbol, LocalBase_Value, Local_Array, Local_ArrayBuffer, Local_Boolean,
     Local_CppHeapExternal, Local_External, Local_Int32, Local_Map, Local_Object, Local_Primitive, Local_Promise,
-    Local_Proxy, Local_RegExp, Local_Set, Local_SharedArrayBuffer, Local_String_, Local_Symbol, Local_Uint32,
-    Local_UnboundScript, Local_Value, MaybeLocal_Array, MaybeLocal_Int32, MaybeLocal_Promise, MaybeLocal_RegExp,
-    MaybeLocal_Uint32, MaybeLocal_UnboundScript, MaybeLocal_Value,
+    Local_Proxy, Local_RegExp, Local_Set, Local_SharedArrayBuffer, Local_Symbol, Local_Uint32, Local_UnboundScript,
+    Local_Value, MaybeLocal_Array, MaybeLocal_Int32, MaybeLocal_Promise, MaybeLocal_RegExp, MaybeLocal_Uint32,
+    MaybeLocal_UnboundScript,
 };
 use crate::include::v8_primitive::Boolean;
 use crate::src::api::api::ToLocalEmpty;
@@ -122,13 +122,6 @@ impl Local_Value {
     // of the target type or if the handle is empty.
     #[inline(always)]
     pub unsafe fn As_RegExp(self) -> Local_RegExp { Local_RegExp::Cast_Value(self) }
-}
-
-impl MaybeLocal_Value {
-    // *
-    // Implicitly construct MaybeLocal from Local.
-    #[inline(always)]
-    pub unsafe fn new_String_(that: Local_String_) -> Self { Self { local_: Local_Value::new_String_(that) } }
 }
 
 impl MaybeLocal_Array {

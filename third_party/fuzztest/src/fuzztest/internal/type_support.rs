@@ -613,7 +613,6 @@ pub unsafe fn ReconstructInPlace_0e92(target: *mut variant_09ab, args: *mut vari
 pub unsafe fn ReconstructInPlace_3e57(target: *mut variant_00fe, args: *mut variant_00fe) {
     destroy_at_4276(target);
     variant_00fe::__Cr_ctor_variant_00fe_ref_5fe48(target, args);
-    target;
 }
 
 // If `prefix` is present in `name`, consume everything until the rightmost
@@ -657,14 +656,11 @@ pub static ConsumeUnnecessaryNamespacePrefix_prefixes: rt::Const<array_const_i8_
 // `fuzztest::internal`.
 #[inline]
 pub unsafe fn GetTypeName_Domain_Value() -> string_view {
-    let mut name = string_view::__Cr_new_41bb1();
-    let mut prefix = string_view::__Cr_new_41bb1();
-    let mut suffix = string_view::__Cr_new_41bb1();
-    name = string_view::__Cr_new_i8_ptr_1bb49(
+    let mut name: string_view = string_view::__Cr_new_i8_ptr_1bb49(
         c"auto fuzztest::internal::type_support_internal::GetTypeName() [T = fuzztest::Domain<Json::Value>]".as_ptr(),
     );
-    prefix = string_view { __data_: c"GetTypeName() [T = ".as_ptr(), __size_: 19 };
-    suffix = string_view { __data_: c"]".as_ptr(), __size_: 1 };
+    let prefix: string_view = string_view { __data_: c"GetTypeName() [T = ".as_ptr(), __size_: 19 };
+    let suffix: string_view = string_view { __data_: c"]".as_ptr(), __size_: 1 };
     // First we remove the prefix and suffix to get a fully qualified type name.
     ConsumePrefixUntil(&raw mut name, prefix);
     ConsumeSuffix(&raw mut name, suffix);
@@ -675,12 +671,9 @@ pub unsafe fn GetTypeName_Domain_Value() -> string_view {
 
 #[inline]
 pub unsafe fn GetTypeName_Domain_vector_u8() -> string_view {
-    let mut name = string_view::__Cr_new_41bb1();
-    let mut prefix = string_view::__Cr_new_41bb1();
-    let mut suffix = string_view::__Cr_new_41bb1();
-    name = string_view::__Cr_new_i8_ptr_1bb49(c"auto fuzztest::internal::type_support_internal::GetTypeName() [T = fuzztest::Domain<std::vector<unsigned char>>]".as_ptr());
-    prefix = string_view { __data_: c"GetTypeName() [T = ".as_ptr(), __size_: 19 };
-    suffix = string_view { __data_: c"]".as_ptr(), __size_: 1 };
+    let mut name: string_view = string_view::__Cr_new_i8_ptr_1bb49(c"auto fuzztest::internal::type_support_internal::GetTypeName() [T = fuzztest::Domain<std::vector<unsigned char>>]".as_ptr());
+    let prefix: string_view = string_view { __data_: c"GetTypeName() [T = ".as_ptr(), __size_: 19 };
+    let suffix: string_view = string_view { __data_: c"]".as_ptr(), __size_: 1 };
     // First we remove the prefix and suffix to get a fully qualified type name.
     ConsumePrefixUntil(&raw mut name, prefix);
     ConsumeSuffix(&raw mut name, suffix);
@@ -691,12 +684,9 @@ pub unsafe fn GetTypeName_Domain_vector_u8() -> string_view {
 
 #[inline]
 pub unsafe fn GetTypeName_Domain_vector_u16() -> string_view {
-    let mut name = string_view::__Cr_new_41bb1();
-    let mut prefix = string_view::__Cr_new_41bb1();
-    let mut suffix = string_view::__Cr_new_41bb1();
-    name = string_view::__Cr_new_i8_ptr_1bb49(c"auto fuzztest::internal::type_support_internal::GetTypeName() [T = fuzztest::Domain<std::vector<unsigned short>>]".as_ptr());
-    prefix = string_view { __data_: c"GetTypeName() [T = ".as_ptr(), __size_: 19 };
-    suffix = string_view { __data_: c"]".as_ptr(), __size_: 1 };
+    let mut name: string_view = string_view::__Cr_new_i8_ptr_1bb49(c"auto fuzztest::internal::type_support_internal::GetTypeName() [T = fuzztest::Domain<std::vector<unsigned short>>]".as_ptr());
+    let prefix: string_view = string_view { __data_: c"GetTypeName() [T = ".as_ptr(), __size_: 19 };
+    let suffix: string_view = string_view { __data_: c"]".as_ptr(), __size_: 1 };
     // First we remove the prefix and suffix to get a fully qualified type name.
     ConsumePrefixUntil(&raw mut name, prefix);
     ConsumeSuffix(&raw mut name, suffix);
@@ -707,12 +697,9 @@ pub unsafe fn GetTypeName_Domain_vector_u16() -> string_view {
 
 #[inline]
 pub unsafe fn GetTypeName_Domain_vector_FuzzBinopOp() -> string_view {
-    let mut name = string_view::__Cr_new_41bb1();
-    let mut prefix = string_view::__Cr_new_41bb1();
-    let mut suffix = string_view::__Cr_new_41bb1();
-    name = string_view::__Cr_new_i8_ptr_1bb49(c"auto fuzztest::internal::type_support_internal::GetTypeName() [T = fuzztest::Domain<std::vector<v8::internal::wasm::FuzzBinopOp>>]".as_ptr());
-    prefix = string_view { __data_: c"GetTypeName() [T = ".as_ptr(), __size_: 19 };
-    suffix = string_view { __data_: c"]".as_ptr(), __size_: 1 };
+    let mut name: string_view = string_view::__Cr_new_i8_ptr_1bb49(c"auto fuzztest::internal::type_support_internal::GetTypeName() [T = fuzztest::Domain<std::vector<v8::internal::wasm::FuzzBinopOp>>]".as_ptr());
+    let prefix: string_view = string_view { __data_: c"GetTypeName() [T = ".as_ptr(), __size_: 19 };
+    let suffix: string_view = string_view { __data_: c"]".as_ptr(), __size_: 1 };
     // First we remove the prefix and suffix to get a fully qualified type name.
     ConsumePrefixUntil(&raw mut name, prefix);
     ConsumeSuffix(&raw mut name, suffix);
@@ -723,12 +710,9 @@ pub unsafe fn GetTypeName_Domain_vector_FuzzBinopOp() -> string_view {
 
 #[inline]
 pub unsafe fn GetTypeName_Domain_Flags() -> string_view {
-    let mut name = string_view::__Cr_new_41bb1();
-    let mut prefix = string_view::__Cr_new_41bb1();
-    let mut suffix = string_view::__Cr_new_41bb1();
-    name = string_view::__Cr_new_i8_ptr_1bb49(c"auto fuzztest::internal::type_support_internal::GetTypeName() [T = fuzztest::Domain<v8::base::Flags<v8::internal::regexp::Flag>>]".as_ptr());
-    prefix = string_view { __data_: c"GetTypeName() [T = ".as_ptr(), __size_: 19 };
-    suffix = string_view { __data_: c"]".as_ptr(), __size_: 1 };
+    let mut name: string_view = string_view::__Cr_new_i8_ptr_1bb49(c"auto fuzztest::internal::type_support_internal::GetTypeName() [T = fuzztest::Domain<v8::base::Flags<v8::internal::regexp::Flag>>]".as_ptr());
+    let prefix: string_view = string_view { __data_: c"GetTypeName() [T = ".as_ptr(), __size_: 19 };
+    let suffix: string_view = string_view { __data_: c"]".as_ptr(), __size_: 1 };
     // First we remove the prefix and suffix to get a fully qualified type name.
     ConsumePrefixUntil(&raw mut name, prefix);
     ConsumeSuffix(&raw mut name, suffix);
@@ -739,15 +723,12 @@ pub unsafe fn GetTypeName_Domain_Flags() -> string_view {
 
 #[inline]
 pub unsafe fn GetTypeName_Domain_Float32() -> string_view {
-    let mut name = string_view::__Cr_new_41bb1();
-    let mut prefix = string_view::__Cr_new_41bb1();
-    let mut suffix = string_view::__Cr_new_41bb1();
-    name = string_view::__Cr_new_i8_ptr_1bb49(
+    let mut name: string_view = string_view::__Cr_new_i8_ptr_1bb49(
         c"auto fuzztest::internal::type_support_internal::GetTypeName() [T = fuzztest::Domain<v8::internal::Float32>]"
             .as_ptr(),
     );
-    prefix = string_view { __data_: c"GetTypeName() [T = ".as_ptr(), __size_: 19 };
-    suffix = string_view { __data_: c"]".as_ptr(), __size_: 1 };
+    let prefix: string_view = string_view { __data_: c"GetTypeName() [T = ".as_ptr(), __size_: 19 };
+    let suffix: string_view = string_view { __data_: c"]".as_ptr(), __size_: 1 };
     // First we remove the prefix and suffix to get a fully qualified type name.
     ConsumePrefixUntil(&raw mut name, prefix);
     ConsumeSuffix(&raw mut name, suffix);
@@ -758,15 +739,12 @@ pub unsafe fn GetTypeName_Domain_Float32() -> string_view {
 
 #[inline]
 pub unsafe fn GetTypeName_Domain_Simd128() -> string_view {
-    let mut name = string_view::__Cr_new_41bb1();
-    let mut prefix = string_view::__Cr_new_41bb1();
-    let mut suffix = string_view::__Cr_new_41bb1();
-    name = string_view::__Cr_new_i8_ptr_1bb49(
+    let mut name: string_view = string_view::__Cr_new_i8_ptr_1bb49(
         c"auto fuzztest::internal::type_support_internal::GetTypeName() [T = fuzztest::Domain<v8::internal::Simd128>]"
             .as_ptr(),
     );
-    prefix = string_view { __data_: c"GetTypeName() [T = ".as_ptr(), __size_: 19 };
-    suffix = string_view { __data_: c"]".as_ptr(), __size_: 1 };
+    let prefix: string_view = string_view { __data_: c"GetTypeName() [T = ".as_ptr(), __size_: 19 };
+    let suffix: string_view = string_view { __data_: c"]".as_ptr(), __size_: 1 };
     // First we remove the prefix and suffix to get a fully qualified type name.
     ConsumePrefixUntil(&raw mut name, prefix);
     ConsumeSuffix(&raw mut name, suffix);
@@ -777,12 +755,9 @@ pub unsafe fn GetTypeName_Domain_Simd128() -> string_view {
 
 #[inline]
 pub unsafe fn GetTypeName_Domain_FuzzBinopOp() -> string_view {
-    let mut name = string_view::__Cr_new_41bb1();
-    let mut prefix = string_view::__Cr_new_41bb1();
-    let mut suffix = string_view::__Cr_new_41bb1();
-    name = string_view::__Cr_new_i8_ptr_1bb49(c"auto fuzztest::internal::type_support_internal::GetTypeName() [T = fuzztest::Domain<v8::internal::wasm::FuzzBinopOp>]".as_ptr());
-    prefix = string_view { __data_: c"GetTypeName() [T = ".as_ptr(), __size_: 19 };
-    suffix = string_view { __data_: c"]".as_ptr(), __size_: 1 };
+    let mut name: string_view = string_view::__Cr_new_i8_ptr_1bb49(c"auto fuzztest::internal::type_support_internal::GetTypeName() [T = fuzztest::Domain<v8::internal::wasm::FuzzBinopOp>]".as_ptr());
+    let prefix: string_view = string_view { __data_: c"GetTypeName() [T = ".as_ptr(), __size_: 19 };
+    let suffix: string_view = string_view { __data_: c"]".as_ptr(), __size_: 1 };
     // First we remove the prefix and suffix to get a fully qualified type name.
     ConsumePrefixUntil(&raw mut name, prefix);
     ConsumeSuffix(&raw mut name, suffix);
@@ -793,12 +768,9 @@ pub unsafe fn GetTypeName_Domain_FuzzBinopOp() -> string_view {
 
 #[inline]
 pub unsafe fn GetTypeName_Domain_FuzzExtMulPairwiseTree() -> string_view {
-    let mut name = string_view::__Cr_new_41bb1();
-    let mut prefix = string_view::__Cr_new_41bb1();
-    let mut suffix = string_view::__Cr_new_41bb1();
-    name = string_view::__Cr_new_i8_ptr_1bb49(c"auto fuzztest::internal::type_support_internal::GetTypeName() [T = fuzztest::Domain<v8::internal::wasm::FuzzExtMulPairwiseTree>]".as_ptr());
-    prefix = string_view { __data_: c"GetTypeName() [T = ".as_ptr(), __size_: 19 };
-    suffix = string_view { __data_: c"]".as_ptr(), __size_: 1 };
+    let mut name: string_view = string_view::__Cr_new_i8_ptr_1bb49(c"auto fuzztest::internal::type_support_internal::GetTypeName() [T = fuzztest::Domain<v8::internal::wasm::FuzzExtMulPairwiseTree>]".as_ptr());
+    let prefix: string_view = string_view { __data_: c"GetTypeName() [T = ".as_ptr(), __size_: 19 };
+    let suffix: string_view = string_view { __data_: c"]".as_ptr(), __size_: 1 };
     // First we remove the prefix and suffix to get a fully qualified type name.
     ConsumePrefixUntil(&raw mut name, prefix);
     ConsumeSuffix(&raw mut name, suffix);
@@ -809,12 +781,9 @@ pub unsafe fn GetTypeName_Domain_FuzzExtMulPairwiseTree() -> string_view {
 
 #[inline]
 pub unsafe fn GetTypeName_Domain_Module() -> string_view {
-    let mut name = string_view::__Cr_new_41bb1();
-    let mut prefix = string_view::__Cr_new_41bb1();
-    let mut suffix = string_view::__Cr_new_41bb1();
-    name = string_view::__Cr_new_i8_ptr_1bb49(c"auto fuzztest::internal::type_support_internal::GetTypeName() [T = fuzztest::Domain<v8::internal::wasm::test::Module>]".as_ptr());
-    prefix = string_view { __data_: c"GetTypeName() [T = ".as_ptr(), __size_: 19 };
-    suffix = string_view { __data_: c"]".as_ptr(), __size_: 1 };
+    let mut name: string_view = string_view::__Cr_new_i8_ptr_1bb49(c"auto fuzztest::internal::type_support_internal::GetTypeName() [T = fuzztest::Domain<v8::internal::wasm::test::Module>]".as_ptr());
+    let prefix: string_view = string_view { __data_: c"GetTypeName() [T = ".as_ptr(), __size_: 19 };
+    let suffix: string_view = string_view { __data_: c"]".as_ptr(), __size_: 1 };
     // First we remove the prefix and suffix to get a fully qualified type name.
     ConsumePrefixUntil(&raw mut name, prefix);
     ConsumeSuffix(&raw mut name, suffix);
@@ -825,12 +794,9 @@ pub unsafe fn GetTypeName_Domain_Module() -> string_view {
 
 #[inline]
 pub unsafe fn GetTypeName_IndirectDomain_Value() -> string_view {
-    let mut name = string_view::__Cr_new_41bb1();
-    let mut prefix = string_view::__Cr_new_41bb1();
-    let mut suffix = string_view::__Cr_new_41bb1();
-    name = string_view::__Cr_new_i8_ptr_1bb49(c"auto fuzztest::internal::type_support_internal::GetTypeName() [T = fuzztest::DomainBuilder::IndirectDomain<Json::Value>]".as_ptr());
-    prefix = string_view { __data_: c"GetTypeName() [T = ".as_ptr(), __size_: 19 };
-    suffix = string_view { __data_: c"]".as_ptr(), __size_: 1 };
+    let mut name: string_view = string_view::__Cr_new_i8_ptr_1bb49(c"auto fuzztest::internal::type_support_internal::GetTypeName() [T = fuzztest::DomainBuilder::IndirectDomain<Json::Value>]".as_ptr());
+    let prefix: string_view = string_view { __data_: c"GetTypeName() [T = ".as_ptr(), __size_: 19 };
+    let suffix: string_view = string_view { __data_: c"]".as_ptr(), __size_: 1 };
     // First we remove the prefix and suffix to get a fully qualified type name.
     ConsumePrefixUntil(&raw mut name, prefix);
     ConsumeSuffix(&raw mut name, suffix);
@@ -841,12 +807,9 @@ pub unsafe fn GetTypeName_IndirectDomain_Value() -> string_view {
 
 #[inline]
 pub unsafe fn GetTypeName_OwningDomain_Value() -> string_view {
-    let mut name = string_view::__Cr_new_41bb1();
-    let mut prefix = string_view::__Cr_new_41bb1();
-    let mut suffix = string_view::__Cr_new_41bb1();
-    name = string_view::__Cr_new_i8_ptr_1bb49(c"auto fuzztest::internal::type_support_internal::GetTypeName() [T = fuzztest::DomainBuilder::OwningDomain<Json::Value>]".as_ptr());
-    prefix = string_view { __data_: c"GetTypeName() [T = ".as_ptr(), __size_: 19 };
-    suffix = string_view { __data_: c"]".as_ptr(), __size_: 1 };
+    let mut name: string_view = string_view::__Cr_new_i8_ptr_1bb49(c"auto fuzztest::internal::type_support_internal::GetTypeName() [T = fuzztest::DomainBuilder::OwningDomain<Json::Value>]".as_ptr());
+    let prefix: string_view = string_view { __data_: c"GetTypeName() [T = ".as_ptr(), __size_: 19 };
+    let suffix: string_view = string_view { __data_: c"]".as_ptr(), __size_: 1 };
     // First we remove the prefix and suffix to get a fully qualified type name.
     ConsumePrefixUntil(&raw mut name, prefix);
     ConsumeSuffix(&raw mut name, suffix);
@@ -857,12 +820,9 @@ pub unsafe fn GetTypeName_OwningDomain_Value() -> string_view {
 
 #[inline]
 pub unsafe fn GetTypeName_b217() -> string_view {
-    let mut name = string_view::__Cr_new_41bb1();
-    let mut prefix = string_view::__Cr_new_41bb1();
-    let mut suffix = string_view::__Cr_new_41bb1();
-    name = string_view::__Cr_new_i8_ptr_1bb49(c"auto fuzztest::internal::type_support_internal::GetTypeName() [T = fuzztest::internal::AggregateOfImpl<std::array<int, 4>, fuzztest::internal::RequireCustomCorpusType::kNo, fuzztest::internal::ArbitraryImpl<int>, fuzztest::internal::ArbitraryImpl<int>, fuzztest::internal::ArbitraryImpl<int>, fuzztest::internal::ArbitraryImpl<int>>]".as_ptr());
-    prefix = string_view { __data_: c"GetTypeName() [T = ".as_ptr(), __size_: 19 };
-    suffix = string_view { __data_: c"]".as_ptr(), __size_: 1 };
+    let mut name: string_view = string_view::__Cr_new_i8_ptr_1bb49(c"auto fuzztest::internal::type_support_internal::GetTypeName() [T = fuzztest::internal::AggregateOfImpl<std::array<int, 4>, fuzztest::internal::RequireCustomCorpusType::kNo, fuzztest::internal::ArbitraryImpl<int>, fuzztest::internal::ArbitraryImpl<int>, fuzztest::internal::ArbitraryImpl<int>, fuzztest::internal::ArbitraryImpl<int>>]".as_ptr());
+    let prefix: string_view = string_view { __data_: c"GetTypeName() [T = ".as_ptr(), __size_: 19 };
+    let suffix: string_view = string_view { __data_: c"]".as_ptr(), __size_: 1 };
     // First we remove the prefix and suffix to get a fully qualified type name.
     ConsumePrefixUntil(&raw mut name, prefix);
     ConsumeSuffix(&raw mut name, suffix);
@@ -873,12 +833,9 @@ pub unsafe fn GetTypeName_b217() -> string_view {
 
 #[inline]
 pub unsafe fn GetTypeName_9a74() -> string_view {
-    let mut name = string_view::__Cr_new_41bb1();
-    let mut prefix = string_view::__Cr_new_41bb1();
-    let mut suffix = string_view::__Cr_new_41bb1();
-    name = string_view::__Cr_new_i8_ptr_1bb49(c"auto fuzztest::internal::type_support_internal::GetTypeName() [T = fuzztest::internal::AggregateOfImpl<std::array<unsigned char, 16>, fuzztest::internal::RequireCustomCorpusType::kNo, fuzztest::internal::InRangeImpl<unsigned char>, fuzztest::internal::InRangeImpl<unsigned char>, fuzztest::internal::InRangeImpl<unsigned char>, fuzztest::internal::InRangeImpl<unsigned char>, fuzztest::internal::InRangeImpl<unsigned char>, fuzztest::internal::InRangeImpl<unsigned char>, fuzztest::internal::InRangeImpl<unsigned char>, fuzztest::internal::InRangeImpl<unsigned char>, fuzztest::internal::InRangeImpl<unsigned char>, fuzztest::internal::InRangeImpl<unsigned char>, fuzztest::internal::InRangeImpl<unsigned char>, fuzztest::internal::InRangeImpl<unsigned char>, fuzztest::internal::InRangeImpl<unsigned char>, fuzztest::internal::InRangeImpl<unsigned char>, fuzztest::internal::InRangeImpl<unsigned char>, fuzztest::internal::InRangeImpl<unsigned char>>]".as_ptr());
-    prefix = string_view { __data_: c"GetTypeName() [T = ".as_ptr(), __size_: 19 };
-    suffix = string_view { __data_: c"]".as_ptr(), __size_: 1 };
+    let mut name: string_view = string_view::__Cr_new_i8_ptr_1bb49(c"auto fuzztest::internal::type_support_internal::GetTypeName() [T = fuzztest::internal::AggregateOfImpl<std::array<unsigned char, 16>, fuzztest::internal::RequireCustomCorpusType::kNo, fuzztest::internal::InRangeImpl<unsigned char>, fuzztest::internal::InRangeImpl<unsigned char>, fuzztest::internal::InRangeImpl<unsigned char>, fuzztest::internal::InRangeImpl<unsigned char>, fuzztest::internal::InRangeImpl<unsigned char>, fuzztest::internal::InRangeImpl<unsigned char>, fuzztest::internal::InRangeImpl<unsigned char>, fuzztest::internal::InRangeImpl<unsigned char>, fuzztest::internal::InRangeImpl<unsigned char>, fuzztest::internal::InRangeImpl<unsigned char>, fuzztest::internal::InRangeImpl<unsigned char>, fuzztest::internal::InRangeImpl<unsigned char>, fuzztest::internal::InRangeImpl<unsigned char>, fuzztest::internal::InRangeImpl<unsigned char>, fuzztest::internal::InRangeImpl<unsigned char>, fuzztest::internal::InRangeImpl<unsigned char>>]".as_ptr());
+    let prefix: string_view = string_view { __data_: c"GetTypeName() [T = ".as_ptr(), __size_: 19 };
+    let suffix: string_view = string_view { __data_: c"]".as_ptr(), __size_: 1 };
     // First we remove the prefix and suffix to get a fully qualified type name.
     ConsumePrefixUntil(&raw mut name, prefix);
     ConsumeSuffix(&raw mut name, suffix);
@@ -889,12 +846,9 @@ pub unsafe fn GetTypeName_9a74() -> string_view {
 
 #[inline]
 pub unsafe fn GetTypeName_f9cb() -> string_view {
-    let mut name = string_view::__Cr_new_41bb1();
-    let mut prefix = string_view::__Cr_new_41bb1();
-    let mut suffix = string_view::__Cr_new_41bb1();
-    name = string_view::__Cr_new_i8_ptr_1bb49(c"auto fuzztest::internal::type_support_internal::GetTypeName() [T = fuzztest::internal::AggregateOfImpl<std::array<v8::internal::Simd128, 2>, fuzztest::internal::RequireCustomCorpusType::kNo, fuzztest::Domain<v8::internal::Simd128>, fuzztest::Domain<v8::internal::Simd128>>]".as_ptr());
-    prefix = string_view { __data_: c"GetTypeName() [T = ".as_ptr(), __size_: 19 };
-    suffix = string_view { __data_: c"]".as_ptr(), __size_: 1 };
+    let mut name: string_view = string_view::__Cr_new_i8_ptr_1bb49(c"auto fuzztest::internal::type_support_internal::GetTypeName() [T = fuzztest::internal::AggregateOfImpl<std::array<v8::internal::Simd128, 2>, fuzztest::internal::RequireCustomCorpusType::kNo, fuzztest::Domain<v8::internal::Simd128>, fuzztest::Domain<v8::internal::Simd128>>]".as_ptr());
+    let prefix: string_view = string_view { __data_: c"GetTypeName() [T = ".as_ptr(), __size_: 19 };
+    let suffix: string_view = string_view { __data_: c"]".as_ptr(), __size_: 1 };
     // First we remove the prefix and suffix to get a fully qualified type name.
     ConsumePrefixUntil(&raw mut name, prefix);
     ConsumeSuffix(&raw mut name, suffix);
@@ -905,12 +859,9 @@ pub unsafe fn GetTypeName_f9cb() -> string_view {
 
 #[inline]
 pub unsafe fn GetTypeName_2a2e() -> string_view {
-    let mut name = string_view::__Cr_new_41bb1();
-    let mut prefix = string_view::__Cr_new_41bb1();
-    let mut suffix = string_view::__Cr_new_41bb1();
-    name = string_view::__Cr_new_i8_ptr_1bb49(c"auto fuzztest::internal::type_support_internal::GetTypeName() [T = fuzztest::internal::AggregateOfImpl<std::array<v8::internal::Simd128, 3>, fuzztest::internal::RequireCustomCorpusType::kNo, fuzztest::Domain<v8::internal::Simd128>, fuzztest::Domain<v8::internal::Simd128>, fuzztest::Domain<v8::internal::Simd128>>]".as_ptr());
-    prefix = string_view { __data_: c"GetTypeName() [T = ".as_ptr(), __size_: 19 };
-    suffix = string_view { __data_: c"]".as_ptr(), __size_: 1 };
+    let mut name: string_view = string_view::__Cr_new_i8_ptr_1bb49(c"auto fuzztest::internal::type_support_internal::GetTypeName() [T = fuzztest::internal::AggregateOfImpl<std::array<v8::internal::Simd128, 3>, fuzztest::internal::RequireCustomCorpusType::kNo, fuzztest::Domain<v8::internal::Simd128>, fuzztest::Domain<v8::internal::Simd128>, fuzztest::Domain<v8::internal::Simd128>>]".as_ptr());
+    let prefix: string_view = string_view { __data_: c"GetTypeName() [T = ".as_ptr(), __size_: 19 };
+    let suffix: string_view = string_view { __data_: c"]".as_ptr(), __size_: 1 };
     // First we remove the prefix and suffix to get a fully qualified type name.
     ConsumePrefixUntil(&raw mut name, prefix);
     ConsumeSuffix(&raw mut name, suffix);
@@ -921,12 +872,9 @@ pub unsafe fn GetTypeName_2a2e() -> string_view {
 
 #[inline]
 pub unsafe fn GetTypeName_7c70() -> string_view {
-    let mut name = string_view::__Cr_new_41bb1();
-    let mut prefix = string_view::__Cr_new_41bb1();
-    let mut suffix = string_view::__Cr_new_41bb1();
-    name = string_view::__Cr_new_i8_ptr_1bb49(c"auto fuzztest::internal::type_support_internal::GetTypeName() [T = fuzztest::internal::AggregateOfImpl<std::array<v8::internal::Simd128, 4>, fuzztest::internal::RequireCustomCorpusType::kNo, fuzztest::Domain<v8::internal::Simd128>, fuzztest::Domain<v8::internal::Simd128>, fuzztest::Domain<v8::internal::Simd128>, fuzztest::Domain<v8::internal::Simd128>>]".as_ptr());
-    prefix = string_view { __data_: c"GetTypeName() [T = ".as_ptr(), __size_: 19 };
-    suffix = string_view { __data_: c"]".as_ptr(), __size_: 1 };
+    let mut name: string_view = string_view::__Cr_new_i8_ptr_1bb49(c"auto fuzztest::internal::type_support_internal::GetTypeName() [T = fuzztest::internal::AggregateOfImpl<std::array<v8::internal::Simd128, 4>, fuzztest::internal::RequireCustomCorpusType::kNo, fuzztest::Domain<v8::internal::Simd128>, fuzztest::Domain<v8::internal::Simd128>, fuzztest::Domain<v8::internal::Simd128>, fuzztest::Domain<v8::internal::Simd128>>]".as_ptr());
+    let prefix: string_view = string_view { __data_: c"GetTypeName() [T = ".as_ptr(), __size_: 19 };
+    let suffix: string_view = string_view { __data_: c"]".as_ptr(), __size_: 1 };
     // First we remove the prefix and suffix to get a fully qualified type name.
     ConsumePrefixUntil(&raw mut name, prefix);
     ConsumeSuffix(&raw mut name, suffix);
@@ -937,12 +885,9 @@ pub unsafe fn GetTypeName_7c70() -> string_view {
 
 #[inline]
 pub unsafe fn GetTypeName_dee8() -> string_view {
-    let mut name = string_view::__Cr_new_41bb1();
-    let mut prefix = string_view::__Cr_new_41bb1();
-    let mut suffix = string_view::__Cr_new_41bb1();
-    name = string_view::__Cr_new_i8_ptr_1bb49(c"auto fuzztest::internal::type_support_internal::GetTypeName() [T = fuzztest::internal::AggregateOfImpl<std::pair<std::string, Json::Value>, fuzztest::internal::RequireCustomCorpusType::kNo, fuzztest::internal::ArbitraryImpl<std::string>, fuzztest::Domain<Json::Value>>]".as_ptr());
-    prefix = string_view { __data_: c"GetTypeName() [T = ".as_ptr(), __size_: 19 };
-    suffix = string_view { __data_: c"]".as_ptr(), __size_: 1 };
+    let mut name: string_view = string_view::__Cr_new_i8_ptr_1bb49(c"auto fuzztest::internal::type_support_internal::GetTypeName() [T = fuzztest::internal::AggregateOfImpl<std::pair<std::string, Json::Value>, fuzztest::internal::RequireCustomCorpusType::kNo, fuzztest::internal::ArbitraryImpl<std::string>, fuzztest::Domain<Json::Value>>]".as_ptr());
+    let prefix: string_view = string_view { __data_: c"GetTypeName() [T = ".as_ptr(), __size_: 19 };
+    let suffix: string_view = string_view { __data_: c"]".as_ptr(), __size_: 1 };
     // First we remove the prefix and suffix to get a fully qualified type name.
     ConsumePrefixUntil(&raw mut name, prefix);
     ConsumeSuffix(&raw mut name, suffix);
@@ -953,12 +898,9 @@ pub unsafe fn GetTypeName_dee8() -> string_view {
 
 #[inline]
 pub unsafe fn GetTypeName_f8e1() -> string_view {
-    let mut name = string_view::__Cr_new_41bb1();
-    let mut prefix = string_view::__Cr_new_41bb1();
-    let mut suffix = string_view::__Cr_new_41bb1();
-    name = string_view::__Cr_new_i8_ptr_1bb49(c"auto fuzztest::internal::type_support_internal::GetTypeName() [T = fuzztest::internal::AggregateOfImpl<std::tuple<int, int, std::vector<unsigned char>, bool>, fuzztest::internal::RequireCustomCorpusType::kNo, fuzztest::internal::ArbitraryImpl<int>, fuzztest::internal::ArbitraryImpl<int>, fuzztest::internal::SequenceContainerOfImpl<std::vector<unsigned char>, fuzztest::internal::ArbitraryImpl<unsigned char>>, fuzztest::internal::ArbitraryImpl<bool>>]".as_ptr());
-    prefix = string_view { __data_: c"GetTypeName() [T = ".as_ptr(), __size_: 19 };
-    suffix = string_view { __data_: c"]".as_ptr(), __size_: 1 };
+    let mut name: string_view = string_view::__Cr_new_i8_ptr_1bb49(c"auto fuzztest::internal::type_support_internal::GetTypeName() [T = fuzztest::internal::AggregateOfImpl<std::tuple<int, int, std::vector<unsigned char>, bool>, fuzztest::internal::RequireCustomCorpusType::kNo, fuzztest::internal::ArbitraryImpl<int>, fuzztest::internal::ArbitraryImpl<int>, fuzztest::internal::SequenceContainerOfImpl<std::vector<unsigned char>, fuzztest::internal::ArbitraryImpl<unsigned char>>, fuzztest::internal::ArbitraryImpl<bool>>]".as_ptr());
+    let prefix: string_view = string_view { __data_: c"GetTypeName() [T = ".as_ptr(), __size_: 19 };
+    let suffix: string_view = string_view { __data_: c"]".as_ptr(), __size_: 1 };
     // First we remove the prefix and suffix to get a fully qualified type name.
     ConsumePrefixUntil(&raw mut name, prefix);
     ConsumeSuffix(&raw mut name, suffix);
@@ -969,12 +911,9 @@ pub unsafe fn GetTypeName_f8e1() -> string_view {
 
 #[inline]
 pub unsafe fn GetTypeName_3828() -> string_view {
-    let mut name = string_view::__Cr_new_41bb1();
-    let mut prefix = string_view::__Cr_new_41bb1();
-    let mut suffix = string_view::__Cr_new_41bb1();
-    name = string_view::__Cr_new_i8_ptr_1bb49(c"auto fuzztest::internal::type_support_internal::GetTypeName() [T = fuzztest::internal::AggregateOfImpl<std::tuple<int, int, std::vector<unsigned char>>, fuzztest::internal::RequireCustomCorpusType::kNo, fuzztest::internal::ArbitraryImpl<int>, fuzztest::internal::ArbitraryImpl<int>, fuzztest::internal::SequenceContainerOfImpl<std::vector<unsigned char>, fuzztest::internal::ArbitraryImpl<unsigned char>>>]".as_ptr());
-    prefix = string_view { __data_: c"GetTypeName() [T = ".as_ptr(), __size_: 19 };
-    suffix = string_view { __data_: c"]".as_ptr(), __size_: 1 };
+    let mut name: string_view = string_view::__Cr_new_i8_ptr_1bb49(c"auto fuzztest::internal::type_support_internal::GetTypeName() [T = fuzztest::internal::AggregateOfImpl<std::tuple<int, int, std::vector<unsigned char>>, fuzztest::internal::RequireCustomCorpusType::kNo, fuzztest::internal::ArbitraryImpl<int>, fuzztest::internal::ArbitraryImpl<int>, fuzztest::internal::SequenceContainerOfImpl<std::vector<unsigned char>, fuzztest::internal::ArbitraryImpl<unsigned char>>>]".as_ptr());
+    let prefix: string_view = string_view { __data_: c"GetTypeName() [T = ".as_ptr(), __size_: 19 };
+    let suffix: string_view = string_view { __data_: c"]".as_ptr(), __size_: 1 };
     // First we remove the prefix and suffix to get a fully qualified type name.
     ConsumePrefixUntil(&raw mut name, prefix);
     ConsumeSuffix(&raw mut name, suffix);
@@ -985,12 +924,9 @@ pub unsafe fn GetTypeName_3828() -> string_view {
 
 #[inline]
 pub unsafe fn GetTypeName_947d() -> string_view {
-    let mut name = string_view::__Cr_new_41bb1();
-    let mut prefix = string_view::__Cr_new_41bb1();
-    let mut suffix = string_view::__Cr_new_41bb1();
-    name = string_view::__Cr_new_i8_ptr_1bb49(c"auto fuzztest::internal::type_support_internal::GetTypeName() [T = fuzztest::internal::AggregateOfImpl<std::tuple<int>, fuzztest::internal::RequireCustomCorpusType::kNo, fuzztest::internal::InRangeImpl<int>>]".as_ptr());
-    prefix = string_view { __data_: c"GetTypeName() [T = ".as_ptr(), __size_: 19 };
-    suffix = string_view { __data_: c"]".as_ptr(), __size_: 1 };
+    let mut name: string_view = string_view::__Cr_new_i8_ptr_1bb49(c"auto fuzztest::internal::type_support_internal::GetTypeName() [T = fuzztest::internal::AggregateOfImpl<std::tuple<int>, fuzztest::internal::RequireCustomCorpusType::kNo, fuzztest::internal::InRangeImpl<int>>]".as_ptr());
+    let prefix: string_view = string_view { __data_: c"GetTypeName() [T = ".as_ptr(), __size_: 19 };
+    let suffix: string_view = string_view { __data_: c"]".as_ptr(), __size_: 1 };
     // First we remove the prefix and suffix to get a fully qualified type name.
     ConsumePrefixUntil(&raw mut name, prefix);
     ConsumeSuffix(&raw mut name, suffix);
@@ -1001,12 +937,9 @@ pub unsafe fn GetTypeName_947d() -> string_view {
 
 #[inline]
 pub unsafe fn GetTypeName_a8c4() -> string_view {
-    let mut name = string_view::__Cr_new_41bb1();
-    let mut prefix = string_view::__Cr_new_41bb1();
-    let mut suffix = string_view::__Cr_new_41bb1();
-    name = string_view::__Cr_new_i8_ptr_1bb49(c"auto fuzztest::internal::type_support_internal::GetTypeName() [T = fuzztest::internal::AggregateOfImpl<std::tuple<std::array<v8::internal::Simd128, 4>, v8::internal::wasm::FuzzExtMulPairwiseTree, int, bool>, fuzztest::internal::RequireCustomCorpusType::kNo, fuzztest::internal::AggregateOfImpl<std::array<v8::internal::Simd128, 4>, fuzztest::internal::RequireCustomCorpusType::kNo, fuzztest::Domain<v8::internal::Simd128>, fuzztest::Domain<v8::internal::Simd128>, fuzztest::Domain<v8::internal::Simd128>, fuzztest::Domain<v8::internal::Simd128>>, fuzztest::Domain<v8::internal::wasm::FuzzExtMulPairwiseTree>, fuzztest::internal::InRangeImpl<int>, fuzztest::internal::ArbitraryImpl<bool>>]".as_ptr());
-    prefix = string_view { __data_: c"GetTypeName() [T = ".as_ptr(), __size_: 19 };
-    suffix = string_view { __data_: c"]".as_ptr(), __size_: 1 };
+    let mut name: string_view = string_view::__Cr_new_i8_ptr_1bb49(c"auto fuzztest::internal::type_support_internal::GetTypeName() [T = fuzztest::internal::AggregateOfImpl<std::tuple<std::array<v8::internal::Simd128, 4>, v8::internal::wasm::FuzzExtMulPairwiseTree, int, bool>, fuzztest::internal::RequireCustomCorpusType::kNo, fuzztest::internal::AggregateOfImpl<std::array<v8::internal::Simd128, 4>, fuzztest::internal::RequireCustomCorpusType::kNo, fuzztest::Domain<v8::internal::Simd128>, fuzztest::Domain<v8::internal::Simd128>, fuzztest::Domain<v8::internal::Simd128>, fuzztest::Domain<v8::internal::Simd128>>, fuzztest::Domain<v8::internal::wasm::FuzzExtMulPairwiseTree>, fuzztest::internal::InRangeImpl<int>, fuzztest::internal::ArbitraryImpl<bool>>]".as_ptr());
+    let prefix: string_view = string_view { __data_: c"GetTypeName() [T = ".as_ptr(), __size_: 19 };
+    let suffix: string_view = string_view { __data_: c"]".as_ptr(), __size_: 1 };
     // First we remove the prefix and suffix to get a fully qualified type name.
     ConsumePrefixUntil(&raw mut name, prefix);
     ConsumeSuffix(&raw mut name, suffix);
@@ -1017,12 +950,9 @@ pub unsafe fn GetTypeName_a8c4() -> string_view {
 
 #[inline]
 pub unsafe fn GetTypeName_d6c6() -> string_view {
-    let mut name = string_view::__Cr_new_41bb1();
-    let mut prefix = string_view::__Cr_new_41bb1();
-    let mut suffix = string_view::__Cr_new_41bb1();
-    name = string_view::__Cr_new_i8_ptr_1bb49(c"auto fuzztest::internal::type_support_internal::GetTypeName() [T = fuzztest::internal::AggregateOfImpl<std::tuple<std::set<int>, std::set<int>>, fuzztest::internal::RequireCustomCorpusType::kNo, fuzztest::internal::AssociativeContainerOfImpl<std::set<int>, fuzztest::internal::InRangeImpl<int>>, fuzztest::internal::AssociativeContainerOfImpl<std::set<int>, fuzztest::internal::InRangeImpl<int>>>]".as_ptr());
-    prefix = string_view { __data_: c"GetTypeName() [T = ".as_ptr(), __size_: 19 };
-    suffix = string_view { __data_: c"]".as_ptr(), __size_: 1 };
+    let mut name: string_view = string_view::__Cr_new_i8_ptr_1bb49(c"auto fuzztest::internal::type_support_internal::GetTypeName() [T = fuzztest::internal::AggregateOfImpl<std::tuple<std::set<int>, std::set<int>>, fuzztest::internal::RequireCustomCorpusType::kNo, fuzztest::internal::AssociativeContainerOfImpl<std::set<int>, fuzztest::internal::InRangeImpl<int>>, fuzztest::internal::AssociativeContainerOfImpl<std::set<int>, fuzztest::internal::InRangeImpl<int>>>]".as_ptr());
+    let prefix: string_view = string_view { __data_: c"GetTypeName() [T = ".as_ptr(), __size_: 19 };
+    let suffix: string_view = string_view { __data_: c"]".as_ptr(), __size_: 1 };
     // First we remove the prefix and suffix to get a fully qualified type name.
     ConsumePrefixUntil(&raw mut name, prefix);
     ConsumeSuffix(&raw mut name, suffix);
@@ -1033,12 +963,9 @@ pub unsafe fn GetTypeName_d6c6() -> string_view {
 
 #[inline]
 pub unsafe fn GetTypeName_a144() -> string_view {
-    let mut name = string_view::__Cr_new_41bb1();
-    let mut prefix = string_view::__Cr_new_41bb1();
-    let mut suffix = string_view::__Cr_new_41bb1();
-    name = string_view::__Cr_new_i8_ptr_1bb49(c"auto fuzztest::internal::type_support_internal::GetTypeName() [T = fuzztest::internal::AggregateOfImpl<std::tuple<std::string, std::string>, fuzztest::internal::RequireCustomCorpusType::kNo, fuzztest::internal::SequenceContainerOfImpl<std::string, fuzztest::internal::InRangeImpl<char>>, fuzztest::internal::SequenceContainerOfImpl<std::string, fuzztest::internal::InRangeImpl<char>>>]".as_ptr());
-    prefix = string_view { __data_: c"GetTypeName() [T = ".as_ptr(), __size_: 19 };
-    suffix = string_view { __data_: c"]".as_ptr(), __size_: 1 };
+    let mut name: string_view = string_view::__Cr_new_i8_ptr_1bb49(c"auto fuzztest::internal::type_support_internal::GetTypeName() [T = fuzztest::internal::AggregateOfImpl<std::tuple<std::string, std::string>, fuzztest::internal::RequireCustomCorpusType::kNo, fuzztest::internal::SequenceContainerOfImpl<std::string, fuzztest::internal::InRangeImpl<char>>, fuzztest::internal::SequenceContainerOfImpl<std::string, fuzztest::internal::InRangeImpl<char>>>]".as_ptr());
+    let prefix: string_view = string_view { __data_: c"GetTypeName() [T = ".as_ptr(), __size_: 19 };
+    let suffix: string_view = string_view { __data_: c"]".as_ptr(), __size_: 1 };
     // First we remove the prefix and suffix to get a fully qualified type name.
     ConsumePrefixUntil(&raw mut name, prefix);
     ConsumeSuffix(&raw mut name, suffix);
@@ -1049,12 +976,9 @@ pub unsafe fn GetTypeName_a144() -> string_view {
 
 #[inline]
 pub unsafe fn GetTypeName_b710() -> string_view {
-    let mut name = string_view::__Cr_new_41bb1();
-    let mut prefix = string_view::__Cr_new_41bb1();
-    let mut suffix = string_view::__Cr_new_41bb1();
-    name = string_view::__Cr_new_i8_ptr_1bb49(c"auto fuzztest::internal::type_support_internal::GetTypeName() [T = fuzztest::internal::AggregateOfImpl<std::tuple<std::string, v8::base::Flags<v8::internal::regexp::Flag>, std::vector<unsigned char>>, fuzztest::internal::RequireCustomCorpusType::kNo, fuzztest::internal::grammar::InGrammarImpl<fuzztest::internal::grammar::pattern::PatternNode>, fuzztest::Domain<v8::base::Flags<v8::internal::regexp::Flag>>, fuzztest::Domain<std::vector<unsigned char>>>]".as_ptr());
-    prefix = string_view { __data_: c"GetTypeName() [T = ".as_ptr(), __size_: 19 };
-    suffix = string_view { __data_: c"]".as_ptr(), __size_: 1 };
+    let mut name: string_view = string_view::__Cr_new_i8_ptr_1bb49(c"auto fuzztest::internal::type_support_internal::GetTypeName() [T = fuzztest::internal::AggregateOfImpl<std::tuple<std::string, v8::base::Flags<v8::internal::regexp::Flag>, std::vector<unsigned char>>, fuzztest::internal::RequireCustomCorpusType::kNo, fuzztest::internal::grammar::InGrammarImpl<fuzztest::internal::grammar::pattern::PatternNode>, fuzztest::Domain<v8::base::Flags<v8::internal::regexp::Flag>>, fuzztest::Domain<std::vector<unsigned char>>>]".as_ptr());
+    let prefix: string_view = string_view { __data_: c"GetTypeName() [T = ".as_ptr(), __size_: 19 };
+    let suffix: string_view = string_view { __data_: c"]".as_ptr(), __size_: 1 };
     // First we remove the prefix and suffix to get a fully qualified type name.
     ConsumePrefixUntil(&raw mut name, prefix);
     ConsumeSuffix(&raw mut name, suffix);
@@ -1065,12 +989,9 @@ pub unsafe fn GetTypeName_b710() -> string_view {
 
 #[inline]
 pub unsafe fn GetTypeName_6f6c() -> string_view {
-    let mut name = string_view::__Cr_new_41bb1();
-    let mut prefix = string_view::__Cr_new_41bb1();
-    let mut suffix = string_view::__Cr_new_41bb1();
-    name = string_view::__Cr_new_i8_ptr_1bb49(c"auto fuzztest::internal::type_support_internal::GetTypeName() [T = fuzztest::internal::AggregateOfImpl<std::tuple<std::string, v8::base::Flags<v8::internal::regexp::Flag>, std::vector<unsigned short>>, fuzztest::internal::RequireCustomCorpusType::kNo, fuzztest::internal::grammar::InGrammarImpl<fuzztest::internal::grammar::pattern::PatternNode>, fuzztest::Domain<v8::base::Flags<v8::internal::regexp::Flag>>, fuzztest::Domain<std::vector<unsigned short>>>]".as_ptr());
-    prefix = string_view { __data_: c"GetTypeName() [T = ".as_ptr(), __size_: 19 };
-    suffix = string_view { __data_: c"]".as_ptr(), __size_: 1 };
+    let mut name: string_view = string_view::__Cr_new_i8_ptr_1bb49(c"auto fuzztest::internal::type_support_internal::GetTypeName() [T = fuzztest::internal::AggregateOfImpl<std::tuple<std::string, v8::base::Flags<v8::internal::regexp::Flag>, std::vector<unsigned short>>, fuzztest::internal::RequireCustomCorpusType::kNo, fuzztest::internal::grammar::InGrammarImpl<fuzztest::internal::grammar::pattern::PatternNode>, fuzztest::Domain<v8::base::Flags<v8::internal::regexp::Flag>>, fuzztest::Domain<std::vector<unsigned short>>>]".as_ptr());
+    let prefix: string_view = string_view { __data_: c"GetTypeName() [T = ".as_ptr(), __size_: 19 };
+    let suffix: string_view = string_view { __data_: c"]".as_ptr(), __size_: 1 };
     // First we remove the prefix and suffix to get a fully qualified type name.
     ConsumePrefixUntil(&raw mut name, prefix);
     ConsumeSuffix(&raw mut name, suffix);
@@ -1081,12 +1002,9 @@ pub unsafe fn GetTypeName_6f6c() -> string_view {
 
 #[inline]
 pub unsafe fn GetTypeName_3b7b() -> string_view {
-    let mut name = string_view::__Cr_new_41bb1();
-    let mut prefix = string_view::__Cr_new_41bb1();
-    let mut suffix = string_view::__Cr_new_41bb1();
-    name = string_view::__Cr_new_i8_ptr_1bb49(c"auto fuzztest::internal::type_support_internal::GetTypeName() [T = fuzztest::internal::AggregateOfImpl<std::tuple<std::string>, fuzztest::internal::RequireCustomCorpusType::kNo, fuzztest::internal::ArbitraryImpl<std::string>>]".as_ptr());
-    prefix = string_view { __data_: c"GetTypeName() [T = ".as_ptr(), __size_: 19 };
-    suffix = string_view { __data_: c"]".as_ptr(), __size_: 1 };
+    let mut name: string_view = string_view::__Cr_new_i8_ptr_1bb49(c"auto fuzztest::internal::type_support_internal::GetTypeName() [T = fuzztest::internal::AggregateOfImpl<std::tuple<std::string>, fuzztest::internal::RequireCustomCorpusType::kNo, fuzztest::internal::ArbitraryImpl<std::string>>]".as_ptr());
+    let prefix: string_view = string_view { __data_: c"GetTypeName() [T = ".as_ptr(), __size_: 19 };
+    let suffix: string_view = string_view { __data_: c"]".as_ptr(), __size_: 1 };
     // First we remove the prefix and suffix to get a fully qualified type name.
     ConsumePrefixUntil(&raw mut name, prefix);
     ConsumeSuffix(&raw mut name, suffix);
@@ -1097,12 +1015,9 @@ pub unsafe fn GetTypeName_3b7b() -> string_view {
 
 #[inline]
 pub unsafe fn GetTypeName_8f71() -> string_view {
-    let mut name = string_view::__Cr_new_41bb1();
-    let mut prefix = string_view::__Cr_new_41bb1();
-    let mut suffix = string_view::__Cr_new_41bb1();
-    name = string_view::__Cr_new_i8_ptr_1bb49(c"auto fuzztest::internal::type_support_internal::GetTypeName() [T = fuzztest::internal::AggregateOfImpl<std::tuple<std::string>, fuzztest::internal::RequireCustomCorpusType::kNo, fuzztest::internal::MapImpl<std::string (*)(const Json::Value &), fuzztest::Domain<Json::Value>>>]".as_ptr());
-    prefix = string_view { __data_: c"GetTypeName() [T = ".as_ptr(), __size_: 19 };
-    suffix = string_view { __data_: c"]".as_ptr(), __size_: 1 };
+    let mut name: string_view = string_view::__Cr_new_i8_ptr_1bb49(c"auto fuzztest::internal::type_support_internal::GetTypeName() [T = fuzztest::internal::AggregateOfImpl<std::tuple<std::string>, fuzztest::internal::RequireCustomCorpusType::kNo, fuzztest::internal::MapImpl<std::string (*)(const Json::Value &), fuzztest::Domain<Json::Value>>>]".as_ptr());
+    let prefix: string_view = string_view { __data_: c"GetTypeName() [T = ".as_ptr(), __size_: 19 };
+    let suffix: string_view = string_view { __data_: c"]".as_ptr(), __size_: 1 };
     // First we remove the prefix and suffix to get a fully qualified type name.
     ConsumePrefixUntil(&raw mut name, prefix);
     ConsumeSuffix(&raw mut name, suffix);
@@ -1113,12 +1028,9 @@ pub unsafe fn GetTypeName_8f71() -> string_view {
 
 #[inline]
 pub unsafe fn GetTypeName_599d() -> string_view {
-    let mut name = string_view::__Cr_new_41bb1();
-    let mut prefix = string_view::__Cr_new_41bb1();
-    let mut suffix = string_view::__Cr_new_41bb1();
-    name = string_view::__Cr_new_i8_ptr_1bb49(c"auto fuzztest::internal::type_support_internal::GetTypeName() [T = fuzztest::internal::AggregateOfImpl<std::tuple<std::vector<int>, int>, fuzztest::internal::RequireCustomCorpusType::kNo, fuzztest::internal::SequenceContainerOfImpl<std::vector<int>, fuzztest::internal::InRangeImpl<int>>, fuzztest::internal::InRangeImpl<int>>]".as_ptr());
-    prefix = string_view { __data_: c"GetTypeName() [T = ".as_ptr(), __size_: 19 };
-    suffix = string_view { __data_: c"]".as_ptr(), __size_: 1 };
+    let mut name: string_view = string_view::__Cr_new_i8_ptr_1bb49(c"auto fuzztest::internal::type_support_internal::GetTypeName() [T = fuzztest::internal::AggregateOfImpl<std::tuple<std::vector<int>, int>, fuzztest::internal::RequireCustomCorpusType::kNo, fuzztest::internal::SequenceContainerOfImpl<std::vector<int>, fuzztest::internal::InRangeImpl<int>>, fuzztest::internal::InRangeImpl<int>>]".as_ptr());
+    let prefix: string_view = string_view { __data_: c"GetTypeName() [T = ".as_ptr(), __size_: 19 };
+    let suffix: string_view = string_view { __data_: c"]".as_ptr(), __size_: 1 };
     // First we remove the prefix and suffix to get a fully qualified type name.
     ConsumePrefixUntil(&raw mut name, prefix);
     ConsumeSuffix(&raw mut name, suffix);
@@ -1129,12 +1041,9 @@ pub unsafe fn GetTypeName_599d() -> string_view {
 
 #[inline]
 pub unsafe fn GetTypeName_f9e3() -> string_view {
-    let mut name = string_view::__Cr_new_41bb1();
-    let mut prefix = string_view::__Cr_new_41bb1();
-    let mut suffix = string_view::__Cr_new_41bb1();
-    name = string_view::__Cr_new_i8_ptr_1bb49(c"auto fuzztest::internal::type_support_internal::GetTypeName() [T = fuzztest::internal::AggregateOfImpl<std::tuple<std::vector<v8::internal::wasm::test::Module>>, fuzztest::internal::RequireCustomCorpusType::kNo, fuzztest::internal::SequenceContainerOfImpl<std::vector<v8::internal::wasm::test::Module>, fuzztest::Domain<v8::internal::wasm::test::Module>>>]".as_ptr());
-    prefix = string_view { __data_: c"GetTypeName() [T = ".as_ptr(), __size_: 19 };
-    suffix = string_view { __data_: c"]".as_ptr(), __size_: 1 };
+    let mut name: string_view = string_view::__Cr_new_i8_ptr_1bb49(c"auto fuzztest::internal::type_support_internal::GetTypeName() [T = fuzztest::internal::AggregateOfImpl<std::tuple<std::vector<v8::internal::wasm::test::Module>>, fuzztest::internal::RequireCustomCorpusType::kNo, fuzztest::internal::SequenceContainerOfImpl<std::vector<v8::internal::wasm::test::Module>, fuzztest::Domain<v8::internal::wasm::test::Module>>>]".as_ptr());
+    let prefix: string_view = string_view { __data_: c"GetTypeName() [T = ".as_ptr(), __size_: 19 };
+    let suffix: string_view = string_view { __data_: c"]".as_ptr(), __size_: 1 };
     // First we remove the prefix and suffix to get a fully qualified type name.
     ConsumePrefixUntil(&raw mut name, prefix);
     ConsumeSuffix(&raw mut name, suffix);
@@ -1145,12 +1054,9 @@ pub unsafe fn GetTypeName_f9e3() -> string_view {
 
 #[inline]
 pub unsafe fn GetTypeName_ddab() -> string_view {
-    let mut name = string_view::__Cr_new_41bb1();
-    let mut prefix = string_view::__Cr_new_41bb1();
-    let mut suffix = string_view::__Cr_new_41bb1();
-    name = string_view::__Cr_new_i8_ptr_1bb49(c"auto fuzztest::internal::type_support_internal::GetTypeName() [T = fuzztest::internal::AggregateOfImpl<std::tuple<v8::(anonymous namespace)::ModuleGraphSpec>, fuzztest::internal::RequireCustomCorpusType::kNo, fuzztest::internal::AggregateOfImpl<v8::(anonymous namespace)::ModuleGraphSpec, fuzztest::internal::RequireCustomCorpusType::kYes, fuzztest::internal::SequenceContainerOfImpl<std::vector<v8::(anonymous namespace)::SourceModuleSpec>, fuzztest::internal::AggregateOfImpl<v8::(anonymous namespace)::SourceModuleSpec, fuzztest::internal::RequireCustomCorpusType::kYes, fuzztest::internal::SequenceContainerOfImpl<std::vector<v8::(anonymous namespace)::EdgeSpec>, fuzztest::internal::AggregateOfImpl<v8::(anonymous namespace)::EdgeSpec, fuzztest::internal::RequireCustomCorpusType::kYes, fuzztest::internal::ArbitraryImpl<unsigned char>, fuzztest::internal::ElementOfImpl<v8::(anonymous namespace)::EdgeKind>>>, fuzztest::internal::ElementOfImpl<v8::(anonymous namespace)::DefaultExportKind>, fuzztest::internal::InRangeImpl<unsigned char>, fuzztest::internal::AggregateOfImpl<v8::(anonymous namespace)::ThenExportSpec, fuzztest::internal::RequireCustomCorpusType::kYes, fuzztest::internal::ElementOfImpl<v8::(anonymous namespace)::ThenSettleKind>, fuzztest::internal::ElementOfImpl<v8::(anonymous namespace)::OpKind>, fuzztest::internal::ArbitraryImpl<unsigned char>>, fuzztest::internal::SequenceContainerOfImpl<std::vector<v8::(anonymous namespace)::StmtSpec>, fuzztest::internal::AggregateOfImpl<v8::(anonymous namespace)::StmtSpec, fuzztest::internal::RequireCustomCorpusType::kYes, fuzztest::internal::ElementOfImpl<v8::(anonymous namespace)::WrapperKind>, fuzztest::internal::ElementOfImpl<v8::(anonymous namespace)::OpKind>, fuzztest::internal::ElementOfImpl<v8::(anonymous namespace)::OpKind>, fuzztest::internal::ArbitraryImpl<unsigned char>>>>>, fuzztest::internal::SequenceContainerOfImpl<std::vector<v8::(anonymous namespace)::SyntheticModuleKind>, fuzztest::internal::ElementOfImpl<v8::(anonymous namespace)::SyntheticModuleKind>>, fuzztest::internal::SequenceContainerOfImpl<std::vector<v8::(anonymous namespace)::DriverActionSpec>, fuzztest::internal::AggregateOfImpl<v8::(anonymous namespace)::DriverActionSpec, fuzztest::internal::RequireCustomCorpusType::kYes, fuzztest::internal::ElementOfImpl<v8::(anonymous namespace)::DriverActionKind>, fuzztest::internal::ArbitraryImpl<unsigned char>>>>>]".as_ptr());
-    prefix = string_view { __data_: c"GetTypeName() [T = ".as_ptr(), __size_: 19 };
-    suffix = string_view { __data_: c"]".as_ptr(), __size_: 1 };
+    let mut name: string_view = string_view::__Cr_new_i8_ptr_1bb49(c"auto fuzztest::internal::type_support_internal::GetTypeName() [T = fuzztest::internal::AggregateOfImpl<std::tuple<v8::(anonymous namespace)::ModuleGraphSpec>, fuzztest::internal::RequireCustomCorpusType::kNo, fuzztest::internal::AggregateOfImpl<v8::(anonymous namespace)::ModuleGraphSpec, fuzztest::internal::RequireCustomCorpusType::kYes, fuzztest::internal::SequenceContainerOfImpl<std::vector<v8::(anonymous namespace)::SourceModuleSpec>, fuzztest::internal::AggregateOfImpl<v8::(anonymous namespace)::SourceModuleSpec, fuzztest::internal::RequireCustomCorpusType::kYes, fuzztest::internal::SequenceContainerOfImpl<std::vector<v8::(anonymous namespace)::EdgeSpec>, fuzztest::internal::AggregateOfImpl<v8::(anonymous namespace)::EdgeSpec, fuzztest::internal::RequireCustomCorpusType::kYes, fuzztest::internal::ArbitraryImpl<unsigned char>, fuzztest::internal::ElementOfImpl<v8::(anonymous namespace)::EdgeKind>>>, fuzztest::internal::ElementOfImpl<v8::(anonymous namespace)::DefaultExportKind>, fuzztest::internal::InRangeImpl<unsigned char>, fuzztest::internal::AggregateOfImpl<v8::(anonymous namespace)::ThenExportSpec, fuzztest::internal::RequireCustomCorpusType::kYes, fuzztest::internal::ElementOfImpl<v8::(anonymous namespace)::ThenSettleKind>, fuzztest::internal::ElementOfImpl<v8::(anonymous namespace)::OpKind>, fuzztest::internal::ArbitraryImpl<unsigned char>>, fuzztest::internal::SequenceContainerOfImpl<std::vector<v8::(anonymous namespace)::StmtSpec>, fuzztest::internal::AggregateOfImpl<v8::(anonymous namespace)::StmtSpec, fuzztest::internal::RequireCustomCorpusType::kYes, fuzztest::internal::ElementOfImpl<v8::(anonymous namespace)::WrapperKind>, fuzztest::internal::ElementOfImpl<v8::(anonymous namespace)::OpKind>, fuzztest::internal::ElementOfImpl<v8::(anonymous namespace)::OpKind>, fuzztest::internal::ArbitraryImpl<unsigned char>>>>>, fuzztest::internal::SequenceContainerOfImpl<std::vector<v8::(anonymous namespace)::SyntheticModuleKind>, fuzztest::internal::ElementOfImpl<v8::(anonymous namespace)::SyntheticModuleKind>>, fuzztest::internal::SequenceContainerOfImpl<std::vector<v8::(anonymous namespace)::DriverActionSpec>, fuzztest::internal::AggregateOfImpl<v8::(anonymous namespace)::DriverActionSpec, fuzztest::internal::RequireCustomCorpusType::kYes, fuzztest::internal::ElementOfImpl<v8::(anonymous namespace)::DriverActionKind>, fuzztest::internal::ArbitraryImpl<unsigned char>>>>>]".as_ptr());
+    let prefix: string_view = string_view { __data_: c"GetTypeName() [T = ".as_ptr(), __size_: 19 };
+    let suffix: string_view = string_view { __data_: c"]".as_ptr(), __size_: 1 };
     // First we remove the prefix and suffix to get a fully qualified type name.
     ConsumePrefixUntil(&raw mut name, prefix);
     ConsumeSuffix(&raw mut name, suffix);
@@ -1161,12 +1067,9 @@ pub unsafe fn GetTypeName_ddab() -> string_view {
 
 #[inline]
 pub unsafe fn GetTypeName_40f7() -> string_view {
-    let mut name = string_view::__Cr_new_41bb1();
-    let mut prefix = string_view::__Cr_new_41bb1();
-    let mut suffix = string_view::__Cr_new_41bb1();
-    name = string_view::__Cr_new_i8_ptr_1bb49(c"auto fuzztest::internal::type_support_internal::GetTypeName() [T = fuzztest::internal::AggregateOfImpl<std::tuple<v8::internal::wasm::WasmOpcode, std::array<v8::internal::Simd128, 3>, int, bool>, fuzztest::internal::RequireCustomCorpusType::kNo, fuzztest::internal::ElementOfImpl<v8::internal::wasm::WasmOpcode>, fuzztest::internal::AggregateOfImpl<std::array<v8::internal::Simd128, 3>, fuzztest::internal::RequireCustomCorpusType::kNo, fuzztest::Domain<v8::internal::Simd128>, fuzztest::Domain<v8::internal::Simd128>, fuzztest::Domain<v8::internal::Simd128>>, fuzztest::internal::InRangeImpl<int>, fuzztest::internal::ArbitraryImpl<bool>>]".as_ptr());
-    prefix = string_view { __data_: c"GetTypeName() [T = ".as_ptr(), __size_: 19 };
-    suffix = string_view { __data_: c"]".as_ptr(), __size_: 1 };
+    let mut name: string_view = string_view::__Cr_new_i8_ptr_1bb49(c"auto fuzztest::internal::type_support_internal::GetTypeName() [T = fuzztest::internal::AggregateOfImpl<std::tuple<v8::internal::wasm::WasmOpcode, std::array<v8::internal::Simd128, 3>, int, bool>, fuzztest::internal::RequireCustomCorpusType::kNo, fuzztest::internal::ElementOfImpl<v8::internal::wasm::WasmOpcode>, fuzztest::internal::AggregateOfImpl<std::array<v8::internal::Simd128, 3>, fuzztest::internal::RequireCustomCorpusType::kNo, fuzztest::Domain<v8::internal::Simd128>, fuzztest::Domain<v8::internal::Simd128>, fuzztest::Domain<v8::internal::Simd128>>, fuzztest::internal::InRangeImpl<int>, fuzztest::internal::ArbitraryImpl<bool>>]".as_ptr());
+    let prefix: string_view = string_view { __data_: c"GetTypeName() [T = ".as_ptr(), __size_: 19 };
+    let suffix: string_view = string_view { __data_: c"]".as_ptr(), __size_: 1 };
     // First we remove the prefix and suffix to get a fully qualified type name.
     ConsumePrefixUntil(&raw mut name, prefix);
     ConsumeSuffix(&raw mut name, suffix);
@@ -1177,12 +1080,9 @@ pub unsafe fn GetTypeName_40f7() -> string_view {
 
 #[inline]
 pub unsafe fn GetTypeName_9b97() -> string_view {
-    let mut name = string_view::__Cr_new_41bb1();
-    let mut prefix = string_view::__Cr_new_41bb1();
-    let mut suffix = string_view::__Cr_new_41bb1();
-    name = string_view::__Cr_new_i8_ptr_1bb49(c"auto fuzztest::internal::type_support_internal::GetTypeName() [T = fuzztest::internal::AggregateOfImpl<std::tuple<v8::internal::wasm::WasmOpcode, v8::internal::Float32, v8::internal::Float32>, fuzztest::internal::RequireCustomCorpusType::kNo, fuzztest::internal::ElementOfImpl<v8::internal::wasm::WasmOpcode>, fuzztest::Domain<v8::internal::Float32>, fuzztest::Domain<v8::internal::Float32>>]".as_ptr());
-    prefix = string_view { __data_: c"GetTypeName() [T = ".as_ptr(), __size_: 19 };
-    suffix = string_view { __data_: c"]".as_ptr(), __size_: 1 };
+    let mut name: string_view = string_view::__Cr_new_i8_ptr_1bb49(c"auto fuzztest::internal::type_support_internal::GetTypeName() [T = fuzztest::internal::AggregateOfImpl<std::tuple<v8::internal::wasm::WasmOpcode, v8::internal::Float32, v8::internal::Float32>, fuzztest::internal::RequireCustomCorpusType::kNo, fuzztest::internal::ElementOfImpl<v8::internal::wasm::WasmOpcode>, fuzztest::Domain<v8::internal::Float32>, fuzztest::Domain<v8::internal::Float32>>]".as_ptr());
+    let prefix: string_view = string_view { __data_: c"GetTypeName() [T = ".as_ptr(), __size_: 19 };
+    let suffix: string_view = string_view { __data_: c"]".as_ptr(), __size_: 1 };
     // First we remove the prefix and suffix to get a fully qualified type name.
     ConsumePrefixUntil(&raw mut name, prefix);
     ConsumeSuffix(&raw mut name, suffix);
@@ -1193,12 +1093,9 @@ pub unsafe fn GetTypeName_9b97() -> string_view {
 
 #[inline]
 pub unsafe fn GetTypeName_3711() -> string_view {
-    let mut name = string_view::__Cr_new_41bb1();
-    let mut prefix = string_view::__Cr_new_41bb1();
-    let mut suffix = string_view::__Cr_new_41bb1();
-    name = string_view::__Cr_new_i8_ptr_1bb49(c"auto fuzztest::internal::type_support_internal::GetTypeName() [T = fuzztest::internal::AggregateOfImpl<std::tuple<v8::internal::wasm::WasmOpcode, v8::internal::Float32>, fuzztest::internal::RequireCustomCorpusType::kNo, fuzztest::internal::ElementOfImpl<v8::internal::wasm::WasmOpcode>, fuzztest::Domain<v8::internal::Float32>>]".as_ptr());
-    prefix = string_view { __data_: c"GetTypeName() [T = ".as_ptr(), __size_: 19 };
-    suffix = string_view { __data_: c"]".as_ptr(), __size_: 1 };
+    let mut name: string_view = string_view::__Cr_new_i8_ptr_1bb49(c"auto fuzztest::internal::type_support_internal::GetTypeName() [T = fuzztest::internal::AggregateOfImpl<std::tuple<v8::internal::wasm::WasmOpcode, v8::internal::Float32>, fuzztest::internal::RequireCustomCorpusType::kNo, fuzztest::internal::ElementOfImpl<v8::internal::wasm::WasmOpcode>, fuzztest::Domain<v8::internal::Float32>>]".as_ptr());
+    let prefix: string_view = string_view { __data_: c"GetTypeName() [T = ".as_ptr(), __size_: 19 };
+    let suffix: string_view = string_view { __data_: c"]".as_ptr(), __size_: 1 };
     // First we remove the prefix and suffix to get a fully qualified type name.
     ConsumePrefixUntil(&raw mut name, prefix);
     ConsumeSuffix(&raw mut name, suffix);
@@ -1209,12 +1106,9 @@ pub unsafe fn GetTypeName_3711() -> string_view {
 
 #[inline]
 pub unsafe fn GetTypeName_a618() -> string_view {
-    let mut name = string_view::__Cr_new_41bb1();
-    let mut prefix = string_view::__Cr_new_41bb1();
-    let mut suffix = string_view::__Cr_new_41bb1();
-    name = string_view::__Cr_new_i8_ptr_1bb49(c"auto fuzztest::internal::type_support_internal::GetTypeName() [T = fuzztest::internal::AggregateOfImpl<std::tuple<v8::internal::wasm::WasmOpcode, v8::internal::wasm::WasmOpcode, v8::internal::Simd128, std::vector<v8::internal::wasm::FuzzBinopOp>>, fuzztest::internal::RequireCustomCorpusType::kNo, fuzztest::internal::ElementOfImpl<v8::internal::wasm::WasmOpcode>, fuzztest::internal::ElementOfImpl<v8::internal::wasm::WasmOpcode>, fuzztest::Domain<v8::internal::Simd128>, fuzztest::internal::FilterImpl<std::vector<v8::internal::wasm::FuzzBinopOp>>>]".as_ptr());
-    prefix = string_view { __data_: c"GetTypeName() [T = ".as_ptr(), __size_: 19 };
-    suffix = string_view { __data_: c"]".as_ptr(), __size_: 1 };
+    let mut name: string_view = string_view::__Cr_new_i8_ptr_1bb49(c"auto fuzztest::internal::type_support_internal::GetTypeName() [T = fuzztest::internal::AggregateOfImpl<std::tuple<v8::internal::wasm::WasmOpcode, v8::internal::wasm::WasmOpcode, v8::internal::Simd128, std::vector<v8::internal::wasm::FuzzBinopOp>>, fuzztest::internal::RequireCustomCorpusType::kNo, fuzztest::internal::ElementOfImpl<v8::internal::wasm::WasmOpcode>, fuzztest::internal::ElementOfImpl<v8::internal::wasm::WasmOpcode>, fuzztest::Domain<v8::internal::Simd128>, fuzztest::internal::FilterImpl<std::vector<v8::internal::wasm::FuzzBinopOp>>>]".as_ptr());
+    let prefix: string_view = string_view { __data_: c"GetTypeName() [T = ".as_ptr(), __size_: 19 };
+    let suffix: string_view = string_view { __data_: c"]".as_ptr(), __size_: 1 };
     // First we remove the prefix and suffix to get a fully qualified type name.
     ConsumePrefixUntil(&raw mut name, prefix);
     ConsumeSuffix(&raw mut name, suffix);
@@ -1225,12 +1119,9 @@ pub unsafe fn GetTypeName_a618() -> string_view {
 
 #[inline]
 pub unsafe fn GetTypeName_bc18() -> string_view {
-    let mut name = string_view::__Cr_new_41bb1();
-    let mut prefix = string_view::__Cr_new_41bb1();
-    let mut suffix = string_view::__Cr_new_41bb1();
-    name = string_view::__Cr_new_i8_ptr_1bb49(c"auto fuzztest::internal::type_support_internal::GetTypeName() [T = fuzztest::internal::AggregateOfImpl<std::tuple<v8::internal::wasm::WasmOpcode, v8::internal::wasm::WasmOpcode, v8::internal::wasm::WasmOpcode, std::array<v8::internal::Simd128, 4>, std::array<unsigned char, 16>, std::array<unsigned char, 16>, std::array<unsigned char, 16>, std::array<unsigned char, 16>, std::array<unsigned char, 16>, std::array<unsigned char, 16>, int, bool>, fuzztest::internal::RequireCustomCorpusType::kNo, fuzztest::internal::ElementOfImpl<v8::internal::wasm::WasmOpcode>, fuzztest::internal::ElementOfImpl<v8::internal::wasm::WasmOpcode>, fuzztest::internal::ElementOfImpl<v8::internal::wasm::WasmOpcode>, fuzztest::internal::AggregateOfImpl<std::array<v8::internal::Simd128, 4>, fuzztest::internal::RequireCustomCorpusType::kNo, fuzztest::Domain<v8::internal::Simd128>, fuzztest::Domain<v8::internal::Simd128>, fuzztest::Domain<v8::internal::Simd128>, fuzztest::Domain<v8::internal::Simd128>>, fuzztest::internal::AggregateOfImpl<std::array<unsigned char, 16>, fuzztest::internal::RequireCustomCorpusType::kNo, fuzztest::internal::InRangeImpl<unsigned char>, fuzztest::internal::InRangeImpl<unsigned char>, fuzztest::internal::InRangeImpl<unsigned char>, fuzztest::internal::InRangeImpl<unsigned char>, fuzztest::internal::InRangeImpl<unsigned char>, fuzztest::internal::InRangeImpl<unsigned char>, fuzztest::internal::InRangeImpl<unsigned char>, fuzztest::internal::InRangeImpl<unsigned char>, fuzztest::internal::InRangeImpl<unsigned char>, fuzztest::internal::InRangeImpl<unsigned char>, fuzztest::internal::InRangeImpl<unsigned char>, fuzztest::internal::InRangeImpl<unsigned char>, fuzztest::internal::InRangeImpl<unsigned char>, fuzztest::internal::InRangeImpl<unsigned char>, fuzztest::internal::InRangeImpl<unsigned char>, fuzztest::internal::InRangeImpl<unsigned char>>, fuzztest::internal::AggregateOfImpl<std::array<unsigned char, 16>, fuzztest::internal::RequireCustomCorpusType::kNo, fuzztest::internal::InRangeImpl<unsigned char>, fuzztest::internal::InRangeImpl<unsigned char>, fuzztest::internal::InRangeImpl<unsigned char>, fuzztest::internal::InRangeImpl<unsigned char>, fuzztest::internal::InRangeImpl<unsigned char>, fuzztest::internal::InRangeImpl<unsigned char>, fuzztest::internal::InRangeImpl<unsigned char>, fuzztest::internal::InRangeImpl<unsigned char>, fuzztest::internal::InRangeImpl<unsigned char>, fuzztest::internal::InRangeImpl<unsigned char>, fuzztest::internal::InRangeImpl<unsigned char>, fuzztest::internal::InRangeImpl<unsigned char>, fuzztest::internal::InRangeImpl<unsigned char>, fuzztest::internal::InRangeImpl<unsigned char>, fuzztest::internal::InRangeImpl<unsigned char>, fuzztest::internal::InRangeImpl<unsigned char>>, fuzztest::internal::AggregateOfImpl<std::array<unsigned char, 16>, fuzztest::internal::RequireCustomCorpusType::kNo, fuzztest::internal::InRangeImpl<unsigned char>, fuzztest::internal::InRangeImpl<unsigned char>, fuzztest::internal::InRangeImpl<unsigned char>, fuzztest::internal::InRangeImpl<unsigned char>, fuzztest::internal::InRangeImpl<unsigned char>, fuzztest::internal::InRangeImpl<unsigned char>, fuzztest::internal::InRangeImpl<unsigned char>, fuzztest::internal::InRangeImpl<unsigned char>, fuzztest::internal::InRangeImpl<unsigned char>, fuzztest::internal::InRangeImpl<unsigned char>, fuzztest::internal::InRangeImpl<unsigned char>, fuzztest::internal::InRangeImpl<unsigned char>, fuzztest::internal::InRangeImpl<unsigned char>, fuzztest::internal::InRangeImpl<unsigned char>, fuzztest::internal::InRangeImpl<unsigned char>, fuzztest::internal::InRangeImpl<unsigned char>>, fuzztest::internal::AggregateOfImpl<std::array<unsigned char, 16>, fuzztest::internal::RequireCustomCorpusType::kNo, fuzztest::internal::InRangeImpl<unsigned char>, fuzztest::internal::InRangeImpl<unsigned char>, fuzztest::internal::InRangeImpl<unsigned char>, fuzztest::internal::InRangeImpl<unsigned char>, fuzztest::internal::InRangeImpl<unsigned char>, fuzztest::internal::InRangeImpl<unsigned char>, fuzztest::internal::InRangeImpl<unsigned char>, fuzztest::internal::InRangeImpl<unsigned char>, fuzztest::internal::InRangeImpl<unsigned char>, fuzztest::internal::InRangeImpl<unsigned char>, fuzztest::internal::InRangeImpl<unsigned char>, fuzztest::internal::InRangeImpl<unsigned char>, fuzztest::internal::InRangeImpl<unsigned char>, fuzztest::internal::InRangeImpl<unsigned char>, fuzztest::internal::InRangeImpl<unsigned char>, fuzztest::internal::InRangeImpl<unsigned char>>, fuzztest::internal::AggregateOfImpl<std::array<unsigned char, 16>, fuzztest::internal::RequireCustomCorpusType::kNo, fuzztest::internal::InRangeImpl<unsigned char>, fuzztest::internal::InRangeImpl<unsigned char>, fuzztest::internal::InRangeImpl<unsigned char>, fuzztest::internal::InRangeImpl<unsigned char>, fuzztest::internal::InRangeImpl<unsigned char>, fuzztest::internal::InRangeImpl<unsigned char>, fuzztest::internal::InRangeImpl<unsigned char>, fuzztest::internal::InRangeImpl<unsigned char>, fuzztest::internal::InRangeImpl<unsigned char>, fuzztest::internal::InRangeImpl<unsigned char>, fuzztest::internal::InRangeImpl<unsigned char>, fuzztest::internal::InRangeImpl<unsigned char>, fuzztest::internal::InRangeImpl<unsigned char>, fuzztest::internal::InRangeImpl<unsigned char>, fuzztest::internal::InRangeImpl<unsigned char>, fuzztest::internal::InRangeImpl<unsigned char>>, fuzztest::internal::AggregateOfImpl<std::array<unsigned char, 16>, fuzztest::internal::RequireCustomCorpusType::kNo, fuzztest::internal::InRangeImpl<unsigned char>, fuzztest::internal::InRangeImpl<unsigned char>, fuzztest::internal::InRangeImpl<unsigned char>, fuzztest::internal::InRangeImpl<unsigned char>, fuzztest::internal::InRangeImpl<unsigned char>, fuzztest::internal::InRangeImpl<unsigned char>, fuzztest::internal::InRangeImpl<unsigned char>, fuzztest::internal::InRangeImpl<unsigned char>, fuzztest::internal::InRangeImpl<unsigned char>, fuzztest::internal::InRangeImpl<unsigned char>, fuzztest::internal::InRangeImpl<unsigned char>, fuzztest::internal::InRangeImpl<unsigned char>, fuzztest::internal::InRangeImpl<unsigned char>, fuzztest::internal::InRangeImpl<unsigned char>, fuzztest::internal::InRangeImpl<unsigned char>, fuzztest::internal::InRangeImpl<unsigned char>>, fuzztest::internal::InRangeImpl<int>, fuzztest::internal::ArbitraryImpl<bool>>]".as_ptr());
-    prefix = string_view { __data_: c"GetTypeName() [T = ".as_ptr(), __size_: 19 };
-    suffix = string_view { __data_: c"]".as_ptr(), __size_: 1 };
+    let mut name: string_view = string_view::__Cr_new_i8_ptr_1bb49(c"auto fuzztest::internal::type_support_internal::GetTypeName() [T = fuzztest::internal::AggregateOfImpl<std::tuple<v8::internal::wasm::WasmOpcode, v8::internal::wasm::WasmOpcode, v8::internal::wasm::WasmOpcode, std::array<v8::internal::Simd128, 4>, std::array<unsigned char, 16>, std::array<unsigned char, 16>, std::array<unsigned char, 16>, std::array<unsigned char, 16>, std::array<unsigned char, 16>, std::array<unsigned char, 16>, int, bool>, fuzztest::internal::RequireCustomCorpusType::kNo, fuzztest::internal::ElementOfImpl<v8::internal::wasm::WasmOpcode>, fuzztest::internal::ElementOfImpl<v8::internal::wasm::WasmOpcode>, fuzztest::internal::ElementOfImpl<v8::internal::wasm::WasmOpcode>, fuzztest::internal::AggregateOfImpl<std::array<v8::internal::Simd128, 4>, fuzztest::internal::RequireCustomCorpusType::kNo, fuzztest::Domain<v8::internal::Simd128>, fuzztest::Domain<v8::internal::Simd128>, fuzztest::Domain<v8::internal::Simd128>, fuzztest::Domain<v8::internal::Simd128>>, fuzztest::internal::AggregateOfImpl<std::array<unsigned char, 16>, fuzztest::internal::RequireCustomCorpusType::kNo, fuzztest::internal::InRangeImpl<unsigned char>, fuzztest::internal::InRangeImpl<unsigned char>, fuzztest::internal::InRangeImpl<unsigned char>, fuzztest::internal::InRangeImpl<unsigned char>, fuzztest::internal::InRangeImpl<unsigned char>, fuzztest::internal::InRangeImpl<unsigned char>, fuzztest::internal::InRangeImpl<unsigned char>, fuzztest::internal::InRangeImpl<unsigned char>, fuzztest::internal::InRangeImpl<unsigned char>, fuzztest::internal::InRangeImpl<unsigned char>, fuzztest::internal::InRangeImpl<unsigned char>, fuzztest::internal::InRangeImpl<unsigned char>, fuzztest::internal::InRangeImpl<unsigned char>, fuzztest::internal::InRangeImpl<unsigned char>, fuzztest::internal::InRangeImpl<unsigned char>, fuzztest::internal::InRangeImpl<unsigned char>>, fuzztest::internal::AggregateOfImpl<std::array<unsigned char, 16>, fuzztest::internal::RequireCustomCorpusType::kNo, fuzztest::internal::InRangeImpl<unsigned char>, fuzztest::internal::InRangeImpl<unsigned char>, fuzztest::internal::InRangeImpl<unsigned char>, fuzztest::internal::InRangeImpl<unsigned char>, fuzztest::internal::InRangeImpl<unsigned char>, fuzztest::internal::InRangeImpl<unsigned char>, fuzztest::internal::InRangeImpl<unsigned char>, fuzztest::internal::InRangeImpl<unsigned char>, fuzztest::internal::InRangeImpl<unsigned char>, fuzztest::internal::InRangeImpl<unsigned char>, fuzztest::internal::InRangeImpl<unsigned char>, fuzztest::internal::InRangeImpl<unsigned char>, fuzztest::internal::InRangeImpl<unsigned char>, fuzztest::internal::InRangeImpl<unsigned char>, fuzztest::internal::InRangeImpl<unsigned char>, fuzztest::internal::InRangeImpl<unsigned char>>, fuzztest::internal::AggregateOfImpl<std::array<unsigned char, 16>, fuzztest::internal::RequireCustomCorpusType::kNo, fuzztest::internal::InRangeImpl<unsigned char>, fuzztest::internal::InRangeImpl<unsigned char>, fuzztest::internal::InRangeImpl<unsigned char>, fuzztest::internal::InRangeImpl<unsigned char>, fuzztest::internal::InRangeImpl<unsigned char>, fuzztest::internal::InRangeImpl<unsigned char>, fuzztest::internal::InRangeImpl<unsigned char>, fuzztest::internal::InRangeImpl<unsigned char>, fuzztest::internal::InRangeImpl<unsigned char>, fuzztest::internal::InRangeImpl<unsigned char>, fuzztest::internal::InRangeImpl<unsigned char>, fuzztest::internal::InRangeImpl<unsigned char>, fuzztest::internal::InRangeImpl<unsigned char>, fuzztest::internal::InRangeImpl<unsigned char>, fuzztest::internal::InRangeImpl<unsigned char>, fuzztest::internal::InRangeImpl<unsigned char>>, fuzztest::internal::AggregateOfImpl<std::array<unsigned char, 16>, fuzztest::internal::RequireCustomCorpusType::kNo, fuzztest::internal::InRangeImpl<unsigned char>, fuzztest::internal::InRangeImpl<unsigned char>, fuzztest::internal::InRangeImpl<unsigned char>, fuzztest::internal::InRangeImpl<unsigned char>, fuzztest::internal::InRangeImpl<unsigned char>, fuzztest::internal::InRangeImpl<unsigned char>, fuzztest::internal::InRangeImpl<unsigned char>, fuzztest::internal::InRangeImpl<unsigned char>, fuzztest::internal::InRangeImpl<unsigned char>, fuzztest::internal::InRangeImpl<unsigned char>, fuzztest::internal::InRangeImpl<unsigned char>, fuzztest::internal::InRangeImpl<unsigned char>, fuzztest::internal::InRangeImpl<unsigned char>, fuzztest::internal::InRangeImpl<unsigned char>, fuzztest::internal::InRangeImpl<unsigned char>, fuzztest::internal::InRangeImpl<unsigned char>>, fuzztest::internal::AggregateOfImpl<std::array<unsigned char, 16>, fuzztest::internal::RequireCustomCorpusType::kNo, fuzztest::internal::InRangeImpl<unsigned char>, fuzztest::internal::InRangeImpl<unsigned char>, fuzztest::internal::InRangeImpl<unsigned char>, fuzztest::internal::InRangeImpl<unsigned char>, fuzztest::internal::InRangeImpl<unsigned char>, fuzztest::internal::InRangeImpl<unsigned char>, fuzztest::internal::InRangeImpl<unsigned char>, fuzztest::internal::InRangeImpl<unsigned char>, fuzztest::internal::InRangeImpl<unsigned char>, fuzztest::internal::InRangeImpl<unsigned char>, fuzztest::internal::InRangeImpl<unsigned char>, fuzztest::internal::InRangeImpl<unsigned char>, fuzztest::internal::InRangeImpl<unsigned char>, fuzztest::internal::InRangeImpl<unsigned char>, fuzztest::internal::InRangeImpl<unsigned char>, fuzztest::internal::InRangeImpl<unsigned char>>, fuzztest::internal::AggregateOfImpl<std::array<unsigned char, 16>, fuzztest::internal::RequireCustomCorpusType::kNo, fuzztest::internal::InRangeImpl<unsigned char>, fuzztest::internal::InRangeImpl<unsigned char>, fuzztest::internal::InRangeImpl<unsigned char>, fuzztest::internal::InRangeImpl<unsigned char>, fuzztest::internal::InRangeImpl<unsigned char>, fuzztest::internal::InRangeImpl<unsigned char>, fuzztest::internal::InRangeImpl<unsigned char>, fuzztest::internal::InRangeImpl<unsigned char>, fuzztest::internal::InRangeImpl<unsigned char>, fuzztest::internal::InRangeImpl<unsigned char>, fuzztest::internal::InRangeImpl<unsigned char>, fuzztest::internal::InRangeImpl<unsigned char>, fuzztest::internal::InRangeImpl<unsigned char>, fuzztest::internal::InRangeImpl<unsigned char>, fuzztest::internal::InRangeImpl<unsigned char>, fuzztest::internal::InRangeImpl<unsigned char>>, fuzztest::internal::InRangeImpl<int>, fuzztest::internal::ArbitraryImpl<bool>>]".as_ptr());
+    let prefix: string_view = string_view { __data_: c"GetTypeName() [T = ".as_ptr(), __size_: 19 };
+    let suffix: string_view = string_view { __data_: c"]".as_ptr(), __size_: 1 };
     // First we remove the prefix and suffix to get a fully qualified type name.
     ConsumePrefixUntil(&raw mut name, prefix);
     ConsumeSuffix(&raw mut name, suffix);
@@ -1241,12 +1132,9 @@ pub unsafe fn GetTypeName_bc18() -> string_view {
 
 #[inline]
 pub unsafe fn GetTypeName_6606() -> string_view {
-    let mut name = string_view::__Cr_new_41bb1();
-    let mut prefix = string_view::__Cr_new_41bb1();
-    let mut suffix = string_view::__Cr_new_41bb1();
-    name = string_view::__Cr_new_i8_ptr_1bb49(c"auto fuzztest::internal::type_support_internal::GetTypeName() [T = fuzztest::internal::AggregateOfImpl<std::tuple<v8::internal::wasm::WasmOpcode, v8::internal::wasm::WasmOpcode, v8::internal::wasm::WasmOpcode, v8::internal::wasm::WasmOpcode, std::array<v8::internal::Simd128, 2>, int, unsigned char, int, bool>, fuzztest::internal::RequireCustomCorpusType::kNo, fuzztest::internal::ElementOfImpl<v8::internal::wasm::WasmOpcode>, fuzztest::internal::ElementOfImpl<v8::internal::wasm::WasmOpcode>, fuzztest::internal::ElementOfImpl<v8::internal::wasm::WasmOpcode>, fuzztest::internal::ElementOfImpl<v8::internal::wasm::WasmOpcode>, fuzztest::internal::AggregateOfImpl<std::array<v8::internal::Simd128, 2>, fuzztest::internal::RequireCustomCorpusType::kNo, fuzztest::Domain<v8::internal::Simd128>, fuzztest::Domain<v8::internal::Simd128>>, fuzztest::internal::OneOfImpl<fuzztest::internal::ElementOfImpl<int>, fuzztest::internal::ArbitraryImpl<int>>, fuzztest::internal::InRangeImpl<unsigned char>, fuzztest::internal::InRangeImpl<int>, fuzztest::internal::ArbitraryImpl<bool>>]".as_ptr());
-    prefix = string_view { __data_: c"GetTypeName() [T = ".as_ptr(), __size_: 19 };
-    suffix = string_view { __data_: c"]".as_ptr(), __size_: 1 };
+    let mut name: string_view = string_view::__Cr_new_i8_ptr_1bb49(c"auto fuzztest::internal::type_support_internal::GetTypeName() [T = fuzztest::internal::AggregateOfImpl<std::tuple<v8::internal::wasm::WasmOpcode, v8::internal::wasm::WasmOpcode, v8::internal::wasm::WasmOpcode, v8::internal::wasm::WasmOpcode, std::array<v8::internal::Simd128, 2>, int, unsigned char, int, bool>, fuzztest::internal::RequireCustomCorpusType::kNo, fuzztest::internal::ElementOfImpl<v8::internal::wasm::WasmOpcode>, fuzztest::internal::ElementOfImpl<v8::internal::wasm::WasmOpcode>, fuzztest::internal::ElementOfImpl<v8::internal::wasm::WasmOpcode>, fuzztest::internal::ElementOfImpl<v8::internal::wasm::WasmOpcode>, fuzztest::internal::AggregateOfImpl<std::array<v8::internal::Simd128, 2>, fuzztest::internal::RequireCustomCorpusType::kNo, fuzztest::Domain<v8::internal::Simd128>, fuzztest::Domain<v8::internal::Simd128>>, fuzztest::internal::OneOfImpl<fuzztest::internal::ElementOfImpl<int>, fuzztest::internal::ArbitraryImpl<int>>, fuzztest::internal::InRangeImpl<unsigned char>, fuzztest::internal::InRangeImpl<int>, fuzztest::internal::ArbitraryImpl<bool>>]".as_ptr());
+    let prefix: string_view = string_view { __data_: c"GetTypeName() [T = ".as_ptr(), __size_: 19 };
+    let suffix: string_view = string_view { __data_: c"]".as_ptr(), __size_: 1 };
     // First we remove the prefix and suffix to get a fully qualified type name.
     ConsumePrefixUntil(&raw mut name, prefix);
     ConsumeSuffix(&raw mut name, suffix);
@@ -1257,12 +1145,9 @@ pub unsafe fn GetTypeName_6606() -> string_view {
 
 #[inline]
 pub unsafe fn GetTypeName_b1a4() -> string_view {
-    let mut name = string_view::__Cr_new_41bb1();
-    let mut prefix = string_view::__Cr_new_41bb1();
-    let mut suffix = string_view::__Cr_new_41bb1();
-    name = string_view::__Cr_new_i8_ptr_1bb49(c"auto fuzztest::internal::type_support_internal::GetTypeName() [T = fuzztest::internal::AggregateOfImpl<v8::(anonymous namespace)::DriverActionSpec, fuzztest::internal::RequireCustomCorpusType::kYes, fuzztest::internal::ElementOfImpl<v8::(anonymous namespace)::DriverActionKind>, fuzztest::internal::ArbitraryImpl<unsigned char>>]".as_ptr());
-    prefix = string_view { __data_: c"GetTypeName() [T = ".as_ptr(), __size_: 19 };
-    suffix = string_view { __data_: c"]".as_ptr(), __size_: 1 };
+    let mut name: string_view = string_view::__Cr_new_i8_ptr_1bb49(c"auto fuzztest::internal::type_support_internal::GetTypeName() [T = fuzztest::internal::AggregateOfImpl<v8::(anonymous namespace)::DriverActionSpec, fuzztest::internal::RequireCustomCorpusType::kYes, fuzztest::internal::ElementOfImpl<v8::(anonymous namespace)::DriverActionKind>, fuzztest::internal::ArbitraryImpl<unsigned char>>]".as_ptr());
+    let prefix: string_view = string_view { __data_: c"GetTypeName() [T = ".as_ptr(), __size_: 19 };
+    let suffix: string_view = string_view { __data_: c"]".as_ptr(), __size_: 1 };
     // First we remove the prefix and suffix to get a fully qualified type name.
     ConsumePrefixUntil(&raw mut name, prefix);
     ConsumeSuffix(&raw mut name, suffix);
@@ -1273,12 +1158,9 @@ pub unsafe fn GetTypeName_b1a4() -> string_view {
 
 #[inline]
 pub unsafe fn GetTypeName_554c() -> string_view {
-    let mut name = string_view::__Cr_new_41bb1();
-    let mut prefix = string_view::__Cr_new_41bb1();
-    let mut suffix = string_view::__Cr_new_41bb1();
-    name = string_view::__Cr_new_i8_ptr_1bb49(c"auto fuzztest::internal::type_support_internal::GetTypeName() [T = fuzztest::internal::AggregateOfImpl<v8::(anonymous namespace)::EdgeSpec, fuzztest::internal::RequireCustomCorpusType::kYes, fuzztest::internal::ArbitraryImpl<unsigned char>, fuzztest::internal::ElementOfImpl<v8::(anonymous namespace)::EdgeKind>>]".as_ptr());
-    prefix = string_view { __data_: c"GetTypeName() [T = ".as_ptr(), __size_: 19 };
-    suffix = string_view { __data_: c"]".as_ptr(), __size_: 1 };
+    let mut name: string_view = string_view::__Cr_new_i8_ptr_1bb49(c"auto fuzztest::internal::type_support_internal::GetTypeName() [T = fuzztest::internal::AggregateOfImpl<v8::(anonymous namespace)::EdgeSpec, fuzztest::internal::RequireCustomCorpusType::kYes, fuzztest::internal::ArbitraryImpl<unsigned char>, fuzztest::internal::ElementOfImpl<v8::(anonymous namespace)::EdgeKind>>]".as_ptr());
+    let prefix: string_view = string_view { __data_: c"GetTypeName() [T = ".as_ptr(), __size_: 19 };
+    let suffix: string_view = string_view { __data_: c"]".as_ptr(), __size_: 1 };
     // First we remove the prefix and suffix to get a fully qualified type name.
     ConsumePrefixUntil(&raw mut name, prefix);
     ConsumeSuffix(&raw mut name, suffix);
@@ -1289,12 +1171,9 @@ pub unsafe fn GetTypeName_554c() -> string_view {
 
 #[inline]
 pub unsafe fn GetTypeName_0b2a() -> string_view {
-    let mut name = string_view::__Cr_new_41bb1();
-    let mut prefix = string_view::__Cr_new_41bb1();
-    let mut suffix = string_view::__Cr_new_41bb1();
-    name = string_view::__Cr_new_i8_ptr_1bb49(c"auto fuzztest::internal::type_support_internal::GetTypeName() [T = fuzztest::internal::AggregateOfImpl<v8::(anonymous namespace)::ModuleGraphSpec, fuzztest::internal::RequireCustomCorpusType::kYes, fuzztest::internal::SequenceContainerOfImpl<std::vector<v8::(anonymous namespace)::SourceModuleSpec>, fuzztest::internal::AggregateOfImpl<v8::(anonymous namespace)::SourceModuleSpec, fuzztest::internal::RequireCustomCorpusType::kYes, fuzztest::internal::SequenceContainerOfImpl<std::vector<v8::(anonymous namespace)::EdgeSpec>, fuzztest::internal::AggregateOfImpl<v8::(anonymous namespace)::EdgeSpec, fuzztest::internal::RequireCustomCorpusType::kYes, fuzztest::internal::ArbitraryImpl<unsigned char>, fuzztest::internal::ElementOfImpl<v8::(anonymous namespace)::EdgeKind>>>, fuzztest::internal::ElementOfImpl<v8::(anonymous namespace)::DefaultExportKind>, fuzztest::internal::InRangeImpl<unsigned char>, fuzztest::internal::AggregateOfImpl<v8::(anonymous namespace)::ThenExportSpec, fuzztest::internal::RequireCustomCorpusType::kYes, fuzztest::internal::ElementOfImpl<v8::(anonymous namespace)::ThenSettleKind>, fuzztest::internal::ElementOfImpl<v8::(anonymous namespace)::OpKind>, fuzztest::internal::ArbitraryImpl<unsigned char>>, fuzztest::internal::SequenceContainerOfImpl<std::vector<v8::(anonymous namespace)::StmtSpec>, fuzztest::internal::AggregateOfImpl<v8::(anonymous namespace)::StmtSpec, fuzztest::internal::RequireCustomCorpusType::kYes, fuzztest::internal::ElementOfImpl<v8::(anonymous namespace)::WrapperKind>, fuzztest::internal::ElementOfImpl<v8::(anonymous namespace)::OpKind>, fuzztest::internal::ElementOfImpl<v8::(anonymous namespace)::OpKind>, fuzztest::internal::ArbitraryImpl<unsigned char>>>>>, fuzztest::internal::SequenceContainerOfImpl<std::vector<v8::(anonymous namespace)::SyntheticModuleKind>, fuzztest::internal::ElementOfImpl<v8::(anonymous namespace)::SyntheticModuleKind>>, fuzztest::internal::SequenceContainerOfImpl<std::vector<v8::(anonymous namespace)::DriverActionSpec>, fuzztest::internal::AggregateOfImpl<v8::(anonymous namespace)::DriverActionSpec, fuzztest::internal::RequireCustomCorpusType::kYes, fuzztest::internal::ElementOfImpl<v8::(anonymous namespace)::DriverActionKind>, fuzztest::internal::ArbitraryImpl<unsigned char>>>>]".as_ptr());
-    prefix = string_view { __data_: c"GetTypeName() [T = ".as_ptr(), __size_: 19 };
-    suffix = string_view { __data_: c"]".as_ptr(), __size_: 1 };
+    let mut name: string_view = string_view::__Cr_new_i8_ptr_1bb49(c"auto fuzztest::internal::type_support_internal::GetTypeName() [T = fuzztest::internal::AggregateOfImpl<v8::(anonymous namespace)::ModuleGraphSpec, fuzztest::internal::RequireCustomCorpusType::kYes, fuzztest::internal::SequenceContainerOfImpl<std::vector<v8::(anonymous namespace)::SourceModuleSpec>, fuzztest::internal::AggregateOfImpl<v8::(anonymous namespace)::SourceModuleSpec, fuzztest::internal::RequireCustomCorpusType::kYes, fuzztest::internal::SequenceContainerOfImpl<std::vector<v8::(anonymous namespace)::EdgeSpec>, fuzztest::internal::AggregateOfImpl<v8::(anonymous namespace)::EdgeSpec, fuzztest::internal::RequireCustomCorpusType::kYes, fuzztest::internal::ArbitraryImpl<unsigned char>, fuzztest::internal::ElementOfImpl<v8::(anonymous namespace)::EdgeKind>>>, fuzztest::internal::ElementOfImpl<v8::(anonymous namespace)::DefaultExportKind>, fuzztest::internal::InRangeImpl<unsigned char>, fuzztest::internal::AggregateOfImpl<v8::(anonymous namespace)::ThenExportSpec, fuzztest::internal::RequireCustomCorpusType::kYes, fuzztest::internal::ElementOfImpl<v8::(anonymous namespace)::ThenSettleKind>, fuzztest::internal::ElementOfImpl<v8::(anonymous namespace)::OpKind>, fuzztest::internal::ArbitraryImpl<unsigned char>>, fuzztest::internal::SequenceContainerOfImpl<std::vector<v8::(anonymous namespace)::StmtSpec>, fuzztest::internal::AggregateOfImpl<v8::(anonymous namespace)::StmtSpec, fuzztest::internal::RequireCustomCorpusType::kYes, fuzztest::internal::ElementOfImpl<v8::(anonymous namespace)::WrapperKind>, fuzztest::internal::ElementOfImpl<v8::(anonymous namespace)::OpKind>, fuzztest::internal::ElementOfImpl<v8::(anonymous namespace)::OpKind>, fuzztest::internal::ArbitraryImpl<unsigned char>>>>>, fuzztest::internal::SequenceContainerOfImpl<std::vector<v8::(anonymous namespace)::SyntheticModuleKind>, fuzztest::internal::ElementOfImpl<v8::(anonymous namespace)::SyntheticModuleKind>>, fuzztest::internal::SequenceContainerOfImpl<std::vector<v8::(anonymous namespace)::DriverActionSpec>, fuzztest::internal::AggregateOfImpl<v8::(anonymous namespace)::DriverActionSpec, fuzztest::internal::RequireCustomCorpusType::kYes, fuzztest::internal::ElementOfImpl<v8::(anonymous namespace)::DriverActionKind>, fuzztest::internal::ArbitraryImpl<unsigned char>>>>]".as_ptr());
+    let prefix: string_view = string_view { __data_: c"GetTypeName() [T = ".as_ptr(), __size_: 19 };
+    let suffix: string_view = string_view { __data_: c"]".as_ptr(), __size_: 1 };
     // First we remove the prefix and suffix to get a fully qualified type name.
     ConsumePrefixUntil(&raw mut name, prefix);
     ConsumeSuffix(&raw mut name, suffix);
@@ -1305,12 +1184,9 @@ pub unsafe fn GetTypeName_0b2a() -> string_view {
 
 #[inline]
 pub unsafe fn GetTypeName_e534() -> string_view {
-    let mut name = string_view::__Cr_new_41bb1();
-    let mut prefix = string_view::__Cr_new_41bb1();
-    let mut suffix = string_view::__Cr_new_41bb1();
-    name = string_view::__Cr_new_i8_ptr_1bb49(c"auto fuzztest::internal::type_support_internal::GetTypeName() [T = fuzztest::internal::AggregateOfImpl<v8::(anonymous namespace)::SourceModuleSpec, fuzztest::internal::RequireCustomCorpusType::kYes, fuzztest::internal::SequenceContainerOfImpl<std::vector<v8::(anonymous namespace)::EdgeSpec>, fuzztest::internal::AggregateOfImpl<v8::(anonymous namespace)::EdgeSpec, fuzztest::internal::RequireCustomCorpusType::kYes, fuzztest::internal::ArbitraryImpl<unsigned char>, fuzztest::internal::ElementOfImpl<v8::(anonymous namespace)::EdgeKind>>>, fuzztest::internal::ElementOfImpl<v8::(anonymous namespace)::DefaultExportKind>, fuzztest::internal::InRangeImpl<unsigned char>, fuzztest::internal::AggregateOfImpl<v8::(anonymous namespace)::ThenExportSpec, fuzztest::internal::RequireCustomCorpusType::kYes, fuzztest::internal::ElementOfImpl<v8::(anonymous namespace)::ThenSettleKind>, fuzztest::internal::ElementOfImpl<v8::(anonymous namespace)::OpKind>, fuzztest::internal::ArbitraryImpl<unsigned char>>, fuzztest::internal::SequenceContainerOfImpl<std::vector<v8::(anonymous namespace)::StmtSpec>, fuzztest::internal::AggregateOfImpl<v8::(anonymous namespace)::StmtSpec, fuzztest::internal::RequireCustomCorpusType::kYes, fuzztest::internal::ElementOfImpl<v8::(anonymous namespace)::WrapperKind>, fuzztest::internal::ElementOfImpl<v8::(anonymous namespace)::OpKind>, fuzztest::internal::ElementOfImpl<v8::(anonymous namespace)::OpKind>, fuzztest::internal::ArbitraryImpl<unsigned char>>>>]".as_ptr());
-    prefix = string_view { __data_: c"GetTypeName() [T = ".as_ptr(), __size_: 19 };
-    suffix = string_view { __data_: c"]".as_ptr(), __size_: 1 };
+    let mut name: string_view = string_view::__Cr_new_i8_ptr_1bb49(c"auto fuzztest::internal::type_support_internal::GetTypeName() [T = fuzztest::internal::AggregateOfImpl<v8::(anonymous namespace)::SourceModuleSpec, fuzztest::internal::RequireCustomCorpusType::kYes, fuzztest::internal::SequenceContainerOfImpl<std::vector<v8::(anonymous namespace)::EdgeSpec>, fuzztest::internal::AggregateOfImpl<v8::(anonymous namespace)::EdgeSpec, fuzztest::internal::RequireCustomCorpusType::kYes, fuzztest::internal::ArbitraryImpl<unsigned char>, fuzztest::internal::ElementOfImpl<v8::(anonymous namespace)::EdgeKind>>>, fuzztest::internal::ElementOfImpl<v8::(anonymous namespace)::DefaultExportKind>, fuzztest::internal::InRangeImpl<unsigned char>, fuzztest::internal::AggregateOfImpl<v8::(anonymous namespace)::ThenExportSpec, fuzztest::internal::RequireCustomCorpusType::kYes, fuzztest::internal::ElementOfImpl<v8::(anonymous namespace)::ThenSettleKind>, fuzztest::internal::ElementOfImpl<v8::(anonymous namespace)::OpKind>, fuzztest::internal::ArbitraryImpl<unsigned char>>, fuzztest::internal::SequenceContainerOfImpl<std::vector<v8::(anonymous namespace)::StmtSpec>, fuzztest::internal::AggregateOfImpl<v8::(anonymous namespace)::StmtSpec, fuzztest::internal::RequireCustomCorpusType::kYes, fuzztest::internal::ElementOfImpl<v8::(anonymous namespace)::WrapperKind>, fuzztest::internal::ElementOfImpl<v8::(anonymous namespace)::OpKind>, fuzztest::internal::ElementOfImpl<v8::(anonymous namespace)::OpKind>, fuzztest::internal::ArbitraryImpl<unsigned char>>>>]".as_ptr());
+    let prefix: string_view = string_view { __data_: c"GetTypeName() [T = ".as_ptr(), __size_: 19 };
+    let suffix: string_view = string_view { __data_: c"]".as_ptr(), __size_: 1 };
     // First we remove the prefix and suffix to get a fully qualified type name.
     ConsumePrefixUntil(&raw mut name, prefix);
     ConsumeSuffix(&raw mut name, suffix);
@@ -1321,12 +1197,9 @@ pub unsafe fn GetTypeName_e534() -> string_view {
 
 #[inline]
 pub unsafe fn GetTypeName_2f93() -> string_view {
-    let mut name = string_view::__Cr_new_41bb1();
-    let mut prefix = string_view::__Cr_new_41bb1();
-    let mut suffix = string_view::__Cr_new_41bb1();
-    name = string_view::__Cr_new_i8_ptr_1bb49(c"auto fuzztest::internal::type_support_internal::GetTypeName() [T = fuzztest::internal::AggregateOfImpl<v8::(anonymous namespace)::StmtSpec, fuzztest::internal::RequireCustomCorpusType::kYes, fuzztest::internal::ElementOfImpl<v8::(anonymous namespace)::WrapperKind>, fuzztest::internal::ElementOfImpl<v8::(anonymous namespace)::OpKind>, fuzztest::internal::ElementOfImpl<v8::(anonymous namespace)::OpKind>, fuzztest::internal::ArbitraryImpl<unsigned char>>]".as_ptr());
-    prefix = string_view { __data_: c"GetTypeName() [T = ".as_ptr(), __size_: 19 };
-    suffix = string_view { __data_: c"]".as_ptr(), __size_: 1 };
+    let mut name: string_view = string_view::__Cr_new_i8_ptr_1bb49(c"auto fuzztest::internal::type_support_internal::GetTypeName() [T = fuzztest::internal::AggregateOfImpl<v8::(anonymous namespace)::StmtSpec, fuzztest::internal::RequireCustomCorpusType::kYes, fuzztest::internal::ElementOfImpl<v8::(anonymous namespace)::WrapperKind>, fuzztest::internal::ElementOfImpl<v8::(anonymous namespace)::OpKind>, fuzztest::internal::ElementOfImpl<v8::(anonymous namespace)::OpKind>, fuzztest::internal::ArbitraryImpl<unsigned char>>]".as_ptr());
+    let prefix: string_view = string_view { __data_: c"GetTypeName() [T = ".as_ptr(), __size_: 19 };
+    let suffix: string_view = string_view { __data_: c"]".as_ptr(), __size_: 1 };
     // First we remove the prefix and suffix to get a fully qualified type name.
     ConsumePrefixUntil(&raw mut name, prefix);
     ConsumeSuffix(&raw mut name, suffix);
@@ -1337,12 +1210,9 @@ pub unsafe fn GetTypeName_2f93() -> string_view {
 
 #[inline]
 pub unsafe fn GetTypeName_22df() -> string_view {
-    let mut name = string_view::__Cr_new_41bb1();
-    let mut prefix = string_view::__Cr_new_41bb1();
-    let mut suffix = string_view::__Cr_new_41bb1();
-    name = string_view::__Cr_new_i8_ptr_1bb49(c"auto fuzztest::internal::type_support_internal::GetTypeName() [T = fuzztest::internal::AggregateOfImpl<v8::(anonymous namespace)::ThenExportSpec, fuzztest::internal::RequireCustomCorpusType::kYes, fuzztest::internal::ElementOfImpl<v8::(anonymous namespace)::ThenSettleKind>, fuzztest::internal::ElementOfImpl<v8::(anonymous namespace)::OpKind>, fuzztest::internal::ArbitraryImpl<unsigned char>>]".as_ptr());
-    prefix = string_view { __data_: c"GetTypeName() [T = ".as_ptr(), __size_: 19 };
-    suffix = string_view { __data_: c"]".as_ptr(), __size_: 1 };
+    let mut name: string_view = string_view::__Cr_new_i8_ptr_1bb49(c"auto fuzztest::internal::type_support_internal::GetTypeName() [T = fuzztest::internal::AggregateOfImpl<v8::(anonymous namespace)::ThenExportSpec, fuzztest::internal::RequireCustomCorpusType::kYes, fuzztest::internal::ElementOfImpl<v8::(anonymous namespace)::ThenSettleKind>, fuzztest::internal::ElementOfImpl<v8::(anonymous namespace)::OpKind>, fuzztest::internal::ArbitraryImpl<unsigned char>>]".as_ptr());
+    let prefix: string_view = string_view { __data_: c"GetTypeName() [T = ".as_ptr(), __size_: 19 };
+    let suffix: string_view = string_view { __data_: c"]".as_ptr(), __size_: 1 };
     // First we remove the prefix and suffix to get a fully qualified type name.
     ConsumePrefixUntil(&raw mut name, prefix);
     ConsumeSuffix(&raw mut name, suffix);
@@ -1353,12 +1223,9 @@ pub unsafe fn GetTypeName_22df() -> string_view {
 
 #[inline]
 pub unsafe fn GetTypeName_5c0a() -> string_view {
-    let mut name = string_view::__Cr_new_41bb1();
-    let mut prefix = string_view::__Cr_new_41bb1();
-    let mut suffix = string_view::__Cr_new_41bb1();
-    name = string_view::__Cr_new_i8_ptr_1bb49(c"auto fuzztest::internal::type_support_internal::GetTypeName() [T = fuzztest::internal::AggregateOfImpl<v8::internal::wasm::test::ArrayType, fuzztest::internal::RequireCustomCorpusType::kYes, fuzztest::internal::AggregateOfImpl<v8::internal::wasm::test::FieldType, fuzztest::internal::RequireCustomCorpusType::kYes, fuzztest::internal::OneOfImpl<fuzztest::internal::MapImpl<(lambda at ../../third_party/fuzztest/src/./fuzztest/domain_core.h:1075:7), fuzztest::internal::VariantOfImpl<std::variant<v8::internal::wasm::test::NumType, v8::internal::wasm::test::RefType>, fuzztest::internal::AggregateOfImpl<v8::internal::wasm::test::NumType, fuzztest::internal::RequireCustomCorpusType::kYes, fuzztest::internal::ElementOfImpl<v8::internal::wasm::ValueType>>, fuzztest::internal::MapImpl<(lambda at ../../third_party/fuzztest/src/./fuzztest/domain_core.h:1075:7), fuzztest::internal::VariantOfImpl<std::variant<v8::internal::wasm::GenericKind, unsigned int>, fuzztest::internal::ElementOfImpl<v8::internal::wasm::GenericKind>, fuzztest::internal::InRangeImpl<unsigned int>>, fuzztest::internal::ElementOfImpl<v8::base::StrongAlias<v8::internal::SharedFlagTag, bool>>, fuzztest::internal::ElementOfImpl<v8::internal::wasm::Nullability>>>>, fuzztest::internal::MapImpl<(lambda at ../../third_party/fuzztest/src/./fuzztest/domain_core.h:1075:7), fuzztest::internal::AggregateOfImpl<v8::internal::wasm::test::NumType, fuzztest::internal::RequireCustomCorpusType::kYes, fuzztest::internal::ElementOfImpl<v8::internal::wasm::ValueType>>>>, fuzztest::internal::ArbitraryImpl<bool>>>]".as_ptr());
-    prefix = string_view { __data_: c"GetTypeName() [T = ".as_ptr(), __size_: 19 };
-    suffix = string_view { __data_: c"]".as_ptr(), __size_: 1 };
+    let mut name: string_view = string_view::__Cr_new_i8_ptr_1bb49(c"auto fuzztest::internal::type_support_internal::GetTypeName() [T = fuzztest::internal::AggregateOfImpl<v8::internal::wasm::test::ArrayType, fuzztest::internal::RequireCustomCorpusType::kYes, fuzztest::internal::AggregateOfImpl<v8::internal::wasm::test::FieldType, fuzztest::internal::RequireCustomCorpusType::kYes, fuzztest::internal::OneOfImpl<fuzztest::internal::MapImpl<(lambda at ../../third_party/fuzztest/src/./fuzztest/domain_core.h:1075:7), fuzztest::internal::VariantOfImpl<std::variant<v8::internal::wasm::test::NumType, v8::internal::wasm::test::RefType>, fuzztest::internal::AggregateOfImpl<v8::internal::wasm::test::NumType, fuzztest::internal::RequireCustomCorpusType::kYes, fuzztest::internal::ElementOfImpl<v8::internal::wasm::ValueType>>, fuzztest::internal::MapImpl<(lambda at ../../third_party/fuzztest/src/./fuzztest/domain_core.h:1075:7), fuzztest::internal::VariantOfImpl<std::variant<v8::internal::wasm::GenericKind, unsigned int>, fuzztest::internal::ElementOfImpl<v8::internal::wasm::GenericKind>, fuzztest::internal::InRangeImpl<unsigned int>>, fuzztest::internal::ElementOfImpl<v8::base::StrongAlias<v8::internal::SharedFlagTag, bool>>, fuzztest::internal::ElementOfImpl<v8::internal::wasm::Nullability>>>>, fuzztest::internal::MapImpl<(lambda at ../../third_party/fuzztest/src/./fuzztest/domain_core.h:1075:7), fuzztest::internal::AggregateOfImpl<v8::internal::wasm::test::NumType, fuzztest::internal::RequireCustomCorpusType::kYes, fuzztest::internal::ElementOfImpl<v8::internal::wasm::ValueType>>>>, fuzztest::internal::ArbitraryImpl<bool>>>]".as_ptr());
+    let prefix: string_view = string_view { __data_: c"GetTypeName() [T = ".as_ptr(), __size_: 19 };
+    let suffix: string_view = string_view { __data_: c"]".as_ptr(), __size_: 1 };
     // First we remove the prefix and suffix to get a fully qualified type name.
     ConsumePrefixUntil(&raw mut name, prefix);
     ConsumeSuffix(&raw mut name, suffix);
@@ -1369,12 +1236,9 @@ pub unsafe fn GetTypeName_5c0a() -> string_view {
 
 #[inline]
 pub unsafe fn GetTypeName_9b9d() -> string_view {
-    let mut name = string_view::__Cr_new_41bb1();
-    let mut prefix = string_view::__Cr_new_41bb1();
-    let mut suffix = string_view::__Cr_new_41bb1();
-    name = string_view::__Cr_new_i8_ptr_1bb49(c"auto fuzztest::internal::type_support_internal::GetTypeName() [T = fuzztest::internal::AggregateOfImpl<v8::internal::wasm::test::FieldType, fuzztest::internal::RequireCustomCorpusType::kYes, fuzztest::internal::OneOfImpl<fuzztest::internal::MapImpl<(lambda at ../../third_party/fuzztest/src/./fuzztest/domain_core.h:1075:7), fuzztest::internal::VariantOfImpl<std::variant<v8::internal::wasm::test::NumType, v8::internal::wasm::test::RefType>, fuzztest::internal::AggregateOfImpl<v8::internal::wasm::test::NumType, fuzztest::internal::RequireCustomCorpusType::kYes, fuzztest::internal::ElementOfImpl<v8::internal::wasm::ValueType>>, fuzztest::internal::MapImpl<(lambda at ../../third_party/fuzztest/src/./fuzztest/domain_core.h:1075:7), fuzztest::internal::VariantOfImpl<std::variant<v8::internal::wasm::GenericKind, unsigned int>, fuzztest::internal::ElementOfImpl<v8::internal::wasm::GenericKind>, fuzztest::internal::InRangeImpl<unsigned int>>, fuzztest::internal::ElementOfImpl<v8::base::StrongAlias<v8::internal::SharedFlagTag, bool>>, fuzztest::internal::ElementOfImpl<v8::internal::wasm::Nullability>>>>, fuzztest::internal::MapImpl<(lambda at ../../third_party/fuzztest/src/./fuzztest/domain_core.h:1075:7), fuzztest::internal::AggregateOfImpl<v8::internal::wasm::test::NumType, fuzztest::internal::RequireCustomCorpusType::kYes, fuzztest::internal::ElementOfImpl<v8::internal::wasm::ValueType>>>>, fuzztest::internal::ArbitraryImpl<bool>>]".as_ptr());
-    prefix = string_view { __data_: c"GetTypeName() [T = ".as_ptr(), __size_: 19 };
-    suffix = string_view { __data_: c"]".as_ptr(), __size_: 1 };
+    let mut name: string_view = string_view::__Cr_new_i8_ptr_1bb49(c"auto fuzztest::internal::type_support_internal::GetTypeName() [T = fuzztest::internal::AggregateOfImpl<v8::internal::wasm::test::FieldType, fuzztest::internal::RequireCustomCorpusType::kYes, fuzztest::internal::OneOfImpl<fuzztest::internal::MapImpl<(lambda at ../../third_party/fuzztest/src/./fuzztest/domain_core.h:1075:7), fuzztest::internal::VariantOfImpl<std::variant<v8::internal::wasm::test::NumType, v8::internal::wasm::test::RefType>, fuzztest::internal::AggregateOfImpl<v8::internal::wasm::test::NumType, fuzztest::internal::RequireCustomCorpusType::kYes, fuzztest::internal::ElementOfImpl<v8::internal::wasm::ValueType>>, fuzztest::internal::MapImpl<(lambda at ../../third_party/fuzztest/src/./fuzztest/domain_core.h:1075:7), fuzztest::internal::VariantOfImpl<std::variant<v8::internal::wasm::GenericKind, unsigned int>, fuzztest::internal::ElementOfImpl<v8::internal::wasm::GenericKind>, fuzztest::internal::InRangeImpl<unsigned int>>, fuzztest::internal::ElementOfImpl<v8::base::StrongAlias<v8::internal::SharedFlagTag, bool>>, fuzztest::internal::ElementOfImpl<v8::internal::wasm::Nullability>>>>, fuzztest::internal::MapImpl<(lambda at ../../third_party/fuzztest/src/./fuzztest/domain_core.h:1075:7), fuzztest::internal::AggregateOfImpl<v8::internal::wasm::test::NumType, fuzztest::internal::RequireCustomCorpusType::kYes, fuzztest::internal::ElementOfImpl<v8::internal::wasm::ValueType>>>>, fuzztest::internal::ArbitraryImpl<bool>>]".as_ptr());
+    let prefix: string_view = string_view { __data_: c"GetTypeName() [T = ".as_ptr(), __size_: 19 };
+    let suffix: string_view = string_view { __data_: c"]".as_ptr(), __size_: 1 };
     // First we remove the prefix and suffix to get a fully qualified type name.
     ConsumePrefixUntil(&raw mut name, prefix);
     ConsumeSuffix(&raw mut name, suffix);
@@ -1385,12 +1249,9 @@ pub unsafe fn GetTypeName_9b9d() -> string_view {
 
 #[inline]
 pub unsafe fn GetTypeName_e2c7() -> string_view {
-    let mut name = string_view::__Cr_new_41bb1();
-    let mut prefix = string_view::__Cr_new_41bb1();
-    let mut suffix = string_view::__Cr_new_41bb1();
-    name = string_view::__Cr_new_i8_ptr_1bb49(c"auto fuzztest::internal::type_support_internal::GetTypeName() [T = fuzztest::internal::AggregateOfImpl<v8::internal::wasm::test::FunctionType, fuzztest::internal::RequireCustomCorpusType::kYes, fuzztest::internal::SequenceContainerOfImpl<std::vector<v8::internal::wasm::test::ValType>, fuzztest::internal::MapImpl<(lambda at ../../third_party/fuzztest/src/./fuzztest/domain_core.h:1075:7), fuzztest::internal::VariantOfImpl<std::variant<v8::internal::wasm::test::NumType, v8::internal::wasm::test::RefType>, fuzztest::internal::AggregateOfImpl<v8::internal::wasm::test::NumType, fuzztest::internal::RequireCustomCorpusType::kYes, fuzztest::internal::ElementOfImpl<v8::internal::wasm::ValueType>>, fuzztest::internal::MapImpl<(lambda at ../../third_party/fuzztest/src/./fuzztest/domain_core.h:1075:7), fuzztest::internal::VariantOfImpl<std::variant<v8::internal::wasm::GenericKind, unsigned int>, fuzztest::internal::ElementOfImpl<v8::internal::wasm::GenericKind>, fuzztest::internal::InRangeImpl<unsigned int>>, fuzztest::internal::ElementOfImpl<v8::base::StrongAlias<v8::internal::SharedFlagTag, bool>>, fuzztest::internal::ElementOfImpl<v8::internal::wasm::Nullability>>>>>, fuzztest::internal::SequenceContainerOfImpl<std::vector<v8::internal::wasm::test::ValType>, fuzztest::internal::MapImpl<(lambda at ../../third_party/fuzztest/src/./fuzztest/domain_core.h:1075:7), fuzztest::internal::VariantOfImpl<std::variant<v8::internal::wasm::test::NumType, v8::internal::wasm::test::RefType>, fuzztest::internal::AggregateOfImpl<v8::internal::wasm::test::NumType, fuzztest::internal::RequireCustomCorpusType::kYes, fuzztest::internal::ElementOfImpl<v8::internal::wasm::ValueType>>, fuzztest::internal::MapImpl<(lambda at ../../third_party/fuzztest/src/./fuzztest/domain_core.h:1075:7), fuzztest::internal::VariantOfImpl<std::variant<v8::internal::wasm::GenericKind, unsigned int>, fuzztest::internal::ElementOfImpl<v8::internal::wasm::GenericKind>, fuzztest::internal::InRangeImpl<unsigned int>>, fuzztest::internal::ElementOfImpl<v8::base::StrongAlias<v8::internal::SharedFlagTag, bool>>, fuzztest::internal::ElementOfImpl<v8::internal::wasm::Nullability>>>>>>]".as_ptr());
-    prefix = string_view { __data_: c"GetTypeName() [T = ".as_ptr(), __size_: 19 };
-    suffix = string_view { __data_: c"]".as_ptr(), __size_: 1 };
+    let mut name: string_view = string_view::__Cr_new_i8_ptr_1bb49(c"auto fuzztest::internal::type_support_internal::GetTypeName() [T = fuzztest::internal::AggregateOfImpl<v8::internal::wasm::test::FunctionType, fuzztest::internal::RequireCustomCorpusType::kYes, fuzztest::internal::SequenceContainerOfImpl<std::vector<v8::internal::wasm::test::ValType>, fuzztest::internal::MapImpl<(lambda at ../../third_party/fuzztest/src/./fuzztest/domain_core.h:1075:7), fuzztest::internal::VariantOfImpl<std::variant<v8::internal::wasm::test::NumType, v8::internal::wasm::test::RefType>, fuzztest::internal::AggregateOfImpl<v8::internal::wasm::test::NumType, fuzztest::internal::RequireCustomCorpusType::kYes, fuzztest::internal::ElementOfImpl<v8::internal::wasm::ValueType>>, fuzztest::internal::MapImpl<(lambda at ../../third_party/fuzztest/src/./fuzztest/domain_core.h:1075:7), fuzztest::internal::VariantOfImpl<std::variant<v8::internal::wasm::GenericKind, unsigned int>, fuzztest::internal::ElementOfImpl<v8::internal::wasm::GenericKind>, fuzztest::internal::InRangeImpl<unsigned int>>, fuzztest::internal::ElementOfImpl<v8::base::StrongAlias<v8::internal::SharedFlagTag, bool>>, fuzztest::internal::ElementOfImpl<v8::internal::wasm::Nullability>>>>>, fuzztest::internal::SequenceContainerOfImpl<std::vector<v8::internal::wasm::test::ValType>, fuzztest::internal::MapImpl<(lambda at ../../third_party/fuzztest/src/./fuzztest/domain_core.h:1075:7), fuzztest::internal::VariantOfImpl<std::variant<v8::internal::wasm::test::NumType, v8::internal::wasm::test::RefType>, fuzztest::internal::AggregateOfImpl<v8::internal::wasm::test::NumType, fuzztest::internal::RequireCustomCorpusType::kYes, fuzztest::internal::ElementOfImpl<v8::internal::wasm::ValueType>>, fuzztest::internal::MapImpl<(lambda at ../../third_party/fuzztest/src/./fuzztest/domain_core.h:1075:7), fuzztest::internal::VariantOfImpl<std::variant<v8::internal::wasm::GenericKind, unsigned int>, fuzztest::internal::ElementOfImpl<v8::internal::wasm::GenericKind>, fuzztest::internal::InRangeImpl<unsigned int>>, fuzztest::internal::ElementOfImpl<v8::base::StrongAlias<v8::internal::SharedFlagTag, bool>>, fuzztest::internal::ElementOfImpl<v8::internal::wasm::Nullability>>>>>>]".as_ptr());
+    let prefix: string_view = string_view { __data_: c"GetTypeName() [T = ".as_ptr(), __size_: 19 };
+    let suffix: string_view = string_view { __data_: c"]".as_ptr(), __size_: 1 };
     // First we remove the prefix and suffix to get a fully qualified type name.
     ConsumePrefixUntil(&raw mut name, prefix);
     ConsumeSuffix(&raw mut name, suffix);
@@ -1401,12 +1262,9 @@ pub unsafe fn GetTypeName_e2c7() -> string_view {
 
 #[inline]
 pub unsafe fn GetTypeName_4889() -> string_view {
-    let mut name = string_view::__Cr_new_41bb1();
-    let mut prefix = string_view::__Cr_new_41bb1();
-    let mut suffix = string_view::__Cr_new_41bb1();
-    name = string_view::__Cr_new_i8_ptr_1bb49(c"auto fuzztest::internal::type_support_internal::GetTypeName() [T = fuzztest::internal::AggregateOfImpl<v8::internal::wasm::test::Module, fuzztest::internal::RequireCustomCorpusType::kYes, fuzztest::internal::SequenceContainerOfImpl<std::vector<v8::internal::wasm::test::RecursionGroup>, fuzztest::internal::OneOfImpl<fuzztest::internal::AggregateOfImpl<v8::internal::wasm::test::RecursionGroup, fuzztest::internal::RequireCustomCorpusType::kYes, fuzztest::internal::SequenceContainerOfImpl<std::vector<v8::internal::wasm::test::SubType>, fuzztest::internal::MapImpl<(lambda at ../../third_party/fuzztest/src/./fuzztest/domain_core.h:1075:7), fuzztest::internal::VariantOfImpl<std::variant<v8::internal::wasm::test::FunctionType, v8::internal::wasm::test::StructType, v8::internal::wasm::test::ArrayType>, fuzztest::internal::AggregateOfImpl<v8::internal::wasm::test::FunctionType, fuzztest::internal::RequireCustomCorpusType::kYes, fuzztest::internal::SequenceContainerOfImpl<std::vector<v8::internal::wasm::test::ValType>, fuzztest::internal::MapImpl<(lambda at ../../third_party/fuzztest/src/./fuzztest/domain_core.h:1075:7), fuzztest::internal::VariantOfImpl<std::variant<v8::internal::wasm::test::NumType, v8::internal::wasm::test::RefType>, fuzztest::internal::AggregateOfImpl<v8::internal::wasm::test::NumType, fuzztest::internal::RequireCustomCorpusType::kYes, fuzztest::internal::ElementOfImpl<v8::internal::wasm::ValueType>>, fuzztest::internal::MapImpl<(lambda at ../../third_party/fuzztest/src/./fuzztest/domain_core.h:1075:7), fuzztest::internal::VariantOfImpl<std::variant<v8::internal::wasm::GenericKind, unsigned int>, fuzztest::internal::ElementOfImpl<v8::internal::wasm::GenericKind>, fuzztest::internal::InRangeImpl<unsigned int>>, fuzztest::internal::ElementOfImpl<v8::base::StrongAlias<v8::internal::SharedFlagTag, bool>>, fuzztest::internal::ElementOfImpl<v8::internal::wasm::Nullability>>>>>, fuzztest::internal::SequenceContainerOfImpl<std::vector<v8::internal::wasm::test::ValType>, fuzztest::internal::MapImpl<(lambda at ../../third_party/fuzztest/src/./fuzztest/domain_core.h:1075:7), fuzztest::internal::VariantOfImpl<std::variant<v8::internal::wasm::test::NumType, v8::internal::wasm::test::RefType>, fuzztest::internal::AggregateOfImpl<v8::internal::wasm::test::NumType, fuzztest::internal::RequireCustomCorpusType::kYes, fuzztest::internal::ElementOfImpl<v8::internal::wasm::ValueType>>, fuzztest::internal::MapImpl<(lambda at ../../third_party/fuzztest/src/./fuzztest/domain_core.h:1075:7), fuzztest::internal::VariantOfImpl<std::variant<v8::internal::wasm::GenericKind, unsigned int>, fuzztest::internal::ElementOfImpl<v8::internal::wasm::GenericKind>, fuzztest::internal::InRangeImpl<unsigned int>>, fuzztest::internal::ElementOfImpl<v8::base::StrongAlias<v8::internal::SharedFlagTag, bool>>, fuzztest::internal::ElementOfImpl<v8::internal::wasm::Nullability>>>>>>, fuzztest::internal::AggregateOfImpl<v8::internal::wasm::test::StructType, fuzztest::internal::RequireCustomCorpusType::kYes, fuzztest::internal::SequenceContainerOfImpl<std::vector<v8::internal::wasm::test::FieldType>, fuzztest::internal::AggregateOfImpl<v8::internal::wasm::test::FieldType, fuzztest::internal::RequireCustomCorpusType::kYes, fuzztest::internal::OneOfImpl<fuzztest::internal::MapImpl<(lambda at ../../third_party/fuzztest/src/./fuzztest/domain_core.h:1075:7), fuzztest::internal::VariantOfImpl<std::variant<v8::internal::wasm::test::NumType, v8::internal::wasm::test::RefType>, fuzztest::internal::AggregateOfImpl<v8::internal::wasm::test::NumType, fuzztest::internal::RequireCustomCorpusType::kYes, fuzztest::internal::ElementOfImpl<v8::internal::wasm::ValueType>>, fuzztest::internal::MapImpl<(lambda at ../../third_party/fuzztest/src/./fuzztest/domain_core.h:1075:7), fuzztest::internal::VariantOfImpl<std::variant<v8::internal::wasm::GenericKind, unsigned int>, fuzztest::internal::ElementOfImpl<v8::internal::wasm::GenericKind>, fuzztest::internal::InRangeImpl<unsigned int>>, fuzztest::internal::ElementOfImpl<v8::base::StrongAlias<v8::internal::SharedFlagTag, bool>>, fuzztest::internal::ElementOfImpl<v8::internal::wasm::Nullability>>>>, fuzztest::internal::MapImpl<(lambda at ../../third_party/fuzztest/src/./fuzztest/domain_core.h:1075:7), fuzztest::internal::AggregateOfImpl<v8::internal::wasm::test::NumType, fuzztest::internal::RequireCustomCorpusType::kYes, fuzztest::internal::ElementOfImpl<v8::internal::wasm::ValueType>>>>, fuzztest::internal::ArbitraryImpl<bool>>>>, fuzztest::internal::AggregateOfImpl<v8::internal::wasm::test::ArrayType, fuzztest::internal::RequireCustomCorpusType::kYes, fuzztest::internal::AggregateOfImpl<v8::internal::wasm::test::FieldType, fuzztest::internal::RequireCustomCorpusType::kYes, fuzztest::internal::OneOfImpl<fuzztest::internal::MapImpl<(lambda at ../../third_party/fuzztest/src/./fuzztest/domain_core.h:1075:7), fuzztest::internal::VariantOfImpl<std::variant<v8::internal::wasm::test::NumType, v8::internal::wasm::test::RefType>, fuzztest::internal::AggregateOfImpl<v8::internal::wasm::test::NumType, fuzztest::internal::RequireCustomCorpusType::kYes, fuzztest::internal::ElementOfImpl<v8::internal::wasm::ValueType>>, fuzztest::internal::MapImpl<(lambda at ../../third_party/fuzztest/src/./fuzztest/domain_core.h:1075:7), fuzztest::internal::VariantOfImpl<std::variant<v8::internal::wasm::GenericKind, unsigned int>, fuzztest::internal::ElementOfImpl<v8::internal::wasm::GenericKind>, fuzztest::internal::InRangeImpl<unsigned int>>, fuzztest::internal::ElementOfImpl<v8::base::StrongAlias<v8::internal::SharedFlagTag, bool>>, fuzztest::internal::ElementOfImpl<v8::internal::wasm::Nullability>>>>, fuzztest::internal::MapImpl<(lambda at ../../third_party/fuzztest/src/./fuzztest/domain_core.h:1075:7), fuzztest::internal::AggregateOfImpl<v8::internal::wasm::test::NumType, fuzztest::internal::RequireCustomCorpusType::kYes, fuzztest::internal::ElementOfImpl<v8::internal::wasm::ValueType>>>>, fuzztest::internal::ArbitraryImpl<bool>>>>, fuzztest::internal::ArbitraryImpl<bool>, fuzztest::internal::OneOfImpl<fuzztest::internal::ElementOfImpl<unsigned int>, fuzztest::internal::InRangeImpl<unsigned int>>>>, fuzztest::internal::ElementOfImpl<bool>>, fuzztest::internal::AggregateOfImpl<v8::internal::wasm::test::RecursionGroup, fuzztest::internal::RequireCustomCorpusType::kYes, fuzztest::internal::SequenceContainerOfImpl<std::vector<v8::internal::wasm::test::SubType>, fuzztest::internal::MapImpl<(lambda at ../../third_party/fuzztest/src/./fuzztest/domain_core.h:1075:7), fuzztest::internal::VariantOfImpl<std::variant<v8::internal::wasm::test::FunctionType, v8::internal::wasm::test::StructType, v8::internal::wasm::test::ArrayType>, fuzztest::internal::AggregateOfImpl<v8::internal::wasm::test::FunctionType, fuzztest::internal::RequireCustomCorpusType::kYes, fuzztest::internal::SequenceContainerOfImpl<std::vector<v8::internal::wasm::test::ValType>, fuzztest::internal::MapImpl<(lambda at ../../third_party/fuzztest/src/./fuzztest/domain_core.h:1075:7), fuzztest::internal::VariantOfImpl<std::variant<v8::internal::wasm::test::NumType, v8::internal::wasm::test::RefType>, fuzztest::internal::AggregateOfImpl<v8::internal::wasm::test::NumType, fuzztest::internal::RequireCustomCorpusType::kYes, fuzztest::internal::ElementOfImpl<v8::internal::wasm::ValueType>>, fuzztest::internal::MapImpl<(lambda at ../../third_party/fuzztest/src/./fuzztest/domain_core.h:1075:7), fuzztest::internal::VariantOfImpl<std::variant<v8::internal::wasm::GenericKind, unsigned int>, fuzztest::internal::ElementOfImpl<v8::internal::wasm::GenericKind>, fuzztest::internal::InRangeImpl<unsigned int>>, fuzztest::internal::ElementOfImpl<v8::base::StrongAlias<v8::internal::SharedFlagTag, bool>>, fuzztest::internal::ElementOfImpl<v8::internal::wasm::Nullability>>>>>, fuzztest::internal::SequenceContainerOfImpl<std::vector<v8::internal::wasm::test::ValType>, fuzztest::internal::MapImpl<(lambda at ../../third_party/fuzztest/src/./fuzztest/domain_core.h:1075:7), fuzztest::internal::VariantOfImpl<std::variant<v8::internal::wasm::test::NumType, v8::internal::wasm::test::RefType>, fuzztest::internal::AggregateOfImpl<v8::internal::wasm::test::NumType, fuzztest::internal::RequireCustomCorpusType::kYes, fuzztest::internal::ElementOfImpl<v8::internal::wasm::ValueType>>, fuzztest::internal::MapImpl<(lambda at ../../third_party/fuzztest/src/./fuzztest/domain_core.h:1075:7), fuzztest::internal::VariantOfImpl<std::variant<v8::internal::wasm::GenericKind, unsigned int>, fuzztest::internal::ElementOfImpl<v8::internal::wasm::GenericKind>, fuzztest::internal::InRangeImpl<unsigned int>>, fuzztest::internal::ElementOfImpl<v8::base::StrongAlias<v8::internal::SharedFlagTag, bool>>, fuzztest::internal::ElementOfImpl<v8::internal::wasm::Nullability>>>>>>, fuzztest::internal::AggregateOfImpl<v8::internal::wasm::test::StructType, fuzztest::internal::RequireCustomCorpusType::kYes, fuzztest::internal::SequenceContainerOfImpl<std::vector<v8::internal::wasm::test::FieldType>, fuzztest::internal::AggregateOfImpl<v8::internal::wasm::test::FieldType, fuzztest::internal::RequireCustomCorpusType::kYes, fuzztest::internal::OneOfImpl<fuzztest::internal::MapImpl<(lambda at ../../third_party/fuzztest/src/./fuzztest/domain_core.h:1075:7), fuzztest::internal::VariantOfImpl<std::variant<v8::internal::wasm::test::NumType, v8::internal::wasm::test::RefType>, fuzztest::internal::AggregateOfImpl<v8::internal::wasm::test::NumType, fuzztest::internal::RequireCustomCorpusType::kYes, fuzztest::internal::ElementOfImpl<v8::internal::wasm::ValueType>>, fuzztest::internal::MapImpl<(lambda at ../../third_party/fuzztest/src/./fuzztest/domain_core.h:1075:7), fuzztest::internal::VariantOfImpl<std::variant<v8::internal::wasm::GenericKind, unsigned int>, fuzztest::internal::ElementOfImpl<v8::internal::wasm::GenericKind>, fuzztest::internal::InRangeImpl<unsigned int>>, fuzztest::internal::ElementOfImpl<v8::base::StrongAlias<v8::internal::SharedFlagTag, bool>>, fuzztest::internal::ElementOfImpl<v8::internal::wasm::Nullability>>>>, fuzztest::internal::MapImpl<(lambda at ../../third_party/fuzztest/src/./fuzztest/domain_core.h:1075:7), fuzztest::internal::AggregateOfImpl<v8::internal::wasm::test::NumType, fuzztest::internal::RequireCustomCorpusType::kYes, fuzztest::internal::ElementOfImpl<v8::internal::wasm::ValueType>>>>, fuzztest::internal::ArbitraryImpl<bool>>>>, fuzztest::internal::AggregateOfImpl<v8::internal::wasm::test::ArrayType, fuzztest::internal::RequireCustomCorpusType::kYes, fuzztest::internal::AggregateOfImpl<v8::internal::wasm::test::FieldType, fuzztest::internal::RequireCustomCorpusType::kYes, fuzztest::internal::OneOfImpl<fuzztest::internal::MapImpl<(lambda at ../../third_party/fuzztest/src/./fuzztest/domain_core.h:1075:7), fuzztest::internal::VariantOfImpl<std::variant<v8::internal::wasm::test::NumType, v8::internal::wasm::test::RefType>, fuzztest::internal::AggregateOfImpl<v8::internal::wasm::test::NumType, fuzztest::internal::RequireCustomCorpusType::kYes, fuzztest::internal::ElementOfImpl<v8::internal::wasm::ValueType>>, fuzztest::internal::MapImpl<(lambda at ../../third_party/fuzztest/src/./fuzztest/domain_core.h:1075:7), fuzztest::internal::VariantOfImpl<std::variant<v8::internal::wasm::GenericKind, unsigned int>, fuzztest::internal::ElementOfImpl<v8::internal::wasm::GenericKind>, fuzztest::internal::InRangeImpl<unsigned int>>, fuzztest::internal::ElementOfImpl<v8::base::StrongAlias<v8::internal::SharedFlagTag, bool>>, fuzztest::internal::ElementOfImpl<v8::internal::wasm::Nullability>>>>, fuzztest::internal::MapImpl<(lambda at ../../third_party/fuzztest/src/./fuzztest/domain_core.h:1075:7), fuzztest::internal::AggregateOfImpl<v8::internal::wasm::test::NumType, fuzztest::internal::RequireCustomCorpusType::kYes, fuzztest::internal::ElementOfImpl<v8::internal::wasm::ValueType>>>>, fuzztest::internal::ArbitraryImpl<bool>>>>, fuzztest::internal::ArbitraryImpl<bool>, fuzztest::internal::OneOfImpl<fuzztest::internal::ElementOfImpl<unsigned int>, fuzztest::internal::InRangeImpl<unsigned int>>>>, fuzztest::internal::ElementOfImpl<bool>>>>>]".as_ptr());
-    prefix = string_view { __data_: c"GetTypeName() [T = ".as_ptr(), __size_: 19 };
-    suffix = string_view { __data_: c"]".as_ptr(), __size_: 1 };
+    let mut name: string_view = string_view::__Cr_new_i8_ptr_1bb49(c"auto fuzztest::internal::type_support_internal::GetTypeName() [T = fuzztest::internal::AggregateOfImpl<v8::internal::wasm::test::Module, fuzztest::internal::RequireCustomCorpusType::kYes, fuzztest::internal::SequenceContainerOfImpl<std::vector<v8::internal::wasm::test::RecursionGroup>, fuzztest::internal::OneOfImpl<fuzztest::internal::AggregateOfImpl<v8::internal::wasm::test::RecursionGroup, fuzztest::internal::RequireCustomCorpusType::kYes, fuzztest::internal::SequenceContainerOfImpl<std::vector<v8::internal::wasm::test::SubType>, fuzztest::internal::MapImpl<(lambda at ../../third_party/fuzztest/src/./fuzztest/domain_core.h:1075:7), fuzztest::internal::VariantOfImpl<std::variant<v8::internal::wasm::test::FunctionType, v8::internal::wasm::test::StructType, v8::internal::wasm::test::ArrayType>, fuzztest::internal::AggregateOfImpl<v8::internal::wasm::test::FunctionType, fuzztest::internal::RequireCustomCorpusType::kYes, fuzztest::internal::SequenceContainerOfImpl<std::vector<v8::internal::wasm::test::ValType>, fuzztest::internal::MapImpl<(lambda at ../../third_party/fuzztest/src/./fuzztest/domain_core.h:1075:7), fuzztest::internal::VariantOfImpl<std::variant<v8::internal::wasm::test::NumType, v8::internal::wasm::test::RefType>, fuzztest::internal::AggregateOfImpl<v8::internal::wasm::test::NumType, fuzztest::internal::RequireCustomCorpusType::kYes, fuzztest::internal::ElementOfImpl<v8::internal::wasm::ValueType>>, fuzztest::internal::MapImpl<(lambda at ../../third_party/fuzztest/src/./fuzztest/domain_core.h:1075:7), fuzztest::internal::VariantOfImpl<std::variant<v8::internal::wasm::GenericKind, unsigned int>, fuzztest::internal::ElementOfImpl<v8::internal::wasm::GenericKind>, fuzztest::internal::InRangeImpl<unsigned int>>, fuzztest::internal::ElementOfImpl<v8::base::StrongAlias<v8::internal::SharedFlagTag, bool>>, fuzztest::internal::ElementOfImpl<v8::internal::wasm::Nullability>>>>>, fuzztest::internal::SequenceContainerOfImpl<std::vector<v8::internal::wasm::test::ValType>, fuzztest::internal::MapImpl<(lambda at ../../third_party/fuzztest/src/./fuzztest/domain_core.h:1075:7), fuzztest::internal::VariantOfImpl<std::variant<v8::internal::wasm::test::NumType, v8::internal::wasm::test::RefType>, fuzztest::internal::AggregateOfImpl<v8::internal::wasm::test::NumType, fuzztest::internal::RequireCustomCorpusType::kYes, fuzztest::internal::ElementOfImpl<v8::internal::wasm::ValueType>>, fuzztest::internal::MapImpl<(lambda at ../../third_party/fuzztest/src/./fuzztest/domain_core.h:1075:7), fuzztest::internal::VariantOfImpl<std::variant<v8::internal::wasm::GenericKind, unsigned int>, fuzztest::internal::ElementOfImpl<v8::internal::wasm::GenericKind>, fuzztest::internal::InRangeImpl<unsigned int>>, fuzztest::internal::ElementOfImpl<v8::base::StrongAlias<v8::internal::SharedFlagTag, bool>>, fuzztest::internal::ElementOfImpl<v8::internal::wasm::Nullability>>>>>>, fuzztest::internal::AggregateOfImpl<v8::internal::wasm::test::StructType, fuzztest::internal::RequireCustomCorpusType::kYes, fuzztest::internal::SequenceContainerOfImpl<std::vector<v8::internal::wasm::test::FieldType>, fuzztest::internal::AggregateOfImpl<v8::internal::wasm::test::FieldType, fuzztest::internal::RequireCustomCorpusType::kYes, fuzztest::internal::OneOfImpl<fuzztest::internal::MapImpl<(lambda at ../../third_party/fuzztest/src/./fuzztest/domain_core.h:1075:7), fuzztest::internal::VariantOfImpl<std::variant<v8::internal::wasm::test::NumType, v8::internal::wasm::test::RefType>, fuzztest::internal::AggregateOfImpl<v8::internal::wasm::test::NumType, fuzztest::internal::RequireCustomCorpusType::kYes, fuzztest::internal::ElementOfImpl<v8::internal::wasm::ValueType>>, fuzztest::internal::MapImpl<(lambda at ../../third_party/fuzztest/src/./fuzztest/domain_core.h:1075:7), fuzztest::internal::VariantOfImpl<std::variant<v8::internal::wasm::GenericKind, unsigned int>, fuzztest::internal::ElementOfImpl<v8::internal::wasm::GenericKind>, fuzztest::internal::InRangeImpl<unsigned int>>, fuzztest::internal::ElementOfImpl<v8::base::StrongAlias<v8::internal::SharedFlagTag, bool>>, fuzztest::internal::ElementOfImpl<v8::internal::wasm::Nullability>>>>, fuzztest::internal::MapImpl<(lambda at ../../third_party/fuzztest/src/./fuzztest/domain_core.h:1075:7), fuzztest::internal::AggregateOfImpl<v8::internal::wasm::test::NumType, fuzztest::internal::RequireCustomCorpusType::kYes, fuzztest::internal::ElementOfImpl<v8::internal::wasm::ValueType>>>>, fuzztest::internal::ArbitraryImpl<bool>>>>, fuzztest::internal::AggregateOfImpl<v8::internal::wasm::test::ArrayType, fuzztest::internal::RequireCustomCorpusType::kYes, fuzztest::internal::AggregateOfImpl<v8::internal::wasm::test::FieldType, fuzztest::internal::RequireCustomCorpusType::kYes, fuzztest::internal::OneOfImpl<fuzztest::internal::MapImpl<(lambda at ../../third_party/fuzztest/src/./fuzztest/domain_core.h:1075:7), fuzztest::internal::VariantOfImpl<std::variant<v8::internal::wasm::test::NumType, v8::internal::wasm::test::RefType>, fuzztest::internal::AggregateOfImpl<v8::internal::wasm::test::NumType, fuzztest::internal::RequireCustomCorpusType::kYes, fuzztest::internal::ElementOfImpl<v8::internal::wasm::ValueType>>, fuzztest::internal::MapImpl<(lambda at ../../third_party/fuzztest/src/./fuzztest/domain_core.h:1075:7), fuzztest::internal::VariantOfImpl<std::variant<v8::internal::wasm::GenericKind, unsigned int>, fuzztest::internal::ElementOfImpl<v8::internal::wasm::GenericKind>, fuzztest::internal::InRangeImpl<unsigned int>>, fuzztest::internal::ElementOfImpl<v8::base::StrongAlias<v8::internal::SharedFlagTag, bool>>, fuzztest::internal::ElementOfImpl<v8::internal::wasm::Nullability>>>>, fuzztest::internal::MapImpl<(lambda at ../../third_party/fuzztest/src/./fuzztest/domain_core.h:1075:7), fuzztest::internal::AggregateOfImpl<v8::internal::wasm::test::NumType, fuzztest::internal::RequireCustomCorpusType::kYes, fuzztest::internal::ElementOfImpl<v8::internal::wasm::ValueType>>>>, fuzztest::internal::ArbitraryImpl<bool>>>>, fuzztest::internal::ArbitraryImpl<bool>, fuzztest::internal::OneOfImpl<fuzztest::internal::ElementOfImpl<unsigned int>, fuzztest::internal::InRangeImpl<unsigned int>>>>, fuzztest::internal::ElementOfImpl<bool>>, fuzztest::internal::AggregateOfImpl<v8::internal::wasm::test::RecursionGroup, fuzztest::internal::RequireCustomCorpusType::kYes, fuzztest::internal::SequenceContainerOfImpl<std::vector<v8::internal::wasm::test::SubType>, fuzztest::internal::MapImpl<(lambda at ../../third_party/fuzztest/src/./fuzztest/domain_core.h:1075:7), fuzztest::internal::VariantOfImpl<std::variant<v8::internal::wasm::test::FunctionType, v8::internal::wasm::test::StructType, v8::internal::wasm::test::ArrayType>, fuzztest::internal::AggregateOfImpl<v8::internal::wasm::test::FunctionType, fuzztest::internal::RequireCustomCorpusType::kYes, fuzztest::internal::SequenceContainerOfImpl<std::vector<v8::internal::wasm::test::ValType>, fuzztest::internal::MapImpl<(lambda at ../../third_party/fuzztest/src/./fuzztest/domain_core.h:1075:7), fuzztest::internal::VariantOfImpl<std::variant<v8::internal::wasm::test::NumType, v8::internal::wasm::test::RefType>, fuzztest::internal::AggregateOfImpl<v8::internal::wasm::test::NumType, fuzztest::internal::RequireCustomCorpusType::kYes, fuzztest::internal::ElementOfImpl<v8::internal::wasm::ValueType>>, fuzztest::internal::MapImpl<(lambda at ../../third_party/fuzztest/src/./fuzztest/domain_core.h:1075:7), fuzztest::internal::VariantOfImpl<std::variant<v8::internal::wasm::GenericKind, unsigned int>, fuzztest::internal::ElementOfImpl<v8::internal::wasm::GenericKind>, fuzztest::internal::InRangeImpl<unsigned int>>, fuzztest::internal::ElementOfImpl<v8::base::StrongAlias<v8::internal::SharedFlagTag, bool>>, fuzztest::internal::ElementOfImpl<v8::internal::wasm::Nullability>>>>>, fuzztest::internal::SequenceContainerOfImpl<std::vector<v8::internal::wasm::test::ValType>, fuzztest::internal::MapImpl<(lambda at ../../third_party/fuzztest/src/./fuzztest/domain_core.h:1075:7), fuzztest::internal::VariantOfImpl<std::variant<v8::internal::wasm::test::NumType, v8::internal::wasm::test::RefType>, fuzztest::internal::AggregateOfImpl<v8::internal::wasm::test::NumType, fuzztest::internal::RequireCustomCorpusType::kYes, fuzztest::internal::ElementOfImpl<v8::internal::wasm::ValueType>>, fuzztest::internal::MapImpl<(lambda at ../../third_party/fuzztest/src/./fuzztest/domain_core.h:1075:7), fuzztest::internal::VariantOfImpl<std::variant<v8::internal::wasm::GenericKind, unsigned int>, fuzztest::internal::ElementOfImpl<v8::internal::wasm::GenericKind>, fuzztest::internal::InRangeImpl<unsigned int>>, fuzztest::internal::ElementOfImpl<v8::base::StrongAlias<v8::internal::SharedFlagTag, bool>>, fuzztest::internal::ElementOfImpl<v8::internal::wasm::Nullability>>>>>>, fuzztest::internal::AggregateOfImpl<v8::internal::wasm::test::StructType, fuzztest::internal::RequireCustomCorpusType::kYes, fuzztest::internal::SequenceContainerOfImpl<std::vector<v8::internal::wasm::test::FieldType>, fuzztest::internal::AggregateOfImpl<v8::internal::wasm::test::FieldType, fuzztest::internal::RequireCustomCorpusType::kYes, fuzztest::internal::OneOfImpl<fuzztest::internal::MapImpl<(lambda at ../../third_party/fuzztest/src/./fuzztest/domain_core.h:1075:7), fuzztest::internal::VariantOfImpl<std::variant<v8::internal::wasm::test::NumType, v8::internal::wasm::test::RefType>, fuzztest::internal::AggregateOfImpl<v8::internal::wasm::test::NumType, fuzztest::internal::RequireCustomCorpusType::kYes, fuzztest::internal::ElementOfImpl<v8::internal::wasm::ValueType>>, fuzztest::internal::MapImpl<(lambda at ../../third_party/fuzztest/src/./fuzztest/domain_core.h:1075:7), fuzztest::internal::VariantOfImpl<std::variant<v8::internal::wasm::GenericKind, unsigned int>, fuzztest::internal::ElementOfImpl<v8::internal::wasm::GenericKind>, fuzztest::internal::InRangeImpl<unsigned int>>, fuzztest::internal::ElementOfImpl<v8::base::StrongAlias<v8::internal::SharedFlagTag, bool>>, fuzztest::internal::ElementOfImpl<v8::internal::wasm::Nullability>>>>, fuzztest::internal::MapImpl<(lambda at ../../third_party/fuzztest/src/./fuzztest/domain_core.h:1075:7), fuzztest::internal::AggregateOfImpl<v8::internal::wasm::test::NumType, fuzztest::internal::RequireCustomCorpusType::kYes, fuzztest::internal::ElementOfImpl<v8::internal::wasm::ValueType>>>>, fuzztest::internal::ArbitraryImpl<bool>>>>, fuzztest::internal::AggregateOfImpl<v8::internal::wasm::test::ArrayType, fuzztest::internal::RequireCustomCorpusType::kYes, fuzztest::internal::AggregateOfImpl<v8::internal::wasm::test::FieldType, fuzztest::internal::RequireCustomCorpusType::kYes, fuzztest::internal::OneOfImpl<fuzztest::internal::MapImpl<(lambda at ../../third_party/fuzztest/src/./fuzztest/domain_core.h:1075:7), fuzztest::internal::VariantOfImpl<std::variant<v8::internal::wasm::test::NumType, v8::internal::wasm::test::RefType>, fuzztest::internal::AggregateOfImpl<v8::internal::wasm::test::NumType, fuzztest::internal::RequireCustomCorpusType::kYes, fuzztest::internal::ElementOfImpl<v8::internal::wasm::ValueType>>, fuzztest::internal::MapImpl<(lambda at ../../third_party/fuzztest/src/./fuzztest/domain_core.h:1075:7), fuzztest::internal::VariantOfImpl<std::variant<v8::internal::wasm::GenericKind, unsigned int>, fuzztest::internal::ElementOfImpl<v8::internal::wasm::GenericKind>, fuzztest::internal::InRangeImpl<unsigned int>>, fuzztest::internal::ElementOfImpl<v8::base::StrongAlias<v8::internal::SharedFlagTag, bool>>, fuzztest::internal::ElementOfImpl<v8::internal::wasm::Nullability>>>>, fuzztest::internal::MapImpl<(lambda at ../../third_party/fuzztest/src/./fuzztest/domain_core.h:1075:7), fuzztest::internal::AggregateOfImpl<v8::internal::wasm::test::NumType, fuzztest::internal::RequireCustomCorpusType::kYes, fuzztest::internal::ElementOfImpl<v8::internal::wasm::ValueType>>>>, fuzztest::internal::ArbitraryImpl<bool>>>>, fuzztest::internal::ArbitraryImpl<bool>, fuzztest::internal::OneOfImpl<fuzztest::internal::ElementOfImpl<unsigned int>, fuzztest::internal::InRangeImpl<unsigned int>>>>, fuzztest::internal::ElementOfImpl<bool>>>>>]".as_ptr());
+    let prefix: string_view = string_view { __data_: c"GetTypeName() [T = ".as_ptr(), __size_: 19 };
+    let suffix: string_view = string_view { __data_: c"]".as_ptr(), __size_: 1 };
     // First we remove the prefix and suffix to get a fully qualified type name.
     ConsumePrefixUntil(&raw mut name, prefix);
     ConsumeSuffix(&raw mut name, suffix);
@@ -1417,12 +1275,9 @@ pub unsafe fn GetTypeName_4889() -> string_view {
 
 #[inline]
 pub unsafe fn GetTypeName_6411() -> string_view {
-    let mut name = string_view::__Cr_new_41bb1();
-    let mut prefix = string_view::__Cr_new_41bb1();
-    let mut suffix = string_view::__Cr_new_41bb1();
-    name = string_view::__Cr_new_i8_ptr_1bb49(c"auto fuzztest::internal::type_support_internal::GetTypeName() [T = fuzztest::internal::AggregateOfImpl<v8::internal::wasm::test::NumType, fuzztest::internal::RequireCustomCorpusType::kYes, fuzztest::internal::ElementOfImpl<v8::internal::wasm::ValueType>>]".as_ptr());
-    prefix = string_view { __data_: c"GetTypeName() [T = ".as_ptr(), __size_: 19 };
-    suffix = string_view { __data_: c"]".as_ptr(), __size_: 1 };
+    let mut name: string_view = string_view::__Cr_new_i8_ptr_1bb49(c"auto fuzztest::internal::type_support_internal::GetTypeName() [T = fuzztest::internal::AggregateOfImpl<v8::internal::wasm::test::NumType, fuzztest::internal::RequireCustomCorpusType::kYes, fuzztest::internal::ElementOfImpl<v8::internal::wasm::ValueType>>]".as_ptr());
+    let prefix: string_view = string_view { __data_: c"GetTypeName() [T = ".as_ptr(), __size_: 19 };
+    let suffix: string_view = string_view { __data_: c"]".as_ptr(), __size_: 1 };
     // First we remove the prefix and suffix to get a fully qualified type name.
     ConsumePrefixUntil(&raw mut name, prefix);
     ConsumeSuffix(&raw mut name, suffix);
@@ -1433,12 +1288,9 @@ pub unsafe fn GetTypeName_6411() -> string_view {
 
 #[inline]
 pub unsafe fn GetTypeName_74f9() -> string_view {
-    let mut name = string_view::__Cr_new_41bb1();
-    let mut prefix = string_view::__Cr_new_41bb1();
-    let mut suffix = string_view::__Cr_new_41bb1();
-    name = string_view::__Cr_new_i8_ptr_1bb49(c"auto fuzztest::internal::type_support_internal::GetTypeName() [T = fuzztest::internal::AggregateOfImpl<v8::internal::wasm::test::RecursionGroup, fuzztest::internal::RequireCustomCorpusType::kYes, fuzztest::internal::SequenceContainerOfImpl<std::vector<v8::internal::wasm::test::SubType>, fuzztest::internal::MapImpl<(lambda at ../../third_party/fuzztest/src/./fuzztest/domain_core.h:1075:7), fuzztest::internal::VariantOfImpl<std::variant<v8::internal::wasm::test::FunctionType, v8::internal::wasm::test::StructType, v8::internal::wasm::test::ArrayType>, fuzztest::internal::AggregateOfImpl<v8::internal::wasm::test::FunctionType, fuzztest::internal::RequireCustomCorpusType::kYes, fuzztest::internal::SequenceContainerOfImpl<std::vector<v8::internal::wasm::test::ValType>, fuzztest::internal::MapImpl<(lambda at ../../third_party/fuzztest/src/./fuzztest/domain_core.h:1075:7), fuzztest::internal::VariantOfImpl<std::variant<v8::internal::wasm::test::NumType, v8::internal::wasm::test::RefType>, fuzztest::internal::AggregateOfImpl<v8::internal::wasm::test::NumType, fuzztest::internal::RequireCustomCorpusType::kYes, fuzztest::internal::ElementOfImpl<v8::internal::wasm::ValueType>>, fuzztest::internal::MapImpl<(lambda at ../../third_party/fuzztest/src/./fuzztest/domain_core.h:1075:7), fuzztest::internal::VariantOfImpl<std::variant<v8::internal::wasm::GenericKind, unsigned int>, fuzztest::internal::ElementOfImpl<v8::internal::wasm::GenericKind>, fuzztest::internal::InRangeImpl<unsigned int>>, fuzztest::internal::ElementOfImpl<v8::base::StrongAlias<v8::internal::SharedFlagTag, bool>>, fuzztest::internal::ElementOfImpl<v8::internal::wasm::Nullability>>>>>, fuzztest::internal::SequenceContainerOfImpl<std::vector<v8::internal::wasm::test::ValType>, fuzztest::internal::MapImpl<(lambda at ../../third_party/fuzztest/src/./fuzztest/domain_core.h:1075:7), fuzztest::internal::VariantOfImpl<std::variant<v8::internal::wasm::test::NumType, v8::internal::wasm::test::RefType>, fuzztest::internal::AggregateOfImpl<v8::internal::wasm::test::NumType, fuzztest::internal::RequireCustomCorpusType::kYes, fuzztest::internal::ElementOfImpl<v8::internal::wasm::ValueType>>, fuzztest::internal::MapImpl<(lambda at ../../third_party/fuzztest/src/./fuzztest/domain_core.h:1075:7), fuzztest::internal::VariantOfImpl<std::variant<v8::internal::wasm::GenericKind, unsigned int>, fuzztest::internal::ElementOfImpl<v8::internal::wasm::GenericKind>, fuzztest::internal::InRangeImpl<unsigned int>>, fuzztest::internal::ElementOfImpl<v8::base::StrongAlias<v8::internal::SharedFlagTag, bool>>, fuzztest::internal::ElementOfImpl<v8::internal::wasm::Nullability>>>>>>, fuzztest::internal::AggregateOfImpl<v8::internal::wasm::test::StructType, fuzztest::internal::RequireCustomCorpusType::kYes, fuzztest::internal::SequenceContainerOfImpl<std::vector<v8::internal::wasm::test::FieldType>, fuzztest::internal::AggregateOfImpl<v8::internal::wasm::test::FieldType, fuzztest::internal::RequireCustomCorpusType::kYes, fuzztest::internal::OneOfImpl<fuzztest::internal::MapImpl<(lambda at ../../third_party/fuzztest/src/./fuzztest/domain_core.h:1075:7), fuzztest::internal::VariantOfImpl<std::variant<v8::internal::wasm::test::NumType, v8::internal::wasm::test::RefType>, fuzztest::internal::AggregateOfImpl<v8::internal::wasm::test::NumType, fuzztest::internal::RequireCustomCorpusType::kYes, fuzztest::internal::ElementOfImpl<v8::internal::wasm::ValueType>>, fuzztest::internal::MapImpl<(lambda at ../../third_party/fuzztest/src/./fuzztest/domain_core.h:1075:7), fuzztest::internal::VariantOfImpl<std::variant<v8::internal::wasm::GenericKind, unsigned int>, fuzztest::internal::ElementOfImpl<v8::internal::wasm::GenericKind>, fuzztest::internal::InRangeImpl<unsigned int>>, fuzztest::internal::ElementOfImpl<v8::base::StrongAlias<v8::internal::SharedFlagTag, bool>>, fuzztest::internal::ElementOfImpl<v8::internal::wasm::Nullability>>>>, fuzztest::internal::MapImpl<(lambda at ../../third_party/fuzztest/src/./fuzztest/domain_core.h:1075:7), fuzztest::internal::AggregateOfImpl<v8::internal::wasm::test::NumType, fuzztest::internal::RequireCustomCorpusType::kYes, fuzztest::internal::ElementOfImpl<v8::internal::wasm::ValueType>>>>, fuzztest::internal::ArbitraryImpl<bool>>>>, fuzztest::internal::AggregateOfImpl<v8::internal::wasm::test::ArrayType, fuzztest::internal::RequireCustomCorpusType::kYes, fuzztest::internal::AggregateOfImpl<v8::internal::wasm::test::FieldType, fuzztest::internal::RequireCustomCorpusType::kYes, fuzztest::internal::OneOfImpl<fuzztest::internal::MapImpl<(lambda at ../../third_party/fuzztest/src/./fuzztest/domain_core.h:1075:7), fuzztest::internal::VariantOfImpl<std::variant<v8::internal::wasm::test::NumType, v8::internal::wasm::test::RefType>, fuzztest::internal::AggregateOfImpl<v8::internal::wasm::test::NumType, fuzztest::internal::RequireCustomCorpusType::kYes, fuzztest::internal::ElementOfImpl<v8::internal::wasm::ValueType>>, fuzztest::internal::MapImpl<(lambda at ../../third_party/fuzztest/src/./fuzztest/domain_core.h:1075:7), fuzztest::internal::VariantOfImpl<std::variant<v8::internal::wasm::GenericKind, unsigned int>, fuzztest::internal::ElementOfImpl<v8::internal::wasm::GenericKind>, fuzztest::internal::InRangeImpl<unsigned int>>, fuzztest::internal::ElementOfImpl<v8::base::StrongAlias<v8::internal::SharedFlagTag, bool>>, fuzztest::internal::ElementOfImpl<v8::internal::wasm::Nullability>>>>, fuzztest::internal::MapImpl<(lambda at ../../third_party/fuzztest/src/./fuzztest/domain_core.h:1075:7), fuzztest::internal::AggregateOfImpl<v8::internal::wasm::test::NumType, fuzztest::internal::RequireCustomCorpusType::kYes, fuzztest::internal::ElementOfImpl<v8::internal::wasm::ValueType>>>>, fuzztest::internal::ArbitraryImpl<bool>>>>, fuzztest::internal::ArbitraryImpl<bool>, fuzztest::internal::OneOfImpl<fuzztest::internal::ElementOfImpl<unsigned int>, fuzztest::internal::InRangeImpl<unsigned int>>>>, fuzztest::internal::ElementOfImpl<bool>>]".as_ptr());
-    prefix = string_view { __data_: c"GetTypeName() [T = ".as_ptr(), __size_: 19 };
-    suffix = string_view { __data_: c"]".as_ptr(), __size_: 1 };
+    let mut name: string_view = string_view::__Cr_new_i8_ptr_1bb49(c"auto fuzztest::internal::type_support_internal::GetTypeName() [T = fuzztest::internal::AggregateOfImpl<v8::internal::wasm::test::RecursionGroup, fuzztest::internal::RequireCustomCorpusType::kYes, fuzztest::internal::SequenceContainerOfImpl<std::vector<v8::internal::wasm::test::SubType>, fuzztest::internal::MapImpl<(lambda at ../../third_party/fuzztest/src/./fuzztest/domain_core.h:1075:7), fuzztest::internal::VariantOfImpl<std::variant<v8::internal::wasm::test::FunctionType, v8::internal::wasm::test::StructType, v8::internal::wasm::test::ArrayType>, fuzztest::internal::AggregateOfImpl<v8::internal::wasm::test::FunctionType, fuzztest::internal::RequireCustomCorpusType::kYes, fuzztest::internal::SequenceContainerOfImpl<std::vector<v8::internal::wasm::test::ValType>, fuzztest::internal::MapImpl<(lambda at ../../third_party/fuzztest/src/./fuzztest/domain_core.h:1075:7), fuzztest::internal::VariantOfImpl<std::variant<v8::internal::wasm::test::NumType, v8::internal::wasm::test::RefType>, fuzztest::internal::AggregateOfImpl<v8::internal::wasm::test::NumType, fuzztest::internal::RequireCustomCorpusType::kYes, fuzztest::internal::ElementOfImpl<v8::internal::wasm::ValueType>>, fuzztest::internal::MapImpl<(lambda at ../../third_party/fuzztest/src/./fuzztest/domain_core.h:1075:7), fuzztest::internal::VariantOfImpl<std::variant<v8::internal::wasm::GenericKind, unsigned int>, fuzztest::internal::ElementOfImpl<v8::internal::wasm::GenericKind>, fuzztest::internal::InRangeImpl<unsigned int>>, fuzztest::internal::ElementOfImpl<v8::base::StrongAlias<v8::internal::SharedFlagTag, bool>>, fuzztest::internal::ElementOfImpl<v8::internal::wasm::Nullability>>>>>, fuzztest::internal::SequenceContainerOfImpl<std::vector<v8::internal::wasm::test::ValType>, fuzztest::internal::MapImpl<(lambda at ../../third_party/fuzztest/src/./fuzztest/domain_core.h:1075:7), fuzztest::internal::VariantOfImpl<std::variant<v8::internal::wasm::test::NumType, v8::internal::wasm::test::RefType>, fuzztest::internal::AggregateOfImpl<v8::internal::wasm::test::NumType, fuzztest::internal::RequireCustomCorpusType::kYes, fuzztest::internal::ElementOfImpl<v8::internal::wasm::ValueType>>, fuzztest::internal::MapImpl<(lambda at ../../third_party/fuzztest/src/./fuzztest/domain_core.h:1075:7), fuzztest::internal::VariantOfImpl<std::variant<v8::internal::wasm::GenericKind, unsigned int>, fuzztest::internal::ElementOfImpl<v8::internal::wasm::GenericKind>, fuzztest::internal::InRangeImpl<unsigned int>>, fuzztest::internal::ElementOfImpl<v8::base::StrongAlias<v8::internal::SharedFlagTag, bool>>, fuzztest::internal::ElementOfImpl<v8::internal::wasm::Nullability>>>>>>, fuzztest::internal::AggregateOfImpl<v8::internal::wasm::test::StructType, fuzztest::internal::RequireCustomCorpusType::kYes, fuzztest::internal::SequenceContainerOfImpl<std::vector<v8::internal::wasm::test::FieldType>, fuzztest::internal::AggregateOfImpl<v8::internal::wasm::test::FieldType, fuzztest::internal::RequireCustomCorpusType::kYes, fuzztest::internal::OneOfImpl<fuzztest::internal::MapImpl<(lambda at ../../third_party/fuzztest/src/./fuzztest/domain_core.h:1075:7), fuzztest::internal::VariantOfImpl<std::variant<v8::internal::wasm::test::NumType, v8::internal::wasm::test::RefType>, fuzztest::internal::AggregateOfImpl<v8::internal::wasm::test::NumType, fuzztest::internal::RequireCustomCorpusType::kYes, fuzztest::internal::ElementOfImpl<v8::internal::wasm::ValueType>>, fuzztest::internal::MapImpl<(lambda at ../../third_party/fuzztest/src/./fuzztest/domain_core.h:1075:7), fuzztest::internal::VariantOfImpl<std::variant<v8::internal::wasm::GenericKind, unsigned int>, fuzztest::internal::ElementOfImpl<v8::internal::wasm::GenericKind>, fuzztest::internal::InRangeImpl<unsigned int>>, fuzztest::internal::ElementOfImpl<v8::base::StrongAlias<v8::internal::SharedFlagTag, bool>>, fuzztest::internal::ElementOfImpl<v8::internal::wasm::Nullability>>>>, fuzztest::internal::MapImpl<(lambda at ../../third_party/fuzztest/src/./fuzztest/domain_core.h:1075:7), fuzztest::internal::AggregateOfImpl<v8::internal::wasm::test::NumType, fuzztest::internal::RequireCustomCorpusType::kYes, fuzztest::internal::ElementOfImpl<v8::internal::wasm::ValueType>>>>, fuzztest::internal::ArbitraryImpl<bool>>>>, fuzztest::internal::AggregateOfImpl<v8::internal::wasm::test::ArrayType, fuzztest::internal::RequireCustomCorpusType::kYes, fuzztest::internal::AggregateOfImpl<v8::internal::wasm::test::FieldType, fuzztest::internal::RequireCustomCorpusType::kYes, fuzztest::internal::OneOfImpl<fuzztest::internal::MapImpl<(lambda at ../../third_party/fuzztest/src/./fuzztest/domain_core.h:1075:7), fuzztest::internal::VariantOfImpl<std::variant<v8::internal::wasm::test::NumType, v8::internal::wasm::test::RefType>, fuzztest::internal::AggregateOfImpl<v8::internal::wasm::test::NumType, fuzztest::internal::RequireCustomCorpusType::kYes, fuzztest::internal::ElementOfImpl<v8::internal::wasm::ValueType>>, fuzztest::internal::MapImpl<(lambda at ../../third_party/fuzztest/src/./fuzztest/domain_core.h:1075:7), fuzztest::internal::VariantOfImpl<std::variant<v8::internal::wasm::GenericKind, unsigned int>, fuzztest::internal::ElementOfImpl<v8::internal::wasm::GenericKind>, fuzztest::internal::InRangeImpl<unsigned int>>, fuzztest::internal::ElementOfImpl<v8::base::StrongAlias<v8::internal::SharedFlagTag, bool>>, fuzztest::internal::ElementOfImpl<v8::internal::wasm::Nullability>>>>, fuzztest::internal::MapImpl<(lambda at ../../third_party/fuzztest/src/./fuzztest/domain_core.h:1075:7), fuzztest::internal::AggregateOfImpl<v8::internal::wasm::test::NumType, fuzztest::internal::RequireCustomCorpusType::kYes, fuzztest::internal::ElementOfImpl<v8::internal::wasm::ValueType>>>>, fuzztest::internal::ArbitraryImpl<bool>>>>, fuzztest::internal::ArbitraryImpl<bool>, fuzztest::internal::OneOfImpl<fuzztest::internal::ElementOfImpl<unsigned int>, fuzztest::internal::InRangeImpl<unsigned int>>>>, fuzztest::internal::ElementOfImpl<bool>>]".as_ptr());
+    let prefix: string_view = string_view { __data_: c"GetTypeName() [T = ".as_ptr(), __size_: 19 };
+    let suffix: string_view = string_view { __data_: c"]".as_ptr(), __size_: 1 };
     // First we remove the prefix and suffix to get a fully qualified type name.
     ConsumePrefixUntil(&raw mut name, prefix);
     ConsumeSuffix(&raw mut name, suffix);
@@ -1449,12 +1301,9 @@ pub unsafe fn GetTypeName_74f9() -> string_view {
 
 #[inline]
 pub unsafe fn GetTypeName_fc50() -> string_view {
-    let mut name = string_view::__Cr_new_41bb1();
-    let mut prefix = string_view::__Cr_new_41bb1();
-    let mut suffix = string_view::__Cr_new_41bb1();
-    name = string_view::__Cr_new_i8_ptr_1bb49(c"auto fuzztest::internal::type_support_internal::GetTypeName() [T = fuzztest::internal::AggregateOfImpl<v8::internal::wasm::test::StructType, fuzztest::internal::RequireCustomCorpusType::kYes, fuzztest::internal::SequenceContainerOfImpl<std::vector<v8::internal::wasm::test::FieldType>, fuzztest::internal::AggregateOfImpl<v8::internal::wasm::test::FieldType, fuzztest::internal::RequireCustomCorpusType::kYes, fuzztest::internal::OneOfImpl<fuzztest::internal::MapImpl<(lambda at ../../third_party/fuzztest/src/./fuzztest/domain_core.h:1075:7), fuzztest::internal::VariantOfImpl<std::variant<v8::internal::wasm::test::NumType, v8::internal::wasm::test::RefType>, fuzztest::internal::AggregateOfImpl<v8::internal::wasm::test::NumType, fuzztest::internal::RequireCustomCorpusType::kYes, fuzztest::internal::ElementOfImpl<v8::internal::wasm::ValueType>>, fuzztest::internal::MapImpl<(lambda at ../../third_party/fuzztest/src/./fuzztest/domain_core.h:1075:7), fuzztest::internal::VariantOfImpl<std::variant<v8::internal::wasm::GenericKind, unsigned int>, fuzztest::internal::ElementOfImpl<v8::internal::wasm::GenericKind>, fuzztest::internal::InRangeImpl<unsigned int>>, fuzztest::internal::ElementOfImpl<v8::base::StrongAlias<v8::internal::SharedFlagTag, bool>>, fuzztest::internal::ElementOfImpl<v8::internal::wasm::Nullability>>>>, fuzztest::internal::MapImpl<(lambda at ../../third_party/fuzztest/src/./fuzztest/domain_core.h:1075:7), fuzztest::internal::AggregateOfImpl<v8::internal::wasm::test::NumType, fuzztest::internal::RequireCustomCorpusType::kYes, fuzztest::internal::ElementOfImpl<v8::internal::wasm::ValueType>>>>, fuzztest::internal::ArbitraryImpl<bool>>>>]".as_ptr());
-    prefix = string_view { __data_: c"GetTypeName() [T = ".as_ptr(), __size_: 19 };
-    suffix = string_view { __data_: c"]".as_ptr(), __size_: 1 };
+    let mut name: string_view = string_view::__Cr_new_i8_ptr_1bb49(c"auto fuzztest::internal::type_support_internal::GetTypeName() [T = fuzztest::internal::AggregateOfImpl<v8::internal::wasm::test::StructType, fuzztest::internal::RequireCustomCorpusType::kYes, fuzztest::internal::SequenceContainerOfImpl<std::vector<v8::internal::wasm::test::FieldType>, fuzztest::internal::AggregateOfImpl<v8::internal::wasm::test::FieldType, fuzztest::internal::RequireCustomCorpusType::kYes, fuzztest::internal::OneOfImpl<fuzztest::internal::MapImpl<(lambda at ../../third_party/fuzztest/src/./fuzztest/domain_core.h:1075:7), fuzztest::internal::VariantOfImpl<std::variant<v8::internal::wasm::test::NumType, v8::internal::wasm::test::RefType>, fuzztest::internal::AggregateOfImpl<v8::internal::wasm::test::NumType, fuzztest::internal::RequireCustomCorpusType::kYes, fuzztest::internal::ElementOfImpl<v8::internal::wasm::ValueType>>, fuzztest::internal::MapImpl<(lambda at ../../third_party/fuzztest/src/./fuzztest/domain_core.h:1075:7), fuzztest::internal::VariantOfImpl<std::variant<v8::internal::wasm::GenericKind, unsigned int>, fuzztest::internal::ElementOfImpl<v8::internal::wasm::GenericKind>, fuzztest::internal::InRangeImpl<unsigned int>>, fuzztest::internal::ElementOfImpl<v8::base::StrongAlias<v8::internal::SharedFlagTag, bool>>, fuzztest::internal::ElementOfImpl<v8::internal::wasm::Nullability>>>>, fuzztest::internal::MapImpl<(lambda at ../../third_party/fuzztest/src/./fuzztest/domain_core.h:1075:7), fuzztest::internal::AggregateOfImpl<v8::internal::wasm::test::NumType, fuzztest::internal::RequireCustomCorpusType::kYes, fuzztest::internal::ElementOfImpl<v8::internal::wasm::ValueType>>>>, fuzztest::internal::ArbitraryImpl<bool>>>>]".as_ptr());
+    let prefix: string_view = string_view { __data_: c"GetTypeName() [T = ".as_ptr(), __size_: 19 };
+    let suffix: string_view = string_view { __data_: c"]".as_ptr(), __size_: 1 };
     // First we remove the prefix and suffix to get a fully qualified type name.
     ConsumePrefixUntil(&raw mut name, prefix);
     ConsumeSuffix(&raw mut name, suffix);
@@ -1465,15 +1314,12 @@ pub unsafe fn GetTypeName_fc50() -> string_view {
 
 #[inline]
 pub unsafe fn GetTypeName_ArbitraryImpl_bool() -> string_view {
-    let mut name = string_view::__Cr_new_41bb1();
-    let mut prefix = string_view::__Cr_new_41bb1();
-    let mut suffix = string_view::__Cr_new_41bb1();
-    name = string_view::__Cr_new_i8_ptr_1bb49(
+    let mut name: string_view = string_view::__Cr_new_i8_ptr_1bb49(
         c"auto fuzztest::internal::type_support_internal::GetTypeName() [T = fuzztest::internal::ArbitraryImpl<bool>]"
             .as_ptr(),
     );
-    prefix = string_view { __data_: c"GetTypeName() [T = ".as_ptr(), __size_: 19 };
-    suffix = string_view { __data_: c"]".as_ptr(), __size_: 1 };
+    let prefix: string_view = string_view { __data_: c"GetTypeName() [T = ".as_ptr(), __size_: 19 };
+    let suffix: string_view = string_view { __data_: c"]".as_ptr(), __size_: 1 };
     // First we remove the prefix and suffix to get a fully qualified type name.
     ConsumePrefixUntil(&raw mut name, prefix);
     ConsumeSuffix(&raw mut name, suffix);
@@ -1484,15 +1330,12 @@ pub unsafe fn GetTypeName_ArbitraryImpl_bool() -> string_view {
 
 #[inline]
 pub unsafe fn GetTypeName_ArbitraryImpl_i8() -> string_view {
-    let mut name = string_view::__Cr_new_41bb1();
-    let mut prefix = string_view::__Cr_new_41bb1();
-    let mut suffix = string_view::__Cr_new_41bb1();
-    name = string_view::__Cr_new_i8_ptr_1bb49(
+    let mut name: string_view = string_view::__Cr_new_i8_ptr_1bb49(
         c"auto fuzztest::internal::type_support_internal::GetTypeName() [T = fuzztest::internal::ArbitraryImpl<char>]"
             .as_ptr(),
     );
-    prefix = string_view { __data_: c"GetTypeName() [T = ".as_ptr(), __size_: 19 };
-    suffix = string_view { __data_: c"]".as_ptr(), __size_: 1 };
+    let prefix: string_view = string_view { __data_: c"GetTypeName() [T = ".as_ptr(), __size_: 19 };
+    let suffix: string_view = string_view { __data_: c"]".as_ptr(), __size_: 1 };
     // First we remove the prefix and suffix to get a fully qualified type name.
     ConsumePrefixUntil(&raw mut name, prefix);
     ConsumeSuffix(&raw mut name, suffix);
@@ -1503,12 +1346,9 @@ pub unsafe fn GetTypeName_ArbitraryImpl_i8() -> string_view {
 
 #[inline]
 pub unsafe fn GetTypeName_ArbitraryImpl_f64() -> string_view {
-    let mut name = string_view::__Cr_new_41bb1();
-    let mut prefix = string_view::__Cr_new_41bb1();
-    let mut suffix = string_view::__Cr_new_41bb1();
-    name = string_view::__Cr_new_i8_ptr_1bb49(c"auto fuzztest::internal::type_support_internal::GetTypeName() [T = fuzztest::internal::ArbitraryImpl<double>]".as_ptr());
-    prefix = string_view { __data_: c"GetTypeName() [T = ".as_ptr(), __size_: 19 };
-    suffix = string_view { __data_: c"]".as_ptr(), __size_: 1 };
+    let mut name: string_view = string_view::__Cr_new_i8_ptr_1bb49(c"auto fuzztest::internal::type_support_internal::GetTypeName() [T = fuzztest::internal::ArbitraryImpl<double>]".as_ptr());
+    let prefix: string_view = string_view { __data_: c"GetTypeName() [T = ".as_ptr(), __size_: 19 };
+    let suffix: string_view = string_view { __data_: c"]".as_ptr(), __size_: 1 };
     // First we remove the prefix and suffix to get a fully qualified type name.
     ConsumePrefixUntil(&raw mut name, prefix);
     ConsumeSuffix(&raw mut name, suffix);
@@ -1519,15 +1359,12 @@ pub unsafe fn GetTypeName_ArbitraryImpl_f64() -> string_view {
 
 #[inline]
 pub unsafe fn GetTypeName_ArbitraryImpl_i32() -> string_view {
-    let mut name = string_view::__Cr_new_41bb1();
-    let mut prefix = string_view::__Cr_new_41bb1();
-    let mut suffix = string_view::__Cr_new_41bb1();
-    name = string_view::__Cr_new_i8_ptr_1bb49(
+    let mut name: string_view = string_view::__Cr_new_i8_ptr_1bb49(
         c"auto fuzztest::internal::type_support_internal::GetTypeName() [T = fuzztest::internal::ArbitraryImpl<int>]"
             .as_ptr(),
     );
-    prefix = string_view { __data_: c"GetTypeName() [T = ".as_ptr(), __size_: 19 };
-    suffix = string_view { __data_: c"]".as_ptr(), __size_: 1 };
+    let prefix: string_view = string_view { __data_: c"GetTypeName() [T = ".as_ptr(), __size_: 19 };
+    let suffix: string_view = string_view { __data_: c"]".as_ptr(), __size_: 1 };
     // First we remove the prefix and suffix to get a fully qualified type name.
     ConsumePrefixUntil(&raw mut name, prefix);
     ConsumeSuffix(&raw mut name, suffix);
@@ -1538,12 +1375,9 @@ pub unsafe fn GetTypeName_ArbitraryImpl_i32() -> string_view {
 
 #[inline]
 pub unsafe fn GetTypeName_ArbitraryImpl_u8() -> string_view {
-    let mut name = string_view::__Cr_new_41bb1();
-    let mut prefix = string_view::__Cr_new_41bb1();
-    let mut suffix = string_view::__Cr_new_41bb1();
-    name = string_view::__Cr_new_i8_ptr_1bb49(c"auto fuzztest::internal::type_support_internal::GetTypeName() [T = fuzztest::internal::ArbitraryImpl<unsigned char>]".as_ptr());
-    prefix = string_view { __data_: c"GetTypeName() [T = ".as_ptr(), __size_: 19 };
-    suffix = string_view { __data_: c"]".as_ptr(), __size_: 1 };
+    let mut name: string_view = string_view::__Cr_new_i8_ptr_1bb49(c"auto fuzztest::internal::type_support_internal::GetTypeName() [T = fuzztest::internal::ArbitraryImpl<unsigned char>]".as_ptr());
+    let prefix: string_view = string_view { __data_: c"GetTypeName() [T = ".as_ptr(), __size_: 19 };
+    let suffix: string_view = string_view { __data_: c"]".as_ptr(), __size_: 1 };
     // First we remove the prefix and suffix to get a fully qualified type name.
     ConsumePrefixUntil(&raw mut name, prefix);
     ConsumeSuffix(&raw mut name, suffix);
@@ -1554,12 +1388,9 @@ pub unsafe fn GetTypeName_ArbitraryImpl_u8() -> string_view {
 
 #[inline]
 pub unsafe fn GetTypeName_ArbitraryImpl_u32() -> string_view {
-    let mut name = string_view::__Cr_new_41bb1();
-    let mut prefix = string_view::__Cr_new_41bb1();
-    let mut suffix = string_view::__Cr_new_41bb1();
-    name = string_view::__Cr_new_i8_ptr_1bb49(c"auto fuzztest::internal::type_support_internal::GetTypeName() [T = fuzztest::internal::ArbitraryImpl<unsigned int>]".as_ptr());
-    prefix = string_view { __data_: c"GetTypeName() [T = ".as_ptr(), __size_: 19 };
-    suffix = string_view { __data_: c"]".as_ptr(), __size_: 1 };
+    let mut name: string_view = string_view::__Cr_new_i8_ptr_1bb49(c"auto fuzztest::internal::type_support_internal::GetTypeName() [T = fuzztest::internal::ArbitraryImpl<unsigned int>]".as_ptr());
+    let prefix: string_view = string_view { __data_: c"GetTypeName() [T = ".as_ptr(), __size_: 19 };
+    let suffix: string_view = string_view { __data_: c"]".as_ptr(), __size_: 1 };
     // First we remove the prefix and suffix to get a fully qualified type name.
     ConsumePrefixUntil(&raw mut name, prefix);
     ConsumeSuffix(&raw mut name, suffix);
@@ -1570,12 +1401,9 @@ pub unsafe fn GetTypeName_ArbitraryImpl_u32() -> string_view {
 
 #[inline]
 pub unsafe fn GetTypeName_ArbitraryImpl_u16() -> string_view {
-    let mut name = string_view::__Cr_new_41bb1();
-    let mut prefix = string_view::__Cr_new_41bb1();
-    let mut suffix = string_view::__Cr_new_41bb1();
-    name = string_view::__Cr_new_i8_ptr_1bb49(c"auto fuzztest::internal::type_support_internal::GetTypeName() [T = fuzztest::internal::ArbitraryImpl<unsigned short>]".as_ptr());
-    prefix = string_view { __data_: c"GetTypeName() [T = ".as_ptr(), __size_: 19 };
-    suffix = string_view { __data_: c"]".as_ptr(), __size_: 1 };
+    let mut name: string_view = string_view::__Cr_new_i8_ptr_1bb49(c"auto fuzztest::internal::type_support_internal::GetTypeName() [T = fuzztest::internal::ArbitraryImpl<unsigned short>]".as_ptr());
+    let prefix: string_view = string_view { __data_: c"GetTypeName() [T = ".as_ptr(), __size_: 19 };
+    let suffix: string_view = string_view { __data_: c"]".as_ptr(), __size_: 1 };
     // First we remove the prefix and suffix to get a fully qualified type name.
     ConsumePrefixUntil(&raw mut name, prefix);
     ConsumeSuffix(&raw mut name, suffix);
@@ -1586,12 +1414,9 @@ pub unsafe fn GetTypeName_ArbitraryImpl_u16() -> string_view {
 
 #[inline]
 pub unsafe fn GetTypeName_c9f3() -> string_view {
-    let mut name = string_view::__Cr_new_41bb1();
-    let mut prefix = string_view::__Cr_new_41bb1();
-    let mut suffix = string_view::__Cr_new_41bb1();
-    name = string_view::__Cr_new_i8_ptr_1bb49(c"auto fuzztest::internal::type_support_internal::GetTypeName() [T = fuzztest::internal::AssociativeContainerOfImpl<std::map<std::string, Json::Value>, fuzztest::internal::AggregateOfImpl<std::pair<std::string, Json::Value>, fuzztest::internal::RequireCustomCorpusType::kNo, fuzztest::internal::ArbitraryImpl<std::string>, fuzztest::Domain<Json::Value>>>]".as_ptr());
-    prefix = string_view { __data_: c"GetTypeName() [T = ".as_ptr(), __size_: 19 };
-    suffix = string_view { __data_: c"]".as_ptr(), __size_: 1 };
+    let mut name: string_view = string_view::__Cr_new_i8_ptr_1bb49(c"auto fuzztest::internal::type_support_internal::GetTypeName() [T = fuzztest::internal::AssociativeContainerOfImpl<std::map<std::string, Json::Value>, fuzztest::internal::AggregateOfImpl<std::pair<std::string, Json::Value>, fuzztest::internal::RequireCustomCorpusType::kNo, fuzztest::internal::ArbitraryImpl<std::string>, fuzztest::Domain<Json::Value>>>]".as_ptr());
+    let prefix: string_view = string_view { __data_: c"GetTypeName() [T = ".as_ptr(), __size_: 19 };
+    let suffix: string_view = string_view { __data_: c"]".as_ptr(), __size_: 1 };
     // First we remove the prefix and suffix to get a fully qualified type name.
     ConsumePrefixUntil(&raw mut name, prefix);
     ConsumeSuffix(&raw mut name, suffix);
@@ -1602,12 +1427,9 @@ pub unsafe fn GetTypeName_c9f3() -> string_view {
 
 #[inline]
 pub unsafe fn GetTypeName_4ee3() -> string_view {
-    let mut name = string_view::__Cr_new_41bb1();
-    let mut prefix = string_view::__Cr_new_41bb1();
-    let mut suffix = string_view::__Cr_new_41bb1();
-    name = string_view::__Cr_new_i8_ptr_1bb49(c"auto fuzztest::internal::type_support_internal::GetTypeName() [T = fuzztest::internal::AssociativeContainerOfImpl<std::set<int>, fuzztest::internal::InRangeImpl<int>>]".as_ptr());
-    prefix = string_view { __data_: c"GetTypeName() [T = ".as_ptr(), __size_: 19 };
-    suffix = string_view { __data_: c"]".as_ptr(), __size_: 1 };
+    let mut name: string_view = string_view::__Cr_new_i8_ptr_1bb49(c"auto fuzztest::internal::type_support_internal::GetTypeName() [T = fuzztest::internal::AssociativeContainerOfImpl<std::set<int>, fuzztest::internal::InRangeImpl<int>>]".as_ptr());
+    let prefix: string_view = string_view { __data_: c"GetTypeName() [T = ".as_ptr(), __size_: 19 };
+    let suffix: string_view = string_view { __data_: c"]".as_ptr(), __size_: 1 };
     // First we remove the prefix and suffix to get a fully qualified type name.
     ConsumePrefixUntil(&raw mut name, prefix);
     ConsumeSuffix(&raw mut name, suffix);
@@ -1618,12 +1440,9 @@ pub unsafe fn GetTypeName_4ee3() -> string_view {
 
 #[inline]
 pub unsafe fn GetTypeName_BitFlagCombinationOfImpl_Flag() -> string_view {
-    let mut name = string_view::__Cr_new_41bb1();
-    let mut prefix = string_view::__Cr_new_41bb1();
-    let mut suffix = string_view::__Cr_new_41bb1();
-    name = string_view::__Cr_new_i8_ptr_1bb49(c"auto fuzztest::internal::type_support_internal::GetTypeName() [T = fuzztest::internal::BitFlagCombinationOfImpl<v8::internal::regexp::Flag>]".as_ptr());
-    prefix = string_view { __data_: c"GetTypeName() [T = ".as_ptr(), __size_: 19 };
-    suffix = string_view { __data_: c"]".as_ptr(), __size_: 1 };
+    let mut name: string_view = string_view::__Cr_new_i8_ptr_1bb49(c"auto fuzztest::internal::type_support_internal::GetTypeName() [T = fuzztest::internal::BitFlagCombinationOfImpl<v8::internal::regexp::Flag>]".as_ptr());
+    let prefix: string_view = string_view { __data_: c"GetTypeName() [T = ".as_ptr(), __size_: 19 };
+    let suffix: string_view = string_view { __data_: c"]".as_ptr(), __size_: 1 };
     // First we remove the prefix and suffix to get a fully qualified type name.
     ConsumePrefixUntil(&raw mut name, prefix);
     ConsumeSuffix(&raw mut name, suffix);
@@ -1634,12 +1453,9 @@ pub unsafe fn GetTypeName_BitFlagCombinationOfImpl_Flag() -> string_view {
 
 #[inline]
 pub unsafe fn GetTypeName_ElementOfImpl_Value() -> string_view {
-    let mut name = string_view::__Cr_new_41bb1();
-    let mut prefix = string_view::__Cr_new_41bb1();
-    let mut suffix = string_view::__Cr_new_41bb1();
-    name = string_view::__Cr_new_i8_ptr_1bb49(c"auto fuzztest::internal::type_support_internal::GetTypeName() [T = fuzztest::internal::ElementOfImpl<Json::Value>]".as_ptr());
-    prefix = string_view { __data_: c"GetTypeName() [T = ".as_ptr(), __size_: 19 };
-    suffix = string_view { __data_: c"]".as_ptr(), __size_: 1 };
+    let mut name: string_view = string_view::__Cr_new_i8_ptr_1bb49(c"auto fuzztest::internal::type_support_internal::GetTypeName() [T = fuzztest::internal::ElementOfImpl<Json::Value>]".as_ptr());
+    let prefix: string_view = string_view { __data_: c"GetTypeName() [T = ".as_ptr(), __size_: 19 };
+    let suffix: string_view = string_view { __data_: c"]".as_ptr(), __size_: 1 };
     // First we remove the prefix and suffix to get a fully qualified type name.
     ConsumePrefixUntil(&raw mut name, prefix);
     ConsumeSuffix(&raw mut name, suffix);
@@ -1650,15 +1466,12 @@ pub unsafe fn GetTypeName_ElementOfImpl_Value() -> string_view {
 
 #[inline]
 pub unsafe fn GetTypeName_ElementOfImpl_bool() -> string_view {
-    let mut name = string_view::__Cr_new_41bb1();
-    let mut prefix = string_view::__Cr_new_41bb1();
-    let mut suffix = string_view::__Cr_new_41bb1();
-    name = string_view::__Cr_new_i8_ptr_1bb49(
+    let mut name: string_view = string_view::__Cr_new_i8_ptr_1bb49(
         c"auto fuzztest::internal::type_support_internal::GetTypeName() [T = fuzztest::internal::ElementOfImpl<bool>]"
             .as_ptr(),
     );
-    prefix = string_view { __data_: c"GetTypeName() [T = ".as_ptr(), __size_: 19 };
-    suffix = string_view { __data_: c"]".as_ptr(), __size_: 1 };
+    let prefix: string_view = string_view { __data_: c"GetTypeName() [T = ".as_ptr(), __size_: 19 };
+    let suffix: string_view = string_view { __data_: c"]".as_ptr(), __size_: 1 };
     // First we remove the prefix and suffix to get a fully qualified type name.
     ConsumePrefixUntil(&raw mut name, prefix);
     ConsumeSuffix(&raw mut name, suffix);
@@ -1669,15 +1482,12 @@ pub unsafe fn GetTypeName_ElementOfImpl_bool() -> string_view {
 
 #[inline]
 pub unsafe fn GetTypeName_ElementOfImpl_i8() -> string_view {
-    let mut name = string_view::__Cr_new_41bb1();
-    let mut prefix = string_view::__Cr_new_41bb1();
-    let mut suffix = string_view::__Cr_new_41bb1();
-    name = string_view::__Cr_new_i8_ptr_1bb49(
+    let mut name: string_view = string_view::__Cr_new_i8_ptr_1bb49(
         c"auto fuzztest::internal::type_support_internal::GetTypeName() [T = fuzztest::internal::ElementOfImpl<char>]"
             .as_ptr(),
     );
-    prefix = string_view { __data_: c"GetTypeName() [T = ".as_ptr(), __size_: 19 };
-    suffix = string_view { __data_: c"]".as_ptr(), __size_: 1 };
+    let prefix: string_view = string_view { __data_: c"GetTypeName() [T = ".as_ptr(), __size_: 19 };
+    let suffix: string_view = string_view { __data_: c"]".as_ptr(), __size_: 1 };
     // First we remove the prefix and suffix to get a fully qualified type name.
     ConsumePrefixUntil(&raw mut name, prefix);
     ConsumeSuffix(&raw mut name, suffix);
@@ -1688,15 +1498,12 @@ pub unsafe fn GetTypeName_ElementOfImpl_i8() -> string_view {
 
 #[inline]
 pub unsafe fn GetTypeName_ElementOfImpl_i32() -> string_view {
-    let mut name = string_view::__Cr_new_41bb1();
-    let mut prefix = string_view::__Cr_new_41bb1();
-    let mut suffix = string_view::__Cr_new_41bb1();
-    name = string_view::__Cr_new_i8_ptr_1bb49(
+    let mut name: string_view = string_view::__Cr_new_i8_ptr_1bb49(
         c"auto fuzztest::internal::type_support_internal::GetTypeName() [T = fuzztest::internal::ElementOfImpl<int>]"
             .as_ptr(),
     );
-    prefix = string_view { __data_: c"GetTypeName() [T = ".as_ptr(), __size_: 19 };
-    suffix = string_view { __data_: c"]".as_ptr(), __size_: 1 };
+    let prefix: string_view = string_view { __data_: c"GetTypeName() [T = ".as_ptr(), __size_: 19 };
+    let suffix: string_view = string_view { __data_: c"]".as_ptr(), __size_: 1 };
     // First we remove the prefix and suffix to get a fully qualified type name.
     ConsumePrefixUntil(&raw mut name, prefix);
     ConsumeSuffix(&raw mut name, suffix);
@@ -1707,12 +1514,9 @@ pub unsafe fn GetTypeName_ElementOfImpl_i32() -> string_view {
 
 #[inline]
 pub unsafe fn GetTypeName_ElementOfImpl_vector_u8() -> string_view {
-    let mut name = string_view::__Cr_new_41bb1();
-    let mut prefix = string_view::__Cr_new_41bb1();
-    let mut suffix = string_view::__Cr_new_41bb1();
-    name = string_view::__Cr_new_i8_ptr_1bb49(c"auto fuzztest::internal::type_support_internal::GetTypeName() [T = fuzztest::internal::ElementOfImpl<std::vector<unsigned char>>]".as_ptr());
-    prefix = string_view { __data_: c"GetTypeName() [T = ".as_ptr(), __size_: 19 };
-    suffix = string_view { __data_: c"]".as_ptr(), __size_: 1 };
+    let mut name: string_view = string_view::__Cr_new_i8_ptr_1bb49(c"auto fuzztest::internal::type_support_internal::GetTypeName() [T = fuzztest::internal::ElementOfImpl<std::vector<unsigned char>>]".as_ptr());
+    let prefix: string_view = string_view { __data_: c"GetTypeName() [T = ".as_ptr(), __size_: 19 };
+    let suffix: string_view = string_view { __data_: c"]".as_ptr(), __size_: 1 };
     // First we remove the prefix and suffix to get a fully qualified type name.
     ConsumePrefixUntil(&raw mut name, prefix);
     ConsumeSuffix(&raw mut name, suffix);
@@ -1723,12 +1527,9 @@ pub unsafe fn GetTypeName_ElementOfImpl_vector_u8() -> string_view {
 
 #[inline]
 pub unsafe fn GetTypeName_ElementOfImpl_vector_u16() -> string_view {
-    let mut name = string_view::__Cr_new_41bb1();
-    let mut prefix = string_view::__Cr_new_41bb1();
-    let mut suffix = string_view::__Cr_new_41bb1();
-    name = string_view::__Cr_new_i8_ptr_1bb49(c"auto fuzztest::internal::type_support_internal::GetTypeName() [T = fuzztest::internal::ElementOfImpl<std::vector<unsigned short>>]".as_ptr());
-    prefix = string_view { __data_: c"GetTypeName() [T = ".as_ptr(), __size_: 19 };
-    suffix = string_view { __data_: c"]".as_ptr(), __size_: 1 };
+    let mut name: string_view = string_view::__Cr_new_i8_ptr_1bb49(c"auto fuzztest::internal::type_support_internal::GetTypeName() [T = fuzztest::internal::ElementOfImpl<std::vector<unsigned short>>]".as_ptr());
+    let prefix: string_view = string_view { __data_: c"GetTypeName() [T = ".as_ptr(), __size_: 19 };
+    let suffix: string_view = string_view { __data_: c"]".as_ptr(), __size_: 1 };
     // First we remove the prefix and suffix to get a fully qualified type name.
     ConsumePrefixUntil(&raw mut name, prefix);
     ConsumeSuffix(&raw mut name, suffix);
@@ -1739,12 +1540,9 @@ pub unsafe fn GetTypeName_ElementOfImpl_vector_u16() -> string_view {
 
 #[inline]
 pub unsafe fn GetTypeName_ElementOfImpl_u32() -> string_view {
-    let mut name = string_view::__Cr_new_41bb1();
-    let mut prefix = string_view::__Cr_new_41bb1();
-    let mut suffix = string_view::__Cr_new_41bb1();
-    name = string_view::__Cr_new_i8_ptr_1bb49(c"auto fuzztest::internal::type_support_internal::GetTypeName() [T = fuzztest::internal::ElementOfImpl<unsigned int>]".as_ptr());
-    prefix = string_view { __data_: c"GetTypeName() [T = ".as_ptr(), __size_: 19 };
-    suffix = string_view { __data_: c"]".as_ptr(), __size_: 1 };
+    let mut name: string_view = string_view::__Cr_new_i8_ptr_1bb49(c"auto fuzztest::internal::type_support_internal::GetTypeName() [T = fuzztest::internal::ElementOfImpl<unsigned int>]".as_ptr());
+    let prefix: string_view = string_view { __data_: c"GetTypeName() [T = ".as_ptr(), __size_: 19 };
+    let suffix: string_view = string_view { __data_: c"]".as_ptr(), __size_: 1 };
     // First we remove the prefix and suffix to get a fully qualified type name.
     ConsumePrefixUntil(&raw mut name, prefix);
     ConsumeSuffix(&raw mut name, suffix);
@@ -1755,12 +1553,9 @@ pub unsafe fn GetTypeName_ElementOfImpl_u32() -> string_view {
 
 #[inline]
 pub unsafe fn GetTypeName_ElementOfImpl_DefaultExportKind() -> string_view {
-    let mut name = string_view::__Cr_new_41bb1();
-    let mut prefix = string_view::__Cr_new_41bb1();
-    let mut suffix = string_view::__Cr_new_41bb1();
-    name = string_view::__Cr_new_i8_ptr_1bb49(c"auto fuzztest::internal::type_support_internal::GetTypeName() [T = fuzztest::internal::ElementOfImpl<v8::(anonymous namespace)::DefaultExportKind>]".as_ptr());
-    prefix = string_view { __data_: c"GetTypeName() [T = ".as_ptr(), __size_: 19 };
-    suffix = string_view { __data_: c"]".as_ptr(), __size_: 1 };
+    let mut name: string_view = string_view::__Cr_new_i8_ptr_1bb49(c"auto fuzztest::internal::type_support_internal::GetTypeName() [T = fuzztest::internal::ElementOfImpl<v8::(anonymous namespace)::DefaultExportKind>]".as_ptr());
+    let prefix: string_view = string_view { __data_: c"GetTypeName() [T = ".as_ptr(), __size_: 19 };
+    let suffix: string_view = string_view { __data_: c"]".as_ptr(), __size_: 1 };
     // First we remove the prefix and suffix to get a fully qualified type name.
     ConsumePrefixUntil(&raw mut name, prefix);
     ConsumeSuffix(&raw mut name, suffix);
@@ -1771,12 +1566,9 @@ pub unsafe fn GetTypeName_ElementOfImpl_DefaultExportKind() -> string_view {
 
 #[inline]
 pub unsafe fn GetTypeName_ElementOfImpl_DriverActionKind() -> string_view {
-    let mut name = string_view::__Cr_new_41bb1();
-    let mut prefix = string_view::__Cr_new_41bb1();
-    let mut suffix = string_view::__Cr_new_41bb1();
-    name = string_view::__Cr_new_i8_ptr_1bb49(c"auto fuzztest::internal::type_support_internal::GetTypeName() [T = fuzztest::internal::ElementOfImpl<v8::(anonymous namespace)::DriverActionKind>]".as_ptr());
-    prefix = string_view { __data_: c"GetTypeName() [T = ".as_ptr(), __size_: 19 };
-    suffix = string_view { __data_: c"]".as_ptr(), __size_: 1 };
+    let mut name: string_view = string_view::__Cr_new_i8_ptr_1bb49(c"auto fuzztest::internal::type_support_internal::GetTypeName() [T = fuzztest::internal::ElementOfImpl<v8::(anonymous namespace)::DriverActionKind>]".as_ptr());
+    let prefix: string_view = string_view { __data_: c"GetTypeName() [T = ".as_ptr(), __size_: 19 };
+    let suffix: string_view = string_view { __data_: c"]".as_ptr(), __size_: 1 };
     // First we remove the prefix and suffix to get a fully qualified type name.
     ConsumePrefixUntil(&raw mut name, prefix);
     ConsumeSuffix(&raw mut name, suffix);
@@ -1787,12 +1579,9 @@ pub unsafe fn GetTypeName_ElementOfImpl_DriverActionKind() -> string_view {
 
 #[inline]
 pub unsafe fn GetTypeName_ElementOfImpl_EdgeKind() -> string_view {
-    let mut name = string_view::__Cr_new_41bb1();
-    let mut prefix = string_view::__Cr_new_41bb1();
-    let mut suffix = string_view::__Cr_new_41bb1();
-    name = string_view::__Cr_new_i8_ptr_1bb49(c"auto fuzztest::internal::type_support_internal::GetTypeName() [T = fuzztest::internal::ElementOfImpl<v8::(anonymous namespace)::EdgeKind>]".as_ptr());
-    prefix = string_view { __data_: c"GetTypeName() [T = ".as_ptr(), __size_: 19 };
-    suffix = string_view { __data_: c"]".as_ptr(), __size_: 1 };
+    let mut name: string_view = string_view::__Cr_new_i8_ptr_1bb49(c"auto fuzztest::internal::type_support_internal::GetTypeName() [T = fuzztest::internal::ElementOfImpl<v8::(anonymous namespace)::EdgeKind>]".as_ptr());
+    let prefix: string_view = string_view { __data_: c"GetTypeName() [T = ".as_ptr(), __size_: 19 };
+    let suffix: string_view = string_view { __data_: c"]".as_ptr(), __size_: 1 };
     // First we remove the prefix and suffix to get a fully qualified type name.
     ConsumePrefixUntil(&raw mut name, prefix);
     ConsumeSuffix(&raw mut name, suffix);
@@ -1803,12 +1592,9 @@ pub unsafe fn GetTypeName_ElementOfImpl_EdgeKind() -> string_view {
 
 #[inline]
 pub unsafe fn GetTypeName_ElementOfImpl_OpKind() -> string_view {
-    let mut name = string_view::__Cr_new_41bb1();
-    let mut prefix = string_view::__Cr_new_41bb1();
-    let mut suffix = string_view::__Cr_new_41bb1();
-    name = string_view::__Cr_new_i8_ptr_1bb49(c"auto fuzztest::internal::type_support_internal::GetTypeName() [T = fuzztest::internal::ElementOfImpl<v8::(anonymous namespace)::OpKind>]".as_ptr());
-    prefix = string_view { __data_: c"GetTypeName() [T = ".as_ptr(), __size_: 19 };
-    suffix = string_view { __data_: c"]".as_ptr(), __size_: 1 };
+    let mut name: string_view = string_view::__Cr_new_i8_ptr_1bb49(c"auto fuzztest::internal::type_support_internal::GetTypeName() [T = fuzztest::internal::ElementOfImpl<v8::(anonymous namespace)::OpKind>]".as_ptr());
+    let prefix: string_view = string_view { __data_: c"GetTypeName() [T = ".as_ptr(), __size_: 19 };
+    let suffix: string_view = string_view { __data_: c"]".as_ptr(), __size_: 1 };
     // First we remove the prefix and suffix to get a fully qualified type name.
     ConsumePrefixUntil(&raw mut name, prefix);
     ConsumeSuffix(&raw mut name, suffix);
@@ -1819,12 +1605,9 @@ pub unsafe fn GetTypeName_ElementOfImpl_OpKind() -> string_view {
 
 #[inline]
 pub unsafe fn GetTypeName_bf56() -> string_view {
-    let mut name = string_view::__Cr_new_41bb1();
-    let mut prefix = string_view::__Cr_new_41bb1();
-    let mut suffix = string_view::__Cr_new_41bb1();
-    name = string_view::__Cr_new_i8_ptr_1bb49(c"auto fuzztest::internal::type_support_internal::GetTypeName() [T = fuzztest::internal::ElementOfImpl<v8::(anonymous namespace)::SyntheticModuleKind>]".as_ptr());
-    prefix = string_view { __data_: c"GetTypeName() [T = ".as_ptr(), __size_: 19 };
-    suffix = string_view { __data_: c"]".as_ptr(), __size_: 1 };
+    let mut name: string_view = string_view::__Cr_new_i8_ptr_1bb49(c"auto fuzztest::internal::type_support_internal::GetTypeName() [T = fuzztest::internal::ElementOfImpl<v8::(anonymous namespace)::SyntheticModuleKind>]".as_ptr());
+    let prefix: string_view = string_view { __data_: c"GetTypeName() [T = ".as_ptr(), __size_: 19 };
+    let suffix: string_view = string_view { __data_: c"]".as_ptr(), __size_: 1 };
     // First we remove the prefix and suffix to get a fully qualified type name.
     ConsumePrefixUntil(&raw mut name, prefix);
     ConsumeSuffix(&raw mut name, suffix);
@@ -1835,12 +1618,9 @@ pub unsafe fn GetTypeName_bf56() -> string_view {
 
 #[inline]
 pub unsafe fn GetTypeName_ElementOfImpl_ThenSettleKind() -> string_view {
-    let mut name = string_view::__Cr_new_41bb1();
-    let mut prefix = string_view::__Cr_new_41bb1();
-    let mut suffix = string_view::__Cr_new_41bb1();
-    name = string_view::__Cr_new_i8_ptr_1bb49(c"auto fuzztest::internal::type_support_internal::GetTypeName() [T = fuzztest::internal::ElementOfImpl<v8::(anonymous namespace)::ThenSettleKind>]".as_ptr());
-    prefix = string_view { __data_: c"GetTypeName() [T = ".as_ptr(), __size_: 19 };
-    suffix = string_view { __data_: c"]".as_ptr(), __size_: 1 };
+    let mut name: string_view = string_view::__Cr_new_i8_ptr_1bb49(c"auto fuzztest::internal::type_support_internal::GetTypeName() [T = fuzztest::internal::ElementOfImpl<v8::(anonymous namespace)::ThenSettleKind>]".as_ptr());
+    let prefix: string_view = string_view { __data_: c"GetTypeName() [T = ".as_ptr(), __size_: 19 };
+    let suffix: string_view = string_view { __data_: c"]".as_ptr(), __size_: 1 };
     // First we remove the prefix and suffix to get a fully qualified type name.
     ConsumePrefixUntil(&raw mut name, prefix);
     ConsumeSuffix(&raw mut name, suffix);
@@ -1851,12 +1631,9 @@ pub unsafe fn GetTypeName_ElementOfImpl_ThenSettleKind() -> string_view {
 
 #[inline]
 pub unsafe fn GetTypeName_ElementOfImpl_WrapperKind() -> string_view {
-    let mut name = string_view::__Cr_new_41bb1();
-    let mut prefix = string_view::__Cr_new_41bb1();
-    let mut suffix = string_view::__Cr_new_41bb1();
-    name = string_view::__Cr_new_i8_ptr_1bb49(c"auto fuzztest::internal::type_support_internal::GetTypeName() [T = fuzztest::internal::ElementOfImpl<v8::(anonymous namespace)::WrapperKind>]".as_ptr());
-    prefix = string_view { __data_: c"GetTypeName() [T = ".as_ptr(), __size_: 19 };
-    suffix = string_view { __data_: c"]".as_ptr(), __size_: 1 };
+    let mut name: string_view = string_view::__Cr_new_i8_ptr_1bb49(c"auto fuzztest::internal::type_support_internal::GetTypeName() [T = fuzztest::internal::ElementOfImpl<v8::(anonymous namespace)::WrapperKind>]".as_ptr());
+    let prefix: string_view = string_view { __data_: c"GetTypeName() [T = ".as_ptr(), __size_: 19 };
+    let suffix: string_view = string_view { __data_: c"]".as_ptr(), __size_: 1 };
     // First we remove the prefix and suffix to get a fully qualified type name.
     ConsumePrefixUntil(&raw mut name, prefix);
     ConsumeSuffix(&raw mut name, suffix);
@@ -1867,12 +1644,9 @@ pub unsafe fn GetTypeName_ElementOfImpl_WrapperKind() -> string_view {
 
 #[inline]
 pub unsafe fn GetTypeName_ElementOfImpl_SharedFlag() -> string_view {
-    let mut name = string_view::__Cr_new_41bb1();
-    let mut prefix = string_view::__Cr_new_41bb1();
-    let mut suffix = string_view::__Cr_new_41bb1();
-    name = string_view::__Cr_new_i8_ptr_1bb49(c"auto fuzztest::internal::type_support_internal::GetTypeName() [T = fuzztest::internal::ElementOfImpl<v8::base::StrongAlias<v8::internal::SharedFlagTag, bool>>]".as_ptr());
-    prefix = string_view { __data_: c"GetTypeName() [T = ".as_ptr(), __size_: 19 };
-    suffix = string_view { __data_: c"]".as_ptr(), __size_: 1 };
+    let mut name: string_view = string_view::__Cr_new_i8_ptr_1bb49(c"auto fuzztest::internal::type_support_internal::GetTypeName() [T = fuzztest::internal::ElementOfImpl<v8::base::StrongAlias<v8::internal::SharedFlagTag, bool>>]".as_ptr());
+    let prefix: string_view = string_view { __data_: c"GetTypeName() [T = ".as_ptr(), __size_: 19 };
+    let suffix: string_view = string_view { __data_: c"]".as_ptr(), __size_: 1 };
     // First we remove the prefix and suffix to get a fully qualified type name.
     ConsumePrefixUntil(&raw mut name, prefix);
     ConsumeSuffix(&raw mut name, suffix);
@@ -1883,12 +1657,9 @@ pub unsafe fn GetTypeName_ElementOfImpl_SharedFlag() -> string_view {
 
 #[inline]
 pub unsafe fn GetTypeName_a996() -> string_view {
-    let mut name = string_view::__Cr_new_41bb1();
-    let mut prefix = string_view::__Cr_new_41bb1();
-    let mut suffix = string_view::__Cr_new_41bb1();
-    name = string_view::__Cr_new_i8_ptr_1bb49(c"auto fuzztest::internal::type_support_internal::GetTypeName() [T = fuzztest::internal::ElementOfImpl<v8::internal::wasm::FuzzExtMulPairwiseTree>]".as_ptr());
-    prefix = string_view { __data_: c"GetTypeName() [T = ".as_ptr(), __size_: 19 };
-    suffix = string_view { __data_: c"]".as_ptr(), __size_: 1 };
+    let mut name: string_view = string_view::__Cr_new_i8_ptr_1bb49(c"auto fuzztest::internal::type_support_internal::GetTypeName() [T = fuzztest::internal::ElementOfImpl<v8::internal::wasm::FuzzExtMulPairwiseTree>]".as_ptr());
+    let prefix: string_view = string_view { __data_: c"GetTypeName() [T = ".as_ptr(), __size_: 19 };
+    let suffix: string_view = string_view { __data_: c"]".as_ptr(), __size_: 1 };
     // First we remove the prefix and suffix to get a fully qualified type name.
     ConsumePrefixUntil(&raw mut name, prefix);
     ConsumeSuffix(&raw mut name, suffix);
@@ -1899,12 +1670,9 @@ pub unsafe fn GetTypeName_a996() -> string_view {
 
 #[inline]
 pub unsafe fn GetTypeName_ElementOfImpl_GenericKind() -> string_view {
-    let mut name = string_view::__Cr_new_41bb1();
-    let mut prefix = string_view::__Cr_new_41bb1();
-    let mut suffix = string_view::__Cr_new_41bb1();
-    name = string_view::__Cr_new_i8_ptr_1bb49(c"auto fuzztest::internal::type_support_internal::GetTypeName() [T = fuzztest::internal::ElementOfImpl<v8::internal::wasm::GenericKind>]".as_ptr());
-    prefix = string_view { __data_: c"GetTypeName() [T = ".as_ptr(), __size_: 19 };
-    suffix = string_view { __data_: c"]".as_ptr(), __size_: 1 };
+    let mut name: string_view = string_view::__Cr_new_i8_ptr_1bb49(c"auto fuzztest::internal::type_support_internal::GetTypeName() [T = fuzztest::internal::ElementOfImpl<v8::internal::wasm::GenericKind>]".as_ptr());
+    let prefix: string_view = string_view { __data_: c"GetTypeName() [T = ".as_ptr(), __size_: 19 };
+    let suffix: string_view = string_view { __data_: c"]".as_ptr(), __size_: 1 };
     // First we remove the prefix and suffix to get a fully qualified type name.
     ConsumePrefixUntil(&raw mut name, prefix);
     ConsumeSuffix(&raw mut name, suffix);
@@ -1915,12 +1683,9 @@ pub unsafe fn GetTypeName_ElementOfImpl_GenericKind() -> string_view {
 
 #[inline]
 pub unsafe fn GetTypeName_ElementOfImpl_Nullability() -> string_view {
-    let mut name = string_view::__Cr_new_41bb1();
-    let mut prefix = string_view::__Cr_new_41bb1();
-    let mut suffix = string_view::__Cr_new_41bb1();
-    name = string_view::__Cr_new_i8_ptr_1bb49(c"auto fuzztest::internal::type_support_internal::GetTypeName() [T = fuzztest::internal::ElementOfImpl<v8::internal::wasm::Nullability>]".as_ptr());
-    prefix = string_view { __data_: c"GetTypeName() [T = ".as_ptr(), __size_: 19 };
-    suffix = string_view { __data_: c"]".as_ptr(), __size_: 1 };
+    let mut name: string_view = string_view::__Cr_new_i8_ptr_1bb49(c"auto fuzztest::internal::type_support_internal::GetTypeName() [T = fuzztest::internal::ElementOfImpl<v8::internal::wasm::Nullability>]".as_ptr());
+    let prefix: string_view = string_view { __data_: c"GetTypeName() [T = ".as_ptr(), __size_: 19 };
+    let suffix: string_view = string_view { __data_: c"]".as_ptr(), __size_: 1 };
     // First we remove the prefix and suffix to get a fully qualified type name.
     ConsumePrefixUntil(&raw mut name, prefix);
     ConsumeSuffix(&raw mut name, suffix);
@@ -1931,12 +1696,9 @@ pub unsafe fn GetTypeName_ElementOfImpl_Nullability() -> string_view {
 
 #[inline]
 pub unsafe fn GetTypeName_ElementOfImpl_ValueType() -> string_view {
-    let mut name = string_view::__Cr_new_41bb1();
-    let mut prefix = string_view::__Cr_new_41bb1();
-    let mut suffix = string_view::__Cr_new_41bb1();
-    name = string_view::__Cr_new_i8_ptr_1bb49(c"auto fuzztest::internal::type_support_internal::GetTypeName() [T = fuzztest::internal::ElementOfImpl<v8::internal::wasm::ValueType>]".as_ptr());
-    prefix = string_view { __data_: c"GetTypeName() [T = ".as_ptr(), __size_: 19 };
-    suffix = string_view { __data_: c"]".as_ptr(), __size_: 1 };
+    let mut name: string_view = string_view::__Cr_new_i8_ptr_1bb49(c"auto fuzztest::internal::type_support_internal::GetTypeName() [T = fuzztest::internal::ElementOfImpl<v8::internal::wasm::ValueType>]".as_ptr());
+    let prefix: string_view = string_view { __data_: c"GetTypeName() [T = ".as_ptr(), __size_: 19 };
+    let suffix: string_view = string_view { __data_: c"]".as_ptr(), __size_: 1 };
     // First we remove the prefix and suffix to get a fully qualified type name.
     ConsumePrefixUntil(&raw mut name, prefix);
     ConsumeSuffix(&raw mut name, suffix);
@@ -1947,12 +1709,9 @@ pub unsafe fn GetTypeName_ElementOfImpl_ValueType() -> string_view {
 
 #[inline]
 pub unsafe fn GetTypeName_ElementOfImpl_WasmOpcode() -> string_view {
-    let mut name = string_view::__Cr_new_41bb1();
-    let mut prefix = string_view::__Cr_new_41bb1();
-    let mut suffix = string_view::__Cr_new_41bb1();
-    name = string_view::__Cr_new_i8_ptr_1bb49(c"auto fuzztest::internal::type_support_internal::GetTypeName() [T = fuzztest::internal::ElementOfImpl<v8::internal::wasm::WasmOpcode>]".as_ptr());
-    prefix = string_view { __data_: c"GetTypeName() [T = ".as_ptr(), __size_: 19 };
-    suffix = string_view { __data_: c"]".as_ptr(), __size_: 1 };
+    let mut name: string_view = string_view::__Cr_new_i8_ptr_1bb49(c"auto fuzztest::internal::type_support_internal::GetTypeName() [T = fuzztest::internal::ElementOfImpl<v8::internal::wasm::WasmOpcode>]".as_ptr());
+    let prefix: string_view = string_view { __data_: c"GetTypeName() [T = ".as_ptr(), __size_: 19 };
+    let suffix: string_view = string_view { __data_: c"]".as_ptr(), __size_: 1 };
     // First we remove the prefix and suffix to get a fully qualified type name.
     ConsumePrefixUntil(&raw mut name, prefix);
     ConsumeSuffix(&raw mut name, suffix);
@@ -1963,12 +1722,9 @@ pub unsafe fn GetTypeName_ElementOfImpl_WasmOpcode() -> string_view {
 
 #[inline]
 pub unsafe fn GetTypeName_FilterImpl_vector_FuzzBinopOp() -> string_view {
-    let mut name = string_view::__Cr_new_41bb1();
-    let mut prefix = string_view::__Cr_new_41bb1();
-    let mut suffix = string_view::__Cr_new_41bb1();
-    name = string_view::__Cr_new_i8_ptr_1bb49(c"auto fuzztest::internal::type_support_internal::GetTypeName() [T = fuzztest::internal::FilterImpl<std::vector<v8::internal::wasm::FuzzBinopOp>>]".as_ptr());
-    prefix = string_view { __data_: c"GetTypeName() [T = ".as_ptr(), __size_: 19 };
-    suffix = string_view { __data_: c"]".as_ptr(), __size_: 1 };
+    let mut name: string_view = string_view::__Cr_new_i8_ptr_1bb49(c"auto fuzztest::internal::type_support_internal::GetTypeName() [T = fuzztest::internal::FilterImpl<std::vector<v8::internal::wasm::FuzzBinopOp>>]".as_ptr());
+    let prefix: string_view = string_view { __data_: c"GetTypeName() [T = ".as_ptr(), __size_: 19 };
+    let suffix: string_view = string_view { __data_: c"]".as_ptr(), __size_: 1 };
     // First we remove the prefix and suffix to get a fully qualified type name.
     ConsumePrefixUntil(&raw mut name, prefix);
     ConsumeSuffix(&raw mut name, suffix);
@@ -1979,12 +1735,9 @@ pub unsafe fn GetTypeName_FilterImpl_vector_FuzzBinopOp() -> string_view {
 
 #[inline]
 pub unsafe fn GetTypeName_FilterImpl_Flags() -> string_view {
-    let mut name = string_view::__Cr_new_41bb1();
-    let mut prefix = string_view::__Cr_new_41bb1();
-    let mut suffix = string_view::__Cr_new_41bb1();
-    name = string_view::__Cr_new_i8_ptr_1bb49(c"auto fuzztest::internal::type_support_internal::GetTypeName() [T = fuzztest::internal::FilterImpl<v8::base::Flags<v8::internal::regexp::Flag>>]".as_ptr());
-    prefix = string_view { __data_: c"GetTypeName() [T = ".as_ptr(), __size_: 19 };
-    suffix = string_view { __data_: c"]".as_ptr(), __size_: 1 };
+    let mut name: string_view = string_view::__Cr_new_i8_ptr_1bb49(c"auto fuzztest::internal::type_support_internal::GetTypeName() [T = fuzztest::internal::FilterImpl<v8::base::Flags<v8::internal::regexp::Flag>>]".as_ptr());
+    let prefix: string_view = string_view { __data_: c"GetTypeName() [T = ".as_ptr(), __size_: 19 };
+    let suffix: string_view = string_view { __data_: c"]".as_ptr(), __size_: 1 };
     // First we remove the prefix and suffix to get a fully qualified type name.
     ConsumePrefixUntil(&raw mut name, prefix);
     ConsumeSuffix(&raw mut name, suffix);
@@ -1995,15 +1748,12 @@ pub unsafe fn GetTypeName_FilterImpl_Flags() -> string_view {
 
 #[inline]
 pub unsafe fn GetTypeName_InRangeImpl_i8() -> string_view {
-    let mut name = string_view::__Cr_new_41bb1();
-    let mut prefix = string_view::__Cr_new_41bb1();
-    let mut suffix = string_view::__Cr_new_41bb1();
-    name = string_view::__Cr_new_i8_ptr_1bb49(
+    let mut name: string_view = string_view::__Cr_new_i8_ptr_1bb49(
         c"auto fuzztest::internal::type_support_internal::GetTypeName() [T = fuzztest::internal::InRangeImpl<char>]"
             .as_ptr(),
     );
-    prefix = string_view { __data_: c"GetTypeName() [T = ".as_ptr(), __size_: 19 };
-    suffix = string_view { __data_: c"]".as_ptr(), __size_: 1 };
+    let prefix: string_view = string_view { __data_: c"GetTypeName() [T = ".as_ptr(), __size_: 19 };
+    let suffix: string_view = string_view { __data_: c"]".as_ptr(), __size_: 1 };
     // First we remove the prefix and suffix to get a fully qualified type name.
     ConsumePrefixUntil(&raw mut name, prefix);
     ConsumeSuffix(&raw mut name, suffix);
@@ -2014,15 +1764,12 @@ pub unsafe fn GetTypeName_InRangeImpl_i8() -> string_view {
 
 #[inline]
 pub unsafe fn GetTypeName_InRangeImpl_i32() -> string_view {
-    let mut name = string_view::__Cr_new_41bb1();
-    let mut prefix = string_view::__Cr_new_41bb1();
-    let mut suffix = string_view::__Cr_new_41bb1();
-    name = string_view::__Cr_new_i8_ptr_1bb49(
+    let mut name: string_view = string_view::__Cr_new_i8_ptr_1bb49(
         c"auto fuzztest::internal::type_support_internal::GetTypeName() [T = fuzztest::internal::InRangeImpl<int>]"
             .as_ptr(),
     );
-    prefix = string_view { __data_: c"GetTypeName() [T = ".as_ptr(), __size_: 19 };
-    suffix = string_view { __data_: c"]".as_ptr(), __size_: 1 };
+    let prefix: string_view = string_view { __data_: c"GetTypeName() [T = ".as_ptr(), __size_: 19 };
+    let suffix: string_view = string_view { __data_: c"]".as_ptr(), __size_: 1 };
     // First we remove the prefix and suffix to get a fully qualified type name.
     ConsumePrefixUntil(&raw mut name, prefix);
     ConsumeSuffix(&raw mut name, suffix);
@@ -2033,12 +1780,9 @@ pub unsafe fn GetTypeName_InRangeImpl_i32() -> string_view {
 
 #[inline]
 pub unsafe fn GetTypeName_InRangeImpl_u8() -> string_view {
-    let mut name = string_view::__Cr_new_41bb1();
-    let mut prefix = string_view::__Cr_new_41bb1();
-    let mut suffix = string_view::__Cr_new_41bb1();
-    name = string_view::__Cr_new_i8_ptr_1bb49(c"auto fuzztest::internal::type_support_internal::GetTypeName() [T = fuzztest::internal::InRangeImpl<unsigned char>]".as_ptr());
-    prefix = string_view { __data_: c"GetTypeName() [T = ".as_ptr(), __size_: 19 };
-    suffix = string_view { __data_: c"]".as_ptr(), __size_: 1 };
+    let mut name: string_view = string_view::__Cr_new_i8_ptr_1bb49(c"auto fuzztest::internal::type_support_internal::GetTypeName() [T = fuzztest::internal::InRangeImpl<unsigned char>]".as_ptr());
+    let prefix: string_view = string_view { __data_: c"GetTypeName() [T = ".as_ptr(), __size_: 19 };
+    let suffix: string_view = string_view { __data_: c"]".as_ptr(), __size_: 1 };
     // First we remove the prefix and suffix to get a fully qualified type name.
     ConsumePrefixUntil(&raw mut name, prefix);
     ConsumeSuffix(&raw mut name, suffix);
@@ -2049,12 +1793,9 @@ pub unsafe fn GetTypeName_InRangeImpl_u8() -> string_view {
 
 #[inline]
 pub unsafe fn GetTypeName_InRangeImpl_u32() -> string_view {
-    let mut name = string_view::__Cr_new_41bb1();
-    let mut prefix = string_view::__Cr_new_41bb1();
-    let mut suffix = string_view::__Cr_new_41bb1();
-    name = string_view::__Cr_new_i8_ptr_1bb49(c"auto fuzztest::internal::type_support_internal::GetTypeName() [T = fuzztest::internal::InRangeImpl<unsigned int>]".as_ptr());
-    prefix = string_view { __data_: c"GetTypeName() [T = ".as_ptr(), __size_: 19 };
-    suffix = string_view { __data_: c"]".as_ptr(), __size_: 1 };
+    let mut name: string_view = string_view::__Cr_new_i8_ptr_1bb49(c"auto fuzztest::internal::type_support_internal::GetTypeName() [T = fuzztest::internal::InRangeImpl<unsigned int>]".as_ptr());
+    let prefix: string_view = string_view { __data_: c"GetTypeName() [T = ".as_ptr(), __size_: 19 };
+    let suffix: string_view = string_view { __data_: c"]".as_ptr(), __size_: 1 };
     // First we remove the prefix and suffix to get a fully qualified type name.
     ConsumePrefixUntil(&raw mut name, prefix);
     ConsumeSuffix(&raw mut name, suffix);
@@ -2065,15 +1806,12 @@ pub unsafe fn GetTypeName_InRangeImpl_u32() -> string_view {
 
 #[inline]
 pub unsafe fn GetTypeName_InRegexpImpl() -> string_view {
-    let mut name = string_view::__Cr_new_41bb1();
-    let mut prefix = string_view::__Cr_new_41bb1();
-    let mut suffix = string_view::__Cr_new_41bb1();
-    name = string_view::__Cr_new_i8_ptr_1bb49(
+    let mut name: string_view = string_view::__Cr_new_i8_ptr_1bb49(
         c"auto fuzztest::internal::type_support_internal::GetTypeName() [T = fuzztest::internal::InRegexpImpl]"
             .as_ptr(),
     );
-    prefix = string_view { __data_: c"GetTypeName() [T = ".as_ptr(), __size_: 19 };
-    suffix = string_view { __data_: c"]".as_ptr(), __size_: 1 };
+    let prefix: string_view = string_view { __data_: c"GetTypeName() [T = ".as_ptr(), __size_: 19 };
+    let suffix: string_view = string_view { __data_: c"]".as_ptr(), __size_: 1 };
     // First we remove the prefix and suffix to get a fully qualified type name.
     ConsumePrefixUntil(&raw mut name, prefix);
     ConsumeSuffix(&raw mut name, suffix);
@@ -2084,12 +1822,9 @@ pub unsafe fn GetTypeName_InRegexpImpl() -> string_view {
 
 #[inline]
 pub unsafe fn GetTypeName_d407() -> string_view {
-    let mut name = string_view::__Cr_new_41bb1();
-    let mut prefix = string_view::__Cr_new_41bb1();
-    let mut suffix = string_view::__Cr_new_41bb1();
-    name = string_view::__Cr_new_i8_ptr_1bb49(c"auto fuzztest::internal::type_support_internal::GetTypeName() [T = fuzztest::internal::MapImpl<(lambda at ../../test/unittests/json/json-unittest.cc:63:24), fuzztest::internal::ArbitraryImpl<bool>>]".as_ptr());
-    prefix = string_view { __data_: c"GetTypeName() [T = ".as_ptr(), __size_: 19 };
-    suffix = string_view { __data_: c"]".as_ptr(), __size_: 1 };
+    let mut name: string_view = string_view::__Cr_new_i8_ptr_1bb49(c"auto fuzztest::internal::type_support_internal::GetTypeName() [T = fuzztest::internal::MapImpl<(lambda at ../../test/unittests/json/json-unittest.cc:63:24), fuzztest::internal::ArbitraryImpl<bool>>]".as_ptr());
+    let prefix: string_view = string_view { __data_: c"GetTypeName() [T = ".as_ptr(), __size_: 19 };
+    let suffix: string_view = string_view { __data_: c"]".as_ptr(), __size_: 1 };
     // First we remove the prefix and suffix to get a fully qualified type name.
     ConsumePrefixUntil(&raw mut name, prefix);
     ConsumeSuffix(&raw mut name, suffix);
@@ -2100,12 +1835,9 @@ pub unsafe fn GetTypeName_d407() -> string_view {
 
 #[inline]
 pub unsafe fn GetTypeName_MapImpl_Lambda_ArbitraryImpl_f64() -> string_view {
-    let mut name = string_view::__Cr_new_41bb1();
-    let mut prefix = string_view::__Cr_new_41bb1();
-    let mut suffix = string_view::__Cr_new_41bb1();
-    name = string_view::__Cr_new_i8_ptr_1bb49(c"auto fuzztest::internal::type_support_internal::GetTypeName() [T = fuzztest::internal::MapImpl<(lambda at ../../test/unittests/json/json-unittest.cc:63:24), fuzztest::internal::ArbitraryImpl<double>>]".as_ptr());
-    prefix = string_view { __data_: c"GetTypeName() [T = ".as_ptr(), __size_: 19 };
-    suffix = string_view { __data_: c"]".as_ptr(), __size_: 1 };
+    let mut name: string_view = string_view::__Cr_new_i8_ptr_1bb49(c"auto fuzztest::internal::type_support_internal::GetTypeName() [T = fuzztest::internal::MapImpl<(lambda at ../../test/unittests/json/json-unittest.cc:63:24), fuzztest::internal::ArbitraryImpl<double>>]".as_ptr());
+    let prefix: string_view = string_view { __data_: c"GetTypeName() [T = ".as_ptr(), __size_: 19 };
+    let suffix: string_view = string_view { __data_: c"]".as_ptr(), __size_: 1 };
     // First we remove the prefix and suffix to get a fully qualified type name.
     ConsumePrefixUntil(&raw mut name, prefix);
     ConsumeSuffix(&raw mut name, suffix);
@@ -2116,12 +1848,9 @@ pub unsafe fn GetTypeName_MapImpl_Lambda_ArbitraryImpl_f64() -> string_view {
 
 #[inline]
 pub unsafe fn GetTypeName_baf9() -> string_view {
-    let mut name = string_view::__Cr_new_41bb1();
-    let mut prefix = string_view::__Cr_new_41bb1();
-    let mut suffix = string_view::__Cr_new_41bb1();
-    name = string_view::__Cr_new_i8_ptr_1bb49(c"auto fuzztest::internal::type_support_internal::GetTypeName() [T = fuzztest::internal::MapImpl<(lambda at ../../test/unittests/json/json-unittest.cc:63:24), fuzztest::internal::ArbitraryImpl<std::string>>]".as_ptr());
-    prefix = string_view { __data_: c"GetTypeName() [T = ".as_ptr(), __size_: 19 };
-    suffix = string_view { __data_: c"]".as_ptr(), __size_: 1 };
+    let mut name: string_view = string_view::__Cr_new_i8_ptr_1bb49(c"auto fuzztest::internal::type_support_internal::GetTypeName() [T = fuzztest::internal::MapImpl<(lambda at ../../test/unittests/json/json-unittest.cc:63:24), fuzztest::internal::ArbitraryImpl<std::string>>]".as_ptr());
+    let prefix: string_view = string_view { __data_: c"GetTypeName() [T = ".as_ptr(), __size_: 19 };
+    let suffix: string_view = string_view { __data_: c"]".as_ptr(), __size_: 1 };
     // First we remove the prefix and suffix to get a fully qualified type name.
     ConsumePrefixUntil(&raw mut name, prefix);
     ConsumeSuffix(&raw mut name, suffix);
@@ -2132,12 +1861,9 @@ pub unsafe fn GetTypeName_baf9() -> string_view {
 
 #[inline]
 pub unsafe fn GetTypeName_6abe() -> string_view {
-    let mut name = string_view::__Cr_new_41bb1();
-    let mut prefix = string_view::__Cr_new_41bb1();
-    let mut suffix = string_view::__Cr_new_41bb1();
-    name = string_view::__Cr_new_i8_ptr_1bb49(c"auto fuzztest::internal::type_support_internal::GetTypeName() [T = fuzztest::internal::MapImpl<(lambda at ../../test/unittests/regexp/regexp-fuzzer.cc:54:7), fuzztest::internal::OneOfImpl<fuzztest::internal::BitFlagCombinationOfImpl<v8::internal::regexp::Flag>, fuzztest::internal::BitFlagCombinationOfImpl<v8::internal::regexp::Flag>>>]".as_ptr());
-    prefix = string_view { __data_: c"GetTypeName() [T = ".as_ptr(), __size_: 19 };
-    suffix = string_view { __data_: c"]".as_ptr(), __size_: 1 };
+    let mut name: string_view = string_view::__Cr_new_i8_ptr_1bb49(c"auto fuzztest::internal::type_support_internal::GetTypeName() [T = fuzztest::internal::MapImpl<(lambda at ../../test/unittests/regexp/regexp-fuzzer.cc:54:7), fuzztest::internal::OneOfImpl<fuzztest::internal::BitFlagCombinationOfImpl<v8::internal::regexp::Flag>, fuzztest::internal::BitFlagCombinationOfImpl<v8::internal::regexp::Flag>>>]".as_ptr());
+    let prefix: string_view = string_view { __data_: c"GetTypeName() [T = ".as_ptr(), __size_: 19 };
+    let suffix: string_view = string_view { __data_: c"]".as_ptr(), __size_: 1 };
     // First we remove the prefix and suffix to get a fully qualified type name.
     ConsumePrefixUntil(&raw mut name, prefix);
     ConsumeSuffix(&raw mut name, suffix);
@@ -2148,12 +1874,9 @@ pub unsafe fn GetTypeName_6abe() -> string_view {
 
 #[inline]
 pub unsafe fn type_support_internal_GetTypeName_MapImpl_Lambda_InRangeImpl_i8_111_28da4() -> string_view {
-    let mut name = string_view::__Cr_new_41bb1();
-    let mut prefix = string_view::__Cr_new_41bb1();
-    let mut suffix = string_view::__Cr_new_41bb1();
-    name = string_view::__Cr_new_i8_ptr_1bb49(c"auto fuzztest::internal::type_support_internal::GetTypeName() [T = fuzztest::internal::MapImpl<(lambda at ../../test/unittests/regexp/regexp-fuzzer.cc:68:29), fuzztest::internal::InRangeImpl<char>>]".as_ptr());
-    prefix = string_view { __data_: c"GetTypeName() [T = ".as_ptr(), __size_: 19 };
-    suffix = string_view { __data_: c"]".as_ptr(), __size_: 1 };
+    let mut name: string_view = string_view::__Cr_new_i8_ptr_1bb49(c"auto fuzztest::internal::type_support_internal::GetTypeName() [T = fuzztest::internal::MapImpl<(lambda at ../../test/unittests/regexp/regexp-fuzzer.cc:68:29), fuzztest::internal::InRangeImpl<char>>]".as_ptr());
+    let prefix: string_view = string_view { __data_: c"GetTypeName() [T = ".as_ptr(), __size_: 19 };
+    let suffix: string_view = string_view { __data_: c"]".as_ptr(), __size_: 1 };
     // First we remove the prefix and suffix to get a fully qualified type name.
     ConsumePrefixUntil(&raw mut name, prefix);
     ConsumeSuffix(&raw mut name, suffix);
@@ -2164,12 +1887,9 @@ pub unsafe fn type_support_internal_GetTypeName_MapImpl_Lambda_InRangeImpl_i8_11
 
 #[inline]
 pub unsafe fn type_support_internal_GetTypeName_MapImpl_Lambda_InRangeImpl_i8_111_e63a1() -> string_view {
-    let mut name = string_view::__Cr_new_41bb1();
-    let mut prefix = string_view::__Cr_new_41bb1();
-    let mut suffix = string_view::__Cr_new_41bb1();
-    name = string_view::__Cr_new_i8_ptr_1bb49(c"auto fuzztest::internal::type_support_internal::GetTypeName() [T = fuzztest::internal::MapImpl<(lambda at ../../test/unittests/regexp/regexp-fuzzer.cc:68:29), fuzztest::internal::InRangeImpl<char>>]".as_ptr());
-    prefix = string_view { __data_: c"GetTypeName() [T = ".as_ptr(), __size_: 19 };
-    suffix = string_view { __data_: c"]".as_ptr(), __size_: 1 };
+    let mut name: string_view = string_view::__Cr_new_i8_ptr_1bb49(c"auto fuzztest::internal::type_support_internal::GetTypeName() [T = fuzztest::internal::MapImpl<(lambda at ../../test/unittests/regexp/regexp-fuzzer.cc:68:29), fuzztest::internal::InRangeImpl<char>>]".as_ptr());
+    let prefix: string_view = string_view { __data_: c"GetTypeName() [T = ".as_ptr(), __size_: 19 };
+    let suffix: string_view = string_view { __data_: c"]".as_ptr(), __size_: 1 };
     // First we remove the prefix and suffix to get a fully qualified type name.
     ConsumePrefixUntil(&raw mut name, prefix);
     ConsumeSuffix(&raw mut name, suffix);
@@ -2180,12 +1900,9 @@ pub unsafe fn type_support_internal_GetTypeName_MapImpl_Lambda_InRangeImpl_i8_11
 
 #[inline]
 pub unsafe fn GetTypeName_4028() -> string_view {
-    let mut name = string_view::__Cr_new_41bb1();
-    let mut prefix = string_view::__Cr_new_41bb1();
-    let mut suffix = string_view::__Cr_new_41bb1();
-    name = string_view::__Cr_new_i8_ptr_1bb49(c"auto fuzztest::internal::type_support_internal::GetTypeName() [T = fuzztest::internal::MapImpl<(lambda at ../../test/unittests/regexp/regexp-fuzzer.cc:68:29), fuzztest::internal::OneOfImpl<fuzztest::internal::InRangeImpl<char>, fuzztest::internal::ElementOfImpl<char>>>]".as_ptr());
-    prefix = string_view { __data_: c"GetTypeName() [T = ".as_ptr(), __size_: 19 };
-    suffix = string_view { __data_: c"]".as_ptr(), __size_: 1 };
+    let mut name: string_view = string_view::__Cr_new_i8_ptr_1bb49(c"auto fuzztest::internal::type_support_internal::GetTypeName() [T = fuzztest::internal::MapImpl<(lambda at ../../test/unittests/regexp/regexp-fuzzer.cc:68:29), fuzztest::internal::OneOfImpl<fuzztest::internal::InRangeImpl<char>, fuzztest::internal::ElementOfImpl<char>>>]".as_ptr());
+    let prefix: string_view = string_view { __data_: c"GetTypeName() [T = ".as_ptr(), __size_: 19 };
+    let suffix: string_view = string_view { __data_: c"]".as_ptr(), __size_: 1 };
     // First we remove the prefix and suffix to get a fully qualified type name.
     ConsumePrefixUntil(&raw mut name, prefix);
     ConsumeSuffix(&raw mut name, suffix);
@@ -2196,12 +1913,9 @@ pub unsafe fn GetTypeName_4028() -> string_view {
 
 #[inline]
 pub unsafe fn GetTypeName_b65c() -> string_view {
-    let mut name = string_view::__Cr_new_41bb1();
-    let mut prefix = string_view::__Cr_new_41bb1();
-    let mut suffix = string_view::__Cr_new_41bb1();
-    name = string_view::__Cr_new_i8_ptr_1bb49(c"auto fuzztest::internal::type_support_internal::GetTypeName() [T = fuzztest::internal::MapImpl<(lambda at ../../test/unittests/regexp/regexp-fuzzer.cc:68:29), fuzztest::internal::OneOfImpl<fuzztest::internal::InRangeImpl<char>, fuzztest::internal::ElementOfImpl<char>>>]".as_ptr());
-    prefix = string_view { __data_: c"GetTypeName() [T = ".as_ptr(), __size_: 19 };
-    suffix = string_view { __data_: c"]".as_ptr(), __size_: 1 };
+    let mut name: string_view = string_view::__Cr_new_i8_ptr_1bb49(c"auto fuzztest::internal::type_support_internal::GetTypeName() [T = fuzztest::internal::MapImpl<(lambda at ../../test/unittests/regexp/regexp-fuzzer.cc:68:29), fuzztest::internal::OneOfImpl<fuzztest::internal::InRangeImpl<char>, fuzztest::internal::ElementOfImpl<char>>>]".as_ptr());
+    let prefix: string_view = string_view { __data_: c"GetTypeName() [T = ".as_ptr(), __size_: 19 };
+    let suffix: string_view = string_view { __data_: c"]".as_ptr(), __size_: 1 };
     // First we remove the prefix and suffix to get a fully qualified type name.
     ConsumePrefixUntil(&raw mut name, prefix);
     ConsumeSuffix(&raw mut name, suffix);
@@ -2212,12 +1926,9 @@ pub unsafe fn GetTypeName_b65c() -> string_view {
 
 #[inline]
 pub unsafe fn GetTypeName_MapImpl_Lambda_InRangeImpl_i32() -> string_view {
-    let mut name = string_view::__Cr_new_41bb1();
-    let mut prefix = string_view::__Cr_new_41bb1();
-    let mut suffix = string_view::__Cr_new_41bb1();
-    name = string_view::__Cr_new_i8_ptr_1bb49(c"auto fuzztest::internal::type_support_internal::GetTypeName() [T = fuzztest::internal::MapImpl<(lambda at ../../test/unittests/wasm/simd-cross-compiler-determinism-fuzztest.cc:1305:11), fuzztest::internal::InRangeImpl<int>>]".as_ptr());
-    prefix = string_view { __data_: c"GetTypeName() [T = ".as_ptr(), __size_: 19 };
-    suffix = string_view { __data_: c"]".as_ptr(), __size_: 1 };
+    let mut name: string_view = string_view::__Cr_new_i8_ptr_1bb49(c"auto fuzztest::internal::type_support_internal::GetTypeName() [T = fuzztest::internal::MapImpl<(lambda at ../../test/unittests/wasm/simd-cross-compiler-determinism-fuzztest.cc:1305:11), fuzztest::internal::InRangeImpl<int>>]".as_ptr());
+    let prefix: string_view = string_view { __data_: c"GetTypeName() [T = ".as_ptr(), __size_: 19 };
+    let suffix: string_view = string_view { __data_: c"]".as_ptr(), __size_: 1 };
     // First we remove the prefix and suffix to get a fully qualified type name.
     ConsumePrefixUntil(&raw mut name, prefix);
     ConsumeSuffix(&raw mut name, suffix);
@@ -2228,12 +1939,9 @@ pub unsafe fn GetTypeName_MapImpl_Lambda_InRangeImpl_i32() -> string_view {
 
 #[inline]
 pub unsafe fn GetTypeName_9d98() -> string_view {
-    let mut name = string_view::__Cr_new_41bb1();
-    let mut prefix = string_view::__Cr_new_41bb1();
-    let mut suffix = string_view::__Cr_new_41bb1();
-    name = string_view::__Cr_new_i8_ptr_1bb49(c"auto fuzztest::internal::type_support_internal::GetTypeName() [T = fuzztest::internal::MapImpl<(lambda at ../../test/unittests/wasm/simd-cross-compiler-determinism-fuzztest.cc:958:7), fuzztest::internal::ElementOfImpl<v8::internal::wasm::WasmOpcode>, fuzztest::internal::ElementOfImpl<v8::internal::wasm::WasmOpcode>, fuzztest::internal::InRangeImpl<unsigned char>, fuzztest::internal::InRangeImpl<unsigned char>, fuzztest::internal::ElementOfImpl<v8::internal::wasm::WasmOpcode>, fuzztest::internal::ElementOfImpl<v8::internal::wasm::WasmOpcode>, fuzztest::internal::InRangeImpl<unsigned char>, fuzztest::internal::InRangeImpl<unsigned char>, fuzztest::internal::ElementOfImpl<v8::internal::wasm::WasmOpcode>, fuzztest::internal::InRangeImpl<unsigned char>, fuzztest::internal::ArbitraryImpl<bool>, fuzztest::internal::ElementOfImpl<v8::internal::wasm::WasmOpcode>, fuzztest::internal::ArbitraryImpl<bool>>]".as_ptr());
-    prefix = string_view { __data_: c"GetTypeName() [T = ".as_ptr(), __size_: 19 };
-    suffix = string_view { __data_: c"]".as_ptr(), __size_: 1 };
+    let mut name: string_view = string_view::__Cr_new_i8_ptr_1bb49(c"auto fuzztest::internal::type_support_internal::GetTypeName() [T = fuzztest::internal::MapImpl<(lambda at ../../test/unittests/wasm/simd-cross-compiler-determinism-fuzztest.cc:958:7), fuzztest::internal::ElementOfImpl<v8::internal::wasm::WasmOpcode>, fuzztest::internal::ElementOfImpl<v8::internal::wasm::WasmOpcode>, fuzztest::internal::InRangeImpl<unsigned char>, fuzztest::internal::InRangeImpl<unsigned char>, fuzztest::internal::ElementOfImpl<v8::internal::wasm::WasmOpcode>, fuzztest::internal::ElementOfImpl<v8::internal::wasm::WasmOpcode>, fuzztest::internal::InRangeImpl<unsigned char>, fuzztest::internal::InRangeImpl<unsigned char>, fuzztest::internal::ElementOfImpl<v8::internal::wasm::WasmOpcode>, fuzztest::internal::InRangeImpl<unsigned char>, fuzztest::internal::ArbitraryImpl<bool>, fuzztest::internal::ElementOfImpl<v8::internal::wasm::WasmOpcode>, fuzztest::internal::ArbitraryImpl<bool>>]".as_ptr());
+    let prefix: string_view = string_view { __data_: c"GetTypeName() [T = ".as_ptr(), __size_: 19 };
+    let suffix: string_view = string_view { __data_: c"]".as_ptr(), __size_: 1 };
     // First we remove the prefix and suffix to get a fully qualified type name.
     ConsumePrefixUntil(&raw mut name, prefix);
     ConsumeSuffix(&raw mut name, suffix);
@@ -2244,12 +1952,9 @@ pub unsafe fn GetTypeName_9d98() -> string_view {
 
 #[inline]
 pub unsafe fn GetTypeName_6b0e() -> string_view {
-    let mut name = string_view::__Cr_new_41bb1();
-    let mut prefix = string_view::__Cr_new_41bb1();
-    let mut suffix = string_view::__Cr_new_41bb1();
-    name = string_view::__Cr_new_i8_ptr_1bb49(c"auto fuzztest::internal::type_support_internal::GetTypeName() [T = fuzztest::internal::MapImpl<(lambda at ../../third_party/fuzztest/src/./fuzztest/domain_core.h:1075:7), fuzztest::internal::AggregateOfImpl<v8::internal::wasm::test::NumType, fuzztest::internal::RequireCustomCorpusType::kYes, fuzztest::internal::ElementOfImpl<v8::internal::wasm::ValueType>>>]".as_ptr());
-    prefix = string_view { __data_: c"GetTypeName() [T = ".as_ptr(), __size_: 19 };
-    suffix = string_view { __data_: c"]".as_ptr(), __size_: 1 };
+    let mut name: string_view = string_view::__Cr_new_i8_ptr_1bb49(c"auto fuzztest::internal::type_support_internal::GetTypeName() [T = fuzztest::internal::MapImpl<(lambda at ../../third_party/fuzztest/src/./fuzztest/domain_core.h:1075:7), fuzztest::internal::AggregateOfImpl<v8::internal::wasm::test::NumType, fuzztest::internal::RequireCustomCorpusType::kYes, fuzztest::internal::ElementOfImpl<v8::internal::wasm::ValueType>>>]".as_ptr());
+    let prefix: string_view = string_view { __data_: c"GetTypeName() [T = ".as_ptr(), __size_: 19 };
+    let suffix: string_view = string_view { __data_: c"]".as_ptr(), __size_: 1 };
     // First we remove the prefix and suffix to get a fully qualified type name.
     ConsumePrefixUntil(&raw mut name, prefix);
     ConsumeSuffix(&raw mut name, suffix);
@@ -2260,12 +1965,9 @@ pub unsafe fn GetTypeName_6b0e() -> string_view {
 
 #[inline]
 pub unsafe fn GetTypeName_5e56() -> string_view {
-    let mut name = string_view::__Cr_new_41bb1();
-    let mut prefix = string_view::__Cr_new_41bb1();
-    let mut suffix = string_view::__Cr_new_41bb1();
-    name = string_view::__Cr_new_i8_ptr_1bb49(c"auto fuzztest::internal::type_support_internal::GetTypeName() [T = fuzztest::internal::MapImpl<(lambda at ../../third_party/fuzztest/src/./fuzztest/domain_core.h:1075:7), fuzztest::internal::InRangeImpl<int>, fuzztest::internal::InRangeImpl<int>, fuzztest::internal::MapImpl<(lambda at ../../test/unittests/wasm/simd-cross-compiler-determinism-fuzztest.cc:1305:11), fuzztest::internal::InRangeImpl<int>>>]".as_ptr());
-    prefix = string_view { __data_: c"GetTypeName() [T = ".as_ptr(), __size_: 19 };
-    suffix = string_view { __data_: c"]".as_ptr(), __size_: 1 };
+    let mut name: string_view = string_view::__Cr_new_i8_ptr_1bb49(c"auto fuzztest::internal::type_support_internal::GetTypeName() [T = fuzztest::internal::MapImpl<(lambda at ../../third_party/fuzztest/src/./fuzztest/domain_core.h:1075:7), fuzztest::internal::InRangeImpl<int>, fuzztest::internal::InRangeImpl<int>, fuzztest::internal::MapImpl<(lambda at ../../test/unittests/wasm/simd-cross-compiler-determinism-fuzztest.cc:1305:11), fuzztest::internal::InRangeImpl<int>>>]".as_ptr());
+    let prefix: string_view = string_view { __data_: c"GetTypeName() [T = ".as_ptr(), __size_: 19 };
+    let suffix: string_view = string_view { __data_: c"]".as_ptr(), __size_: 1 };
     // First we remove the prefix and suffix to get a fully qualified type name.
     ConsumePrefixUntil(&raw mut name, prefix);
     ConsumeSuffix(&raw mut name, suffix);
@@ -2276,12 +1978,9 @@ pub unsafe fn GetTypeName_5e56() -> string_view {
 
 #[inline]
 pub unsafe fn GetTypeName_f5dc() -> string_view {
-    let mut name = string_view::__Cr_new_41bb1();
-    let mut prefix = string_view::__Cr_new_41bb1();
-    let mut suffix = string_view::__Cr_new_41bb1();
-    name = string_view::__Cr_new_i8_ptr_1bb49(c"auto fuzztest::internal::type_support_internal::GetTypeName() [T = fuzztest::internal::MapImpl<(lambda at ../../third_party/fuzztest/src/./fuzztest/domain_core.h:1075:7), fuzztest::internal::VariantOfImpl<std::variant<v8::internal::wasm::GenericKind, unsigned int>, fuzztest::internal::ElementOfImpl<v8::internal::wasm::GenericKind>, fuzztest::internal::InRangeImpl<unsigned int>>, fuzztest::internal::ElementOfImpl<v8::base::StrongAlias<v8::internal::SharedFlagTag, bool>>, fuzztest::internal::ElementOfImpl<v8::internal::wasm::Nullability>>]".as_ptr());
-    prefix = string_view { __data_: c"GetTypeName() [T = ".as_ptr(), __size_: 19 };
-    suffix = string_view { __data_: c"]".as_ptr(), __size_: 1 };
+    let mut name: string_view = string_view::__Cr_new_i8_ptr_1bb49(c"auto fuzztest::internal::type_support_internal::GetTypeName() [T = fuzztest::internal::MapImpl<(lambda at ../../third_party/fuzztest/src/./fuzztest/domain_core.h:1075:7), fuzztest::internal::VariantOfImpl<std::variant<v8::internal::wasm::GenericKind, unsigned int>, fuzztest::internal::ElementOfImpl<v8::internal::wasm::GenericKind>, fuzztest::internal::InRangeImpl<unsigned int>>, fuzztest::internal::ElementOfImpl<v8::base::StrongAlias<v8::internal::SharedFlagTag, bool>>, fuzztest::internal::ElementOfImpl<v8::internal::wasm::Nullability>>]".as_ptr());
+    let prefix: string_view = string_view { __data_: c"GetTypeName() [T = ".as_ptr(), __size_: 19 };
+    let suffix: string_view = string_view { __data_: c"]".as_ptr(), __size_: 1 };
     // First we remove the prefix and suffix to get a fully qualified type name.
     ConsumePrefixUntil(&raw mut name, prefix);
     ConsumeSuffix(&raw mut name, suffix);
@@ -2292,12 +1991,9 @@ pub unsafe fn GetTypeName_f5dc() -> string_view {
 
 #[inline]
 pub unsafe fn GetTypeName_e239() -> string_view {
-    let mut name = string_view::__Cr_new_41bb1();
-    let mut prefix = string_view::__Cr_new_41bb1();
-    let mut suffix = string_view::__Cr_new_41bb1();
-    name = string_view::__Cr_new_i8_ptr_1bb49(c"auto fuzztest::internal::type_support_internal::GetTypeName() [T = fuzztest::internal::MapImpl<(lambda at ../../third_party/fuzztest/src/./fuzztest/domain_core.h:1075:7), fuzztest::internal::VariantOfImpl<std::variant<v8::internal::wasm::test::FunctionType, v8::internal::wasm::test::StructType, v8::internal::wasm::test::ArrayType>, fuzztest::internal::AggregateOfImpl<v8::internal::wasm::test::FunctionType, fuzztest::internal::RequireCustomCorpusType::kYes, fuzztest::internal::SequenceContainerOfImpl<std::vector<v8::internal::wasm::test::ValType>, fuzztest::internal::MapImpl<(lambda at ../../third_party/fuzztest/src/./fuzztest/domain_core.h:1075:7), fuzztest::internal::VariantOfImpl<std::variant<v8::internal::wasm::test::NumType, v8::internal::wasm::test::RefType>, fuzztest::internal::AggregateOfImpl<v8::internal::wasm::test::NumType, fuzztest::internal::RequireCustomCorpusType::kYes, fuzztest::internal::ElementOfImpl<v8::internal::wasm::ValueType>>, fuzztest::internal::MapImpl<(lambda at ../../third_party/fuzztest/src/./fuzztest/domain_core.h:1075:7), fuzztest::internal::VariantOfImpl<std::variant<v8::internal::wasm::GenericKind, unsigned int>, fuzztest::internal::ElementOfImpl<v8::internal::wasm::GenericKind>, fuzztest::internal::InRangeImpl<unsigned int>>, fuzztest::internal::ElementOfImpl<v8::base::StrongAlias<v8::internal::SharedFlagTag, bool>>, fuzztest::internal::ElementOfImpl<v8::internal::wasm::Nullability>>>>>, fuzztest::internal::SequenceContainerOfImpl<std::vector<v8::internal::wasm::test::ValType>, fuzztest::internal::MapImpl<(lambda at ../../third_party/fuzztest/src/./fuzztest/domain_core.h:1075:7), fuzztest::internal::VariantOfImpl<std::variant<v8::internal::wasm::test::NumType, v8::internal::wasm::test::RefType>, fuzztest::internal::AggregateOfImpl<v8::internal::wasm::test::NumType, fuzztest::internal::RequireCustomCorpusType::kYes, fuzztest::internal::ElementOfImpl<v8::internal::wasm::ValueType>>, fuzztest::internal::MapImpl<(lambda at ../../third_party/fuzztest/src/./fuzztest/domain_core.h:1075:7), fuzztest::internal::VariantOfImpl<std::variant<v8::internal::wasm::GenericKind, unsigned int>, fuzztest::internal::ElementOfImpl<v8::internal::wasm::GenericKind>, fuzztest::internal::InRangeImpl<unsigned int>>, fuzztest::internal::ElementOfImpl<v8::base::StrongAlias<v8::internal::SharedFlagTag, bool>>, fuzztest::internal::ElementOfImpl<v8::internal::wasm::Nullability>>>>>>, fuzztest::internal::AggregateOfImpl<v8::internal::wasm::test::StructType, fuzztest::internal::RequireCustomCorpusType::kYes, fuzztest::internal::SequenceContainerOfImpl<std::vector<v8::internal::wasm::test::FieldType>, fuzztest::internal::AggregateOfImpl<v8::internal::wasm::test::FieldType, fuzztest::internal::RequireCustomCorpusType::kYes, fuzztest::internal::OneOfImpl<fuzztest::internal::MapImpl<(lambda at ../../third_party/fuzztest/src/./fuzztest/domain_core.h:1075:7), fuzztest::internal::VariantOfImpl<std::variant<v8::internal::wasm::test::NumType, v8::internal::wasm::test::RefType>, fuzztest::internal::AggregateOfImpl<v8::internal::wasm::test::NumType, fuzztest::internal::RequireCustomCorpusType::kYes, fuzztest::internal::ElementOfImpl<v8::internal::wasm::ValueType>>, fuzztest::internal::MapImpl<(lambda at ../../third_party/fuzztest/src/./fuzztest/domain_core.h:1075:7), fuzztest::internal::VariantOfImpl<std::variant<v8::internal::wasm::GenericKind, unsigned int>, fuzztest::internal::ElementOfImpl<v8::internal::wasm::GenericKind>, fuzztest::internal::InRangeImpl<unsigned int>>, fuzztest::internal::ElementOfImpl<v8::base::StrongAlias<v8::internal::SharedFlagTag, bool>>, fuzztest::internal::ElementOfImpl<v8::internal::wasm::Nullability>>>>, fuzztest::internal::MapImpl<(lambda at ../../third_party/fuzztest/src/./fuzztest/domain_core.h:1075:7), fuzztest::internal::AggregateOfImpl<v8::internal::wasm::test::NumType, fuzztest::internal::RequireCustomCorpusType::kYes, fuzztest::internal::ElementOfImpl<v8::internal::wasm::ValueType>>>>, fuzztest::internal::ArbitraryImpl<bool>>>>, fuzztest::internal::AggregateOfImpl<v8::internal::wasm::test::ArrayType, fuzztest::internal::RequireCustomCorpusType::kYes, fuzztest::internal::AggregateOfImpl<v8::internal::wasm::test::FieldType, fuzztest::internal::RequireCustomCorpusType::kYes, fuzztest::internal::OneOfImpl<fuzztest::internal::MapImpl<(lambda at ../../third_party/fuzztest/src/./fuzztest/domain_core.h:1075:7), fuzztest::internal::VariantOfImpl<std::variant<v8::internal::wasm::test::NumType, v8::internal::wasm::test::RefType>, fuzztest::internal::AggregateOfImpl<v8::internal::wasm::test::NumType, fuzztest::internal::RequireCustomCorpusType::kYes, fuzztest::internal::ElementOfImpl<v8::internal::wasm::ValueType>>, fuzztest::internal::MapImpl<(lambda at ../../third_party/fuzztest/src/./fuzztest/domain_core.h:1075:7), fuzztest::internal::VariantOfImpl<std::variant<v8::internal::wasm::GenericKind, unsigned int>, fuzztest::internal::ElementOfImpl<v8::internal::wasm::GenericKind>, fuzztest::internal::InRangeImpl<unsigned int>>, fuzztest::internal::ElementOfImpl<v8::base::StrongAlias<v8::internal::SharedFlagTag, bool>>, fuzztest::internal::ElementOfImpl<v8::internal::wasm::Nullability>>>>, fuzztest::internal::MapImpl<(lambda at ../../third_party/fuzztest/src/./fuzztest/domain_core.h:1075:7), fuzztest::internal::AggregateOfImpl<v8::internal::wasm::test::NumType, fuzztest::internal::RequireCustomCorpusType::kYes, fuzztest::internal::ElementOfImpl<v8::internal::wasm::ValueType>>>>, fuzztest::internal::ArbitraryImpl<bool>>>>, fuzztest::internal::ArbitraryImpl<bool>, fuzztest::internal::OneOfImpl<fuzztest::internal::ElementOfImpl<unsigned int>, fuzztest::internal::InRangeImpl<unsigned int>>>]".as_ptr());
-    prefix = string_view { __data_: c"GetTypeName() [T = ".as_ptr(), __size_: 19 };
-    suffix = string_view { __data_: c"]".as_ptr(), __size_: 1 };
+    let mut name: string_view = string_view::__Cr_new_i8_ptr_1bb49(c"auto fuzztest::internal::type_support_internal::GetTypeName() [T = fuzztest::internal::MapImpl<(lambda at ../../third_party/fuzztest/src/./fuzztest/domain_core.h:1075:7), fuzztest::internal::VariantOfImpl<std::variant<v8::internal::wasm::test::FunctionType, v8::internal::wasm::test::StructType, v8::internal::wasm::test::ArrayType>, fuzztest::internal::AggregateOfImpl<v8::internal::wasm::test::FunctionType, fuzztest::internal::RequireCustomCorpusType::kYes, fuzztest::internal::SequenceContainerOfImpl<std::vector<v8::internal::wasm::test::ValType>, fuzztest::internal::MapImpl<(lambda at ../../third_party/fuzztest/src/./fuzztest/domain_core.h:1075:7), fuzztest::internal::VariantOfImpl<std::variant<v8::internal::wasm::test::NumType, v8::internal::wasm::test::RefType>, fuzztest::internal::AggregateOfImpl<v8::internal::wasm::test::NumType, fuzztest::internal::RequireCustomCorpusType::kYes, fuzztest::internal::ElementOfImpl<v8::internal::wasm::ValueType>>, fuzztest::internal::MapImpl<(lambda at ../../third_party/fuzztest/src/./fuzztest/domain_core.h:1075:7), fuzztest::internal::VariantOfImpl<std::variant<v8::internal::wasm::GenericKind, unsigned int>, fuzztest::internal::ElementOfImpl<v8::internal::wasm::GenericKind>, fuzztest::internal::InRangeImpl<unsigned int>>, fuzztest::internal::ElementOfImpl<v8::base::StrongAlias<v8::internal::SharedFlagTag, bool>>, fuzztest::internal::ElementOfImpl<v8::internal::wasm::Nullability>>>>>, fuzztest::internal::SequenceContainerOfImpl<std::vector<v8::internal::wasm::test::ValType>, fuzztest::internal::MapImpl<(lambda at ../../third_party/fuzztest/src/./fuzztest/domain_core.h:1075:7), fuzztest::internal::VariantOfImpl<std::variant<v8::internal::wasm::test::NumType, v8::internal::wasm::test::RefType>, fuzztest::internal::AggregateOfImpl<v8::internal::wasm::test::NumType, fuzztest::internal::RequireCustomCorpusType::kYes, fuzztest::internal::ElementOfImpl<v8::internal::wasm::ValueType>>, fuzztest::internal::MapImpl<(lambda at ../../third_party/fuzztest/src/./fuzztest/domain_core.h:1075:7), fuzztest::internal::VariantOfImpl<std::variant<v8::internal::wasm::GenericKind, unsigned int>, fuzztest::internal::ElementOfImpl<v8::internal::wasm::GenericKind>, fuzztest::internal::InRangeImpl<unsigned int>>, fuzztest::internal::ElementOfImpl<v8::base::StrongAlias<v8::internal::SharedFlagTag, bool>>, fuzztest::internal::ElementOfImpl<v8::internal::wasm::Nullability>>>>>>, fuzztest::internal::AggregateOfImpl<v8::internal::wasm::test::StructType, fuzztest::internal::RequireCustomCorpusType::kYes, fuzztest::internal::SequenceContainerOfImpl<std::vector<v8::internal::wasm::test::FieldType>, fuzztest::internal::AggregateOfImpl<v8::internal::wasm::test::FieldType, fuzztest::internal::RequireCustomCorpusType::kYes, fuzztest::internal::OneOfImpl<fuzztest::internal::MapImpl<(lambda at ../../third_party/fuzztest/src/./fuzztest/domain_core.h:1075:7), fuzztest::internal::VariantOfImpl<std::variant<v8::internal::wasm::test::NumType, v8::internal::wasm::test::RefType>, fuzztest::internal::AggregateOfImpl<v8::internal::wasm::test::NumType, fuzztest::internal::RequireCustomCorpusType::kYes, fuzztest::internal::ElementOfImpl<v8::internal::wasm::ValueType>>, fuzztest::internal::MapImpl<(lambda at ../../third_party/fuzztest/src/./fuzztest/domain_core.h:1075:7), fuzztest::internal::VariantOfImpl<std::variant<v8::internal::wasm::GenericKind, unsigned int>, fuzztest::internal::ElementOfImpl<v8::internal::wasm::GenericKind>, fuzztest::internal::InRangeImpl<unsigned int>>, fuzztest::internal::ElementOfImpl<v8::base::StrongAlias<v8::internal::SharedFlagTag, bool>>, fuzztest::internal::ElementOfImpl<v8::internal::wasm::Nullability>>>>, fuzztest::internal::MapImpl<(lambda at ../../third_party/fuzztest/src/./fuzztest/domain_core.h:1075:7), fuzztest::internal::AggregateOfImpl<v8::internal::wasm::test::NumType, fuzztest::internal::RequireCustomCorpusType::kYes, fuzztest::internal::ElementOfImpl<v8::internal::wasm::ValueType>>>>, fuzztest::internal::ArbitraryImpl<bool>>>>, fuzztest::internal::AggregateOfImpl<v8::internal::wasm::test::ArrayType, fuzztest::internal::RequireCustomCorpusType::kYes, fuzztest::internal::AggregateOfImpl<v8::internal::wasm::test::FieldType, fuzztest::internal::RequireCustomCorpusType::kYes, fuzztest::internal::OneOfImpl<fuzztest::internal::MapImpl<(lambda at ../../third_party/fuzztest/src/./fuzztest/domain_core.h:1075:7), fuzztest::internal::VariantOfImpl<std::variant<v8::internal::wasm::test::NumType, v8::internal::wasm::test::RefType>, fuzztest::internal::AggregateOfImpl<v8::internal::wasm::test::NumType, fuzztest::internal::RequireCustomCorpusType::kYes, fuzztest::internal::ElementOfImpl<v8::internal::wasm::ValueType>>, fuzztest::internal::MapImpl<(lambda at ../../third_party/fuzztest/src/./fuzztest/domain_core.h:1075:7), fuzztest::internal::VariantOfImpl<std::variant<v8::internal::wasm::GenericKind, unsigned int>, fuzztest::internal::ElementOfImpl<v8::internal::wasm::GenericKind>, fuzztest::internal::InRangeImpl<unsigned int>>, fuzztest::internal::ElementOfImpl<v8::base::StrongAlias<v8::internal::SharedFlagTag, bool>>, fuzztest::internal::ElementOfImpl<v8::internal::wasm::Nullability>>>>, fuzztest::internal::MapImpl<(lambda at ../../third_party/fuzztest/src/./fuzztest/domain_core.h:1075:7), fuzztest::internal::AggregateOfImpl<v8::internal::wasm::test::NumType, fuzztest::internal::RequireCustomCorpusType::kYes, fuzztest::internal::ElementOfImpl<v8::internal::wasm::ValueType>>>>, fuzztest::internal::ArbitraryImpl<bool>>>>, fuzztest::internal::ArbitraryImpl<bool>, fuzztest::internal::OneOfImpl<fuzztest::internal::ElementOfImpl<unsigned int>, fuzztest::internal::InRangeImpl<unsigned int>>>]".as_ptr());
+    let prefix: string_view = string_view { __data_: c"GetTypeName() [T = ".as_ptr(), __size_: 19 };
+    let suffix: string_view = string_view { __data_: c"]".as_ptr(), __size_: 1 };
     // First we remove the prefix and suffix to get a fully qualified type name.
     ConsumePrefixUntil(&raw mut name, prefix);
     ConsumeSuffix(&raw mut name, suffix);
@@ -2308,12 +2004,9 @@ pub unsafe fn GetTypeName_e239() -> string_view {
 
 #[inline]
 pub unsafe fn GetTypeName_c29a() -> string_view {
-    let mut name = string_view::__Cr_new_41bb1();
-    let mut prefix = string_view::__Cr_new_41bb1();
-    let mut suffix = string_view::__Cr_new_41bb1();
-    name = string_view::__Cr_new_i8_ptr_1bb49(c"auto fuzztest::internal::type_support_internal::GetTypeName() [T = fuzztest::internal::MapImpl<(lambda at ../../third_party/fuzztest/src/./fuzztest/domain_core.h:1075:7), fuzztest::internal::VariantOfImpl<std::variant<v8::internal::wasm::test::NumType, v8::internal::wasm::test::RefType>, fuzztest::internal::AggregateOfImpl<v8::internal::wasm::test::NumType, fuzztest::internal::RequireCustomCorpusType::kYes, fuzztest::internal::ElementOfImpl<v8::internal::wasm::ValueType>>, fuzztest::internal::MapImpl<(lambda at ../../third_party/fuzztest/src/./fuzztest/domain_core.h:1075:7), fuzztest::internal::VariantOfImpl<std::variant<v8::internal::wasm::GenericKind, unsigned int>, fuzztest::internal::ElementOfImpl<v8::internal::wasm::GenericKind>, fuzztest::internal::InRangeImpl<unsigned int>>, fuzztest::internal::ElementOfImpl<v8::base::StrongAlias<v8::internal::SharedFlagTag, bool>>, fuzztest::internal::ElementOfImpl<v8::internal::wasm::Nullability>>>>]".as_ptr());
-    prefix = string_view { __data_: c"GetTypeName() [T = ".as_ptr(), __size_: 19 };
-    suffix = string_view { __data_: c"]".as_ptr(), __size_: 1 };
+    let mut name: string_view = string_view::__Cr_new_i8_ptr_1bb49(c"auto fuzztest::internal::type_support_internal::GetTypeName() [T = fuzztest::internal::MapImpl<(lambda at ../../third_party/fuzztest/src/./fuzztest/domain_core.h:1075:7), fuzztest::internal::VariantOfImpl<std::variant<v8::internal::wasm::test::NumType, v8::internal::wasm::test::RefType>, fuzztest::internal::AggregateOfImpl<v8::internal::wasm::test::NumType, fuzztest::internal::RequireCustomCorpusType::kYes, fuzztest::internal::ElementOfImpl<v8::internal::wasm::ValueType>>, fuzztest::internal::MapImpl<(lambda at ../../third_party/fuzztest/src/./fuzztest/domain_core.h:1075:7), fuzztest::internal::VariantOfImpl<std::variant<v8::internal::wasm::GenericKind, unsigned int>, fuzztest::internal::ElementOfImpl<v8::internal::wasm::GenericKind>, fuzztest::internal::InRangeImpl<unsigned int>>, fuzztest::internal::ElementOfImpl<v8::base::StrongAlias<v8::internal::SharedFlagTag, bool>>, fuzztest::internal::ElementOfImpl<v8::internal::wasm::Nullability>>>>]".as_ptr());
+    let prefix: string_view = string_view { __data_: c"GetTypeName() [T = ".as_ptr(), __size_: 19 };
+    let suffix: string_view = string_view { __data_: c"]".as_ptr(), __size_: 1 };
     // First we remove the prefix and suffix to get a fully qualified type name.
     ConsumePrefixUntil(&raw mut name, prefix);
     ConsumeSuffix(&raw mut name, suffix);
@@ -2324,12 +2017,9 @@ pub unsafe fn GetTypeName_c29a() -> string_view {
 
 #[inline]
 pub unsafe fn GetTypeName_1f41() -> string_view {
-    let mut name = string_view::__Cr_new_41bb1();
-    let mut prefix = string_view::__Cr_new_41bb1();
-    let mut suffix = string_view::__Cr_new_41bb1();
-    name = string_view::__Cr_new_i8_ptr_1bb49(c"auto fuzztest::internal::type_support_internal::GetTypeName() [T = fuzztest::internal::MapImpl<Json::Value (*)(const std::map<std::string, Json::Value> &), fuzztest::internal::AssociativeContainerOfImpl<std::map<std::string, Json::Value>, fuzztest::internal::AggregateOfImpl<std::pair<std::string, Json::Value>, fuzztest::internal::RequireCustomCorpusType::kNo, fuzztest::internal::ArbitraryImpl<std::string>, fuzztest::Domain<Json::Value>>>>]".as_ptr());
-    prefix = string_view { __data_: c"GetTypeName() [T = ".as_ptr(), __size_: 19 };
-    suffix = string_view { __data_: c"]".as_ptr(), __size_: 1 };
+    let mut name: string_view = string_view::__Cr_new_i8_ptr_1bb49(c"auto fuzztest::internal::type_support_internal::GetTypeName() [T = fuzztest::internal::MapImpl<Json::Value (*)(const std::map<std::string, Json::Value> &), fuzztest::internal::AssociativeContainerOfImpl<std::map<std::string, Json::Value>, fuzztest::internal::AggregateOfImpl<std::pair<std::string, Json::Value>, fuzztest::internal::RequireCustomCorpusType::kNo, fuzztest::internal::ArbitraryImpl<std::string>, fuzztest::Domain<Json::Value>>>>]".as_ptr());
+    let prefix: string_view = string_view { __data_: c"GetTypeName() [T = ".as_ptr(), __size_: 19 };
+    let suffix: string_view = string_view { __data_: c"]".as_ptr(), __size_: 1 };
     // First we remove the prefix and suffix to get a fully qualified type name.
     ConsumePrefixUntil(&raw mut name, prefix);
     ConsumeSuffix(&raw mut name, suffix);
@@ -2340,12 +2030,9 @@ pub unsafe fn GetTypeName_1f41() -> string_view {
 
 #[inline]
 pub unsafe fn GetTypeName_978e() -> string_view {
-    let mut name = string_view::__Cr_new_41bb1();
-    let mut prefix = string_view::__Cr_new_41bb1();
-    let mut suffix = string_view::__Cr_new_41bb1();
-    name = string_view::__Cr_new_i8_ptr_1bb49(c"auto fuzztest::internal::type_support_internal::GetTypeName() [T = fuzztest::internal::MapImpl<Json::Value (*)(const std::vector<Json::Value> &), fuzztest::internal::SequenceContainerOfImpl<std::vector<Json::Value>, fuzztest::Domain<Json::Value>>>]".as_ptr());
-    prefix = string_view { __data_: c"GetTypeName() [T = ".as_ptr(), __size_: 19 };
-    suffix = string_view { __data_: c"]".as_ptr(), __size_: 1 };
+    let mut name: string_view = string_view::__Cr_new_i8_ptr_1bb49(c"auto fuzztest::internal::type_support_internal::GetTypeName() [T = fuzztest::internal::MapImpl<Json::Value (*)(const std::vector<Json::Value> &), fuzztest::internal::SequenceContainerOfImpl<std::vector<Json::Value>, fuzztest::Domain<Json::Value>>>]".as_ptr());
+    let prefix: string_view = string_view { __data_: c"GetTypeName() [T = ".as_ptr(), __size_: 19 };
+    let suffix: string_view = string_view { __data_: c"]".as_ptr(), __size_: 1 };
     // First we remove the prefix and suffix to get a fully qualified type name.
     ConsumePrefixUntil(&raw mut name, prefix);
     ConsumeSuffix(&raw mut name, suffix);
@@ -2356,12 +2043,9 @@ pub unsafe fn GetTypeName_978e() -> string_view {
 
 #[inline]
 pub unsafe fn GetTypeName_MapImpl_fn_Domain_Value() -> string_view {
-    let mut name = string_view::__Cr_new_41bb1();
-    let mut prefix = string_view::__Cr_new_41bb1();
-    let mut suffix = string_view::__Cr_new_41bb1();
-    name = string_view::__Cr_new_i8_ptr_1bb49(c"auto fuzztest::internal::type_support_internal::GetTypeName() [T = fuzztest::internal::MapImpl<std::string (*)(const Json::Value &), fuzztest::Domain<Json::Value>>]".as_ptr());
-    prefix = string_view { __data_: c"GetTypeName() [T = ".as_ptr(), __size_: 19 };
-    suffix = string_view { __data_: c"]".as_ptr(), __size_: 1 };
+    let mut name: string_view = string_view::__Cr_new_i8_ptr_1bb49(c"auto fuzztest::internal::type_support_internal::GetTypeName() [T = fuzztest::internal::MapImpl<std::string (*)(const Json::Value &), fuzztest::Domain<Json::Value>>]".as_ptr());
+    let prefix: string_view = string_view { __data_: c"GetTypeName() [T = ".as_ptr(), __size_: 19 };
+    let suffix: string_view = string_view { __data_: c"]".as_ptr(), __size_: 1 };
     // First we remove the prefix and suffix to get a fully qualified type name.
     ConsumePrefixUntil(&raw mut name, prefix);
     ConsumeSuffix(&raw mut name, suffix);
@@ -2372,12 +2056,9 @@ pub unsafe fn GetTypeName_MapImpl_fn_Domain_Value() -> string_view {
 
 #[inline]
 pub unsafe fn GetTypeName_8517() -> string_view {
-    let mut name = string_view::__Cr_new_41bb1();
-    let mut prefix = string_view::__Cr_new_41bb1();
-    let mut suffix = string_view::__Cr_new_41bb1();
-    name = string_view::__Cr_new_i8_ptr_1bb49(c"auto fuzztest::internal::type_support_internal::GetTypeName() [T = fuzztest::internal::OneOfImpl<fuzztest::Domain<Json::Value>, fuzztest::Domain<Json::Value>, fuzztest::Domain<Json::Value>, fuzztest::Domain<Json::Value>>]".as_ptr());
-    prefix = string_view { __data_: c"GetTypeName() [T = ".as_ptr(), __size_: 19 };
-    suffix = string_view { __data_: c"]".as_ptr(), __size_: 1 };
+    let mut name: string_view = string_view::__Cr_new_i8_ptr_1bb49(c"auto fuzztest::internal::type_support_internal::GetTypeName() [T = fuzztest::internal::OneOfImpl<fuzztest::Domain<Json::Value>, fuzztest::Domain<Json::Value>, fuzztest::Domain<Json::Value>, fuzztest::Domain<Json::Value>>]".as_ptr());
+    let prefix: string_view = string_view { __data_: c"GetTypeName() [T = ".as_ptr(), __size_: 19 };
+    let suffix: string_view = string_view { __data_: c"]".as_ptr(), __size_: 1 };
     // First we remove the prefix and suffix to get a fully qualified type name.
     ConsumePrefixUntil(&raw mut name, prefix);
     ConsumeSuffix(&raw mut name, suffix);
@@ -2388,12 +2069,9 @@ pub unsafe fn GetTypeName_8517() -> string_view {
 
 #[inline]
 pub unsafe fn GetTypeName_1b0d() -> string_view {
-    let mut name = string_view::__Cr_new_41bb1();
-    let mut prefix = string_view::__Cr_new_41bb1();
-    let mut suffix = string_view::__Cr_new_41bb1();
-    name = string_view::__Cr_new_i8_ptr_1bb49(c"auto fuzztest::internal::type_support_internal::GetTypeName() [T = fuzztest::internal::OneOfImpl<fuzztest::Domain<Json::Value>, fuzztest::internal::MapImpl<Json::Value (*)(const std::vector<Json::Value> &), fuzztest::internal::SequenceContainerOfImpl<std::vector<Json::Value>, fuzztest::Domain<Json::Value>>>, fuzztest::internal::MapImpl<Json::Value (*)(const std::map<std::string, Json::Value> &), fuzztest::internal::AssociativeContainerOfImpl<std::map<std::string, Json::Value>, fuzztest::internal::AggregateOfImpl<std::pair<std::string, Json::Value>, fuzztest::internal::RequireCustomCorpusType::kNo, fuzztest::internal::ArbitraryImpl<std::string>, fuzztest::Domain<Json::Value>>>>>]".as_ptr());
-    prefix = string_view { __data_: c"GetTypeName() [T = ".as_ptr(), __size_: 19 };
-    suffix = string_view { __data_: c"]".as_ptr(), __size_: 1 };
+    let mut name: string_view = string_view::__Cr_new_i8_ptr_1bb49(c"auto fuzztest::internal::type_support_internal::GetTypeName() [T = fuzztest::internal::OneOfImpl<fuzztest::Domain<Json::Value>, fuzztest::internal::MapImpl<Json::Value (*)(const std::vector<Json::Value> &), fuzztest::internal::SequenceContainerOfImpl<std::vector<Json::Value>, fuzztest::Domain<Json::Value>>>, fuzztest::internal::MapImpl<Json::Value (*)(const std::map<std::string, Json::Value> &), fuzztest::internal::AssociativeContainerOfImpl<std::map<std::string, Json::Value>, fuzztest::internal::AggregateOfImpl<std::pair<std::string, Json::Value>, fuzztest::internal::RequireCustomCorpusType::kNo, fuzztest::internal::ArbitraryImpl<std::string>, fuzztest::Domain<Json::Value>>>>>]".as_ptr());
+    let prefix: string_view = string_view { __data_: c"GetTypeName() [T = ".as_ptr(), __size_: 19 };
+    let suffix: string_view = string_view { __data_: c"]".as_ptr(), __size_: 1 };
     // First we remove the prefix and suffix to get a fully qualified type name.
     ConsumePrefixUntil(&raw mut name, prefix);
     ConsumeSuffix(&raw mut name, suffix);
@@ -2404,12 +2082,9 @@ pub unsafe fn GetTypeName_1b0d() -> string_view {
 
 #[inline]
 pub unsafe fn GetTypeName_22b2() -> string_view {
-    let mut name = string_view::__Cr_new_41bb1();
-    let mut prefix = string_view::__Cr_new_41bb1();
-    let mut suffix = string_view::__Cr_new_41bb1();
-    name = string_view::__Cr_new_i8_ptr_1bb49(c"auto fuzztest::internal::type_support_internal::GetTypeName() [T = fuzztest::internal::OneOfImpl<fuzztest::internal::AggregateOfImpl<v8::internal::wasm::test::RecursionGroup, fuzztest::internal::RequireCustomCorpusType::kYes, fuzztest::internal::SequenceContainerOfImpl<std::vector<v8::internal::wasm::test::SubType>, fuzztest::internal::MapImpl<(lambda at ../../third_party/fuzztest/src/./fuzztest/domain_core.h:1075:7), fuzztest::internal::VariantOfImpl<std::variant<v8::internal::wasm::test::FunctionType, v8::internal::wasm::test::StructType, v8::internal::wasm::test::ArrayType>, fuzztest::internal::AggregateOfImpl<v8::internal::wasm::test::FunctionType, fuzztest::internal::RequireCustomCorpusType::kYes, fuzztest::internal::SequenceContainerOfImpl<std::vector<v8::internal::wasm::test::ValType>, fuzztest::internal::MapImpl<(lambda at ../../third_party/fuzztest/src/./fuzztest/domain_core.h:1075:7), fuzztest::internal::VariantOfImpl<std::variant<v8::internal::wasm::test::NumType, v8::internal::wasm::test::RefType>, fuzztest::internal::AggregateOfImpl<v8::internal::wasm::test::NumType, fuzztest::internal::RequireCustomCorpusType::kYes, fuzztest::internal::ElementOfImpl<v8::internal::wasm::ValueType>>, fuzztest::internal::MapImpl<(lambda at ../../third_party/fuzztest/src/./fuzztest/domain_core.h:1075:7), fuzztest::internal::VariantOfImpl<std::variant<v8::internal::wasm::GenericKind, unsigned int>, fuzztest::internal::ElementOfImpl<v8::internal::wasm::GenericKind>, fuzztest::internal::InRangeImpl<unsigned int>>, fuzztest::internal::ElementOfImpl<v8::base::StrongAlias<v8::internal::SharedFlagTag, bool>>, fuzztest::internal::ElementOfImpl<v8::internal::wasm::Nullability>>>>>, fuzztest::internal::SequenceContainerOfImpl<std::vector<v8::internal::wasm::test::ValType>, fuzztest::internal::MapImpl<(lambda at ../../third_party/fuzztest/src/./fuzztest/domain_core.h:1075:7), fuzztest::internal::VariantOfImpl<std::variant<v8::internal::wasm::test::NumType, v8::internal::wasm::test::RefType>, fuzztest::internal::AggregateOfImpl<v8::internal::wasm::test::NumType, fuzztest::internal::RequireCustomCorpusType::kYes, fuzztest::internal::ElementOfImpl<v8::internal::wasm::ValueType>>, fuzztest::internal::MapImpl<(lambda at ../../third_party/fuzztest/src/./fuzztest/domain_core.h:1075:7), fuzztest::internal::VariantOfImpl<std::variant<v8::internal::wasm::GenericKind, unsigned int>, fuzztest::internal::ElementOfImpl<v8::internal::wasm::GenericKind>, fuzztest::internal::InRangeImpl<unsigned int>>, fuzztest::internal::ElementOfImpl<v8::base::StrongAlias<v8::internal::SharedFlagTag, bool>>, fuzztest::internal::ElementOfImpl<v8::internal::wasm::Nullability>>>>>>, fuzztest::internal::AggregateOfImpl<v8::internal::wasm::test::StructType, fuzztest::internal::RequireCustomCorpusType::kYes, fuzztest::internal::SequenceContainerOfImpl<std::vector<v8::internal::wasm::test::FieldType>, fuzztest::internal::AggregateOfImpl<v8::internal::wasm::test::FieldType, fuzztest::internal::RequireCustomCorpusType::kYes, fuzztest::internal::OneOfImpl<fuzztest::internal::MapImpl<(lambda at ../../third_party/fuzztest/src/./fuzztest/domain_core.h:1075:7), fuzztest::internal::VariantOfImpl<std::variant<v8::internal::wasm::test::NumType, v8::internal::wasm::test::RefType>, fuzztest::internal::AggregateOfImpl<v8::internal::wasm::test::NumType, fuzztest::internal::RequireCustomCorpusType::kYes, fuzztest::internal::ElementOfImpl<v8::internal::wasm::ValueType>>, fuzztest::internal::MapImpl<(lambda at ../../third_party/fuzztest/src/./fuzztest/domain_core.h:1075:7), fuzztest::internal::VariantOfImpl<std::variant<v8::internal::wasm::GenericKind, unsigned int>, fuzztest::internal::ElementOfImpl<v8::internal::wasm::GenericKind>, fuzztest::internal::InRangeImpl<unsigned int>>, fuzztest::internal::ElementOfImpl<v8::base::StrongAlias<v8::internal::SharedFlagTag, bool>>, fuzztest::internal::ElementOfImpl<v8::internal::wasm::Nullability>>>>, fuzztest::internal::MapImpl<(lambda at ../../third_party/fuzztest/src/./fuzztest/domain_core.h:1075:7), fuzztest::internal::AggregateOfImpl<v8::internal::wasm::test::NumType, fuzztest::internal::RequireCustomCorpusType::kYes, fuzztest::internal::ElementOfImpl<v8::internal::wasm::ValueType>>>>, fuzztest::internal::ArbitraryImpl<bool>>>>, fuzztest::internal::AggregateOfImpl<v8::internal::wasm::test::ArrayType, fuzztest::internal::RequireCustomCorpusType::kYes, fuzztest::internal::AggregateOfImpl<v8::internal::wasm::test::FieldType, fuzztest::internal::RequireCustomCorpusType::kYes, fuzztest::internal::OneOfImpl<fuzztest::internal::MapImpl<(lambda at ../../third_party/fuzztest/src/./fuzztest/domain_core.h:1075:7), fuzztest::internal::VariantOfImpl<std::variant<v8::internal::wasm::test::NumType, v8::internal::wasm::test::RefType>, fuzztest::internal::AggregateOfImpl<v8::internal::wasm::test::NumType, fuzztest::internal::RequireCustomCorpusType::kYes, fuzztest::internal::ElementOfImpl<v8::internal::wasm::ValueType>>, fuzztest::internal::MapImpl<(lambda at ../../third_party/fuzztest/src/./fuzztest/domain_core.h:1075:7), fuzztest::internal::VariantOfImpl<std::variant<v8::internal::wasm::GenericKind, unsigned int>, fuzztest::internal::ElementOfImpl<v8::internal::wasm::GenericKind>, fuzztest::internal::InRangeImpl<unsigned int>>, fuzztest::internal::ElementOfImpl<v8::base::StrongAlias<v8::internal::SharedFlagTag, bool>>, fuzztest::internal::ElementOfImpl<v8::internal::wasm::Nullability>>>>, fuzztest::internal::MapImpl<(lambda at ../../third_party/fuzztest/src/./fuzztest/domain_core.h:1075:7), fuzztest::internal::AggregateOfImpl<v8::internal::wasm::test::NumType, fuzztest::internal::RequireCustomCorpusType::kYes, fuzztest::internal::ElementOfImpl<v8::internal::wasm::ValueType>>>>, fuzztest::internal::ArbitraryImpl<bool>>>>, fuzztest::internal::ArbitraryImpl<bool>, fuzztest::internal::OneOfImpl<fuzztest::internal::ElementOfImpl<unsigned int>, fuzztest::internal::InRangeImpl<unsigned int>>>>, fuzztest::internal::ElementOfImpl<bool>>, fuzztest::internal::AggregateOfImpl<v8::internal::wasm::test::RecursionGroup, fuzztest::internal::RequireCustomCorpusType::kYes, fuzztest::internal::SequenceContainerOfImpl<std::vector<v8::internal::wasm::test::SubType>, fuzztest::internal::MapImpl<(lambda at ../../third_party/fuzztest/src/./fuzztest/domain_core.h:1075:7), fuzztest::internal::VariantOfImpl<std::variant<v8::internal::wasm::test::FunctionType, v8::internal::wasm::test::StructType, v8::internal::wasm::test::ArrayType>, fuzztest::internal::AggregateOfImpl<v8::internal::wasm::test::FunctionType, fuzztest::internal::RequireCustomCorpusType::kYes, fuzztest::internal::SequenceContainerOfImpl<std::vector<v8::internal::wasm::test::ValType>, fuzztest::internal::MapImpl<(lambda at ../../third_party/fuzztest/src/./fuzztest/domain_core.h:1075:7), fuzztest::internal::VariantOfImpl<std::variant<v8::internal::wasm::test::NumType, v8::internal::wasm::test::RefType>, fuzztest::internal::AggregateOfImpl<v8::internal::wasm::test::NumType, fuzztest::internal::RequireCustomCorpusType::kYes, fuzztest::internal::ElementOfImpl<v8::internal::wasm::ValueType>>, fuzztest::internal::MapImpl<(lambda at ../../third_party/fuzztest/src/./fuzztest/domain_core.h:1075:7), fuzztest::internal::VariantOfImpl<std::variant<v8::internal::wasm::GenericKind, unsigned int>, fuzztest::internal::ElementOfImpl<v8::internal::wasm::GenericKind>, fuzztest::internal::InRangeImpl<unsigned int>>, fuzztest::internal::ElementOfImpl<v8::base::StrongAlias<v8::internal::SharedFlagTag, bool>>, fuzztest::internal::ElementOfImpl<v8::internal::wasm::Nullability>>>>>, fuzztest::internal::SequenceContainerOfImpl<std::vector<v8::internal::wasm::test::ValType>, fuzztest::internal::MapImpl<(lambda at ../../third_party/fuzztest/src/./fuzztest/domain_core.h:1075:7), fuzztest::internal::VariantOfImpl<std::variant<v8::internal::wasm::test::NumType, v8::internal::wasm::test::RefType>, fuzztest::internal::AggregateOfImpl<v8::internal::wasm::test::NumType, fuzztest::internal::RequireCustomCorpusType::kYes, fuzztest::internal::ElementOfImpl<v8::internal::wasm::ValueType>>, fuzztest::internal::MapImpl<(lambda at ../../third_party/fuzztest/src/./fuzztest/domain_core.h:1075:7), fuzztest::internal::VariantOfImpl<std::variant<v8::internal::wasm::GenericKind, unsigned int>, fuzztest::internal::ElementOfImpl<v8::internal::wasm::GenericKind>, fuzztest::internal::InRangeImpl<unsigned int>>, fuzztest::internal::ElementOfImpl<v8::base::StrongAlias<v8::internal::SharedFlagTag, bool>>, fuzztest::internal::ElementOfImpl<v8::internal::wasm::Nullability>>>>>>, fuzztest::internal::AggregateOfImpl<v8::internal::wasm::test::StructType, fuzztest::internal::RequireCustomCorpusType::kYes, fuzztest::internal::SequenceContainerOfImpl<std::vector<v8::internal::wasm::test::FieldType>, fuzztest::internal::AggregateOfImpl<v8::internal::wasm::test::FieldType, fuzztest::internal::RequireCustomCorpusType::kYes, fuzztest::internal::OneOfImpl<fuzztest::internal::MapImpl<(lambda at ../../third_party/fuzztest/src/./fuzztest/domain_core.h:1075:7), fuzztest::internal::VariantOfImpl<std::variant<v8::internal::wasm::test::NumType, v8::internal::wasm::test::RefType>, fuzztest::internal::AggregateOfImpl<v8::internal::wasm::test::NumType, fuzztest::internal::RequireCustomCorpusType::kYes, fuzztest::internal::ElementOfImpl<v8::internal::wasm::ValueType>>, fuzztest::internal::MapImpl<(lambda at ../../third_party/fuzztest/src/./fuzztest/domain_core.h:1075:7), fuzztest::internal::VariantOfImpl<std::variant<v8::internal::wasm::GenericKind, unsigned int>, fuzztest::internal::ElementOfImpl<v8::internal::wasm::GenericKind>, fuzztest::internal::InRangeImpl<unsigned int>>, fuzztest::internal::ElementOfImpl<v8::base::StrongAlias<v8::internal::SharedFlagTag, bool>>, fuzztest::internal::ElementOfImpl<v8::internal::wasm::Nullability>>>>, fuzztest::internal::MapImpl<(lambda at ../../third_party/fuzztest/src/./fuzztest/domain_core.h:1075:7), fuzztest::internal::AggregateOfImpl<v8::internal::wasm::test::NumType, fuzztest::internal::RequireCustomCorpusType::kYes, fuzztest::internal::ElementOfImpl<v8::internal::wasm::ValueType>>>>, fuzztest::internal::ArbitraryImpl<bool>>>>, fuzztest::internal::AggregateOfImpl<v8::internal::wasm::test::ArrayType, fuzztest::internal::RequireCustomCorpusType::kYes, fuzztest::internal::AggregateOfImpl<v8::internal::wasm::test::FieldType, fuzztest::internal::RequireCustomCorpusType::kYes, fuzztest::internal::OneOfImpl<fuzztest::internal::MapImpl<(lambda at ../../third_party/fuzztest/src/./fuzztest/domain_core.h:1075:7), fuzztest::internal::VariantOfImpl<std::variant<v8::internal::wasm::test::NumType, v8::internal::wasm::test::RefType>, fuzztest::internal::AggregateOfImpl<v8::internal::wasm::test::NumType, fuzztest::internal::RequireCustomCorpusType::kYes, fuzztest::internal::ElementOfImpl<v8::internal::wasm::ValueType>>, fuzztest::internal::MapImpl<(lambda at ../../third_party/fuzztest/src/./fuzztest/domain_core.h:1075:7), fuzztest::internal::VariantOfImpl<std::variant<v8::internal::wasm::GenericKind, unsigned int>, fuzztest::internal::ElementOfImpl<v8::internal::wasm::GenericKind>, fuzztest::internal::InRangeImpl<unsigned int>>, fuzztest::internal::ElementOfImpl<v8::base::StrongAlias<v8::internal::SharedFlagTag, bool>>, fuzztest::internal::ElementOfImpl<v8::internal::wasm::Nullability>>>>, fuzztest::internal::MapImpl<(lambda at ../../third_party/fuzztest/src/./fuzztest/domain_core.h:1075:7), fuzztest::internal::AggregateOfImpl<v8::internal::wasm::test::NumType, fuzztest::internal::RequireCustomCorpusType::kYes, fuzztest::internal::ElementOfImpl<v8::internal::wasm::ValueType>>>>, fuzztest::internal::ArbitraryImpl<bool>>>>, fuzztest::internal::ArbitraryImpl<bool>, fuzztest::internal::OneOfImpl<fuzztest::internal::ElementOfImpl<unsigned int>, fuzztest::internal::InRangeImpl<unsigned int>>>>, fuzztest::internal::ElementOfImpl<bool>>>]".as_ptr());
-    prefix = string_view { __data_: c"GetTypeName() [T = ".as_ptr(), __size_: 19 };
-    suffix = string_view { __data_: c"]".as_ptr(), __size_: 1 };
+    let mut name: string_view = string_view::__Cr_new_i8_ptr_1bb49(c"auto fuzztest::internal::type_support_internal::GetTypeName() [T = fuzztest::internal::OneOfImpl<fuzztest::internal::AggregateOfImpl<v8::internal::wasm::test::RecursionGroup, fuzztest::internal::RequireCustomCorpusType::kYes, fuzztest::internal::SequenceContainerOfImpl<std::vector<v8::internal::wasm::test::SubType>, fuzztest::internal::MapImpl<(lambda at ../../third_party/fuzztest/src/./fuzztest/domain_core.h:1075:7), fuzztest::internal::VariantOfImpl<std::variant<v8::internal::wasm::test::FunctionType, v8::internal::wasm::test::StructType, v8::internal::wasm::test::ArrayType>, fuzztest::internal::AggregateOfImpl<v8::internal::wasm::test::FunctionType, fuzztest::internal::RequireCustomCorpusType::kYes, fuzztest::internal::SequenceContainerOfImpl<std::vector<v8::internal::wasm::test::ValType>, fuzztest::internal::MapImpl<(lambda at ../../third_party/fuzztest/src/./fuzztest/domain_core.h:1075:7), fuzztest::internal::VariantOfImpl<std::variant<v8::internal::wasm::test::NumType, v8::internal::wasm::test::RefType>, fuzztest::internal::AggregateOfImpl<v8::internal::wasm::test::NumType, fuzztest::internal::RequireCustomCorpusType::kYes, fuzztest::internal::ElementOfImpl<v8::internal::wasm::ValueType>>, fuzztest::internal::MapImpl<(lambda at ../../third_party/fuzztest/src/./fuzztest/domain_core.h:1075:7), fuzztest::internal::VariantOfImpl<std::variant<v8::internal::wasm::GenericKind, unsigned int>, fuzztest::internal::ElementOfImpl<v8::internal::wasm::GenericKind>, fuzztest::internal::InRangeImpl<unsigned int>>, fuzztest::internal::ElementOfImpl<v8::base::StrongAlias<v8::internal::SharedFlagTag, bool>>, fuzztest::internal::ElementOfImpl<v8::internal::wasm::Nullability>>>>>, fuzztest::internal::SequenceContainerOfImpl<std::vector<v8::internal::wasm::test::ValType>, fuzztest::internal::MapImpl<(lambda at ../../third_party/fuzztest/src/./fuzztest/domain_core.h:1075:7), fuzztest::internal::VariantOfImpl<std::variant<v8::internal::wasm::test::NumType, v8::internal::wasm::test::RefType>, fuzztest::internal::AggregateOfImpl<v8::internal::wasm::test::NumType, fuzztest::internal::RequireCustomCorpusType::kYes, fuzztest::internal::ElementOfImpl<v8::internal::wasm::ValueType>>, fuzztest::internal::MapImpl<(lambda at ../../third_party/fuzztest/src/./fuzztest/domain_core.h:1075:7), fuzztest::internal::VariantOfImpl<std::variant<v8::internal::wasm::GenericKind, unsigned int>, fuzztest::internal::ElementOfImpl<v8::internal::wasm::GenericKind>, fuzztest::internal::InRangeImpl<unsigned int>>, fuzztest::internal::ElementOfImpl<v8::base::StrongAlias<v8::internal::SharedFlagTag, bool>>, fuzztest::internal::ElementOfImpl<v8::internal::wasm::Nullability>>>>>>, fuzztest::internal::AggregateOfImpl<v8::internal::wasm::test::StructType, fuzztest::internal::RequireCustomCorpusType::kYes, fuzztest::internal::SequenceContainerOfImpl<std::vector<v8::internal::wasm::test::FieldType>, fuzztest::internal::AggregateOfImpl<v8::internal::wasm::test::FieldType, fuzztest::internal::RequireCustomCorpusType::kYes, fuzztest::internal::OneOfImpl<fuzztest::internal::MapImpl<(lambda at ../../third_party/fuzztest/src/./fuzztest/domain_core.h:1075:7), fuzztest::internal::VariantOfImpl<std::variant<v8::internal::wasm::test::NumType, v8::internal::wasm::test::RefType>, fuzztest::internal::AggregateOfImpl<v8::internal::wasm::test::NumType, fuzztest::internal::RequireCustomCorpusType::kYes, fuzztest::internal::ElementOfImpl<v8::internal::wasm::ValueType>>, fuzztest::internal::MapImpl<(lambda at ../../third_party/fuzztest/src/./fuzztest/domain_core.h:1075:7), fuzztest::internal::VariantOfImpl<std::variant<v8::internal::wasm::GenericKind, unsigned int>, fuzztest::internal::ElementOfImpl<v8::internal::wasm::GenericKind>, fuzztest::internal::InRangeImpl<unsigned int>>, fuzztest::internal::ElementOfImpl<v8::base::StrongAlias<v8::internal::SharedFlagTag, bool>>, fuzztest::internal::ElementOfImpl<v8::internal::wasm::Nullability>>>>, fuzztest::internal::MapImpl<(lambda at ../../third_party/fuzztest/src/./fuzztest/domain_core.h:1075:7), fuzztest::internal::AggregateOfImpl<v8::internal::wasm::test::NumType, fuzztest::internal::RequireCustomCorpusType::kYes, fuzztest::internal::ElementOfImpl<v8::internal::wasm::ValueType>>>>, fuzztest::internal::ArbitraryImpl<bool>>>>, fuzztest::internal::AggregateOfImpl<v8::internal::wasm::test::ArrayType, fuzztest::internal::RequireCustomCorpusType::kYes, fuzztest::internal::AggregateOfImpl<v8::internal::wasm::test::FieldType, fuzztest::internal::RequireCustomCorpusType::kYes, fuzztest::internal::OneOfImpl<fuzztest::internal::MapImpl<(lambda at ../../third_party/fuzztest/src/./fuzztest/domain_core.h:1075:7), fuzztest::internal::VariantOfImpl<std::variant<v8::internal::wasm::test::NumType, v8::internal::wasm::test::RefType>, fuzztest::internal::AggregateOfImpl<v8::internal::wasm::test::NumType, fuzztest::internal::RequireCustomCorpusType::kYes, fuzztest::internal::ElementOfImpl<v8::internal::wasm::ValueType>>, fuzztest::internal::MapImpl<(lambda at ../../third_party/fuzztest/src/./fuzztest/domain_core.h:1075:7), fuzztest::internal::VariantOfImpl<std::variant<v8::internal::wasm::GenericKind, unsigned int>, fuzztest::internal::ElementOfImpl<v8::internal::wasm::GenericKind>, fuzztest::internal::InRangeImpl<unsigned int>>, fuzztest::internal::ElementOfImpl<v8::base::StrongAlias<v8::internal::SharedFlagTag, bool>>, fuzztest::internal::ElementOfImpl<v8::internal::wasm::Nullability>>>>, fuzztest::internal::MapImpl<(lambda at ../../third_party/fuzztest/src/./fuzztest/domain_core.h:1075:7), fuzztest::internal::AggregateOfImpl<v8::internal::wasm::test::NumType, fuzztest::internal::RequireCustomCorpusType::kYes, fuzztest::internal::ElementOfImpl<v8::internal::wasm::ValueType>>>>, fuzztest::internal::ArbitraryImpl<bool>>>>, fuzztest::internal::ArbitraryImpl<bool>, fuzztest::internal::OneOfImpl<fuzztest::internal::ElementOfImpl<unsigned int>, fuzztest::internal::InRangeImpl<unsigned int>>>>, fuzztest::internal::ElementOfImpl<bool>>, fuzztest::internal::AggregateOfImpl<v8::internal::wasm::test::RecursionGroup, fuzztest::internal::RequireCustomCorpusType::kYes, fuzztest::internal::SequenceContainerOfImpl<std::vector<v8::internal::wasm::test::SubType>, fuzztest::internal::MapImpl<(lambda at ../../third_party/fuzztest/src/./fuzztest/domain_core.h:1075:7), fuzztest::internal::VariantOfImpl<std::variant<v8::internal::wasm::test::FunctionType, v8::internal::wasm::test::StructType, v8::internal::wasm::test::ArrayType>, fuzztest::internal::AggregateOfImpl<v8::internal::wasm::test::FunctionType, fuzztest::internal::RequireCustomCorpusType::kYes, fuzztest::internal::SequenceContainerOfImpl<std::vector<v8::internal::wasm::test::ValType>, fuzztest::internal::MapImpl<(lambda at ../../third_party/fuzztest/src/./fuzztest/domain_core.h:1075:7), fuzztest::internal::VariantOfImpl<std::variant<v8::internal::wasm::test::NumType, v8::internal::wasm::test::RefType>, fuzztest::internal::AggregateOfImpl<v8::internal::wasm::test::NumType, fuzztest::internal::RequireCustomCorpusType::kYes, fuzztest::internal::ElementOfImpl<v8::internal::wasm::ValueType>>, fuzztest::internal::MapImpl<(lambda at ../../third_party/fuzztest/src/./fuzztest/domain_core.h:1075:7), fuzztest::internal::VariantOfImpl<std::variant<v8::internal::wasm::GenericKind, unsigned int>, fuzztest::internal::ElementOfImpl<v8::internal::wasm::GenericKind>, fuzztest::internal::InRangeImpl<unsigned int>>, fuzztest::internal::ElementOfImpl<v8::base::StrongAlias<v8::internal::SharedFlagTag, bool>>, fuzztest::internal::ElementOfImpl<v8::internal::wasm::Nullability>>>>>, fuzztest::internal::SequenceContainerOfImpl<std::vector<v8::internal::wasm::test::ValType>, fuzztest::internal::MapImpl<(lambda at ../../third_party/fuzztest/src/./fuzztest/domain_core.h:1075:7), fuzztest::internal::VariantOfImpl<std::variant<v8::internal::wasm::test::NumType, v8::internal::wasm::test::RefType>, fuzztest::internal::AggregateOfImpl<v8::internal::wasm::test::NumType, fuzztest::internal::RequireCustomCorpusType::kYes, fuzztest::internal::ElementOfImpl<v8::internal::wasm::ValueType>>, fuzztest::internal::MapImpl<(lambda at ../../third_party/fuzztest/src/./fuzztest/domain_core.h:1075:7), fuzztest::internal::VariantOfImpl<std::variant<v8::internal::wasm::GenericKind, unsigned int>, fuzztest::internal::ElementOfImpl<v8::internal::wasm::GenericKind>, fuzztest::internal::InRangeImpl<unsigned int>>, fuzztest::internal::ElementOfImpl<v8::base::StrongAlias<v8::internal::SharedFlagTag, bool>>, fuzztest::internal::ElementOfImpl<v8::internal::wasm::Nullability>>>>>>, fuzztest::internal::AggregateOfImpl<v8::internal::wasm::test::StructType, fuzztest::internal::RequireCustomCorpusType::kYes, fuzztest::internal::SequenceContainerOfImpl<std::vector<v8::internal::wasm::test::FieldType>, fuzztest::internal::AggregateOfImpl<v8::internal::wasm::test::FieldType, fuzztest::internal::RequireCustomCorpusType::kYes, fuzztest::internal::OneOfImpl<fuzztest::internal::MapImpl<(lambda at ../../third_party/fuzztest/src/./fuzztest/domain_core.h:1075:7), fuzztest::internal::VariantOfImpl<std::variant<v8::internal::wasm::test::NumType, v8::internal::wasm::test::RefType>, fuzztest::internal::AggregateOfImpl<v8::internal::wasm::test::NumType, fuzztest::internal::RequireCustomCorpusType::kYes, fuzztest::internal::ElementOfImpl<v8::internal::wasm::ValueType>>, fuzztest::internal::MapImpl<(lambda at ../../third_party/fuzztest/src/./fuzztest/domain_core.h:1075:7), fuzztest::internal::VariantOfImpl<std::variant<v8::internal::wasm::GenericKind, unsigned int>, fuzztest::internal::ElementOfImpl<v8::internal::wasm::GenericKind>, fuzztest::internal::InRangeImpl<unsigned int>>, fuzztest::internal::ElementOfImpl<v8::base::StrongAlias<v8::internal::SharedFlagTag, bool>>, fuzztest::internal::ElementOfImpl<v8::internal::wasm::Nullability>>>>, fuzztest::internal::MapImpl<(lambda at ../../third_party/fuzztest/src/./fuzztest/domain_core.h:1075:7), fuzztest::internal::AggregateOfImpl<v8::internal::wasm::test::NumType, fuzztest::internal::RequireCustomCorpusType::kYes, fuzztest::internal::ElementOfImpl<v8::internal::wasm::ValueType>>>>, fuzztest::internal::ArbitraryImpl<bool>>>>, fuzztest::internal::AggregateOfImpl<v8::internal::wasm::test::ArrayType, fuzztest::internal::RequireCustomCorpusType::kYes, fuzztest::internal::AggregateOfImpl<v8::internal::wasm::test::FieldType, fuzztest::internal::RequireCustomCorpusType::kYes, fuzztest::internal::OneOfImpl<fuzztest::internal::MapImpl<(lambda at ../../third_party/fuzztest/src/./fuzztest/domain_core.h:1075:7), fuzztest::internal::VariantOfImpl<std::variant<v8::internal::wasm::test::NumType, v8::internal::wasm::test::RefType>, fuzztest::internal::AggregateOfImpl<v8::internal::wasm::test::NumType, fuzztest::internal::RequireCustomCorpusType::kYes, fuzztest::internal::ElementOfImpl<v8::internal::wasm::ValueType>>, fuzztest::internal::MapImpl<(lambda at ../../third_party/fuzztest/src/./fuzztest/domain_core.h:1075:7), fuzztest::internal::VariantOfImpl<std::variant<v8::internal::wasm::GenericKind, unsigned int>, fuzztest::internal::ElementOfImpl<v8::internal::wasm::GenericKind>, fuzztest::internal::InRangeImpl<unsigned int>>, fuzztest::internal::ElementOfImpl<v8::base::StrongAlias<v8::internal::SharedFlagTag, bool>>, fuzztest::internal::ElementOfImpl<v8::internal::wasm::Nullability>>>>, fuzztest::internal::MapImpl<(lambda at ../../third_party/fuzztest/src/./fuzztest/domain_core.h:1075:7), fuzztest::internal::AggregateOfImpl<v8::internal::wasm::test::NumType, fuzztest::internal::RequireCustomCorpusType::kYes, fuzztest::internal::ElementOfImpl<v8::internal::wasm::ValueType>>>>, fuzztest::internal::ArbitraryImpl<bool>>>>, fuzztest::internal::ArbitraryImpl<bool>, fuzztest::internal::OneOfImpl<fuzztest::internal::ElementOfImpl<unsigned int>, fuzztest::internal::InRangeImpl<unsigned int>>>>, fuzztest::internal::ElementOfImpl<bool>>>]".as_ptr());
+    let prefix: string_view = string_view { __data_: c"GetTypeName() [T = ".as_ptr(), __size_: 19 };
+    let suffix: string_view = string_view { __data_: c"]".as_ptr(), __size_: 1 };
     // First we remove the prefix and suffix to get a fully qualified type name.
     ConsumePrefixUntil(&raw mut name, prefix);
     ConsumeSuffix(&raw mut name, suffix);
@@ -2420,12 +2095,9 @@ pub unsafe fn GetTypeName_22b2() -> string_view {
 
 #[inline]
 pub unsafe fn GetTypeName_aca0() -> string_view {
-    let mut name = string_view::__Cr_new_41bb1();
-    let mut prefix = string_view::__Cr_new_41bb1();
-    let mut suffix = string_view::__Cr_new_41bb1();
-    name = string_view::__Cr_new_i8_ptr_1bb49(c"auto fuzztest::internal::type_support_internal::GetTypeName() [T = fuzztest::internal::OneOfImpl<fuzztest::internal::BitFlagCombinationOfImpl<v8::internal::regexp::Flag>, fuzztest::internal::BitFlagCombinationOfImpl<v8::internal::regexp::Flag>>]".as_ptr());
-    prefix = string_view { __data_: c"GetTypeName() [T = ".as_ptr(), __size_: 19 };
-    suffix = string_view { __data_: c"]".as_ptr(), __size_: 1 };
+    let mut name: string_view = string_view::__Cr_new_i8_ptr_1bb49(c"auto fuzztest::internal::type_support_internal::GetTypeName() [T = fuzztest::internal::OneOfImpl<fuzztest::internal::BitFlagCombinationOfImpl<v8::internal::regexp::Flag>, fuzztest::internal::BitFlagCombinationOfImpl<v8::internal::regexp::Flag>>]".as_ptr());
+    let prefix: string_view = string_view { __data_: c"GetTypeName() [T = ".as_ptr(), __size_: 19 };
+    let suffix: string_view = string_view { __data_: c"]".as_ptr(), __size_: 1 };
     // First we remove the prefix and suffix to get a fully qualified type name.
     ConsumePrefixUntil(&raw mut name, prefix);
     ConsumeSuffix(&raw mut name, suffix);
@@ -2436,12 +2108,9 @@ pub unsafe fn GetTypeName_aca0() -> string_view {
 
 #[inline]
 pub unsafe fn GetTypeName_f495() -> string_view {
-    let mut name = string_view::__Cr_new_41bb1();
-    let mut prefix = string_view::__Cr_new_41bb1();
-    let mut suffix = string_view::__Cr_new_41bb1();
-    name = string_view::__Cr_new_i8_ptr_1bb49(c"auto fuzztest::internal::type_support_internal::GetTypeName() [T = fuzztest::internal::OneOfImpl<fuzztest::internal::ElementOfImpl<int>, fuzztest::internal::ArbitraryImpl<int>>]".as_ptr());
-    prefix = string_view { __data_: c"GetTypeName() [T = ".as_ptr(), __size_: 19 };
-    suffix = string_view { __data_: c"]".as_ptr(), __size_: 1 };
+    let mut name: string_view = string_view::__Cr_new_i8_ptr_1bb49(c"auto fuzztest::internal::type_support_internal::GetTypeName() [T = fuzztest::internal::OneOfImpl<fuzztest::internal::ElementOfImpl<int>, fuzztest::internal::ArbitraryImpl<int>>]".as_ptr());
+    let prefix: string_view = string_view { __data_: c"GetTypeName() [T = ".as_ptr(), __size_: 19 };
+    let suffix: string_view = string_view { __data_: c"]".as_ptr(), __size_: 1 };
     // First we remove the prefix and suffix to get a fully qualified type name.
     ConsumePrefixUntil(&raw mut name, prefix);
     ConsumeSuffix(&raw mut name, suffix);
@@ -2452,12 +2121,9 @@ pub unsafe fn GetTypeName_f495() -> string_view {
 
 #[inline]
 pub unsafe fn GetTypeName_9aad() -> string_view {
-    let mut name = string_view::__Cr_new_41bb1();
-    let mut prefix = string_view::__Cr_new_41bb1();
-    let mut suffix = string_view::__Cr_new_41bb1();
-    name = string_view::__Cr_new_i8_ptr_1bb49(c"auto fuzztest::internal::type_support_internal::GetTypeName() [T = fuzztest::internal::OneOfImpl<fuzztest::internal::ElementOfImpl<std::vector<unsigned char>>, fuzztest::internal::SequenceContainerOfImpl<std::vector<unsigned char>, fuzztest::internal::MapImpl<(lambda at ../../test/unittests/regexp/regexp-fuzzer.cc:68:29), fuzztest::internal::OneOfImpl<fuzztest::internal::InRangeImpl<char>, fuzztest::internal::ElementOfImpl<char>>>>, fuzztest::internal::SequenceContainerOfImpl<std::vector<unsigned char>, fuzztest::internal::MapImpl<(lambda at ../../test/unittests/regexp/regexp-fuzzer.cc:68:29), fuzztest::internal::InRangeImpl<char>>>, fuzztest::internal::SequenceContainerOfImpl<std::vector<unsigned char>, fuzztest::internal::ArbitraryImpl<unsigned char>>>]".as_ptr());
-    prefix = string_view { __data_: c"GetTypeName() [T = ".as_ptr(), __size_: 19 };
-    suffix = string_view { __data_: c"]".as_ptr(), __size_: 1 };
+    let mut name: string_view = string_view::__Cr_new_i8_ptr_1bb49(c"auto fuzztest::internal::type_support_internal::GetTypeName() [T = fuzztest::internal::OneOfImpl<fuzztest::internal::ElementOfImpl<std::vector<unsigned char>>, fuzztest::internal::SequenceContainerOfImpl<std::vector<unsigned char>, fuzztest::internal::MapImpl<(lambda at ../../test/unittests/regexp/regexp-fuzzer.cc:68:29), fuzztest::internal::OneOfImpl<fuzztest::internal::InRangeImpl<char>, fuzztest::internal::ElementOfImpl<char>>>>, fuzztest::internal::SequenceContainerOfImpl<std::vector<unsigned char>, fuzztest::internal::MapImpl<(lambda at ../../test/unittests/regexp/regexp-fuzzer.cc:68:29), fuzztest::internal::InRangeImpl<char>>>, fuzztest::internal::SequenceContainerOfImpl<std::vector<unsigned char>, fuzztest::internal::ArbitraryImpl<unsigned char>>>]".as_ptr());
+    let prefix: string_view = string_view { __data_: c"GetTypeName() [T = ".as_ptr(), __size_: 19 };
+    let suffix: string_view = string_view { __data_: c"]".as_ptr(), __size_: 1 };
     // First we remove the prefix and suffix to get a fully qualified type name.
     ConsumePrefixUntil(&raw mut name, prefix);
     ConsumeSuffix(&raw mut name, suffix);
@@ -2468,12 +2134,9 @@ pub unsafe fn GetTypeName_9aad() -> string_view {
 
 #[inline]
 pub unsafe fn GetTypeName_13e2() -> string_view {
-    let mut name = string_view::__Cr_new_41bb1();
-    let mut prefix = string_view::__Cr_new_41bb1();
-    let mut suffix = string_view::__Cr_new_41bb1();
-    name = string_view::__Cr_new_i8_ptr_1bb49(c"auto fuzztest::internal::type_support_internal::GetTypeName() [T = fuzztest::internal::OneOfImpl<fuzztest::internal::ElementOfImpl<std::vector<unsigned short>>, fuzztest::internal::SequenceContainerOfImpl<std::vector<unsigned short>, fuzztest::internal::MapImpl<(lambda at ../../test/unittests/regexp/regexp-fuzzer.cc:68:29), fuzztest::internal::OneOfImpl<fuzztest::internal::InRangeImpl<char>, fuzztest::internal::ElementOfImpl<char>>>>, fuzztest::internal::SequenceContainerOfImpl<std::vector<unsigned short>, fuzztest::internal::MapImpl<(lambda at ../../test/unittests/regexp/regexp-fuzzer.cc:68:29), fuzztest::internal::InRangeImpl<char>>>, fuzztest::internal::SequenceContainerOfImpl<std::vector<unsigned short>, fuzztest::internal::ArbitraryImpl<unsigned short>>>]".as_ptr());
-    prefix = string_view { __data_: c"GetTypeName() [T = ".as_ptr(), __size_: 19 };
-    suffix = string_view { __data_: c"]".as_ptr(), __size_: 1 };
+    let mut name: string_view = string_view::__Cr_new_i8_ptr_1bb49(c"auto fuzztest::internal::type_support_internal::GetTypeName() [T = fuzztest::internal::OneOfImpl<fuzztest::internal::ElementOfImpl<std::vector<unsigned short>>, fuzztest::internal::SequenceContainerOfImpl<std::vector<unsigned short>, fuzztest::internal::MapImpl<(lambda at ../../test/unittests/regexp/regexp-fuzzer.cc:68:29), fuzztest::internal::OneOfImpl<fuzztest::internal::InRangeImpl<char>, fuzztest::internal::ElementOfImpl<char>>>>, fuzztest::internal::SequenceContainerOfImpl<std::vector<unsigned short>, fuzztest::internal::MapImpl<(lambda at ../../test/unittests/regexp/regexp-fuzzer.cc:68:29), fuzztest::internal::InRangeImpl<char>>>, fuzztest::internal::SequenceContainerOfImpl<std::vector<unsigned short>, fuzztest::internal::ArbitraryImpl<unsigned short>>>]".as_ptr());
+    let prefix: string_view = string_view { __data_: c"GetTypeName() [T = ".as_ptr(), __size_: 19 };
+    let suffix: string_view = string_view { __data_: c"]".as_ptr(), __size_: 1 };
     // First we remove the prefix and suffix to get a fully qualified type name.
     ConsumePrefixUntil(&raw mut name, prefix);
     ConsumeSuffix(&raw mut name, suffix);
@@ -2484,12 +2147,9 @@ pub unsafe fn GetTypeName_13e2() -> string_view {
 
 #[inline]
 pub unsafe fn GetTypeName_840c() -> string_view {
-    let mut name = string_view::__Cr_new_41bb1();
-    let mut prefix = string_view::__Cr_new_41bb1();
-    let mut suffix = string_view::__Cr_new_41bb1();
-    name = string_view::__Cr_new_i8_ptr_1bb49(c"auto fuzztest::internal::type_support_internal::GetTypeName() [T = fuzztest::internal::OneOfImpl<fuzztest::internal::ElementOfImpl<unsigned int>, fuzztest::internal::InRangeImpl<unsigned int>>]".as_ptr());
-    prefix = string_view { __data_: c"GetTypeName() [T = ".as_ptr(), __size_: 19 };
-    suffix = string_view { __data_: c"]".as_ptr(), __size_: 1 };
+    let mut name: string_view = string_view::__Cr_new_i8_ptr_1bb49(c"auto fuzztest::internal::type_support_internal::GetTypeName() [T = fuzztest::internal::OneOfImpl<fuzztest::internal::ElementOfImpl<unsigned int>, fuzztest::internal::InRangeImpl<unsigned int>>]".as_ptr());
+    let prefix: string_view = string_view { __data_: c"GetTypeName() [T = ".as_ptr(), __size_: 19 };
+    let suffix: string_view = string_view { __data_: c"]".as_ptr(), __size_: 1 };
     // First we remove the prefix and suffix to get a fully qualified type name.
     ConsumePrefixUntil(&raw mut name, prefix);
     ConsumeSuffix(&raw mut name, suffix);
@@ -2500,12 +2160,9 @@ pub unsafe fn GetTypeName_840c() -> string_view {
 
 #[inline]
 pub unsafe fn GetTypeName_bd72() -> string_view {
-    let mut name = string_view::__Cr_new_41bb1();
-    let mut prefix = string_view::__Cr_new_41bb1();
-    let mut suffix = string_view::__Cr_new_41bb1();
-    name = string_view::__Cr_new_i8_ptr_1bb49(c"auto fuzztest::internal::type_support_internal::GetTypeName() [T = fuzztest::internal::OneOfImpl<fuzztest::internal::ElementOfImpl<v8::internal::wasm::FuzzExtMulPairwiseTree>, fuzztest::internal::ElementOfImpl<v8::internal::wasm::FuzzExtMulPairwiseTree>, fuzztest::internal::MapImpl<(lambda at ../../test/unittests/wasm/simd-cross-compiler-determinism-fuzztest.cc:958:7), fuzztest::internal::ElementOfImpl<v8::internal::wasm::WasmOpcode>, fuzztest::internal::ElementOfImpl<v8::internal::wasm::WasmOpcode>, fuzztest::internal::InRangeImpl<unsigned char>, fuzztest::internal::InRangeImpl<unsigned char>, fuzztest::internal::ElementOfImpl<v8::internal::wasm::WasmOpcode>, fuzztest::internal::ElementOfImpl<v8::internal::wasm::WasmOpcode>, fuzztest::internal::InRangeImpl<unsigned char>, fuzztest::internal::InRangeImpl<unsigned char>, fuzztest::internal::ElementOfImpl<v8::internal::wasm::WasmOpcode>, fuzztest::internal::InRangeImpl<unsigned char>, fuzztest::internal::ArbitraryImpl<bool>, fuzztest::internal::ElementOfImpl<v8::internal::wasm::WasmOpcode>, fuzztest::internal::ArbitraryImpl<bool>>>]".as_ptr());
-    prefix = string_view { __data_: c"GetTypeName() [T = ".as_ptr(), __size_: 19 };
-    suffix = string_view { __data_: c"]".as_ptr(), __size_: 1 };
+    let mut name: string_view = string_view::__Cr_new_i8_ptr_1bb49(c"auto fuzztest::internal::type_support_internal::GetTypeName() [T = fuzztest::internal::OneOfImpl<fuzztest::internal::ElementOfImpl<v8::internal::wasm::FuzzExtMulPairwiseTree>, fuzztest::internal::ElementOfImpl<v8::internal::wasm::FuzzExtMulPairwiseTree>, fuzztest::internal::MapImpl<(lambda at ../../test/unittests/wasm/simd-cross-compiler-determinism-fuzztest.cc:958:7), fuzztest::internal::ElementOfImpl<v8::internal::wasm::WasmOpcode>, fuzztest::internal::ElementOfImpl<v8::internal::wasm::WasmOpcode>, fuzztest::internal::InRangeImpl<unsigned char>, fuzztest::internal::InRangeImpl<unsigned char>, fuzztest::internal::ElementOfImpl<v8::internal::wasm::WasmOpcode>, fuzztest::internal::ElementOfImpl<v8::internal::wasm::WasmOpcode>, fuzztest::internal::InRangeImpl<unsigned char>, fuzztest::internal::InRangeImpl<unsigned char>, fuzztest::internal::ElementOfImpl<v8::internal::wasm::WasmOpcode>, fuzztest::internal::InRangeImpl<unsigned char>, fuzztest::internal::ArbitraryImpl<bool>, fuzztest::internal::ElementOfImpl<v8::internal::wasm::WasmOpcode>, fuzztest::internal::ArbitraryImpl<bool>>>]".as_ptr());
+    let prefix: string_view = string_view { __data_: c"GetTypeName() [T = ".as_ptr(), __size_: 19 };
+    let suffix: string_view = string_view { __data_: c"]".as_ptr(), __size_: 1 };
     // First we remove the prefix and suffix to get a fully qualified type name.
     ConsumePrefixUntil(&raw mut name, prefix);
     ConsumeSuffix(&raw mut name, suffix);
@@ -2516,12 +2173,9 @@ pub unsafe fn GetTypeName_bd72() -> string_view {
 
 #[inline]
 pub unsafe fn GetTypeName_572e() -> string_view {
-    let mut name = string_view::__Cr_new_41bb1();
-    let mut prefix = string_view::__Cr_new_41bb1();
-    let mut suffix = string_view::__Cr_new_41bb1();
-    name = string_view::__Cr_new_i8_ptr_1bb49(c"auto fuzztest::internal::type_support_internal::GetTypeName() [T = fuzztest::internal::OneOfImpl<fuzztest::internal::InRangeImpl<char>, fuzztest::internal::ElementOfImpl<char>>]".as_ptr());
-    prefix = string_view { __data_: c"GetTypeName() [T = ".as_ptr(), __size_: 19 };
-    suffix = string_view { __data_: c"]".as_ptr(), __size_: 1 };
+    let mut name: string_view = string_view::__Cr_new_i8_ptr_1bb49(c"auto fuzztest::internal::type_support_internal::GetTypeName() [T = fuzztest::internal::OneOfImpl<fuzztest::internal::InRangeImpl<char>, fuzztest::internal::ElementOfImpl<char>>]".as_ptr());
+    let prefix: string_view = string_view { __data_: c"GetTypeName() [T = ".as_ptr(), __size_: 19 };
+    let suffix: string_view = string_view { __data_: c"]".as_ptr(), __size_: 1 };
     // First we remove the prefix and suffix to get a fully qualified type name.
     ConsumePrefixUntil(&raw mut name, prefix);
     ConsumeSuffix(&raw mut name, suffix);
@@ -2532,12 +2186,9 @@ pub unsafe fn GetTypeName_572e() -> string_view {
 
 #[inline]
 pub unsafe fn GetTypeName_c117() -> string_view {
-    let mut name = string_view::__Cr_new_41bb1();
-    let mut prefix = string_view::__Cr_new_41bb1();
-    let mut suffix = string_view::__Cr_new_41bb1();
-    name = string_view::__Cr_new_i8_ptr_1bb49(c"auto fuzztest::internal::type_support_internal::GetTypeName() [T = fuzztest::internal::OneOfImpl<fuzztest::internal::MapImpl<(lambda at ../../third_party/fuzztest/src/./fuzztest/domain_core.h:1075:7), fuzztest::internal::VariantOfImpl<std::variant<v8::internal::wasm::test::NumType, v8::internal::wasm::test::RefType>, fuzztest::internal::AggregateOfImpl<v8::internal::wasm::test::NumType, fuzztest::internal::RequireCustomCorpusType::kYes, fuzztest::internal::ElementOfImpl<v8::internal::wasm::ValueType>>, fuzztest::internal::MapImpl<(lambda at ../../third_party/fuzztest/src/./fuzztest/domain_core.h:1075:7), fuzztest::internal::VariantOfImpl<std::variant<v8::internal::wasm::GenericKind, unsigned int>, fuzztest::internal::ElementOfImpl<v8::internal::wasm::GenericKind>, fuzztest::internal::InRangeImpl<unsigned int>>, fuzztest::internal::ElementOfImpl<v8::base::StrongAlias<v8::internal::SharedFlagTag, bool>>, fuzztest::internal::ElementOfImpl<v8::internal::wasm::Nullability>>>>, fuzztest::internal::MapImpl<(lambda at ../../third_party/fuzztest/src/./fuzztest/domain_core.h:1075:7), fuzztest::internal::AggregateOfImpl<v8::internal::wasm::test::NumType, fuzztest::internal::RequireCustomCorpusType::kYes, fuzztest::internal::ElementOfImpl<v8::internal::wasm::ValueType>>>>]".as_ptr());
-    prefix = string_view { __data_: c"GetTypeName() [T = ".as_ptr(), __size_: 19 };
-    suffix = string_view { __data_: c"]".as_ptr(), __size_: 1 };
+    let mut name: string_view = string_view::__Cr_new_i8_ptr_1bb49(c"auto fuzztest::internal::type_support_internal::GetTypeName() [T = fuzztest::internal::OneOfImpl<fuzztest::internal::MapImpl<(lambda at ../../third_party/fuzztest/src/./fuzztest/domain_core.h:1075:7), fuzztest::internal::VariantOfImpl<std::variant<v8::internal::wasm::test::NumType, v8::internal::wasm::test::RefType>, fuzztest::internal::AggregateOfImpl<v8::internal::wasm::test::NumType, fuzztest::internal::RequireCustomCorpusType::kYes, fuzztest::internal::ElementOfImpl<v8::internal::wasm::ValueType>>, fuzztest::internal::MapImpl<(lambda at ../../third_party/fuzztest/src/./fuzztest/domain_core.h:1075:7), fuzztest::internal::VariantOfImpl<std::variant<v8::internal::wasm::GenericKind, unsigned int>, fuzztest::internal::ElementOfImpl<v8::internal::wasm::GenericKind>, fuzztest::internal::InRangeImpl<unsigned int>>, fuzztest::internal::ElementOfImpl<v8::base::StrongAlias<v8::internal::SharedFlagTag, bool>>, fuzztest::internal::ElementOfImpl<v8::internal::wasm::Nullability>>>>, fuzztest::internal::MapImpl<(lambda at ../../third_party/fuzztest/src/./fuzztest/domain_core.h:1075:7), fuzztest::internal::AggregateOfImpl<v8::internal::wasm::test::NumType, fuzztest::internal::RequireCustomCorpusType::kYes, fuzztest::internal::ElementOfImpl<v8::internal::wasm::ValueType>>>>]".as_ptr());
+    let prefix: string_view = string_view { __data_: c"GetTypeName() [T = ".as_ptr(), __size_: 19 };
+    let suffix: string_view = string_view { __data_: c"]".as_ptr(), __size_: 1 };
     // First we remove the prefix and suffix to get a fully qualified type name.
     ConsumePrefixUntil(&raw mut name, prefix);
     ConsumeSuffix(&raw mut name, suffix);
@@ -2548,12 +2199,9 @@ pub unsafe fn GetTypeName_c117() -> string_view {
 
 #[inline]
 pub unsafe fn GetTypeName_00ee() -> string_view {
-    let mut name = string_view::__Cr_new_41bb1();
-    let mut prefix = string_view::__Cr_new_41bb1();
-    let mut suffix = string_view::__Cr_new_41bb1();
-    name = string_view::__Cr_new_i8_ptr_1bb49(c"auto fuzztest::internal::type_support_internal::GetTypeName() [T = fuzztest::internal::ReversibleMapImpl<(lambda at ../../test/unittests/wasm/float32-cross-compiler-determinism-fuzztest.cc:277:7), (lambda at ../../test/unittests/wasm/float32-cross-compiler-determinism-fuzztest.cc:279:7), fuzztest::internal::ArbitraryImpl<unsigned int>>]".as_ptr());
-    prefix = string_view { __data_: c"GetTypeName() [T = ".as_ptr(), __size_: 19 };
-    suffix = string_view { __data_: c"]".as_ptr(), __size_: 1 };
+    let mut name: string_view = string_view::__Cr_new_i8_ptr_1bb49(c"auto fuzztest::internal::type_support_internal::GetTypeName() [T = fuzztest::internal::ReversibleMapImpl<(lambda at ../../test/unittests/wasm/float32-cross-compiler-determinism-fuzztest.cc:277:7), (lambda at ../../test/unittests/wasm/float32-cross-compiler-determinism-fuzztest.cc:279:7), fuzztest::internal::ArbitraryImpl<unsigned int>>]".as_ptr());
+    let prefix: string_view = string_view { __data_: c"GetTypeName() [T = ".as_ptr(), __size_: 19 };
+    let suffix: string_view = string_view { __data_: c"]".as_ptr(), __size_: 1 };
     // First we remove the prefix and suffix to get a fully qualified type name.
     ConsumePrefixUntil(&raw mut name, prefix);
     ConsumeSuffix(&raw mut name, suffix);
@@ -2564,12 +2212,9 @@ pub unsafe fn GetTypeName_00ee() -> string_view {
 
 #[inline]
 pub unsafe fn GetTypeName_4c19() -> string_view {
-    let mut name = string_view::__Cr_new_41bb1();
-    let mut prefix = string_view::__Cr_new_41bb1();
-    let mut suffix = string_view::__Cr_new_41bb1();
-    name = string_view::__Cr_new_i8_ptr_1bb49(c"auto fuzztest::internal::type_support_internal::GetTypeName() [T = fuzztest::internal::ReversibleMapImpl<(lambda at ../../test/unittests/wasm/simd-cross-compiler-determinism-fuzztest.cc:651:7), (lambda at ../../test/unittests/wasm/simd-cross-compiler-determinism-fuzztest.cc:653:7), fuzztest::internal::AggregateOfImpl<std::array<int, 4>, fuzztest::internal::RequireCustomCorpusType::kNo, fuzztest::internal::ArbitraryImpl<int>, fuzztest::internal::ArbitraryImpl<int>, fuzztest::internal::ArbitraryImpl<int>, fuzztest::internal::ArbitraryImpl<int>>>]".as_ptr());
-    prefix = string_view { __data_: c"GetTypeName() [T = ".as_ptr(), __size_: 19 };
-    suffix = string_view { __data_: c"]".as_ptr(), __size_: 1 };
+    let mut name: string_view = string_view::__Cr_new_i8_ptr_1bb49(c"auto fuzztest::internal::type_support_internal::GetTypeName() [T = fuzztest::internal::ReversibleMapImpl<(lambda at ../../test/unittests/wasm/simd-cross-compiler-determinism-fuzztest.cc:651:7), (lambda at ../../test/unittests/wasm/simd-cross-compiler-determinism-fuzztest.cc:653:7), fuzztest::internal::AggregateOfImpl<std::array<int, 4>, fuzztest::internal::RequireCustomCorpusType::kNo, fuzztest::internal::ArbitraryImpl<int>, fuzztest::internal::ArbitraryImpl<int>, fuzztest::internal::ArbitraryImpl<int>, fuzztest::internal::ArbitraryImpl<int>>>]".as_ptr());
+    let prefix: string_view = string_view { __data_: c"GetTypeName() [T = ".as_ptr(), __size_: 19 };
+    let suffix: string_view = string_view { __data_: c"]".as_ptr(), __size_: 1 };
     // First we remove the prefix and suffix to get a fully qualified type name.
     ConsumePrefixUntil(&raw mut name, prefix);
     ConsumeSuffix(&raw mut name, suffix);
@@ -2580,12 +2225,9 @@ pub unsafe fn GetTypeName_4c19() -> string_view {
 
 #[inline]
 pub unsafe fn GetTypeName_ce2d() -> string_view {
-    let mut name = string_view::__Cr_new_41bb1();
-    let mut prefix = string_view::__Cr_new_41bb1();
-    let mut suffix = string_view::__Cr_new_41bb1();
-    name = string_view::__Cr_new_i8_ptr_1bb49(c"auto fuzztest::internal::type_support_internal::GetTypeName() [T = fuzztest::internal::SequenceContainerOfImpl<std::string, fuzztest::internal::ArbitraryImpl<char>>]".as_ptr());
-    prefix = string_view { __data_: c"GetTypeName() [T = ".as_ptr(), __size_: 19 };
-    suffix = string_view { __data_: c"]".as_ptr(), __size_: 1 };
+    let mut name: string_view = string_view::__Cr_new_i8_ptr_1bb49(c"auto fuzztest::internal::type_support_internal::GetTypeName() [T = fuzztest::internal::SequenceContainerOfImpl<std::string, fuzztest::internal::ArbitraryImpl<char>>]".as_ptr());
+    let prefix: string_view = string_view { __data_: c"GetTypeName() [T = ".as_ptr(), __size_: 19 };
+    let suffix: string_view = string_view { __data_: c"]".as_ptr(), __size_: 1 };
     // First we remove the prefix and suffix to get a fully qualified type name.
     ConsumePrefixUntil(&raw mut name, prefix);
     ConsumeSuffix(&raw mut name, suffix);
@@ -2596,12 +2238,9 @@ pub unsafe fn GetTypeName_ce2d() -> string_view {
 
 #[inline]
 pub unsafe fn GetTypeName_cf9c() -> string_view {
-    let mut name = string_view::__Cr_new_41bb1();
-    let mut prefix = string_view::__Cr_new_41bb1();
-    let mut suffix = string_view::__Cr_new_41bb1();
-    name = string_view::__Cr_new_i8_ptr_1bb49(c"auto fuzztest::internal::type_support_internal::GetTypeName() [T = fuzztest::internal::SequenceContainerOfImpl<std::string, fuzztest::internal::InRangeImpl<char>>]".as_ptr());
-    prefix = string_view { __data_: c"GetTypeName() [T = ".as_ptr(), __size_: 19 };
-    suffix = string_view { __data_: c"]".as_ptr(), __size_: 1 };
+    let mut name: string_view = string_view::__Cr_new_i8_ptr_1bb49(c"auto fuzztest::internal::type_support_internal::GetTypeName() [T = fuzztest::internal::SequenceContainerOfImpl<std::string, fuzztest::internal::InRangeImpl<char>>]".as_ptr());
+    let prefix: string_view = string_view { __data_: c"GetTypeName() [T = ".as_ptr(), __size_: 19 };
+    let suffix: string_view = string_view { __data_: c"]".as_ptr(), __size_: 1 };
     // First we remove the prefix and suffix to get a fully qualified type name.
     ConsumePrefixUntil(&raw mut name, prefix);
     ConsumeSuffix(&raw mut name, suffix);
@@ -2612,12 +2251,9 @@ pub unsafe fn GetTypeName_cf9c() -> string_view {
 
 #[inline]
 pub unsafe fn GetTypeName_dc59() -> string_view {
-    let mut name = string_view::__Cr_new_41bb1();
-    let mut prefix = string_view::__Cr_new_41bb1();
-    let mut suffix = string_view::__Cr_new_41bb1();
-    name = string_view::__Cr_new_i8_ptr_1bb49(c"auto fuzztest::internal::type_support_internal::GetTypeName() [T = fuzztest::internal::SequenceContainerOfImpl<std::vector<Json::Value>, fuzztest::Domain<Json::Value>>]".as_ptr());
-    prefix = string_view { __data_: c"GetTypeName() [T = ".as_ptr(), __size_: 19 };
-    suffix = string_view { __data_: c"]".as_ptr(), __size_: 1 };
+    let mut name: string_view = string_view::__Cr_new_i8_ptr_1bb49(c"auto fuzztest::internal::type_support_internal::GetTypeName() [T = fuzztest::internal::SequenceContainerOfImpl<std::vector<Json::Value>, fuzztest::Domain<Json::Value>>]".as_ptr());
+    let prefix: string_view = string_view { __data_: c"GetTypeName() [T = ".as_ptr(), __size_: 19 };
+    let suffix: string_view = string_view { __data_: c"]".as_ptr(), __size_: 1 };
     // First we remove the prefix and suffix to get a fully qualified type name.
     ConsumePrefixUntil(&raw mut name, prefix);
     ConsumeSuffix(&raw mut name, suffix);
@@ -2628,12 +2264,9 @@ pub unsafe fn GetTypeName_dc59() -> string_view {
 
 #[inline]
 pub unsafe fn GetTypeName_0a8a() -> string_view {
-    let mut name = string_view::__Cr_new_41bb1();
-    let mut prefix = string_view::__Cr_new_41bb1();
-    let mut suffix = string_view::__Cr_new_41bb1();
-    name = string_view::__Cr_new_i8_ptr_1bb49(c"auto fuzztest::internal::type_support_internal::GetTypeName() [T = fuzztest::internal::SequenceContainerOfImpl<std::vector<int>, fuzztest::internal::InRangeImpl<int>>]".as_ptr());
-    prefix = string_view { __data_: c"GetTypeName() [T = ".as_ptr(), __size_: 19 };
-    suffix = string_view { __data_: c"]".as_ptr(), __size_: 1 };
+    let mut name: string_view = string_view::__Cr_new_i8_ptr_1bb49(c"auto fuzztest::internal::type_support_internal::GetTypeName() [T = fuzztest::internal::SequenceContainerOfImpl<std::vector<int>, fuzztest::internal::InRangeImpl<int>>]".as_ptr());
+    let prefix: string_view = string_view { __data_: c"GetTypeName() [T = ".as_ptr(), __size_: 19 };
+    let suffix: string_view = string_view { __data_: c"]".as_ptr(), __size_: 1 };
     // First we remove the prefix and suffix to get a fully qualified type name.
     ConsumePrefixUntil(&raw mut name, prefix);
     ConsumeSuffix(&raw mut name, suffix);
@@ -2644,12 +2277,9 @@ pub unsafe fn GetTypeName_0a8a() -> string_view {
 
 #[inline]
 pub unsafe fn GetTypeName_a4a2() -> string_view {
-    let mut name = string_view::__Cr_new_41bb1();
-    let mut prefix = string_view::__Cr_new_41bb1();
-    let mut suffix = string_view::__Cr_new_41bb1();
-    name = string_view::__Cr_new_i8_ptr_1bb49(c"auto fuzztest::internal::type_support_internal::GetTypeName() [T = fuzztest::internal::SequenceContainerOfImpl<std::vector<unsigned char>, fuzztest::internal::ArbitraryImpl<unsigned char>>]".as_ptr());
-    prefix = string_view { __data_: c"GetTypeName() [T = ".as_ptr(), __size_: 19 };
-    suffix = string_view { __data_: c"]".as_ptr(), __size_: 1 };
+    let mut name: string_view = string_view::__Cr_new_i8_ptr_1bb49(c"auto fuzztest::internal::type_support_internal::GetTypeName() [T = fuzztest::internal::SequenceContainerOfImpl<std::vector<unsigned char>, fuzztest::internal::ArbitraryImpl<unsigned char>>]".as_ptr());
+    let prefix: string_view = string_view { __data_: c"GetTypeName() [T = ".as_ptr(), __size_: 19 };
+    let suffix: string_view = string_view { __data_: c"]".as_ptr(), __size_: 1 };
     // First we remove the prefix and suffix to get a fully qualified type name.
     ConsumePrefixUntil(&raw mut name, prefix);
     ConsumeSuffix(&raw mut name, suffix);
@@ -2660,12 +2290,9 @@ pub unsafe fn GetTypeName_a4a2() -> string_view {
 
 #[inline]
 pub unsafe fn GetTypeName_13ad() -> string_view {
-    let mut name = string_view::__Cr_new_41bb1();
-    let mut prefix = string_view::__Cr_new_41bb1();
-    let mut suffix = string_view::__Cr_new_41bb1();
-    name = string_view::__Cr_new_i8_ptr_1bb49(c"auto fuzztest::internal::type_support_internal::GetTypeName() [T = fuzztest::internal::SequenceContainerOfImpl<std::vector<unsigned char>, fuzztest::internal::MapImpl<(lambda at ../../test/unittests/regexp/regexp-fuzzer.cc:68:29), fuzztest::internal::InRangeImpl<char>>>]".as_ptr());
-    prefix = string_view { __data_: c"GetTypeName() [T = ".as_ptr(), __size_: 19 };
-    suffix = string_view { __data_: c"]".as_ptr(), __size_: 1 };
+    let mut name: string_view = string_view::__Cr_new_i8_ptr_1bb49(c"auto fuzztest::internal::type_support_internal::GetTypeName() [T = fuzztest::internal::SequenceContainerOfImpl<std::vector<unsigned char>, fuzztest::internal::MapImpl<(lambda at ../../test/unittests/regexp/regexp-fuzzer.cc:68:29), fuzztest::internal::InRangeImpl<char>>>]".as_ptr());
+    let prefix: string_view = string_view { __data_: c"GetTypeName() [T = ".as_ptr(), __size_: 19 };
+    let suffix: string_view = string_view { __data_: c"]".as_ptr(), __size_: 1 };
     // First we remove the prefix and suffix to get a fully qualified type name.
     ConsumePrefixUntil(&raw mut name, prefix);
     ConsumeSuffix(&raw mut name, suffix);
@@ -2676,12 +2303,9 @@ pub unsafe fn GetTypeName_13ad() -> string_view {
 
 #[inline]
 pub unsafe fn GetTypeName_e473() -> string_view {
-    let mut name = string_view::__Cr_new_41bb1();
-    let mut prefix = string_view::__Cr_new_41bb1();
-    let mut suffix = string_view::__Cr_new_41bb1();
-    name = string_view::__Cr_new_i8_ptr_1bb49(c"auto fuzztest::internal::type_support_internal::GetTypeName() [T = fuzztest::internal::SequenceContainerOfImpl<std::vector<unsigned char>, fuzztest::internal::MapImpl<(lambda at ../../test/unittests/regexp/regexp-fuzzer.cc:68:29), fuzztest::internal::OneOfImpl<fuzztest::internal::InRangeImpl<char>, fuzztest::internal::ElementOfImpl<char>>>>]".as_ptr());
-    prefix = string_view { __data_: c"GetTypeName() [T = ".as_ptr(), __size_: 19 };
-    suffix = string_view { __data_: c"]".as_ptr(), __size_: 1 };
+    let mut name: string_view = string_view::__Cr_new_i8_ptr_1bb49(c"auto fuzztest::internal::type_support_internal::GetTypeName() [T = fuzztest::internal::SequenceContainerOfImpl<std::vector<unsigned char>, fuzztest::internal::MapImpl<(lambda at ../../test/unittests/regexp/regexp-fuzzer.cc:68:29), fuzztest::internal::OneOfImpl<fuzztest::internal::InRangeImpl<char>, fuzztest::internal::ElementOfImpl<char>>>>]".as_ptr());
+    let prefix: string_view = string_view { __data_: c"GetTypeName() [T = ".as_ptr(), __size_: 19 };
+    let suffix: string_view = string_view { __data_: c"]".as_ptr(), __size_: 1 };
     // First we remove the prefix and suffix to get a fully qualified type name.
     ConsumePrefixUntil(&raw mut name, prefix);
     ConsumeSuffix(&raw mut name, suffix);
@@ -2692,12 +2316,9 @@ pub unsafe fn GetTypeName_e473() -> string_view {
 
 #[inline]
 pub unsafe fn GetTypeName_414c() -> string_view {
-    let mut name = string_view::__Cr_new_41bb1();
-    let mut prefix = string_view::__Cr_new_41bb1();
-    let mut suffix = string_view::__Cr_new_41bb1();
-    name = string_view::__Cr_new_i8_ptr_1bb49(c"auto fuzztest::internal::type_support_internal::GetTypeName() [T = fuzztest::internal::SequenceContainerOfImpl<std::vector<unsigned short>, fuzztest::internal::ArbitraryImpl<unsigned short>>]".as_ptr());
-    prefix = string_view { __data_: c"GetTypeName() [T = ".as_ptr(), __size_: 19 };
-    suffix = string_view { __data_: c"]".as_ptr(), __size_: 1 };
+    let mut name: string_view = string_view::__Cr_new_i8_ptr_1bb49(c"auto fuzztest::internal::type_support_internal::GetTypeName() [T = fuzztest::internal::SequenceContainerOfImpl<std::vector<unsigned short>, fuzztest::internal::ArbitraryImpl<unsigned short>>]".as_ptr());
+    let prefix: string_view = string_view { __data_: c"GetTypeName() [T = ".as_ptr(), __size_: 19 };
+    let suffix: string_view = string_view { __data_: c"]".as_ptr(), __size_: 1 };
     // First we remove the prefix and suffix to get a fully qualified type name.
     ConsumePrefixUntil(&raw mut name, prefix);
     ConsumeSuffix(&raw mut name, suffix);
@@ -2708,12 +2329,9 @@ pub unsafe fn GetTypeName_414c() -> string_view {
 
 #[inline]
 pub unsafe fn GetTypeName_673f() -> string_view {
-    let mut name = string_view::__Cr_new_41bb1();
-    let mut prefix = string_view::__Cr_new_41bb1();
-    let mut suffix = string_view::__Cr_new_41bb1();
-    name = string_view::__Cr_new_i8_ptr_1bb49(c"auto fuzztest::internal::type_support_internal::GetTypeName() [T = fuzztest::internal::SequenceContainerOfImpl<std::vector<unsigned short>, fuzztest::internal::MapImpl<(lambda at ../../test/unittests/regexp/regexp-fuzzer.cc:68:29), fuzztest::internal::InRangeImpl<char>>>]".as_ptr());
-    prefix = string_view { __data_: c"GetTypeName() [T = ".as_ptr(), __size_: 19 };
-    suffix = string_view { __data_: c"]".as_ptr(), __size_: 1 };
+    let mut name: string_view = string_view::__Cr_new_i8_ptr_1bb49(c"auto fuzztest::internal::type_support_internal::GetTypeName() [T = fuzztest::internal::SequenceContainerOfImpl<std::vector<unsigned short>, fuzztest::internal::MapImpl<(lambda at ../../test/unittests/regexp/regexp-fuzzer.cc:68:29), fuzztest::internal::InRangeImpl<char>>>]".as_ptr());
+    let prefix: string_view = string_view { __data_: c"GetTypeName() [T = ".as_ptr(), __size_: 19 };
+    let suffix: string_view = string_view { __data_: c"]".as_ptr(), __size_: 1 };
     // First we remove the prefix and suffix to get a fully qualified type name.
     ConsumePrefixUntil(&raw mut name, prefix);
     ConsumeSuffix(&raw mut name, suffix);
@@ -2724,12 +2342,9 @@ pub unsafe fn GetTypeName_673f() -> string_view {
 
 #[inline]
 pub unsafe fn GetTypeName_e681() -> string_view {
-    let mut name = string_view::__Cr_new_41bb1();
-    let mut prefix = string_view::__Cr_new_41bb1();
-    let mut suffix = string_view::__Cr_new_41bb1();
-    name = string_view::__Cr_new_i8_ptr_1bb49(c"auto fuzztest::internal::type_support_internal::GetTypeName() [T = fuzztest::internal::SequenceContainerOfImpl<std::vector<unsigned short>, fuzztest::internal::MapImpl<(lambda at ../../test/unittests/regexp/regexp-fuzzer.cc:68:29), fuzztest::internal::OneOfImpl<fuzztest::internal::InRangeImpl<char>, fuzztest::internal::ElementOfImpl<char>>>>]".as_ptr());
-    prefix = string_view { __data_: c"GetTypeName() [T = ".as_ptr(), __size_: 19 };
-    suffix = string_view { __data_: c"]".as_ptr(), __size_: 1 };
+    let mut name: string_view = string_view::__Cr_new_i8_ptr_1bb49(c"auto fuzztest::internal::type_support_internal::GetTypeName() [T = fuzztest::internal::SequenceContainerOfImpl<std::vector<unsigned short>, fuzztest::internal::MapImpl<(lambda at ../../test/unittests/regexp/regexp-fuzzer.cc:68:29), fuzztest::internal::OneOfImpl<fuzztest::internal::InRangeImpl<char>, fuzztest::internal::ElementOfImpl<char>>>>]".as_ptr());
+    let prefix: string_view = string_view { __data_: c"GetTypeName() [T = ".as_ptr(), __size_: 19 };
+    let suffix: string_view = string_view { __data_: c"]".as_ptr(), __size_: 1 };
     // First we remove the prefix and suffix to get a fully qualified type name.
     ConsumePrefixUntil(&raw mut name, prefix);
     ConsumeSuffix(&raw mut name, suffix);
@@ -2740,12 +2355,9 @@ pub unsafe fn GetTypeName_e681() -> string_view {
 
 #[inline]
 pub unsafe fn GetTypeName_74c9() -> string_view {
-    let mut name = string_view::__Cr_new_41bb1();
-    let mut prefix = string_view::__Cr_new_41bb1();
-    let mut suffix = string_view::__Cr_new_41bb1();
-    name = string_view::__Cr_new_i8_ptr_1bb49(c"auto fuzztest::internal::type_support_internal::GetTypeName() [T = fuzztest::internal::SequenceContainerOfImpl<std::vector<v8::(anonymous namespace)::DriverActionSpec>, fuzztest::internal::AggregateOfImpl<v8::(anonymous namespace)::DriverActionSpec, fuzztest::internal::RequireCustomCorpusType::kYes, fuzztest::internal::ElementOfImpl<v8::(anonymous namespace)::DriverActionKind>, fuzztest::internal::ArbitraryImpl<unsigned char>>>]".as_ptr());
-    prefix = string_view { __data_: c"GetTypeName() [T = ".as_ptr(), __size_: 19 };
-    suffix = string_view { __data_: c"]".as_ptr(), __size_: 1 };
+    let mut name: string_view = string_view::__Cr_new_i8_ptr_1bb49(c"auto fuzztest::internal::type_support_internal::GetTypeName() [T = fuzztest::internal::SequenceContainerOfImpl<std::vector<v8::(anonymous namespace)::DriverActionSpec>, fuzztest::internal::AggregateOfImpl<v8::(anonymous namespace)::DriverActionSpec, fuzztest::internal::RequireCustomCorpusType::kYes, fuzztest::internal::ElementOfImpl<v8::(anonymous namespace)::DriverActionKind>, fuzztest::internal::ArbitraryImpl<unsigned char>>>]".as_ptr());
+    let prefix: string_view = string_view { __data_: c"GetTypeName() [T = ".as_ptr(), __size_: 19 };
+    let suffix: string_view = string_view { __data_: c"]".as_ptr(), __size_: 1 };
     // First we remove the prefix and suffix to get a fully qualified type name.
     ConsumePrefixUntil(&raw mut name, prefix);
     ConsumeSuffix(&raw mut name, suffix);
@@ -2756,12 +2368,9 @@ pub unsafe fn GetTypeName_74c9() -> string_view {
 
 #[inline]
 pub unsafe fn GetTypeName_ed42() -> string_view {
-    let mut name = string_view::__Cr_new_41bb1();
-    let mut prefix = string_view::__Cr_new_41bb1();
-    let mut suffix = string_view::__Cr_new_41bb1();
-    name = string_view::__Cr_new_i8_ptr_1bb49(c"auto fuzztest::internal::type_support_internal::GetTypeName() [T = fuzztest::internal::SequenceContainerOfImpl<std::vector<v8::(anonymous namespace)::EdgeSpec>, fuzztest::internal::AggregateOfImpl<v8::(anonymous namespace)::EdgeSpec, fuzztest::internal::RequireCustomCorpusType::kYes, fuzztest::internal::ArbitraryImpl<unsigned char>, fuzztest::internal::ElementOfImpl<v8::(anonymous namespace)::EdgeKind>>>]".as_ptr());
-    prefix = string_view { __data_: c"GetTypeName() [T = ".as_ptr(), __size_: 19 };
-    suffix = string_view { __data_: c"]".as_ptr(), __size_: 1 };
+    let mut name: string_view = string_view::__Cr_new_i8_ptr_1bb49(c"auto fuzztest::internal::type_support_internal::GetTypeName() [T = fuzztest::internal::SequenceContainerOfImpl<std::vector<v8::(anonymous namespace)::EdgeSpec>, fuzztest::internal::AggregateOfImpl<v8::(anonymous namespace)::EdgeSpec, fuzztest::internal::RequireCustomCorpusType::kYes, fuzztest::internal::ArbitraryImpl<unsigned char>, fuzztest::internal::ElementOfImpl<v8::(anonymous namespace)::EdgeKind>>>]".as_ptr());
+    let prefix: string_view = string_view { __data_: c"GetTypeName() [T = ".as_ptr(), __size_: 19 };
+    let suffix: string_view = string_view { __data_: c"]".as_ptr(), __size_: 1 };
     // First we remove the prefix and suffix to get a fully qualified type name.
     ConsumePrefixUntil(&raw mut name, prefix);
     ConsumeSuffix(&raw mut name, suffix);
@@ -2772,12 +2381,9 @@ pub unsafe fn GetTypeName_ed42() -> string_view {
 
 #[inline]
 pub unsafe fn GetTypeName_8081() -> string_view {
-    let mut name = string_view::__Cr_new_41bb1();
-    let mut prefix = string_view::__Cr_new_41bb1();
-    let mut suffix = string_view::__Cr_new_41bb1();
-    name = string_view::__Cr_new_i8_ptr_1bb49(c"auto fuzztest::internal::type_support_internal::GetTypeName() [T = fuzztest::internal::SequenceContainerOfImpl<std::vector<v8::(anonymous namespace)::SourceModuleSpec>, fuzztest::internal::AggregateOfImpl<v8::(anonymous namespace)::SourceModuleSpec, fuzztest::internal::RequireCustomCorpusType::kYes, fuzztest::internal::SequenceContainerOfImpl<std::vector<v8::(anonymous namespace)::EdgeSpec>, fuzztest::internal::AggregateOfImpl<v8::(anonymous namespace)::EdgeSpec, fuzztest::internal::RequireCustomCorpusType::kYes, fuzztest::internal::ArbitraryImpl<unsigned char>, fuzztest::internal::ElementOfImpl<v8::(anonymous namespace)::EdgeKind>>>, fuzztest::internal::ElementOfImpl<v8::(anonymous namespace)::DefaultExportKind>, fuzztest::internal::InRangeImpl<unsigned char>, fuzztest::internal::AggregateOfImpl<v8::(anonymous namespace)::ThenExportSpec, fuzztest::internal::RequireCustomCorpusType::kYes, fuzztest::internal::ElementOfImpl<v8::(anonymous namespace)::ThenSettleKind>, fuzztest::internal::ElementOfImpl<v8::(anonymous namespace)::OpKind>, fuzztest::internal::ArbitraryImpl<unsigned char>>, fuzztest::internal::SequenceContainerOfImpl<std::vector<v8::(anonymous namespace)::StmtSpec>, fuzztest::internal::AggregateOfImpl<v8::(anonymous namespace)::StmtSpec, fuzztest::internal::RequireCustomCorpusType::kYes, fuzztest::internal::ElementOfImpl<v8::(anonymous namespace)::WrapperKind>, fuzztest::internal::ElementOfImpl<v8::(anonymous namespace)::OpKind>, fuzztest::internal::ElementOfImpl<v8::(anonymous namespace)::OpKind>, fuzztest::internal::ArbitraryImpl<unsigned char>>>>>]".as_ptr());
-    prefix = string_view { __data_: c"GetTypeName() [T = ".as_ptr(), __size_: 19 };
-    suffix = string_view { __data_: c"]".as_ptr(), __size_: 1 };
+    let mut name: string_view = string_view::__Cr_new_i8_ptr_1bb49(c"auto fuzztest::internal::type_support_internal::GetTypeName() [T = fuzztest::internal::SequenceContainerOfImpl<std::vector<v8::(anonymous namespace)::SourceModuleSpec>, fuzztest::internal::AggregateOfImpl<v8::(anonymous namespace)::SourceModuleSpec, fuzztest::internal::RequireCustomCorpusType::kYes, fuzztest::internal::SequenceContainerOfImpl<std::vector<v8::(anonymous namespace)::EdgeSpec>, fuzztest::internal::AggregateOfImpl<v8::(anonymous namespace)::EdgeSpec, fuzztest::internal::RequireCustomCorpusType::kYes, fuzztest::internal::ArbitraryImpl<unsigned char>, fuzztest::internal::ElementOfImpl<v8::(anonymous namespace)::EdgeKind>>>, fuzztest::internal::ElementOfImpl<v8::(anonymous namespace)::DefaultExportKind>, fuzztest::internal::InRangeImpl<unsigned char>, fuzztest::internal::AggregateOfImpl<v8::(anonymous namespace)::ThenExportSpec, fuzztest::internal::RequireCustomCorpusType::kYes, fuzztest::internal::ElementOfImpl<v8::(anonymous namespace)::ThenSettleKind>, fuzztest::internal::ElementOfImpl<v8::(anonymous namespace)::OpKind>, fuzztest::internal::ArbitraryImpl<unsigned char>>, fuzztest::internal::SequenceContainerOfImpl<std::vector<v8::(anonymous namespace)::StmtSpec>, fuzztest::internal::AggregateOfImpl<v8::(anonymous namespace)::StmtSpec, fuzztest::internal::RequireCustomCorpusType::kYes, fuzztest::internal::ElementOfImpl<v8::(anonymous namespace)::WrapperKind>, fuzztest::internal::ElementOfImpl<v8::(anonymous namespace)::OpKind>, fuzztest::internal::ElementOfImpl<v8::(anonymous namespace)::OpKind>, fuzztest::internal::ArbitraryImpl<unsigned char>>>>>]".as_ptr());
+    let prefix: string_view = string_view { __data_: c"GetTypeName() [T = ".as_ptr(), __size_: 19 };
+    let suffix: string_view = string_view { __data_: c"]".as_ptr(), __size_: 1 };
     // First we remove the prefix and suffix to get a fully qualified type name.
     ConsumePrefixUntil(&raw mut name, prefix);
     ConsumeSuffix(&raw mut name, suffix);
@@ -2788,12 +2394,9 @@ pub unsafe fn GetTypeName_8081() -> string_view {
 
 #[inline]
 pub unsafe fn GetTypeName_4d7a() -> string_view {
-    let mut name = string_view::__Cr_new_41bb1();
-    let mut prefix = string_view::__Cr_new_41bb1();
-    let mut suffix = string_view::__Cr_new_41bb1();
-    name = string_view::__Cr_new_i8_ptr_1bb49(c"auto fuzztest::internal::type_support_internal::GetTypeName() [T = fuzztest::internal::SequenceContainerOfImpl<std::vector<v8::(anonymous namespace)::StmtSpec>, fuzztest::internal::AggregateOfImpl<v8::(anonymous namespace)::StmtSpec, fuzztest::internal::RequireCustomCorpusType::kYes, fuzztest::internal::ElementOfImpl<v8::(anonymous namespace)::WrapperKind>, fuzztest::internal::ElementOfImpl<v8::(anonymous namespace)::OpKind>, fuzztest::internal::ElementOfImpl<v8::(anonymous namespace)::OpKind>, fuzztest::internal::ArbitraryImpl<unsigned char>>>]".as_ptr());
-    prefix = string_view { __data_: c"GetTypeName() [T = ".as_ptr(), __size_: 19 };
-    suffix = string_view { __data_: c"]".as_ptr(), __size_: 1 };
+    let mut name: string_view = string_view::__Cr_new_i8_ptr_1bb49(c"auto fuzztest::internal::type_support_internal::GetTypeName() [T = fuzztest::internal::SequenceContainerOfImpl<std::vector<v8::(anonymous namespace)::StmtSpec>, fuzztest::internal::AggregateOfImpl<v8::(anonymous namespace)::StmtSpec, fuzztest::internal::RequireCustomCorpusType::kYes, fuzztest::internal::ElementOfImpl<v8::(anonymous namespace)::WrapperKind>, fuzztest::internal::ElementOfImpl<v8::(anonymous namespace)::OpKind>, fuzztest::internal::ElementOfImpl<v8::(anonymous namespace)::OpKind>, fuzztest::internal::ArbitraryImpl<unsigned char>>>]".as_ptr());
+    let prefix: string_view = string_view { __data_: c"GetTypeName() [T = ".as_ptr(), __size_: 19 };
+    let suffix: string_view = string_view { __data_: c"]".as_ptr(), __size_: 1 };
     // First we remove the prefix and suffix to get a fully qualified type name.
     ConsumePrefixUntil(&raw mut name, prefix);
     ConsumeSuffix(&raw mut name, suffix);
@@ -2804,12 +2407,9 @@ pub unsafe fn GetTypeName_4d7a() -> string_view {
 
 #[inline]
 pub unsafe fn GetTypeName_2b1b() -> string_view {
-    let mut name = string_view::__Cr_new_41bb1();
-    let mut prefix = string_view::__Cr_new_41bb1();
-    let mut suffix = string_view::__Cr_new_41bb1();
-    name = string_view::__Cr_new_i8_ptr_1bb49(c"auto fuzztest::internal::type_support_internal::GetTypeName() [T = fuzztest::internal::SequenceContainerOfImpl<std::vector<v8::(anonymous namespace)::SyntheticModuleKind>, fuzztest::internal::ElementOfImpl<v8::(anonymous namespace)::SyntheticModuleKind>>]".as_ptr());
-    prefix = string_view { __data_: c"GetTypeName() [T = ".as_ptr(), __size_: 19 };
-    suffix = string_view { __data_: c"]".as_ptr(), __size_: 1 };
+    let mut name: string_view = string_view::__Cr_new_i8_ptr_1bb49(c"auto fuzztest::internal::type_support_internal::GetTypeName() [T = fuzztest::internal::SequenceContainerOfImpl<std::vector<v8::(anonymous namespace)::SyntheticModuleKind>, fuzztest::internal::ElementOfImpl<v8::(anonymous namespace)::SyntheticModuleKind>>]".as_ptr());
+    let prefix: string_view = string_view { __data_: c"GetTypeName() [T = ".as_ptr(), __size_: 19 };
+    let suffix: string_view = string_view { __data_: c"]".as_ptr(), __size_: 1 };
     // First we remove the prefix and suffix to get a fully qualified type name.
     ConsumePrefixUntil(&raw mut name, prefix);
     ConsumeSuffix(&raw mut name, suffix);
@@ -2820,12 +2420,9 @@ pub unsafe fn GetTypeName_2b1b() -> string_view {
 
 #[inline]
 pub unsafe fn GetTypeName_ad32() -> string_view {
-    let mut name = string_view::__Cr_new_41bb1();
-    let mut prefix = string_view::__Cr_new_41bb1();
-    let mut suffix = string_view::__Cr_new_41bb1();
-    name = string_view::__Cr_new_i8_ptr_1bb49(c"auto fuzztest::internal::type_support_internal::GetTypeName() [T = fuzztest::internal::SequenceContainerOfImpl<std::vector<v8::internal::wasm::FuzzBinopOp>, fuzztest::Domain<v8::internal::wasm::FuzzBinopOp>>]".as_ptr());
-    prefix = string_view { __data_: c"GetTypeName() [T = ".as_ptr(), __size_: 19 };
-    suffix = string_view { __data_: c"]".as_ptr(), __size_: 1 };
+    let mut name: string_view = string_view::__Cr_new_i8_ptr_1bb49(c"auto fuzztest::internal::type_support_internal::GetTypeName() [T = fuzztest::internal::SequenceContainerOfImpl<std::vector<v8::internal::wasm::FuzzBinopOp>, fuzztest::Domain<v8::internal::wasm::FuzzBinopOp>>]".as_ptr());
+    let prefix: string_view = string_view { __data_: c"GetTypeName() [T = ".as_ptr(), __size_: 19 };
+    let suffix: string_view = string_view { __data_: c"]".as_ptr(), __size_: 1 };
     // First we remove the prefix and suffix to get a fully qualified type name.
     ConsumePrefixUntil(&raw mut name, prefix);
     ConsumeSuffix(&raw mut name, suffix);
@@ -2836,12 +2433,9 @@ pub unsafe fn GetTypeName_ad32() -> string_view {
 
 #[inline]
 pub unsafe fn GetTypeName_b0e5() -> string_view {
-    let mut name = string_view::__Cr_new_41bb1();
-    let mut prefix = string_view::__Cr_new_41bb1();
-    let mut suffix = string_view::__Cr_new_41bb1();
-    name = string_view::__Cr_new_i8_ptr_1bb49(c"auto fuzztest::internal::type_support_internal::GetTypeName() [T = fuzztest::internal::SequenceContainerOfImpl<std::vector<v8::internal::wasm::test::FieldType>, fuzztest::internal::AggregateOfImpl<v8::internal::wasm::test::FieldType, fuzztest::internal::RequireCustomCorpusType::kYes, fuzztest::internal::OneOfImpl<fuzztest::internal::MapImpl<(lambda at ../../third_party/fuzztest/src/./fuzztest/domain_core.h:1075:7), fuzztest::internal::VariantOfImpl<std::variant<v8::internal::wasm::test::NumType, v8::internal::wasm::test::RefType>, fuzztest::internal::AggregateOfImpl<v8::internal::wasm::test::NumType, fuzztest::internal::RequireCustomCorpusType::kYes, fuzztest::internal::ElementOfImpl<v8::internal::wasm::ValueType>>, fuzztest::internal::MapImpl<(lambda at ../../third_party/fuzztest/src/./fuzztest/domain_core.h:1075:7), fuzztest::internal::VariantOfImpl<std::variant<v8::internal::wasm::GenericKind, unsigned int>, fuzztest::internal::ElementOfImpl<v8::internal::wasm::GenericKind>, fuzztest::internal::InRangeImpl<unsigned int>>, fuzztest::internal::ElementOfImpl<v8::base::StrongAlias<v8::internal::SharedFlagTag, bool>>, fuzztest::internal::ElementOfImpl<v8::internal::wasm::Nullability>>>>, fuzztest::internal::MapImpl<(lambda at ../../third_party/fuzztest/src/./fuzztest/domain_core.h:1075:7), fuzztest::internal::AggregateOfImpl<v8::internal::wasm::test::NumType, fuzztest::internal::RequireCustomCorpusType::kYes, fuzztest::internal::ElementOfImpl<v8::internal::wasm::ValueType>>>>, fuzztest::internal::ArbitraryImpl<bool>>>]".as_ptr());
-    prefix = string_view { __data_: c"GetTypeName() [T = ".as_ptr(), __size_: 19 };
-    suffix = string_view { __data_: c"]".as_ptr(), __size_: 1 };
+    let mut name: string_view = string_view::__Cr_new_i8_ptr_1bb49(c"auto fuzztest::internal::type_support_internal::GetTypeName() [T = fuzztest::internal::SequenceContainerOfImpl<std::vector<v8::internal::wasm::test::FieldType>, fuzztest::internal::AggregateOfImpl<v8::internal::wasm::test::FieldType, fuzztest::internal::RequireCustomCorpusType::kYes, fuzztest::internal::OneOfImpl<fuzztest::internal::MapImpl<(lambda at ../../third_party/fuzztest/src/./fuzztest/domain_core.h:1075:7), fuzztest::internal::VariantOfImpl<std::variant<v8::internal::wasm::test::NumType, v8::internal::wasm::test::RefType>, fuzztest::internal::AggregateOfImpl<v8::internal::wasm::test::NumType, fuzztest::internal::RequireCustomCorpusType::kYes, fuzztest::internal::ElementOfImpl<v8::internal::wasm::ValueType>>, fuzztest::internal::MapImpl<(lambda at ../../third_party/fuzztest/src/./fuzztest/domain_core.h:1075:7), fuzztest::internal::VariantOfImpl<std::variant<v8::internal::wasm::GenericKind, unsigned int>, fuzztest::internal::ElementOfImpl<v8::internal::wasm::GenericKind>, fuzztest::internal::InRangeImpl<unsigned int>>, fuzztest::internal::ElementOfImpl<v8::base::StrongAlias<v8::internal::SharedFlagTag, bool>>, fuzztest::internal::ElementOfImpl<v8::internal::wasm::Nullability>>>>, fuzztest::internal::MapImpl<(lambda at ../../third_party/fuzztest/src/./fuzztest/domain_core.h:1075:7), fuzztest::internal::AggregateOfImpl<v8::internal::wasm::test::NumType, fuzztest::internal::RequireCustomCorpusType::kYes, fuzztest::internal::ElementOfImpl<v8::internal::wasm::ValueType>>>>, fuzztest::internal::ArbitraryImpl<bool>>>]".as_ptr());
+    let prefix: string_view = string_view { __data_: c"GetTypeName() [T = ".as_ptr(), __size_: 19 };
+    let suffix: string_view = string_view { __data_: c"]".as_ptr(), __size_: 1 };
     // First we remove the prefix and suffix to get a fully qualified type name.
     ConsumePrefixUntil(&raw mut name, prefix);
     ConsumeSuffix(&raw mut name, suffix);
@@ -2852,12 +2446,9 @@ pub unsafe fn GetTypeName_b0e5() -> string_view {
 
 #[inline]
 pub unsafe fn GetTypeName_d476() -> string_view {
-    let mut name = string_view::__Cr_new_41bb1();
-    let mut prefix = string_view::__Cr_new_41bb1();
-    let mut suffix = string_view::__Cr_new_41bb1();
-    name = string_view::__Cr_new_i8_ptr_1bb49(c"auto fuzztest::internal::type_support_internal::GetTypeName() [T = fuzztest::internal::SequenceContainerOfImpl<std::vector<v8::internal::wasm::test::Module>, fuzztest::Domain<v8::internal::wasm::test::Module>>]".as_ptr());
-    prefix = string_view { __data_: c"GetTypeName() [T = ".as_ptr(), __size_: 19 };
-    suffix = string_view { __data_: c"]".as_ptr(), __size_: 1 };
+    let mut name: string_view = string_view::__Cr_new_i8_ptr_1bb49(c"auto fuzztest::internal::type_support_internal::GetTypeName() [T = fuzztest::internal::SequenceContainerOfImpl<std::vector<v8::internal::wasm::test::Module>, fuzztest::Domain<v8::internal::wasm::test::Module>>]".as_ptr());
+    let prefix: string_view = string_view { __data_: c"GetTypeName() [T = ".as_ptr(), __size_: 19 };
+    let suffix: string_view = string_view { __data_: c"]".as_ptr(), __size_: 1 };
     // First we remove the prefix and suffix to get a fully qualified type name.
     ConsumePrefixUntil(&raw mut name, prefix);
     ConsumeSuffix(&raw mut name, suffix);
@@ -2868,12 +2459,9 @@ pub unsafe fn GetTypeName_d476() -> string_view {
 
 #[inline]
 pub unsafe fn GetTypeName_3766() -> string_view {
-    let mut name = string_view::__Cr_new_41bb1();
-    let mut prefix = string_view::__Cr_new_41bb1();
-    let mut suffix = string_view::__Cr_new_41bb1();
-    name = string_view::__Cr_new_i8_ptr_1bb49(c"auto fuzztest::internal::type_support_internal::GetTypeName() [T = fuzztest::internal::SequenceContainerOfImpl<std::vector<v8::internal::wasm::test::RecursionGroup>, fuzztest::internal::OneOfImpl<fuzztest::internal::AggregateOfImpl<v8::internal::wasm::test::RecursionGroup, fuzztest::internal::RequireCustomCorpusType::kYes, fuzztest::internal::SequenceContainerOfImpl<std::vector<v8::internal::wasm::test::SubType>, fuzztest::internal::MapImpl<(lambda at ../../third_party/fuzztest/src/./fuzztest/domain_core.h:1075:7), fuzztest::internal::VariantOfImpl<std::variant<v8::internal::wasm::test::FunctionType, v8::internal::wasm::test::StructType, v8::internal::wasm::test::ArrayType>, fuzztest::internal::AggregateOfImpl<v8::internal::wasm::test::FunctionType, fuzztest::internal::RequireCustomCorpusType::kYes, fuzztest::internal::SequenceContainerOfImpl<std::vector<v8::internal::wasm::test::ValType>, fuzztest::internal::MapImpl<(lambda at ../../third_party/fuzztest/src/./fuzztest/domain_core.h:1075:7), fuzztest::internal::VariantOfImpl<std::variant<v8::internal::wasm::test::NumType, v8::internal::wasm::test::RefType>, fuzztest::internal::AggregateOfImpl<v8::internal::wasm::test::NumType, fuzztest::internal::RequireCustomCorpusType::kYes, fuzztest::internal::ElementOfImpl<v8::internal::wasm::ValueType>>, fuzztest::internal::MapImpl<(lambda at ../../third_party/fuzztest/src/./fuzztest/domain_core.h:1075:7), fuzztest::internal::VariantOfImpl<std::variant<v8::internal::wasm::GenericKind, unsigned int>, fuzztest::internal::ElementOfImpl<v8::internal::wasm::GenericKind>, fuzztest::internal::InRangeImpl<unsigned int>>, fuzztest::internal::ElementOfImpl<v8::base::StrongAlias<v8::internal::SharedFlagTag, bool>>, fuzztest::internal::ElementOfImpl<v8::internal::wasm::Nullability>>>>>, fuzztest::internal::SequenceContainerOfImpl<std::vector<v8::internal::wasm::test::ValType>, fuzztest::internal::MapImpl<(lambda at ../../third_party/fuzztest/src/./fuzztest/domain_core.h:1075:7), fuzztest::internal::VariantOfImpl<std::variant<v8::internal::wasm::test::NumType, v8::internal::wasm::test::RefType>, fuzztest::internal::AggregateOfImpl<v8::internal::wasm::test::NumType, fuzztest::internal::RequireCustomCorpusType::kYes, fuzztest::internal::ElementOfImpl<v8::internal::wasm::ValueType>>, fuzztest::internal::MapImpl<(lambda at ../../third_party/fuzztest/src/./fuzztest/domain_core.h:1075:7), fuzztest::internal::VariantOfImpl<std::variant<v8::internal::wasm::GenericKind, unsigned int>, fuzztest::internal::ElementOfImpl<v8::internal::wasm::GenericKind>, fuzztest::internal::InRangeImpl<unsigned int>>, fuzztest::internal::ElementOfImpl<v8::base::StrongAlias<v8::internal::SharedFlagTag, bool>>, fuzztest::internal::ElementOfImpl<v8::internal::wasm::Nullability>>>>>>, fuzztest::internal::AggregateOfImpl<v8::internal::wasm::test::StructType, fuzztest::internal::RequireCustomCorpusType::kYes, fuzztest::internal::SequenceContainerOfImpl<std::vector<v8::internal::wasm::test::FieldType>, fuzztest::internal::AggregateOfImpl<v8::internal::wasm::test::FieldType, fuzztest::internal::RequireCustomCorpusType::kYes, fuzztest::internal::OneOfImpl<fuzztest::internal::MapImpl<(lambda at ../../third_party/fuzztest/src/./fuzztest/domain_core.h:1075:7), fuzztest::internal::VariantOfImpl<std::variant<v8::internal::wasm::test::NumType, v8::internal::wasm::test::RefType>, fuzztest::internal::AggregateOfImpl<v8::internal::wasm::test::NumType, fuzztest::internal::RequireCustomCorpusType::kYes, fuzztest::internal::ElementOfImpl<v8::internal::wasm::ValueType>>, fuzztest::internal::MapImpl<(lambda at ../../third_party/fuzztest/src/./fuzztest/domain_core.h:1075:7), fuzztest::internal::VariantOfImpl<std::variant<v8::internal::wasm::GenericKind, unsigned int>, fuzztest::internal::ElementOfImpl<v8::internal::wasm::GenericKind>, fuzztest::internal::InRangeImpl<unsigned int>>, fuzztest::internal::ElementOfImpl<v8::base::StrongAlias<v8::internal::SharedFlagTag, bool>>, fuzztest::internal::ElementOfImpl<v8::internal::wasm::Nullability>>>>, fuzztest::internal::MapImpl<(lambda at ../../third_party/fuzztest/src/./fuzztest/domain_core.h:1075:7), fuzztest::internal::AggregateOfImpl<v8::internal::wasm::test::NumType, fuzztest::internal::RequireCustomCorpusType::kYes, fuzztest::internal::ElementOfImpl<v8::internal::wasm::ValueType>>>>, fuzztest::internal::ArbitraryImpl<bool>>>>, fuzztest::internal::AggregateOfImpl<v8::internal::wasm::test::ArrayType, fuzztest::internal::RequireCustomCorpusType::kYes, fuzztest::internal::AggregateOfImpl<v8::internal::wasm::test::FieldType, fuzztest::internal::RequireCustomCorpusType::kYes, fuzztest::internal::OneOfImpl<fuzztest::internal::MapImpl<(lambda at ../../third_party/fuzztest/src/./fuzztest/domain_core.h:1075:7), fuzztest::internal::VariantOfImpl<std::variant<v8::internal::wasm::test::NumType, v8::internal::wasm::test::RefType>, fuzztest::internal::AggregateOfImpl<v8::internal::wasm::test::NumType, fuzztest::internal::RequireCustomCorpusType::kYes, fuzztest::internal::ElementOfImpl<v8::internal::wasm::ValueType>>, fuzztest::internal::MapImpl<(lambda at ../../third_party/fuzztest/src/./fuzztest/domain_core.h:1075:7), fuzztest::internal::VariantOfImpl<std::variant<v8::internal::wasm::GenericKind, unsigned int>, fuzztest::internal::ElementOfImpl<v8::internal::wasm::GenericKind>, fuzztest::internal::InRangeImpl<unsigned int>>, fuzztest::internal::ElementOfImpl<v8::base::StrongAlias<v8::internal::SharedFlagTag, bool>>, fuzztest::internal::ElementOfImpl<v8::internal::wasm::Nullability>>>>, fuzztest::internal::MapImpl<(lambda at ../../third_party/fuzztest/src/./fuzztest/domain_core.h:1075:7), fuzztest::internal::AggregateOfImpl<v8::internal::wasm::test::NumType, fuzztest::internal::RequireCustomCorpusType::kYes, fuzztest::internal::ElementOfImpl<v8::internal::wasm::ValueType>>>>, fuzztest::internal::ArbitraryImpl<bool>>>>, fuzztest::internal::ArbitraryImpl<bool>, fuzztest::internal::OneOfImpl<fuzztest::internal::ElementOfImpl<unsigned int>, fuzztest::internal::InRangeImpl<unsigned int>>>>, fuzztest::internal::ElementOfImpl<bool>>, fuzztest::internal::AggregateOfImpl<v8::internal::wasm::test::RecursionGroup, fuzztest::internal::RequireCustomCorpusType::kYes, fuzztest::internal::SequenceContainerOfImpl<std::vector<v8::internal::wasm::test::SubType>, fuzztest::internal::MapImpl<(lambda at ../../third_party/fuzztest/src/./fuzztest/domain_core.h:1075:7), fuzztest::internal::VariantOfImpl<std::variant<v8::internal::wasm::test::FunctionType, v8::internal::wasm::test::StructType, v8::internal::wasm::test::ArrayType>, fuzztest::internal::AggregateOfImpl<v8::internal::wasm::test::FunctionType, fuzztest::internal::RequireCustomCorpusType::kYes, fuzztest::internal::SequenceContainerOfImpl<std::vector<v8::internal::wasm::test::ValType>, fuzztest::internal::MapImpl<(lambda at ../../third_party/fuzztest/src/./fuzztest/domain_core.h:1075:7), fuzztest::internal::VariantOfImpl<std::variant<v8::internal::wasm::test::NumType, v8::internal::wasm::test::RefType>, fuzztest::internal::AggregateOfImpl<v8::internal::wasm::test::NumType, fuzztest::internal::RequireCustomCorpusType::kYes, fuzztest::internal::ElementOfImpl<v8::internal::wasm::ValueType>>, fuzztest::internal::MapImpl<(lambda at ../../third_party/fuzztest/src/./fuzztest/domain_core.h:1075:7), fuzztest::internal::VariantOfImpl<std::variant<v8::internal::wasm::GenericKind, unsigned int>, fuzztest::internal::ElementOfImpl<v8::internal::wasm::GenericKind>, fuzztest::internal::InRangeImpl<unsigned int>>, fuzztest::internal::ElementOfImpl<v8::base::StrongAlias<v8::internal::SharedFlagTag, bool>>, fuzztest::internal::ElementOfImpl<v8::internal::wasm::Nullability>>>>>, fuzztest::internal::SequenceContainerOfImpl<std::vector<v8::internal::wasm::test::ValType>, fuzztest::internal::MapImpl<(lambda at ../../third_party/fuzztest/src/./fuzztest/domain_core.h:1075:7), fuzztest::internal::VariantOfImpl<std::variant<v8::internal::wasm::test::NumType, v8::internal::wasm::test::RefType>, fuzztest::internal::AggregateOfImpl<v8::internal::wasm::test::NumType, fuzztest::internal::RequireCustomCorpusType::kYes, fuzztest::internal::ElementOfImpl<v8::internal::wasm::ValueType>>, fuzztest::internal::MapImpl<(lambda at ../../third_party/fuzztest/src/./fuzztest/domain_core.h:1075:7), fuzztest::internal::VariantOfImpl<std::variant<v8::internal::wasm::GenericKind, unsigned int>, fuzztest::internal::ElementOfImpl<v8::internal::wasm::GenericKind>, fuzztest::internal::InRangeImpl<unsigned int>>, fuzztest::internal::ElementOfImpl<v8::base::StrongAlias<v8::internal::SharedFlagTag, bool>>, fuzztest::internal::ElementOfImpl<v8::internal::wasm::Nullability>>>>>>, fuzztest::internal::AggregateOfImpl<v8::internal::wasm::test::StructType, fuzztest::internal::RequireCustomCorpusType::kYes, fuzztest::internal::SequenceContainerOfImpl<std::vector<v8::internal::wasm::test::FieldType>, fuzztest::internal::AggregateOfImpl<v8::internal::wasm::test::FieldType, fuzztest::internal::RequireCustomCorpusType::kYes, fuzztest::internal::OneOfImpl<fuzztest::internal::MapImpl<(lambda at ../../third_party/fuzztest/src/./fuzztest/domain_core.h:1075:7), fuzztest::internal::VariantOfImpl<std::variant<v8::internal::wasm::test::NumType, v8::internal::wasm::test::RefType>, fuzztest::internal::AggregateOfImpl<v8::internal::wasm::test::NumType, fuzztest::internal::RequireCustomCorpusType::kYes, fuzztest::internal::ElementOfImpl<v8::internal::wasm::ValueType>>, fuzztest::internal::MapImpl<(lambda at ../../third_party/fuzztest/src/./fuzztest/domain_core.h:1075:7), fuzztest::internal::VariantOfImpl<std::variant<v8::internal::wasm::GenericKind, unsigned int>, fuzztest::internal::ElementOfImpl<v8::internal::wasm::GenericKind>, fuzztest::internal::InRangeImpl<unsigned int>>, fuzztest::internal::ElementOfImpl<v8::base::StrongAlias<v8::internal::SharedFlagTag, bool>>, fuzztest::internal::ElementOfImpl<v8::internal::wasm::Nullability>>>>, fuzztest::internal::MapImpl<(lambda at ../../third_party/fuzztest/src/./fuzztest/domain_core.h:1075:7), fuzztest::internal::AggregateOfImpl<v8::internal::wasm::test::NumType, fuzztest::internal::RequireCustomCorpusType::kYes, fuzztest::internal::ElementOfImpl<v8::internal::wasm::ValueType>>>>, fuzztest::internal::ArbitraryImpl<bool>>>>, fuzztest::internal::AggregateOfImpl<v8::internal::wasm::test::ArrayType, fuzztest::internal::RequireCustomCorpusType::kYes, fuzztest::internal::AggregateOfImpl<v8::internal::wasm::test::FieldType, fuzztest::internal::RequireCustomCorpusType::kYes, fuzztest::internal::OneOfImpl<fuzztest::internal::MapImpl<(lambda at ../../third_party/fuzztest/src/./fuzztest/domain_core.h:1075:7), fuzztest::internal::VariantOfImpl<std::variant<v8::internal::wasm::test::NumType, v8::internal::wasm::test::RefType>, fuzztest::internal::AggregateOfImpl<v8::internal::wasm::test::NumType, fuzztest::internal::RequireCustomCorpusType::kYes, fuzztest::internal::ElementOfImpl<v8::internal::wasm::ValueType>>, fuzztest::internal::MapImpl<(lambda at ../../third_party/fuzztest/src/./fuzztest/domain_core.h:1075:7), fuzztest::internal::VariantOfImpl<std::variant<v8::internal::wasm::GenericKind, unsigned int>, fuzztest::internal::ElementOfImpl<v8::internal::wasm::GenericKind>, fuzztest::internal::InRangeImpl<unsigned int>>, fuzztest::internal::ElementOfImpl<v8::base::StrongAlias<v8::internal::SharedFlagTag, bool>>, fuzztest::internal::ElementOfImpl<v8::internal::wasm::Nullability>>>>, fuzztest::internal::MapImpl<(lambda at ../../third_party/fuzztest/src/./fuzztest/domain_core.h:1075:7), fuzztest::internal::AggregateOfImpl<v8::internal::wasm::test::NumType, fuzztest::internal::RequireCustomCorpusType::kYes, fuzztest::internal::ElementOfImpl<v8::internal::wasm::ValueType>>>>, fuzztest::internal::ArbitraryImpl<bool>>>>, fuzztest::internal::ArbitraryImpl<bool>, fuzztest::internal::OneOfImpl<fuzztest::internal::ElementOfImpl<unsigned int>, fuzztest::internal::InRangeImpl<unsigned int>>>>, fuzztest::internal::ElementOfImpl<bool>>>>]".as_ptr());
-    prefix = string_view { __data_: c"GetTypeName() [T = ".as_ptr(), __size_: 19 };
-    suffix = string_view { __data_: c"]".as_ptr(), __size_: 1 };
+    let mut name: string_view = string_view::__Cr_new_i8_ptr_1bb49(c"auto fuzztest::internal::type_support_internal::GetTypeName() [T = fuzztest::internal::SequenceContainerOfImpl<std::vector<v8::internal::wasm::test::RecursionGroup>, fuzztest::internal::OneOfImpl<fuzztest::internal::AggregateOfImpl<v8::internal::wasm::test::RecursionGroup, fuzztest::internal::RequireCustomCorpusType::kYes, fuzztest::internal::SequenceContainerOfImpl<std::vector<v8::internal::wasm::test::SubType>, fuzztest::internal::MapImpl<(lambda at ../../third_party/fuzztest/src/./fuzztest/domain_core.h:1075:7), fuzztest::internal::VariantOfImpl<std::variant<v8::internal::wasm::test::FunctionType, v8::internal::wasm::test::StructType, v8::internal::wasm::test::ArrayType>, fuzztest::internal::AggregateOfImpl<v8::internal::wasm::test::FunctionType, fuzztest::internal::RequireCustomCorpusType::kYes, fuzztest::internal::SequenceContainerOfImpl<std::vector<v8::internal::wasm::test::ValType>, fuzztest::internal::MapImpl<(lambda at ../../third_party/fuzztest/src/./fuzztest/domain_core.h:1075:7), fuzztest::internal::VariantOfImpl<std::variant<v8::internal::wasm::test::NumType, v8::internal::wasm::test::RefType>, fuzztest::internal::AggregateOfImpl<v8::internal::wasm::test::NumType, fuzztest::internal::RequireCustomCorpusType::kYes, fuzztest::internal::ElementOfImpl<v8::internal::wasm::ValueType>>, fuzztest::internal::MapImpl<(lambda at ../../third_party/fuzztest/src/./fuzztest/domain_core.h:1075:7), fuzztest::internal::VariantOfImpl<std::variant<v8::internal::wasm::GenericKind, unsigned int>, fuzztest::internal::ElementOfImpl<v8::internal::wasm::GenericKind>, fuzztest::internal::InRangeImpl<unsigned int>>, fuzztest::internal::ElementOfImpl<v8::base::StrongAlias<v8::internal::SharedFlagTag, bool>>, fuzztest::internal::ElementOfImpl<v8::internal::wasm::Nullability>>>>>, fuzztest::internal::SequenceContainerOfImpl<std::vector<v8::internal::wasm::test::ValType>, fuzztest::internal::MapImpl<(lambda at ../../third_party/fuzztest/src/./fuzztest/domain_core.h:1075:7), fuzztest::internal::VariantOfImpl<std::variant<v8::internal::wasm::test::NumType, v8::internal::wasm::test::RefType>, fuzztest::internal::AggregateOfImpl<v8::internal::wasm::test::NumType, fuzztest::internal::RequireCustomCorpusType::kYes, fuzztest::internal::ElementOfImpl<v8::internal::wasm::ValueType>>, fuzztest::internal::MapImpl<(lambda at ../../third_party/fuzztest/src/./fuzztest/domain_core.h:1075:7), fuzztest::internal::VariantOfImpl<std::variant<v8::internal::wasm::GenericKind, unsigned int>, fuzztest::internal::ElementOfImpl<v8::internal::wasm::GenericKind>, fuzztest::internal::InRangeImpl<unsigned int>>, fuzztest::internal::ElementOfImpl<v8::base::StrongAlias<v8::internal::SharedFlagTag, bool>>, fuzztest::internal::ElementOfImpl<v8::internal::wasm::Nullability>>>>>>, fuzztest::internal::AggregateOfImpl<v8::internal::wasm::test::StructType, fuzztest::internal::RequireCustomCorpusType::kYes, fuzztest::internal::SequenceContainerOfImpl<std::vector<v8::internal::wasm::test::FieldType>, fuzztest::internal::AggregateOfImpl<v8::internal::wasm::test::FieldType, fuzztest::internal::RequireCustomCorpusType::kYes, fuzztest::internal::OneOfImpl<fuzztest::internal::MapImpl<(lambda at ../../third_party/fuzztest/src/./fuzztest/domain_core.h:1075:7), fuzztest::internal::VariantOfImpl<std::variant<v8::internal::wasm::test::NumType, v8::internal::wasm::test::RefType>, fuzztest::internal::AggregateOfImpl<v8::internal::wasm::test::NumType, fuzztest::internal::RequireCustomCorpusType::kYes, fuzztest::internal::ElementOfImpl<v8::internal::wasm::ValueType>>, fuzztest::internal::MapImpl<(lambda at ../../third_party/fuzztest/src/./fuzztest/domain_core.h:1075:7), fuzztest::internal::VariantOfImpl<std::variant<v8::internal::wasm::GenericKind, unsigned int>, fuzztest::internal::ElementOfImpl<v8::internal::wasm::GenericKind>, fuzztest::internal::InRangeImpl<unsigned int>>, fuzztest::internal::ElementOfImpl<v8::base::StrongAlias<v8::internal::SharedFlagTag, bool>>, fuzztest::internal::ElementOfImpl<v8::internal::wasm::Nullability>>>>, fuzztest::internal::MapImpl<(lambda at ../../third_party/fuzztest/src/./fuzztest/domain_core.h:1075:7), fuzztest::internal::AggregateOfImpl<v8::internal::wasm::test::NumType, fuzztest::internal::RequireCustomCorpusType::kYes, fuzztest::internal::ElementOfImpl<v8::internal::wasm::ValueType>>>>, fuzztest::internal::ArbitraryImpl<bool>>>>, fuzztest::internal::AggregateOfImpl<v8::internal::wasm::test::ArrayType, fuzztest::internal::RequireCustomCorpusType::kYes, fuzztest::internal::AggregateOfImpl<v8::internal::wasm::test::FieldType, fuzztest::internal::RequireCustomCorpusType::kYes, fuzztest::internal::OneOfImpl<fuzztest::internal::MapImpl<(lambda at ../../third_party/fuzztest/src/./fuzztest/domain_core.h:1075:7), fuzztest::internal::VariantOfImpl<std::variant<v8::internal::wasm::test::NumType, v8::internal::wasm::test::RefType>, fuzztest::internal::AggregateOfImpl<v8::internal::wasm::test::NumType, fuzztest::internal::RequireCustomCorpusType::kYes, fuzztest::internal::ElementOfImpl<v8::internal::wasm::ValueType>>, fuzztest::internal::MapImpl<(lambda at ../../third_party/fuzztest/src/./fuzztest/domain_core.h:1075:7), fuzztest::internal::VariantOfImpl<std::variant<v8::internal::wasm::GenericKind, unsigned int>, fuzztest::internal::ElementOfImpl<v8::internal::wasm::GenericKind>, fuzztest::internal::InRangeImpl<unsigned int>>, fuzztest::internal::ElementOfImpl<v8::base::StrongAlias<v8::internal::SharedFlagTag, bool>>, fuzztest::internal::ElementOfImpl<v8::internal::wasm::Nullability>>>>, fuzztest::internal::MapImpl<(lambda at ../../third_party/fuzztest/src/./fuzztest/domain_core.h:1075:7), fuzztest::internal::AggregateOfImpl<v8::internal::wasm::test::NumType, fuzztest::internal::RequireCustomCorpusType::kYes, fuzztest::internal::ElementOfImpl<v8::internal::wasm::ValueType>>>>, fuzztest::internal::ArbitraryImpl<bool>>>>, fuzztest::internal::ArbitraryImpl<bool>, fuzztest::internal::OneOfImpl<fuzztest::internal::ElementOfImpl<unsigned int>, fuzztest::internal::InRangeImpl<unsigned int>>>>, fuzztest::internal::ElementOfImpl<bool>>, fuzztest::internal::AggregateOfImpl<v8::internal::wasm::test::RecursionGroup, fuzztest::internal::RequireCustomCorpusType::kYes, fuzztest::internal::SequenceContainerOfImpl<std::vector<v8::internal::wasm::test::SubType>, fuzztest::internal::MapImpl<(lambda at ../../third_party/fuzztest/src/./fuzztest/domain_core.h:1075:7), fuzztest::internal::VariantOfImpl<std::variant<v8::internal::wasm::test::FunctionType, v8::internal::wasm::test::StructType, v8::internal::wasm::test::ArrayType>, fuzztest::internal::AggregateOfImpl<v8::internal::wasm::test::FunctionType, fuzztest::internal::RequireCustomCorpusType::kYes, fuzztest::internal::SequenceContainerOfImpl<std::vector<v8::internal::wasm::test::ValType>, fuzztest::internal::MapImpl<(lambda at ../../third_party/fuzztest/src/./fuzztest/domain_core.h:1075:7), fuzztest::internal::VariantOfImpl<std::variant<v8::internal::wasm::test::NumType, v8::internal::wasm::test::RefType>, fuzztest::internal::AggregateOfImpl<v8::internal::wasm::test::NumType, fuzztest::internal::RequireCustomCorpusType::kYes, fuzztest::internal::ElementOfImpl<v8::internal::wasm::ValueType>>, fuzztest::internal::MapImpl<(lambda at ../../third_party/fuzztest/src/./fuzztest/domain_core.h:1075:7), fuzztest::internal::VariantOfImpl<std::variant<v8::internal::wasm::GenericKind, unsigned int>, fuzztest::internal::ElementOfImpl<v8::internal::wasm::GenericKind>, fuzztest::internal::InRangeImpl<unsigned int>>, fuzztest::internal::ElementOfImpl<v8::base::StrongAlias<v8::internal::SharedFlagTag, bool>>, fuzztest::internal::ElementOfImpl<v8::internal::wasm::Nullability>>>>>, fuzztest::internal::SequenceContainerOfImpl<std::vector<v8::internal::wasm::test::ValType>, fuzztest::internal::MapImpl<(lambda at ../../third_party/fuzztest/src/./fuzztest/domain_core.h:1075:7), fuzztest::internal::VariantOfImpl<std::variant<v8::internal::wasm::test::NumType, v8::internal::wasm::test::RefType>, fuzztest::internal::AggregateOfImpl<v8::internal::wasm::test::NumType, fuzztest::internal::RequireCustomCorpusType::kYes, fuzztest::internal::ElementOfImpl<v8::internal::wasm::ValueType>>, fuzztest::internal::MapImpl<(lambda at ../../third_party/fuzztest/src/./fuzztest/domain_core.h:1075:7), fuzztest::internal::VariantOfImpl<std::variant<v8::internal::wasm::GenericKind, unsigned int>, fuzztest::internal::ElementOfImpl<v8::internal::wasm::GenericKind>, fuzztest::internal::InRangeImpl<unsigned int>>, fuzztest::internal::ElementOfImpl<v8::base::StrongAlias<v8::internal::SharedFlagTag, bool>>, fuzztest::internal::ElementOfImpl<v8::internal::wasm::Nullability>>>>>>, fuzztest::internal::AggregateOfImpl<v8::internal::wasm::test::StructType, fuzztest::internal::RequireCustomCorpusType::kYes, fuzztest::internal::SequenceContainerOfImpl<std::vector<v8::internal::wasm::test::FieldType>, fuzztest::internal::AggregateOfImpl<v8::internal::wasm::test::FieldType, fuzztest::internal::RequireCustomCorpusType::kYes, fuzztest::internal::OneOfImpl<fuzztest::internal::MapImpl<(lambda at ../../third_party/fuzztest/src/./fuzztest/domain_core.h:1075:7), fuzztest::internal::VariantOfImpl<std::variant<v8::internal::wasm::test::NumType, v8::internal::wasm::test::RefType>, fuzztest::internal::AggregateOfImpl<v8::internal::wasm::test::NumType, fuzztest::internal::RequireCustomCorpusType::kYes, fuzztest::internal::ElementOfImpl<v8::internal::wasm::ValueType>>, fuzztest::internal::MapImpl<(lambda at ../../third_party/fuzztest/src/./fuzztest/domain_core.h:1075:7), fuzztest::internal::VariantOfImpl<std::variant<v8::internal::wasm::GenericKind, unsigned int>, fuzztest::internal::ElementOfImpl<v8::internal::wasm::GenericKind>, fuzztest::internal::InRangeImpl<unsigned int>>, fuzztest::internal::ElementOfImpl<v8::base::StrongAlias<v8::internal::SharedFlagTag, bool>>, fuzztest::internal::ElementOfImpl<v8::internal::wasm::Nullability>>>>, fuzztest::internal::MapImpl<(lambda at ../../third_party/fuzztest/src/./fuzztest/domain_core.h:1075:7), fuzztest::internal::AggregateOfImpl<v8::internal::wasm::test::NumType, fuzztest::internal::RequireCustomCorpusType::kYes, fuzztest::internal::ElementOfImpl<v8::internal::wasm::ValueType>>>>, fuzztest::internal::ArbitraryImpl<bool>>>>, fuzztest::internal::AggregateOfImpl<v8::internal::wasm::test::ArrayType, fuzztest::internal::RequireCustomCorpusType::kYes, fuzztest::internal::AggregateOfImpl<v8::internal::wasm::test::FieldType, fuzztest::internal::RequireCustomCorpusType::kYes, fuzztest::internal::OneOfImpl<fuzztest::internal::MapImpl<(lambda at ../../third_party/fuzztest/src/./fuzztest/domain_core.h:1075:7), fuzztest::internal::VariantOfImpl<std::variant<v8::internal::wasm::test::NumType, v8::internal::wasm::test::RefType>, fuzztest::internal::AggregateOfImpl<v8::internal::wasm::test::NumType, fuzztest::internal::RequireCustomCorpusType::kYes, fuzztest::internal::ElementOfImpl<v8::internal::wasm::ValueType>>, fuzztest::internal::MapImpl<(lambda at ../../third_party/fuzztest/src/./fuzztest/domain_core.h:1075:7), fuzztest::internal::VariantOfImpl<std::variant<v8::internal::wasm::GenericKind, unsigned int>, fuzztest::internal::ElementOfImpl<v8::internal::wasm::GenericKind>, fuzztest::internal::InRangeImpl<unsigned int>>, fuzztest::internal::ElementOfImpl<v8::base::StrongAlias<v8::internal::SharedFlagTag, bool>>, fuzztest::internal::ElementOfImpl<v8::internal::wasm::Nullability>>>>, fuzztest::internal::MapImpl<(lambda at ../../third_party/fuzztest/src/./fuzztest/domain_core.h:1075:7), fuzztest::internal::AggregateOfImpl<v8::internal::wasm::test::NumType, fuzztest::internal::RequireCustomCorpusType::kYes, fuzztest::internal::ElementOfImpl<v8::internal::wasm::ValueType>>>>, fuzztest::internal::ArbitraryImpl<bool>>>>, fuzztest::internal::ArbitraryImpl<bool>, fuzztest::internal::OneOfImpl<fuzztest::internal::ElementOfImpl<unsigned int>, fuzztest::internal::InRangeImpl<unsigned int>>>>, fuzztest::internal::ElementOfImpl<bool>>>>]".as_ptr());
+    let prefix: string_view = string_view { __data_: c"GetTypeName() [T = ".as_ptr(), __size_: 19 };
+    let suffix: string_view = string_view { __data_: c"]".as_ptr(), __size_: 1 };
     // First we remove the prefix and suffix to get a fully qualified type name.
     ConsumePrefixUntil(&raw mut name, prefix);
     ConsumeSuffix(&raw mut name, suffix);
@@ -2884,12 +2472,9 @@ pub unsafe fn GetTypeName_3766() -> string_view {
 
 #[inline]
 pub unsafe fn GetTypeName_50cb() -> string_view {
-    let mut name = string_view::__Cr_new_41bb1();
-    let mut prefix = string_view::__Cr_new_41bb1();
-    let mut suffix = string_view::__Cr_new_41bb1();
-    name = string_view::__Cr_new_i8_ptr_1bb49(c"auto fuzztest::internal::type_support_internal::GetTypeName() [T = fuzztest::internal::SequenceContainerOfImpl<std::vector<v8::internal::wasm::test::SubType>, fuzztest::internal::MapImpl<(lambda at ../../third_party/fuzztest/src/./fuzztest/domain_core.h:1075:7), fuzztest::internal::VariantOfImpl<std::variant<v8::internal::wasm::test::FunctionType, v8::internal::wasm::test::StructType, v8::internal::wasm::test::ArrayType>, fuzztest::internal::AggregateOfImpl<v8::internal::wasm::test::FunctionType, fuzztest::internal::RequireCustomCorpusType::kYes, fuzztest::internal::SequenceContainerOfImpl<std::vector<v8::internal::wasm::test::ValType>, fuzztest::internal::MapImpl<(lambda at ../../third_party/fuzztest/src/./fuzztest/domain_core.h:1075:7), fuzztest::internal::VariantOfImpl<std::variant<v8::internal::wasm::test::NumType, v8::internal::wasm::test::RefType>, fuzztest::internal::AggregateOfImpl<v8::internal::wasm::test::NumType, fuzztest::internal::RequireCustomCorpusType::kYes, fuzztest::internal::ElementOfImpl<v8::internal::wasm::ValueType>>, fuzztest::internal::MapImpl<(lambda at ../../third_party/fuzztest/src/./fuzztest/domain_core.h:1075:7), fuzztest::internal::VariantOfImpl<std::variant<v8::internal::wasm::GenericKind, unsigned int>, fuzztest::internal::ElementOfImpl<v8::internal::wasm::GenericKind>, fuzztest::internal::InRangeImpl<unsigned int>>, fuzztest::internal::ElementOfImpl<v8::base::StrongAlias<v8::internal::SharedFlagTag, bool>>, fuzztest::internal::ElementOfImpl<v8::internal::wasm::Nullability>>>>>, fuzztest::internal::SequenceContainerOfImpl<std::vector<v8::internal::wasm::test::ValType>, fuzztest::internal::MapImpl<(lambda at ../../third_party/fuzztest/src/./fuzztest/domain_core.h:1075:7), fuzztest::internal::VariantOfImpl<std::variant<v8::internal::wasm::test::NumType, v8::internal::wasm::test::RefType>, fuzztest::internal::AggregateOfImpl<v8::internal::wasm::test::NumType, fuzztest::internal::RequireCustomCorpusType::kYes, fuzztest::internal::ElementOfImpl<v8::internal::wasm::ValueType>>, fuzztest::internal::MapImpl<(lambda at ../../third_party/fuzztest/src/./fuzztest/domain_core.h:1075:7), fuzztest::internal::VariantOfImpl<std::variant<v8::internal::wasm::GenericKind, unsigned int>, fuzztest::internal::ElementOfImpl<v8::internal::wasm::GenericKind>, fuzztest::internal::InRangeImpl<unsigned int>>, fuzztest::internal::ElementOfImpl<v8::base::StrongAlias<v8::internal::SharedFlagTag, bool>>, fuzztest::internal::ElementOfImpl<v8::internal::wasm::Nullability>>>>>>, fuzztest::internal::AggregateOfImpl<v8::internal::wasm::test::StructType, fuzztest::internal::RequireCustomCorpusType::kYes, fuzztest::internal::SequenceContainerOfImpl<std::vector<v8::internal::wasm::test::FieldType>, fuzztest::internal::AggregateOfImpl<v8::internal::wasm::test::FieldType, fuzztest::internal::RequireCustomCorpusType::kYes, fuzztest::internal::OneOfImpl<fuzztest::internal::MapImpl<(lambda at ../../third_party/fuzztest/src/./fuzztest/domain_core.h:1075:7), fuzztest::internal::VariantOfImpl<std::variant<v8::internal::wasm::test::NumType, v8::internal::wasm::test::RefType>, fuzztest::internal::AggregateOfImpl<v8::internal::wasm::test::NumType, fuzztest::internal::RequireCustomCorpusType::kYes, fuzztest::internal::ElementOfImpl<v8::internal::wasm::ValueType>>, fuzztest::internal::MapImpl<(lambda at ../../third_party/fuzztest/src/./fuzztest/domain_core.h:1075:7), fuzztest::internal::VariantOfImpl<std::variant<v8::internal::wasm::GenericKind, unsigned int>, fuzztest::internal::ElementOfImpl<v8::internal::wasm::GenericKind>, fuzztest::internal::InRangeImpl<unsigned int>>, fuzztest::internal::ElementOfImpl<v8::base::StrongAlias<v8::internal::SharedFlagTag, bool>>, fuzztest::internal::ElementOfImpl<v8::internal::wasm::Nullability>>>>, fuzztest::internal::MapImpl<(lambda at ../../third_party/fuzztest/src/./fuzztest/domain_core.h:1075:7), fuzztest::internal::AggregateOfImpl<v8::internal::wasm::test::NumType, fuzztest::internal::RequireCustomCorpusType::kYes, fuzztest::internal::ElementOfImpl<v8::internal::wasm::ValueType>>>>, fuzztest::internal::ArbitraryImpl<bool>>>>, fuzztest::internal::AggregateOfImpl<v8::internal::wasm::test::ArrayType, fuzztest::internal::RequireCustomCorpusType::kYes, fuzztest::internal::AggregateOfImpl<v8::internal::wasm::test::FieldType, fuzztest::internal::RequireCustomCorpusType::kYes, fuzztest::internal::OneOfImpl<fuzztest::internal::MapImpl<(lambda at ../../third_party/fuzztest/src/./fuzztest/domain_core.h:1075:7), fuzztest::internal::VariantOfImpl<std::variant<v8::internal::wasm::test::NumType, v8::internal::wasm::test::RefType>, fuzztest::internal::AggregateOfImpl<v8::internal::wasm::test::NumType, fuzztest::internal::RequireCustomCorpusType::kYes, fuzztest::internal::ElementOfImpl<v8::internal::wasm::ValueType>>, fuzztest::internal::MapImpl<(lambda at ../../third_party/fuzztest/src/./fuzztest/domain_core.h:1075:7), fuzztest::internal::VariantOfImpl<std::variant<v8::internal::wasm::GenericKind, unsigned int>, fuzztest::internal::ElementOfImpl<v8::internal::wasm::GenericKind>, fuzztest::internal::InRangeImpl<unsigned int>>, fuzztest::internal::ElementOfImpl<v8::base::StrongAlias<v8::internal::SharedFlagTag, bool>>, fuzztest::internal::ElementOfImpl<v8::internal::wasm::Nullability>>>>, fuzztest::internal::MapImpl<(lambda at ../../third_party/fuzztest/src/./fuzztest/domain_core.h:1075:7), fuzztest::internal::AggregateOfImpl<v8::internal::wasm::test::NumType, fuzztest::internal::RequireCustomCorpusType::kYes, fuzztest::internal::ElementOfImpl<v8::internal::wasm::ValueType>>>>, fuzztest::internal::ArbitraryImpl<bool>>>>, fuzztest::internal::ArbitraryImpl<bool>, fuzztest::internal::OneOfImpl<fuzztest::internal::ElementOfImpl<unsigned int>, fuzztest::internal::InRangeImpl<unsigned int>>>>]".as_ptr());
-    prefix = string_view { __data_: c"GetTypeName() [T = ".as_ptr(), __size_: 19 };
-    suffix = string_view { __data_: c"]".as_ptr(), __size_: 1 };
+    let mut name: string_view = string_view::__Cr_new_i8_ptr_1bb49(c"auto fuzztest::internal::type_support_internal::GetTypeName() [T = fuzztest::internal::SequenceContainerOfImpl<std::vector<v8::internal::wasm::test::SubType>, fuzztest::internal::MapImpl<(lambda at ../../third_party/fuzztest/src/./fuzztest/domain_core.h:1075:7), fuzztest::internal::VariantOfImpl<std::variant<v8::internal::wasm::test::FunctionType, v8::internal::wasm::test::StructType, v8::internal::wasm::test::ArrayType>, fuzztest::internal::AggregateOfImpl<v8::internal::wasm::test::FunctionType, fuzztest::internal::RequireCustomCorpusType::kYes, fuzztest::internal::SequenceContainerOfImpl<std::vector<v8::internal::wasm::test::ValType>, fuzztest::internal::MapImpl<(lambda at ../../third_party/fuzztest/src/./fuzztest/domain_core.h:1075:7), fuzztest::internal::VariantOfImpl<std::variant<v8::internal::wasm::test::NumType, v8::internal::wasm::test::RefType>, fuzztest::internal::AggregateOfImpl<v8::internal::wasm::test::NumType, fuzztest::internal::RequireCustomCorpusType::kYes, fuzztest::internal::ElementOfImpl<v8::internal::wasm::ValueType>>, fuzztest::internal::MapImpl<(lambda at ../../third_party/fuzztest/src/./fuzztest/domain_core.h:1075:7), fuzztest::internal::VariantOfImpl<std::variant<v8::internal::wasm::GenericKind, unsigned int>, fuzztest::internal::ElementOfImpl<v8::internal::wasm::GenericKind>, fuzztest::internal::InRangeImpl<unsigned int>>, fuzztest::internal::ElementOfImpl<v8::base::StrongAlias<v8::internal::SharedFlagTag, bool>>, fuzztest::internal::ElementOfImpl<v8::internal::wasm::Nullability>>>>>, fuzztest::internal::SequenceContainerOfImpl<std::vector<v8::internal::wasm::test::ValType>, fuzztest::internal::MapImpl<(lambda at ../../third_party/fuzztest/src/./fuzztest/domain_core.h:1075:7), fuzztest::internal::VariantOfImpl<std::variant<v8::internal::wasm::test::NumType, v8::internal::wasm::test::RefType>, fuzztest::internal::AggregateOfImpl<v8::internal::wasm::test::NumType, fuzztest::internal::RequireCustomCorpusType::kYes, fuzztest::internal::ElementOfImpl<v8::internal::wasm::ValueType>>, fuzztest::internal::MapImpl<(lambda at ../../third_party/fuzztest/src/./fuzztest/domain_core.h:1075:7), fuzztest::internal::VariantOfImpl<std::variant<v8::internal::wasm::GenericKind, unsigned int>, fuzztest::internal::ElementOfImpl<v8::internal::wasm::GenericKind>, fuzztest::internal::InRangeImpl<unsigned int>>, fuzztest::internal::ElementOfImpl<v8::base::StrongAlias<v8::internal::SharedFlagTag, bool>>, fuzztest::internal::ElementOfImpl<v8::internal::wasm::Nullability>>>>>>, fuzztest::internal::AggregateOfImpl<v8::internal::wasm::test::StructType, fuzztest::internal::RequireCustomCorpusType::kYes, fuzztest::internal::SequenceContainerOfImpl<std::vector<v8::internal::wasm::test::FieldType>, fuzztest::internal::AggregateOfImpl<v8::internal::wasm::test::FieldType, fuzztest::internal::RequireCustomCorpusType::kYes, fuzztest::internal::OneOfImpl<fuzztest::internal::MapImpl<(lambda at ../../third_party/fuzztest/src/./fuzztest/domain_core.h:1075:7), fuzztest::internal::VariantOfImpl<std::variant<v8::internal::wasm::test::NumType, v8::internal::wasm::test::RefType>, fuzztest::internal::AggregateOfImpl<v8::internal::wasm::test::NumType, fuzztest::internal::RequireCustomCorpusType::kYes, fuzztest::internal::ElementOfImpl<v8::internal::wasm::ValueType>>, fuzztest::internal::MapImpl<(lambda at ../../third_party/fuzztest/src/./fuzztest/domain_core.h:1075:7), fuzztest::internal::VariantOfImpl<std::variant<v8::internal::wasm::GenericKind, unsigned int>, fuzztest::internal::ElementOfImpl<v8::internal::wasm::GenericKind>, fuzztest::internal::InRangeImpl<unsigned int>>, fuzztest::internal::ElementOfImpl<v8::base::StrongAlias<v8::internal::SharedFlagTag, bool>>, fuzztest::internal::ElementOfImpl<v8::internal::wasm::Nullability>>>>, fuzztest::internal::MapImpl<(lambda at ../../third_party/fuzztest/src/./fuzztest/domain_core.h:1075:7), fuzztest::internal::AggregateOfImpl<v8::internal::wasm::test::NumType, fuzztest::internal::RequireCustomCorpusType::kYes, fuzztest::internal::ElementOfImpl<v8::internal::wasm::ValueType>>>>, fuzztest::internal::ArbitraryImpl<bool>>>>, fuzztest::internal::AggregateOfImpl<v8::internal::wasm::test::ArrayType, fuzztest::internal::RequireCustomCorpusType::kYes, fuzztest::internal::AggregateOfImpl<v8::internal::wasm::test::FieldType, fuzztest::internal::RequireCustomCorpusType::kYes, fuzztest::internal::OneOfImpl<fuzztest::internal::MapImpl<(lambda at ../../third_party/fuzztest/src/./fuzztest/domain_core.h:1075:7), fuzztest::internal::VariantOfImpl<std::variant<v8::internal::wasm::test::NumType, v8::internal::wasm::test::RefType>, fuzztest::internal::AggregateOfImpl<v8::internal::wasm::test::NumType, fuzztest::internal::RequireCustomCorpusType::kYes, fuzztest::internal::ElementOfImpl<v8::internal::wasm::ValueType>>, fuzztest::internal::MapImpl<(lambda at ../../third_party/fuzztest/src/./fuzztest/domain_core.h:1075:7), fuzztest::internal::VariantOfImpl<std::variant<v8::internal::wasm::GenericKind, unsigned int>, fuzztest::internal::ElementOfImpl<v8::internal::wasm::GenericKind>, fuzztest::internal::InRangeImpl<unsigned int>>, fuzztest::internal::ElementOfImpl<v8::base::StrongAlias<v8::internal::SharedFlagTag, bool>>, fuzztest::internal::ElementOfImpl<v8::internal::wasm::Nullability>>>>, fuzztest::internal::MapImpl<(lambda at ../../third_party/fuzztest/src/./fuzztest/domain_core.h:1075:7), fuzztest::internal::AggregateOfImpl<v8::internal::wasm::test::NumType, fuzztest::internal::RequireCustomCorpusType::kYes, fuzztest::internal::ElementOfImpl<v8::internal::wasm::ValueType>>>>, fuzztest::internal::ArbitraryImpl<bool>>>>, fuzztest::internal::ArbitraryImpl<bool>, fuzztest::internal::OneOfImpl<fuzztest::internal::ElementOfImpl<unsigned int>, fuzztest::internal::InRangeImpl<unsigned int>>>>]".as_ptr());
+    let prefix: string_view = string_view { __data_: c"GetTypeName() [T = ".as_ptr(), __size_: 19 };
+    let suffix: string_view = string_view { __data_: c"]".as_ptr(), __size_: 1 };
     // First we remove the prefix and suffix to get a fully qualified type name.
     ConsumePrefixUntil(&raw mut name, prefix);
     ConsumeSuffix(&raw mut name, suffix);
@@ -2900,12 +2485,9 @@ pub unsafe fn GetTypeName_50cb() -> string_view {
 
 #[inline]
 pub unsafe fn GetTypeName_9311() -> string_view {
-    let mut name = string_view::__Cr_new_41bb1();
-    let mut prefix = string_view::__Cr_new_41bb1();
-    let mut suffix = string_view::__Cr_new_41bb1();
-    name = string_view::__Cr_new_i8_ptr_1bb49(c"auto fuzztest::internal::type_support_internal::GetTypeName() [T = fuzztest::internal::SequenceContainerOfImpl<std::vector<v8::internal::wasm::test::ValType>, fuzztest::internal::MapImpl<(lambda at ../../third_party/fuzztest/src/./fuzztest/domain_core.h:1075:7), fuzztest::internal::VariantOfImpl<std::variant<v8::internal::wasm::test::NumType, v8::internal::wasm::test::RefType>, fuzztest::internal::AggregateOfImpl<v8::internal::wasm::test::NumType, fuzztest::internal::RequireCustomCorpusType::kYes, fuzztest::internal::ElementOfImpl<v8::internal::wasm::ValueType>>, fuzztest::internal::MapImpl<(lambda at ../../third_party/fuzztest/src/./fuzztest/domain_core.h:1075:7), fuzztest::internal::VariantOfImpl<std::variant<v8::internal::wasm::GenericKind, unsigned int>, fuzztest::internal::ElementOfImpl<v8::internal::wasm::GenericKind>, fuzztest::internal::InRangeImpl<unsigned int>>, fuzztest::internal::ElementOfImpl<v8::base::StrongAlias<v8::internal::SharedFlagTag, bool>>, fuzztest::internal::ElementOfImpl<v8::internal::wasm::Nullability>>>>>]".as_ptr());
-    prefix = string_view { __data_: c"GetTypeName() [T = ".as_ptr(), __size_: 19 };
-    suffix = string_view { __data_: c"]".as_ptr(), __size_: 1 };
+    let mut name: string_view = string_view::__Cr_new_i8_ptr_1bb49(c"auto fuzztest::internal::type_support_internal::GetTypeName() [T = fuzztest::internal::SequenceContainerOfImpl<std::vector<v8::internal::wasm::test::ValType>, fuzztest::internal::MapImpl<(lambda at ../../third_party/fuzztest/src/./fuzztest/domain_core.h:1075:7), fuzztest::internal::VariantOfImpl<std::variant<v8::internal::wasm::test::NumType, v8::internal::wasm::test::RefType>, fuzztest::internal::AggregateOfImpl<v8::internal::wasm::test::NumType, fuzztest::internal::RequireCustomCorpusType::kYes, fuzztest::internal::ElementOfImpl<v8::internal::wasm::ValueType>>, fuzztest::internal::MapImpl<(lambda at ../../third_party/fuzztest/src/./fuzztest/domain_core.h:1075:7), fuzztest::internal::VariantOfImpl<std::variant<v8::internal::wasm::GenericKind, unsigned int>, fuzztest::internal::ElementOfImpl<v8::internal::wasm::GenericKind>, fuzztest::internal::InRangeImpl<unsigned int>>, fuzztest::internal::ElementOfImpl<v8::base::StrongAlias<v8::internal::SharedFlagTag, bool>>, fuzztest::internal::ElementOfImpl<v8::internal::wasm::Nullability>>>>>]".as_ptr());
+    let prefix: string_view = string_view { __data_: c"GetTypeName() [T = ".as_ptr(), __size_: 19 };
+    let suffix: string_view = string_view { __data_: c"]".as_ptr(), __size_: 1 };
     // First we remove the prefix and suffix to get a fully qualified type name.
     ConsumePrefixUntil(&raw mut name, prefix);
     ConsumeSuffix(&raw mut name, suffix);
@@ -2916,15 +2498,12 @@ pub unsafe fn GetTypeName_9311() -> string_view {
 
 #[inline]
 pub unsafe fn GetTypeName_UntypedDomainConcept() -> string_view {
-    let mut name = string_view::__Cr_new_41bb1();
-    let mut prefix = string_view::__Cr_new_41bb1();
-    let mut suffix = string_view::__Cr_new_41bb1();
-    name = string_view::__Cr_new_i8_ptr_1bb49(
+    let mut name: string_view = string_view::__Cr_new_i8_ptr_1bb49(
         c"auto fuzztest::internal::type_support_internal::GetTypeName() [T = fuzztest::internal::UntypedDomainConcept]"
             .as_ptr(),
     );
-    prefix = string_view { __data_: c"GetTypeName() [T = ".as_ptr(), __size_: 19 };
-    suffix = string_view { __data_: c"]".as_ptr(), __size_: 1 };
+    let prefix: string_view = string_view { __data_: c"GetTypeName() [T = ".as_ptr(), __size_: 19 };
+    let suffix: string_view = string_view { __data_: c"]".as_ptr(), __size_: 1 };
     // First we remove the prefix and suffix to get a fully qualified type name.
     ConsumePrefixUntil(&raw mut name, prefix);
     ConsumeSuffix(&raw mut name, suffix);
@@ -2935,12 +2514,9 @@ pub unsafe fn GetTypeName_UntypedDomainConcept() -> string_view {
 
 #[inline]
 pub unsafe fn GetTypeName_0ff6() -> string_view {
-    let mut name = string_view::__Cr_new_41bb1();
-    let mut prefix = string_view::__Cr_new_41bb1();
-    let mut suffix = string_view::__Cr_new_41bb1();
-    name = string_view::__Cr_new_i8_ptr_1bb49(c"auto fuzztest::internal::type_support_internal::GetTypeName() [T = fuzztest::internal::VariantOfImpl<std::variant<v8::internal::wasm::GenericKind, unsigned int>, fuzztest::internal::ElementOfImpl<v8::internal::wasm::GenericKind>, fuzztest::internal::InRangeImpl<unsigned int>>]".as_ptr());
-    prefix = string_view { __data_: c"GetTypeName() [T = ".as_ptr(), __size_: 19 };
-    suffix = string_view { __data_: c"]".as_ptr(), __size_: 1 };
+    let mut name: string_view = string_view::__Cr_new_i8_ptr_1bb49(c"auto fuzztest::internal::type_support_internal::GetTypeName() [T = fuzztest::internal::VariantOfImpl<std::variant<v8::internal::wasm::GenericKind, unsigned int>, fuzztest::internal::ElementOfImpl<v8::internal::wasm::GenericKind>, fuzztest::internal::InRangeImpl<unsigned int>>]".as_ptr());
+    let prefix: string_view = string_view { __data_: c"GetTypeName() [T = ".as_ptr(), __size_: 19 };
+    let suffix: string_view = string_view { __data_: c"]".as_ptr(), __size_: 1 };
     // First we remove the prefix and suffix to get a fully qualified type name.
     ConsumePrefixUntil(&raw mut name, prefix);
     ConsumeSuffix(&raw mut name, suffix);
@@ -2951,12 +2527,9 @@ pub unsafe fn GetTypeName_0ff6() -> string_view {
 
 #[inline]
 pub unsafe fn GetTypeName_7d29() -> string_view {
-    let mut name = string_view::__Cr_new_41bb1();
-    let mut prefix = string_view::__Cr_new_41bb1();
-    let mut suffix = string_view::__Cr_new_41bb1();
-    name = string_view::__Cr_new_i8_ptr_1bb49(c"auto fuzztest::internal::type_support_internal::GetTypeName() [T = fuzztest::internal::VariantOfImpl<std::variant<v8::internal::wasm::test::FunctionType, v8::internal::wasm::test::StructType, v8::internal::wasm::test::ArrayType>, fuzztest::internal::AggregateOfImpl<v8::internal::wasm::test::FunctionType, fuzztest::internal::RequireCustomCorpusType::kYes, fuzztest::internal::SequenceContainerOfImpl<std::vector<v8::internal::wasm::test::ValType>, fuzztest::internal::MapImpl<(lambda at ../../third_party/fuzztest/src/./fuzztest/domain_core.h:1075:7), fuzztest::internal::VariantOfImpl<std::variant<v8::internal::wasm::test::NumType, v8::internal::wasm::test::RefType>, fuzztest::internal::AggregateOfImpl<v8::internal::wasm::test::NumType, fuzztest::internal::RequireCustomCorpusType::kYes, fuzztest::internal::ElementOfImpl<v8::internal::wasm::ValueType>>, fuzztest::internal::MapImpl<(lambda at ../../third_party/fuzztest/src/./fuzztest/domain_core.h:1075:7), fuzztest::internal::VariantOfImpl<std::variant<v8::internal::wasm::GenericKind, unsigned int>, fuzztest::internal::ElementOfImpl<v8::internal::wasm::GenericKind>, fuzztest::internal::InRangeImpl<unsigned int>>, fuzztest::internal::ElementOfImpl<v8::base::StrongAlias<v8::internal::SharedFlagTag, bool>>, fuzztest::internal::ElementOfImpl<v8::internal::wasm::Nullability>>>>>, fuzztest::internal::SequenceContainerOfImpl<std::vector<v8::internal::wasm::test::ValType>, fuzztest::internal::MapImpl<(lambda at ../../third_party/fuzztest/src/./fuzztest/domain_core.h:1075:7), fuzztest::internal::VariantOfImpl<std::variant<v8::internal::wasm::test::NumType, v8::internal::wasm::test::RefType>, fuzztest::internal::AggregateOfImpl<v8::internal::wasm::test::NumType, fuzztest::internal::RequireCustomCorpusType::kYes, fuzztest::internal::ElementOfImpl<v8::internal::wasm::ValueType>>, fuzztest::internal::MapImpl<(lambda at ../../third_party/fuzztest/src/./fuzztest/domain_core.h:1075:7), fuzztest::internal::VariantOfImpl<std::variant<v8::internal::wasm::GenericKind, unsigned int>, fuzztest::internal::ElementOfImpl<v8::internal::wasm::GenericKind>, fuzztest::internal::InRangeImpl<unsigned int>>, fuzztest::internal::ElementOfImpl<v8::base::StrongAlias<v8::internal::SharedFlagTag, bool>>, fuzztest::internal::ElementOfImpl<v8::internal::wasm::Nullability>>>>>>, fuzztest::internal::AggregateOfImpl<v8::internal::wasm::test::StructType, fuzztest::internal::RequireCustomCorpusType::kYes, fuzztest::internal::SequenceContainerOfImpl<std::vector<v8::internal::wasm::test::FieldType>, fuzztest::internal::AggregateOfImpl<v8::internal::wasm::test::FieldType, fuzztest::internal::RequireCustomCorpusType::kYes, fuzztest::internal::OneOfImpl<fuzztest::internal::MapImpl<(lambda at ../../third_party/fuzztest/src/./fuzztest/domain_core.h:1075:7), fuzztest::internal::VariantOfImpl<std::variant<v8::internal::wasm::test::NumType, v8::internal::wasm::test::RefType>, fuzztest::internal::AggregateOfImpl<v8::internal::wasm::test::NumType, fuzztest::internal::RequireCustomCorpusType::kYes, fuzztest::internal::ElementOfImpl<v8::internal::wasm::ValueType>>, fuzztest::internal::MapImpl<(lambda at ../../third_party/fuzztest/src/./fuzztest/domain_core.h:1075:7), fuzztest::internal::VariantOfImpl<std::variant<v8::internal::wasm::GenericKind, unsigned int>, fuzztest::internal::ElementOfImpl<v8::internal::wasm::GenericKind>, fuzztest::internal::InRangeImpl<unsigned int>>, fuzztest::internal::ElementOfImpl<v8::base::StrongAlias<v8::internal::SharedFlagTag, bool>>, fuzztest::internal::ElementOfImpl<v8::internal::wasm::Nullability>>>>, fuzztest::internal::MapImpl<(lambda at ../../third_party/fuzztest/src/./fuzztest/domain_core.h:1075:7), fuzztest::internal::AggregateOfImpl<v8::internal::wasm::test::NumType, fuzztest::internal::RequireCustomCorpusType::kYes, fuzztest::internal::ElementOfImpl<v8::internal::wasm::ValueType>>>>, fuzztest::internal::ArbitraryImpl<bool>>>>, fuzztest::internal::AggregateOfImpl<v8::internal::wasm::test::ArrayType, fuzztest::internal::RequireCustomCorpusType::kYes, fuzztest::internal::AggregateOfImpl<v8::internal::wasm::test::FieldType, fuzztest::internal::RequireCustomCorpusType::kYes, fuzztest::internal::OneOfImpl<fuzztest::internal::MapImpl<(lambda at ../../third_party/fuzztest/src/./fuzztest/domain_core.h:1075:7), fuzztest::internal::VariantOfImpl<std::variant<v8::internal::wasm::test::NumType, v8::internal::wasm::test::RefType>, fuzztest::internal::AggregateOfImpl<v8::internal::wasm::test::NumType, fuzztest::internal::RequireCustomCorpusType::kYes, fuzztest::internal::ElementOfImpl<v8::internal::wasm::ValueType>>, fuzztest::internal::MapImpl<(lambda at ../../third_party/fuzztest/src/./fuzztest/domain_core.h:1075:7), fuzztest::internal::VariantOfImpl<std::variant<v8::internal::wasm::GenericKind, unsigned int>, fuzztest::internal::ElementOfImpl<v8::internal::wasm::GenericKind>, fuzztest::internal::InRangeImpl<unsigned int>>, fuzztest::internal::ElementOfImpl<v8::base::StrongAlias<v8::internal::SharedFlagTag, bool>>, fuzztest::internal::ElementOfImpl<v8::internal::wasm::Nullability>>>>, fuzztest::internal::MapImpl<(lambda at ../../third_party/fuzztest/src/./fuzztest/domain_core.h:1075:7), fuzztest::internal::AggregateOfImpl<v8::internal::wasm::test::NumType, fuzztest::internal::RequireCustomCorpusType::kYes, fuzztest::internal::ElementOfImpl<v8::internal::wasm::ValueType>>>>, fuzztest::internal::ArbitraryImpl<bool>>>>]".as_ptr());
-    prefix = string_view { __data_: c"GetTypeName() [T = ".as_ptr(), __size_: 19 };
-    suffix = string_view { __data_: c"]".as_ptr(), __size_: 1 };
+    let mut name: string_view = string_view::__Cr_new_i8_ptr_1bb49(c"auto fuzztest::internal::type_support_internal::GetTypeName() [T = fuzztest::internal::VariantOfImpl<std::variant<v8::internal::wasm::test::FunctionType, v8::internal::wasm::test::StructType, v8::internal::wasm::test::ArrayType>, fuzztest::internal::AggregateOfImpl<v8::internal::wasm::test::FunctionType, fuzztest::internal::RequireCustomCorpusType::kYes, fuzztest::internal::SequenceContainerOfImpl<std::vector<v8::internal::wasm::test::ValType>, fuzztest::internal::MapImpl<(lambda at ../../third_party/fuzztest/src/./fuzztest/domain_core.h:1075:7), fuzztest::internal::VariantOfImpl<std::variant<v8::internal::wasm::test::NumType, v8::internal::wasm::test::RefType>, fuzztest::internal::AggregateOfImpl<v8::internal::wasm::test::NumType, fuzztest::internal::RequireCustomCorpusType::kYes, fuzztest::internal::ElementOfImpl<v8::internal::wasm::ValueType>>, fuzztest::internal::MapImpl<(lambda at ../../third_party/fuzztest/src/./fuzztest/domain_core.h:1075:7), fuzztest::internal::VariantOfImpl<std::variant<v8::internal::wasm::GenericKind, unsigned int>, fuzztest::internal::ElementOfImpl<v8::internal::wasm::GenericKind>, fuzztest::internal::InRangeImpl<unsigned int>>, fuzztest::internal::ElementOfImpl<v8::base::StrongAlias<v8::internal::SharedFlagTag, bool>>, fuzztest::internal::ElementOfImpl<v8::internal::wasm::Nullability>>>>>, fuzztest::internal::SequenceContainerOfImpl<std::vector<v8::internal::wasm::test::ValType>, fuzztest::internal::MapImpl<(lambda at ../../third_party/fuzztest/src/./fuzztest/domain_core.h:1075:7), fuzztest::internal::VariantOfImpl<std::variant<v8::internal::wasm::test::NumType, v8::internal::wasm::test::RefType>, fuzztest::internal::AggregateOfImpl<v8::internal::wasm::test::NumType, fuzztest::internal::RequireCustomCorpusType::kYes, fuzztest::internal::ElementOfImpl<v8::internal::wasm::ValueType>>, fuzztest::internal::MapImpl<(lambda at ../../third_party/fuzztest/src/./fuzztest/domain_core.h:1075:7), fuzztest::internal::VariantOfImpl<std::variant<v8::internal::wasm::GenericKind, unsigned int>, fuzztest::internal::ElementOfImpl<v8::internal::wasm::GenericKind>, fuzztest::internal::InRangeImpl<unsigned int>>, fuzztest::internal::ElementOfImpl<v8::base::StrongAlias<v8::internal::SharedFlagTag, bool>>, fuzztest::internal::ElementOfImpl<v8::internal::wasm::Nullability>>>>>>, fuzztest::internal::AggregateOfImpl<v8::internal::wasm::test::StructType, fuzztest::internal::RequireCustomCorpusType::kYes, fuzztest::internal::SequenceContainerOfImpl<std::vector<v8::internal::wasm::test::FieldType>, fuzztest::internal::AggregateOfImpl<v8::internal::wasm::test::FieldType, fuzztest::internal::RequireCustomCorpusType::kYes, fuzztest::internal::OneOfImpl<fuzztest::internal::MapImpl<(lambda at ../../third_party/fuzztest/src/./fuzztest/domain_core.h:1075:7), fuzztest::internal::VariantOfImpl<std::variant<v8::internal::wasm::test::NumType, v8::internal::wasm::test::RefType>, fuzztest::internal::AggregateOfImpl<v8::internal::wasm::test::NumType, fuzztest::internal::RequireCustomCorpusType::kYes, fuzztest::internal::ElementOfImpl<v8::internal::wasm::ValueType>>, fuzztest::internal::MapImpl<(lambda at ../../third_party/fuzztest/src/./fuzztest/domain_core.h:1075:7), fuzztest::internal::VariantOfImpl<std::variant<v8::internal::wasm::GenericKind, unsigned int>, fuzztest::internal::ElementOfImpl<v8::internal::wasm::GenericKind>, fuzztest::internal::InRangeImpl<unsigned int>>, fuzztest::internal::ElementOfImpl<v8::base::StrongAlias<v8::internal::SharedFlagTag, bool>>, fuzztest::internal::ElementOfImpl<v8::internal::wasm::Nullability>>>>, fuzztest::internal::MapImpl<(lambda at ../../third_party/fuzztest/src/./fuzztest/domain_core.h:1075:7), fuzztest::internal::AggregateOfImpl<v8::internal::wasm::test::NumType, fuzztest::internal::RequireCustomCorpusType::kYes, fuzztest::internal::ElementOfImpl<v8::internal::wasm::ValueType>>>>, fuzztest::internal::ArbitraryImpl<bool>>>>, fuzztest::internal::AggregateOfImpl<v8::internal::wasm::test::ArrayType, fuzztest::internal::RequireCustomCorpusType::kYes, fuzztest::internal::AggregateOfImpl<v8::internal::wasm::test::FieldType, fuzztest::internal::RequireCustomCorpusType::kYes, fuzztest::internal::OneOfImpl<fuzztest::internal::MapImpl<(lambda at ../../third_party/fuzztest/src/./fuzztest/domain_core.h:1075:7), fuzztest::internal::VariantOfImpl<std::variant<v8::internal::wasm::test::NumType, v8::internal::wasm::test::RefType>, fuzztest::internal::AggregateOfImpl<v8::internal::wasm::test::NumType, fuzztest::internal::RequireCustomCorpusType::kYes, fuzztest::internal::ElementOfImpl<v8::internal::wasm::ValueType>>, fuzztest::internal::MapImpl<(lambda at ../../third_party/fuzztest/src/./fuzztest/domain_core.h:1075:7), fuzztest::internal::VariantOfImpl<std::variant<v8::internal::wasm::GenericKind, unsigned int>, fuzztest::internal::ElementOfImpl<v8::internal::wasm::GenericKind>, fuzztest::internal::InRangeImpl<unsigned int>>, fuzztest::internal::ElementOfImpl<v8::base::StrongAlias<v8::internal::SharedFlagTag, bool>>, fuzztest::internal::ElementOfImpl<v8::internal::wasm::Nullability>>>>, fuzztest::internal::MapImpl<(lambda at ../../third_party/fuzztest/src/./fuzztest/domain_core.h:1075:7), fuzztest::internal::AggregateOfImpl<v8::internal::wasm::test::NumType, fuzztest::internal::RequireCustomCorpusType::kYes, fuzztest::internal::ElementOfImpl<v8::internal::wasm::ValueType>>>>, fuzztest::internal::ArbitraryImpl<bool>>>>]".as_ptr());
+    let prefix: string_view = string_view { __data_: c"GetTypeName() [T = ".as_ptr(), __size_: 19 };
+    let suffix: string_view = string_view { __data_: c"]".as_ptr(), __size_: 1 };
     // First we remove the prefix and suffix to get a fully qualified type name.
     ConsumePrefixUntil(&raw mut name, prefix);
     ConsumeSuffix(&raw mut name, suffix);
@@ -2967,12 +2540,9 @@ pub unsafe fn GetTypeName_7d29() -> string_view {
 
 #[inline]
 pub unsafe fn GetTypeName_590a() -> string_view {
-    let mut name = string_view::__Cr_new_41bb1();
-    let mut prefix = string_view::__Cr_new_41bb1();
-    let mut suffix = string_view::__Cr_new_41bb1();
-    name = string_view::__Cr_new_i8_ptr_1bb49(c"auto fuzztest::internal::type_support_internal::GetTypeName() [T = fuzztest::internal::VariantOfImpl<std::variant<v8::internal::wasm::test::NumType, v8::internal::wasm::test::RefType>, fuzztest::internal::AggregateOfImpl<v8::internal::wasm::test::NumType, fuzztest::internal::RequireCustomCorpusType::kYes, fuzztest::internal::ElementOfImpl<v8::internal::wasm::ValueType>>, fuzztest::internal::MapImpl<(lambda at ../../third_party/fuzztest/src/./fuzztest/domain_core.h:1075:7), fuzztest::internal::VariantOfImpl<std::variant<v8::internal::wasm::GenericKind, unsigned int>, fuzztest::internal::ElementOfImpl<v8::internal::wasm::GenericKind>, fuzztest::internal::InRangeImpl<unsigned int>>, fuzztest::internal::ElementOfImpl<v8::base::StrongAlias<v8::internal::SharedFlagTag, bool>>, fuzztest::internal::ElementOfImpl<v8::internal::wasm::Nullability>>>]".as_ptr());
-    prefix = string_view { __data_: c"GetTypeName() [T = ".as_ptr(), __size_: 19 };
-    suffix = string_view { __data_: c"]".as_ptr(), __size_: 1 };
+    let mut name: string_view = string_view::__Cr_new_i8_ptr_1bb49(c"auto fuzztest::internal::type_support_internal::GetTypeName() [T = fuzztest::internal::VariantOfImpl<std::variant<v8::internal::wasm::test::NumType, v8::internal::wasm::test::RefType>, fuzztest::internal::AggregateOfImpl<v8::internal::wasm::test::NumType, fuzztest::internal::RequireCustomCorpusType::kYes, fuzztest::internal::ElementOfImpl<v8::internal::wasm::ValueType>>, fuzztest::internal::MapImpl<(lambda at ../../third_party/fuzztest/src/./fuzztest/domain_core.h:1075:7), fuzztest::internal::VariantOfImpl<std::variant<v8::internal::wasm::GenericKind, unsigned int>, fuzztest::internal::ElementOfImpl<v8::internal::wasm::GenericKind>, fuzztest::internal::InRangeImpl<unsigned int>>, fuzztest::internal::ElementOfImpl<v8::base::StrongAlias<v8::internal::SharedFlagTag, bool>>, fuzztest::internal::ElementOfImpl<v8::internal::wasm::Nullability>>>]".as_ptr());
+    let prefix: string_view = string_view { __data_: c"GetTypeName() [T = ".as_ptr(), __size_: 19 };
+    let suffix: string_view = string_view { __data_: c"]".as_ptr(), __size_: 1 };
     // First we remove the prefix and suffix to get a fully qualified type name.
     ConsumePrefixUntil(&raw mut name, prefix);
     ConsumeSuffix(&raw mut name, suffix);
@@ -2983,12 +2553,9 @@ pub unsafe fn GetTypeName_590a() -> string_view {
 
 #[inline]
 pub unsafe fn GetTypeName_InGrammarImpl_PatternNode() -> string_view {
-    let mut name = string_view::__Cr_new_41bb1();
-    let mut prefix = string_view::__Cr_new_41bb1();
-    let mut suffix = string_view::__Cr_new_41bb1();
-    name = string_view::__Cr_new_i8_ptr_1bb49(c"auto fuzztest::internal::type_support_internal::GetTypeName() [T = fuzztest::internal::grammar::InGrammarImpl<fuzztest::internal::grammar::pattern::PatternNode>]".as_ptr());
-    prefix = string_view { __data_: c"GetTypeName() [T = ".as_ptr(), __size_: 19 };
-    suffix = string_view { __data_: c"]".as_ptr(), __size_: 1 };
+    let mut name: string_view = string_view::__Cr_new_i8_ptr_1bb49(c"auto fuzztest::internal::type_support_internal::GetTypeName() [T = fuzztest::internal::grammar::InGrammarImpl<fuzztest::internal::grammar::pattern::PatternNode>]".as_ptr());
+    let prefix: string_view = string_view { __data_: c"GetTypeName() [T = ".as_ptr(), __size_: 19 };
+    let suffix: string_view = string_view { __data_: c"]".as_ptr(), __size_: 1 };
     // First we remove the prefix and suffix to get a fully qualified type name.
     ConsumePrefixUntil(&raw mut name, prefix);
     ConsumeSuffix(&raw mut name, suffix);
@@ -2999,14 +2566,11 @@ pub unsafe fn GetTypeName_InGrammarImpl_PatternNode() -> string_view {
 
 #[inline]
 pub unsafe fn GetTypeName_array_i32_4() -> string_view {
-    let mut name = string_view::__Cr_new_41bb1();
-    let mut prefix = string_view::__Cr_new_41bb1();
-    let mut suffix = string_view::__Cr_new_41bb1();
-    name = string_view::__Cr_new_i8_ptr_1bb49(
+    let mut name: string_view = string_view::__Cr_new_i8_ptr_1bb49(
         c"auto fuzztest::internal::type_support_internal::GetTypeName() [T = std::array<int, 4>]".as_ptr(),
     );
-    prefix = string_view { __data_: c"GetTypeName() [T = ".as_ptr(), __size_: 19 };
-    suffix = string_view { __data_: c"]".as_ptr(), __size_: 1 };
+    let prefix: string_view = string_view { __data_: c"GetTypeName() [T = ".as_ptr(), __size_: 19 };
+    let suffix: string_view = string_view { __data_: c"]".as_ptr(), __size_: 1 };
     // First we remove the prefix and suffix to get a fully qualified type name.
     ConsumePrefixUntil(&raw mut name, prefix);
     ConsumeSuffix(&raw mut name, suffix);
@@ -3017,14 +2581,11 @@ pub unsafe fn GetTypeName_array_i32_4() -> string_view {
 
 #[inline]
 pub unsafe fn GetTypeName_array_u8_16() -> string_view {
-    let mut name = string_view::__Cr_new_41bb1();
-    let mut prefix = string_view::__Cr_new_41bb1();
-    let mut suffix = string_view::__Cr_new_41bb1();
-    name = string_view::__Cr_new_i8_ptr_1bb49(
+    let mut name: string_view = string_view::__Cr_new_i8_ptr_1bb49(
         c"auto fuzztest::internal::type_support_internal::GetTypeName() [T = std::array<unsigned char, 16>]".as_ptr(),
     );
-    prefix = string_view { __data_: c"GetTypeName() [T = ".as_ptr(), __size_: 19 };
-    suffix = string_view { __data_: c"]".as_ptr(), __size_: 1 };
+    let prefix: string_view = string_view { __data_: c"GetTypeName() [T = ".as_ptr(), __size_: 19 };
+    let suffix: string_view = string_view { __data_: c"]".as_ptr(), __size_: 1 };
     // First we remove the prefix and suffix to get a fully qualified type name.
     ConsumePrefixUntil(&raw mut name, prefix);
     ConsumeSuffix(&raw mut name, suffix);
@@ -3035,15 +2596,12 @@ pub unsafe fn GetTypeName_array_u8_16() -> string_view {
 
 #[inline]
 pub unsafe fn GetTypeName_array_Simd128_2() -> string_view {
-    let mut name = string_view::__Cr_new_41bb1();
-    let mut prefix = string_view::__Cr_new_41bb1();
-    let mut suffix = string_view::__Cr_new_41bb1();
-    name = string_view::__Cr_new_i8_ptr_1bb49(
+    let mut name: string_view = string_view::__Cr_new_i8_ptr_1bb49(
         c"auto fuzztest::internal::type_support_internal::GetTypeName() [T = std::array<v8::internal::Simd128, 2>]"
             .as_ptr(),
     );
-    prefix = string_view { __data_: c"GetTypeName() [T = ".as_ptr(), __size_: 19 };
-    suffix = string_view { __data_: c"]".as_ptr(), __size_: 1 };
+    let prefix: string_view = string_view { __data_: c"GetTypeName() [T = ".as_ptr(), __size_: 19 };
+    let suffix: string_view = string_view { __data_: c"]".as_ptr(), __size_: 1 };
     // First we remove the prefix and suffix to get a fully qualified type name.
     ConsumePrefixUntil(&raw mut name, prefix);
     ConsumeSuffix(&raw mut name, suffix);
@@ -3054,15 +2612,12 @@ pub unsafe fn GetTypeName_array_Simd128_2() -> string_view {
 
 #[inline]
 pub unsafe fn GetTypeName_array_Simd128_3() -> string_view {
-    let mut name = string_view::__Cr_new_41bb1();
-    let mut prefix = string_view::__Cr_new_41bb1();
-    let mut suffix = string_view::__Cr_new_41bb1();
-    name = string_view::__Cr_new_i8_ptr_1bb49(
+    let mut name: string_view = string_view::__Cr_new_i8_ptr_1bb49(
         c"auto fuzztest::internal::type_support_internal::GetTypeName() [T = std::array<v8::internal::Simd128, 3>]"
             .as_ptr(),
     );
-    prefix = string_view { __data_: c"GetTypeName() [T = ".as_ptr(), __size_: 19 };
-    suffix = string_view { __data_: c"]".as_ptr(), __size_: 1 };
+    let prefix: string_view = string_view { __data_: c"GetTypeName() [T = ".as_ptr(), __size_: 19 };
+    let suffix: string_view = string_view { __data_: c"]".as_ptr(), __size_: 1 };
     // First we remove the prefix and suffix to get a fully qualified type name.
     ConsumePrefixUntil(&raw mut name, prefix);
     ConsumeSuffix(&raw mut name, suffix);
@@ -3073,15 +2628,12 @@ pub unsafe fn GetTypeName_array_Simd128_3() -> string_view {
 
 #[inline]
 pub unsafe fn GetTypeName_array_Simd128_4() -> string_view {
-    let mut name = string_view::__Cr_new_41bb1();
-    let mut prefix = string_view::__Cr_new_41bb1();
-    let mut suffix = string_view::__Cr_new_41bb1();
-    name = string_view::__Cr_new_i8_ptr_1bb49(
+    let mut name: string_view = string_view::__Cr_new_i8_ptr_1bb49(
         c"auto fuzztest::internal::type_support_internal::GetTypeName() [T = std::array<v8::internal::Simd128, 4>]"
             .as_ptr(),
     );
-    prefix = string_view { __data_: c"GetTypeName() [T = ".as_ptr(), __size_: 19 };
-    suffix = string_view { __data_: c"]".as_ptr(), __size_: 1 };
+    let prefix: string_view = string_view { __data_: c"GetTypeName() [T = ".as_ptr(), __size_: 19 };
+    let suffix: string_view = string_view { __data_: c"]".as_ptr(), __size_: 1 };
     // First we remove the prefix and suffix to get a fully qualified type name.
     ConsumePrefixUntil(&raw mut name, prefix);
     ConsumeSuffix(&raw mut name, suffix);
@@ -3092,15 +2644,12 @@ pub unsafe fn GetTypeName_array_Simd128_4() -> string_view {
 
 #[inline]
 pub unsafe fn GetTypeName_pair_string_Value() -> string_view {
-    let mut name = string_view::__Cr_new_41bb1();
-    let mut prefix = string_view::__Cr_new_41bb1();
-    let mut suffix = string_view::__Cr_new_41bb1();
-    name = string_view::__Cr_new_i8_ptr_1bb49(
+    let mut name: string_view = string_view::__Cr_new_i8_ptr_1bb49(
         c"auto fuzztest::internal::type_support_internal::GetTypeName() [T = std::pair<std::string, Json::Value>]"
             .as_ptr(),
     );
-    prefix = string_view { __data_: c"GetTypeName() [T = ".as_ptr(), __size_: 19 };
-    suffix = string_view { __data_: c"]".as_ptr(), __size_: 1 };
+    let prefix: string_view = string_view { __data_: c"GetTypeName() [T = ".as_ptr(), __size_: 19 };
+    let suffix: string_view = string_view { __data_: c"]".as_ptr(), __size_: 1 };
     // First we remove the prefix and suffix to get a fully qualified type name.
     ConsumePrefixUntil(&raw mut name, prefix);
     ConsumeSuffix(&raw mut name, suffix);
@@ -3111,12 +2660,9 @@ pub unsafe fn GetTypeName_pair_string_Value() -> string_view {
 
 #[inline]
 pub unsafe fn GetTypeName_tuple_i32_i32_vector_u8_bool() -> string_view {
-    let mut name = string_view::__Cr_new_41bb1();
-    let mut prefix = string_view::__Cr_new_41bb1();
-    let mut suffix = string_view::__Cr_new_41bb1();
-    name = string_view::__Cr_new_i8_ptr_1bb49(c"auto fuzztest::internal::type_support_internal::GetTypeName() [T = std::tuple<int, int, std::vector<unsigned char>, bool>]".as_ptr());
-    prefix = string_view { __data_: c"GetTypeName() [T = ".as_ptr(), __size_: 19 };
-    suffix = string_view { __data_: c"]".as_ptr(), __size_: 1 };
+    let mut name: string_view = string_view::__Cr_new_i8_ptr_1bb49(c"auto fuzztest::internal::type_support_internal::GetTypeName() [T = std::tuple<int, int, std::vector<unsigned char>, bool>]".as_ptr());
+    let prefix: string_view = string_view { __data_: c"GetTypeName() [T = ".as_ptr(), __size_: 19 };
+    let suffix: string_view = string_view { __data_: c"]".as_ptr(), __size_: 1 };
     // First we remove the prefix and suffix to get a fully qualified type name.
     ConsumePrefixUntil(&raw mut name, prefix);
     ConsumeSuffix(&raw mut name, suffix);
@@ -3127,12 +2673,9 @@ pub unsafe fn GetTypeName_tuple_i32_i32_vector_u8_bool() -> string_view {
 
 #[inline]
 pub unsafe fn GetTypeName_tuple_i32_i32_vector_u8() -> string_view {
-    let mut name = string_view::__Cr_new_41bb1();
-    let mut prefix = string_view::__Cr_new_41bb1();
-    let mut suffix = string_view::__Cr_new_41bb1();
-    name = string_view::__Cr_new_i8_ptr_1bb49(c"auto fuzztest::internal::type_support_internal::GetTypeName() [T = std::tuple<int, int, std::vector<unsigned char>>]".as_ptr());
-    prefix = string_view { __data_: c"GetTypeName() [T = ".as_ptr(), __size_: 19 };
-    suffix = string_view { __data_: c"]".as_ptr(), __size_: 1 };
+    let mut name: string_view = string_view::__Cr_new_i8_ptr_1bb49(c"auto fuzztest::internal::type_support_internal::GetTypeName() [T = std::tuple<int, int, std::vector<unsigned char>>]".as_ptr());
+    let prefix: string_view = string_view { __data_: c"GetTypeName() [T = ".as_ptr(), __size_: 19 };
+    let suffix: string_view = string_view { __data_: c"]".as_ptr(), __size_: 1 };
     // First we remove the prefix and suffix to get a fully qualified type name.
     ConsumePrefixUntil(&raw mut name, prefix);
     ConsumeSuffix(&raw mut name, suffix);
@@ -3143,14 +2686,11 @@ pub unsafe fn GetTypeName_tuple_i32_i32_vector_u8() -> string_view {
 
 #[inline]
 pub unsafe fn GetTypeName_tuple_i32() -> string_view {
-    let mut name = string_view::__Cr_new_41bb1();
-    let mut prefix = string_view::__Cr_new_41bb1();
-    let mut suffix = string_view::__Cr_new_41bb1();
-    name = string_view::__Cr_new_i8_ptr_1bb49(
+    let mut name: string_view = string_view::__Cr_new_i8_ptr_1bb49(
         c"auto fuzztest::internal::type_support_internal::GetTypeName() [T = std::tuple<int>]".as_ptr(),
     );
-    prefix = string_view { __data_: c"GetTypeName() [T = ".as_ptr(), __size_: 19 };
-    suffix = string_view { __data_: c"]".as_ptr(), __size_: 1 };
+    let prefix: string_view = string_view { __data_: c"GetTypeName() [T = ".as_ptr(), __size_: 19 };
+    let suffix: string_view = string_view { __data_: c"]".as_ptr(), __size_: 1 };
     // First we remove the prefix and suffix to get a fully qualified type name.
     ConsumePrefixUntil(&raw mut name, prefix);
     ConsumeSuffix(&raw mut name, suffix);
@@ -3161,12 +2701,9 @@ pub unsafe fn GetTypeName_tuple_i32() -> string_view {
 
 #[inline]
 pub unsafe fn GetTypeName_d28a() -> string_view {
-    let mut name = string_view::__Cr_new_41bb1();
-    let mut prefix = string_view::__Cr_new_41bb1();
-    let mut suffix = string_view::__Cr_new_41bb1();
-    name = string_view::__Cr_new_i8_ptr_1bb49(c"auto fuzztest::internal::type_support_internal::GetTypeName() [T = std::tuple<std::array<v8::internal::Simd128, 4>, v8::internal::wasm::FuzzExtMulPairwiseTree, int, bool>]".as_ptr());
-    prefix = string_view { __data_: c"GetTypeName() [T = ".as_ptr(), __size_: 19 };
-    suffix = string_view { __data_: c"]".as_ptr(), __size_: 1 };
+    let mut name: string_view = string_view::__Cr_new_i8_ptr_1bb49(c"auto fuzztest::internal::type_support_internal::GetTypeName() [T = std::tuple<std::array<v8::internal::Simd128, 4>, v8::internal::wasm::FuzzExtMulPairwiseTree, int, bool>]".as_ptr());
+    let prefix: string_view = string_view { __data_: c"GetTypeName() [T = ".as_ptr(), __size_: 19 };
+    let suffix: string_view = string_view { __data_: c"]".as_ptr(), __size_: 1 };
     // First we remove the prefix and suffix to get a fully qualified type name.
     ConsumePrefixUntil(&raw mut name, prefix);
     ConsumeSuffix(&raw mut name, suffix);
@@ -3177,15 +2714,12 @@ pub unsafe fn GetTypeName_d28a() -> string_view {
 
 #[inline]
 pub unsafe fn GetTypeName_tuple_set_i32_set_i32() -> string_view {
-    let mut name = string_view::__Cr_new_41bb1();
-    let mut prefix = string_view::__Cr_new_41bb1();
-    let mut suffix = string_view::__Cr_new_41bb1();
-    name = string_view::__Cr_new_i8_ptr_1bb49(
+    let mut name: string_view = string_view::__Cr_new_i8_ptr_1bb49(
         c"auto fuzztest::internal::type_support_internal::GetTypeName() [T = std::tuple<std::set<int>, std::set<int>>]"
             .as_ptr(),
     );
-    prefix = string_view { __data_: c"GetTypeName() [T = ".as_ptr(), __size_: 19 };
-    suffix = string_view { __data_: c"]".as_ptr(), __size_: 1 };
+    let prefix: string_view = string_view { __data_: c"GetTypeName() [T = ".as_ptr(), __size_: 19 };
+    let suffix: string_view = string_view { __data_: c"]".as_ptr(), __size_: 1 };
     // First we remove the prefix and suffix to get a fully qualified type name.
     ConsumePrefixUntil(&raw mut name, prefix);
     ConsumeSuffix(&raw mut name, suffix);
@@ -3196,15 +2730,12 @@ pub unsafe fn GetTypeName_tuple_set_i32_set_i32() -> string_view {
 
 #[inline]
 pub unsafe fn GetTypeName_tuple_string_string() -> string_view {
-    let mut name = string_view::__Cr_new_41bb1();
-    let mut prefix = string_view::__Cr_new_41bb1();
-    let mut suffix = string_view::__Cr_new_41bb1();
-    name = string_view::__Cr_new_i8_ptr_1bb49(
+    let mut name: string_view = string_view::__Cr_new_i8_ptr_1bb49(
         c"auto fuzztest::internal::type_support_internal::GetTypeName() [T = std::tuple<std::string, std::string>]"
             .as_ptr(),
     );
-    prefix = string_view { __data_: c"GetTypeName() [T = ".as_ptr(), __size_: 19 };
-    suffix = string_view { __data_: c"]".as_ptr(), __size_: 1 };
+    let prefix: string_view = string_view { __data_: c"GetTypeName() [T = ".as_ptr(), __size_: 19 };
+    let suffix: string_view = string_view { __data_: c"]".as_ptr(), __size_: 1 };
     // First we remove the prefix and suffix to get a fully qualified type name.
     ConsumePrefixUntil(&raw mut name, prefix);
     ConsumeSuffix(&raw mut name, suffix);
@@ -3215,12 +2746,9 @@ pub unsafe fn GetTypeName_tuple_string_string() -> string_view {
 
 #[inline]
 pub unsafe fn GetTypeName_tuple_string_Flags_vector_u8() -> string_view {
-    let mut name = string_view::__Cr_new_41bb1();
-    let mut prefix = string_view::__Cr_new_41bb1();
-    let mut suffix = string_view::__Cr_new_41bb1();
-    name = string_view::__Cr_new_i8_ptr_1bb49(c"auto fuzztest::internal::type_support_internal::GetTypeName() [T = std::tuple<std::string, v8::base::Flags<v8::internal::regexp::Flag>, std::vector<unsigned char>>]".as_ptr());
-    prefix = string_view { __data_: c"GetTypeName() [T = ".as_ptr(), __size_: 19 };
-    suffix = string_view { __data_: c"]".as_ptr(), __size_: 1 };
+    let mut name: string_view = string_view::__Cr_new_i8_ptr_1bb49(c"auto fuzztest::internal::type_support_internal::GetTypeName() [T = std::tuple<std::string, v8::base::Flags<v8::internal::regexp::Flag>, std::vector<unsigned char>>]".as_ptr());
+    let prefix: string_view = string_view { __data_: c"GetTypeName() [T = ".as_ptr(), __size_: 19 };
+    let suffix: string_view = string_view { __data_: c"]".as_ptr(), __size_: 1 };
     // First we remove the prefix and suffix to get a fully qualified type name.
     ConsumePrefixUntil(&raw mut name, prefix);
     ConsumeSuffix(&raw mut name, suffix);
@@ -3231,12 +2759,9 @@ pub unsafe fn GetTypeName_tuple_string_Flags_vector_u8() -> string_view {
 
 #[inline]
 pub unsafe fn GetTypeName_tuple_string_Flags_vector_u16() -> string_view {
-    let mut name = string_view::__Cr_new_41bb1();
-    let mut prefix = string_view::__Cr_new_41bb1();
-    let mut suffix = string_view::__Cr_new_41bb1();
-    name = string_view::__Cr_new_i8_ptr_1bb49(c"auto fuzztest::internal::type_support_internal::GetTypeName() [T = std::tuple<std::string, v8::base::Flags<v8::internal::regexp::Flag>, std::vector<unsigned short>>]".as_ptr());
-    prefix = string_view { __data_: c"GetTypeName() [T = ".as_ptr(), __size_: 19 };
-    suffix = string_view { __data_: c"]".as_ptr(), __size_: 1 };
+    let mut name: string_view = string_view::__Cr_new_i8_ptr_1bb49(c"auto fuzztest::internal::type_support_internal::GetTypeName() [T = std::tuple<std::string, v8::base::Flags<v8::internal::regexp::Flag>, std::vector<unsigned short>>]".as_ptr());
+    let prefix: string_view = string_view { __data_: c"GetTypeName() [T = ".as_ptr(), __size_: 19 };
+    let suffix: string_view = string_view { __data_: c"]".as_ptr(), __size_: 1 };
     // First we remove the prefix and suffix to get a fully qualified type name.
     ConsumePrefixUntil(&raw mut name, prefix);
     ConsumeSuffix(&raw mut name, suffix);
@@ -3247,14 +2772,11 @@ pub unsafe fn GetTypeName_tuple_string_Flags_vector_u16() -> string_view {
 
 #[inline]
 pub unsafe fn GetTypeName_tuple_string() -> string_view {
-    let mut name = string_view::__Cr_new_41bb1();
-    let mut prefix = string_view::__Cr_new_41bb1();
-    let mut suffix = string_view::__Cr_new_41bb1();
-    name = string_view::__Cr_new_i8_ptr_1bb49(
+    let mut name: string_view = string_view::__Cr_new_i8_ptr_1bb49(
         c"auto fuzztest::internal::type_support_internal::GetTypeName() [T = std::tuple<std::string>]".as_ptr(),
     );
-    prefix = string_view { __data_: c"GetTypeName() [T = ".as_ptr(), __size_: 19 };
-    suffix = string_view { __data_: c"]".as_ptr(), __size_: 1 };
+    let prefix: string_view = string_view { __data_: c"GetTypeName() [T = ".as_ptr(), __size_: 19 };
+    let suffix: string_view = string_view { __data_: c"]".as_ptr(), __size_: 1 };
     // First we remove the prefix and suffix to get a fully qualified type name.
     ConsumePrefixUntil(&raw mut name, prefix);
     ConsumeSuffix(&raw mut name, suffix);
@@ -3265,15 +2787,12 @@ pub unsafe fn GetTypeName_tuple_string() -> string_view {
 
 #[inline]
 pub unsafe fn GetTypeName_tuple_vector_i32_i32() -> string_view {
-    let mut name = string_view::__Cr_new_41bb1();
-    let mut prefix = string_view::__Cr_new_41bb1();
-    let mut suffix = string_view::__Cr_new_41bb1();
-    name = string_view::__Cr_new_i8_ptr_1bb49(
+    let mut name: string_view = string_view::__Cr_new_i8_ptr_1bb49(
         c"auto fuzztest::internal::type_support_internal::GetTypeName() [T = std::tuple<std::vector<int>, int>]"
             .as_ptr(),
     );
-    prefix = string_view { __data_: c"GetTypeName() [T = ".as_ptr(), __size_: 19 };
-    suffix = string_view { __data_: c"]".as_ptr(), __size_: 1 };
+    let prefix: string_view = string_view { __data_: c"GetTypeName() [T = ".as_ptr(), __size_: 19 };
+    let suffix: string_view = string_view { __data_: c"]".as_ptr(), __size_: 1 };
     // First we remove the prefix and suffix to get a fully qualified type name.
     ConsumePrefixUntil(&raw mut name, prefix);
     ConsumeSuffix(&raw mut name, suffix);
@@ -3284,12 +2803,9 @@ pub unsafe fn GetTypeName_tuple_vector_i32_i32() -> string_view {
 
 #[inline]
 pub unsafe fn GetTypeName_tuple_vector_Module() -> string_view {
-    let mut name = string_view::__Cr_new_41bb1();
-    let mut prefix = string_view::__Cr_new_41bb1();
-    let mut suffix = string_view::__Cr_new_41bb1();
-    name = string_view::__Cr_new_i8_ptr_1bb49(c"auto fuzztest::internal::type_support_internal::GetTypeName() [T = std::tuple<std::vector<v8::internal::wasm::test::Module>>]".as_ptr());
-    prefix = string_view { __data_: c"GetTypeName() [T = ".as_ptr(), __size_: 19 };
-    suffix = string_view { __data_: c"]".as_ptr(), __size_: 1 };
+    let mut name: string_view = string_view::__Cr_new_i8_ptr_1bb49(c"auto fuzztest::internal::type_support_internal::GetTypeName() [T = std::tuple<std::vector<v8::internal::wasm::test::Module>>]".as_ptr());
+    let prefix: string_view = string_view { __data_: c"GetTypeName() [T = ".as_ptr(), __size_: 19 };
+    let suffix: string_view = string_view { __data_: c"]".as_ptr(), __size_: 1 };
     // First we remove the prefix and suffix to get a fully qualified type name.
     ConsumePrefixUntil(&raw mut name, prefix);
     ConsumeSuffix(&raw mut name, suffix);
@@ -3300,12 +2816,9 @@ pub unsafe fn GetTypeName_tuple_vector_Module() -> string_view {
 
 #[inline]
 pub unsafe fn GetTypeName_tuple_ModuleGraphSpec() -> string_view {
-    let mut name = string_view::__Cr_new_41bb1();
-    let mut prefix = string_view::__Cr_new_41bb1();
-    let mut suffix = string_view::__Cr_new_41bb1();
-    name = string_view::__Cr_new_i8_ptr_1bb49(c"auto fuzztest::internal::type_support_internal::GetTypeName() [T = std::tuple<v8::(anonymous namespace)::ModuleGraphSpec>]".as_ptr());
-    prefix = string_view { __data_: c"GetTypeName() [T = ".as_ptr(), __size_: 19 };
-    suffix = string_view { __data_: c"]".as_ptr(), __size_: 1 };
+    let mut name: string_view = string_view::__Cr_new_i8_ptr_1bb49(c"auto fuzztest::internal::type_support_internal::GetTypeName() [T = std::tuple<v8::(anonymous namespace)::ModuleGraphSpec>]".as_ptr());
+    let prefix: string_view = string_view { __data_: c"GetTypeName() [T = ".as_ptr(), __size_: 19 };
+    let suffix: string_view = string_view { __data_: c"]".as_ptr(), __size_: 1 };
     // First we remove the prefix and suffix to get a fully qualified type name.
     ConsumePrefixUntil(&raw mut name, prefix);
     ConsumeSuffix(&raw mut name, suffix);
@@ -3316,12 +2829,9 @@ pub unsafe fn GetTypeName_tuple_ModuleGraphSpec() -> string_view {
 
 #[inline]
 pub unsafe fn GetTypeName_3749() -> string_view {
-    let mut name = string_view::__Cr_new_41bb1();
-    let mut prefix = string_view::__Cr_new_41bb1();
-    let mut suffix = string_view::__Cr_new_41bb1();
-    name = string_view::__Cr_new_i8_ptr_1bb49(c"auto fuzztest::internal::type_support_internal::GetTypeName() [T = std::tuple<v8::internal::wasm::WasmOpcode, std::array<v8::internal::Simd128, 3>, int, bool>]".as_ptr());
-    prefix = string_view { __data_: c"GetTypeName() [T = ".as_ptr(), __size_: 19 };
-    suffix = string_view { __data_: c"]".as_ptr(), __size_: 1 };
+    let mut name: string_view = string_view::__Cr_new_i8_ptr_1bb49(c"auto fuzztest::internal::type_support_internal::GetTypeName() [T = std::tuple<v8::internal::wasm::WasmOpcode, std::array<v8::internal::Simd128, 3>, int, bool>]".as_ptr());
+    let prefix: string_view = string_view { __data_: c"GetTypeName() [T = ".as_ptr(), __size_: 19 };
+    let suffix: string_view = string_view { __data_: c"]".as_ptr(), __size_: 1 };
     // First we remove the prefix and suffix to get a fully qualified type name.
     ConsumePrefixUntil(&raw mut name, prefix);
     ConsumeSuffix(&raw mut name, suffix);
@@ -3332,12 +2842,9 @@ pub unsafe fn GetTypeName_3749() -> string_view {
 
 #[inline]
 pub unsafe fn GetTypeName_tuple_WasmOpcode_Float32_Float32() -> string_view {
-    let mut name = string_view::__Cr_new_41bb1();
-    let mut prefix = string_view::__Cr_new_41bb1();
-    let mut suffix = string_view::__Cr_new_41bb1();
-    name = string_view::__Cr_new_i8_ptr_1bb49(c"auto fuzztest::internal::type_support_internal::GetTypeName() [T = std::tuple<v8::internal::wasm::WasmOpcode, v8::internal::Float32, v8::internal::Float32>]".as_ptr());
-    prefix = string_view { __data_: c"GetTypeName() [T = ".as_ptr(), __size_: 19 };
-    suffix = string_view { __data_: c"]".as_ptr(), __size_: 1 };
+    let mut name: string_view = string_view::__Cr_new_i8_ptr_1bb49(c"auto fuzztest::internal::type_support_internal::GetTypeName() [T = std::tuple<v8::internal::wasm::WasmOpcode, v8::internal::Float32, v8::internal::Float32>]".as_ptr());
+    let prefix: string_view = string_view { __data_: c"GetTypeName() [T = ".as_ptr(), __size_: 19 };
+    let suffix: string_view = string_view { __data_: c"]".as_ptr(), __size_: 1 };
     // First we remove the prefix and suffix to get a fully qualified type name.
     ConsumePrefixUntil(&raw mut name, prefix);
     ConsumeSuffix(&raw mut name, suffix);
@@ -3348,12 +2855,9 @@ pub unsafe fn GetTypeName_tuple_WasmOpcode_Float32_Float32() -> string_view {
 
 #[inline]
 pub unsafe fn GetTypeName_tuple_WasmOpcode_Float32() -> string_view {
-    let mut name = string_view::__Cr_new_41bb1();
-    let mut prefix = string_view::__Cr_new_41bb1();
-    let mut suffix = string_view::__Cr_new_41bb1();
-    name = string_view::__Cr_new_i8_ptr_1bb49(c"auto fuzztest::internal::type_support_internal::GetTypeName() [T = std::tuple<v8::internal::wasm::WasmOpcode, v8::internal::Float32>]".as_ptr());
-    prefix = string_view { __data_: c"GetTypeName() [T = ".as_ptr(), __size_: 19 };
-    suffix = string_view { __data_: c"]".as_ptr(), __size_: 1 };
+    let mut name: string_view = string_view::__Cr_new_i8_ptr_1bb49(c"auto fuzztest::internal::type_support_internal::GetTypeName() [T = std::tuple<v8::internal::wasm::WasmOpcode, v8::internal::Float32>]".as_ptr());
+    let prefix: string_view = string_view { __data_: c"GetTypeName() [T = ".as_ptr(), __size_: 19 };
+    let suffix: string_view = string_view { __data_: c"]".as_ptr(), __size_: 1 };
     // First we remove the prefix and suffix to get a fully qualified type name.
     ConsumePrefixUntil(&raw mut name, prefix);
     ConsumeSuffix(&raw mut name, suffix);
@@ -3364,12 +2868,9 @@ pub unsafe fn GetTypeName_tuple_WasmOpcode_Float32() -> string_view {
 
 #[inline]
 pub unsafe fn GetTypeName_9335() -> string_view {
-    let mut name = string_view::__Cr_new_41bb1();
-    let mut prefix = string_view::__Cr_new_41bb1();
-    let mut suffix = string_view::__Cr_new_41bb1();
-    name = string_view::__Cr_new_i8_ptr_1bb49(c"auto fuzztest::internal::type_support_internal::GetTypeName() [T = std::tuple<v8::internal::wasm::WasmOpcode, v8::internal::wasm::WasmOpcode, v8::internal::Simd128, std::vector<v8::internal::wasm::FuzzBinopOp>>]".as_ptr());
-    prefix = string_view { __data_: c"GetTypeName() [T = ".as_ptr(), __size_: 19 };
-    suffix = string_view { __data_: c"]".as_ptr(), __size_: 1 };
+    let mut name: string_view = string_view::__Cr_new_i8_ptr_1bb49(c"auto fuzztest::internal::type_support_internal::GetTypeName() [T = std::tuple<v8::internal::wasm::WasmOpcode, v8::internal::wasm::WasmOpcode, v8::internal::Simd128, std::vector<v8::internal::wasm::FuzzBinopOp>>]".as_ptr());
+    let prefix: string_view = string_view { __data_: c"GetTypeName() [T = ".as_ptr(), __size_: 19 };
+    let suffix: string_view = string_view { __data_: c"]".as_ptr(), __size_: 1 };
     // First we remove the prefix and suffix to get a fully qualified type name.
     ConsumePrefixUntil(&raw mut name, prefix);
     ConsumeSuffix(&raw mut name, suffix);
@@ -3380,12 +2881,9 @@ pub unsafe fn GetTypeName_9335() -> string_view {
 
 #[inline]
 pub unsafe fn GetTypeName_a732() -> string_view {
-    let mut name = string_view::__Cr_new_41bb1();
-    let mut prefix = string_view::__Cr_new_41bb1();
-    let mut suffix = string_view::__Cr_new_41bb1();
-    name = string_view::__Cr_new_i8_ptr_1bb49(c"auto fuzztest::internal::type_support_internal::GetTypeName() [T = std::tuple<v8::internal::wasm::WasmOpcode, v8::internal::wasm::WasmOpcode, v8::internal::wasm::WasmOpcode, std::array<v8::internal::Simd128, 4>, std::array<unsigned char, 16>, std::array<unsigned char, 16>, std::array<unsigned char, 16>, std::array<unsigned char, 16>, std::array<unsigned char, 16>, std::array<unsigned char, 16>, int, bool>]".as_ptr());
-    prefix = string_view { __data_: c"GetTypeName() [T = ".as_ptr(), __size_: 19 };
-    suffix = string_view { __data_: c"]".as_ptr(), __size_: 1 };
+    let mut name: string_view = string_view::__Cr_new_i8_ptr_1bb49(c"auto fuzztest::internal::type_support_internal::GetTypeName() [T = std::tuple<v8::internal::wasm::WasmOpcode, v8::internal::wasm::WasmOpcode, v8::internal::wasm::WasmOpcode, std::array<v8::internal::Simd128, 4>, std::array<unsigned char, 16>, std::array<unsigned char, 16>, std::array<unsigned char, 16>, std::array<unsigned char, 16>, std::array<unsigned char, 16>, std::array<unsigned char, 16>, int, bool>]".as_ptr());
+    let prefix: string_view = string_view { __data_: c"GetTypeName() [T = ".as_ptr(), __size_: 19 };
+    let suffix: string_view = string_view { __data_: c"]".as_ptr(), __size_: 1 };
     // First we remove the prefix and suffix to get a fully qualified type name.
     ConsumePrefixUntil(&raw mut name, prefix);
     ConsumeSuffix(&raw mut name, suffix);
@@ -3396,12 +2894,9 @@ pub unsafe fn GetTypeName_a732() -> string_view {
 
 #[inline]
 pub unsafe fn GetTypeName_2deb() -> string_view {
-    let mut name = string_view::__Cr_new_41bb1();
-    let mut prefix = string_view::__Cr_new_41bb1();
-    let mut suffix = string_view::__Cr_new_41bb1();
-    name = string_view::__Cr_new_i8_ptr_1bb49(c"auto fuzztest::internal::type_support_internal::GetTypeName() [T = std::tuple<v8::internal::wasm::WasmOpcode, v8::internal::wasm::WasmOpcode, v8::internal::wasm::WasmOpcode, v8::internal::wasm::WasmOpcode, std::array<v8::internal::Simd128, 2>, int, unsigned char, int, bool>]".as_ptr());
-    prefix = string_view { __data_: c"GetTypeName() [T = ".as_ptr(), __size_: 19 };
-    suffix = string_view { __data_: c"]".as_ptr(), __size_: 1 };
+    let mut name: string_view = string_view::__Cr_new_i8_ptr_1bb49(c"auto fuzztest::internal::type_support_internal::GetTypeName() [T = std::tuple<v8::internal::wasm::WasmOpcode, v8::internal::wasm::WasmOpcode, v8::internal::wasm::WasmOpcode, v8::internal::wasm::WasmOpcode, std::array<v8::internal::Simd128, 2>, int, unsigned char, int, bool>]".as_ptr());
+    let prefix: string_view = string_view { __data_: c"GetTypeName() [T = ".as_ptr(), __size_: 19 };
+    let suffix: string_view = string_view { __data_: c"]".as_ptr(), __size_: 1 };
     // First we remove the prefix and suffix to get a fully qualified type name.
     ConsumePrefixUntil(&raw mut name, prefix);
     ConsumeSuffix(&raw mut name, suffix);
@@ -3412,12 +2907,9 @@ pub unsafe fn GetTypeName_2deb() -> string_view {
 
 #[inline]
 pub unsafe fn GetTypeName_DefaultExportKind() -> string_view {
-    let mut name = string_view::__Cr_new_41bb1();
-    let mut prefix = string_view::__Cr_new_41bb1();
-    let mut suffix = string_view::__Cr_new_41bb1();
-    name = string_view::__Cr_new_i8_ptr_1bb49(c"auto fuzztest::internal::type_support_internal::GetTypeName() [T = v8::(anonymous namespace)::DefaultExportKind]".as_ptr());
-    prefix = string_view { __data_: c"GetTypeName() [T = ".as_ptr(), __size_: 19 };
-    suffix = string_view { __data_: c"]".as_ptr(), __size_: 1 };
+    let mut name: string_view = string_view::__Cr_new_i8_ptr_1bb49(c"auto fuzztest::internal::type_support_internal::GetTypeName() [T = v8::(anonymous namespace)::DefaultExportKind]".as_ptr());
+    let prefix: string_view = string_view { __data_: c"GetTypeName() [T = ".as_ptr(), __size_: 19 };
+    let suffix: string_view = string_view { __data_: c"]".as_ptr(), __size_: 1 };
     // First we remove the prefix and suffix to get a fully qualified type name.
     ConsumePrefixUntil(&raw mut name, prefix);
     ConsumeSuffix(&raw mut name, suffix);
@@ -3428,12 +2920,9 @@ pub unsafe fn GetTypeName_DefaultExportKind() -> string_view {
 
 #[inline]
 pub unsafe fn GetTypeName_DriverActionKind() -> string_view {
-    let mut name = string_view::__Cr_new_41bb1();
-    let mut prefix = string_view::__Cr_new_41bb1();
-    let mut suffix = string_view::__Cr_new_41bb1();
-    name = string_view::__Cr_new_i8_ptr_1bb49(c"auto fuzztest::internal::type_support_internal::GetTypeName() [T = v8::(anonymous namespace)::DriverActionKind]".as_ptr());
-    prefix = string_view { __data_: c"GetTypeName() [T = ".as_ptr(), __size_: 19 };
-    suffix = string_view { __data_: c"]".as_ptr(), __size_: 1 };
+    let mut name: string_view = string_view::__Cr_new_i8_ptr_1bb49(c"auto fuzztest::internal::type_support_internal::GetTypeName() [T = v8::(anonymous namespace)::DriverActionKind]".as_ptr());
+    let prefix: string_view = string_view { __data_: c"GetTypeName() [T = ".as_ptr(), __size_: 19 };
+    let suffix: string_view = string_view { __data_: c"]".as_ptr(), __size_: 1 };
     // First we remove the prefix and suffix to get a fully qualified type name.
     ConsumePrefixUntil(&raw mut name, prefix);
     ConsumeSuffix(&raw mut name, suffix);
@@ -3444,12 +2933,9 @@ pub unsafe fn GetTypeName_DriverActionKind() -> string_view {
 
 #[inline]
 pub unsafe fn GetTypeName_DriverActionSpec() -> string_view {
-    let mut name = string_view::__Cr_new_41bb1();
-    let mut prefix = string_view::__Cr_new_41bb1();
-    let mut suffix = string_view::__Cr_new_41bb1();
-    name = string_view::__Cr_new_i8_ptr_1bb49(c"auto fuzztest::internal::type_support_internal::GetTypeName() [T = v8::(anonymous namespace)::DriverActionSpec]".as_ptr());
-    prefix = string_view { __data_: c"GetTypeName() [T = ".as_ptr(), __size_: 19 };
-    suffix = string_view { __data_: c"]".as_ptr(), __size_: 1 };
+    let mut name: string_view = string_view::__Cr_new_i8_ptr_1bb49(c"auto fuzztest::internal::type_support_internal::GetTypeName() [T = v8::(anonymous namespace)::DriverActionSpec]".as_ptr());
+    let prefix: string_view = string_view { __data_: c"GetTypeName() [T = ".as_ptr(), __size_: 19 };
+    let suffix: string_view = string_view { __data_: c"]".as_ptr(), __size_: 1 };
     // First we remove the prefix and suffix to get a fully qualified type name.
     ConsumePrefixUntil(&raw mut name, prefix);
     ConsumeSuffix(&raw mut name, suffix);
@@ -3460,15 +2946,12 @@ pub unsafe fn GetTypeName_DriverActionSpec() -> string_view {
 
 #[inline]
 pub unsafe fn GetTypeName_EdgeKind() -> string_view {
-    let mut name = string_view::__Cr_new_41bb1();
-    let mut prefix = string_view::__Cr_new_41bb1();
-    let mut suffix = string_view::__Cr_new_41bb1();
-    name = string_view::__Cr_new_i8_ptr_1bb49(
+    let mut name: string_view = string_view::__Cr_new_i8_ptr_1bb49(
         c"auto fuzztest::internal::type_support_internal::GetTypeName() [T = v8::(anonymous namespace)::EdgeKind]"
             .as_ptr(),
     );
-    prefix = string_view { __data_: c"GetTypeName() [T = ".as_ptr(), __size_: 19 };
-    suffix = string_view { __data_: c"]".as_ptr(), __size_: 1 };
+    let prefix: string_view = string_view { __data_: c"GetTypeName() [T = ".as_ptr(), __size_: 19 };
+    let suffix: string_view = string_view { __data_: c"]".as_ptr(), __size_: 1 };
     // First we remove the prefix and suffix to get a fully qualified type name.
     ConsumePrefixUntil(&raw mut name, prefix);
     ConsumeSuffix(&raw mut name, suffix);
@@ -3479,15 +2962,12 @@ pub unsafe fn GetTypeName_EdgeKind() -> string_view {
 
 #[inline]
 pub unsafe fn GetTypeName_EdgeSpec() -> string_view {
-    let mut name = string_view::__Cr_new_41bb1();
-    let mut prefix = string_view::__Cr_new_41bb1();
-    let mut suffix = string_view::__Cr_new_41bb1();
-    name = string_view::__Cr_new_i8_ptr_1bb49(
+    let mut name: string_view = string_view::__Cr_new_i8_ptr_1bb49(
         c"auto fuzztest::internal::type_support_internal::GetTypeName() [T = v8::(anonymous namespace)::EdgeSpec]"
             .as_ptr(),
     );
-    prefix = string_view { __data_: c"GetTypeName() [T = ".as_ptr(), __size_: 19 };
-    suffix = string_view { __data_: c"]".as_ptr(), __size_: 1 };
+    let prefix: string_view = string_view { __data_: c"GetTypeName() [T = ".as_ptr(), __size_: 19 };
+    let suffix: string_view = string_view { __data_: c"]".as_ptr(), __size_: 1 };
     // First we remove the prefix and suffix to get a fully qualified type name.
     ConsumePrefixUntil(&raw mut name, prefix);
     ConsumeSuffix(&raw mut name, suffix);
@@ -3498,12 +2978,9 @@ pub unsafe fn GetTypeName_EdgeSpec() -> string_view {
 
 #[inline]
 pub unsafe fn GetTypeName_ModuleGraphSpec() -> string_view {
-    let mut name = string_view::__Cr_new_41bb1();
-    let mut prefix = string_view::__Cr_new_41bb1();
-    let mut suffix = string_view::__Cr_new_41bb1();
-    name = string_view::__Cr_new_i8_ptr_1bb49(c"auto fuzztest::internal::type_support_internal::GetTypeName() [T = v8::(anonymous namespace)::ModuleGraphSpec]".as_ptr());
-    prefix = string_view { __data_: c"GetTypeName() [T = ".as_ptr(), __size_: 19 };
-    suffix = string_view { __data_: c"]".as_ptr(), __size_: 1 };
+    let mut name: string_view = string_view::__Cr_new_i8_ptr_1bb49(c"auto fuzztest::internal::type_support_internal::GetTypeName() [T = v8::(anonymous namespace)::ModuleGraphSpec]".as_ptr());
+    let prefix: string_view = string_view { __data_: c"GetTypeName() [T = ".as_ptr(), __size_: 19 };
+    let suffix: string_view = string_view { __data_: c"]".as_ptr(), __size_: 1 };
     // First we remove the prefix and suffix to get a fully qualified type name.
     ConsumePrefixUntil(&raw mut name, prefix);
     ConsumeSuffix(&raw mut name, suffix);
@@ -3514,15 +2991,12 @@ pub unsafe fn GetTypeName_ModuleGraphSpec() -> string_view {
 
 #[inline]
 pub unsafe fn GetTypeName_OpKind() -> string_view {
-    let mut name = string_view::__Cr_new_41bb1();
-    let mut prefix = string_view::__Cr_new_41bb1();
-    let mut suffix = string_view::__Cr_new_41bb1();
-    name = string_view::__Cr_new_i8_ptr_1bb49(
+    let mut name: string_view = string_view::__Cr_new_i8_ptr_1bb49(
         c"auto fuzztest::internal::type_support_internal::GetTypeName() [T = v8::(anonymous namespace)::OpKind]"
             .as_ptr(),
     );
-    prefix = string_view { __data_: c"GetTypeName() [T = ".as_ptr(), __size_: 19 };
-    suffix = string_view { __data_: c"]".as_ptr(), __size_: 1 };
+    let prefix: string_view = string_view { __data_: c"GetTypeName() [T = ".as_ptr(), __size_: 19 };
+    let suffix: string_view = string_view { __data_: c"]".as_ptr(), __size_: 1 };
     // First we remove the prefix and suffix to get a fully qualified type name.
     ConsumePrefixUntil(&raw mut name, prefix);
     ConsumeSuffix(&raw mut name, suffix);
@@ -3533,12 +3007,9 @@ pub unsafe fn GetTypeName_OpKind() -> string_view {
 
 #[inline]
 pub unsafe fn GetTypeName_SourceModuleSpec() -> string_view {
-    let mut name = string_view::__Cr_new_41bb1();
-    let mut prefix = string_view::__Cr_new_41bb1();
-    let mut suffix = string_view::__Cr_new_41bb1();
-    name = string_view::__Cr_new_i8_ptr_1bb49(c"auto fuzztest::internal::type_support_internal::GetTypeName() [T = v8::(anonymous namespace)::SourceModuleSpec]".as_ptr());
-    prefix = string_view { __data_: c"GetTypeName() [T = ".as_ptr(), __size_: 19 };
-    suffix = string_view { __data_: c"]".as_ptr(), __size_: 1 };
+    let mut name: string_view = string_view::__Cr_new_i8_ptr_1bb49(c"auto fuzztest::internal::type_support_internal::GetTypeName() [T = v8::(anonymous namespace)::SourceModuleSpec]".as_ptr());
+    let prefix: string_view = string_view { __data_: c"GetTypeName() [T = ".as_ptr(), __size_: 19 };
+    let suffix: string_view = string_view { __data_: c"]".as_ptr(), __size_: 1 };
     // First we remove the prefix and suffix to get a fully qualified type name.
     ConsumePrefixUntil(&raw mut name, prefix);
     ConsumeSuffix(&raw mut name, suffix);
@@ -3549,15 +3020,12 @@ pub unsafe fn GetTypeName_SourceModuleSpec() -> string_view {
 
 #[inline]
 pub unsafe fn GetTypeName_StmtSpec() -> string_view {
-    let mut name = string_view::__Cr_new_41bb1();
-    let mut prefix = string_view::__Cr_new_41bb1();
-    let mut suffix = string_view::__Cr_new_41bb1();
-    name = string_view::__Cr_new_i8_ptr_1bb49(
+    let mut name: string_view = string_view::__Cr_new_i8_ptr_1bb49(
         c"auto fuzztest::internal::type_support_internal::GetTypeName() [T = v8::(anonymous namespace)::StmtSpec]"
             .as_ptr(),
     );
-    prefix = string_view { __data_: c"GetTypeName() [T = ".as_ptr(), __size_: 19 };
-    suffix = string_view { __data_: c"]".as_ptr(), __size_: 1 };
+    let prefix: string_view = string_view { __data_: c"GetTypeName() [T = ".as_ptr(), __size_: 19 };
+    let suffix: string_view = string_view { __data_: c"]".as_ptr(), __size_: 1 };
     // First we remove the prefix and suffix to get a fully qualified type name.
     ConsumePrefixUntil(&raw mut name, prefix);
     ConsumeSuffix(&raw mut name, suffix);
@@ -3568,12 +3036,9 @@ pub unsafe fn GetTypeName_StmtSpec() -> string_view {
 
 #[inline]
 pub unsafe fn GetTypeName_SyntheticModuleKind() -> string_view {
-    let mut name = string_view::__Cr_new_41bb1();
-    let mut prefix = string_view::__Cr_new_41bb1();
-    let mut suffix = string_view::__Cr_new_41bb1();
-    name = string_view::__Cr_new_i8_ptr_1bb49(c"auto fuzztest::internal::type_support_internal::GetTypeName() [T = v8::(anonymous namespace)::SyntheticModuleKind]".as_ptr());
-    prefix = string_view { __data_: c"GetTypeName() [T = ".as_ptr(), __size_: 19 };
-    suffix = string_view { __data_: c"]".as_ptr(), __size_: 1 };
+    let mut name: string_view = string_view::__Cr_new_i8_ptr_1bb49(c"auto fuzztest::internal::type_support_internal::GetTypeName() [T = v8::(anonymous namespace)::SyntheticModuleKind]".as_ptr());
+    let prefix: string_view = string_view { __data_: c"GetTypeName() [T = ".as_ptr(), __size_: 19 };
+    let suffix: string_view = string_view { __data_: c"]".as_ptr(), __size_: 1 };
     // First we remove the prefix and suffix to get a fully qualified type name.
     ConsumePrefixUntil(&raw mut name, prefix);
     ConsumeSuffix(&raw mut name, suffix);
@@ -3584,12 +3049,9 @@ pub unsafe fn GetTypeName_SyntheticModuleKind() -> string_view {
 
 #[inline]
 pub unsafe fn GetTypeName_ThenExportSpec() -> string_view {
-    let mut name = string_view::__Cr_new_41bb1();
-    let mut prefix = string_view::__Cr_new_41bb1();
-    let mut suffix = string_view::__Cr_new_41bb1();
-    name = string_view::__Cr_new_i8_ptr_1bb49(c"auto fuzztest::internal::type_support_internal::GetTypeName() [T = v8::(anonymous namespace)::ThenExportSpec]".as_ptr());
-    prefix = string_view { __data_: c"GetTypeName() [T = ".as_ptr(), __size_: 19 };
-    suffix = string_view { __data_: c"]".as_ptr(), __size_: 1 };
+    let mut name: string_view = string_view::__Cr_new_i8_ptr_1bb49(c"auto fuzztest::internal::type_support_internal::GetTypeName() [T = v8::(anonymous namespace)::ThenExportSpec]".as_ptr());
+    let prefix: string_view = string_view { __data_: c"GetTypeName() [T = ".as_ptr(), __size_: 19 };
+    let suffix: string_view = string_view { __data_: c"]".as_ptr(), __size_: 1 };
     // First we remove the prefix and suffix to get a fully qualified type name.
     ConsumePrefixUntil(&raw mut name, prefix);
     ConsumeSuffix(&raw mut name, suffix);
@@ -3600,12 +3062,9 @@ pub unsafe fn GetTypeName_ThenExportSpec() -> string_view {
 
 #[inline]
 pub unsafe fn GetTypeName_ThenSettleKind() -> string_view {
-    let mut name = string_view::__Cr_new_41bb1();
-    let mut prefix = string_view::__Cr_new_41bb1();
-    let mut suffix = string_view::__Cr_new_41bb1();
-    name = string_view::__Cr_new_i8_ptr_1bb49(c"auto fuzztest::internal::type_support_internal::GetTypeName() [T = v8::(anonymous namespace)::ThenSettleKind]".as_ptr());
-    prefix = string_view { __data_: c"GetTypeName() [T = ".as_ptr(), __size_: 19 };
-    suffix = string_view { __data_: c"]".as_ptr(), __size_: 1 };
+    let mut name: string_view = string_view::__Cr_new_i8_ptr_1bb49(c"auto fuzztest::internal::type_support_internal::GetTypeName() [T = v8::(anonymous namespace)::ThenSettleKind]".as_ptr());
+    let prefix: string_view = string_view { __data_: c"GetTypeName() [T = ".as_ptr(), __size_: 19 };
+    let suffix: string_view = string_view { __data_: c"]".as_ptr(), __size_: 1 };
     // First we remove the prefix and suffix to get a fully qualified type name.
     ConsumePrefixUntil(&raw mut name, prefix);
     ConsumeSuffix(&raw mut name, suffix);
@@ -3616,15 +3075,12 @@ pub unsafe fn GetTypeName_ThenSettleKind() -> string_view {
 
 #[inline]
 pub unsafe fn GetTypeName_WrapperKind() -> string_view {
-    let mut name = string_view::__Cr_new_41bb1();
-    let mut prefix = string_view::__Cr_new_41bb1();
-    let mut suffix = string_view::__Cr_new_41bb1();
-    name = string_view::__Cr_new_i8_ptr_1bb49(
+    let mut name: string_view = string_view::__Cr_new_i8_ptr_1bb49(
         c"auto fuzztest::internal::type_support_internal::GetTypeName() [T = v8::(anonymous namespace)::WrapperKind]"
             .as_ptr(),
     );
-    prefix = string_view { __data_: c"GetTypeName() [T = ".as_ptr(), __size_: 19 };
-    suffix = string_view { __data_: c"]".as_ptr(), __size_: 1 };
+    let prefix: string_view = string_view { __data_: c"GetTypeName() [T = ".as_ptr(), __size_: 19 };
+    let suffix: string_view = string_view { __data_: c"]".as_ptr(), __size_: 1 };
     // First we remove the prefix and suffix to get a fully qualified type name.
     ConsumePrefixUntil(&raw mut name, prefix);
     ConsumeSuffix(&raw mut name, suffix);
@@ -3635,14 +3091,11 @@ pub unsafe fn GetTypeName_WrapperKind() -> string_view {
 
 #[inline]
 pub unsafe fn GetTypeName_Flag() -> string_view {
-    let mut name = string_view::__Cr_new_41bb1();
-    let mut prefix = string_view::__Cr_new_41bb1();
-    let mut suffix = string_view::__Cr_new_41bb1();
-    name = string_view::__Cr_new_i8_ptr_1bb49(
+    let mut name: string_view = string_view::__Cr_new_i8_ptr_1bb49(
         c"auto fuzztest::internal::type_support_internal::GetTypeName() [T = v8::internal::regexp::Flag]".as_ptr(),
     );
-    prefix = string_view { __data_: c"GetTypeName() [T = ".as_ptr(), __size_: 19 };
-    suffix = string_view { __data_: c"]".as_ptr(), __size_: 1 };
+    let prefix: string_view = string_view { __data_: c"GetTypeName() [T = ".as_ptr(), __size_: 19 };
+    let suffix: string_view = string_view { __data_: c"]".as_ptr(), __size_: 1 };
     // First we remove the prefix and suffix to get a fully qualified type name.
     ConsumePrefixUntil(&raw mut name, prefix);
     ConsumeSuffix(&raw mut name, suffix);
@@ -3653,14 +3106,11 @@ pub unsafe fn GetTypeName_Flag() -> string_view {
 
 #[inline]
 pub unsafe fn GetTypeName_FuzzBinopOp() -> string_view {
-    let mut name = string_view::__Cr_new_41bb1();
-    let mut prefix = string_view::__Cr_new_41bb1();
-    let mut suffix = string_view::__Cr_new_41bb1();
-    name = string_view::__Cr_new_i8_ptr_1bb49(
+    let mut name: string_view = string_view::__Cr_new_i8_ptr_1bb49(
         c"auto fuzztest::internal::type_support_internal::GetTypeName() [T = v8::internal::wasm::FuzzBinopOp]".as_ptr(),
     );
-    prefix = string_view { __data_: c"GetTypeName() [T = ".as_ptr(), __size_: 19 };
-    suffix = string_view { __data_: c"]".as_ptr(), __size_: 1 };
+    let prefix: string_view = string_view { __data_: c"GetTypeName() [T = ".as_ptr(), __size_: 19 };
+    let suffix: string_view = string_view { __data_: c"]".as_ptr(), __size_: 1 };
     // First we remove the prefix and suffix to get a fully qualified type name.
     ConsumePrefixUntil(&raw mut name, prefix);
     ConsumeSuffix(&raw mut name, suffix);
@@ -3671,15 +3121,12 @@ pub unsafe fn GetTypeName_FuzzBinopOp() -> string_view {
 
 #[inline]
 pub unsafe fn GetTypeName_FuzzExtMulPairwiseOp() -> string_view {
-    let mut name = string_view::__Cr_new_41bb1();
-    let mut prefix = string_view::__Cr_new_41bb1();
-    let mut suffix = string_view::__Cr_new_41bb1();
-    name = string_view::__Cr_new_i8_ptr_1bb49(
+    let mut name: string_view = string_view::__Cr_new_i8_ptr_1bb49(
         c"auto fuzztest::internal::type_support_internal::GetTypeName() [T = v8::internal::wasm::FuzzExtMulPairwiseOp]"
             .as_ptr(),
     );
-    prefix = string_view { __data_: c"GetTypeName() [T = ".as_ptr(), __size_: 19 };
-    suffix = string_view { __data_: c"]".as_ptr(), __size_: 1 };
+    let prefix: string_view = string_view { __data_: c"GetTypeName() [T = ".as_ptr(), __size_: 19 };
+    let suffix: string_view = string_view { __data_: c"]".as_ptr(), __size_: 1 };
     // First we remove the prefix and suffix to get a fully qualified type name.
     ConsumePrefixUntil(&raw mut name, prefix);
     ConsumeSuffix(&raw mut name, suffix);
@@ -3690,12 +3137,9 @@ pub unsafe fn GetTypeName_FuzzExtMulPairwiseOp() -> string_view {
 
 #[inline]
 pub unsafe fn GetTypeName_FuzzExtMulPairwiseTree() -> string_view {
-    let mut name = string_view::__Cr_new_41bb1();
-    let mut prefix = string_view::__Cr_new_41bb1();
-    let mut suffix = string_view::__Cr_new_41bb1();
-    name = string_view::__Cr_new_i8_ptr_1bb49(c"auto fuzztest::internal::type_support_internal::GetTypeName() [T = v8::internal::wasm::FuzzExtMulPairwiseTree]".as_ptr());
-    prefix = string_view { __data_: c"GetTypeName() [T = ".as_ptr(), __size_: 19 };
-    suffix = string_view { __data_: c"]".as_ptr(), __size_: 1 };
+    let mut name: string_view = string_view::__Cr_new_i8_ptr_1bb49(c"auto fuzztest::internal::type_support_internal::GetTypeName() [T = v8::internal::wasm::FuzzExtMulPairwiseTree]".as_ptr());
+    let prefix: string_view = string_view { __data_: c"GetTypeName() [T = ".as_ptr(), __size_: 19 };
+    let suffix: string_view = string_view { __data_: c"]".as_ptr(), __size_: 1 };
     // First we remove the prefix and suffix to get a fully qualified type name.
     ConsumePrefixUntil(&raw mut name, prefix);
     ConsumeSuffix(&raw mut name, suffix);
@@ -3706,14 +3150,11 @@ pub unsafe fn GetTypeName_FuzzExtMulPairwiseTree() -> string_view {
 
 #[inline]
 pub unsafe fn GetTypeName_GenericKind() -> string_view {
-    let mut name = string_view::__Cr_new_41bb1();
-    let mut prefix = string_view::__Cr_new_41bb1();
-    let mut suffix = string_view::__Cr_new_41bb1();
-    name = string_view::__Cr_new_i8_ptr_1bb49(
+    let mut name: string_view = string_view::__Cr_new_i8_ptr_1bb49(
         c"auto fuzztest::internal::type_support_internal::GetTypeName() [T = v8::internal::wasm::GenericKind]".as_ptr(),
     );
-    prefix = string_view { __data_: c"GetTypeName() [T = ".as_ptr(), __size_: 19 };
-    suffix = string_view { __data_: c"]".as_ptr(), __size_: 1 };
+    let prefix: string_view = string_view { __data_: c"GetTypeName() [T = ".as_ptr(), __size_: 19 };
+    let suffix: string_view = string_view { __data_: c"]".as_ptr(), __size_: 1 };
     // First we remove the prefix and suffix to get a fully qualified type name.
     ConsumePrefixUntil(&raw mut name, prefix);
     ConsumeSuffix(&raw mut name, suffix);
@@ -3724,14 +3165,11 @@ pub unsafe fn GetTypeName_GenericKind() -> string_view {
 
 #[inline]
 pub unsafe fn GetTypeName_Nullability() -> string_view {
-    let mut name = string_view::__Cr_new_41bb1();
-    let mut prefix = string_view::__Cr_new_41bb1();
-    let mut suffix = string_view::__Cr_new_41bb1();
-    name = string_view::__Cr_new_i8_ptr_1bb49(
+    let mut name: string_view = string_view::__Cr_new_i8_ptr_1bb49(
         c"auto fuzztest::internal::type_support_internal::GetTypeName() [T = v8::internal::wasm::Nullability]".as_ptr(),
     );
-    prefix = string_view { __data_: c"GetTypeName() [T = ".as_ptr(), __size_: 19 };
-    suffix = string_view { __data_: c"]".as_ptr(), __size_: 1 };
+    let prefix: string_view = string_view { __data_: c"GetTypeName() [T = ".as_ptr(), __size_: 19 };
+    let suffix: string_view = string_view { __data_: c"]".as_ptr(), __size_: 1 };
     // First we remove the prefix and suffix to get a fully qualified type name.
     ConsumePrefixUntil(&raw mut name, prefix);
     ConsumeSuffix(&raw mut name, suffix);
@@ -3742,14 +3180,11 @@ pub unsafe fn GetTypeName_Nullability() -> string_view {
 
 #[inline]
 pub unsafe fn GetTypeName_ValueType() -> string_view {
-    let mut name = string_view::__Cr_new_41bb1();
-    let mut prefix = string_view::__Cr_new_41bb1();
-    let mut suffix = string_view::__Cr_new_41bb1();
-    name = string_view::__Cr_new_i8_ptr_1bb49(
+    let mut name: string_view = string_view::__Cr_new_i8_ptr_1bb49(
         c"auto fuzztest::internal::type_support_internal::GetTypeName() [T = v8::internal::wasm::ValueType]".as_ptr(),
     );
-    prefix = string_view { __data_: c"GetTypeName() [T = ".as_ptr(), __size_: 19 };
-    suffix = string_view { __data_: c"]".as_ptr(), __size_: 1 };
+    let prefix: string_view = string_view { __data_: c"GetTypeName() [T = ".as_ptr(), __size_: 19 };
+    let suffix: string_view = string_view { __data_: c"]".as_ptr(), __size_: 1 };
     // First we remove the prefix and suffix to get a fully qualified type name.
     ConsumePrefixUntil(&raw mut name, prefix);
     ConsumeSuffix(&raw mut name, suffix);
@@ -3760,14 +3195,11 @@ pub unsafe fn GetTypeName_ValueType() -> string_view {
 
 #[inline]
 pub unsafe fn GetTypeName_WasmOpcode() -> string_view {
-    let mut name = string_view::__Cr_new_41bb1();
-    let mut prefix = string_view::__Cr_new_41bb1();
-    let mut suffix = string_view::__Cr_new_41bb1();
-    name = string_view::__Cr_new_i8_ptr_1bb49(
+    let mut name: string_view = string_view::__Cr_new_i8_ptr_1bb49(
         c"auto fuzztest::internal::type_support_internal::GetTypeName() [T = v8::internal::wasm::WasmOpcode]".as_ptr(),
     );
-    prefix = string_view { __data_: c"GetTypeName() [T = ".as_ptr(), __size_: 19 };
-    suffix = string_view { __data_: c"]".as_ptr(), __size_: 1 };
+    let prefix: string_view = string_view { __data_: c"GetTypeName() [T = ".as_ptr(), __size_: 19 };
+    let suffix: string_view = string_view { __data_: c"]".as_ptr(), __size_: 1 };
     // First we remove the prefix and suffix to get a fully qualified type name.
     ConsumePrefixUntil(&raw mut name, prefix);
     ConsumeSuffix(&raw mut name, suffix);
@@ -3778,15 +3210,12 @@ pub unsafe fn GetTypeName_WasmOpcode() -> string_view {
 
 #[inline]
 pub unsafe fn GetTypeName_ArrayType() -> string_view {
-    let mut name = string_view::__Cr_new_41bb1();
-    let mut prefix = string_view::__Cr_new_41bb1();
-    let mut suffix = string_view::__Cr_new_41bb1();
-    name = string_view::__Cr_new_i8_ptr_1bb49(
+    let mut name: string_view = string_view::__Cr_new_i8_ptr_1bb49(
         c"auto fuzztest::internal::type_support_internal::GetTypeName() [T = v8::internal::wasm::test::ArrayType]"
             .as_ptr(),
     );
-    prefix = string_view { __data_: c"GetTypeName() [T = ".as_ptr(), __size_: 19 };
-    suffix = string_view { __data_: c"]".as_ptr(), __size_: 1 };
+    let prefix: string_view = string_view { __data_: c"GetTypeName() [T = ".as_ptr(), __size_: 19 };
+    let suffix: string_view = string_view { __data_: c"]".as_ptr(), __size_: 1 };
     // First we remove the prefix and suffix to get a fully qualified type name.
     ConsumePrefixUntil(&raw mut name, prefix);
     ConsumeSuffix(&raw mut name, suffix);
@@ -3797,15 +3226,12 @@ pub unsafe fn GetTypeName_ArrayType() -> string_view {
 
 #[inline]
 pub unsafe fn GetTypeName_FieldType() -> string_view {
-    let mut name = string_view::__Cr_new_41bb1();
-    let mut prefix = string_view::__Cr_new_41bb1();
-    let mut suffix = string_view::__Cr_new_41bb1();
-    name = string_view::__Cr_new_i8_ptr_1bb49(
+    let mut name: string_view = string_view::__Cr_new_i8_ptr_1bb49(
         c"auto fuzztest::internal::type_support_internal::GetTypeName() [T = v8::internal::wasm::test::FieldType]"
             .as_ptr(),
     );
-    prefix = string_view { __data_: c"GetTypeName() [T = ".as_ptr(), __size_: 19 };
-    suffix = string_view { __data_: c"]".as_ptr(), __size_: 1 };
+    let prefix: string_view = string_view { __data_: c"GetTypeName() [T = ".as_ptr(), __size_: 19 };
+    let suffix: string_view = string_view { __data_: c"]".as_ptr(), __size_: 1 };
     // First we remove the prefix and suffix to get a fully qualified type name.
     ConsumePrefixUntil(&raw mut name, prefix);
     ConsumeSuffix(&raw mut name, suffix);
@@ -3816,15 +3242,12 @@ pub unsafe fn GetTypeName_FieldType() -> string_view {
 
 #[inline]
 pub unsafe fn GetTypeName_FunctionType() -> string_view {
-    let mut name = string_view::__Cr_new_41bb1();
-    let mut prefix = string_view::__Cr_new_41bb1();
-    let mut suffix = string_view::__Cr_new_41bb1();
-    name = string_view::__Cr_new_i8_ptr_1bb49(
+    let mut name: string_view = string_view::__Cr_new_i8_ptr_1bb49(
         c"auto fuzztest::internal::type_support_internal::GetTypeName() [T = v8::internal::wasm::test::FunctionType]"
             .as_ptr(),
     );
-    prefix = string_view { __data_: c"GetTypeName() [T = ".as_ptr(), __size_: 19 };
-    suffix = string_view { __data_: c"]".as_ptr(), __size_: 1 };
+    let prefix: string_view = string_view { __data_: c"GetTypeName() [T = ".as_ptr(), __size_: 19 };
+    let suffix: string_view = string_view { __data_: c"]".as_ptr(), __size_: 1 };
     // First we remove the prefix and suffix to get a fully qualified type name.
     ConsumePrefixUntil(&raw mut name, prefix);
     ConsumeSuffix(&raw mut name, suffix);
@@ -3835,15 +3258,12 @@ pub unsafe fn GetTypeName_FunctionType() -> string_view {
 
 #[inline]
 pub unsafe fn GetTypeName_Module() -> string_view {
-    let mut name = string_view::__Cr_new_41bb1();
-    let mut prefix = string_view::__Cr_new_41bb1();
-    let mut suffix = string_view::__Cr_new_41bb1();
-    name = string_view::__Cr_new_i8_ptr_1bb49(
+    let mut name: string_view = string_view::__Cr_new_i8_ptr_1bb49(
         c"auto fuzztest::internal::type_support_internal::GetTypeName() [T = v8::internal::wasm::test::Module]"
             .as_ptr(),
     );
-    prefix = string_view { __data_: c"GetTypeName() [T = ".as_ptr(), __size_: 19 };
-    suffix = string_view { __data_: c"]".as_ptr(), __size_: 1 };
+    let prefix: string_view = string_view { __data_: c"GetTypeName() [T = ".as_ptr(), __size_: 19 };
+    let suffix: string_view = string_view { __data_: c"]".as_ptr(), __size_: 1 };
     // First we remove the prefix and suffix to get a fully qualified type name.
     ConsumePrefixUntil(&raw mut name, prefix);
     ConsumeSuffix(&raw mut name, suffix);
@@ -3854,15 +3274,12 @@ pub unsafe fn GetTypeName_Module() -> string_view {
 
 #[inline]
 pub unsafe fn GetTypeName_NumType() -> string_view {
-    let mut name = string_view::__Cr_new_41bb1();
-    let mut prefix = string_view::__Cr_new_41bb1();
-    let mut suffix = string_view::__Cr_new_41bb1();
-    name = string_view::__Cr_new_i8_ptr_1bb49(
+    let mut name: string_view = string_view::__Cr_new_i8_ptr_1bb49(
         c"auto fuzztest::internal::type_support_internal::GetTypeName() [T = v8::internal::wasm::test::NumType]"
             .as_ptr(),
     );
-    prefix = string_view { __data_: c"GetTypeName() [T = ".as_ptr(), __size_: 19 };
-    suffix = string_view { __data_: c"]".as_ptr(), __size_: 1 };
+    let prefix: string_view = string_view { __data_: c"GetTypeName() [T = ".as_ptr(), __size_: 19 };
+    let suffix: string_view = string_view { __data_: c"]".as_ptr(), __size_: 1 };
     // First we remove the prefix and suffix to get a fully qualified type name.
     ConsumePrefixUntil(&raw mut name, prefix);
     ConsumeSuffix(&raw mut name, suffix);
@@ -3873,15 +3290,12 @@ pub unsafe fn GetTypeName_NumType() -> string_view {
 
 #[inline]
 pub unsafe fn GetTypeName_RecursionGroup() -> string_view {
-    let mut name = string_view::__Cr_new_41bb1();
-    let mut prefix = string_view::__Cr_new_41bb1();
-    let mut suffix = string_view::__Cr_new_41bb1();
-    name = string_view::__Cr_new_i8_ptr_1bb49(
+    let mut name: string_view = string_view::__Cr_new_i8_ptr_1bb49(
         c"auto fuzztest::internal::type_support_internal::GetTypeName() [T = v8::internal::wasm::test::RecursionGroup]"
             .as_ptr(),
     );
-    prefix = string_view { __data_: c"GetTypeName() [T = ".as_ptr(), __size_: 19 };
-    suffix = string_view { __data_: c"]".as_ptr(), __size_: 1 };
+    let prefix: string_view = string_view { __data_: c"GetTypeName() [T = ".as_ptr(), __size_: 19 };
+    let suffix: string_view = string_view { __data_: c"]".as_ptr(), __size_: 1 };
     // First we remove the prefix and suffix to get a fully qualified type name.
     ConsumePrefixUntil(&raw mut name, prefix);
     ConsumeSuffix(&raw mut name, suffix);
@@ -3892,15 +3306,12 @@ pub unsafe fn GetTypeName_RecursionGroup() -> string_view {
 
 #[inline]
 pub unsafe fn GetTypeName_RefType() -> string_view {
-    let mut name = string_view::__Cr_new_41bb1();
-    let mut prefix = string_view::__Cr_new_41bb1();
-    let mut suffix = string_view::__Cr_new_41bb1();
-    name = string_view::__Cr_new_i8_ptr_1bb49(
+    let mut name: string_view = string_view::__Cr_new_i8_ptr_1bb49(
         c"auto fuzztest::internal::type_support_internal::GetTypeName() [T = v8::internal::wasm::test::RefType]"
             .as_ptr(),
     );
-    prefix = string_view { __data_: c"GetTypeName() [T = ".as_ptr(), __size_: 19 };
-    suffix = string_view { __data_: c"]".as_ptr(), __size_: 1 };
+    let prefix: string_view = string_view { __data_: c"GetTypeName() [T = ".as_ptr(), __size_: 19 };
+    let suffix: string_view = string_view { __data_: c"]".as_ptr(), __size_: 1 };
     // First we remove the prefix and suffix to get a fully qualified type name.
     ConsumePrefixUntil(&raw mut name, prefix);
     ConsumeSuffix(&raw mut name, suffix);
@@ -3911,15 +3322,12 @@ pub unsafe fn GetTypeName_RefType() -> string_view {
 
 #[inline]
 pub unsafe fn GetTypeName_StructType() -> string_view {
-    let mut name = string_view::__Cr_new_41bb1();
-    let mut prefix = string_view::__Cr_new_41bb1();
-    let mut suffix = string_view::__Cr_new_41bb1();
-    name = string_view::__Cr_new_i8_ptr_1bb49(
+    let mut name: string_view = string_view::__Cr_new_i8_ptr_1bb49(
         c"auto fuzztest::internal::type_support_internal::GetTypeName() [T = v8::internal::wasm::test::StructType]"
             .as_ptr(),
     );
-    prefix = string_view { __data_: c"GetTypeName() [T = ".as_ptr(), __size_: 19 };
-    suffix = string_view { __data_: c"]".as_ptr(), __size_: 1 };
+    let prefix: string_view = string_view { __data_: c"GetTypeName() [T = ".as_ptr(), __size_: 19 };
+    let suffix: string_view = string_view { __data_: c"]".as_ptr(), __size_: 1 };
     // First we remove the prefix and suffix to get a fully qualified type name.
     ConsumePrefixUntil(&raw mut name, prefix);
     ConsumeSuffix(&raw mut name, suffix);
@@ -3930,15 +3338,12 @@ pub unsafe fn GetTypeName_StructType() -> string_view {
 
 #[inline]
 pub unsafe fn GetTypeName_SubType() -> string_view {
-    let mut name = string_view::__Cr_new_41bb1();
-    let mut prefix = string_view::__Cr_new_41bb1();
-    let mut suffix = string_view::__Cr_new_41bb1();
-    name = string_view::__Cr_new_i8_ptr_1bb49(
+    let mut name: string_view = string_view::__Cr_new_i8_ptr_1bb49(
         c"auto fuzztest::internal::type_support_internal::GetTypeName() [T = v8::internal::wasm::test::SubType]"
             .as_ptr(),
     );
-    prefix = string_view { __data_: c"GetTypeName() [T = ".as_ptr(), __size_: 19 };
-    suffix = string_view { __data_: c"]".as_ptr(), __size_: 1 };
+    let prefix: string_view = string_view { __data_: c"GetTypeName() [T = ".as_ptr(), __size_: 19 };
+    let suffix: string_view = string_view { __data_: c"]".as_ptr(), __size_: 1 };
     // First we remove the prefix and suffix to get a fully qualified type name.
     ConsumePrefixUntil(&raw mut name, prefix);
     ConsumeSuffix(&raw mut name, suffix);
@@ -3949,15 +3354,12 @@ pub unsafe fn GetTypeName_SubType() -> string_view {
 
 #[inline]
 pub unsafe fn GetTypeName_ValType() -> string_view {
-    let mut name = string_view::__Cr_new_41bb1();
-    let mut prefix = string_view::__Cr_new_41bb1();
-    let mut suffix = string_view::__Cr_new_41bb1();
-    name = string_view::__Cr_new_i8_ptr_1bb49(
+    let mut name: string_view = string_view::__Cr_new_i8_ptr_1bb49(
         c"auto fuzztest::internal::type_support_internal::GetTypeName() [T = v8::internal::wasm::test::ValType]"
             .as_ptr(),
     );
-    prefix = string_view { __data_: c"GetTypeName() [T = ".as_ptr(), __size_: 19 };
-    suffix = string_view { __data_: c"]".as_ptr(), __size_: 1 };
+    let prefix: string_view = string_view { __data_: c"GetTypeName() [T = ".as_ptr(), __size_: 19 };
+    let suffix: string_view = string_view { __data_: c"]".as_ptr(), __size_: 1 };
     // First we remove the prefix and suffix to get a fully qualified type name.
     ConsumePrefixUntil(&raw mut name, prefix);
     ConsumeSuffix(&raw mut name, suffix);
@@ -12609,8 +12011,8 @@ impl MappedPrinter_Lambda_ArbitraryImpl_bool {
                             default_name,
                         );
                         t_1.live()
-                    })
-                };
+                    });
+                }
                 let print_one = MappedPrinter_Lambda_ArbitraryImpl_bool_PrintCorpusValue_tuple_bool_Lambda_537 {
                     out: &raw mut out,
                     this_: this,
@@ -12667,8 +12069,8 @@ impl MappedPrinter_Lambda_ArbitraryImpl_f64 {
                             default_name,
                         );
                         t_1.live()
-                    })
-                };
+                    });
+                }
                 let print_one = MappedPrinter_Lambda_ArbitraryImpl_f64_PrintCorpusValue_tuple_f64_Lambda_537 {
                     out: &raw mut out,
                     this_: this,
@@ -12728,8 +12130,8 @@ impl MappedPrinter_Lambda_ArbitraryImpl_string {
                             default_name,
                         );
                         t_1.live()
-                    })
-                };
+                    });
+                }
                 let print_one = MappedPrinter_Lambda_ArbitraryImpl_string_PrintCorpusValue_tuple_string_Lambda_537 {
                     out: &raw mut out,
                     this_: this,
@@ -12783,8 +12185,8 @@ impl MappedPrinter_Lambda_116f {
                             default_name,
                         );
                         t_1.live()
-                    })
-                };
+                    });
+                }
                 let print_one = MappedPrinter_Lambda_116f_PrintCorpusValue_tuple_variant_Flag_Flag_Lambda_537 {
                     out: &raw mut out,
                     this_: this,
@@ -12847,8 +12249,8 @@ impl internal_MappedPrinter_Lambda_InRangeImpl_i8_f3bdf {
                             default_name,
                         );
                         t_1.live()
-                    })
-                };
+                    });
+                }
                 let print_one =
                     internal_MappedPrinter_Lambda_InRangeImpl_i8_PrintCorpusValue_tuple_i8_Lambda_537_b63f7 {
                         out: &raw mut out,
@@ -12912,8 +12314,8 @@ impl internal_MappedPrinter_Lambda_InRangeImpl_i8_6c4ec {
                             default_name,
                         );
                         t_1.live()
-                    })
-                };
+                    });
+                }
                 let print_one =
                     internal_MappedPrinter_Lambda_InRangeImpl_i8_PrintCorpusValue_tuple_i8_Lambda_537_126e1 {
                         out: &raw mut out,
@@ -12976,8 +12378,8 @@ impl MappedPrinter_Lambda_c74d {
                             default_name,
                         );
                         t_1.live()
-                    })
-                };
+                    });
+                }
                 let print_one = MappedPrinter_Lambda_c74d_PrintCorpusValue_24af_Lambda_537 {
                     out: &raw mut out,
                     this_: this,
@@ -13037,8 +12439,8 @@ impl MappedPrinter_Lambda_9663 {
                             default_name,
                         );
                         t_1.live()
-                    })
-                };
+                    });
+                }
                 let print_one = MappedPrinter_Lambda_9663_PrintCorpusValue_25f3_Lambda_537 {
                     out: &raw mut out,
                     this_: this,
@@ -13106,8 +12508,8 @@ impl MappedPrinter_Lambda_ArbitraryImpl_u32 {
                             default_name,
                         );
                         t_1.live()
-                    })
-                };
+                    });
+                }
                 let print_one = MappedPrinter_Lambda_ArbitraryImpl_u32_PrintCorpusValue_tuple_u32_Lambda_537 {
                     out: &raw mut out,
                     this_: this,
@@ -13167,8 +12569,8 @@ impl MappedPrinter_Lambda_InRangeImpl_i32 {
                             default_name,
                         );
                         t_1.live()
-                    })
-                };
+                    });
+                }
                 let print_one = MappedPrinter_Lambda_InRangeImpl_i32_PrintCorpusValue_tuple_i32_Lambda_537 {
                     out: &raw mut out,
                     this_: this,
@@ -13238,8 +12640,8 @@ impl MappedPrinter_Lambda_a1cf {
                             default_name,
                         );
                         t_1.live()
-                    })
-                };
+                    });
+                }
                 let print_one = MappedPrinter_Lambda_a1cf_PrintCorpusValue_tuple_array_i32_4_Lambda_537 {
                     out: &raw mut out,
                     this_: this,
@@ -13311,8 +12713,8 @@ impl MappedPrinter_Lambda_6af3 {
                             default_name,
                         );
                         t_1.live()
-                    })
-                };
+                    });
+                }
                 let print_one = MappedPrinter_Lambda_6af3_PrintCorpusValue_de7b_Lambda_537 {
                     out: &raw mut out,
                     this_: this,
@@ -13371,8 +12773,8 @@ impl MappedPrinter_Lambda_83de {
                             default_name,
                         );
                         t_1.live()
-                    })
-                };
+                    });
+                }
                 let print_one = MappedPrinter_Lambda_83de_PrintCorpusValue_5263_Lambda_537 {
                     out: &raw mut out,
                     this_: this,
@@ -13440,8 +12842,8 @@ impl MappedPrinter_Lambda_8b28 {
                             default_name,
                         );
                         t_1.live()
-                    })
-                };
+                    });
+                }
                 let print_one = MappedPrinter_Lambda_8b28_PrintCorpusValue_tuple_i32_i32_tuple_i32_Lambda_537 {
                     out: &raw mut out,
                     this_: this,
@@ -13502,8 +12904,8 @@ impl MappedPrinter_Lambda_4ce7 {
                             default_name,
                         );
                         t_1.live()
-                    })
-                };
+                    });
+                }
                 let print_one = MappedPrinter_Lambda_4ce7_PrintCorpusValue_ab1f_Lambda_537 {
                     out: &raw mut out,
                     this_: this,
@@ -13563,8 +12965,8 @@ impl MappedPrinter_Lambda_1552 {
                             default_name,
                         );
                         t_1.live()
-                    })
-                };
+                    });
+                }
                 let print_one = MappedPrinter_Lambda_1552_PrintCorpusValue_c6f4_Lambda_537 {
                     out: &raw mut out,
                     this_: this,
@@ -13623,8 +13025,8 @@ impl MappedPrinter_Lambda_82ab {
                             default_name,
                         );
                         t_1.live()
-                    })
-                };
+                    });
+                }
                 let print_one = MappedPrinter_Lambda_82ab_PrintCorpusValue_6e1b_Lambda_537 {
                     out: &raw mut out,
                     this_: this,
@@ -13679,8 +13081,8 @@ impl MappedPrinter_fn_b300 {
                             default_name,
                         );
                         t_1.live()
-                    })
-                };
+                    });
+                }
                 let print_one = MappedPrinter_fn_b300_PrintCorpusValue_6629_Lambda_537 {
                     out: &raw mut out,
                     this_: this,
@@ -13735,8 +13137,8 @@ impl MappedPrinter_fn_e17f {
                             default_name,
                         );
                         t_1.live()
-                    })
-                };
+                    });
+                }
                 let print_one = MappedPrinter_fn_e17f_PrintCorpusValue_tuple_list_CopyableAny_Lambda_537 {
                     out: &raw mut out,
                     this_: this,
@@ -13793,8 +13195,8 @@ impl MappedPrinter_fn_Domain_Value {
                             default_name,
                         );
                         t_1.live()
-                    })
-                };
+                    });
+                }
                 let print_one = MappedPrinter_fn_Domain_Value_PrintCorpusValue_tuple_CopyableAny_Lambda_537 {
                     out: &raw mut out,
                     this_: this,
